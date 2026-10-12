@@ -1,0 +1,93 @@
+# 当前架构与工程边界
+
+日期：2026-10-12。本文件把“当前源实现”“F01 新库现状”“目标设计”分开记录。
+
+## 1. 当前实际状态
+
+新库起点只有 README 和 .gitignore；F00 建立治理与审计，F01 建立自己的 pnpm workspace/锁文件、`apps/api` 和 `apps/web`。新库已安装并构建 NestJS 11.1.19、Next.js 16.2.6、React 19.2.6；本机运行 Node 24.21.0、pnpm 10.0.0。Prisma 6.19.0、Ant Design/Refine 是来源技术方向，F01 未安装或装配这些尚不需要的能力；后续按实际任务迁入，不做栈升级。
+
+F01 当前组合：
+
+```text
+scripts/runtime-environment.cjs  唯一环境解析/端口与 loopback URL 校验
+             │
+scripts/run-app.mjs              只启动新库应用；占用端口时拒绝启动
+             ├─ apps/web        Next.js 工程入口，实时读取新 API health
+             └─ apps/api        NestJS Config + 空 PluginRuntime + Health
+                                /api、CORS、ValidationPipe、关联 ID、统一成功响应
+```
+
+API health 的 scope 为 `process`、database 为 `not-configured`、enabledPlugins 为 `[]`；编译白名单当前确实没有插件 Module，非空配置或未知 code 失败退出。没有 Prisma/数据库连接、Auth、Admin、AsyncRuntime、业务插件 import 或 package 实现。Web 不是 F08 的完整后台壳，也没有业务产品页。
+
+根 `.env` 由 Node 的 `parseEnv` 解析为数据，优先级为进程环境 → 新库根 .env → 3655/3656 默认值；工作目录不同不会改变环境文件来源。只消费 F01 所需配置；数据库、Secret、Cookie 等后续能力不以占位实现接入。本机 ExFAT 用 pnpm hoisted + copy，不以原库目录符号链接获得独立运行。
+
+以下表格继续记录来源仓库的实际耦合，不代表这些模块已迁入新库：
+
+源库定向核对结果：
+
+| 核对面 | 源文件与实际事实 | 对迁出的影响 |
+| --- | --- | --- |
+| 后端装配 | `apps/api/src/app.module.ts` 在 ENABLED_PLUGINS 之外硬编码 aij 与 qingqi 插件；`plugin-runtime/*.ts` 静态 import 业务 Module/Manifest | 只清空环境变量不能获得独立底座；必须重新建立编译白名单与装配 |
+| 管理服务 | `admin/admin.module.ts` 注入 AI Cost/Binding/Capability/Execution、ModelService、Secret、Storage；`admin.service.ts` 同时访问 Sys/Member、Ai 和 CompanyOps 表；controller 含 Company Ops 路由 | 按核心管理、系统插件管理、业务三类拆分，不能整体视为通用 CRUD |
+| AI | `ai/ai.module.ts` 导入 AdminModule；`ai.service.ts` 调用 AdminService 的 Company Ops 工具；Model/Cost/Trace/Capability 有实际服务 | 保留通用执行 owner，业务工具通过注册端口提供；消除 AI 对业务管理实现的依赖 |
+| 身份 | `auth/` 是 SysUser 管理端；`client-auth/` 使用 MemberUser、Session、OneTimeToken、Consent、RateBucket；通知 adapter 只有 disabled/test | 可抽取认证机制；不能宣称已有正式邮件投递。账号生命周期表有定义，未在 client-auth 目录发现其服务，暂不迁入该表 |
+| 组织 | `OrganizationProfile/ProjectProfile` 是配置项目归属；`plugins/qingqi-app/` 另含 Workspace/Membership/Role/Invitation、CompanyProfile、IP Profile、插件启用检查 | 通用租户能力与轻企企业上下文分拆；不能把项目组织误当成客户 Workspace |
+| 前端 | 实际路由在 `apps/web/app/`，不是 `src/app/`；AppShell 带 Company Ops 分支和 AiSidecar，Next config 带轻企 redirects/rewrites；页面有局部 3556/3101 默认值 | 仅挑选后台系统页面，重建入口与导航、统一 API 配置；产品前台不迁入 |
+| 数据 | `schema.prisma` 有 224 个 model、89 份 migration.sql；SysUser、MemberUser、RuntimeJob、FileAsset 含业务反向 relation | 正向选表并重建新库 initial migration，保留核心内部关系、删掉新库不拥有的 relation，不能照搬历史迁移 |
+| Seed | `seed.ts` 的 main 调用 `registerAllowlistedPlugins`，后者注册轻企、Company Ops、IP 和系统插件，并写业务 AI 默认资产 | 新写分层、幂等、无业务数据 seed；原 seed 不能执行在新库 |
+| 包与 starter | foundation 包入口为常量/少量函数，system-plugin 包为 descriptor；build-package 只复制 src 到 dist；starter task 只打印 contract passed | 包存在不等于真实运行能力可用；独立宿主必须消费实包并通过真实测试 |
+
+直接 import 与关系的逐文件证据在 `docs/generated/`。静态依赖清单不等同于 Nest DI 和运行时依赖闭环；后续仍须模块加载、Schema Validate 和实际启动测试。
+
+## 2. 目标分层（F01 只完成组合根与进程入口）
+
+```text
+apps/web：AIJ 后台宿主；登录、权限菜单、系统页面、系统插件路由
+    │ 只调用新库 API
+apps/api：AIJ 组合根；健康检查、配置装配、插件白名单
+    ├─ core：Auth / RBAC / Menu / Member identity / Config / File / Audit
+    ├─ organization：通用 Workspace / Membership / Role / Invitation
+    ├─ runtime：Outbox / Job / Scheduler / Idempotency / Integration
+    └─ system plugins：aij-ai / aij-notification / aij-payment
+    │
+Prisma：本产品独立 Schema + Initial Migration + 幂等安全 Seed
+    │
+PostgreSQL：aij_foundation_dev（独立实例/账户/卷）；测试另库/另卷
+
+packages：SDK / Contracts / Core / Runtime / Shared UI / System plugins
+          逐任务从宿主抽取唯一实现，宿主以包的公开导出消费
+```
+
+迁出初期保留 `apps/api/src/` 和 `apps/web/app/` 的熟悉结构降低变更面。实包阶段将已验收能力迁到包的单一 owner；宿主只保留装配或薄 adapter，禁止在 app/package 各保留一份同名实际服务。工作区包使用本地依赖；新应用建议 `@aij/api`、`@aij/web` 且 private，公共 registry scope 和发布版本不在 F00 决定。
+
+## 3. 数据所有权
+
+“代码归属 AIJ”不等于“原轻企记录迁给 AIJ”。原库所有运行数据继续归原产品；新库只有自己的新建合成数据。产品仓库也不自动意味着共享中央身份数据库。
+
+| 能力 | 源库当前数据 owner | 新库目标 owner / 处理 |
+| --- | --- | --- |
+| 管理员、角色、权限、菜单、字典、审计、文件、插件 | platform/core | AIJ core；只复制模型定义/实现，记录和文件字节不复制 |
+| MemberUser 与客户 Auth | 当前 canonical 文档归 qingqi-app/Client Auth；实现位于 client-auth | AIJ 通用身份；新建自己的 Member、会话、同意记录，拒绝原产品 Token |
+| OrganizationProfile / ProjectProfile / ScopedConfig / SecretReference | foundation 配置与密钥引用 | AIJ 配置域；不复制项目品牌、环境绑定或 secret 内容 |
+| RuntimeOutbox / Job / SchedulerLock / Idempotency | platform/runtime | AIJ runtime；业务 handler 由宿主注册，不带原库队列、任务、锁 |
+| Integration* | foundation/integration | AIJ integration；不带生产 API Key、Webhook、上传数据或模板中的真实内容 |
+| Workspace / Membership / Role / Invitation | qingqi-app | 抽取通用机制到 AIJ organization；新库模型拟用 Workspace 等名称，与项目组织区分 |
+| QingqiCompanyProfile / QingqiIpProfile / Enterprise Context | qingqi-app | 留在轻企；新通用 Workspace 不以这些模型为启动前提 |
+| Ai* 执行、路由、成本、Trace、评测 | aij-ai | AIJ aij-ai；同一成本/执行 owner；业务 capability/agent/skill/Prompt 资产留原业务，模型与成本日志不复制 |
+| Notification* | aij-notification | AIJ notification；只迁投递机制，不带收件人/消息/业务模板 |
+| Payment* | aij-payment | AIJ payment；只迁支付轨道实现，不带商户凭据和交易 |
+| 商业订单/权益、诊断/方案、行动、知识、情报、FDE、CMS/站点、IP、CompanyOps、Finance | 相应轻企业务插件 | 原库保留；PublicSearchCache 归情报，不能因名称通用就迁入 |
+| ClientAccountLifecycleRequest | 表已定义、当前服务闭环未证实 | 暂留原库；另做能力与 owner 核对，不把定义当成已实现导出/注销 |
+
+224 模型逐项处理见 [Prisma owner 清单](../generated/PRISMA_MODEL_OWNERSHIP.csv)，包括各字段引用的模型类型和跨 owner 关系。
+
+## 4. 必须守住的工程边界
+
+1. 新库不 import `../qingqi-ai-consultant`，不使用原库链接、构建产物、共享 .env 或数据库连接，不对原应用装配做反向修改。
+2. 插件只依赖核心契约和注册端口。未注册/未启用的插件路由、菜单、权限和 handler 不出现；不能用 ENABLED_PLUGINS 覆盖静态业务 import 问题。
+3. 业务能力不得塞进底座 AdminService、AiService、Seed 或 UI 壳；业务工具注册只由所属业务提供。
+4. 管理身份、客户身份、Workspace 成员角色三者区分；FDE 仍是原产品 SysUser 平台人员，不新增通用 WorkspaceRole.FDE。
+5. 原轻企继续持有八类 Enterprise Context、唯一顾问诊断引擎、Canonical Lead、业务订单与权益；支付仍经 aij-payment。抽取不重写这些业务规则。
+6. 数据迁出只涉及定义。新库空库 initial migration，不能引用原 `_prisma_migrations` 或基于真实记录“校验成功”。所有业务 relation、enum、约束、索引、JSON 语义逐一审核。
+7. 独立端口不足以隔离身份：localhost Cookie 不按端口隔离。新库 Cookie 名、JWT issuer/key、认证链接和数据目录都需独立；原库值不改。
+8. 历史发布、自动 merge、Docker 生产部署、starter 演示和源码包声明不作为本次独立启动证据。F00 不迁入自动发布/自动晋级工作流。

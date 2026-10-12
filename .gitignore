@@ -34,3 +34,41 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# AIJ F00: macOS sidecar metadata (preserve existing files; ignore future noise)
+._*
+.AppleDouble/
+.Spotlight-V100/
+.Trashes/
+
+# Independent workspace dependencies and generated output
+**/node_modules/
+**/dist/
+**/build/
+**/.next/
+**/coverage/
+.artifacts/
+*.tgz
+
+# Real environment files; only reviewed examples are versionable
+.env*
+!.env.example
+!.env.*.example
+
+# Secrets, local storage and runtime data
+*.key
+*.p12
+*.pfx
+*.dump
+*.sql.gz
+*.sqlite*
+*.db
+*.log
+uploads/
+**/uploads/
+storage/
+**/storage/
+runtime-data/
+.local-data/
+backups/
+**/backups/

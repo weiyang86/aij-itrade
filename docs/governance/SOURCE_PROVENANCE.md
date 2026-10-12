@@ -1,0 +1,92 @@
+# 代码来源与许可证记录
+
+F00/F01 日期：2026-10-12。F00 保存来源审计；F01 按归属定向重写/适配工程装配和两个通用 interceptor，已有应用骨架，未迁任何底座包实现。下方 F00 证据保留，F01 实际迁入见第 5 节。本文件记录本地事实，不对权利归属或发布许可作推定。
+
+## 1. 来源基线
+
+| 项目 | 记录 |
+| --- | --- |
+| 只读目录 | `/Users/lei/Documents/余总合作/轻启AI/qingqi-ai-consultant` |
+| 源分支 / HEAD | `dev` / `cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb` |
+| origin | `git@github.com:weiyang86/qingqi-ai-consultant.git` |
+| upstream | `git@github.com:weiyang86/qingqi-ai.git`；只记录本地 remote，不推定每个文件来自 upstream 哪个提交 |
+| 本地 main | `87aef08`，Git 显示相对本地 origin/main 落后 62；本次未使用 main 作为来源 |
+| 网络状态 | 未 fetch/pull，remote 跟踪引用只是本地快照，未验证 GitHub 当前最新状态 |
+| 工作区 | 核对时干净；本次前后完整性校验见 F00_AUDIT.json |
+| 逐文件证据 | SOURCE_FILE_INVENTORY.csv 记录源相对路径、源提交、SHA-256、直接依赖、处理决定 |
+
+既有其他分支/worktree 仅作 Git 状态记录，本次未写入、切换或整理。F00 没有读取真实环境文件内容，没有复制 Git objects、客户记录或运行目录。
+
+## 2. 项目自己的声明
+
+以下九个包的 `LICENSE` 内容均为：`Copyright (c) weiyang86. All rights reserved.`，package.json 的 license 字段未设置。
+
+| 源路径 | 核对结果与后续规则 |
+| --- | --- |
+| `packages/plugin-sdk/LICENSE` | 保留原声明；随迁入 SDK 同步记录 |
+| `packages/foundation-contracts/LICENSE` | 保留原声明与现有契约版本 |
+| `packages/foundation-core/LICENSE` | 保留原声明；入口目前只有组合契约，不代表全量实现 |
+| `packages/foundation-runtime/LICENSE` | 保留原声明；入口目前为运行时能力列表/handler 断言 |
+| `packages/foundation-shared-ui/LICENSE` | 保留原声明；入口目前为菜单槽与路由契约 |
+| `packages/system-plugin-aij-ai/LICENSE` | 保留原声明；当前为 descriptor |
+| `packages/system-plugin-aij-notification/LICENSE` | 同上 |
+| `packages/system-plugin-aij-payment/LICENSE` | 同上 |
+| `packages/system-plugin-aij-integration/LICENSE` | 同上 |
+
+源仓库根目录未发现 LICENSE/COPYING/NOTICE；apps/api、apps/web 与根 plugins 的授权范围不能仅由上述包文件推定。`packages/qingqi-site-runtime` 没有同目录 LICENSE，且是轻企业务保留项。用户已授权 F00 本地核对与新库文档，但后续迁入者仍需由负责人核定权利范围并保留声明；缺项不能自行改成 MIT/Apache 或写“已获开源授权”。F00 不添加根开源 LICENSE、不发布包。
+
+## 3. 第三方依赖证据
+
+本表版本与 license 来自 F00 核对时源库已安装依赖的 package.json；只核对直接关键依赖，不代表完整 SBOM 或传递依赖审计。F01 仅按自己的 manifest 安装所需 Nest/Next/React/验证/构建依赖；本表其余依赖不能视为已在新库安装或装配。
+
+| 依赖 | 源版本 | 本地声明 | 初步能力归属 |
+| --- | --- | --- | --- |
+| @nestjs/common | 11.1.19 | MIT | 核心装配 |
+| @prisma/client | 6.19.0 | Apache-2.0 | ORM |
+| bcryptjs | 3.0.3 | BSD-3-Clause | 身份认证 |
+| class-validator | 0.15.1 | MIT | DTO |
+| class-transformer | 0.5.1 | MIT | DTO |
+| next | 16.2.6 | MIT | 后台 Web |
+| react | 19.2.6 | MIT | 后台 Web |
+| antd | 6.3.7 | MIT | 系统页面 |
+| @refinedev/core | 5.0.12 | MIT | 后台 provider |
+| @refinedev/antd | 6.0.3 | MIT | 后台组件 |
+| docx | 9.7.1 | MIT | 主要为顾问输出，首个底座闭环不默认引入 |
+| sharp | 0.34.5 | Apache-2.0 | 按文件/媒体实际 import 决定，不整包照搬 |
+| jszip | manifest 为 3.10.1 | 本次未找到安装元数据，未验证 license | 按需核对；不能视为已迁入依赖 |
+
+F01 以选定源码的实际 import 和构建需求构建新 manifest/锁文件，不复制 node_modules；实包任务补齐真实直接与传递依赖及相应 NOTICE。公共 registry scope、版本和发布流水线另由负责人决定。
+
+## 4. 后续每次迁入的追溯要求
+
+每次在新库实现某项时，在本文件追加记录：任务 ID、源仓库/相对文件/源 HEAD/复制前 SHA-256、目标文件、迁入方式（原样复制/抽取/重写）、删掉的业务片段、实际依赖与 owner、许可证原路径与保留位置、测试/验收、负责人核定状态。实际新库提交号只在负责人提交后补，不能预填。
+
+源 HEAD 或文件 hash 变化时，先说明与 F00 清单的差异再定向读取；不能把新旧源码拼接却仍标注同一来源。只搬代码定义和去敏合成 fixture，不复制客户数据、环境绑定、支付凭据、日志或真实 Provider 配置。
+
+## 5. F01 实际来源与适配
+
+Writer：Codex；用户本次明确授权实际迁出。来源仍为 dev@`cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb`，以下 15 个定向文件的 SHA-256 与 F00 CSV 一致；未全库扫描。新库提交号未填，本次没有提交。
+
+| 源文件 / SHA-256 | 目标 | 迁入方式与删减 |
+| --- | --- | --- |
+| `package.json` / `e3a43219d3b5df94b8aebf96cc4fef88b77feab8eb985f1ae3d4613170fa39cc` | 根 package.json | 按实际 import 重写；只保留必要版本/engine 与真实本地 scripts；去 SDK、业务 QA、发布/迁移/生产脚本 |
+| `pnpm-workspace.yaml` / `08d75840c97ab0e72d1d9b5b84a17e47a2e06cb159a5fbec5ee0a6a56682dad7` | 同名根文件 | 保留 apps/packages workspace 结构；锁文件独立解析，未复制原完整 lock |
+| `eslint.config.mjs` / `df6541e3748c5ea6506ad95bbb3c5c9eef855ac6b4280e52fd8d9770e98c82c0` | 同名根文件 | 定向重写与 scoping；无业务 QA/distribution 特例；补 ExFAT 元数据忽略与 CommonJS helper 规则 |
+| `apps/api/package.json` / `2cd47ca4cc9954ebe7721e5ed863ffc418360325a990a1fbf3d196083ea23d71` | 同名目标 | private @aij/api；去 Prisma/JWT/bcrypt/SDK/docx/jszip/sharp 与业务 test 列表；只留装配所需依赖 |
+| `apps/api/tsconfig.json` / `62135f2db80b167d221db891b5edac6de760bd6687391d20b276b3a076a0461c` | 同名目标 + tsconfig.test.json | 依据装饰器/编译要求重写为 strict 配置，固定 src→dist；独立测试类型检查 |
+| `apps/api/nest-cli.json` / `70b6f2777ba2f7123c2f5497cc111ab13270037dda13844ed90da9ba3890f311` | 同名目标 | 适配 entryFile=main，不沿用源特殊 dist/apps/api/src 路径 |
+| `apps/api/src/main.ts` / `94c489ce6990e88fab54a5110b6e7f4cdbcc85f549ae87d400fd0dedb04ee93a` | src/main.ts + bootstrap.ts | 保留真实 Nest 启动、rawBody/CORS/prefix/ValidationPipe；分离测试 factory；端口/环境单一来源与 loopback |
+| `apps/api/src/app.module.ts` / `f43fe6d32b434495bd864525f3dee26fe57c33d0b47f57f3b5f2af490278a844` | 同名目标 | 重写组合根，删 Prisma/Auth/Admin/ClientAuth/Runtime/Integration 与所有 aij/qingqi 硬编码插件；只装配本项实际模块 |
+| `apps/api/src/health.controller.ts` / `a7ee0a2e5780ec40ceb17802f1d55788dda9bd0b18cb2e9adcce454ad43ad07f` | 同名目标 | 改 AIJ 标识；去未迁 RuntimeHealth 注入；明确 process scope、无数据库和插件 |
+| `apps/api/src/common/interceptors/transform.interceptor.ts` / `7ad39b5c3af6cb0472d4d9e278d760c1d0aed6f2f6d9c0070752bbb99d1b8b4a` | 同名目标 | 保留统一成功响应机制，适配 strict 类型与 lint；没有将其当作审计迁入 |
+| `apps/api/src/common/interceptors/correlation.interceptor.ts` / `70aa1194fa6f5142619f22bef7ed01ec7ecf41f7ea9607e5c89dc7ab9565527b` | 同名目标 | 保留 UUID/合法关联 ID 与响应头机制，补请求/响应类型 |
+| `apps/api/src/plugin-runtime/plugin-runtime.module.ts` / `d178b3963d920afcab41fa3fb22777c51cc1034416a87882a6e7a5b142510797` | 同名目标 | 只保留 DynamicModule 装配形式与拒绝未知模块；白名单为空，无业务/SDK import；不声称生命周期已迁入 |
+| `apps/web/package.json` / `e756f778ad0dc627b177167cef1adac5fa4dab573162fe40c597d927c4f62be1` | 同名目标 | private @aij/web；Next/React/TS 保持源版本；Antd/Refine/icons 留给 F08 实际需求，不引入产品组件 |
+| `apps/web/tsconfig.json` / `fc667bb79ffd49fd38ccd3e3ea9ba1f4a617fb6157a545bcf89600efdb2ac8eb` | 同名目标 | 按源 Next TS 要求重写，排除 AppleDouble 旁文件；不迁旧 tsbuildinfo |
+| `apps/web/next.config.mjs` / `ef38926602ae807d773baa278f085c6bf14e9a32b2a144148adfcbd05b179cd2` | 同名目标 | 保留新库 tracing/root 与 API 环境；去 Company Ops rewrite、所有产品 redirects、未用 Refine transpile 和图像配置 |
+
+scripts/runtime-environment.{cjs,d.cts}、run-app、目标测试、Web layout/page/CSS 和 .npmrc 为本次新写。环境默认、端口校验、空 allowlist 与 Web 实时 health 都使用真实执行，不复制 starter 占位任务。数据 owner：本次没有模型、Seed 或运行记录；只有组合宿主和通用 HTTP 机制。
+
+上述源 apps/根工程文件未发现独立 LICENSE，源码没有被擅自改标成 MIT/Apache；F00 的包版权声明保持在原记录中，9 个包本次均未迁入。新 manifest 全部 private，没有 publish/pack/release；负责人在对外分发或后续实包任务前核定许可范围。本记录不把本地迁出授权扩大为公开分发授权。
+
+验证：独立 frozen-lockfile 安装、lint/typecheck、9 tests、API/Web 实际 build、构建产物启动与 HTTP 200、来源 hash/index/status 保留。dev 首次启动/HTTP 成功，但后续 watch 出现读盘 ENOENT/EACCES 并退出，稳定性验收未通过。浏览器工具策略核验不可用，视觉验收待人工。详细结果、运行地址与带限制交接见 CURRENT_STATE 第 6 节。

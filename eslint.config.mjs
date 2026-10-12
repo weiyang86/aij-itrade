@@ -1,0 +1,24 @@
+import eslint from "@eslint/js";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import globals from "globals";
+import tseslint from "typescript-eslint";
+
+const webFiles = ["apps/web/**/*.{js,mjs,ts,tsx}"];
+const scopedNextVitals = nextVitals.map((config) => config.ignores ? config : {
+  ...config,
+  files: config.files ? config.files.map((pattern) => `apps/web/${pattern}`) : webFiles
+});
+
+export default tseslint.config(
+  { ignores: ["**/node_modules/**", "**/.next/**", "**/dist/**", "**/coverage/**", "**/._*", "**/next-env.d.ts", ".local-data/**", ".artifacts/**"] },
+  eslint.configs.recommended,
+  ...tseslint.configs.recommended,
+  ...scopedNextVitals,
+  { files: ["apps/api/**/*.ts", "scripts/**/*.{mjs,cjs,cts}"], languageOptions: { globals: globals.node } },
+  { files: ["scripts/**/*.cjs"], languageOptions: { sourceType: "commonjs" }, rules: { "@typescript-eslint/no-require-imports": "off" } },
+  {
+    files: ["**/*.ts", "**/*.tsx", "**/*.cts"],
+    rules: { "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }] }
+  },
+  { files: webFiles, languageOptions: { globals: { ...globals.browser, ...globals.node } }, settings: { next: { rootDir: "apps/web" } } }
+);
