@@ -65,7 +65,7 @@ F01 以选定源码的实际 import 和构建需求构建新 manifest/锁文件�
 
 ## 5. F01 实际来源与适配
 
-Writer：Codex；用户本次明确授权实际迁出。来源仍为 dev@`cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb`，以下 15 个定向文件的 SHA-256 与 F00 CSV 一致；未全库扫描。新库提交号未填，本次没有提交。
+首次实现 Writer：Codex；用户明确授权实际迁出。来源仍为 dev@`cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb`，以下 15 个定向文件的 SHA-256 与 F00 CSV 一致；未全库扫描。首次交付时没有提交；本轮收尾读取到新库 HEAD `847654135b1b501ddf7140ef7f0ccdcfa6c7f52c`（包含 F00 文档与 F01 工程），与 Trea 可见 Git 报告一致。该 Git 事实不证明人工验收；本轮收尾修改未暂存、未提交。
 
 | 源文件 / SHA-256 | 目标 | 迁入方式与删减 |
 | --- | --- | --- |
@@ -89,4 +89,6 @@ scripts/runtime-environment.{cjs,d.cts}、run-app、目标测试、Web layout/pa
 
 上述源 apps/根工程文件未发现独立 LICENSE，源码没有被擅自改标成 MIT/Apache；F00 的包版权声明保持在原记录中，9 个包本次均未迁入。新 manifest 全部 private，没有 publish/pack/release；负责人在对外分发或后续实包任务前核定许可范围。本记录不把本地迁出授权扩大为公开分发授权。
 
-验证：独立 frozen-lockfile 安装、lint/typecheck、9 tests、API/Web 实际 build、构建产物启动与 HTTP 200、来源 hash/index/status 保留。dev 首次启动/HTTP 成功，但后续 watch 出现读盘 ENOENT/EACCES 并退出，稳定性验收未通过。浏览器工具策略核验不可用，视觉验收待人工。详细结果、运行地址与带限制交接见 CURRENT_STATE 第 6 节。
+首次验证：独立 frozen-lockfile 安装、lint/typecheck、9 tests、API/Web 实际 build、构建产物启动与 HTTP 200、来源 hash/index/status 保留。首次 dev 后续出现读盘 ENOENT/EACCES 并退出；本轮重新诊断与保存重载结果见 CURRENT_STATE 第 7 节，不能把历史错误写成已确认修复。
+
+F01 验收收尾没有新增源库代码迁入：`scripts/port-availability.mjs`、端口错误测试、`verify-dev-reload.mjs` 为新库新写；现有 run-app 的自身进程组停止和 main.ts 堆栈修复、真实 HTTP 测试扩充均在既有目标实现中完成。新增依赖为零，未迁模型、Seed、环境文件或运行数据；许可证限制保持上述记录。本轮 lint/typecheck、11 tests、build 与 HTTP 保存重载实测通过；浏览器工具策略核验仍不可用，人工验收与负责人接收待完成。

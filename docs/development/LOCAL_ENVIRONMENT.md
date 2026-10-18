@@ -53,9 +53,9 @@ F01 已有真实 pnpm dev/build/test/lint/typecheck；数据库 db:up/migration/
 
 本地禁止复用旧 .env、证书、支付/AI/provider key、数据库备份、客户文件、日志、队列和任务数据；这些内容也不能提交到新库。
 
-## 5. F01 实际运行与人工验收
+## 5. F01 收尾后的运行与诊断
 
-本机 Node 24.21.0 / pnpm 10.0.0；ExFAT 文件系统，`.npmrc` 使用 `node-linker=hoisted`、`package-import-method=copy`，新库安装真实文件副本，公共 pnpm 缓存不是原应用源码/构建依赖。初次安装发生 worker uv_cwd 错误及 registry 超时；随后 frozen-lockfile 安装成功。pnpm 提示 @nestjs/core、sharp、unrs-resolver 的 postinstall 未执行；F01 实际 lint、build 和运行通过，后续启用新特性若需要 native/postinstall，单独核对后处理，不概括为全部依赖功能已验收。
+本机 Node24.21.0 / pnpm10.0.0，卷为 ExFAT。`.npmrc` 使用 hoisted/copy，依赖是本库真实文件副本；公共 pnpm 缓存不是原应用源码。首次安装的 worker uv_cwd/registry 超时与 postinstall 忽略属于历史记录；当前构建/测试说明 F01 所用能力可用，不为后续 native/图像功能背书。
 
 ```bash
 pnpm install --frozen-lockfile
@@ -66,8 +66,28 @@ pnpm build
 pnpm dev
 ```
 
-`pnpm dev:api` / `pnpm dev:web` 分别启动；dev 首次正常，随后长驻 watch 出现外置盘 ENOENT/EACCES 并退出，持续运行未通过，原因未定位。当前改用构建后的 pnpm start:api/start:web，两个 HTTP 和实时 health 渲染已实测；当前 Web PID 74878、API PID 74851，属于本地构建产物运行，没有生产部署。PID 下次必须复核。占用端口时启动器退出，不停止现有服务；重复启动的拒绝路径已实测。修复磁盘、系统权限、移动工程不在本项范围，watch 缺口交由负责人检查后再指定处理。
+当前保留普通 `pnpm dev`；本轮复核 Web PID85285、API PID85924，CWD 为本库 apps/web、apps/api。旧74878/74851已经失效。操作前用 `lsof -nP -iTCP:3655 -iTCP:3656 -sTCP:LISTEN` 和 `lsof -a -p <PID> -d cwd` 复核，不能只按PID或端口猜归属。`pnpm dev:api` / `pnpm dev:web` 可分开启动；`pnpm start:api` / `pnpm start:web` 消费构建产物，不能同时占用dev端口。build 会改 dist/.next，重建前停止自己启动的dev，完成后再启动。
 
-人工步骤：打开 `http://localhost:3655`，确认工程入口显示“已连接 AIJ API”；打开 `http://localhost:3656/api/health`，核对 success=true、service=aij-foundation-api、scope=process、enabledPlugins=[]、database=not-configured。登录与后台系统页面当前不存在。只读检查 55432/55433 应无本次数据库监听，原 Docker PG 15435 的 PID 78510 与启动前一致，本次未连接它。
+API 使用 Nest CLI → TypeScript watch → fs.watch（含 watchFile fallback）；Web 使用 Next webpack / bundled Watchpack → fs.watch。本轮原生 watcher 普通保存、原子rename保存及还原均取得 HTTP200 证据。当前不强制 polling。历史scandir ENOENT、mkdir EACCES 与API TS5083没有本轮复现，根因仍未确认；R/W挂载、owner/模式、访问检查没有发现异常，未改系统权限或复制工程试错。完整诊断边界见 CURRENT_STATE第7节。
 
-API 与 Web 实际 HTTP 200，Web 服务端 HTML 包含实时 health 已验证。浏览器工具因管理员安全策略核验不可用而拒绝打开 localhost，未完成视觉/浏览器交互验收，也未绕过限制；该项留给 Trea/负责人手工检查。
+启动器保留实际socket错误cause，只有EADDRINUSE提示占用；API启动失败保留堆栈。Unix下CLI/子进程属于每次启动独立的进程组，Ctrl+C/SIGTERM只停止该组。本轮实际验证API SIGINT与Web SIGTERM之后无端口残留，原库PG进程保持；不按端口批量kill，也不停止其他工程。Windows只保留直接child停止逻辑，本轮未做Windows验证。
+
+独占Writer、两个dev已运行时可执行：
+
+```bash
+pnpm verify:dev
+```
+
+该命令先断言3655/3656监听PID/CWD及dev祖先命令，再临时保存API/Web探针、读取真实HTTP、还原并校验SHA-256；会短暂重启API。检测到并发改动拒绝覆盖，原子临时文件只清理自己创建的文件。只读Review不能直接运行，应先交接Writer。输出为本库忽略的 `.artifacts/f01-closeout/dev-reload.json`；运行日志不提交。HTTP重载证据不代替浏览器Fast Refresh验收。
+
+## 6. 安全范围与人工验收
+
+F01只实现loopback/端口/URL/proxy边界、固定CORS来源、空插件拒绝与health关联ID；health公开，scope=process、database=not-configured。不批准Origin仍可能HTTP200，allow-origin不匹配才体现浏览器读取限制；CORS不是管理员授权。登录/JWT/RBAC/管理员页面/业务审计与独立Cookie尚未实现，不填“管理员安全验收通过”。Browser Use的admin-enforced policy是工具环境，本轮仍因核验不可用拒绝localhost访问，未改策略或绕过。
+
+人工步骤：
+
+1. 打开 `http://localhost:3655`，确认AIJ入口、实时“已连接 AIJ API”、时间/空插件；检查窄屏和Console，无轻企导航或虚构登录。
+2. 打开 `http://localhost:3656/api/health` 核对真实service/process/not-configured/空插件。55432/55433仍无本次数据库；不建库、不迁移、不连接原PG15435。
+3. Web Console运行 `fetch('http://localhost:3656/api/health').then(r => r.json()).then(console.log)`，检查Network/CORS及无3556/3101请求。页面本身SSR从API读取，Network没有API请求不能证明未连接。非批准来源的浏览器读取行为留给人工另行确认。
+4. 保存修改/Fast Refresh浏览器表现需人工观察，保存源码或运行verify:dev前先指定唯一Writer。登录/管理员接口404只代表未实现，不验证不存在的账号与权限。
+5. 负责人记录浏览器与长驻观察结果、接收结论并决定Git节点。真实检查、原始日志与剩余限制见CURRENT_STATE第7节；本轮不启动F02。

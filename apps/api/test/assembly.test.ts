@@ -32,7 +32,15 @@ test("real Nest app responds with process health, correlation and isolated CORS"
     const invalidCorrelation = await fetch(`${baseUrl}/api/health`, { headers: { "x-correlation-id": "bad" } });
     assert.match(invalidCorrelation.headers.get("x-correlation-id") ?? "", /^[0-9a-f-]{36}$/);
     assert.equal((await fetch(`${baseUrl}/api/admin/users`)).status, 404);
+    assert.equal((await fetch(`${baseUrl}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status, 404);
     assert.equal((await fetch(`${baseUrl}/api/plugins/qingqi-app`)).status, 404);
+    const deniedOrigin = "https://unapproved.example";
+    const crossOrigin = await fetch(`${baseUrl}/api/health`, { headers: { origin: deniedOrigin } });
+    assert.equal(crossOrigin.status, 200); // Process health is public; CORS is not authentication.
+    assert.notEqual(crossOrigin.headers.get("access-control-allow-origin"), deniedOrigin);
+    const preflight = await fetch(`${baseUrl}/api/health`, { method: "OPTIONS", headers: { origin: "http://localhost:3655", "access-control-request-method": "GET" } });
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get("access-control-allow-origin"), "http://localhost:3655");
   } finally {
     await app.close();
   }

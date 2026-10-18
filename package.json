@@ -13,7 +13,8 @@
     "build": "pnpm -r build",
     "lint": "eslint apps scripts --max-warnings=0",
     "typecheck": "pnpm -r typecheck",
-    "test": "node --test scripts/test/*.test.mjs && pnpm --filter @aij/api test"
+    "test": "node --test scripts/test/*.test.mjs && pnpm --filter @aij/api test",
+    "verify:dev": "node scripts/verify-dev-reload.mjs"
   },
   "devDependencies": {
     "@eslint/js": "9.39.2",

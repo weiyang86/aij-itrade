@@ -21,6 +21,10 @@ API health 的 scope 为 `process`、database 为 `not-configured`、enabledPlug
 
 根 `.env` 由 Node 的 `parseEnv` 解析为数据，优先级为进程环境 → 新库根 .env → 3655/3656 默认值；工作目录不同不会改变环境文件来源。只消费 F01 所需配置；数据库、Secret、Cookie 等后续能力不以占位实现接入。本机 ExFAT 用 pnpm hoisted + copy，不以原库目录符号链接获得独立运行。
 
+F01 收尾补充：启动器区分 EADDRINUSE 与其他 socket 错误，保留原始 cause/堆栈；API 启动失败记录原始堆栈。Unix 下每次启动创建自己的进程组，停止信号只传给该组，包含 Nest watch 编译后生成的 API 子进程。本轮 SIGINT/SIGTERM 无残留已实测。API 的 watcher 是 Nest CLI → TypeScript watch → fs.watch（含 watchFile fallback）；Web 为 Next webpack / bundled Watchpack → fs.watch。没有因历史错误未复现就修改 watcher 或放宽权限。
+
+现有安全范围只有 loopback/端口/URL/proxy 校验、固定 CORS 来源、空插件装配拒绝和关联 ID。health 公开响应，CORS 不是身份认证；登录、JWT、RBAC、管理员页面与业务审计均未实现。浏览器工具的 admin-enforced policy 属于工具环境，不能当作本库管理员安全功能。
+
 以下表格继续记录来源仓库的实际耦合，不代表这些模块已迁入新库：
 
 源库定向核对结果：

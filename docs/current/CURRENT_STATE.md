@@ -1,10 +1,10 @@
-# 当前状态与 F01 交接
+# 当前状态与 F01 验收收尾
 
-日期：2026-10-12（Asia/Shanghai）。当前任务：**F01 后端装配与工程骨架**，实现、构建与构建产物运行验证完成；dev watch 稳定性、浏览器视觉验收仍有缺口，带限制交给 Trea 和负责人检查。F02 尚未开始。
+日期：2026-10-12（Asia/Shanghai）。当前任务：**F01 验收与开发环境收尾**，不开始 F02。工程骨架已实现；本轮代码/HTTP/构建/保存重载检查完成，历史文件访问错误根因仍未确认，人工浏览器验收与负责人接收待完成。不能预填“F01 验收通过”。
 
-下方第 1–5 节保留 F00 的历史核对与交接证据；当前执行与 Git/运行状态以第 6 节 F01 记录为准。负责人本次确认 F00 已验收并交接，Codex 按现有路线只完成 F01，没有重建路线或执行全库扫描。
+**当前现场以第 7 节为准。** 第 1–5 节是 F00 当时的历史记录，第 6 节是 F01 首次实现交付记录；其中旧 HEAD、未提交项、Git 警告和旧 PID 都不代表本轮现场。当前 Git 读取结果与用户提示“仍有 F00 未提交项”不同，差异如实记录，不据此补做 Git 节点或推定人工验收。
 
-## 1. 写入前 Git 核对
+## 1. F00 写入前 Git 核对（历史）
 
 | 检查 | 新库 aij-foundation | 只读来源 qingqi-ai-consultant |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ git --no-optional-locks diff --stat
 
 语法验证使用 Python `ast.parse`，不生成 __pycache__。交付核对另以 CSV 解析检查全部 source path/hash、必填列、唯一行和 Schema 模型全集；用 Markdown 链接解析检查本地文档可达；用 `git check-ignore --no-index` 核对真实 env/运行数据忽略、example 与 migration 定义可保留。各结果属于 F00 文档/审计质量验证，不是应用测试。
 
-## 5. 未实现、检查与交接
+## 5. F00 未实现、检查与交接（历史）
 
 尚未实现：dev 分支、可运行工程/接口/页面/Schema/Seed/数据库/容器、代码/包迁入、任何正式投递/支付/AI 接入、完整包依赖与发布许可核定、原产品改用新包。目标路径是计划；不能把清单或环境模板当作已迁入代码。
 
@@ -75,7 +75,7 @@ git --no-optional-locks diff --stat
 
 **交接状态：F00 本地未暂存、未提交；Codex 完成验证后停止写入，Writer 交还负责人。Trea 和负责人检查后再决定下一步。**
 
-## 6. F01 后端装配与工程骨架
+## 6. F01 后端装配与工程骨架（首次交付历史）
 
 ### 6.1 前置与写入基线
 
@@ -121,7 +121,7 @@ pnpm 有 @nestjs/core、sharp、unrs-resolver postinstall 被忽略的提示；�
 
 ### 6.4 访问地址、人工验收与下一依赖
 
-首次 dev PID 70443/70452 已随 watch 失败退出。当前保留本库构建产物进程：Web PID **74878**（pnpm start:web）、API PID **74851**（pnpm start:api）。PID 仅本次快照，负责人操作前需复核目录和进程归属。当前访问：
+首次 dev PID 70443/70452 已随 watch 失败退出。首次交付时保留本库构建产物进程：Web PID **74878**（pnpm start:web）、API PID **74851**（pnpm start:api）。这些 PID 本轮已不再监听；当前 dev 快照见第 7 节。历史访问地址：
 
 - Web：`http://localhost:3655`
 - API process health：`http://localhost:3656/api/health`
@@ -137,3 +137,104 @@ pnpm 有 @nestjs/core、sharp、unrs-resolver postinstall 被忽略的提示；�
 未完成验收：dev watch 持续运行、浏览器视觉检查。没有修复磁盘、改变系统权限或移动工程。未实现：F02 数据库/Schema/migration、F03 Auth/Seed、后续 Admin/配置/Secret/运行时/组织/后台壳/系统页/实包。下一候选为 **F02 核心数据库基线**，需要 F01 Review/接收（含上述缺口处理）、负责人指定 Writer 与新库开发/测试凭据准备；本次没有开始 F02。
 
 **F01 完成后停止写入，Writer 交还负责人；本地未暂存、未提交、未推送、未发布，交由 Trea 和负责人检查。**
+
+## 7. F01 验收与开发环境收尾（当前现场）
+
+### 7.1 实际基线、Trea 记录与 Writer
+
+| 维度 | 本轮事实 |
+| --- | --- |
+| 分支 / HEAD | `dev` / `847654135b1b501ddf7140ef7f0ccdcfa6c7f52c`；origin `git@github.com:weiyang86/aij-foundation.git`；本地 origin/dev 与 HEAD 一致，未 fetch/pull |
+| 开始时 status | `git status --short` 无输出；`git status --short --branch` 为 `## dev...origin/dev`，并不存在本轮可见的 F00 未提交项 |
+| Git 与阶段 | `git show 8476541` 包含 F00 文档和 F01 工程（42 文件，+8863/-2）。这是实际提交内容，不表示 F00 有独立提交或 F01 已完成人工验收。本轮修改仍未暂存、未提交，HEAD 不变 |
+| Trea 检查来源 | 只读查看 Trae 原生窗口 `README.md (Preview) — aij-foundation` 的可见最终报告；没有独立检查结果文件，也没有向 Trea 发消息。报告写明 8476541、42 文件、dev 推送、工作区干净；称已清理 `.git/._*` 并 fsck 无错误（2 个 dangling tree）、敏感文件仅 example、首次 9 tests 通过 |
+| Trea 结论边界 | 上述是可见 Git/环境收尾报告；本轮本地 Git 确认 HEAD/跟踪引用一致，旧 pack 旁文件已不存在、Git 不再报该警告。没有替 Trea 重做清理或替负责人确认浏览器/长驻 watch 验收；也没有联网验证远端最新状态 |
+| 唯一 Writer | 用户本轮指派 Codex。只有本聊天在此目录活动；Trae 应用虽已打开，不据此推定正在写入。未观察到同范围并发修改。完成后 Codex 停止写入，Trea 先只读 Review，返工由负责人再指定 Writer |
+| 来源保护 | 只读来源仍为 README/清单中的轻企目录，dev@`cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb`；index SHA-256 `af313d5da18ca523d856d3cf16881043d379ff505d3d7cfb34bbcb5cb3e07d59`、干净 status 保留；本轮没有再扫全库或写源目录 |
+
+### 7.2 实现、检查、验收、运行和数据库分开记录
+
+| 项目 | 状态 |
+| --- | --- |
+| 实现 | 既有 F01 最小 API/Web、空插件装配、环境隔离保持；补错误堆栈/端口错误分类、自身进程组停止、真实保存重载验证工具和 HTTP 回归 |
+| 代码与 HTTP 检查 | 本轮 lint/typecheck、11 tests、API/Web build、health/Web HTTP、保存后自动重载、停止无残留与重复启动拒绝均已实际执行 |
+| 人工验收 | 浏览器视觉、Network、Fast Refresh 浏览器表现和负责人最终接收待确认；没有标记验收通过 |
+| Git | 本轮不 switch/add/commit/push/发布；本地已有 8476541 与本轮未暂存 diff 是两种状态 |
+| 服务运行 | 本轮开始 3655/3656 无监听，旧生产模式 PID 74878/74851 失效；本轮最终保留普通 `pnpm dev`，不是构建产物或生产部署 |
+| 数据库 | 没有 .env、Prisma、Compose、新库实例、连接、migration 或 seed；55432/55433 无监听；health 的 `scope=process`、`database=not-configured` 保持真实 |
+| 尚未实现 | Auth/JWT/管理员登录/RBAC/菜单/业务审计、系统页面、实际包和系统插件；登录与管理路由 404 表示未实现，不表示鉴权拒绝通过 |
+
+### 7.3 watch 原始证据与定向诊断
+
+历史首次启动命令是 `pnpm dev`，实际子命令是 API `nest.js start --watch`、Web `next dev --webpack --port 3655 --hostname 127.0.0.1`。历史会话的已见原始错误为：
+
+| 历史错误 | 路径 / syscall / 堆栈可见范围 |
+| --- | --- |
+| Web `ENOENT`（errno -2） | `.../aij-foundation/apps/web/app`；`syscall=scandir`；Next 输出 `at ignore-listed frames`，原会话没有保存完整调用栈 |
+| Web `EACCES`（errno -13） | `/Volumes/Lexar`；`syscall=mkdir`；另有 `.next/dev/logs` 创建错误；不能由 errno 单独推定是 ACL、系统策略还是挂载故障 |
+| API `TS5083` | 无法读取 `.../aij-foundation/apps/api/tsconfig.json`；编译器诊断没有 Node errno/syscall 字段，不补造 |
+
+本轮获取了真实 fs.watch/fs.watchFile 调用路径与完整 caller/error stack，保存于本库忽略的 `.artifacts/f01-closeout/{api-before,web-before,api-after,web-after}.log`；没有把正常可选路径探测的 ENOENT 当成服务故障，也没有把本轮原始堆栈冒充历史故障堆栈。诊断启动是 `NODE_OPTIONS='--require=<本库绝对路径>/.artifacts/f01-closeout/trace-filesystem.cjs --stack-trace-limit=60 --enable-source-maps' pnpm dev:api` / `pnpm dev:web`。preload 只记录文件路径、进程和错误，不读取环境内容，不吞异常；最终交付恢复普通 `pnpm dev`，不依赖 preload。
+
+原始日志并非“零 ENOENT”：包含不存在的可选 `.corepack.env`、Web env/public/src 探测，以及 webpack 对 `apps/web/Volumes/...` 的额外 watch 路径探测。框架处理这些错误后继续运行，真实 app 路径 watcher 和保存重载成功；没有将这些额外路径探测认定为历史 `scandir/mkdir` 失败的根因，也没有隐去它们。
+
+实际 watcher：
+
+- API：Nest CLI 11.0.21 `lib/compiler/watch-compiler.js` → TypeScript 5.9.3 `createWatchProgram` → `fsWatchWorker` / Node `fs.watch`；tsconfig/source 的 watch 参数已捕获，另有 `fs.watchFile` fallback。不是 SWC 或 Web Watchpack。
+- Web：Next 16.2.6 `server/lib/router-utils/setup-dev-bundler.js` 的 bundled Watchpack 加 webpack `NodeWatchFileSystem` → `DirectWatcher` / Node `fs.watch`。不是只调整 webpack.watchOptions 就能覆盖全部路由/env watcher。
+
+定向路径/权限核对：卷实际 ExFAT、USB、读写挂载；运行用户 uid=501 与卷、目标目录及文件 owner 一致；相关路径 mode=700、accessSync R/W 通过、realpath 一致、无符号链接，未发现 ACL deny。历史时段的系统日志定向查询没有匹配记录；这不证明从未发生拒绝。没有 chmod、磁盘修复、工程搬家、依赖清理或 polling 试错。具体现场在 `.artifacts/f01-closeout/path-and-process-prebuild.json`。
+
+**历史访问错误本轮未复现，根因未确认，不能宣称已修复。** 本轮确认并修复的是：启动器将任意 socket 错误误报占用且丢 cause、API catch 丢原始堆栈、停止 Nest CLI 后 API 子进程残留。若历史错误再现，保留上述诊断日志和当时挂载/权限现场后再定向处理，不把它与这三个已确认问题合并。
+
+### 7.4 实际 diff 与验证
+
+| 修改 | 实际影响 |
+| --- | --- |
+| `scripts/port-availability.mjs` / `scripts/run-app.mjs` | EADDRINUSE 保留占用提示和原始 cause；EACCES/EADDRNOTAVAIL 等报告实际 code/syscall；spawn 错误保留 stack。Unix 独立进程组只覆盖该次启动的 CLI/子进程，SIGINT/SIGTERM 不遗留端口；Windows 分支只保留直接 child 停止，未在 Windows 验收 |
+| `apps/api/src/main.ts` | 启动失败保留 Error.stack；没有更改 health 或添加 DB/Auth |
+| `scripts/verify-dev-reload.mjs` / 根 script | 新增 `pnpm verify:dev`；先断言监听 PID/CWD/dev ancestor，再普通/原子保存两处唯一探针并从真实 HTTP 读取，校验还原 SHA-256；检测并发改动会拒绝覆盖。短暂重启 API，只供独占 Writer 验证 |
+| `scripts/test/port-availability.test.mjs` | 实际 loopback 监听占用拒绝且原监听仍在；EACCES/EADDRNOTAVAIL 分类使用明确标注的构造 Error 单测，不冒充历史复现 |
+| `apps/api/test/assembly.test.ts` | 增加真实 HTTP：登录 404、不批准来源不能获得匹配 CORS header、批准来源 OPTIONS 204；不引入登录实现 |
+| 文档 | README、ROADMAP/CURRENT_STATE、ARCHITECTURE、LOCAL_ENVIRONMENT、SOURCE_PROVENANCE；F00 清单/CSV/审计、AGENTS 与原库保留 |
+
+数据库/模型/Seed/业务接口/权限变化均为无；页面最终字节没有探针，health 字段保持原样。日志变化仅启动失败堆栈与诊断；没有宣称业务审计就绪。新增依赖为零。
+
+| 验证命令 / 行为 | 实际结果 |
+| --- | --- |
+| `pnpm lint` | exit 0，0 warnings；进程组修改后重跑通过 |
+| `pnpm typecheck` | exit 0，API（含测试）和 Web 通过 |
+| `pnpm test` | exit 0，9 项根工程测试 + 2 项真实 Nest 测试 = 11 通过、0 失败；进程组修改后重跑通过 |
+| `pnpm build` | exit 0，Nest 和 Next webpack production build 均通过；根路由动态渲染 |
+| `pnpm dev` + `pnpm verify:dev` | 普通命令启动，普通保存 API 627ms/Web 813ms，原子 rename 保存 API 612ms/Web 440ms 得到探针 HTTP 200；原文件 SHA-256 和真实 health/Web 恢复完成。时间是本机该次结果，不是 SLA |
+| 已确认停止问题复现/修复 | 修复前 API helper SIGTERM 后子 PID 83389 仍占3656；复核 CWD/命令后仅停止该子进程。修复后向本库 API helper SIGINT、Web helper SIGTERM，3656/3655 均释放，15435 PID78510 不变 |
+| 原始启动错误 | 已运行本项目 API 时直接 `node dist/main.js`（cwd=本库 apps/api）失败 exit1，保留实际 EADDRINUSE/listen/127.0.0.1:3656 原始堆栈；未替换现有 API |
+| 真实 launcher 占用保护 | API 已运行时 `pnpm start:api` exit1；日志包含原始 cause 的 code=EADDRINUSE、errno=-48、syscall=listen、address/port；已有 API 保持运行 |
+| HTTP / CORS / 未实现入口 | health/Web 200；批准 Origin 返回 localhost:3655、credentials=true；不批准 Origin 的 health 仍200且返回的 allow-origin 不匹配，不能声称服务端403；批准 preflight204；登录/管理员/轻企插件404 |
+| Browser Use | 本轮再次尝试 localhost3655，工具报 `admin-enforced policy could not be verified` / `security check unavailable` 并拒绝访问；未改策略、未绕过，浏览器验收待人工 |
+
+原始本地证据位于 `.artifacts/f01-closeout/`（Git 忽略，不提交运行日志）：`lint.log`、`typecheck.log`、`test.log`、`build.log`、`dev-final.log`、`dev-reload.json`/`verify-dev.log`、`stop-lifecycle.json`、`api-startup-error.log`、`occupied-launcher.log`、`http-security.json`、`watcher-summary.json`。本轮有限观察期间自动重载正常；不能外推为全天稳定或历史挂载错误已解决。
+
+### 7.5 管理员安全范围与必须人工确认项
+
+代码证据为 runtime-environment、run-app、bootstrap、空 PluginRuntime 和两个 interceptor；HTTP 证据见上一表与 assembly.test.ts。本库当前只实现启动/连接边界：loopback/固定端口、URL/proxy 校验、固定 CORS 来源、空插件拒绝、正常 health 的关联 ID。CORS 控制浏览器能否读取跨源响应，不是管理员授权。404/preflight 不经过 health interceptor，不能声称所有错误/入口都已统一关联或审计。
+
+管理员登录、密码/Token、角色权限、按钮/API 一致、跨产品 issuer/Cookie 与会话安全尚未实现；本轮不扩展 F03/F08。工具的管理员强制访问策略属于 Browser Use 环境，既不是 AIJ 认证模块，也不能由新库代码放行。
+
+人工验收（Trea 只读 Review；需要保存源码时先由负责人指定唯一 Writer）：
+
+1. 浏览器打开 `http://localhost:3655`，核对 AIJ 工程入口、已连接/时间/空插件，无轻企业务导航；检查布局、窄屏、Console 错误。
+2. 打开 `http://localhost:3656/api/health`，核对 service、scope=process、database=not-configured、enabledPlugins=[]；不要据 health 执行建库或标记 DB ready。
+3. 在 Web 的 Console 执行 `fetch('http://localhost:3656/api/health').then(r => r.json()).then(console.log)`，核对真实响应和 Network 的3656/CORS；页面自身是 SSR 请求 API，浏览器 Network 未必有该后端请求。确认未请求3556/3101或轻企接口。非批准来源的浏览器读取限制仍需单独人工确认，不能用 curl 200 推定 CORS 无效。
+4. 独占 Writer 可运行 `pnpm verify:dev`；同时观察页面保存后的 Fast Refresh/刷新行为、Console，确认探针最终消失。自动 HTTP 重载已证明，浏览器端 Fast Refresh 未由工具验收。
+5. 登录/管理员页面当前不存在；只核对404与无虚构功能，不测试不存在的账号。复核未暂存 diff、日志证据、PID/CWD/端口和 Git 事实后，由负责人记录人工验收结论。
+
+### 7.6 运行快照、限制与 Git 收尾建议
+
+2026-10-12 **19:28:52（Asia/Shanghai）** 最终快照：普通 `pnpm dev` 的 Web `http://localhost:3655`，监听 PID **85285**；API `http://localhost:3656/api/health`，监听 PID **85924**，两端 HTTP200。CWD 分别为本库 apps/web、apps/api，祖先命令分别是 Next `dev --webpack`、Nest `start --watch`。该次普通 dev 已观察约10分钟；不是全天稳定性验收。PID 会因保存/重启变化，停止或替换前必须重新核对。开发/测试 PG 55432/55433 无监听；原库 PG15435 PID78510 仅被动检查、未连接或操作。完整现场快照为忽略的 `.artifacts/f01-closeout/handoff.json`。
+
+剩余限制：历史访问错误根因未确认、有限观察无法保证长时间外置盘挂载稳定；Browser Use 工具策略阻止视觉验收；管理员身份/权限与数据库均未实现；Trea 的 Git 报告不代替负责人接收。下一依赖仍是 **F01 人工检查与接收**，随后负责人另行授权 F02 并准备新库凭据，本轮不自动接续。
+
+Git 收尾建议：负责人先只读检查本轮 diff 与已有8476541的内容，核对原有 F00/F01 是否按其规则记录，再决定本轮暂存/提交/推送。若需核对仓库完整性，由负责人参考 Trea 已有报告决定 fsck；本轮没有批量清理元数据、隐藏改动或替其执行 Git 节点。
+
+**本轮交接：Codex 完成检查后停止写入；本轮未暂存、未提交、未推送、未发布。交由 Trea 和负责人检查，需要返工时重新指定唯一 Writer。**

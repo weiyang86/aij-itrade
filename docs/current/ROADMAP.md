@@ -2,15 +2,15 @@
 
 日期：2026-10-12。以下是候选本地 Issue，不是已创建的远端 Issue，也不代表负责人已授权开始。每项半天（约 4 小时）至一天（约 8 小时），包括目标测试、人工步骤、文档和停止写入交接；若超过一天，缩小闭环另拆任务。
 
-F00 完成后先由 Trea 和负责人检查。负责人决定接收 F00、建立 `dev` 与指定下一 Writer；不要把下列任务混进 F00 diff。source HEAD/hash、许可证核定、独立数据库连接、One Issue / One Writer 是后续迁入的共同前置条件。
+F00 阶段要求先由 Trea 和负责人检查，再准备 `dev` 与下一 Writer；本轮实际已经在 dev，但 Git 与验收状态分别记录在 CURRENT_STATE。source HEAD/hash、许可证核定、独立数据库连接、One Issue / One Writer 是后续迁入的共同前置条件。
 
-执行状态（2026-10-12）：负责人本次已确认 F00 验收并指派 Codex 进入实际迁出，当前分支为 dev。**F01 后端装配与工程骨架已实现，lint/typecheck/tests/build 与构建产物启动通过；dev watch 稳定性和浏览器视觉验收缺口未关闭，带限制交给 Trea/负责人 Review；本次已停止写入。** 实际 Git 仍保留 F00 未提交文件的差异在 CURRENT_STATE 记录，未由 Codex 补做提交。下一候选是 F02 核心数据库基线；F01 Review/接收和新库凭据准备完成后才安排，尚未开始。下表任务编号、标题、顺序与范围保持不变。
+执行状态（2026-10-12）：本轮只做 **F01 验收与开发环境收尾**，Writer 为 Codex。开始时 dev@8476541、工作区干净；Trea 可见报告与本地 Git 表明该提交包含 F00 文档和 F01 工程，不预填独立的 F00 提交或 F01 人工验收通过。lint/typecheck、11 tests、API/Web build 与普通/原子保存自动重载已实测；历史访问错误未复现、根因未确认，浏览器人工检查与负责人接收仍待完成。下一候选仍是 F02 核心数据库基线；负责人明确指派、F01 接收和新库凭据准备完成后才安排，本轮不开始。下表任务编号、标题、顺序与范围保持不变。
 
 ## 1. M1：核心后台真实独立启动
 
 | ID | 时长 | 单任务闭环与迁出清单 | 依赖 | 可检查验收 |
 | --- | --- | --- | --- | --- |
-| F01 后端装配与工程骨架 | 半天 | 新 pnpm workspace、private API/Web manifest、必要 TS/Nest/Next/lint 配置；只装配核心骨架、空插件白名单与 process health；统一环境加载与端口（M01/M04/M11） | F00 检查完成；负责人准备 dev | 已本地验证：独立安装/锁文件、lint/typecheck、9 tests、API/Web build、构建产物 3655/3656 HTTP 200 与实时 health；dev watch 读盘后退出，稳定性未通过；待 Review；不宣称 DB ready；视觉检查受工具策略限制未完成 |
+| F01 后端装配与工程骨架 | 半天 | 新 pnpm workspace、private API/Web manifest、必要 TS/Nest/Next/lint 配置；只装配核心骨架、空插件白名单与 process health；统一环境加载与端口（M01/M04/M11） | F00 检查完成；负责人准备 dev | 本轮 lint/typecheck、11 tests、API/Web build、3655/3656 HTTP 与保存重载通过；停止自身进程组无残留；health 仍为 process/DB not-configured；历史访问错误根因未确认，人工浏览器检查与负责人接收待完成，未标验收通过 |
 | F02 核心数据库基线 | 一天 | 新独立开发/测试 Compose、Schema 核心 Sys/Auth/Member/Config/File/Plugin 定义与必需 enum/关系，initial migration、Prisma adapter/连接保护（M04/M18/M20） | F01；新本地凭据 | 55432/55433 新实例/库/账户/卷；validate/generate；空库 migrate deploy/status；拒绝原库/开发库作为测试目标；真实 DB readiness；无业务表 |
 | F03 最小 Seed 与管理员认证 | 半天 | 分层幂等 seed、合成项目组织、最小角色权限菜单、环境初始密码；Auth/JWT 与核心 Guard（M03/M19） | F02 | Seed 两次无重复；登录/me；坏密码/Token/错误 issuer 拒绝；密码/hash 不出响应与日志；新库不带业务菜单/默认资产 |
 | F04 通用管理服务拆分 | 一天 | 从 Admin 混合文件抽取用户/角色/菜单/权限/字典/会员基础管理与审计；AI/CompanyOps 方法不装配（M02/M03） | F03 | 真实 CRUD、普通角色拒绝路径、菜单过滤、写入审计通过；不要求 AI 插件；无 CompanyOps Prisma 调用 |
