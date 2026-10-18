@@ -123,3 +123,22 @@ Prisma配置、编译包装器、目标Schema/CLI测试、公开类型fixture为
 沿用本库已核定Prisma/client6.19.0及AF-006编译入口；manifest/锁文件、依赖版本无新增或升级。目标身份测试与公开类型fixture为本库新写，复用原执行器和核心测试；未迁任何Controller/Service/DTO/Guard。验证是实际validate/generate、44项Schema/CLI断言（21身份+23核心）和API/Web类型门禁，非注册/撤销/单次消费/同意采集运行时证明。
 
 源应用声明缺项及F00版权边界继续适用；不擅自改标MIT/Apache，不把Prisma第三方许可当产品公开分发授权，不发布包。ClientAccountLifecycleRequest按F00留原库，账号导出/注销不宣称实现。原库Git/index/定向文件与容器元数据前后保护见[AF-007执行记录](../execution/AF-007.md)，**Trea待复核、人工待验**。
+
+## 8. AF-008 配置与审计Schema定向抽取及最小适配
+
+日期2026-10-19，唯一Writer Codex；负责人确认AF-007接收，仅指派本项。目标开始dev@`e00ce7a112b30747820ac5d9e1a4e4fa39905317`且工作区干净，该HEAD为负责人已提交AF-007，本轮未提交。来源仍dev@`cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb`；定向Schema文件SHA-256 `018f3cf984c1589059a4fc8a539d59b039b0888626cd4b7c876bf7cc6d1016ef`与F00相同，没有扫描迁入整库。
+
+| 定向来源段 | F00 owner / 目标及适配 |
+| --- | --- |
+| OrganizationProfile、ProjectProfile | AIJ configuration；同名目标Schema；保留归属/品牌容器/通用环境默认，必需组织外键动作显式Restrict/Cascade；无成员/权限关系 |
+| ScopedConfig、ConfigurationChange | AIJ configuration；保留源标量、映射、四元层级唯一和索引；补当前version、历史configId/configVersion、auditLogId与正反向关联，增加版本复合唯一和auditLogId索引 |
+| SecretReference | AIJ secret-center；原引用元数据模型，未添加密钥值/商户字段或默认环境绑定 |
+| AuditLog | AIJ core；保留源快照字段/索引，workspaceId仅可空标量，补configurationChanges反向关联 |
+
+版本/审计字段是本次为当前验收要求补足的Schema设计，不冒充源实现：共4标量、4关系字段、1复合唯一和1普通索引新增。两条可空变更外键明确Restrict/Cascade；历史版本只存捕获值，不引用可变当前version。通用项目/密钥变更仍可不关联具体配置；成对/正数/版本递增/事务审计及脱敏执行留给后续服务与迁移。原13索引保留、新增1索引；没有迁SysConfig/历史migrations/Seed/品牌载荷/商户凭据/用户记录/默认业务Prompt或真实密钥。
+
+为核对通用事件语义和合成引用格式，仅只读以下服务片段/解析器，没有迁入其实现或复制混合依赖：configuration/configuration.service.ts（SHA-256 `33e5d4ded0f5855b9386bc56729233b6a07cbd0bae89bfe2bf6b1498e046d083`）、secret-center/secret-center.service.ts（`54fe07ad5f41d4ae9838119fb3413f9d2009ad6f5539c4fd12ed70bff4b07282`）、secret-center/secret-ref.ts（`329254ac3e146c38089bead4211602056a67ec8089434ddcea192a36b0b9cbbf`），均在源apps/api/src/下。仅Schema定义按表中方式抽取，Prisma配置/版本/包装器及manifest/锁文件不变；没有Controller/Service/DTO/Guard迁入。
+
+公开类型fixture和配置Schema测试为本库新写，复用原验证执行器及44项身份/核心断言，新增24项后共68项，实际validate/generate与类型门禁通过。原12模型和2枚举逐块字节不变证明、源字段保留及明确新增差异在.artifacts/af-008/{source-extraction,handoff}.json。目标使用生成副本规范对齐空格，不改变字段值或原12模型定义。
+
+源应用许可证声明缺项和既有版权边界保持；本地定向抽取不等于公开分发授权，不擅自改标MIT/Apache、不发布包。项目组织不替代客户Workspace授权，引用模型不等于密钥校验/存储策略或审计脱敏已实现。保护与完整实际结果见[AF-008执行记录](../execution/AF-008.md)，**Trea待复核、人工待验**。

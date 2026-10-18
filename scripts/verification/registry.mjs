@@ -13,6 +13,35 @@ const databaseEffects = {
 // Each future database-writing entry needs an actual test-database-target prerequisite;
 // source probes need uniqueWriter=true and AIJ_VERIFY_WRITER=<task ID>.
 export const taskRegistry = {
+  "AF-008": {
+    title: "配置与审计Schema",
+    prerequisites: [{
+      id: "node-24-and-prisma-6",
+      command: [process.execPath, "--input-type=module", "--eval", "import a from 'node:assert/strict';import {schemaInvocation} from './scripts/prisma-schema.mjs';a.equal(process.versions.node.split('.')[0],'24');schemaInvocation(['validate']);"],
+      files: ["package.json", "pnpm-lock.yaml", "apps/api/package.json", "apps/api/prisma.config.mjs", "apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs", "docs/execution/AF-007.md", "docs/generated/PRISMA_MODEL_OWNERSHIP.csv"],
+      verification: ["Node24、本库Prisma/client6.19.0及AF-007实际前置/owner文件；无真实环境或数据库连接"], effects: artifactOnly
+    }],
+    steps: [{
+      id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+      files: ["apps/api/prisma.config.mjs", "apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+      verification: ["真实validate，六新模型及原十二模型、层级唯一/版本/审计关系闭合；无迁移/建表"], effects: artifactOnly
+    }, {
+      id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+      files: ["apps/api/prisma.config.mjs", "apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+      verification: ["真实生成6.19.0客户端，只写本库忽略产物，不使用数据库凭据"],
+      effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] }
+    }, {
+      id: "configuration-identity-core-tests", kind: "node-test",
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/configuration-schema.test.mjs", "scripts/verification/client-identity-schema.test.mjs", "scripts/verification/rbac-schema.test.mjs"],
+      testFiles: ["scripts/verification/configuration-schema.test.mjs", "scripts/verification/client-identity-schema.test.mjs", "scripts/verification/rbac-schema.test.mjs"],
+      files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs", "docs/generated/PRISMA_MODEL_OWNERSHIP.csv"],
+      verification: ["完整18模型/2枚举及六新模型的owner；层级唯一、当前/历史版本、审计链接/删除策略；无真密钥列/品牌默认或客户权限关系；真实Prisma四种失败路径；原44身份/核心断言回归"], effects: artifactOnly
+    }, {
+      id: "generated-client-typecheck", kind: "check", command: ["pnpm", "--filter", "@aij/api", "typecheck"],
+      files: ["apps/api/tsconfig.test.json", "apps/api/test/types/configuration-schema.ts", "apps/api/test/types/client-identity-schema.ts", "apps/api/test/types/rbac-schema.ts"],
+      verification: ["公开类型实际消费配置/版本/审计FK；workspace/权限/密钥值/错误版本/缺组织为编译错误；无账号/连接或写入"], effects: artifactOnly
+    }]
+  },
   "AF-007": {
     title: "通用客户身份Schema",
     prerequisites: [{
@@ -35,7 +64,7 @@ export const taskRegistry = {
       command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/client-identity-schema.test.mjs", "scripts/verification/rbac-schema.test.mjs"],
       testFiles: ["scripts/verification/client-identity-schema.test.mjs", "scripts/verification/rbac-schema.test.mjs"],
       files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs", "docs/generated/PRISMA_MODEL_OWNERSHIP.csv"],
-      verification: ["完整12模型边界/5身份owner/管理员客户隔离；令牌消费与失效字段、会话撤销、同意版本及哈希、限流复合唯一和索引；三种真实P1012拒绝；原23核心断言回归，定义不冒充业务服务"], effects: artifactOnly
+      verification: ["12管理/身份模型子集及5身份owner/管理员客户隔离；全部模型业务禁入；令牌消费与失效字段、会话撤销、同意版本及哈希、限流复合唯一和索引；三种真实P1012拒绝；原23核心断言回归，定义不冒充业务服务"], effects: artifactOnly
     }, {
       id: "generated-client-typecheck", kind: "check", command: ["pnpm", "--filter", "@aij/api", "typecheck"],
       files: ["apps/api/tsconfig.test.json", "apps/api/test/types/client-identity-schema.ts", "apps/api/test/types/rbac-schema.ts"],

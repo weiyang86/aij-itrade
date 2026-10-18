@@ -236,3 +236,147 @@ model ClientAuthRateBucket {
   @@index([windowStartedAt])
   @@map("client_auth_rate_bucket")
 }
+
+// AF-008: configuration, reference and audit definitions; provenance section 8.
+model OrganizationProfile {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  name        String
+  legalEntity String?   @map("legal_entity")
+  status      String    @default("active")
+  meta        Json?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  projects ProjectProfile[]
+
+  @@index([status])
+  @@map("organization_profile")
+}
+
+model ProjectProfile {
+  id             String    @id @default(cuid())
+  organizationId String    @map("organization_id")
+  code           String    @unique
+  name           String
+  legalEntity    String?   @map("legal_entity")
+  timezone       String    @default("Asia/Shanghai")
+  currency       String    @default("CNY")
+  locale         String    @default("zh-CN")
+  brand          Json?
+  environment    String    @default("development")
+  status         String    @default("active")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  organization OrganizationProfile @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([organizationId, status])
+  @@map("project_profile")
+}
+
+model ScopedConfig {
+  id          String    @id @default(cuid())
+  scope       String
+  scopeId     String    @map("scope_id")
+  pluginCode  String    @default("") @map("plugin_code")
+  configKey   String    @map("config_key")
+  configValue String    @map("config_value")
+  valueType   String    @default("string") @map("value_type")
+  name        String
+  description String?
+  sensitive   Boolean   @default(false)
+  isPublic    Boolean   @default(false) @map("is_public")
+  status      String    @default("active")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  // AF-008: revision metadata only; atomic version checks belong to the future service.
+  version Int                   @default(1)
+  changes ConfigurationChange[]
+
+  @@unique([scope, scopeId, pluginCode, configKey])
+  @@index([scope, scopeId, status])
+  @@index([pluginCode, configKey])
+  @@map("scoped_config")
+}
+
+model ConfigurationChange {
+  id             String    @id @default(cuid())
+  eventType      String    @default("configuration.changed") @map("event_type")
+  scope          String
+  scopeId        String    @map("scope_id")
+  pluginCode     String    @default("") @map("plugin_code")
+  configKey      String    @map("config_key")
+  operatorId     String?   @map("operator_id")
+  operatorName   String?   @map("operator_name")
+  changeMetadata Json?     @map("change_metadata")
+  status         String    @default("recorded")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  // Optional for non-scoped events such as project metadata or reference changes.
+  // Captured version is historical, not an FK to the mutable current version.
+  configId      String?       @map("config_id")
+  configVersion Int?          @map("config_version")
+  auditLogId    String?       @map("audit_log_id")
+  config        ScopedConfig? @relation(fields: [configId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  auditLog      AuditLog?     @relation(fields: [auditLogId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([configId, configVersion])
+  @@index([auditLogId])
+  @@index([scope, scopeId, createdAt])
+  @@index([configKey])
+  @@map("configuration_change")
+}
+
+model SecretReference {
+  id              String    @id @default(cuid())
+  ref             String    @unique
+  provider        String
+  description     String?
+  status          String    @default("active")
+  lastCheckedAt   DateTime? @map("last_checked_at")
+  lastCheckStatus String?   @map("last_check_status")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
+
+  @@index([provider, status])
+  @@map("secret_reference")
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  module         String
+  action         String
+  userId         String?  @map("user_id")
+  userName       String?  @map("user_name")
+  method         String?
+  path           String?
+  requestSummary Json?    @map("request_summary")
+  status         String   @default("success")
+  errorMessage   String?  @map("error_message")
+  resourceType   String   @map("resource_type")
+  resourceId     String?  @map("resource_id")
+  beforeData     Json?    @map("before_data")
+  afterData      Json?    @map("after_data")
+  ip             String?
+  userAgent      String?  @map("user_agent")
+  workspaceId    String?  @map("workspace_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  configurationChanges ConfigurationChange[]
+
+  @@index([userId])
+  @@index([userName])
+  @@index([module])
+  @@index([action])
+  @@index([createdAt])
+  @@index([workspaceId, createdAt], map: "audit_log_workspace_created_idx")
+  @@map("audit_log")
+}

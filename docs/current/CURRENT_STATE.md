@@ -1,8 +1,8 @@
-# 当前状态与 AF-007 通用客户身份Schema
+# 当前状态与 AF-008 配置/引用/审计Schema
 
-日期：2026-10-19（Asia/Shanghai）。当前任务：**AF-007：迁入通用客户身份Schema**，阶段P1。负责人已确认AF-006接收。新增5身份模型，保留7核心模型/2枚举；Prisma/client固定6.19.0，实际validate/generate、44项身份/核心Schema断言和生成类型检查通过，根lint/typecheck均0。未执行迁移/建表/Seed/SQL或复制真实会员；注册/登录/找回、实际会话撤销/单次消费、账号导出/注销及Auth/Guard未实现。API仍未装配数据库或认证服务，AF-005两本地实例保持；AF-007的Trea复核和人工验收待执行，正式底座未完成。
+日期：2026-10-19（Asia/Shanghai）。当前任务：**AF-008：迁入配置与审计Schema**，阶段P1。负责人已确认AF-007接收。新增6模型并补最小版本/审计关联，原12模型/2枚举定义不变，当前18模型/2枚举；Prisma6.19 validate/generate、68项配置/身份/核心断言和公开类型检查通过，根lint/typecheck均0。没有迁移/建表/Seed/SQL或真实品牌/凭据/用户/业务Prompt数据；配置版本事务、Secret adapter、审计写入/脱敏、认证/权限等服务未实现。项目组织仅作归属，不提供客户租户授权。API未接数据库，AF-005两本地实例保持；AF-008的Trea复核和人工验收待执行，正式底座未完成。
 
-**当前现场以第14节及[AF-007执行记录](../execution/AF-007.md)为准。** 第1–13节是F00/F01/AF-001至AF-006历史快照，旧待接收/未提交、HEAD/PID与测试不代替当前事实。AF-006接收来自负责人本轮指派，不反填历史Review；正式目标仍见[发行配置与验收边界](RELEASE_PROFILES.md)。
+**当前现场以第15节及[AF-008执行记录](../execution/AF-008.md)为准。** 第1–14节是F00/F01/AF-001至AF-007历史快照，旧待接收/未提交、HEAD/PID与测试不代替当前事实。AF-007接收来自负责人本轮指派，不反填历史Review；正式目标仍见[发行配置与验收边界](RELEASE_PROFILES.md)。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -349,3 +349,17 @@ HEAD/分支/remote保持，未暂存/提交/推送/分支/PR/merge/tag/发布/�
 当前无本项阻塞；其余Schema、initial migration/数据库约束实测、Prisma服务/readiness、Seed、客户认证运行时/导出注销与实际插件/发行均待另行指派，不据本项宣布完整F02或F07完成。来源/删减证明见SOURCE_PROVENANCE第7节，完整差异/命令/退出码/地址/账号获取和人工步骤见[AF-007执行记录](../execution/AF-007.md)，最终审计在.artifacts/af-007/handoff.json。
 
 未暂存/提交/推送/创建分支或PR/merge/tag/发布/部署；分支/HEAD/remote保持本次基线。**Trea待复核、人工待验**，负责人控制验收与Git节点。Codex交付后立即停止写入，不接续下一编号。
+
+## 15. AF-008 配置与审计Schema（当前现场）
+
+开始为dev@`e00ce7a112b30747820ac5d9e1a4e4fa39905317`、工作区干净，开始Git命令均0；该HEAD为前序已接收AF-007的15文件+527/-26，不计本项差异。没有回退7cbaf80/8476541，没有负责人Git节点操作。写Schema前实际verify:task AF-007=0、44断言/编译前置通过；基线在.artifacts/af-008/baseline.json及前置报告.artifacts/verification/AF-007/run-ClFeAE/report.json。
+
+- 按F00 owner抽取OrganizationProfile、ProjectProfile、ScopedConfig、ConfigurationChange、SecretReference、AuditLog，分别归AIJ configuration/secret-center/core。原12模型/2枚举逐块字节不变；不迁SysConfig/其他未指派模型或服务。原字段/映射/默认/13索引保留，只有项目组织必需外键动作显式声明。
+- 来源缺显式配置版本和审计FK，本项明确新增ScopedConfig.version，以及ConfigurationChange.configId/configVersion/auditLogId共4标量、4正反向关系、版本复合唯一和审计索引。新变更链接为可空Restrict/Cascade，历史版本只捕获值、不外键关联可变当前version；支持来源项目资料/密钥等非具体配置事件。版本递增/正数和配对/并发/事务审计规则未实施，不能用Schema定义代替运行时证据。
+- 层级唯一为[scope, scopeId, pluginCode, configKey]；项目/组织code和SecretReference.ref唯一。引用模型无密钥值/商户凭据列，无默认业务载荷、品牌/用户/Prompt或真实引用绑定。通用String/JSON的敏感内容校验/脱敏仍需服务层，不宣称Schema已阻止任意敏感字符串。
+- 项目组织只有Project↔Organization归属关系，无客户成员/权限/会话关系；AuditLog.workspaceId保持可空上下文标量，不提供租户权限。原身份/管理模型未新增组织启动依赖，本轮68项检查为24项配置审计、21项身份、23项核心，均真实执行。
+- 最终verify:task AF-008的前置/validate/generate/68有效用例/公开类型均exit0，零fail/skip/todo；报告.artifacts/verification/AF-008/run-MJ1mf8/report.json。四种配置Schema非法路径均真实P1012/exit1；根lint/typecheck=0；未知AF-009=2。原身份测试改为其12项owner子集，完整18模型集合由AF-008约束，业务禁入检查仍全局执行，没有空PASS。初次68项也通过；复核合成引用格式及注册文字后再跑最终报告，没有隐藏失败门禁。
+
+本项有Schema/测试/文档及忽略产物写入，未新增依赖或改manifest/锁文件/Prisma包装器。没有数据库连接/SQL/迁移/Seed、真实客户或配置记录、Controller/Service/DTO/Guard、API/页面/权限执行或实际业务审计变化。Web3655/API3656无监听，本库55432/55433与原15435容器ID/StartedAt/restart/PID保持；没有服务启停、改卷/账户或旧库连接。原库Git/index及定向源文件hash保持；完整差异、来源适配、命令/退出码、证据、地址与人工步骤见[AF-008执行记录](../execution/AF-008.md)，最终审计在.artifacts/af-008/handoff.json。
+
+本项无当前阻塞。其余Schema、initial migration/持久化约束、Prisma服务/readiness、Seed、配置/引用/审计运行时、Auth/权限/客户Workspace及发行均待独立指派；本项仅为F02/F05/F06数据前置。HEAD/分支/remote保持，未暂存/提交/推送/创建分支或PR/merge/tag/发布/部署。**Trea待复核、人工待验**，不替负责人打勾；交付后Codex停止写入，不接续下一编号。

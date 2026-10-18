@@ -2,9 +2,9 @@
 
 AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程装配、运行时和系统插件；轻企业务由独立的 `qingqi-ai-consultant` 仓库维护。
 
-**当前阶段：P1 数据库与最小数据基线；AF-007 通用客户身份Schema。** 负责人已确认AF-006接收。本轮新增5个AIJ identity模型，保留7个core模型和2个枚举；Prisma6.19.0 validate/generate、44项目标/核心断言及生成类型检查通过，没有迁移、建表、Seed或真实会员数据。AF-005的两套独立PostgreSQL保持运行于127.0.0.1:55432/55433。注册/登录/找回、账号导出/注销、Auth/Guard、管理服务、页面及实际包/插件仍未实现。API尚未接数据库，health仍仅证明API进程响应；历史外置盘访问错误根因仍未确认。
+**当前阶段：P1 数据库与最小数据基线；AF-008 配置与审计Schema。** 负责人已确认AF-007接收。本轮新增6模型并补最小配置版本/审计关联，原12模型/2枚举定义不变；Prisma6.19 validate/generate、68项目标/回归断言和类型门禁通过。没有迁移、建表、Seed或业务配置/真实凭据/用户数据。项目归属组织不作为客户租户权限边界；版本递增、配置/密钥/审计服务、认证/管理页面及实际包/插件仍未实现。AF-005两本地数据库55432/55433保持运行，API仍未接数据库；health只证明API进程响应，历史外置盘错误根因未确认。
 
-正式交付分为 `aij-base`、`aij-ai-standard` 和按需插件三个发行配置，能力状态与新项目安装、数据隔离、插件生命周期、升级恢复门禁见 [发行配置与验收边界](docs/current/RELEASE_PROFILES.md)。本轮只交付客户身份Schema与离线校验，不启用插件。AF-007的Trea复核和人工验收待执行，不自动开始后续任务；前序历史待验记录保留。
+正式交付分为 `aij-base`、`aij-ai-standard` 和按需插件三个发行配置，能力状态与新项目安装、数据隔离、插件生命周期、升级恢复门禁见 [发行配置与验收边界](docs/current/RELEASE_PROFILES.md)。本轮仅交付配置/引用/审计Schema与离线校验，不启用插件。AF-008的Trea复核和人工验收待执行，不自动开始后续任务；前序历史待验记录保留。
 
 ## 从这里检查
 
@@ -28,6 +28,8 @@ AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程�
 | [AF-006 执行记录](docs/execution/AF-006.md) | 来源抽取、真实校验、影响与本轮交接 |
 | [客户身份Schema](docs/development/CLIENT_IDENTITY_SCHEMA.md) | 五模型owner、会话/令牌/同意字段、身份隔离与未实现服务 |
 | [AF-007 执行记录](docs/execution/AF-007.md) | 实际基线、44项断言、生成证据与人工交接 |
+| [配置/引用/审计Schema](docs/development/CONFIGURATION_SCHEMA.md) | 六模型owner、版本/审计适配、归属与租户授权区别及未实现服务 |
+| [AF-008 执行记录](docs/execution/AF-008.md) | 实际基线、68项断言、证据及人工交接 |
 | [迁出清单](docs/governance/F00_MIGRATION_INVENTORY.md) | 源文件、能力、依赖、owner、目标、方式、验收 |
 | [下一阶段任务](docs/current/ROADMAP.md) | 半天至一天的单任务闭环与依赖顺序 |
 | [独立本地环境](docs/development/LOCAL_ENVIRONMENT.md) | 独立数据库、端口、凭据、Cookie 和运行隔离 |
@@ -38,9 +40,9 @@ AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程�
 
 ## 运行与协作约定
 
-- `main` 保存稳定版本，`dev` 用于日常开发。AF-007开始现场为 `dev@dd6261085de2fece7105b9da605769c7cf289f90`、工作区干净；该HEAD为前序已接收AF-006，本轮改动另计且未暂存、未提交。不回退到7cbaf80/8476541；未联网核对远端状态。
+- `main` 保存稳定版本，`dev` 用于日常开发。AF-008开始现场为 `dev@e00ce7a112b30747820ac5d9e1a4e4fa39905317`、工作区干净；该HEAD为前序已接收AF-007，本轮改动另计且未暂存、未提交。不回退到7cbaf80/8476541；未联网核对远端状态。
 - 一个 Issue 同时只有一个 Writer；每次交付停止写入，由 Trea 与负责人检查。提交、推送和发布仍由负责人控制。
-- AF-003历史实测Web `http://localhost:3655`、API `http://localhost:3656/api/health`与两个合成API，随后停止；AF-007没有启动Web/API。当前仅本库PostgreSQL55432/55433保持运行供人工验收，没有产品数据库迁移/Seed。
+- AF-003历史实测Web `http://localhost:3655`、API `http://localhost:3656/api/health`与两个合成API，随后停止；AF-008没有启动Web/API。当前仅本库PostgreSQL55432/55433保持运行供人工验收，本轮没有产品数据库迁移/Seed。
 - 启动器只解析本库根目录 `.env`（可选）；不执行 shell 环境文件、不读原库 .env。没有 .env 时使用经校验的 3655/3656 默认值；真实环境变量优先。F01 不使用 JWT 或数据库凭据。
 - 本机 ExFAT 使用 `.npmrc` 的 hoisted/copy 布局；依赖由 pnpm 安装到新库，不链接原库 node_modules。锁文件以源 manifest 选定的版本重建，未复制原完整锁文件。
 
@@ -74,13 +76,14 @@ pnpm run verify:task -- AF-003
 pnpm run verify:task -- AF-004
 pnpm run verify:task -- AF-006
 pnpm run verify:task -- AF-007
+pnpm run verify:task -- AF-008
 pnpm run verify:task -- AF-002 --prepare-manual
 ```
 
-当前注册AF-002至AF-007。AF-004显式config-only，不连接数据库；AF-005有真实数据库测试及人工准备命令。AF-007执行Prisma validate/generate、21身份+23核心断言及生成类型检查，无数据库连接或准备钩子。AF-006仅针对其核心owner回归，其历史构建/验收证据保留。证据在忽略的.artifacts/verification/，注册与准备边界见任务校验规范。
+当前注册AF-002至AF-008。AF-004显式config-only，AF-005有真实数据库测试/准备命令；AF-008实际执行Prisma validate/generate、24配置审计+21身份+23核心断言及生成类型检查，无数据库连接或准备钩子。完整18模型边界由AF-008检查，前序按其owner子集保留断言。证据在忽略的.artifacts/verification/，注册与准备边界见任务校验规范。
 
-AF-005历史已执行普通校验和prepare-manual（PREPARED，未代替验收），本轮未重跑这些数据库操作。实例和合成哨兵保留，初始密码仅在.local-data/postgres/dev或test/postgres-password等本机忽略文件。Trea不运行准备模式。AF-007当前普通校验exit0，未知AF-008实测exit2；AF-006阶段AF-007未知等证据仍在旧执行记录。
+AF-005历史已执行普通校验和prepare-manual（PREPARED，未代替验收），本轮未重跑这些数据库操作。实例和合成哨兵保留，初始密码仅在.local-data/postgres/dev或test/postgres-password等本机忽略文件。Trea不运行准备模式。AF-008当前普通校验exit0，未知AF-009实测exit2；前序未知编号的证据仍在旧执行记录。
 
 `pnpm run db:up -- both` 创建/复用本库实例；`pnpm run db:check -- dev` 和 `pnpm run db:check -- test` 默认真实认证并核对database/user/sessionUser。`--config-only` 才只返回CONFIG_VALID。停止用 `pnpm run db:stop -- both`，随后可用 `pnpm run db:cleanup -- both` 删除已停止的自有容器/网络，卷与凭据保留。具体环境优先级、归属保护与人工步骤见独立数据库实例文档。
 
-只读来源：`/Users/lei/Documents/余总合作/轻启AI/qingqi-ai-consultant`，AF-007核对HEAD仍为 `cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb`、工作区干净，Git index及定向Schema hash保持。此次仅抽取已核定identity owner的五模型，未连接原库；来源及许可见SOURCE_PROVENANCE第7节。后续迁入仍须逐项核对版本、依赖、owner与声明，不能以本清单替代实际测试。
+只读来源：`/Users/lei/Documents/余总合作/轻启AI/qingqi-ai-consultant`，AF-008核对HEAD仍为 `cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb`、工作区干净，Git index及定向Schema hash保持。此次只抽取六模型并作明确版本/审计适配，未连接原库；来源、只读语义核对与许可见SOURCE_PROVENANCE第8节，不以清单或定义替代实际运行时验收。

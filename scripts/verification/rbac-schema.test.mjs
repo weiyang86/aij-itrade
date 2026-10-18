@@ -13,7 +13,7 @@ const schemaPath = resolve(apiRoot, "prisma/schema.prisma");
 const schema = readFileSync(schemaPath, "utf8");
 const names = ["SysUser", "SysRole", "SysPermission", "SysMenu", "SysUserRole", "SysRolePermission", "SysRoleMenu"];
 // AF-007 adds a separate identity owner. Keep the seven core assertions intact;
-// the identity suite checks the complete model set, and business checks below remain global.
+// each owner suite checks its definitions; the latest schema task bounds the full model set.
 const models = Prisma.dmmf.datamodel.models.filter((m) => names.includes(m.name));
 const model = (name) => { const value = models.find((m) => m.name === name); assert.ok(value, name); return value; };
 const field = (name, key) => { const value = model(name).fields.find((f) => f.name === key); assert.ok(value, name + "." + key); return value; };

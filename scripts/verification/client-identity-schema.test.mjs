@@ -11,6 +11,8 @@ const { Prisma } = require("@prisma/client");
 const models = Prisma.dmmf.datamodel.models;
 const coreNames = ["SysUser", "SysRole", "SysPermission", "SysMenu", "SysUserRole", "SysRolePermission", "SysRoleMenu"];
 const identityNames = ["MemberUser", "ClientAuthSession", "ClientAuthOneTimeToken", "ClientConsentRecord", "ClientAuthRateBucket"];
+// Later owners have their own bounded schema suite; retain this identity/core projection.
+const identityAndCoreModels = models.filter((m) => [...coreNames, ...identityNames].includes(m.name));
 const tables = ["member_user", "client_auth_session", "client_auth_one_time_token", "client_consent_record", "client_auth_rate_bucket"];
 const schemaPath = resolve(apiRoot, "prisma/schema.prisma");
 const schema = readFileSync(schemaPath, "utf8");
@@ -18,10 +20,10 @@ const model = (name) => { const m = models.find((m) => m.name === name); assert.
 const field = (name, key) => { const f = model(name).fields.find((f) => f.name === key); assert.ok(f, name + "." + key); return f; };
 const block = (name) => { const b = schema.match(new RegExp("^model " + name + " \\{([\\s\\S]*?)^\\}", "m"))?.[1]; assert.ok(b, name); return b; };
 
-test("actual generated client matches current schema and exactly seven core plus five identity models", () => {
+test("actual generated client matches current schema and its seven core plus five identity definitions", () => {
   assert.equal(Prisma.prismaVersion.client, "6.19.0");
   assert.equal(readFileSync(require.resolve(".prisma/client/schema.prisma"), "utf8"), schema);
-  assert.deepEqual(models.map((m) => m.name), [...coreNames, ...identityNames]);
+  assert.deepEqual(identityAndCoreModels.map((m) => m.name), [...coreNames, ...identityNames]);
   assert.deepEqual(identityNames.map((name) => model(name).dbName), tables);
   assert.deepEqual(Prisma.dmmf.datamodel.enums.map((e) => e.name), ["UserStatus", "ResourceType"]);
 });
@@ -35,6 +37,8 @@ test("five identity owners match F00 without a workspace, business or lifecycle 
   }
   for (const m of models) {
     assert.doesNotMatch(m.name, /Qingqi|Workspace|Company|Diagnos|Order|Entitlement|Fde|Site|Lifecycle/);
+  }
+  for (const m of identityAndCoreModels) {
     for (const f of m.fields.filter((f) => f.kind === "object")) {
       assert.ok([...coreNames, ...identityNames].includes(f.type), m.name + "." + f.name);
       assert.ok((coreNames.includes(m.name) ? coreNames : identityNames).includes(f.type), "admin/client relation crosses identity owners");

@@ -1,4 +1,4 @@
-# 任务校验入口（AF-002建立，AF-003至AF-007扩展）
+# 任务校验入口（AF-002建立，AF-003至AF-008扩展）
 
 在仓库根目录用 Node24 / pnpm10 执行：
 
@@ -9,10 +9,11 @@ pnpm run verify:task -- AF-004
 pnpm run verify:task -- AF-005
 pnpm run verify:task -- AF-006
 pnpm run verify:task -- AF-007
+pnpm run verify:task -- AF-008
 pnpm run verify:task -- AF-002 --prepare-manual
 ```
 
-当前注册AF-002至AF-007。AF-003含构建/HTTP；AF-004显式config-only断言无DB连接。AF-005含真实PostgreSQL用例，声明启动/重启两套本库服务及合成哨兵写入，不是只读/零写入校验。AF-006校验7核心模型；AF-007实际执行Prisma validate/generate、21身份+23核心断言及生成类型检查，完整集合为12模型/2枚举，无服务启动或DB连接，不是迁移/认证验收。CLI接受一个AF编号、至多一个可选--及--prepare-manual，不接受自定义命令/注册表/跳过前置。未知AF-008实测exit2，前序未注册编号的记录保留为历史。
+当前注册AF-002至AF-008。AF-003含构建/HTTP；AF-004显式config-only无DB连接；AF-005有真实PostgreSQL/自有服务启停和合成哨兵写入，非只读校验。AF-008执行Prisma validate/generate、24配置审计+21身份+23核心断言及公开类型检查，当前完整18模型/2枚举，无服务启动或DB连接，不是迁移/配置事务/审计服务验收。前序按owner子集保留断言，完整集合由当前任务约束。CLI仅接受一个AF编号、至多一个可选--及--prepare-manual；未知AF-009实测exit2，旧未知编号证据保留。
 
 ## 注册表与审查
 
@@ -49,4 +50,4 @@ AF-003/AF-004仍无准备钩子；AF-005已由Codex执行准备，实际URL、DB
 
 文件创建请求 mode0600/目录0700，但实际权限受文件系统影响，本机 ExFAT 不作为 POSIX 权限支持证明。真实凭据仍由负责人安全配置，报告中不得存放。
 
-AF-002初始48项自身测试保留；AF-005新增3项，目前51项。AF-006/007无准备钩子、产品账号或新服务；人工检查见[AF-007记录](../../docs/execution/AF-007.md)。AF-005实例/工具连接、AF-006/007部分Schema/客户端编译已实现，迁移/Auth/实际插件与正式底座仍未完成；账号导出/注销不因定义或字段存在而视为已实现。
+AF-002初始48项自身测试保留；AF-005新增3项，目前51项。AF-006至AF-008均无准备钩子、产品账号或新服务；人工检查见[AF-008记录](../../docs/execution/AF-008.md)。已有部分Schema/客户端编译不代表迁移、Auth、配置/密钥/审计运行时或正式底座完成，也不提供账号导出/注销能力。
