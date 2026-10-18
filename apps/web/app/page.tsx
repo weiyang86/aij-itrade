@@ -10,7 +10,7 @@ async function getHealth(): Promise<HealthResponse["data"] | null> {
     const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/health`, { cache: "no-store", signal: AbortSignal.timeout(3000) });
     if (!response.ok) return null;
     const body = await response.json() as HealthResponse;
-    if (!body.success || body.data.service !== "aij-foundation-api" || body.data.scope !== "process") return null;
+    if (!body.success || body.data.service !== process.env.AIJ_API_SERVICE || body.data.scope !== "process") return null;
     return body.data;
   } catch { return null; }
 }

@@ -1,6 +1,6 @@
 # 独立开发环境约定
 
-F01 已实现 API/Web 环境加载、端口和进程启动，实际运行于 3655/3656。没有创建真实 .env、Compose、数据库或容器；55432/55433 和数据库/身份配置仍由后续对应任务接入。F00 预检保留为历史证据，当前验证见文末 F01 记录。
+2026-10-18 AF-003：宿主默认Web3655/API3656保留，生成项目可显式配置自己的身份、端口和隔离字段，详见 [项目配置契约](PROJECT_CONFIGURATION.md)。本轮已在测试生命周期内实测宿主与两个合成API并停止自有服务，当前未保留运行；未创建真实.env、Compose或数据库。55432/55433保留，数据库/Auth实现仍待后续迁入。F00/F01预检、PID与运行描述保留为历史，当前验证见AF-003执行记录。
 
 ## 1. 端口与数据库
 
@@ -12,7 +12,7 @@ F01 已实现 API/Web 环境加载、端口和进程启动，实际运行于 365
 | 集成测试 PostgreSQL | `127.0.0.1:55433`，DB/User `aij_foundation_test` | 独立实例/数据库/账户/卷；不得 fallback 到开发或原库 DATABASE_URL |
 | Compose project | `aij-foundation-dev`；测试另用 `aij-foundation-test` | 不复用 qingqi 容器名/项目名/volume；不要设置冲突的固定 container_name |
 | 数据卷（目标） | `aij-foundation-dev_postgres_data`；测试 `aij-foundation-test_postgres_data` | 由各自 project 和 volume 定义生成；不声明 external 旧卷，不挂载原工程 data |
-| 文件数据（目标） | 新库 `.local-data/storage` | 源 Storage adapter 实际目录需适配；不读取/复用旧 uploads |
+| 文件数据（契约；文件服务未迁入） | 新库 `.local-data/aij-foundation/development/storage`，其他项目按projectId/APP_ENV分开 | 不移动既有目录，不读取/复用旧uploads；测试仅在.artifacts/写合成文件 |
 
 2026-10-12 本机 `lsof -nP -iTCP:<port> -sTCP:LISTEN` 对上述四端口均无监听结果。此结论是当时预检，不是长期保留；下一启动前复检。没有读取原 `.env`，没有连接原 PostgreSQL，原环境实际 host/user/db 值未验证。
 
@@ -24,14 +24,14 @@ F01 已实现 API/Web 环境加载、端口和进程启动，实际运行于 365
 
 开发数据库密码、管理员初始密码和四类 JWT/认证 Secret 均为空，在后续启用数据库/认证任务时本地生成，不共享原值。对应能力启用后必须拒绝空值/模板值，不能使用源 auth 默认 secret。F01 没有这些模块，不能把其未消费的变量视为已经验证安全或配置完毕。
 
-`WEB_PORT` 在 F01 已接入，API_PORT/WEB_URL/NEXT_PUBLIC_API_URL/TRUST_PROXY_HOPS 也已共同校验；旧端口、外部/带凭据 URL 和非法 proxy hops 均拒绝。JWT_ISSUER、Cookie 名、ADMIN_TOKEN_STORAGE_KEY 与存储能力仍待身份/组织/前端/文件任务实现。源 storage.adapter 已读取 LOCAL_STORAGE_ROOT，但相对路径基于 cwd；附件任务须统一到新库 `.local-data/storage`。F01 不提前解析数据库连接或使用 JWT/文件配置。
+AF-003由唯一解析器校验宿主默认值与生成项目显式参数；旧项目、外部/带凭据URL、无效端口、未分环境的issuer/Cookie/存储路径拒绝。JWT_ISSUER、Cookie派生名和管理员storage key已形成配置契约，但尚无真实Token/Cookie或文件服务。LOCAL_STORAGE_ROOT基于项目根解析而不是应用cwd；宿主契约路径为 `.local-data/aij-foundation/development/storage`，不迁移既有数据。条件数据库URL只做合成目标校验，不建立连接。
 
 | 关切 | 源库实际值 | 新库要求 |
 | --- | --- | --- |
-| JWT issuer | `qingqi-api`，admin/client audience 分开 | `aij-foundation-api`，admin/client audience 继续分开，独立 Secret，拒绝跨产品及跨身份 Token |
-| 客户会话 Cookie | `qingqi_client_session` | `aij_foundation_client_session`；开发按 HTTP 配置，生产 HttpOnly/Secure/SameSite 规则不削弱 |
-| Workspace Cookie | `qingqi_workspace_context` | `aij_foundation_workspace_context`，服务端重验 membership/version；不接受原库上下文 |
-| 管理端 localStorage | `accessToken` | `aij_foundation_admin_access_token`；不沿用旧键 |
+| JWT issuer | `qingqi-api`，admin/client audience 分开 | 当前开发契约 `urn:aij:aij-foundation:development:api`；真实Token校验/跨产品拒绝待Auth迁入 |
+| 客户会话 Cookie | `qingqi_client_session` | 派生 `aij_foundation_development_client_session`；实际Cookie未签发，安全属性待身份任务 |
+| Workspace Cookie | `qingqi_workspace_context` | 派生 `aij_foundation_development_workspace_context`；服务端成员关系验证待组织任务 |
+| 管理端 localStorage | `accessToken` | 派生 `aij_foundation_development_admin_access_token`；实际登录未迁入 |
 | API fallback | 多数 3556，AiSidecar 仍有 3101 | 统一 3656/api，禁止页面悄悄访问原库 |
 | 恢复/验证链接 | 认证机制生成链接，具体 URL 配置需定向核对 | 只指向新库 Web；安全 token 不记日志、不进入清单和数据 dump |
 
@@ -53,7 +53,7 @@ F01 已有真实 pnpm dev/build/test/lint/typecheck；数据库 db:up/migration/
 
 本地禁止复用旧 .env、证书、支付/AI/provider key、数据库备份、客户文件、日志、队列和任务数据；这些内容也不能提交到新库。
 
-## 5. F01 收尾后的运行与诊断
+## 5. F01 收尾后的运行与诊断（历史快照）
 
 本机 Node24.21.0 / pnpm10.0.0，卷为 ExFAT。`.npmrc` 使用 hoisted/copy，依赖是本库真实文件副本；公共 pnpm 缓存不是原应用源码。首次安装的 worker uv_cwd/registry 超时与 postinstall 忽略属于历史记录；当前构建/测试说明 F01 所用能力可用，不为后续 native/图像功能背书。
 
@@ -91,3 +91,9 @@ F01只实现loopback/端口/URL/proxy边界、固定CORS来源、空插件拒绝
 3. Web Console运行 `fetch('http://localhost:3656/api/health').then(r => r.json()).then(console.log)`，检查Network/CORS及无3556/3101请求。页面本身SSR从API读取，Network没有API请求不能证明未连接。非批准来源的浏览器读取行为留给人工另行确认。
 4. 保存修改/Fast Refresh浏览器表现需人工观察，保存源码或运行verify:dev前先指定唯一Writer。登录/管理员接口404只代表未实现，不验证不存在的账号与权限。
 5. 负责人记录浏览器与长驻观察结果、接收结论并决定Git节点。真实检查、原始日志与剩余限制见CURRENT_STATE第7节；本轮不启动F02。
+
+## 7. AF-003 当前配置验收
+
+执行 `pnpm run verify:task -- AF-003` 前确认本机3655/3656/4656/4756空闲；占用时失败退出，不停止其他进程。命令会实际构建API/Web，运行38配置测试及2 HTTP测试，临时启动声明的宿主/合成API并核对归属后停止；不是零写入或仅文件存在检查。完整命令、退出码与人工步骤见 [AF-003](../execution/AF-003.md)。
+
+宿主框架build/start使用NODE_ENV=production不改变默认APP_ENV=development；真实生产环境必须独立指定APP_ENV与隔离字段，公网监听/代理/TLS由部署任务另定。目前所有环境都只允许loopback。NODE_ENV=test自动选test身份并拒绝APP_ENV开发错配，启动器保持子进程APP_ENV；测试APP_ENV=test只取TEST_DATABASE_URL，能力未启用时不索取其凭据；未来数据库执行仍必须通过真实目标门禁，本轮没有建库/迁移/Seed。

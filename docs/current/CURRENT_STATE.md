@@ -1,8 +1,8 @@
-# 当前状态与 AF-002 任务校验入口
+# 当前状态与 AF-003 项目隔离配置
 
-日期：2026-10-18（Asia/Shanghai）。当前任务：**AF-002：建立真实任务校验入口与证据记录**，阶段为 P0 执行基线与隔离。负责人已确认 AF-001 接收，实际 HEAD 已包含该项。现已建立 verify:task、受审查注册表、参数数组执行、结构化测试计数、去敏证据和显式人工准备；独立/注册入口自身测试均为48通过，适用 lint/typecheck 通过。AF-002 的 Trea 复核和人工验收待执行。数据库、Auth、实际底座包及实际系统插件仍未迁入，正式底座尚未完成。
+日期：2026-10-18（Asia/Shanghai）。当前任务：**AF-003：参数化项目命名空间与隔离配置**，阶段P0。负责人已确认AF-002接收，现场HEAD已包含其实现。现有唯一环境解析器扩展为宿主与显式项目契约，API/Web真实消费；38项配置测试、2项HTTP测试及API/Web实际构建通过，lint/typecheck与原测试回归通过。AF-003的Trea复核和人工验收待执行。数据库、Auth、实际包/插件、生成器及下游安装仍未迁入/实现，正式底座尚未完成。
 
-**当前现场以第 9 节及 [AF-002 执行记录](../execution/AF-002.md) 为准。** 第 1–7 节为 F00/F01 历史，第 8 节为 AF-001 交付快照；其旧待接收、未提交、HEAD、PID 和验证状态不代替当前事实。AF-001 接收依据为本轮负责人指派，不反填历史 Review。正式交付目标仍见 [发行配置与验收边界](RELEASE_PROFILES.md)。
+**当前现场以第10节及 [AF-003执行记录](../execution/AF-003.md) 为准。** 第1–9节是F00/F01/AF-001/AF-002历史交付快照，旧待接收、未提交、HEAD、PID和测试结果不代替当前事实。AF-002接收来自负责人本轮指派，不反填其历史Review；正式交付目标仍见 [发行配置与验收边界](RELEASE_PROFILES.md)。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -268,7 +268,7 @@ AF-001 现场 `lsof` 对 `3655/3656/55432/55433` 无监听（exit 1、空输出�
 
 AF-001 文档交付后 Codex 停止写入；**Trea 待复核，人工待验**。本轮未 add/commit/push、未改分支/远端 Issue/PR，未发行、部署或发布。后续依赖由负责人明确指派；数据库/身份/实包与新项目安装、完整插件生命周期、升级恢复等缺口留在正式验收表中，本轮不自动接续 F02 或其他任务。
 
-## 9. AF-002 真实任务校验与证据（当前现场）
+## 9. AF-002 真实任务校验与证据（已接收前序快照）
 
 - 开始为 `dev@8f6ba1ab9c1d7ec084e24f98da156e71b1d69e81`，status/diff/stat/未跟踪均空；该 HEAD 为 AF-001 的5文件 +256/-13 提交，属于前序已接收内容。本轮不回退7cbaf80或8476541。开始清单保存于忽略的 .artifacts/af-002/baseline.json。
 - 根 verify:task 指向唯一 scripts/verification/runner.mjs，registry.mjs 当前只注册 AF-002。先全量预检再顺序执行前置与验证；未知/缺项/缺文件/跳过前置、零有效测试均非零；不从 CLI 接受任意命令，不凭 PASS 文本成功。
@@ -279,3 +279,17 @@ AF-001 文档交付后 Codex 停止写入；**Trea 待复核，人工待验**。
 - 证据：.artifacts/af-002/validation.json 保存完整外层命令/退出码；.artifacts/verification/AF-002/run-fJZLio/report.json 保存成功任务的实际前置、子命令、48用例和去敏 stdout/stderr；人工准备报告为 run-dZnAME。完整命令、人工步骤、限制与保护结果见 AF-002 执行记录和 [注册规范](../../scripts/verification/README.md)。
 
 AF-002 交付后 Codex 停止写入，**Trea 待复核、人工待验**；本轮未 add/commit/push/改分支/远端 Issue/PR/发行/部署。没有接续下一编号。真实数据库、Auth、实际插件和正式发行门禁仍待负责人逐项安排，不用本项48个开发工具测试代替产品验收。
+
+## 10. AF-003 参数化项目命名空间与隔离（当前现场）
+
+- 实际开始为dev@876fc403d389b0750e3af36cf4ce64f2e06452c9，工作区干净；该HEAD包含AF-002的10文件+798/-12，属于已接收前序基线。本轮未回退、未替负责人操作Git节点。开始清单保存在.artifacts/af-003/baseline.json。
+- 唯一实现仍为scripts/runtime-environment.cjs及其公开类型；默认host保留3655/3656。project模式要求明确projectId、APP_ENV、端口/origin/API URL、issuer、Cookie前缀和根内命名空间存储路径，拒绝旧项目、非法值与重复集合。APP_ENV与框架NODE_ENV分开，不让本地production build改变业务环境身份。
+- 两套合成项目的身份/存储路径不同，真实合成文件各自写入/读回；peer集合中拒绝重复namespace、端口、存储重叠及启用能力密钥复用。条件凭据验证、test不fallback dev URL及NODE_ENV=test/APP_ENV错配拒绝已测，启动器子进程保留test身份；宿主数据库端口/名称保留55432/aij_foundation_dev、55433/aij_foundation_test，仅校验合成URL，没有连接或创建数据库。
+- Auth/Cookie/文件/DB/实际插件尚未迁入。契约校验可为后续能力准备配置，当前启动器和加载器拒绝把未迁能力当成已启用；不向未选择的插件索取凭据。生产公网监听策略与真正生成/安装项目不在本项完成范围。
+- health的service随projectId派生，新增公开projectId/namespace；不输出密钥/存储路径。Web API地址和预期service来自同一配置，宿主页面实际读取API成功；当前process/DB-not-configured/空插件仍为真实实现状态，不作为未来永久断言。
+- AF-003注册的前置、38项配置测试、API/Web build、2项真实HTTP均exit0；另外lint/typecheck、pnpm test（40根测试+2 API测试）、执行器48测试均exit0；未注册AF-004实测exit2。原始命令/退出码在.artifacts/af-003/final-validation.json，任务报告为.artifacts/verification/AF-003/run-Y09yWQ/report.json。
+- 实测宿主3655/3656与合成API4656/4756后，按PID/PPID/CWD/命令仅停止自有进程并验证端口释放；当前均未运行，55432/55433无监听，本轮无migrate/seed/DB连接。无真实账号可提供，未调用外部消息/支付/付费模型或修改浏览器策略。
+
+Schema/迁移/业务数据/登录权限无变化；页面仅改API身份配置消费，日志新增本任务证据，现有运行数据未迁移或移动。配置字段与人工步骤见 [项目契约](../development/PROJECT_CONFIGURATION.md) 和AF-003执行记录。原库仅只读Git/index核对；未改源码、分支、配置、进程或数据库，保护范围不冒充全库重算。
+
+交付后Codex停止写入；**Trea待复核、人工待验**。未add/commit/push、未改分支/远端Issue/PR、未发行/发布/实际部署，未接续下一任务。

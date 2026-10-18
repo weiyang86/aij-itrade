@@ -1,8 +1,12 @@
-const { existsSync, readFileSync } = require("node:fs");
-const { resolve } = require("node:path");
+const { existsSync, readFileSync, lstatSync, realpathSync } = require("node:fs");
+const { resolve, relative, dirname, isAbsolute, sep } = require("node:path");
+const { createHash } = require("node:crypto");
 const { parseEnv } = require("node:util");
 
 const repositoryRoot = resolve(__dirname, "..");
+// Private comparison data: resolved configurations never expose credentials or hashes.
+const isolationData = new WeakMap();
+const appEnvironments = ["development", "test", "production"];
 
 function fixedPort(environment, key, expected) {
   const value = environment[key] ?? String(expected);
@@ -22,21 +26,185 @@ function loopbackUrl(value, key, port, pathname) {
   return url.toString().replace(/\/$/, "");
 }
 
+function projectPort(value, key) {
+  if (!/^[1-9]\d{3,4}$/.test(String(value)) || Number(value) < 1024 || Number(value) > 65535 ||
+      [3101, 3555, 3556, 3655, 3656, 15435, 55432, 55433].includes(Number(value))) {
+    throw new Error(key + " must be an explicit unreserved port from 1024 to 65535");
+  }
+  return Number(value);
+}
+
+function scopedStorageRoot(value, root, projectId, appEnv) {
+  if (typeof value !== "string" || !value || value.includes("\0") || value.includes("\\")) throw new Error("LOCAL_STORAGE_ROOT is required");
+  const path = resolve(root, value);
+  const rel = relative(root, path);
+  if (!rel || rel.startsWith("..") || isAbsolute(rel)) throw new Error("LOCAL_STORAGE_ROOT must stay inside this project root");
+  const parts = rel.split(sep);
+  if (!parts.some((part, index) => part === projectId && parts[index + 1] === appEnv && index + 2 < parts.length)) {
+    throw new Error("LOCAL_STORAGE_ROOT must include projectId/environment and a storage directory");
+  }
+  let cursor = path;
+  while (cursor !== root) {
+    if (lstatSync(cursor, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error("LOCAL_STORAGE_ROOT cannot traverse symlinks");
+    cursor = dirname(cursor);
+  }
+  return path;
+}
+
+function secretFingerprint(value, key) {
+  if (typeof value !== "string" || value.length < 32 || value.length > 4096 || new Set(value).size < 10 ||
+      /replace|change.?me|template|example|default|password|secret|local.only|test.only|qingqi/i.test(value)) {
+    throw new Error(key + " requires an independent non-template secret of at least 32 characters");
+  }
+  return createHash("sha256").update(value).digest("hex");
+}
+
+function databaseTarget(value, projectId, appEnv, fingerprints) {
+  let url;
+  try { url = new URL(value); } catch { throw new Error("Database capability requires an explicit project database URL"); }
+  // Preserve the already reviewed host dev/test database names; generated projects remain explicitly scoped.
+  const databaseEnv = projectId === "aij-foundation" && appEnv === "development" ? "dev" : appEnv;
+  const scope = projectId.replaceAll("-", "_") + "_" + databaseEnv;
+  const hostPort = projectId === "aij-foundation" ? ({ development: 55432, test: 55433 })[appEnv] : undefined;
+  let user, password;
+  try { user = decodeURIComponent(url.username); password = decodeURIComponent(url.password); }
+  catch { throw new Error("Invalid database credentials encoding"); }
+  if (!["postgres:", "postgresql:"].includes(url.protocol) || !["localhost", "127.0.0.1"].includes(url.hostname) ||
+      !/^[1-9]\d{3,4}$/.test(url.port) || Number(url.port) < 1024 || Number(url.port) > 65535 || url.port === "15435" ||
+      hostPort !== undefined && Number(url.port) !== hostPort ||
+      projectId !== "aij-foundation" && [55432, 55433].includes(Number(url.port)) ||
+      url.hash || url.search && url.search !== "?schema=public" ||
+      !new RegExp("^" + scope + "(?:_[a-z0-9]+)*$").test(user) ||
+      !new RegExp("^/" + scope + "(?:_[a-z0-9]+)*$").test(url.pathname)) {
+    throw new Error("Database target must be loopback and scoped to projectId/environment; old or other-environment targets are forbidden");
+  }
+  fingerprints.push(secretFingerprint(password, "Database password"));
+  return Object.freeze({ host: "127.0.0.1", port: Number(url.port), database: url.pathname.slice(1), user });
+}
+
+function resolveConfiguration(input, options = {}, host = false) {
+  const root = realpathSync(options.projectRoot || repositoryRoot);
+  if (root.split(sep).some((part) => part === "qingqi-ai-consultant")) throw new Error("Project root must not point at the old product");
+  const { projectId, environment: appEnv } = input;
+  if (typeof projectId !== "string" || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(projectId) ||
+      projectId.length > 48 || /qingqi/i.test(projectId) || !host && projectId === "aij-foundation") {
+    throw new Error("PROJECT_ID must be an explicit independent lowercase project identity");
+  }
+  if (!appEnvironments.includes(appEnv)) throw new Error("APP_ENV must explicitly identify development, test or production");
+  const webPort = host ? fixedPort({ WEB_PORT: input.webPort }, "WEB_PORT", 3655) : projectPort(input.webPort, "WEB_PORT");
+  const apiPort = host ? fixedPort({ API_PORT: input.apiPort }, "API_PORT", 3656) : projectPort(input.apiPort, "API_PORT");
+  if (webPort === apiPort) throw new Error("Web and API ports must differ");
+  const webUrl = loopbackUrl(input.origin, "WEB_URL", webPort, "/");
+  const apiUrl = loopbackUrl(input.apiUrl, "NEXT_PUBLIC_API_URL", apiPort, "/api");
+  const issuerPrefix = "urn:aij:" + projectId + ":" + appEnv + ":";
+  if (typeof input.issuer !== "string" || !input.issuer.startsWith(issuerPrefix) ||
+      !/^[a-z0-9-]{1,48}$/.test(input.issuer.slice(issuerPrefix.length))) throw new Error("JWT_ISSUER must be scoped to projectId/environment");
+  const cookieScope = projectId.replaceAll("-", "_") + "_" + appEnv;
+  if (typeof input.cookiePrefix !== "string" || !new RegExp("^" + cookieScope + "(?:_[a-z0-9]+)*$").test(input.cookiePrefix)) {
+    throw new Error("COOKIE_PREFIX must be scoped to projectId/environment");
+  }
+  const storageRoot = scopedStorageRoot(input.storageRoot, root, projectId, appEnv);
+  if (input.enabledPlugins !== undefined && !Array.isArray(input.enabledPlugins)) throw new Error("ENABLED_PLUGINS must be an array");
+  const enabledPlugins = [...new Set(input.enabledPlugins || [])];
+  if (enabledPlugins.some((code) => typeof code !== "string" || !/^[a-z][a-z0-9-]{0,63}$/.test(code))) throw new Error("ENABLED_PLUGINS contains an invalid plugin code");
+  const capabilities = { auth: false, database: false, storage: false, ...input.capabilities };
+  if (Object.entries(capabilities).some(([key, value]) => !["auth", "database", "storage"].includes(key) || typeof value !== "boolean")) {
+    throw new Error("Capabilities must be explicit auth/database/storage booleans");
+  }
+  const fingerprints = [];
+  const secrets = input.secrets || {};
+  if (capabilities.auth) {
+    for (const key of ["JWT_SECRET", "CLIENT_JWT_SECRET", "CLIENT_AUTH_RATE_LIMIT_SECRET", "CLIENT_AUTH_TOKEN_SECRET"]) {
+      fingerprints.push(secretFingerprint(secrets[key], key));
+    }
+  }
+  for (const code of enabledPlugins) {
+    const keys = options.pluginSecretRequirements?.[code] || [];
+    if (!Array.isArray(keys) || keys.some((key) => typeof key !== "string" || !/^[A-Z][A-Z0-9_]+$/.test(key))) {
+      throw new Error("Invalid plugin secret requirement declaration");
+    }
+    for (const key of keys) fingerprints.push(secretFingerprint(secrets[key], key));
+  }
+  const target = capabilities.database ? databaseTarget(input.databaseUrl, projectId, appEnv, fingerprints) : null;
+  if (new Set(fingerprints).size !== fingerprints.length) throw new Error("Enabled capabilities must not reuse secrets");
+  const config = Object.freeze({
+    contract: "aij.project-config/v1", profile: host ? "host" : "project", repositoryRoot: root,
+    projectId, environment: appEnv, namespace: projectId + ":" + appEnv,
+    serviceId: projectId + "-api", webPort, apiPort, webUrl, origin: webUrl, apiUrl, listenHost: "127.0.0.1",
+    issuer: input.issuer, cookiePrefix: input.cookiePrefix,
+    clientSessionCookie: input.cookiePrefix + "_client_session", workspaceSessionCookie: input.cookiePrefix + "_workspace_context",
+    adminTokenStorageKey: input.cookiePrefix + "_admin_access_token",
+    storageRoot, enabledPlugins: Object.freeze(enabledPlugins), capabilities: Object.freeze(capabilities), databaseTarget: target
+  });
+  isolationData.set(config, { fingerprints });
+  assertProjectIsolation([...(options.peers || []), config]);
+  return config;
+}
+
+function resolveProjectConfiguration(input, options = {}) {
+  return resolveConfiguration(input, options);
+}
+
+function assertProjectIsolation(configs) {
+  const used = new Set();
+  const roots = [];
+  for (const config of configs) {
+    if (!isolationData.has(config)) throw new Error("Isolation checks require resolved configuration objects");
+    const keys = ["namespace:" + config.namespace, "issuer:" + config.issuer, "cookie:" + config.cookiePrefix,
+      "port:" + config.webPort, "port:" + config.apiPort, ...isolationData.get(config).fingerprints.map((hash) => "secret:" + hash)];
+    if (config.databaseTarget) keys.push("database:" + JSON.stringify(config.databaseTarget));
+    for (const key of keys) {
+      if (used.has(key)) throw new Error("Duplicate project namespace, port, identity, database target or secret");
+      used.add(key);
+    }
+    for (const root of roots) {
+      const rel = relative(root, config.storageRoot);
+      const reverse = relative(config.storageRoot, root);
+      if (!rel || !rel.startsWith("..") && !isAbsolute(rel) || !reverse.startsWith("..") && !isAbsolute(reverse)) {
+        throw new Error("Project storage roots must not overlap");
+      }
+    }
+    roots.push(config.storageRoot);
+  }
+  return true;
+}
+
 function resolveRuntimeEnvironment(environment = process.env) {
-  const webPort = fixedPort(environment, "WEB_PORT", 3655);
-  const apiPort = fixedPort(environment, "API_PORT", 3656);
+  if (environment.NODE_ENV === "test" && environment.APP_ENV && environment.APP_ENV !== "test") {
+    throw new Error("NODE_ENV=test requires APP_ENV=test; development targets cannot be used by tests");
+  }
+  const profile = environment.RUNTIME_PROFILE || "host";
+  if (!["host", "project"].includes(profile)) throw new Error("RUNTIME_PROFILE must be host or project");
+  const host = profile === "host";
+  const projectId = host ? environment.PROJECT_ID ?? "aij-foundation" : environment.PROJECT_ID;
+  if (host && projectId !== "aij-foundation") throw new Error("Custom PROJECT_ID requires RUNTIME_PROFILE=project");
+  const appEnv = host ? environment.APP_ENV || (environment.NODE_ENV === "test" ? "test" : "development") : environment.APP_ENV;
+  const capabilities = {};
+  for (const key of ["AUTH_ENABLED", "DATABASE_ENABLED", "STORAGE_ENABLED"]) {
+    const value = environment[key] ?? "false";
+    if (!["true", "false"].includes(value)) throw new Error(key + " must be true or false");
+    capabilities[key.split("_")[0].toLowerCase()] = value === "true";
+  }
+  const config = resolveConfiguration({
+    projectId, environment: appEnv,
+    webPort: environment.WEB_PORT ?? (host ? 3655 : undefined), apiPort: environment.API_PORT ?? (host ? 3656 : undefined),
+    origin: environment.WEB_URL ?? (host ? "http://localhost:3655" : undefined),
+    apiUrl: environment.NEXT_PUBLIC_API_URL ?? (host ? "http://localhost:3656/api" : undefined),
+    issuer: environment.JWT_ISSUER ?? (host ? "urn:aij:aij-foundation:" + appEnv + ":api" : undefined),
+    cookiePrefix: environment.COOKIE_PREFIX ?? (host ? "aij_foundation_" + appEnv : undefined),
+    storageRoot: environment.LOCAL_STORAGE_ROOT ?? (host ? ".local-data/aij-foundation/" + appEnv + "/storage" : undefined),
+    enabledPlugins: (environment.ENABLED_PLUGINS || "").split(",").map((code) => code.trim()).filter(Boolean),
+    capabilities, secrets: environment, databaseUrl: appEnv === "test" ? environment.TEST_DATABASE_URL : environment.DATABASE_URL
+  }, {}, host);
   const hops = environment.TRUST_PROXY_HOPS ?? "0";
   if (!/^\d+$/.test(hops) || Number(hops) > 10) throw new Error("TRUST_PROXY_HOPS must be an integer from 0 to 10");
-  const enabledPlugins = [...new Set((environment.ENABLED_PLUGINS || "").split(",").map((code) => code.trim()).filter(Boolean))];
-  if (enabledPlugins.some((code) => !/^[a-z][a-z0-9-]{0,63}$/.test(code))) throw new Error("ENABLED_PLUGINS contains an invalid plugin code");
   const nodeEnv = environment.NODE_ENV || "development";
   if (!["development", "test", "production"].includes(nodeEnv)) throw new Error("NODE_ENV must be development, test or production");
-  return Object.freeze({
-    repositoryRoot, nodeEnv, webPort, apiPort,
-    webUrl: loopbackUrl(environment.WEB_URL || `http://localhost:${webPort}`, "WEB_URL", webPort, "/"),
-    apiUrl: loopbackUrl(environment.NEXT_PUBLIC_API_URL || `http://localhost:${apiPort}/api`, "NEXT_PUBLIC_API_URL", apiPort, "/api"),
-    trustProxyHops: Number(hops), enabledPlugins: Object.freeze(enabledPlugins)
+  const runtime = Object.freeze({
+    ...config, nodeEnv, trustProxyHops: Number(hops)
   });
+  isolationData.set(runtime, isolationData.get(config));
+  return runtime;
 }
 
 function readRepositoryEnvironment(environment = process.env) {
@@ -47,7 +215,13 @@ function readRepositoryEnvironment(environment = process.env) {
 }
 
 function loadRuntimeEnvironment(environment = process.env) {
-  return resolveRuntimeEnvironment(readRepositoryEnvironment(environment));
+  const config = resolveRuntimeEnvironment(readRepositoryEnvironment(environment));
+  assertRuntimeCapabilities(config);
+  return config;
 }
 
-module.exports = { repositoryRoot, resolveRuntimeEnvironment, readRepositoryEnvironment, loadRuntimeEnvironment };
+function assertRuntimeCapabilities(config) {
+  if (Object.values(config.capabilities).some(Boolean)) throw new Error("Auth/database/storage capability implementations have not been migrated; configuration validation does not enable them");
+}
+
+module.exports = { repositoryRoot, resolveProjectConfiguration, assertProjectIsolation, assertRuntimeCapabilities, resolveRuntimeEnvironment, readRepositoryEnvironment, loadRuntimeEnvironment };

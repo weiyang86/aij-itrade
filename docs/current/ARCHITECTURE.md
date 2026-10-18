@@ -2,6 +2,8 @@
 
 日期：2026-10-12。本文件把“当前源实现”“F01 新库现状”“目标设计”分开记录。
 
+2026-10-18 AF-003增量：scripts/runtime-environment.cjs仍是唯一配置owner，现支持host默认3655/3656与project显式身份/环境/端口/origin/issuer/Cookie/存储契约，API/Web实际消费。配置测试、两应用构建与真实宿主/合成API HTTP已完成；Auth/DB/文件/实际插件仍未迁入，生产公网监听与项目生成/安装留后续。以下F00/F01记录保留为当时证据，当前边界见 [PROJECT_CONFIGURATION](../development/PROJECT_CONFIGURATION.md) 与CURRENT_STATE第10节。
+
 ## 1. 当前实际状态
 
 新库起点只有 README 和 .gitignore；F00 建立治理与审计，F01 建立自己的 pnpm workspace/锁文件、`apps/api` 和 `apps/web`。新库已安装并构建 NestJS 11.1.19、Next.js 16.2.6、React 19.2.6；本机运行 Node 24.21.0、pnpm 10.0.0。Prisma 6.19.0、Ant Design/Refine 是来源技术方向，F01 未安装或装配这些尚不需要的能力；后续按实际任务迁入，不做栈升级。

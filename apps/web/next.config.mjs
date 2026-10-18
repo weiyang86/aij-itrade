@@ -6,7 +6,7 @@ const runtime = environment.loadRuntimeEnvironment();
 const nextConfig = {
   outputFileTracingRoot: runtime.repositoryRoot,
   turbopack: { root: runtime.repositoryRoot },
-  env: { NEXT_PUBLIC_API_URL: runtime.apiUrl }
+  env: { NEXT_PUBLIC_API_URL: runtime.apiUrl, AIJ_API_SERVICE: runtime.serviceId }
 };
 
 export default nextConfig;

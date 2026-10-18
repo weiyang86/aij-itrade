@@ -8,6 +8,41 @@ export const artifactOnly = { writes: [".artifacts/"], services: [], testDatabas
 // Each future database-writing entry needs an actual test-database-target prerequisite;
 // source probes need uniqueWriter=true and AIJ_VERIFY_WRITER=<task ID>.
 export const taskRegistry = {
+  "AF-003": {
+    title: "参数化项目命名空间与隔离配置",
+    prerequisites: [{
+      id: "node-24-and-owned-ports",
+      command: [process.execPath, "--input-type=module", "--eval", "import a from 'node:assert/strict';import {assertPortAvailable} from './scripts/port-availability.mjs';a.equal(process.versions.node.split('.')[0],'24');for(const p of [3655,3656,4656,4756])await assertPortAvailable(p);"],
+      files: ["package.json", "apps/api/package.json", "apps/web/package.json", "scripts/verification/runner.mjs", "docs/execution/AF-002.md", "scripts/port-availability.mjs"],
+      verification: ["Node24、AF-002真实文件；3655/3656/4656/4756空闲，拒绝替换既有监听"],
+      effects: { ...artifactOnly, services: ["temporary loopback availability probes:3655,3656,4656,4756"] }
+    }],
+    steps: [{
+      id: "configuration-tests", kind: "node-test",
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/test/runtime-environment.test.mjs", "scripts/test/project-configuration.test.mjs"],
+      testFiles: ["scripts/test/runtime-environment.test.mjs", "scripts/test/project-configuration.test.mjs"],
+      files: ["scripts/runtime-environment.cjs", "scripts/runtime-environment.d.cts", ".env.example"],
+      verification: ["两项目身份/存储文件隔离、默认宿主回归、非法URL/端口/重复命名空间/模板和跨环境密钥拒绝、未启用插件无凭据要求"],
+      effects: artifactOnly
+    }, {
+      id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"],
+      files: ["apps/api/package.json", "apps/api/src/health.controller.ts"],
+      verification: ["实际Nest构建，消费唯一运行配置与health公开身份"],
+      effects: { ...artifactOnly, writes: ["apps/api/dist/"] }
+    }, {
+      id: "web-build", kind: "check", command: ["pnpm", "--filter", "@aij/web", "build"],
+      files: ["apps/web/package.json", "apps/web/next.config.mjs", "apps/web/app/page.tsx"],
+      verification: ["实际Next webpack构建，API地址与预期service来自项目配置"],
+      effects: { ...artifactOnly, writes: ["apps/web/.next/"] }
+    }, {
+      id: "host-and-project-http", kind: "node-test",
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/host-runtime.test.mjs"],
+      testFiles: ["scripts/verification/host-runtime.test.mjs"],
+      files: ["scripts/run-app.mjs", "apps/api/src/main.ts", "apps/web/next.config.mjs"],
+      verification: ["真实3655/3656宿主Web/API与CORS；alpha:4656/beta:4756两个API；核对PID/PPID/CWD/命令后仅停止自有进程，端口释放"],
+      effects: { ...artifactOnly, services: ["host API:127.0.0.1:3656", "host Web:127.0.0.1:3655", "alpha API:127.0.0.1:4656", "beta API:127.0.0.1:4756"] }
+    }]
+  },
   "AF-002": {
     title: "真实任务校验入口与证据记录",
     prerequisites: [{
