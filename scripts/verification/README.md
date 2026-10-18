@@ -1,14 +1,15 @@
-# 任务校验入口（AF-002建立，AF-003扩展注册）
+# 任务校验入口（AF-002建立，AF-003/AF-004扩展注册）
 
 在仓库根目录用 Node24 / pnpm10 执行：
 
 ```bash
 node --test scripts/verification/runner.test.mjs
 pnpm run verify:task -- AF-002
+pnpm run verify:task -- AF-004
 pnpm run verify:task -- AF-002 --prepare-manual
 ```
 
-当前注册AF-002与AF-003。AF-003真实运行配置测试、两应用构建及声明的宿主/合成API HTTP测试，服务随后停止；它不是纯只读/零文件写入命令。CLI接受一个AF编号、至多一个可选 `--` 分隔符及可选 `--prepare-manual`；不接受自定义命令、注册表路径或跳过前置参数。无注册项退出2，不把后续任务自动标为通过；AF-004已实测拒绝。
+当前注册AF-002/AF-003/AF-004。AF-003真实运行配置测试、两应用构建及声明的宿主/合成API HTTP测试，服务随后停止；它不是纯只读/零文件写入命令。AF-004执行43数据库目标/CLI测试与38配置回归，无服务、数据库连接或源码探针，只写.artifacts中的合成环境文件和去敏证据。CLI接受一个AF编号、至多一个可选 `--` 分隔符及可选 `--prepare-manual`；不接受自定义命令、注册表路径或跳过前置参数。无注册项退出2，AF-005已实测拒绝；AF-003时点AF-004未注册的旧记录仍保留。
 
 ## 注册表与审查
 
@@ -39,7 +40,7 @@ effects 显式列出 writes、services、testDatabase、uniqueWriter。AF-002 �
 
 AF-002 的钩子只生成 manual.json Review 指引，当前 Auth/Seed 未迁入，不能生成或宣称产品账号。合成账号夹具协议由 writeCredentials helper 支持并通过真实文件测试：密码仅写 Git check-ignore 确认忽略的本机 credentials.json，不回显；后续错误与日志也过滤该值。普通 note 的敏感字段被去敏，不能当作凭据交付文件。真实产品账号准备和数据库写入须由对应任务另行实现目标保护与安全钩子。
 
-AF-003未注册人工准备钩子；显式请求仍失败，不借AF-002的PREPARED当作该项准备完成。人工步骤见 [AF-003记录](../../docs/execution/AF-003.md)。
+AF-003/AF-004未注册人工准备钩子；显式请求仍失败，不借AF-002的PREPARED当作该项准备完成。AF-004只生成测试用随机凭据文件，不生成实际数据库或产品账号；人工步骤见 [AF-004记录](../../docs/execution/AF-004.md)。
 
 文件创建请求 mode0600/目录0700，但实际权限受文件系统影响，本机 ExFAT 不作为 POSIX 权限支持证明。真实凭据仍由负责人安全配置，报告中不得存放。
 

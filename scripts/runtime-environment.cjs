@@ -59,27 +59,62 @@ function secretFingerprint(value, key) {
   return createHash("sha256").update(value).digest("hex");
 }
 
+// This error carries only fixed policy text, never URL/parser causes or credentials.
+class DatabaseTargetError extends Error {}
+
+function unsafeDatabaseText(value) {
+  return /\s/.test(value) || Array.from(value).some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127);
+}
+
 function databaseTarget(value, projectId, appEnv, fingerprints) {
+  if (typeof value !== "string" || !value || unsafeDatabaseText(value) || value.includes("#")) {
+    throw new DatabaseTargetError("Database capability requires an explicit project database URL without whitespace or fragments");
+  }
   let url;
-  try { url = new URL(value); } catch { throw new Error("Database capability requires an explicit project database URL"); }
+  try { url = new URL(value); } catch { throw new DatabaseTargetError("Database capability requires an explicit valid project database URL"); }
   // Preserve the already reviewed host dev/test database names; generated projects remain explicitly scoped.
   const databaseEnv = projectId === "aij-foundation" && appEnv === "development" ? "dev" : appEnv;
   const scope = projectId.replaceAll("-", "_") + "_" + databaseEnv;
   const hostPort = projectId === "aij-foundation" ? ({ development: 55432, test: 55433 })[appEnv] : undefined;
   let user, password;
   try { user = decodeURIComponent(url.username); password = decodeURIComponent(url.password); }
-  catch { throw new Error("Invalid database credentials encoding"); }
+  catch { throw new DatabaseTargetError("Invalid database credentials encoding"); }
   if (!["postgres:", "postgresql:"].includes(url.protocol) || !["localhost", "127.0.0.1"].includes(url.hostname) ||
       !/^[1-9]\d{3,4}$/.test(url.port) || Number(url.port) < 1024 || Number(url.port) > 65535 || url.port === "15435" ||
       hostPort !== undefined && Number(url.port) !== hostPort ||
       projectId !== "aij-foundation" && [55432, 55433].includes(Number(url.port)) ||
       url.hash || url.search && url.search !== "?schema=public" ||
+      value.endsWith("?") ||
+      projectId === "aij-foundation" && (!hostPort || user !== scope || url.pathname !== "/" + scope) ||
       !new RegExp("^" + scope + "(?:_[a-z0-9]+)*$").test(user) ||
       !new RegExp("^/" + scope + "(?:_[a-z0-9]+)*$").test(url.pathname)) {
-    throw new Error("Database target must be loopback and scoped to projectId/environment; old or other-environment targets are forbidden");
+    throw new DatabaseTargetError("Database target must be loopback and scoped to projectId/environment; host requires exact dev/test port, database and user; old or other-environment targets are forbidden");
   }
-  fingerprints.push(secretFingerprint(password, "Database password"));
-  return Object.freeze({ host: "127.0.0.1", port: Number(url.port), database: url.pathname.slice(1), user });
+  try {
+    if (unsafeDatabaseText(password)) throw new Error();
+    fingerprints.push(secretFingerprint(password, "Database password"));
+  } catch { throw new DatabaseTargetError("Database password requires an independent non-template secret of at least 32 characters without whitespace"); }
+  // Keep the validated hostname: do not silently redirect localhost to another host.
+  return Object.freeze({ host: url.hostname, port: Number(url.port), database: url.pathname.slice(1), user });
+}
+
+// Deliberately independent from application flags, ports and the other URL.
+// This is a local host configuration check, not a connector or readiness probe.
+function resolveDatabaseEnvironment(mode, environment = process.env) {
+  if (!["dev", "test"].includes(mode)) throw new DatabaseTargetError("Database mode must explicitly be dev or test");
+  if (environment.NODE_ENV === "test" && mode !== "test") throw new DatabaseTargetError("NODE_ENV=test cannot select the dev database");
+  if (environment.RUNTIME_PROFILE !== undefined && environment.RUNTIME_PROFILE !== "host" ||
+      environment.PROJECT_ID !== undefined && environment.PROJECT_ID !== "aij-foundation") {
+    throw new DatabaseTargetError("db:check dev/test is restricted to the aij-foundation host; generated projects require their own scoped configuration");
+  }
+  const variable = mode === "test" ? "TEST_DATABASE_URL" : "DATABASE_URL";
+  if (typeof environment[variable] !== "string" || !environment[variable]) {
+    throw new DatabaseTargetError(variable + " is required; no fallback to another environment is allowed");
+  }
+  return Object.freeze({
+    mode, variable,
+    ...databaseTarget(environment[variable], "aij-foundation", mode === "dev" ? "development" : "test", [])
+  });
 }
 
 function resolveConfiguration(input, options = {}, host = false) {
@@ -224,4 +259,4 @@ function assertRuntimeCapabilities(config) {
   if (Object.values(config.capabilities).some(Boolean)) throw new Error("Auth/database/storage capability implementations have not been migrated; configuration validation does not enable them");
 }
 
-module.exports = { repositoryRoot, resolveProjectConfiguration, assertProjectIsolation, assertRuntimeCapabilities, resolveRuntimeEnvironment, readRepositoryEnvironment, loadRuntimeEnvironment };
+module.exports = { repositoryRoot, resolveProjectConfiguration, assertProjectIsolation, assertRuntimeCapabilities, resolveRuntimeEnvironment, readRepositoryEnvironment, loadRuntimeEnvironment, DatabaseTargetError, resolveDatabaseEnvironment };

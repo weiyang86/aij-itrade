@@ -60,6 +60,8 @@ database能力启用时必须提供自己的PostgreSQL URL，loopback、显式�
 
 目前Auth/数据库/文件实现都未迁入。即使独立契约校验通过，loadRuntimeEnvironment和启动器仍拒绝声明这些实现已启用；这不是模拟认证、DB readiness或文件服务。Cookie名和管理员storage key仅由前缀派生，尚无Cookie签发/会话或Token互斥运行证据。
 
+AF-004复用同一databaseTarget解析与密钥校验，增加独立resolveDatabaseEnvironment和db:check dev/test；宿主端口、database、user均按精确白名单拒绝后缀或互换，宿主生产数据库暂不开放，返回host保留实际校验的localhost/127.0.0.1而不改写。生成项目仍按自己的projectId/APP_ENV/显式端口配置，不强绑宿主数据库。详细规则及配置通过与真实连接的区别见 [数据库目标校验](DATABASE_TARGET_CHECK.md)。
+
 ## 4. 实际消费与验收
 
 启动器继续从唯一配置获得端口/地址并检查占用；API health的service由projectId派生，新增公开projectId与namespace；不输出issuer、密钥或存储路径。Web构建读取同一API URL和预期serviceId，生成项目需要按自己的环境重新构建，不能复用宿主已烘焙配置的Web产物。

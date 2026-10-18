@@ -1,8 +1,8 @@
-# 当前状态与 AF-003 项目隔离配置
+# 当前状态与 AF-004 数据库目标保护
 
-日期：2026-10-18（Asia/Shanghai）。当前任务：**AF-003：参数化项目命名空间与隔离配置**，阶段P0。负责人已确认AF-002接收，现场HEAD已包含其实现。现有唯一环境解析器扩展为宿主与显式项目契约，API/Web真实消费；38项配置测试、2项HTTP测试及API/Web实际构建通过，lint/typecheck与原测试回归通过。AF-003的Trea复核和人工验收待执行。数据库、Auth、实际包/插件、生成器及下游安装仍未迁入/实现，正式底座尚未完成。
+日期：2026-10-18（Asia/Shanghai）。当前任务：**AF-004：建立数据库目标保护与安全检查命令**，阶段P1。负责人已确认AF-003接收，现场HEAD已包含其实现。新增db:check dev/test，独立选择URL并用精确白名单拒绝错目标；81项任务校验、lint/typecheck与原测试回归通过。AF-004的Trea复核和人工验收待执行。数据库连接/实例、Schema/迁移、Auth、实际包/插件、生成器及下游安装仍未迁入/实现，正式底座尚未完成。
 
-**当前现场以第10节及 [AF-003执行记录](../execution/AF-003.md) 为准。** 第1–9节是F00/F01/AF-001/AF-002历史交付快照，旧待接收、未提交、HEAD、PID和测试结果不代替当前事实。AF-002接收来自负责人本轮指派，不反填其历史Review；正式交付目标仍见 [发行配置与验收边界](RELEASE_PROFILES.md)。
+**当前现场以第11节及 [AF-004执行记录](../execution/AF-004.md) 为准。** 第1–10节是F00/F01/AF-001至AF-003历史交付快照，旧待接收、未提交、HEAD、PID和测试结果不代替当前事实。AF-003接收来自负责人本轮指派，不反填历史Review；正式交付目标仍见 [发行配置与验收边界](RELEASE_PROFILES.md)。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -280,7 +280,7 @@ AF-001 文档交付后 Codex 停止写入；**Trea 待复核，人工待验**。
 
 AF-002 交付后 Codex 停止写入，**Trea 待复核、人工待验**；本轮未 add/commit/push/改分支/远端 Issue/PR/发行/部署。没有接续下一编号。真实数据库、Auth、实际插件和正式发行门禁仍待负责人逐项安排，不用本项48个开发工具测试代替产品验收。
 
-## 10. AF-003 参数化项目命名空间与隔离（当前现场）
+## 10. AF-003 参数化项目命名空间与隔离（已接收前序快照）
 
 - 实际开始为dev@876fc403d389b0750e3af36cf4ce64f2e06452c9，工作区干净；该HEAD包含AF-002的10文件+798/-12，属于已接收前序基线。本轮未回退、未替负责人操作Git节点。开始清单保存在.artifacts/af-003/baseline.json。
 - 唯一实现仍为scripts/runtime-environment.cjs及其公开类型；默认host保留3655/3656。project模式要求明确projectId、APP_ENV、端口/origin/API URL、issuer、Cookie前缀和根内命名空间存储路径，拒绝旧项目、非法值与重复集合。APP_ENV与框架NODE_ENV分开，不让本地production build改变业务环境身份。
@@ -293,3 +293,15 @@ AF-002 交付后 Codex 停止写入，**Trea 待复核、人工待验**；本轮
 Schema/迁移/业务数据/登录权限无变化；页面仅改API身份配置消费，日志新增本任务证据，现有运行数据未迁移或移动。配置字段与人工步骤见 [项目契约](../development/PROJECT_CONFIGURATION.md) 和AF-003执行记录。原库仅只读Git/index核对；未改源码、分支、配置、进程或数据库，保护范围不冒充全库重算。
 
 交付后Codex停止写入；**Trea待复核、人工待验**。未add/commit/push、未改分支/远端Issue/PR、未发行/发布/实际部署，未接续下一任务。
+
+## 11. AF-004 数据库目标保护与安全检查（当前现场）
+
+- 开始现场dev@b050d349ac118d73f01b7aa5f4c39805e68cb4a0，工作区干净；该HEAD是已接收AF-003（18文件+827/-51），不是本项新增差异。开始清单在.artifacts/af-004/baseline.json；未回退7cbaf80/8476541。
+- scripts/runtime-environment.cjs仍是唯一配置owner，复用既有PostgreSQL解析/密钥策略，公开resolveDatabaseEnvironment；根db:check指向scripts/db-check.mjs。dev只读DATABASE_URL，test只读TEST_DATABASE_URL，空值/模板值/错目标不能fallback；NODE_ENV=test禁止选择dev。命令不受DATABASE_ENABLED=false跳过校验。
+- 宿主精确白名单：localhost或127.0.0.1；dev=55432/aij_foundation_dev/user同名，test=55433/aij_foundation_test/user同名。仅postgres/postgresql协议、无query或schema=public；旧15435、外部主机、跨环境/后缀库、URL覆盖参数等拒绝。生成项目保留自己的显式端口/数据库契约，不强绑本库端口；宿主生产DB策略未开放。
+- 成功输出CONFIG_VALID和host/port/database/user等去敏字段；失败exit2固定策略文本，不带原始URL/密码/parser cause。两模式根pnpm入口均用实际忽略环境文件中的随机合成凭据执行exit0；原端口/错环境/空值/模板/外部主机等实际CLI拒绝exit2，原库未连接。网络拦截探针先自检生效，再证明各CLI配置检查无网络调用；无数据库driver或SQL。
+- 最终pnpm run verify:task -- AF-004前置exit0、81测试exit0（新43+原38），根pnpm test为83脚本+2真实API测试通过；执行器自身48测试exit0。lint初次因控制字符正则写法exit1，修正为码点校验后lint与typecheck均exit0。未知AF-005实际exit2；未以空PASS覆盖后续注册。完整命令/退出码在.artifacts/af-004/validation.json，最终任务报告为.artifacts/verification/AF-004/run-gATFoO/report.json。
+- Schema/迁移/Seed/业务数据/API/页面/权限无变化，未新增包依赖/装配；无Prisma/build或数据库连接验收声明。本项仅新增开发CLI/测试证据日志。注册AF-004不启动服务；另行根回归使用已有临时loopback端口测试和Nest HTTP测试并关闭，无常驻服务。
+- 未建库/容器/账户，未读取原.env或连接原库；原库只读Git/index保护核对。没有根真实.env交付、管理员账号或本轮运行的Web/API地址；3655/3656、55432/55433约定不变。安全本地配置与逐步人工验收见 [数据库校验](../development/DATABASE_TARGET_CHECK.md) 和AF-004执行记录；配置通过不证明DB连通、迁移或写入安全已闭环。
+
+AF-004交付后Codex停止写入，**Trea待复核、人工待验**。未add/commit/push、未改分支/远端Issue/PR、未发行/发布/实际部署；数据库实例/Schema/连接/迁移/Seed仍为后续单独授权任务，本轮不接续。

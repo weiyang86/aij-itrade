@@ -15,7 +15,8 @@
     "typecheck": "pnpm -r typecheck",
     "test": "node --test scripts/test/*.test.mjs && pnpm --filter @aij/api test",
     "verify:dev": "node scripts/verify-dev-reload.mjs",
-    "verify:task": "node scripts/verification/runner.mjs"
+    "verify:task": "node scripts/verification/runner.mjs",
+    "db:check": "node scripts/db-check.mjs"
   },
   "devDependencies": {
     "@eslint/js": "9.39.2",

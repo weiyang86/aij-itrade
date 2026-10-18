@@ -8,6 +8,24 @@ export const artifactOnly = { writes: [".artifacts/"], services: [], testDatabas
 // Each future database-writing entry needs an actual test-database-target prerequisite;
 // source probes need uniqueWriter=true and AIJ_VERIFY_WRITER=<task ID>.
 export const taskRegistry = {
+  "AF-004": {
+    title: "数据库目标保护与安全检查命令",
+    prerequisites: [{
+      id: "node-24-and-isolated-fixture-destination",
+      command: [process.execPath, "--eval", "const a=require('node:assert/strict');const c=require('node:child_process');a.equal(process.versions.node.split('.')[0],'24');c.execFileSync('git',['--no-optional-locks','check-ignore','--quiet','.artifacts/af-004/fixture.env']);"],
+      files: ["package.json", "docs/execution/AF-003.md", "scripts/runtime-environment.cjs", ".gitignore"],
+      verification: ["Node24、AF-003实际配置实现；合成环境文件目标已被Git忽略，不读取原库环境"],
+      effects: artifactOnly
+    }],
+    steps: [{
+      id: "database-configuration-and-runtime-regression", kind: "node-test",
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/test/database-target.test.mjs", "scripts/test/runtime-environment.test.mjs", "scripts/test/project-configuration.test.mjs"],
+      testFiles: ["scripts/test/database-target.test.mjs", "scripts/test/runtime-environment.test.mjs", "scripts/test/project-configuration.test.mjs"],
+      files: ["scripts/db-check.mjs", "scripts/runtime-environment.cjs", "scripts/runtime-environment.d.cts", ".env.example"],
+      verification: ["dev/test精确白名单、无fallback；真实CLI/忽略环境文件读回与退出码；原端口/外部主机/错库/空值/模板/URL覆盖参数拒绝；网络调用探针为0与密码不入输出；3655/3656及生成项目配置回归"],
+      effects: artifactOnly
+    }]
+  },
   "AF-003": {
     title: "参数化项目命名空间与隔离配置",
     prerequisites: [{

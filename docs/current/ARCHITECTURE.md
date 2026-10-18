@@ -6,6 +6,8 @@
 
 ## 1. 当前实际状态
 
+2026-10-18 AF-004增量：数据库配置仍归scripts/runtime-environment.cjs，独立公开resolveDatabaseEnvironment并由db-check.mjs薄CLI消费，不复制一套Service/DTO/Guard。宿主dev/test精确目标白名单与连接前拒绝已实测，生成项目保留独立配置。没有Prisma/数据库driver/SQL、Schema或数据owner迁入；当前现场以CURRENT_STATE第11节及 [数据库校验契约](../development/DATABASE_TARGET_CHECK.md) 为准。
+
 新库起点只有 README 和 .gitignore；F00 建立治理与审计，F01 建立自己的 pnpm workspace/锁文件、`apps/api` 和 `apps/web`。新库已安装并构建 NestJS 11.1.19、Next.js 16.2.6、React 19.2.6；本机运行 Node 24.21.0、pnpm 10.0.0。Prisma 6.19.0、Ant Design/Refine 是来源技术方向，F01 未安装或装配这些尚不需要的能力；后续按实际任务迁入，不做栈升级。
 
 F01 当前组合：

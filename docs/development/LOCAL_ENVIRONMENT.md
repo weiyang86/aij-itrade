@@ -1,5 +1,7 @@
 # 独立开发环境约定
 
+2026-10-18 AF-004当前增量：已有 `pnpm run db:check -- dev` / `pnpm run db:check -- test`，精确校验本库host白名单并去敏输出；不连接、启动或创建数据库。TEST_DATABASE_URL缺失不能回退开发变量；模板密码应失败。凭据只由负责人配置到本库忽略的.env，当前测试只使用.artifacts中的随机合成环境文件。规则和人工步骤见 [数据库目标校验](DATABASE_TARGET_CHECK.md)。以下AF-003/F01时点描述保留为历史，当前执行见AF-004。
+
 2026-10-18 AF-003：宿主默认Web3655/API3656保留，生成项目可显式配置自己的身份、端口和隔离字段，详见 [项目配置契约](PROJECT_CONFIGURATION.md)。本轮已在测试生命周期内实测宿主与两个合成API并停止自有服务，当前未保留运行；未创建真实.env、Compose或数据库。55432/55433保留，数据库/Auth实现仍待后续迁入。F00/F01预检、PID与运行描述保留为历史，当前验证见AF-003执行记录。
 
 ## 1. 端口与数据库
@@ -37,10 +39,10 @@ AF-003由唯一解析器校验宿主默认值与生成项目显式参数；旧�
 
 localhost 的 Cookie 不按端口隔离；原库和新库并行运行时不能仅靠换端口。若未来选择不同本地域名，也需重新验证 CORS、Cookie 和认证回调。
 
-## 3. 数据库执行门禁（后续任务）
+## 3. 数据库执行门禁（配置检查已建立，其余后续任务）
 
 1. 创建新库自己的 Compose 配置与合成测试 fixture；用明确 project/连接参数运行。独立库的 initial migration 由目标 Schema 生成，不复制 89 份源迁移或旧 `_prisma_migrations`。
-2. 执行 migrate/seed 前校验 URL 的 host、port、db、user 与 AIJ 环境白名单一致，遮蔽密码展示确认结果；测试拒绝误用原库和开发库连接。
+2. AF-004已建立URL host/port/db/user精确白名单及db:check。后续migrate/seed/connector必须在同一进程对实际使用的目标调用公开校验，不能仅凭之前一次CLI通过或testDatabase标签作为写库授权；尚未建立这些执行脚本。测试禁止开发或原库URL。
 3. 先跑目标 Schema Validate/Generate，再对新库空数据库执行审定 migration；重复 Seed 两次证明幂等。不执行 reset/drop 来处理共享环境。
 4. Seed 只写最小 Sys 管理员、角色、权限、菜单、字典、AIJ 项目组织和可选系统插件 fixture。首次管理员密码来自新环境；不写轻企客户、CompanyProfile、诊断、订单、真实商户、业务 Prompt 或业务模板。
 5. 原库无迁移、无 seed、无连接替换；后续原产品包消费改造单独立项。
