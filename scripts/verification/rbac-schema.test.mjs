@@ -11,10 +11,12 @@ const require = createRequire(resolve(apiRoot, "package.json"));
 const { Prisma } = require("@prisma/client");
 const schemaPath = resolve(apiRoot, "prisma/schema.prisma");
 const schema = readFileSync(schemaPath, "utf8");
-const models = Prisma.dmmf.datamodel.models;
+const names = ["SysUser", "SysRole", "SysPermission", "SysMenu", "SysUserRole", "SysRolePermission", "SysRoleMenu"];
+// AF-007 adds a separate identity owner. Keep the seven core assertions intact;
+// the identity suite checks the complete model set, and business checks below remain global.
+const models = Prisma.dmmf.datamodel.models.filter((m) => names.includes(m.name));
 const model = (name) => { const value = models.find((m) => m.name === name); assert.ok(value, name); return value; };
 const field = (name, key) => { const value = model(name).fields.find((f) => f.name === key); assert.ok(value, name + "." + key); return value; };
-const names = ["SysUser", "SysRole", "SysPermission", "SysMenu", "SysUserRole", "SysRolePermission", "SysRoleMenu"];
 const tables = ["sys_user", "sys_role", "sys_permission", "sys_menu", "sys_user_role", "sys_role_permission", "sys_role_menu"];
 const artifactRoot = resolve(repositoryRoot, ".artifacts/af-006/schema-tests");
 mkdirSync(artifactRoot, { recursive: true });
@@ -56,7 +58,7 @@ test("business models, reverse relations and business enums are absent from gene
   assert.deepEqual(Prisma.dmmf.datamodel.enums.map((e) => [e.name, e.values.map((v) => v.name)]), [
     ["UserStatus", ["active", "disabled"]], ["ResourceType", ["menu", "button", "api", "data"]]
   ]);
-  for (const name of models.flatMap((m) => [m.name, ...m.fields.filter((f) => f.kind === "object").map((f) => f.type)])) {
+  for (const name of Prisma.dmmf.datamodel.models.flatMap((m) => [m.name, ...m.fields.filter((f) => f.kind === "object").map((f) => f.type)])) {
     assert.doesNotMatch(name, /CompanyProfile|Diagnos|Order|Entitlement|Fde|SiteCase|SiteGeneration|Workspace/);
   }
   assert.deepEqual(model("SysUser").fields.map((f) => f.name), [

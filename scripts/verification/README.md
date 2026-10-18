@@ -1,4 +1,4 @@
-# 任务校验入口（AF-002建立，AF-003至AF-006扩展）
+# 任务校验入口（AF-002建立，AF-003至AF-007扩展）
 
 在仓库根目录用 Node24 / pnpm10 执行：
 
@@ -8,14 +8,15 @@ pnpm run verify:task -- AF-002
 pnpm run verify:task -- AF-004
 pnpm run verify:task -- AF-005
 pnpm run verify:task -- AF-006
+pnpm run verify:task -- AF-007
 pnpm run verify:task -- AF-002 --prepare-manual
 ```
 
-当前注册AF-002至AF-006。AF-003含构建和HTTP服务；AF-004用显式config-only验证81项配置断言，无DB连接。AF-005含94配置/执行器断言和11真实PostgreSQL用例，明确启动/重启两套本库服务并写合成哨兵，结束保持运行；不是只读/零写入校验。AF-006实际执行Prisma validate/generate、23项Schema/CLI断言、生成类型检查与API构建；只写忽略证据/客户端/构建缓存，无服务启动或DB连接，不是迁移验收。CLI接受一个AF编号、至多一个可选 `--` 及--prepare-manual；不接受自定义命令、注册表或跳过前置。未知AF-007实测exit2；先前AF-006/005/004未注册记录仍为历史。
+当前注册AF-002至AF-007。AF-003含构建/HTTP；AF-004显式config-only断言无DB连接。AF-005含真实PostgreSQL用例，声明启动/重启两套本库服务及合成哨兵写入，不是只读/零写入校验。AF-006校验7核心模型；AF-007实际执行Prisma validate/generate、21身份+23核心断言及生成类型检查，完整集合为12模型/2枚举，无服务启动或DB连接，不是迁移/认证验收。CLI接受一个AF编号、至多一个可选--及--prepare-manual，不接受自定义命令/注册表/跳过前置。未知AF-008实测exit2，前序未注册编号的记录保留为历史。
 
 ## 注册表与审查
 
-唯一注册 owner 为本目录 registry.mjs；runner.mjs 是唯一执行实现，reporter.mjs 接收 Node24 实际测试事件。没有后端 Controller/Service/DTO/Guard、数据库模型或应用装配变化。新任务由其唯一 Writer 定向注册，Trea 必须审查具体断言和命令语义；字符串声明、文件存在或 PASS 输出本身不能证明产品能力。
+唯一注册owner为本目录registry.mjs；runner.mjs是唯一执行实现，reporter.mjs接收Node24实际测试事件。各任务自行声明Schema/服务/数据等影响，执行器本身只编排已注册命令。新任务由其唯一Writer定向注册，Trea必须审查具体断言和命令语义；字符串声明、文件存在或PASS输出本身不能证明产品能力。
 
 每项任务必须有非空 prerequisites 和 steps；每个条目必须提供唯一 id、command 参数数组、files 文件清单、非空 verification 明确验证项和 effects。files 只允许仓库内可读普通文件；缺失、越界或符号链接拒绝。重复 id、缺项、skip/optional 前置均拒绝，预检失败不会启动子命令。全部前置按注册顺序实际执行，任一失败立即停止，保留该子进程退出码，不执行后续步骤。
 
@@ -48,4 +49,4 @@ AF-003/AF-004仍无准备钩子；AF-005已由Codex执行准备，实际URL、DB
 
 文件创建请求 mode0600/目录0700，但实际权限受文件系统影响，本机 ExFAT 不作为 POSIX 权限支持证明。真实凭据仍由负责人安全配置，报告中不得存放。
 
-AF-002初始48项自身测试保留；AF-005新增3项，目前51项。AF-006无准备钩子，无产品账号或新服务；人工只审查Schema/生成证据，见 [AF-006记录](../../docs/execution/AF-006.md)。AF-005本地实例/工具连接、AF-006部分Schema/客户端编译已实现，迁移/Auth/实际插件与正式底座仍未完成，不能互相替代验收。
+AF-002初始48项自身测试保留；AF-005新增3项，目前51项。AF-006/007无准备钩子、产品账号或新服务；人工检查见[AF-007记录](../../docs/execution/AF-007.md)。AF-005实例/工具连接、AF-006/007部分Schema/客户端编译已实现，迁移/Auth/实际插件与正式底座仍未完成；账号导出/注销不因定义或字段存在而视为已实现。

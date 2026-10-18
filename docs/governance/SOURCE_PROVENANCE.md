@@ -107,3 +107,19 @@ Prisma配置、编译包装器、目标Schema/CLI测试、公开类型fixture为
 源根目录及apps/api未有可适用于本Schema的独立LICENSE/COPYING/NOTICE，源码片段也没有文件版权头；F00九包的All rights reserved声明按原记录保留，不能擅自套用其他范围的LICENSE或改为MIT/Apache。目标Schema保留来源提交/记录指针，公开分发权仍由负责人核定，现有manifest均private；本次授权本地抽取不等于授权公开发行。
 
 实际Prisma validate/generate、23目标断言、生成类型/API构建、lint/typecheck通过；所有关系在本库闭合，没有CompanyProfile/诊断/订单/业务反向关系。只生成忽略的本库客户端，没有建表、迁移、Seed、真实DB查询或旧库连接。Trea待复核、人工待验；完整退出码、证据及保护状态见 [AF-006执行记录](../execution/AF-006.md)。
+
+## 7. AF-007 通用客户身份Schema定向抽取
+
+日期2026-10-19，唯一Writer Codex；负责人指派仅AF-007并确认AF-006接收。目标开始基线dev@`dd6261085de2fece7105b9da605769c7cf289f90`，工作区干净；该HEAD为负责人已提交的AF-006，本项目标提交尚无。来源仍为dev@`cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb`，仅定向读`apps/api/prisma/schema.prisma`五模型段，文件SHA-256仍为`018f3cf984c1589059a4fc8a539d59b039b0888626cd4b7c876bf7cc6d1016ef`，与F00一致。
+
+| 来源段 / F00目标owner | 目标与处理 |
+| --- | --- |
+| MemberUser / AIJ identity | 同名目标Schema；保留全部标量、唯一键、默认与索引，仅保留authSessions/authTokens/consentRecords关系，去掉54条组织/业务/lifecycle反向关系 |
+| ClientAuthSession、ClientAuthOneTimeToken、ClientConsentRecord / AIJ identity | 同名目标Schema；原字段/映射/约束/索引保留，三条必需member外键默认动作显式写Restrict/Cascade，不新增跨管理身份关系 |
+| ClientAuthRateBucket / AIJ identity | 同名目标Schema；保留scope/keyHash复合唯一、时间窗口/封禁字段及两个索引，不引入业务或租户依赖 |
+
+没有其他模型/枚举、历史migration、Seed、真实会员/会话/Token/同意记录或源.env/依赖目录迁入。原7模型/2枚举定义保持不变，当前共12模型/2枚举。`.artifacts/af-007/source-extraction.json`逐模型列出删减，最终归一化比对和core不变证明在handoff.json。Member关系三行按Prisma生成副本格式对齐，未改变定义语义。
+
+沿用本库已核定Prisma/client6.19.0及AF-006编译入口；manifest/锁文件、依赖版本无新增或升级。目标身份测试与公开类型fixture为本库新写，复用原执行器和核心测试；未迁任何Controller/Service/DTO/Guard。验证是实际validate/generate、44项Schema/CLI断言（21身份+23核心）和API/Web类型门禁，非注册/撤销/单次消费/同意采集运行时证明。
+
+源应用声明缺项及F00版权边界继续适用；不擅自改标MIT/Apache，不把Prisma第三方许可当产品公开分发授权，不发布包。ClientAccountLifecycleRequest按F00留原库，账号导出/注销不宣称实现。原库Git/index/定向文件与容器元数据前后保护见[AF-007执行记录](../execution/AF-007.md)，**Trea待复核、人工待验**。

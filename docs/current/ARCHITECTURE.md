@@ -6,6 +6,8 @@
 
 ## 1. 当前实际状态
 
+2026-10-19 AF-007增量：在同一Schema追加MemberUser、ClientAuthSession、ClientAuthOneTimeToken、ClientConsentRecord、ClientAuthRateBucket，数据owner为AIJ identity，和7个AIJ core管理模型无跨组关系。保留来源字段/约束/8索引，去掉MemberUser的54条组织/业务/lifecycle反向关系；本库不依赖轻企Workspace或企业资料启动。Prisma6.19 validate/generate、21身份+23核心断言与生成公开类型检查通过，未建表/迁移/Seed或装配认证服务。账号导出/注销未实现；当前事实见CURRENT_STATE第14节及[客户身份Schema](../development/CLIENT_IDENTITY_SCHEMA.md)，下方保留此前阶段记录。
+
 2026-10-18 AF-006增量：apps/api/prisma/schema.prisma是本库管理员/RBAC模型的唯一实现，按F00清单抽取SysUser、SysRole、SysPermission、SysMenu和三张显式关联表及UserStatus/ResourceType；移除SysUser的23条轻企业务反向关系，六条必需外键显式Restrict/Cascade。Prisma与client均固定6.19.0，配置及离线validate/generate已实际执行，生成客户端和公开类型已验证；没有迁移、产品表/数据或API数据库Service。模型owner与未实现的Controller/Service/DTO/Guard边界见 [RBAC_SCHEMA](../development/RBAC_SCHEMA.md)，当前现场以CURRENT_STATE第13节为准；下方AF-005及更早段落保留各自阶段事实。
 
 2026-10-18 AF-005增量：本库ops两份Compose和scripts/database单一工具owner已创建两套独立PostgreSQL，默认db:check进行真实连接/身份SQL，运行/重启/重建持久化已测；runtime-environment继续独占URL策略。数据库账户、命名卷与af005_verification.sentinel仅属本库本地合成验收，未迁入产品Prisma Schema/历史迁移/客户数据。API尚未接Prisma或DB，API health不代表这些工具连接；实际地址/凭据位置与边界见 [实例指南](../development/DATABASE_INSTANCES.md) 和CURRENT_STATE第12节。

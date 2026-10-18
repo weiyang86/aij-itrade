@@ -1,6 +1,6 @@
 // AF-006: directed extraction from qingqi-ai-consultant, dev@cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb.
 // Source hash and license limits: docs/governance/SOURCE_PROVENANCE.md, section 6.
-// All seven models and both enums belong to AIJ core; no business reverse relations.
+// AF-006: seven core models and two enums; no business reverse relations.
 generator client {
   provider = "prisma-client-js"
 }
@@ -128,4 +128,111 @@ model SysRoleMenu {
 
   @@unique([roleId, menuId])
   @@map("sys_role_menu")
+}
+
+// AF-007: five AIJ identity models from the same verified source; provenance section 7.
+model MemberUser {
+  id                String    @id @default(cuid())
+  username          String?   @unique
+  mobile            String?   @unique
+  email             String?   @unique
+  nickname          String
+  avatar            String?
+  passwordHash      String?   @map("password_hash")
+  tokenVersion      Int       @default(0) @map("token_version")
+  lastLoginAt       DateTime? @map("last_login_at")
+  passwordChangedAt DateTime? @map("password_changed_at")
+  emailVerifiedAt   DateTime? @map("email_verified_at")
+  status            String    @default("active")
+  remark            String?
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+
+  authSessions   ClientAuthSession[]
+  authTokens     ClientAuthOneTimeToken[]
+  consentRecords ClientConsentRecord[]
+
+  @@index([status])
+  @@map("member_user")
+}
+
+model ClientAuthSession {
+  id            String    @id @default(cuid())
+  memberId      String    @map("member_id")
+  status        String    @default("active")
+  deviceHash    String    @map("device_hash")
+  deviceSummary String    @map("device_summary")
+  ipHash        String    @map("ip_hash")
+  regionSummary String?   @map("region_summary")
+  issuedAt      DateTime  @default(now()) @map("issued_at")
+  expiresAt     DateTime  @map("expires_at")
+  lastSeenAt    DateTime  @default(now()) @map("last_seen_at")
+  revokedAt     DateTime? @map("revoked_at")
+  revokeReason  String?   @map("revoke_reason")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  member MemberUser @relation(fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([memberId, status, lastSeenAt], map: "client_auth_session_member_status_seen_idx")
+  @@index([expiresAt], map: "client_auth_session_expires_idx")
+  @@map("client_auth_session")
+}
+
+model ClientAuthOneTimeToken {
+  id         String    @id @default(cuid())
+  memberId   String    @map("member_id")
+  purpose    String
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at")
+  consumedAt DateTime? @map("consumed_at")
+  revokedAt  DateTime? @map("revoked_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
+
+  member MemberUser @relation(fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([memberId, purpose, createdAt], map: "client_auth_token_member_purpose_created_idx")
+  @@index([purpose, expiresAt], map: "client_auth_token_purpose_expires_idx")
+  @@map("client_auth_one_time_token")
+}
+
+model ClientConsentRecord {
+  id          String    @id @default(cuid())
+  memberId    String    @map("member_id")
+  consentType String    @map("consent_type")
+  granted     Boolean
+  textVersion String    @map("text_version")
+  textDigest  String    @map("text_digest")
+  source      String
+  capturedAt  DateTime  @default(now()) @map("captured_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  member MemberUser @relation(fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([memberId, consentType, capturedAt], map: "client_consent_member_type_captured_idx")
+  @@map("client_consent_record")
+}
+
+model ClientAuthRateBucket {
+  id              String    @id @default(cuid())
+  scope           String
+  keyHash         String    @map("key_hash")
+  attemptCount    Int       @default(0) @map("attempt_count")
+  windowStartedAt DateTime  @default(now()) @map("window_started_at")
+  blockedUntil    DateTime? @map("blocked_until")
+  lastAttemptAt   DateTime  @default(now()) @map("last_attempt_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
+
+  @@unique([scope, keyHash])
+  @@index([scope, blockedUntil])
+  @@index([windowStartedAt])
+  @@map("client_auth_rate_bucket")
 }
