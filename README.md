@@ -2,9 +2,9 @@
 
 AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程装配、运行时和系统插件；轻企业务由独立的 `qingqi-ai-consultant` 仓库维护。
 
-**当前阶段：P1；AF-010 独立Initial Migration。** 负责人已接收AF-009。21模型/4枚举Schema不变；本库initial由Prisma6.19从空模型生成，新增受db:check目标/真实身份保护的db:migrate deploy/status。在自有55432/55433实例分别新建空验收库，首次deploy、二次无变更、status/零漂移和约束均通过；71项、validate/generate及根lint/typecheck均0。原aij_foundation_dev/test表/哨兵/凭据保持，未对其deploy；没有旧迁移/账本/数据复制。API未装配Prisma，Seed/账号、Auth/页面、文件/插件生命周期服务未实现。
+**当前阶段：P1；AF-011 Prisma服务与真实数据库Readiness。** 负责人已接收AF-010。API装配唯一PrismaService，复用关闭钩子；health保留进程存活语义，ready真实检查数据库身份和迁移账本。104项、Prisma validate/generate、API构建、根lint/typecheck及原API两项测试通过。仅本任务新建逻辑测试库断连/恢复，ready503→200、health200；临时连接池关闭。Schema/initial保持，原dev/test未deploy；Seed/产品账号、Auth/页面、文件/插件生命周期服务仍未实现。
 
-正式发行完成条件见[发行配置](docs/current/RELEASE_PROFILES.md)。本轮只交付initial、迁移入口与新空验收库证据，不启用插件。**Trea待复核、人工待验**；历史记录保留，不接续下一任务。
+正式发行完成条件见[发行配置](docs/current/RELEASE_PROFILES.md)。本轮人工准备已执行，3656的health/ready实际200；保留一条自有人工API连接供观察，Web未启动。**Trea待复核、人工待验**；历史记录保留，不接续下一任务。
 
 ## 从这里检查
 
@@ -34,6 +34,8 @@ AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程�
 | [AF-009 执行记录](docs/execution/AF-009.md) | 历史基线、85项断言与Schema交接 |
 | [Initial Migration](docs/development/INITIAL_MIGRATION.md) | 目标保护、实际空验收库及deploy/status人工步骤 |
 | [AF-010执行记录](docs/execution/AF-010.md) | 实际基线、71项校验、迁移证据与本轮交接 |
+| [数据库Readiness](docs/development/DATABASE_READINESS.md) | 配置、真实检查/故障边界、人工地址与自有服务停止 |
+| [AF-011执行记录](docs/execution/AF-011.md) | 实际基线、104项/HTTP/关闭证据与交接 |
 | [迁出清单](docs/governance/F00_MIGRATION_INVENTORY.md) | 源文件、能力、依赖、owner、目标、方式、验收 |
 | [下一阶段任务](docs/current/ROADMAP.md) | 半天至一天的单任务闭环与依赖顺序 |
 | [独立本地环境](docs/development/LOCAL_ENVIRONMENT.md) | 独立数据库、端口、凭据、Cookie 和运行隔离 |
@@ -44,10 +46,10 @@ AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程�
 
 ## 运行与协作约定
 
-- `main` 保存稳定版本，`dev` 用于日常开发。AF-010开始现场为 `dev@dbf4c97b43b7abf228225bfc63e8930baf5afebe`、工作区干净；该HEAD为前序已接收AF-009，本轮改动另计且未暂存、未提交。不回退到7cbaf80/8476541；未联网核对远端状态。
+- `main` 保存稳定版本，`dev` 用于日常开发。AF-011开始现场为 `dev@613bc1f9b478472a5c8fd8577adb526b588c8829`、工作区干净；该HEAD为前序已接收AF-010，本轮改动另计且未暂存、未提交。不回退到7cbaf80/8476541；未联网核对远端状态。
 - 一个 Issue 同时只有一个 Writer；每次交付停止写入，由 Trea 与负责人检查。提交、推送和发布仍由负责人控制。
-- AF-003历史实测Web `http://localhost:3655`、API `http://localhost:3656/api/health`与两个合成API，随后停止；AF-010没有启动Web/API。当前仅本库PostgreSQL55432/55433保持运行供人工验收，本轮仅新AF-010验收库有initial，无Seed。
-- 启动器只解析本库根目录 `.env`（可选）；不执行 shell 环境文件、不读原库 .env。没有 .env 时使用经校验的 3655/3656 默认值；真实环境变量优先。F01 不使用 JWT 或数据库凭据。
+- AF-003历史实测Web/API与两个合成API后停止；AF-010没有启动Web/API。AF-011人工API实际保留在 `http://localhost:3656/api/health` / `/api/ready`，使用新建AF-011测试验收库；停止用 `node scripts/verification/readiness-manual.mjs stop`。本库PostgreSQL55432/55433保持运行，无Seed。
+- 启动器解析本库根目录 `.env`（可选）；DATABASE_ENABLED=true时宿主另读所选dev/test本机忽略配置，环境变量优先；test不回退dev。不执行shell环境文件、不读原库.env。数据库默认关闭，3655/3656默认值保留；细节见Readiness指南。
 - 本机 ExFAT 使用 `.npmrc` 的 hoisted/copy 布局；依赖由 pnpm 安装到新库，不链接原库 node_modules。锁文件以源 manifest 选定的版本重建，未复制原完整锁文件。
 
 ## F01 本地命令
@@ -83,12 +85,14 @@ pnpm run verify:task -- AF-007
 pnpm run verify:task -- AF-008
 pnpm run verify:task -- AF-009
 pnpm run verify:task -- AF-010
+pnpm run verify:task -- AF-011
+pnpm run verify:task -- AF-011 --prepare-manual
 pnpm run verify:task -- AF-002 --prepare-manual
 ```
 
-当前注册AF-002至AF-010。AF-004显式config-only，AF-005有真实数据库测试/准备命令；AF-009实际执行Prisma validate/generate、17文件插件+24配置审计+21身份+23核心共85项断言及生成类型检查，无数据库连接或准备钩子。完整21模型/4枚举由AF-009检查，前序按owner子集保留断言，业务禁入检查仍全局执行。证据在忽略的.artifacts/verification/，注册与准备边界见任务校验规范。
+当前注册AF-002至AF-011。AF-004显式config-only，AF-005/010/011含真实数据库操作；AF-011顺序执行91配置/目标/迁移回归、9项HTTP/数据库检查、4项人工服务生命周期检查及Prisma编译/API构建。普通verify需要3656空闲，先按归属核验停止保留的人工API；Trea不执行准备模式。完整21模型/4枚举的AF-009检查仍保留，后续缺注册不会空PASS。证据在忽略的.artifacts/verification/，注册与准备边界见任务校验规范。
 
-AF-005历史已执行普通校验和prepare-manual（PREPARED，未代替验收），本轮未重跑这些数据库操作。实例和合成哨兵保留，初始密码仅在.local-data/postgres/dev或test/postgres-password等本机忽略文件。Trea不运行准备模式。AF-010当前普通校验exit0，未知AF-011实测exit2；前序未知编号的证据仍在旧执行记录。
+AF-005历史已执行普通校验和prepare-manual（PREPARED，未代替验收），本轮未重跑其重启/重建测试。实例和合成哨兵保留，初始密码仅在.local-data/postgres/dev或test/postgres-password等本机忽略文件。AF-010前置回归71项通过，AF-011普通校验exit0/104项、准备exit0/PREPARED；未知AF-012实测exit2，前序未知编号证据仍在旧执行记录。
 
 `pnpm run db:up -- both` 创建/复用本库实例；`pnpm run db:check -- dev` 和 `pnpm run db:check -- test` 默认真实认证并核对database/user/sessionUser。`--config-only` 才只返回CONFIG_VALID。停止用 `pnpm run db:stop -- both`，随后可用 `pnpm run db:cleanup -- both` 删除已停止的自有容器/网络，卷与凭据保留。具体环境优先级、归属保护与人工步骤见独立数据库实例文档。
 
@@ -97,3 +101,5 @@ AF-010普通verify会在两个自有实例新建随机空库、应用initial/独
 只读来源：`/Users/lei/Documents/余总合作/轻启AI/qingqi-ai-consultant`，AF-009核对HEAD仍为 `cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb`、工作区干净，Git index及定向Schema hash保持。AF-009历史从FileAsset/Plugin/PluginInstallLog定向抽取并明确适配，未迁业务关系、上传内容或旧插件记录，未连接原数据库；来源与许可见SOURCE_PROVENANCE第9节。
 
 AF-010来源保护：原库HEAD/index/定向Schema hash保持；仅从本库目标Schema生成initial，没有读取或复制旧89份SQL/旧_prisma_migrations，也没有连接原数据库。来源与许可见SOURCE_PROVENANCE第10节。
+
+AF-011只定向复用原Prisma服务/模块的单例与disconnect结构，改为延迟连接以保留故障时liveness；来源及适配见SOURCE_PROVENANCE第11节。当前readiness核对身份/本地迁移名与checksum/完成状态，不替代全Schema漂移、CRUD权限或正式部署验收。

@@ -13,6 +13,40 @@ const databaseEffects = {
 // Each future database-writing entry needs an actual test-database-target prerequisite;
 // source probes need uniqueWriter=true and AIJ_VERIFY_WRITER=<task ID>.
 export const taskRegistry = {
+  "AF-011": {
+    title: "唯一Prisma服务与真实数据库readiness",
+    prerequisites: [{
+      id: "node-24-prisma-and-port",
+      command: [process.execPath,"--input-type=module","--eval","import a from 'node:assert/strict';import {schemaInvocation} from './scripts/prisma-schema.mjs';import {assertPortAvailable} from './scripts/port-availability.mjs';a.equal(process.versions.node.split('.')[0],'24');schemaInvocation(['validate']);await assertPortAvailable(3656);"],
+      files: ["apps/api/package.json","apps/api/prisma/schema.prisma","apps/api/prisma/migrations/20261019000000_initial/migration.sql","docs/execution/AF-010.md"],
+      verification: ["Node24/Prisma6.19、AF-010实际迁移/Schema；3656可用，不替换已有监听"], effects: {...artifactOnly,services:["temporary loopback availability probe:3656"]}
+    }, {
+      id: "test-database-target",
+      command: [process.execPath,"--input-type=module","--eval","import {preflight} from './scripts/database/managed.mjs';console.log(JSON.stringify(await preflight(['test'])));"],
+      files: ["scripts/runtime-environment.cjs","scripts/database/connection.mjs","scripts/database/managed.mjs","scripts/database/migration.mjs","ops/compose.test.yml"],
+      verification: ["只核对本库test实例/凭据/卷和目标，不切换dev；AF-011新验收库独立归属，断库不停止共享实例"],effects:{...artifactOnly,writes:[".artifacts/",".local-data/postgres/"]}
+    }],
+    steps: [{
+      id: "prisma-validate",kind:"check",command:["pnpm","--filter","@aij/api","prisma:validate"],files:["scripts/prisma-schema.mjs","apps/api/prisma/schema.prisma"],verification:["实际validate，目标Schema不变"],effects:artifactOnly
+    }, {
+      id: "prisma-generate",kind:"check",command:["pnpm","--filter","@aij/api","prisma:generate"],files:["scripts/prisma-schema.mjs","apps/api/prisma/schema.prisma"],verification:["实际生成本库6.19客户端"],effects:{...artifactOnly,writes:[".artifacts/","node_modules/.prisma/","node_modules/@prisma/client/"]}
+    }, {
+      id: "runtime-target-migration-regression",kind:"node-test",
+      command:[process.execPath,"--test","--test-reporter="+reporterPath,"scripts/test/runtime-environment.test.mjs","scripts/test/project-configuration.test.mjs","scripts/test/database-target.test.mjs","scripts/verification/migration-cli.test.mjs"],
+      testFiles:["scripts/test/runtime-environment.test.mjs","scripts/test/project-configuration.test.mjs","scripts/test/database-target.test.mjs","scripts/verification/migration-cli.test.mjs"],files:["scripts/runtime-environment.cjs","scripts/run-app.mjs","scripts/db-check.mjs","scripts/db-migrate.mjs"],verification:["原81配置/隔离/目标及10迁移CLI真实断言回归；共享策略重定位后无跨环境fallback或旧库连接；Auth/storage仍未启用"],effects:artifactOnly
+    }, {
+      id:"api-build",kind:"check",command:["pnpm","--filter","@aij/api","build"],files:["apps/api/src/prisma/prisma.service.ts","apps/api/src/prisma/prisma.module.ts","apps/api/src/ready.controller.ts","apps/api/src/app.module.ts"],verification:["真实Nest构建，唯一Prisma模块导出/宿主消费，关闭hook复用现有bootstrap"],effects:{...artifactOnly,writes:[".artifacts/","apps/api/dist/"]}
+    }, ...["readiness","readiness-manual"].map((name)=>({
+      id:name+"-http",kind:"node-test",command:[process.execPath,"--test","--test-reporter="+reporterPath,"scripts/verification/"+name+".test.mjs"],testFiles:["scripts/verification/"+name+".test.mjs"],
+      files:["scripts/verification/readiness-support.mjs","scripts/verification/readiness-manual.mjs","apps/api/src/bootstrap.ts","apps/api/src/prisma/prisma.service.ts"],verification:[name==="readiness"?"真实HTTP/DB：缺迁移503→应用迁移200、真实role身份错误503、关闭自身pool并禁用仅AF-011逻辑库连接ready503/live200、恢复200、app.close零pool、错密码去敏503、disabled503；不改源码":"实际main/准备幂等/角色与忽略密码文件路径、健康/就绪200；PID/PPID/CWD/命令/birth核验后SIGTERM，关闭hooks和pg_stat_activity零残留；顺序占用3656"],
+      effects:{...artifactOnly,writes:[".artifacts/",".local-data/postgres/"],services:["owned AF-011 API:127.0.0.1:3656","owned AF-011 logical test databases on 127.0.0.1:55433"],testDatabase:true}
+    }))],
+    prepareManual:{
+      id:"prepare-readiness-observation",kind:"check",safe:true,scope:"owned-local-database",command:[process.execPath,"scripts/verification/readiness-manual.mjs","prepare"],
+      files:["scripts/verification/readiness-manual.mjs","scripts/verification/readiness-support.mjs","apps/api/dist/main.js","apps/api/dist/prisma/prisma.service.js"],verification:["仅AF-011自有合成验收库与API3656；重复准备不重置角色/密码/数据，输出实际URL、DB角色、忽略密码文件与核验后停止命令；PREPARED不替人工验收"],
+      effects:{...artifactOnly,writes:[".artifacts/",".local-data/postgres/"],services:["owned AF-011 API:127.0.0.1:3656","owned AF-011 logical test databases on 127.0.0.1:55433"],testDatabase:true}
+    }
+  },
   "AF-010": {
     title: "独立Initial Migration及真实空库验收",
     prerequisites: [{

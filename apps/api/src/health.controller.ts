@@ -15,7 +15,7 @@ export class HealthController {
       scope: "process",
       time: new Date().toISOString(),
       enabledPlugins: [],
-      database: "not-configured"
+      database: this.config.getOrThrow<{ database: boolean }>("capabilities").database ? "configured" : "not-configured"
     };
   }
 }

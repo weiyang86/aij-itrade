@@ -40,7 +40,7 @@ export type ProjectConfiguration = Readonly<{
   storageRoot: string;
   enabledPlugins: readonly string[];
   capabilities: Readonly<{ auth: boolean; database: boolean; storage: boolean }>;
-  databaseTarget: Readonly<{ host: string; port: number; database: string; user: string }> | null;
+  databaseTarget: Readonly<{ host: string; port: number; database: string; user: string; acceptanceId?: string }> | null;
 }>;
 export type RuntimeEnvironment = ProjectConfiguration & Readonly<{
   nodeEnv: "development" | "test" | "production";
@@ -52,6 +52,8 @@ export function assertProjectIsolation(configs: readonly ProjectConfiguration[])
 export function assertRuntimeCapabilities(config: ProjectConfiguration): void;
 export function resolveRuntimeEnvironment(environment?: NodeJS.ProcessEnv): RuntimeEnvironment;
 export function readRepositoryEnvironment(environment?: NodeJS.ProcessEnv): NodeJS.ProcessEnv;
+export function readApplicationEnvironment(environment?: NodeJS.ProcessEnv): NodeJS.ProcessEnv;
+export function readDatabaseEnvironment(mode: "dev" | "test", environment?: NodeJS.ProcessEnv, acceptanceId?: string): NodeJS.ProcessEnv;
 export function loadRuntimeEnvironment(environment?: NodeJS.ProcessEnv): RuntimeEnvironment;
 export class DatabaseTargetError extends Error {}
 export function resolveDatabaseEnvironment(mode: "dev" | "test", environment?: NodeJS.ProcessEnv): Readonly<{

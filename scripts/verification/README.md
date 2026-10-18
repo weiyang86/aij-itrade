@@ -1,4 +1,4 @@
-# 任务校验入口（AF-002建立，AF-003至AF-010扩展）
+# 任务校验入口（AF-002建立，AF-003至AF-011扩展）
 
 在仓库根目录用 Node24 / pnpm10 执行：
 
@@ -12,12 +12,18 @@ pnpm run verify:task -- AF-007
 pnpm run verify:task -- AF-008
 pnpm run verify:task -- AF-009
 pnpm run verify:task -- AF-010
+pnpm run verify:task -- AF-011
+pnpm run verify:task -- AF-011 --prepare-manual
 pnpm run verify:task -- AF-002 --prepare-manual
 ```
 
-当前注册AF-002至AF-010。AF-003含构建/HTTP；AF-004显式config-only无DB连接；AF-005有真实PostgreSQL/自有服务启停和合成哨兵写入，非只读校验。AF-009执行Prisma validate/generate、17文件插件+24配置审计+21身份+23核心共85断言及公开类型检查，当前完整21模型/4枚举，无服务启动或DB连接，不是迁移/配置事务/审计服务验收。前序按owner子集保留断言，完整集合由当前任务约束。CLI仅接受一个AF编号、至多一个可选--及--prepare-manual；未知AF-011实测exit2，旧未知编号证据保留。
+当前注册AF-002至AF-011。AF-003含构建/HTTP；AF-004显式config-only无DB连接；AF-005有真实PostgreSQL/自有服务启停和合成哨兵写入，非只读校验。AF-009执行Prisma编译/85项Schema断言及公开类型检查，完整21模型/4枚举，无服务启动或DB连接，不是运行时验收。前序按owner子集保留断言，完整集合由其owner任务约束。CLI仅接受一个AF编号、至多一个可选--及--prepare-manual；未知AF-012实测exit2，旧未知编号证据保留。
 
 AF-010普通verify实际新建两个随机空验收库/归属文件、应用initial及账本，执行回滚的合成约束事务；53 CLI/目标+两组各9项=71项，非只读校验。testDatabase=true且test-database-target前置已声明；原dev/test不deploy，不改源码/启停服务，无prepare-manual。实际记录与人工步骤见[AF-010](../../docs/execution/AF-010.md)。
+
+AF-011普通verify前置实际核对3656空闲、AF-010迁移文件及test实例/凭据/卷；执行Prisma validate/generate、91配置/目标/迁移CLI回归、API构建，再顺序运行readiness.test.mjs（9项，含父用例）与readiness-manual.test.mjs（4项，含父用例），共104有效用例。两文件共享声明的API3656，不能合并并发运行。实际新建AF-011逻辑测试库、应用initial/账本，用自身池断开+ALLOW_CONNECTIONS=false模拟仅该库不可用并finally恢复；不停止PostgreSQL实例。测试真实HTTP、缺迁移/身份错误/错密码/disabled503、故障health200、恢复ready200、app.close及main SIGTERM后pg_stat_activity零自有池；不修改源码。testDatabase=true、uniqueWriter=false，不运行源码探针。
+
+AF-011准备已执行exit0/PREPARED：只运行同样前置与注册命令 `node scripts/verification/readiness-manual.mjs prepare`；保留实际3656人工API及一条池连接。沿用已有本机bootstrap角色/密码，不创建产品账号或重置凭据；实际URL、密码文件路径与核验后停止命令在.artifacts/af-011/manual.json。**Trea不运行准备模式**。普通verify或完整准备命令再次执行前，需要负责人先运行 `node scripts/verification/readiness-manual.mjs stop` 释放3656；该命令核对PID/PPID/CWD/命令/启动时间，只停记录的自有API并核验零池，保留库/卷/密码。指南见[Readiness](../../docs/development/DATABASE_READINESS.md)，不把PREPARED作为人工验收。
 
 ## 注册表与审查
 

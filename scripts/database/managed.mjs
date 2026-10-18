@@ -178,10 +178,11 @@ async function locked(operation) {
   catch { throw new DatabaseOperationError("Another database operation/lock exists; inspect its owner, no automatic removal", 2); }
   try { localDocker(); return await operation(); } finally { unlinkSync(path); }
 }
-export async function preflight() {
+export async function preflight(modes = ["dev", "test"]) {
+  if (!Array.isArray(modes) || !modes.length || new Set(modes).size !== modes.length || modes.some((mode) => !["dev", "test"].includes(mode))) throw new DatabaseOperationError("Preflight requires explicit local modes", 2);
   return locked(async () => {
-    for (const mode of ["dev", "test"]) await ensure(profile(mode));
-    return { status: "TARGETS_VALID", modes: ["dev", "test"], evidenceFile };
+    for (const mode of modes) await ensure(profile(mode));
+    return { status: "TARGETS_VALID", modes, evidenceFile };
   });
 }
 export async function upDatabases(modes) {

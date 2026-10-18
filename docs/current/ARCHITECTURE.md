@@ -6,6 +6,8 @@
 
 ## 1. 当前实际状态
 
+2026-10-19 AF-011：apps/api/src/prisma是唯一运行时Prisma owner（F00 M04 AIJ database），PrismaModule公开导出单例、AppModule消费；复用bootstrap已有shutdown hooks。延迟连接使数据库故障不阻止进程存活；HealthController只报告进程，ReadyController调用Service真实核对database/current_user/session_user/内部端口及本地迁移名/checksum/完成状态，失败503且只给固定reason。共享目标/本机配置策略移至runtime-environment，工具connection重导出消费，不复制验证器。无入参公共探针无需DTO/Guard，不提供管理授权；21模型的数据owner、Schema/initial保持。104项、真实HTTP/逻辑新测试库断连恢复/关闭池与main SIGTERM通过，人工API保留3656；详见[Readiness指南](../development/DATABASE_READINESS.md)及CURRENT_STATE第18节。下方AF-010及更早段落均为历史阶段。
+
 2026-10-19 AF-010：21模型/4枚举Schema不变，独立initial从本库empty生成；scripts/database/migration.mjs是迁移owner，薄CLI仅deploy/status。connection复用原URL/真实身份保护，验收ID限定本机/环境/实例匹配的新库。两新空库首次/二次deploy、status、21表/243列/4枚举/74索引（含账本主键）/13FK及零漂移通过；原dev/test表/哨兵保持。API未接Prisma，无Seed/产品账号/服务启停/业务数据迁入；当前见[CURRENT_STATE](CURRENT_STATE.md)第17节及[Initial指南](../development/INITIAL_MIGRATION.md)，以下历史保留。
 
 2026-10-19 AF-009增量：同一Schema新增FileAsset、PluginInstallation、PluginOperation及两状态枚举，数据owner均AIJ core。FileAsset去掉四建站反向关系及bizType/bizId，保留20通用标量；源Plugin/PluginInstallLog适配为项目插件安装及操作历史，版本/owner必需、失败原因可空、默认未安装/pending，历史FK显式Restrict/Cascade。原18模型/2枚举不变，当前21模型/4枚举，85断言/生成类型及根质量门禁通过。没有文件字节/插件记录或任务/支付/AI表迁入，没有存储驱动/生命周期执行器/Controller/Service/DTO/Guard、迁移或Seed；状态定义不是安装启停/升级恢复证据。当前以CURRENT_STATE第16节及[文件插件Schema](../development/FILE_PLUGIN_SCHEMA.md)为准，下方阶段快照保留。

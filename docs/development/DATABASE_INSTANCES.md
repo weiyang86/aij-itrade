@@ -11,7 +11,7 @@ AF-010阶段补充：两实例/账户/卷保持，另在各实例新建空验收
 | dev | postgresql://aij_foundation_dev@127.0.0.1:55432/aij_foundation_dev | aij_foundation_dev | aij-foundation-dev / aij-foundation-dev_postgres_data |
 | test | postgresql://aij_foundation_test@127.0.0.1:55433/aij_foundation_test | aij_foundation_test | aij-foundation-test / aij-foundation-test_postgres_data |
 
-两实例已同时连接、健康运行，保留供本轮人工检查。账户为各自实例的本地bootstrap superuser，不是产品管理员或已设计完毕的应用最小权限角色。API尚未装配数据库，Web3655/API3656未保留运行；API health的not-configured描述API自身，不否认这些独立工具连接。
+两实例已同时连接、健康运行。账户为各自实例的本地bootstrap superuser，不是产品管理员或已设计完毕的应用最小权限角色。AF-011已接入唯一Prisma及readiness，3656人工API当前连接新建AF-011逻辑测试验收库；Web3655未运行。原aij_foundation_dev/test仍未deploy，表与哨兵保留。实际地址、配置/关闭方式与边界见[Readiness指南](DATABASE_READINESS.md)，下文AF-005验收记录保留历史语义。
 
 本轮分别生成新随机密码，仅在本库Git忽略文件：
 
@@ -73,4 +73,4 @@ pnpm run verify:task -- AF-005 --prepare-manual
 3. 可用DB客户端按表中host/port/database/user连接并输入本机密码，执行 `SELECT current_database(), current_user;` 和 `SELECT id,mode,marker,created_at FROM af005_verification.sentinel;`；两库mode/marker不同。若本机无psql，可在各自容器中用 `docker exec -it --user postgres aij-foundation-dev-postgres-1 psql -h 127.0.0.1 -U aij_foundation_dev -d aij_foundation_dev -W`，test替换相应名字；密码只在交互提示中输入。
 4. 按负责人安排运行db:restart，再读哨兵，marker/created_at应保持。本轮自动测试已做真实重启/重建，不把人工观察勾为完成。结束可按上方stop、cleanup命令处理自有服务，卷/密码保留，up可恢复；不要操作15435原库。
 
-没有应用Schema/迁移/Seed或API readiness交付；仅验收fixture schema和本地实例。应用Prisma模型、生产角色/备份恢复/部署仍为后续任务。
+以上AF-005交付当时仅有fixture schema和本地实例；后续Schema/initial/readiness见各指南。Seed、生产最小权限角色/备份恢复/部署仍为后续任务。

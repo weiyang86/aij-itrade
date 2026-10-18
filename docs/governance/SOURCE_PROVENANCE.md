@@ -168,3 +168,16 @@ Prisma配置、编译包装器、目标Schema/CLI测试、公开类型fixture为
 本轮在两自有实例分别新建空验收库，独立ledger首次/二次deploy、status、21表/243列/4枚举/74索引（含账本主键）/13FK、零漂移与真实合成约束通过，合成事务回滚。原dev/test数据库表/哨兵/凭据保持，没有对其deploy，也没有reset/drop/删卷或服务启停。真实命令/退出码、完整影响、保护范围和人工地址见[AF-010](../execution/AF-010.md)。
 
 原库仍只读dev@cd8d006，status/index和定向Schema hash保持；本项没有重扫源库或读取源环境/客户数据，没有连接原数据库。目标Schema已有来源/许可限制持续适用；生成SQL不是公开分发授权，不推定MIT/Apache，不发布包/发行/部署。**Trea待复核、人工待验**。
+
+## 11. AF-011 Prisma单例/关闭结构定向复用
+
+日期2026-10-19，唯一Writer Codex；前置AF-010负责人已接收，目标开始dev@`613bc1f9b478472a5c8fd8577adb526b588c8829`且干净。本项仅定向读取原apps/api/src/prisma/prisma.service.ts与prisma.module.ts，来源仍dev@`cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb`；F00文件清单/迁出M04 owner为AIJ database，源文件hash分别如下，与F00一致：
+
+- service：`553523635d0d35540e2f9885ffd3dec2925f5fa74cb53975d8247b003f97a762`
+- module：`62f63530e639921389743bc0ec74090cae2e8a1c6dec3bd19f4b623d58a1a73b`
+
+复用extends PrismaClient、Nest单例@Injectable、@Global模块provider/export和OnModuleDestroy/$disconnect结构；目标唯一实现为本库apps/api/src/prisma。为故障时仍能提供进程存活，去掉源onModuleInit主动连接，改延迟连接；新增本库受保护URL、有限池/超时、真实身份/迁移账本readiness、并发探针与关闭等待。AppModule只消费导出，不存在app/package双份实现。source结构本来不含本项readiness，新增行为不冒充源实现。
+
+ReadyController和HTTP/生命周期测试为本库新实现；既有bootstrap.enableShutdownHooks复用不变。工具connection中的本机路径/验收记录/配置策略移至唯一runtime-environment，再由工具和API共用；目标owner未改变。managed preflight支持显式所选环境、migration只扩展AF-011受记录验收库，不放宽普通dev/test/原库保护。Schema、initial、manifest/锁文件和Prisma版本保持，没有迁源历史SQL/Seed/客户记录、业务Service或环境文件。
+
+源Git/index、定向Schema和两个Prisma文件hash保护证据见.artifacts/af-011/{baseline,handoff}.json；原15435只inspect安全运行元数据、未连接数据库。源应用许可缺项及All rights reserved边界继续适用，不推定MIT/公开分发授权，不发布包。真实结果、限制及人工入口见[AF-011](../execution/AF-011.md)，**Trea待复核、人工待验**。

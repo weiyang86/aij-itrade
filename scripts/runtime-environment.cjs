@@ -1,5 +1,5 @@
 const { existsSync, readFileSync, lstatSync, realpathSync } = require("node:fs");
-const { resolve, relative, dirname, isAbsolute, sep } = require("node:path");
+const { resolve, relative, dirname, isAbsolute, sep, join } = require("node:path");
 const { createHash } = require("node:crypto");
 const { parseEnv } = require("node:util");
 
@@ -66,7 +66,15 @@ function unsafeDatabaseText(value) {
   return /\s/.test(value) || Array.from(value).some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127);
 }
 
-function databaseTarget(value, projectId, appEnv, fingerprints) {
+function databaseTarget(value, projectId, appEnv, fingerprints, acceptanceId) {
+  if (acceptanceId !== undefined) {
+    if (projectId !== "aij-foundation" || !["development", "test"].includes(appEnv)) throw new DatabaseTargetError("Acceptance databases are restricted to this local host");
+    const mode = appEnv === "test" ? "test" : "dev";
+    const variable = mode === "test" ? "TEST_DATABASE_URL" : "DATABASE_URL";
+    const target = resolveDatabaseTarget(mode, { [variable]: value }, acceptanceId);
+    fingerprints.push(secretFingerprint(decodeURIComponent(new URL(value).password), "Database password"));
+    return target;
+  }
   if (typeof value !== "string" || !value || unsafeDatabaseText(value) || value.includes("#")) {
     throw new DatabaseTargetError("Database capability requires an explicit project database URL without whitespace or fragments");
   }
@@ -117,6 +125,88 @@ function resolveDatabaseEnvironment(mode, environment = process.env) {
   });
 }
 
+class DatabaseOperationError extends Error {
+  constructor(message, exitCode = 3, details = {}) {
+    super(message);
+    this.exitCode = exitCode;
+    this.details = details;
+  }
+}
+function profile(mode) {
+  if (!["dev", "test"].includes(mode)) throw new DatabaseTargetError("Database mode must explicitly be dev or test");
+  const directory = join(repositoryRoot, ".local-data/postgres", mode);
+  return Object.freeze({
+    mode, project: "aij-foundation-" + mode, port: mode === "dev" ? 55432 : 55433,
+    database: "aij_foundation_" + mode, user: "aij_foundation_" + mode,
+    directory, environmentFile: join(directory, ".env"), secretFile: join(directory, "postgres-password"),
+    stateFile: join(directory, "owner.json"), composeFile: join(repositoryRoot, "ops/compose." + mode + ".yml"),
+    volume: "aij-foundation-" + mode + "_postgres_data"
+  });
+}
+function assertLocalPath(path) {
+  if (!path.startsWith(repositoryRoot + "/")) throw new DatabaseOperationError("Database files must stay in this repository", 2);
+  let cursor = repositoryRoot;
+  for (const component of path.slice(repositoryRoot.length + 1).split("/")) {
+    if (["", ".", ".."].includes(component)) throw new DatabaseOperationError("Invalid local database file path", 2);
+    cursor = join(cursor, component);
+    if (lstatSync(cursor, { throwIfNoEntry: false })?.isSymbolicLink()) throw new DatabaseOperationError("Database files cannot traverse symlinks", 2);
+  }
+}
+function acceptanceRecord(mode, id) {
+  const p = profile(mode);
+  if (typeof id !== "string" || !/^[a-f0-9]{16}$/.test(id)) throw new DatabaseOperationError("Invalid acceptance ID", 2);
+  const path = join(repositoryRoot, ".local-data/postgres/acceptance", id + ".json");
+  assertLocalPath(path); assertLocalPath(p.stateFile);
+  let record, owner;
+  try { record = JSON.parse(readFileSync(path, "utf8")); owner = JSON.parse(readFileSync(p.stateFile, "utf8")); }
+  catch { throw new DatabaseOperationError("Acceptance ownership record is missing or unreadable", 2); }
+  if (!["AF-010", "AF-011"].includes(record.task) || record.id !== id || record.mode !== mode || record.ready !== true ||
+      record.repository !== repositoryRoot || record.database !== "aij_foundation_" + record.task.toLowerCase().replace("-", "") + "_" + mode + "_" + id ||
+      owner.repository !== repositoryRoot || owner.mode !== mode || owner.project !== p.project ||
+      !/^[a-f0-9-]{36}$/.test(owner.instanceId) || record.instanceId !== owner.instanceId) {
+    throw new DatabaseOperationError("Acceptance database does not belong to this repository/mode/instance", 2);
+  }
+  return Object.freeze(record);
+}
+function resolveDatabaseTarget(mode, input, acceptanceId) {
+  if (acceptanceId === undefined) return resolveDatabaseEnvironment(mode, input);
+  const record = acceptanceRecord(mode, acceptanceId);
+  const variable = mode === "test" ? "TEST_DATABASE_URL" : "DATABASE_URL";
+  let url;
+  try {
+    const raw = input[variable];
+    if (typeof raw !== "string" || /[\s#]/.test(raw) || raw.endsWith("?")) throw new Error();
+    url = new URL(raw);
+    if (url.pathname !== "/" + record.database) throw new Error();
+  } catch { throw new DatabaseOperationError("Acceptance URL must select its exact owned database", 2); }
+  // Reuse the original host/user/port/secret policy; only a recorded database name may differ.
+  url.pathname = "/" + profile(mode).database;
+  const target = resolveDatabaseEnvironment(mode, { ...input, [variable]: url.href });
+  return Object.freeze({ ...target, database: record.database, acceptanceId });
+}
+function readDatabaseEnvironment(mode, input = process.env, acceptanceId) {
+  const p = profile(mode);
+  assertLocalPath(p.environmentFile);
+  const local = existsSync(p.environmentFile) ? parseEnv(readFileSync(p.environmentFile, "utf8")) : {};
+  // Explicit process/root values, including empty strings, win. No credential fallback between modes.
+  const values = { ...local, ...readRepositoryEnvironment(input) };
+  return selectDatabaseEnvironment(mode, values, acceptanceId);
+}
+function selectDatabaseEnvironment(mode, values, acceptanceId) {
+  if (acceptanceId === undefined) return values;
+  const base = resolveDatabaseEnvironment(mode, values);
+  const record = acceptanceRecord(mode, acceptanceId);
+  const url = new URL(values[base.variable]); url.pathname = "/" + record.database;
+  return { ...values, [base.variable]: url.href };
+}
+function readApplicationEnvironment(input = process.env) {
+  const values = readRepositoryEnvironment(input);
+  if (values.DATABASE_ENABLED !== "true" || (values.RUNTIME_PROFILE || "host") !== "host") return values;
+  const appEnv = values.APP_ENV || (values.NODE_ENV === "test" ? "test" : "development");
+  if (!["development", "test"].includes(appEnv)) throw new DatabaseTargetError("Host database requires explicit local development/test configuration");
+  return readDatabaseEnvironment(appEnv === "test" ? "test" : "dev", input);
+}
+
 function resolveConfiguration(input, options = {}, host = false) {
   const root = realpathSync(options.projectRoot || repositoryRoot);
   if (root.split(sep).some((part) => part === "qingqi-ai-consultant")) throw new Error("Project root must not point at the old product");
@@ -160,7 +250,7 @@ function resolveConfiguration(input, options = {}, host = false) {
     }
     for (const key of keys) fingerprints.push(secretFingerprint(secrets[key], key));
   }
-  const target = capabilities.database ? databaseTarget(input.databaseUrl, projectId, appEnv, fingerprints) : null;
+  const target = capabilities.database ? databaseTarget(input.databaseUrl, projectId, appEnv, fingerprints, input.databaseAcceptanceId) : null;
   if (new Set(fingerprints).size !== fingerprints.length) throw new Error("Enabled capabilities must not reuse secrets");
   const config = Object.freeze({
     contract: "aij.project-config/v1", profile: host ? "host" : "project", repositoryRoot: root,
@@ -220,8 +310,9 @@ function resolveRuntimeEnvironment(environment = process.env) {
     if (!["true", "false"].includes(value)) throw new Error(key + " must be true or false");
     capabilities[key.split("_")[0].toLowerCase()] = value === "true";
   }
+  const selected = host && capabilities.database ? selectDatabaseEnvironment(appEnv === "test" ? "test" : "dev", environment, environment.DATABASE_ACCEPTANCE_ID) : environment;
   const config = resolveConfiguration({
-    projectId, environment: appEnv,
+    projectId, environment: appEnv, databaseAcceptanceId: environment.DATABASE_ACCEPTANCE_ID,
     webPort: environment.WEB_PORT ?? (host ? 3655 : undefined), apiPort: environment.API_PORT ?? (host ? 3656 : undefined),
     origin: environment.WEB_URL ?? (host ? "http://localhost:3655" : undefined),
     apiUrl: environment.NEXT_PUBLIC_API_URL ?? (host ? "http://localhost:3656/api" : undefined),
@@ -229,7 +320,7 @@ function resolveRuntimeEnvironment(environment = process.env) {
     cookiePrefix: environment.COOKIE_PREFIX ?? (host ? "aij_foundation_" + appEnv : undefined),
     storageRoot: environment.LOCAL_STORAGE_ROOT ?? (host ? ".local-data/aij-foundation/" + appEnv + "/storage" : undefined),
     enabledPlugins: (environment.ENABLED_PLUGINS || "").split(",").map((code) => code.trim()).filter(Boolean),
-    capabilities, secrets: environment, databaseUrl: appEnv === "test" ? environment.TEST_DATABASE_URL : environment.DATABASE_URL
+    capabilities, secrets: environment, databaseUrl: appEnv === "test" ? selected.TEST_DATABASE_URL : selected.DATABASE_URL
   }, {}, host);
   const hops = environment.TRUST_PROXY_HOPS ?? "0";
   if (!/^\d+$/.test(hops) || Number(hops) > 10) throw new Error("TRUST_PROXY_HOPS must be an integer from 0 to 10");
@@ -250,13 +341,13 @@ function readRepositoryEnvironment(environment = process.env) {
 }
 
 function loadRuntimeEnvironment(environment = process.env) {
-  const config = resolveRuntimeEnvironment(readRepositoryEnvironment(environment));
+  const config = resolveRuntimeEnvironment(readApplicationEnvironment(environment));
   assertRuntimeCapabilities(config);
   return config;
 }
 
 function assertRuntimeCapabilities(config) {
-  if (Object.values(config.capabilities).some(Boolean)) throw new Error("Auth/database/storage capability implementations have not been migrated; configuration validation does not enable them");
+  if (config.capabilities.auth || config.capabilities.storage) throw new Error("Auth/storage capability implementations have not been migrated; configuration validation does not enable them");
 }
 
-module.exports = { repositoryRoot, resolveProjectConfiguration, assertProjectIsolation, assertRuntimeCapabilities, resolveRuntimeEnvironment, readRepositoryEnvironment, loadRuntimeEnvironment, DatabaseTargetError, resolveDatabaseEnvironment };
+module.exports = { repositoryRoot, resolveProjectConfiguration, assertProjectIsolation, assertRuntimeCapabilities, resolveRuntimeEnvironment, readRepositoryEnvironment, loadRuntimeEnvironment, DatabaseTargetError, resolveDatabaseEnvironment, DatabaseOperationError, profile, assertLocalPath, acceptanceRecord, resolveDatabaseTarget, readDatabaseEnvironment, readApplicationEnvironment };

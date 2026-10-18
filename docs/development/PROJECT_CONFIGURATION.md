@@ -58,7 +58,7 @@ JS
 
 database能力启用时必须提供自己的PostgreSQL URL，loopback、显式端口、独立项目/环境user和database，拒绝原库15435和其他环境目标；返回仅含去敏目标，不连接数据库。生成项目名称为projectId下划线形式加APP_ENV，例如alpha_development。宿主继续保留开发55432/aij_foundation_dev、测试55433/aij_foundation_test，拒绝端口互换；生成项目不得借用这两个宿主DB端口；test只读TEST_DATABASE_URL，绝不回退DATABASE_URL。
 
-应用Auth/Prisma数据库/文件实现仍未迁入。即使独立契约校验通过，loadRuntimeEnvironment和启动器仍拒绝声明这些应用实现已启用。AF-005已单独建立本地数据库实例和工具真实连接，见实例指南；不等于API DB readiness或产品Schema/迁移已完成。Cookie名和管理员storage key仍仅由前缀派生，尚无会话/Token运行证据。
+AF-011已迁入唯一Prisma服务及真实readiness；loadRuntimeEnvironment和启动器允许DATABASE_ENABLED=true，Auth/文件仍拒绝启用。宿主只读所选dev/test本机忽略配置，显式环境变量优先；仅受记录保护的DATABASE_ACCEPTANCE_ID可选AF-010/011新验收库，普通dev/test白名单不放宽。项目模式仍显式使用自己的URL/身份/端口，不读宿主托管凭据；本轮真实DB验证限宿主test。配置有效不代表已迁移，缺迁移ready503；操作见[Readiness指南](DATABASE_READINESS.md)。Cookie名和管理员storage key仍仅由前缀派生，尚无会话/Token运行证据。
 
 AF-004复用同一databaseTarget解析与密钥校验，增加独立resolveDatabaseEnvironment和db:check dev/test；宿主端口、database、user均按精确白名单拒绝后缀或互换，宿主生产数据库暂不开放，返回host保留实际校验的localhost/127.0.0.1而不改写。生成项目仍按自己的projectId/APP_ENV/显式端口配置，不强绑宿主数据库。详细规则及配置通过与真实连接的区别见 [数据库目标校验](DATABASE_TARGET_CHECK.md)。
 
@@ -68,4 +68,4 @@ AF-004复用同一databaseTarget解析与密钥校验，增加独立resolveDatab
 
 运行 `pnpm run verify:task -- AF-003`：执行已注册端口/版本前置、38项配置测试、API build、Web build、2项真实HTTP测试。测试只在本库忽略.artifacts/下创建合成文件，声明的服务为宿主3655/3656与alpha4656/beta4756；停止前核对PID/PPID/CWD/命令，只结束自有启动器及其进程组，检查端口释放。
 
-生产监听、真正生成/安装新项目、Auth/DB/存储/插件迁入、包发布与实际部署仍待后续明确指派。人工步骤和本轮真实证据见 [AF-003执行记录](../execution/AF-003.md)，Trea待复核、人工待验。
+生产监听、真正生成/安装新项目、Auth/存储/插件迁入、包发布与实际部署仍待后续明确指派。AF-003阶段的人工步骤和真实证据保留在[AF-003执行记录](../execution/AF-003.md)，当前数据库接入见AF-011；Trea待复核、人工待验。

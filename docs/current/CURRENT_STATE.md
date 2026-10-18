@@ -1,8 +1,8 @@
-# 当前状态与 AF-010 独立Initial Migration
+# 当前状态与 AF-011 Prisma服务/数据库Readiness
 
-日期2026-10-19（Asia/Shanghai）。当前唯一任务AF-010，P1。负责人已接收AF-009。21模型/4枚举Schema不变；本库initial由Prisma6.19从空模型生成，新增受db:check目标/真实身份保护的db:migrate deploy/status。在自有55432/55433实例分别新建空验收库，首次deploy、二次无变更、status/零漂移和约束均通过；71项、validate/generate及根lint/typecheck均0。原aij_foundation_dev/test表/哨兵/凭据保持，未对其deploy；没有旧迁移/账本/数据复制。API未装配Prisma，Seed/账号、Auth/页面、文件/插件生命周期服务未实现。 **Trea待复核、人工待验**，正式底座未完成。
+日期2026-10-19（Asia/Shanghai）。当前唯一任务AF-011，P1，前置AF-010负责人已接收。唯一Prisma服务/关闭钩子已接入，health保持进程存活，ready真实检查数据库身份及迁移账本；故障503、恢复200。104项、validate/generate、API构建、根lint/typecheck及原API两项测试通过。人工准备exit0/PREPARED，3656的health/ready实际200，保留一条自有观察连接；Web未启动。21模型/4枚举及initial不变，原dev/test未deploy；Seed/产品账号、Auth/页面、文件/插件生命周期服务仍未实现。**Trea待复核、人工待验**，正式底座未完成。
 
-**当前现场见第17节和[AF-010执行记录](../execution/AF-010.md)。** 第1–16节为历史快照，旧HEAD/待接收/未提交和测试不替代当前事实；AF-009接收来自负责人指派，不反填历史Review。
+**当前现场见第18节和[AF-011执行记录](../execution/AF-011.md)。** 第1–17节为历史快照，旧HEAD/待接收/未提交和测试不替代当前事实；AF-010接收来自负责人指派，不反填历史Review。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -379,7 +379,7 @@ Web3655/API3656无监听，本库55432/55433及原15435容器ID/StartedAt/Restar
 
 本项无当前阻塞。initial migration/持久化约束、Prisma服务/readiness、Seed、文件服务/页面、插件生命周期/恢复与其他模型由后续独立任务指派，本项不宣称完整F02或正式发行完成。HEAD/分支/remote保持，未暂存/提交/推送/分支/PR/merge/tag/发布/部署。**Trea待复核、人工待验**；负责人控制验收和Git节点，Codex交付后停止写入，不接续下一编号。
 
-## 17. AF-010 独立Initial Migration（当前现场）
+## 17. AF-010 独立Initial Migration（历史快照）
 
 实际开始dev@`dbf4c97b43b7abf228225bfc63e8930baf5afebe`，工作区干净；指定开始Git命令均0，baseline在.artifacts/af-010/baseline.json。HEAD为已接收AF-009的17文件+515/-30，属前序。未回退7cbaf80/8476541，未操作负责人Git节点；写代码前AF-009真实verify=0/85项，报告.artifacts/verification/AF-009/run-fo3gIb/report.json。
 
@@ -391,3 +391,20 @@ Web3655/API3656无监听，本库55432/55433及原15435容器ID/StartedAt/Restar
 本项有migration/CLI/验证/文档和真实新库DDL/账本/回滚合成数据影响；无Seed/管理员/会员账号、Controller/Service/DTO/Guard、API/页面/权限/业务审计或实际文件/插件运行时变化。API尚未接Prisma，Web3655/API3656无监听；两本库实例与原15435容器元数据、原库Git/index/定向Schema hash保持，未连接原数据库。完整diff/新增文件、命令退出码、证据与实际人工地址/账号获取/步骤见[AF-010执行记录](../execution/AF-010.md)，最终审计.artifacts/af-010/handoff.json。
 
 本项无当前阻塞。Seed/PrismaService/readiness/身份权限、文件/插件生命周期与其他模型/正式发行待独立指派，不宣称完整F02。HEAD/分支/remote保持，未暂存/提交/推送/分支/PR/merge/tag/发布/部署。**Trea待复核、人工待验**；Codex交付后停止写入，不接续下一编号。
+
+## 18. AF-011 Prisma服务与真实数据库Readiness（当前现场）
+
+开始dev@`613bc1f9b478472a5c8fd8577adb526b588c8829`、工作区干净，指定六条开始Git命令均0；HEAD为已接收AF-010的22文件+1157/-37，属前序。本项差异独立记录在.artifacts/af-011/{baseline,handoff}.json，未回退7cbaf80/8476541。写实现前AF-010真实回归71项exit0，报告.artifacts/verification/AF-010/run-PeXBRU/report.json。
+
+- 定向复用源Prisma单例/模块导出/关闭结构（M04 AIJ database），适配为延迟连接、受保护URL、有限池/超时、真实身份/迁移检查及关闭等待。bootstrap已有shutdown hooks原样复用。ReadyController只处理公共无入参探针，PrismaService拥有能力；无新增DTO/Guard或授权，模型owner保持。
+- health200表示进程存活；database=configured只表示启用。ready核对实际database/current_user/session_user/内部5432及本地迁移名/checksum/完成状态，失败503/固定reason，不输出目标/凭据/堆栈。没有把迁移账本核对扩大为全Schema漂移、CRUD权限或正式部署检查。
+- 共享数据库本机路径/凭据/验收记录策略从connection移入runtime-environment，原工具重导出消费；API/启动器仅在数据库启用时读所选本机环境，test不回退dev。preflight限定所选环境，migration仅扩展AF-011验收库白名单；普通dev/test/原库保护不放宽。Schema、initial、manifest/锁、Prisma版本不变。
+- 最终verify AF-011=0，91配置/目标/迁移回归+9项HTTP/DB+4项main人工生命周期=104有效用例（含两个父用例），零fail/skip/todo；validate/generate和API build均0，报告.artifacts/verification/AF-011/run-DSRgoK/report.json。根lint/typecheck=0、原API2项=0，未知AF-012=2。缺迁移503→实际deploy→200、实际SET ROLE错身份503、错密码去敏503/health200、disabled503不建池均实测。
+- 故障测试先关闭自身池，仅将新AF-011逻辑测试库ALLOW_CONNECTIONS=false；实际ready503、health200，finally恢复true后ready200。未停止PostgreSQL容器或影响同实例其他库；app.close和真实main SIGTERM均核验零自有池。最终HTTP证据.artifacts/af-011/http/run-w9kqRT/，该库0aa694e1f752ef80全部产品表零记录。
+- 初次测试因test上下文的迁移preflight同时检查dev而拒绝，改为仅选定模式，没有放宽test隔离；早期并发HTTP文件及无locale的ps转义中文路径使人工归属检查失败，已改顺序执行和显式UTF-8。3656占用前置如实exit1；按PID/PPID/CWD/命令/启动时间与本任务日志描述符确认后，仅SIGTERM遗留自有PID36585并核验零池，恢复证据recovery-stop.json。失败诊断库保留，无drop/reset，完整退出码见validation.json及执行记录。
+
+注册准备已实际执行exit0/PREPARED，报告.artifacts/verification/AF-011/run-J9SSwx/report.json；当前人工API PID39617、CWD本库apps/api，health/ready实际200，test namespace。使用 `aij_foundation_af011_test_ab0806358f7a251b`、角色aij_foundation_test；密码仅本机忽略.local-data/postgres/test/postgres-password。沿用本地bootstrap角色，无产品账号或重置；当前一条自有人工池连接是有意保留。停止/连接清理用 `node scripts/verification/readiness-manual.mjs stop`，自动先核对归属，保留库/卷/凭据；复跑普通verify前释放3656。Web3655未运行，详细地址/密码获取/逐步预期见[Readiness指南](../development/DATABASE_READINESS.md)。
+
+本项有Service/Controller/API、验证/文档、忽略产物、新验收库DDL/账本及逻辑连接开关影响；无Schema/initial变更、Seed/产品记录/页面/权限执行或业务审计、文件/插件运行时。原dev/test表/哨兵保持，两本库实例及原15435容器元数据、原库Git/index/定向Schema/两个Prisma文件hash保持；未连接原数据库。完整文件差异、影响、命令退出码和保护范围见[AF-011执行记录](../execution/AF-011.md)。
+
+本项无当前阻塞；Seed/身份权限、最小权限应用角色、文件/插件生命周期与正式发行仍需独立指派。分支/HEAD/remote保持，未暂存/提交/推送/分支/PR/merge/tag/发布/部署。**Trea待复核、人工待验**；Codex完成本项交付即停止写入，不接续下一编号。

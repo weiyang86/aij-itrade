@@ -1,6 +1,6 @@
 # 正式底座发行配置与验收边界
 
-日期：2026-10-19。本文由AF-001（P0 执行基线与隔离）建立；AF-010仅更新已实现能力状态，原验收边界保留。三个配置均为文档配置，尚无对应发行器、安装模板、实包或发布产物。负责人已确认F01及AF-009接收；AF-010尚待复核和人工验收。
+日期：2026-10-19。本文由AF-001（P0 执行基线与隔离）建立；AF-011仅更新已实现能力状态，原验收边界保留。三个配置均为文档配置，尚无对应发行器、安装模板、实包或发布产物。负责人已确认F01及AF-010接收；AF-011尚待复核和人工验收。
 
 ## 1. 三种发行配置
 
@@ -10,7 +10,7 @@
 | 必备范围 | 工程装配、管理员与会员基础身份、RBAC/菜单/字典、项目配置/密钥引用、文件/审计、通用 Workspace、异步运行时、插件契约与生命周期、实际 SDK/Contracts/Core/Runtime/Shared UI、安装与升级恢复 | 全部 aij-base 门禁，加 aij-ai 的 Model/Provider/Route、Trace/Price/Cost 与最小管理面；按当前 F18A→F17A 依赖纳入 aij-notification | aij-notification、aij-payment、aij-integration；AI 高级路由、评测、Agent/Skill、Workflow/MCP/Tool 按独立能力另行验收 |
 | 目标默认启用集合 | `[]`；系统插件均不自动启动 | 显式集合 `aij-ai`、`aij-notification`；通知仅提供声明的运行依赖，外部投递默认关闭；不启用 payment/integration | 只启用安装者明确选择且依赖已满足的插件；未选择项不启动 |
 | 依赖规则 | 核心提供集成注册端口；API Key/Webhook/Transfer 的实际实现归 aij-integration，不在 core 再复制 | 通知依赖依据现有路线，不代表已核验真实 manifest；实现时须核定依赖、版本及启用要求，变更集合需同步本文并重验 | 每项明确 manifest、兼容版本、权限、配置、数据 owner 和恢复策略；缺依赖/未知项失败闭合，禁止静默加全套插件 |
-| 当前可运行组合 | 仅 F01 骨架、空插件；尚不是 aij-base 成品 | 未实现，不能把非空插件配置传给当前骨架并宣称可运行 | 均未迁入；当前非空插件配置会被拒绝 |
+| 当前可运行组合 | 工程骨架、可选数据库Prisma/readiness、空插件；尚不是 aij-base 成品 | 未实现，不能把非空插件配置传给当前骨架并宣称可运行 | 均未迁入；当前非空插件配置会被拒绝 |
 
 通用文件存储归 base；Key/Webhook/Transfer 归 integration 插件，底层端口与插件实现只有一个 owner。项目归属 OrganizationProfile/ProjectProfile 与客户 Workspace/Membership 分开。aij-ai 的执行/成本、notification 的投递、payment 的轨道各保留唯一真值；业务订单、权益、企业档案、IP、顾问、行动、FDE、知识、情报、CMS/建站、Company Ops/Finance 等留在轻企。
 
@@ -21,8 +21,8 @@
 | 能力 | aij-base | aij-ai-standard | 当前状态与证据 | 唯一目标 owner / 原路线 |
 | --- | --- | --- | --- | --- |
 | 独立 workspace、API/Web 组合根、端口/环境隔离 | 必备 | 继承 | F01 已有且负责人已接收；根及两个应用 package.json、AppModule、runtime-environment/run-app | 宿主工程装配；M01/F01 |
-| process health、成功响应、关联 ID | 必备 | 继承 | 已有 HealthController 与 interceptor；不含 DB readiness、全错误统一处理或业务审计 | core HTTP / 宿主入口；M03/M04 |
-| 独立 DB/Schema/migration/幂等 Seed 与连接保护 | 必备 | 继承 | AF-004/005已有目标保护/独立实例/工具身份连接；AF-006至AF-009已有21模型/4枚举及Prisma6.19 validate/generate；AF-010已有独立initial及两个新空验收库deploy两次/status/零漂移/约束证据；原dev/test未deploy，其余Schema/Seed/API连接与readiness未实现 | 各能力模型owner；F02/F03 |
+| process health、成功响应、关联 ID | 必备 | 继承 | HealthController/interceptor保留；AF-011新增ReadyController，DB故障health仍200、ready503/恢复200；不代表全错误统一处理或业务审计 | core HTTP / 宿主入口；M03/M04 |
+| 独立 DB/Schema/migration/幂等 Seed 与连接保护 | 必备 | 继承 | AF-004/005目标保护/实例；AF-006至AF-009为21模型/4枚举；AF-010独立initial/真实约束/零漂移；AF-011唯一Prisma/关闭钩子和身份/迁移账本readiness已实测。原dev/test未deploy；Seed、其余Schema、最小权限应用角色与生产部署未实现 | AIJ database运行时、各模型owner；F02/F03 |
 | 管理员认证、RBAC/权限菜单、字典与管理面 | 必备 | 继承 | AF-006仅迁入管理员/RBAC核心Schema；无产品表/登录账号、Auth/Guard/RBAC服务、字典或页面 | AIJ core模型；foundation-core服务目标；F03/F04/F08/F09/F16C |
 | 会员基础身份与会话安全 | 必备 | 继承 | AF-007仅迁入Member/Session/OneTimeToken/Consent/RateBucket五模型；注册/登录/找回、实际撤销/单次消费/同意/限流逻辑均未实现；账号导出/注销及正式安全邮件未实现 | AIJ identity；M09/F07 |
 | 项目组织、scoped config、SecretRef | 必备 | 继承 | AF-008仅迁入Schema及版本/变更审计链接，项目归属不提供客户租户权限；配置优先级/版本事务/引用校验/敏感过滤与adapter未实现 | AIJ configuration/secret-center；F05/F06/F16D |
@@ -39,7 +39,7 @@
 | AI 高级路由/评测/Agent/Skill/Workflow/MCP/Tool | 不含 | 按需扩展 | 未迁入；不把“AI 标准版”写成全量高级功能承诺 | aij-ai 通用子能力；F18C–F18F |
 | 新项目安装、版本兼容、升级恢复交付 | 必备 | 继承且验证插件组合 | 未实现；本仓库历史 pnpm 安装不等于下游新项目安装 | 分发/新项目装配与各迁移 owner；M23/F20，需补独立任务 |
 
-当前 HealthController 仅负责 `/api/health`，AppModule/PluginRuntimeModule 负责组合；本轮未新增业务 Service/DTO/Guard。后续入口归 Controller、能力归 Service、校验归 DTO、认证授权归 Guard；模型按 [ARCHITECTURE](ARCHITECTURE.md) 和 [owner 清单](../governance/F00_MIGRATION_INVENTORY.md) 定向迁入，不能因混合文件位置而整体归 core。包内已有实现时只补公开导出/宿主消费，禁止镜像复制。
+HealthController负责 `/api/health`，ReadyController负责 `/api/ready`，唯一PrismaService执行真实数据库探针和关闭；AppModule消费PrismaModule导出。公共无入参探针没有DTO/Guard，不提供管理权限。后续入口归Controller、能力归Service、校验归DTO、认证授权归Guard；模型按[ARCHITECTURE](ARCHITECTURE.md)和[owner清单](../governance/F00_MIGRATION_INVENTORY.md)定向迁入，不能因混合文件位置而整体归core。包内已有实现时只补公开导出/宿主消费，禁止镜像复制。
 
 ## 3. aij-base 正式完成门禁（均待实现与验收）
 
@@ -66,4 +66,4 @@ aij-ai-standard 还须在上述门禁上实际通过合成 Provider→执行→T
 | 运行支持平台 | 待定；F01 历史仅在本机 macOS/ExFAT + Node24.21.0/pnpm10.0.0 验证所用能力 | Linux、Windows、CPU 架构、容器/部署支持矩阵及 Node/pnpm/PostgreSQL 版本须另核验；Windows 进程停止仅直接 child，未验收 |
 | 浏览器支持与长期运行 | 待定；F01 历史 HTTP/保存重载证据存在，浏览器工具当时受策略限制，外置盘历史故障根因未确认 | 负责人确定浏览器/设备范围和观察时长；不能用 F01 接收推定跨平台或全天稳定 |
 
-待定决策与未迁能力阻止宣称“正式底座已完成/可发行”，不阻止单项任务交付。AF-001历史边界见其执行记录；当前执行事实、保护状态与人工复核入口见[CURRENT_STATE](CURRENT_STATE.md)第17节和[AF-010执行记录](../execution/AF-010.md)。本文不授权接续新任务，后续由负责人逐项指派。
+待定决策与未迁能力阻止宣称“正式底座已完成/可发行”，不阻止单项任务交付。AF-001历史边界见其执行记录；当前执行事实、保护状态与人工复核入口见[CURRENT_STATE](CURRENT_STATE.md)第18节和[AF-011执行记录](../execution/AF-011.md)。本文不授权接续新任务，后续由负责人逐项指派。

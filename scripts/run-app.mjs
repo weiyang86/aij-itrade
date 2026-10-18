@@ -8,7 +8,7 @@ const [application, command] = process.argv.slice(2);
 if (!["api", "web"].includes(application) || !["dev", "start", "build"].includes(command)) {
   throw new Error("Usage: run-app.mjs <api|web> <dev|start|build>");
 }
-const values = environment.readRepositoryEnvironment();
+const values = environment.readApplicationEnvironment();
 const runtime = environment.resolveRuntimeEnvironment(values);
 environment.assertRuntimeCapabilities(runtime);
 if (runtime.enabledPlugins.length) {

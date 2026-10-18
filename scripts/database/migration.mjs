@@ -25,19 +25,20 @@ function evidence(value) {
 }
 
 // Explicit test preparation: create only a new, random, recorded database. Never adopt/drop/reset.
-export async function createAcceptance(mode) {
+export async function createAcceptance(mode, task = "AF-010") {
+  if (!["AF-010", "AF-011"].includes(task)) throw new DatabaseOperationError("Unregistered acceptance task", 2);
   const p = profile(mode), values = readDatabaseEnvironment(mode);
   resolveDatabaseTarget(mode, values);
-  await preflight();
+  await preflight([mode]);
   return withDatabase(mode, values, async (client, target) => {
     const owner = JSON.parse(readFileSync(p.stateFile, "utf8"));
-    const id = randomBytes(8).toString("hex"), database = "aij_foundation_af010_" + mode + "_" + id;
+    const id = randomBytes(8).toString("hex"), database = "aij_foundation_" + task.toLowerCase().replace("-", "") + "_" + mode + "_" + id;
     const { rows } = await client.query("SELECT datname FROM pg_database WHERE datname=$1", [database]);
     if (rows.length) throw new DatabaseOperationError("Acceptance name already exists; no adoption or reset", 2);
     const directory = join(repositoryRoot, ".local-data/postgres/acceptance"); assertLocalPath(directory);
     mkdirSync(directory, { recursive: true, mode: 0o700 });
     const path = join(directory, id + ".json"); assertLocalPath(path);
-    const record = { task: "AF-010", id, mode, database, repository: repositoryRoot, instanceId: owner.instanceId, schemaSha256: hash(readFileSync(schemaPath)), createdAt: new Date().toISOString(), ready: false };
+    const record = { task, id, mode, database, repository: repositoryRoot, instanceId: owner.instanceId, schemaSha256: hash(readFileSync(schemaPath)), createdAt: new Date().toISOString(), ready: false };
     writeFileSync(path, JSON.stringify(record, null, 2) + "\n", { flag: "wx", mode: 0o600 });
     // Both SQL identifiers are constructed from the exact protected profile and hex ID.
     await client.query('CREATE DATABASE "' + database + '" WITH TEMPLATE template0 OWNER "' + target.user + '"');
@@ -62,7 +63,7 @@ export async function migrate({ mode, action, acceptanceId }, input = process.en
   const target = resolveDatabaseTarget(mode, values, acceptanceId);
   // Same authenticated guard as db:check, before Prisma can connect or execute SQL.
   const checked = await checkDatabase(mode, values, { acceptanceId });
-  await preflight();
+  await preflight([mode]);
   if (acceptanceId && acceptanceRecord(mode, acceptanceId).schemaSha256 !== hash(readFileSync(schemaPath))) {
     throw new DatabaseOperationError("Acceptance Schema differs from its creation snapshot", 2);
   }

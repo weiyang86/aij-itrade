@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import { acceptanceRecord, readDatabaseEnvironment, withDatabase } from "../database/connection.mjs";
+
+export function readinessEnvironment(id) {
+  const record = acceptanceRecord("test", id);
+  assert.equal(record.task, "AF-011");
+  return {
+    PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.TMPDIR, LANG: "C.UTF-8", LC_ALL: "C.UTF-8",
+    RUNTIME_PROFILE: "host", PROJECT_ID: "aij-foundation", APP_ENV: "test", NODE_ENV: "test",
+    DATABASE_ENABLED: "true", DATABASE_ACCEPTANCE_ID: id, AUTH_ENABLED: "false", STORAGE_ENABLED: "false", ENABLED_PLUGINS: "",
+    WEB_PORT: "3655", API_PORT: "3656", WEB_URL: "http://localhost:3655", NEXT_PUBLIC_API_URL: "http://localhost:3656/api",
+    JWT_ISSUER: "urn:aij:aij-foundation:test:api", COOKIE_PREFIX: "aij_foundation_test", LOCAL_STORAGE_ROOT: ".local-data/aij-foundation/test/storage"
+  };
+}
+export async function setTaskDatabaseConnections(id, enabled) {
+  const record = acceptanceRecord("test", id); assert.equal(record.task, "AF-011");
+  return withDatabase("test", readDatabaseEnvironment("test"), async (client) => {
+    // Close/reopen only this fresh logical database, never the shared PostgreSQL process.
+    await client.query('ALTER DATABASE "' + record.database + '" ALLOW_CONNECTIONS ' + (enabled ? "true" : "false"));
+    const { rows: [state] } = await client.query("SELECT datname,datallowconn FROM pg_database WHERE datname=$1", [record.database]);
+    assert.equal(state.datallowconn, enabled); return state;
+  });
+}
+export async function applicationSessions(id) {
+  const record = acceptanceRecord("test", id); assert.equal(record.task, "AF-011");
+  return withDatabase("test", readDatabaseEnvironment("test"), async (client) =>
+    (await client.query("SELECT pid,application_name AS application,state FROM pg_stat_activity WHERE datname=$1 AND application_name LIKE 'aij-api:%' ORDER BY pid", [record.database])).rows);
+}
+export async function response(path, expected) {
+  const result = await fetch("http://127.0.0.1:3656/api/" + path, { signal: AbortSignal.timeout(8000), headers: { "x-correlation-id": "af011-real-http-probe" } });
+  assert.equal(result.status, expected); assert.equal(result.headers.get("x-correlation-id"), "af011-real-http-probe");
+  return result.json();
+}
+export async function waitReady() {
+  const deadline=Date.now()+12000;
+  while(Date.now()<deadline) {
+    try { const r=await fetch("http://127.0.0.1:3656/api/ready",{signal:AbortSignal.timeout(3000)});if(r.status===200)return r.json(); } catch { /* bounded recovery/startup observation */ }
+    await new Promise(r=>setTimeout(r,100));
+  }
+  throw new Error("Readiness did not recover");
+}
