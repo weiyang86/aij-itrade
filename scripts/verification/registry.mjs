@@ -13,6 +13,41 @@ const databaseEffects = {
 // Each future database-writing entry needs an actual test-database-target prerequisite;
 // source probes need uniqueWriter=true and AIJ_VERIFY_WRITER=<task ID>.
 export const taskRegistry = {
+  "AF-010": {
+    title: "独立Initial Migration及真实空库验收",
+    prerequisites: [{
+      id: "node-24-and-prisma-6",
+      command: [process.execPath, "--input-type=module", "--eval", "import a from 'node:assert/strict';import {schemaInvocation} from './scripts/prisma-schema.mjs';a.equal(process.versions.node.split('.')[0],'24');schemaInvocation(['validate']);"],
+      files: ["package.json", "pnpm-lock.yaml", "apps/api/package.json", "apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", "docs/execution/AF-009.md", "apps/api/prisma/migrations/migration_lock.toml", "apps/api/prisma/migrations/20261019000000_initial/migration.sql"],
+      verification: ["Node24/Prisma6.19.0、已接收AF-009、独立目标Schema与新initial文件实际存在"], effects: artifactOnly
+    }, {
+      id: "test-database-target", command: [process.execPath, "scripts/database/cli.mjs", "preflight"],
+      files: ["scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "ops/compose.dev.yml", "ops/compose.test.yml"],
+      verification: ["真实本机Docker/实例/卷/凭据归属及精确dev/test目标前置；不得启动缺失服务或连接原库；随后只新建AF-010空验收库"],
+      effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/"] }
+    }],
+    steps: [{
+      id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+      files: ["scripts/prisma-schema.mjs", "apps/api/prisma/schema.prisma"], verification: ["目标Schema真实validate，21模型/4枚举不变"], effects: artifactOnly
+    }, {
+      id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+      files: ["scripts/prisma-schema.mjs", "apps/api/prisma/schema.prisma"], verification: ["真实generate，独立6.19.0客户端，无DB操作"],
+      effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] }
+    }, {
+      id: "migration-cli-and-target-regression", kind: "node-test",
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/migration-cli.test.mjs", "scripts/test/database-target.test.mjs"],
+      testFiles: ["scripts/verification/migration-cli.test.mjs", "scripts/test/database-target.test.mjs"],
+      files: ["scripts/db-migrate.mjs", "scripts/db-check.mjs", "scripts/database/migration.mjs", "scripts/database/connection.mjs"],
+      verification: ["只允许deploy/status；旧库/空值/模板/外部主机/跨dev-test/缺归属连接前拒绝，密码不入输出；initial表/枚举/FK及无数据导入；原目标策略回归"], effects: artifactOnly
+    }, ...["dev", "test"].map((mode) => ({
+      id: "real-initial-" + mode, kind: "node-test",
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/migration-" + mode + ".test.mjs"],
+      testFiles: ["scripts/verification/migration-" + mode + ".test.mjs"],
+      files: ["scripts/verification/migration-acceptance.support.mjs", "scripts/database/migration.mjs", "apps/api/prisma/migrations/20261019000000_initial/migration.sql"],
+      verification: ["在自有" + mode + "实例新建随机空验收库；空库status=1；deploy两次/status，独立ledger/校验和不变；真实21表/列/空值/4枚举/索引/13FK与零漂移；唯一/enum/FK/Restrict SQL拒绝并仅回滚本次合成事务；跨环境拒绝；原库表/哨兵/凭据/源码保持"],
+      effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/", "owned AF-010 acceptance database on " + mode], services: [], testDatabase: true }
+    }))]
+  },
   "AF-009": {
     title: "文件与插件状态最小Schema",
     prerequisites: [{

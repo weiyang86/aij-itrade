@@ -1,4 +1,4 @@
-# 任务校验入口（AF-002建立，AF-003至AF-009扩展）
+# 任务校验入口（AF-002建立，AF-003至AF-010扩展）
 
 在仓库根目录用 Node24 / pnpm10 执行：
 
@@ -11,10 +11,13 @@ pnpm run verify:task -- AF-006
 pnpm run verify:task -- AF-007
 pnpm run verify:task -- AF-008
 pnpm run verify:task -- AF-009
+pnpm run verify:task -- AF-010
 pnpm run verify:task -- AF-002 --prepare-manual
 ```
 
-当前注册AF-002至AF-009。AF-003含构建/HTTP；AF-004显式config-only无DB连接；AF-005有真实PostgreSQL/自有服务启停和合成哨兵写入，非只读校验。AF-009执行Prisma validate/generate、17文件插件+24配置审计+21身份+23核心共85断言及公开类型检查，当前完整21模型/4枚举，无服务启动或DB连接，不是迁移/配置事务/审计服务验收。前序按owner子集保留断言，完整集合由当前任务约束。CLI仅接受一个AF编号、至多一个可选--及--prepare-manual；未知AF-010实测exit2，旧未知编号证据保留。
+当前注册AF-002至AF-010。AF-003含构建/HTTP；AF-004显式config-only无DB连接；AF-005有真实PostgreSQL/自有服务启停和合成哨兵写入，非只读校验。AF-009执行Prisma validate/generate、17文件插件+24配置审计+21身份+23核心共85断言及公开类型检查，当前完整21模型/4枚举，无服务启动或DB连接，不是迁移/配置事务/审计服务验收。前序按owner子集保留断言，完整集合由当前任务约束。CLI仅接受一个AF编号、至多一个可选--及--prepare-manual；未知AF-011实测exit2，旧未知编号证据保留。
+
+AF-010普通verify实际新建两个随机空验收库/归属文件、应用initial及账本，执行回滚的合成约束事务；53 CLI/目标+两组各9项=71项，非只读校验。testDatabase=true且test-database-target前置已声明；原dev/test不deploy，不改源码/启停服务，无prepare-manual。实际记录与人工步骤见[AF-010](../../docs/execution/AF-010.md)。
 
 ## 注册表与审查
 
@@ -51,4 +54,4 @@ AF-003/AF-004仍无准备钩子；AF-005已由Codex执行准备，实际URL、DB
 
 文件创建请求 mode0600/目录0700，但实际权限受文件系统影响，本机 ExFAT 不作为 POSIX 权限支持证明。真实凭据仍由负责人安全配置，报告中不得存放。
 
-AF-002初始48项自身测试保留；AF-005新增3项，目前51项。AF-006至AF-009均无准备钩子、产品账号或新服务；人工检查见[AF-009记录](../../docs/execution/AF-009.md)。已有部分Schema/客户端编译不代表迁移、Auth、配置/密钥/审计运行时或正式底座完成，也不提供账号导出/注销能力。
+AF-002初始48项自身测试保留；AF-005新增3项，目前51项。AF-006至AF-009均无准备钩子、产品账号或新服务；人工检查见[AF-009记录](../../docs/execution/AF-009.md)。AF-010已有新库initial证据，但部分Schema/客户端不代表Auth、配置/密钥/审计运行时或正式底座完成，也不提供账号导出/注销能力。

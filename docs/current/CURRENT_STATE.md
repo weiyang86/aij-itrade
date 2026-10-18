@@ -1,8 +1,8 @@
-# 当前状态与 AF-009 文件/插件状态Schema
+# 当前状态与 AF-010 独立Initial Migration
 
-日期：2026-10-19（Asia/Shanghai）。当前任务：**AF-009：建立文件与插件状态的最小Schema**，阶段P1。负责人已确认AF-008接收。新增3模型/2状态枚举，原18模型/2枚举不变，当前21模型/4枚举；Prisma6.19 validate/generate、85项真实断言、生成类型及根lint/typecheck均0。无迁移/建表/Seed/SQL、文件字节或旧插件记录迁入，文件/生命周期服务尚未实现，不提前迁任务/支付/AI表。API仍未接数据库，AF-005两本地实例保持；Trea待复核、人工待验，正式底座未完成。
+日期2026-10-19（Asia/Shanghai）。当前唯一任务AF-010，P1。负责人已接收AF-009。21模型/4枚举Schema不变；本库initial由Prisma6.19从空模型生成，新增受db:check目标/真实身份保护的db:migrate deploy/status。在自有55432/55433实例分别新建空验收库，首次deploy、二次无变更、status/零漂移和约束均通过；71项、validate/generate及根lint/typecheck均0。原aij_foundation_dev/test表/哨兵/凭据保持，未对其deploy；没有旧迁移/账本/数据复制。API未装配Prisma，Seed/账号、Auth/页面、文件/插件生命周期服务未实现。 **Trea待复核、人工待验**，正式底座未完成。
 
-**当前现场以第16节及[AF-009执行记录](../execution/AF-009.md)为准。** 第1–15节是前序历史快照，旧待接收/未提交、HEAD/PID与测试不代替当前事实。AF-008接收来自负责人本轮指派，不反填历史Review；正式目标见[发行配置与验收边界](RELEASE_PROFILES.md)。
+**当前现场见第17节和[AF-010执行记录](../execution/AF-010.md)。** 第1–16节为历史快照，旧HEAD/待接收/未提交和测试不替代当前事实；AF-009接收来自负责人指派，不反填历史Review。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -364,7 +364,7 @@ HEAD/分支/remote保持，未暂存/提交/推送/分支/PR/merge/tag/发布/�
 
 本项无当前阻塞。其余Schema、initial migration/持久化约束、Prisma服务/readiness、Seed、配置/引用/审计运行时、Auth/权限/客户Workspace及发行均待独立指派；本项仅为F02/F05/F06数据前置。HEAD/分支/remote保持，未暂存/提交/推送/创建分支或PR/merge/tag/发布/部署。**Trea待复核、人工待验**，不替负责人打勾；交付后Codex停止写入，不接续下一编号。
 
-## 16. AF-009 文件与插件状态Schema（当前现场）
+## 16. AF-009 文件与插件状态Schema（历史快照）
 
 开始dev@`b0d3b36078d40ff32cbb0712ae642ef3aafb1c7c`、工作区干净，指定开始Git命令均0；HEAD为已接收AF-008的16文件+573/-25，属前序，不计本项diff。未回退7cbaf80/8476541，未操作负责人Git节点。AF-008真实前置校验=0、68项和类型检查通过，报告.artifacts/verification/AF-008/run-4pDxWU/report.json；开始证据.artifacts/af-009/baseline.json。
 
@@ -378,3 +378,16 @@ HEAD/分支/remote保持，未暂存/提交/推送/分支/PR/merge/tag/发布/�
 Web3655/API3656无监听，本库55432/55433及原15435容器ID/StartedAt/RestartCount/PID保持；没有启停服务、改卷/账号或连接原数据库，原库Git/index/定向Schema hash保持。交接审计前两次各exit1：AppleDouble旁文件被计为目录、原AF-006已接收合成URL被去敏模式命中；改为实际目录统计并从HEAD核定唯一精确合成fixture豁免，最终审计0。保留全部文件和85项产品断言。实际命令/退出码、来源适配、保护范围、地址/账号获取和人工步骤见[AF-009执行记录](../execution/AF-009.md)。
 
 本项无当前阻塞。initial migration/持久化约束、Prisma服务/readiness、Seed、文件服务/页面、插件生命周期/恢复与其他模型由后续独立任务指派，本项不宣称完整F02或正式发行完成。HEAD/分支/remote保持，未暂存/提交/推送/分支/PR/merge/tag/发布/部署。**Trea待复核、人工待验**；负责人控制验收和Git节点，Codex交付后停止写入，不接续下一编号。
+
+## 17. AF-010 独立Initial Migration（当前现场）
+
+实际开始dev@`dbf4c97b43b7abf228225bfc63e8930baf5afebe`，工作区干净；指定开始Git命令均0，baseline在.artifacts/af-010/baseline.json。HEAD为已接收AF-009的17文件+515/-30，属前序。未回退7cbaf80/8476541，未操作负责人Git节点；写代码前AF-009真实verify=0/85项，报告.artifacts/verification/AF-009/run-fo3gIb/report.json。
+
+- Schema保持21模型/4枚举，新增20261019000000_initial/migration.sql与PostgreSQL lock；SQL由本库Prisma6.19从empty生成，不迁旧89份SQL或旧账本。db:migrate薄入口只允许显式dev/test与deploy/status，复用原URL策略/真实身份及Docker资源归属保护；验收ID仅允许本机/环境/实例匹配的记录库名，普通dev/test白名单不放宽。
+- 新空库分别为aij_foundation_af010_dev_eafb6fac5a4ab45b、aij_foundation_af010_test_304ba399d30106d1，使用各自既有bootstrap角色/凭据。每库21产品表+新_prisma_migrations、243产品列、4枚举、74索引（含账本主键）/13外键；空库status实际1，首次deploy=0，二次deploy/status=0，账本唯一行/校验和/时间不变，真实Prisma diff=0。
+- 真实唯一/enum/FK/Restrict探针得到23505/22P02/23503/23503，仅回滚本次合成事务，所有产品表零记录。原dev/test表/哨兵、凭据/owner及测试期间源码hash保持；两验收库保留供人工检查，未重启服务/删卷/reset/drop。
+- 最终AF-010 verify=0，53 CLI/目标回归+两组各9项共71有效用例、零fail/skip/todo，报告.artifacts/verification/AF-010/run-ug9tLK/report.json。validate/generate及根lint/typecheck均0；未知AF-011=2。首轮SQL禁入断言误识别外键ON DELETE而失败，改为匹配语句起始后通过，未删测试；失败报告run-JYDBGL保留。一次文档批处理因stdin编码在解析前退出1、未写文件，改为本机UTF-8脚本后完成。
+
+本项有migration/CLI/验证/文档和真实新库DDL/账本/回滚合成数据影响；无Seed/管理员/会员账号、Controller/Service/DTO/Guard、API/页面/权限/业务审计或实际文件/插件运行时变化。API尚未接Prisma，Web3655/API3656无监听；两本库实例与原15435容器元数据、原库Git/index/定向Schema hash保持，未连接原数据库。完整diff/新增文件、命令退出码、证据与实际人工地址/账号获取/步骤见[AF-010执行记录](../execution/AF-010.md)，最终审计.artifacts/af-010/handoff.json。
+
+本项无当前阻塞。Seed/PrismaService/readiness/身份权限、文件/插件生命周期与其他模型/正式发行待独立指派，不宣称完整F02。HEAD/分支/remote保持，未暂存/提交/推送/分支/PR/merge/tag/发布/部署。**Trea待复核、人工待验**；Codex交付后停止写入，不接续下一编号。

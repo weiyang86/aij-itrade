@@ -158,3 +158,13 @@ Prisma配置、编译包装器、目标Schema/CLI测试、公开类型fixture为
 沿用已有Prisma/client6.19.0、唯一Schema/离线编译包装器/验证执行器；manifest/锁文件及Prisma配置不变，原18模型/2枚举逐块字节不变。新增17项真实生成DMMF/CLI断言及6条公开类型反向断言，原68项按owner回归且全局业务禁入保留，完整21模型/4枚举由AF-009检查；validate/generate、85项及根lint/typecheck均通过。不存在镜像Service或包实现，文件/插件Controller/Service/DTO/Guard未迁。
 
 来源字段保留/适配记录、目标Schema SHA-256、原模型保护在.artifacts/af-009/{source-extraction,handoff}.json；原库Git/index/定向Schema hash及三容器元数据保持，未连接数据库。源应用许可声明缺项保持，不推定MIT/Apache或公开分发授权，不发布包。详细限制、命令/退出码、证据及人工验收见[AF-009执行记录](../execution/AF-009.md)；**Trea待复核、人工待验**。
+
+## 10. AF-010 独立Initial Migration与目标保护
+
+日期2026-10-19。唯一Writer Codex；负责人已接收AF-009，仅指派AF-010。目标开始dev@`dbf4c97b43b7abf228225bfc63e8930baf5afebe`，工作区干净；已接收Schema SHA-256 `5600d196f46ed7734df66ece9364b80ded5328a629e71d4f5961832e262efd8a`逐字节保持。新20261019000000_initial SQL由本库Prisma6.19.0从empty→目标Schema实际生成，SHA-256 `d0b7ffa427f66fdff9e4b917ed94805b9b893b4fff2977b7d9e62ce3fef8de44`，命令/输出在.artifacts/af-010/generation.json；未读取/复制源89份SQL、lock、旧迁移账本或任何原库数据。
+
+21模型的数据owner沿用AF-006至AF-009/F00，新增本库迁移没有改变归属。scripts/database/migration.mjs和薄db-migrate入口为本库新实现，复用既有runtime URL策略、connection真实身份、managed Docker归属和Prisma CLI版本/受控环境，不复制源迁移执行器或服务。显式验收ID仅派生到本机记录、模式/实例匹配的新空库，普通dev/test白名单保持；未添加Controller/Service/DTO/Guard或应用数据库装配。
+
+本轮在两自有实例分别新建空验收库，独立ledger首次/二次deploy、status、21表/243列/4枚举/74索引（含账本主键）/13FK、零漂移与真实合成约束通过，合成事务回滚。原dev/test数据库表/哨兵/凭据保持，没有对其deploy，也没有reset/drop/删卷或服务启停。真实命令/退出码、完整影响、保护范围和人工地址见[AF-010](../execution/AF-010.md)。
+
+原库仍只读dev@cd8d006，status/index和定向Schema hash保持；本项没有重扫源库或读取源环境/客户数据，没有连接原数据库。目标Schema已有来源/许可限制持续适用；生成SQL不是公开分发授权，不推定MIT/Apache，不发布包/发行/部署。**Trea待复核、人工待验**。

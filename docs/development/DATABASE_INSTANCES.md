@@ -2,6 +2,8 @@
 
 仅适用本库开发/测试宿主。当前Docker Desktop本地Unix context=desktop-linux，PostgreSQL实际16.14；Compose锁定已核验的postgres:16-alpine@sha256:e013e867e712fec275706a6c51c966f0bb0c93cfa8f51000f85a15f9865a28cb。没有自动升级、pull、生产监听或共享库支持。
 
+AF-010阶段补充：两实例/账户/卷保持，另在各实例新建空验收库应用本库initial；既有aij_foundation_dev/test未deploy，哨兵不变。db:migrate及显式验收ID、实际地址和边界见[Initial Migration](INITIAL_MIGRATION.md)，后文AF-005记录保留。
+
 ## 1. 实际运行入口与凭据
 
 | 环境 | 实际无密码地址 | database/user | Compose project / 命名卷 |

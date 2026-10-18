@@ -1,0 +1,113 @@
+import { spawnSync } from "node:child_process";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { schemaInvocation, apiRoot } from "../prisma-schema.mjs";
+import { preflight } from "./managed.mjs";
+import { acceptanceRecord, assertLocalPath, checkDatabase, DatabaseOperationError, profile, readDatabaseEnvironment, repositoryRoot, resolveDatabaseTarget, withDatabase } from "./connection.mjs";
+
+export const migrationName = "20261019000000_initial";
+export const schemaPath = join(apiRoot, "prisma/schema.prisma");
+export const migrationPath = join(apiRoot, "prisma/migrations", migrationName, "migration.sql");
+const hash = (value) => createHash("sha256").update(value).digest("hex");
+function safeOutput(text, values, variable) {
+  const url = new URL(values[variable]);
+  for (const value of [values[variable], decodeURIComponent(url.password), url.password]) if (value) text = text.split(value).join("[REDACTED]");
+  return text.replace(/([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+:[^\s/@]+@/gi, "$1[REDACTED]@");
+}
+function evidence(value) {
+  const directory = join(repositoryRoot, ".artifacts/af-010/operations"); assertLocalPath(directory);
+  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  const path = join(directory, randomUUID() + ".json");
+  writeFileSync(path, JSON.stringify(value, null, 2) + "\n", { flag: "wx", mode: 0o600 });
+  return path;
+}
+
+// Explicit test preparation: create only a new, random, recorded database. Never adopt/drop/reset.
+export async function createAcceptance(mode) {
+  const p = profile(mode), values = readDatabaseEnvironment(mode);
+  resolveDatabaseTarget(mode, values);
+  await preflight();
+  return withDatabase(mode, values, async (client, target) => {
+    const owner = JSON.parse(readFileSync(p.stateFile, "utf8"));
+    const id = randomBytes(8).toString("hex"), database = "aij_foundation_af010_" + mode + "_" + id;
+    const { rows } = await client.query("SELECT datname FROM pg_database WHERE datname=$1", [database]);
+    if (rows.length) throw new DatabaseOperationError("Acceptance name already exists; no adoption or reset", 2);
+    const directory = join(repositoryRoot, ".local-data/postgres/acceptance"); assertLocalPath(directory);
+    mkdirSync(directory, { recursive: true, mode: 0o700 });
+    const path = join(directory, id + ".json"); assertLocalPath(path);
+    const record = { task: "AF-010", id, mode, database, repository: repositoryRoot, instanceId: owner.instanceId, schemaSha256: hash(readFileSync(schemaPath)), createdAt: new Date().toISOString(), ready: false };
+    writeFileSync(path, JSON.stringify(record, null, 2) + "\n", { flag: "wx", mode: 0o600 });
+    // Both SQL identifiers are constructed from the exact protected profile and hex ID.
+    await client.query('CREATE DATABASE "' + database + '" WITH TEMPLATE template0 OWNER "' + target.user + '"');
+    record.ready = true; writeFileSync(path, JSON.stringify(record, null, 2) + "\n", { mode: 0o600 });
+    return { status: "CREATED_EMPTY_ACCEPTANCE", ...record, ownershipFile: path, bootstrapTarget: target };
+  });
+}
+
+export function migrationArguments(args) {
+  if (args.filter((a) => a === "--").length > 1) throw new DatabaseOperationError("Only one optional -- separator is allowed", 2);
+  const [mode, action, flag, acceptanceId, ...extra] = args.filter((a) => a !== "--");
+  profile(mode);
+  if (!["deploy", "status"].includes(action) || extra.length || flag !== undefined && (flag !== "--acceptance" || acceptanceId === undefined)) {
+    throw new DatabaseOperationError("Usage: db:migrate -- dev|test deploy|status [--acceptance ID]; no reset/dev/push/resolve", 2);
+  }
+  return { mode, action, acceptanceId };
+}
+
+export async function migrate({ mode, action, acceptanceId }, input = process.env) {
+  if (!["deploy", "status"].includes(action)) throw new DatabaseOperationError("Only migrate deploy/status are permitted", 2);
+  const values = readDatabaseEnvironment(mode, input, acceptanceId);
+  const target = resolveDatabaseTarget(mode, values, acceptanceId);
+  // Same authenticated guard as db:check, before Prisma can connect or execute SQL.
+  const checked = await checkDatabase(mode, values, { acceptanceId });
+  await preflight();
+  if (acceptanceId && acceptanceRecord(mode, acceptanceId).schemaSha256 !== hash(readFileSync(schemaPath))) {
+    throw new DatabaseOperationError("Acceptance Schema differs from its creation snapshot", 2);
+  }
+  return withDatabase(mode, values, async (client) => {
+    const { rows: [lock] } = await client.query("SELECT pg_try_advisory_lock(hashtext('aij-foundation-migrate'),hashtext(current_database())) AS locked");
+    if (!lock.locked) throw new DatabaseOperationError("Another owned migration operation is active", 2);
+    try {
+      const directory = join(apiRoot, "prisma/migrations");
+      const migrations = readdirSync(directory, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith("._")).map((e) => {
+        if (!/^\d{14}_[a-z0-9_]+$/.test(e.name)) throw new DatabaseOperationError("Invalid local migration directory", 2);
+        const path = join(directory, e.name, "migration.sql"); assertLocalPath(path);
+        return { name: e.name, checksum: hash(readFileSync(path)) };
+      });
+      if (!migrations.length) throw new DatabaseOperationError("No local migrations registered", 2);
+      const { rows: tables } = await client.query("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename");
+      if (action === "deploy" && !tables.some((r) => r.tablename === "_prisma_migrations")) {
+        const { rows: enums } = await client.query("SELECT t.typname FROM pg_type t JOIN pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname='public' AND t.typtype='e'");
+        if (tables.length || enums.length) throw new DatabaseOperationError("Initial deploy requires an empty public Schema; existing data left untouched", 2);
+      }
+      if (tables.some((r) => r.tablename === "_prisma_migrations")) {
+        const { rows: ledger } = await client.query("SELECT migration_name,checksum,finished_at,rolled_back_at FROM public._prisma_migrations");
+        for (const row of ledger) if (!row.finished_at || row.rolled_back_at || !migrations.some((m) => m.name === row.migration_name && m.checksum === row.checksum)) {
+          throw new DatabaseOperationError("Migration history/checksum is not the local applied chain; no repair/reset", 2);
+        }
+      }
+      const invocation = schemaInvocation(["validate"]);
+      invocation.args = [invocation.args[0], "migrate", action, "--config", join(apiRoot, "prisma.config.mjs")];
+      invocation.options.env.DATABASE_URL = values[target.variable];
+      const child = spawnSync(invocation.command, invocation.args, invocation.options);
+      const exitCode = child.status ?? (child.error?.code === "ETIMEDOUT" ? 124 : 1);
+      const result = { command: [invocation.command, ...invocation.args], cwd: invocation.options.cwd, target, identity: checked.identity,
+        exitCode, signal: child.signal, stdout: safeOutput(child.stdout || "", values, target.variable), stderr: safeOutput(child.stderr || "", values, target.variable) };
+      const evidenceFile = evidence(result);
+      if (exitCode) throw new DatabaseOperationError("Prisma migrate " + action + " failed; inspect sanitized evidence", exitCode, { target, evidenceFile, childExitCode: exitCode });
+      return { status: action === "deploy" ? "DEPLOYED" : "UP_TO_DATE", target, identity: checked.identity, exitCode, evidenceFile };
+    } finally { await client.query("SELECT pg_advisory_unlock(hashtext('aij-foundation-migrate'),hashtext(current_database()))"); }
+  }, { acceptanceId });
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  try {
+    if (process.argv.length !== 4 || process.argv[2] !== "create-acceptance") throw new DatabaseOperationError("Usage: migration.mjs create-acceptance dev|test", 2);
+    console.log(JSON.stringify(await createAcceptance(process.argv[3])));
+  } catch (error) {
+    console.error(JSON.stringify({ status: "REJECTED", reason: error instanceof DatabaseOperationError ? error.message : "Acceptance preparation failed", ...(error instanceof DatabaseOperationError ? error.details : {}) }));
+    process.exitCode = error.exitCode || 2;
+  }
+}
