@@ -1,8 +1,8 @@
-# 当前状态与 AF-005 独立PostgreSQL实例
+# 当前状态与 AF-006 管理员/RBAC Schema
 
-日期：2026-10-18（Asia/Shanghai）。当前任务：**AF-005：创建独立开发与测试PostgreSQL实例**，阶段P1。负责人已确认AF-004接收。两实例已在55432/55433实际运行，独立项目/角色/卷；默认db:check真实连接并核对SQL身份，105项注册测试、lint/typecheck及原测试回归通过，人工准备已返回PREPARED。应用Prisma Schema/迁移/Seed、Auth、实际包/插件、生成器及下游安装仍未实现，API未接数据库。AF-005的Trea复核和人工验收待执行，正式底座尚未完成。
+日期：2026-10-18（Asia/Shanghai）。当前任务：**AF-006：迁入管理员与RBAC核心Schema**，阶段P1。负责人已确认AF-005接收。七核心模型/两枚举已定向迁入，Prisma/client固定6.19.0，实际validate/generate、23项Schema/CLI断言、生成类型和API构建均通过，lint/typecheck及51项执行器回归通过。未执行迁移/建表/Seed；API未接Prisma或数据库，Auth/Guard/管理服务及实际包/插件、生成器/下游安装仍未实现。AF-005本库两实例保持运行，AF-006的Trea复核和人工验收待执行，正式底座尚未完成。
 
-**当前现场以第12节及 [AF-005执行记录](../execution/AF-005.md) 为准。** 第1–11节是F00/F01/AF-001至AF-004历史交付快照，旧待接收、未提交、HEAD、PID和测试结果不代替当前事实。AF-004接收来自负责人本轮指派，不反填历史Review；正式交付目标仍见 [发行配置与验收边界](RELEASE_PROFILES.md)。
+**当前现场以第13节及 [AF-006执行记录](../execution/AF-006.md) 为准。** 第1–12节是F00/F01/AF-001至AF-005历史交付快照，旧待接收、未提交、HEAD、PID和测试结果不代替当前事实。AF-005接收来自负责人本轮指派，不反填历史Review；正式交付目标仍见 [发行配置与验收边界](RELEASE_PROFILES.md)。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -319,3 +319,17 @@ AF-004交付后Codex停止写入，**Trea待复核、人工待验**。未add/com
 API/页面/权限/业务审计无变化；仅增加本地数据库/角色/卷与合成表、开发去敏日志和根pg8.16.3工具依赖。API health仍表示API未装配数据库，不拿本地实例就绪替API DB readiness；Web3655/API3656未保留运行。实际DB地址、角色、忽略密码文件、停止/清理命令与人工步骤见 [实例指南](../development/DATABASE_INSTANCES.md) 和AF-005执行记录。
 
 原库Git/index保持只读且前后相同，15435原容器仍是原ID、StartedAt早于本任务且RestartCount=0；未连接、重启或修改。没有应用发布/正式部署、暂存/提交/推送/分支/PR/tag节点。本轮仅授权的本地数据库服务保持运行；交付后Codex停止写入，**Trea待复核、人工待验**，不自动接续AF-006。
+
+## 13. AF-006 管理员与RBAC核心Schema（当前现场）
+
+负责人本轮指派确认AF-005已接收；实际开始dev@`fc5d3d27445c901954451f4944e850dcbb77f79f`，status/untracked/diff均空、diff --check=0。前序HEAD的24文件+1139/-52属已接收AF-005，本轮另计，不回退7cbaf80或8476541。开始Git逐条证据在.artifacts/af-006/baseline.json。
+
+- 按F00 owner清单从源dev@cd8d006仅抽取SysUser、SysRole、SysPermission、SysMenu及三张显式关联表、UserStatus/ResourceType；七模型均属AIJ core。保留原名/映射/字段/默认/唯一键/索引，删除SysUser的23条FDE/建站等业务反向关系。来源完整hash、逐模型差异及许可边界见SOURCE_PROVENANCE第6节与.artifacts/af-006/source-extraction.json，没有业务模型或关系残留。
+- Prisma/client独立安装并固定6.19.0；prisma.config.mjs仅指定本库Schema。编译包装器只支持validate/generate，不加载.env或继承DB/PG凭据；无密码的127.0.0.1:1 URL仅满足离线编译，不是dev/test连接配置。generate产物只在忽略的本库node_modules中，没有历史migration、建表、Seed、SQL或数据库连接。
+- 四字段唯一键、三关联复合唯一键与六必需外键由实际生成DMMF断言；外键显式onDelete Restrict/onUpdate Cascade，保持来源Prisma6默认行为。关系全部本库闭合；SysMenu.parentId/permissionCode/pluginCode仍为来源可空标量，未冒充菜单树/插件服务或额外外键。
+- verify:task AF-006实际前置/validate/generate/23项测试/生成类型检查/API构建均exit0，报告.artifacts/verification/AF-006/run-meRGGS/report.json。真实非法Schema三条P1012/exit1、迁移参数exit2；根lint/typecheck=0，执行器51项回归=0，未知AF-007=2。首轮22/23通过、sortOrder被误匹配Order的测试失败如实保留，修正模型/关系类型检查后23/23通过，没有跳过或空PASS。
+- 本轮Schema/依赖/校验和文档有实际写入；没有Controller/Service/DTO/Guard、产品API/页面/权限执行或业务日志变化。Auth、管理员账号/Seed、其余核心模型、initial migration、Prisma服务、DB readiness、实际插件和正式发行仍待另行指派。本项没有当前阻塞，也没有以Schema编译替代持久化验收。
+
+AF-005本库两容器a29b5c2c9090/16b3e785e8ea保持running及原StartedAt/RestartCount=0，55432/55433不变；本轮未启动或停止服务，Web3655/API3656无监听。原库Git/status/index及本次定向源文件hash保持，15435容器35ac2fbd4c68的StartedAt与RestartCount不变；仅核对元数据，未连接原数据库。完整命令/退出码、影响、实际地址和人工逐步检查见 [AF-006执行记录](../execution/AF-006.md)，最终diff/未跟踪逐读/保护证据在.artifacts/af-006/handoff.json。
+
+HEAD/分支/remote保持，未暂存/提交/推送/分支/PR/merge/tag/发布/部署；负责人控制这些节点。**Trea待复核、人工待验**，不替负责人勾选。Codex交付后立即停止写入，不自动接续下一任务。

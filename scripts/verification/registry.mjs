@@ -13,6 +13,43 @@ const databaseEffects = {
 // Each future database-writing entry needs an actual test-database-target prerequisite;
 // source probes need uniqueWriter=true and AIJ_VERIFY_WRITER=<task ID>.
 export const taskRegistry = {
+  "AF-006": {
+    title: "管理员与RBAC核心Schema",
+    prerequisites: [{
+      id: "node-24-and-prisma-6",
+      command: [process.execPath, "--input-type=module", "--eval", "import a from 'node:assert/strict';import {schemaInvocation} from './scripts/prisma-schema.mjs';a.equal(process.versions.node.split('.')[0],'24');schemaInvocation(['validate']);"],
+      files: ["package.json", "pnpm-lock.yaml", "apps/api/package.json", "apps/api/prisma.config.mjs", "apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs", "docs/execution/AF-005.md", "docs/generated/PRISMA_MODEL_OWNERSHIP.csv"],
+      verification: ["Node24；独立安装的prisma/@prisma/client均精确6.19.0；AF-005接收文件及F00 owner实际可读；本项不连接数据库"], effects: artifactOnly
+    }],
+    steps: [{
+      id: "prisma-validate", kind: "check",
+      command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+      files: ["apps/api/prisma.config.mjs", "apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+      verification: ["实际Prisma6.19 validate；离线编译URL，无真实env/数据库连接/迁移"], effects: artifactOnly
+    }, {
+      id: "prisma-generate", kind: "check",
+      command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+      files: ["apps/api/prisma.config.mjs", "apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+      verification: ["实际Prisma6.19 generate；客户端只写本库忽略的node_modules，不连接数据库"],
+      effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] }
+    }, {
+      id: "rbac-schema-tests", kind: "node-test",
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/rbac-schema.test.mjs"],
+      testFiles: ["scripts/verification/rbac-schema.test.mjs"],
+      files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs", "docs/generated/PRISMA_MODEL_OWNERSHIP.csv"],
+      verification: ["生成DMMF与当前Schema一致；7模型/2枚举/本地owner闭合；4唯一键/3复合唯一/6 Restrict-Cascade外键；真实CLI三种P1012拒绝；旧URL不继承、迁移参数拒绝且源码不变"], effects: artifactOnly
+    }, {
+      id: "generated-client-typecheck", kind: "check",
+      command: ["pnpm", "--filter", "@aij/api", "typecheck"],
+      files: ["apps/api/tsconfig.json", "apps/api/tsconfig.test.json", "apps/api/test/types/rbac-schema.ts"],
+      verification: ["公开生成类型在本库编译；业务关系/缺hash/越界enum为编译错误，不实例化或连接PrismaClient"], effects: artifactOnly
+    }, {
+      id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"],
+      files: ["apps/api/package.json", "apps/api/src/app.module.ts"],
+      verification: ["依赖增加后真实Nest构建；不装配数据库Service或启动服务"],
+      effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+    }]
+  },
   "AF-005": {
     title: "独立开发与测试PostgreSQL实例",
     prerequisites: [{

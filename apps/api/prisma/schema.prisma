@@ -1,0 +1,131 @@
+// AF-006: directed extraction from qingqi-ai-consultant, dev@cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb.
+// Source hash and license limits: docs/governance/SOURCE_PROVENANCE.md, section 6.
+// All seven models and both enums belong to AIJ core; no business reverse relations.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  active
+  disabled
+}
+
+enum ResourceType {
+  menu
+  button
+  api
+  data
+}
+
+model SysUser {
+  id           String        @id @default(cuid())
+  username     String        @unique
+  passwordHash String        @map("password_hash")
+  realName     String        @map("real_name")
+  phone        String?
+  email        String?
+  status       UserStatus    @default(active)
+  isSuperAdmin Boolean       @default(false) @map("is_super_admin")
+  lastLoginAt  DateTime?     @map("last_login_at")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  deletedAt    DateTime?     @map("deleted_at")
+  userRoles    SysUserRole[]
+
+  @@map("sys_user")
+}
+
+model SysRole {
+  id          String              @id @default(cuid())
+  roleCode    String              @unique @map("role_code")
+  roleName    String              @map("role_name")
+  dataScope   String              @default("all") @map("data_scope")
+  status      String              @default("active")
+  remark      String?
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   DateTime            @updatedAt @map("updated_at")
+  deletedAt   DateTime?           @map("deleted_at")
+  userRoles   SysUserRole[]
+  permissions SysRolePermission[]
+  menus       SysRoleMenu[]
+
+  @@map("sys_role")
+}
+
+model SysPermission {
+  id             String              @id @default(cuid())
+  permissionCode String              @unique @map("permission_code")
+  permissionName String              @map("permission_name")
+  resourceType   ResourceType        @map("resource_type")
+  module         String
+  action         String
+  apiPath        String?             @map("api_path")
+  status         String              @default("active")
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+  roles          SysRolePermission[]
+
+  @@map("sys_permission")
+}
+
+model SysMenu {
+  id             String        @id @default(cuid())
+  parentId       String?       @map("parent_id")
+  title          String
+  path           String        @unique
+  icon           String?
+  type           String        @default("menu")
+  permissionCode String?       @map("permission_code")
+  pluginCode     String?       @map("plugin_code")
+  sortOrder      Int           @default(0) @map("sort_order")
+  visible        Boolean       @default(true)
+  status         String        @default("active")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  deletedAt      DateTime?     @map("deleted_at")
+  roles          SysRoleMenu[]
+
+  @@index([parentId])
+  @@index([status])
+  @@map("sys_menu")
+}
+
+// Mandatory relations retain Prisma 6's source defaults, now stated explicitly.
+// Remove join rows deliberately before hard-deleting a referenced core record.
+model SysUserRole {
+  id     String  @id @default(cuid())
+  userId String  @map("user_id")
+  roleId String  @map("role_id")
+  user   SysUser @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  role   SysRole @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([userId, roleId])
+  @@map("sys_user_role")
+}
+
+model SysRolePermission {
+  id           String        @id @default(cuid())
+  roleId       String        @map("role_id")
+  permissionId String        @map("permission_id")
+  role         SysRole       @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  permission   SysPermission @relation(fields: [permissionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@map("sys_role_permission")
+}
+
+model SysRoleMenu {
+  id     String  @id @default(cuid())
+  roleId String  @map("role_id")
+  menuId String  @map("menu_id")
+  role   SysRole @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  menu   SysMenu @relation(fields: [menuId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([roleId, menuId])
+  @@map("sys_role_menu")
+}

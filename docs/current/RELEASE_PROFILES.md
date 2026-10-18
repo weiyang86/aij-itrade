@@ -1,6 +1,6 @@
 # 正式底座发行配置与验收边界
 
-日期：2026-10-18。任务：AF-001（P0 执行基线与隔离）。本文定义正式交付目标与当前缺口，三个配置均为文档配置，尚无对应发行器、安装模板、实包或发布产物。负责人已确认 F01 完成；本轮没有实现下表的未来能力。
+日期：2026-10-18。本文由AF-001（P0 执行基线与隔离）建立；AF-006仅更新已实现能力状态，原验收边界保留。三个配置均为文档配置，尚无对应发行器、安装模板、实包或发布产物。负责人已确认F01及AF-005接收；AF-006尚待复核和人工验收。
 
 ## 1. 三种发行配置
 
@@ -22,8 +22,8 @@
 | --- | --- | --- | --- | --- |
 | 独立 workspace、API/Web 组合根、端口/环境隔离 | 必备 | 继承 | F01 已有且负责人已接收；根及两个应用 package.json、AppModule、runtime-environment/run-app | 宿主工程装配；M01/F01 |
 | process health、成功响应、关联 ID | 必备 | 继承 | 已有 HealthController 与 interceptor；不含 DB readiness、全错误统一处理或业务审计 | core HTTP / 宿主入口；M03/M04 |
-| 独立 DB/Schema/migration/幂等 Seed 与连接保护 | 必备 | 继承 | 未迁入；当前 manifest 无 Prisma、无 Schema/migration/Seed | core 数据与各能力模型 owner；F02/F03 |
-| 管理员认证、RBAC/权限菜单、字典与管理面 | 必备 | 继承 | 未迁入；无登录账号、Auth/Guard/RBAC 服务或页面 | foundation-core；F03/F04/F08/F09/F16C |
+| 独立 DB/Schema/migration/幂等 Seed 与连接保护 | 必备 | 继承 | AF-004/005已有目标保护、独立本地实例与工具身份连接；AF-006已有7模型/2枚举及Prisma6.19 validate/generate；其余Schema、migration/Seed、API连接与readiness未实现 | core 数据与各能力模型 owner；F02/F03 |
+| 管理员认证、RBAC/权限菜单、字典与管理面 | 必备 | 继承 | AF-006仅迁入管理员/RBAC核心Schema；无产品表/登录账号、Auth/Guard/RBAC服务、字典或页面 | AIJ core模型；foundation-core服务目标；F03/F04/F08/F09/F16C |
 | 会员基础身份与会话安全 | 必备 | 继承 | 未迁入；不承诺账号导出/注销或正式安全邮件 | core 身份；M09/F07 |
 | 项目组织、scoped config、SecretRef | 必备 | 继承 | 未迁入；不能把 env 解析当成配置/密钥中心 | core 配置域；F05/F06/F16D |
 | 通用 Workspace/Membership/Role/Invitation | 必备 | 继承 | 未迁入；不依赖 CompanyProfile/IP，不新增业务 FDE 角色 | 通用 organization；F13–F15 |
@@ -61,9 +61,9 @@ aij-ai-standard 还须在上述门禁上实际通过合成 Provider→执行→T
 
 | 决策字段 | 当前记录 | 确认责任与发行前要求 |
 | --- | --- | --- |
-| 产品许可与分发权 | 待定；源九个包为 All rights reserved，源 apps/根声明缺项，不能推定 MIT/公开分发授权 | 负责人核定许可/授权与保留声明；依据 [SOURCE_PROVENANCE](../governance/SOURCE_PROVENANCE.md)，本轮无新迁入 |
+| 产品许可与分发权 | 待定；源九个包为 All rights reserved，源 apps/根声明缺项，不能推定 MIT/公开分发授权 | 负责人核定许可/授权与保留声明；依据 [SOURCE_PROVENANCE](../governance/SOURCE_PROVENANCE.md) 第6节AF-006模型来源，本地抽取不扩大为公开分发授权 |
 | registry scope、包名/版本、发布渠道与访问控制 | 待定；现有 root/@aij/api/@aij/web 都 private、version 0.1.0，仅本地工程值 | 负责人决定私有/公开 registry 或其他交付渠道、权限与版本策略；未 pack/publish/tag/部署 |
 | 运行支持平台 | 待定；F01 历史仅在本机 macOS/ExFAT + Node24.21.0/pnpm10.0.0 验证所用能力 | Linux、Windows、CPU 架构、容器/部署支持矩阵及 Node/pnpm/PostgreSQL 版本须另核验；Windows 进程停止仅直接 child，未验收 |
 | 浏览器支持与长期运行 | 待定；F01 历史 HTTP/保存重载证据存在，浏览器工具当时受策略限制，外置盘历史故障根因未确认 | 负责人确定浏览器/设备范围和观察时长；不能用 F01 接收推定跨平台或全天稳定 |
 
-待定决策与未迁能力阻止宣称“正式底座已完成/可发行”，不阻止 AF-001 文档交付。当前执行事实、保护状态与人工复核入口见 [CURRENT_STATE 第 8 节](CURRENT_STATE.md#8-af-001-接收与正式底座边界当前现场) 和 [AF-001 执行记录](../execution/AF-001.md)。本文不授权开始新项目生成器、数据库、插件或升级实现；后续由负责人逐项指派。
+待定决策与未迁能力阻止宣称“正式底座已完成/可发行”，不阻止单项任务交付。AF-001历史边界见其执行记录；当前执行事实、保护状态与人工复核入口见 [CURRENT_STATE](CURRENT_STATE.md) 第13节和 [AF-006 执行记录](../execution/AF-006.md)。本文不授权接续新任务，后续由负责人逐项指派。

@@ -92,3 +92,18 @@ scripts/runtime-environment.{cjs,d.cts}、run-app、目标测试、Web layout/pa
 首次验证：独立 frozen-lockfile 安装、lint/typecheck、9 tests、API/Web 实际 build、构建产物启动与 HTTP 200、来源 hash/index/status 保留。首次 dev 后续出现读盘 ENOENT/EACCES 并退出；本轮重新诊断与保存重载结果见 CURRENT_STATE 第 7 节，不能把历史错误写成已确认修复。
 
 F01 验收收尾没有新增源库代码迁入：`scripts/port-availability.mjs`、端口错误测试、`verify-dev-reload.mjs` 为新库新写；现有 run-app 的自身进程组停止和 main.ts 堆栈修复、真实 HTTP 测试扩充均在既有目标实现中完成。新增依赖为零，未迁模型、Seed、环境文件或运行数据；许可证限制保持上述记录。本轮 lint/typecheck、11 tests、build 与 HTTP 保存重载实测通过；浏览器工具策略核验仍不可用，人工验收与负责人接收待完成。
+
+## 6. AF-006 管理员与RBAC核心Schema定向抽取
+
+日期2026-10-18，唯一Writer Codex，负责人明确授权本项本地抽取，AF-005已接收。目标开始基线dev@`fc5d3d27445c901954451f4944e850dcbb77f79f`且工作区干净；本项未提交，不能预填目标提交号。来源仍为dev@`cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb`，两文件SHA-256与F00清单一致，没有重扫全库或读旧.env/数据。
+
+| 来源 / 复制前SHA-256 | 目标与方式 | 删减、owner与依赖 |
+| --- | --- | --- |
+| apps/api/prisma/schema.prisma / `018f3cf984c1589059a4fc8a539d59b039b0888626cd4b7c876bf7cc6d1016ef` | apps/api/prisma/schema.prisma；仅抽取SysUser、SysRole、SysPermission、SysMenu、SysUserRole、SysRolePermission、SysRoleMenu及UserStatus/ResourceType、generator/datasource | 七模型全属F00 AIJ core；删除SysUser的23条业务反向关系；其余模型/枚举/记录/历史migrations不迁；保留原名、映射、字段、默认、唯一键、索引，六外键默认动作显式写出Restrict/Cascade |
+| apps/api/package.json / `2cd47ca4cc9954ebe7721e5ed863ffc418360325a990a1fbf3d196083ea23d71` | 仅核定版本，不复制脚本或manifest | 来源prisma/@prisma/client均6.19.0，目标独立安装精确同版本；不沿用shell source环境或校验和忽略开关 |
+
+Prisma配置、编译包装器、目标Schema/CLI测试、公开类型fixture为本库新写，注册复用AF-002执行器。没有另建数据Service实现，也没有迁Controller/DTO/Guard。`.artifacts/af-006/source-extraction.json`逐模型比对保留字段/约束/核心关系并列出移除关系；`.artifacts/af-006/dependency-audit.json`证明锁文件原有package版本/integrity保持，仅新增32个依赖条目及相应peer解析，未整体升级栈。CLI/client本机package声明均Apache-2.0，这是第三方依赖许可，不是源应用或产品发布授权。
+
+源根目录及apps/api未有可适用于本Schema的独立LICENSE/COPYING/NOTICE，源码片段也没有文件版权头；F00九包的All rights reserved声明按原记录保留，不能擅自套用其他范围的LICENSE或改为MIT/Apache。目标Schema保留来源提交/记录指针，公开分发权仍由负责人核定，现有manifest均private；本次授权本地抽取不等于授权公开发行。
+
+实际Prisma validate/generate、23目标断言、生成类型/API构建、lint/typecheck通过；所有关系在本库闭合，没有CompanyProfile/诊断/订单/业务反向关系。只生成忽略的本库客户端，没有建表、迁移、Seed、真实DB查询或旧库连接。Trea待复核、人工待验；完整退出码、证据及保护状态见 [AF-006执行记录](../execution/AF-006.md)。

@@ -1,5 +1,7 @@
 # 独立开发环境约定
 
+2026-10-18 AF-006补充：管理员/RBAC七模型和两个枚举已迁入，本库Prisma6.19.0离线validate/generate通过；本轮没有迁移/建表/Seed或API数据库连接。编译URL与dev/test连接目标分离，命令与owner见 [RBAC_SCHEMA](RBAC_SCHEMA.md)。以下AF-005实例及早期说明保留对应阶段事实。
+
 2026-10-18 AF-005当前：本库PostgreSQL16.14已在127.0.0.1:55432/55433同时运行，两个独立Compose项目、角色/database和命名卷；实际身份与持久化已测，人工准备已执行并保留服务。本机随机凭据只在忽略的.local-data/postgres/{dev,test}/，根.env未创建。db:check默认真实连接，--config-only才只检查配置；up/stop/restart/cleanup与人工SQL步骤见 [实例指南](DATABASE_INSTANCES.md)。以下AF-004/F01描述按其日期保留，不能当当前无数据库。
 
 2026-10-18 AF-004当前增量：已有 `pnpm run db:check -- dev` / `pnpm run db:check -- test`，精确校验本库host白名单并去敏输出；不连接、启动或创建数据库。TEST_DATABASE_URL缺失不能回退开发变量；模板密码应失败。凭据只由负责人配置到本库忽略的.env，当前测试只使用.artifacts中的随机合成环境文件。规则和人工步骤见 [数据库目标校验](DATABASE_TARGET_CHECK.md)。以下AF-003/F01时点描述保留为历史，当前执行见AF-004。

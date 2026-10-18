@@ -6,6 +6,8 @@
 
 ## 1. 当前实际状态
 
+2026-10-18 AF-006增量：apps/api/prisma/schema.prisma是本库管理员/RBAC模型的唯一实现，按F00清单抽取SysUser、SysRole、SysPermission、SysMenu和三张显式关联表及UserStatus/ResourceType；移除SysUser的23条轻企业务反向关系，六条必需外键显式Restrict/Cascade。Prisma与client均固定6.19.0，配置及离线validate/generate已实际执行，生成客户端和公开类型已验证；没有迁移、产品表/数据或API数据库Service。模型owner与未实现的Controller/Service/DTO/Guard边界见 [RBAC_SCHEMA](../development/RBAC_SCHEMA.md)，当前现场以CURRENT_STATE第13节为准；下方AF-005及更早段落保留各自阶段事实。
+
 2026-10-18 AF-005增量：本库ops两份Compose和scripts/database单一工具owner已创建两套独立PostgreSQL，默认db:check进行真实连接/身份SQL，运行/重启/重建持久化已测；runtime-environment继续独占URL策略。数据库账户、命名卷与af005_verification.sentinel仅属本库本地合成验收，未迁入产品Prisma Schema/历史迁移/客户数据。API尚未接Prisma或DB，API health不代表这些工具连接；实际地址/凭据位置与边界见 [实例指南](../development/DATABASE_INSTANCES.md) 和CURRENT_STATE第12节。
 
 2026-10-18 AF-004增量：数据库配置仍归scripts/runtime-environment.cjs，独立公开resolveDatabaseEnvironment并由db-check.mjs薄CLI消费，不复制一套Service/DTO/Guard。宿主dev/test精确目标白名单与连接前拒绝已实测，生成项目保留独立配置。没有Prisma/数据库driver/SQL、Schema或数据owner迁入；当前现场以CURRENT_STATE第11节及 [数据库校验契约](../development/DATABASE_TARGET_CHECK.md) 为准。
