@@ -1,4 +1,4 @@
-# 任务校验入口（AF-002建立，AF-003/AF-004扩展注册）
+# 任务校验入口（AF-002建立，AF-003至AF-005扩展）
 
 在仓库根目录用 Node24 / pnpm10 执行：
 
@@ -6,10 +6,11 @@
 node --test scripts/verification/runner.test.mjs
 pnpm run verify:task -- AF-002
 pnpm run verify:task -- AF-004
+pnpm run verify:task -- AF-005
 pnpm run verify:task -- AF-002 --prepare-manual
 ```
 
-当前注册AF-002/AF-003/AF-004。AF-003真实运行配置测试、两应用构建及声明的宿主/合成API HTTP测试，服务随后停止；它不是纯只读/零文件写入命令。AF-004执行43数据库目标/CLI测试与38配置回归，无服务、数据库连接或源码探针，只写.artifacts中的合成环境文件和去敏证据。CLI接受一个AF编号、至多一个可选 `--` 分隔符及可选 `--prepare-manual`；不接受自定义命令、注册表路径或跳过前置参数。无注册项退出2，AF-005已实测拒绝；AF-003时点AF-004未注册的旧记录仍保留。
+当前注册AF-002至AF-005。AF-003含构建和HTTP服务；AF-004用显式config-only验证81项配置断言，无DB连接。AF-005含94配置/执行器断言和11真实PostgreSQL用例，明确启动/重启两套本库服务并写合成哨兵，结束保持运行；不是只读/零写入校验。CLI接受一个AF编号、至多一个可选 `--` 及--prepare-manual；不接受自定义命令、注册表或跳过前置。未知AF-006实测exit2；先前AF-005/004未注册记录仍为历史。
 
 ## 注册表与审查
 
@@ -22,9 +23,9 @@ steps 的 kind：
 - node-test：testFiles 指向真实 .test/.spec 的 mjs/cjs/js 文件，命令必须精确为 `[process.execPath, "--test", "--test-reporter=" + reporterPath, ...testFiles]`。使用结构化事件的总计及逐文件计数，要求每个文件至少一个通过用例、无失败/取消/skip/todo。零用例、只打印成功、缺文件、命令与文件不一致均非零；子进程本身还必须 exit0。
 - check：真实命令及明确验证项，例如版本断言或实际质量门禁；进程退出码是执行结果。执行器不凭日志中的 PASS 判断。注册者对验证项与真实命令对应负责，人工审查不能省略。
 
-effects 显式列出 writes、services、testDatabase、uniqueWriter。AF-002 只声明 .artifacts/ 写入，无服务、DB 或源码探针。服务清单只作审查/记录，不会自动启动任何服务。testDatabase=true 必须有实际 test-database-target 前置；该前置的真实 URL/目标保护需要后续数据库任务实现，标志不是数据库安全证明。uniqueWriter=true 必须有本轮唯一 Writer 的显式 `AIJ_VERIFY_WRITER=AF-NNN` 环境确认，负责人交接规则仍适用。
+effects显式列出writes、services、testDatabase、uniqueWriter；标签不是实际安全证明。AF-005的test-database-target已真实执行本地Docker context、双URL、凭据/资源归属和Compose白名单，后续每次写库/生命周期仍重复保护。其两服务和合成数据写入明确声明testDatabase=true，无源码探针。uniqueWriter=true仍需 `AIJ_VERIFY_WRITER=AF-NNN` 确认，不能用DB标签替代源码Writer交接。
 
-子进程使用 spawn(shell:false) 的参数数组；不读 .env。默认仅继承 PATH/HOME/临时目录/系统目录/CI/语言/时区，不转发业务凭据、NODE_OPTIONS 或父 Node 测试上下文。当前没有数据库/外部凭据的转发接口，后续能力须在对应任务审查扩展，不能拿 dev URL 或真实 Key 兜底。默认单命令60秒、输出4MiB上限；超时只停止该次创建的进程组（Windows 为直接 child），本轮未验收 Windows。
+子进程使用spawn(shell:false)参数数组，执行器自身不读.env；仅继承PATH/HOME/临时/系统/CI/语言/时区，不转发业务凭据、NODE_OPTIONS或父测试上下文。AF-005注册命令自行只读本库受保护的本机数据库文件，test不以dev URL兜底；Docker子进程只获明确本地context及当前自有密码参数，日志去敏，未读取旧环境。默认单命令60秒/4MiB，超时停止该次子进程组；Docker资源仍属持久本地服务，锁/状态需检查，不自动清库。Windows未验收。
 
 注册表和钩子是受审查的仓库代码，并非任意代码沙箱；effects 不是系统权限隔离。Trea 应确认实际命令没有未声明的源码修改、服务或数据写入，不能只审查字段标签。
 
@@ -36,12 +37,14 @@ effects 显式列出 writes、services、testDatabase、uniqueWriter。AF-002 �
 
 ## 显式人工准备
 
-只有 --prepare-manual 才调用任务的 prepareManual 钩子，要求 safe=true、注册 files/verification/effects。当前钩子只允许 .artifacts/ 准备，不启动服务、不写库或源码；前置仍必须实际通过，且所有普通校验注册项必须完整。结果为 PREPARED，不执行正常 steps、不生成 PASS；缺钩子、钩子失败或前置失败非零。
+只有--prepare-manual调用注册prepareManual，要求safe=true、真实files/verification/effects、全部前置通过和完整普通steps；结果PREPARED，不执行普通steps或产生PASS。原函数型钩子仍限.artifacts/，不得声明服务/DB/源码写入。
+
+AF-005按负责人本轮明确授权新增command型准备路径：scope必须owned-local-database，提供参数数组，无run函数混用；testDatabase=true、test-database-target前置、非空服务且全在正常steps声明中；写目录只准.artifacts/与.local-data/postgres/，禁止源码探针。实际命令经runEntry捕获退出码/日志，失败不PREPARED；缺范围/前置、额外服务、越界写入或混用run均有真实拒绝测试。注册代码是受Review的实现，不是通用命令沙箱；DB资源归属由AF-005工具再次实测保护。
 
 AF-002 的钩子只生成 manual.json Review 指引，当前 Auth/Seed 未迁入，不能生成或宣称产品账号。合成账号夹具协议由 writeCredentials helper 支持并通过真实文件测试：密码仅写 Git check-ignore 确认忽略的本机 credentials.json，不回显；后续错误与日志也过滤该值。普通 note 的敏感字段被去敏，不能当作凭据交付文件。真实产品账号准备和数据库写入须由对应任务另行实现目标保护与安全钩子。
 
-AF-003/AF-004未注册人工准备钩子；显式请求仍失败，不借AF-002的PREPARED当作该项准备完成。AF-004只生成测试用随机凭据文件，不生成实际数据库或产品账号；人工步骤见 [AF-004记录](../../docs/execution/AF-004.md)。
+AF-003/AF-004仍无准备钩子；AF-005已由Codex执行准备，实际URL、DB角色、初始密码所在忽略文件、停止/保留卷清理命令在.artifacts/af-005/manual.json及任务准备报告，密码不输出、已有记录不重置。Trea不执行准备模式，人工步骤见 [AF-005记录](../../docs/execution/AF-005.md)。
 
 文件创建请求 mode0600/目录0700，但实际权限受文件系统影响，本机 ExFAT 不作为 POSIX 权限支持证明。真实凭据仍由负责人安全配置，报告中不得存放。
 
-48 项当前自身测试的断言见 runner.test.mjs；人工复核与本次实际证据见 [AF-002](../../docs/execution/AF-002.md)。本任务的测试通过不表示正式底座、数据库、Auth 或实际插件已完成。
+AF-002初始48项自身测试保留；AF-005新增3项，目前51项。AF-005本地数据库实例和工具连接已完成，产品Prisma/迁移/Auth/实际插件与正式底座仍未完成，不能互相替代验收。

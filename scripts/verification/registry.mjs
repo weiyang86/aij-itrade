@@ -3,11 +3,53 @@ import { fileURLToPath } from "node:url";
 export const repositoryRoot = fileURLToPath(new URL("../../", import.meta.url));
 export const reporterPath = fileURLToPath(new URL("./reporter.mjs", import.meta.url));
 export const artifactOnly = { writes: [".artifacts/"], services: [], testDatabase: false, uniqueWriter: false };
+const databaseEffects = {
+  writes: [".artifacts/", ".local-data/postgres/"],
+  services: ["owned PostgreSQL:aij-foundation-dev:127.0.0.1:55432", "owned PostgreSQL:aij-foundation-test:127.0.0.1:55433"],
+  testDatabase: true, uniqueWriter: false
+};
 
 // This is a trusted code registry. CLI arguments cannot supply commands or another registry.
 // Each future database-writing entry needs an actual test-database-target prerequisite;
 // source probes need uniqueWriter=true and AIJ_VERIFY_WRITER=<task ID>.
 export const taskRegistry = {
+  "AF-005": {
+    title: "独立开发与测试PostgreSQL实例",
+    prerequisites: [{
+      id: "node-24",
+      command: [process.execPath, "--eval", "require('node:assert/strict').equal(process.versions.node.split('.')[0],'24')"],
+      files: ["package.json", "pnpm-lock.yaml", "docs/execution/AF-004.md"],
+      verification: ["Node24与已接收AF-004实际文件"], effects: artifactOnly
+    }, {
+      id: "test-database-target",
+      command: [process.execPath, "scripts/database/cli.mjs", "preflight"],
+      files: ["scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/database/cli.mjs", "scripts/runtime-environment.cjs", "ops/compose.dev.yml", "ops/compose.test.yml"],
+      verification: ["本地Unix Docker context；双环境实际目标白名单/独立随机凭据与Git忽略；占用/资源归属/Compose loopback与独立卷核对；不启动服务不写SQL"],
+      effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/"] }
+    }],
+    steps: [{
+      id: "configuration-and-runner-regression", kind: "node-test",
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/test/database-target.test.mjs", "scripts/verification/runner.test.mjs"],
+      testFiles: ["scripts/test/database-target.test.mjs", "scripts/verification/runner.test.mjs"],
+      files: ["scripts/db-check.mjs", "scripts/verification/runner.mjs"],
+      verification: ["显式config-only保留AF-004无连接拒绝路径；真实退出码/准备门禁/服务声明/去敏回归"],
+      effects: artifactOnly
+    }, {
+      id: "real-postgresql-isolation-and-persistence", kind: "node-test",
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/database-instances.test.mjs"],
+      testFiles: ["scripts/verification/database-instances.test.mjs"],
+      files: ["scripts/database/managed.mjs", "scripts/database/connection.mjs", "ops/compose.dev.yml", "ops/compose.test.yml"],
+      verification: ["双实例真实TCP/身份与cluster隔离；错误密码/旧目标拒绝；55432占用实际PID归属且不停止listener；核对PID/PPID/CWD/命令后重启自有实例；合成哨兵持久化、无重置、源码/凭据不变"],
+      effects: databaseEffects
+    }],
+    prepareManual: {
+      id: "prepare-owned-postgresql", kind: "check", safe: true, scope: "owned-local-database",
+      command: [process.execPath, "scripts/database/cli.mjs", "prepare-manual"],
+      files: ["scripts/database/cli.mjs", "scripts/database/managed.mjs", "scripts/database/connection.mjs", "ops/compose.dev.yml", "ops/compose.test.yml"],
+      verification: ["只启动并核对本库两套独立实例；只准备af005_verification合成哨兵；已有凭据/记录不静默重置；输出无密码URL/角色/忽略密码文件路径与仅停止自有服务命令"],
+      effects: databaseEffects
+    }
+  },
   "AF-004": {
     title: "数据库目标保护与安全检查命令",
     prerequisites: [{

@@ -168,11 +168,19 @@ export async function runTask(taskId, {
     if (entries.some((entry) => entry.effects.testDatabase) &&
         !task.prerequisites.some((entry) => entry.id === "test-database-target")) throw invalid("Missing test database target guard prerequisite");
     const hook = task.prepareManual;
-    if (prepareManual && (!hook || hook.safe !== true || typeof hook.run !== "function")) throw invalid("No registered safe manual preparation hook");
+    if (prepareManual && (!hook || hook.safe !== true || (!hook.command && typeof hook.run !== "function"))) throw invalid("No registered safe manual preparation hook");
     if (prepareManual) {
-      validateEntry({ ...hook, command: [process.execPath] }, root);
-      // Hooks are limited to artifact preparation. DB/account creation needs a separately reviewed task.
-      if (hook.effects.services.length || hook.effects.testDatabase || hook.effects.uniqueWriter ||
+      validateEntry({ ...hook, command: hook.command || [process.execPath] }, root);
+      if (hook.command) {
+        // Explicitly registered local DB commands are reviewed code, not an arbitrary CLI escape.
+        const declaredServices = new Set(task.steps.flatMap((entry) => entry.effects.services));
+        if (hook.run || hook.scope !== "owned-local-database" || !hook.effects.testDatabase ||
+            !task.prerequisites.some((entry) => entry.id === "test-database-target") ||
+            !hook.effects.services.length || hook.effects.services.some((service) => !declaredServices.has(service)) ||
+            hook.effects.uniqueWriter || hook.effects.writes.some((path) => ![".artifacts/", ".local-data/postgres/"].includes(path))) {
+          throw invalid("Manual database command requires explicit owned services, target guard and local-only effects");
+        }
+      } else if (hook.effects.services.length || hook.effects.testDatabase || hook.effects.uniqueWriter ||
           hook.effects.writes.some((path) => !path.startsWith(".artifacts/"))) throw invalid("Manual hook is not artifact-only");
     }
     if (entries.some((entry) => entry.effects.uniqueWriter) && env.AIJ_VERIFY_WRITER !== taskId) throw invalid("Unique Writer acknowledgement required: AIJ_VERIFY_WRITER=" + taskId);
@@ -198,6 +206,10 @@ export async function runTask(taskId, {
     };
     for (const entry of task.prerequisites) await runEntry(entry, "prerequisites");
     if (prepareManual) {
+      if (hook.command) {
+        await runEntry(hook, "manual");
+        report.status = "PREPARED";
+      } else {
       say({ phase: "manual", id: hook.id, verification: hook.verification, effects: hook.effects });
       const writeCredentials = (credentials) => {
         if (!credentials || typeof credentials.password !== "string" || !credentials.password) throw invalid("Synthetic credential password required");
@@ -218,6 +230,7 @@ export async function runTask(taskId, {
         throw error;
       }
       report.status = "PREPARED"; // Preparation never certifies verification PASS.
+      }
     } else {
       for (const entry of task.steps) await runEntry(entry, "steps");
       report.status = "PASS";

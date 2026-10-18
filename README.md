@@ -2,9 +2,9 @@
 
 AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程装配、运行时和系统插件；轻企业务由独立的 `qingqi-ai-consultant` 仓库维护。
 
-**当前阶段：P1 数据库与最小数据基线；AF-004 数据库目标保护与安全检查命令。** 负责人已确认 AF-003 接收。现有骨架保留宿主3655/3656与生成项目显式配置契约；新增db:check dev/test独立目标校验，错误目标在连接前拒绝。数据库连接/实例、Auth、管理模块、系统页面、实际底座包及实际系统插件仍未迁入。配置通过不代表数据库就绪，health仅证明进程响应。历史外置盘访问错误的根因仍未确认。
+**当前阶段：P1 数据库与最小数据基线；AF-005 独立开发与测试PostgreSQL实例。** 负责人已确认 AF-004 接收。两套本地PostgreSQL已同时运行于127.0.0.1:55432/55433，独立项目/账户/卷，db:check默认执行真实连接与身份SQL；仅配置检查须显式--config-only。应用Prisma/迁移/Seed、Auth、管理模块、系统页面、实际底座包及实际系统插件仍未迁入。API尚未接数据库，health仍仅证明API进程响应。历史外置盘访问错误根因仍未确认。
 
-正式交付分为 `aij-base`、`aij-ai-standard` 和按需插件三个发行配置，能力状态与新项目安装、数据隔离、插件生命周期、升级恢复门禁见 [发行配置与验收边界](docs/current/RELEASE_PROFILES.md)。本轮仅完成数据库配置门禁，不启用插件或建立数据库。AF-004 的 Trea复核和人工验收待执行，不自动开始后续任务。
+正式交付分为 `aij-base`、`aij-ai-standard` 和按需插件三个发行配置，能力状态与新项目安装、数据隔离、插件生命周期、升级恢复门禁见 [发行配置与验收边界](docs/current/RELEASE_PROFILES.md)。本轮仅建立独立本地实例与合成持久化验收，不扩展应用模型或启用插件。AF-005 的 Trea复核和人工验收待执行，不自动开始后续任务。
 
 ## 从这里检查
 
@@ -22,6 +22,8 @@ AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程�
 | [AF-003 执行记录](docs/execution/AF-003.md) | 实际配置/构建/HTTP证据、人工步骤与本轮交接 |
 | [数据库目标校验](docs/development/DATABASE_TARGET_CHECK.md) | db:check dev/test、精确白名单、去敏及配置/连接边界 |
 | [AF-004 执行记录](docs/execution/AF-004.md) | 实际基线、成功/拒绝路径、命令退出码、证据与交接 |
+| [独立数据库实例](docs/development/DATABASE_INSTANCES.md) | 实际地址、凭据位置、up/check/stop/cleanup与人工步骤 |
+| [AF-005 执行记录](docs/execution/AF-005.md) | 实例/身份/端口占用/哨兵持久化证据与交接 |
 | [迁出清单](docs/governance/F00_MIGRATION_INVENTORY.md) | 源文件、能力、依赖、owner、目标、方式、验收 |
 | [下一阶段任务](docs/current/ROADMAP.md) | 半天至一天的单任务闭环与依赖顺序 |
 | [独立本地环境](docs/development/LOCAL_ENVIRONMENT.md) | 独立数据库、端口、凭据、Cookie 和运行隔离 |
@@ -32,9 +34,9 @@ AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程�
 
 ## 运行与协作约定
 
-- `main` 保存稳定版本，`dev` 用于日常开发。AF-004开始现场为 `dev@b050d349ac118d73f01b7aa5f4c39805e68cb4a0`、工作区干净；该HEAD为前序已接收AF-003，本轮改动另计且未暂存、未提交。不回退到7cbaf80/8476541；未联网核对远端状态。
+- `main` 保存稳定版本，`dev` 用于日常开发。AF-005开始现场为 `dev@5f818b8b9a96b992cf0bd6b4fc4725d3ce55905e`、工作区干净；该HEAD为前序已接收AF-004，本轮改动另计且未暂存、未提交。不回退到7cbaf80/8476541；未联网核对远端状态。
 - 一个 Issue 同时只有一个 Writer；每次交付停止写入，由 Trea 与负责人检查。提交、推送和发布仍由负责人控制。
-- AF-003已在声明的测试生命周期内实测Web `http://localhost:3655`、API `http://localhost:3656/api/health`，以及alpha4656/beta4756两个合成API；随后核对归属并停止自有进程，当前均未保留运行。只绑定loopback，未建库、迁移或连接数据库；55432/55433保留，具体证据与人工启动步骤见AF-003执行记录。
+- AF-003历史实测Web `http://localhost:3655`、API `http://localhost:3656/api/health`与两个合成API，随后停止；AF-005未保留Web/API运行。当前仅本库PostgreSQL55432/55433保持运行供人工验收，没有产品数据库迁移/Seed。
 - 启动器只解析本库根目录 `.env`（可选）；不执行 shell 环境文件、不读原库 .env。没有 .env 时使用经校验的 3655/3656 默认值；真实环境变量优先。F01 不使用 JWT 或数据库凭据。
 - 本机 ExFAT 使用 `.npmrc` 的 hoisted/copy 布局；依赖由 pnpm 安装到新库，不链接原库 node_modules。锁文件以源 manifest 选定的版本重建，未复制原完整锁文件。
 
@@ -69,8 +71,10 @@ pnpm run verify:task -- AF-004
 pnpm run verify:task -- AF-002 --prepare-manual
 ```
 
-当前注册AF-002/AF-003/AF-004。AF-004执行81项真实测试（43数据库门禁+38既有配置回归），不启动服务或连接数据库；仅写忽略的合成环境文件和去敏证据。未知AF-005实测exit2；AF-003阶段AF-004未注册的记录保留为历史。prepare-manual仅调用已注册安全钩子，AF-003/AF-004无该钩子。证据保存在忽略的.artifacts/verification/，注册与准备边界见任务校验规范。
+当前注册AF-002至AF-005。AF-004的81项测试显式使用config-only，不连接数据库；AF-005另有真实数据库测试与已注册的人工准备命令。AF-004阶段AF-005尚未注册、AF-003阶段AF-004尚未注册的失败记录保留为历史。AF-003/AF-004无人工准备钩子。证据保存在忽略的.artifacts/verification/，注册与准备边界见任务校验规范。
 
-负责人在本库忽略的.env内安全配置独立凭据后，可分别执行 `pnpm run db:check -- dev` 和 `pnpm run db:check -- test`。只输出CONFIG_VALID/REJECTED和去敏目标，始终connectionAttempted=false；模板/缺值应失败。具体白名单、密码要求与人工步骤见数据库目标校验文档。
+AF-005已实际执行 `pnpm run verify:task -- AF-005`（94配置/执行器+11真实数据库用例）和 `pnpm run verify:task -- AF-005 --prepare-manual`（PREPARED，未代替验收）。实例和合成哨兵保留，初始密码仅在.local-data/postgres/dev或test/postgres-password等本机忽略文件。Trea不运行准备模式。未知AF-006实测exit2；上文AF-005未注册是AF-004历史证据。
+
+`pnpm run db:up -- both` 创建/复用本库实例；`pnpm run db:check -- dev` 和 `pnpm run db:check -- test` 默认真实认证并核对database/user/sessionUser。`--config-only` 才只返回CONFIG_VALID。停止用 `pnpm run db:stop -- both`，随后可用 `pnpm run db:cleanup -- both` 删除已停止的自有容器/网络，卷与凭据保留。具体环境优先级、归属保护与人工步骤见独立数据库实例文档。
 
 只读来源：`/Users/lei/Documents/余总合作/轻启AI/qingqi-ai-consultant`，AF-004只读Git/index核对HEAD仍为 `cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb`，工作区干净。本轮无源码迁入、无原库连接；后续复制仍需逐项核对版本、依赖、owner 与来源声明，不能以本清单替代实际测试。

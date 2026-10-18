@@ -58,7 +58,7 @@ JS
 
 database能力启用时必须提供自己的PostgreSQL URL，loopback、显式端口、独立项目/环境user和database，拒绝原库15435和其他环境目标；返回仅含去敏目标，不连接数据库。生成项目名称为projectId下划线形式加APP_ENV，例如alpha_development。宿主继续保留开发55432/aij_foundation_dev、测试55433/aij_foundation_test，拒绝端口互换；生成项目不得借用这两个宿主DB端口；test只读TEST_DATABASE_URL，绝不回退DATABASE_URL。
 
-目前Auth/数据库/文件实现都未迁入。即使独立契约校验通过，loadRuntimeEnvironment和启动器仍拒绝声明这些实现已启用；这不是模拟认证、DB readiness或文件服务。Cookie名和管理员storage key仅由前缀派生，尚无Cookie签发/会话或Token互斥运行证据。
+应用Auth/Prisma数据库/文件实现仍未迁入。即使独立契约校验通过，loadRuntimeEnvironment和启动器仍拒绝声明这些应用实现已启用。AF-005已单独建立本地数据库实例和工具真实连接，见实例指南；不等于API DB readiness或产品Schema/迁移已完成。Cookie名和管理员storage key仍仅由前缀派生，尚无会话/Token运行证据。
 
 AF-004复用同一databaseTarget解析与密钥校验，增加独立resolveDatabaseEnvironment和db:check dev/test；宿主端口、database、user均按精确白名单拒绝后缀或互换，宿主生产数据库暂不开放，返回host保留实际校验的localhost/127.0.0.1而不改写。生成项目仍按自己的projectId/APP_ENV/显式端口配置，不强绑宿主数据库。详细规则及配置通过与真实连接的区别见 [数据库目标校验](DATABASE_TARGET_CHECK.md)。
 

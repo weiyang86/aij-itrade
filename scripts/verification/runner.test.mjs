@@ -217,6 +217,46 @@ test("manual hooks cannot declare services/database/source writes", async () => 
     assert.equal((await run(definition, { prepareManual: true })).exitCode, 2);
   }
 });
+function databaseManualTask() {
+  const effects = { writes: [".artifacts/", ".local-data/postgres/"], services: ["owned-database:test"], testDatabase: true, uniqueWriter: false };
+  const definition = task([{ ...check("database-check"), effects }]);
+  definition.prerequisites.push(check("test-database-target"));
+  definition.prepareManual = { ...check("prepare-database"), safe: true, scope: "owned-local-database", effects };
+  return definition;
+}
+test("explicit database preparation command executes after target guard and records PREPARED, not PASS", async () => {
+  const result = await run(databaseManualTask(), { prepareManual: true });
+  assert.equal(result.exitCode, 0);
+  assert.equal(saved(result).status, "PREPARED");
+  assert.equal(saved(result).steps.length, 0);
+  assert.equal(saved(result).prerequisites.length, 2);
+  assert.equal(saved(result).manual[0].exitCode, 0);
+  assert.ok(existsSync(join(result.evidenceDirectory, "prepare-database.stdout.log")));
+});
+test("database preparation cannot bypass target guard, declared ownership scope or local-only writes", async () => {
+  for (const mutate of [
+    (d) => d.prerequisites.pop(),
+    (d) => delete d.prepareManual.scope,
+    (d) => d.prepareManual.effects = { ...d.prepareManual.effects, services: ["undeclared:other-project"] },
+    (d) => d.prepareManual.effects = { ...d.prepareManual.effects, writes: ["apps/api/"] },
+    (d) => d.prepareManual.run = () => assert.fail("ambiguous hook"),
+    (d) => d.prepareManual.effects = { ...d.prepareManual.effects, uniqueWriter: true },
+    (d) => d.prepareManual.effects = { ...d.prepareManual.effects, testDatabase: false }
+  ]) {
+    const definition = databaseManualTask(); mutate(definition);
+    const result = await run(definition, { prepareManual: true });
+    assert.equal(result.exitCode, 2);
+    assert.equal(saved(result).manual.length, 0);
+  }
+});
+test("failed explicit manual child exit is propagated and never produces PREPARED", async () => {
+  const definition = databaseManualTask();
+  definition.prepareManual.command = [process.execPath, "--eval", "process.exit(17)"];
+  const result = await run(definition, { prepareManual: true });
+  assert.equal(result.exitCode, 17);
+  assert.equal(saved(result).manual[0].exitCode, 17);
+  assert.equal(saved(result).status, "FAIL");
+});
 test("synthetic password is written to a Git-ignored local file and never echoed or saved in report/logs", async () => {
   const password = "synthetic-password-AF002-unique-value";
   const definition = task();

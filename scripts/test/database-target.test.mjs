@@ -48,7 +48,7 @@ function execute(args, overrides = {}, processOverrides = {}) {
   writeFileSync(file, Object.entries(values).map(([key, value]) => key + "=" + JSON.stringify(value)).join("\n") + "\n", { mode: 0o600 });
   assert.deepEqual(parseEnv(readFileSync(file, "utf8")), values, "real ignored environment file must round-trip");
   const marker = prefix + ".network-attempts";
-  const command = [process.execPath, "--env-file=" + file, "--require=" + probe, cli, ...args];
+  const command = [process.execPath, "--env-file=" + file, "--require=" + probe, cli, ...args, "--config-only"];
   const child = spawnSync(command[0], command.slice(1), {
     cwd: root, encoding: "utf8", timeout: 10000,
     env: { PATH: process.env.PATH, AIJ_DB_NETWORK_PROBE: marker, ...processOverrides }
@@ -135,7 +135,7 @@ test("root pnpm db:check command really executes both explicit modes with local 
   for (const mode of ["dev", "test"]) {
     const { fixtureFile } = execute([mode]);
     const values = parseEnv(readFileSync(fixtureFile, "utf8"));
-    const command = ["pnpm", "run", "db:check", "--", mode];
+    const command = ["pnpm", "run", "db:check", "--", mode, "--config-only"];
     const child = spawnSync(command[0], command.slice(1), {
       cwd: repositoryRoot, encoding: "utf8", timeout: 10000,
       env: { PATH: process.env.PATH, HOME: process.env.HOME, NO_UPDATE_NOTIFIER: "1", ...values }

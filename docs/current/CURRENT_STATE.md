@@ -1,8 +1,8 @@
-# 当前状态与 AF-004 数据库目标保护
+# 当前状态与 AF-005 独立PostgreSQL实例
 
-日期：2026-10-18（Asia/Shanghai）。当前任务：**AF-004：建立数据库目标保护与安全检查命令**，阶段P1。负责人已确认AF-003接收，现场HEAD已包含其实现。新增db:check dev/test，独立选择URL并用精确白名单拒绝错目标；81项任务校验、lint/typecheck与原测试回归通过。AF-004的Trea复核和人工验收待执行。数据库连接/实例、Schema/迁移、Auth、实际包/插件、生成器及下游安装仍未迁入/实现，正式底座尚未完成。
+日期：2026-10-18（Asia/Shanghai）。当前任务：**AF-005：创建独立开发与测试PostgreSQL实例**，阶段P1。负责人已确认AF-004接收。两实例已在55432/55433实际运行，独立项目/角色/卷；默认db:check真实连接并核对SQL身份，105项注册测试、lint/typecheck及原测试回归通过，人工准备已返回PREPARED。应用Prisma Schema/迁移/Seed、Auth、实际包/插件、生成器及下游安装仍未实现，API未接数据库。AF-005的Trea复核和人工验收待执行，正式底座尚未完成。
 
-**当前现场以第11节及 [AF-004执行记录](../execution/AF-004.md) 为准。** 第1–10节是F00/F01/AF-001至AF-003历史交付快照，旧待接收、未提交、HEAD、PID和测试结果不代替当前事实。AF-003接收来自负责人本轮指派，不反填历史Review；正式交付目标仍见 [发行配置与验收边界](RELEASE_PROFILES.md)。
+**当前现场以第12节及 [AF-005执行记录](../execution/AF-005.md) 为准。** 第1–11节是F00/F01/AF-001至AF-004历史交付快照，旧待接收、未提交、HEAD、PID和测试结果不代替当前事实。AF-004接收来自负责人本轮指派，不反填历史Review；正式交付目标仍见 [发行配置与验收边界](RELEASE_PROFILES.md)。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -294,7 +294,7 @@ Schema/迁移/业务数据/登录权限无变化；页面仅改API身份配置�
 
 交付后Codex停止写入；**Trea待复核、人工待验**。未add/commit/push、未改分支/远端Issue/PR、未发行/发布/实际部署，未接续下一任务。
 
-## 11. AF-004 数据库目标保护与安全检查（当前现场）
+## 11. AF-004 数据库目标保护与安全检查（已接收前序快照）
 
 - 开始现场dev@b050d349ac118d73f01b7aa5f4c39805e68cb4a0，工作区干净；该HEAD是已接收AF-003（18文件+827/-51），不是本项新增差异。开始清单在.artifacts/af-004/baseline.json；未回退7cbaf80/8476541。
 - scripts/runtime-environment.cjs仍是唯一配置owner，复用既有PostgreSQL解析/密钥策略，公开resolveDatabaseEnvironment；根db:check指向scripts/db-check.mjs。dev只读DATABASE_URL，test只读TEST_DATABASE_URL，空值/模板值/错目标不能fallback；NODE_ENV=test禁止选择dev。命令不受DATABASE_ENABLED=false跳过校验。
@@ -305,3 +305,17 @@ Schema/迁移/业务数据/登录权限无变化；页面仅改API身份配置�
 - 未建库/容器/账户，未读取原.env或连接原库；原库只读Git/index保护核对。没有根真实.env交付、管理员账号或本轮运行的Web/API地址；3655/3656、55432/55433约定不变。安全本地配置与逐步人工验收见 [数据库校验](../development/DATABASE_TARGET_CHECK.md) 和AF-004执行记录；配置通过不证明DB连通、迁移或写入安全已闭环。
 
 AF-004交付后Codex停止写入，**Trea待复核、人工待验**。未add/commit/push、未改分支/远端Issue/PR、未发行/发布/实际部署；数据库实例/Schema/连接/迁移/Seed仍为后续单独授权任务，本轮不接续。
+
+## 12. AF-005 独立开发/测试实例（当前现场）
+
+- 开始为dev@5f818b8b9a96b992cf0bd6b4fc4725d3ce55905e，干净；前序AF-004提交16文件+532/-26不计本轮差异。开始Git逐条检查、Docker/端口/原库保护见.artifacts/af-005/baseline.json；未回退或操作Git节点。
+- ops/compose.dev.yml与compose.test.yml分别采用aij-foundation-dev/test项目和各自postgres_data命名卷，只映射127.0.0.1:55432/55433，版本实际16.14、镜像锁定本机已核验的PostgreSQL16-alpine digest；没有旧数据/卷/环境挂载。两个bootstrap数据库角色/database分别aij_foundation_dev/test，当前均健康运行供人工验收。
+- scripts/database/{connection,managed,cli}.mjs复用AF-004唯一URL/密钥校验，根db:up/stop/restart/cleanup通过明确模式控制本库资源。归属检查含本地Unix Docker context、project/instance标签、Compose工作目录/文件、映射与卷；停止/重启前实际核对容器PID/PPID/CWD/命令。端口55432被临时Node监听占用时up实际exit4并保留监听者、报告归属。cleanup拒绝运行实例，只删除已停止自有容器/空网络，保留卷和凭据。
+- 每环境新随机密码仅保存在忽略的.local-data/postgres/<mode>/.env及postgres-password；已有文件/账户不重置，部分/冲突状态拒绝。db:check默认真实TCP认证并SELECT current_database/current_user/session_user等，成功CONNECTED；显式--config-only保留AF-004无连接检查。进程/根.env优先于本环境本机文件，test绝不fallback dev；错误密码实际exit3/28P01，15435/错环境/外部目标exit2且未连接。
+- 两连接同时SQL返回不同cluster identifier；独立卷中仅建立af005_verification.sentinel合成验收表，marker不同且重复准备不改写。两实例重启及停止→清理容器/网络→同卷重建后，原marker/createdAt均保留，凭据和源码摘要不变；未reset/drop/down -v，未创建产品Prisma Schema/迁移/Seed。
+- verify:task AF-005实际前置均0、94配置/执行器测试与11真实数据库测试均0；lint/typecheck=0、根测试83+2=0。--prepare-manual已实际执行exit0/PREPARED，仅注册的owned-local-database命令可走本机DB路径，默认函数钩子仍只准证据文件；新增3执行器断言，总51。普通与准备effects都明确两服务/testDatabase=true，无源码探针；Trea不运行准备模式。AF-006未知编号exit2，未接续实现。
+- 证据：最终普通.artifacts/verification/AF-005/run-ellCZK/report.json；准备run-G1czPV/report.json及.artifacts/af-005/manual.json；逐条Docker/生命周期/SQL身份与子命令在.artifacts/af-005/{operations,integration,validation.json}。先前相对secret路径/ExFAT挂载与/proc权限、lsof中文转义造成的失败均保留，未伪写全程通过；实际密码扫描105份证据无泄漏。
+
+API/页面/权限/业务审计无变化；仅增加本地数据库/角色/卷与合成表、开发去敏日志和根pg8.16.3工具依赖。API health仍表示API未装配数据库，不拿本地实例就绪替API DB readiness；Web3655/API3656未保留运行。实际DB地址、角色、忽略密码文件、停止/清理命令与人工步骤见 [实例指南](../development/DATABASE_INSTANCES.md) 和AF-005执行记录。
+
+原库Git/index保持只读且前后相同，15435原容器仍是原ID、StartedAt早于本任务且RestartCount=0；未连接、重启或修改。没有应用发布/正式部署、暂存/提交/推送/分支/PR/tag节点。本轮仅授权的本地数据库服务保持运行；交付后Codex停止写入，**Trea待复核、人工待验**，不自动接续AF-006。
