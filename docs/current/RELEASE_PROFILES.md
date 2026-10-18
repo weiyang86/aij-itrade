@@ -1,6 +1,6 @@
 # 正式底座发行配置与验收边界
 
-日期：2026-10-19。本文由AF-001（P0 执行基线与隔离）建立；AF-008仅更新已实现能力状态，原验收边界保留。三个配置均为文档配置，尚无对应发行器、安装模板、实包或发布产物。负责人已确认F01及AF-007接收；AF-008尚待复核和人工验收。
+日期：2026-10-19。本文由AF-001（P0 执行基线与隔离）建立；AF-009仅更新已实现能力状态，原验收边界保留。三个配置均为文档配置，尚无对应发行器、安装模板、实包或发布产物。负责人已确认F01及AF-008接收；AF-009尚待复核和人工验收。
 
 ## 1. 三种发行配置
 
@@ -22,15 +22,15 @@
 | --- | --- | --- | --- | --- |
 | 独立 workspace、API/Web 组合根、端口/环境隔离 | 必备 | 继承 | F01 已有且负责人已接收；根及两个应用 package.json、AppModule、runtime-environment/run-app | 宿主工程装配；M01/F01 |
 | process health、成功响应、关联 ID | 必备 | 继承 | 已有 HealthController 与 interceptor；不含 DB readiness、全错误统一处理或业务审计 | core HTTP / 宿主入口；M03/M04 |
-| 独立 DB/Schema/migration/幂等 Seed 与连接保护 | 必备 | 继承 | AF-004/005已有目标保护/独立实例/工具身份连接；AF-006至AF-008已有18模型/2枚举及Prisma6.19 validate/generate；其余Schema、migration/Seed、API连接与readiness未实现 | 各能力模型owner；F02/F03 |
+| 独立 DB/Schema/migration/幂等 Seed 与连接保护 | 必备 | 继承 | AF-004/005已有目标保护/独立实例/工具身份连接；AF-006至AF-009已有21模型/4枚举及Prisma6.19 validate/generate；其余Schema、migration/Seed、API连接与readiness未实现 | 各能力模型owner；F02/F03 |
 | 管理员认证、RBAC/权限菜单、字典与管理面 | 必备 | 继承 | AF-006仅迁入管理员/RBAC核心Schema；无产品表/登录账号、Auth/Guard/RBAC服务、字典或页面 | AIJ core模型；foundation-core服务目标；F03/F04/F08/F09/F16C |
 | 会员基础身份与会话安全 | 必备 | 继承 | AF-007仅迁入Member/Session/OneTimeToken/Consent/RateBucket五模型；注册/登录/找回、实际撤销/单次消费/同意/限流逻辑均未实现；账号导出/注销及正式安全邮件未实现 | AIJ identity；M09/F07 |
 | 项目组织、scoped config、SecretRef | 必备 | 继承 | AF-008仅迁入Schema及版本/变更审计链接，项目归属不提供客户租户权限；配置优先级/版本事务/引用校验/敏感过滤与adapter未实现 | AIJ configuration/secret-center；F05/F06/F16D |
 | 通用 Workspace/Membership/Role/Invitation | 必备 | 继承 | 未迁入；不依赖 CompanyProfile/IP，不新增业务 FDE 角色 | 通用 organization；F13–F15 |
-| 文件、审计、统一错误处理 | 必备 | 继承 | AF-008仅有AuditLog定义及变更关联；实际审计写入/脱敏、文件和全错误统一处理未实现，启动堆栈不等于审计 | core 文件/审计；F04/F12A/F16D |
+| 文件、审计、统一错误处理 | 必备 | 继承 | AF-008已有AuditLog定义及变更关联，AF-009已有FileAsset元数据；实际文件存储/上传、审计写入/脱敏和全错误统一处理未实现，启动堆栈不等于审计 | core 文件/审计；F04/F12A/F16D |
 | Outbox/Job/worker/scheduler/idempotency | 必备 | 继承 | 未迁入；无队列/任务持久化证据 | foundation-runtime；F11/F16B |
 | 空装配拒绝未知 code | 必备 | 继承 | F01 已有空 REGISTERED_MODULES；仅有拒绝和空组合能力 | 插件组合根；M11/F01 |
-| 安装/启停/依赖/升级/恢复/卸载生命周期 | 必备 | 继承 | 未实现；空白名单不是生命周期闭环 | SDK/Contracts 与唯一插件生命周期实现；M11/M21，需后续拆项 |
+| 安装/启停/依赖/升级/恢复/卸载生命周期 | 必备 | 继承 | AF-009仅有PluginInstallation/PluginOperation定义、状态/版本/owner/失败原因；安装启停/依赖/升级恢复/卸载服务未实现，空白名单不是生命周期闭环 | SDK/Contracts 与唯一插件生命周期实现；M11/M21，需后续拆项 |
 | SDK/Contracts/Core/Runtime/Shared UI 实包及宿主公开导出消费 | 必备 | 继承 | 未迁入；本库无 packages 实现，三个 manifest 均 private | 各包单一 owner；F16A–F16E |
 | aij-ai 最小执行、成本与管理 | 不含 | 必备 | 未迁入；无 Provider/Trace/Cost/AI 页面或 Module | aij-ai；F18A/F18B |
 | aij-notification | 按需 | 当前依赖组合纳入 | 未迁入；不宣称真实短信/邮件接入 | aij-notification；F17A |
@@ -66,4 +66,4 @@ aij-ai-standard 还须在上述门禁上实际通过合成 Provider→执行→T
 | 运行支持平台 | 待定；F01 历史仅在本机 macOS/ExFAT + Node24.21.0/pnpm10.0.0 验证所用能力 | Linux、Windows、CPU 架构、容器/部署支持矩阵及 Node/pnpm/PostgreSQL 版本须另核验；Windows 进程停止仅直接 child，未验收 |
 | 浏览器支持与长期运行 | 待定；F01 历史 HTTP/保存重载证据存在，浏览器工具当时受策略限制，外置盘历史故障根因未确认 | 负责人确定浏览器/设备范围和观察时长；不能用 F01 接收推定跨平台或全天稳定 |
 
-待定决策与未迁能力阻止宣称“正式底座已完成/可发行”，不阻止单项任务交付。AF-001历史边界见其执行记录；当前执行事实、保护状态与人工复核入口见[CURRENT_STATE](CURRENT_STATE.md)第15节和[AF-008执行记录](../execution/AF-008.md)。本文不授权接续新任务，后续由负责人逐项指派。
+待定决策与未迁能力阻止宣称“正式底座已完成/可发行”，不阻止单项任务交付。AF-001历史边界见其执行记录；当前执行事实、保护状态与人工复核入口见[CURRENT_STATE](CURRENT_STATE.md)第16节和[AF-009执行记录](../execution/AF-009.md)。本文不授权接续新任务，后续由负责人逐项指派。

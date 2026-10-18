@@ -142,3 +142,19 @@ Prisma配置、编译包装器、目标Schema/CLI测试、公开类型fixture为
 公开类型fixture和配置Schema测试为本库新写，复用原验证执行器及44项身份/核心断言，新增24项后共68项，实际validate/generate与类型门禁通过。原12模型和2枚举逐块字节不变证明、源字段保留及明确新增差异在.artifacts/af-008/{source-extraction,handoff}.json。目标使用生成副本规范对齐空格，不改变字段值或原12模型定义。
 
 源应用许可证声明缺项和既有版权边界保持；本地定向抽取不等于公开分发授权，不擅自改标MIT/Apache、不发布包。项目组织不替代客户Workspace授权，引用模型不等于密钥校验/存储策略或审计脱敏已实现。保护与完整实际结果见[AF-008执行记录](../execution/AF-008.md)，**Trea待复核、人工待验**。
+
+## 9. AF-009 文件与插件状态Schema定向抽取
+
+日期2026-10-19，唯一Writer Codex；负责人接收AF-008，仅指派AF-009。开始dev@`b0d3b36078d40ff32cbb0712ae642ef3aafb1c7c`、工作区干净；该HEAD为已提交前序，不计本项新增差异。来源仍dev@`cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb`、status干净；Schema SHA-256 `018f3cf984c1589059a4fc8a539d59b039b0888626cd4b7c876bf7cc6d1016ef`与F00一致。仅定向读apps/api/prisma/schema.prisma的FileAsset（604行起）、Plugin（5098起）、PluginInstallLog（5160起）及邻接关系模型定义，核对F00 M08/M11/M18与owner三行；未重扫整库或读取源环境/客户数据。
+
+| 来源定义 → 唯一目标 | F00 owner | 实际保留与适配 |
+| --- | --- | --- |
+| FileAsset → FileAsset | platform/core → AIJ core | 22来源标量保留20，删除bizType/bizId；移除siteMediaLinks/siteMediaCandidates/siteMediaDerivatives/siteDeploymentEvidence四业务反向关系；其余字段/映射/默认、2类唯一键及5索引保留 |
+| Plugin → PluginInstallation | platform/core → AIJ core | 保留id/version/installedAt/enabledAt/disabledAt/createdAt/updatedAt；code→pluginCode、logs→operations；删除name/description/deletedAt和menus/permissions；增加projectId/owner/uninstalledAt/failureReason，改项目+插件唯一、表映射与枚举默认未安装 |
+| PluginInstallLog → PluginOperation | platform/core → AIJ core | 保留id/action/operatorId/createdAt；plugin关系改必需installationId→稳定安装id，显式Restrict/Cascade；message→failureReason；移除pluginCode/operatorName，新增version/owner/开始结束时间、状态枚举默认pending及两个时间查询索引 |
+
+源插件模型status均为String，不含本项的两个枚举或同名PluginInstallation/PluginOperation；以上属于明确记录的最小设计适配。新状态可表达未安装/已安装/启用/失败及操作pending/running/succeeded/failed，但不实现状态迁移。默认不安装/启用任何插件；owner为实现标识，不是客户权限，项目归属与客户Workspace仍分开。没有迁PluginMenu/PluginPermission、任务/支付/AI模型、原插件日志、上传文件、历史migration/Seed或原库路径/业务FK。
+
+沿用已有Prisma/client6.19.0、唯一Schema/离线编译包装器/验证执行器；manifest/锁文件及Prisma配置不变，原18模型/2枚举逐块字节不变。新增17项真实生成DMMF/CLI断言及6条公开类型反向断言，原68项按owner回归且全局业务禁入保留，完整21模型/4枚举由AF-009检查；validate/generate、85项及根lint/typecheck均通过。不存在镜像Service或包实现，文件/插件Controller/Service/DTO/Guard未迁。
+
+来源字段保留/适配记录、目标Schema SHA-256、原模型保护在.artifacts/af-009/{source-extraction,handoff}.json；原库Git/index/定向Schema hash及三容器元数据保持，未连接数据库。源应用许可声明缺项保持，不推定MIT/Apache或公开分发授权，不发布包。详细限制、命令/退出码、证据及人工验收见[AF-009执行记录](../execution/AF-009.md)；**Trea待复核、人工待验**。

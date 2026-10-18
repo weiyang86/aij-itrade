@@ -6,6 +6,8 @@
 
 ## 1. 当前实际状态
 
+2026-10-19 AF-009增量：同一Schema新增FileAsset、PluginInstallation、PluginOperation及两状态枚举，数据owner均AIJ core。FileAsset去掉四建站反向关系及bizType/bizId，保留20通用标量；源Plugin/PluginInstallLog适配为项目插件安装及操作历史，版本/owner必需、失败原因可空、默认未安装/pending，历史FK显式Restrict/Cascade。原18模型/2枚举不变，当前21模型/4枚举，85断言/生成类型及根质量门禁通过。没有文件字节/插件记录或任务/支付/AI表迁入，没有存储驱动/生命周期执行器/Controller/Service/DTO/Guard、迁移或Seed；状态定义不是安装启停/升级恢复证据。当前以CURRENT_STATE第16节及[文件插件Schema](../development/FILE_PLUGIN_SCHEMA.md)为准，下方阶段快照保留。
+
 2026-10-19 AF-008增量：同一Schema新增OrganizationProfile、ProjectProfile、ScopedConfig、ConfigurationChange、SecretReference、AuditLog，分别归AIJ configuration/secret-center/core。原12模型/2枚举定义不变，当前18模型；来源缺显式版本/审计外键，本项仅补version、历史configVersion及稳定config/audit链接。项目组织没有客户成员/权限关系，AuditLog.workspaceId只是可空快照上下文。真实validate/generate、68项断言和类型门禁通过，未迁配置/密钥/审计Service或产品数据。String/JSON的内容脱敏、事务版本更新、授权及租户隔离执行仍未实现；当前以CURRENT_STATE第15节和[配置Schema](../development/CONFIGURATION_SCHEMA.md)为准，以下保留阶段记录。
 
 2026-10-19 AF-007增量：在同一Schema追加MemberUser、ClientAuthSession、ClientAuthOneTimeToken、ClientConsentRecord、ClientAuthRateBucket，数据owner为AIJ identity，和7个AIJ core管理模型无跨组关系。保留来源字段/约束/8索引，去掉MemberUser的54条组织/业务/lifecycle反向关系；本库不依赖轻企Workspace或企业资料启动。Prisma6.19 validate/generate、21身份+23核心断言与生成公开类型检查通过，未建表/迁移/Seed或装配认证服务。账号导出/注销未实现；当前事实见CURRENT_STATE第14节及[客户身份Schema](../development/CLIENT_IDENTITY_SCHEMA.md)，下方保留此前阶段记录。

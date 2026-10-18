@@ -13,6 +13,35 @@ const databaseEffects = {
 // Each future database-writing entry needs an actual test-database-target prerequisite;
 // source probes need uniqueWriter=true and AIJ_VERIFY_WRITER=<task ID>.
 export const taskRegistry = {
+  "AF-009": {
+    title: "文件与插件状态最小Schema",
+    prerequisites: [{
+      id: "node-24-and-prisma-6",
+      command: [process.execPath, "--input-type=module", "--eval", "import a from 'node:assert/strict';import {schemaInvocation} from './scripts/prisma-schema.mjs';a.equal(process.versions.node.split('.')[0],'24');schemaInvocation(['validate']);"],
+      files: ["package.json", "pnpm-lock.yaml", "apps/api/package.json", "apps/api/prisma.config.mjs", "apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs", "docs/execution/AF-008.md", "docs/generated/PRISMA_MODEL_OWNERSHIP.csv"],
+      verification: ["Node24、独立Prisma/client6.19.0、已接收AF-008及F00 owner文件；不读取真实环境或连接数据库"], effects: artifactOnly
+    }],
+    steps: [{
+      id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+      files: ["apps/api/prisma.config.mjs", "apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+      verification: ["真实validate：21模型/4枚举、文件元数据及插件状态/唯一键/历史关系；无建表/迁移"], effects: artifactOnly
+    }, {
+      id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+      files: ["apps/api/prisma.config.mjs", "apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+      verification: ["真实生成6.19.0客户端，仅写本库忽略产物；不使用真实数据库URL"],
+      effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] }
+    }, {
+      id: "file-plugin-and-schema-regression", kind: "node-test",
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/file-plugin-schema.test.mjs", "scripts/verification/configuration-schema.test.mjs", "scripts/verification/client-identity-schema.test.mjs", "scripts/verification/rbac-schema.test.mjs"],
+      testFiles: ["scripts/verification/file-plugin-schema.test.mjs", "scripts/verification/configuration-schema.test.mjs", "scripts/verification/client-identity-schema.test.mjs", "scripts/verification/rbac-schema.test.mjs"],
+      files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs", "docs/generated/PRISMA_MODEL_OWNERSHIP.csv"],
+      verification: ["完整21模型/4枚举；FileAsset/Plugin/PluginInstallLog来源owner映射、20文件标量无业务FK/旧路径、项目插件唯一、版本/owner/失败原因、默认未安装/操作pending、历史FK Restrict；四种真实P1012拒绝；原68项按owner回归，全局业务禁入保留"], effects: artifactOnly
+    }, {
+      id: "generated-client-typecheck", kind: "check", command: ["pnpm", "--filter", "@aij/api", "typecheck"],
+      files: ["apps/api/tsconfig.test.json", "apps/api/test/types/file-plugin-schema.ts", "apps/api/test/types/configuration-schema.ts", "apps/api/test/types/client-identity-schema.ts", "apps/api/test/types/rbac-schema.ts"],
+      verification: ["真实公开生成类型消费文件/安装/操作与项目唯一键；六条反向编译断言；不实例化客户端、创建记录或装配服务"], effects: artifactOnly
+    }]
+  },
   "AF-008": {
     title: "配置与审计Schema",
     prerequisites: [{
@@ -35,7 +64,7 @@ export const taskRegistry = {
       command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/configuration-schema.test.mjs", "scripts/verification/client-identity-schema.test.mjs", "scripts/verification/rbac-schema.test.mjs"],
       testFiles: ["scripts/verification/configuration-schema.test.mjs", "scripts/verification/client-identity-schema.test.mjs", "scripts/verification/rbac-schema.test.mjs"],
       files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs", "docs/generated/PRISMA_MODEL_OWNERSHIP.csv"],
-      verification: ["完整18模型/2枚举及六新模型的owner；层级唯一、当前/历史版本、审计链接/删除策略；无真密钥列/品牌默认或客户权限关系；真实Prisma四种失败路径；原44身份/核心断言回归"], effects: artifactOnly
+      verification: ["18模型及原2枚举owner子集、六配置模型owner；全局业务禁入；层级唯一/版本/审计链接/删除策略，无真密钥列/品牌默认或客户权限关系；四种真实P1012拒绝；原44身份/核心断言回归；完整当前集合由最新已注册Schema任务约束"], effects: artifactOnly
     }, {
       id: "generated-client-typecheck", kind: "check", command: ["pnpm", "--filter", "@aij/api", "typecheck"],
       files: ["apps/api/tsconfig.test.json", "apps/api/test/types/configuration-schema.ts", "apps/api/test/types/client-identity-schema.ts", "apps/api/test/types/rbac-schema.ts"],

@@ -380,3 +380,97 @@ model AuditLog {
   @@index([workspaceId, createdAt], map: "audit_log_workspace_created_idx")
   @@map("audit_log")
 }
+
+// AF-009: file metadata and plugin state only; provenance section 9.
+// Paths/URLs have no environment defaults; validation belongs to the future storage service.
+model FileAsset {
+  id           String    @id @default(cuid())
+  originalName String    @map("original_name")
+  filename     String
+  mimeType     String    @map("mime_type")
+  size         Int
+  path         String
+  url          String
+  storageType  String    @default("local") @map("storage_type")
+  objectKey    String?   @unique @map("object_key")
+  checksum     String?
+  projectId    String?   @map("project_id")
+  workspaceId  String?   @map("workspace_id")
+  pluginCode   String?   @map("plugin_code")
+  ownerType    String    @default("user") @map("owner_type")
+  ownerId      String?   @map("owner_id")
+  uploaderId   String?   @map("uploader_id")
+  status       String    @default("active")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  @@unique([id, workspaceId], map: "file_asset_id_workspace_key")
+  @@index([uploaderId])
+  @@index([projectId, pluginCode])
+  @@index([workspaceId, pluginCode], map: "file_asset_workspace_plugin_idx")
+  @@index([ownerType, ownerId])
+  @@index([status])
+  @@map("file_asset")
+}
+
+enum PluginInstallationStatus {
+  uninstalled
+  installed
+  enabled
+  failed
+}
+
+enum PluginOperationStatus {
+  pending
+  running
+  succeeded
+  failed
+}
+
+// Adapted from source Plugin, not a copy of its business module registry.
+// Version is the requested/last-known version, including an uninstalled row.
+// Owner is the implementation package/module identifier, never authorization.
+model PluginInstallation {
+  id            String                   @id @default(cuid())
+  projectId     String                   @map("project_id")
+  pluginCode    String                   @map("plugin_code")
+  version       String
+  owner         String
+  status        PluginInstallationStatus @default(uninstalled)
+  installedAt   DateTime?                @map("installed_at")
+  enabledAt     DateTime?                @map("enabled_at")
+  disabledAt    DateTime?                @map("disabled_at")
+  uninstalledAt DateTime?                @map("uninstalled_at")
+  failureReason String?                  @map("failure_reason")
+  createdAt     DateTime                 @default(now()) @map("created_at")
+  updatedAt     DateTime                 @updatedAt @map("updated_at")
+
+  operations PluginOperation[]
+
+  @@unique([projectId, pluginCode])
+  @@index([status])
+  @@map("plugin_installation")
+}
+
+// Adapted from PluginInstallLog; version/owner are historical snapshots.
+// Action remains a required string; its allowlist and transitions are future service rules.
+model PluginOperation {
+  id             String                @id @default(cuid())
+  installationId String                @map("installation_id")
+  action         String
+  version        String
+  owner          String
+  status         PluginOperationStatus @default(pending)
+  failureReason  String?               @map("failure_reason")
+  operatorId     String?               @map("operator_id")
+  startedAt      DateTime?             @map("started_at")
+  finishedAt     DateTime?             @map("finished_at")
+  createdAt      DateTime              @default(now()) @map("created_at")
+
+  installation PluginInstallation @relation(fields: [installationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([installationId, createdAt])
+  @@index([status, createdAt])
+  @@map("plugin_operation")
+}

@@ -25,7 +25,7 @@ test("actual generated client matches current schema and its seven core plus fiv
   assert.equal(readFileSync(require.resolve(".prisma/client/schema.prisma"), "utf8"), schema);
   assert.deepEqual(identityAndCoreModels.map((m) => m.name), [...coreNames, ...identityNames]);
   assert.deepEqual(identityNames.map((name) => model(name).dbName), tables);
-  assert.deepEqual(Prisma.dmmf.datamodel.enums.map((e) => e.name), ["UserStatus", "ResourceType"]);
+  assert.deepEqual(Prisma.dmmf.datamodel.enums.filter((e) => ["UserStatus", "ResourceType"].includes(e.name)).map((e) => e.name), ["UserStatus", "ResourceType"]);
 });
 
 test("five identity owners match F00 without a workspace, business or lifecycle dependency", () => {

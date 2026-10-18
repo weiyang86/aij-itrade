@@ -2,6 +2,8 @@
 
 日期2026-10-19。唯一实现仍为`apps/api/prisma/schema.prisma`，沿用Prisma/client6.19.0。新增六模型，原十二模型/两枚举定义不变，当前共18模型/2枚举；本项不迁SysConfig或其他未指派模型。
 
+AF-009阶段补充：当前共21模型/4枚举，新增范围见[文件插件Schema](FILE_PLUGIN_SCHEMA.md)。本文18模型/2枚举及68项是AF-008阶段快照；本套回归现在按原18模型/2枚举owner子集检查，全局业务禁入保留，完整当前模型/枚举由AF-009测试约束。
+
 | 实际模型 / 映射表 | F00数据owner | 定义与约束 |
 | --- | --- | --- |
 | OrganizationProfile / organization_profile | AIJ configuration | 项目归属组织；code唯一、name必填、legalEntity/meta可空；projects仅指向ProjectProfile |

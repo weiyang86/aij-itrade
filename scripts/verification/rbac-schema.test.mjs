@@ -55,7 +55,7 @@ test("all seven owners match the accepted F00 core rows and every relation close
 });
 
 test("business models, reverse relations and business enums are absent from generated metadata", () => {
-  assert.deepEqual(Prisma.dmmf.datamodel.enums.map((e) => [e.name, e.values.map((v) => v.name)]), [
+  assert.deepEqual(Prisma.dmmf.datamodel.enums.filter((e) => ["UserStatus", "ResourceType"].includes(e.name)).map((e) => [e.name, e.values.map((v) => v.name)]), [
     ["UserStatus", ["active", "disabled"]], ["ResourceType", ["menu", "button", "api", "data"]]
   ]);
   for (const name of Prisma.dmmf.datamodel.models.flatMap((m) => [m.name, ...m.fields.filter((f) => f.kind === "object").map((f) => f.type)])) {

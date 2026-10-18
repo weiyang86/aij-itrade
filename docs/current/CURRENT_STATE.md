@@ -1,8 +1,8 @@
-# 当前状态与 AF-008 配置/引用/审计Schema
+# 当前状态与 AF-009 文件/插件状态Schema
 
-日期：2026-10-19（Asia/Shanghai）。当前任务：**AF-008：迁入配置与审计Schema**，阶段P1。负责人已确认AF-007接收。新增6模型并补最小版本/审计关联，原12模型/2枚举定义不变，当前18模型/2枚举；Prisma6.19 validate/generate、68项配置/身份/核心断言和公开类型检查通过，根lint/typecheck均0。没有迁移/建表/Seed/SQL或真实品牌/凭据/用户/业务Prompt数据；配置版本事务、Secret adapter、审计写入/脱敏、认证/权限等服务未实现。项目组织仅作归属，不提供客户租户授权。API未接数据库，AF-005两本地实例保持；AF-008的Trea复核和人工验收待执行，正式底座未完成。
+日期：2026-10-19（Asia/Shanghai）。当前任务：**AF-009：建立文件与插件状态的最小Schema**，阶段P1。负责人已确认AF-008接收。新增3模型/2状态枚举，原18模型/2枚举不变，当前21模型/4枚举；Prisma6.19 validate/generate、85项真实断言、生成类型及根lint/typecheck均0。无迁移/建表/Seed/SQL、文件字节或旧插件记录迁入，文件/生命周期服务尚未实现，不提前迁任务/支付/AI表。API仍未接数据库，AF-005两本地实例保持；Trea待复核、人工待验，正式底座未完成。
 
-**当前现场以第15节及[AF-008执行记录](../execution/AF-008.md)为准。** 第1–14节是F00/F01/AF-001至AF-007历史快照，旧待接收/未提交、HEAD/PID与测试不代替当前事实。AF-007接收来自负责人本轮指派，不反填历史Review；正式目标仍见[发行配置与验收边界](RELEASE_PROFILES.md)。
+**当前现场以第16节及[AF-009执行记录](../execution/AF-009.md)为准。** 第1–15节是前序历史快照，旧待接收/未提交、HEAD/PID与测试不代替当前事实。AF-008接收来自负责人本轮指派，不反填历史Review；正式目标见[发行配置与验收边界](RELEASE_PROFILES.md)。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -350,7 +350,7 @@ HEAD/分支/remote保持，未暂存/提交/推送/分支/PR/merge/tag/发布/�
 
 未暂存/提交/推送/创建分支或PR/merge/tag/发布/部署；分支/HEAD/remote保持本次基线。**Trea待复核、人工待验**，负责人控制验收与Git节点。Codex交付后立即停止写入，不接续下一编号。
 
-## 15. AF-008 配置与审计Schema（当前现场）
+## 15. AF-008 配置与审计Schema（历史快照）
 
 开始为dev@`e00ce7a112b30747820ac5d9e1a4e4fa39905317`、工作区干净，开始Git命令均0；该HEAD为前序已接收AF-007的15文件+527/-26，不计本项差异。没有回退7cbaf80/8476541，没有负责人Git节点操作。写Schema前实际verify:task AF-007=0、44断言/编译前置通过；基线在.artifacts/af-008/baseline.json及前置报告.artifacts/verification/AF-007/run-ClFeAE/report.json。
 
@@ -363,3 +363,18 @@ HEAD/分支/remote保持，未暂存/提交/推送/分支/PR/merge/tag/发布/�
 本项有Schema/测试/文档及忽略产物写入，未新增依赖或改manifest/锁文件/Prisma包装器。没有数据库连接/SQL/迁移/Seed、真实客户或配置记录、Controller/Service/DTO/Guard、API/页面/权限执行或实际业务审计变化。Web3655/API3656无监听，本库55432/55433与原15435容器ID/StartedAt/restart/PID保持；没有服务启停、改卷/账户或旧库连接。原库Git/index及定向源文件hash保持；完整差异、来源适配、命令/退出码、证据、地址与人工步骤见[AF-008执行记录](../execution/AF-008.md)，最终审计在.artifacts/af-008/handoff.json。
 
 本项无当前阻塞。其余Schema、initial migration/持久化约束、Prisma服务/readiness、Seed、配置/引用/审计运行时、Auth/权限/客户Workspace及发行均待独立指派；本项仅为F02/F05/F06数据前置。HEAD/分支/remote保持，未暂存/提交/推送/创建分支或PR/merge/tag/发布/部署。**Trea待复核、人工待验**，不替负责人打勾；交付后Codex停止写入，不接续下一编号。
+
+## 16. AF-009 文件与插件状态Schema（当前现场）
+
+开始dev@`b0d3b36078d40ff32cbb0712ae642ef3aafb1c7c`、工作区干净，指定开始Git命令均0；HEAD为已接收AF-008的16文件+573/-25，属前序，不计本项diff。未回退7cbaf80/8476541，未操作负责人Git节点。AF-008真实前置校验=0、68项和类型检查通过，报告.artifacts/verification/AF-008/run-4pDxWU/report.json；开始证据.artifacts/af-009/baseline.json。
+
+- 唯一Schema追加FileAsset、PluginInstallation、PluginOperation，数据owner均AIJ core；原18模型/2枚举逐块字节不变，当前21模型/4枚举。FileAsset保留20源标量及唯一/索引，删除bizType/bizId和四条建站业务反向关系，不迁文件字节或原路径默认值。
+- 源Plugin/PluginInstallLog适配为项目插件唯一安装行和操作历史，新增两枚举、显式version/owner/失败原因/运行时间；安装默认uninstalled、操作pending，不默认启用插件。操作必需FK指向稳定安装id，Restrict/Cascade保留关联；版本/owner是快照，不绑定可变当前值。无客户/业务FK，项目和owner标量不授予租户权限。
+- 状态可表达未安装/已安装/启用/失败；仅定义，未实施安装/启停/依赖/升级恢复/卸载、动作白名单、版本校验、并发/失败原因必填/时间规则或审计事务。文件路径/大小/权限校验和存储驱动未实施，String容器也不保证敏感值安全，不宣称文件/生命周期已可运行。
+- AF-009实际verify前置、validate/generate、17文件插件+24配置审计+21身份+23核心共85项和API公开类型均0，零fail/skip/todo；报告.artifacts/verification/AF-009/run-Xf7pCX/report.json。四种非法Schema均真实P1012/exit1，6条反向类型断言有效。根lint/typecheck=0；未知AF-010=2。原用例按owner子集回归，完整21模型/4枚举及全局业务禁入保留，无全局空PASS。
+
+本项修改13文件/新增4文件，路径和最终diff统计见.artifacts/af-009/handoff.json，新增文档逐一读取。写入限本项Schema/校验/类型/文档和忽略证据/生成客户端/缓存，manifest/锁/Prisma配置和包装器保持。无migration/建表/Seed/SQL、真实数据/文件或旧插件记录，任务/支付/AI模型未预迁；无Controller/Service/DTO/Guard、API/页面/权限执行或业务审计日志变化。
+
+Web3655/API3656无监听，本库55432/55433及原15435容器ID/StartedAt/RestartCount/PID保持；没有启停服务、改卷/账号或连接原数据库，原库Git/index/定向Schema hash保持。交接审计前两次各exit1：AppleDouble旁文件被计为目录、原AF-006已接收合成URL被去敏模式命中；改为实际目录统计并从HEAD核定唯一精确合成fixture豁免，最终审计0。保留全部文件和85项产品断言。实际命令/退出码、来源适配、保护范围、地址/账号获取和人工步骤见[AF-009执行记录](../execution/AF-009.md)。
+
+本项无当前阻塞。initial migration/持久化约束、Prisma服务/readiness、Seed、文件服务/页面、插件生命周期/恢复与其他模型由后续独立任务指派，本项不宣称完整F02或正式发行完成。HEAD/分支/remote保持，未暂存/提交/推送/分支/PR/merge/tag/发布/部署。**Trea待复核、人工待验**；负责人控制验收和Git节点，Codex交付后停止写入，不接续下一编号。
