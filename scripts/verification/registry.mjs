@@ -542,3 +542,21 @@ taskRegistry["AF-018"] = {
     verification: ["复用唯一生命周期/fixture，明确AF-018新合成库/管理员+已授权管理者+只读账号；显式注册admin.user.manage，已有密码/角色不重置；输出实际地址/用户名/忽略密码文件与核验后停止命令，PREPARED不等于人工验收；Trea不运行准备"], effects: administratorEffects
   }
 };
+
+const assignmentEffects = { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned AF-019 API:127.0.0.1:3656", "owned AF-019 logical test databases on 127.0.0.1:55433"], testDatabase: true, uniqueWriter: false };
+taskRegistry["AF-019"] = {
+  title: "角色与权限分配API",
+  prerequisites: taskRegistry["AF-018"].prerequisites.map(entry => ({ ...entry, files: [...entry.files, "docs/execution/AF-018.md", "apps/api/src/rbac/rbac.module.ts", "apps/api/src/rbac/management.controller.ts", "apps/api/src/rbac/management.service.ts", "apps/api/src/rbac/management.dto.ts"],
+    verification: [entry.id === "test-database-target" ? "真实test目标/实例/身份，已声明前序验收库及新AF-019合成库；原dev/test不deploy/seed，原库不连接" : "已接收AF-018和唯一角色Controller/Service/DTO、Prisma/JWT/RBAC/事务审计owner存在；3656空闲，不替换监听"]
+  })),
+  steps: [...taskRegistry["AF-018"].steps, {
+    id: "role-assignment", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/role-assignment.test.mjs"],
+    testFiles: ["scripts/verification/role-assignment.test.mjs"], files: ["apps/api/src/rbac/management.service.ts", "apps/api/src/rbac/management-access.service.ts", "apps/api/src/rbac/management.dto.ts", "scripts/verification/rbac-fixture.mjs"],
+    verification: ["10项含父用例；真实后端权限目录ID/status、角色分页/编辑；401/403/伪造超级和自赋权拒绝；同JWT授撤权200/403、审计真实before/after ID集合；非法权限码/ID/停用定义400不部分替换，停用角色分配/清空409及绑定400；观察实际锁等待后停用角色，事务内拒绝；仅新库安装并移除合成audit失败trigger/function，权限和审计全回滚；软删清grant保留用户/用户关联且Guard403，实际关闭零池，无源码探针或未声明服务"], effects: assignmentEffects
+  }],
+  prepareManual: {
+    id: "prepare-role-assignment-observation", kind: "check", safe: true, scope: "owned-local-database", command: [process.execPath, "scripts/verification/rbac-management-manual.mjs", "prepare", "--task", "AF-019"],
+    files: ["scripts/verification/rbac-management-manual.mjs", "scripts/verification/auth-manual.mjs", "scripts/verification/rbac-fixture.mjs", "apps/api/dist/main.js", "apps/api/dist/rbac/management.service.js"],
+    verification: ["仅AF-019合成库/三账号/API3656，复用唯一生命周期和fixture，显式后台权限目录与角色权限定义；已有密码/角色不重置，输出实际URL/用户名/忽略密码文件与核验后停止命令，PREPARED非人工验收，Trea不运行准备"], effects: assignmentEffects
+  }
+};

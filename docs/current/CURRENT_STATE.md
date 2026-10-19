@@ -1,8 +1,8 @@
-# 当前状态与 AF-018 管理员用户管理API
+# 当前状态与 AF-019 角色及权限分配API
 
-日期2026-10-19（Asia/Shanghai）。AF-017由负责人接收并在37372b9提交，本轮仅AF-018。核验所需管理员能力已由唯一AdminUsersModule公开并被宿主消费；本轮复用实现，新增任务注册、独立验收fixture与8项真实边界测试。普通verify284项+2宿主及lint/typecheck/API构建/Prisma编译均退出0；当前人工API17027监听3656，Web3655未运行。**Trea待复核、人工待验**；停用期间旧JWT被拒绝，不宣称永久会话撤销。
+日期2026-10-19（Asia/Shanghai）。AF-018由负责人接收并提交c178e72；本轮仅AF-019。现有唯一角色服务/DTO/Prisma/JWT/RBAC复用，权限变更在写事务内拒绝停用角色，成功审计新增安全权限ID前后集合。普通verify294项+2宿主及lint/typecheck/API构建/Prisma编译均退出0。当前人工API42904监听3656，Web未运行；**Trea待复核、人工待验**。
 
-**当前现场见第26节和[AF-018执行记录](../execution/AF-018.md)。** 第1–25节保留历史HEAD/PID/接收/未提交快照，不替代当前状态，不改写Trea历史报告。
+**当前现场见第27节和[AF-019执行记录](../execution/AF-019.md)。** 第1–26节保留历史HEAD/PID/验收和未提交快照，不替代当前状态，不改写Trea历史报告。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -516,3 +516,16 @@ AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。�
 - 仅写新任务合成库及已声明前序回归库、忽略凭据/证据/生成缓存；原dev/test不deploy/seed，仅af005哨兵各1行。原轻企Git/index/定向hash及原15435容器元数据保持，未连接源数据库；本库两实例/卷/凭据保持，未启停数据库容器/其他项目，开始没有监听需停止。
 
 无本项阻塞。角色权限/软删既有入口只作前序兼容回归；不新增页面、角色服务、AI、客户租户或永久会话撤销。停用期间旧JWT拒绝，重启用后未过期JWT可恢复，重置凭据不撤销既有15分钟JWT；Cookie/CSRF等留另行指派。完整diff/影响、逐命令/退出码/断言及保护证据见执行记录和.artifacts/af-018/{command-ledger,handoff,validation}.json。未add/commit/push/分支/PR/merge/tag/发布/部署；**Trea待复核、人工待验**，交付后立即停写、不接续。
+
+## 27. AF-019 角色与权限分配API（当前现场）
+
+开始dev@c178e729d3ded164b1b44e15491558e167eec130、工作区干净；8条独立Git核对均0。HEAD为已接收AF-018（22文件+405/-47）属前序，本轮差异另计，不回退7cbaf80/8476541；基线.artifacts/af-019/baseline.json。
+
+- 角色分页/编辑/状态/权限替换、Controller/DTO/Module公开导出和宿主消费已存在，继续复用唯一RbacManagementService/Prisma/JWT/统一RBAC/ManagementAccessService，不复制实现。仅两份应用文件改变：权限变更在同一写锁/事务内要求role.status=active，停用角色PUT（包括[]撤销）409；共享成功审计可选增加permissionIdsBefore/After，仅真实DB校验过的ID集合，不记录业务值或凭据。其他调用不传此项，接口响应仍{id}，Schema/initial/manifest/锁保持。
+- 注册AF-019，普通verify exit0/PASS（.artifacts/verification/AF-019/run-IV47sU/report.json），294结构化有效用例+2宿主，2前置+19 step均0，无fail/skip/todo；独立新增10项、根lint/typecheck/API构建均0，Prisma validate/generate实际0。未知AF-020和未知manual任务参数各exit2，不提供后续空PASS。
+- 真实后端/manage目录选ID和status，角色四页/编辑成功；匿名401，无权/普通管理者自赋权及伪造超级403。原JWT绑定角色后授admin.user.manage→200、撤销→403，审计操作者/角色/关联ID和前后集合匹配。非法权限码/通配/未知/重复ID、停用定义400不部分写入，停用角色分配/清空409、挂到用户400；恢复角色旧授权生效。
+- 实际观察HTTP赋权在advisory写锁等待，再提交停用角色/释放锁，该请求409且旧权限和成功审计不变。仅新AF-019库安装/移除自身audit失败trigger/function，权限替换/清空503整笔回滚，原Guard200保持。角色软删清grant、保留user和user-role关联，身份200但受保护接口403、角色代码仍占位409。关闭测试API实际零池，无生产源码探针。
+- 准备复用唯一auth-manual/fixture，默认AF-016不变、当前显式--task AF-019。注册prepare exit0/PREPARED（run-Khtg9Z）；实际核验停止初始自有API42386/零池后，再注册恢复exit0（run-KWl9b9），同库/账号/凭据保持。当前PID42904、Mon Oct 19 19:31:57 2026，CWD本库apps/api、3656 loopback一条有意保留池；Web3655无监听。三账号login/me/my200，角色/目录200/200/403，health/ready200，无Bearer角色列表401。凭据位置/逐步操作/核验后停止见[角色权限指南](../development/ROLE_PERMISSION_API.md)，自动观察不替人工。
+- 本轮只写受目标保护的合成验收库及已声明前序回归库、本机忽略凭据/证据/缓存；原dev/test未deploy/seed，仅af005哨兵各1行。源轻企Git/index/定向hash和源15435容器元数据保持、未连接源库；55432/55433实例/卷/凭据保持，未启停DB容器/其他项目，开始无监听需停止。
+
+无本项阻塞。菜单/页面/客户租户/永久会话撤销/正式发行未实现，未扩大权限定义CRUD或新增另一套审计owner；历史审计不回填前后集合。完整diff/新增文件、影响、逐命令/断言/退出码见执行记录及.artifacts/af-019/{command-ledger,handoff,validation}.json。未add/commit/push/分支/PR/merge/tag/发布/部署；**Trea待复核、人工待验**，交付后立即停写，不接续下一编号。

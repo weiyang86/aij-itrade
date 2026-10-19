@@ -6,6 +6,8 @@
 
 ## 1. 当前实际状态
 
+2026-10-19 AF-019：复用RbacManagementService/Controller/DTO、Prisma、统一JWT/RBAC和共享ManagementAccessService；只扩展既有权限替换的事务内active角色检查和成功审计可选ID前后集合（permissionIdsBefore/After），不复制能力或新增API/Schema。停用角色分配/撤销409；后端目录ID必须active、非法选择400；非DB超级不能赋权。角色软删清权限、保留用户与历史关联，Guard即时去权；真实锁等待状态重查及审计失败整笔回滚已测。当前294项+2宿主、人工入口见CURRENT_STATE第27节。
+
 2026-10-19 AF-018：本项所需管理员API已在AF-015/017完成并公开给现有宿主；Controller/Service/DTO/Prisma/JWT/RBAC/ManagementAccessService及core数据owner不改，不复制实现。本项仅登记复用和新任务校验/安全人工准备，真实验证分页/密码/停用/自我与最后超级保护、审计失败事务回滚及锁等待期间撤权重查。仅新验收库的合成失败trigger/function在测试后移除，应用Schema/initial未变；无AI或页面耦合。当前284项+2宿主及人工地址见CURRENT_STATE第26节。
 
 2026-10-19 AF-017：复用既有PermissionsService/Guard/JWT/Prisma，RbacModule导出AdminAuthorizationGuard并APP_GUARD/useExisting装配admin命名空间，替代各管理Controller重复局部Guard，缺权限声明默认拒绝；仅/my明确身份例外，与权限声明冲突拒绝。本人权限快照采用RepeatableRead；无授权缓存，每请求查有效身份/角色/权限，提交后的撤权/停用下一请求生效。非admin入口保持原授权owner；没有客户租户/行级授权、页面或会话安全实现。真实276项+2宿主/人工入口与当前边界见CURRENT_STATE第25节及[RBAC指南](../development/RBAC_AUTHORIZATION.md)。

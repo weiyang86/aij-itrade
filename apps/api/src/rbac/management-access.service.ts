@@ -4,6 +4,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { PermissionsService } from "./permissions.service";
 
 export type ManagementActor = { id: string; isSuperAdmin: boolean };
+export type PermissionAssignmentChange = { before: string[]; after: string[] };
 // Shared owner for administrator and RBAC writes; extracted from the accepted AF-015 transaction.
 @Injectable()
 export class ManagementAccessService {
@@ -24,8 +25,9 @@ export class ManagementAccessService {
       return operation(tx, await this.permissions.authorizeInTransaction(tx, id, required));
     }, { maxWait: 3000, timeout: 5000 }));
   }
-  async audit(tx: Prisma.TransactionClient, operatorId: string, id: string, action: string, module: string, resourceType: string, correlationId?: string, fields: string[] = []) {
+  async audit(tx: Prisma.TransactionClient, operatorId: string, id: string, action: string, module: string, resourceType: string, correlationId?: string, fields: string[] = [], permissionChange?: PermissionAssignmentChange) {
     await tx.auditLog.create({ data: { module, action, userId: operatorId, resourceType, resourceId: id, status: "success",
-      requestSummary: { correlationId: correlationId || "unavailable", fields } } });
+      requestSummary: { correlationId: correlationId || "unavailable", fields,
+        ...(permissionChange ? { permissionIdsBefore: permissionChange.before, permissionIdsAfter: permissionChange.after } : {}) } } });
   }
 }

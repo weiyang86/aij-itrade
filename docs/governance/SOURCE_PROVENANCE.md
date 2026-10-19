@@ -274,3 +274,11 @@ Schema/initial/依赖/源许可证保持；无来源.env、历史迁移/ledger�
 没有新增源库抽取；只复核源Git/index及Schema/混合AdminService/Controller/DTO定向hash，未重扫原库/复制业务依赖或读取.env/历史迁移/客户/上传。本轮新增测试是真实HTTP+数据库；审计失败trigger/function只在新AF-018库临时安装并移除，锁等待撤权探针只改自己合成授权；不修改生产源码、不依赖AI。Schema/initial/manifest/锁和全部应用文件hash保持；来源许可/All rights reserved缺项仍适用，不推定公开分发授权、不发布。
 
 证据.artifacts/af-018/{baseline,handoff}.json和[AF-018执行记录](../execution/AF-018.md)。Trea待复核、人工待验；本轮未触碰源库或连接源数据库。
+
+## 19. AF-019 角色分配复用与事务边界增量
+
+2026-10-19，目标dev@c178e729d3ded164b1b44e15491558e167eec130开始干净，AF-018已接收。复用第16–18节已核验角色Controller/DTO/Service及唯一Prisma/JWT/RBAC/共享事务审计；F00 M02/M03/M18的core角色/权限/用户关联与审计owner保持。没有新增源库抽取，不复制包/宿主镜像实现，也没有新增权限定义/菜单/页面能力。
+
+两份应用文件增量：RbacManagementService在原写锁与事务内拒绝非active角色权限替换（含[]）；ManagementAccessService既有审计增加可选的已验证权限ID前/后集合，角色分配传入，其他管理审计不变。集合来自实际旧关联和服务端active目录校验，新审计与授权变更同事务；不记录业务输入值/密码/hash/JWT、不回填历史。新HTTP/DB测试含真正锁等待后停用、合成audit失败整笔回滚、引用软删保留用户；失败trigger/function只在自己新库创建后移除，不改生产Schema。
+
+源Git/index/Schema/混合AdminService/Controller/DTO定向hash及原15435容器元数据保持，不读.env/历史迁移/客户/上传、不连接源库。目标Schema/initial/manifest/锁保持；许可缺项及All rights reserved边界延续，不推定公开分发授权，不发布。证据.artifacts/af-019/{baseline,handoff}.json与[AF-019记录](../execution/AF-019.md)，Trea待复核、人工待验。

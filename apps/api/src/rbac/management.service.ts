@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { RBAC_PERMISSION_PERMISSION, RBAC_ROLE_PERMISSION } from "../../../../scripts/rbac-policy.cjs";
 import { AdminListDto } from "../admin/dto";
 import { PrismaService } from "../prisma/prisma.service";
-import { ManagementAccessService, ManagementActor } from "./management-access.service";
+import { ManagementAccessService, ManagementActor, PermissionAssignmentChange } from "./management-access.service";
 import { CreatePermissionDto, CreateRoleDto, UpdatePermissionDto, UpdateRoleDto } from "./management.dto";
 const roleSelect = { id: true, roleCode: true, roleName: true, status: true, remark: true, dataScope: true, createdAt: true, updatedAt: true,
   permissions: { select: { permissionId: true } } } as const;
@@ -26,9 +26,9 @@ export class RbacManagementService {
     return this.access.database(async () => { const [items, total] = await this.prisma.$transaction([this.prisma.sysPermission.findMany({ where, select: permissionSelect, orderBy: { permissionCode: "asc" }, skip: (query.page - 1) * query.pageSize, take: query.pageSize }), this.prisma.sysPermission.count({ where })]); return { items, total, page: query.page, pageSize: query.pageSize }; });
   }
   getPermission(id: string) { return this.access.database(async () => { const permission = await this.prisma.sysPermission.findUnique({ where: { id }, select: permissionSelect }); if (!permission) throw new NotFoundException(); return permission; }); }
-  private mutate<T extends { id: string }>(type: "role" | "permission", operator: string, action: string, operation: (tx: Prisma.TransactionClient, actor: ManagementActor) => Promise<T>, correlationId?: string, changed: string[] = []) {
+  private mutate<T extends { id: string }>(type: "role" | "permission", operator: string, action: string, operation: (tx: Prisma.TransactionClient, actor: ManagementActor) => Promise<T>, correlationId?: string, changed: string[] = [], permissionChange?: PermissionAssignmentChange) {
     return this.access.write(operator, [type === "role" ? RBAC_ROLE_PERMISSION : RBAC_PERMISSION_PERMISSION], async (tx, actor) => {
-      const result = await operation(tx, actor); await this.access.audit(tx, actor.id, result.id, action, "rbac-management", type, correlationId, changed); return result;
+      const result = await operation(tx, actor); await this.access.audit(tx, actor.id, result.id, action, "rbac-management", type, correlationId, changed, permissionChange); return result;
     });
   }
   private async writableRole(tx: Prisma.TransactionClient, id: string, actor: ManagementActor) {
@@ -55,11 +55,15 @@ export class RbacManagementService {
     return this.mutate("role", operator, "role_deleted", async (tx, actor) => { await this.writableRole(tx, id, actor); await tx.sysRolePermission.deleteMany({ where: { roleId: id } }); await tx.sysRole.update({ where: { id }, data: { status: "disabled", deletedAt: new Date() } }); return { id, deleted: true }; }, correlationId);
   }
   assignPermissions(id: string, permissionIds: string[], operator: string, correlationId?: string) {
+    const change: PermissionAssignmentChange = { before: [], after: [] };
     return this.mutate("role", operator, "role_permissions_assigned", async (tx, actor) => {
-      if (!actor.isSuperAdmin) throw new ForbiddenException(); await this.writableRole(tx, id, actor);
+      if (!actor.isSuperAdmin) throw new ForbiddenException(); const role = await this.writableRole(tx, id, actor);
+      if (role.status !== "active") throw new ConflictException("Inactive role cannot receive permission assignments");
       if (await tx.sysPermission.count({ where: { id: { in: permissionIds }, status: "active" } }) !== permissionIds.length) throw new BadRequestException("Invalid permission selection");
+      change.before = (await tx.sysRolePermission.findMany({ where: { roleId: id }, select: { permissionId: true } })).map(link => link.permissionId).sort();
+      change.after = [...permissionIds].sort();
       await tx.sysRolePermission.deleteMany({ where: { roleId: id } }); await tx.sysRolePermission.createMany({ data: permissionIds.map(permissionId => ({ roleId: id, permissionId })) }); return { id };
-    }, correlationId, ["permissionIds"]);
+    }, correlationId, ["permissionIds"], change);
   }
   createPermission(dto: CreatePermissionDto, operator: string, correlationId?: string) {
     return this.mutate("permission", operator, "permission_created", tx => tx.sysPermission.create({ data: { permissionCode: dto.permissionCode, permissionName: dto.permissionName, resourceType: dto.resourceType, module: "custom", action: dto.action, apiPath: dto.apiPath }, select: { id: true } }), correlationId, fields(dto));
