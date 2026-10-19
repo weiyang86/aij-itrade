@@ -7,6 +7,8 @@ import { PrismaModule } from "./prisma/prisma.module";
 import { ReadyController } from "./ready.controller";
 import { AdminUsersModule } from "./admin/admin-users.module";
 
+import { MenusModule } from "./menus/menus.module";
+
 @Module({})
 export class AppModule {
   static forRoot(): DynamicModule {
@@ -16,7 +18,7 @@ export class AppModule {
       imports: [
         ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, load: [() => runtime] }),
         PluginRuntimeModule.forRoot(runtime.enabledPlugins), PrismaModule,
-        ...(runtime.capabilities.auth ? [AdminUsersModule] : [])
+        ...(runtime.capabilities.auth ? [AdminUsersModule, MenusModule] : [])
       ],
       controllers: [HealthController, ReadyController]
     };

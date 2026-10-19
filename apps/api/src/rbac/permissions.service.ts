@@ -15,7 +15,7 @@ export class PermissionsService {
       throw new ServiceUnavailableException("Authorization service unavailable");
     }
   }
-  private async readCurrent(client: Prisma.TransactionClient, id: string) {
+  async resolveInTransaction(client: Prisma.TransactionClient, id: string) {
     const user = await client.sysUser.findFirst({ where: { id, status: "active", deletedAt: null }, select: { id: true, isSuperAdmin: true,
       userRoles: { where: { role: { status: "active", deletedAt: null } }, select: { role: { select: { roleCode: true,
         permissions: { where: { permission: { status: "active" } }, select: { permission: { select: { permissionCode: true } } } } } } } } } });
@@ -24,14 +24,14 @@ export class PermissionsService {
       permissions: [...new Set(user.userRoles.flatMap(link => link.role.permissions.map(grant => grant.permission.permissionCode)))].sort() };
   }
   current(id: string) {
-    return this.database(() => this.prisma.$transaction(client => this.readCurrent(client, id),
+    return this.database(() => this.prisma.$transaction(client => this.resolveInTransaction(client, id),
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 2000 }));
   }
 
   // The same owner can check grants inside an existing protected write transaction.
   async authorizeInTransaction(client: Prisma.TransactionClient, id: string, required: string[]) {
     if (!validPermissionCodes(required)) throw new ForbiddenException("Permission denied");
-    const user = await this.readCurrent(client, id);
+    const user = await this.resolveInTransaction(client, id);
     const active = await client.sysPermission.findMany({ where: { permissionCode: { in: required }, status: "active" }, select: { permissionCode: true } });
     if (!required.every(code => active.some(permission => permission.permissionCode === code)) ||
         (!user.isSuperAdmin && !required.every(code => user.permissions.includes(code)))) throw new ForbiddenException("Permission denied");

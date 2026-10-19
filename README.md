@@ -2,9 +2,9 @@
 
 AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程装配、运行时和系统插件；轻企业务由独立的 `qingqi-ai-consultant` 仓库维护。
 
-**当前阶段：P2；AF-019 角色与权限分配API已实现，Trea待复核、人工待验。** 复用现有角色分页/编辑/权限替换和统一JWT/RBAC，补上停用角色拒绝权限变更（409），成功赋权/撤权在同一事务审计记录安全的权限ID前后集合；角色软删清权限、保留用户与历史关联。
+**当前阶段：P2；AF-020 菜单树与权限过滤API已实现，Trea待复核、人工待验。** 前置AF-019已由负责人接收并提交24055bb。MenusModule复用唯一Prisma/JWT/RBAC/事务审计，支持菜单层级、顺序、严格路径、权限绑定及本人树；空权限不返回全菜单。只注册真实Web工程入口`/`，未实现页面只能存停用草稿，启用拒绝；插件过滤契约预留，不伪造安装。
 
-普通verify实际294项结构化有效用例+2宿主及lint/typecheck/API构建/Prisma编译均退出0。当前人工API3656运行，三账号角色列表/后端权限目录200/200/403；账号、忽略密码文件与逐步操作见[角色权限指南](docs/development/ROLE_PERMISSION_API.md)，基线/完整命令/影响见[AF-019执行记录](docs/execution/AF-019.md)。只有当前DB超级管理员可赋权；客户端按钮、角色名、permission/workspaceId或Token附加声明不能提权。不接续下一任务。
+普通verify实际312项结构化有效用例+2宿主，23条前置/执行命令、lint/typecheck/Prisma编译/API构建均退出0。当前人工API PID72456监听127.0.0.1:3656，Web3655未启动。地址/角色/本机忽略凭据/逐步操作见[菜单API指南](docs/development/MENU_API.md)，基线/失败修正/逐命令证据见[AF-020执行记录](docs/execution/AF-020.md)。菜单不授API权限，Trea复核和人工验收仍待执行。
 
 ## 从这里检查
 
@@ -48,6 +48,8 @@ AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程�
 | [AF-016执行记录](docs/execution/AF-016.md) | 实际基线、成功/拒绝路径、命令/证据与交接 |
 | [AF-017执行记录](docs/execution/AF-017.md) | RBAC解析复用、统一默认拒绝、真实HTTP/数据库证据与人工交接 |
 | [AF-018执行记录](docs/execution/AF-018.md) | 已有管理员API复用、真实CRUD/审计回滚/并发授权及人工交接 |
+| [菜单树与权限过滤](docs/development/MENU_API.md) | 当前API/页面可用性、菜单过滤与人工步骤 |
+| [AF-020执行记录](docs/execution/AF-020.md) | 现场基线/真实HTTP与数据库/完整命令/交接 |
 | [AF-019执行记录](docs/execution/AF-019.md) | 角色复用、停用拒绝、权限集合审计及真实HTTP/数据库证据 |
 | [迁出清单](docs/governance/F00_MIGRATION_INVENTORY.md) | 源文件、能力、依赖、owner、目标、方式、验收 |
 | [下一阶段任务](docs/current/ROADMAP.md) | 半天至一天的单任务闭环与依赖顺序 |
@@ -59,9 +61,9 @@ AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程�
 
 ## 运行与协作约定
 
-- AF-019实际开始dev@c178e729d3ded164b1b44e15491558e167eec130，工作区干净，HEAD为负责人已接收AF-018；本轮差异另计，不回退历史基线，未联网核对远端。
+- AF-020实际开始dev@24055bbebee27bf9d2003b8b3857a6c1390a0db0，工作区干净；前序25文件+439/-56已在HEAD，本轮另计，不回退历史基线、不代做Git节点。
 - One Issue / One Writer，交付即停写；负责人控制提交/推送/分支/PR/merge/tag/发布和部署。
-- 开始3655/3656空闲、前序AF-018人工记录STOPPED，无需停止旧PID；当前AF-019人工API42904监听loopback3656并保留一条池，Web未启动；55432/55433及原dev/test哨兵保持。
+- 开始3655/3656空闲、AF-019人工记录STOPPED；当前AF-020 API72456在loopback3656、一条有意保留池，Web未启动；原dev/test哨兵与55432/55433实例保持。
 - 启动器解析本库根目录 `.env`（可选）；DATABASE_ENABLED=true时宿主另读所选dev/test本机忽略配置，环境变量优先；test不回退dev。不执行shell环境文件、不读原库.env。数据库默认关闭，3655/3656默认值保留；细节见Readiness指南。
 - 本机 ExFAT 使用 `.npmrc` 的 hoisted/copy 布局；依赖由 pnpm 安装到新库，不链接原库 node_modules。锁文件以源 manifest 选定的版本重建，未复制原完整锁文件。
 
@@ -106,13 +108,14 @@ pnpm run verify:task -- AF-016
 pnpm run verify:task -- AF-017
 pnpm run verify:task -- AF-018
 pnpm run verify:task -- AF-019
-pnpm run verify:task -- AF-019 --prepare-manual
+pnpm run verify:task -- AF-020
+pnpm run verify:task -- AF-020 --prepare-manual
 pnpm run verify:task -- AF-002 --prepare-manual
 ```
 
-AF-019继承AF-018真实284项+2宿主，新增role-assignment.test.mjs的10项，总294+2；逐命令数组/断言/退出码见执行记录。校验只写已声明验收库/忽略产物，不改源码；合成审计失败trigger/function仅在新AF-019库创建并移除，不清库或启停DB容器。未知AF-020实际退出2。
+AF-020继承前序294项+2宿主，新增menus.test.mjs的13项和menus-manual.test.mjs的5项，共312+2；真实菜单CRUD/父子环/路由/同JWT过滤/事务审计失败回滚及真实main停止已运行。未知AF-021和非法manual参数实际退出2。
 
-复跑普通verify前指定Writer执行 `node scripts/verification/rbac-management-manual.mjs stop --task AF-019`，核验确切PID/PPID/CWD/命令/birth并检查零池后释放3656，保留库/卷/凭据。需要恢复时再注册prepare，PREPARED非人工通过；不带--task的直接CLI仍属于历史AF-016，当前必须明确AF-019。
+复跑普通verify前由Writer运行 `node scripts/verification/menus-manual.mjs stop`，核对记录PID/PPID/CWD/命令/birth并确认零池；仅停止自有API，保留库/卷/凭据。恢复通过注册prepare；Trea不运行准备模式，PREPARED不替人工。
 
 `pnpm run db:up -- both` 创建/复用本库实例；`pnpm run db:check -- dev` 和 `pnpm run db:check -- test` 默认真实认证并核对database/user/sessionUser。`--config-only` 才只返回CONFIG_VALID。停止用 `pnpm run db:stop -- both`，随后可用 `pnpm run db:cleanup -- both` 删除已停止的自有容器/网络，卷与凭据保留。具体环境优先级、归属保护与人工步骤见独立数据库实例文档。
 

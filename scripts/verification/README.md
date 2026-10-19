@@ -1,4 +1,4 @@
-# 任务校验入口（AF-002建立，AF-003至AF-019扩展）
+# 任务校验入口（AF-002建立，AF-003至AF-020扩展）
 
 在仓库根目录用 Node24 / pnpm10 执行：
 
@@ -21,7 +21,8 @@ pnpm run verify:task -- AF-016
 pnpm run verify:task -- AF-017
 pnpm run verify:task -- AF-018
 pnpm run verify:task -- AF-019
-pnpm run verify:task -- AF-019 --prepare-manual
+pnpm run verify:task -- AF-020
+pnpm run verify:task -- AF-020 --prepare-manual
 pnpm run verify:task -- AF-015 --prepare-manual
 pnpm run verify:task -- AF-014 --prepare-manual
 pnpm run verify:task -- AF-013 --prepare-manual
@@ -29,7 +30,7 @@ pnpm run verify:task -- AF-011 --prepare-manual
 pnpm run verify:task -- AF-002 --prepare-manual
 ```
 
-当前注册AF-002至AF-019。AF-003含构建/HTTP；AF-004显式config-only无DB连接；AF-005有真实PostgreSQL/自有服务启停和合成哨兵写入，非只读校验。AF-009执行Prisma编译/85项Schema断言及公开类型检查，完整21模型/4枚举，无服务启动或DB连接，不是运行时验收。前序按owner子集保留断言，完整集合由其owner任务约束。CLI仅接受一个AF编号、至多一个可选--及--prepare-manual；当前未知AF-020实测exit2（早期未知AF-017等记录均按阶段保留），旧未知编号证据保留。
+当前注册AF-002至AF-020。AF-003含构建/HTTP；AF-004显式config-only无DB连接；AF-005有真实PostgreSQL/自有服务启停和合成哨兵写入，非只读校验。AF-009执行Prisma编译/85项Schema断言及公开类型检查，完整21模型/4枚举，无服务启动或DB连接，不是运行时验收。前序按owner子集保留断言，完整集合由其owner任务约束。CLI仅接受一个AF编号、至多一个可选--及--prepare-manual；当前未知AF-021实测exit2（早期未知AF-017等记录均按阶段保留），旧未知编号证据保留。
 
 AF-010普通verify实际新建两个随机空验收库/归属文件、应用initial及账本，执行回滚的合成约束事务；53 CLI/目标+两组各9项=71项，非只读校验。testDatabase=true且test-database-target前置已声明；原dev/test不deploy，不改源码/启停服务，无prepare-manual。实际记录与人工步骤见[AF-010](../../docs/execution/AF-010.md)。
 
@@ -123,3 +124,9 @@ AF-017 prepare只调用已注册rbac-enforcement-manual.mjs，复用唯一auth-m
 继承AF-018真实284项+2宿主，新增role-assignment.test.mjs的10项，总294+2，2前置+19 step参数数组与实际断言见registry和执行记录。新测试真实后端目录ID/status、分页编辑、授撤权同JWT Guard变化、ID前后审计、匿名/越权/伪造超级/自赋权拒绝；非法选择/停用定义400、停用目标409和绑定400；观察锁等待后停用目标，事务内拒绝；自己新库合成audit失败trigger/function创建并移除，授权/审计回滚；软删保留用户/历史链接并关闭零池。testDatabase=true、uniqueWriter=false，不改源码、不启停DB容器或未声明服务。
 
 注册准备仅rbac-management-manual.mjs prepare --task AF-019，复用唯一生命周期/fixture，已有账号/密码/角色不重置。当前三账号角色和后端目录200/200/403，停止必须node scripts/verification/rbac-management-manual.mjs stop --task AF-019；不带task仍是历史AF-016。实际准备/重复/停止零池/恢复凭据保持均已验证，PREPARED不替人工，Trea不运行prepare。普通verify先交指定Writer核验后释放3656，不按端口kill/清库。未知AF-020退出2；当前指南docs/development/ROLE_PERMISSION_API.md和记录docs/execution/AF-019.md。
+
+## AF-020 当前菜单任务
+
+注册继承AF-019真实294项+2宿主，新增menus.test.mjs的13项和menus-manual.test.mjs的5项：共312+2，23条前置/执行命令全部exit0。实际报告.artifacts/verification/AF-020/run-I1zPsI/report.json。各testFiles为真实HTTP/数据库断言；菜单树/角色权限/可用页面/循环/锁等待撤权/audit真实失败回滚，非仅检查文件存在或PASS字符串。
+
+只写声明合成库/忽略凭据和产物；testDatabase=true，uniqueWriter=false，不改源码/verify:dev探针，不启停PostgreSQL。审计失败trigger/function仅自身新AF-020库创建并移除。当前复核前先Writer运行node scripts/verification/menus-manual.mjs stop，检查确切PID/PPID/CWD/命令/birth与零池；恢复通过注册prepare，只准备三合成账号/原库/自有API，不重置密码/角色或清菜单。Trea不运行准备；PREPARED非人工通过。当前地址与步骤见[菜单指南](../../docs/development/MENU_API.md)。

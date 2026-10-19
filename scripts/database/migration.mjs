@@ -26,7 +26,7 @@ function evidence(value) {
 
 // Explicit test preparation: create only a new, random, recorded database. Never adopt/drop/reset.
 export async function createAcceptance(mode, task = "AF-010") {
-  if (!["AF-010", "AF-011", "AF-012", "AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019"].includes(task)) throw new DatabaseOperationError("Unregistered acceptance task", 2);
+  if (!["AF-010", "AF-011", "AF-012", "AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020"].includes(task)) throw new DatabaseOperationError("Unregistered acceptance task", 2);
   const p = profile(mode), values = readDatabaseEnvironment(mode);
   resolveDatabaseTarget(mode, values);
   await preflight([mode]);

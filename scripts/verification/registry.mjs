@@ -560,3 +560,21 @@ taskRegistry["AF-019"] = {
     verification: ["仅AF-019合成库/三账号/API3656，复用唯一生命周期和fixture，显式后台权限目录与角色权限定义；已有密码/角色不重置，输出实际URL/用户名/忽略密码文件与核验后停止命令，PREPARED非人工验收，Trea不运行准备"], effects: assignmentEffects
   }
 };
+
+const menuEffects = { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned AF-020 API:127.0.0.1:3656", "owned AF-020 logical test databases on 127.0.0.1:55433"], testDatabase: true, uniqueWriter: false };
+taskRegistry["AF-020"] = {
+  title: "菜单树与权限过滤API",
+  prerequisites: taskRegistry["AF-019"].prerequisites.map(entry => ({ ...entry, files: [...entry.files, "docs/execution/AF-019.md", "apps/api/src/menus/menus.module.ts", "apps/web/app/page.tsx"],
+    verification: [entry.id === "test-database-target" ? "真实test实例/身份/卷；已声明前序回归库及新AF-020合成库；原dev/test不deploy/seed，原15435不连接，不启停DB容器" : "AF-019已接收，唯一JWT/RBAC/Prisma/事务审计存在；3656空闲；只有实际Web根页注册可用，不提前挂后台或插件页面"]
+  })),
+  steps: [...taskRegistry["AF-019"].steps.map(entry => entry.id === "api-build" ? { ...entry, files: [...entry.files, "apps/api/src/menus/menus.module.ts", "apps/api/src/menus/menus.service.ts", "apps/api/src/menus/menus.controller.ts", "apps/api/src/menus/menu.dto.ts", "apps/api/src/menus/menu-availability.service.ts", "scripts/menu-policy.cjs"], verification: ["实际构建唯一MenusModule公开实现与宿主消费；复用JWT/RBAC/Prisma和写锁审计，不复制混合AdminService"] } : entry), ...["menus", "menus-manual"].map(name => ({
+    id: name, kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/" + name + ".test.mjs"],
+    testFiles: ["scripts/verification/" + name + ".test.mjs"], files: ["apps/api/src/menus/menus.service.ts", "apps/api/src/menus/menus.controller.ts", "apps/api/src/menus/menu.dto.ts", "apps/api/src/menus/menu-availability.service.ts", "scripts/menu-policy.cjs", "scripts/verification/menus-manual.mjs", "scripts/verification/rbac-fixture.mjs"],
+    verification: [name === "menus" ? "真实HTTP/DB：显式Seed只注册定义不修复状态/授权；层级/排序/软删/DTO，401/403及本人树空权限默认空；同JWT授撤权/角色停用即时生效、菜单不授API权限；非法/外部路由/未知权限和不存在的启用页面拒绝，停用草稿保留；父子循环及并发循环拒绝；父级隐藏/停用阻断后代；插件未启用/未注册页面失败闭合（无安装模拟）；真实写锁等待撤权拒绝，合成audit失败写回滚并移除自身trigger/function，用户/历史关联保留，审计去敏及关闭零池，无源码探针" : "真实main菜单管理200/200/403、本人树空数组；重复准备PID/凭据保持，错误任务归属拒绝且保留API；精确PID/PPID/CWD/命令/birth核验停止及零池"], effects: menuEffects
+  }))],
+  prepareManual: {
+    id: "prepare-menu-observation", kind: "check", safe: true, scope: "owned-local-database", command: [process.execPath, "scripts/verification/menus-manual.mjs", "prepare"],
+    files: ["scripts/verification/menus-manual.mjs", "scripts/verification/auth-manual.mjs", "scripts/verification/rbac-fixture.mjs", "apps/api/dist/main.js", "apps/api/dist/menus/menus.service.js"],
+    verification: ["仅AF-020合成库/三账号/API3656，复用唯一生命周期；菜单初始为空，未挂不存在页面；既有密码/角色不重置，输出实际URL/用户名/忽略凭据文件和核验停止命令；PREPARED非人工通过，Trea不运行准备"], effects: menuEffects
+  }
+};

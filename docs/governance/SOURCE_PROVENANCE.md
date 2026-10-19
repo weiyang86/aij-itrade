@@ -282,3 +282,11 @@ Schema/initial/依赖/源许可证保持；无来源.env、历史迁移/ledger�
 两份应用文件增量：RbacManagementService在原写锁与事务内拒绝非active角色权限替换（含[]）；ManagementAccessService既有审计增加可选的已验证权限ID前/后集合，角色分配传入，其他管理审计不变。集合来自实际旧关联和服务端active目录校验，新审计与授权变更同事务；不记录业务输入值/密码/hash/JWT、不回填历史。新HTTP/DB测试含真正锁等待后停用、合成audit失败整笔回滚、引用软删保留用户；失败trigger/function只在自己新库创建后移除，不改生产Schema。
 
 源Git/index/Schema/混合AdminService/Controller/DTO定向hash及原15435容器元数据保持，不读.env/历史迁移/客户/上传、不连接源库。目标Schema/initial/manifest/锁保持；许可缺项及All rights reserved边界延续，不推定公开分发授权，不发布。证据.artifacts/af-019/{baseline,handoff}.json与[AF-019记录](../execution/AF-019.md)，Trea待复核、人工待验。
+
+## 20. AF-020 菜单API定向抽取与适配
+
+2026-10-19目标dev@24055bbebee27bf9d2003b8b3857a6c1390a0db0开始干净，前置AF-019负责人接收。源HEAD=cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb，源工作区Git/index/定向Schema、AdminService/Controller/DTO hash见.artifacts/af-020/baseline.json。只定向阅读admin.service.ts的83–160与332–472行菜单方法，以及admin.controller.ts相关菜单入口；没有全库扫描/全量复制/移动或删除原文件。F00 M02/M03/M18 core owner为SysMenu/SysRoleMenu/SysPermission和AuditLog，不迁源记录或任何业务反向依赖。
+
+复用原byParent分组/递归树、sortOrder与parentId结构、CRUD/软删及可见性/状态/权限码字段；迁入唯一menus模块。原实现宽松any输入、角色菜单授权与非原子成功审计不能直接用于当前边界，改用严格DTO、现有权限解析同事务快照、已有写锁与审计owner，并补循环/真实页面/插件可用性检查。没有复制原混合AdminService、Plugin/AI/CompanyOps服务或产品导航；历史SysRoleMenu关联不作为API权限grant。不存在的后台路由只允许停用草稿，不从零重写页面或假装插件安装。
+
+来源定向hash：AdminService=1603d49eef61c148819f52db4a23aa5cce9b9b84c08ba0761edaace23497590e，Controller=ba5cc2018aad8d041b18699972857184e915f730461029893c90a0be6edafa86；其余证据留baseline/handoff。源Git/index/定向hash保持、未读取.env/历史迁移/客户数据/上传或连接原数据库。目标Schema/initial/manifest/锁保持，许可缺项与All rights reserved限制沿用，不推定可公开分发，不发布。完整验证与交接见[AF-020记录](../execution/AF-020.md)。

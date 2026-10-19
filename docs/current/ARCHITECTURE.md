@@ -6,6 +6,8 @@
 
 ## 1. 当前实际状态
 
+2026-10-19 AF-020：新MenusModule公开Controller/DTO/Service/MenuAvailabilityService，AppModule仅AUTH_ENABLED启用时组合；数据owner为既有SysMenu/SysPermission/AuditLog core。PermissionsService既有解析公开为resolveInTransaction，本人树在同一RepeatableRead复用，不复制角色解析。写入复用ManagementAccessService数据库锁/事务内授权与安全审计。menu需真实active权限码+精确已实现页面+运行时插件可用；目录只提供无href的获准祖先，空权限/不可用父链失败闭合。菜单不替代API Guard；只注册现有工程根页/，插件安装/未实现后台页面不装配。Schema/initial/依赖/Web保持，312+2及当前人工入口见CURRENT_STATE第28节与[菜单指南](../development/MENU_API.md)。以下前序记录按历史保留。
+
 2026-10-19 AF-019：复用RbacManagementService/Controller/DTO、Prisma、统一JWT/RBAC和共享ManagementAccessService；只扩展既有权限替换的事务内active角色检查和成功审计可选ID前后集合（permissionIdsBefore/After），不复制能力或新增API/Schema。停用角色分配/撤销409；后端目录ID必须active、非法选择400；非DB超级不能赋权。角色软删清权限、保留用户与历史关联，Guard即时去权；真实锁等待状态重查及审计失败整笔回滚已测。当前294项+2宿主、人工入口见CURRENT_STATE第27节。
 
 2026-10-19 AF-018：本项所需管理员API已在AF-015/017完成并公开给现有宿主；Controller/Service/DTO/Prisma/JWT/RBAC/ManagementAccessService及core数据owner不改，不复制实现。本项仅登记复用和新任务校验/安全人工准备，真实验证分页/密码/停用/自我与最后超级保护、审计失败事务回滚及锁等待期间撤权重查。仅新验收库的合成失败trigger/function在测试后移除，应用Schema/initial未变；无AI或页面耦合。当前284项+2宿主及人工地址见CURRENT_STATE第26节。

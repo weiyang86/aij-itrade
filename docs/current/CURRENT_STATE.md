@@ -1,8 +1,8 @@
-# 当前状态与 AF-019 角色及权限分配API
+# 当前状态与 AF-020 菜单树/权限过滤API
 
-日期2026-10-19（Asia/Shanghai）。AF-018由负责人接收并提交c178e72；本轮仅AF-019。现有唯一角色服务/DTO/Prisma/JWT/RBAC复用，权限变更在写事务内拒绝停用角色，成功审计新增安全权限ID前后集合。普通verify294项+2宿主及lint/typecheck/API构建/Prisma编译均退出0。当前人工API42904监听3656，Web未运行；**Trea待复核、人工待验**。
+日期2026-10-19（Asia/Shanghai）。AF-019由负责人接收并提交24055bb；本轮仅AF-020。唯一菜单API已接入Prisma/JWT/RBAC与事务审计，按当前权限和真实页面过滤；312项+2宿主、lint/typecheck/API构建/Prisma编译均exit0。当前人工API72456监听loopback3656，Web未启动；**Trea待复核、人工待验**。
 
-**当前现场见第27节和[AF-019执行记录](../execution/AF-019.md)。** 第1–26节保留历史HEAD/PID/验收和未提交快照，不替代当前状态，不改写Trea历史报告。
+**当前现场见第28节和[AF-020执行记录](../execution/AF-020.md)。** 第1–27节保留历史HEAD/PID/验收及未提交快照，不替代当前状态，不改写Trea历史报告。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -517,7 +517,7 @@ AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。�
 
 无本项阻塞。角色权限/软删既有入口只作前序兼容回归；不新增页面、角色服务、AI、客户租户或永久会话撤销。停用期间旧JWT拒绝，重启用后未过期JWT可恢复，重置凭据不撤销既有15分钟JWT；Cookie/CSRF等留另行指派。完整diff/影响、逐命令/退出码/断言及保护证据见执行记录和.artifacts/af-018/{command-ledger,handoff,validation}.json。未add/commit/push/分支/PR/merge/tag/发布/部署；**Trea待复核、人工待验**，交付后立即停写、不接续。
 
-## 27. AF-019 角色与权限分配API（当前现场）
+## 27. AF-019 角色与权限分配API（接收前历史，当前见第28节）
 
 开始dev@c178e729d3ded164b1b44e15491558e167eec130、工作区干净；8条独立Git核对均0。HEAD为已接收AF-018（22文件+405/-47）属前序，本轮差异另计，不回退7cbaf80/8476541；基线.artifacts/af-019/baseline.json。
 
@@ -529,3 +529,17 @@ AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。�
 - 本轮只写受目标保护的合成验收库及已声明前序回归库、本机忽略凭据/证据/缓存；原dev/test未deploy/seed，仅af005哨兵各1行。源轻企Git/index/定向hash和源15435容器元数据保持、未连接源库；55432/55433实例/卷/凭据保持，未启停DB容器/其他项目，开始无监听需停止。
 
 无本项阻塞。菜单/页面/客户租户/永久会话撤销/正式发行未实现，未扩大权限定义CRUD或新增另一套审计owner；历史审计不回填前后集合。完整diff/新增文件、影响、逐命令/断言/退出码见执行记录及.artifacts/af-019/{command-ledger,handoff,validation}.json。未add/commit/push/分支/PR/merge/tag/发布/部署；**Trea待复核、人工待验**，交付后立即停写，不接续下一编号。
+
+## 28. AF-020 菜单树与权限过滤API（当前现场）
+
+实际dev@24055bbebee27bf9d2003b8b3857a6c1390a0db0开始干净，AF-019已接收且25文件+439/-56在HEAD，全部前序改动保留。开始8条Git核对exit0，remote保持、未联网fetch；不回退7cbaf80/8476541，基线.artifacts/af-020/baseline.json。
+
+- 定向抽取F00 M02/M03的原AdminService菜单CRUD与byParent递归树；新唯一MenusModule/Controller/Service/DTO/可用性服务公开导出并由AppModule在auth启用时消费。Prisma/JWT/统一Guard/ManagementAccessService仍唯一owner，PermissionsService只公开既有resolveInTransaction供同一快照过滤复用。Schema/initial/依赖/锁文件/Web源码保持。
+- 六入口：GET menus/my、menus、menus/pages，POST menus，PATCH/DELETE menus/:id。本人树取当前active用户/角色/权限，每请求查库，空权限[]；祖先隐藏/停用/不合格即抑制后代。目录无可点击路由且无权限grant，只有获准子项才显示。管理写入需admin.menu.manage，锁后同事务重查；成功审计同事务且只记资源/操作者/关联ID/字段名。菜单不能替代API授权或客户租户边界。
+- 实际Web只有/，精确目录白名单，仅该页面可启用；未来页面可存disabled草稿但不能启用。外链/编码/点段等非法路由拒绝；父子环、非法父节点和并发环拒绝，sortOrder/id稳定排序。插件同时要求运行时启用和注册页面，当前无实际插件/页面注册，不实现安装/热切换。软删保留path与历史关联，不级联用户。
+- 显式Seed --menus只注册code-owned定义，不造菜单、不修复已有状态/授权；默认七行保持。AF-020任务白名单/fixture/注册钩子明确，后续未知AF-021退出2，不全局空PASS。
+- 普通verify一次exit0/PASS（.artifacts/verification/AF-020/run-I1zPsI/report.json），312结构化有效用例+2宿主，2前置+21 step均0，无fail/skip/todo；新增13项HTTP/DB、5项真实main，实际Prisma validate/generate/API build及根lint/typecheck均0。独立新增测试最初暴露undefined字段覆盖默认值/测试环境PATH丢失，另首次构建类型导出和lint未使用变量失败；已修正并保留所有失败日志，不拼接假成功。
+- 真正锁等待后撤权403、合成audit INSERT故障使创建/修改/软删503且整笔回滚；仅新AF-020库安装/移除自身trigger/function，不改Schema/生产源码、不清库/启停DB容器。普通测试池实际关闭；原dev/test仍仅af005哨兵各1行，源Git/index/定向hash及三个容器安全元数据保持，未连接源数据库。
+- 注册prepare exit0/PREPARED（run-kEQTqJ），复用本任务manual测试已创建的合成库/原密码角色，不重置。当前PID72456，Mon Oct 19 20:46:28 2026，CWD本库apps/api，loopback3656，一条有意保留池；3655未启动。root/manager/reader登录/me/本人权限和本人菜单均200，管理菜单200/200/403，初始本人树均[]，health/ready200、无Bearer401；重复准备PID/库/凭据保持。实际库aij_foundation_af020_test_3f1d9f077d88af1d，账号/密码文件/人工步骤见[菜单指南](../development/MENU_API.md)。自动观察不替负责人操作。
+
+本项无阻塞。未实现菜单Web界面、未挂不存在页面、无插件安装/生命周期或角色菜单分配/路径恢复API；不接续客户租户/会话安全/正式发行。全量diff/新增文件、影响、逐命令退出码与保护证据见[执行记录](../execution/AF-020.md)及.artifacts/af-020/{command-ledger,handoff,validation}.json。未add/commit/push/分支/PR/merge/tag/发行/部署；**Trea待复核、人工待验**；交付后立即停止写入，不接续下一项。
