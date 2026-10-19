@@ -1,8 +1,8 @@
-# 当前状态与 AF-011 Prisma服务/数据库Readiness
+# 当前状态与 AF-012 幂等最小Seed
 
-日期2026-10-19（Asia/Shanghai）。当前唯一任务AF-011，P1，前置AF-010负责人已接收。唯一Prisma服务/关闭钩子已接入，health保持进程存活，ready真实检查数据库身份及迁移账本；故障503、恢复200。104项、validate/generate、API构建、根lint/typecheck及原API两项测试通过。人工准备exit0/PREPARED，3656的health/ready实际200，保留一条自有观察连接；Web未启动。21模型/4枚举及initial不变，原dev/test未deploy；Seed/产品账号、Auth/页面、文件/插件生命周期服务仍未实现。**Trea待复核、人工待验**，正式底座未完成。
+日期2026-10-19（Asia/Shanghai）。当前唯一任务AF-012，P1，前置AF-011负责人已接收。受保护db:seed、合成组织/项目及最小管理员/RBAC初始数据已实现，无菜单。显式本机随机密码或专用变量、bcrypt12、幂等/不覆盖改密和角色已真实验证；114项、Prisma编译/API构建及根质量门禁均0。Schema/initial不变，原dev/test未deploy/seed。Web3655/API3656无监听；Auth/登录/管理API、文件/插件运行时未实现。**Trea待复核、人工待验**，正式底座未完成。
 
-**当前现场见第18节和[AF-011执行记录](../execution/AF-011.md)。** 第1–17节为历史快照，旧HEAD/待接收/未提交和测试不替代当前事实；AF-010接收来自负责人指派，不反填历史Review。
+**当前现场见第19节和[AF-012执行记录](../execution/AF-012.md)。** 第1–18节保留历史快照，旧HEAD/待接收/未提交/服务现场不替代当前事实；AF-011接收依据负责人指派，不反填历史Review。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -392,7 +392,7 @@ Web3655/API3656无监听，本库55432/55433及原15435容器ID/StartedAt/Restar
 
 本项无当前阻塞。Seed/PrismaService/readiness/身份权限、文件/插件生命周期与其他模型/正式发行待独立指派，不宣称完整F02。HEAD/分支/remote保持，未暂存/提交/推送/分支/PR/merge/tag/发布/部署。**Trea待复核、人工待验**；Codex交付后停止写入，不接续下一编号。
 
-## 18. AF-011 Prisma服务与真实数据库Readiness（当前现场）
+## 18. AF-011 Prisma服务与真实数据库Readiness（历史快照）
 
 开始dev@`613bc1f9b478472a5c8fd8577adb526b588c8829`、工作区干净，指定六条开始Git命令均0；HEAD为已接收AF-010的22文件+1157/-37，属前序。本项差异独立记录在.artifacts/af-011/{baseline,handoff}.json，未回退7cbaf80/8476541。写实现前AF-010真实回归71项exit0，报告.artifacts/verification/AF-010/run-PeXBRU/report.json。
 
@@ -408,3 +408,20 @@ Web3655/API3656无监听，本库55432/55433及原15435容器ID/StartedAt/Restar
 本项有Service/Controller/API、验证/文档、忽略产物、新验收库DDL/账本及逻辑连接开关影响；无Schema/initial变更、Seed/产品记录/页面/权限执行或业务审计、文件/插件运行时。原dev/test表/哨兵保持，两本库实例及原15435容器元数据、原库Git/index/定向Schema/两个Prisma文件hash保持；未连接原数据库。完整文件差异、影响、命令退出码和保护范围见[AF-011执行记录](../execution/AF-011.md)。
 
 本项无当前阻塞；Seed/身份权限、最小权限应用角色、文件/插件生命周期与正式发行仍需独立指派。分支/HEAD/remote保持，未暂存/提交/推送/分支/PR/merge/tag/发布/部署。**Trea待复核、人工待验**；Codex完成本项交付即停止写入，不接续下一编号。
+
+## 19. AF-012 幂等最小Seed与初始管理员凭据（当前现场）
+
+开始dev@`2c9b36f66a2f012da4e5bd2de47b15b2d726c3a6`、工作区干净；指定六条Git命令均0，HEAD为已接收AF-011的30文件+734/-129，属前序。没有回退7cbaf80/8476541，baseline在.artifacts/af-012/baseline.json。写实现前AF-011真实verify=0/104项，报告.artifacts/verification/AF-011/run-16eQ7z/report.json；其临时API已关闭，当前3655/3656无监听。
+
+- root db:seed只有薄入口，scripts/database/seed.mjs为唯一Seed owner；复用既有connection目标/真实身份、migrate status的资源/账本保护和参数化SQL事务，不新增第二份PrismaService/自动Seed钩子。F00 M19要求重写最小Seed；源混合Seed仅定向核对bcrypt/唯一键/管理员/项目结构，未迁业务默认或源执行入口。bcryptjs固定来源3.0.3，cost12；Schema/initial/唯一运行时Prisma保持。
+- 只创建合成OrganizationProfile、ProjectProfile、SysUser、SysRole、SysPermission及两关联各1行。权限为bootstrap data标识，apiPath=null；SysMenu/SysRoleMenu及其余表0，不把不存在页面/API标为可用。项目归属不提供客户租户授权，无会员/订单/业务Prompt/商户数据。
+- 专用AIJ_INITIAL_ADMIN_PASSWORD或显式--generate-credentials，无默认；缺失/空值/模板/超72字节拒绝。生成值只写本机忽略.local-data/seed/<mode>/<database>/initial-admin.json，绑定仓库/环境/库/实例，不回显密码/hash。已有管理员（含停用/软删）及其密码、资料、角色/权限关联均不改、不补回撤销授权；已有角色/项目资料也不覆盖。初始文件不是改密后当前密码保证，不能用生成模式恢复已有账号密码。
+- 同目标事务/数据库advisory lock、唯一键DO NOTHING，二次记录/ID/时间/hash/凭据文件稳定；真实改密/停用/调整角色并撤销关联后重跑仍不覆盖。保留角色命名冲突时整笔回滚，不生成无用密码；凭据文件错目标拒绝、不覆盖。缺迁移只拒绝，不自动deploy。
+- 最终verify AF-012=0，91回归+13 CLI+10真实DB/文件（含父用例）共114有效用例，零fail/skip/todo；validate/generate/API build均0，报告.artifacts/verification/AF-012/run-N2SS8D/report.json。根lint/typecheck=0，未知AF-013=2。持久化测试实际调用pnpm run db:seed并传播退出码；不凭PASS或文件存在代替断言。effects声明DB/忽略文件写入，无服务/源码探针。
+- 首次独立23项测试exit1（19通过、2失败、2取消）：重复preflight延长运行，父用例55秒超时。删除Seed中重复调用、继续复用migrate status已有同一保护链，未删断言/放宽超时；独立23项及首个114项均通过，再补路径核验/根命令消费后最终114项通过。早期诊断库/证据保留，无reset/drop/删卷。
+
+本项无新Controller/Service/DTO/Guard、API/页面或权限执行，只有Seed CLI和基础身份/配置数据；日志仅安全目标/结果/凭据文件路径，不含密码/hash，无业务审计写入。只对新AF-012验收库迁移/Seed及合成修改，原dev/test表/哨兵/凭据保持，所有Seed连接结束无残留；两本库实例与原15435元数据、原库Git/index/Schema/源Seed/Auth文件hash保持，未连接原数据库。
+
+当前人工合成账号aij-admin位于55433的aij_foundation_af012_test_d3e338444141b441（active）；初始密码仅对应.local-data/seed/test/<该库>/provided-initial.json，DB角色aij_foundation_test密码在.local-data/postgres/test/postgres-password。两个密码用途分开，均由负责人在本机查看，不打印。没有登录服务，不提供虚构网页地址；实际无密码DB地址、查询/重跑步骤、诊断库状态和完整命令/退出码见[最小Seed指南](../development/MINIMAL_SEED.md)及[AF-012执行记录](../execution/AF-012.md)。
+
+本项无当前阻塞；Auth/权限/管理面、完整Seed分层、文件/插件生命周期及正式安装/升级/发行仍待独立指派。Git分支/HEAD/remote保持、未暂存/提交/推送/分支/PR/merge/tag/发布/部署；**Trea待复核、人工待验**，Codex交付即停止写入，不自动接续AF-013。

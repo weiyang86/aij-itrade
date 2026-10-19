@@ -1,0 +1,124 @@
+// AF-012 / F00 M19: minimal bootstrap, adapted from source seed's bcrypt/unique-key pattern.
+// No original seed execution, menu reconciliation, business defaults or credential reset.
+import { execFileSync } from "node:child_process";
+import { randomBytes, randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { acceptanceRecord, assertLocalPath, DatabaseOperationError, profile, readDatabaseEnvironment, repositoryRoot, resolveDatabaseTarget, withDatabase } from "./connection.mjs";
+import { migrate } from "./migration.mjs";
+
+const require = createRequire(join(repositoryRoot, "apps/api/package.json"));
+const bcrypt = require("bcryptjs");
+export const seedIdentity = Object.freeze({ username: "aij-admin", roleCode: "aij_bootstrap_admin", permissionCode: "aij.bootstrap.admin" });
+export class SeedError extends DatabaseOperationError {
+  constructor(code, message) { super(message, 2); this.code = code; }
+}
+const reject = (code, message) => { throw new SeedError(code, message); };
+
+export function seedArguments(args) {
+  if (args.filter(a => a === "--").length > 1) reject("ARGUMENTS", "Only one optional -- separator is allowed");
+  const [mode, ...flags] = args.filter(a => a !== "--"); profile(mode);
+  let acceptanceId, generateCredentials = false;
+  for (let i = 0; i < flags.length; i++) {
+    if (flags[i] === "--acceptance" && acceptanceId === undefined && /^[a-f0-9]{16}$/.test(flags[i + 1] || "")) acceptanceId = flags[++i];
+    else if (flags[i] === "--generate-credentials" && !generateCredentials) generateCredentials = true;
+    else reject("ARGUMENTS", "Usage: db:seed -- dev|test [--acceptance ID] [--generate-credentials]");
+  }
+  return { mode, acceptanceId, generateCredentials };
+}
+
+export function validateInitialPassword(value) {
+  const types = typeof value === "string" ? [/[a-z]/, /[A-Z]/, /[0-9]/, /[^a-zA-Z0-9]/].filter(r => r.test(value)).length : 0;
+  if (typeof value !== "string" || value.length < 20 || Buffer.byteLength(value, "utf8") > 72 || /\s/.test(value) || Array.from(value).some(c => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) || types < 3 ||
+      /change.?me|replace|template|example|default|password|dev.admin|admin123|qingqi/i.test(value)) {
+    reject("CREDENTIAL_INVALID", "AIJ_INITIAL_ADMIN_PASSWORD must be a non-template 20+ character, at most 72 UTF-8 byte secret with three character classes and no whitespace");
+  }
+  return value;
+}
+function credentialPath(mode, target) {
+  const path = join(repositoryRoot, ".local-data/seed", mode, target.database, "initial-admin.json");
+  assertLocalPath(path);
+  try { execFileSync("git", ["--no-optional-locks", "check-ignore", "--quiet", path], { cwd: repositoryRoot, stdio: "ignore" }); }
+  catch { reject("CREDENTIAL_PATH", "Initial credential file must be Git-ignored"); }
+  return path;
+}
+function credentials(mode, target, input, generate) {
+  const path = credentialPath(mode, target);
+  assertLocalPath(profile(mode).stateFile);
+  const owner = JSON.parse(readFileSync(profile(mode).stateFile, "utf8"));
+  if (Object.hasOwn(input, "AIJ_INITIAL_ADMIN_PASSWORD")) {
+    if (generate) reject("CREDENTIAL_INPUT_CONFLICT", "Choose an explicit initial secret or local generation");
+    return { password: validateInitialPassword(input.AIJ_INITIAL_ADMIN_PASSWORD), source: "dedicated-variable", path: null };
+  }
+  if (existsSync(path)) {
+    let saved;
+    try { saved = JSON.parse(readFileSync(path, "utf8")); }
+    catch { reject("CREDENTIAL_FILE", "Initial credential file is unreadable; no overwrite"); }
+    if (saved.version !== 1 || saved.repository !== repositoryRoot || saved.mode !== mode || saved.database !== target.database ||
+        saved.instanceId !== owner.instanceId || saved.username !== seedIdentity.username) reject("CREDENTIAL_OWNER", "Initial credential file does not match this target; no overwrite");
+    return { password: validateInitialPassword(saved.password), source: "local-initial-file", path };
+  }
+  if (!generate) reject("CREDENTIAL_MISSING", "Provide AIJ_INITIAL_ADMIN_PASSWORD or explicitly generate local credentials; no default password");
+  return { password: null, source: "generated-local", path, owner };
+}
+function saveGenerated(request, mode, target) {
+  const password = "A7-" + randomBytes(32).toString("hex");
+  validateInitialPassword(password);
+  const record = { version: 1, repository: repositoryRoot, mode, database: target.database, instanceId: request.owner.instanceId,
+    username: seedIdentity.username, password, createdAt: new Date().toISOString(), scope: "initial-only; not a current-password guarantee after manual changes" };
+  assertLocalPath(request.path);
+  mkdirSync(join(request.path, ".."), { recursive: true, mode: 0o700 });
+  writeFileSync(request.path, JSON.stringify(record, null, 2) + "\n", { flag: "wx", mode: 0o600 });
+  request.password = password;
+}
+async function createProject(client, mode) {
+  const suffix = mode === "dev" ? "development" : "test";
+  const orgCode = "aij-foundation-" + suffix + "-org", projectCode = "aij-foundation-" + suffix;
+  const inserted = await client.query("INSERT INTO public.organization_profile (id,code,name,updated_at) VALUES ($1,$2,$3,CURRENT_TIMESTAMP) ON CONFLICT (code) DO NOTHING RETURNING id", [randomUUID(), orgCode, "AIJ 合成组织"]);
+  const organizationId = inserted.rows[0]?.id || (await client.query("SELECT id FROM public.organization_profile WHERE code=$1", [orgCode])).rows[0].id;
+  const project = await client.query("INSERT INTO public.project_profile (id,organization_id,code,name,environment,updated_at) VALUES ($1,$2,$3,$4,$5,CURRENT_TIMESTAMP) ON CONFLICT (code) DO NOTHING RETURNING id", [randomUUID(), organizationId, projectCode, "AIJ 合成项目", suffix]);
+  return { organizationCode: orgCode, projectCode, organizationCreated: inserted.rowCount === 1, projectCreated: project.rowCount === 1 };
+}
+async function createAdmin(client, request, mode, target) {
+  const existing = await client.query("SELECT id FROM public.sys_user WHERE username=$1", [seedIdentity.username]);
+  if (existing.rowCount) {
+    if (!request.password) reject("CREDENTIAL_GENERATION_EXISTING_ADMIN", "Administrator already exists; generation cannot set or recover its password");
+    return { action: "preserved", rolesTouched: false };
+  }
+  const collision = await client.query("SELECT EXISTS(SELECT 1 FROM public.sys_role WHERE role_code=$1) OR EXISTS(SELECT 1 FROM public.sys_permission WHERE permission_code=$2) AS occupied", [seedIdentity.roleCode, seedIdentity.permissionCode]);
+  if (collision.rows[0].occupied) reject("RBAC_NAMESPACE_OCCUPIED", "Reserved bootstrap RBAC namespace is already occupied; no adoption or reconciliation");
+  // Persist a generated secret before committing its account. A failed transaction may leave
+  // this ignored initial-only file for retry; it never implies the account exists or was reset.
+  if (!request.password) saveGenerated(request, mode, target);
+  const passwordHash = await bcrypt.hash(request.password, 12);
+  const userId = randomUUID(), roleId = randomUUID(), permissionId = randomUUID();
+  await client.query("INSERT INTO public.sys_permission (id,permission_code,permission_name,resource_type,module,action,updated_at) VALUES ($1,$2,$3,'data','core','bootstrap',CURRENT_TIMESTAMP)", [permissionId, seedIdentity.permissionCode, "AIJ 初始化管理员标识"]);
+  await client.query("INSERT INTO public.sys_role (id,role_code,role_name,data_scope,updated_at) VALUES ($1,$2,$3,'all',CURRENT_TIMESTAMP)", [roleId, seedIdentity.roleCode, "AIJ 初始管理员"]);
+  await client.query("INSERT INTO public.sys_user (id,username,password_hash,real_name,is_super_admin,updated_at) VALUES ($1,$2,$3,$4,true,CURRENT_TIMESTAMP)", [userId, seedIdentity.username, passwordHash, "AIJ 初始管理员"]);
+  await client.query("INSERT INTO public.sys_role_permission (id,role_id,permission_id) VALUES ($1,$2,$3)", [randomUUID(), roleId, permissionId]);
+  await client.query("INSERT INTO public.sys_user_role (id,user_id,role_id) VALUES ($1,$2,$3)", [randomUUID(), userId, roleId]);
+  return { action: "created", rolesTouched: true };
+}
+
+export async function seedDatabase({ mode, acceptanceId, generateCredentials = false }, input = process.env) {
+  profile(mode);
+  const values = readDatabaseEnvironment(mode, input, acceptanceId);
+  const target = resolveDatabaseTarget(mode, values, acceptanceId);
+  if ((values.RUNTIME_PROFILE || "host") !== "host" || (values.PROJECT_ID || "aij-foundation") !== "aij-foundation") reject("PROJECT_IDENTITY", "This seed only owns the aij-foundation host");
+  if (acceptanceId && acceptanceRecord(mode, acceptanceId).task !== "AF-012") reject("ACCEPTANCE_TASK", "Seed requires its own AF-012 acceptance database");
+  const request = credentials(mode, target, values, generateCredentials); // Missing/template inputs fail before any connection.
+  await migrate({ mode, action: "status", acceptanceId }, input); // Includes managed preflight, actual identity/checksum/pending checks. No deploy.
+  return withDatabase(mode, values, async (client, checkedTarget, identity) => {
+    await client.query("BEGIN");
+    try {
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('aij-foundation-seed'),hashtext(current_database()))");
+      const project = await createProject(client, mode);
+      const admin = await createAdmin(client, request, mode, target);
+      await client.query("COMMIT");
+      return { status: "SEEDED", target: checkedTarget, identity, ...project, username: seedIdentity.username, admin,
+        credentials: { source: request.source, file: request.path, scope: "initial-only; existing passwords and role assignments are preserved" },
+        menusCreated: 0, permission: "bootstrap data marker; no API/authorization implementation" };
+    } catch (error) { await client.query("ROLLBACK"); throw error; }
+  }, { acceptanceId });
+}

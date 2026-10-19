@@ -21,6 +21,7 @@
     "verify:task": "node scripts/verification/runner.mjs",
     "db:check": "node scripts/db-check.mjs",
     "db:migrate": "node scripts/db-migrate.mjs",
+    "db:seed": "node scripts/db-seed.mjs",
     "db:up": "node scripts/database/cli.mjs up",
     "db:stop": "node scripts/database/cli.mjs stop",
     "db:restart": "node scripts/database/cli.mjs restart",

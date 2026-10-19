@@ -181,3 +181,13 @@ Prisma配置、编译包装器、目标Schema/CLI测试、公开类型fixture为
 ReadyController和HTTP/生命周期测试为本库新实现；既有bootstrap.enableShutdownHooks复用不变。工具connection中的本机路径/验收记录/配置策略移至唯一runtime-environment，再由工具和API共用；目标owner未改变。managed preflight支持显式所选环境、migration只扩展AF-011受记录验收库，不放宽普通dev/test/原库保护。Schema、initial、manifest/锁文件和Prisma版本保持，没有迁源历史SQL/Seed/客户记录、业务Service或环境文件。
 
 源Git/index、定向Schema和两个Prisma文件hash保护证据见.artifacts/af-011/{baseline,handoff}.json；原15435只inspect安全运行元数据、未连接数据库。源应用许可缺项及All rights reserved边界继续适用，不推定MIT/公开分发授权，不发布包。真实结果、限制及人工入口见[AF-011](../execution/AF-011.md)，**Trea待复核、人工待验**。
+
+## 12. AF-012 最小Seed定向适配
+
+日期2026-10-19。唯一Writer Codex；AF-011负责人已接收，目标开始dev@2c9b36f且干净。来源仍dev@`cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb`。只定向核对seed.ts的imports/权限结构/upsertSuperAdmin/默认项目/main片段，以及auth.service.ts的bcrypt.compare；源完整文件仅求hash作保护，没有迁其执行入口或扫描全库。F00 M19明确要求重写最小/幂等Seed，M03/manifest确认bcryptjs3.0.3方向。
+
+源seed.ts SHA-256 `d1d62eea34319a9cf2a3db4d01bccf8f497ae32090d85df03a615bb8977c59fb`、auth.service.ts `fe1d324fb7c1b23380bdbe47f7289049a49d3330ea4ee2db24d5f1f179f24f33`，均匹配F00；两者未复制到目标。沿用bcrypt.hash/compare及唯一键初始化机制；原Seed默认密码、重新启用管理员/恢复角色、全量菜单/插件/业务资产均排除。
+
+目标唯一owner改为scripts/database/seed.mjs，根db:seed薄入口；复用既有connection的受保护pg连接/参数数组、migrate status的真实身份/资源/迁移链和数据库事务，不另写PrismaService或自动Seed hook。仅AIJ configuration组织/项目与core管理员/RBAC7行，UUID只作为String id，无Schema改变；改用DO NOTHING/已有管理员不协调任何权限，补advisory lock、初始文件归属/模板策略、bcrypt cost12（源为10）。这些是本次明确适配，不冒称原实现已有同等保护。
+
+API manifest新增精确bcryptjs3.0.3、锁文件仅增加此包；实际安装/build/114项及质量门禁通过。Schema/initial、Prisma6.19、Nest/Next/React等其余版本不变；无源.env/node_modules/历史迁移/客户数据/上传/商户/业务Prompt或权限菜单复制。源应用许可缺项与原版权边界继续适用，不推定MIT/公开分发授权，不发布包。两仓库/容器保护、真实命令与限制见[AF-012](../execution/AF-012.md)和.artifacts/af-012/handoff.json；**Trea待复核、人工待验**。

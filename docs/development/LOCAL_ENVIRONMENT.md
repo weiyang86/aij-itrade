@@ -1,5 +1,7 @@
 # 独立开发环境约定
 
+2026-10-19 AF-012现场：开始和交付时3655/3656无监听，AF-011前置回归曾启动并关闭自有临时API；Seed不启动服务。55432/55433保持，本轮只在新AF-012逻辑测试库迁移/Seed合成组织/项目和初始管理员，原dev/test保持。管理员初始密码与DB密码分别在本机忽略目录，详见[最小Seed](MINIMAL_SEED.md)。下方AF-011及更早的保留服务/PID为历史现场。
+
 2026-10-19 AF-011当前现场：API已接入唯一Prisma及真实readiness，人工准备保留3656（health/ready均200）及一条自有池连接，Web3655未运行；仅新AF-011逻辑测试验收库有本轮迁移，原dev/test及两实例/卷保持。环境优先级、地址/密码文件和归属核验后停止命令见[Readiness指南](DATABASE_READINESS.md)。以下AF-006/F01启动/PID/堆栈说明均保留当时事实；当前main启动失败只输出固定去敏消息。
 
 2026-10-18 AF-006补充：管理员/RBAC七模型和两个枚举已迁入，本库Prisma6.19.0离线validate/generate通过；本轮没有迁移/建表/Seed或API数据库连接。编译URL与dev/test连接目标分离，命令与owner见 [RBAC_SCHEMA](RBAC_SCHEMA.md)。以下AF-005实例及早期说明保留对应阶段事实。

@@ -13,6 +13,49 @@ const databaseEffects = {
 // Each future database-writing entry needs an actual test-database-target prerequisite;
 // source probes need uniqueWriter=true and AIJ_VERIFY_WRITER=<task ID>.
 export const taskRegistry = {
+  "AF-012": {
+    title: "受保护幂等最小Seed与初始管理员凭据",
+    prerequisites: [{
+      id: "node-prisma-and-ignored-credentials",
+      command: [process.execPath, "--input-type=module", "--eval", "import a from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {schemaInvocation} from './scripts/prisma-schema.mjs';a.equal(process.versions.node.split('.')[0],'24');schemaInvocation(['validate']);execFileSync('git',['--no-optional-locks','check-ignore','--quiet','.local-data/seed/test/probe']);"],
+      files: ["package.json", "apps/api/package.json", "pnpm-lock.yaml", "apps/api/src/prisma/prisma.service.ts", "apps/api/prisma/migrations/20261019000000_initial/migration.sql", "docs/execution/AF-011.md"],
+      verification: ["Node24/Prisma6.19、AF-011唯一服务及本库initial真实存在；初始凭据目标Git忽略，不读取源环境"], effects: artifactOnly
+    }, {
+      id: "test-database-target",
+      command: [process.execPath, "--input-type=module", "--eval", "import {preflight} from './scripts/database/managed.mjs';console.log(JSON.stringify(await preflight(['test'])));"],
+      files: ["scripts/runtime-environment.cjs", "scripts/database/managed.mjs", "scripts/database/migration.mjs", "scripts/database/connection.mjs", "ops/compose.test.yml"],
+      verification: ["仅本库已运行test实例/卷/凭据/真实目标；后续只写新AF-012验收库，不deploy或seed原dev/test，不启停服务"],
+      effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/"] }
+    }],
+    steps: [{
+      id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+      files: ["scripts/prisma-schema.mjs", "apps/api/prisma/schema.prisma"], verification: ["实际validate；Schema与initial保持"], effects: artifactOnly
+    }, {
+      id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+      files: ["scripts/prisma-schema.mjs", "apps/api/prisma/schema.prisma"], verification: ["实际生成本库6.19客户端，类型/迁移工具使用同一Schema"],
+      effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] }
+    }, {
+      id: "target-runtime-migration-regression", kind: "node-test",
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/test/runtime-environment.test.mjs", "scripts/test/project-configuration.test.mjs", "scripts/test/database-target.test.mjs", "scripts/verification/migration-cli.test.mjs"],
+      testFiles: ["scripts/test/runtime-environment.test.mjs", "scripts/test/project-configuration.test.mjs", "scripts/test/database-target.test.mjs", "scripts/verification/migration-cli.test.mjs"],
+      files: ["scripts/runtime-environment.cjs", "scripts/database/migration.mjs"], verification: ["91项配置/宿主3655/3656/项目隔离/DB目标/迁移CLI回归，AF-012仅扩展已记录验收任务，不开放未知编号"], effects: artifactOnly
+    }, {
+      id: "seed-cli-and-rejection", kind: "node-test",
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/seed-cli.test.mjs"],
+      testFiles: ["scripts/verification/seed-cli.test.mjs"], files: ["scripts/db-seed.mjs", "scripts/database/seed.mjs", ".env.example"],
+      verification: ["13项实际CLI/参数/初始凭据/字节长度/模板拒绝，pg.connect探针确认旧库/错环境/错项目/空值在连接前拒绝；无默认密码或hash输出"], effects: artifactOnly
+    }, {
+      id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"],
+      files: ["apps/api/package.json", "pnpm-lock.yaml", "apps/api/src/prisma/prisma.service.ts"], verification: ["bcryptjs固定来源3.0.3后真实Nest构建；唯一Prisma服务保持，无包/应用镜像实现"],
+      effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+    }, {
+      id: "real-seed-persistence", kind: "node-test",
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/seed.test.mjs"], testFiles: ["scripts/verification/seed.test.mjs"],
+      files: ["scripts/database/seed.mjs", "scripts/db-seed.mjs", "scripts/database/migration.mjs", "apps/api/prisma/schema.prisma"],
+      verification: ["10项含父用例：真实新空库/迁移status/缺凭据和模板拒绝；生成与专用变量两路径+bcrypt12验证；两次全表/ID/时间/hash/文件稳定；改密/停用/角色及撤销授权不覆盖；命名冲突事务回滚、凭据归属篡改拒绝；无菜单/业务数据、原库表哨兵/凭据/源码保持、零遗留池"],
+      effects: { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/"], services: [], testDatabase: true, uniqueWriter: false }
+    }]
+  },
   "AF-011": {
     title: "唯一Prisma服务与真实数据库readiness",
     prerequisites: [{

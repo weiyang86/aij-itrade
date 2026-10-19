@@ -6,6 +6,8 @@
 
 ## 1. 当前实际状态
 
+2026-10-19 AF-012：唯一Seed实现scripts/database/seed.mjs、薄根入口db:seed；复用connection的受保护pg工具及migrate status身份/资源/账本链，不新增ORM服务或HTTP。仅AIJ configuration组织/项目和core管理员/RBAC合成初始数据，权限为data标识无路由/菜单，项目不替代Workspace授权。已有密码/状态/角色/授权和项目资料只保留，Seed不做权限恢复。bcryptjs沿源3.0.3、hash cost12；Schema/initial与唯一Prisma服务不变。114项及质量门禁通过；当前无Web/API监听，人工验收为新AF-012逻辑库。详细规则见[最小Seed](../development/MINIMAL_SEED.md)和CURRENT_STATE第19节，下方均为历史阶段。
+
 2026-10-19 AF-011：apps/api/src/prisma是唯一运行时Prisma owner（F00 M04 AIJ database），PrismaModule公开导出单例、AppModule消费；复用bootstrap已有shutdown hooks。延迟连接使数据库故障不阻止进程存活；HealthController只报告进程，ReadyController调用Service真实核对database/current_user/session_user/内部端口及本地迁移名/checksum/完成状态，失败503且只给固定reason。共享目标/本机配置策略移至runtime-environment，工具connection重导出消费，不复制验证器。无入参公共探针无需DTO/Guard，不提供管理授权；21模型的数据owner、Schema/initial保持。104项、真实HTTP/逻辑新测试库断连恢复/关闭池与main SIGTERM通过，人工API保留3656；详见[Readiness指南](../development/DATABASE_READINESS.md)及CURRENT_STATE第18节。下方AF-010及更早段落均为历史阶段。
 
 2026-10-19 AF-010：21模型/4枚举Schema不变，独立initial从本库empty生成；scripts/database/migration.mjs是迁移owner，薄CLI仅deploy/status。connection复用原URL/真实身份保护，验收ID限定本机/环境/实例匹配的新库。两新空库首次/二次deploy、status、21表/243列/4枚举/74索引（含账本主键）/13FK及零漂移通过；原dev/test表/哨兵保持。API未接Prisma，无Seed/产品账号/服务启停/业务数据迁入；当前见[CURRENT_STATE](CURRENT_STATE.md)第17节及[Initial指南](../development/INITIAL_MIGRATION.md)，以下历史保留。
