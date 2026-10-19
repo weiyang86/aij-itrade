@@ -290,3 +290,11 @@ Schema/initial/依赖/源许可证保持；无来源.env、历史迁移/ledger�
 复用原byParent分组/递归树、sortOrder与parentId结构、CRUD/软删及可见性/状态/权限码字段；迁入唯一menus模块。原实现宽松any输入、角色菜单授权与非原子成功审计不能直接用于当前边界，改用严格DTO、现有权限解析同事务快照、已有写锁与审计owner，并补循环/真实页面/插件可用性检查。没有复制原混合AdminService、Plugin/AI/CompanyOps服务或产品导航；历史SysRoleMenu关联不作为API权限grant。不存在的后台路由只允许停用草稿，不从零重写页面或假装插件安装。
 
 来源定向hash：AdminService=1603d49eef61c148819f52db4a23aa5cce9b9b84c08ba0761edaace23497590e，Controller=ba5cc2018aad8d041b18699972857184e915f730461029893c90a0be6edafa86；其余证据留baseline/handoff。源Git/index/定向hash保持、未读取.env/历史迁移/客户数据/上传或连接原数据库。目标Schema/initial/manifest/锁保持，许可缺项与All rights reserved限制沿用，不推定可公开分发，不发布。完整验证与交接见[AF-020记录](../execution/AF-020.md)。
+
+## 21. AF-021 字典Schema与服务定向迁入
+
+2026-10-19目标dev@b34332902f78116324810b74c70c0a3d40addbbd开始干净，AF-020已接收。源HEAD=cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb，只定向读Schema 567–603的SysDict/SysDictItem、AdminService 535–698字典方法及Controller相关入口，owner见F00 M02/M18和PRISMA_MODEL_OWNERSHIP.csv 26/27行。源完整Schema/AdminService定向文件SHA与Git/index快照见.artifacts/af-021/baseline.json；没有迁源记录、业务分类或旧迁移/账本。
+
+保留分类code/名/说明/顺序/状态/软删、条目label/value/所属关系/唯一键和有序读取机制；新增安全默认isPublic=false、插件owner预留与显式RESTRICT。原any输入/非原子审计/可改code及级联式分类停用不照搬，改严格DTO、稳定引用、分类含未删项删除409、现有写锁/事务审计/认证权限owner。新的DictionariesModule为唯一实现，宿主公开消费，不复制原混合服务或创建镜像。公开字段最小化，无业务外键；业务字典未来由插件owner注册，当前不伪装插件安装。
+
+两表迁移由本库accepted→目标Schema的Prisma6.19 diff实际生成，原initial不改，未读取旧89SQL或原_prisma_migrations。源Git/index/Schema/AdminService/Controller/DTO hash保持，未读取.env/客户/上传或连接源数据库。现有许可缺项及All rights reserved边界沿用，不推定公开分发授权；无发布。证据.artifacts/af-021/{baseline,handoff}.json和[AF-021执行记录](../execution/AF-021.md)。

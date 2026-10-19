@@ -474,3 +474,44 @@ model PluginOperation {
   @@index([status, createdAt])
   @@map("plugin_operation")
 }
+
+// AF-021: F00 SysDict/SysDictItem core slice; no source records or business relations.
+model SysDict {
+  id          String    @id @default(cuid())
+  dictCode    String    @unique @map("dict_code")
+  dictName    String    @map("dict_name")
+  description String?
+  status      String    @default("active")
+  sortOrder   Int       @default(0) @map("sort_order")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  // Reserved for future plugin-owned registration; admin DTO cannot set/adopt this owner.
+  pluginCode String? @map("plugin_code")
+  isPublic Boolean @default(false) @map("is_public")
+  items SysDictItem[]
+
+  @@index([status])
+  @@map("system_dict")
+}
+
+model SysDictItem {
+  id          String    @id @default(cuid())
+  dictId      String    @map("dict_id")
+  itemLabel   String    @map("item_label")
+  itemValue   String    @map("item_value")
+  description String?
+  status      String    @default("active")
+  sortOrder   Int       @default(0) @map("sort_order")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  dict SysDict @relation(fields: [dictId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([dictId, itemValue])
+  @@index([dictId])
+  @@index([status])
+  @@map("system_dict_item")
+}

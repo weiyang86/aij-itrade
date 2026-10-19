@@ -1,5 +1,7 @@
 # AF-020 菜单树与权限过滤API
 
+AF-020已由负责人接收并提交b343329；当前AF-021人工API/PID与凭据步骤见[字典指南](DICTIONARY_API.md)，本篇旧PID/Schema/校验记录按历史保留，不用旧stop命令判断当前进程归属。
+
 本轮仅API，不新增Web后台页面或插件安装。Controller/DTO/Service为`apps/api/src/menus/`；唯一权限解析仍属RbacModule，唯一数据连接属PrismaModule，写锁/事务/安全成功审计复用ManagementAccessService。定向来源为原AdminService菜单CRUD、父节点分组和递归树结构；适配说明见SOURCE_PROVENANCE第20节。
 
 ## 1. 接口与数据规则

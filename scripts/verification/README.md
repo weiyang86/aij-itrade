@@ -1,4 +1,4 @@
-# 任务校验入口（AF-002建立，AF-003至AF-020扩展）
+# 任务校验入口（AF-002建立，AF-003至AF-021扩展）
 
 在仓库根目录用 Node24 / pnpm10 执行：
 
@@ -22,7 +22,8 @@ pnpm run verify:task -- AF-017
 pnpm run verify:task -- AF-018
 pnpm run verify:task -- AF-019
 pnpm run verify:task -- AF-020
-pnpm run verify:task -- AF-020 --prepare-manual
+pnpm run verify:task -- AF-021
+pnpm run verify:task -- AF-021 --prepare-manual
 pnpm run verify:task -- AF-015 --prepare-manual
 pnpm run verify:task -- AF-014 --prepare-manual
 pnpm run verify:task -- AF-013 --prepare-manual
@@ -30,7 +31,7 @@ pnpm run verify:task -- AF-011 --prepare-manual
 pnpm run verify:task -- AF-002 --prepare-manual
 ```
 
-当前注册AF-002至AF-020。AF-003含构建/HTTP；AF-004显式config-only无DB连接；AF-005有真实PostgreSQL/自有服务启停和合成哨兵写入，非只读校验。AF-009执行Prisma编译/85项Schema断言及公开类型检查，完整21模型/4枚举，无服务启动或DB连接，不是运行时验收。前序按owner子集保留断言，完整集合由其owner任务约束。CLI仅接受一个AF编号、至多一个可选--及--prepare-manual；当前未知AF-021实测exit2（早期未知AF-017等记录均按阶段保留），旧未知编号证据保留。
+当前注册AF-002至AF-021。AF-003含构建/HTTP；AF-004显式config-only无DB连接；AF-005有真实PostgreSQL/自有服务启停和合成哨兵写入，非只读校验。AF-009执行Prisma编译/85项Schema断言及公开类型检查，完整21模型/4枚举，无服务启动或DB连接，不是运行时验收。前序按owner子集保留断言，完整集合由其owner任务约束。CLI仅接受一个AF编号、至多一个可选--及--prepare-manual；当前未知AF-022实测exit2（早期未知AF-017等记录均按阶段保留），旧未知编号证据保留。
 
 AF-010普通verify实际新建两个随机空验收库/归属文件、应用initial及账本，执行回滚的合成约束事务；53 CLI/目标+两组各9项=71项，非只读校验。testDatabase=true且test-database-target前置已声明；原dev/test不deploy，不改源码/启停服务，无prepare-manual。实际记录与人工步骤见[AF-010](../../docs/execution/AF-010.md)。
 
@@ -130,3 +131,9 @@ AF-017 prepare只调用已注册rbac-enforcement-manual.mjs，复用唯一auth-m
 注册继承AF-019真实294项+2宿主，新增menus.test.mjs的13项和menus-manual.test.mjs的5项：共312+2，23条前置/执行命令全部exit0。实际报告.artifacts/verification/AF-020/run-I1zPsI/report.json。各testFiles为真实HTTP/数据库断言；菜单树/角色权限/可用页面/循环/锁等待撤权/audit真实失败回滚，非仅检查文件存在或PASS字符串。
 
 只写声明合成库/忽略凭据和产物；testDatabase=true，uniqueWriter=false，不改源码/verify:dev探针，不启停PostgreSQL。审计失败trigger/function仅自身新AF-020库创建并移除。当前复核前先Writer运行node scripts/verification/menus-manual.mjs stop，检查确切PID/PPID/CWD/命令/birth与零池；恢复通过注册prepare，只准备三合成账号/原库/自有API，不重置密码/角色或清菜单。Trea不运行准备；PREPARED非人工通过。当前地址与步骤见[菜单指南](../../docs/development/MENU_API.md)。
+
+## AF-021 当前字典任务与Schema版本
+
+新Schema增加两core字典表，注册只复用104配置/目标/迁移/Seed CLI、56执行器/认证配置、5metadata及2宿主，再于新AF-021库执行15字典HTTP/DB和5main生命周期：共185+2，2前置+9step均0，报告/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation/.artifacts/verification/AF-021/run-9ULbxQ/report.json。不对旧Schema验收库deploy/seed、不改其快照归属；未运行需要复用旧库的历史全量测试，不冒用AF-020的312项为新Schema通过。实际initial+增量两次deploy/status、公开过滤、真实外键引用/软删、六写审计回滚、锁等待撤权、断自身库503/live200恢复均运行。
+
+只写声明AF-021合成库/忽略凭据证据；testDatabase=true、uniqueWriter=false，不改源码或启停DB容器。af021_verification.reference为自身新库的实际合成FK fixture，保留供复核；失败trigger/function移除，不DROP表/库或reset。当前ordinary verify前Writer运行node scripts/verification/dictionaries-manual.mjs stop，核对PID/PPID/CWD/命令/birth/零池；恢复走注册prepare，不重置账号/密码/角色或字典。Trea不运行prepare，PREPARED不替人工。见[字典指南](../../docs/development/DICTIONARY_API.md)。

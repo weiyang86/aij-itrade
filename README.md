@@ -2,9 +2,9 @@
 
 AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程装配、运行时和系统插件；轻企业务由独立的 `qingqi-ai-consultant` 仓库维护。
 
-**当前阶段：P2；AF-020 菜单树与权限过滤API已实现，Trea待复核、人工待验。** 前置AF-019已由负责人接收并提交24055bb。MenusModule复用唯一Prisma/JWT/RBAC/事务审计，支持菜单层级、顺序、严格路径、权限绑定及本人树；空权限不返回全菜单。只注册真实Web工程入口`/`，未实现页面只能存停用草稿，启用拒绝；插件过滤契约预留，不伪造安装。
+**当前阶段：P2；AF-021 字典分类与条目管理API已实现，Trea待复核、人工待验。** 前置AF-020已接收并提交b343329。定向迁入两张core字典表和独立迁移，复用唯一Prisma/JWT/RBAC/事务审计；分类/条目分页排序、停用、重复code拒绝、引用稳定软删与明确公开过滤均真实验证。未迁原业务分类，不实现业务插件安装。
 
-普通verify实际312项结构化有效用例+2宿主，23条前置/执行命令、lint/typecheck/Prisma编译/API构建均退出0。当前人工API PID72456监听127.0.0.1:3656，Web3655未启动。地址/角色/本机忽略凭据/逐步操作见[菜单API指南](docs/development/MENU_API.md)，基线/失败修正/逐命令证据见[AF-020执行记录](docs/execution/AF-020.md)。菜单不授API权限，Trea复核和人工验收仍待执行。
+普通verify185结构化有效项+2宿主、11条前置/step、Prisma validate/generate/API构建及lint/typecheck均exit0；只在新AF-021空合成库应用两迁移，不迁移旧验收快照/原dev/test。当前人工API PID91468监听loopback3656，Web未启动；账号/忽略密码文件/步骤见[字典API指南](docs/development/DICTIONARY_API.md)，完整diff/命令/保护状态见[AF-021执行记录](docs/execution/AF-021.md)。
 
 ## 从这里检查
 
@@ -48,6 +48,8 @@ AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程�
 | [AF-016执行记录](docs/execution/AF-016.md) | 实际基线、成功/拒绝路径、命令/证据与交接 |
 | [AF-017执行记录](docs/execution/AF-017.md) | RBAC解析复用、统一默认拒绝、真实HTTP/数据库证据与人工交接 |
 | [AF-018执行记录](docs/execution/AF-018.md) | 已有管理员API复用、真实CRUD/审计回滚/并发授权及人工交接 |
+| [字典分类与条目](docs/development/DICTIONARY_API.md) | 当前字典API、公开过滤、引用策略与人工步骤 |
+| [AF-021执行记录](docs/execution/AF-021.md) | 现场基线/Schema增量/真实HTTP数据库与交接 |
 | [菜单树与权限过滤](docs/development/MENU_API.md) | 当前API/页面可用性、菜单过滤与人工步骤 |
 | [AF-020执行记录](docs/execution/AF-020.md) | 现场基线/真实HTTP与数据库/完整命令/交接 |
 | [AF-019执行记录](docs/execution/AF-019.md) | 角色复用、停用拒绝、权限集合审计及真实HTTP/数据库证据 |
@@ -61,9 +63,9 @@ AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程�
 
 ## 运行与协作约定
 
-- AF-020实际开始dev@24055bbebee27bf9d2003b8b3857a6c1390a0db0，工作区干净；前序25文件+439/-56已在HEAD，本轮另计，不回退历史基线、不代做Git节点。
+- AF-021实际开始dev@b34332902f78116324810b74c70c0a3d40addbbd、工作区干净；前序AF-020的34文件+699/-46在HEAD，本轮另计，不回退历史HEAD、不代做Git节点。
 - One Issue / One Writer，交付即停写；负责人控制提交/推送/分支/PR/merge/tag/发布和部署。
-- 开始3655/3656空闲、AF-019人工记录STOPPED；当前AF-020 API72456在loopback3656、一条有意保留池，Web未启动；原dev/test哨兵与55432/55433实例保持。
+- 开始3655/3656空闲，AF-020人工记录STOPPED；当前AF-021 API91468在loopback3656、一条有意保留池，Web未启动；原dev/test哨兵/实例与旧Schema验收库保持。
 - 启动器解析本库根目录 `.env`（可选）；DATABASE_ENABLED=true时宿主另读所选dev/test本机忽略配置，环境变量优先；test不回退dev。不执行shell环境文件、不读原库.env。数据库默认关闭，3655/3656默认值保留；细节见Readiness指南。
 - 本机 ExFAT 使用 `.npmrc` 的 hoisted/copy 布局；依赖由 pnpm 安装到新库，不链接原库 node_modules。锁文件以源 manifest 选定的版本重建，未复制原完整锁文件。
 
@@ -109,13 +111,14 @@ pnpm run verify:task -- AF-017
 pnpm run verify:task -- AF-018
 pnpm run verify:task -- AF-019
 pnpm run verify:task -- AF-020
-pnpm run verify:task -- AF-020 --prepare-manual
+pnpm run verify:task -- AF-021
+pnpm run verify:task -- AF-021 --prepare-manual
 pnpm run verify:task -- AF-002 --prepare-manual
 ```
 
-AF-020继承前序294项+2宿主，新增menus.test.mjs的13项和menus-manual.test.mjs的5项，共312+2；真实菜单CRUD/父子环/路由/同JWT过滤/事务审计失败回滚及真实main停止已运行。未知AF-021和非法manual参数实际退出2。
+AF-021 Schema新增两字典表与独立迁移，注册复用非持久化的配置/目标/执行器/metadata检查，并在新AF-021库实测15项HTTP/DB与5项真实main。共185+2，不将旧Schema快照的全量历史测试记作本轮通过。未知AF-022和非法manual参数均exit2。
 
-复跑普通verify前由Writer运行 `node scripts/verification/menus-manual.mjs stop`，核对记录PID/PPID/CWD/命令/birth并确认零池；仅停止自有API，保留库/卷/凭据。恢复通过注册prepare；Trea不运行准备模式，PREPARED不替人工。
+复跑普通verify前由Writer执行`node scripts/verification/dictionaries-manual.mjs stop`，核验PID/PPID/CWD/命令/birth及零池，只停当前记录API。保留库/卷/凭据；恢复走注册prepare，Trea不运行准备，PREPARED不替人工通过。
 
 `pnpm run db:up -- both` 创建/复用本库实例；`pnpm run db:check -- dev` 和 `pnpm run db:check -- test` 默认真实认证并核对database/user/sessionUser。`--config-only` 才只返回CONFIG_VALID。停止用 `pnpm run db:stop -- both`，随后可用 `pnpm run db:cleanup -- both` 删除已停止的自有容器/网络，卷与凭据保留。具体环境优先级、归属保护与人工步骤见独立数据库实例文档。
 

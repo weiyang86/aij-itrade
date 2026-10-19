@@ -48,7 +48,7 @@ for (const [name, mode, extra] of [
   });
 }
 test("unknown/missing acceptance cannot authorize Seed or a future task", async () => {
-  for (const task of ["AF-021", "F03", ""]) {
+  for (const task of ["AF-022", "F03", ""]) {
     const { createAcceptance } = await import("../database/migration.mjs");
     await assert.rejects(createAcceptance("test", task));
   }

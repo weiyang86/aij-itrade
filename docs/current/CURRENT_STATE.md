@@ -1,8 +1,8 @@
-# 当前状态与 AF-020 菜单树/权限过滤API
+# 当前状态与 AF-021 字典分类/条目API
 
-日期2026-10-19（Asia/Shanghai）。AF-019由负责人接收并提交24055bb；本轮仅AF-020。唯一菜单API已接入Prisma/JWT/RBAC与事务审计，按当前权限和真实页面过滤；312项+2宿主、lint/typecheck/API构建/Prisma编译均exit0。当前人工API72456监听loopback3656，Web未启动；**Trea待复核、人工待验**。
+日期2026-10-19（Asia/Shanghai）。AF-020已接收并提交b343329；本轮仅AF-021。两张core字典表、独立迁移及字典管理/公开读取已接入；185项+2宿主、Prisma编译/API构建/lint/typecheck均exit0。当前人工API91468在loopback3656，Web未启动；**Trea待复核、人工待验**。
 
-**当前现场见第28节和[AF-020执行记录](../execution/AF-020.md)。** 第1–27节保留历史HEAD/PID/验收及未提交快照，不替代当前状态，不改写Trea历史报告。
+**当前现场见第29节与[AF-021执行记录](../execution/AF-021.md)。** 第1–28节保留历史HEAD/PID/未提交/验收快照，不代替当前状态，不反填Trea报告。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -530,7 +530,7 @@ AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。�
 
 无本项阻塞。菜单/页面/客户租户/永久会话撤销/正式发行未实现，未扩大权限定义CRUD或新增另一套审计owner；历史审计不回填前后集合。完整diff/新增文件、影响、逐命令/断言/退出码见执行记录及.artifacts/af-019/{command-ledger,handoff,validation}.json。未add/commit/push/分支/PR/merge/tag/发布/部署；**Trea待复核、人工待验**，交付后立即停写，不接续下一编号。
 
-## 28. AF-020 菜单树与权限过滤API（当前现场）
+## 28. AF-020 菜单树与权限过滤API（接收前历史，当前见第29节）
 
 实际dev@24055bbebee27bf9d2003b8b3857a6c1390a0db0开始干净，AF-019已接收且25文件+439/-56在HEAD，全部前序改动保留。开始8条Git核对exit0，remote保持、未联网fetch；不回退7cbaf80/8476541，基线.artifacts/af-020/baseline.json。
 
@@ -543,3 +543,17 @@ AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。�
 - 注册prepare exit0/PREPARED（run-kEQTqJ），复用本任务manual测试已创建的合成库/原密码角色，不重置。当前PID72456，Mon Oct 19 20:46:28 2026，CWD本库apps/api，loopback3656，一条有意保留池；3655未启动。root/manager/reader登录/me/本人权限和本人菜单均200，管理菜单200/200/403，初始本人树均[]，health/ready200、无Bearer401；重复准备PID/库/凭据保持。实际库aij_foundation_af020_test_3f1d9f077d88af1d，账号/密码文件/人工步骤见[菜单指南](../development/MENU_API.md)。自动观察不替负责人操作。
 
 本项无阻塞。未实现菜单Web界面、未挂不存在页面、无插件安装/生命周期或角色菜单分配/路径恢复API；不接续客户租户/会话安全/正式发行。全量diff/新增文件、影响、逐命令退出码与保护证据见[执行记录](../execution/AF-020.md)及.artifacts/af-020/{command-ledger,handoff,validation}.json。未add/commit/push/分支/PR/merge/tag/发行/部署；**Trea待复核、人工待验**；交付后立即停止写入，不接续下一项。
+
+## 29. AF-021 字典分类与条目管理API（当前现场）
+
+实际dev@b34332902f78116324810b74c70c0a3d40addbbd开始干净，前置AF-020已接收且34文件+699/-46在HEAD；8条独立Git基线命令exit0。前序全保留、本轮另计，不回退7cbaf80/8476541，未代做Git节点或联网核对remote；证据.artifacts/af-021/baseline.json。
+
+- F00 owner确认SysDict/SysDictItem为core，实际库尚无其定义；从源Schema两模型及AdminService 535–698字典方法定向抽取。本库新增唯一DictionariesModule/3 Controller/Service/DTO并公开宿主消费；Prisma/JWT/统一RBAC/事务审计复用。源业务分类/数据不迁，不复制混合AdminService或整份Schema。
+- 目标Schema只新增两模型、isPublic默认false和pluginCode预留owner，item→dict显式RESTRICT；新增20261019010000_dictionaries由accepted→目标Schema生成，仅两表/索引/FK，无旧SQL历史复制。initial/依赖/锁/Web/其他应用实现保持；新任务空库deploy两次/status账本一致，原dev/test/旧验收快照不迁移。
+- 八管理入口必须active admin.dict.manage和当前DBgrant/真正超级；严格DTO/稳定code/value、排序和分页。匿名安全读取/dictionaries/:dictCode/items仅明确公开active分类/条目、固定字段，未知/私有/停用相同空分页。分类含未删条目409；软删保留唯一占位、ID和值，不级联历史引用。测试专用af021_verification.reference实际FK证明软删可追溯和硬删RESTRICT，合成引用记录保留，无业务依赖。
+- pluginCode不可客户端自报，插件owner分类core写409，未启用不公开；业务字典后续归插件注册，当前没有实际插件安装/生命周期/业务字典。显式Seed --dictionaries只注册code-owned权限，不恢复停用/grant、不创建默认分类；默认七行保持。
+- 普通verify exit0/PASS（/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation/.artifacts/verification/AF-021/run-9ULbxQ/report.json），185结构化有效项（104+56+5+15+5）+2宿主；2前置+9 step全部0、无fail/skip/todo。实际Prisma validate/generate/API构建与根lint/typecheck均0，独立15项也0；本轮无失败门禁。因Schema变化仅选择非旧库持久化检查，加新任务库当前认证/角色/权限/菜单/用户拒绝/readiness回归，不冒用前序312项全量通过。未知AF-022和非法manual参数均2。
+- 真正审计故障使六类写操作503且整笔回滚；仅自身新库临时创建并移除trigger/function，不drop表/库。观察实际advisory锁等待后撤权，排队写403零变更；断自身逻辑库503/live200，finally恢复ready200；测试关闭后零池，不改源码探针或启停DB容器。
+- 注册prepare exit0/PREPARED，复用本任务manual测试已生成的新库/原密码角色；当前PID91468、Mon Oct 19 21:47:39 2026，CWD本库apps/api，3656 loopback、一条有意保留池，3655无监听。三账号login/me/本人权限200，字典列表200/200/403，公开未知分类200空分页，health/ready200，无Bearer管理401；内部重复准备同PID/库/凭据，不重置。实际库aij_foundation_af021_test_09a01ced9d0e8c1d，账号与步骤见[字典指南](../development/DICTIONARY_API.md)。
+
+原dev/test表与af005哨兵各1、容器/卷/凭据、源15435安全元数据及源Git/index/定向hash保持，源库未连接。允许自身忽略证据/缓存/合成库写入，不称文件系统零写入。无本项阻塞；未新增Web、业务注册器/插件安装、通用引用发现器或会话安全。完整diff/Schema/数据/API/权限/日志影响、逐命令退出码与保护见[执行记录](../execution/AF-021.md)及.artifacts/af-021/{command-ledger,handoff,validation}.json。未add/commit/push/分支/PR/merge/tag/发行/部署；**Trea待复核、人工待验**。交付后停写，不接续下一项。

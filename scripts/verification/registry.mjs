@@ -578,3 +578,24 @@ taskRegistry["AF-020"] = {
     verification: ["仅AF-020合成库/三账号/API3656，复用唯一生命周期；菜单初始为空，未挂不存在页面；既有密码/角色不重置，输出实际URL/用户名/忽略凭据文件和核验停止命令；PREPARED非人工通过，Trea不运行准备"], effects: menuEffects
   }
 };
+
+const dictionaryEffects = { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned AF-021 API:127.0.0.1:3656", "owned AF-021 logical test databases on 127.0.0.1:55433"], testDatabase: true, uniqueWriter: false };
+// Schema version changed: old acceptance snapshots must not be silently adopted/migrated.
+// Reuse non-persistent checks; exercise current identity/RBAC/readiness/management in the new AF-021 database.
+const dictionaryRegression = new Set(["prisma-validate", "prisma-generate", "target-runtime-seed-regression", "runner-and-auth-configuration", "api-build", "disabled-host-assembly", "rbac-metadata"]);
+taskRegistry["AF-021"] = {
+  title: "字典分类与条目管理API",
+  prerequisites: taskRegistry["AF-020"].prerequisites.map(entry => ({ ...entry, files: [...entry.files, "docs/execution/AF-020.md", "apps/api/src/dictionaries/dictionaries.module.ts", "apps/api/prisma/migrations/20261019010000_dictionaries/migration.sql"],
+    verification: [entry.id === "test-database-target" ? "真实test实例/身份/卷；仅新AF-021合成库，原dev/test及旧Schema快照验收库不deploy/seed，不启停DB容器，不连接原15435" : "AF-020已接收、字典core owner已核定；3656空闲；唯一Prisma/JWT/RBAC/事务审计存在；保留initial并新增字典迁移"]
+  })),
+  steps: [...taskRegistry["AF-020"].steps.filter(entry => dictionaryRegression.has(entry.id)).map(entry => entry.id === "api-build" ? { ...entry, files: [...entry.files, "apps/api/src/dictionaries/dictionaries.module.ts", "apps/api/src/dictionaries/dictionaries.controller.ts", "apps/api/src/dictionaries/dictionaries.service.ts", "apps/api/src/dictionaries/dto.ts", "scripts/dictionary-policy.cjs"], verification: ["实际构建唯一DictionariesModule公开导出和宿主消费，复用JWT/RBAC/Prisma/事务审计，无业务依赖"] } : entry.id === "target-runtime-seed-regression" ? { ...entry, verification: ["104项配置/目标/迁移/Seed CLI回归；initial21表/4枚举保持；新增字典迁移只由新任务库应用，未知AF-022拒绝"] } : entry), ...["dictionaries", "dictionaries-manual"].map(name => ({
+    id: name, kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/" + name + ".test.mjs"], testFiles: ["scripts/verification/" + name + ".test.mjs"],
+    files: ["apps/api/src/dictionaries/dictionaries.service.ts", "apps/api/src/dictionaries/dictionaries.controller.ts", "apps/api/src/dictionaries/dto.ts", "apps/api/prisma/migrations/20261019010000_dictionaries/migration.sql", "scripts/verification/dictionaries-manual.mjs", "scripts/verification/rbac-fixture.mjs"],
+    verification: [name === "dictionaries" ? "真实HTTP/数据库：新库两次deploy/status账本一致，显式Seed权限不修复状态/grant且无字典默认项；分类/条目CRUD、独立/复合唯一键、并发重复409、分页边界与稳定排序；8管理入口401/403、DTO/immutable code拒绝；匿名公开仅isPublic+active分类/条目安全投影，父级停用不返回；同JWT授权撤销/既有API强制授权；插件owner不可被core接管、未启用不公开，无安装声称；专用af021_verification合成外键引用保留并验证RESTRICT/软删稳定ID/value；6类审计失败事务回滚、移除自身trigger/function；实际锁等待撤权重查403；断自身逻辑库503/live200/恢复，零池，不修改源码，不清库" : "真实main三账号字典列表200/200/403、公开未知分类空分页；重复prepare不改PID/凭据，错误task归属拒绝且服务保持；核验PID/PPID/CWD/命令/birth后精确停止及零池"], effects: dictionaryEffects
+  }))],
+  prepareManual: {
+    id: "prepare-dictionary-observation", kind: "check", safe: true, scope: "owned-local-database", command: [process.execPath, "scripts/verification/dictionaries-manual.mjs", "prepare"],
+    files: ["scripts/verification/dictionaries-manual.mjs", "scripts/verification/auth-manual.mjs", "scripts/verification/rbac-fixture.mjs", "apps/api/dist/main.js", "apps/api/dist/dictionaries/dictionaries.service.js"],
+    verification: ["仅AF-021自有新Schema合成库/三账号/API3656；初始字典为空，不迁业务分类；已有密码/角色不重置，输出实际URL/角色/忽略密码文件和核验停止命令；PREPARED不替人工，Trea不运行准备"], effects: dictionaryEffects
+  }
+};
