@@ -1,8 +1,8 @@
-# 当前状态与 AF-016 角色与权限管理API
+# 当前状态与 AF-017 RBAC解析及后端强制授权
 
-日期2026-10-19（Asia/Shanghai）。负责人已裁定AF-016沿用本聊天的“角色与权限管理API”并接收交付；管理员会话撤销与浏览器凭据保护另行编号，尚未实现或指派新编号。Trea独立普通verify报告263项+2宿主PASS，lint/typecheck各0；原报告的范围阻塞与限定结论保留，由负责人裁定本项范围。人工API3656已恢复，三账号角色/权限列表200/200/403；**人工待验**。本次只改裁定/服务记录，源码/测试/注册/Schema保持，不扩充能力或自动接续。
+日期2026-10-19（Asia/Shanghai）。AF-016已由负责人接收并提交于4c2f905；本轮只执行AF-017。唯一PermissionsService/JWT/Prisma复用，统一admin入口默认拒绝、本人权限例外及无缓存即时失效已实现；276项+2宿主、lint/typecheck/API构建退出0。当前人工API88349监听3656、Web未启动；**Trea待复核、人工待验**。会话安全仍另行指派、未实现。
 
-**当前现场见第24节和[AF-016执行记录第7节](../execution/AF-016.md)。** 第1–23节保留历史快照，旧Trea待复核、PID、HEAD和当时未接收状态不替代当前裁定；未代Trea重写原独立复核报告。
+**当前现场见第25节及[AF-017执行记录](../execution/AF-017.md)。** 第1–24节保留历史快照，旧PID/HEAD/未提交及范围裁定以当时阶段阅读，不覆盖当前事实；Trea历史报告保持原文。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -490,3 +490,16 @@ AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。�
 - 三账号login/me/my均200，role/definition列表200/200/403，旧目录200/403/200；health/ready200，无Bearer401。当前URL/用户名/忽略密码路径/逐步操作与核验后停止见[角色权限指南](../development/ROLE_PERMISSION_API.md)，观察不替负责人操作。
 - 本次只改README、当前状态/路线/发行状态、人工指南及AF-016执行记录六份文档；源码/测试/注册/manifest/锁/Schema/initial不改。最终diff/退出码/证据见scope-resolution/handoff.json与[执行记录第7节](../execution/AF-016.md)。未重复全量测试或启动会话安全实现；既有Trea普通verify证据已核对。
 - 原库只读、独立数据库/进程与Git控制边界保持，无add/commit/push/PR/merge/tag/发布/实际部署。**人工待验**；本次交付立即停止写入，不接续其他编号。
+
+## 25. AF-017 RBAC解析与后端强制授权（当前现场）
+
+开始dev@`4c2f90531d181683784db694f1d8060fcb15a0bd`、工作区干净；8条独立Git基线命令均0。前序40文件+820/-81已在HEAD接收，本轮差异独立计数；未回退7cbaf80/8476541。基线.artifacts/af-017/baseline.json。
+
+- 不复制角色解析：既有PermissionsService仍唯一owner，当前有效用户/角色/权限、AND、DB超级标志及事务内写操作重查保持。本人权限结果改用RepeatableRead事务，每请求重新读取，无授权缓存/Token权限快照；角色停用/软删、解绑/撤权在提交后下一请求生效。在途事务按其一致性快照结束，不宣称回滚已完成操作。
+- RbacModule公开AdminAuthorizationGuard并用APP_GUARD/useExisting装配，按服务端admin路由元数据（含根Controller/路径数组、大小写）先复用JwtAuthGuard再PermissionsGuard；漏挂局部Guard仍默认拒绝，类/方法权限合并AND。三个管理Controller与RbacController移除重复局部Guard，既有权限声明/DTO/Service/事务边界保留；/my明确AuthenticatedAdmin只验证本人身份，与权限声明冲突则拒绝。health/ready/login及auth关闭宿主保持原契约，非admin路由不因导出此Guard自动宣称受保护。
+- 普通verify AF-017 exit0，报告.artifacts/verification/AF-017/run-jplFX8/report.json：276结构化有效项（含13项本轮真实HTTP/DB）+2原宿主；19个前置/step均0、无fail/skip/todo。Prisma validate/generate、API build均实际0；根lint/typecheck均0；未知AF-018 exit2。早期类型构建失败、缺AF-017 Seed白名单及测试组合缺no-store头的失败均保留，不抹除失败日志、不使用tee。
+- 测试以真实生产host和只在测试进程组合的Controller验证缺声明401/403、合法200、跨角色AND、伪造permission/workspace/body无提权/写入、撤权停用即时生效、DB超级边界、断自身逻辑库503/live200/恢复和零池。未向生产添加探针路由，不改源码、不启停数据库容器；Schema/initial/manifest/锁保持。
+- prepare-manual初次exit0/PREPARED（run-Hfs7Db），实际核验停止/恢复后注册准备再次exit0（run-1646oW），新自有库aij_foundation_af017_test_08e00de15740bc1a；API88349、loopback3656、一条有意保留池，Web3655无监听。super/reader/no-access三账号login/me/my均200、目录200/200/403，health/ready200、无Bearer401；重复准备PID/库/凭据文件保持。凭据位置/步骤/核验后停止见[RBAC指南](../development/RBAC_AUTHORIZATION.md)，自动观察不替人工。
+- 原AF-016人工API73178经PID/PPID/CWD/命令/birth核验后停止，原库/账号/凭据保持；本轮仅受保护的任务验收库/忽略产物发生写入，原dev/test仍只有af005哨兵各1行，55432/55433及源15435容器元数据保持。原轻企Git/index/定向hash保持、未连接源数据库。
+
+无当前实现阻塞；菜单/按钮/客户Workspace/行级授权、权限缓存、会话撤销/浏览器Cookie/CSRF及正式发行未实现，不计入本项。完整diff、各命令参数/退出码、证据和保护状态见执行记录及.artifacts/af-017/handoff.json。未add/commit/push/分支/PR/merge/tag/发布/实际部署。**Trea待复核、人工待验**；交付后立即停写，不接续下一任务。

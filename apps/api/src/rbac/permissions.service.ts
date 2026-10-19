@@ -23,7 +23,10 @@ export class PermissionsService {
     return { id: user.id, isSuperAdmin: user.isSuperAdmin, roles: [...new Set(user.userRoles.map(link => link.role.roleCode))].sort(),
       permissions: [...new Set(user.userRoles.flatMap(link => link.role.permissions.map(grant => grant.permission.permissionCode)))].sort() };
   }
-  current(id: string) { return this.database(() => this.readCurrent(this.prisma, id)); }
+  current(id: string) {
+    return this.database(() => this.prisma.$transaction(client => this.readCurrent(client, id),
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 2000 }));
+  }
 
   // The same owner can check grants inside an existing protected write transaction.
   async authorizeInTransaction(client: Prisma.TransactionClient, id: string, required: string[]) {

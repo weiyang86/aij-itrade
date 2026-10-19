@@ -1,7 +1,5 @@
-import { Body, Controller, Delete, Get, Header, Param, Patch, Post, Query, Req, Type, UseGuards, ValidationPipe } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Header, Param, Patch, Post, Query, Req, Type, ValidationPipe } from "@nestjs/common";
 import type { AdminRequest } from "../auth/auth.types";
-import { JwtAuthGuard } from "../common/guards/jwt-auth.guard";
-import { PermissionsGuard } from "../common/guards/permissions.guard";
 import { Permissions } from "../common/decorators/permissions.decorator";
 import { ADMIN_USERS_PERMISSION } from "../../../../scripts/admin-policy.cjs";
 import { AdminUsersService } from "./admin-users.service";
@@ -9,7 +7,6 @@ import { AdminIdDto, AdminListDto, AdminStatusDto, CreateAdminDto, ResetAdminPas
 
 const strict = (expectedType: Type<object>) => new ValidationPipe({ expectedType, whitelist: true, forbidNonWhitelisted: true, transform: true });
 @Controller("admin/users")
-@UseGuards(JwtAuthGuard, PermissionsGuard)
 @Permissions(ADMIN_USERS_PERMISSION)
 export class AdminUsersController {
   constructor(private readonly users: AdminUsersService) {}

@@ -258,3 +258,11 @@ Schema/initial/Prisma实现、源环境/历史迁移/会员和业务数据不迁
 AF-015的数据库可用性/去敏/同一数据库写锁/事务重查身份/最小成功审计抽到唯一ManagementAccessService；管理员与RbacManagementService复用，PermissionsService/JWT/Prisma不复制。RbacModule公开导出并由现有宿主消费，新Controller/Service/DTO与core数据owner明确。Seed显式--rbac-management只注册两条代码owner定义，不授予角色、不修复撤销/状态；默认七行及既有--admin-users语义保留。元数据冲突整笔回滚。
 
 Schema/initial、认证/Guard核心、manifest/锁与两个实例保持；源env/node_modules/历史SQL/ledger、客户/商户/Prompt/上传不迁，原15435不连接。只在自身新逻辑库写合成数据，菜单引用探针创建后精确清除，不宣称菜单服务已迁。源码Git/index/三文件及Schema hash保持；许可缺项及All rights reserved边界持续有效，不推定MIT/公开分发授权、不发布。实际命令/退出码/证据与限制见[AF-016](../execution/AF-016.md)及.artifacts/af-016/{baseline,handoff}.json；Trea待复核、人工待验。
+
+## 17. AF-017 已验收RBAC的本库复用与装配
+
+日期2026-10-19；前置AF-016已接收，实际目标dev@4c2f905干净开始。本轮没有新增源库抽取，不重扫原库；直接复用AF-014/016已核验的PermissionsService、PermissionsGuard、JwtAuthGuard、PrismaService和ManagementAccessService。来源仍为第14/16节、F00 M03核心权限owner，不复制包/宿主镜像服务。
+
+新增AdminAuthorizationGuard只编排既有JWT/权限Guard，以APP_GUARD/useExisting在RbacModule公开并由现有宿主消费；保留服务器权限声明，替换重复局部挂载，漏声明默认拒绝、本人/my显式身份例外。当前权限结果改为同一RepeatableRead快照，无缓存/权限版本表；提交后的角色变更下个请求查库生效。新HTTP测试使用本库实际实现，附加Controller只在测试进程，不写生产源码或增加可访问探针。
+
+Schema/initial/依赖/源许可证保持；无来源.env、历史迁移/ledger、客户数据、上传文件迁入，不连源数据库。源Git/index/Schema及原两Guard/decorator定向hash前后保持；证据.artifacts/af-017/{baseline,handoff}.json。原许可缺项及All rights reserved边界保持，不推定公开分发授权。本项Trea待复核、人工待验，未发布。

@@ -1,8 +1,6 @@
-import { Body, Controller, Delete, Get, Header, Param, Patch, Post, Put, Query, Req, Type, UseGuards, ValidationPipe } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Header, Param, Patch, Post, Put, Query, Req, Type, ValidationPipe } from "@nestjs/common";
 import type { AdminRequest } from "../auth/auth.types";
 import { AdminIdDto, AdminListDto, AdminStatusDto } from "../admin/dto";
-import { JwtAuthGuard } from "../common/guards/jwt-auth.guard";
-import { PermissionsGuard } from "../common/guards/permissions.guard";
 import { Permissions } from "../common/decorators/permissions.decorator";
 import { RBAC_PERMISSION_PERMISSION, RBAC_ROLE_PERMISSION } from "../../../../scripts/rbac-policy.cjs";
 import { CreatePermissionDto, CreateRoleDto, RolePermissionsDto, UpdatePermissionDto, UpdateRoleDto } from "./management.dto";
@@ -10,7 +8,6 @@ import { RbacManagementService } from "./management.service";
 const strict = (expectedType: Type<object>) => new ValidationPipe({ expectedType, whitelist: true, forbidNonWhitelisted: true, transform: true });
 
 @Controller("admin/roles")
-@UseGuards(JwtAuthGuard, PermissionsGuard)
 @Permissions(RBAC_ROLE_PERMISSION)
 export class RolesController {
   constructor(private readonly management: RbacManagementService) {}
@@ -32,7 +29,6 @@ export class RolesController {
 
 // Existing GET /permissions and /permissions/my remain owned by RbacController.
 @Controller("admin/permissions")
-@UseGuards(JwtAuthGuard, PermissionsGuard)
 @Permissions(RBAC_PERMISSION_PERMISSION)
 export class PermissionManagementController {
   constructor(private readonly management: RbacManagementService) {}

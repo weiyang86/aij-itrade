@@ -1,5 +1,7 @@
 # 管理员基础管理 API（AF-015）
 
+AF-017当前增量：统一admin APP_GUARD复用JWT/权限Guard，替代重复局部UseGuards，既有DTO/Service/权限声明与CRUD契约保持；原人工API已核验停止并保留库/凭据。当前AF-017人工地址/账号/权限与停止命令见[RBAC指南](RBAC_AUTHORIZATION.md)当前节，下文旧PID/库按历史阅读。
+
 AF-016已接收前序并接入角色/权限管理API，当前人工API3656/合成账号/忽略密码文件/停止命令以[角色权限指南](ROLE_PERMISSION_API.md)为准。本页旧任务范围/PID按历史阅读，不沿用旧PID；Schema/initial及既有接口契约保持。
 
 唯一实现为apps/api/src/admin的Controller/Service/DTO/Module。宿主在AUTH_ENABLED=true时消费该模块，通过AuthModule/RbacModule复用既有JWT、PermissionsGuard与唯一PrismaService。SysUser/角色关联/AuditLog归AIJ core；项目组织不是客户Workspace权限边界。Schema/initial、manifest/锁文件及JWT认证策略保持。

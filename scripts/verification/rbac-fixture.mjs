@@ -1,4 +1,4 @@
-// Synthetic acceptance accounts only; registered AF-014/015/016 targets, no existing account reset.
+// Synthetic acceptance accounts only; registered AF-014/015/016/017 targets, no existing account reset.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -10,9 +10,12 @@ import { seedDatabase, validateInitialPassword } from "../database/seed.mjs";
 
 const require = createRequire(join(repositoryRoot, "apps/api/package.json")), bcrypt = require("bcryptjs");
 export async function prepareRbacFixture(id, task = "AF-014") {
-  assert.ok(["AF-014", "AF-015", "AF-016"].includes(task));
+  assert.ok(["AF-014", "AF-015", "AF-016", "AF-017"].includes(task));
   const lease = acceptanceRecord("test", id); assert.equal(lease.task, task);
-  const definitions = task === "AF-016" ? [
+  const definitions = task === "AF-017" ? [
+    { username: "af017-reader", role: "af017_reader", permissions: ["aij.bootstrap.admin"], expectedCatalog: 200, expectedRoles: 403, expectedDefinitions: 403 },
+    { username: "af017-no-access", role: "super_admin", permissions: [], expectedCatalog: 403, expectedRoles: 403, expectedDefinitions: 403 }
+  ] : task === "AF-016" ? [
     { username: "af016-manager", role: "af016_manager", permissions: ["admin.role.manage", "admin.permission.manage"], expectedCatalog: 403, expectedRoles: 200, expectedDefinitions: 200 },
     { username: "af016-reader", role: "af016_reader", permissions: ["aij.bootstrap.admin"], expectedCatalog: 200, expectedRoles: 403, expectedDefinitions: 403 }
   ] : task === "AF-015" ? [
@@ -23,7 +26,7 @@ export async function prepareRbacFixture(id, task = "AF-014") {
     { username: "af014-no-access", role: "super_admin", permissions: [], expectedCatalog: 403 }
   ];
   const seed = await seedDatabase({ mode: "test", acceptanceId: id, generateCredentials: true, adminUsers: ["AF-015", "AF-016"].includes(task), rbacManagement: task === "AF-016" });
-  const path = join(repositoryRoot, ".local-data/seed/test", lease.database, task === "AF-016" ? "rbac-management-accounts.json" : task === "AF-015" ? "admin-accounts.json" : "rbac-accounts.json");
+  const path = join(repositoryRoot, ".local-data/seed/test", lease.database, task === "AF-017" ? "rbac-enforcement-accounts.json" : task === "AF-016" ? "rbac-management-accounts.json" : task === "AF-015" ? "admin-accounts.json" : "rbac-accounts.json");
   assertLocalPath(path); execFileSync("git", ["--no-optional-locks", "check-ignore", "--quiet", path], { cwd: repositoryRoot });
   const saved = existsSync(path) ? JSON.parse(readFileSync(path)) : undefined;
   if (saved) {

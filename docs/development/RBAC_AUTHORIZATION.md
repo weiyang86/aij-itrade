@@ -1,4 +1,64 @@
-# 当前数据库RBAC权限守卫（AF-014）
+# RBAC解析与后端强制授权（AF-017当前）
+
+前置AF-016已接收；本轮仅AF-017，实际dev@4c2f905干净开始。当前人工API/账号以本节为准；后面的AF-014内容保留历史快照，不使用旧PID或旧库。本项276项结构化有效用例+2宿主、lint/typecheck/API构建实际退出0，**Trea待复核、人工待验**。
+
+## 0. 当前契约与人工步骤
+
+唯一解析owner仍为PermissionsService，数据owner仍为core的SysUser/Role/Permission和关联；Controller声明入口权限，DTO校验业务输入，JWT Guard验证身份，PermissionsGuard解析AND权限，管理写Service通过ManagementAccessService在写事务内重查。没有新增生产Controller/DTO或镜像认证实现。
+
+- AUTH_ENABLED=true宿主通过已导出的RbacModule装配AdminAuthorizationGuard（APP_GUARD/useExisting）。服务端Controller+handler的admin路径元数据决定受保护范围，含根Controller、路径数组/大小写；保守保护含admin别名的整个处理入口。先JWT、后既有PermissionsGuard，即使管理Controller没写局部UseGuards也受保护。缺声明/空/损坏/未知定义均拒绝，类和方法声明为AND；不把apiPath自动挂成路由权限。
+- 既有GET /api/admin/permissions/my用方法级AuthenticatedAdmin明确表示本人身份查询，仍须真实JWT；忽略类级身份例外，方法例外与任何权限声明冲突则403。接口仍返回{id,isSuperAdmin,roles,permissions}，permissions为当前显式有效关联，不是超级管理员通配符或完整可调用路由表；DB超级标志单独返回。
+- 每个请求读取当前有效身份/角色/权限，没有授权缓存、版本表或JWT权限快照。/my与判权采用RepeatableRead一致性事务；角色停用/软删、用户解绑/权限撤销在提交后的下一请求生效，不等待JWT到期。在途事务按原快照完成，不能撤回已完成操作。
+- 超级权限只来自当前有效SysUser.isSuperAdmin；角色名super_admin、客户端permission/workspaceId/header/Token附加声明不提供权限。超级管理员可越过角色关联，仍不能绕过缺失/停用的权限定义、缺声明或各管理Service的保留代码/最后超级管理员保护。
+- 非admin入口保持原owner：health是公开liveness，ready真实检查DB，auth/login与me保持原认证契约；导出Guard不等于全部未来API自动受保护。客户Workspace/行级隔离、菜单按钮页面、缓存和管理员会话撤销/Cookie/CSRF均未实现。CORS/前端按钮不承担授权。
+
+实际API为 `http://localhost:3656`，绑定127.0.0.1；PID88349，启动时间2026-10-19 16:19:43，CWD本库apps/api，完整归属记录在.artifacts/af-017/manual.json。Web3655未运行，无权限管理页面。自动观察health/ready=200、无Bearer目录=401；这是自动证据，不替负责人操作。
+
+数据库为 `postgresql://aij_foundation_test@127.0.0.1:55433/aij_foundation_af017_test_08e00de15740bc1a`，仅本库合成数据。三个产品账号如下（均与DB角色不同）：
+
+| 用户名 | 角色/DB超级标志 | /my | 权限目录 |
+| --- | --- | --- | --- |
+| aij-admin | aij_bootstrap_admin / true | 200 | 200 |
+| af017-reader | af017_reader / false，显式bootstrap授权 | 200 | 200 |
+| af017-no-access | super_admin仅普通角色名 / false，无授权 | 200、permissions=[] | 403 |
+
+本轮人工库只初始化bootstrap定义，未注册admin.user.manage/admin.role.manage/admin.permission.manage；因此管理CRUD入口即使真正超级管理员也403，不能把缺定义视为隐式放行。完整CRUD回归在verify各自隔离任务库执行，保留前序人工库不变。
+
+初始密码只在以下本机忽略文件，负责人本机读取；不在聊天/报告/命令参数回显。文件不保证人工改密后的当前密码，已有账号重复准备不重置；ExFAT不作为POSIX权限隔离证明。
+
+- 管理员：`/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation/.local-data/seed/test/aij_foundation_af017_test_08e00de15740bc1a/initial-admin.json`。
+- reader/no-access按username取值：同一目录的 `rbac-enforcement-accounts.json`。
+- DB密码另在本机忽略 `.local-data/postgres/test/postgres-password`；JWT key在.local-data/auth/test/<库名>/keys.json，HTTP客户端无需读取。
+
+负责人在本仓库根目录逐步执行：
+
+1. 访问 `http://localhost:3656/api/health`、`http://localhost:3656/api/ready`，预期200；无Bearer访问 `http://localhost:3656/api/admin/permissions` 预期401。未启动Web，不使用3655作为验收页面。
+2. 本机执行以下脚本；密码和JWT只在内存。预期三个登录/my均200，目录依次200/200/403，no-access的角色名不赋予超级标志。
+
+```bash
+node --input-type=module <<'JS'
+import {readFileSync} from 'node:fs';
+const state=JSON.parse(readFileSync('.artifacts/af-017/manual.json'));
+const admin=JSON.parse(readFileSync(state.initialPasswordFile));
+const {accounts}=JSON.parse(readFileSync(state.accounts[0].initialPasswordFile));
+for(const a of [admin,...accounts]) {
+  const r=await fetch(state.loginUrl,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:a.username,password:a.password})});
+  if(r.status!==200)throw new Error('Login failed: '+r.status);
+  const token=(await r.json()).data.accessToken,headers={authorization:'Bearer '+token};
+  const my=await fetch(state.myPermissionsUrl,{headers}),own=(await my.json()).data;
+  const catalog=await fetch(state.permissionsUrl,{headers});
+  console.log({username:a.username,login:r.status,my:my.status,catalog:catalog.status,...own});
+}
+JS
+```
+
+3. 用af017-no-access本机登录得到的Bearer，通过HTTP客户端直接GET权限目录，添加x-permissions:aij.bootstrap.admin和x-workspace-id:other，仍预期403；/my仍为空权限。不要把Token贴入聊天或日志。前端修改按钮不改变后端结果。自动测试还实测同JWT撤权/停用→403、恢复→200；负责人可在专用验收库逐项复核，不能改原dev/test或轻企库。
+4. Trea复跑前先审registry参数数组/路径/前置/effects及真实断言。普通verify要求3656空闲，指定Writer先运行 `node scripts/verification/rbac-enforcement-manual.mjs stop` 核验PID/PPID/CWD/完整命令/birth并SIGTERM确切自有PID、检查零池，再 `pnpm run verify:task -- AF-017`，预期276项+2宿主/退出0；不按端口kill，不清库。
+5. 需要恢复人工API时仅指定Writer运行 `pnpm run verify:task -- AF-017 --prepare-manual`，只跑实际前置及安全钩子，复用已有库/账号/密码，不执行普通tests或静默重置，返回PREPARED；Trea不运行准备。停止/清理只停止记录API，保留库/卷/凭据，无reset/drop/down -v。
+
+当前自动证据：.artifacts/verification/AF-017/run-jplFX8/report.json、run-1646oW/report.json、.artifacts/af-017/manual-observation.json。缺声明或元数据错误的默认拒绝不保证写审计；真实权限不足沿用最小rbac拒绝审计，无请求体/密码/hash/JWT。未调用浏览器，不声明人工或浏览器策略通过。
+
+## AF-014历史指南（以下为历史快照）
 
 AF-016已接收前序并接入角色/权限管理API，当前人工API3656/合成账号/忽略密码文件/停止命令以[角色权限指南](ROLE_PERMISSION_API.md)为准。本页旧任务范围/PID按历史阅读，不沿用旧PID；Schema/initial及既有接口契约保持。
 

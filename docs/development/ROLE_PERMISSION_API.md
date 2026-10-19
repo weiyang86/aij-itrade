@@ -1,5 +1,7 @@
 # 角色与权限管理 API（AF-016）
 
+AF-017当前增量：统一admin APP_GUARD复用JWT/权限Guard，替代重复局部UseGuards，既有DTO/Service/权限声明与CRUD契约保持；原人工API已核验停止并保留库/凭据。当前AF-017人工地址/账号/权限与停止命令见[RBAC指南](RBAC_AUTHORIZATION.md)当前节，下文旧PID/库按历史阅读。
+
 负责人已裁定AF-016沿用本聊天的角色与权限管理API并接收；Trea独立门禁263项+2宿主PASS，原报告范围冲突由负责人裁定、不改写原报告。会话撤销/HttpOnly/Secure/SameSite/CSRF另行编号且未实现，**人工待验**。当前恢复记录见[执行记录第7节](../execution/AF-016.md)。
 
 唯一实现为apps/api/src/rbac/management.{controller,dto,service}.ts，RbacModule导出并由现有宿主消费。JWT/PermissionsGuard/PermissionsService/Prisma复用；AF-015写事务、去敏错误和成功审计抽到同模块ManagementAccessService，管理员与RBAC写操作取得同一数据库局部事务锁，锁后重查操作者。模型、initial、认证核心和依赖版本不变。
