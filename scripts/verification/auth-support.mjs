@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { secretStoreEnvironment } from "./secret-store-fixture.mjs";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -6,7 +7,7 @@ import { join } from "node:path";
 import { acceptanceRecord, assertLocalPath, repositoryRoot } from "../database/connection.mjs";
 
 export function authKeys(id, task = "AF-013") {
-  assert.ok(["AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022"].includes(task));
+  assert.ok(["AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023"].includes(task));
   const lease = acceptanceRecord("test", id); assert.equal(lease.task, task);
   const directory = join(repositoryRoot, ".local-data/auth/test", lease.database), path = join(directory, "keys.json");
   assertLocalPath(path); execFileSync("git", ["--no-optional-locks", "check-ignore", "--quiet", path], { cwd: repositoryRoot });
@@ -19,10 +20,10 @@ export function authKeys(id, task = "AF-013") {
   return { path, secret: value.JWT_SECRET };
 }
 export function authEnvironment(id, secret, task = "AF-013") {
-  assert.ok(["AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022"].includes(task));
+  assert.ok(["AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023"].includes(task));
   assert.equal(acceptanceRecord("test", id).task, task);
   return { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.TMPDIR, LANG: "C.UTF-8", LC_ALL: "C.UTF-8",
-    RUNTIME_PROFILE: "host", PROJECT_ID: "aij-foundation", APP_ENV: "test", NODE_ENV: "test", DATABASE_ACCEPTANCE_ID: id,
+    ...(task === "AF-023" ? secretStoreEnvironment(id) : {}), RUNTIME_PROFILE: "host", PROJECT_ID: "aij-foundation", APP_ENV: "test", NODE_ENV: "test", DATABASE_ACCEPTANCE_ID: id,
     AUTH_ENABLED: "true", DATABASE_ENABLED: "true", STORAGE_ENABLED: "false", ENABLED_PLUGINS: "", JWT_SECRET: secret,
     CLIENT_JWT_SECRET: "", CLIENT_AUTH_RATE_LIMIT_SECRET: "", CLIENT_AUTH_TOKEN_SECRET: "",
     WEB_PORT: "3655", API_PORT: "3656", WEB_URL: "http://localhost:3655", NEXT_PUBLIC_API_URL: "http://localhost:3656/api",

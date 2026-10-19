@@ -1,6 +1,6 @@
 # 正式底座发行配置与验收边界
 
-2026-10-19当前增量：AF-021已接收；AF-022项目分层配置/版本与变更事务/公开上下文白名单已实现，206项+2宿主及门禁exit0。Secret实际adapter/插件生命周期/配置Web/正式发行未实现，Trea待复核、人工待验，见[AF-022](../execution/AF-022.md)。
+2026-10-19当前增量：AF-022已接收；AF-023已有唯一SecretRef/env/加密本地SecretStore与受控引用登记/轮换/清除，227+2及门禁exit0；Trea待复核、人工待验，见[AF-023](../execution/AF-023.md)。本地协议fixture不是外部服务live，生产密钥托管/插件生命周期/配置Web/正式发行仍未实现。
 
 日期：2026-10-19。本文由AF-001建立，AF-022更新分层配置/公开上下文与启停边界；三个配置仍无发行器/安装模板/实包/发布产物。负责人已按角色权限范围接收AF-016，Trea报告该交付物门禁PASS，范围冲突已裁定、人工待验；管理员会话撤销/浏览器凭据保护另行编号且未实现；原正式门禁保留。
 
@@ -33,7 +33,7 @@ AF-019历史：角色分页/编辑/权限分配和状态复用唯一服务，新
 | 独立 DB/Schema/migration/幂等 Seed 与连接保护 | 必备 | 继承 | AF-004/005保护/实例，AF-006至AF-009部分21模型/4枚举，AF-010 initial，AF-011 Prisma/readiness；AF-012最小Seed/安全初始凭据及真实幂等/不覆盖通过。原dev/test未deploy/seed，完整Seed/其余Schema/最小权限应用角色/生产部署未完成 | AIJ database/seed及各模型owner；F02/F03 |
 | 管理员认证、RBAC/权限菜单、字典与管理面 | 必备 | 继承 | AF-006核心Schema、AF-012新验收库合成管理员/角色/单个bootstrap data权限及关联；AF-013真实登录/me及JWT Guard/登录审计已通过，身份从当前DB复核；AF-014已接入当前DB权限Guard及只读自查/目录；AF-015七个管理员CRUD入口受显式管理权限保护，角色绑定/超级账号修改受DB超级标志限制；AF-016已有角色/自定义权限CRUD与DB超级限定权限替换；AF-020已有菜单API与权限/真实页面过滤，AF-021已有字典分类/条目API与公开过滤，仍无按钮UI授权装配、管理页面、客户租户/行级授权或刷新/注销撤销，不把部分Guard当完整后台 | AIJ core/seed；F03/F04/F08/F09/F16C |
 | 会员基础身份与会话安全 | 必备 | 继承 | AF-007仅迁入Member/Session/OneTimeToken/Consent/RateBucket五模型；注册/登录/找回、实际撤销/单次消费/同意/限流逻辑均未实现；账号导出/注销及正式安全邮件未实现 | AIJ identity；M09/F07 |
-| 项目组织、scoped config、SecretRef | 必备 | 继承 | AF-008 Schema/版本审计链接，AF-012仅合成组织/项目归属；AF-022已有三scope优先级/乐观版本事务/引用元数据校验与公开敏感过滤；无客户租户权限、Secret实际adapter/外部接入 | AIJ configuration/secret-center；F05/F06/F16D |
+| 项目组织、scoped config、SecretRef | 必备 | 继承 | AF-008 Schema/版本审计链接，AF-012仅合成组织/项目归属；AF-022已有三scope优先级/乐观版本事务/引用元数据校验与公开敏感过滤；AF-023补服务端env/加密本地adapter与受控引用/轮换/清除；无客户租户权限/外部live接入 | AIJ configuration/secret-center；F05/F06/F16D |
 | 通用 Workspace/Membership/Role/Invitation | 必备 | 继承 | 未迁入；不依赖 CompanyProfile/IP，不新增业务 FDE 角色 | 通用 organization；F13–F15 |
 | 文件、审计、统一错误处理 | 必备 | 继承 | AF-008已有AuditLog定义及变更关联，AF-009已有FileAsset元数据；AF-013登录/AF-014权限拒绝/AF-015管理员/AF-016角色权限成功变更的最小审计及限定错误去敏已实现；实际文件存储/上传、通用审计与全错误统一处理仍未实现 | core 文件/审计；F04/F12A/F16D |
 | Outbox/Job/worker/scheduler/idempotency | 必备 | 继承 | 未迁入；无队列/任务持久化证据 | foundation-runtime；F11/F16B |

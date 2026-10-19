@@ -613,3 +613,17 @@ taskRegistry["AF-022"] = {
     files: ["scripts/verification/configuration-manual.mjs", "scripts/verification/auth-manual.mjs", "scripts/verification/rbac-fixture.mjs", "apps/api/dist/main.js", "apps/api/dist/configuration/configuration.service.js"], verification: ["仅AF-022新合成库/三账号/API3656，无业务品牌/客户资料；不重置已有密码/角色，输出实际URL/角色/本机忽略密码文件和核验停止命令；PREPARED不替人工，Trea不运行准备"], effects: configurationEffects
   }
 };
+
+const secretEffects = { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/", ".local-data/secrets/"], services: ["owned AF-023 synthetic loopback HTTP protocol fixture:ephemeral", "owned AF-023 API:127.0.0.1:3656", "owned AF-023 logical test databases on 127.0.0.1:55433"], testDatabase: true, uniqueWriter: false };
+const secretFiles = ["apps/api/src/secret-center/secret-center.module.ts", "apps/api/src/secret-center/secret-center.controller.ts", "apps/api/src/secret-center/secret-center.service.ts", "apps/api/src/secret-center/secret-ref.ts", "apps/api/src/secret-center/secret-adapter.ts", "apps/api/src/secret-center/dto.ts", "scripts/secret-policy.cjs", "scripts/verification/secret-store-fixture.mjs"];
+taskRegistry["AF-023"] = {
+  title: "密钥引用解析与受控后台配置",
+  prerequisites: taskRegistry["AF-022"].prerequisites.map(entry => ({ ...entry, files: [...entry.files, "docs/execution/AF-022.md", ...secretFiles], verification: [entry.id === "test-database-target" ? "真实test实例/身份/卷，已声明AF-021/022回归库与AF-023新合成库；原dev/test不deploy/seed，不连接15435，不启停DB容器" : "AF-022已接收，唯一Prisma/JWT/RBAC/分层配置/审计存在，3656空闲；密钥值只在本机忽略文件/服务端环境，未声明服务不启动"] })),
+  steps: [...taskRegistry["AF-022"].steps.map(entry => entry.id === "api-build" ? { ...entry, files: [...entry.files, ...secretFiles], verification: ["真实构建唯一SecretCenterModule/SecretRefPort/env和受保护本地文件适配器，ConfigurationModule公开消费；无Schema/依赖/Web变更"] } : entry.id === "target-runtime-seed-regression" ? { ...entry, verification: ["104项配置/目标/迁移/Seed CLI回归；未知AF-024仍拒绝，历史两迁移和目标保护不放宽"] } : entry), ...["secrets", "secrets-manual"].map(name => ({
+    id: name, kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/" + name + ".test.mjs"], testFiles: ["scripts/verification/" + name + ".test.mjs"], files: [...secretFiles, "apps/api/src/configuration/configuration.service.ts", "scripts/verification/secrets-manual.mjs", "scripts/verification/rbac-fixture.mjs"],
+    verification: [name === "secrets" ? "真实HTTP/DB/文件：Seed不重置grant或状态；六入口401/403、自报permission/workspace不授予权限；DTO/非法ref/跨项目环境/任意env与文件拒绝，密码与值不回显；env/local实际解析、缺失/模板/加密密钥缺失或错误/篡改/损坏/错误namespace/越界文件失败闭合；分页和重复409；唯一端口由真实配置消费者使用，轮换下一请求新值、配置引用/version/audit同事务；清除不删除源值但立即拒绝；并发/旧版本409；全局与外scope重绑拒绝；同JWT停用/撤权和真实写锁等待后重查403；自身新库audit/change故障四类写回滚并移除自身trigger/function；断自身逻辑库503/live200恢复、零池、无源码探针" : "真实main三账号密钥列表200/200/403，真实本机合成SecretStore与凭据不回显；重复准备PID/账号/本机值文件保持，错误task归属拒绝；精确PID/PPID/CWD/命令/birth核验停止、零池"], effects: secretEffects
+  }))],
+  prepareManual: {
+    id: "prepare-secret-observation", kind: "check", safe: true, scope: "owned-local-database", command: [process.execPath, "scripts/verification/secrets-manual.mjs", "prepare"], files: [...secretFiles, "scripts/verification/secrets-manual.mjs", "scripts/verification/auth-manual.mjs", "apps/api/dist/main.js", "apps/api/dist/secret-center/secret-center.service.js"], verification: ["仅AF-023合成库/三账号和本次自有API3656；生成或保持本机忽略SecretStore合成值，API不接收/显示真值；已存在账号/密码/角色/SecretStore不重置，输出实际URL/角色/本机文件及安全停止命令；PREPARED不替人工，Trea不运行准备"], effects: secretEffects
+  }
+};

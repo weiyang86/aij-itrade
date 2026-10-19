@@ -1,5 +1,7 @@
 # 当前架构与工程边界
 
+2026-10-19 AF-023当前增量：SecretCenterModule按F00 M06定向适配，公开SecretRefPort useExisting唯一Service，ConfigurationModule消费；env只解析runtime项目环境命名空间，本地文件强制AES-256-GCM+namespace AAD、专用服务端key及路径/owner/报告权限检查。ExFAT下不将chmod当作独立保护证据。六管理入口JWT/RBAC；配置敏感写另需密钥权限；登记/轮换/清除/检查和配置重绑版本/审计在同一既有写锁事务内。每请求重读，缺值闭合，无公开值入口/真实外部调用；Schema/两迁移/依赖/Web保持。227+2、人工入口及限制见CURRENT_STATE第31节和[密钥指南](../development/SECRET_CENTER_API.md)。以下阶段记录保留历史。
+
 日期：2026-10-12。本文件把“当前源实现”“F01 新库现状”“目标设计”分开记录。
 
 2026-10-18 AF-003增量：scripts/runtime-environment.cjs仍是唯一配置owner，现支持host默认3655/3656与project显式身份/环境/端口/origin/issuer/Cookie/存储契约，API/Web实际消费。配置测试、两应用构建与真实宿主/合成API HTTP已完成；Auth/DB/文件/实际插件仍未迁入，生产公网监听与项目生成/安装留后续。以下F00/F01记录保留为当时证据，当前边界见 [PROJECT_CONFIGURATION](../development/PROJECT_CONFIGURATION.md) 与CURRENT_STATE第10节。

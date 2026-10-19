@@ -7,9 +7,11 @@ import { ManagementAccessService } from "../rbac/management-access.service";
 import { CONFIGURATION_PERMISSION } from "../../../../scripts/configuration-policy.cjs";
 import { CONFIG_SCHEMA, ConfigScope, assertTrustedScope, chooseConfigCandidate, definitionFor, parseTypedConfig, scopeIdFor } from "./configuration-policy";
 import { ScopedConfigQueryDto, UpdateProjectProfileDto, UpsertScopedConfigDto } from "./dto";
+import { SECRET_PERMISSION } from "../../../../scripts/secret-policy.cjs";
+import { SecretRefPort } from "../secret-center/secret-ref";
 @Injectable()
 export class ConfigurationService {
-  constructor(private readonly prisma: PrismaService, private readonly access: ManagementAccessService, private readonly runtime: ConfigService) {}
+  constructor(private readonly prisma: PrismaService, private readonly access: ManagementAccessService, private readonly runtime: ConfigService, private readonly secrets: SecretRefPort) {}
   private async context(tx: Prisma.TransactionClient, allowDisabled = false) {
     const code = this.runtime.getOrThrow<string>("projectId") + "-" + this.runtime.getOrThrow<string>("environment");
     const profile = await tx.projectProfile.findFirst({ where: { code, deletedAt: null, organization: { deletedAt: null } }, include: { organization: true } });
@@ -44,6 +46,16 @@ export class ConfigurationService {
       const row = chooseConfigCandidate(rows); return row ? { ...this.safe(row), source: row.scope } : { configKey: key, source: "default", sensitive: definitionFor(key).sensitive, value: definitionFor(key).defaultValue };
     });
   }
+  // Backend consumers only. Public/admin projections never call this value-bearing method.
+  async resolveTrustedSecret(key: string): Promise<string> {
+    if (definitionFor(key).type !== "secretRef") throw new BadRequestException("Secret reference configuration required");
+    const ref = await this.read(async tx => {
+      const c = await this.context(tx), row = chooseConfigCandidate(await tx.scopedConfig.findMany({ where: { configKey: key, status: "active", deletedAt: null, OR: this.targets(c) } }));
+      if (!row || row.valueType !== "secretRef") throw new NotFoundException("Configured capability unavailable");
+      return parseTypedConfig(key, row.configValue, row.valueType) as string;
+    });
+    return this.secrets.resolveTrusted(ref);
+  }
   publicContext() {
     return this.read(async tx => {
       const c = await this.context(tx), rows = await tx.scopedConfig.findMany({ where: { status: "active", deletedAt: null, OR: this.targets(c) } });
@@ -64,7 +76,7 @@ export class ConfigurationService {
   upsert(key: string, dto: UpsertScopedConfigDto, operator: string, correlationId?: string) {
     const def = definitionFor(key); parseTypedConfig(key, dto.configValue, dto.valueType);
     if (dto.isPublic && !def.public) throw new BadRequestException("Configuration cannot be public");
-    return this.access.write(operator, [CONFIGURATION_PERMISSION], async (tx, actor) => {
+    return this.access.write(operator, [CONFIGURATION_PERMISSION, ...(def.sensitive ? [SECRET_PERMISSION] : [])], async (tx, actor) => {
       if (dto.scope === "global" && !actor.isSuperAdmin) throw new ForbiddenException("Global configuration requires system administrator");
       const c = await this.context(tx); assertTrustedScope(dto.scope, dto.scopeId, c); const scopeId = scopeIdFor(dto.scope, c);
       if (def.sensitive && !await tx.secretReference.findFirst({ where: { ref: dto.configValue, status: "active", deletedAt: null } })) throw new BadRequestException("Reference is not registered");

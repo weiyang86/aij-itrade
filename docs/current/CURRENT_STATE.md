@@ -1,8 +1,8 @@
-# 当前状态与 AF-022 项目分层配置/公开上下文API
+# 当前状态与 AF-023 密钥引用解析/受控后台配置
 
-日期2026-10-19（Asia/Shanghai）。AF-021已接收并提交e961144；本轮仅AF-022。分层配置、版本与变更/审计事务、公开上下文及项目停用控制已实现；206项+2宿主、Prisma编译/API构建/lint/typecheck均exit0。当前人工API5626在loopback3656，Web未启动；**Trea待复核、人工待验**。
+日期2026-10-19（Asia/Shanghai）。AF-022已接收并提交b39984a；本轮仅AF-023。唯一SecretRef端口、env/加密本地SecretStore及受控引用登记/轮换/清除已实现；227项+2宿主、Prisma编译/API构建/lint/typecheck均exit0。当前人工API25301在loopback3656，Web未启动；**Trea待复核、人工待验**。
 
-**当前现场见第30节与[AF-022执行记录](../execution/AF-022.md)。** 第1–29节保留历史HEAD/PID/未提交与验收快照，不替代当前状态，不反填Trea报告。
+**当前现场见第31节与[AF-023执行记录](../execution/AF-023.md)。** 第1–30节保留历史HEAD/PID/未提交和验收快照，不替代当前状态，不反填Trea报告。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -571,3 +571,17 @@ AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。�
 - 注册prepare exit0/PREPARED，恢复本任务main测试合成库/账号，当前PID5626、Mon Oct 19 23:03:23 2026，CWD本库apps/api、3656 loopback一条有意保留池，3655无监听。三账号login/me/本人权限200，配置列表200/200/403，匿名上下文安全默认200、health/ready200，无Bearer管理401；内部重复prepare保持PID/库/密码/JWT文件。库aij_foundation_af022_test_cdfa68db16b50950，角色/密码文件及步骤见[配置指南](../development/CONFIGURATION_API.md)。
 
 原dev/test表与af005哨兵各1、两实例/卷/凭据和源15435安全元数据、源Git/index/定向配置文件hash保持，原库未连接。只写任务声明合成库/忽略证据缓存和本机凭据，不称零写入。无本项阻塞，未新增配置Web、插件生命周期、客户租户、实际Secret adapter、环境执行或历史恢复器。完整diff/API/数据/权限/日志影响、逐命令与各退出码见执行记录及.artifacts/af-022/{command-ledger,handoff,validation}.json。未add/commit/push/分支/PR/merge/tag/发行/部署；**Trea待复核、人工待验**，交付后停写，不接续下一项。
+
+## 31. AF-023 密钥引用解析与受控后台配置（当前现场）
+
+实际dev@b39984a4f12baefb4303529fc444524f9b644992干净开始，AF-022负责人接收且34文件+726/-45在HEAD；8条独立Git基线均0，全部前序保留，本轮差异另计，不回退或fetch。开始3655/3656空闲、AF-022人工STOPPED/零池。证据.artifacts/af-023/baseline.json。
+
+- 按F00 M06只定向读取原Secret Center七文件，适配ref/env/metadata/check结构，新增唯一SecretCenterModule/SecretRefPort useExisting，由ConfigurationModule实际消费。Controller/Service/DTO各司其职，复用Prisma/JWT/RBAC/共享写锁审计；数据owner仍secret-center/configuration/core，不复制旧Audit或业务依赖。Schema/两迁移/manifest/锁/Web不变。
+- env严格当前项目/环境前缀，local严格同namespace；新增只读AES-256-GCM加密本地文件适配器，namespace AAD和独立服务端key，拒绝越界/链接/错误owner或报告权限。ExFAT实际chmod假设失败，已改强制加密；不把模式位当作已验证的唯一保护，不声称真实跨用户ACL或生产密钥托管。真key仅负责人本机安全配置，测试为忽略合成key/加密文件。
+- 六管理入口admin.secret.manage，401/403/严格DTO/no-store，API只回引用/状态/configured/更新时间，不收发真值/hash。每调用重查元数据/状态/provider并解析，不缓存；缺值/损坏/DB503、未注册/清除404、项目停用/跨namespace403，不fallback旧key。配置端口是server-only，无值HTTP出口。
+- 轮换原子更新引用+当前合法配置重绑/version+1+共享AuditLog/ConfigurationChange，旧时间戳/并发/重复409；global绑定轮换/清除另需DB超级，foreign/plugin绑定409。清除仅disabled并立即使消费拒绝，保留源值与历史。敏感配置写需config+secret权限，普通config角色不能探测登记；--secrets/--configuration只登记显式权限依赖，不修复既有grant/状态/密码。
+- 最终verify exit0/PASS（.artifacts/verification/AF-023/run-16DfZb/report.json），227结构化有效项+2宿主，2前置+13step全0、无fail/skip/todo，含16真实密钥HTTP/DB/文件与5main生命周期；Prisma validate/generate/API build及lint/typecheck实际0。真实篡改/错key/缺文件/越界、三次本地HTTP协议新请求新值、普通角色拒绝、配置角色探测拒绝、并发、真实写锁等待后撤权、audit/change四写回滚、断自身逻辑库503/live200恢复/零池均执行，不改源码探针/停DB容器。
+- 早期ExFAT权限失败、首次AF-022建库UNAVAILABLE、单跑暴露新权限依赖漏登记、二次新增拒绝用例403误期望400均保留失败证据；未放宽超时/权限或跳前置。只将自己早期失败的合成明文文件加密保留同值，不重置任何账号。未知AF-024/非法manual参数exit2。
+- 注册prepare实际exit0/PREPARED，复用本任务main验收库/原账号文件；当前PID25301、PPID1、birth Mon Oct 19 23:43:27 2026，CWD本库apps/api，127.0.0.1:3656一条有意保留池，3655无监听。三账号login/me/本人权限200，secret列表200/200/403，health/ready200，匿名401。内部重复准备同PID/库及密码/JWT/加密文件/key hash；不静默重置。库aij_foundation_af023_test_f0420afe01875d5b，实际地址/账号路径/人工步骤见[密钥指南](../development/SECRET_CENTER_API.md)。
+
+原dev/test表/af005哨兵各1、实例/卷/凭据和源15435容器安全元数据、源Git/index/全部定向hash保持，原库不连接；本库原dev/test仅只读核对，未deploy/seed。只写任务声明合成库/忽略证据/缓存/凭据/加密文件，不称零写入。无本项阻塞；无密钥Web/生产密钥托管/证书多行/外部live/插件生命周期/会话安全，合成本地协议不冒充真实Provider。完整diff、API/数据/权限/日志影响、逐命令退出码和保护见[AF-023记录](../execution/AF-023.md)及.artifacts/af-023/{command-ledger,handoff,validation}.json。未add/commit/push/分支/PR/merge/tag/发行/部署；**Trea待复核、人工待验**，交付后停写，不接续。

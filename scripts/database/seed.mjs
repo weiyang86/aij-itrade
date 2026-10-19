@@ -12,6 +12,7 @@ import rbacPolicy from "../rbac-policy.cjs";
 import menuPolicy from "../menu-policy.cjs";
 import dictionaryPolicy from "../dictionary-policy.cjs";
 import configurationPolicy from "../configuration-policy.cjs";
+import secretPolicy from "../secret-policy.cjs";
 
 const require = createRequire(join(repositoryRoot, "apps/api/package.json"));
 const bcrypt = require("bcryptjs");
@@ -24,7 +25,7 @@ const reject = (code, message) => { throw new SeedError(code, message); };
 export function seedArguments(args) {
   if (args.filter(a => a === "--").length > 1) reject("ARGUMENTS", "Only one optional -- separator is allowed");
   const [mode, ...flags] = args.filter(a => a !== "--"); profile(mode);
-  let acceptanceId, generateCredentials = false, adminUsers = false, rbacManagement = false, menuManagement = false, dictionaries = false, configuration = false;
+  let acceptanceId, generateCredentials = false, adminUsers = false, rbacManagement = false, menuManagement = false, dictionaries = false, configuration = false, secrets = false;
   for (let i = 0; i < flags.length; i++) {
     if (flags[i] === "--acceptance" && acceptanceId === undefined && /^[a-f0-9]{16}$/.test(flags[i + 1] || "")) acceptanceId = flags[++i];
     else if (flags[i] === "--generate-credentials" && !generateCredentials) generateCredentials = true;
@@ -32,10 +33,11 @@ export function seedArguments(args) {
     else if (flags[i] === "--rbac-management" && !rbacManagement) rbacManagement = true;
     else if (flags[i] === "--menus" && !menuManagement) menuManagement = true;
     else if (flags[i] === "--dictionaries" && !dictionaries) dictionaries = true;
+    else if (flags[i] === "--secrets" && !secrets) secrets = true;
     else if (flags[i] === "--configuration" && !configuration) configuration = true;
-    else reject("ARGUMENTS", "Usage: db:seed -- dev|test [--acceptance ID] [--generate-credentials] [--admin-users] [--rbac-management] [--menus] [--dictionaries] [--configuration]");
+    else reject("ARGUMENTS", "Usage: db:seed -- dev|test [--acceptance ID] [--generate-credentials] [--admin-users] [--rbac-management] [--menus] [--dictionaries] [--configuration] [--secrets]");
   }
-  return { mode, acceptanceId, generateCredentials, ...(adminUsers ? { adminUsers: true } : {}), ...(rbacManagement ? { rbacManagement: true } : {}), ...(menuManagement ? { menuManagement: true } : {}), ...(dictionaries ? { dictionaries: true } : {}), ...(configuration ? { configuration: true } : {}) };
+  return { mode, acceptanceId, generateCredentials, ...(adminUsers ? { adminUsers: true } : {}), ...(rbacManagement ? { rbacManagement: true } : {}), ...(menuManagement ? { menuManagement: true } : {}), ...(dictionaries ? { dictionaries: true } : {}), ...(configuration ? { configuration: true } : {}), ...(secrets ? { secrets: true } : {}) };
 }
 
 export function validateInitialPassword(value) {
@@ -115,12 +117,12 @@ async function registerDefinition(client, definition) {
   if (current.resource_type !== "api" || current.module !== "core" || current.action !== definition.action || current.api_path !== definition.path) reject("PERMISSION_NAMESPACE_OCCUPIED", "Management permission namespace is occupied; no overwrite");
   return { code: definition.code, created: inserted.rowCount === 1, grantsReconciled: false };
 }
-export async function seedDatabase({ mode, acceptanceId, generateCredentials = false, adminUsers = false, rbacManagement = false, menuManagement = false, dictionaries = false, configuration = false }, input = process.env) {
+export async function seedDatabase({ mode, acceptanceId, generateCredentials = false, adminUsers = false, rbacManagement = false, menuManagement = false, dictionaries = false, configuration = false, secrets = false }, input = process.env) {
   profile(mode);
   const values = readDatabaseEnvironment(mode, input, acceptanceId);
   const target = resolveDatabaseTarget(mode, values, acceptanceId);
   if ((values.RUNTIME_PROFILE || "host") !== "host" || (values.PROJECT_ID || "aij-foundation") !== "aij-foundation") reject("PROJECT_IDENTITY", "This seed only owns the aij-foundation host");
-  if (acceptanceId && !["AF-012", "AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022"].includes(acceptanceRecord(mode, acceptanceId).task)) reject("ACCEPTANCE_TASK", "Seed requires a registered Seed/auth acceptance database");
+  if (acceptanceId && !["AF-012", "AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023"].includes(acceptanceRecord(mode, acceptanceId).task)) reject("ACCEPTANCE_TASK", "Seed requires a registered Seed/auth acceptance database");
   const request = credentials(mode, target, values, generateCredentials); // Missing/template inputs fail before any connection.
   await migrate({ mode, action: "status", acceptanceId }, input); // Includes managed preflight, actual identity/checksum/pending checks. No deploy.
   return withDatabase(mode, values, async (client, checkedTarget, identity) => {
@@ -132,12 +134,14 @@ export async function seedDatabase({ mode, acceptanceId, generateCredentials = f
       const rbac = []; if (rbacManagement) for (const definition of rbacPolicy.RBAC_DEFINITIONS) rbac.push(await registerDefinition(client, definition));
       const menu = menuManagement ? await registerDefinition(client, menuPolicy.MENU_DEFINITION) : undefined;
       const dictionary = dictionaries ? await registerDefinition(client, dictionaryPolicy.DICTIONARY_DEFINITION) : undefined;
+      // Configuration secret-ref writes explicitly depend on the secret-management catalog definition.
+      const secret = secrets || configuration ? await registerDefinition(client, secretPolicy.SECRET_DEFINITION) : undefined;
       const config = configuration ? await registerDefinition(client, configurationPolicy.CONFIGURATION_DEFINITION) : undefined;
       const admin = await createAdmin(client, request, mode, target);
       await client.query("COMMIT");
       return { status: "SEEDED", target: checkedTarget, identity, ...project, username: seedIdentity.username, admin,
         credentials: { source: request.source, file: request.path, scope: "initial-only; existing passwords and role assignments are preserved" },
-        menusCreated: 0, permission: "bootstrap marker; route authorization requires explicit server declarations", ...(capability ? { adminUsers: capability } : {}), ...(rbacManagement ? { rbacManagement: rbac } : {}), ...(menu ? { menuManagement: menu } : {}), ...(dictionary ? { dictionaries: dictionary } : {}), ...(config ? { configuration: config } : {}) };
+        menusCreated: 0, permission: "bootstrap marker; route authorization requires explicit server declarations", ...(capability ? { adminUsers: capability } : {}), ...(rbacManagement ? { rbacManagement: rbac } : {}), ...(menu ? { menuManagement: menu } : {}), ...(dictionary ? { dictionaries: dictionary } : {}), ...(config ? { configuration: config } : {}), ...(secret ? { secrets: secret } : {}) };
     } catch (error) { await client.query("ROLLBACK"); throw error; }
   }, { acceptanceId });
 }

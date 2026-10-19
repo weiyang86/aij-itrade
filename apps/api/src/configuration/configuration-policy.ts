@@ -1,5 +1,6 @@
 // Directed source scoped resolution; fixed schema replaces unbounded arbitrary config/env values.
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
+import { parseSecretRef } from "../secret-center/secret-ref";
 export const CONFIG_SCOPES = ["global", "organization", "project"] as const;
 export type ConfigScope = typeof CONFIG_SCOPES[number];
 export type TrustedProjectContext = { projectId: string; organizationId: string };
@@ -24,7 +25,7 @@ export function definitionFor(key: string): ConfigDefinition {
 }
 export function parseTypedConfig(key: string, raw: string, valueType: string): string | number | boolean {
   const def = definitionFor(key); if (valueType !== def.type) throw new BadRequestException("Configuration type mismatch");
-  if (key === "private.integrationRef") { if (!/^env:\/\/AIJ_[A-Z0-9_]{3,64}$/.test(raw)) throw new BadRequestException("Opaque registered reference required"); return raw; }
+  if (key === "private.integrationRef") return parseSecretRef(raw).ref;
   if (key === "brand.displayName" && (!/^\S(?:[^\r\n]{0,62}\S)?$/.test(raw) || /secret|password|token|credential|bearer|sk-|<|>/i.test(raw))) throw new BadRequestException("Invalid display name");
   if (key === "brand.primaryColor" && !/^#[0-9a-fA-F]{6}$/.test(raw)) throw new BadRequestException("Invalid brand color");
   if (key === "brand.logoPath" && !/^\/(?:[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*(?:\.(?:svg|png|jpg|webp))?)?$/.test(raw)) throw new BadRequestException("Invalid brand path");

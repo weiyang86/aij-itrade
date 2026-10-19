@@ -1,5 +1,7 @@
 # AF-022 分层配置与公开上下文API
 
+AF-023当前增量：已接收AF-022；SecretRefPort及env/加密本地SecretStore已接入。敏感配置写额外要求admin.secret.manage，--configuration显式登记该权限依赖但不修复grant；local://引用可绑定，轮换时原子重绑/version+1，清除后消费拒绝。原阶段描述按历史保留，当前协议/实际地址与凭据路径见[密钥引用指南](SECRET_CENTER_API.md)。
+
 唯一实现为configuration模块，定向适配来源同名模块的scopeIdFor/chooseConfigCandidate、可信项目上下文、读写/投影机制。复用既有Prisma、全局JWT/RBAC、ManagementAccessService写锁/审计。Schema与两份迁移不变；不迁SysConfig旧fallback、原品牌/客户/默认Prompt或环境绑定。项目组织是运营归属，不是客户Workspace权限边界。
 
 ## 1. 接口与可信上下文

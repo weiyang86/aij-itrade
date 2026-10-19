@@ -144,3 +144,9 @@ AF-017 prepare只调用已注册rbac-enforcement-manual.mjs，复用唯一auth-m
 复用AF-021185+2，追加configuration.test.mjs16项及configuration-manual.test.mjs5项，共206+2；报告/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation/.artifacts/verification/AF-022/run-yvLLG7/report.json，2前置+11step全部exit0。真实scope/版本/关联审计、私有高层遮蔽、公开白名单、项目停用、两个插入失败回滚、锁等待撤权和断自身逻辑库恢复/零池均执行。Schema保持，不改前序快照归属；只写已声明AF-021回归合成库和AF-022库/本机忽略产物，testDatabase=true/uniqueWriter=false，无源码探针或未声明服务。
 
 早期失败与最终整套通过分开留证据，不拼接PASS或放宽超时。普通verify前Writer用node scripts/verification/configuration-manual.mjs stop核对PID/PPID/CWD/命令/birth和零池；恢复走注册prepare，不重置密码/角色/配置，不清库。Trea不运行准备，PREPARED不替人工；[配置指南](../../docs/development/CONFIGURATION_API.md)。
+
+## AF-023 密钥引用校验与人工准备
+
+继承AF-022206项+2宿主，增加secrets.test.mjs16项和secrets-manual.test.mjs5项：227结构化有效项+2宿主，2前置+13step均0，报告`/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation/.artifacts/verification/AF-023/run-16DfZb/report.json`。注册testFiles指向真实断言；env/local实际解析、加密篡改/错误key闭合、六入口401/403、配置角色探测拒绝、原子引用轮换与三次真实本地HTTP下游请求、清除、并发/旧时间戳、global/foreign边界、同JWT撤权及真正advisory等待、audit/change双失败全回滚/移除自身trigger/function、断自身逻辑库恢复/零池均实跑。离线fixture只证明协议，不冒充外部live；Schema快照和两迁移不变。
+
+本项声明testDatabase=true、uniqueWriter=false，不改源码探针或启停DB容器；只写合成库和忽略凭据/加密SecretStore/证据。runner只为AF-023显式允许prepare写.local-data/secrets，不给未知任务全局空PASS。prepare只执行secrets-manual.mjs prepare，已有PID/库/账号/本机值文件不重置；Trea不运行。复核前交指定Writer执行node scripts/verification/secrets-manual.mjs stop，核验PID/PPID/CWD/命令/birth及零池后普通verify；恢复用注册prepare。当前账号/真实地址/文件路径见[密钥指南](../../docs/development/SECRET_CENTER_API.md)。未知AF-024/非法manual均2；早期失败及修正保留，不把跳过当前置通过。

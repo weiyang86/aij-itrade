@@ -2,9 +2,9 @@
 
 AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程装配、运行时和系统插件；轻企业务由独立的 `qingqi-ai-consultant` 仓库维护。
 
-**当前阶段：P2；AF-022 项目分层配置与公开上下文API已实现，Trea待复核、人工待验。** 前置AF-021已接收并提交e961144。复用已有配置Schema/版本关联与Prisma/JWT/RBAC/事务审计，project>organization>global分层、乐观并发、公开字段白名单及项目停用拒绝均真实验证；不复制原品牌/客户资料，不执行环境脚本。
+**当前阶段：P2；AF-023 密钥引用解析与受控后台配置已实现，Trea待复核、人工待验。** 前置AF-022已接收并提交b39984a。复用唯一Prisma/JWT/RBAC/配置与审计，新增SecretRef端口、env/加密本地适配器、引用登记/轮换/清除；API不返回密钥值。
 
-普通verify206结构化有效项+2宿主、13条前置/step、Prisma编译/API构建/lint/typecheck均exit0。早期测试失败/超时与完整最终结果分别保留。当前人工API PID5626在loopback3656，Web未启动。实际账号/忽略密码文件/步骤见[配置API指南](docs/development/CONFIGURATION_API.md)，diff/完整命令/保护证据见[AF-022执行记录](docs/execution/AF-022.md)。
+普通verify227结构化有效项+2宿主、15条前置/step、Prisma编译/API构建/lint/typecheck均exit0。当前人工API PID25301在loopback3656，Web未启动。账号/忽略凭据文件/操作见[密钥引用API指南](docs/development/SECRET_CENTER_API.md)，完整命令/diff/保护见[AF-023执行记录](docs/execution/AF-023.md)。ExFAT权限限制与加密边界已如实记录，合成HTTP fixture不代表外部接入。
 
 ## 从这里检查
 
@@ -142,3 +142,5 @@ AF-014来源与适配见SOURCE_PROVENANCE第14节。只读GET /api/admin/permiss
 AF-015来源与适配见SOURCE_PROVENANCE第15节。管理员API明确绑定admin.user.manage，Seed需显式--admin-users注册定义，原角色授权不自动扩大或恢复；当前七路由与超级/角色/自操作边界、改密不撤销旧JWT的限制见管理员管理指南。
 
 AF-016来源与适配见SOURCE_PROVENANCE第16节；角色软删清权限关联、权限有引用不硬删；显式--rbac-management只注册定义而不恢复角色授权。当前范围与人工服务以角色权限指南为准。
+
+AF-023当前文档：[密钥引用API](docs/development/SECRET_CENTER_API.md) · [执行记录](docs/execution/AF-023.md)。AF-022及更早条目保留历史，不替代本轮现场。

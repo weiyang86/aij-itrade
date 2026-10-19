@@ -306,3 +306,11 @@ Schema/initial/依赖/源许可证保持；无来源.env、历史迁移/ledger�
 保留scopeIdFor/chooseConfigCandidate的可信归属、三层解析、configValue类型/公开投影和变更机制。移除源default-org/default-project常量、SysConfig旧fallback、plugin scope与原审计模块依赖，按当前runtime.projectId/environment定位合成项目；固定六key/schema、真正状态校验、乐观版本和同事务审计/变更。原公开投影先过滤再解析会暴露低层，改先解析再过滤；档案brand/meta/legalEntity不透传。引用仅格式/已有元数据检查，不复制Secret adapter或读取env；不迁源品牌/配置载荷/客户/业务Prompt。
 
 ConfigurationModule唯一实现公开宿主消费；复用管理写锁/JWT/RBAC/Prisma，ManagementAccessService.audit只返回创建行供FK链接。Schema、两SQL、manifest/锁/旧业务实现保持。源Git/index/Schema/Admin/定向configuration文件hash保持，不移动/删除/改源文件，不读原.env/历史迁移/上传/真实数据或连接源15435。许可证缺项及All rights reserved边界沿用，不推定公开分发授权；无发布。证据.artifacts/af-022/{baseline,handoff}.json及[AF-022记录](../execution/AF-022.md)。
+
+## 23. AF-023 密钥引用端口与受控后台定向适配
+
+目标dev@b39984a4f12baefb4303529fc444524f9b644992干净开始，前置AF-022已接收。源HEAD仍为cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb；仅定向读apps/api/src/secret-center七个文件，源Git/index/Schema/Admin定向hash和这七文件SHA保存.artifacts/af-023/baseline.json。F00 M06与SecretReference owner为AIJ secret-center，ScopedConfig/ConfigurationChange为configuration，AuditLog仍为core。
+
+保留原parseSecretRef、env adapter、resolveTrusted、元数据/检查/后台入口形态；移除legacy裸变量回退、任意env名、description自由文本和旧Audit/Auth依赖，改严格命名空间/DTO、既有JWT/RBAC/写锁/审计owner及原子版本事件。没有整拷源模块或引入原secret/环境/数据。新增的AES-256-GCM本地只读适配器与显式SecretRefPort为本任务实现；源只有env，不能把加密本地能力伪称已迁实现。原redaction文件定向阅读但不复制成第二日志owner，现有全局安全错误和无值审计负责去敏。
+
+ConfigurationModule公开消费唯一端口，Secret轮换与已绑定配置引用/版本/变更审计同事务；无Schema/迁移/依赖/Web变更。真实文件/HTTP/DB及合成下游协议测试，不连接真实Provider。源Git/index/定向hash和原15435容器元数据保持，未读原.env/客户/上传/历史迁移或连接原DB。许可证缺项和All rights reserved边界仍有效，不推定公开分发授权、不发布；详见[AF-023](../execution/AF-023.md)。

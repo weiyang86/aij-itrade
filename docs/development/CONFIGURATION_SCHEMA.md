@@ -1,5 +1,7 @@
 # 配置、密钥引用与审计Schema（AF-008）
 
+AF-023当前增量：已接收AF-022；SecretRefPort及env/加密本地SecretStore已接入。敏感配置写额外要求admin.secret.manage，--configuration显式登记该权限依赖但不修复grant；local://引用可绑定，轮换时原子重绑/version+1，清除后消费拒绝。原阶段描述按历史保留，当前协议/实际地址与凭据路径见[密钥引用指南](SECRET_CENTER_API.md)。
+
 AF-022当前服务/优先级/版本/公开过滤与实际人工API见[配置指南](CONFIGURATION_API.md)；本文原阶段模型数、旧PID与未实现状态按历史保留，不作当前进程归属或完整功能结论。
 
 日期2026-10-19。唯一实现仍为`apps/api/prisma/schema.prisma`，沿用Prisma/client6.19.0。新增六模型，原十二模型/两枚举定义不变，当前共18模型/2枚举；本项不迁SysConfig或其他未指派模型。
