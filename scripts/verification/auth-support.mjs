@@ -5,20 +5,22 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { acceptanceRecord, assertLocalPath, repositoryRoot } from "../database/connection.mjs";
 
-export function authKeys(id) {
-  const lease = acceptanceRecord("test", id); assert.equal(lease.task, "AF-013");
+export function authKeys(id, task = "AF-013") {
+  assert.ok(["AF-013", "AF-014"].includes(task));
+  const lease = acceptanceRecord("test", id); assert.equal(lease.task, task);
   const directory = join(repositoryRoot, ".local-data/auth/test", lease.database), path = join(directory, "keys.json");
   assertLocalPath(path); execFileSync("git", ["--no-optional-locks", "check-ignore", "--quiet", path], { cwd: repositoryRoot });
   if (!existsSync(path)) {
     mkdirSync(directory, { recursive: true, mode: 0o700 });
-    writeFileSync(path, JSON.stringify({ task: "AF-013", repository: repositoryRoot, instanceId: lease.instanceId, database: lease.database, JWT_SECRET: randomBytes(32).toString("hex") }, null, 2) + "\n", { flag: "wx", mode: 0o600 });
+    writeFileSync(path, JSON.stringify({ task, repository: repositoryRoot, instanceId: lease.instanceId, database: lease.database, JWT_SECRET: randomBytes(32).toString("hex") }, null, 2) + "\n", { flag: "wx", mode: 0o600 });
   }
   const value = JSON.parse(readFileSync(path, "utf8"));
-  assert.equal(value.task, "AF-013"); assert.equal(value.repository, repositoryRoot); assert.equal(value.instanceId, lease.instanceId); assert.equal(value.database, lease.database);
+  assert.equal(value.task, task); assert.equal(value.repository, repositoryRoot); assert.equal(value.instanceId, lease.instanceId); assert.equal(value.database, lease.database);
   return { path, secret: value.JWT_SECRET };
 }
-export function authEnvironment(id, secret) {
-  assert.equal(acceptanceRecord("test", id).task, "AF-013");
+export function authEnvironment(id, secret, task = "AF-013") {
+  assert.ok(["AF-013", "AF-014"].includes(task));
+  assert.equal(acceptanceRecord("test", id).task, task);
   return { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.TMPDIR, LANG: "C.UTF-8", LC_ALL: "C.UTF-8",
     RUNTIME_PROFILE: "host", PROJECT_ID: "aij-foundation", APP_ENV: "test", NODE_ENV: "test", DATABASE_ACCEPTANCE_ID: id,
     AUTH_ENABLED: "true", DATABASE_ENABLED: "true", STORAGE_ENABLED: "false", ENABLED_PLUGINS: "", JWT_SECRET: secret,

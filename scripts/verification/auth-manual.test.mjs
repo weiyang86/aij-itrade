@@ -10,6 +10,7 @@ import { applicationSessions } from "./readiness-support.mjs";
 import { inspectApi } from "./readiness-manual.mjs";
 
 test("manual auth preparation owns actual main, preserves credentials and shuts down cleanly", { timeout: 55000 }, async t => {
+  await assertPortAvailable(3656);
   const parent = join(repositoryRoot, ".artifacts/af-013/manual-test"); mkdirSync(parent, { recursive: true }); const root = mkdtempSync(join(parent, "run-")); let state;
   const hash = path => createHash("sha256").update(readFileSync(path)).digest("hex");
   function run(action) {

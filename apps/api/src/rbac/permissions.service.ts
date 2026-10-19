@@ -1,0 +1,49 @@
+import { ForbiddenException, Injectable, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import { PrismaService } from "../prisma/prisma.service";
+import { validPermissionCodes } from "../common/decorators/permissions.decorator";
+
+@Injectable()
+export class PermissionsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async database<T>(operation: () => Promise<T>): Promise<T> {
+    if (!(await this.prisma.readiness()).ready) throw new ServiceUnavailableException("Authorization service unavailable");
+    try { return await operation(); }
+    catch (error) {
+      if (error instanceof UnauthorizedException || error instanceof ForbiddenException) throw error;
+      throw new ServiceUnavailableException("Authorization service unavailable");
+    }
+  }
+  private async readCurrent(client: Prisma.TransactionClient, id: string) {
+    const user = await client.sysUser.findFirst({ where: { id, status: "active", deletedAt: null }, select: { id: true, isSuperAdmin: true,
+      userRoles: { where: { role: { status: "active", deletedAt: null } }, select: { role: { select: { roleCode: true,
+        permissions: { where: { permission: { status: "active" } }, select: { permission: { select: { permissionCode: true } } } } } } } } } });
+    if (!user) throw new UnauthorizedException("Invalid administrator");
+    return { id: user.id, isSuperAdmin: user.isSuperAdmin, roles: [...new Set(user.userRoles.map(link => link.role.roleCode))].sort(),
+      permissions: [...new Set(user.userRoles.flatMap(link => link.role.permissions.map(grant => grant.permission.permissionCode)))].sort() };
+  }
+  current(id: string) { return this.database(() => this.readCurrent(this.prisma, id)); }
+
+  async requirePermissions(id: string, required: string[], correlationId?: string) {
+    if (!validPermissionCodes(required)) throw new ForbiddenException("Permission denied");
+    return this.database(async () => {
+      const passed = await this.prisma.$transaction(async client => {
+        const user = await this.readCurrent(client, id);
+        const active = await client.sysPermission.findMany({ where: { permissionCode: { in: required }, status: "active" }, select: { permissionCode: true } });
+        return required.every(code => active.some(permission => permission.permissionCode === code)) &&
+          (user.isSuperAdmin || required.every(code => user.permissions.includes(code)));
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 2000 });
+      if (!passed) {
+        // No request body, raw URL, JWT or client-supplied role/identity snapshots.
+        await this.prisma.auditLog.create({ data: { module: "rbac", action: "permission_denied", userId: id, resourceType: "permission", status: "failed",
+          errorMessage: "permission_denied", requestSummary: { requiredPermissions: [...new Set(required)], correlationId: correlationId || "unavailable" } } });
+        throw new ForbiddenException("Permission denied");
+      }
+    });
+  }
+  catalog() {
+    return this.database(() => this.prisma.sysPermission.findMany({ where: { status: "active" }, orderBy: { permissionCode: "asc" },
+      select: { permissionCode: true, permissionName: true, resourceType: true, module: true, action: true } }));
+  }
+}

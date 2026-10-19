@@ -6,6 +6,8 @@
 
 ## 1. 当前实际状态
 
+2026-10-19 AF-014：RbacModule公开导出唯一PermissionsService/PermissionsGuard，宿主按AUTH_ENABLED组合并通过其imports复用AuthModule与唯一Prisma。Permissions声明类/方法AND且无隐式开放；Guard只接受JWT建立的id，Service在RepeatableRead事务中重查active用户/未软删active角色/active权限及关联。真正DB超级管理员也不能绕过未注册/停用权限定义，角色名与Token角色声明无特权。GET /admin/permissions/my提供当前自身上下文；GET /admin/permissions绑定已有aij.bootstrap.admin只读目录，不迁管理CRUD或菜单。拒绝审计仅核心rbac固定状态/必需code/关联ID，认证与RBAC共用既有错误去敏owner。Schema/initial/Prisma/JWT实现和manifest/锁保持；202+2、真实DB/HTTP和门禁通过。当前地址/范围见[RBAC指南](../development/RBAC_AUTHORIZATION.md)与CURRENT_STATE第21节，以下保留历史。
+
 2026-10-19 AF-013：唯一auth owner为apps/api/src/auth，Controller处理登录/me、LoginDto限制字符串及bcrypt字节长度，AuthService复用唯一PrismaService与Seed hash，JwtAuthGuard严格验证签名/项目/环境/issuer/audience/admin/时间并重查当前active且未软删身份。JwtModule公开导出，AppModule按AUTH_ENABLED组合；无包/宿主双份实现。请求关联前移到middleware以覆盖Guard/JSON错误，认证错误固定去敏。最小登录成功/失败审计写现有AuditLog，不迁通用审计服务。Schema/initial保持；177注册用例+2原宿主、质量门禁通过，人工API3656保留，Web未运行。RBAC/菜单授权、客户认证、刷新/注销撤销与文件插件仍未实现；详见[管理员认证](../development/ADMIN_AUTHENTICATION.md)及CURRENT_STATE第20节。以下AF-012及更早为历史。
 
 2026-10-19 AF-012：唯一Seed实现scripts/database/seed.mjs、薄根入口db:seed；复用connection的受保护pg工具及migrate status身份/资源/账本链，不新增ORM服务或HTTP。仅AIJ configuration组织/项目和core管理员/RBAC合成初始数据，权限为data标识无路由/菜单，项目不替代Workspace授权。已有密码/状态/角色/授权和项目资料只保留，Seed不做权限恢复。bcryptjs沿源3.0.3、hash cost12；Schema/initial与唯一Prisma服务不变。114项及质量门禁通过；当前无Web/API监听，人工验收为新AF-012逻辑库。详细规则见[最小Seed](../development/MINIMAL_SEED.md)和CURRENT_STATE第19节，下方均为历史阶段。

@@ -209,3 +209,18 @@ API manifest新增精确bcryptjs3.0.3、锁文件仅增加此包；实际安装/
 明确适配：移除源开发secret fallback/7d/旧qingqi-api与admin audience，改本项目/环境issuer、专用audience/用途、HS256/15分钟和强随机本机key；不带roles/permissions快照，Guard重查当前身份，认证与DB故障401/503分开；加DTO字节边界/未知用户dummy bcrypt、去敏错误与前置关联ID。源logout只写审计不撤销，本项不迁该入口；客户认证、RBAC授权/菜单、刷新/撤销均不宣称已实现。
 
 Schema/initial/Prisma实现、源环境/历史迁移/会员和业务数据不迁。仅扩展显式AF-013验收库白名单，原dev/test不放宽；合成Seed、登录/HTTP、真实自身逻辑DB断连恢复/关闭池和人工main生命周期已验证。源码来源版权/许可缺项与All rights reserved边界持续适用，不能推定MIT或公开分发授权，不发布包。详细结果与保护证据见[AF-013](../execution/AF-013.md)、.artifacts/af-013/{baseline,handoff}.json；Trea待复核、人工待验。
+
+## 14. AF-014 RBAC权限守卫定向适配
+
+日期2026-10-19，唯一Writer Codex；AF-013已由负责人接收。目标开始dev@6d3f444b4893d98411d9643bd202d7c5147ab5c3且干净，源仍dev@cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb。按F00 M03（认证/权限/日志）与M18现有核心模型owner定向读取两个权限文件，以及admin.controller前17行/权限装饰使用位置作消费上下文，不复制Admin混合Controller/Service、业务权限常量或插件实现，不重扫原库。
+
+| 源路径 | SHA-256 |
+| --- | --- |
+| apps/api/src/common/guards/permissions.guard.ts | 888e91d28ad8fb49b35098e654b2578d285de9b601c39fd5062279a0965aa32b |
+| apps/api/src/common/decorators/permissions.decorator.ts | 148c58a2d84600f4639aebacb14f9be68c27e9c5fbd2fbcbc59eb51cb231a679 |
+
+沿用SetMetadata/Reflector、用户→角色→权限关系的当前DB查询、全部必需权限AND及Nest Guard机制；规则抽到唯一PermissionsService供守卫与只读自查共用。明确适配：不迁依赖未实现pluginPermission/plugin的检查，不把它当插件生命周期已迁；类/方法合并AND，缺/空/非法声明失败关闭；过滤用户/角色/权限状态与角色软删，去掉super_admin角色名旁路，仅DB isSuperAdmin且全部权限定义active时允许越过角色关联授权；判权读取用RepeatableRead事务、DB失败503固定去敏。不是全量复制原guard。
+
+本项只读Controller、最小拒绝审计、错误filter范围扩展和安全合成fixture/校验为本库适配；RbacModule公开导出，宿主消费现有AuthModule/Prisma/JWT，无镜像实现。Schema/initial及模型owner保持；root/API manifest和锁文件无新增依赖或版本变更。现有aij.bootstrap.admin仅绑定限定只读目录，未迁业务权限/菜单/旧用户/真实数据。账号、随机初始密码和JWT key只在本机忽略文件，原env/node_modules/历史迁移/客户数据/上传不复制，原15435不连接。
+
+源Git/index/Schema与两个源文件hash保持；版权/许可缺项及All rights reserved边界继续有效，不推定MIT或公开分发授权，不发布包。真实202+2、命令/退出码、人工环境与限制见[AF-014](../execution/AF-014.md)和.artifacts/af-014/{baseline,handoff}.json；Trea待复核、人工待验。

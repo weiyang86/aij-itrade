@@ -11,22 +11,29 @@ import { assertPortAvailable } from "../port-availability.mjs";
 import { authEnvironment, authKeys } from "./auth-support.mjs";
 import { inspectApi } from "./readiness-manual.mjs";
 import { applicationSessions, waitReady } from "./readiness-support.mjs";
+import { prepareRbacFixture } from "./rbac-fixture.mjs";
 
-const directory = join(repositoryRoot, ".artifacts/af-013"), statePath = join(directory, "manual.json");
+function location(task) {
+  assert.ok(["AF-013", "AF-014"].includes(task));
+  const directory = join(repositoryRoot, ".artifacts", task.toLowerCase());
+  return { directory, statePath: join(directory, "manual.json") };
+}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const save = state => { assertLocalPath(statePath); writeFileSync(statePath, JSON.stringify(state, null, 2) + "\n", { mode: 0o600 }); };
+const save = state => { const { statePath } = location(state.task); assertLocalPath(statePath); writeFileSync(statePath, JSON.stringify(state, null, 2) + "\n", { mode: 0o600 }); };
 function assertOwned(state, actual) {
-  assert.equal(state.task, "AF-013"); assert.equal(acceptanceRecord("test", state.acceptanceId).task, "AF-013");
+  location(state.task); assert.equal(acceptanceRecord("test", state.acceptanceId).task, state.task);
   assert.equal(actual.pid, state.pid); assert.equal(actual.command, state.process.command); assert.equal(actual.birth, state.process.birth);
   assert.equal(actual.cwd, resolve(repositoryRoot, "apps/api"));
   assert.equal(actual.command, process.execPath + " " + resolve(repositoryRoot, "apps/api/dist/main.js"));
 }
-async function locked(operation) {
+async function locked(task, operation) {
+  const { directory } = location(task);
   assertLocalPath(directory); mkdirSync(directory, { recursive: true, mode: 0o700 }); const path = join(directory, "manual.lock");
   writeFileSync(path, JSON.stringify({ pid: process.pid, ppid: process.ppid, cwd: process.cwd() }), { flag: "wx", mode: 0o600 });
   try { return await operation(); } finally { unlinkSync(path); }
 }
 async function stop(state) {
+  const { directory } = location(state.task);
   const actual = inspectApi(state.pid);
   if (actual) {
     assertOwned(state, actual);
@@ -34,53 +41,58 @@ async function stop(state) {
     process.kill(state.pid, "SIGTERM");
   }
   for (let i = 0; i < 50; i++) {
-    if (!inspectApi(state.pid) && (await applicationSessions(state.acceptanceId, "AF-013")).length === 0) {
+    if (!inspectApi(state.pid) && (await applicationSessions(state.acceptanceId, state.task)).length === 0) {
       state.status = "STOPPED"; state.sessions = []; save(state); return state;
     }
     await sleep(100);
   }
   throw new Error("Owned API or pool did not close; no force kill");
 }
-export async function prepareAuthManual() {
-  return locked(async () => {
+export async function prepareAuthManual(task = "AF-013") {
+  const { directory, statePath } = location(task);
+  return locked(task, async () => {
     const previous = existsSync(statePath) ? JSON.parse(readFileSync(statePath, "utf8")) : undefined;
+    if (previous) assert.equal(previous.task, task);
     if (previous?.status === "PREPARED") {
       const actual = inspectApi(previous.pid);
       if (actual) { assertOwned(previous, actual); await waitReady(); return previous; }
     }
     await assertPortAvailable(3656);
-    let lease, seeded;
+    let lease, seeded, accounts = previous?.accounts;
     if (previous) {
-      assert.equal(previous.task, "AF-013"); lease = acceptanceRecord("test", previous.acceptanceId);
+      assert.equal(previous.task, task); lease = acceptanceRecord("test", previous.acceptanceId);
       await migrate({ mode: "test", action: "status", acceptanceId: lease.id });
       // Existing accounts and initial files are never reset, even after a manual password change.
       assertLocalPath(previous.initialPasswordFile); assert.ok(existsSync(previous.initialPasswordFile));
     } else {
-      lease = await createAcceptance("test", "AF-013"); await migrate({ mode: "test", action: "deploy", acceptanceId: lease.id });
-      seeded = await seedDatabase({ mode: "test", acceptanceId: lease.id, generateCredentials: true });
+      lease = await createAcceptance("test", task); await migrate({ mode: "test", action: "deploy", acceptanceId: lease.id });
+      if (task === "AF-014") { const fixture = await prepareRbacFixture(lease.id); seeded = fixture.seed; accounts = fixture.accounts; }
+      else seeded = await seedDatabase({ mode: "test", acceptanceId: lease.id, generateCredentials: true });
     }
-    const keys = authKeys(lease.id), runId = randomUUID(), logFile = join(directory, "manual-" + runId + ".log"); assertLocalPath(logFile);
+    const keys = authKeys(lease.id, task), runId = randomUUID(), logFile = join(directory, "manual-" + runId + ".log"); assertLocalPath(logFile);
     const fd = openSync(logFile, "wx", 0o600);
     const child = spawn(process.execPath, [resolve(repositoryRoot, "apps/api/dist/main.js")], { cwd: resolve(repositoryRoot, "apps/api"), detached: true,
-      env: Object.fromEntries(Object.entries(authEnvironment(lease.id, keys.secret)).filter(([, v]) => v !== undefined)), stdio: ["ignore", fd, fd] });
+      env: Object.fromEntries(Object.entries(authEnvironment(lease.id, keys.secret, task)).filter(([, v]) => v !== undefined)), stdio: ["ignore", fd, fd] });
     closeSync(fd); assert.ok(child.pid); child.unref();
     let actual;
     for (let i = 0; i < 20; i++) { await sleep(100); actual = inspectApi(child.pid); if (actual?.cwd && actual?.birth) break; }
     assert.ok(actual); const p = profile("test");
-    const state = { task: "AF-013", status: "STARTING", runId, pid: child.pid, process: actual, acceptanceId: lease.id, database: lease.database,
-      username: "aij-admin", initialPasswordFile: seeded?.credentials.file ?? previous.initialPasswordFile, jwtKeyFile: keys.path,
+    const state = { task, status: "STARTING", runId, pid: child.pid, process: actual, acceptanceId: lease.id, database: lease.database,
+      username: "aij-admin", ...(accounts ? { accounts } : {}), initialPasswordFile: seeded?.credentials.file ?? previous.initialPasswordFile, jwtKeyFile: keys.path,
       databaseRole: p.user, databasePasswordFile: p.secretFile, logFile,
       healthUrl: "http://localhost:3656/api/health", readyUrl: "http://localhost:3656/api/ready",
       loginUrl: "http://localhost:3656/api/auth/login", meUrl: "http://localhost:3656/api/auth/me",
-      stopCommand: "node scripts/verification/auth-manual.mjs stop", cleanup: "Stop only recorded owned API; retain synthetic databases/volumes/credentials. No reset/drop/down -v.",
-      scope: "Synthetic administrator, test environment only; no Web login, RBAC authorization, refresh or logout/revocation" };
+      stopCommand: "node scripts/verification/" + (task === "AF-014" ? "rbac" : "auth") + "-manual.mjs stop", cleanup: "Stop only recorded owned API; retain synthetic databases/volumes/credentials. No reset/drop/down -v.",
+      scope: "Synthetic test identity/permission observation only; no Web login, admin CRUD, refresh or logout/revocation",
+      permissionsUrl: "http://localhost:3656/api/admin/permissions", myPermissionsUrl: "http://localhost:3656/api/admin/permissions/my" };
     assertOwned(state, actual); save(state);
-    try { await waitReady(); state.status = "PREPARED"; state.sessions = await applicationSessions(lease.id, "AF-013"); save(state); return state; }
+    try { await waitReady(); state.status = "PREPARED"; state.sessions = await applicationSessions(lease.id, task); save(state); return state; }
     catch (error) { await stop(state); throw error; }
   });
 }
-export async function stopAuthManual() {
-  return locked(async () => { const state = JSON.parse(readFileSync(statePath, "utf8")); assert.equal(state.task, "AF-013"); return stop(state); });
+export async function stopAuthManual(task = "AF-013") {
+  const { statePath } = location(task);
+  return locked(task, async () => { const state = JSON.parse(readFileSync(statePath, "utf8")); assert.equal(state.task, task); return stop(state); });
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   try {

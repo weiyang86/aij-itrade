@@ -32,6 +32,8 @@ test("real Nest app responds with process health, correlation and isolated CORS"
     const invalidCorrelation = await fetch(`${baseUrl}/api/health`, { headers: { "x-correlation-id": "bad" } });
     assert.match(invalidCorrelation.headers.get("x-correlation-id") ?? "", /^[0-9a-f-]{36}$/);
     assert.equal((await fetch(`${baseUrl}/api/admin/users`)).status, 404);
+    assert.equal((await fetch(`${baseUrl}/api/admin/permissions`)).status, 404);
+    assert.equal((await fetch(`${baseUrl}/api/admin/permissions/my`)).status, 404);
     assert.equal((await fetch(`${baseUrl}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status, 404);
     assert.equal((await fetch(`${baseUrl}/api/plugins/qingqi-app`)).status, 404);
     const deniedOrigin = "https://unapproved.example";

@@ -1,5 +1,7 @@
 # 管理员与RBAC Schema（AF-006）
 
+AF-014当前增量：下文为Schema阶段历史，Schema/initial保持；现已消费唯一Prisma/JWT接入PermissionsGuard/Service及只读自查/目录，见[RBAC指南](RBAC_AUTHORIZATION.md)。权限只有status没有deletedAt，不宣称权限软删除；role.dataScope不提供客户租户/行级授权。
+
 2026-10-19 AF-007增量：另增5个AIJ identity模型，原7个core模型定义保持不变。下文保留AF-006范围；此前“会员未迁入”仅属AF-006阶段。当前身份Schema边界见[CLIENT_IDENTITY_SCHEMA](CLIENT_IDENTITY_SCHEMA.md)，尚无注册/找回/导出/注销服务。核心回归按7项owner清单检查，全部Schema的业务关系禁入仍执行，完整12模型集合由AF-007目标测试断言。
 
 唯一模型实现为 `apps/api/prisma/schema.prisma`，Prisma配置为 `apps/api/prisma.config.mjs`。来源与许可边界见 [SOURCE_PROVENANCE 第6节](../governance/SOURCE_PROVENANCE.md)，F00 owner原始记录保留于PRISMA_MODEL_OWNERSHIP.csv。本项只有Schema及客户端生成；没有在PostgreSQL建立以下表，也没有产品管理员账号。

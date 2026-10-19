@@ -5,7 +5,7 @@ import { HealthController } from "./health.controller";
 import { PluginRuntimeModule } from "./plugin-runtime/plugin-runtime.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { ReadyController } from "./ready.controller";
-import { AuthModule } from "./auth/auth.module";
+import { RbacModule } from "./rbac/rbac.module";
 
 @Module({})
 export class AppModule {
@@ -16,7 +16,7 @@ export class AppModule {
       imports: [
         ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, load: [() => runtime] }),
         PluginRuntimeModule.forRoot(runtime.enabledPlugins), PrismaModule,
-        ...(runtime.capabilities.auth ? [AuthModule] : [])
+        ...(runtime.capabilities.auth ? [RbacModule] : [])
       ],
       controllers: [HealthController, ReadyController]
     };

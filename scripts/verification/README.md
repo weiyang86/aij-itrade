@@ -1,4 +1,4 @@
-# 任务校验入口（AF-002建立，AF-003至AF-013扩展）
+# 任务校验入口（AF-002建立，AF-003至AF-014扩展）
 
 在仓库根目录用 Node24 / pnpm10 执行：
 
@@ -15,12 +15,14 @@ pnpm run verify:task -- AF-010
 pnpm run verify:task -- AF-011
 pnpm run verify:task -- AF-012
 pnpm run verify:task -- AF-013
+pnpm run verify:task -- AF-014
+pnpm run verify:task -- AF-014 --prepare-manual
 pnpm run verify:task -- AF-013 --prepare-manual
 pnpm run verify:task -- AF-011 --prepare-manual
 pnpm run verify:task -- AF-002 --prepare-manual
 ```
 
-当前注册AF-002至AF-013。AF-003含构建/HTTP；AF-004显式config-only无DB连接；AF-005有真实PostgreSQL/自有服务启停和合成哨兵写入，非只读校验。AF-009执行Prisma编译/85项Schema断言及公开类型检查，完整21模型/4枚举，无服务启动或DB连接，不是运行时验收。前序按owner子集保留断言，完整集合由其owner任务约束。CLI仅接受一个AF编号、至多一个可选--及--prepare-manual；当前未知AF-014实测exit2（AF-012阶段未知AF-013记录为历史），旧未知编号证据保留。
+当前注册AF-002至AF-014。AF-003含构建/HTTP；AF-004显式config-only无DB连接；AF-005有真实PostgreSQL/自有服务启停和合成哨兵写入，非只读校验。AF-009执行Prisma编译/85项Schema断言及公开类型检查，完整21模型/4枚举，无服务启动或DB连接，不是运行时验收。前序按owner子集保留断言，完整集合由其owner任务约束。CLI仅接受一个AF编号、至多一个可选--及--prepare-manual；当前未知AF-015实测exit2（早期未知编号记录均按阶段保留），旧未知编号证据保留。
 
 AF-010普通verify实际新建两个随机空验收库/归属文件、应用initial及账本，执行回滚的合成约束事务；53 CLI/目标+两组各9项=71项，非只读校验。testDatabase=true且test-database-target前置已声明；原dev/test不deploy，不改源码/启停服务，无prepare-manual。实际记录与人工步骤见[AF-010](../../docs/execution/AF-010.md)。
 
@@ -72,3 +74,11 @@ AF-013普通verify：104配置/目标/迁移/Seed CLI、53执行器、3认证配
 本任务准备钩子显式扩展仅AF-013的写目录白名单为.artifacts/、.local-data/postgres/、.local-data/seed/、.local-data/auth/，其余任务不继承新增目录；仍需test目标前置、已声明服务、唯一参数数组与safe/scope，无源码探针。新增两项执行器测试实际证明本任务允许与其他任务/越界目录拒绝。当前执行器53项，历史51项结果保留。
 
 已执行AF-013 --prepare-manual=0/PREPARED，实际合成管理员aij-admin/API3656和一条池保留；初始密码/JWT key只在本机忽略文件，重复不重置。Trea不运行准备；复跑普通verify或完整准备前先运行 `node scripts/verification/auth-manual.mjs stop`，核验记录的PID/PPID/CWD/完整命令/birth再SIGTERM并检查零池，保留数据/卷/凭据。人工步骤见[管理员认证](../../docs/development/ADMIN_AUTHENTICATION.md)，PREPARED不等于人工验收。AF-011保留服务的描述是历史，本轮以AF-013状态为准。
+
+AF-014当前注册复用AF-013真实177项，并增加rbac-metadata.test.mjs 5项、rbac-http.test.mjs 15项、rbac-manual.test.mjs 5项（后两组含父用例），合计202；另有2个既有宿主HTTP用例及Prisma validate/generate/API build。元数据用例只证明Reflector/完整委派/错误传播，真实RBAC证据来自新库/登录/JWT/HTTP及同一Service的DB事务AND测试，不以stub替代数据库判权。
+
+普通校验有AF-013认证回归和AF-014合成库/文件/服务写入，所有HTTP文件按顺序使用3656；testDatabase=true、uniqueWriter=false，无源码探针。拒绝成功边界覆盖401/403/503、普通授权与DB超级管理员、角色/权限停用和撤销即时生效、伪造角色/workspace无提权、Seed/fixture不重置、断库恢复/零池。未知AF-015非零，无未来空PASS。
+
+AF-014准备仅显式注册rbac-manual.mjs薄入口，复用auth-manual.mjs同一生命周期，参数只允许AF-013/014并核对归属记录；任务各自目录/锁/库不混用。prepare命令新增AF-014可用既有忽略seed/auth写目录；不能扩展到源码、整个.local-data或其他任务。合成reader/no-access账号只在AF-014新库创建，已有密码/角色不覆盖。错任务记录在复用进程前拒绝且健康进程保留，真实测试已覆盖。
+
+Trea不运行--prepare-manual。已保留的AF-014人工API/PID/实际URL、角色用户名与本机忽略密码路径在.artifacts/af-014/manual.json；复跑之前 `node scripts/verification/rbac-manual.mjs stop` 核验PID/PPID/CWD/完整命令/birth再SIGTERM并检查零池，不按端口kill。保留库/卷/凭据，PREPARED不等于人工验收。说明见[RBAC指南](../../docs/development/RBAC_AUTHORIZATION.md)，AF-013旧运行描述仅是历史。

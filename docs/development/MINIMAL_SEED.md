@@ -1,6 +1,6 @@
 # 最小Seed与初始管理员（AF-012）
 
-唯一实现scripts/database/seed.mjs，根db:seed为薄入口。只初始化本库host的合成组织/项目和管理员/RBAC；没有Prisma自动Seed钩子；AF-013现接入登录/me，管理API/页面仍未实现。源混合Seed的业务默认与恢复授权行为未迁入，来源/适配见[SOURCE_PROVENANCE](../governance/SOURCE_PROVENANCE.md)第12节。
+唯一实现scripts/database/seed.mjs，根db:seed为薄入口。只初始化本库host的合成组织/项目和管理员/RBAC；没有Prisma自动Seed钩子；AF-013接入登录/me，AF-014接入只读权限自查/目录；管理CRUD/页面仍未实现。源混合Seed的业务默认与恢复授权行为未迁入，来源/适配见[SOURCE_PROVENANCE](../governance/SOURCE_PROVENANCE.md)第12节。
 
 ## 1. 入口与目标保护
 
@@ -11,7 +11,7 @@ pnpm run db:seed -- dev --generate-credentials
 pnpm run db:seed -- test --generate-credentials
 ```
 
-这两个普通目标当前尚未deploy，直接运行会拒绝，不自动迁移。以上是接口用法，不能当作已对原dev/test执行的证据。AF-012实际仅在其新验收库运行；AF-013扩展同样归属校验至AF-013新库，显式 `--acceptance ID` 选择本机/环境/实例匹配的记录库；拒绝AF-010/011库充当本任务Seed目标，未知任务不能生成归属记录。普通dev=55432/aij_foundation_dev、test=55433/aij_foundation_test白名单不放宽；test不回退dev。生成项目仍使用自己的配置，本Seed当前只允许aij-foundation host。
+这两个普通目标当前尚未deploy，直接运行会拒绝，不自动迁移。以上是接口用法，不能当作已对原dev/test执行的证据。AF-012实际仅在其新验收库运行；AF-013/014扩展同样归属校验至各自新库，显式 `--acceptance ID` 选择本机/环境/实例匹配的记录库；拒绝AF-010/011库充当本任务Seed目标，未知任务不能生成归属记录。普通dev=55432/aij_foundation_dev、test=55433/aij_foundation_test白名单不放宽；test不回退dev。生成项目仍使用自己的配置，本Seed当前只允许aij-foundation host。
 
 每次Seed先解析目标/凭据，再复用migrate status真实身份/资源归属/本地迁移checksum及完成状态；缺迁移、错目标/环境/主机/凭据均非零退出。它只调用status，不deploy/reset/drop。写入通过既有受保护pg connection与参数化SQL，BEGIN/COMMIT/ROLLBACK及数据库advisory事务锁；没有第二份Prisma服务、源码探针或服务启动。
 
@@ -64,3 +64,5 @@ pnpm run db:seed -- test --generate-credentials
 最终改密/停用/角色保留探针在 `aij_foundation_af012_test_9143dbb4853c91d5`，账号刻意disabled、初始文件已不是当前密码；冲突回滚探针在 `aij_foundation_af012_test_0db4c9479806c0b2`，只有合成冲突角色。前几轮诊断库均保留，完整清单见handoff.json，不混作active人工账号。
 
 本项所有Seed连接已关闭，无新常驻服务可停止；DB客户端检查后断开即可。数据卷/验收库/凭据/证据保留，不提供reset/drop/down -v或删卷命令。本库两实例和原15435运行元数据保持，未连接原数据库。完整实际结果见[AF-012执行记录](../execution/AF-012.md)。**Trea待复核、人工待验**。
+
+AF-014未改本最小Seed七行/权限定义或协调规则；aij.bootstrap.admin当前仅显式绑定新只读权限目录。super/reader/no-access人工验证的两个额外账号由独立测试fixture在AF-014新库创建，密码在忽略rbac-accounts.json，不能当作生产Seed或管理CRUD；步骤见[RBAC](RBAC_AUTHORIZATION.md)。

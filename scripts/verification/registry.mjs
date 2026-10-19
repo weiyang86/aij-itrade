@@ -35,7 +35,7 @@ export const taskRegistry = {
       id: "target-runtime-seed-regression", kind: "node-test",
       command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/test/runtime-environment.test.mjs", "scripts/test/project-configuration.test.mjs", "scripts/test/database-target.test.mjs", "scripts/verification/migration-cli.test.mjs", "scripts/verification/seed-cli.test.mjs"],
       testFiles: ["scripts/test/runtime-environment.test.mjs", "scripts/test/project-configuration.test.mjs", "scripts/test/database-target.test.mjs", "scripts/verification/migration-cli.test.mjs", "scripts/verification/seed-cli.test.mjs"],
-      files: ["scripts/runtime-environment.cjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs"], verification: ["104项：3655/3656宿主、项目隔离、DB目标/迁移/Seed CLI；仅扩展AF-013记录验收库，未知AF-014拒绝"], effects: artifactOnly
+      files: ["scripts/runtime-environment.cjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs"], verification: ["104项：3655/3656宿主、项目隔离、DB目标/迁移/Seed CLI；仅扩展AF-013记录验收库，未知AF-015拒绝"], effects: artifactOnly
     }, {
       id: "runner-and-auth-configuration", kind: "node-test",
       command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/runner.test.mjs", "scripts/verification/auth-configuration.test.mjs"],
@@ -419,5 +419,36 @@ export const taskRegistry = {
         });
       }
     }
+  }
+};
+
+// AF-014 reuses the actual accepted auth checks; no empty/global fallback registration.
+const acceptedAuthChecks = taskRegistry["AF-013"];
+taskRegistry["AF-014"] = {
+  title: "当前数据库RBAC权限守卫与只读消费",
+  prerequisites: acceptedAuthChecks.prerequisites.map(entry => ({ ...entry,
+    files: [...entry.files, "docs/execution/AF-013.md"],
+    verification: [entry.id === "test-database-target" ? "真实本库test实例/凭据/卷/目标；AF-013回归及AF-014只写各自新验收库，原dev/test不deploy或seed，不启停PostgreSQL" : "Node24/Prisma6.19、AF-013 JWT/Seed/initial前置存在；3656空闲，忽略凭据路径真实检查，不替换监听"]
+  })),
+  steps: [...acceptedAuthChecks.steps.map(entry => entry.id === "api-build" ? { ...entry,
+    files: [...entry.files, "apps/api/src/rbac/rbac.module.ts", "apps/api/src/rbac/rbac.controller.ts", "apps/api/src/rbac/permissions.service.ts", "apps/api/src/common/guards/permissions.guard.ts"],
+    verification: ["真实Nest构建；唯一Prisma/JWT复用，RBAC模块导出与宿主消费、只读权限接口实际装配"]
+  } : entry.id === "target-runtime-seed-regression" ? { ...entry,
+    verification: ["104项宿主/项目隔离/DB目标/迁移/Seed CLI回归；仅显式扩展已记录AF-014验收库，普通dev/test白名单保持，未知AF-015拒绝"]
+  } : entry), {
+    id: "rbac-metadata", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/rbac-metadata.test.mjs"], testFiles: ["scripts/verification/rbac-metadata.test.mjs"],
+    files: ["apps/api/src/common/decorators/permissions.decorator.ts", "apps/api/src/common/guards/permissions.guard.ts"],
+    verification: ["5项真实Reflector/Guard元数据：类与方法合并AND、无空声明/通配/损坏元数据放行、先有JWT身份、完整委派和403/503传播；此项不是DB集成证据"], effects: artifactOnly
+  }, ...["rbac-http", "rbac-manual"].map(name => ({
+    id: name, kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/" + name + ".test.mjs"], testFiles: ["scripts/verification/" + name + ".test.mjs"],
+    files: ["scripts/verification/rbac-fixture.mjs", "scripts/verification/rbac-manual.mjs", "scripts/verification/auth-manual.mjs", "scripts/verification/auth-support.mjs", "apps/api/src/rbac/permissions.service.ts", "apps/api/src/common/guards/permissions.guard.ts"],
+    verification: [name === "rbac-http" ? "15项含父用例：真实新库/Seed/登录+JWT/RBAC HTTP；普通授权200/无权403/无身份401，撤销关联/停用角色权限即时生效，超级管理员只能来自DB标志且不能绕过停用/缺定义，AND真实跨角色事务，伪造声明不提权，重复不重置/断库503恢复/拒绝审计去敏/零池" : "5项含父用例：真实main与super/reader/no-access三组合成账号200/200/403；重复准备不重置文件/服务，错任务归属在复用前拒绝且不停止现有API；PID/PPID/CWD/完整命令/birth核验后SIGTERM零池，不清库"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned AF-014 API:127.0.0.1:3656", "owned AF-014 logical test databases on 127.0.0.1:55433"], testDatabase: true, uniqueWriter: false }
+  }))],
+  prepareManual: {
+    id: "prepare-rbac-observation", kind: "check", safe: true, scope: "owned-local-database", command: [process.execPath, "scripts/verification/rbac-manual.mjs", "prepare"],
+    files: ["scripts/verification/rbac-manual.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/auth-manual.mjs", "scripts/verification/auth-support.mjs", "apps/api/dist/main.js", "apps/api/dist/rbac/permissions.service.js"],
+    verification: ["仅AF-014新合成库/三账号/API3656；复用唯一已核验生命周期，已有账号/密码/角色不重置；输出实际URL/用户名/忽略密码路径/核验后停止命令；PREPARED不替人工，Trea不运行准备"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned AF-014 API:127.0.0.1:3656", "owned AF-014 logical test databases on 127.0.0.1:55433"], testDatabase: true, uniqueWriter: false }
   }
 };

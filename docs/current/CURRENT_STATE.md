@@ -1,8 +1,8 @@
-# 当前状态与 AF-012 幂等最小Seed
+# 当前状态与 AF-014 RBAC权限守卫
 
-日期2026-10-19（Asia/Shanghai）。当前唯一任务AF-013，前置AF-012负责人已接收。dev@5b224da开始干净，真实管理员登录/me及项目环境JWT Guard已接入，复用Seed与唯一Prisma；177注册有效用例+2现有宿主HTTP用例、Prisma编译/API构建、根lint/typecheck均0。当前保留人工API3656及一条自有池，Web未运行；原dev/test未deploy/seed，Schema/initial保持。RBAC授权/管理面、客户认证、刷新/注销撤销、文件/插件运行时仍未实现。**Trea待复核、人工待验**，正式底座未完成。
+日期2026-10-19（Asia/Shanghai）。当前唯一任务AF-014，前置AF-013负责人已接收。dev@6d3f444开始干净；复用唯一Prisma/JWT接入当前DB权限Guard及只读权限自查/目录，声明AND/缺声明拒绝、状态过滤/撤销即时生效、DB超级管理员边界和拒绝去敏均真实验证。202注册有效用例+2既有宿主、Prisma编译/API构建与根lint/typecheck均0。当前保留AF-014人工API3656及一条自有池，Web未启动；Schema/initial及原dev/test保持。管理CRUD/菜单、客户租户/行级授权、刷新/注销撤销、文件/插件运行时仍未实现。**Trea待复核、人工待验**。
 
-**当前现场见第19节和[AF-012执行记录](../execution/AF-012.md)。** 第1–18节保留历史快照，旧HEAD/待接收/未提交/服务现场不替代当前事实；AF-011接收依据负责人指派，不反填历史Review。
+**当前现场见第21节和[AF-014执行记录](../execution/AF-014.md)。** 第1–20节保留历史快照，旧HEAD/待接收/未提交/服务现场不替代当前事实；AF-013接收依据负责人当前指派，不反填历史Review。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -439,3 +439,19 @@ Web3655/API3656无监听，本库55432/55433及原15435容器ID/StartedAt/Restar
 已执行prepare-manual=0/PREPARED，最初报告.artifacts/verification/AF-013/run-H99gUJ/report.json，现场恢复准备报告run-dl0dm5；保留API PID73603、127.0.0.1:3656、test库aij_foundation_af013_test_ddbb45eab3d32a33及一条自有池。实际health/ready200，登录/me已自动验证200；Web3655未运行，没有登录页。合成用户名aij-admin，初始密码仅本机.local-data/seed/test/<该库>/initial-admin.json，JWT key在.local-data/auth/test/<该库>/keys.json，DB密码另在.local-data/postgres/test/postgres-password，均Git忽略、不打印；完整路径/PID/URL在.artifacts/af-013/manual.json。操作/预期/归属核验后停止与复跑步骤见[管理员认证](../development/ADMIN_AUTHENTICATION.md)。Trea不运行准备模式。
 
 影响、实际diff/新增文件、每条完整命令/退出码、证据和保护结论见[AF-013执行记录](../execution/AF-013.md)。本项无当前阻塞；未实现能力继续待独立指派。Git分支/HEAD/remote保持、无暂存/提交/推送/分支/PR/merge/tag/发行/部署。**Trea待复核、人工待验**；Codex交付后立即停止写入，不自动接续AF-014。
+
+## 21. AF-014 RBAC权限守卫（2026-10-19）
+
+AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。开始dev@6d3f444b4893d98411d9643bd202d7c5147ab5c3，工作区干净；HEAD为前序AF-013的40文件+937/-57，和本轮差异分开。8条基线检查均0，未回退旧7cbaf80/8476541；.artifacts/af-014/baseline.json保存原始输出、源定向hash与容器安全元数据。AF-013真实前置177项+2宿主通过（run-KmTGX6）；历史Trea/人工待验保留，不替负责人勾选。
+
+- 新增唯一PermissionsService/PermissionsGuard/Permissions声明，RbacModule导出与AppModule组合，AuthModule/Prisma/JWT原实现复用。类与方法要求合并AND；显式使用Guard时缺失/空/非法声明403，空声明不能开放接口。JWT先建立真实id，判权在RepeatableRead事务重查当前active身份/未软删active角色/active权限和关联，无JWT权限缓存或super_admin角色名旁路。
+- DB isSuperAdmin仅越过角色关联授权，仍要求声明合法、当前账号有效及全部权限定义存在且active；角色名、Token声明、headers/query/workspaceId不能提权。撤销关联/停用角色、权限或管理员对同一JWT立即生效；权限表无deletedAt，不宣称权限软删除。dataScope不是客户租户/行级授权。
+- GET /api/admin/permissions/my仅要求有效JWT，返回自身当前角色/显式权限/超级标志；GET /api/admin/permissions额外绑定现有aij.bootstrap.admin，只列active权限的安全字段。没有新管理CRUD/菜单/按钮/插件入口或通用租户授权。两只读接口无需输入DTO，Controller只做入口，Service归AIJ core/rbac，Guard负责执行，现有Schema仍唯一owner。
+- 权限拒绝持久写最小AuditLog（rbac/permission_denied、状态、已知userId、必需code、关联ID），不存URL/query/请求体/密码/hash/JWT。复用既有身份错误filter覆盖RBAC，401/403/503固定去敏并no-store，health/ready语义保持；不是通用审计服务完成。
+- 最终pnpm run verify:task -- AF-014=0：104配置/目标/迁移/Seed CLI+53执行器+3认证配置+13认证HTTP+4认证main+5元数据+15真实RBAC/DB+5 RBAC main=202有效项，另有2既有宿主HTTP；Prisma validate/generate/API build及根lint/typecheck均0。报告.artifacts/verification/AF-014/run-Q6cU28/report.json；未知AF-015=2，run-UqrsiX。所有成功/拒绝/恢复路径实际运行，无skip/todo、PASS字符串或源码探针代替。
+
+已执行prepare-manual=0/PREPARED，报告.artifacts/verification/AF-014/run-C6caET/report.json；当前API PID86736、127.0.0.1:3656，test库aij_foundation_af014_test_86ef4556d5d6dd16，一条自有Prisma池。Web3655未启动，health/ready200，三账号均真实登录200，权限目录分别200/200/403；未授权401。aij-admin初始密码在.local-data/seed/test/<该库>/initial-admin.json，af014-reader/af014-no-access密码在同目录rbac-accounts.json；JWT key另在.local-data/auth/test/<该库>/keys.json，DB角色密码在.local-data/postgres/test/postgres-password，均本机忽略、不输出。完整路径/PID/URL在.artifacts/af-014/manual.json，逐步操作及核验后停止见[RBAC指南](../development/RBAC_AUTHORIZATION.md)。Trea不运行准备模式。
+
+原dev/test未deploy/seed，表/哨兵和两实例/卷保持；只在新AF-014合成库建fixture，并复跑声明的AF-013认证测试/其合成数据，前序诊断库保留。Schema/initial/Prisma/JWT、manifest/锁文件保持；原库只读Git/index/Schema和两个源权限文件hash不变，原15435仅安全inspect、未连接数据库，无reset/drop/删卷。实际diff/新文件/早期失败修正、每条命令/退出码与保护断言见[AF-014记录](../execution/AF-014.md)和.artifacts/af-014/handoff.json。
+
+无当前阻塞；完整管理面、通用审计、客户租户/行级授权及其他未实现能力等待独立指派。分支/HEAD/remote保持、无暂存/提交/推送/分支/PR/merge/tag/发行/部署。**Trea待复核、人工待验**；Codex交付即停止写入，不自动接续AF-015。
