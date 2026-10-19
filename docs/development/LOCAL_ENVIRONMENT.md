@@ -1,5 +1,7 @@
 # 独立开发环境约定
 
+2026-10-20 AF-024当前人工入口为审计API，AF-023已接收、其旧人工API已停止；当前地址/账号与受控启停见[审计指南](AUDIT_LOG_API.md)。本页原阶段地址与PID保留历史，不能据此假定旧验收服务运行。
+
 AF-023当前增量：已接收AF-022；SecretRefPort及env/加密本地SecretStore已接入。敏感配置写额外要求admin.secret.manage，--configuration显式登记该权限依赖但不修复grant；local://引用可绑定，轮换时原子重绑/version+1，清除后消费拒绝。原阶段描述按历史保留，当前协议/实际地址与凭据路径见[密钥引用指南](SECRET_CENTER_API.md)。
 
 AF-016已接收前序并接入角色/权限管理API，当前人工API3656/合成账号/忽略密码文件/停止命令以[角色权限指南](ROLE_PERMISSION_API.md)为准。本页旧任务范围/PID按历史阅读，不沿用旧PID；Schema/initial及既有接口契约保持。

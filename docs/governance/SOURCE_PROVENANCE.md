@@ -314,3 +314,11 @@ ConfigurationModule唯一实现公开宿主消费；复用管理写锁/JWT/RBAC/
 保留原parseSecretRef、env adapter、resolveTrusted、元数据/检查/后台入口形态；移除legacy裸变量回退、任意env名、description自由文本和旧Audit/Auth依赖，改严格命名空间/DTO、既有JWT/RBAC/写锁/审计owner及原子版本事件。没有整拷源模块或引入原secret/环境/数据。新增的AES-256-GCM本地只读适配器与显式SecretRefPort为本任务实现；源只有env，不能把加密本地能力伪称已迁实现。原redaction文件定向阅读但不复制成第二日志owner，现有全局安全错误和无值审计负责去敏。
 
 ConfigurationModule公开消费唯一端口，Secret轮换与已绑定配置引用/版本/变更审计同事务；无Schema/迁移/依赖/Web变更。真实文件/HTTP/DB及合成下游协议测试，不连接真实Provider。源Git/index/定向hash和原15435容器元数据保持，未读原.env/客户/上传/历史迁移或连接原DB。许可证缺项和All rights reserved边界仍有效，不推定公开分发授权、不发布；详见[AF-023](../execution/AF-023.md)。
+
+## 24. AF-024 审计查询与脱敏定向适配
+
+2026-10-20，目标dev@208a1558b9c06f2328d2c361fd20bab8158442fd干净开始，AF-023接收。源HEAD仍cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb；仅定向读audit-log三文件、secret-center/redaction.ts，以及AdminService.listOperationLogs和对应/admin/logs入口（实际读取源服务475–534与Controller70–81），源Git/index/Schema/Admin与新增四文件hash见.artifacts/af-024/baseline.json。AuditLog owner仍AIJ core，F00 M03/M06；没有读取原日志记录、.env/客户/上传/历史迁移或连接源DB。
+
+复用/admin/logs、admin.log.read、where/page/offset+count机制及redactText的Bearer/Key/赋值/PEM规则。源宽松query/完整row返回、错误operatorName字段、非稳定同时间排序不照搬，改严格DTO、实际userId、timezone边界、事务快照、正向安全投影。原审计Interceptor含业务分支且当前本库登录/管理/权限拒绝已经有唯一事务写入，不迁该Interceptor或新增写入Service，不制造第二套审计/重复记录。新detail与未知载荷隐藏是本库适配，不假称原实现已安全。
+
+不修改原记录/原产品文件，不迁业务日志或关联。Schema/两迁移/manifests/锁/Web/现有Audit写入代码保持；来源许可缺项与All rights reserved限制延续，不推定公开分发授权、不发布。真实查询/拒绝/敏感载荷/DB故障与原历史不变校验见[AF-024](../execution/AF-024.md)，Trea待复核、人工待验。

@@ -1,5 +1,7 @@
 # 当前架构与工程边界
 
+2026-10-20 AF-024当前增量：唯一AuditQueryModule按F00 M03的分页/filter与M06文本脱敏机制定向适配，公开QueryService供Auth宿主消费。复用AuditLog及既有写入owner，不迁全局重复审计Interceptor。GET /admin/logs及/:id要求admin.log.read，事务内复查权限和一致快照；core范围workspaceId=null。列表/详情同一白名单投影，原before/after/未知深层载荷和自由文本隐藏，记录本身不重写。246+2与当前人工入口见CURRENT_STATE第32节和[审计指南](../development/AUDIT_LOG_API.md)；Schema/两迁移/依赖/Web保持。以下阶段说明按历史保留。
+
 2026-10-19 AF-023当前增量：SecretCenterModule按F00 M06定向适配，公开SecretRefPort useExisting唯一Service，ConfigurationModule消费；env只解析runtime项目环境命名空间，本地文件强制AES-256-GCM+namespace AAD、专用服务端key及路径/owner/报告权限检查。ExFAT下不将chmod当作独立保护证据。六管理入口JWT/RBAC；配置敏感写另需密钥权限；登记/轮换/清除/检查和配置重绑版本/审计在同一既有写锁事务内。每请求重读，缺值闭合，无公开值入口/真实外部调用；Schema/两迁移/依赖/Web保持。227+2、人工入口及限制见CURRENT_STATE第31节和[密钥指南](../development/SECRET_CENTER_API.md)。以下阶段记录保留历史。
 
 日期：2026-10-12。本文件把“当前源实现”“F01 新库现状”“目标设计”分开记录。

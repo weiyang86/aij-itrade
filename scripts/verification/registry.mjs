@@ -627,3 +627,17 @@ taskRegistry["AF-023"] = {
     id: "prepare-secret-observation", kind: "check", safe: true, scope: "owned-local-database", command: [process.execPath, "scripts/verification/secrets-manual.mjs", "prepare"], files: [...secretFiles, "scripts/verification/secrets-manual.mjs", "scripts/verification/auth-manual.mjs", "apps/api/dist/main.js", "apps/api/dist/secret-center/secret-center.service.js"], verification: ["仅AF-023合成库/三账号和本次自有API3656；生成或保持本机忽略SecretStore合成值，API不接收/显示真值；已存在账号/密码/角色/SecretStore不重置，输出实际URL/角色/本机文件及安全停止命令；PREPARED不替人工，Trea不运行准备"], effects: secretEffects
   }
 };
+
+const auditEffects = { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned AF-024 API:127.0.0.1:3656", "owned AF-024 logical test databases on 127.0.0.1:55433"], testDatabase: true, uniqueWriter: false };
+const auditFiles = ["apps/api/src/audit-log/audit-query.module.ts", "apps/api/src/audit-log/audit-query.controller.ts", "apps/api/src/audit-log/audit-query.service.ts", "apps/api/src/audit-log/audit-redaction.ts", "apps/api/src/audit-log/dto.ts", "scripts/audit-policy.cjs", "scripts/verification/audit-log-fixture.mjs"];
+taskRegistry["AF-024"] = {
+  title: "审计日志查询与脱敏API",
+  prerequisites: taskRegistry["AF-023"].prerequisites.map(entry => ({ ...entry, files: [...entry.files, "docs/execution/AF-023.md", ...auditFiles], verification: [entry.id === "test-database-target" ? "真实test实例/身份/卷；已声明AF-021/022/023回归合成库及AF-024新库；原dev/test不deploy/seed、不连接15435，不启停DB容器" : "AF-023已接收，唯一Prisma/JWT/RBAC/AuditLog写入owner已核验，3656空闲；只接入查询和响应脱敏，不装全局重复审计拦截器，不修改历史记录"] })),
+  steps: [...taskRegistry["AF-023"].steps.map(entry => entry.id === "api-build" ? { ...entry, files: [...entry.files, ...auditFiles], verification: ["真实构建唯一AuditQueryModule公开Service/Controller/DTO/投影策略和宿主消费；复用Prisma/JWT/RBAC/已有审计记录，不变Schema/迁移/依赖/Web或写入owner"] } : entry.id === "target-runtime-seed-regression" ? { ...entry, verification: ["104项配置/目标/迁移/Seed CLI回归；未知AF-025拒绝，既有目标保护/两迁移不放宽"] } : entry), ...["audit-logs", "audit-logs-manual"].map(name => ({
+    id: name, kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/" + name + ".test.mjs"], testFiles: ["scripts/verification/" + name + ".test.mjs"], files: [...auditFiles, "scripts/verification/audit-logs-manual.mjs", "scripts/verification/rbac-fixture.mjs"],
+    verification: [name === "audit-logs" ? "真实HTTP/DB：Seed显式定义不修复状态/grant，审计员只有读权限；两入口401/403、跨issuer/伪造JWT/自报permission/workspace拒绝；实际登录失败/用户创建修改写入被查询；真实恶意历史JSON/数组/未知字段与值/错误/路径/身份脱敏、原始快照不出API；分页/time+id排序/总数/边界/精确module/action/status/user/resource/correlation组合过滤，时区和闭区间/非法DTO拒绝；外workspace记录404且不返回，不能raw/export/写日志；成功GET不重复审计/改历史，RBAC拒绝沿用现有审计；同JWT撤权/停用/禁定义即时403，公开Service同事务重查；断自身逻辑库503/live200恢复/关闭零池；无源码探针、无需AI" : "真实main：三账号日志读取200/200/403，合成原始敏感样例详情200且脱敏；重复准备同PID/库/账号/JWT且不改既有样例；错task归属拒绝且API保持；精确PID/PPID/CWD/命令/birth核验停止及零池"], effects: auditEffects
+  }))],
+  prepareManual: {
+    id: "prepare-audit-query-observation", kind: "check", safe: true, scope: "owned-local-database", command: [process.execPath, "scripts/verification/audit-logs-manual.mjs", "prepare"], files: [...auditFiles, "scripts/verification/audit-logs-manual.mjs", "scripts/verification/auth-manual.mjs", "apps/api/dist/main.js", "apps/api/dist/audit-log/audit-query.service.js"], verification: ["仅AF-024合成库/三账号和本次自有API3656；幂等保留一条明确合成审计样例，非真实凭据；原账号/密码/角色/审计样例不重置，输出实际URL/角色/本机忽略密码文件/样例ID和核验停止命令；PREPARED不是人工验收，Trea不运行准备"], effects: auditEffects
+  }
+};

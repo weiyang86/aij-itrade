@@ -150,3 +150,9 @@ AF-017 prepare只调用已注册rbac-enforcement-manual.mjs，复用唯一auth-m
 继承AF-022206项+2宿主，增加secrets.test.mjs16项和secrets-manual.test.mjs5项：227结构化有效项+2宿主，2前置+13step均0，报告`/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation/.artifacts/verification/AF-023/run-16DfZb/report.json`。注册testFiles指向真实断言；env/local实际解析、加密篡改/错误key闭合、六入口401/403、配置角色探测拒绝、原子引用轮换与三次真实本地HTTP下游请求、清除、并发/旧时间戳、global/foreign边界、同JWT撤权及真正advisory等待、audit/change双失败全回滚/移除自身trigger/function、断自身逻辑库恢复/零池均实跑。离线fixture只证明协议，不冒充外部live；Schema快照和两迁移不变。
 
 本项声明testDatabase=true、uniqueWriter=false，不改源码探针或启停DB容器；只写合成库和忽略凭据/加密SecretStore/证据。runner只为AF-023显式允许prepare写.local-data/secrets，不给未知任务全局空PASS。prepare只执行secrets-manual.mjs prepare，已有PID/库/账号/本机值文件不重置；Trea不运行。复核前交指定Writer执行node scripts/verification/secrets-manual.mjs stop，核验PID/PPID/CWD/命令/birth及零池后普通verify；恢复用注册prepare。当前账号/真实地址/文件路径见[密钥指南](../../docs/development/SECRET_CENTER_API.md)。未知AF-024/非法manual均2；早期失败及修正保留，不把跳过当前置通过。
+
+## AF-024 审计查询注册与人工准备
+
+注册继承AF-023227项+2宿主，新增audit-logs.test.mjs14项和audit-logs-manual.test.mjs5项，共246结构化有效项+2宿主，2前置+15step全部exit0，报告`/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation/.artifacts/verification/AF-024/run-a89Yzq/report.json`。真实登录失败与管理员创建/修改落库后查询、分页/时间/filter、两入口401/403与跨issuer、scope/未知参数拒绝、嵌套/数组/未知字段/无标签值及PII安全投影、原始历史不变、成功GET不重复审计、同JWT撤权/Service事务内重查、断自身逻辑库503/live200恢复/零池均运行；不改源码探针/启停DB容器。testDatabase=true、uniqueWriter=false，旧任务回归只用已声明合成库，不把未知AF-025当PASS。
+
+prepare只运行注册audit-logs-manual.mjs prepare，复用唯一生命周期/三合成账号和自有API3656，幂等保留一条明确合成原始审计样例供真实详情脱敏观察，已有密码/角色/样例不重置。Trea不运行prepare。普通verify前交指定Writer用node scripts/verification/audit-logs-manual.mjs stop核验PID/PPID/CWD/命令/birth和零池；恢复走注册prepare，不清库。账号/实际地址/步骤见[审计指南](../../docs/development/AUDIT_LOG_API.md)。未知AF-025/非法manual均2；没有把文件存在或打印成功当断言。

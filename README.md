@@ -2,9 +2,9 @@
 
 AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程装配、运行时和系统插件；轻企业务由独立的 `qingqi-ai-consultant` 仓库维护。
 
-**当前阶段：P2；AF-023 密钥引用解析与受控后台配置已实现，Trea待复核、人工待验。** 前置AF-022已接收并提交b39984a。复用唯一Prisma/JWT/RBAC/配置与审计，新增SecretRef端口、env/加密本地适配器、引用登记/轮换/清除；API不返回密钥值。
+**当前阶段：P2；AF-024 审计日志查询与脱敏API已实现，Trea待复核、人工待验。** 前置AF-023已接收并提交208a155。复用唯一Prisma/JWT/RBAC和已有AuditLog，新增受权分页/详情、时间/操作者/资源筛选与安全投影；不返回历史原始快照。
 
-普通verify227结构化有效项+2宿主、15条前置/step、Prisma编译/API构建/lint/typecheck均exit0。当前人工API PID25301在loopback3656，Web未启动。账号/忽略凭据文件/操作见[密钥引用API指南](docs/development/SECRET_CENTER_API.md)，完整命令/diff/保护见[AF-023执行记录](docs/execution/AF-023.md)。ExFAT权限限制与加密边界已如实记录，合成HTTP fixture不代表外部接入。
+普通verify246结构化有效项+2宿主、17条前置/step，Prisma编译/API构建/lint/typecheck均exit0。人工API PID42911在loopback3656，Web未启动。账号/忽略密码文件/步骤见[审计API指南](docs/development/AUDIT_LOG_API.md)，完整命令/diff/保护见[AF-024执行记录](docs/execution/AF-024.md)。Schema/迁移/现有审计写入owner保持。
 
 ## 从这里检查
 
@@ -144,3 +144,5 @@ AF-015来源与适配见SOURCE_PROVENANCE第15节。管理员API明确绑定admi
 AF-016来源与适配见SOURCE_PROVENANCE第16节；角色软删清权限关联、权限有引用不硬删；显式--rbac-management只注册定义而不恢复角色授权。当前范围与人工服务以角色权限指南为准。
 
 AF-023当前文档：[密钥引用API](docs/development/SECRET_CENTER_API.md) · [执行记录](docs/execution/AF-023.md)。AF-022及更早条目保留历史，不替代本轮现场。
+
+AF-024当前文档：[审计日志API](docs/development/AUDIT_LOG_API.md) · [执行记录](docs/execution/AF-024.md)。AF-023及更早保留阶段快照，当前人工入口以此为准。

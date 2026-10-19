@@ -1,8 +1,8 @@
-# 当前状态与 AF-023 密钥引用解析/受控后台配置
+# 当前状态与 AF-024 审计日志查询/脱敏API
 
-日期2026-10-19（Asia/Shanghai）。AF-022已接收并提交b39984a；本轮仅AF-023。唯一SecretRef端口、env/加密本地SecretStore及受控引用登记/轮换/清除已实现；227项+2宿主、Prisma编译/API构建/lint/typecheck均exit0。当前人工API25301在loopback3656，Web未启动；**Trea待复核、人工待验**。
+日期2026-10-20（Asia/Shanghai）。AF-023已接收并提交208a155；本轮仅AF-024。复用现有审计记录的分页/详情/筛选、强制授权和安全投影已实现；246项+2宿主、Prisma编译/API构建/lint/typecheck均exit0。当前人工API42911在loopback3656，Web未启动；**Trea待复核、人工待验**。
 
-**当前现场见第31节与[AF-023执行记录](../execution/AF-023.md)。** 第1–30节保留历史HEAD/PID/未提交和验收快照，不替代当前状态，不反填Trea报告。
+**当前现场见第32节与[AF-024执行记录](../execution/AF-024.md)。** 第1–31节保留历史HEAD/PID/未提交及验收快照，不替代当前状态，不反填Trea报告。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -585,3 +585,16 @@ AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。�
 - 注册prepare实际exit0/PREPARED，复用本任务main验收库/原账号文件；当前PID25301、PPID1、birth Mon Oct 19 23:43:27 2026，CWD本库apps/api，127.0.0.1:3656一条有意保留池，3655无监听。三账号login/me/本人权限200，secret列表200/200/403，health/ready200，匿名401。内部重复准备同PID/库及密码/JWT/加密文件/key hash；不静默重置。库aij_foundation_af023_test_f0420afe01875d5b，实际地址/账号路径/人工步骤见[密钥指南](../development/SECRET_CENTER_API.md)。
 
 原dev/test表/af005哨兵各1、实例/卷/凭据和源15435容器安全元数据、源Git/index/全部定向hash保持，原库不连接；本库原dev/test仅只读核对，未deploy/seed。只写任务声明合成库/忽略证据/缓存/凭据/加密文件，不称零写入。无本项阻塞；无密钥Web/生产密钥托管/证书多行/外部live/插件生命周期/会话安全，合成本地协议不冒充真实Provider。完整diff、API/数据/权限/日志影响、逐命令退出码和保护见[AF-023记录](../execution/AF-023.md)及.artifacts/af-023/{command-ledger,handoff,validation}.json。未add/commit/push/分支/PR/merge/tag/发行/部署；**Trea待复核、人工待验**，交付后停写，不接续。
+
+## 32. AF-024 审计日志查询与脱敏API（当前现场）
+
+实际dev@208a1558b9c06f2328d2c361fd20bab8158442fd干净开始，AF-023负责人接收，38文件+800/-38已在HEAD；8条独立Git基线均0，前序全保留、本轮另计，不回退旧执行包HEAD、不fetch。开始3655/3656空闲、AF-023人工STOPPED/零池。基线与源Git/index/定向hash见.artifacts/af-024/baseline.json。
+
+- 定向适配F00 M03的/admin/logs、admin.log.read与分页/filter机制，M06文本脱敏规则；新增唯一AuditQueryModule/Service/Controller/DTO/正向投影，由Auth宿主组合。已有登录/管理/拒绝AuditLog写入owner保持，不迁带业务分支的全局重复Interceptor，不新增日志表/Schema/迁移/依赖/Web。
+- 两GET入口显式权限和同事务复查，默认core范围workspaceId=null，外Workspace记录404/列表排除；自报permission/workspace/按钮/CORS不授权，不宣称客户租户能力。分页/time+id稳定排序/精确过滤/带时区闭区间校验，未知raw/export参数400，无修改/删除/全文通道。
+- 列表/详情共用安全投影，只保留受控元数据、规范资源/操作者ID、安全字段名/权限ID；姓名/IP/UA/自由错误与原before/after/未知嵌套载荷、数组、无标签值隐藏；path去query/fragment且限制路由；原关联ID隐藏但可精确筛选。不重写历史或宣称原始存储已脱敏；成功GET不产生递归审计，原RBAC拒绝审计继续。
+- 显式Seed --audit-logs只登记定义不修复grant/停用状态/密码，审计员仅有读权限，普通角色403和管理员写403；DB超级仍受active目录定义约束。同JWT撤权/停用下一请求即时拒绝，未知未来插件自由元数据隐藏，不默认启用插件。
+- 首次完整verify exit0/PASS（.artifacts/verification/AF-024/run-a89Yzq/report.json），246结构化有效项+2宿主、2前置+15step全0，无fail/skip/todo；新增14真实HTTP/DB与5main生命周期，独立14项也0；Prisma validate/generate/API build、lint/typecheck实际0。真实登录失败/管理员创建修改审计查询、恶意载荷/未知元数据脱敏、分页/时间/filter、权限拒绝/同JWT失效、历史不改写、断自身逻辑库503/live200恢复/零池均运行。无源码改写/DDL失败探针或DB容器启停；未知AF-025/非法manual各2。
+- 注册prepare实际0/PREPARED，保留本任务main合成库/账号和一条明确合成原始样例；当前PID42911、PPID1、birth Tue Oct 20 04:53:23 2026，CWD本库apps/api，127.0.0.1:3656一条有意保留池，3655无监听。三账号login/me/本人权限200，日志读取200/200/403，样例详情200且原始标记隐藏，health/ready200，匿名401；重复准备同PID/库/密码/JWT文件，不重置既有记录。库aij_foundation_af024_test_67f70c8b587d29ff，实际账号/密码路径和人工步骤见[审计指南](../development/AUDIT_LOG_API.md)。
+
+原dev/test表/af005哨兵各1、配置/凭据/实例及源15435容器安全元数据、源Git/index/定向hash保持，原库不连接；本库原dev/test仅只读核对未deploy/seed。写入限本任务和注册声明回归合成库/忽略证据/缓存/凭据，不称文件系统零写入。无本项阻塞；无日志Web/导出/保留清理/客户Workspace权限/生产部署/会话安全，不把查询投影当作历史存储加密或外部live。完整差异、Schema/数据/API/页面/权限/日志影响、逐命令及各退出码、保护见[AF-024记录](../execution/AF-024.md)及.artifacts/af-024/{command-ledger,handoff,validation}.json。未add/commit/push/分支/PR/merge/tag/发行/部署；**Trea待复核、人工待验**。交付后停写，不接续。

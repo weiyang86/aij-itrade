@@ -1,5 +1,7 @@
 # AF-023 密钥引用与受控配置API
 
+2026-10-20 AF-024当前人工入口为审计API，AF-023已接收、其旧人工API已停止；当前地址/账号与受控启停见[审计指南](AUDIT_LOG_API.md)。本页原阶段地址与PID保留历史，不能据此假定旧验收服务运行。
+
 F00 M06定向适配原Secret Center的引用/adapter/元数据/检查结构，唯一实现为API的SecretCenterModule。SecretRefPort通过useExisting公开同一个SecretCenterService，ConfigurationModule消费该端口；没有第二份Secret/审计/Prisma实现。Schema、两迁移、依赖和Web保持。
 
 ## 1. 引用和服务端解析

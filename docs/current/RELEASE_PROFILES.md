@@ -1,5 +1,7 @@
 # 正式底座发行配置与验收边界
 
+2026-10-20当前增量：AF-023已接收；AF-024 core审计分页/详情/筛选、强制授权与安全投影已实现，246+2及门禁exit0，Trea待复核、人工待验，见[AF-024](../execution/AF-024.md)。未实现日志Web/导出/保留清理或客户租户查询，不改变正式底座安装/隔离/生命周期/升级恢复及许可/平台/发布渠道门禁。以下增量保留历史。
+
 2026-10-19当前增量：AF-022已接收；AF-023已有唯一SecretRef/env/加密本地SecretStore与受控引用登记/轮换/清除，227+2及门禁exit0；Trea待复核、人工待验，见[AF-023](../execution/AF-023.md)。本地协议fixture不是外部服务live，生产密钥托管/插件生命周期/配置Web/正式发行仍未实现。
 
 日期：2026-10-19。本文由AF-001建立，AF-022更新分层配置/公开上下文与启停边界；三个配置仍无发行器/安装模板/实包/发布产物。负责人已按角色权限范围接收AF-016，Trea报告该交付物门禁PASS，范围冲突已裁定、人工待验；管理员会话撤销/浏览器凭据保护另行编号且未实现；原正式门禁保留。
@@ -35,7 +37,7 @@ AF-019历史：角色分页/编辑/权限分配和状态复用唯一服务，新
 | 会员基础身份与会话安全 | 必备 | 继承 | AF-007仅迁入Member/Session/OneTimeToken/Consent/RateBucket五模型；注册/登录/找回、实际撤销/单次消费/同意/限流逻辑均未实现；账号导出/注销及正式安全邮件未实现 | AIJ identity；M09/F07 |
 | 项目组织、scoped config、SecretRef | 必备 | 继承 | AF-008 Schema/版本审计链接，AF-012仅合成组织/项目归属；AF-022已有三scope优先级/乐观版本事务/引用元数据校验与公开敏感过滤；AF-023补服务端env/加密本地adapter与受控引用/轮换/清除；无客户租户权限/外部live接入 | AIJ configuration/secret-center；F05/F06/F16D |
 | 通用 Workspace/Membership/Role/Invitation | 必备 | 继承 | 未迁入；不依赖 CompanyProfile/IP，不新增业务 FDE 角色 | 通用 organization；F13–F15 |
-| 文件、审计、统一错误处理 | 必备 | 继承 | AF-008已有AuditLog定义及变更关联，AF-009已有FileAsset元数据；AF-013登录/AF-014权限拒绝/AF-015管理员/AF-016角色权限成功变更的最小审计及限定错误去敏已实现；实际文件存储/上传、通用审计与全错误统一处理仍未实现 | core 文件/审计；F04/F12A/F16D |
+| 文件、审计、统一错误处理 | 必备 | 继承 | AF-008已有AuditLog定义及变更关联，AF-009已有FileAsset元数据；AF-013登录/AF-014权限拒绝/AF-015管理员/AF-016角色权限成功变更的最小审计及限定错误去敏已实现；AF-024新增core审计分页/详情/筛选与脱敏投影；实际文件存储/上传、审计Web/导出/保留清理与全错误统一处理仍未实现 | core 文件/审计；F04/F12A/F16D |
 | Outbox/Job/worker/scheduler/idempotency | 必备 | 继承 | 未迁入；无队列/任务持久化证据 | foundation-runtime；F11/F16B |
 | 空装配拒绝未知 code | 必备 | 继承 | F01 已有空 REGISTERED_MODULES；仅有拒绝和空组合能力 | 插件组合根；M11/F01 |
 | 安装/启停/依赖/升级/恢复/卸载生命周期 | 必备 | 继承 | AF-009仅有PluginInstallation/PluginOperation定义、状态/版本/owner/失败原因；安装启停/依赖/升级恢复/卸载服务未实现，空白名单不是生命周期闭环 | SDK/Contracts 与唯一插件生命周期实现；M11/M21，需后续拆项 |
