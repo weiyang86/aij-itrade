@@ -1,5 +1,7 @@
 # AF-021 字典分类与条目API
 
+AF-022当前服务/优先级/版本/公开过滤与实际人工API见[配置指南](CONFIGURATION_API.md)；本文原阶段模型数、旧PID与未实现状态按历史保留，不作当前进程归属或完整功能结论。
+
 仅定向迁入通用SysDict/SysDictItem和原AdminService字典方法。唯一实现为DictionariesModule/Controller/Service/DTO；宿主只在AUTH_ENABLED时装配。复用Prisma、JWT、统一admin RBAC与ManagementAccessService的同一数据库写锁/事务内判权/安全审计；不依赖AI或业务模块。
 
 ## 1. 接口

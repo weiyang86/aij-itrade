@@ -6,6 +6,8 @@
 
 ## 1. 当前实际状态
 
+2026-10-19 AF-022：ConfigurationModule按F00 M05定向适配源同名模块，公开Service/Controller/DTO/schema policy，由Auth启用宿主组合。复用既有配置Schema/版本/FK、Prisma/JWT/RBAC及共享审计；ManagementAccessService.audit返回已有创建行ID以让ConfigurationChange原子链接，不新增第二账本owner。运行时项目身份+真实组织确定三scope，project优先，私有高层遮蔽下层公开值；固定key/schema，敏感引用只验证元数据不读env。公开project/context仅品牌/实际能力白名单，项目停用403/受控恢复，context开关不启动插件或执行环境脚本。23模型/两迁移/依赖/Web保持；206+2与人工入口见CURRENT_STATE第30节及[配置指南](../development/CONFIGURATION_API.md)。以下阶段记录按历史保留。
+
 2026-10-19 AF-021：SysDict/SysDictItem按F00 M02/M18定向迁入，新增isPublic/private默认与保留pluginCode owner及RESTRICT关系；独立第二迁移，不改initial/旧验收快照。DictionariesModule公开Controller/Service/DTO，在Auth启用宿主消费，复用唯一Prisma/JWT/RBAC/ManagementAccessService。八管理路由显式admin.dict.manage；匿名读取独立/dictionaries命名空间仅明确公开active安全投影，不放开admin例外。code/value稳定不可重命名，软删保留引用与唯一占位；插件归属core不可改，业务分类不迁。新任务库185+2真实校验、无Web/实际插件安装，当前见CURRENT_STATE第29节与[字典指南](../development/DICTIONARY_API.md)。以下记录按历史保留。
 
 2026-10-19 AF-020：新MenusModule公开Controller/DTO/Service/MenuAvailabilityService，AppModule仅AUTH_ENABLED启用时组合；数据owner为既有SysMenu/SysPermission/AuditLog core。PermissionsService既有解析公开为resolveInTransaction，本人树在同一RepeatableRead复用，不复制角色解析。写入复用ManagementAccessService数据库锁/事务内授权与安全审计。menu需真实active权限码+精确已实现页面+运行时插件可用；目录只提供无href的获准祖先，空权限/不可用父链失败闭合。菜单不替代API Guard；只注册现有工程根页/，插件安装/未实现后台页面不装配。Schema/initial/依赖/Web保持，312+2及当前人工入口见CURRENT_STATE第28节与[菜单指南](../development/MENU_API.md)。以下前序记录按历史保留。

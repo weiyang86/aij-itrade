@@ -26,7 +26,7 @@ export class ManagementAccessService {
     }, { maxWait: 3000, timeout: 5000 }));
   }
   async audit(tx: Prisma.TransactionClient, operatorId: string, id: string, action: string, module: string, resourceType: string, correlationId?: string, fields: string[] = [], permissionChange?: PermissionAssignmentChange) {
-    await tx.auditLog.create({ data: { module, action, userId: operatorId, resourceType, resourceId: id, status: "success",
+    return tx.auditLog.create({ data: { module, action, userId: operatorId, resourceType, resourceId: id, status: "success",
       requestSummary: { correlationId: correlationId || "unavailable", fields,
         ...(permissionChange ? { permissionIdsBefore: permissionChange.before, permissionIdsAfter: permissionChange.after } : {}) } } });
   }

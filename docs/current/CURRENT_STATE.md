@@ -1,8 +1,8 @@
-# 当前状态与 AF-021 字典分类/条目API
+# 当前状态与 AF-022 项目分层配置/公开上下文API
 
-日期2026-10-19（Asia/Shanghai）。AF-020已接收并提交b343329；本轮仅AF-021。两张core字典表、独立迁移及字典管理/公开读取已接入；185项+2宿主、Prisma编译/API构建/lint/typecheck均exit0。当前人工API91468在loopback3656，Web未启动；**Trea待复核、人工待验**。
+日期2026-10-19（Asia/Shanghai）。AF-021已接收并提交e961144；本轮仅AF-022。分层配置、版本与变更/审计事务、公开上下文及项目停用控制已实现；206项+2宿主、Prisma编译/API构建/lint/typecheck均exit0。当前人工API5626在loopback3656，Web未启动；**Trea待复核、人工待验**。
 
-**当前现场见第29节与[AF-021执行记录](../execution/AF-021.md)。** 第1–28节保留历史HEAD/PID/未提交/验收快照，不代替当前状态，不反填Trea报告。
+**当前现场见第30节与[AF-022执行记录](../execution/AF-022.md)。** 第1–29节保留历史HEAD/PID/未提交与验收快照，不替代当前状态，不反填Trea报告。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -544,7 +544,7 @@ AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。�
 
 本项无阻塞。未实现菜单Web界面、未挂不存在页面、无插件安装/生命周期或角色菜单分配/路径恢复API；不接续客户租户/会话安全/正式发行。全量diff/新增文件、影响、逐命令退出码与保护证据见[执行记录](../execution/AF-020.md)及.artifacts/af-020/{command-ledger,handoff,validation}.json。未add/commit/push/分支/PR/merge/tag/发行/部署；**Trea待复核、人工待验**；交付后立即停止写入，不接续下一项。
 
-## 29. AF-021 字典分类与条目管理API（当前现场）
+## 29. AF-021 字典分类与条目管理API（接收前历史，当前见第30节）
 
 实际dev@b34332902f78116324810b74c70c0a3d40addbbd开始干净，前置AF-020已接收且34文件+699/-46在HEAD；8条独立Git基线命令exit0。前序全保留、本轮另计，不回退7cbaf80/8476541，未代做Git节点或联网核对remote；证据.artifacts/af-021/baseline.json。
 
@@ -557,3 +557,17 @@ AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。�
 - 注册prepare exit0/PREPARED，复用本任务manual测试已生成的新库/原密码角色；当前PID91468、Mon Oct 19 21:47:39 2026，CWD本库apps/api，3656 loopback、一条有意保留池，3655无监听。三账号login/me/本人权限200，字典列表200/200/403，公开未知分类200空分页，health/ready200，无Bearer管理401；内部重复准备同PID/库/凭据，不重置。实际库aij_foundation_af021_test_09a01ced9d0e8c1d，账号与步骤见[字典指南](../development/DICTIONARY_API.md)。
 
 原dev/test表与af005哨兵各1、容器/卷/凭据、源15435安全元数据及源Git/index/定向hash保持，源库未连接。允许自身忽略证据/缓存/合成库写入，不称文件系统零写入。无本项阻塞；未新增Web、业务注册器/插件安装、通用引用发现器或会话安全。完整diff/Schema/数据/API/权限/日志影响、逐命令退出码与保护见[执行记录](../execution/AF-021.md)及.artifacts/af-021/{command-ledger,handoff,validation}.json。未add/commit/push/分支/PR/merge/tag/发行/部署；**Trea待复核、人工待验**。交付后停写，不接续下一项。
+
+## 30. AF-022 项目分层配置与公开上下文API（当前现场）
+
+实际dev@e961144cf9198f2c1adf19a42dc87fbc44420230开始干净，前置AF-021负责人接收且33文件+786/-44在HEAD；8条独立Git基线均0，前序全保留、本轮另计，不回退7cbaf80/8476541或联网fetch。开始3655/3656空闲，AF-021人工STOPPED，无旧进程需停，证据.artifacts/af-022/baseline.json。
+
+- 定向适配F00 M05原configuration模块的scope解析/可信上下文/公开投影/变更机制，新增唯一ConfigurationModule/Controller/Service/DTO/schema policy并公开宿主消费；既有配置六模型、23模型/4枚举、两迁移/依赖/Web保持。共享ManagementAccessService.audit仅返回已有新审计ID供FK链接，不复制审计/权限owner。
+- 运行时projectId+environment匹配既有Seed项目，组织归属来自DB，不接受自报scope/workspace提权；project>organization>global>安全默认，disabled回退。六管理入口显式admin.config.manage；全局写与项目状态更改另需DB超级；项目/组织停用公开及配置403，保留受控profile恢复，不宣称撤销JWT/停止其他API。
+- 固定六key类型校验，拒绝未知/插件/脚本环境键；配置版本匹配创建0/更新+1，并发仅一个200其他409。ScopedConfig+ConfigurationChange+共享安全审计同事务，审计或change插入失败整笔回滚。引用只接受已登记active元数据，不解析env/Provider；API始终隐藏引用值。没有Secret注册/adapter或历史值自动恢复。
+- 匿名project/context只给projectCode/品牌白名单/真实启动capabilities和enabledPlugins；不公开法律主体/档案brand原JSON/组织meta/私有配置。先选高scope再公开过滤，私有/敏感高层不会暴露低层公开值。publicContextEnabled只控制该端点403/恢复，不安装插件/改env/执行脚本。项目组织不是客户租户权限。
+- 普通最终verify exit0/PASS（/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation/.artifacts/verification/AF-022/run-yvLLG7/report.json），206结构化有效项+2宿主，2前置+11step均0、无fail/skip/todo，继承AF-021185+新增16HTTP/DB和5main；Prisma validate/generate/API build及lint/typecheck实际0。早期缺测试关联ID、人工测试错误URL导致1，另既有字典main请求超时导致1，单独5项通过；未改超时/放宽断言，最终命令生命周期caffeinate -i整套通过，不把该观察当作超时根因证明，失败证据全部保留。未知AF-023与非法manual参数各2。
+- 真实测试覆盖scope可信/优先级/私有遮蔽、敏感ref不输出、raw旧字段污染不公开、并发版本/变更唯一、项目/组织停用与乐观恢复、能力开关、两个插入失败的全回滚、实际advisory锁等待后撤权403、断自身逻辑库503/live200/恢复与零池；只在新AF-022库安装/移除自身失败trigger/function，不改源码探针/清库/启停DB容器。
+- 注册prepare exit0/PREPARED，恢复本任务main测试合成库/账号，当前PID5626、Mon Oct 19 23:03:23 2026，CWD本库apps/api、3656 loopback一条有意保留池，3655无监听。三账号login/me/本人权限200，配置列表200/200/403，匿名上下文安全默认200、health/ready200，无Bearer管理401；内部重复prepare保持PID/库/密码/JWT文件。库aij_foundation_af022_test_cdfa68db16b50950，角色/密码文件及步骤见[配置指南](../development/CONFIGURATION_API.md)。
+
+原dev/test表与af005哨兵各1、两实例/卷/凭据和源15435安全元数据、源Git/index/定向配置文件hash保持，原库未连接。只写任务声明合成库/忽略证据缓存和本机凭据，不称零写入。无本项阻塞，未新增配置Web、插件生命周期、客户租户、实际Secret adapter、环境执行或历史恢复器。完整diff/API/数据/权限/日志影响、逐命令与各退出码见执行记录及.artifacts/af-022/{command-ledger,handoff,validation}.json。未add/commit/push/分支/PR/merge/tag/发行/部署；**Trea待复核、人工待验**，交付后停写，不接续下一项。

@@ -599,3 +599,17 @@ taskRegistry["AF-021"] = {
     verification: ["仅AF-021自有新Schema合成库/三账号/API3656；初始字典为空，不迁业务分类；已有密码/角色不重置，输出实际URL/角色/忽略密码文件和核验停止命令；PREPARED不替人工，Trea不运行准备"], effects: dictionaryEffects
   }
 };
+
+const configurationEffects = { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned AF-022 API:127.0.0.1:3656", "owned AF-022 logical test databases on 127.0.0.1:55433"], testDatabase: true, uniqueWriter: false };
+taskRegistry["AF-022"] = {
+  title: "项目分层配置与公开上下文API",
+  prerequisites: taskRegistry["AF-021"].prerequisites.map(entry => ({ ...entry, files: [...entry.files, "docs/execution/AF-021.md", "apps/api/src/configuration/configuration.module.ts"], verification: [entry.id === "test-database-target" ? "真实test实例/身份/卷；AF-021已声明回归库与AF-022新合成库，原dev/test不deploy/seed、不连接原15435，不启停DB容器" : "AF-021已接收，已有配置Schema/版本关联/唯一Prisma/JWT/RBAC/审计owner；3656空闲，复用包内实现，不替换监听"] })),
+  steps: [...taskRegistry["AF-021"].steps.map(entry => entry.id === "api-build" ? { ...entry, files: [...entry.files, "apps/api/src/configuration/configuration.module.ts", "apps/api/src/configuration/configuration.service.ts", "apps/api/src/configuration/configuration.controller.ts", "apps/api/src/configuration/configuration-policy.ts", "apps/api/src/configuration/dto.ts", "scripts/configuration-policy.cjs"], verification: ["真实构建唯一配置Module/Service/DTO/公开宿主消费；复用Prisma/JWT/RBAC/共享审计返回ID，Schema/两历史迁移保持"] } : entry), ...["configuration", "configuration-manual"].map(name => ({
+    id: name, kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/" + name + ".test.mjs"], testFiles: ["scripts/verification/" + name + ".test.mjs"], files: ["apps/api/src/configuration/configuration.service.ts", "apps/api/src/configuration/configuration-policy.ts", "apps/api/src/configuration/configuration.controller.ts", "apps/api/src/configuration/dto.ts", "apps/api/src/rbac/management-access.service.ts", "scripts/verification/configuration-manual.mjs", "scripts/verification/rbac-fixture.mjs"],
+    verification: [name === "configuration" ? "真实HTTP/DB：显式Seed定义不修复grant/状态；runtime选定合成项目，project>organization>global和disabled回退；六管理入口401/403/非超级全局403/伪造scope拒绝；固定schema拒绝错误类型/值/环境脚本；私有/敏感高scope不泄露低scope公开值，未知key/档案meta/敏感引用不公开，ref只校验已登记元数据不读env；乐观创建/更新并发200/409、历史版本唯一；停用项目/组织403及profile时间戳受控恢复；context能力开关只影响该端点，不安装插件/改env/运行脚本；真实audit与change双失败写回滚、移除自身trigger/function；观察实际锁等待后撤权403；断自身逻辑库503/live200恢复/零池；安全审计/版本关联，无源码探针" : "真实main三账号配置列表200/200/403及公开安全默认上下文；重复准备PID/凭据保持，错task拒绝不动API；PID/PPID/CWD/命令/birth核验后精确停止及零池"], effects: configurationEffects
+  }))],
+  prepareManual: {
+    id: "prepare-configuration-observation", kind: "check", safe: true, scope: "owned-local-database", command: [process.execPath, "scripts/verification/configuration-manual.mjs", "prepare"],
+    files: ["scripts/verification/configuration-manual.mjs", "scripts/verification/auth-manual.mjs", "scripts/verification/rbac-fixture.mjs", "apps/api/dist/main.js", "apps/api/dist/configuration/configuration.service.js"], verification: ["仅AF-022新合成库/三账号/API3656，无业务品牌/客户资料；不重置已有密码/角色，输出实际URL/角色/本机忽略密码文件和核验停止命令；PREPARED不替人工，Trea不运行准备"], effects: configurationEffects
+  }
+};

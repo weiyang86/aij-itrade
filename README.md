@@ -2,9 +2,9 @@
 
 AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程装配、运行时和系统插件；轻企业务由独立的 `qingqi-ai-consultant` 仓库维护。
 
-**当前阶段：P2；AF-021 字典分类与条目管理API已实现，Trea待复核、人工待验。** 前置AF-020已接收并提交b343329。定向迁入两张core字典表和独立迁移，复用唯一Prisma/JWT/RBAC/事务审计；分类/条目分页排序、停用、重复code拒绝、引用稳定软删与明确公开过滤均真实验证。未迁原业务分类，不实现业务插件安装。
+**当前阶段：P2；AF-022 项目分层配置与公开上下文API已实现，Trea待复核、人工待验。** 前置AF-021已接收并提交e961144。复用已有配置Schema/版本关联与Prisma/JWT/RBAC/事务审计，project>organization>global分层、乐观并发、公开字段白名单及项目停用拒绝均真实验证；不复制原品牌/客户资料，不执行环境脚本。
 
-普通verify185结构化有效项+2宿主、11条前置/step、Prisma validate/generate/API构建及lint/typecheck均exit0；只在新AF-021空合成库应用两迁移，不迁移旧验收快照/原dev/test。当前人工API PID91468监听loopback3656，Web未启动；账号/忽略密码文件/步骤见[字典API指南](docs/development/DICTIONARY_API.md)，完整diff/命令/保护状态见[AF-021执行记录](docs/execution/AF-021.md)。
+普通verify206结构化有效项+2宿主、13条前置/step、Prisma编译/API构建/lint/typecheck均exit0。早期测试失败/超时与完整最终结果分别保留。当前人工API PID5626在loopback3656，Web未启动。实际账号/忽略密码文件/步骤见[配置API指南](docs/development/CONFIGURATION_API.md)，diff/完整命令/保护证据见[AF-022执行记录](docs/execution/AF-022.md)。
 
 ## 从这里检查
 
@@ -48,6 +48,8 @@ AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程�
 | [AF-016执行记录](docs/execution/AF-016.md) | 实际基线、成功/拒绝路径、命令/证据与交接 |
 | [AF-017执行记录](docs/execution/AF-017.md) | RBAC解析复用、统一默认拒绝、真实HTTP/数据库证据与人工交接 |
 | [AF-018执行记录](docs/execution/AF-018.md) | 已有管理员API复用、真实CRUD/审计回滚/并发授权及人工交接 |
+| [分层配置与公开上下文](docs/development/CONFIGURATION_API.md) | 优先级、版本/审计、公开过滤、实际启停影响与人工步骤 |
+| [AF-022执行记录](docs/execution/AF-022.md) | 现场基线/完整真实校验/保护与交接 |
 | [字典分类与条目](docs/development/DICTIONARY_API.md) | 当前字典API、公开过滤、引用策略与人工步骤 |
 | [AF-021执行记录](docs/execution/AF-021.md) | 现场基线/Schema增量/真实HTTP数据库与交接 |
 | [菜单树与权限过滤](docs/development/MENU_API.md) | 当前API/页面可用性、菜单过滤与人工步骤 |
@@ -63,9 +65,9 @@ AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程�
 
 ## 运行与协作约定
 
-- AF-021实际开始dev@b34332902f78116324810b74c70c0a3d40addbbd、工作区干净；前序AF-020的34文件+699/-46在HEAD，本轮另计，不回退历史HEAD、不代做Git节点。
+- AF-022实际开始dev@e961144cf9198f2c1adf19a42dc87fbc44420230、工作区干净；AF-021前序33文件+786/-44已在HEAD，本轮另计，不回退历史基线、不代做Git节点。
 - One Issue / One Writer，交付即停写；负责人控制提交/推送/分支/PR/merge/tag/发布和部署。
-- 开始3655/3656空闲，AF-020人工记录STOPPED；当前AF-021 API91468在loopback3656、一条有意保留池，Web未启动；原dev/test哨兵/实例与旧Schema验收库保持。
+- 开始3655/3656空闲、AF-021人工记录STOPPED；当前AF-022 API5626在loopback3656、一条有意保留池，Web未运行；Schema/两迁移/原dev/test及前序凭据保持。
 - 启动器解析本库根目录 `.env`（可选）；DATABASE_ENABLED=true时宿主另读所选dev/test本机忽略配置，环境变量优先；test不回退dev。不执行shell环境文件、不读原库.env。数据库默认关闭，3655/3656默认值保留；细节见Readiness指南。
 - 本机 ExFAT 使用 `.npmrc` 的 hoisted/copy 布局；依赖由 pnpm 安装到新库，不链接原库 node_modules。锁文件以源 manifest 选定的版本重建，未复制原完整锁文件。
 
@@ -112,13 +114,14 @@ pnpm run verify:task -- AF-018
 pnpm run verify:task -- AF-019
 pnpm run verify:task -- AF-020
 pnpm run verify:task -- AF-021
-pnpm run verify:task -- AF-021 --prepare-manual
+pnpm run verify:task -- AF-022
+pnpm run verify:task -- AF-022 --prepare-manual
 pnpm run verify:task -- AF-002 --prepare-manual
 ```
 
-AF-021 Schema新增两字典表与独立迁移，注册复用非持久化的配置/目标/执行器/metadata检查，并在新AF-021库实测15项HTTP/DB与5项真实main。共185+2，不将旧Schema快照的全量历史测试记作本轮通过。未知AF-022和非法manual参数均exit2。
+AF-022继承AF-021实际185项+2宿主，追加16项配置HTTP/DB与5项main生命周期，共206+2。Schema/两迁移保持，仅已声明合成库与忽略产物写入；公开上下文不返回配置全集，敏感高层不退回泄露低层值。未知AF-023与非法manual参数实际exit2。
 
-复跑普通verify前由Writer执行`node scripts/verification/dictionaries-manual.mjs stop`，核验PID/PPID/CWD/命令/birth及零池，只停当前记录API。保留库/卷/凭据；恢复走注册prepare，Trea不运行准备，PREPARED不替人工通过。
+复跑普通verify前Writer执行`node scripts/verification/configuration-manual.mjs stop`，核对记录PID/PPID/CWD/命令/birth与零池，只停自有API；保留库/卷/凭据，恢复走注册prepare。Trea不运行准备，PREPARED不替人工。
 
 `pnpm run db:up -- both` 创建/复用本库实例；`pnpm run db:check -- dev` 和 `pnpm run db:check -- test` 默认真实认证并核对database/user/sessionUser。`--config-only` 才只返回CONFIG_VALID。停止用 `pnpm run db:stop -- both`，随后可用 `pnpm run db:cleanup -- both` 删除已停止的自有容器/网络，卷与凭据保留。具体环境优先级、归属保护与人工步骤见独立数据库实例文档。
 

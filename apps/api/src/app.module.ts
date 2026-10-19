@@ -7,6 +7,7 @@ import { PrismaModule } from "./prisma/prisma.module";
 import { ReadyController } from "./ready.controller";
 import { AdminUsersModule } from "./admin/admin-users.module";
 
+import { ConfigurationModule } from "./configuration/configuration.module";
 import { DictionariesModule } from "./dictionaries/dictionaries.module";
 import { MenusModule } from "./menus/menus.module";
 
@@ -19,7 +20,7 @@ export class AppModule {
       imports: [
         ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, load: [() => runtime] }),
         PluginRuntimeModule.forRoot(runtime.enabledPlugins), PrismaModule,
-        ...(runtime.capabilities.auth ? [AdminUsersModule, MenusModule, DictionariesModule] : [])
+        ...(runtime.capabilities.auth ? [AdminUsersModule, MenusModule, DictionariesModule, ConfigurationModule] : [])
       ],
       controllers: [HealthController, ReadyController]
     };

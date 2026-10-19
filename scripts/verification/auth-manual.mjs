@@ -14,7 +14,7 @@ import { applicationSessions, waitReady } from "./readiness-support.mjs";
 import { prepareRbacFixture } from "./rbac-fixture.mjs";
 
 function location(task) {
-  assert.ok(["AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021"].includes(task));
+  assert.ok(["AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022"].includes(task));
   const directory = join(repositoryRoot, ".artifacts", task.toLowerCase());
   return { directory, statePath: join(directory, "manual.json") };
 }
@@ -66,7 +66,7 @@ export async function prepareAuthManual(task = "AF-013") {
       assertLocalPath(previous.initialPasswordFile); assert.ok(existsSync(previous.initialPasswordFile));
     } else {
       lease = await createAcceptance("test", task); await migrate({ mode: "test", action: "deploy", acceptanceId: lease.id });
-      if (["AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021"].includes(task)) { const fixture = await prepareRbacFixture(lease.id, task); seeded = fixture.seed; accounts = fixture.accounts; }
+      if (["AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022"].includes(task)) { const fixture = await prepareRbacFixture(lease.id, task); seeded = fixture.seed; accounts = fixture.accounts; }
       else seeded = await seedDatabase({ mode: "test", acceptanceId: lease.id, generateCredentials: true });
     }
     const keys = authKeys(lease.id, task), runId = randomUUID(), logFile = join(directory, "manual-" + runId + ".log"); assertLocalPath(logFile);
@@ -82,7 +82,7 @@ export async function prepareAuthManual(task = "AF-013") {
       databaseRole: p.user, databasePasswordFile: p.secretFile, logFile,
       healthUrl: "http://localhost:3656/api/health", readyUrl: "http://localhost:3656/api/ready",
       loginUrl: "http://localhost:3656/api/auth/login", meUrl: "http://localhost:3656/api/auth/me",
-      stopCommand: task === "AF-021" ? "node scripts/verification/dictionaries-manual.mjs stop" : task === "AF-020" ? "node scripts/verification/menus-manual.mjs stop" : task === "AF-019" ? "node scripts/verification/rbac-management-manual.mjs stop --task AF-019" : task === "AF-018" ? "node scripts/verification/admin-users-manual.mjs stop --task AF-018" : "node scripts/verification/" + (task === "AF-017" ? "rbac-enforcement" : task === "AF-016" ? "rbac-management" : task === "AF-015" ? "admin-users" : task === "AF-014" ? "rbac" : "auth") + "-manual.mjs stop", cleanup: "Stop only recorded owned API; retain synthetic databases/volumes/credentials. No reset/drop/down -v.",
+      stopCommand: task === "AF-022" ? "node scripts/verification/configuration-manual.mjs stop" : task === "AF-021" ? "node scripts/verification/dictionaries-manual.mjs stop" : task === "AF-020" ? "node scripts/verification/menus-manual.mjs stop" : task === "AF-019" ? "node scripts/verification/rbac-management-manual.mjs stop --task AF-019" : task === "AF-018" ? "node scripts/verification/admin-users-manual.mjs stop --task AF-018" : "node scripts/verification/" + (task === "AF-017" ? "rbac-enforcement" : task === "AF-016" ? "rbac-management" : task === "AF-015" ? "admin-users" : task === "AF-014" ? "rbac" : "auth") + "-manual.mjs stop", cleanup: "Stop only recorded owned API; retain synthetic databases/volumes/credentials. No reset/drop/down -v.",
       scope: "Synthetic core observation only; no Web, customer tenancy, refresh or logout/revocation",
       rolesUrl: "http://localhost:3656/api/admin/roles", permissionDefinitionsUrl: "http://localhost:3656/api/admin/permissions/manage",
       adminUsersUrl: "http://localhost:3656/api/admin/users", permissionsUrl: "http://localhost:3656/api/admin/permissions", myPermissionsUrl: "http://localhost:3656/api/admin/permissions/my" };

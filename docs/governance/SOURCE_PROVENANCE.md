@@ -298,3 +298,11 @@ Schema/initial/依赖/源许可证保持；无来源.env、历史迁移/ledger�
 保留分类code/名/说明/顺序/状态/软删、条目label/value/所属关系/唯一键和有序读取机制；新增安全默认isPublic=false、插件owner预留与显式RESTRICT。原any输入/非原子审计/可改code及级联式分类停用不照搬，改严格DTO、稳定引用、分类含未删项删除409、现有写锁/事务审计/认证权限owner。新的DictionariesModule为唯一实现，宿主公开消费，不复制原混合服务或创建镜像。公开字段最小化，无业务外键；业务字典未来由插件owner注册，当前不伪装插件安装。
 
 两表迁移由本库accepted→目标Schema的Prisma6.19 diff实际生成，原initial不改，未读取旧89SQL或原_prisma_migrations。源Git/index/Schema/AdminService/Controller/DTO hash保持，未读取.env/客户/上传或连接源数据库。现有许可缺项及All rights reserved边界沿用，不推定公开分发授权；无发布。证据.artifacts/af-021/{baseline,handoff}.json和[AF-021执行记录](../execution/AF-021.md)。
+
+## 22. AF-022 配置解析与公开上下文定向适配
+
+2026-10-19目标dev@e961144cf9198f2c1adf19a42dc87fbc44420230开始干净，AF-021接收。源HEAD=cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb，定向读取apps/api/src/configuration五个文件（policy63、service235、controller53、dto24、module13行），全部定向hash补充核对源mtime早于开始快照，保存.artifacts/af-022/baseline.json，不重扫整库或接原DB。F00 M05与OrganizationProfile/ProjectProfile/ScopedConfig/ConfigurationChange owner保持，复用AF-008已在本库的定义/版本/审计关联。
+
+保留scopeIdFor/chooseConfigCandidate的可信归属、三层解析、configValue类型/公开投影和变更机制。移除源default-org/default-project常量、SysConfig旧fallback、plugin scope与原审计模块依赖，按当前runtime.projectId/environment定位合成项目；固定六key/schema、真正状态校验、乐观版本和同事务审计/变更。原公开投影先过滤再解析会暴露低层，改先解析再过滤；档案brand/meta/legalEntity不透传。引用仅格式/已有元数据检查，不复制Secret adapter或读取env；不迁源品牌/配置载荷/客户/业务Prompt。
+
+ConfigurationModule唯一实现公开宿主消费；复用管理写锁/JWT/RBAC/Prisma，ManagementAccessService.audit只返回创建行供FK链接。Schema、两SQL、manifest/锁/旧业务实现保持。源Git/index/Schema/Admin/定向configuration文件hash保持，不移动/删除/改源文件，不读原.env/历史迁移/上传/真实数据或连接源15435。许可证缺项及All rights reserved边界沿用，不推定公开分发授权；无发布。证据.artifacts/af-022/{baseline,handoff}.json及[AF-022记录](../execution/AF-022.md)。
