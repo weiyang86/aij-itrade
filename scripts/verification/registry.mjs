@@ -523,3 +523,22 @@ taskRegistry["AF-017"] = {
     verification: ["仅AF-017合成三账号/库/API3656，复用已验收生命周期；密码仅忽略文件，已有账号不重置；输出URL/角色/凭据位置及核验后停止命令，PREPARED非人工通过"], effects: enforcementEffects
   }
 };
+
+const administratorEffects = { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned AF-018 API:127.0.0.1:3656", "owned AF-018 logical test databases on 127.0.0.1:55433"], testDatabase: true, uniqueWriter: false };
+taskRegistry["AF-018"] = {
+  title: "管理员用户管理API（复用唯一已验收实现）",
+  prerequisites: taskRegistry["AF-017"].prerequisites.map(entry => ({ ...entry,
+    files: [...entry.files, "docs/execution/AF-017.md", "apps/api/src/admin/admin-users.module.ts", "apps/api/src/admin/admin-users.controller.ts", "apps/api/src/admin/admin-users.service.ts", "apps/api/src/admin/dto.ts"],
+    verification: [entry.id === "test-database-target" ? "真实本库test实例/身份/卷；前序各自验收库及新AF-018合成库，原dev/test不deploy/seed，原15435不连接" : "已接收AF-017和已导出/宿主消费的唯一管理员Controller/Service/DTO、Prisma/JWT/统一RBAC存在；3656空闲，不替换监听"]
+  })),
+  steps: [...taskRegistry["AF-017"].steps, {
+    id: "administrator-integrity", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/admin-users-integrity.test.mjs"],
+    testFiles: ["scripts/verification/admin-users-integrity.test.mjs"], files: ["apps/api/src/admin/admin-users.service.ts", "apps/api/src/admin/admin-users.controller.ts", "apps/api/src/admin/dto.ts", "apps/api/src/rbac/management-access.service.ts", "scripts/verification/rbac-fixture.mjs"],
+    verification: ["8项含父用例；复用AF-015真实22项CRUD/DTO/并发最后管理员/审计和AF-017强制授权回归，新增AF-018隔离库真实分页、全部写入口401/403、实际bcrypt重置/停用旧JWT401、自我误停用保护；仅新库安装并移除合成审计失败trigger/function，5种写操作503全回滚；观察真实advisory锁等待后撤权，事务内重查403且零写；最小审计去敏/不加载AI/关闭零池，无源码探针，不启停DB容器"], effects: administratorEffects
+  }],
+  prepareManual: {
+    id: "prepare-administrator-observation", kind: "check", safe: true, scope: "owned-local-database", command: [process.execPath, "scripts/verification/admin-users-manual.mjs", "prepare", "--task", "AF-018"],
+    files: ["scripts/verification/admin-users-manual.mjs", "scripts/verification/auth-manual.mjs", "scripts/verification/rbac-fixture.mjs", "apps/api/dist/main.js", "apps/api/dist/admin/admin-users.service.js"],
+    verification: ["复用唯一生命周期/fixture，明确AF-018新合成库/管理员+已授权管理者+只读账号；显式注册admin.user.manage，已有密码/角色不重置；输出实际地址/用户名/忽略密码文件与核验后停止命令，PREPARED不等于人工验收；Trea不运行准备"], effects: administratorEffects
+  }
+};

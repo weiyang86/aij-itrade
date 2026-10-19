@@ -1,8 +1,79 @@
-# 管理员基础管理 API（AF-015）
+# 管理员用户管理API（AF-018当前）
 
-AF-017当前增量：统一admin APP_GUARD复用JWT/权限Guard，替代重复局部UseGuards，既有DTO/Service/权限声明与CRUD契约保持；原人工API已核验停止并保留库/凭据。当前AF-017人工地址/账号/权限与停止命令见[RBAC指南](RBAC_AUTHORIZATION.md)当前节，下文旧PID/库按历史阅读。
+AF-017已由负责人接收；本轮仅AF-018，dev@37372b9干净开始。分页/创建/修改/停用/受控重置和安全保护已由前序唯一模块实现并被宿主消费，本次核验复用、补真实验收，不新增应用实现。284项+2宿主及门禁通过，**Trea待复核、人工待验**。第1/2节接口契约仍实际复用；第3/4节保留AF-015历史环境，当前操作以第0节为准。
 
-AF-016已接收前序并接入角色/权限管理API，当前人工API3656/合成账号/忽略密码文件/停止命令以[角色权限指南](ROLE_PERMISSION_API.md)为准。本页旧任务范围/PID按历史阅读，不沿用旧PID；Schema/initial及既有接口契约保持。
+## 0. 当前人工API与逐步操作
+
+API实际监听127.0.0.1:3656，PID17027，Mon Oct 19 18:17:37 2026，CWD本库apps/api、运行本库dist/main.js；完整归属和停止命令见.artifacts/af-018/manual.json。Web3655没有运行，无用户管理页面；浏览器本轮未调用，不声称人工/页面验收完成。
+
+- 健康：http://localhost:3656/api/health（200，process liveness）；就绪：http://localhost:3656/api/ready（实际DB/迁移，当前200）。
+- 登录：POST http://localhost:3656/api/auth/login；本人：GET /api/auth/me；本人权限：GET /api/admin/permissions/my。
+- 用户列表/创建：http://localhost:3656/api/admin/users；详情/修改及status/reset-password见第1节。无Bearer列表401，无管理权限普通角色直接写403。
+
+当前隔离库为postgresql://aij_foundation_test@127.0.0.1:55433/aij_foundation_af018_test_92418c915d6847d8，只有合成core数据；原dev/test未deploy/seed。产品账号与DB角色不同，三个账号均login/me/my200，列表预期如下：
+
+| 用户名 | 角色/边界 | 用户列表 |
+| --- | --- | --- |
+| aij-admin | 当前DB超级标志true，仍需active权限定义与Service安全边界 | 200 |
+| af018-manager | 仅显式admin.user.manage，可管理非超级用户，不能分配角色/改超级用户 | 200 |
+| af018-reader | 仅bootstrap只读目录权限，无用户管理授权 | 403 |
+
+初始密码只在本机忽略文件，负责人安全读取，不在聊天/报告/命令行参数打印。绝对位置：
+
+- 管理员：/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation/.local-data/seed/test/aij_foundation_af018_test_92418c915d6847d8/initial-admin.json。
+- manager/reader按username取对应记录：/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation/.local-data/seed/test/aij_foundation_af018_test_92418c915d6847d8/admin-accounts.json。
+- DB密码另在本机忽略.local-data/postgres/test/postgres-password；JWT key在忽略auth目录，HTTP客户端无需读取。
+
+已有账号/角色/密码重复准备不静默重置，初始文件不保证人工改密后的当前密码；ExFAT不作为POSIX权限隔离证明。自动观察重复PID/库/凭据保持，实际停止再恢复密码/JWT文件hash保持。PREPARED只表示服务准备，不替负责人操作。
+
+负责人在本仓库根目录按以下步骤操作：
+
+1. 访问health/ready各200；直接无Bearer GET用户列表预期401。CORS或前端按钮不作为授权，3655没有验收页面。
+2. 本机运行下列只打印安全结果的登录/分页脚本，密码/Token只在内存；三者列表200/200/403，权限标志来自服务器。HTTP客户端也可完成同样操作，不能将完整登录响应贴到聊天。
+
+```bash
+node --input-type=module <<'LOCAL'
+import {readFileSync} from 'node:fs';
+const state=JSON.parse(readFileSync('.artifacts/af-018/manual.json'));
+const admin=JSON.parse(readFileSync(state.initialPasswordFile));
+const {accounts}=JSON.parse(readFileSync(state.accounts[0].initialPasswordFile));
+for(const a of [admin,...accounts]) {
+  const login=await fetch(state.loginUrl,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:a.username,password:a.password})});
+  if(login.status!==200)throw new Error('Login failed: '+login.status);
+  const token=(await login.json()).data.accessToken,headers={authorization:'Bearer '+token};
+  const me=await fetch(state.meUrl,{headers}),my=await fetch(state.myPermissionsUrl,{headers});
+  const list=await fetch(state.adminUsersUrl+'?page=1&pageSize=1',{headers});
+  const data=(await list.json()).data;
+  console.log({username:a.username,login:login.status,me:me.status,my:my.status,list:list.status,total:data?.total,items:data?.items});
+}
+LOCAL
+```
+
+3. 准备唯一合成新用户的两份随机凭据，写本机忽略文件，不覆盖既有账号；以下命令只打印用户名和文件位置。负责人在本机安全客户端取值，不回显密码。
+
+```bash
+node --input-type=module <<'LOCAL'
+import {readFileSync,writeFileSync} from 'node:fs';
+import {randomBytes,randomUUID} from 'node:crypto';
+import {dirname,join} from 'node:path';
+import {execFileSync} from 'node:child_process';
+const s=JSON.parse(readFileSync('.artifacts/af-018/manual.json'));
+const id=randomUUID(),file=join(dirname(s.initialPasswordFile),'human-'+id+'.json');
+execFileSync('git',['--no-optional-locks','check-ignore','--quiet',file]);
+const data={username:'af018-human-'+id.slice(0,8),realName:'AF018 human',password:'C9-'+randomBytes(24).toString('hex'),resetPassword:'N8-'+randomBytes(24).toString('hex')};
+writeFileSync(file,JSON.stringify(data,null,2)+'
+',{flag:'wx',mode:0o600});
+console.log({username:data.username,credentialFile:file});
+LOCAL
+```
+
+4. 用manager的Bearer直接POST用户入口，只提交上述username/realName/password（不要提交resetPassword字段），预期201/id；GET详情与q=该username&page=1&pageSize=1预期200/total1、字段无passwordHash。PATCH该id提交realName/email，重新GET核对；重复用户名409，额外isSuperAdmin字段400，弱/模板密码400。reader直接POST/PATCH/status/reset-password均403且数据不变，不能以自报workspaceId/permission提权。
+5. 该新用户先登录拿旧JWT（只留本机内存），manager对reset-password提交本地resetPassword，预期200，旧密码登录401/新密码200；此时旧JWT仍可用至既有15分钟到期，不宣称撤销。manager PATCH status {enabled:false}后，该用户登录及旧JWT访问/auth/me均401；{enabled:true}后有效身份恢复，未过期旧JWT可恢复。不要重置三个人工观察账号。
+6. manager不能PATCH roleIds或修改aij-admin（403）；aij-admin和manager各自PATCH自身status {enabled:false}均409。数据库只读核对active且未软删超级数至少1、目标用户安全资料与audit_log module=admin-users的created/updated/password_reset/disabled/enabled、关联ID及字段名，不查询/打印password_hash。真实并发最后超级保护、审计失败整笔回滚和锁等待撤权已有自动证据，人工不需停DB实例或连接原库。
+7. 普通verify必须3656空闲。指定Writer先运行 `node scripts/verification/admin-users-manual.mjs stop --task AF-018`，它核验PID/PPID/CWD/完整命令/birth后仅SIGTERM自有PID、等待零池；保留库/卷/凭据，不按端口kill。然后 `pnpm run verify:task -- AF-018` 预期284项+2宿主/退出0。Trea先审registry/files/testFiles/effects和实际断言，只跑普通模式，不运行准备。
+8. 恢复由指定Writer执行 `pnpm run verify:task -- AF-018 --prepare-manual`，只调用实际前置与注册安全钩子，复用原库/密码/角色，返回PREPARED，不当成人工通过。不带--task的直接manual CLI仍是历史AF-015，当前必须明确AF-018；无reset/drop DATABASE/全局down -v。
+
+自动证据.artifacts/verification/AF-018/run-ChPInT/report.json、.artifacts/af-018/manual-observation.json和restart-check.json；完整命令/退出码与数据保护见[AF-018执行记录](../execution/AF-018.md)。本项无永久会话撤销、页面、客户租户或AI依赖；只在新任务库运行并清理合成审计失败trigger/function，不把它作为产品迁移。
 
 唯一实现为apps/api/src/admin的Controller/Service/DTO/Module。宿主在AUTH_ENABLED=true时消费该模块，通过AuthModule/RbacModule复用既有JWT、PermissionsGuard与唯一PrismaService。SysUser/角色关联/AuditLog归AIJ core；项目组织不是客户Workspace权限边界。Schema/initial、manifest/锁文件及JWT认证策略保持。
 
@@ -41,7 +112,7 @@ ID必须来自本机允许的验收归属记录，不能照抄占位符。普通
 
 AF-015验收fixture另在自身新逻辑库显式生成manager/reader及对应角色授权，均为合成数据，不是普通Seed的隐式行为。已有账号/角色/密码不静默重置；初始文件不保证人工改密后的密码。
 
-## 3. 本机人工观察（待执行）
+## 3. AF-015历史人工观察（当时快照，勿沿用旧PID）
 
 本轮Codex已实际准备API，状态在 `.artifacts/af-015/manual.json`，PID 17999，库 `aij_foundation_af015_test_c4c34b82b92ca9fe`。Web3655没有启动，没有管理员页面。实际health/ready：
 
@@ -69,7 +140,7 @@ DB无密码地址 `postgresql://aij_foundation_test@127.0.0.1:55433/aij_foundati
 
 自动三账号观察和准备结果不替代负责人人工验收；浏览器本轮未调用，未声称页面/工具策略通过，CORS不作为管理员授权。
 
-## 4. 安全停止与复跑
+## 4. AF-015历史停止与复跑
 
 ```bash
 node scripts/verification/admin-users-manual.mjs stop

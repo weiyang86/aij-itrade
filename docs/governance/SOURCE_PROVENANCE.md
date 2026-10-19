@@ -266,3 +266,11 @@ Schema/initial、认证/Guard核心、manifest/锁与两个实例保持；源env
 新增AdminAuthorizationGuard只编排既有JWT/权限Guard，以APP_GUARD/useExisting在RbacModule公开并由现有宿主消费；保留服务器权限声明，替换重复局部挂载，漏声明默认拒绝、本人/my显式身份例外。当前权限结果改为同一RepeatableRead快照，无缓存/权限版本表；提交后的角色变更下个请求查库生效。新HTTP测试使用本库实际实现，附加Controller只在测试进程，不写生产源码或增加可访问探针。
 
 Schema/initial/依赖/源许可证保持；无来源.env、历史迁移/ledger、客户数据、上传文件迁入，不连源数据库。源Git/index/Schema及原两Guard/decorator定向hash前后保持；证据.artifacts/af-017/{baseline,handoff}.json。原许可缺项及All rights reserved边界保持，不推定公开分发授权。本项Trea待复核、人工待验，未发布。
+
+## 18. AF-018 管理员API本库复用与验收
+
+2026-10-19，目标dev@37372b91021ecefa851a34dc8ed01ec9cfe461cf开始干净，AF-017已接收。本项复用第15–17节已核验的AdminUsersModule/Controller/Service/DTO、共享密码策略、ManagementAccessService事务审计及Prisma/JWT/统一RBAC；都已公开导出并由宿主消费，不新增应用实现或镜像服务。F00 M02/M03管理员能力及SysUser/AuditLog core owner不变。
+
+没有新增源库抽取；只复核源Git/index及Schema/混合AdminService/Controller/DTO定向hash，未重扫原库/复制业务依赖或读取.env/历史迁移/客户/上传。本轮新增测试是真实HTTP+数据库；审计失败trigger/function只在新AF-018库临时安装并移除，锁等待撤权探针只改自己合成授权；不修改生产源码、不依赖AI。Schema/initial/manifest/锁和全部应用文件hash保持；来源许可/All rights reserved缺项仍适用，不推定公开分发授权、不发布。
+
+证据.artifacts/af-018/{baseline,handoff}.json和[AF-018执行记录](../execution/AF-018.md)。Trea待复核、人工待验；本轮未触碰源库或连接源数据库。

@@ -1,8 +1,8 @@
-# 当前状态与 AF-017 RBAC解析及后端强制授权
+# 当前状态与 AF-018 管理员用户管理API
 
-日期2026-10-19（Asia/Shanghai）。AF-016已由负责人接收并提交于4c2f905；本轮只执行AF-017。唯一PermissionsService/JWT/Prisma复用，统一admin入口默认拒绝、本人权限例外及无缓存即时失效已实现；276项+2宿主、lint/typecheck/API构建退出0。当前人工API88349监听3656、Web未启动；**Trea待复核、人工待验**。会话安全仍另行指派、未实现。
+日期2026-10-19（Asia/Shanghai）。AF-017由负责人接收并在37372b9提交，本轮仅AF-018。核验所需管理员能力已由唯一AdminUsersModule公开并被宿主消费；本轮复用实现，新增任务注册、独立验收fixture与8项真实边界测试。普通verify284项+2宿主及lint/typecheck/API构建/Prisma编译均退出0；当前人工API17027监听3656，Web3655未运行。**Trea待复核、人工待验**；停用期间旧JWT被拒绝，不宣称永久会话撤销。
 
-**当前现场见第25节及[AF-017执行记录](../execution/AF-017.md)。** 第1–24节保留历史快照，旧PID/HEAD/未提交及范围裁定以当时阶段阅读，不覆盖当前事实；Trea历史报告保持原文。
+**当前现场见第26节和[AF-018执行记录](../execution/AF-018.md)。** 第1–25节保留历史HEAD/PID/接收/未提交快照，不替代当前状态，不改写Trea历史报告。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -503,3 +503,16 @@ AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。�
 - 原AF-016人工API73178经PID/PPID/CWD/命令/birth核验后停止，原库/账号/凭据保持；本轮仅受保护的任务验收库/忽略产物发生写入，原dev/test仍只有af005哨兵各1行，55432/55433及源15435容器元数据保持。原轻企Git/index/定向hash保持、未连接源数据库。
 
 无当前实现阻塞；菜单/按钮/客户Workspace/行级授权、权限缓存、会话撤销/浏览器Cookie/CSRF及正式发行未实现，不计入本项。完整diff、各命令参数/退出码、证据和保护状态见执行记录及.artifacts/af-017/handoff.json。未add/commit/push/分支/PR/merge/tag/发布/实际部署。**Trea待复核、人工待验**；交付后立即停写，不接续下一任务。
+
+## 26. AF-018 管理员用户管理API（当前现场）
+
+开始dev@37372b91021ecefa851a34dc8ed01ec9cfe461cf、工作区干净，8条独立Git核对均0。HEAD为已接收AF-017（31文件+466/-57），属于前序，本轮差异单独记录，未回退7cbaf80/8476541；基线.artifacts/af-018/baseline.json。
+
+- 定向核验AF-015已有分页/创建/修改/停用/受控重置、DTO/安全select、受保护Seed、同事务审计、自我/最后超级保护；AF-017统一admin JWT/RBAC及唯一Prisma已实际存在。复用唯一公开Module/Service和宿主消费，不修改应用实现、Schema/initial/manifest/锁，不从原库再抽取或复制一套。
+- 注册AF-018继承前序真实校验，增加8项HTTP/DB完整性用例；284结构化有效项+2宿主、2前置+18 step均exit0，零fail/skip/todo。报告.artifacts/verification/AF-018/run-ChPInT/report.json；独立新增8项、根lint/typecheck及API构建也各0，Prisma validate/generate实际0。未知AF-019与manual未知任务参数各exit2。
+- 成功与拒绝均走真实main装配：分页四页/边界、CRUD及密码bcrypt12、5种写入口401/403无变更、停用使旧JWT/login401，重启用同JWT200；普通无管理授权角色403，有显式admin.user.manage的管理者可操作非超级用户。已有22项包括真实并发互停只保留一个active超级管理员；新增普通管理者和超级管理员自我误停用409。
+- 仅在新AF-018验收库安装自身审计失败trigger/function，5类用户写入503、用户/凭据/状态/成功审计全部回滚；finally移除自身探针，不DROP DATABASE/table、不清库。实际观察API在数据库advisory锁等待，提交撤权再释放锁，等待中的修改403且零变更/成功审计，恢复grant后200。验证结束零池，无AI模块/源码探针。
+- 普通验收CLI只加明确--task AF-018参数，复用auth-manual/fixture；默认AF-015保持。实际prepare exit0/PREPARED（run-Xm3AG5），停止初次自有API16250并检查零池后，注册恢复exit0（run-Ea9svA），同库/账号/凭据保持；当前PID17027，Mon Oct 19 18:17:37 2026，CWD本库apps/api，3656 loopback一条有意保留池。health/ready200，无Bearer用户列表401；三账号login/me/my200、用户列表200/200/403；重复准备不重置。账户/密码位置/步骤/停止命令见[管理员指南](../development/ADMIN_USERS_API.md)。
+- 仅写新任务合成库及已声明前序回归库、忽略凭据/证据/生成缓存；原dev/test不deploy/seed，仅af005哨兵各1行。原轻企Git/index/定向hash及原15435容器元数据保持，未连接源数据库；本库两实例/卷/凭据保持，未启停数据库容器/其他项目，开始没有监听需停止。
+
+无本项阻塞。角色权限/软删既有入口只作前序兼容回归；不新增页面、角色服务、AI、客户租户或永久会话撤销。停用期间旧JWT拒绝，重启用后未过期JWT可恢复，重置凭据不撤销既有15分钟JWT；Cookie/CSRF等留另行指派。完整diff/影响、逐命令/退出码/断言及保护证据见执行记录和.artifacts/af-018/{command-ledger,handoff,validation}.json。未add/commit/push/分支/PR/merge/tag/发布/部署；**Trea待复核、人工待验**，交付后立即停写、不接续。
