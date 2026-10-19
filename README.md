@@ -2,9 +2,9 @@
 
 AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程装配、运行时和系统插件；轻企业务由独立的 `qingqi-ai-consultant` 仓库维护。
 
-**当前阶段：P2；AF-024 审计日志查询与脱敏API已实现，Trea待复核、人工待验。** 前置AF-023已接收并提交208a155。复用唯一Prisma/JWT/RBAC和已有AuditLog，新增受权分页/详情、时间/操作者/资源筛选与安全投影；不返回历史原始快照。
+**当前阶段：P2；AF-024已确认接收，AF-025因客户认证前置缺失而阻塞，未完成。** 现场为dev@3f1b5c5，开始工作区干净。客户身份已有五个Schema模型，但本库尚无客户登录签发、会话Guard或Cookie处理；现有认证仅服务管理员。
 
-普通verify246结构化有效项+2宿主、17条前置/step，Prisma编译/API构建/lint/typecheck均exit0。人工API PID42911在loopback3656，Web未启动。账号/忽略密码文件/步骤见[审计API指南](docs/development/AUDIT_LOG_API.md)，完整命令/diff/保护见[AF-024执行记录](docs/execution/AF-024.md)。Schema/迁移/现有审计写入owner保持。
+本轮只记录依赖与建议子卡，未新增客户接口、功能测试或任务注册；实际`pnpm run verify:task -- AF-025`退出2（Unknown task），不能标PASS。3655/3656均无监听，AF-024人工记录已为STOPPED；历史246项+2宿主结果见[AF-024记录](docs/execution/AF-024.md)，不作为AF-025证据。阻塞、全部未执行验收和保护状态见[AF-025记录](docs/execution/AF-025.md)；**Trea待复核、人工待验**。
 
 ## 从这里检查
 
@@ -65,9 +65,9 @@ AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程�
 
 ## 运行与协作约定
 
-- AF-022实际开始dev@e961144cf9198f2c1adf19a42dc87fbc44420230、工作区干净；AF-021前序33文件+786/-44已在HEAD，本轮另计，不回退历史基线、不代做Git节点。
+- AF-025实际开始dev@3f1b5c529ce89c0f40681e703cf56acf9fb069a9、工作区干净；AF-024前序33文件+618/-32已在HEAD，本轮仅记录缺失前置与阻塞，不回退历史基线、不代做Git节点。
 - One Issue / One Writer，交付即停写；负责人控制提交/推送/分支/PR/merge/tag/发布和部署。
-- 开始3655/3656空闲、AF-021人工记录STOPPED；当前AF-022 API5626在loopback3656、一条有意保留池，Web未运行；Schema/两迁移/原dev/test及前序凭据保持。
+- AF-025开始及交付3655/3656空闲、AF-024人工记录STOPPED/零池；本轮未启停服务。Schema/两迁移/原dev/test及前序凭据保持；旧API的PID/准备状态仅见历史执行记录。
 - 启动器解析本库根目录 `.env`（可选）；DATABASE_ENABLED=true时宿主另读所选dev/test本机忽略配置，环境变量优先；test不回退dev。不执行shell环境文件、不读原库.env。数据库默认关闭，3655/3656默认值保留；细节见Readiness指南。
 - 本机 ExFAT 使用 `.npmrc` 的 hoisted/copy 布局；依赖由 pnpm 安装到新库，不链接原库 node_modules。锁文件以源 manifest 选定的版本重建，未复制原完整锁文件。
 

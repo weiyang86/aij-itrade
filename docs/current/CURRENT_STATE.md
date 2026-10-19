@@ -1,8 +1,8 @@
-# 当前状态与 AF-024 审计日志查询/脱敏API
+# 当前状态与 AF-025 客户会话任务阻塞
 
-日期2026-10-20（Asia/Shanghai）。AF-023已接收并提交208a155；本轮仅AF-024。复用现有审计记录的分页/详情/筛选、强制授权和安全投影已实现；246项+2宿主、Prisma编译/API构建/lint/typecheck均exit0。当前人工API42911在loopback3656，Web未启动；**Trea待复核、人工待验**。
+日期2026-10-20（Asia/Shanghai）。AF-024已由负责人确认接收，现场dev@3f1b5c529ce89c0f40681e703cf56acf9fb069a9、开始工作区干净。本轮仅AF-025，核对发现客户登录/会话认证运行时尚未迁入，按任务缺依赖规则记录阻塞；未实现客户logout、撤销、改密或同意API，不把Schema和管理员JWT作为前置已完成。实际verify退出2，零功能用例，**Trea待复核、人工待验**。
 
-**当前现场见第32节与[AF-024执行记录](../execution/AF-024.md)。** 第1–31节保留历史HEAD/PID/未提交及验收快照，不替代当前状态，不反填Trea报告。
+**当前现场见第33节与[AF-025执行记录](../execution/AF-025.md)。** 第1–32节保留历史HEAD/PID/未提交及验收快照，不替代当前状态，不反填Trea报告。当前3655/3656无监听，AF-024人工状态STOPPED，本轮未启停进程。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -586,7 +586,7 @@ AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。�
 
 原dev/test表/af005哨兵各1、实例/卷/凭据和源15435容器安全元数据、源Git/index/全部定向hash保持，原库不连接；本库原dev/test仅只读核对，未deploy/seed。只写任务声明合成库/忽略证据/缓存/凭据/加密文件，不称零写入。无本项阻塞；无密钥Web/生产密钥托管/证书多行/外部live/插件生命周期/会话安全，合成本地协议不冒充真实Provider。完整diff、API/数据/权限/日志影响、逐命令退出码和保护见[AF-023记录](../execution/AF-023.md)及.artifacts/af-023/{command-ledger,handoff,validation}.json。未add/commit/push/分支/PR/merge/tag/发行/部署；**Trea待复核、人工待验**，交付后停写，不接续。
 
-## 32. AF-024 审计日志查询与脱敏API（当前现场）
+## 32. AF-024 审计日志查询与脱敏API（交付历史；后续已接收）
 
 实际dev@208a1558b9c06f2328d2c361fd20bab8158442fd干净开始，AF-023负责人接收，38文件+800/-38已在HEAD；8条独立Git基线均0，前序全保留、本轮另计，不回退旧执行包HEAD、不fetch。开始3655/3656空闲、AF-023人工STOPPED/零池。基线与源Git/index/定向hash见.artifacts/af-024/baseline.json。
 
@@ -598,3 +598,15 @@ AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。�
 - 注册prepare实际0/PREPARED，保留本任务main合成库/账号和一条明确合成原始样例；当前PID42911、PPID1、birth Tue Oct 20 04:53:23 2026，CWD本库apps/api，127.0.0.1:3656一条有意保留池，3655无监听。三账号login/me/本人权限200，日志读取200/200/403，样例详情200且原始标记隐藏，health/ready200，匿名401；重复准备同PID/库/密码/JWT文件，不重置既有记录。库aij_foundation_af024_test_67f70c8b587d29ff，实际账号/密码路径和人工步骤见[审计指南](../development/AUDIT_LOG_API.md)。
 
 原dev/test表/af005哨兵各1、配置/凭据/实例及源15435容器安全元数据、源Git/index/定向hash保持，原库不连接；本库原dev/test仅只读核对未deploy/seed。写入限本任务和注册声明回归合成库/忽略证据/缓存/凭据，不称文件系统零写入。无本项阻塞；无日志Web/导出/保留清理/客户Workspace权限/生产部署/会话安全，不把查询投影当作历史存储加密或外部live。完整差异、Schema/数据/API/页面/权限/日志影响、逐命令及各退出码、保护见[AF-024记录](../execution/AF-024.md)及.artifacts/af-024/{command-ledger,handoff,validation}.json。未add/commit/push/分支/PR/merge/tag/发行/部署；**Trea待复核、人工待验**。交付后停写，不接续。
+
+## 33. AF-025 客户会话、改密与同意记录（当前现场：阻塞）
+
+负责人确认AF-024接收；现场dev@3f1b5c529ce89c0f40681e703cf56acf9fb069a9，前序33文件+618/-32已提交，开始工作区/暂存/未跟踪均空。8条Git基线均0，源dev@cd8d006干净；证据.artifacts/af-025/baseline.json。没有回退旧HEAD、fetch或代做Git节点。
+
+- AF-007五个客户身份模型及会话撤销/过期、tokenVersion、同意版本/摘要字段存在；AppModule/API源码没有客户登录签发、会话Guard或Cookie处理。现有AuthService/Guard只使用SysUser和admin JWT；项目Cookie命名及可选CLIENT_*隔离是配置契约，不能冒充客户认证运行时。
+- F00 M09与ROADMAP F07明确该前置待迁入。原库client-auth四文件定向核对有可复用机制，但未抽取/装配；按本任务缺依赖规则保留工作并提出AF-025-A客户登录/会话认证前置、AF-025-B完成原生命周期/同意范围，均待负责人裁定指派。没有迁入第二独立能力或借测试直写会话伪造前置。
+- 依赖诊断exit3/BLOCKED；实际pnpm run verify:task -- AF-025 exit2/FAIL（Unknown task），报告.artifacts/verification/AF-025/run-T5zcWT/report.json，零功能用例、前置/step未执行。真实功能注册未完成，不把未知任务拒绝当作验收PASS。
+- 本轮仅3个文档修改和新增AF-025执行记录；未改Schema/两迁移/依赖/源码/注册/权限/审计owner或Web。没有客户logout/撤销/改密/同意API，无功能HTTP/DB测试、质量/Prisma/构建/prepare结果；所有原验收保留为阻塞未执行，前序测试不替代本项证据。
+- 3655/3656开始及交付无监听；AF-024人工记录STOPPED、旧PID53079已不存在、池为空。本轮未启停服务、无客户URL/账号/初始密码文件；旧AF-024历史PID不作为现场入口。本库dev/test仅只读核对身份/表/哨兵各1，凭据/容器及前序账号保持，未创建新库或迁移/Seed；原库不连接、不写入。
+
+完整命令/退出码、诊断与保护证据、影响、未实现范围和建议子卡见[AF-025执行记录](../execution/AF-025.md)及.artifacts/af-025/{dependency,handoff}.json。原库Git/index/定向hash、目标HEAD/remote/index及前序所有无关tracked内容保持；未add/commit/push/分支/PR/merge/tag/发行/部署。**AF-025未完成；Trea待复核、人工待验**。交付后停止写入，不自动执行子卡或下一任务。
