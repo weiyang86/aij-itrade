@@ -13,6 +13,54 @@ const databaseEffects = {
 // Each future database-writing entry needs an actual test-database-target prerequisite;
 // source probes need uniqueWriter=true and AIJ_VERIFY_WRITER=<task ID>.
 export const taskRegistry = {
+  "AF-013": {
+    title: "管理员登录与隔离JWT认证",
+    prerequisites: [{
+      id: "node-prisma-and-port",
+      command: [process.execPath, "--input-type=module", "--eval", "import a from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {schemaInvocation} from './scripts/prisma-schema.mjs';import {assertPortAvailable} from './scripts/port-availability.mjs';a.equal(process.versions.node.split('.')[0],'24');schemaInvocation(['validate']);for(const p of ['.local-data/seed/test/probe','.local-data/auth/test/probe'])execFileSync('git',['--no-optional-locks','check-ignore','--quiet',p]);await assertPortAvailable(3656);"],
+      files: ["apps/api/package.json", "pnpm-lock.yaml", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261019000000_initial/migration.sql", "docs/execution/AF-012.md"],
+      verification: ["Node24/Prisma6.19、已接收Seed/initial真实存在；3656空闲，初始凭据及JWT本机文件Git忽略，不替换已有监听"],
+      effects: { ...artifactOnly, services: ["temporary loopback availability probe:3656"] }
+    }, {
+      id: "test-database-target", command: [process.execPath, "--input-type=module", "--eval", "import {preflight} from './scripts/database/managed.mjs';console.log(JSON.stringify(await preflight(['test'])));"],
+      files: ["scripts/database/managed.mjs", "scripts/database/connection.mjs", "scripts/database/migration.mjs", "ops/compose.test.yml"],
+      verification: ["真实本库test实例/凭据/卷/目标；仅新AF-013合成验收库，原dev/test不deploy或seed，不启停PostgreSQL"],
+      effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/"] }
+    }],
+    steps: [{
+      id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"], files: ["scripts/prisma-schema.mjs", "apps/api/prisma/schema.prisma"], verification: ["实际validate，目标Schema/initial保持"], effects: artifactOnly
+    }, {
+      id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"], files: ["scripts/prisma-schema.mjs", "apps/api/prisma/schema.prisma"], verification: ["实际生成本库6.19唯一客户端"], effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] }
+    }, {
+      id: "target-runtime-seed-regression", kind: "node-test",
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/test/runtime-environment.test.mjs", "scripts/test/project-configuration.test.mjs", "scripts/test/database-target.test.mjs", "scripts/verification/migration-cli.test.mjs", "scripts/verification/seed-cli.test.mjs"],
+      testFiles: ["scripts/test/runtime-environment.test.mjs", "scripts/test/project-configuration.test.mjs", "scripts/test/database-target.test.mjs", "scripts/verification/migration-cli.test.mjs", "scripts/verification/seed-cli.test.mjs"],
+      files: ["scripts/runtime-environment.cjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs"], verification: ["104项：3655/3656宿主、项目隔离、DB目标/迁移/Seed CLI；仅扩展AF-013记录验收库，未知AF-014拒绝"], effects: artifactOnly
+    }, {
+      id: "runner-and-auth-configuration", kind: "node-test",
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/runner.test.mjs", "scripts/verification/auth-configuration.test.mjs"],
+      testFiles: ["scripts/verification/runner.test.mjs", "scripts/verification/auth-configuration.test.mjs"],
+      files: ["scripts/verification/runner.mjs", "scripts/runtime-environment.cjs"], verification: ["执行器退出码/零用例/准备范围回归；AF-013显式seed/auth凭据目录；auth依赖真实DB，无JWT默认/模板/跨环境，未启用客户凭据不强索取"], effects: artifactOnly
+    }, {
+      id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"],
+      files: ["apps/api/src/auth/auth.module.ts", "apps/api/src/auth/auth.service.ts", "apps/api/src/common/guards/jwt-auth.guard.ts", "apps/api/src/bootstrap.ts"],
+      verification: ["真实Nest构建；Controller/Service/DTO/Guard和唯一Prisma组合，无镜像实现"], effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+    }, {
+      id: "disabled-host-assembly", kind: "check", command: ["pnpm", "--filter", "@aij/api", "test"], files: ["apps/api/test/assembly.test.ts"],
+      verification: ["2项现有真实HTTP/插件白名单回归；默认Auth disabled的404仅描述该配置，CORS不作为管理员认证"], effects: { ...artifactOnly, services: ["owned ephemeral loopback API:port0"] }
+    }, ...["auth-http", "auth-manual"].map(name => ({
+      id: name, kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/" + name + ".test.mjs"], testFiles: ["scripts/verification/" + name + ".test.mjs"],
+      files: ["scripts/verification/auth-support.mjs", "scripts/verification/auth-manual.mjs", "scripts/verification/readiness-support.mjs", "scripts/verification/readiness-manual.mjs", "apps/api/src/auth/auth.service.ts", "apps/api/src/common/guards/jwt-auth.guard.ts"],
+      verification: [name === "auth-http" ? "13项含父用例：真实新库/Seed/bcrypt登录与me；DTO/坏密码/篡改及跨产品环境JWT401；停用/软删即时拒绝、DB当前身份不信任JWT角色；Seed保留；真实断库503/live200/恢复、缺迁移拒绝；关联审计去敏，关闭零池" : "4项含父用例：真实main与合成账号登录/me；准备幂等/密码及JWT文件不覆盖；核对PID/PPID/CWD/命令/birth后SIGTERM，真实零池"],
+      effects: { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned AF-013 API:127.0.0.1:3656", "owned AF-013 logical test databases on 127.0.0.1:55433"], testDatabase: true, uniqueWriter: false }
+    }))],
+    prepareManual: {
+      id: "prepare-administrator-observation", kind: "check", safe: true, scope: "owned-local-database", command: [process.execPath, "scripts/verification/auth-manual.mjs", "prepare"],
+      files: ["scripts/verification/auth-manual.mjs", "scripts/verification/auth-support.mjs", "scripts/database/seed.mjs", "apps/api/dist/main.js", "apps/api/dist/auth/auth.service.js"],
+      verification: ["仅AF-013自有合成库/账号/API3656；输出URL/用户名/忽略初始密码文件及核验后停止命令，已有账号/凭据不重置；PREPARED不替人工验收，Trea不运行准备"],
+      effects: { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned AF-013 API:127.0.0.1:3656", "owned AF-013 logical test databases on 127.0.0.1:55433"], testDatabase: true, uniqueWriter: false }
+    }
+  },
   "AF-012": {
     title: "受保护幂等最小Seed与初始管理员凭据",
     prerequisites: [{

@@ -6,6 +6,8 @@
 
 ## 1. 当前实际状态
 
+2026-10-19 AF-013：唯一auth owner为apps/api/src/auth，Controller处理登录/me、LoginDto限制字符串及bcrypt字节长度，AuthService复用唯一PrismaService与Seed hash，JwtAuthGuard严格验证签名/项目/环境/issuer/audience/admin/时间并重查当前active且未软删身份。JwtModule公开导出，AppModule按AUTH_ENABLED组合；无包/宿主双份实现。请求关联前移到middleware以覆盖Guard/JSON错误，认证错误固定去敏。最小登录成功/失败审计写现有AuditLog，不迁通用审计服务。Schema/initial保持；177注册用例+2原宿主、质量门禁通过，人工API3656保留，Web未运行。RBAC/菜单授权、客户认证、刷新/注销撤销与文件插件仍未实现；详见[管理员认证](../development/ADMIN_AUTHENTICATION.md)及CURRENT_STATE第20节。以下AF-012及更早为历史。
+
 2026-10-19 AF-012：唯一Seed实现scripts/database/seed.mjs、薄根入口db:seed；复用connection的受保护pg工具及migrate status身份/资源/账本链，不新增ORM服务或HTTP。仅AIJ configuration组织/项目和core管理员/RBAC合成初始数据，权限为data标识无路由/菜单，项目不替代Workspace授权。已有密码/状态/角色/授权和项目资料只保留，Seed不做权限恢复。bcryptjs沿源3.0.3、hash cost12；Schema/initial与唯一Prisma服务不变。114项及质量门禁通过；当前无Web/API监听，人工验收为新AF-012逻辑库。详细规则见[最小Seed](../development/MINIMAL_SEED.md)和CURRENT_STATE第19节，下方均为历史阶段。
 
 2026-10-19 AF-011：apps/api/src/prisma是唯一运行时Prisma owner（F00 M04 AIJ database），PrismaModule公开导出单例、AppModule消费；复用bootstrap已有shutdown hooks。延迟连接使数据库故障不阻止进程存活；HealthController只报告进程，ReadyController调用Service真实核对database/current_user/session_user/内部端口及本地迁移名/checksum/完成状态，失败503且只给固定reason。共享目标/本机配置策略移至runtime-environment，工具connection重导出消费，不复制验证器。无入参公共探针无需DTO/Guard，不提供管理授权；21模型的数据owner、Schema/initial保持。104项、真实HTTP/逻辑新测试库断连恢复/关闭池与main SIGTERM通过，人工API保留3656；详见[Readiness指南](../development/DATABASE_READINESS.md)及CURRENT_STATE第18节。下方AF-010及更早段落均为历史阶段。

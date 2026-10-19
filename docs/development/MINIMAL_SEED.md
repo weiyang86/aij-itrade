@@ -1,6 +1,6 @@
 # 最小Seed与初始管理员（AF-012）
 
-唯一实现scripts/database/seed.mjs，根db:seed为薄入口。只初始化本库host的合成组织/项目和管理员/RBAC；没有Prisma自动Seed钩子、登录/管理API或页面。源混合Seed的业务默认与恢复授权行为未迁入，来源/适配见[SOURCE_PROVENANCE](../governance/SOURCE_PROVENANCE.md)第12节。
+唯一实现scripts/database/seed.mjs，根db:seed为薄入口。只初始化本库host的合成组织/项目和管理员/RBAC；没有Prisma自动Seed钩子；AF-013现接入登录/me，管理API/页面仍未实现。源混合Seed的业务默认与恢复授权行为未迁入，来源/适配见[SOURCE_PROVENANCE](../governance/SOURCE_PROVENANCE.md)第12节。
 
 ## 1. 入口与目标保护
 
@@ -11,7 +11,7 @@ pnpm run db:seed -- dev --generate-credentials
 pnpm run db:seed -- test --generate-credentials
 ```
 
-这两个普通目标当前尚未deploy，直接运行会拒绝，不自动迁移。以上是接口用法，不能当作已对原dev/test执行的证据。本轮实际仅在新AF-012验收库运行，显式 `--acceptance ID` 选择本机/环境/实例匹配的记录库；拒绝AF-010/011库充当本任务Seed目标，未知任务不能生成归属记录。普通dev=55432/aij_foundation_dev、test=55433/aij_foundation_test白名单不放宽；test不回退dev。生成项目仍使用自己的配置，本Seed当前只允许aij-foundation host。
+这两个普通目标当前尚未deploy，直接运行会拒绝，不自动迁移。以上是接口用法，不能当作已对原dev/test执行的证据。AF-012实际仅在其新验收库运行；AF-013扩展同样归属校验至AF-013新库，显式 `--acceptance ID` 选择本机/环境/实例匹配的记录库；拒绝AF-010/011库充当本任务Seed目标，未知任务不能生成归属记录。普通dev=55432/aij_foundation_dev、test=55433/aij_foundation_test白名单不放宽；test不回退dev。生成项目仍使用自己的配置，本Seed当前只允许aij-foundation host。
 
 每次Seed先解析目标/凭据，再复用migrate status真实身份/资源归属/本地迁移checksum及完成状态；缺迁移、错目标/环境/主机/凭据均非零退出。它只调用status，不deploy/reset/drop。写入通过既有受保护pg connection与参数化SQL，BEGIN/COMMIT/ROLLBACK及数据库advisory事务锁；没有第二份Prisma服务、源码探针或服务启动。
 
@@ -32,7 +32,7 @@ pnpm run db:seed -- test --generate-credentials
 | 表/字段 | 本轮首次Seed |
 | --- | --- |
 | organization_profile / project_profile | 各1条AIJ合成记录；code含development或test，brand/meta不写业务载荷；归属不提供客户Workspace权限 |
-| sys_user | aij-admin、active、isSuperAdmin=true；仅初始数据，无登录服务 |
+| sys_user | aij-admin、active、isSuperAdmin=true；初始数据；AF-013登录服务消费同一hash |
 | sys_role | aij_bootstrap_admin、AIJ初始管理员 |
 | sys_permission | aij.bootstrap.admin，resourceType=data、module=core、action=bootstrap、apiPath=null；仅初始化权限标识，无API授权执行 |
 | sys_user_role / sys_role_permission | 首次各1条；已有管理员不重建关联或恢复权限 |
@@ -42,7 +42,7 @@ pnpm run db:seed -- test --generate-credentials
 
 ## 4. 本轮实际人工入口（待验）
 
-当前Web3655/API3656无监听；只通过本机DB客户端检查，无需浏览器或产品登录。已保留的active合成账号：
+本节保留AF-012交付时无Web/API的DB检查步骤；AF-013当前HTTP人工账号/服务另见[管理员认证](ADMIN_AUTHENTICATION.md)，不修改下述旧库/凭据。AF-012已保留的active合成账号：
 
 | 用途 | 实际值/本机获取方式 |
 | --- | --- |

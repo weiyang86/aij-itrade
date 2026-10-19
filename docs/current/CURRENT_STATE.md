@@ -1,6 +1,6 @@
 # 当前状态与 AF-012 幂等最小Seed
 
-日期2026-10-19（Asia/Shanghai）。当前唯一任务AF-012，P1，前置AF-011负责人已接收。受保护db:seed、合成组织/项目及最小管理员/RBAC初始数据已实现，无菜单。显式本机随机密码或专用变量、bcrypt12、幂等/不覆盖改密和角色已真实验证；114项、Prisma编译/API构建及根质量门禁均0。Schema/initial不变，原dev/test未deploy/seed。Web3655/API3656无监听；Auth/登录/管理API、文件/插件运行时未实现。**Trea待复核、人工待验**，正式底座未完成。
+日期2026-10-19（Asia/Shanghai）。当前唯一任务AF-013，前置AF-012负责人已接收。dev@5b224da开始干净，真实管理员登录/me及项目环境JWT Guard已接入，复用Seed与唯一Prisma；177注册有效用例+2现有宿主HTTP用例、Prisma编译/API构建、根lint/typecheck均0。当前保留人工API3656及一条自有池，Web未运行；原dev/test未deploy/seed，Schema/initial保持。RBAC授权/管理面、客户认证、刷新/注销撤销、文件/插件运行时仍未实现。**Trea待复核、人工待验**，正式底座未完成。
 
 **当前现场见第19节和[AF-012执行记录](../execution/AF-012.md)。** 第1–18节保留历史快照，旧HEAD/待接收/未提交/服务现场不替代当前事实；AF-011接收依据负责人指派，不反填历史Review。
 
@@ -425,3 +425,17 @@ Web3655/API3656无监听，本库55432/55433及原15435容器ID/StartedAt/Restar
 当前人工合成账号aij-admin位于55433的aij_foundation_af012_test_d3e338444141b441（active）；初始密码仅对应.local-data/seed/test/<该库>/provided-initial.json，DB角色aij_foundation_test密码在.local-data/postgres/test/postgres-password。两个密码用途分开，均由负责人在本机查看，不打印。没有登录服务，不提供虚构网页地址；实际无密码DB地址、查询/重跑步骤、诊断库状态和完整命令/退出码见[最小Seed指南](../development/MINIMAL_SEED.md)及[AF-012执行记录](../execution/AF-012.md)。
 
 本项无当前阻塞；Auth/权限/管理面、完整Seed分层、文件/插件生命周期及正式安装/升级/发行仍待独立指派。Git分支/HEAD/remote保持、未暂存/提交/推送/分支/PR/merge/tag/发布/部署；**Trea待复核、人工待验**，Codex交付即停止写入，不自动接续AF-013。
+
+## 20. AF-013 管理员登录与JWT认证（2026-10-19）
+
+负责人已确认AF-012接收；本轮唯一Writer Codex，仅AF-013。实际开始dev@5b224daf958b8277b8758cf582e2cdcd629ab313、工作区干净，HEAD为前序AF-012的22文件+626/-24提交；不回退7cbaf80或8476541。8条开始检查退出0，现场/来源hash见.artifacts/af-013/baseline.json，前置AF-012真实verify=0/114项。第19节与各历史Review/人工待验快照保留，不替负责人打勾。
+
+- 新增POST /api/auth/login与Bearer保护GET /api/auth/me；Controller/DTO/Service/Guard分工明确，唯一AuthModule/JwtModule及Prisma复用，AppModule按显式AUTH_ENABLED组合，无镜像实现。SysUser/RBAC/AuditLog归AIJ core，组织归属不作为客户租户授权。
+- bcrypt compare消费Seed hash；JWT沿源@nestjs/jwt11.0.2，HS256/900秒、项目/环境/issuer/audience/admin用途严格校验，无默认secret、Cookie/query Token或角色快照信任。停用/软删账号立即拒绝已签Token，每次取DB当前身份；单独改密不撤销Token，刷新/注销/撤销/登录限流/MFA尚未实现。
+- 最小登录成功/失败AuditLog及lastLoginAt真实写入，错误和审计不含密码/hash/完整JWT，关联ID前移middleware覆盖Guard/JSON错误；不是通用审计服务迁入。坏请求400、坏凭据/Token401、DB/迁移异常503，liveness仍200。
+- 177有效用例=104配置/DB目标/迁移/Seed CLI+53执行器+3认证配置+13真实HTTP/DB+4人工main生命周期（后两组含父用例），无失败/skip/todo；另有2个既有宿主用例、Prisma validate/generate/API build和根lint/typecheck均0。唯一最终verify报告.artifacts/verification/AF-013/run-UpsFsN/report.json；未知AF-014=2，没有空PASS。
+- 本人校验创建5个新AF-013合成逻辑库（两轮HTTP各已迁移/空库，加一个人工库）；现场额外普通verify新增2个，合计7个，额外报告不算本人执行，原dev/test表/哨兵及容器保持；测试只禁用自身逻辑库连接后恢复，不停PostgreSQL，不reset/drop/删卷。Schema/initial及Prisma实现不变；来源仅五个auth文件定向适配，保护见handoff.json。
+
+已执行prepare-manual=0/PREPARED，最初报告.artifacts/verification/AF-013/run-H99gUJ/report.json，现场恢复准备报告run-dl0dm5；保留API PID73603、127.0.0.1:3656、test库aij_foundation_af013_test_ddbb45eab3d32a33及一条自有池。实际health/ready200，登录/me已自动验证200；Web3655未运行，没有登录页。合成用户名aij-admin，初始密码仅本机.local-data/seed/test/<该库>/initial-admin.json，JWT key在.local-data/auth/test/<该库>/keys.json，DB密码另在.local-data/postgres/test/postgres-password，均Git忽略、不打印；完整路径/PID/URL在.artifacts/af-013/manual.json。操作/预期/归属核验后停止与复跑步骤见[管理员认证](../development/ADMIN_AUTHENTICATION.md)。Trea不运行准备模式。
+
+影响、实际diff/新增文件、每条完整命令/退出码、证据和保护结论见[AF-013执行记录](../execution/AF-013.md)。本项无当前阻塞；未实现能力继续待独立指派。Git分支/HEAD/remote保持、无暂存/提交/推送/分支/PR/merge/tag/发行/部署。**Trea待复核、人工待验**；Codex交付后立即停止写入，不自动接续AF-014。

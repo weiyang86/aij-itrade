@@ -11,7 +11,7 @@ AF-010阶段补充：两实例/账户/卷保持，另在各实例新建空验收
 | dev | postgresql://aij_foundation_dev@127.0.0.1:55432/aij_foundation_dev | aij_foundation_dev | aij-foundation-dev / aij-foundation-dev_postgres_data |
 | test | postgresql://aij_foundation_test@127.0.0.1:55433/aij_foundation_test | aij_foundation_test | aij-foundation-test / aij-foundation-test_postgres_data |
 
-两实例保持运行，角色仍为各自本机bootstrap superuser，非产品管理员/生产最小权限角色。AF-012当前无Web/API监听；合成Seed账号和数据位于新AF-012逻辑测试库，原aij_foundation_dev/test仍未deploy/seed、哨兵保持。实际地址、两类密码及人工步骤见[最小Seed](MINIMAL_SEED.md)；以下AF-005/010说明保留其阶段语义。
+两实例保持运行，角色仍为各自本机bootstrap superuser，非产品管理员/生产最小权限角色。AF-013当前保留自有API3656（Web未运行），人工合成账号和数据位于新AF-013逻辑测试库，步骤见[管理员认证](ADMIN_AUTHENTICATION.md)；AF-012旧合成库保留，原aij_foundation_dev/test仍未deploy/seed、哨兵保持。实际地址、两类密码及人工步骤见[最小Seed](MINIMAL_SEED.md)；以下AF-005/010说明保留其阶段语义。
 
 本轮分别生成新随机密码，仅在本库Git忽略文件：
 

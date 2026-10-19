@@ -12,8 +12,9 @@ export function readinessEnvironment(id) {
     JWT_ISSUER: "urn:aij:aij-foundation:test:api", COOKIE_PREFIX: "aij_foundation_test", LOCAL_STORAGE_ROOT: ".local-data/aij-foundation/test/storage"
   };
 }
-export async function setTaskDatabaseConnections(id, enabled) {
-  const record = acceptanceRecord("test", id); assert.equal(record.task, "AF-011");
+export async function setTaskDatabaseConnections(id, enabled, task = "AF-011") {
+  assert.ok(["AF-011", "AF-013"].includes(task));
+  const record = acceptanceRecord("test", id); assert.equal(record.task, task);
   return withDatabase("test", readDatabaseEnvironment("test"), async (client) => {
     // Close/reopen only this fresh logical database, never the shared PostgreSQL process.
     await client.query('ALTER DATABASE "' + record.database + '" ALLOW_CONNECTIONS ' + (enabled ? "true" : "false"));
@@ -21,8 +22,9 @@ export async function setTaskDatabaseConnections(id, enabled) {
     assert.equal(state.datallowconn, enabled); return state;
   });
 }
-export async function applicationSessions(id) {
-  const record = acceptanceRecord("test", id); assert.equal(record.task, "AF-011");
+export async function applicationSessions(id, task = "AF-011") {
+  assert.ok(["AF-011", "AF-013"].includes(task));
+  const record = acceptanceRecord("test", id); assert.equal(record.task, task);
   return withDatabase("test", readDatabaseEnvironment("test"), async (client) =>
     (await client.query("SELECT pid,application_name AS application,state FROM pg_stat_activity WHERE datname=$1 AND application_name LIKE 'aij-api:%' ORDER BY pid", [record.database])).rows);
 }

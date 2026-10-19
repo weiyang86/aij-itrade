@@ -1,4 +1,4 @@
-# 任务校验入口（AF-002建立，AF-003至AF-012扩展）
+# 任务校验入口（AF-002建立，AF-003至AF-013扩展）
 
 在仓库根目录用 Node24 / pnpm10 执行：
 
@@ -14,11 +14,13 @@ pnpm run verify:task -- AF-009
 pnpm run verify:task -- AF-010
 pnpm run verify:task -- AF-011
 pnpm run verify:task -- AF-012
+pnpm run verify:task -- AF-013
+pnpm run verify:task -- AF-013 --prepare-manual
 pnpm run verify:task -- AF-011 --prepare-manual
 pnpm run verify:task -- AF-002 --prepare-manual
 ```
 
-当前注册AF-002至AF-012。AF-003含构建/HTTP；AF-004显式config-only无DB连接；AF-005有真实PostgreSQL/自有服务启停和合成哨兵写入，非只读校验。AF-009执行Prisma编译/85项Schema断言及公开类型检查，完整21模型/4枚举，无服务启动或DB连接，不是运行时验收。前序按owner子集保留断言，完整集合由其owner任务约束。CLI仅接受一个AF编号、至多一个可选--及--prepare-manual；未知AF-013实测exit2，旧未知编号证据保留。
+当前注册AF-002至AF-013。AF-003含构建/HTTP；AF-004显式config-only无DB连接；AF-005有真实PostgreSQL/自有服务启停和合成哨兵写入，非只读校验。AF-009执行Prisma编译/85项Schema断言及公开类型检查，完整21模型/4枚举，无服务启动或DB连接，不是运行时验收。前序按owner子集保留断言，完整集合由其owner任务约束。CLI仅接受一个AF编号、至多一个可选--及--prepare-manual；当前未知AF-014实测exit2（AF-012阶段未知AF-013记录为历史），旧未知编号证据保留。
 
 AF-010普通verify实际新建两个随机空验收库/归属文件、应用initial及账本，执行回滚的合成约束事务；53 CLI/目标+两组各9项=71项，非只读校验。testDatabase=true且test-database-target前置已声明；原dev/test不deploy，不改源码/启停服务，无prepare-manual。实际记录与人工步骤见[AF-010](../../docs/execution/AF-010.md)。
 
@@ -64,3 +66,9 @@ AF-003/AF-004仍无准备钩子；AF-005已由Codex执行准备，实际URL、DB
 AF-002初始48项自身测试保留；AF-005新增3项，目前51项。AF-006至AF-009均无准备钩子、产品账号或新服务；人工检查见[AF-009记录](../../docs/execution/AF-009.md)。AF-010已有新库initial证据，但部分Schema/客户端不代表Auth、配置/密钥/审计运行时或正式底座完成，也不提供账号导出/注销能力。
 
 AF-012最终114项：91目标/配置/迁移回归、13项真实Seed CLI拒绝/零连接探针、10项真实数据库/文件检查（含父用例）；另有实际Prisma validate/generate/API build，两前置均执行。testDatabase=true、uniqueWriter=false，无服务启停/源码探针/prepare-manual；普通verify只写新AF-012验收库和忽略凭据/证据，不对原dev/test deploy/seed。持久化测试实际调用根pnpm db:seed，覆盖两次稳定、bcrypt验证、改密/角色/撤销授权保留、缺输入/模板/缺迁移拒绝、冲突回滚、凭据归属保护、零池及去敏。完整路径/断言/退出码见[AF-012](../../docs/execution/AF-012.md)，人工DB观察步骤见[最小Seed](../../docs/development/MINIMAL_SEED.md)。
+
+AF-013普通verify：104配置/目标/迁移/Seed CLI、53执行器、3认证配置、13真实认证HTTP/DB、4人工服务生命周期，共177结构化有效用例；另有2个原宿主HTTP用例和Prisma validate/generate/API build。auth-http与auth-manual两个文件顺序执行3656；真实新AF-013库/Seed/bcrypt/JWT/最小审计、断库恢复/缺迁移、关闭池都运行，不启动未声明服务或修改源码。原dev/test不deploy/seed。前置AF-012的114项亦已实跑。
+
+本任务准备钩子显式扩展仅AF-013的写目录白名单为.artifacts/、.local-data/postgres/、.local-data/seed/、.local-data/auth/，其余任务不继承新增目录；仍需test目标前置、已声明服务、唯一参数数组与safe/scope，无源码探针。新增两项执行器测试实际证明本任务允许与其他任务/越界目录拒绝。当前执行器53项，历史51项结果保留。
+
+已执行AF-013 --prepare-manual=0/PREPARED，实际合成管理员aij-admin/API3656和一条池保留；初始密码/JWT key只在本机忽略文件，重复不重置。Trea不运行准备；复跑普通verify或完整准备前先运行 `node scripts/verification/auth-manual.mjs stop`，核验记录的PID/PPID/CWD/完整命令/birth再SIGTERM并检查零池，保留数据/卷/凭据。人工步骤见[管理员认证](../../docs/development/ADMIN_AUTHENTICATION.md)，PREPARED不等于人工验收。AF-011保留服务的描述是历史，本轮以AF-013状态为准。

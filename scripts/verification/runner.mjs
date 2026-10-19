@@ -174,10 +174,11 @@ export async function runTask(taskId, {
       if (hook.command) {
         // Explicitly registered local DB commands are reviewed code, not an arbitrary CLI escape.
         const declaredServices = new Set(task.steps.flatMap((entry) => entry.effects.services));
+        const localWrites = [".artifacts/", ".local-data/postgres/", ...(taskId === "AF-013" ? [".local-data/seed/", ".local-data/auth/"] : [])];
         if (hook.run || hook.scope !== "owned-local-database" || !hook.effects.testDatabase ||
             !task.prerequisites.some((entry) => entry.id === "test-database-target") ||
             !hook.effects.services.length || hook.effects.services.some((service) => !declaredServices.has(service)) ||
-            hook.effects.uniqueWriter || hook.effects.writes.some((path) => ![".artifacts/", ".local-data/postgres/"].includes(path))) {
+            hook.effects.uniqueWriter || hook.effects.writes.some((path) => !localWrites.includes(path))) {
           throw invalid("Manual database command requires explicit owned services, target guard and local-only effects");
         }
       } else if (hook.effects.services.length || hook.effects.testDatabase || hook.effects.uniqueWriter ||

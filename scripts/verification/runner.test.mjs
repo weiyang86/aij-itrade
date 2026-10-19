@@ -257,6 +257,20 @@ test("failed explicit manual child exit is propagated and never produces PREPARE
   assert.equal(saved(result).manual[0].exitCode, 17);
   assert.equal(saved(result).status, "FAIL");
 });
+test("only AF-013 explicitly permits registered local auth/seed credential directories", async () => {
+  const definition = databaseManualTask();
+  definition.prepareManual.effects = { ...definition.prepareManual.effects, writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"] };
+  const result = await runTask("AF-013", { root: fixture(), registry: { "AF-013": definition }, log: () => {} , prepareManual: true });
+  assert.equal(result.exitCode, 0); assert.equal(saved(result).status, "PREPARED");
+  assert.equal((await run(definition, { prepareManual: true })).exitCode, 2);
+});
+test("AF-013 credential preparation cannot extend to source or unrelated local directories", async () => {
+  for (const path of [".env", "apps/api/", ".local-data/", ".local-data/other/", ".local-data/auth/../other/"]) {
+    const definition = databaseManualTask(); definition.prepareManual.effects = { ...definition.prepareManual.effects, writes: [path] };
+    const result = await runTask("AF-013", { root: fixture(), registry: { "AF-013": definition }, log: () => {}, prepareManual: true });
+    assert.equal(result.exitCode, 2); assert.equal(saved(result).manual.length, 0);
+  }
+});
 test("synthetic password is written to a Git-ignored local file and never echoed or saved in report/logs", async () => {
   const password = "synthetic-password-AF002-unique-value";
   const definition = task();

@@ -191,3 +191,21 @@ ReadyController和HTTP/生命周期测试为本库新实现；既有bootstrap.en
 目标唯一owner改为scripts/database/seed.mjs，根db:seed薄入口；复用既有connection的受保护pg连接/参数数组、migrate status的真实身份/资源/迁移链和数据库事务，不另写PrismaService或自动Seed hook。仅AIJ configuration组织/项目与core管理员/RBAC7行，UUID只作为String id，无Schema改变；改用DO NOTHING/已有管理员不协调任何权限，补advisory lock、初始文件归属/模板策略、bcrypt cost12（源为10）。这些是本次明确适配，不冒称原实现已有同等保护。
 
 API manifest新增精确bcryptjs3.0.3、锁文件仅增加此包；实际安装/build/114项及质量门禁通过。Schema/initial、Prisma6.19、Nest/Next/React等其余版本不变；无源.env/node_modules/历史迁移/客户数据/上传/商户/业务Prompt或权限菜单复制。源应用许可缺项与原版权边界继续适用，不推定MIT/公开分发授权，不发布包。两仓库/容器保护、真实命令与限制见[AF-012](../execution/AF-012.md)和.artifacts/af-012/handoff.json；**Trea待复核、人工待验**。
+
+## 13. AF-013 管理员认证定向适配
+
+日期2026-10-19，Codex唯一Writer，AF-012负责人已接收。目标dev@5b224daf958b8277b8758cf582e2cdcd629ab313开始干净；源仍dev@cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb。F00 M03 owner为AIJ core/auth；仅定向读取以下五文件、其manifest版本和auth/common路径列表，不重扫源库，不迁源混合Admin、AuditLogService或Seed。
+
+| 源相对路径 | SHA-256 |
+| --- | --- |
+| apps/api/src/auth/auth.module.ts | fa80b8c8884dd7e0ade675c511656654b1917e2b8b91b8847c2f4f2147026761 |
+| apps/api/src/auth/auth.service.ts | fe1d324fb7c1b23380bdbe47f7289049a49d3330ea4ee2db24d5f1f179f24f33 |
+| apps/api/src/auth/auth.controller.ts | 2f26438b4253d2a02f25993902c36a47207524c33cb3ab6eb3d8102a354b505a |
+| apps/api/src/auth/dto/login.dto.ts | bd794a317762a1ec16837dac4a924f1741b2d1c5e53afc0cddbd38f2b9bc57fd |
+| apps/api/src/common/guards/jwt-auth.guard.ts | 8e6dc84335f1f73cb9c8b3fcdbe3a12e45f184568540124056eac3004645f4eb |
+
+复用Nest模块/Controller入口、DTO校验、bcrypt compare/active且未软删SysUser、签JWT/lastLoginAt/登录审计及Bearer Guard结构；沿用来源@nestjs/jwt11.0.2和已验收bcryptjs3.0.3，非全栈升级。目标唯一auth owner位于apps/api/src/auth及common/guards/jwt-auth.guard.ts，复用AF-011唯一Prisma；无包/宿主两份实现。AuditLog仅本项登录记录，不宣称一般审计服务已迁。
+
+明确适配：移除源开发secret fallback/7d/旧qingqi-api与admin audience，改本项目/环境issuer、专用audience/用途、HS256/15分钟和强随机本机key；不带roles/permissions快照，Guard重查当前身份，认证与DB故障401/503分开；加DTO字节边界/未知用户dummy bcrypt、去敏错误与前置关联ID。源logout只写审计不撤销，本项不迁该入口；客户认证、RBAC授权/菜单、刷新/撤销均不宣称已实现。
+
+Schema/initial/Prisma实现、源环境/历史迁移/会员和业务数据不迁。仅扩展显式AF-013验收库白名单，原dev/test不放宽；合成Seed、登录/HTTP、真实自身逻辑DB断连恢复/关闭池和人工main生命周期已验证。源码来源版权/许可缺项与All rights reserved边界持续适用，不能推定MIT或公开分发授权，不发布包。详细结果与保护证据见[AF-013](../execution/AF-013.md)、.artifacts/af-013/{baseline,handoff}.json；Trea待复核、人工待验。

@@ -160,7 +160,7 @@ function acceptanceRecord(mode, id) {
   let record, owner;
   try { record = JSON.parse(readFileSync(path, "utf8")); owner = JSON.parse(readFileSync(p.stateFile, "utf8")); }
   catch { throw new DatabaseOperationError("Acceptance ownership record is missing or unreadable", 2); }
-  if (!["AF-010", "AF-011", "AF-012"].includes(record.task) || record.id !== id || record.mode !== mode || record.ready !== true ||
+  if (!["AF-010", "AF-011", "AF-012", "AF-013"].includes(record.task) || record.id !== id || record.mode !== mode || record.ready !== true ||
       record.repository !== repositoryRoot || record.database !== "aij_foundation_" + record.task.toLowerCase().replace("-", "") + "_" + mode + "_" + id ||
       owner.repository !== repositoryRoot || owner.mode !== mode || owner.project !== p.project ||
       !/^[a-f0-9-]{36}$/.test(owner.instanceId) || record.instanceId !== owner.instanceId) {
@@ -239,7 +239,8 @@ function resolveConfiguration(input, options = {}, host = false) {
   const fingerprints = [];
   const secrets = input.secrets || {};
   if (capabilities.auth) {
-    for (const key of ["JWT_SECRET", "CLIENT_JWT_SECRET", "CLIENT_AUTH_RATE_LIMIT_SECRET", "CLIENT_AUTH_TOKEN_SECRET"]) {
+    const keys = ["JWT_SECRET", ...["CLIENT_JWT_SECRET", "CLIENT_AUTH_RATE_LIMIT_SECRET", "CLIENT_AUTH_TOKEN_SECRET"].filter(key => secrets[key] !== undefined && secrets[key] !== "")];
+    for (const key of keys) {
       fingerprints.push(secretFingerprint(secrets[key], key));
     }
   }
@@ -347,7 +348,8 @@ function loadRuntimeEnvironment(environment = process.env) {
 }
 
 function assertRuntimeCapabilities(config) {
-  if (config.capabilities.auth || config.capabilities.storage) throw new Error("Auth/storage capability implementations have not been migrated; configuration validation does not enable them");
+  if (config.capabilities.storage) throw new Error("Storage capability implementation has not been migrated");
+  if (config.capabilities.auth && !config.capabilities.database) throw new Error("Administrator auth requires the database capability");
 }
 
 module.exports = { repositoryRoot, resolveProjectConfiguration, assertProjectIsolation, assertRuntimeCapabilities, resolveRuntimeEnvironment, readRepositoryEnvironment, loadRuntimeEnvironment, DatabaseTargetError, resolveDatabaseEnvironment, DatabaseOperationError, profile, assertLocalPath, acceptanceRecord, resolveDatabaseTarget, readDatabaseEnvironment, readApplicationEnvironment };

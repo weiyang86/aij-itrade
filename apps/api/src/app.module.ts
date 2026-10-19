@@ -1,17 +1,24 @@
-import { Module } from "@nestjs/common";
+import { DynamicModule, Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { loadRuntimeEnvironment } from "../../../scripts/runtime-environment.cjs";
 import { HealthController } from "./health.controller";
 import { PluginRuntimeModule } from "./plugin-runtime/plugin-runtime.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { ReadyController } from "./ready.controller";
+import { AuthModule } from "./auth/auth.module";
 
-@Module({
-  imports: [
-    ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, load: [loadRuntimeEnvironment] }),
-    PluginRuntimeModule.forRoot(loadRuntimeEnvironment().enabledPlugins),
-    PrismaModule
-  ],
-  controllers: [HealthController, ReadyController]
-})
-export class AppModule {}
+@Module({})
+export class AppModule {
+  static forRoot(): DynamicModule {
+    const runtime = loadRuntimeEnvironment();
+    return {
+      module: AppModule,
+      imports: [
+        ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, load: [() => runtime] }),
+        PluginRuntimeModule.forRoot(runtime.enabledPlugins), PrismaModule,
+        ...(runtime.capabilities.auth ? [AuthModule] : [])
+      ],
+      controllers: [HealthController, ReadyController]
+    };
+  }
+}

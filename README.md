@@ -2,9 +2,9 @@
 
 AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程装配、运行时和系统插件；轻企业务由独立的 `qingqi-ai-consultant` 仓库维护。
 
-**当前阶段：P1；AF-012 幂等最小Seed与初始管理员凭据。** 负责人已接收AF-011。新增受目标/真实身份/迁移status保护的db:seed，仅写AIJ合成组织、项目、管理员/角色/权限及必要关联，不创建菜单。重复Seed记录/ID/时间/hash稳定，已改密码、角色和撤销授权不覆盖；初始密码由专用变量或显式本机生成，bcrypt12散列，不打印密码/hash。114项、Prisma validate/generate、API构建及根lint/typecheck均0。Schema/initial保持，原dev/test未deploy/seed；Auth/登录页面、文件/插件运行时仍未实现。
+**当前阶段：P1；AF-013 管理员登录与JWT认证。** 负责人已接收AF-012。已接入真实 `POST /api/auth/login`、Bearer保护的 `GET /api/auth/me`，复用最小Seed的bcrypt hash与唯一Prisma服务。JWT使用项目/环境issuer、专用audience和admin用途、HS256及15分钟有效期；每次认证复核数据库当前状态。坏密码/篡改/跨产品Token拒绝，数据库故障或缺迁移返回503。177个注册有效用例及2个现有宿主用例、Prisma编译/API构建、根lint/typecheck均0。
 
-正式发行完成条件见[发行配置](docs/current/RELEASE_PROFILES.md)。本轮未保留Web/API，人工通过55433的新合成验收库检查Seed；账号/密码文件路径见[最小Seed指南](docs/development/MINIMAL_SEED.md)。**Trea待复核、人工待验**；历史保留，不接续下一任务。
+人工API已准备在 `http://localhost:3656/api`，Web3655未运行；合成账号及本机忽略密码文件、操作步骤见[管理员认证指南](docs/development/ADMIN_AUTHENTICATION.md)。RBAC授权、后台页面、客户认证、刷新/注销撤销、文件及插件运行时仍未实现，正式发行条件见[发行配置](docs/current/RELEASE_PROFILES.md)。**Trea待复核、人工待验**；交付即停止写入，不接续AF-014。
 
 ## 从这里检查
 
@@ -38,6 +38,8 @@ AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程�
 | [AF-011执行记录](docs/execution/AF-011.md) | 实际基线、104项/HTTP/关闭证据与交接 |
 | [最小Seed](docs/development/MINIMAL_SEED.md) | 目标保护、凭据/幂等规则与实际人工数据库入口 |
 | [AF-012执行记录](docs/execution/AF-012.md) | 本轮基线、114项断言、影响/证据与交接 |
+| [管理员认证](docs/development/ADMIN_AUTHENTICATION.md) | 登录/me、JWT隔离、失败语义与实际人工步骤 |
+| [AF-013执行记录](docs/execution/AF-013.md) | 本轮基线、真实校验、影响/证据与交接 |
 | [迁出清单](docs/governance/F00_MIGRATION_INVENTORY.md) | 源文件、能力、依赖、owner、目标、方式、验收 |
 | [下一阶段任务](docs/current/ROADMAP.md) | 半天至一天的单任务闭环与依赖顺序 |
 | [独立本地环境](docs/development/LOCAL_ENVIRONMENT.md) | 独立数据库、端口、凭据、Cookie 和运行隔离 |
@@ -48,9 +50,9 @@ AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程�
 
 ## 运行与协作约定
 
-- `main` 保存稳定版本，`dev`用于日常开发。AF-012开始为 `dev@2c9b36f66a2f012da4e5bd2de47b15b2d726c3a6`、工作区干净；HEAD为前序已接收AF-011。本轮差异另计、未暂存/提交，不回退7cbaf80/8476541，未联网核对远端。
+- `main` 保存稳定版本，`dev`用于日常开发。AF-013开始为 `dev@5b224daf958b8277b8758cf582e2cdcd629ab313`、工作区干净；HEAD为前序已接收AF-012。本轮差异另计、未暂存/提交，不回退7cbaf80/8476541，未联网核对远端。
 - 一个 Issue 同时只有一个 Writer；每次交付停止写入，由 Trea 与负责人检查。提交、推送和发布仍由负责人控制。
-- AF-011历史曾保留人工API，本轮开始3655/3656均无监听；AF-011前置回归104项实际通过并停止临时自有API。AF-012 Seed不启动HTTP服务，仅新AF-012逻辑验收库迁移/Seed。PostgreSQL55432/55433保持运行，原dev/test及哨兵保持。
+- AF-013开始3655/3656均无监听；AF-012前置114项实际通过。本轮仅新AF-013合成验收库与API，交付保留3656人工服务及一条自有池；Web未启动，PostgreSQL55432/55433、原dev/test及哨兵保持。
 - 启动器解析本库根目录 `.env`（可选）；DATABASE_ENABLED=true时宿主另读所选dev/test本机忽略配置，环境变量优先；test不回退dev。不执行shell环境文件、不读原库.env。数据库默认关闭，3655/3656默认值保留；细节见Readiness指南。
 - 本机 ExFAT 使用 `.npmrc` 的 hoisted/copy 布局；依赖由 pnpm 安装到新库，不链接原库 node_modules。锁文件以源 manifest 选定的版本重建，未复制原完整锁文件。
 
@@ -73,7 +75,7 @@ dev 已运行、且当前 Writer 独占时执行 `pnpm verify:dev`：先核对 3
 
 端口已占用时启动器失败退出，保留原始错误 cause；其他 socket 错误不误报占用。Ctrl+C/SIGTERM 只停止该启动器创建的进程组（F01 历史实测 API/Web 无残留），不按端口批量杀进程。启动前及手工停止前仍须核对进程归属。
 
-当前Web实现仍为工程入口，预期API serviceId与地址来自项目配置；登录和后台壳属后续F03/F08。AF-003的构建/HTTP证据保留于其执行记录；AF-004实际执行配置CLI测试、lint/typecheck及原测试回归，未重跑应用构建，结果见CURRENT_STATE第11节。F01历史快照保留在 [LOCAL_ENVIRONMENT](docs/development/LOCAL_ENVIRONMENT.md)。
+当前Web实现仍为工程入口，预期API serviceId与地址来自项目配置；登录API已由AF-013接入，登录页面和后台壳仍属后续F08。AF-003的构建/HTTP证据保留于其执行记录；AF-004实际执行配置CLI测试、lint/typecheck及原测试回归，未重跑应用构建，结果见CURRENT_STATE第11节。F01历史快照保留在 [LOCAL_ENVIRONMENT](docs/development/LOCAL_ENVIRONMENT.md)。
 
 ## 任务校验
 
@@ -89,13 +91,14 @@ pnpm run verify:task -- AF-009
 pnpm run verify:task -- AF-010
 pnpm run verify:task -- AF-011
 pnpm run verify:task -- AF-012
-pnpm run verify:task -- AF-011 --prepare-manual
+pnpm run verify:task -- AF-013
+pnpm run verify:task -- AF-013 --prepare-manual
 pnpm run verify:task -- AF-002 --prepare-manual
 ```
 
-当前注册AF-002至AF-012。AF-012执行91配置/目标/迁移回归、13项Seed CLI拒绝、10项真实DB/文件检查（含父用例）及Prisma编译/API构建，无服务启停或准备钩子。AF-011仍要求3656空闲，Trea不执行准备模式。完整Schema的AF-009检查保留，后续缺注册不会空PASS；证据在忽略.artifacts/verification/。
+当前注册AF-002至AF-013。AF-013执行104配置/DB目标/迁移/Seed CLI、53执行器、3认证配置、13真实认证HTTP/DB、4人工服务生命周期用例（含父用例），另执行2个既有宿主HTTP用例及Prisma编译/API构建。普通verify有合成DB/文件/服务写入，无源码探针；Trea审查真实断言，不运行准备模式。复跑需要先用 `node scripts/verification/auth-manual.mjs stop` 核验并停止记录的API，释放3656；保留数据与凭据。未知AF-014实测exit2，后续缺注册不会空PASS。
 
-AF-005历史普通校验/prepare及哨兵保留，本轮未重跑其重启/重建测试。DB密码仅在.local-data/postgres/dev或test/postgres-password；管理员初始密码在对应.local-data/seed/目标目录或负责人专用变量。本轮AF-011前置104项通过、AF-012最终114项exit0，未知AF-013实测exit2；旧未知编号证据保留。
+密码只在本机忽略目录，账号初始密码与DB密码分开；实际路径在 `.artifacts/af-013/manual.json`。没有打印密码/hash/完整Token，没有原库连接。历史AF-005重启和AF-012幂等证据保留，本轮不借未执行的全量构建报告通过。
 
 `pnpm run db:up -- both` 创建/复用本库实例；`pnpm run db:check -- dev` 和 `pnpm run db:check -- test` 默认真实认证并核对database/user/sessionUser。`--config-only` 才只返回CONFIG_VALID。停止用 `pnpm run db:stop -- both`，随后可用 `pnpm run db:cleanup -- both` 删除已停止的自有容器/网络，卷与凭据保留。具体环境优先级、归属保护与人工步骤见独立数据库实例文档。
 
@@ -107,4 +110,6 @@ AF-010来源保护：原库HEAD/index/定向Schema hash保持；仅从本库目�
 
 AF-011只定向复用原Prisma服务/模块的单例与disconnect结构，改为延迟连接以保留故障时liveness；来源及适配见SOURCE_PROVENANCE第11节。当前readiness核对身份/本地迁移名与checksum/完成状态，不替代全Schema漂移、CRUD权限或正式部署验收。
 
-AF-012来源与适配见SOURCE_PROVENANCE第12节。db:seed只初始化，不作为改密/权限修复器；完整用法与当前数据库人工步骤见最小Seed指南，登录/管理API仍未实现。
+AF-012来源与适配见SOURCE_PROVENANCE第12节。db:seed只初始化，不作为改密/权限修复器；完整用法与当前数据库人工步骤见最小Seed指南，AF-013接入登录/me，管理API仍未实现。
+
+AF-013定向适配原auth模块、服务、控制器、DTO及JWT Guard，来源/排除项见SOURCE_PROVENANCE第13节。JWT不带权限快照，登录审计只覆盖本项；不宣称完整RBAC、通用审计或会话撤销。

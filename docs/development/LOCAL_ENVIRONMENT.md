@@ -1,5 +1,7 @@
 # 独立开发环境约定
 
+2026-10-19 AF-013：开始3655/3656无监听；当前保留仅本任务API3656及一条自有Prisma池，Web未启动。AUTH_ENABLED=true且DB enabled，issuer为urn:aij:aij-foundation:test:api；仅新AF-013合成库/账号，初始密码和JWT key只在忽略文件，已有凭据不重置。实际地址/路径/操作和归属核验后停止命令见[管理员认证](ADMIN_AUTHENTICATION.md)。原dev/test与55432/55433及原15435保持，以下均保留阶段事实。
+
 2026-10-19 AF-012现场：开始和交付时3655/3656无监听，AF-011前置回归曾启动并关闭自有临时API；Seed不启动服务。55432/55433保持，本轮只在新AF-012逻辑测试库迁移/Seed合成组织/项目和初始管理员，原dev/test保持。管理员初始密码与DB密码分别在本机忽略目录，详见[最小Seed](MINIMAL_SEED.md)。下方AF-011及更早的保留服务/PID为历史现场。
 
 2026-10-19 AF-011当前现场：API已接入唯一Prisma及真实readiness，人工准备保留3656（health/ready均200）及一条自有池连接，Web3655未运行；仅新AF-011逻辑测试验收库有本轮迁移，原dev/test及两实例/卷保持。环境优先级、地址/密码文件和归属核验后停止命令见[Readiness指南](DATABASE_READINESS.md)。以下AF-006/F01启动/PID/堆栈说明均保留当时事实；当前main启动失败只输出固定去敏消息。
