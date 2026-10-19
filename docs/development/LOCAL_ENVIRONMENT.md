@@ -1,5 +1,7 @@
 # 独立开发环境约定
 
+AF-015当前保留自有新逻辑合成库与人工API3656，原dev/test仍只有AF005哨兵；无Web页面。实际地址/账号/忽略密码文件及核验后停止步骤见[管理员管理指南](ADMIN_USERS_API.md)，以下旧任务服务状态按历史阅读。
+
 2026-10-19 AF-014：开始3655/3656无监听，AF-013前置真实回归通过；本轮复用唯一Prisma/JWT，新增当前DB权限Guard/两只读入口及合成super/reader/no-access账号。人工API3656及一条自有池保留，Web未启动；原dev/test与55432/55433及原15435保持。实际账号/忽略密码路径/步骤与核验后停止命令见[RBAC指南](RBAC_AUTHORIZATION.md)。以下AF-013及更早均为历史现场。
 
 2026-10-19 AF-013：开始3655/3656无监听；当前保留仅本任务API3656及一条自有Prisma池，Web未启动。AUTH_ENABLED=true且DB enabled，issuer为urn:aij:aij-foundation:test:api；仅新AF-013合成库/账号，初始密码和JWT key只在忽略文件，已有凭据不重置。实际地址/路径/操作和归属核验后停止命令见[管理员认证](ADMIN_AUTHENTICATION.md)。原dev/test与55432/55433及原15435保持，以下均保留阶段事实。

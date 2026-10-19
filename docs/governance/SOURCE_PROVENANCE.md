@@ -224,3 +224,19 @@ Schema/initial/Prisma实现、源环境/历史迁移/会员和业务数据不迁
 本项只读Controller、最小拒绝审计、错误filter范围扩展和安全合成fixture/校验为本库适配；RbacModule公开导出，宿主消费现有AuthModule/Prisma/JWT，无镜像实现。Schema/initial及模型owner保持；root/API manifest和锁文件无新增依赖或版本变更。现有aij.bootstrap.admin仅绑定限定只读目录，未迁业务权限/菜单/旧用户/真实数据。账号、随机初始密码和JWT key只在本机忽略文件，原env/node_modules/历史迁移/客户数据/上传不复制，原15435不连接。
 
 源Git/index/Schema与两个源文件hash保持；版权/许可缺项及All rights reserved边界继续有效，不推定MIT或公开分发授权，不发布包。真实202+2、命令/退出码、人工环境与限制见[AF-014](../execution/AF-014.md)和.artifacts/af-014/{baseline,handoff}.json；Trea待复核、人工待验。
+
+## 15. AF-015 管理员基础管理定向抽取
+
+日期2026-10-19，Codex唯一Writer；AF-014负责人已接收。目标开始dev@ff6887d0f4df1494560404b5b392bf7fa9d74847且干净，源仍dev@cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb。依据F00 M02/M03/M18与既有SysUser/RBAC owner，只读取混合源AdminService导入1–18及管理员片段144–246、Controller前25行、DTO前28行，并定向定位相关方法名；未复制或重扫混合模块/业务权限/Schema/Seed。
+
+| 源路径 | SHA-256 |
+| --- | --- |
+| apps/api/src/admin/admin.service.ts | 1603d49eef61c148819f52db4a23aa5cce9b9b84c08ba0761edaace23497590e |
+| apps/api/src/admin/admin.controller.ts | ba5cc2018aad8d041b18699972857184e915f730461029893c90a0be6edafa86 |
+| apps/api/src/admin/dto.ts | 84bde7685d9a60aa341cb7e9c6aeecca606a005cad0d3d6243a05a2a2d1dc7fa |
+
+定向复用listAdmins/createAdmin/updateAdmin/setAdminStatus/resetPassword的核心SysUser资料、bcrypt、角色关联及admin.user.manage权限命名，移除AI/诊断/订单/企业/插件依赖。目标owner为唯一AdminUsersModule/Service/Controller/DTO，复用现有JWT、PermissionsGuard/Service和Prisma；不复制另一套Auth/RBAC/DB服务。
+
+明确适配：安全字段select及分页/查询DTO、严格拒绝超字段；密码改为已接收Seed的同一强度策略与bcrypt12（源管理员片段为cost10），公共纯策略抽到scripts/admin-policy.cjs；创建不允许设置超级标志，角色绑定/修改超级账号仅DB超级管理员；验证角色/更新/关联/最小审计原子事务，数据库局部锁后复用同一判权方法重查操作者，保护自停用/自删除和并发最后超级管理员。源片段没有软删除入口，目标仅使用既有deletedAt加disabled建立软删、详情及no-store/固定去敏边界；用户名不回收。既有JWT改密后有效至原期限，不宣称撤销已实现。
+
+受保护Seed仅显式--admin-users注册新的API权限定义，不扩张原bootstrap目录权限、不补授权；默认七行/密码/角色幂等语义保持。Schema/initial/manifest/锁/JWT核心不变，源码、真实环境、历史migration/ledger、客户数据/上传不迁，原15435不连接。239+2与真实CRUD/失败/并发/恢复证据见[AF-015](../execution/AF-015.md)和.artifacts/af-015/{baseline,handoff}.json。源Git/index与三文件及Schema hash保持；既有许可缺项和All rights reserved边界适用，不推定MIT或公开分发授权，不发布。Trea待复核、人工待验。

@@ -1,5 +1,7 @@
 # 管理员登录与JWT认证（AF-013）
 
+当前AF-015已接收前序并接入管理员基础管理API，当前3656/三账号/忽略密码路径与操作以[管理员管理指南](ADMIN_USERS_API.md)为准。以下保留本任务历史范围/PID，旧人工API已在后续核验中停止，不能沿用。
+
 AF-013已由负责人接收。以下保留其交付时地址/PID和范围；AF-014已接入核心权限Guard/只读接口，当前三组合成账号与运行状态以[RBAC指南](RBAC_AUTHORIZATION.md)为准。本页旧人工API已在后续校验中停止，不沿用旧PID。
 
 复用已接收AF-012合成管理员的bcrypt12 hash与AF-011唯一Prisma服务。唯一认证owner是apps/api/src/auth，Guard在common/guards；本项没有Web登录页、管理员CRUD、RBAC授权/菜单、客户认证、刷新/注销撤销、改密或找回服务。项目组织不作为Workspace租户权限边界。

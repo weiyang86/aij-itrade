@@ -452,3 +452,31 @@ taskRegistry["AF-014"] = {
     effects: { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned AF-014 API:127.0.0.1:3656", "owned AF-014 logical test databases on 127.0.0.1:55433"], testDatabase: true, uniqueWriter: false }
   }
 };
+
+// AF-015 extends the accepted JWT/RBAC checks; future tasks still have no registration.
+const acceptedRbacChecks = taskRegistry["AF-014"];
+const adminEffects = { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned AF-015 API:127.0.0.1:3656", "owned AF-015 logical test databases on 127.0.0.1:55433"], testDatabase: true, uniqueWriter: false };
+taskRegistry["AF-015"] = {
+  title: "管理员基础管理真实CRUD与权限拒绝",
+  prerequisites: acceptedRbacChecks.prerequisites.map(entry => ({ ...entry,
+    files: [...entry.files, "docs/execution/AF-014.md", "scripts/admin-policy.cjs"],
+    verification: [entry.id === "test-database-target" ? "真实本库test实例/凭据/卷/目标；保留AF-013/014回归，各任务只写自己新建合成验收库；原dev/test不deploy或seed、不启停PostgreSQL" : "Node24/Prisma6.19、已接收JWT/RBAC/Seed/initial存在；3656空闲及凭据Git忽略，不替换监听"]
+  })),
+  steps: [...acceptedRbacChecks.steps.map(entry => entry.id === "api-build" ? { ...entry,
+    files: [...entry.files, "apps/api/src/admin/admin-users.module.ts", "apps/api/src/admin/admin-users.controller.ts", "apps/api/src/admin/admin-users.service.ts", "apps/api/src/admin/dto.ts", "scripts/admin-policy.cjs"],
+    verification: ["实际构建唯一管理员Controller/Service/DTO；复用JWT/权限守卫/Prisma，共享Seed密码策略，不复制混合AdminService"]
+  } : entry.id === "target-runtime-seed-regression" ? { ...entry, verification: ["104项宿主/项目/DB/迁移/Seed CLI回归；AF-015有记录归属，未知AF-016拒绝；显式--admin-users不更改默认Seed或修复授权"] } : entry), {
+    id: "accepted-seed-persistence", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/seed.test.mjs"], testFiles: ["scripts/verification/seed.test.mjs"],
+    files: ["scripts/database/seed.mjs", "scripts/admin-policy.cjs"], verification: ["10项真实已验收Seed回归；共享密码策略保持bcrypt12、随机凭据/归属/幂等、改密和撤权不覆盖；原目标哨兵保留"],
+    effects: { ...adminEffects, services: ["owned AF-012 logical test databases on 127.0.0.1:55433"] }
+  }, ...["admin-users", "admin-users-manual"].map(name => ({
+    id: name, kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/" + name + ".test.mjs"], testFiles: ["scripts/verification/" + name + ".test.mjs"],
+    files: ["scripts/verification/admin-users-manual.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/auth-manual.mjs", "apps/api/src/admin/admin-users.service.ts", "apps/api/src/admin/dto.ts"],
+    verification: [name === "admin-users" ? "22项含父用例：7路由401/403、真实创建/分页/详情/修改/启停/改密/软删；DTO超字段与弱密码拒绝、重复409、角色绑定即时生效且仅DB超级管理员可分配；自删/停/重置409，并发保留超级管理员、事务审计无凭据；显式权限Seed不修复撤权/冲突全回滚、断自身库503/live200/恢复、零池。既有JWT改密后仍至15分钟到期" : "5项含父用例：实际main三账号管理员列表200/200/403；重复准备不改PID/凭据，错任务拒绝不动服务；PID/PPID/CWD/命令/birth核验后停止并实查零池"], effects: adminEffects
+  }))],
+  prepareManual: {
+    id: "prepare-admin-users-observation", kind: "check", safe: true, scope: "owned-local-database", command: [process.execPath, "scripts/verification/admin-users-manual.mjs", "prepare"],
+    files: ["scripts/verification/admin-users-manual.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/auth-manual.mjs", "apps/api/dist/main.js", "apps/api/dist/admin/admin-users.service.js"],
+    verification: ["仅AF-015自有合成库/三账号/API3656；显式管理权限、未挂菜单，不重置已有账号/密码/角色；输出实际URL/用户名/忽略密码文件/核验后停止命令；PREPARED不替人工，Trea不运行准备"], effects: adminEffects
+  }
+};

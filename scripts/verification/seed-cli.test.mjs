@@ -10,6 +10,8 @@ const secret = "T7-" + randomBytes(24).toString("hex");
 const url = mode => "postgresql://aij_foundation_" + mode + ":" + secret + "@127.0.0.1:" + (mode === "dev" ? 55432 : 55433) + "/aij_foundation_" + mode;
 test("seed CLI requires an explicit mode, one optional separator and only declared flags", () => {
   assert.deepEqual(seedArguments(["--", "test", "--generate-credentials", "--acceptance", "a".repeat(16)]), { mode: "test", acceptanceId: "a".repeat(16), generateCredentials: true });
+  assert.deepEqual(seedArguments(["test", "--admin-users"]), { mode: "test", acceptanceId: undefined, generateCredentials: false, adminUsers: true });
+  assert.throws(() => seedArguments(["test", "--admin-users", "--admin-users"]));
   assert.deepEqual(seedArguments(["dev"]), { mode: "dev", acceptanceId: undefined, generateCredentials: false });
   for (const args of [[], ["both"], ["production"], ["test", "--", "--"], ["test", "reset"], ["test", "--password", secret], ["test", "--acceptance"], ["test", "--acceptance", "../old"], ["test", "--generate-credentials", "--generate-credentials"], ["test", "--acceptance", "a".repeat(16), "--acceptance", "b".repeat(16)]]) assert.throws(() => seedArguments(args));
 });
@@ -44,7 +46,7 @@ for (const [name, mode, extra] of [
   });
 }
 test("unknown/missing acceptance cannot authorize Seed or a future task", async () => {
-  for (const task of ["AF-015", "F03", ""]) {
+  for (const task of ["AF-016", "F03", ""]) {
     const { createAcceptance } = await import("../database/migration.mjs");
     await assert.rejects(createAcceptance("test", task));
   }

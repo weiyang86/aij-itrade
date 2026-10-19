@@ -2,9 +2,9 @@
 
 AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程装配、运行时和系统插件；轻企业务由独立的 `qingqi-ai-consultant` 仓库维护。
 
-**当前阶段：P1；AF-014 RBAC权限守卫。** 负责人已接收AF-013。复用唯一Prisma/JWT认证，新增权限声明、当前数据库判权及只读权限自查/目录接口。类与方法声明按AND合并，缺失/空/非法声明失败关闭；仅有效账号、active且未软删角色、active权限及当前关联生效。数据库isSuperAdmin可越过角色授权，但不能越过未注册/停用的权限定义；角色名或Token声明不能提权。
+**当前阶段：P1；AF-015 管理员基础管理API。** 负责人已接收AF-014。复用现有Prisma/JWT/RBAC，接入列表/详情、创建、资料与角色绑定、启停、重置他人密码和软删除。七个入口均明确要求admin.user.manage；该权限由显式Seed标志注册，不自动扩大bootstrap权限或修复撤销授权。普通管理账号不能分配角色或修改超级账号，保护自停用/自删除和最后活跃超级管理员。
 
-202个注册有效用例及2个既有宿主用例、Prisma编译/API构建、根lint/typecheck通过。人工API与三组合成账号的实际地址、忽略密码文件和步骤见[RBAC指南](docs/development/RBAC_AUTHORIZATION.md)。没有管理CRUD、菜单/按钮装配、客户租户/行级授权、刷新/注销撤销或插件运行时。**Trea待复核、人工待验**；交付后停止写入，不接续AF-015。
+239个注册有效用例及2个既有宿主用例、Prisma编译/API构建、根lint/typecheck通过。实际地址/合成账号/忽略密码文件/CRUD人工步骤见[管理员管理指南](docs/development/ADMIN_USERS_API.md)。没有角色CRUD、菜单/按钮/页面、客户租户行级授权、刷新/注销撤销或插件运行时；改密不撤销既有15分钟JWT。**Trea待复核、人工待验**；交付后停止写入，不接续下一项。
 
 ## 从这里检查
 
@@ -42,6 +42,8 @@ AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程�
 | [AF-013执行记录](docs/execution/AF-013.md) | 本轮基线、真实校验、影响/证据与交接 |
 | [RBAC权限守卫](docs/development/RBAC_AUTHORIZATION.md) | 当前DB权限、只读接口、合成账号与人工步骤 |
 | [AF-014执行记录](docs/execution/AF-014.md) | 基线、202项真实校验、影响/证据与交接 |
+| [管理员基础管理API](docs/development/ADMIN_USERS_API.md) | 七路由、显式权限、角色/锁定保护、当前合成账号与人工步骤 |
+| [AF-015执行记录](docs/execution/AF-015.md) | 实际基线、CRUD与权限拒绝、命令/证据与交接 |
 | [迁出清单](docs/governance/F00_MIGRATION_INVENTORY.md) | 源文件、能力、依赖、owner、目标、方式、验收 |
 | [下一阶段任务](docs/current/ROADMAP.md) | 半天至一天的单任务闭环与依赖顺序 |
 | [独立本地环境](docs/development/LOCAL_ENVIRONMENT.md) | 独立数据库、端口、凭据、Cookie 和运行隔离 |
@@ -52,9 +54,9 @@ AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程�
 
 ## 运行与协作约定
 
-- `main` 保存稳定版本，`dev`用于日常开发。AF-014开始为 `dev@6d3f444b4893d98411d9643bd202d7c5147ab5c3`、工作区干净；HEAD为前序已接收AF-013。本轮差异另计、未暂存/提交，不回退7cbaf80/8476541，未联网核对远端。
+- `main` 保存稳定版本，`dev`用于日常开发。AF-015开始为 `dev@ff6887d0f4df1494560404b5b392bf7fa9d74847`、工作区干净；HEAD为前序已接收AF-014。本轮差异另计、未暂存/提交，不回退7cbaf80/8476541，未联网核对远端。
 - 一个 Issue 同时只有一个 Writer；每次交付停止写入，由 Trea 与负责人检查。提交、推送和发布仍由负责人控制。
-- AF-014开始3655/3656无监听；AF-013前置177项+2宿主实际通过。本轮RBAC只写新AF-014合成库，并运行已声明AF-013认证回归；交付保留AF-014人工API3656及一条池，Web未启动，原dev/test及哨兵、两实例/卷保持。
+- AF-015开始3655/3656无监听，旧AF-014人工记录STOPPED；AF-014前置202项+2宿主实际通过。本项写新AF-015合成库，并运行已声明AF-012/013/014回归；交付保留AF-015人工API3656及一条池，Web未启动，原dev/test及哨兵、两实例/卷保持。
 - 启动器解析本库根目录 `.env`（可选）；DATABASE_ENABLED=true时宿主另读所选dev/test本机忽略配置，环境变量优先；test不回退dev。不执行shell环境文件、不读原库.env。数据库默认关闭，3655/3656默认值保留；细节见Readiness指南。
 - 本机 ExFAT 使用 `.npmrc` 的 hoisted/copy 布局；依赖由 pnpm 安装到新库，不链接原库 node_modules。锁文件以源 manifest 选定的版本重建，未复制原完整锁文件。
 
@@ -94,14 +96,14 @@ pnpm run verify:task -- AF-010
 pnpm run verify:task -- AF-011
 pnpm run verify:task -- AF-012
 pnpm run verify:task -- AF-013
-pnpm run verify:task -- AF-014
-pnpm run verify:task -- AF-014 --prepare-manual
+pnpm run verify:task -- AF-015
+pnpm run verify:task -- AF-015 --prepare-manual
 pnpm run verify:task -- AF-002 --prepare-manual
 ```
 
-当前注册AF-002至AF-014。AF-014复用AF-013真实177项（含配置/DB目标/迁移/Seed CLI、执行器/认证配置和认证HTTP/生命周期），另增5元数据、15真实RBAC/DB、5人工main/归属用例，共202项，另执行2个原宿主HTTP用例及Prisma validate/generate/API build。普通verify实际写合成DB/忽略凭据/证据并顺序启停API3656，不改源码。Trea审查实际断言，不执行准备模式。
+当前注册AF-002至AF-015。AF-015复用已接收RBAC真实202项，新增旧Seed持久化10项、管理员CRUD 22项、人工main/归属5项，共239项，另实际执行2宿主用例及Prisma validate/generate/API build。普通verify实际写任务合成DB/忽略凭据/证据并顺序启停API3656，不改源码。Trea审查真实断言，不执行准备模式。
 
-复跑前执行 `node scripts/verification/rbac-manual.mjs stop` 核验记录的PID/PPID/CWD/命令/birth再停止自有API，释放3656；保留库/卷/凭据。初始密码和JWT key仅本机忽略文件，位置见.artifacts/af-014/manual.json；未知AF-015实测exit2，后续缺注册不会空PASS。
+复跑前执行 `node scripts/verification/admin-users-manual.mjs stop` 核验记录的PID/PPID/CWD/命令/birth再停止自有API，释放3656；保留库/卷/凭据。初始密码和JWT key仅本机忽略文件，位置见.artifacts/af-015/manual.json；未知AF-016实测exit2，后续缺注册不会空PASS。
 
 `pnpm run db:up -- both` 创建/复用本库实例；`pnpm run db:check -- dev` 和 `pnpm run db:check -- test` 默认真实认证并核对database/user/sessionUser。`--config-only` 才只返回CONFIG_VALID。停止用 `pnpm run db:stop -- both`，随后可用 `pnpm run db:cleanup -- both` 删除已停止的自有容器/网络，卷与凭据保留。具体环境优先级、归属保护与人工步骤见独立数据库实例文档。
 
@@ -113,8 +115,10 @@ AF-010来源保护：原库HEAD/index/定向Schema hash保持；仅从本库目�
 
 AF-011只定向复用原Prisma服务/模块的单例与disconnect结构，改为延迟连接以保留故障时liveness；来源及适配见SOURCE_PROVENANCE第11节。当前readiness核对身份/本地迁移名与checksum/完成状态，不替代全Schema漂移、CRUD权限或正式部署验收。
 
-AF-012来源与适配见SOURCE_PROVENANCE第12节。db:seed只初始化，不作为改密/权限修复器；完整用法与当前数据库人工步骤见最小Seed指南，AF-013接入登录/me，管理API仍未实现。
+AF-012来源与适配见SOURCE_PROVENANCE第12节。db:seed只初始化，不作为改密/权限修复器；完整用法与当前数据库人工步骤见最小Seed指南，AF-013接入登录/me，AF-015接入管理员基础API，角色CRUD/页面未实现。
 
 AF-013定向适配原auth模块、服务、控制器、DTO及JWT Guard，来源/排除项见SOURCE_PROVENANCE第13节。JWT不带权限快照，登录审计只覆盖本项；不宣称完整RBAC、通用审计或会话撤销。
 
 AF-014来源与适配见SOURCE_PROVENANCE第14节。只读GET /api/admin/permissions/my对有效身份开放，GET /api/admin/permissions绑定现有aij.bootstrap.admin；该限定目录绑定不自动扩大为其他管理路由权限。RBAC不把客户端workspaceId或role.dataScope当成已实现客户租户/行级隔离。
+
+AF-015来源与适配见SOURCE_PROVENANCE第15节。管理员API明确绑定admin.user.manage，Seed需显式--admin-users注册定义，原角色授权不自动扩大或恢复；当前七路由与超级/角色/自操作边界、改密不撤销旧JWT的限制见管理员管理指南。

@@ -1,8 +1,8 @@
-# 当前状态与 AF-014 RBAC权限守卫
+# 当前状态与 AF-015 管理员基础管理API
 
-日期2026-10-19（Asia/Shanghai）。当前唯一任务AF-014，前置AF-013负责人已接收。dev@6d3f444开始干净；复用唯一Prisma/JWT接入当前DB权限Guard及只读权限自查/目录，声明AND/缺声明拒绝、状态过滤/撤销即时生效、DB超级管理员边界和拒绝去敏均真实验证。202注册有效用例+2既有宿主、Prisma编译/API构建与根lint/typecheck均0。当前保留AF-014人工API3656及一条自有池，Web未启动；Schema/initial及原dev/test保持。管理CRUD/菜单、客户租户/行级授权、刷新/注销撤销、文件/插件运行时仍未实现。**Trea待复核、人工待验**。
+日期2026-10-19（Asia/Shanghai）。当前唯一任务AF-015，前置AF-014负责人已接收。dev@ff6887d开始干净；复用Prisma/JWT/RBAC接入七个管理员基础管理路由，显式admin.user.manage注册，角色绑定仅DB超级管理员可操作；普通管理账号不能修改超级账号，保护自停用/自删除及并发最后活跃超级管理员。239注册有效用例+2既有宿主、Prisma编译/API构建与根lint/typecheck均0。保留AF-015人工API3656及一条池，Web未启动；Schema/initial及原dev/test保持。角色CRUD/菜单按钮/页面、客户租户行级授权、刷新/注销撤销、配置/文件/插件运行时仍未实现；改密后的旧JWT仍至原15分钟期限。**Trea待复核、人工待验**。
 
-**当前现场见第21节和[AF-014执行记录](../execution/AF-014.md)。** 第1–20节保留历史快照，旧HEAD/待接收/未提交/服务现场不替代当前事实；AF-013接收依据负责人当前指派，不反填历史Review。
+**当前现场见第22节和[AF-015执行记录](../execution/AF-015.md)。** 第1–21节保留历史快照；旧HEAD/待接收/未提交/服务现场不替代当前事实。AF-014接收依据负责人当前指派，不反填历史Review。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -455,3 +455,15 @@ AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。�
 原dev/test未deploy/seed，表/哨兵和两实例/卷保持；只在新AF-014合成库建fixture，并复跑声明的AF-013认证测试/其合成数据，前序诊断库保留。Schema/initial/Prisma/JWT、manifest/锁文件保持；原库只读Git/index/Schema和两个源权限文件hash不变，原15435仅安全inspect、未连接数据库，无reset/drop/删卷。实际diff/新文件/早期失败修正、每条命令/退出码与保护断言见[AF-014记录](../execution/AF-014.md)和.artifacts/af-014/handoff.json。
 
 无当前阻塞；完整管理面、通用审计、客户租户/行级授权及其他未实现能力等待独立指派。分支/HEAD/remote保持、无暂存/提交/推送/分支/PR/merge/tag/发行/部署。**Trea待复核、人工待验**；Codex交付即停止写入，不自动接续AF-015。
+
+
+## 22. AF-015 管理员基础管理API（当前）
+
+- 前置AF-014由负责人确认接收；dev@ff6887d0f4df1494560404b5b392bf7fa9d74847开始干净，前序39文件+798/-68已在HEAD，本项另计且未暂存/提交。开始Git8命令及来源/容器/端口在.artifacts/af-015/baseline.json；AF-014前置实际202+2通过。不回退7cbaf80/8476541，不代做Git节点。
+- 复用唯一Prisma/JWT/RBAC接入/api/admin/users七路由：列表/详情、创建、资料/现有角色绑定、启停、重置他人密码、软删。严格DTO/安全字段，普通管理账号不可分配角色或修改超级账号；自停/删/重置409、最后活跃超级管理员及并发保护。写事务锁后复用同事务判权，用户/关联/最小成功审计原子提交。
+- 显式Seed --admin-users注册admin.user.manage，不扩大原bootstrap目录权限、不给已有角色补授权、停用/撤销保持，冲突全回滚。默认七行Seed不变；共享原Seed密码规则与bcrypt12。Schema/initial/manifest/锁/JWT核心保持，新增数据均合成core数据；项目组织不是客户租户边界。
+- 最终verify AF-015 exit0/239有效用例，另2宿主；实际Prisma validate/generate/API build及根lint/typecheck各0。报告.artifacts/verification/AF-015/run-o6XXTW/report.json。真实CRUD/每路由401/403/弱密码/角色/超字段拒绝、并发重复409、停用/软删、断自身新逻辑库503/live200/恢复及零池已运行。早期锁void反序列化/空DTO与lint失败及修正保留在validation.json，不假装首轮通过。
+- 已执行prepare exit0/PREPARED（run-GZeJ6t），保留PID17999、库aij_foundation_af015_test_c4c34b82b92ca9fe、API3656一条池；Web未启动。三账号login/me/my200、管理员列表200/200/403、目录200/403/200、无Bearer401，health/ready200；自动观察不替人工。实际URL/本机忽略密码文件/逐步CRUD与停止见[管理员管理指南](../development/ADMIN_USERS_API.md)。只通过核验后stop命令停自身PID，不按端口kill，保留库/卷/凭据。
+- 其余AF-015测试池关闭、逻辑库连接恢复；原dev/test仅AF005哨兵各1行，两独立实例/卷和源15435安全元数据/源Git/index/定向hash保持。原库未连接，源码/环境/数据不迁。允许任务.artifacts/缓存/忽略凭据及合成库写入，不称零写入。239包含已声明AF-012/013/014回归，其合成登录审计可更新，不称全部旧验收库零变更。
+- 改密后既有JWT至原15分钟期限；没有角色CRUD/菜单按钮/页面、客户租户行级授权、通用审计/配置/文件/插件运行时或正式发行。未知AF-016实际exit2。完整命令/退出码/断言/影响/证据见[执行记录](../execution/AF-015.md)及.artifacts/af-015/handoff.json。
+- **Trea待复核、人工待验**，不反填历史Review；未add/commit/push/分支/PR/merge/tag/发布/实际部署。交付即停写，不接续下一项。

@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { acceptanceRecord, assertLocalPath, DatabaseOperationError, profile, readDatabaseEnvironment, repositoryRoot, resolveDatabaseTarget, withDatabase } from "./connection.mjs";
 import { migrate } from "./migration.mjs";
+import adminPolicy from "../admin-policy.cjs";
 
 const require = createRequire(join(repositoryRoot, "apps/api/package.json"));
 const bcrypt = require("bcryptjs");
@@ -19,19 +20,18 @@ const reject = (code, message) => { throw new SeedError(code, message); };
 export function seedArguments(args) {
   if (args.filter(a => a === "--").length > 1) reject("ARGUMENTS", "Only one optional -- separator is allowed");
   const [mode, ...flags] = args.filter(a => a !== "--"); profile(mode);
-  let acceptanceId, generateCredentials = false;
+  let acceptanceId, generateCredentials = false, adminUsers = false;
   for (let i = 0; i < flags.length; i++) {
     if (flags[i] === "--acceptance" && acceptanceId === undefined && /^[a-f0-9]{16}$/.test(flags[i + 1] || "")) acceptanceId = flags[++i];
     else if (flags[i] === "--generate-credentials" && !generateCredentials) generateCredentials = true;
-    else reject("ARGUMENTS", "Usage: db:seed -- dev|test [--acceptance ID] [--generate-credentials]");
+    else if (flags[i] === "--admin-users" && !adminUsers) adminUsers = true;
+    else reject("ARGUMENTS", "Usage: db:seed -- dev|test [--acceptance ID] [--generate-credentials] [--admin-users]");
   }
-  return { mode, acceptanceId, generateCredentials };
+  return { mode, acceptanceId, generateCredentials, ...(adminUsers ? { adminUsers: true } : {}) };
 }
 
 export function validateInitialPassword(value) {
-  const types = typeof value === "string" ? [/[a-z]/, /[A-Z]/, /[0-9]/, /[^a-zA-Z0-9]/].filter(r => r.test(value)).length : 0;
-  if (typeof value !== "string" || value.length < 20 || Buffer.byteLength(value, "utf8") > 72 || /\s/.test(value) || Array.from(value).some(c => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) || types < 3 ||
-      /change.?me|replace|template|example|default|password|dev.admin|admin123|qingqi/i.test(value)) {
+  if (!adminPolicy.isAdminPassword(value)) {
     reject("CREDENTIAL_INVALID", "AIJ_INITIAL_ADMIN_PASSWORD must be a non-template 20+ character, at most 72 UTF-8 byte secret with three character classes and no whitespace");
   }
   return value;
@@ -91,7 +91,7 @@ async function createAdmin(client, request, mode, target) {
   // Persist a generated secret before committing its account. A failed transaction may leave
   // this ignored initial-only file for retry; it never implies the account exists or was reset.
   if (!request.password) saveGenerated(request, mode, target);
-  const passwordHash = await bcrypt.hash(request.password, 12);
+  const passwordHash = await bcrypt.hash(request.password, adminPolicy.ADMIN_PASSWORD_COST);
   const userId = randomUUID(), roleId = randomUUID(), permissionId = randomUUID();
   await client.query("INSERT INTO public.sys_permission (id,permission_code,permission_name,resource_type,module,action,updated_at) VALUES ($1,$2,$3,'data','core','bootstrap',CURRENT_TIMESTAMP)", [permissionId, seedIdentity.permissionCode, "AIJ 初始化管理员标识"]);
   await client.query("INSERT INTO public.sys_role (id,role_code,role_name,data_scope,updated_at) VALUES ($1,$2,$3,'all',CURRENT_TIMESTAMP)", [roleId, seedIdentity.roleCode, "AIJ 初始管理员"]);
@@ -101,12 +101,18 @@ async function createAdmin(client, request, mode, target) {
   return { action: "created", rolesTouched: true };
 }
 
-export async function seedDatabase({ mode, acceptanceId, generateCredentials = false }, input = process.env) {
+async function registerAdminUsers(client) {
+  const inserted = await client.query("INSERT INTO public.sys_permission (id,permission_code,permission_name,resource_type,module,action,api_path,updated_at) VALUES ($1,$2,$3,'api','core','manage-admin-users','/api/admin/users',CURRENT_TIMESTAMP) ON CONFLICT (permission_code) DO NOTHING RETURNING id", [randomUUID(), adminPolicy.ADMIN_USERS_PERMISSION, "AIJ 管理员基础管理"]);
+  const current = (await client.query("SELECT resource_type,module,action,api_path FROM public.sys_permission WHERE permission_code=$1", [adminPolicy.ADMIN_USERS_PERMISSION])).rows[0];
+  if (current.resource_type !== "api" || current.module !== "core" || current.action !== "manage-admin-users" || current.api_path !== "/api/admin/users") reject("PERMISSION_NAMESPACE_OCCUPIED", "Administrator permission namespace is occupied; no overwrite");
+  return { code: adminPolicy.ADMIN_USERS_PERMISSION, created: inserted.rowCount === 1, grantsReconciled: false };
+}
+export async function seedDatabase({ mode, acceptanceId, generateCredentials = false, adminUsers = false }, input = process.env) {
   profile(mode);
   const values = readDatabaseEnvironment(mode, input, acceptanceId);
   const target = resolveDatabaseTarget(mode, values, acceptanceId);
   if ((values.RUNTIME_PROFILE || "host") !== "host" || (values.PROJECT_ID || "aij-foundation") !== "aij-foundation") reject("PROJECT_IDENTITY", "This seed only owns the aij-foundation host");
-  if (acceptanceId && !["AF-012", "AF-013", "AF-014"].includes(acceptanceRecord(mode, acceptanceId).task)) reject("ACCEPTANCE_TASK", "Seed requires a registered Seed/auth acceptance database");
+  if (acceptanceId && !["AF-012", "AF-013", "AF-014", "AF-015"].includes(acceptanceRecord(mode, acceptanceId).task)) reject("ACCEPTANCE_TASK", "Seed requires a registered Seed/auth acceptance database");
   const request = credentials(mode, target, values, generateCredentials); // Missing/template inputs fail before any connection.
   await migrate({ mode, action: "status", acceptanceId }, input); // Includes managed preflight, actual identity/checksum/pending checks. No deploy.
   return withDatabase(mode, values, async (client, checkedTarget, identity) => {
@@ -114,11 +120,12 @@ export async function seedDatabase({ mode, acceptanceId, generateCredentials = f
     try {
       await client.query("SELECT pg_advisory_xact_lock(hashtext('aij-foundation-seed'),hashtext(current_database()))");
       const project = await createProject(client, mode);
+      const capability = adminUsers ? await registerAdminUsers(client) : undefined;
       const admin = await createAdmin(client, request, mode, target);
       await client.query("COMMIT");
       return { status: "SEEDED", target: checkedTarget, identity, ...project, username: seedIdentity.username, admin,
         credentials: { source: request.source, file: request.path, scope: "initial-only; existing passwords and role assignments are preserved" },
-        menusCreated: 0, permission: "bootstrap data marker; no API/authorization implementation" };
+        menusCreated: 0, permission: "bootstrap marker; route authorization requires explicit server declarations", ...(capability ? { adminUsers: capability } : {}) };
     } catch (error) { await client.query("ROLLBACK"); throw error; }
   }, { acceptanceId });
 }

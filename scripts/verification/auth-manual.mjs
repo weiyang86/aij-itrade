@@ -14,7 +14,7 @@ import { applicationSessions, waitReady } from "./readiness-support.mjs";
 import { prepareRbacFixture } from "./rbac-fixture.mjs";
 
 function location(task) {
-  assert.ok(["AF-013", "AF-014"].includes(task));
+  assert.ok(["AF-013", "AF-014", "AF-015"].includes(task));
   const directory = join(repositoryRoot, ".artifacts", task.toLowerCase());
   return { directory, statePath: join(directory, "manual.json") };
 }
@@ -66,7 +66,7 @@ export async function prepareAuthManual(task = "AF-013") {
       assertLocalPath(previous.initialPasswordFile); assert.ok(existsSync(previous.initialPasswordFile));
     } else {
       lease = await createAcceptance("test", task); await migrate({ mode: "test", action: "deploy", acceptanceId: lease.id });
-      if (task === "AF-014") { const fixture = await prepareRbacFixture(lease.id); seeded = fixture.seed; accounts = fixture.accounts; }
+      if (["AF-014", "AF-015"].includes(task)) { const fixture = await prepareRbacFixture(lease.id, task); seeded = fixture.seed; accounts = fixture.accounts; }
       else seeded = await seedDatabase({ mode: "test", acceptanceId: lease.id, generateCredentials: true });
     }
     const keys = authKeys(lease.id, task), runId = randomUUID(), logFile = join(directory, "manual-" + runId + ".log"); assertLocalPath(logFile);
@@ -82,9 +82,9 @@ export async function prepareAuthManual(task = "AF-013") {
       databaseRole: p.user, databasePasswordFile: p.secretFile, logFile,
       healthUrl: "http://localhost:3656/api/health", readyUrl: "http://localhost:3656/api/ready",
       loginUrl: "http://localhost:3656/api/auth/login", meUrl: "http://localhost:3656/api/auth/me",
-      stopCommand: "node scripts/verification/" + (task === "AF-014" ? "rbac" : "auth") + "-manual.mjs stop", cleanup: "Stop only recorded owned API; retain synthetic databases/volumes/credentials. No reset/drop/down -v.",
-      scope: "Synthetic test identity/permission observation only; no Web login, admin CRUD, refresh or logout/revocation",
-      permissionsUrl: "http://localhost:3656/api/admin/permissions", myPermissionsUrl: "http://localhost:3656/api/admin/permissions/my" };
+      stopCommand: "node scripts/verification/" + (task === "AF-015" ? "admin-users" : task === "AF-014" ? "rbac" : "auth") + "-manual.mjs stop", cleanup: "Stop only recorded owned API; retain synthetic databases/volumes/credentials. No reset/drop/down -v.",
+      scope: "Synthetic test identity/permission observation only; no Web login, role CRUD, refresh or logout/revocation",
+      adminUsersUrl: "http://localhost:3656/api/admin/users", permissionsUrl: "http://localhost:3656/api/admin/permissions", myPermissionsUrl: "http://localhost:3656/api/admin/permissions/my" };
     assertOwned(state, actual); save(state);
     try { await waitReady(); state.status = "PREPARED"; state.sessions = await applicationSessions(lease.id, task); save(state); return state; }
     catch (error) { await stop(state); throw error; }

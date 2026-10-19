@@ -1,5 +1,7 @@
 # 独立本地PostgreSQL（AF-005）
 
+AF-015当前保留自有新逻辑合成库与人工API3656，原dev/test仍只有AF005哨兵；无Web页面。实际地址/账号/忽略密码文件及核验后停止步骤见[管理员管理指南](ADMIN_USERS_API.md)，以下旧任务服务状态按历史阅读。
+
 仅适用本库开发/测试宿主。当前Docker Desktop本地Unix context=desktop-linux，PostgreSQL实际16.14；Compose锁定已核验的postgres:16-alpine@sha256:e013e867e712fec275706a6c51c966f0bb0c93cfa8f51000f85a15f9865a28cb。没有自动升级、pull、生产监听或共享库支持。
 
 AF-010阶段补充：两实例/账户/卷保持，另在各实例新建空验收库应用本库initial；既有aij_foundation_dev/test未deploy，哨兵不变。db:migrate及显式验收ID、实际地址和边界见[Initial Migration](INITIAL_MIGRATION.md)，后文AF-005记录保留。

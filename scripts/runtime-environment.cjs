@@ -160,7 +160,7 @@ function acceptanceRecord(mode, id) {
   let record, owner;
   try { record = JSON.parse(readFileSync(path, "utf8")); owner = JSON.parse(readFileSync(p.stateFile, "utf8")); }
   catch { throw new DatabaseOperationError("Acceptance ownership record is missing or unreadable", 2); }
-  if (!["AF-010", "AF-011", "AF-012", "AF-013", "AF-014"].includes(record.task) || record.id !== id || record.mode !== mode || record.ready !== true ||
+  if (!["AF-010", "AF-011", "AF-012", "AF-013", "AF-014", "AF-015"].includes(record.task) || record.id !== id || record.mode !== mode || record.ready !== true ||
       record.repository !== repositoryRoot || record.database !== "aij_foundation_" + record.task.toLowerCase().replace("-", "") + "_" + mode + "_" + id ||
       owner.repository !== repositoryRoot || owner.mode !== mode || owner.project !== p.project ||
       !/^[a-f0-9-]{36}$/.test(owner.instanceId) || record.instanceId !== owner.instanceId) {

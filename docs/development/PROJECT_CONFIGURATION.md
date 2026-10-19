@@ -58,7 +58,7 @@ JS
 
 database能力启用时必须提供自己的PostgreSQL URL，loopback、显式端口、独立项目/环境user和database，拒绝原库15435和其他环境目标；返回仅含去敏目标，不连接数据库。生成项目名称为projectId下划线形式加APP_ENV，例如alpha_development。宿主继续保留开发55432/aij_foundation_dev、测试55433/aij_foundation_test，拒绝端口互换；生成项目不得借用这两个宿主DB端口；test只读TEST_DATABASE_URL，绝不回退DATABASE_URL。
 
-AF-011已迁入唯一Prisma服务及真实readiness；loadRuntimeEnvironment和启动器允许DATABASE_ENABLED=true，AF-013允许管理员AUTH_ENABLED=true，但必须同时DATABASE_ENABLED=true；文件仍拒绝启用。宿主只读所选dev/test本机忽略配置，显式环境变量优先；仅受记录保护的DATABASE_ACCEPTANCE_ID可选AF-010至AF-014新验收库，普通dev/test白名单不放宽。项目模式仍显式使用自己的URL/身份/端口，不读宿主托管凭据；本轮真实DB验证限宿主test。配置有效不代表已迁移，缺迁移ready503；操作见[Readiness指南](DATABASE_READINESS.md)。Cookie名和管理员storage key仍仅由前缀派生；AF-013真实Bearer JWT使用urn:aij:<projectId>:<APP_ENV>:admin audience与配置issuer，15分钟/HS256，见[管理员认证](ADMIN_AUTHENTICATION.md)。无Cookie会话或Web持久化。
+AF-011已迁入唯一Prisma服务及真实readiness；loadRuntimeEnvironment和启动器允许DATABASE_ENABLED=true，AF-013允许管理员AUTH_ENABLED=true，但必须同时DATABASE_ENABLED=true；文件仍拒绝启用。宿主只读所选dev/test本机忽略配置，显式环境变量优先；仅受记录保护的DATABASE_ACCEPTANCE_ID可选AF-010至AF-015新验收库，普通dev/test白名单不放宽。项目模式仍显式使用自己的URL/身份/端口，不读宿主托管凭据；本轮真实DB验证限宿主test。配置有效不代表已迁移，缺迁移ready503；操作见[Readiness指南](DATABASE_READINESS.md)。Cookie名和管理员storage key仍仅由前缀派生；AF-013真实Bearer JWT使用urn:aij:<projectId>:<APP_ENV>:admin audience与配置issuer，15分钟/HS256，见[管理员认证](ADMIN_AUTHENTICATION.md)。无Cookie会话或Web持久化。
 
 AF-004复用同一databaseTarget解析与密钥校验，增加独立resolveDatabaseEnvironment和db:check dev/test；宿主端口、database、user均按精确白名单拒绝后缀或互换，宿主生产数据库暂不开放，返回host保留实际校验的localhost/127.0.0.1而不改写。生成项目仍按自己的projectId/APP_ENV/显式端口配置，不强绑宿主数据库。详细规则及配置通过与真实连接的区别见 [数据库目标校验](DATABASE_TARGET_CHECK.md)。
 

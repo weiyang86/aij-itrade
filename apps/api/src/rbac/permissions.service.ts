@@ -25,20 +25,27 @@ export class PermissionsService {
   }
   current(id: string) { return this.database(() => this.readCurrent(this.prisma, id)); }
 
+  // The same owner can check grants inside an existing protected write transaction.
+  async authorizeInTransaction(client: Prisma.TransactionClient, id: string, required: string[]) {
+    if (!validPermissionCodes(required)) throw new ForbiddenException("Permission denied");
+    const user = await this.readCurrent(client, id);
+    const active = await client.sysPermission.findMany({ where: { permissionCode: { in: required }, status: "active" }, select: { permissionCode: true } });
+    if (!required.every(code => active.some(permission => permission.permissionCode === code)) ||
+        (!user.isSuperAdmin && !required.every(code => user.permissions.includes(code)))) throw new ForbiddenException("Permission denied");
+    return user;
+  }
+
   async requirePermissions(id: string, required: string[], correlationId?: string) {
     if (!validPermissionCodes(required)) throw new ForbiddenException("Permission denied");
     return this.database(async () => {
-      const passed = await this.prisma.$transaction(async client => {
-        const user = await this.readCurrent(client, id);
-        const active = await client.sysPermission.findMany({ where: { permissionCode: { in: required }, status: "active" }, select: { permissionCode: true } });
-        return required.every(code => active.some(permission => permission.permissionCode === code)) &&
-          (user.isSuperAdmin || required.every(code => user.permissions.includes(code)));
-      }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 2000 });
-      if (!passed) {
+      try {
+        await this.prisma.$transaction(client => this.authorizeInTransaction(client, id, required), { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 2000 });
+      } catch (error) {
+        if (!(error instanceof ForbiddenException)) throw error;
         // No request body, raw URL, JWT or client-supplied role/identity snapshots.
         await this.prisma.auditLog.create({ data: { module: "rbac", action: "permission_denied", userId: id, resourceType: "permission", status: "failed",
           errorMessage: "permission_denied", requestSummary: { requiredPermissions: [...new Set(required)], correlationId: correlationId || "unavailable" } } });
-        throw new ForbiddenException("Permission denied");
+        throw error;
       }
     });
   }

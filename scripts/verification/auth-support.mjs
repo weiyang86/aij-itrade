@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { acceptanceRecord, assertLocalPath, repositoryRoot } from "../database/connection.mjs";
 
 export function authKeys(id, task = "AF-013") {
-  assert.ok(["AF-013", "AF-014"].includes(task));
+  assert.ok(["AF-013", "AF-014", "AF-015"].includes(task));
   const lease = acceptanceRecord("test", id); assert.equal(lease.task, task);
   const directory = join(repositoryRoot, ".local-data/auth/test", lease.database), path = join(directory, "keys.json");
   assertLocalPath(path); execFileSync("git", ["--no-optional-locks", "check-ignore", "--quiet", path], { cwd: repositoryRoot });
@@ -19,7 +19,7 @@ export function authKeys(id, task = "AF-013") {
   return { path, secret: value.JWT_SECRET };
 }
 export function authEnvironment(id, secret, task = "AF-013") {
-  assert.ok(["AF-013", "AF-014"].includes(task));
+  assert.ok(["AF-013", "AF-014", "AF-015"].includes(task));
   assert.equal(acceptanceRecord("test", id).task, task);
   return { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.TMPDIR, LANG: "C.UTF-8", LC_ALL: "C.UTF-8",
     RUNTIME_PROFILE: "host", PROJECT_ID: "aij-foundation", APP_ENV: "test", NODE_ENV: "test", DATABASE_ACCEPTANCE_ID: id,
