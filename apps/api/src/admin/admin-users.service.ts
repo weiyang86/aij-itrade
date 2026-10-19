@@ -1,10 +1,10 @@
 // Only the verified source administrator slice is adapted; no mixed AdminService dependencies.
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
 import { ADMIN_PASSWORD_COST, ADMIN_USERS_PERMISSION, isAdminPassword } from "../../../../scripts/admin-policy.cjs";
 import { PrismaService } from "../prisma/prisma.service";
-import { PermissionsService } from "../rbac/permissions.service";
+import { ManagementAccessService } from "../rbac/management-access.service";
 import { AdminListDto, CreateAdminDto, UpdateAdminDto } from "./dto";
 
 const safeSelect = { id: true, username: true, realName: true, email: true, phone: true, status: true, isSuperAdmin: true,
@@ -14,43 +14,27 @@ const publicUser = ({ userRoles, ...user }: SafeUser) => ({ ...user, roleIds: us
 
 @Injectable()
 export class AdminUsersService {
-  constructor(private readonly prisma: PrismaService, private readonly permissions: PermissionsService) {}
-  private async database<T>(operation: () => Promise<T>): Promise<T> {
-    if (!(await this.prisma.readiness()).ready) throw new ServiceUnavailableException("Administrator service unavailable");
-    try { return await operation(); }
-    catch (error) {
-      if (error instanceof BadRequestException || error instanceof ConflictException || error instanceof ForbiddenException || error instanceof NotFoundException || error instanceof UnauthorizedException) throw error;
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") throw new ConflictException("Administrator already exists");
-      throw new ServiceUnavailableException("Administrator service unavailable");
-    }
-  }
+  constructor(private readonly prisma: PrismaService, private readonly access: ManagementAccessService) {}
   list(query: AdminListDto) {
     const where: Prisma.SysUserWhereInput = { deletedAt: null, ...(query.status ? { status: query.status } : {}),
       ...(query.q ? { OR: [{ username: { contains: query.q, mode: "insensitive" } }, { realName: { contains: query.q, mode: "insensitive" } }] } : {}) };
-    return this.database(async () => {
+    return this.access.database(async () => {
       const [users, total] = await this.prisma.$transaction([this.prisma.sysUser.findMany({ where, select: safeSelect, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (query.page - 1) * query.pageSize, take: query.pageSize }), this.prisma.sysUser.count({ where })]);
       return { items: users.map(publicUser), total, page: query.page, pageSize: query.pageSize };
     });
   }
   get(id: string) {
-    return this.database(async () => { const user = await this.prisma.sysUser.findFirst({ where: { id, deletedAt: null }, select: safeSelect }); if (!user) throw new NotFoundException("Administrator not found"); return publicUser(user); });
+    return this.access.database(async () => { const user = await this.prisma.sysUser.findFirst({ where: { id, deletedAt: null }, select: safeSelect }); if (!user) throw new NotFoundException("Administrator not found"); return publicUser(user); });
   }
   private hash(password: string) {
     if (!isAdminPassword(password)) throw new BadRequestException("Invalid administrator password");
     return bcrypt.hash(password, ADMIN_PASSWORD_COST);
   }
   private async write<T>(operatorId: string, operation: (tx: Prisma.TransactionClient, actor: { id: string; isSuperAdmin: boolean }) => Promise<T>) {
-    return this.database(() => this.prisma.$transaction(async tx => {
-      // All administrator writes share this database-local lock; it protects concurrent lockout checks.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('aij-admin-users-write'))`;
-      const actor = await this.permissions.authorizeInTransaction(tx, operatorId, [ADMIN_USERS_PERMISSION]);
-      const result = await operation(tx, actor);
-      return result;
-    }, { maxWait: 3000, timeout: 5000 }));
+    return this.access.write(operatorId, [ADMIN_USERS_PERMISSION], operation);
   }
   private async audit(tx: Prisma.TransactionClient, operatorId: string, id: string, action: string, correlationId?: string, fields: string[] = []) {
-    await tx.auditLog.create({ data: { module: "admin-users", action, userId: operatorId, resourceType: "administrator", resourceId: id, status: "success",
-      requestSummary: { correlationId: correlationId || "unavailable", fields } } });
+    return this.access.audit(tx, operatorId, id, action, "admin-users", "administrator", correlationId, fields);
   }
   private async target(tx: Prisma.TransactionClient, id: string, actor: { isSuperAdmin: boolean }) {
     const user = await tx.sysUser.findFirst({ where: { id, deletedAt: null }, select: { id: true, isSuperAdmin: true, status: true } });

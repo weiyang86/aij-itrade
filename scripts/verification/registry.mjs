@@ -480,3 +480,25 @@ taskRegistry["AF-015"] = {
     verification: ["仅AF-015自有合成库/三账号/API3656；显式管理权限、未挂菜单，不重置已有账号/密码/角色；输出实际URL/用户名/忽略密码文件/核验后停止命令；PREPARED不替人工，Trea不运行准备"], effects: adminEffects
   }
 };
+
+const acceptedAdminChecks = taskRegistry["AF-015"];
+const rbacManagementEffects = { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned AF-016 API:127.0.0.1:3656", "owned AF-016 logical test databases on 127.0.0.1:55433"], testDatabase: true, uniqueWriter: false };
+taskRegistry["AF-016"] = {
+  title: "角色与权限管理API、原子授权及拒绝边界",
+  prerequisites: acceptedAdminChecks.prerequisites.map(entry => ({ ...entry, files: [...entry.files, "docs/execution/AF-015.md", "scripts/rbac-policy.cjs"],
+    verification: [entry.id === "test-database-target" ? "真实本库test实例/凭据/卷/身份；仅已声明任务各自合成验收库，原dev/test不deploy或seed，不启停PostgreSQL" : "Node24/Prisma6.19、AF-015与唯一Prisma/JWT/RBAC前置存在；3656空闲及密码目录Git忽略，不替换已有监听"]
+  })),
+  steps: [...acceptedAdminChecks.steps.map(entry => entry.id === "api-build" ? { ...entry,
+    files: [...entry.files, "apps/api/src/rbac/management.controller.ts", "apps/api/src/rbac/management.dto.ts", "apps/api/src/rbac/management.service.ts", "apps/api/src/rbac/management-access.service.ts"],
+    verification: ["真实API构建；唯一RBAC管理实现公开导出与宿主消费，AF-015事务/错误/审计抽到共享owner，JWT/判权/Prisma复用"]
+  } : entry.id === "target-runtime-seed-regression" ? { ...entry, verification: ["104项宿主/隔离/目标/迁移/Seed CLI；显式AF-016归属，--rbac-management只注册定义不修复授权，未注册AF-017拒绝"] } : entry), ...["rbac-management", "rbac-management-manual"].map(name => ({
+    id: name, kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/" + name + ".test.mjs"], testFiles: ["scripts/verification/" + name + ".test.mjs"],
+    files: ["scripts/verification/rbac-management-manual.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/auth-manual.mjs", "apps/api/src/rbac/management.service.ts", "apps/api/src/rbac/management-access.service.ts", "scripts/database/seed.mjs"],
+    verification: [name === "rbac-management" ? "真实HTTP/DB：13入口401/403，角色与custom权限CRUD/状态/分页/DTO；只有DB超级可替换权限，非法集合不部分写入，同JWT授权/撤销/停用即时生效；代码owner不可改/普通不可改分配角色，引用删除409/软删清权限保留用户关联，并发重复唯一/审计原子；显式Seed不恢复撤权与第二定义冲突全回滚、真实断自身库503/live200/恢复、零池。菜单仅本库合成引用探针并精确清除，不宣称菜单API" : "真实main三账号角色/权限列表200/200/403；重复PID/凭据保持、错任务拒绝不停止服务、核验PID/PPID/CWD/命令/birth后SIGTERM和实际零池"], effects: rbacManagementEffects
+  }))],
+  prepareManual: {
+    id: "prepare-role-permission-observation", kind: "check", safe: true, scope: "owned-local-database", command: [process.execPath, "scripts/verification/rbac-management-manual.mjs", "prepare"],
+    files: ["scripts/verification/rbac-management-manual.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/auth-manual.mjs", "apps/api/dist/main.js", "apps/api/dist/rbac/management.service.js"],
+    verification: ["仅AF-016新合成库/三账号/API3656；显式权限Seed、既有密码/角色不重置，输出实际URL/用户名/忽略初始密码文件/核验后停止；PREPARED不替人工，Trea不运行准备"], effects: rbacManagementEffects
+  }
+};

@@ -1,5 +1,7 @@
 # 独立本地PostgreSQL（AF-005）
 
+AF-016已接收前序并接入角色/权限管理API，当前人工API3656/合成账号/忽略密码文件/停止命令以[角色权限指南](ROLE_PERMISSION_API.md)为准。本页旧任务范围/PID按历史阅读，不沿用旧PID；Schema/initial及既有接口契约保持。
+
 AF-015当前保留自有新逻辑合成库与人工API3656，原dev/test仍只有AF005哨兵；无Web页面。实际地址/账号/忽略密码文件及核验后停止步骤见[管理员管理指南](ADMIN_USERS_API.md)，以下旧任务服务状态按历史阅读。
 
 仅适用本库开发/测试宿主。当前Docker Desktop本地Unix context=desktop-linux，PostgreSQL实际16.14；Compose锁定已核验的postgres:16-alpine@sha256:e013e867e712fec275706a6c51c966f0bb0c93cfa8f51000f85a15f9865a28cb。没有自动升级、pull、生产监听或共享库支持。

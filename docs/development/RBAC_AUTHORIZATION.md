@@ -1,5 +1,7 @@
 # 当前数据库RBAC权限守卫（AF-014）
 
+AF-016已接收前序并接入角色/权限管理API，当前人工API3656/合成账号/忽略密码文件/停止命令以[角色权限指南](ROLE_PERMISSION_API.md)为准。本页旧任务范围/PID按历史阅读，不沿用旧PID；Schema/initial及既有接口契约保持。
+
 当前AF-015已接收前序并接入管理员基础管理API，当前3656/三账号/忽略密码路径与操作以[管理员管理指南](ADMIN_USERS_API.md)为准。以下保留本任务历史范围/PID，旧人工API已在后续核验中停止，不能沿用。
 
 唯一owner为apps/api/src/rbac的PermissionsService/Module及common/guards/PermissionsGuard、common/decorators/Permissions。复用已接收AF-013的JWT/AuthModule与唯一PrismaService，Schema/initial不变。RbacModule导出Guard/Service，宿主在AUTH_ENABLED=true时组合；没有包/宿主镜像实现，也没有新增管理员CRUD、菜单/按钮、客户租户/行级授权或插件生命周期。

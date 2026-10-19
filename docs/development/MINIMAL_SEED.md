@@ -11,7 +11,7 @@ pnpm run db:seed -- dev --generate-credentials
 pnpm run db:seed -- test --generate-credentials
 ```
 
-这两个普通目标当前尚未deploy，直接运行会拒绝，不自动迁移。以上是接口用法，不能当作已对原dev/test执行的证据。AF-012实际仅在其新验收库运行；AF-013/014/015扩展同样归属校验至各自新库，显式 `--acceptance ID` 选择本机/环境/实例匹配的记录库；拒绝AF-010/011库充当本任务Seed目标，未知任务不能生成归属记录。普通dev=55432/aij_foundation_dev、test=55433/aij_foundation_test白名单不放宽；test不回退dev。生成项目仍使用自己的配置，本Seed当前只允许aij-foundation host。
+这两个普通目标当前尚未deploy，直接运行会拒绝，不自动迁移。以上是接口用法，不能当作已对原dev/test执行的证据。AF-012实际仅在其新验收库运行；AF-013/014/015/016扩展同样归属校验至各自新库，显式 `--acceptance ID` 选择本机/环境/实例匹配的记录库；拒绝AF-010/011库充当本任务Seed目标，未知任务不能生成归属记录。普通dev=55432/aij_foundation_dev、test=55433/aij_foundation_test白名单不放宽；test不回退dev。生成项目仍使用自己的配置，本Seed当前只允许aij-foundation host。
 
 每次Seed先解析目标/凭据，再复用migrate status真实身份/资源归属/本地迁移checksum及完成状态；缺迁移、错目标/环境/主机/凭据均非零退出。它只调用status，不deploy/reset/drop。写入通过既有受保护pg connection与参数化SQL，BEGIN/COMMIT/ROLLBACK及数据库advisory事务锁；没有第二份Prisma服务、源码探针或服务启动。
 
@@ -70,3 +70,7 @@ AF-014未改本最小Seed七行/权限定义或协调规则；aij.bootstrap.admi
 ## AF-015显式管理员权限扩展
 
 `db:seed -- test --acceptance ID --admin-users` 仅在受保护已迁移目标注册admin.user.manage（api/core/manage-admin-users、apiPath=/api/admin/users）；不自动给bootstrap角色授权。默认七行Seed保持；新目标显式扩展后八行，原定义status和撤销的关联保留，元数据冲突整笔回滚。已有账号无改密/角色恢复；管理员API和Seed共用scripts/admin-policy.cjs的原安全规则及bcrypt12。真实重复/冲突回滚与完整旧Seed十项回归通过；当前账号/步骤见[管理员管理指南](ADMIN_USERS_API.md)，不沿用本页旧人工PID/库。
+
+## AF-016角色权限定义扩展
+
+`db:seed -- test --acceptance ID --rbac-management` 受原目标/迁移保护，只注册admin.role.manage、admin.permission.manage（api/core/manage-roles或manage-permissions）两定义，不给角色授权或修复停用/撤销。默认七行保持；首次显式rbac为九行，另加admin-users为十行。共享同一registerDefinition实现，第二个命名冲突也整笔回滚第一条及组织/账号，不生成初始密码文件。已有密码/角色/项目资料不重置；人工fixture仅自身合成库，当前账号/步骤见[角色权限指南](ROLE_PERMISSION_API.md)。

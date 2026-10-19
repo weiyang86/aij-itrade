@@ -6,6 +6,8 @@
 
 ## 1. 当前实际状态
 
+2026-10-19 AF-016：RbacModule新增RolesController/PermissionManagementController、RbacManagementService/DTO，导出并由既有宿主消费；Prisma/JWT/判权唯一owner保持。AF-015写事务/去敏/最小成功审计抽到ManagementAccessService供两管理Service共享，同一数据库写锁后重查操作者。13入口含角色CRUD/状态/权限替换、custom权限CRUD；旧/my与bootstrap只读目录契约保持。普通账号限空且未分配角色，权限绑定仅DB超级；代码owner不可改，自定义权限引用保护，角色软删事务清权限保留用户关联。显式Seed --rbac-management只注册两定义不修复授权；Schema/initial/manifest/锁保持。菜单/页面、客户租户/行级授权、插件权限挂载与完整审计未迁。当前见[角色权限指南](../development/ROLE_PERMISSION_API.md)和CURRENT_STATE第23节，以下为历史。
+
 2026-10-19 AF-015：唯一AdminUsersModule/Controller/Service/DTO通过AuthModule/RbacModule复用JWT/PermissionsGuard/Prisma。七路由显式admin.user.manage；受保护Seed的--admin-users只注册定义，不扩大bootstrap授权或修复撤销。写事务取得数据库局部锁后复用PermissionsService.authorizeInTransaction重查操作者，同事务验证角色/自操作/最后超级管理员、写用户与最小审计；普通账号不能绑定角色或变更超级账号。共享scripts/admin-policy.cjs为Seed/API密码策略owner，bcrypt12；列表/详情只select安全字段、软删保留唯一占位。Schema/initial/manifest/锁及JWT核心保持；改密不撤销既有JWT。239+2及门禁通过；角色CRUD、菜单/页面、客户租户权限及通用审计未实现。当前见[管理员管理指南](../development/ADMIN_USERS_API.md)及CURRENT_STATE第22节；以下历史保留。
 
 2026-10-19 AF-014：RbacModule公开导出唯一PermissionsService/PermissionsGuard，宿主按AUTH_ENABLED组合并通过其imports复用AuthModule与唯一Prisma。Permissions声明类/方法AND且无隐式开放；Guard只接受JWT建立的id，Service在RepeatableRead事务中重查active用户/未软删active角色/active权限及关联。真正DB超级管理员也不能绕过未注册/停用权限定义，角色名与Token角色声明无特权。GET /admin/permissions/my提供当前自身上下文；GET /admin/permissions绑定已有aij.bootstrap.admin只读目录，不迁管理CRUD或菜单。拒绝审计仅核心rbac固定状态/必需code/关联ID，认证与RBAC共用既有错误去敏owner。Schema/initial/Prisma/JWT实现和manifest/锁保持；202+2、真实DB/HTTP和门禁通过。当前地址/范围见[RBAC指南](../development/RBAC_AUTHORIZATION.md)与CURRENT_STATE第21节，以下保留历史。

@@ -1,8 +1,8 @@
-# 当前状态与 AF-015 管理员基础管理API
+# 当前状态与 AF-016 角色与权限管理API
 
-日期2026-10-19（Asia/Shanghai）。当前唯一任务AF-015，前置AF-014负责人已接收。dev@ff6887d开始干净；复用Prisma/JWT/RBAC接入七个管理员基础管理路由，显式admin.user.manage注册，角色绑定仅DB超级管理员可操作；普通管理账号不能修改超级账号，保护自停用/自删除及并发最后活跃超级管理员。239注册有效用例+2既有宿主、Prisma编译/API构建与根lint/typecheck均0。保留AF-015人工API3656及一条池，Web未启动；Schema/initial及原dev/test保持。角色CRUD/菜单按钮/页面、客户租户行级授权、刷新/注销撤销、配置/文件/插件运行时仍未实现；改密后的旧JWT仍至原15分钟期限。**Trea待复核、人工待验**。
+日期2026-10-19（Asia/Shanghai）。负责人已裁定AF-016沿用本聊天的“角色与权限管理API”并接收交付；管理员会话撤销与浏览器凭据保护另行编号，尚未实现或指派新编号。Trea独立普通verify报告263项+2宿主PASS，lint/typecheck各0；原报告的范围阻塞与限定结论保留，由负责人裁定本项范围。人工API3656已恢复，三账号角色/权限列表200/200/403；**人工待验**。本次只改裁定/服务记录，源码/测试/注册/Schema保持，不扩充能力或自动接续。
 
-**当前现场见第22节和[AF-015执行记录](../execution/AF-015.md)。** 第1–21节保留历史快照；旧HEAD/待接收/未提交/服务现场不替代当前事实。AF-014接收依据负责人当前指派，不反填历史Review。
+**当前现场见第24节和[AF-016执行记录第7节](../execution/AF-016.md)。** 第1–23节保留历史快照，旧Trea待复核、PID、HEAD和当时未接收状态不替代当前裁定；未代Trea重写原独立复核报告。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -467,3 +467,26 @@ AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。�
 - 其余AF-015测试池关闭、逻辑库连接恢复；原dev/test仅AF005哨兵各1行，两独立实例/卷和源15435安全元数据/源Git/index/定向hash保持。原库未连接，源码/环境/数据不迁。允许任务.artifacts/缓存/忽略凭据及合成库写入，不称零写入。239包含已声明AF-012/013/014回归，其合成登录审计可更新，不称全部旧验收库零变更。
 - 改密后既有JWT至原15分钟期限；没有角色CRUD/菜单按钮/页面、客户租户行级授权、通用审计/配置/文件/插件运行时或正式发行。未知AF-016实际exit2。完整命令/退出码/断言/影响/证据见[执行记录](../execution/AF-015.md)及.artifacts/af-015/handoff.json。
 - **Trea待复核、人工待验**，不反填历史Review；未add/commit/push/分支/PR/merge/tag/发布/实际部署。交付即停写，不接续下一项。
+
+
+## 23. AF-016 角色与权限管理API（首次交付历史，当前见第24节）
+
+- 前置AF-015负责人确认接收，dev@a2305febd84eacf8925cfc9dc052fe08e3a35c44开始干净，前序在HEAD、本项差异另计且未暂存/提交；开始8条Git均0，source/container/port在baseline.json。原AF-015人工记录STOPPED。前置整体验证超时与独立22项通过分开记录，不虚称先前完整PASS。
+- 复用唯一Prisma/JWT/RBAC，RbacModule导出角色/权限管理Service并由宿主消费；AF-015写事务/最小audit抽为共享ManagementAccessService，同一数据库写锁后同事务重查操作者。13入口包含角色CRUD/状态/权限全量替换及custom定义CRUD；普通账号不提权，授权仅DB超级、代码owner不可改、引用硬删409；角色软删清权限、保留用户关联/唯一代码。
+- 显式Seed --rbac-management只注册两定义，不授予/恢复角色关联或停用状态；默认七行不变，首次rbac九行、另带admin-users十行。Schema/initial/manifest/锁/认证/Guard/PermissionsService保持，菜单引用仅本库合成探针并精确清除，没有菜单服务或业务数据。
+- 完整命令/usr/bin/caffeinate -i pnpm run verify:task -- AF-016最终exit0/263有效用例+2宿主，报告.artifacts/verification/AF-016/run-cdwwJa/report.json；没有拼接失败部分结果或放宽55秒/60秒限制。外层保持活动仅本次命令生命周期，不证明先前超时根因。早期124/1及锁恢复在validation.json/command-ledger.json保留。新19项、main5项、根lint/typecheck及Prisma编译/API构建实际均0。
+- 已执行最终prepare exit0/PREPARED，保留PID58384、库aij_foundation_af016_test_d17029a1b81aa94d、API3656一条池；Web未启动。三账号role/definition列表200/200/403、目录200/403/200、login/me/my200、health/ready200、无Bearer401；不代替人工。账号/忽略密码路径/逐步操作/核验后停止见[角色权限指南](../development/ROLE_PERMISSION_API.md)。
+- 其余AF-016池关闭/逻辑库连接恢复，原dev/test仅AF005哨兵各1行，两个实例/卷和来源15435安全元数据、源Git/index/定向hash保持。原库未连接，无env/数据/上传复制。允许本项.artifacts/缓存/忽略凭据及合成库写入；前序回归/失败诊断数据保留，不称全部旧验收数据零变化。
+- 当前无阻塞，未实现菜单/按钮/页面、客户租户行级授权、通用审计/配置/文件/插件运行时或正式安装发行。dataScope/项目组织不当租户权限，改密不撤销既有15分钟JWT。未知AF-017实际exit2。完整命令/断言/影响/证据见[执行记录](../execution/AF-016.md)与handoff.json。
+- **Trea待复核、人工待验**，不反填历史Review；未add/commit/push/分支/PR/merge/tag/发布/实际部署。交付即停写，不接续下一项。
+
+
+## 24. AF-016 负责人范围裁定与人工API恢复（当前）
+
+- 负责人明确选择：“沿用本聊天范围：接收角色权限交付，恢复人工 API；会话安全另行编号”。AF-016继续对应角色/自定义权限管理13入口；任务包列出的logout/管理员会话撤销、改密后JWT失效、HttpOnly/Secure/SameSite、CSRF不属于本次接收，仍未实现。未分配或实施具体新编号。
+- Trea原报告按原文保留：其所审交付物门禁PASS（.artifacts/verification/AF-016/run-8h9JKX/report.json，263有效用例+2宿主），其会话范围阻塞由本次负责人裁定处理；不是Writer代勾Trea结论。负责人已接收角色权限交付，**人工待验**。
+- 恢复前仍dev@a2305febd84eacf8925cfc9dc052fe08e3a35c44，29修改+11新增与已接收交付40个文件hash完全一致；前序差异保留，不暂存/提交/切分支。恢复前manual为STOPPED，开始8条Git均0，证据scope-resolution/baseline.json。
+- 实际pnpm run verify:task -- AF-016 --prepare-manual exit0/PREPARED（run-bMQHWe），复用原库aij_foundation_af016_test_d17029a1b81aa94d，新自有API PID73178，3656 loopback、一条池；Web3655未启动。初始密码/JWT文件字节保持，不静默改密/重置角色；只是status检查/重启自有API与三账号合成登录审计。
+- 三账号login/me/my均200，role/definition列表200/200/403，旧目录200/403/200；health/ready200，无Bearer401。当前URL/用户名/忽略密码路径/逐步操作与核验后停止见[角色权限指南](../development/ROLE_PERMISSION_API.md)，观察不替负责人操作。
+- 本次只改README、当前状态/路线/发行状态、人工指南及AF-016执行记录六份文档；源码/测试/注册/manifest/锁/Schema/initial不改。最终diff/退出码/证据见scope-resolution/handoff.json与[执行记录第7节](../execution/AF-016.md)。未重复全量测试或启动会话安全实现；既有Trea普通verify证据已核对。
+- 原库只读、独立数据库/进程与Git控制边界保持，无add/commit/push/PR/merge/tag/发布/实际部署。**人工待验**；本次交付立即停止写入，不接续其他编号。

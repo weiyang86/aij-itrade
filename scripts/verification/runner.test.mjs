@@ -257,7 +257,7 @@ test("failed explicit manual child exit is propagated and never produces PREPARE
   assert.equal(saved(result).manual[0].exitCode, 17);
   assert.equal(saved(result).status, "FAIL");
 });
-test("only AF-013/014/015 explicitly permit registered local auth/seed credential directories", async () => {
+test("only AF-013/014/015/016 explicitly permit registered local auth/seed credential directories", async () => {
   const definition = databaseManualTask();
   definition.prepareManual.effects = { ...definition.prepareManual.effects, writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"] };
   for (const taskId of ["AF-013", "AF-014", "AF-015"]) {
@@ -266,7 +266,7 @@ test("only AF-013/014/015 explicitly permit registered local auth/seed credentia
   }
   assert.equal((await run(definition, { prepareManual: true })).exitCode, 2);
 });
-test("AF-013/014/015 credential preparation cannot extend to source or unrelated local directories", async () => {
+test("AF-013/014/015/016 credential preparation cannot extend to source or unrelated local directories", async () => {
   for (const path of [".env", "apps/api/", ".local-data/", ".local-data/other/", ".local-data/auth/../other/"]) {
     const definition = databaseManualTask(); definition.prepareManual.effects = { ...definition.prepareManual.effects, writes: [path] };
     for (const taskId of ["AF-013", "AF-014", "AF-015"]) {

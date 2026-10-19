@@ -240,3 +240,21 @@ Schema/initial/Prisma实现、源环境/历史迁移/会员和业务数据不迁
 明确适配：安全字段select及分页/查询DTO、严格拒绝超字段；密码改为已接收Seed的同一强度策略与bcrypt12（源管理员片段为cost10），公共纯策略抽到scripts/admin-policy.cjs；创建不允许设置超级标志，角色绑定/修改超级账号仅DB超级管理员；验证角色/更新/关联/最小审计原子事务，数据库局部锁后复用同一判权方法重查操作者，保护自停用/自删除和并发最后超级管理员。源片段没有软删除入口，目标仅使用既有deletedAt加disabled建立软删、详情及no-store/固定去敏边界；用户名不回收。既有JWT改密后有效至原期限，不宣称撤销已实现。
 
 受保护Seed仅显式--admin-users注册新的API权限定义，不扩张原bootstrap目录权限、不补授权；默认七行/密码/角色幂等语义保持。Schema/initial/manifest/锁/JWT核心不变，源码、真实环境、历史migration/ledger、客户数据/上传不迁，原15435不连接。239+2与真实CRUD/失败/并发/恢复证据见[AF-015](../execution/AF-015.md)和.artifacts/af-015/{baseline,handoff}.json。源Git/index与三文件及Schema hash保持；既有许可缺项和All rights reserved边界适用，不推定MIT或公开分发授权，不发布。Trea待复核、人工待验。
+
+## 16. AF-016 角色与权限管理定向适配
+
+日期2026-10-19，Codex唯一Writer；AF-015由负责人接收。目标dev@a2305febd84eacf8925cfc9dc052fe08e3a35c44开始干净，源仍dev@cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb。按F00 M02/M03/M18/M19，定向定位AdminService角色/权限方法，读取232–265（角色CRUD）及285–328（权限选择/替换），Controller25–33（角色入口）；前期上下文读取230–333/25–70中菜单边界仅用于排除，不迁菜单/插件实现。DTO前28行无角色权限DTO可复用，目标按现有校验机制适配，未重扫原库。
+
+| 源路径 | SHA-256 |
+| --- | --- |
+| apps/api/src/admin/admin.service.ts | 1603d49eef61c148819f52db4a23aa5cce9b9b84c08ba0761edaace23497590e |
+| apps/api/src/admin/admin.controller.ts | ba5cc2018aad8d041b18699972857184e915f730461029893c90a0be6edafa86 |
+| apps/api/src/admin/dto.ts | 84bde7685d9a60aa341cb7e9c6aeecca606a005cad0d3d6243a05a2a2d1dc7fa |
+
+复用listRoles/createRole/updateRole/setRoleStatus/removeRole及rolePermissions/setRolePermissions的核心Sys*关系和admin.role.manage命名。剥离pluginPermission/plugin状态查询、混合Admin注入、业务权限常量/菜单；源无本项自定义权限定义CRUD服务，目标围绕已接收SysPermission和既有Prisma/JWT/RBAC建立最小实现，不虚称已迁源服务。
+
+明确适配：有界列表/详情/严格DTO，角色代码不可改、保留代码不可创建或变更；基于真实DB超级标志而非super_admin角色名，普通管理者限未分配且无授权角色，权限替换仅DB超级。权限仅custom.*且服务端module=custom可创建/修改/启停/无引用硬删；非custom为代码owner、API不可改，元数据apiPath不挂载路由。角色软删同事务清权限关联、保留用户关联/代码占位；权限删除显式检查角色FK及菜单字符串引用，不级联他人授权。坏权限集合全拒绝，不照搬源逐项跳过或事务外先清后建。
+
+AF-015的数据库可用性/去敏/同一数据库写锁/事务重查身份/最小成功审计抽到唯一ManagementAccessService；管理员与RbacManagementService复用，PermissionsService/JWT/Prisma不复制。RbacModule公开导出并由现有宿主消费，新Controller/Service/DTO与core数据owner明确。Seed显式--rbac-management只注册两条代码owner定义，不授予角色、不修复撤销/状态；默认七行及既有--admin-users语义保留。元数据冲突整笔回滚。
+
+Schema/initial、认证/Guard核心、manifest/锁与两个实例保持；源env/node_modules/历史SQL/ledger、客户/商户/Prompt/上传不迁，原15435不连接。只在自身新逻辑库写合成数据，菜单引用探针创建后精确清除，不宣称菜单服务已迁。源码Git/index/三文件及Schema hash保持；许可缺项及All rights reserved边界持续有效，不推定MIT/公开分发授权、不发布。实际命令/退出码/证据与限制见[AF-016](../execution/AF-016.md)及.artifacts/af-016/{baseline,handoff}.json；Trea待复核、人工待验。

@@ -13,7 +13,7 @@ export function readinessEnvironment(id) {
   };
 }
 export async function setTaskDatabaseConnections(id, enabled, task = "AF-011") {
-  assert.ok(["AF-011", "AF-013", "AF-014", "AF-015"].includes(task));
+  assert.ok(["AF-011", "AF-013", "AF-014", "AF-015", "AF-016"].includes(task));
   const record = acceptanceRecord("test", id); assert.equal(record.task, task);
   return withDatabase("test", readDatabaseEnvironment("test"), async (client) => {
     // Close/reopen only this fresh logical database, never the shared PostgreSQL process.
@@ -23,7 +23,7 @@ export async function setTaskDatabaseConnections(id, enabled, task = "AF-011") {
   });
 }
 export async function applicationSessions(id, task = "AF-011") {
-  assert.ok(["AF-011", "AF-013", "AF-014", "AF-015"].includes(task));
+  assert.ok(["AF-011", "AF-013", "AF-014", "AF-015", "AF-016"].includes(task));
   const record = acceptanceRecord("test", id); assert.equal(record.task, task);
   return withDatabase("test", readDatabaseEnvironment("test"), async (client) =>
     (await client.query("SELECT pid,application_name AS application,state FROM pg_stat_activity WHERE datname=$1 AND application_name LIKE 'aij-api:%' ORDER BY pid", [record.database])).rows);

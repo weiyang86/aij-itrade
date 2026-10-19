@@ -1,4 +1,4 @@
-# 任务校验入口（AF-002建立，AF-003至AF-015扩展）
+# 任务校验入口（AF-002建立，AF-003至AF-016扩展）
 
 在仓库根目录用 Node24 / pnpm10 执行：
 
@@ -17,6 +17,8 @@ pnpm run verify:task -- AF-012
 pnpm run verify:task -- AF-013
 pnpm run verify:task -- AF-014
 pnpm run verify:task -- AF-015
+pnpm run verify:task -- AF-016
+pnpm run verify:task -- AF-016 --prepare-manual
 pnpm run verify:task -- AF-015 --prepare-manual
 pnpm run verify:task -- AF-014 --prepare-manual
 pnpm run verify:task -- AF-013 --prepare-manual
@@ -24,7 +26,7 @@ pnpm run verify:task -- AF-011 --prepare-manual
 pnpm run verify:task -- AF-002 --prepare-manual
 ```
 
-当前注册AF-002至AF-015。AF-003含构建/HTTP；AF-004显式config-only无DB连接；AF-005有真实PostgreSQL/自有服务启停和合成哨兵写入，非只读校验。AF-009执行Prisma编译/85项Schema断言及公开类型检查，完整21模型/4枚举，无服务启动或DB连接，不是运行时验收。前序按owner子集保留断言，完整集合由其owner任务约束。CLI仅接受一个AF编号、至多一个可选--及--prepare-manual；当前未知AF-016实测exit2（早期未知编号记录均按阶段保留），旧未知编号证据保留。
+当前注册AF-002至AF-016。AF-003含构建/HTTP；AF-004显式config-only无DB连接；AF-005有真实PostgreSQL/自有服务启停和合成哨兵写入，非只读校验。AF-009执行Prisma编译/85项Schema断言及公开类型检查，完整21模型/4枚举，无服务启动或DB连接，不是运行时验收。前序按owner子集保留断言，完整集合由其owner任务约束。CLI仅接受一个AF编号、至多一个可选--及--prepare-manual；当前未知AF-017实测exit2（早期未知编号记录均按阶段保留），旧未知编号证据保留。
 
 AF-010普通verify实际新建两个随机空验收库/归属文件、应用initial及账本，执行回滚的合成约束事务；53 CLI/目标+两组各9项=71项，非只读校验。testDatabase=true且test-database-target前置已声明；原dev/test不deploy，不改源码/启停服务，无prepare-manual。实际记录与人工步骤见[AF-010](../../docs/execution/AF-010.md)。
 
@@ -79,7 +81,7 @@ AF-013普通verify：104配置/目标/迁移/Seed CLI、53执行器、3认证配
 
 AF-014当前注册复用AF-013真实177项，并增加rbac-metadata.test.mjs 5项、rbac-http.test.mjs 15项、rbac-manual.test.mjs 5项（后两组含父用例），合计202；另有2个既有宿主HTTP用例及Prisma validate/generate/API build。元数据用例只证明Reflector/完整委派/错误传播，真实RBAC证据来自新库/登录/JWT/HTTP及同一Service的DB事务AND测试，不以stub替代数据库判权。
 
-普通校验有AF-013认证回归和AF-014合成库/文件/服务写入，所有HTTP文件按顺序使用3656；testDatabase=true、uniqueWriter=false，无源码探针。拒绝成功边界覆盖401/403/503、普通授权与DB超级管理员、角色/权限停用和撤销即时生效、伪造角色/workspace无提权、Seed/fixture不重置、断库恢复/零池。AF-014阶段未知AF-015非零的历史证据保留；当前未知AF-016拒绝。
+普通校验有AF-013认证回归和AF-014合成库/文件/服务写入，所有HTTP文件按顺序使用3656；testDatabase=true、uniqueWriter=false，无源码探针。拒绝成功边界覆盖401/403/503、普通授权与DB超级管理员、角色/权限停用和撤销即时生效、伪造角色/workspace无提权、Seed/fixture不重置、断库恢复/零池。AF-014阶段未知AF-015非零的历史证据保留；当前未知AF-017拒绝。
 
 AF-014准备仅显式注册rbac-manual.mjs薄入口，复用auth-manual.mjs同一生命周期，当时参数只允许AF-013/014并核对归属记录，AF-015显式新增自身归属；任务各自目录/锁/库不混用。prepare命令新增AF-014可用既有忽略seed/auth写目录；不能扩展到源码、整个.local-data或其他任务。合成reader/no-access账号只在AF-014新库创建，已有密码/角色不覆盖。错任务记录在复用进程前拒绝且健康进程保留，真实测试已覆盖。
 
@@ -87,8 +89,14 @@ Trea不运行--prepare-manual。AF-014交付时保留的人工API/PID/实际URL�
 
 ## AF-015管理员基础管理
 
-当前注册AF-015继承AF-014真实202项及2宿主，并加入已接收Seed真实持久化10项、admin-users.test.mjs 22项、admin-users-manual.test.mjs 5项，共239结构化有效用例+2宿主；父用例按真实事件计数。全部前置/Prisma validate/generate/API build实际执行。七路由CRUD成功、每路由401/403、角色/超字段/密码拒绝、并发409及保留活跃超级管理员、实际断自身逻辑库503/live200/恢复、软删即时失效与事务最小审计均真实HTTP/DB运行。改密不撤销既有15分钟JWT，有明确断言与限制。未知AF-016退出2，不空PASS。
+当前注册AF-015继承AF-014真实202项及2宿主，并加入已接收Seed真实持久化10项、admin-users.test.mjs 22项、admin-users-manual.test.mjs 5项，共239结构化有效用例+2宿主；父用例按真实事件计数。全部前置/Prisma validate/generate/API build实际执行。七路由CRUD成功、每路由401/403、角色/超字段/密码拒绝、并发409及保留活跃超级管理员、实际断自身逻辑库503/live200/恢复、软删即时失效与事务最小审计均真实HTTP/DB运行。改密不撤销既有15分钟JWT，有明确断言与限制。AF-015阶段未知AF-016退出2的证据保留；当前AF-017无注册且拒绝。
 
 准备钩子仅AF-015显式加入seed/auth目录白名单；复用唯一auth-manual生命周期/合成fixture，不复制服务实现。不更改源码、不启停PostgreSQL、不部署或seed原dev/test；测试顺序使用3656，各任务归属新库，testDatabase=true/uniqueWriter=false。允许本项.artifacts/缓存/忽略凭据及合成库写入，不称零写入。
 
 仅指定Writer在3656空闲时执行 `pnpm run verify:task -- AF-015 --prepare-manual`；Trea不运行准备。现有人工服务先用 `node scripts/verification/admin-users-manual.mjs stop` 核验PID/PPID/CWD/完整命令/birth后停止并确认零池，保留数据/卷/凭据。PREPARED不替人工；三账号管理200/200/403，初始密码不回显、不静默重置，当前步骤见[管理员管理指南](../../docs/development/ADMIN_USERS_API.md)及[执行记录](../../docs/execution/AF-015.md)。旧AF-013/014人工状态已停止或由当前任务替代，不能沿用旧PID。
+
+## AF-016角色与权限管理
+
+显式继承AF-015原注册命令并增加rbac-management.test.mjs 19项和rbac-management-manual.test.mjs 5项（含父用例），所有HTTP文件顺序使用3656；实际总数/退出码/前置超时与最终结果见[执行记录](../../docs/execution/AF-016.md)。真实13入口401/403、角色/custom权限CRUD、核心不可改、普通不提权、非法集合不部分成功、同JWT授权/撤销/状态、引用删除409/软删清权限、并发唯一、最小审计、第二Seed定义冲突全回滚、断自身库503/live200/恢复及零池均有实际断言。临时菜单引用是本库合成测试数据并按精确ID清除，不宣称菜单API；不改源码或启停未声明服务。
+
+准备模式仅AF-016显式扩展既有seed/auth写目录白名单，复用同一生命周期/fixture；Trea不执行准备。已有账号/密码/角色不重置；当前人工API先用 `node scripts/verification/rbac-management-manual.mjs stop` 核对PID/PPID/CWD/完整命令/birth再停止自身main并确认零池，保留库/卷/凭据；3656释放后才普通verify或prepare。PREPARED不替人工，三账号角色/权限列表200/200/403；密码路径/步骤见[角色权限指南](../../docs/development/ROLE_PERMISSION_API.md)。AF-013/014/015旧PID按历史阅读，未知AF-017非零。
