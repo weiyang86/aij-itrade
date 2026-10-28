@@ -1,5 +1,7 @@
 # 通用客户身份Schema（AF-007）
 
+2026-10-20 AF-025-A增量：五个客户模型定义不变，现已由唯一ClientAuthModule消费登录/会话签发及当前DB认证，真实HTTP/数据库测试通过；下文未迁运行时/未建表是AF-007历史。客户logout/撤销/改密/同意/注册/找回仍未实现，见[客户认证指南](CLIENT_AUTHENTICATION.md)。
+
 2026-10-19 AF-008增量：另增6个配置/引用/审计模型，原12个管理/身份模型定义保持不变。下文“完整12模型”是AF-007阶段事实；当前完整18模型由AF-008校验，身份回归仍按原12项清单检查且保留全部断言。项目组织不成为客户身份/权限依赖，见[配置Schema](CONFIGURATION_SCHEMA.md)。
 
 日期2026-10-19。实际模型名称沿用已核验来源及F00清单，逻辑Member/Session/OneTimeToken/Consent/RateBucket分别对应下列五模型；统一实现在`apps/api/prisma/schema.prisma`，owner为AIJ identity。管理员的SysUser/SysRole等七模型仍归AIJ core，定义保持不变，两组没有外键关联。

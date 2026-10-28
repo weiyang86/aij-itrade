@@ -73,7 +73,8 @@ export class AdminUsersService {
   status(id: string, enabled: boolean, operatorId: string, correlationId?: string) {
     return this.write(operatorId, async (tx, actor) => {
       const user = await this.target(tx, id, actor); if (!enabled) await this.protectRemoval(tx, user, actor.id);
-      await tx.sysUser.update({ where: { id }, data: { status: enabled ? "active" : "disabled" } });
+      await tx.sysUser.update({ where: { id }, data: { status: enabled ? "active" : "disabled", ...(!enabled ? { tokenVersion: { increment: 1 } } : {}) } });
+      if (!enabled) await tx.adminAuthSession.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: "disabled" } });
       await this.audit(tx, actor.id, id, enabled ? "enabled" : "disabled", correlationId); return { id };
     });
   }
@@ -81,13 +82,13 @@ export class AdminUsersService {
     const passwordHash = await this.hash(password);
     return this.write(operatorId, async (tx, actor) => {
       await this.target(tx, id, actor); if (id === actor.id) throw new ConflictException("Use a separate self-service password change flow");
-      await tx.sysUser.update({ where: { id }, data: { passwordHash } }); await this.audit(tx, actor.id, id, "password_reset", correlationId); return { id };
+      await tx.sysUser.update({ where: { id }, data: { passwordHash, tokenVersion: { increment: 1 } } }); await tx.adminAuthSession.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: "password_reset" } }); await this.audit(tx, actor.id, id, "password_reset", correlationId); return { id };
     });
   }
   remove(id: string, operatorId: string, correlationId?: string) {
     return this.write(operatorId, async (tx, actor) => {
       const user = await this.target(tx, id, actor); await this.protectRemoval(tx, user, actor.id);
-      await tx.sysUser.update({ where: { id }, data: { status: "disabled", deletedAt: new Date() } }); await this.audit(tx, actor.id, id, "deleted", correlationId); return { id, deleted: true };
+      await tx.sysUser.update({ where: { id }, data: { status: "disabled", deletedAt: new Date(), tokenVersion: { increment: 1 } } }); await tx.adminAuthSession.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: "deleted" } }); await this.audit(tx, actor.id, id, "deleted", correlationId); return { id, deleted: true };
     });
   }
 }

@@ -322,3 +322,27 @@ ConfigurationModule公开消费唯一端口，Secret轮换与已绑定配置引�
 复用/admin/logs、admin.log.read、where/page/offset+count机制及redactText的Bearer/Key/赋值/PEM规则。源宽松query/完整row返回、错误operatorName字段、非稳定同时间排序不照搬，改严格DTO、实际userId、timezone边界、事务快照、正向安全投影。原审计Interceptor含业务分支且当前本库登录/管理/权限拒绝已经有唯一事务写入，不迁该Interceptor或新增写入Service，不制造第二套审计/重复记录。新detail与未知载荷隐藏是本库适配，不假称原实现已安全。
 
 不修改原记录/原产品文件，不迁业务日志或关联。Schema/两迁移/manifests/锁/Web/现有Audit写入代码保持；来源许可缺项与All rights reserved限制延续，不推定公开分发授权、不发布。真实查询/拒绝/敏感载荷/DB故障与原历史不变校验见[AF-024](../execution/AF-024.md)，Trea待复核、人工待验。
+
+## 25. AF-025-A 客户登录与会话认证定向适配
+
+2026-10-20，目标dev@092295670115dae1db9acec6ed7f2944f95c1c73干净开始，负责人同意AF-025拆分且仅指派A。来源仍dev@cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb；只定向读apps/api/src/client-auth中的client-auth.service.ts（login/createSession/sign/rate机制）、client-auth.guard.ts、client-auth.controller.ts（login/me）、client-auth.security.ts、client-auth.module.ts与dto.ts。六文件原SHA在.artifacts/af-025-a/source.json，源Git/index/Schema/Admin定向保护见baseline.json；不重扫原库或迁入其模块全量接口。
+
+保留bcrypt邮箱登录、MemberUser/ClientAuthSession/tokenVersion持久化与Guard、独立JWT服务、HttpOnly Cookie、namespace HMAC和advisory lock rate桶机制，复用本库Prisma与AuditLog。移除原产品Cookie/issuer/开发fallback、旧AuditService/Notification/Challenge依赖、原始邮箱/IP/UA审计与多余JWT身份资料；仅迁login/me和ClientLoginDto，不复制register/forgot/reset/logout/revoke/consent/lifecycle/Workspace。新库改必填sessionId、当前DB状态、严格多Cookie/claims/Origin/DTO、原子签发/会话/审计回滚和并发凭据重验；这些为安全适配，不把源可选sessionId或回退密钥当作验收实现。
+
+唯一ClientAuthModule公开Service/Guard并由宿主按CLIENT_AUTH_ENABLED消费，AuthErrorsModule只共享现有错误owner；管理员认证代码和客户身份分开。现有审计正向投影仅追加已实现客户三动作/member_auth/固定login路径，不开放任意字段。Schema/两迁移/manifest/锁/Web均不变，无第二Prisma/镜像实现，不移动/删除/写源文件，不读原.env/真实凭据/客户/上传/历史迁移或连接源15435。源Git/index/定向SHA保持，许可证缺项及All rights reserved边界延续，不推定MIT或公开分发授权、不发布。真实HTTP/DB/错误/并发/回滚/本机main证据与人工步骤见[AF-025-A记录](../execution/AF-025-A.md)。
+
+## 26. UI-1 / AF-026–AF-029 管理员浏览器登录链
+
+2026-10-27负责人明确批准4卡批次，保留AF-025-A待验叠加开发。源HEAD cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb；只读上述来源与原manifest，定向证据`.artifacts/ui-1/source.json`。M03管理员与M09客户身份保持分开；管理员复用本库Auth/Prisma/Seed/RBAC/审计，参考源ClientAuth的持久会话、版本撤销与现有凭据复核机制，适配为独立AdminAuthSession owner，不把原管理员仅记审计的logout算作撤销实现。
+
+源Web `apps/web/app/login/page.tsx` 的Form/Input/Button与manifest Antd6.3.7作为定向复用起点；目标`apps/web/app/components/admin-auth.tsx`采用Cookie/CSRF，去掉原默认密码/localStorage Token/业务品牌与旧端口。未迁Refine后台壳或未用依赖；API/Next/React/Prisma版本保持，新增Antd精确版本及其解析依赖，不复制node_modules。
+
+| 定向来源 | SHA-256 |
+| --- | --- |
+| apps/api/src/auth/auth.service.ts | fe1d324fb7c1b23380bdbe47f7289049a49d3330ea4ee2db24d5f1f179f24f33 |
+| apps/api/src/client-auth/client-auth.service.ts | 13d4119ef9eda3bfdff46ec17827760d8ace5bae91f60989d81d7be94e12a4d7 |
+| apps/api/src/client-auth/client-auth.security.ts | 6c0a0852fd6be307a5dfa8208ef1301aad963e01fad3e680aaccc0a5806c0b9e |
+| apps/web/app/login/page.tsx | 01993655bb79bf9f3db32150eeb8718bb6acb7c48b84335990b73051d08539ef |
+| apps/web/package.json | e756f778ad0dc627b177167cef1adac5fa4dab573162fe40c597d927c4f62be1 |
+
+管理员会话模型/新迁移、浏览器Origin/CSRF/严格传输用途、任务服务管理及回归为本库适配增量，不冒充源有同等安全保证。原.env/历史migration/客户数据/上传目录未读取或复制，原库未连接；保留原许可证缺项和All rights reserved边界，不推定MIT或发布授权。

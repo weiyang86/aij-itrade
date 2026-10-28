@@ -41,7 +41,7 @@ test("real seeded administrator login, scoped JWT guard, safe audit and shutdown
   }
   const login = (username = "aij-admin", value = password, expected = 200) => request("auth/login", expected, { method: "POST", body: { username, password: value } });
   const signed = async (payload = {}, options = {}) => {
-    const value = await jwt.signAsync({ sub: userId, tokenKind: "admin", projectId: "aij-foundation", environment: "test", ...payload }, { secret: keys.secret, algorithm: "HS256", issuer: "urn:aij:aij-foundation:test:api", audience: "urn:aij:aij-foundation:test:admin", expiresIn: 900, ...options });
+    const value = await jwt.signAsync({ sessionId: token ? jwt.decode(token).sessionId : undefined, tokenVersion: 0, transport: "bearer", sub: userId, tokenKind: "admin", projectId: "aij-foundation", environment: "test", ...payload }, { secret: keys.secret, algorithm: "HS256", issuer: "urn:aij:aij-foundation:test:api", audience: "urn:aij:aij-foundation:test:admin", expiresIn: 900, ...options });
     secrets.push(value); return "Bearer " + value;
   };
   try {
@@ -104,7 +104,7 @@ test("real seeded administrator login, scoped JWT guard, safe audit and shutdown
       const rows = await prisma.auditLog.findMany(); assert.ok(rows.some(r => r.action === "login" && r.status === "success")); assert.ok(rows.some(r => r.action === "login_failed" && r.status === "failed"));
       const text = JSON.stringify(rows); for (const value of secrets) assert.ok(!text.includes(value), "No credential/JWT in audit records"); assert.ok(!/\$2[aby]\$\d\d\$/.test(text));
       assert.ok(rows.every(r => r.requestSummary.correlationId === "af013-real-http-check"));
-      const { Prisma } = require("@prisma/client"); await query(async client => { for (const m of Prisma.dmmf.datamodel.models) if (!["SysUser", "SysRole", "SysPermission", "SysUserRole", "SysRolePermission", "ProjectProfile", "OrganizationProfile", "AuditLog"].includes(m.name)) assert.equal((await client.query('SELECT count(*)::int AS count FROM public."' + m.dbName + '"')).rows[0].count, 0); });
+      const { Prisma } = require("@prisma/client"); await query(async client => { for (const m of Prisma.dmmf.datamodel.models) if (!["SysUser", "SysRole", "SysPermission", "SysUserRole", "SysRolePermission", "ProjectProfile", "OrganizationProfile", "AuditLog", "AdminAuthSession"].includes(m.name)) assert.equal((await client.query('SELECT count(*)::int AS count FROM public."' + m.dbName + '"')).rows[0].count, 0); });
       save("audit", { rows: rows.length, successAndFailure: true, correlationChecked: true, sensitiveValuesAbsent: true });
     });
     await t.test("app.close disconnects pool; new empty DB cannot authenticate without migrations", async () => {

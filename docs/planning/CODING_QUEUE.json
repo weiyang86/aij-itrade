@@ -1,0 +1,664 @@
+{
+  "schemaVersion": "aij.coding-plan/v1",
+  "kind": "APPROVED_AGENT_BATCH_LOG_NOT_EXECUTABLE",
+  "planningDate": "2026-10-27",
+  "plan": "docs/current/DELIVERY_PLAN.md",
+  "executorInstalled": false,
+  "authorization": {
+    "status": "GRANTED_UI_1_UI_2_ONLY",
+    "approvedBatches": [
+      "UI-1",
+      "UI-2"
+    ],
+    "formalTaskIdsAssigned": true,
+    "acceptanceOfAF025A": "PENDING_OWNER_CONFIRMATION",
+    "note": "2026-10-27负责人明确批准UI2-01至04，允许UI-1/AF-025-A待验叠加；无Trea门槛，批内连续，最多4卡12有效工程小时。",
+    "acceptanceOfUI1": "PENDING_OWNER_CONFIRMATION"
+  },
+  "baseline": {
+    "branch": "dev",
+    "head": "092295670115dae1db9acec6ed7f2944f95c1c73",
+    "inheritedTrackedModified": 24,
+    "inheritedUntracked": 14,
+    "evidence": ".artifacts/planning-2026-10-27/baseline.json"
+  },
+  "executionPolicy": {
+    "writerCount": 1,
+    "parallelWriters": false,
+    "normalCardHours": [
+      2,
+      3
+    ],
+    "maxCardHours": 4,
+    "internalDependencyGate": "CODE_VERIFIED_WITHIN_EXPLICITLY_APPROVED_BATCH",
+    "neverInferAcceptance": true,
+    "autoContinueUnapprovedBatches": false,
+    "gitControl": "OWNER_ONLY",
+    "sourceRepositoryAccess": "READ_ONLY",
+    "taskVerificationPrefix": [
+      "pnpm",
+      "run",
+      "verify:task",
+      "--"
+    ],
+    "taskIdMustExistInRegistry": true,
+    "missingOrZeroTestsCannotPass": true,
+    "backgroundWakeupConfigured": true,
+    "defaultBatchBudgetHours": 12,
+    "treaReviewRequired": false,
+    "independentReview": "NOT_REQUIRED_BY_OWNER_POLICY",
+    "selfCheck": "SAME_WRITER_NOT_INDEPENDENT_REVIEW",
+    "batchExitGate": "OWNER_CHECK_PENDING",
+    "perCardConfirmationRequired": false,
+    "verificationStrategy": "TARGETED_PER_CARD_PLUS_BATCH_INTEGRATION_WITH_REQUIRED_GATES",
+    "documentationStrategy": "CARD_RECORD_AND_QUEUE_THEN_BATCH_SUMMARY",
+    "resumeStrategy": "ONE_EXISTING_CHAT_HEARTBEAT_AFTER_SCOPE_APPROVAL_NO_DUPLICATE_WRITER"
+  },
+  "workPackages": [
+    {
+      "id": "G0",
+      "name": "接收与验收夹具/续跑准备",
+      "estimateHours": {
+        "low": 3,
+        "high": 5
+      },
+      "status": "PROPOSED"
+    },
+    {
+      "id": "G1",
+      "name": "管理员浏览器安全",
+      "estimateHours": {
+        "low": 5,
+        "high": 8
+      },
+      "status": "PROPOSED"
+    },
+    {
+      "id": "G2",
+      "name": "登录/后台壳/用户角色页",
+      "estimateHours": {
+        "low": 8,
+        "high": 12
+      },
+      "status": "PROPOSED"
+    },
+    {
+      "id": "G3",
+      "name": "首轮浏览器与权限闭环",
+      "estimateHours": {
+        "low": 2,
+        "high": 4
+      },
+      "status": "PROPOSED"
+    },
+    {
+      "id": "G4",
+      "name": "AF-025-B客户生命周期",
+      "estimateHours": {
+        "low": 6,
+        "high": 10
+      },
+      "status": "PROPOSED"
+    },
+    {
+      "id": "G5",
+      "name": "客户注册/验证/找回",
+      "estimateHours": {
+        "low": 6,
+        "high": 10
+      },
+      "status": "PROPOSED"
+    },
+    {
+      "id": "G6",
+      "name": "其余管理面与客户基础管理",
+      "estimateHours": {
+        "low": 12,
+        "high": 20
+      },
+      "status": "PROPOSED"
+    },
+    {
+      "id": "G7",
+      "name": "核心后台独立运行回归",
+      "estimateHours": {
+        "low": 3,
+        "high": 5
+      },
+      "status": "PROPOSED"
+    },
+    {
+      "id": "G8",
+      "name": "文件服务与页面",
+      "estimateHours": {
+        "low": 8,
+        "high": 12
+      },
+      "status": "PROPOSED"
+    },
+    {
+      "id": "G9",
+      "name": "异步运行时",
+      "estimateHours": {
+        "low": 12,
+        "high": 18
+      },
+      "status": "PROPOSED"
+    },
+    {
+      "id": "G10",
+      "name": "通用Workspace闭环",
+      "estimateHours": {
+        "low": 16,
+        "high": 24
+      },
+      "status": "PROPOSED"
+    },
+    {
+      "id": "G11",
+      "name": "插件生命周期",
+      "estimateHours": {
+        "low": 16,
+        "high": 24
+      },
+      "status": "PROPOSED"
+    },
+    {
+      "id": "G12",
+      "name": "SDK/Core/Runtime/Contracts/UI实包",
+      "estimateHours": {
+        "low": 20,
+        "high": 30
+      },
+      "status": "PROPOSED"
+    },
+    {
+      "id": "G13",
+      "name": "新项目安装/兼容/恢复/base终验",
+      "estimateHours": {
+        "low": 16,
+        "high": 24
+      },
+      "status": "PROPOSED"
+    },
+    {
+      "id": "G14",
+      "name": "通知最小插件",
+      "estimateHours": {
+        "low": 8,
+        "high": 12
+      },
+      "status": "PROPOSED"
+    },
+    {
+      "id": "G15",
+      "name": "AI执行/Trace/Cost",
+      "estimateHours": {
+        "low": 12,
+        "high": 18
+      },
+      "status": "PROPOSED"
+    },
+    {
+      "id": "G16",
+      "name": "AI管理/组合验收",
+      "estimateHours": {
+        "low": 10,
+        "high": 16
+      },
+      "status": "PROPOSED"
+    },
+    {
+      "id": "G17",
+      "name": "integration",
+      "estimateHours": {
+        "low": 12,
+        "high": 20
+      },
+      "status": "PROPOSED"
+    },
+    {
+      "id": "G18",
+      "name": "支付轨道与页面",
+      "estimateHours": {
+        "low": 12,
+        "high": 20
+      },
+      "status": "PROPOSED"
+    },
+    {
+      "id": "G19",
+      "name": "高级AI选定闭环",
+      "estimateHours": {
+        "low": 28,
+        "high": 44
+      },
+      "status": "PROPOSED"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "VISIBLE_ADMIN",
+      "packageIds": [
+        "G0",
+        "G1",
+        "G2",
+        "G3"
+      ],
+      "remainingHours": {
+        "low": 18,
+        "high": 29
+      }
+    },
+    {
+      "id": "CORE_ADMIN",
+      "packageIds": [
+        "G0",
+        "G1",
+        "G2",
+        "G3",
+        "G4",
+        "G5",
+        "G6",
+        "G7"
+      ],
+      "remainingHours": {
+        "low": 45,
+        "high": 74
+      }
+    },
+    {
+      "id": "AIJ_BASE",
+      "packageIds": [
+        "G0",
+        "G1",
+        "G2",
+        "G3",
+        "G4",
+        "G5",
+        "G6",
+        "G7",
+        "G8",
+        "G9",
+        "G10",
+        "G11",
+        "G12",
+        "G13"
+      ],
+      "remainingHours": {
+        "low": 133,
+        "high": 206
+      }
+    },
+    {
+      "id": "AIJ_AI_STANDARD",
+      "packageIds": [
+        "G0",
+        "G1",
+        "G2",
+        "G3",
+        "G4",
+        "G5",
+        "G6",
+        "G7",
+        "G8",
+        "G9",
+        "G10",
+        "G11",
+        "G12",
+        "G13",
+        "G14",
+        "G15",
+        "G16"
+      ],
+      "remainingHours": {
+        "low": 163,
+        "high": 252
+      }
+    },
+    {
+      "id": "ALL_SELECTED_OPTIONS",
+      "packageIds": [
+        "G0",
+        "G1",
+        "G2",
+        "G3",
+        "G4",
+        "G5",
+        "G6",
+        "G7",
+        "G8",
+        "G9",
+        "G10",
+        "G11",
+        "G12",
+        "G13",
+        "G14",
+        "G15",
+        "G16",
+        "G17",
+        "G18",
+        "G19"
+      ],
+      "remainingHours": {
+        "low": 215,
+        "high": 336
+      }
+    }
+  ],
+  "batches": [
+    {
+      "id": "UI-1",
+      "status": "OWNER_CHECK_PENDING",
+      "maxCards": 4,
+      "estimatedHours": {
+        "low": 7,
+        "high": 11
+      },
+      "entryGates": [
+        "AF-025-A正式接收，或负责人显式批准保留其未接收状态叠加编码",
+        "确认唯一Writer及继承diff摘要",
+        "本地API/Web端口和受保护验收库实际可用",
+        "正式AF编号/范围一次性映射并批准"
+      ],
+      "cards": [
+        {
+          "alias": "UI1-01",
+          "title": "管理员会话与失效",
+          "taskId": "AF-026",
+          "status": "CODE_VERIFIED",
+          "dependsOn": [
+            "ENTRY_GATES"
+          ],
+          "estimateHours": {
+            "low": 2,
+            "high": 3
+          },
+          "scope": [
+            "复用管理员Auth/Prisma，明确管理员会话数据owner",
+            "退出/停用/改密后旧会话失效；Bearer用途和版本策略明确",
+            "不实现客户AF-025-B"
+          ],
+          "requiredEvidence": [
+            "真实HTTP/DB登录/退出/失效/拒绝与回滚",
+            "Schema变更须独立迁移/validate/generate",
+            "旧凭据/原库/既有数据保持"
+          ],
+          "evidence": ".artifacts/verification/AF-026/run-pJyqms/report.json"
+        },
+        {
+          "alias": "UI1-02",
+          "title": "管理员Cookie与CSRF",
+          "taskId": "AF-027",
+          "status": "CODE_VERIFIED",
+          "dependsOn": [
+            "UI1-01"
+          ],
+          "estimateHours": {
+            "low": 2,
+            "high": 3
+          },
+          "scope": [
+            "独立HttpOnly/Secure/SameSite Cookie契约",
+            "浏览器Cookie写请求的CSRF/Origin后端校验",
+            "不以CORS作为授权，不把会话secret放NEXT_PUBLIC"
+          ],
+          "requiredEvidence": [
+            "真实HTTP属性与跨站/缺凭据/错误用途拒绝",
+            "已验收Bearer用途回归",
+            "响应/日志不回显凭据"
+          ],
+          "evidence": ".artifacts/verification/AF-027/run-fviq25/report.json"
+        },
+        {
+          "alias": "UI1-03",
+          "title": "Web登录与会话消费",
+          "taskId": "AF-028",
+          "status": "CODE_VERIFIED",
+          "dependsOn": [
+            "UI1-02"
+          ],
+          "estimateHours": {
+            "low": 2,
+            "high": 3
+          },
+          "scope": [
+            "核验并复用原UI依赖/组件",
+            "3655登录页实际消费3656认证契约",
+            "浏览器JS不保存完整会话Token"
+          ],
+          "requiredEvidence": [
+            "真实浏览器正确/错误登录和页面刷新",
+            "过期/退出后的状态与跳转",
+            "受影响Web构建、lint/typecheck"
+          ],
+          "evidence": ".artifacts/verification/AF-028/run-cFANXK/report.json"
+        },
+        {
+          "alias": "UI1-04",
+          "title": "首条登录链集成交付",
+          "taskId": "AF-029",
+          "status": "CODE_VERIFIED",
+          "dependsOn": [
+            "UI1-03"
+          ],
+          "estimateHours": {
+            "low": 1,
+            "high": 2
+          },
+          "scope": [
+            "登录/退出/刷新页面全链路",
+            "保留真实人工地址/合成账号/忽略凭据路径",
+            "停止在本批出口"
+          ],
+          "requiredEvidence": [
+            "实际浏览器与HTTP/DB对应证据",
+            "精确进程归属和停止/恢复方式",
+            "Trea/人工待验不代勾选"
+          ],
+          "evidence": ".artifacts/verification/AF-029/run-sTvx4P/report.json"
+        }
+      ],
+      "budgetHours": 12,
+      "historicalExitState": "REVIEW_PENDING"
+    },
+    {
+      "id": "UI-2",
+      "status": "OWNER_CHECK_PENDING",
+      "maxCards": 4,
+      "estimatedHours": {
+        "low": 8,
+        "high": 13
+      },
+      "entryGates": [
+        "负责人明确批准UI-2四卡及预算",
+        "允许保留UI-1/AF-025-A待验状态叠加，先保存新基线；或负责人先正式接收",
+        "实际UI-1依赖/注册测试和唯一Writer核验通过，不以Trea复核为门槛"
+      ],
+      "cards": [
+        {
+          "alias": "UI2-01",
+          "title": "后台壳与动态菜单",
+          "taskId": "AF-030",
+          "status": "CODE_VERIFIED",
+          "dependsOn": [
+            "UI1-04"
+          ],
+          "estimateHours": {
+            "low": 2,
+            "high": 3
+          },
+          "scope": [
+            "复用后端权限/菜单结果",
+            "仅登记实际存在页面，不虚挂插件/页面"
+          ],
+          "requiredEvidence": [
+            "普通角色菜单过滤、空权限不返回全菜单",
+            "实际渲染、错误态和路由契约"
+          ],
+          "evidence": ".artifacts/verification/AF-030/run-hkK7iv/report.json"
+        },
+        {
+          "alias": "UI2-02",
+          "title": "管理员用户页",
+          "taskId": "AF-031",
+          "status": "CODE_VERIFIED",
+          "dependsOn": [
+            "UI2-01"
+          ],
+          "estimateHours": {
+            "low": 2,
+            "high": 3
+          },
+          "scope": [
+            "复用唯一管理员API",
+            "分页/CRUD/停用/受控重置与权限按钮"
+          ],
+          "requiredEvidence": [
+            "真实浏览器CRUD与DB落库",
+            "普通角色直调403、最后管理员保护"
+          ],
+          "evidence": ".artifacts/verification/AF-031/run-sSuqIS/report.json"
+        },
+        {
+          "alias": "UI2-03",
+          "title": "角色权限页",
+          "taskId": "AF-032",
+          "status": "CODE_VERIFIED",
+          "dependsOn": [
+            "UI2-01"
+          ],
+          "estimateHours": {
+            "low": 2,
+            "high": 3
+          },
+          "scope": [
+            "复用唯一角色/权限API",
+            "原子分配/撤销、状态与使用反馈"
+          ],
+          "requiredEvidence": [
+            "真实授权/撤权后Guard结果改变",
+            "非法权限/越权拒绝及安全审计"
+          ],
+          "evidence": ".artifacts/verification/AF-032/run-UY6VlX/report.json"
+        },
+        {
+          "alias": "UI2-04",
+          "title": "后台最小操作闭环",
+          "taskId": "AF-033",
+          "status": "CODE_VERIFIED",
+          "dependsOn": [
+            "UI2-02",
+            "UI2-03"
+          ],
+          "estimateHours": {
+            "low": 2,
+            "high": 4
+          },
+          "scope": [
+            "跨角色页面与API一致",
+            "最小后台交付和阶段总览",
+            "不启动后续客户/插件任务"
+          ],
+          "requiredEvidence": [
+            "真实浏览器成功/401/403/错误态",
+            "适用质量/构建/集成回归报告",
+            "交接与剩余缺口"
+          ],
+          "evidence": ".artifacts/verification/AF-033/run-JIfruE/report.json"
+        }
+      ],
+      "budgetHours": 12,
+      "budgetNote": "已批准上限12有效工程小时，单卡超过4小时先拆卡，不删验收项。"
+    }
+  ],
+  "reviewStates": [
+    "SCOPED",
+    "READY",
+    "RUNNING",
+    "CODE_VERIFIED",
+    "OWNER_CHECK_PENDING",
+    "ACCEPTED",
+    "BLOCKED",
+    "WAIT_ENV",
+    "WAIT_ACCEPTANCE"
+  ],
+  "nextAfterAuthorizedBatches": "另行指派G4/G5/G6/G7；不得自动接续AF-025-B或系统插件",
+  "status": "OWNER_CHECK_PENDING",
+  "activeRun": {
+    "batch": "UI-2",
+    "baseline": ".artifacts/ui-2/baseline.json",
+    "diff": ".artifacts/ui-2/baseline.patch",
+    "startedAt": "2026-10-27T12:54:39.860838+00:00",
+    "checkpointAt": "2026-10-28T03:20:38.000Z",
+    "currentCard": null,
+    "writer": "STOPPED",
+    "automation": "PAUSED",
+    "automationId": "aij-ui-1",
+    "trea": "NOT_REQUIRED_BY_OWNER_POLICY_2026-10-27",
+    "manualAcceptance": "PENDING",
+    "effectiveEngineeringHours": null,
+    "budgetHours": 12,
+    "handoff": "docs/execution/AF-033.md",
+    "blockedReason": null,
+    "elapsedWallMinutes": 75.0,
+    "completedAt": "2026-10-28T03:20:38.000Z",
+    "status": "OWNER_CHECK_PENDING",
+    "budgetAccounting": "UI-2四卡均CODE_VERIFIED；自恢复起壁钟约75分钟。有效工程小时未独立计时，不能以壁钟时间代替预算核算；批准上限4卡/12h未变。",
+    "resumeEvidence": ".artifacts/ui-2/resume-2026-10-28.json",
+    "processEvidence": ".artifacts/ui-2/exception-stop-2026-10-28.json",
+    "resumedAt": "2026-10-28T02:05:41.301488+00:00",
+    "engineeringSegments": [
+      {
+        "start": "2026-10-28T02:05:41.301488+00:00",
+        "purpose": "UI-2 implementation after environment recovery"
+      }
+    ]
+  },
+  "workflowPolicyUpdate": {
+    "date": "2026-10-27",
+    "instruction": "后续不使用Trea复核；以单Writer批量开发和真实校验提速",
+    "doesNotAuthorizeNewBatch": true,
+    "doesNotAcceptExistingDeliveries": true
+  },
+  "recommendedNextBatch": "等待负责人检查并另行指派",
+  "legacyReviewStates": [
+    "REVIEW_PENDING"
+  ],
+  "runHistory": [
+    {
+      "baseline": ".artifacts/ui-1/baseline.json",
+      "diff": ".artifacts/ui-1/baseline.patch",
+      "startedAt": "2026-10-27T03:40:00.805652+00:00",
+      "currentCard": null,
+      "automation": "PAUSED",
+      "automationId": "aij-ui-1",
+      "checkpointAt": "2026-10-27T04:24:04.230200+00:00",
+      "completedAt": "2026-10-27T04:24:04.230200+00:00",
+      "handoff": "docs/execution/AF-029.md",
+      "writer": "STOPPED",
+      "trea": "NOT_REQUIRED_BY_OWNER_POLICY_2026-10-27",
+      "manualAcceptance": "PENDING",
+      "handoffAt": "2026-10-27T04:27:10.404891+00:00",
+      "workflowChangedAt": "2026-10-27T06:41:29.436125+00:00"
+    },
+    {
+      "batch": "UI-2",
+      "baseline": ".artifacts/ui-2/baseline.json",
+      "diff": ".artifacts/ui-2/baseline.patch",
+      "startedAt": "2026-10-27T12:54:39.860838+00:00",
+      "resumedAt": "2026-10-28T02:05:41.301488+00:00",
+      "completedAt": "2026-10-28T03:20:38.000Z",
+      "status": "OWNER_CHECK_PENDING",
+      "cards": ["AF-030", "AF-031", "AF-032", "AF-033"],
+      "writer": "STOPPED",
+      "automation": "PAUSED",
+      "automationId": "aij-ui-1",
+      "trea": "NOT_REQUIRED_BY_OWNER_POLICY_2026-10-27",
+      "manualAcceptance": "PENDING",
+      "effectiveEngineeringHours": null,
+      "handoff": "docs/execution/AF-033.md",
+      "recoveryEvidence": ".artifacts/ui-2/exception-kill-2026-10-28.json"
+    }
+  ]
+}

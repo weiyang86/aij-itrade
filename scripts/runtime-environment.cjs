@@ -160,8 +160,8 @@ function acceptanceRecord(mode, id) {
   let record, owner;
   try { record = JSON.parse(readFileSync(path, "utf8")); owner = JSON.parse(readFileSync(p.stateFile, "utf8")); }
   catch { throw new DatabaseOperationError("Acceptance ownership record is missing or unreadable", 2); }
-  if (!["AF-010", "AF-011", "AF-012", "AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024"].includes(record.task) || record.id !== id || record.mode !== mode || record.ready !== true ||
-      record.repository !== repositoryRoot || record.database !== "aij_foundation_" + record.task.toLowerCase().replace("-", "") + "_" + mode + "_" + id ||
+  if (!["AF-010", "AF-011", "AF-012", "AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024", "AF-025-A", "AF-026", "AF-027", "AF-028", "AF-029", "AF-030", "AF-031", "AF-032", "AF-033"].includes(record.task) || record.id !== id || record.mode !== mode || record.ready !== true ||
+      record.repository !== repositoryRoot || record.database !== "aij_foundation_" + record.task.toLowerCase().replaceAll("-", "") + "_" + mode + "_" + id ||
       owner.repository !== repositoryRoot || owner.mode !== mode || owner.project !== p.project ||
       !/^[a-f0-9-]{36}$/.test(owner.instanceId) || record.instanceId !== owner.instanceId) {
     throw new DatabaseOperationError("Acceptance database does not belong to this repository/mode/instance", 2);
@@ -232,17 +232,19 @@ function resolveConfiguration(input, options = {}, host = false) {
   if (input.enabledPlugins !== undefined && !Array.isArray(input.enabledPlugins)) throw new Error("ENABLED_PLUGINS must be an array");
   const enabledPlugins = [...new Set(input.enabledPlugins || [])];
   if (enabledPlugins.some((code) => typeof code !== "string" || !/^[a-z][a-z0-9-]{0,63}$/.test(code))) throw new Error("ENABLED_PLUGINS contains an invalid plugin code");
-  const capabilities = { auth: false, database: false, storage: false, ...input.capabilities };
-  if (Object.entries(capabilities).some(([key, value]) => !["auth", "database", "storage"].includes(key) || typeof value !== "boolean")) {
-    throw new Error("Capabilities must be explicit auth/database/storage booleans");
+  const capabilities = { auth: false, clientAuth: false, database: false, storage: false, ...input.capabilities };
+  if (Object.entries(capabilities).some(([key, value]) => !["auth", "clientAuth", "database", "storage"].includes(key) || typeof value !== "boolean")) {
+    throw new Error("Capabilities must be explicit auth/clientAuth/database/storage booleans");
   }
   const fingerprints = [];
   const secrets = input.secrets || {};
-  if (capabilities.auth) {
-    const keys = ["JWT_SECRET", ...["CLIENT_JWT_SECRET", "CLIENT_AUTH_RATE_LIMIT_SECRET", "CLIENT_AUTH_TOKEN_SECRET"].filter(key => secrets[key] !== undefined && secrets[key] !== "")];
-    for (const key of keys) {
-      fingerprints.push(secretFingerprint(secrets[key], key));
+  if (capabilities.auth || capabilities.clientAuth) {
+    const keys = new Set(capabilities.auth ? ["JWT_SECRET"] : []);
+    if (capabilities.clientAuth) for (const key of ["CLIENT_JWT_SECRET", "CLIENT_AUTH_RATE_LIMIT_SECRET"]) keys.add(key);
+    for (const key of ["JWT_SECRET", "CLIENT_JWT_SECRET", "CLIENT_AUTH_RATE_LIMIT_SECRET", "CLIENT_AUTH_TOKEN_SECRET"]) {
+      if (secrets[key] !== undefined && secrets[key] !== "") keys.add(key);
     }
+    for (const key of keys) fingerprints.push(secretFingerprint(secrets[key], key));
   }
   for (const code of enabledPlugins) {
     const keys = options.pluginSecretRequirements?.[code] || [];
@@ -311,6 +313,9 @@ function resolveRuntimeEnvironment(environment = process.env) {
     if (!["true", "false"].includes(value)) throw new Error(key + " must be true or false");
     capabilities[key.split("_")[0].toLowerCase()] = value === "true";
   }
+  const clientAuth = environment.CLIENT_AUTH_ENABLED ?? "false";
+  if (!["true", "false"].includes(clientAuth)) throw new Error("CLIENT_AUTH_ENABLED must be true or false");
+  capabilities.clientAuth = clientAuth === "true";
   const selected = host && capabilities.database ? selectDatabaseEnvironment(appEnv === "test" ? "test" : "dev", environment, environment.DATABASE_ACCEPTANCE_ID) : environment;
   const config = resolveConfiguration({
     projectId, environment: appEnv, databaseAcceptanceId: environment.DATABASE_ACCEPTANCE_ID,
@@ -348,6 +353,7 @@ function loadRuntimeEnvironment(environment = process.env) {
 }
 
 function assertRuntimeCapabilities(config) {
+  if (config.capabilities.clientAuth && !config.capabilities.database) throw new Error("Client auth requires the database capability");
   if (config.capabilities.storage) throw new Error("Storage capability implementation has not been migrated");
   if (config.capabilities.auth && !config.capabilities.database) throw new Error("Administrator auth requires the database capability");
 }

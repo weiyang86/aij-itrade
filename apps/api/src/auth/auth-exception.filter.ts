@@ -10,7 +10,7 @@ export class AuthExceptionFilter extends BaseExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
     const http = host.switchToHttp();
     const url = http.getRequest<{ url: string }>().url;
-    if (!/^\/api\/(?:auth|admin|dictionaries|project)(?:\/|\?|$)/i.test(url)) return super.catch(exception, host);
+    if (!/^\/api\/(?:auth|admin|client|dictionaries|project)(?:\/|\?|$)/i.test(url)) return super.catch(exception, host);
     const code = exception instanceof HttpException ? exception.getStatus() : 503;
     const status = [400, 401, 403, 404, 405, 409, 413, 415, 429].includes(code) ? code : 503;
     const message = status === 401 ? "Invalid credentials or authorization" : status === 403 ? "Permission denied" : status === 409 ? "Management state conflict" : status === 404 ? "Resource not found" : status === 503 ? "Service unavailable" : "Invalid request";

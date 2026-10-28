@@ -13,7 +13,7 @@ export function parseArguments(args) {
   const filtered = args.filter((arg) => arg !== "--");
   const manual = filtered.filter((arg) => arg === "--prepare-manual").length;
   const ids = filtered.filter((arg) => arg !== "--prepare-manual");
-  if (manual > 1 || ids.length !== 1 || !/^AF-\d{3,}$/.test(ids[0])) {
+  if (manual > 1 || ids.length !== 1 || !/^AF-\d{3,}(?:-[A-Z])?$/.test(ids[0])) {
     throw invalid("Usage: verify:task [--] AF-NNN [--prepare-manual]");
   }
   return { taskId: ids[0], prepareManual: manual === 1 };
@@ -152,7 +152,7 @@ export async function runTask(taskId, {
   const persistText = (name, value) => writeFileSync(join(evidenceDirectory, name), redact(value), { flag: "wx", mode: 0o600 });
   const persistJson = (name, value) => writeFileSync(join(evidenceDirectory, name), JSON.stringify(scrub(value), null, 2) + "\n", { flag: "wx", mode: 0o600 });
   try {
-    if (!/^AF-\d{3,}$/.test(taskId)) throw invalid("Invalid task ID");
+    if (!/^AF-\d{3,}(?:-[A-Z])?$/.test(taskId)) throw invalid("Invalid task ID");
     evidenceDirectory = createEvidenceDirectory(root, taskId);
     const task = Object.hasOwn(registry, taskId) ? registry[taskId] : null;
     if (!task) throw invalid("Unknown task: " + taskId);
@@ -174,7 +174,7 @@ export async function runTask(taskId, {
       if (hook.command) {
         // Explicitly registered local DB commands are reviewed code, not an arbitrary CLI escape.
         const declaredServices = new Set(task.steps.flatMap((entry) => entry.effects.services));
-        const localWrites = [...(taskId === "AF-023" ? [".local-data/secrets/"] : []), ".artifacts/", ".local-data/postgres/", ...(["AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024"].includes(taskId) ? [".local-data/seed/", ".local-data/auth/"] : [])];
+        const localWrites = [...(taskId === "AF-023" ? [".local-data/secrets/"] : []), ".artifacts/", ".local-data/postgres/", ...(["AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024", "AF-025-A", "AF-028", "AF-029", "AF-030", "AF-031", "AF-032", "AF-033"].includes(taskId) ? [".local-data/seed/", ".local-data/auth/"] : [])];
         if (hook.run || hook.scope !== "owned-local-database" || !hook.effects.testDatabase ||
             !task.prerequisites.some((entry) => entry.id === "test-database-target") ||
             !hook.effects.services.length || hook.effects.services.some((service) => !declaredServices.has(service)) ||

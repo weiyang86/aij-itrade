@@ -1,0 +1,54 @@
+// Synthetic AF-025-A acceptance only; no customer registration or production Seed.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { randomBytes, randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { acceptanceRecord, assertLocalPath, readDatabaseEnvironment, repositoryRoot, withDatabase } from "../database/connection.mjs";
+import { seedDatabase } from "../database/seed.mjs";
+import { authEnvironment, authKeys } from "./auth-support.mjs";
+
+export const clientTask = "AF-025-A";
+const require = createRequire(join(repositoryRoot, "apps/api/package.json")), bcrypt = require("bcryptjs");
+function localJson(id, name, create) {
+  const lease = acceptanceRecord("test", id); assert.equal(lease.task, clientTask);
+  const directory = join(repositoryRoot, ".local-data/auth/test", lease.database), file = join(directory, name);
+  assertLocalPath(file); execFileSync("git", ["--no-optional-locks", "check-ignore", "--quiet", file], { cwd: repositoryRoot });
+  if (!existsSync(file)) {
+    mkdirSync(directory, { recursive: true, mode: 0o700 });
+    writeFileSync(file, JSON.stringify({ task: clientTask, repository: repositoryRoot, database: lease.database, instanceId: lease.instanceId, ...create() }, null, 2) + "\n", { flag: "wx", mode: 0o600 });
+  }
+  const value = JSON.parse(readFileSync(file, "utf8"));
+  assert.equal(value.task, clientTask); assert.equal(value.repository, repositoryRoot); assert.equal(value.database, lease.database); assert.equal(value.instanceId, lease.instanceId);
+  return { file, value };
+}
+export function clientKeys(id) {
+  return localJson(id, "client-keys.json", () => ({ CLIENT_JWT_SECRET: randomBytes(32).toString("hex"), CLIENT_AUTH_RATE_LIMIT_SECRET: randomBytes(32).toString("hex") }));
+}
+export function clientEnvironment(id) {
+  const keys = authKeys(id, clientTask), client = clientKeys(id);
+  return { ...authEnvironment(id, keys.secret, clientTask), CLIENT_AUTH_ENABLED: "true", CLIENT_JWT_SECRET: client.value.CLIENT_JWT_SECRET, CLIENT_AUTH_RATE_LIMIT_SECRET: client.value.CLIENT_AUTH_RATE_LIMIT_SECRET };
+}
+export async function prepareClientFixture(id) {
+  const lease = acceptanceRecord("test", id); assert.equal(lease.task, clientTask);
+  const seed = await seedDatabase({ mode: "test", acceptanceId: id, generateCredentials: true, auditLogs: true });
+  const credential = localJson(id, "client-accounts.json", () => ({ accounts: ["member", "other"].map(name => ({ id: randomUUID(), email: "af025a-" + name + "@example.test", username: "af025a-" + name, password: "C9-" + randomBytes(24).toString("hex") })) }));
+  assert.equal(credential.value.accounts.length, 2);
+  await withDatabase("test", readDatabaseEnvironment("test", process.env, id), async client => {
+    await client.query("BEGIN");
+    try {
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('aij-af025a-fixture'))");
+      const rows = (await client.query("SELECT id,email FROM public.member_user WHERE email=ANY($1::text[])", [credential.value.accounts.map(a => a.email)])).rows;
+      if (rows.length) {
+        assert.equal(rows.length, 2, "Partial fixture requires review, no reset");
+        for (const account of credential.value.accounts) assert.ok(rows.some(row => row.id === account.id && row.email === account.email), "Existing member ownership mismatch, no adoption");
+      } else for (const account of credential.value.accounts) {
+        await client.query("INSERT INTO public.member_user (id,username,email,nickname,password_hash,updated_at) VALUES ($1,$2,$3,$4,$5,CURRENT_TIMESTAMP)",
+          [account.id, account.username, account.email, "AIJ synthetic member", await bcrypt.hash(account.password, 12)]);
+      }
+      await client.query("COMMIT");
+    } catch (error) { await client.query("ROLLBACK"); throw error; }
+  }, { acceptanceId: id });
+  return { seed, accounts: credential.value.accounts.map(a => ({ username: a.username, email: a.email, role: "customer", initialPasswordFile: credential.file })) };
+}

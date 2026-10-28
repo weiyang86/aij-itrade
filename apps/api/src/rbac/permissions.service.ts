@@ -24,7 +24,14 @@ export class PermissionsService {
       permissions: [...new Set(user.userRoles.flatMap(link => link.role.permissions.map(grant => grant.permission.permissionCode)))].sort() };
   }
   current(id: string) {
-    return this.database(() => this.prisma.$transaction(client => this.resolveInTransaction(client, id),
+    return this.database(() => this.prisma.$transaction(async client => {
+      const user = await this.resolveInTransaction(client, id);
+      // Additive presentation result; the guard remains the sole API authority.
+      const effectivePermissions = user.isSuperAdmin
+        ? (await client.sysPermission.findMany({ where: { status: "active" }, select: { permissionCode: true }, orderBy: { permissionCode: "asc" } })).map(permission => permission.permissionCode)
+        : user.permissions;
+      return { ...user, effectivePermissions };
+    },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 2000 }));
   }
 

@@ -9,7 +9,7 @@ export type ProjectInput = Readonly<{
   cookiePrefix: string;
   storageRoot: string;
   enabledPlugins?: readonly string[];
-  capabilities?: Readonly<{ auth?: boolean; database?: boolean; storage?: boolean }>;
+  capabilities?: Readonly<{ auth?: boolean; clientAuth?: boolean; database?: boolean; storage?: boolean }>;
   secrets?: NodeJS.ProcessEnv;
   databaseUrl?: string;
 }>;
@@ -39,7 +39,7 @@ export type ProjectConfiguration = Readonly<{
   adminTokenStorageKey: string;
   storageRoot: string;
   enabledPlugins: readonly string[];
-  capabilities: Readonly<{ auth: boolean; database: boolean; storage: boolean }>;
+  capabilities: Readonly<{ auth: boolean; clientAuth: boolean; database: boolean; storage: boolean }>;
   databaseTarget: Readonly<{ host: string; port: number; database: string; user: string; acceptanceId?: string }> | null;
 }>;
 export type RuntimeEnvironment = ProjectConfiguration & Readonly<{

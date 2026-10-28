@@ -1,5 +1,9 @@
 # 独立开发环境约定
 
+2026-10-27 UI-1当前人工服务已准备，Web3655/API3656仅loopback，本库test实例55433内使用AF-029独立合成验收库。账号/忽略密码文件/精确停止和恢复见[管理员浏览器指南](ADMIN_BROWSER_AUTHENTICATION.md)和[AF-029](../execution/AF-029.md)。以下旧PID/范围按历史，不操作原库15435或旧验收库。
+
+2026-10-20 AF-025-A当前人工API为客户登录/会话认证，PID70954在127.0.0.1:3656；Web未启动，旧AF-024人工STOPPED。实际客户邮箱、忽略密码路径、Origin与精确停止规则见[客户指南](CLIENT_AUTHENTICATION.md)。以下旧地址/PID保留历史，不视为仍运行。
+
 2026-10-20 AF-024当前人工入口为审计API，AF-023已接收、其旧人工API已停止；当前地址/账号与受控启停见[审计指南](AUDIT_LOG_API.md)。本页原阶段地址与PID保留历史，不能据此假定旧验收服务运行。
 
 AF-023当前增量：已接收AF-022；SecretRefPort及env/加密本地SecretStore已接入。敏感配置写额外要求admin.secret.manage，--configuration显式登记该权限依赖但不修复grant；local://引用可绑定，轮换时原子重绑/version+1，清除后消费拒绝。原阶段描述按历史保留，当前协议/实际地址与凭据路径见[密钥引用指南](SECRET_CENTER_API.md)。
@@ -51,7 +55,7 @@ AF-003由唯一解析器校验宿主默认值与生成项目显式参数；旧�
 | 关切 | 源库实际值 | 新库要求 |
 | --- | --- | --- |
 | JWT issuer | `qingqi-api`，admin/client audience 分开 | 当前开发契约 `urn:aij:aij-foundation:development:api`；真实Token校验/跨产品拒绝待Auth迁入 |
-| 客户会话 Cookie | `qingqi_client_session` | 派生 `aij_foundation_development_client_session`；实际Cookie未签发，安全属性待身份任务 |
+| 客户会话 Cookie | `qingqi_client_session` | `aij_foundation_development_client_session`（test前缀按环境派生）；AF-025-A启用时实际签发，HttpOnly/SameSite=Strict/Path=/api/client，生产增加Secure |
 | Workspace Cookie | `qingqi_workspace_context` | 派生 `aij_foundation_development_workspace_context`；服务端成员关系验证待组织任务 |
 | 管理端 localStorage | `accessToken` | 派生 `aij_foundation_development_admin_access_token`；实际登录未迁入 |
 | API fallback | 多数 3556，AiSidecar 仍有 3101 | 统一 3656/api，禁止页面悄悄访问原库 |

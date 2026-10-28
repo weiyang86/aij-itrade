@@ -36,8 +36,28 @@ model SysUser {
   updatedAt    DateTime      @updatedAt @map("updated_at")
   deletedAt    DateTime?     @map("deleted_at")
   userRoles    SysUserRole[]
+  tokenVersion Int           @default(0) @map("token_version")
+  sessions     AdminAuthSession[]
 
   @@map("sys_user")
+}
+
+// AF-026 / UI1-01: core admin identity owner; distinct from client sessions.
+// Store session metadata only, never bearer tokens or credentials.
+model AdminAuthSession {
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  namespace    String
+  transport    String   @default("bearer")
+  issuedAt     DateTime @default(now()) @map("issued_at")
+  expiresAt    DateTime @map("expires_at")
+  revokedAt    DateTime? @map("revoked_at")
+  revokeReason String?  @map("revoke_reason")
+  user         SysUser  @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([userId, namespace, revokedAt])
+  @@index([expiresAt])
+  @@map("admin_auth_session")
 }
 
 model SysRole {

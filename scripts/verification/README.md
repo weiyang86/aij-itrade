@@ -1,5 +1,7 @@
 # 任务校验入口（AF-002建立，AF-003至AF-022扩展）
 
+2026-10-27 UI-1新增AF-026–029显式注册。AF-029包含真实管理员会话/权限/客户隔离回归、API/Web构建及自有服务生命周期；Chrome交互证据独立保存，不冒充Node测试。人工服务运行时先按`docs/development/ADMIN_BROWSER_AUTHENTICATION.md`核验停止再verify；仅Writer运行AF-029 --prepare-manual，PREPARED不等于验收。未知AF-030仍拒绝，不自动接续。
+
 在仓库根目录用 Node24 / pnpm10 执行：
 
 ```bash
@@ -156,3 +158,11 @@ AF-017 prepare只调用已注册rbac-enforcement-manual.mjs，复用唯一auth-m
 注册继承AF-023227项+2宿主，新增audit-logs.test.mjs14项和audit-logs-manual.test.mjs5项，共246结构化有效项+2宿主，2前置+15step全部exit0，报告`/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation/.artifacts/verification/AF-024/run-a89Yzq/report.json`。真实登录失败与管理员创建/修改落库后查询、分页/时间/filter、两入口401/403与跨issuer、scope/未知参数拒绝、嵌套/数组/未知字段/无标签值及PII安全投影、原始历史不变、成功GET不重复审计、同JWT撤权/Service事务内重查、断自身逻辑库503/live200恢复/零池均运行；不改源码探针/启停DB容器。testDatabase=true、uniqueWriter=false，旧任务回归只用已声明合成库，不把未知AF-025当PASS。
 
 prepare只运行注册audit-logs-manual.mjs prepare，复用唯一生命周期/三合成账号和自有API3656，幂等保留一条明确合成原始审计样例供真实详情脱敏观察，已有密码/角色/样例不重置。Trea不运行prepare。普通verify前交指定Writer用node scripts/verification/audit-logs-manual.mjs stop核验PID/PPID/CWD/命令/birth和零池；恢复走注册prepare，不清库。账号/实际地址/步骤见[审计指南](../../docs/development/AUDIT_LOG_API.md)。未知AF-025/非法manual均2；没有把文件存在或打印成功当断言。
+
+## AF-025-A 客户认证前置注册
+
+负责人仅指派AF-025-A，runner接受AF编号可选单字母子卡后缀，注册只添加A；父AF-025、B和未知任务仍实际非零。运行`pnpm run verify:task -- AF-025-A`，最终226结构化有效项+2宿主，2前置+12step全0，报告.artifacts/verification/AF-025-A/run-ktULKn/report.json。104配置/目标/Seed、56执行器/管理员配置、13管理员HTTP、15 RBAC、14审计、3客户配置、16客户HTTP/DB、5新main都指向实际test文件，用结构化计数与子进程退出码判定，不解析PASS字符串。
+
+测试真实登录/数据库会话/Cookie、Origin/DTO/凭据/跨产品与身份/claims/时效/算法拒绝，当前成员/会话状态及归属/version、并发停用与5/30限流、同事务审计失败回滚、审计查询去敏、断自身逻辑库503/live200恢复、缺迁移/独立启停、生产Secure头和关闭零池。失败约束探针只在新AF-025-A自有库临时添加af025a_reject_login并finally移除；testDatabase=true、uniqueWriter=false，无源码探针。源库/原dev/test不写、不清库、不启停DB容器。
+
+旧AF-013人工库的Schema快照已过期，初次继承其manual测试被目标保护明确拒绝；不改写旧lease或凭据。最终登记保留新库管理员HTTP/RBAC，并在AF-025-A当前Schema合成main中实测客户/管理员两条认证链，不宣称旧人工库已恢复。原失败证据留存。准备只运行已注册client-auth-manual.mjs prepare，复用唯一生命周期与合成fixture，已有PID/客户/密码/key不重置；Trea不运行prepare。普通verify先交Writer核验归属并精确stop释放3656，恢复走`pnpm run verify:task -- AF-025-A --prepare-manual`。PREPARED不等于人工通过，实际账号、密码文件与步骤见[客户认证指南](../../docs/development/CLIENT_AUTHENTICATION.md)。A不实现或验收B的生命周期接口。

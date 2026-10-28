@@ -66,7 +66,8 @@ test("real administrator CRUD uses JWT/RBAC, atomic writes and non-escalating ac
     });
     await t.test("cross-product JWT and client privilege claims never grant administrator management", async () => {
       for (const [payload, issuer, status] of [[{ sub: rootUser.id }, "qingqi-api", 401], [{ sub: viewer.id, isSuperAdmin: true, permissions: ["admin.user.manage"], roles: ["super_admin"] }, "urn:aij:aij-foundation:test:api", 403]]) {
-        const token = await jwt.signAsync({ tokenKind: "admin", projectId: "aij-foundation", environment: "test", ...payload }, { secret: keys.secret, issuer, audience: "urn:aij:aij-foundation:test:admin", algorithm: "HS256", expiresIn: 900 }); secrets.push(token);
+        const session = await prisma.adminAuthSession.findFirstOrThrow({ where: { userId: payload.sub, revokedAt: null }, orderBy: { issuedAt: "desc" } });
+        const token = await jwt.signAsync({ sessionId: session.id, tokenVersion: 0, transport: "bearer", tokenKind: "admin", projectId: "aij-foundation", environment: "test", ...payload }, { secret: keys.secret, issuer, audience: "urn:aij:aij-foundation:test:admin", algorithm: "HS256", expiresIn: 900 }); secrets.push(token);
         await request("admin/users?workspaceId=other", status, { token });
       }
       save("token-isolation", { wrongProduct: 401, forgedPrivilegeClaims: 403 });
@@ -125,17 +126,18 @@ test("real administrator CRUD uses JWT/RBAC, atomic writes and non-escalating ac
       await request("admin/users/" + id, 200, { method: "DELETE", token: tokens.manager }); assert.equal(await prisma.sysUser.count({ where: { username: "af015-role-denied" } }), 0);
       save("manager-boundary", { nonSuperCrud: true, roleAssignment: 403, superTargetMutation: 403 });
     });
-    await t.test("status transitions reject invalid booleans and revoke or restore existing login/JWT", async () => {
+    await t.test("status transitions revoke old sessions permanently; reenable permits a new login", async () => {
       await request("admin/users/" + created + "/status", 400, { method: "PATCH", token: tokens.root, body: { enabled: "false" } });
       await request("admin/users/" + created + "/status", 200, { method: "PATCH", token: tokens.root, body: { enabled: false } }); await request("auth/me", 401, { token: createdToken }); await login("af015-created", inputs.createPassword, 401);
-      await request("admin/users/" + created + "/status", 200, { method: "PATCH", token: tokens.root, body: { enabled: true } }); await request("auth/me", 200, { token: createdToken });
-      save("status", { disabledOldJwt: 401, disabledLogin: 401, reenabled: 200 });
+      await request("admin/users/" + created + "/status", 200, { method: "PATCH", token: tokens.root, body: { enabled: true } }); await request("auth/me", 401, { token: createdToken });
+      createdToken = await login("af015-created", inputs.createPassword); await request("auth/me", 200, { token: createdToken });
+      save("status", { disabledOldJwt: 401, disabledLogin: 401, reenabledOldJwt: 401, freshLogin: 200 });
     });
     await t.test("password reset changes actual bcrypt hash; old password fails and new password succeeds", async () => {
       await request("admin/users/" + created + "/reset-password", 200, { method: "PATCH", token: tokens.root, body: { password: inputs.resetPassword } });
-      await login("af015-created", inputs.createPassword, 401); await login("af015-created", inputs.resetPassword, 200);
+      await login("af015-created", inputs.createPassword, 401); await request("auth/me", 401, { token: createdToken }); createdToken = await login("af015-created", inputs.resetPassword, 200);
       const row = await prisma.sysUser.findUniqueOrThrow({ where: { id: created } }); assert.equal(bcrypt.getRounds(row.passwordHash), 12); assert.ok(await bcrypt.compare(inputs.resetPassword, row.passwordHash));
-      await request("auth/me", 200, { token: createdToken }); save("reset", { oldPassword: 401, newPassword: 200, bcryptRounds: 12, existingJwtUntilExpiry: 200, revocationNotImplemented: true });
+      await request("auth/me", 200, { token: createdToken }); save("reset", { oldPassword: 401, newPassword: 200, bcryptRounds: 12, revokedOldJwt: 401, freshSession: 200 });
     });
     await t.test("self-disable/delete/reset are rejected and at least one active super administrator remains", async () => {
       await request("admin/users/" + rootUser.id + "/status", 409, { method: "PATCH", token: tokens.root, body: { enabled: false } });
@@ -149,7 +151,7 @@ test("real administrator CRUD uses JWT/RBAC, atomic writes and non-escalating ac
       try {
         const responses = await Promise.all([request("admin/users/" + id + "/status", [200, 401, 403, 409], { method: "PATCH", token: tokens.root, body: { enabled: false } }), request("admin/users/" + rootUser.id + "/status", [200, 401, 403, 409], { method: "PATCH", token, body: { enabled: false } })]);
         assert.equal(responses.filter(r => r.status === 200).length, 1); assert.equal(await prisma.sysUser.count({ where: { isSuperAdmin: true, status: "active", deletedAt: null } }), 1); save("concurrency", { statuses: responses.map(r => r.status), activeSupers: 1 });
-      } finally { await prisma.sysUser.update({ where: { id: rootUser.id }, data: { status: "active" } }); await prisma.sysUser.update({ where: { id }, data: { status: "active", isSuperAdmin: false } }); }
+      } finally { await prisma.sysUser.update({ where: { id: rootUser.id }, data: { status: "active" } }); await prisma.sysUser.update({ where: { id }, data: { status: "active", isSuperAdmin: false } }); tokens.root = await login(initial.username, initial.password); }
     });
     await t.test("username uniqueness includes soft-deleted rows and concurrent duplicates never partially create", async () => {
       const body = { username: "af015-race", realName: "AF015 race", password: inputs.createPassword };
@@ -192,7 +194,7 @@ test("real administrator CRUD uses JWT/RBAC, atomic writes and non-escalating ac
       for (const action of ["created", "updated", "enabled", "disabled", "password_reset", "deleted"]) assert.ok(actions.has(action));
       assert.ok(rows.every(row => row.status === "success" && row.requestSummary.correlationId === "af015-real-http-check"));
       const text = JSON.stringify(rows); for (const secret of secrets) assert.ok(!text.includes(secret)); assert.ok(!/\$2[aby]\$\d\d\$/.test(text)); assert.ok(!text.includes("af015@example.invalid"));
-      for (const model of Prisma.dmmf.datamodel.models) if (!["SysUser", "SysRole", "SysPermission", "SysUserRole", "SysRolePermission", "ProjectProfile", "OrganizationProfile", "AuditLog"].includes(model.name)) assert.equal((await prisma.$queryRawUnsafe('SELECT count(*)::int AS count FROM public."' + model.dbName + '"'))[0].count, 0);
+      for (const model of Prisma.dmmf.datamodel.models) if (!["SysUser", "SysRole", "SysPermission", "SysUserRole", "SysRolePermission", "ProjectProfile", "OrganizationProfile", "AuditLog", "AdminAuthSession"].includes(model.name)) assert.equal((await prisma.$queryRawUnsafe('SELECT count(*)::int AS count FROM public."' + model.dbName + '"'))[0].count, 0);
       save("audit", { rows: rows.length, actions: [...actions].sort(), atomicSuccessAuditsPresent: true, noSecretsOrProfileValues: true, unrelatedTablesEmpty: true });
     });
     await t.test("shutdown closes the pool and Auth disabled leaves all administrator routes unavailable", async () => {

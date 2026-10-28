@@ -1,17 +1,16 @@
 // Adapted from cd8d006; no development fallback or source product issuer.
 import { Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { APP_FILTER } from "@nestjs/core";
 import { JwtModule } from "@nestjs/jwt";
 import { readApplicationEnvironment } from "../../../../scripts/runtime-environment.cjs";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
-import { AuthExceptionFilter } from "./auth-exception.filter";
+import { AuthErrorsModule } from "./auth-errors.module";
 import { JwtAuthGuard } from "../common/guards/jwt-auth.guard";
 import { ADMIN_TOKEN_SECONDS, adminAudience } from "./auth.types";
 
 @Module({
-  imports: [JwtModule.registerAsync({
+  imports: [AuthErrorsModule, JwtModule.registerAsync({
     inject: [ConfigService],
     useFactory: (config: ConfigService) => {
       const secret = readApplicationEnvironment().JWT_SECRET;
@@ -21,7 +20,7 @@ import { ADMIN_TOKEN_SECONDS, adminAudience } from "./auth.types";
     }
   })],
   controllers: [AuthController],
-  providers: [AuthService, JwtAuthGuard, { provide: APP_FILTER, useClass: AuthExceptionFilter }],
+  providers: [AuthService, JwtAuthGuard],
   exports: [JwtModule, AuthService, JwtAuthGuard]
 })
 export class AuthModule {}

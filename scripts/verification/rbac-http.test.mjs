@@ -40,7 +40,8 @@ test("real RBAC host uses current database grants and safely denies unauthorized
   }
   async function login(username, password) { return (await request("auth/login", 200, { method: "POST", body: { username, password } })).data.accessToken; }
   async function signed(id, payload = {}, options = {}) {
-    const token = await jwt.signAsync({ sub: id, tokenKind: "admin", projectId: "aij-foundation", environment: "test", ...payload }, { secret: keys.secret, algorithm: "HS256", issuer: "urn:aij:aij-foundation:test:api", audience: "urn:aij:aij-foundation:test:admin", expiresIn: 900, ...options }); secrets.push(token); return token;
+    const session = await prisma.adminAuthSession.findFirstOrThrow({ where: { userId: id, revokedAt: null } });
+    const token = await jwt.signAsync({ sessionId: session.id, tokenVersion: 0, transport: "bearer", sub: id, tokenKind: "admin", projectId: "aij-foundation", environment: "test", ...payload }, { secret: keys.secret, algorithm: "HS256", issuer: "urn:aij:aij-foundation:test:api", audience: "urn:aij:aij-foundation:test:admin", expiresIn: 900, ...options }); secrets.push(token); return token;
   }
   try {
     app = await createApplication(); await app.listen(3656, "127.0.0.1"); prisma = app.get(PrismaService); permissions = app.get(PermissionsService);
@@ -151,7 +152,7 @@ test("real RBAC host uses current database grants and safely denies unauthorized
       const rows = await prisma.auditLog.findMany({ where: { module: "rbac" } }); assert.ok(rows.length >= 10);
       assert.ok(rows.every(row => row.action === "permission_denied" && row.status === "failed" && row.requestSummary.correlationId === "af014-real-http-check"));
       const text = JSON.stringify(rows); for (const secret of secrets) assert.ok(!text.includes(secret)); assert.ok(!/\$2[aby]\$\d\d\$/.test(text));
-      for (const model of Prisma.dmmf.datamodel.models) if (!["SysUser", "SysRole", "SysPermission", "SysUserRole", "SysRolePermission", "ProjectProfile", "OrganizationProfile", "AuditLog"].includes(model.name)) assert.equal((await prisma.$queryRawUnsafe('SELECT count(*)::int AS count FROM public."' + model.dbName + '"'))[0].count, 0);
+      for (const model of Prisma.dmmf.datamodel.models) if (!["SysUser", "SysRole", "SysPermission", "SysUserRole", "SysRolePermission", "ProjectProfile", "OrganizationProfile", "AuditLog", "AdminAuthSession"].includes(model.name)) assert.equal((await prisma.$queryRawUnsafe('SELECT count(*)::int AS count FROM public."' + model.dbName + '"'))[0].count, 0);
       assert.deepEqual(protectedPaths.map(hash), before); save("audit", { denials: rows.length, sensitiveValuesAbsent: true, correlationChecked: true, unrelatedTablesEmpty: true });
     });
     await t.test("app.close releases the actual pool; disabled auth does not accidentally expose RBAC routes", async () => {

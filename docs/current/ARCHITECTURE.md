@@ -1,5 +1,9 @@
 # 当前架构与工程边界
 
+2026-10-27 UI-1本批交付：负责人明确批准UI1-01–04，本地映射AF-026–029；四卡代码与自动门禁通过，**Trea待复核、人工待验**。AF-025-A保留待验，UI-2及AF-025-B未授权、未接续。管理员持久会话/失效、Cookie/CSRF和真实Web登录/退出已接入；当前入口与合成凭据获取见[浏览器指南](../development/ADMIN_BROWSER_AUTHENTICATION.md)，实际基线/差异/逐命令/服务见[AF-029](../execution/AF-029.md)。每30分钟续跑首卡后启用，批次结束已暂停。下文旧范围、无监听、未实现及PID均按日期保留历史。 管理员会话数据owner仍为core/auth；客户ClientAuthSession独立，唯一Prisma未复制。24模型/三条本库迁移，未引入Workspace/AI或插件实现。
+
+2026-10-20 AF-025-A当前增量：唯一ClientAuthModule按F00 M09抽取邮箱登录/持久会话/Guard；复用Prisma，独立客户JWT service/issuer/audience/host-only HttpOnly Cookie、严格Origin与DTO、当前DB身份/version/会话重验。登录及去敏AuditLog同事务；仅扩展已有安全查询投影的已知客户元数据。CLIENT_AUTH_ENABLED默认false，与管理员认证独立；没有客户logout/撤销/改密/同意/注册/找回/Workspace。Schema/迁移/依赖/Web保持，226+2及门禁通过；当前现场见[AF-025-A](../execution/AF-025-A.md)，下方增量均为历史。
+
 2026-10-20 AF-024当前增量：唯一AuditQueryModule按F00 M03的分页/filter与M06文本脱敏机制定向适配，公开QueryService供Auth宿主消费。复用AuditLog及既有写入owner，不迁全局重复审计Interceptor。GET /admin/logs及/:id要求admin.log.read，事务内复查权限和一致快照；core范围workspaceId=null。列表/详情同一白名单投影，原before/after/未知深层载荷和自由文本隐藏，记录本身不重写。246+2与当前人工入口见CURRENT_STATE第32节和[审计指南](../development/AUDIT_LOG_API.md)；Schema/两迁移/依赖/Web保持。以下阶段说明按历史保留。
 
 2026-10-19 AF-023当前增量：SecretCenterModule按F00 M06定向适配，公开SecretRefPort useExisting唯一Service，ConfigurationModule消费；env只解析runtime项目环境命名空间，本地文件强制AES-256-GCM+namespace AAD、专用服务端key及路径/owner/报告权限检查。ExFAT下不将chmod当作独立保护证据。六管理入口JWT/RBAC；配置敏感写另需密钥权限；登记/轮换/清除/检查和配置重绑版本/审计在同一既有写锁事务内。每请求重读，缺值闭合，无公开值入口/真实外部调用；Schema/两迁移/依赖/Web保持。227+2、人工入口及限制见CURRENT_STATE第31节和[密钥指南](../development/SECRET_CENTER_API.md)。以下阶段记录保留历史。

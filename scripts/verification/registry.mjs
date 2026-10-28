@@ -35,7 +35,7 @@ export const taskRegistry = {
       id: "target-runtime-seed-regression", kind: "node-test",
       command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/test/runtime-environment.test.mjs", "scripts/test/project-configuration.test.mjs", "scripts/test/database-target.test.mjs", "scripts/verification/migration-cli.test.mjs", "scripts/verification/seed-cli.test.mjs"],
       testFiles: ["scripts/test/runtime-environment.test.mjs", "scripts/test/project-configuration.test.mjs", "scripts/test/database-target.test.mjs", "scripts/verification/migration-cli.test.mjs", "scripts/verification/seed-cli.test.mjs"],
-      files: ["scripts/runtime-environment.cjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs"], verification: ["104项：3655/3656宿主、项目隔离、DB目标/迁移/Seed CLI；仅扩展AF-013记录验收库，未知AF-015拒绝"], effects: artifactOnly
+      files: ["scripts/runtime-environment.cjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs"], verification: ["104项：3655/3656宿主、项目隔离、DB目标/迁移/Seed CLI；只允许显式登记验收任务，未登记目标拒绝"], effects: artifactOnly
     }, {
       id: "runner-and-auth-configuration", kind: "node-test",
       command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/runner.test.mjs", "scripts/verification/auth-configuration.test.mjs"],
@@ -640,4 +640,138 @@ taskRegistry["AF-024"] = {
   prepareManual: {
     id: "prepare-audit-query-observation", kind: "check", safe: true, scope: "owned-local-database", command: [process.execPath, "scripts/verification/audit-logs-manual.mjs", "prepare"], files: [...auditFiles, "scripts/verification/audit-logs-manual.mjs", "scripts/verification/auth-manual.mjs", "apps/api/dist/main.js", "apps/api/dist/audit-log/audit-query.service.js"], verification: ["仅AF-024合成库/三账号和本次自有API3656；幂等保留一条明确合成审计样例，非真实凭据；原账号/密码/角色/审计样例不重置，输出实际URL/角色/本机忽略密码文件/样例ID和核验停止命令；PREPARED不是人工验收，Trea不运行准备"], effects: auditEffects
   }
+};
+
+// AF-025 remains blocked: only the explicitly assigned AF-025-A prerequisite is registered.
+const clientAuthFiles = ["apps/api/src/client-auth/client-auth.module.ts", "apps/api/src/client-auth/client-auth.controller.ts", "apps/api/src/client-auth/client-auth.service.ts", "apps/api/src/client-auth/client-auth.guard.ts", "apps/api/src/client-auth/client-auth.security.ts", "apps/api/src/client-auth/dto.ts", "apps/api/src/auth/auth-errors.module.ts", "apps/api/src/auth/auth-exception.filter.ts", "apps/api/src/app.module.ts"];
+const clientAuthEffects = { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned AF-025-A API:127.0.0.1:3656", "owned AF-025-A logical test databases on 127.0.0.1:55433"], testDatabase: true, uniqueWriter: false };
+taskRegistry["AF-025-A"] = {
+  title: "客户登录与会话认证前置（不含AF-025-B生命周期）",
+  prerequisites: acceptedAuthChecks.prerequisites.map(entry => ({ ...entry, files: [...entry.files, "docs/execution/AF-024.md", "docs/execution/AF-025.md", ...clientAuthFiles], verification: [entry.id === "test-database-target" ? "实际本库test实例/卷/身份；仅显式AF-013/014/024回归和AF-025-A新合成库；原dev/test不迁移/Seed，原库不连接，DB容器不启停" : "Node24/Prisma6.19/前序已接收；3656空闲；只有客户登录/会话认证前置获授权，Cookie/Key/合成密码只在Git忽略目录"] })),
+  steps: [...acceptedAuthChecks.steps.filter(entry => entry.id !== "auth-manual").map(entry => entry.id === "api-build" ? { ...entry, files: [...entry.files, ...clientAuthFiles], verification: ["真实构建唯一ClientAuthModule及公开Service/Guard和宿主装配；独立CLIENT_JWT_SERVICE，复用唯一Prisma与共享安全错误owner，不改Schema/迁移/依赖/Web"] } : entry.id === "target-runtime-seed-regression" ? { ...entry, verification: ["实际宿主/配置/DB目标/迁移/Seed回归；仅显式允许AF-025-A，父AF-025和未来任务仍拒绝，不放宽原库或dev/test白名单"] } : entry), {
+    id: "rbac-http", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/rbac-http.test.mjs"], testFiles: ["scripts/verification/rbac-http.test.mjs"],
+    files: ["scripts/verification/rbac-fixture.mjs", "apps/api/src/common/guards/admin-authorization.guard.ts", "apps/api/src/auth/auth-errors.module.ts"], verification: ["15项真实已接收RBAC HTTP/DB回归，共享错误module不破坏管理员401/403/当前数据库授权/断库恢复与关闭"],
+    effects: { ...clientAuthEffects, services: ["owned AF-014 API:127.0.0.1:3656", "owned AF-014 logical test databases on 127.0.0.1:55433"] }
+  }, {
+    ...taskRegistry["AF-024"].steps.find(entry => entry.id === "audit-logs"),
+    verification: ["14项真实AF-024审计查询/拒绝/恶意载荷/未知字段隐藏/历史不变及断库回归；仅新增已知客户登录安全元数据，不放开自由文本、邮箱或原快照"]
+  }, {
+    id: "client-auth-configuration", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/client-auth-configuration.test.mjs"], testFiles: ["scripts/verification/client-auth-configuration.test.mjs"],
+    files: ["scripts/runtime-environment.cjs", "scripts/verification/runner.mjs"], verification: ["3项实际配置/执行器：独立opt-in与DB要求、缺失/模板/共享key拒绝、关闭不索取凭据；子卡CLI支持，父/未来未知任务真实非零"], effects: artifactOnly
+  }, ...["client-auth-http", "client-auth-manual"].map(name => ({
+    id: name, kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/" + name + ".test.mjs"], testFiles: ["scripts/verification/" + name + ".test.mjs"],
+    files: [...clientAuthFiles, "scripts/verification/client-auth-fixture.mjs", "scripts/verification/client-auth-manual.mjs", "scripts/verification/auth-manual.mjs", "scripts/verification/readiness-support.mjs"],
+    verification: [name === "client-auth-http" ? "真实HTTP/DB：登录/会话/安全Cookie、坏凭据/DTO/Origin、跨Cookie/issuer/audience/身份/项目/算法/时效、必填会话与当前DB状态/version/归属；并发停用后无会话、持久限流并发边界、去敏审计；仅自有随机库添加并finally移除af025a_reject_login约束证明原子回滚；断自身逻辑库503/live200/恢复、缺迁移及独立启停/生产Secure头、关闭零池。无源码探针，无B接口" : "真实main/PID/CWD/命令/birth与池；合成客户HTTP登录/me和匿名401；重复准备PID/凭据保持；额外任务参数拒绝；核对PPID/归属后精确停止与零池，不清库或重置密码"], effects: clientAuthEffects
+  }))],
+  prepareManual: {
+    id: "prepare-client-auth-observation", kind: "check", safe: true, scope: "owned-local-database", command: [process.execPath, "scripts/verification/client-auth-manual.mjs", "prepare"],
+    files: [...clientAuthFiles, "scripts/verification/client-auth-fixture.mjs", "scripts/verification/client-auth-manual.mjs", "scripts/verification/auth-manual.mjs", "apps/api/dist/main.js", "apps/api/dist/client-auth/client-auth.service.js"],
+    verification: ["仅AF-025-A自有合成库/两客户与管理员控制账号/API3656；输出实际URL/客户邮箱/Origin/忽略初始密码与key文件路径及核验后停止命令；既有账号/文件不静默重置，PREPARED不是人工通过，Trea不运行prepare"], effects: clientAuthEffects
+  }
+};
+
+// UI-1: owner-approved finite batch; AF-025-A remains pending acceptance.
+const adminSessionFiles = ["apps/api/src/auth/auth.service.ts", "apps/api/src/auth/auth.controller.ts", "apps/api/src/auth/dto/change-password.dto.ts", "apps/api/src/common/guards/jwt-auth.guard.ts", "apps/api/src/admin/admin-users.service.ts", "apps/api/prisma/migrations/20261027000000_admin_sessions/migration.sql"];
+const ui1DatabaseEffects = { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned acceptance API:127.0.0.1:3656", "owned fresh logical test databases:127.0.0.1:55433"], testDatabase: true, uniqueWriter: false };
+taskRegistry["AF-026"] = {
+  title: "UI1-01 管理员持久会话、退出/改密/停用失效",
+  prerequisites: acceptedAuthChecks.prerequisites.map(e => ({ ...e, files: [...e.files, ...adminSessionFiles], verification: [e.id === "test-database-target" ? "本库独立test实例/身份/卷与目标保护；只新建本任务和声明回归验收库，原dev/test不迁移，不连接原库" : "Node24/Prisma6.19/已批准UI-1/唯一Writer；3656空闲，AF-025-A仅继承待验"] })),
+  steps: [
+    ...acceptedAuthChecks.steps.filter(e => !["auth-http", "auth-manual"].includes(e.id)).map(e => ["prisma-validate", "api-build"].includes(e.id) ? { ...e, files: [...e.files, ...adminSessionFiles], verification: ["实际编译本库管理员持久会话增量；保持客户身份独立和历史迁移"] } : e),
+    ...["auth-http", "rbac-http", "client-auth-http"].map(name => ({ id: name, kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/" + name + ".test.mjs"], testFiles: ["scripts/verification/" + name + ".test.mjs"], files: adminSessionFiles, verification: ["真实已存在管理员认证/RBAC/独立客户认证回归；合成JWT引用真实登录会话，保持拒绝断言；新建回归任务库，不接管旧快照库"], effects: ui1DatabaseEffects })),
+    { id: "admin-sessions", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/admin-sessions.test.mjs"], testFiles: ["scripts/verification/admin-sessions.test.mjs"], files: adminSessionFiles,
+      verification: ["真实HTTP/DB登录/数据库会话/退出/改密/重置/停用复用保护；坏凭据/跨域身份/过期/普通角色拒绝；本任务新库审计CHECK约束故障及finally移除证明全事务回滚；断自身逻辑库503/live200/恢复、关闭零池"], effects: ui1DatabaseEffects }
+  ]
+};
+
+const browserAuthFiles = ["apps/api/src/auth/browser-session.ts", "apps/api/src/common/session-cookie.ts", "apps/api/src/client-auth/client-auth.security.ts", ...adminSessionFiles];
+taskRegistry["AF-027"] = {
+  title: "UI1-02 管理员浏览器Cookie与CSRF",
+  prerequisites: taskRegistry["AF-026"].prerequisites,
+  steps: [...taskRegistry["AF-026"].steps, {
+    id: "admin-browser-auth", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/admin-browser-auth.test.mjs"], testFiles: ["scripts/verification/admin-browser-auth.test.mjs"], files: browserAuthFiles,
+    verification: ["真实HTTP/DB浏览器登录/独立host-only HttpOnly/Strict Cookie/生产Secure策略；Origin+会话绑定CSRF全写路由拒绝、混合凭据/跨产品Cookie/传输用途拒绝、合法写入与注销清除、日志去敏和零池；不声称TLS部署或浏览器页面已交付"], effects: ui1DatabaseEffects
+  }]
+};
+
+const ui1WebFiles = ["apps/web/app/components/admin-auth.tsx", "apps/web/app/login/page.tsx", "apps/web/app/admin/page.tsx", "scripts/verification/ui1-manual.mjs", "scripts/verification/ui1-web-host.mjs"];
+const ui1WebEffects = { ...ui1DatabaseEffects, services: [...ui1DatabaseEffects.services, "owned production Next Web:127.0.0.1:3655"] };
+taskRegistry["AF-028"] = {
+  title: "UI1-03 Web登录与服务端会话消费",
+  prerequisites: [...taskRegistry["AF-027"].prerequisites, {
+    id: "web-port", command: [process.execPath, "--input-type=module", "--eval", "import {assertPortAvailable} from './scripts/port-availability.mjs';await assertPortAvailable(3655);"], files: ui1WebFiles,
+    verification: ["3655空闲；不停止未知进程或复用其他任务监听"], effects: { ...artifactOnly, services: ["temporary loopback availability probe:3655"] }
+  }],
+  steps: [...taskRegistry["AF-027"].steps, {
+    id: "web-build", kind: "check", command: ["pnpm", "--filter", "@aij/web", "build"], files: [...ui1WebFiles, "apps/web/package.json", "pnpm-lock.yaml"],
+    verification: ["实际Next生产构建/login及/admin，复用原Antd6.3.7表单组件，无浏览器Token存储"], effects: { ...artifactOnly, writes: [".artifacts/", "apps/web/.next/", "apps/web/tsconfig.tsbuildinfo"] }
+  }, {
+    id: "client-configuration-regression", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/client-auth-configuration.test.mjs"], testFiles: ["scripts/verification/client-auth-configuration.test.mjs"], files: ["scripts/runtime-environment.cjs"],
+    verification: ["客户独立opt-in及secret隔离、未知AF-034拒绝，未接续AF-025-B"], effects: artifactOnly
+  }, {
+    id: "ui1-web", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ui1-web.test.mjs"], testFiles: ["scripts/verification/ui1-web.test.mjs"], files: ui1WebFiles,
+    verification: ["真实生产Next HTML/JS及API/DB readiness；重复准备保持PID与密码文件，精确停止Web/API且零池；本命令不冒充浏览器操作，Chrome交互另存CUA观察证据"], effects: ui1WebEffects
+  }],
+  prepareManual: {
+    id: "prepare-ui1-browser", kind: "check", safe: true, scope: "owned-local-database", command: [process.execPath, "scripts/verification/ui1-manual.mjs", "prepare", "--task", "AF-028"], files: [...ui1WebFiles, "apps/api/dist/main.js", "apps/web/.next/BUILD_ID"],
+    verification: ["只准备AF-028自有合成库、管理员及3655/3656服务；保持已有凭据，输出实际URL、用户名、忽略密码文件和核验停止命令；PREPARED不代表负责人验收"], effects: ui1WebEffects
+  }
+};
+
+taskRegistry["AF-029"] = {
+  title: "UI1-04 首条登录链集成与交付",
+  prerequisites: taskRegistry["AF-028"].prerequisites,
+  steps: [...taskRegistry["AF-028"].steps.filter(entry => entry.id !== "ui1-web"), {
+    id: "administrator-crud-session-regression", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/admin-users.test.mjs"], testFiles: ["scripts/verification/admin-users.test.mjs"], files: adminSessionFiles,
+    verification: ["22项已存在真实CRUD回归，按新契约断言停用/重置永久撤销旧会话、并发最后管理员保护后重新认证，不删除旧权限/DTO/审计/事务断言"], effects: ui1DatabaseEffects
+  }, {
+    id: "ui1-handoff", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ui1-handoff.test.mjs"], testFiles: ["scripts/verification/ui1-handoff.test.mjs"], files: ui1WebFiles,
+    verification: ["真实端口冲突拒绝且不动原监听；生产Web/API/DB登录/会话/CSRF拒绝/退出审计/过期；核验归属后重启自身API保持Web和数据库会话/凭据；重复准备不重置，精确关闭零池。Chrome观察另附，不将HTTP当浏览器"], effects: ui1WebEffects
+  }],
+  prepareManual: { ...taskRegistry["AF-028"].prepareManual, command: [process.execPath, "scripts/verification/ui1-manual.mjs", "prepare", "--task", "AF-029"],
+    verification: ["仅AF-029合成验收库及本任务3655/3656；保持既有账号与凭据，输出真实URL/用户名/忽略密码文件/核验停止命令；只准备不代勾人工，Trea不运行prepare"] }
+};
+
+// UI-2 finite batch: targeted checks, no implied registration of future cards.
+const ui2Files = ["apps/web/app/components/admin-shell.tsx", "apps/web/app/components/admin-api.ts", "apps/api/src/rbac/permissions.service.ts", "apps/api/src/menus/menu-availability.service.ts", "scripts/verification/ui2-fixture.mjs", "scripts/verification/ui2-support.mjs", "scripts/verification/ui1-manual.mjs"];
+taskRegistry["AF-030"] = {
+  title: "UI2-01 后台壳、动态菜单与有效权限消费",
+  prerequisites: taskRegistry["AF-028"].prerequisites.map(e => ({ ...e, verification: [e.id === "test-database-target" ? "真实独立测试库目标/实例保护，仅AF030合成库" : "Node24/Prisma真实依赖及固定端口空闲；不接管未知进程"] })),
+  steps: [
+    ...taskRegistry["AF-028"].steps.filter(e => ["prisma-validate", "prisma-generate", "api-build", "web-build", "target-runtime-seed-regression", "runner-and-auth-configuration", "client-configuration-regression"].includes(e.id)).map(e => ({ ...e, verification: ["实际执行 " + e.id + "；新增显式UI2目标保持未知任务拒绝，构建当前服务端和Web路由"] })),
+    ...["rbac-http", "ui2-shell"].map(name => ({ id: name, kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/" + name + ".test.mjs"], testFiles: ["scripts/verification/" + name + ".test.mjs"], files: ui2Files, verification: ["真实HTTP/数据库权限与菜单/撤权拒绝/普通空权限/超级受停用定义约束；生产Next资产与自有服务关闭；Chrome操作另附"], effects: ui1WebEffects }))
+  ],
+  prepareManual: { ...taskRegistry["AF-028"].prepareManual, command: [process.execPath, "scripts/verification/ui1-manual.mjs", "prepare", "--task", "AF-030"], files: [...ui2Files, "apps/api/dist/main.js", "apps/web/.next/BUILD_ID"], verification: ["仅AF030合成账号/本任务Web与API；忽略文件初始密码不回显，重复准备不重置；不替负责人验收"] }
+};
+
+taskRegistry["AF-031"] = {
+  title: "UI2-02 管理员用户页与真实CRUD/凭据保护",
+  prerequisites: taskRegistry["AF-030"].prerequisites,
+  steps: [
+    ...taskRegistry["AF-030"].steps.filter(e => ["api-build", "web-build"].includes(e.id)),
+    ...["admin-users", "ui2-users"].map(name => ({ id: name, kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/" + name + ".test.mjs"], testFiles: ["scripts/verification/" + name + ".test.mjs"], files: [...ui2Files, "apps/web/app/components/admin-users.tsx", "apps/web/app/auth/admin-users/page.tsx"], verification: ["真实HTTP/DB分页CRUD、角色替换/受控重置、停用永久失效、401/403/CSRF拒绝、最后管理员/自我保护、审计落库与回滚；Chrome交互另附"], effects: ui1WebEffects }))
+  ],
+  prepareManual: { ...taskRegistry["AF-030"].prepareManual, command: [process.execPath, "scripts/verification/ui1-manual.mjs", "prepare", "--task", "AF-031"], verification: ["仅AF031合成账号及已实现用户页菜单；不重置账号、密码仅忽略文件、精确自有服务生命周期"] }
+};
+
+const ui2RoleFiles = [...ui2Files, "apps/web/app/components/admin-roles.tsx", "apps/web/app/auth/roles/page.tsx", "apps/api/src/rbac/management.controller.ts", "apps/api/src/rbac/management.service.ts", "apps/api/src/menus/menu-availability.service.ts", "scripts/verification/ui2-roles.test.mjs"];
+taskRegistry["AF-032"] = {
+  title: "UI2-03 角色与权限管理页及授权闭环",
+  prerequisites: taskRegistry["AF-030"].prerequisites,
+  steps: [
+    ...taskRegistry["AF-030"].steps.filter(e => ["api-build", "web-build"].includes(e.id)).map(e => ({ ...e, files: [...new Set([...e.files, ...ui2RoleFiles])], verification: ["构建当前服务端/Web实际角色页及API路由"] })),
+    { id: "ui2-roles", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ui2-roles.test.mjs"], testFiles: ["scripts/verification/ui2-roles.test.mjs"], files: ui2RoleFiles, verification: ["真实隔离PostgreSQL/HTTP角色与权限CRUD、原子授权/撤权、同会话Guard即时变化、401/403、非法选择、状态、审计和用户关联保留；没有角色权限时页面失败闭合"], effects: ui1WebEffects }
+  ],
+  prepareManual: { ...taskRegistry["AF-030"].prepareManual, command: [process.execPath, "scripts/verification/ui1-manual.mjs", "prepare", "--task", "AF-032"], files: [...ui2RoleFiles, "apps/api/dist/main.js", "apps/web/.next/BUILD_ID"], verification: ["仅AF032合成角色/权限、账户与已实现页面；忽略文件初始凭据不回显，重复准备不重置；人工授权动作由负责人执行"] }
+};
+
+const ui2ClosureFiles = [...ui2RoleFiles, "apps/web/app/admin/page.tsx", "apps/web/app/components/admin-shell.tsx", "apps/web/app/globals.css", "scripts/verification/ui2-closure.test.mjs"];
+taskRegistry["AF-033"] = {
+  title: "UI2-04 后台最小授权闭环与交接总览",
+  prerequisites: taskRegistry["AF-030"].prerequisites,
+  steps: [
+    ...taskRegistry["AF-030"].steps.filter(e => ["api-build", "web-build"].includes(e.id)).map(e => ({ ...e, files: [...new Set([...e.files, ...ui2ClosureFiles])], verification: ["构建UI-2实际后台壳、用户/角色页、受权限保护的工作台总览"] })),
+    { id: "ui2-closure", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ui2-closure.test.mjs"], testFiles: ["scripts/verification/ui2-closure.test.mjs"], files: ui2ClosureFiles, verification: ["真实独立PostgreSQL/HTTP/production Web：ready、匿名401、错误登录不设Cookie；root、用户管理员、角色管理员、只读及空权限菜单与API 200/403一致；所有已交付页面HTTP可达；应用关闭自有API连接池"], effects: ui1WebEffects }
+  ],
+  prepareManual: { ...taskRegistry["AF-030"].prepareManual, command: [process.execPath, "scripts/verification/ui1-manual.mjs", "prepare", "--task", "AF-033"], files: [...ui2ClosureFiles, "apps/api/dist/main.js", "apps/web/.next/BUILD_ID"], verification: ["仅AF033合成验收库/账号与本任务构建Web/API；重复准备不重置凭据，初始密码只写本机忽略文件；报告地址、角色用户名及停止方式，不输出秘密"] }
 };

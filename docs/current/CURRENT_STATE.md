@@ -1,8 +1,26 @@
-# 当前状态与 AF-025 客户会话任务阻塞
+# 当前状态（最新：2026-10-28 UI-2批次交付）
 
-日期2026-10-20（Asia/Shanghai）。AF-024已由负责人确认接收，现场dev@3f1b5c529ce89c0f40681e703cf56acf9fb069a9、开始工作区干净。本轮仅AF-025，核对发现客户登录/会话认证运行时尚未迁入，按任务缺依赖规则记录阻塞；未实现客户logout、撤销、改密或同意API，不把Schema和管理员JWT作为前置已完成。实际verify退出2，零功能用例，**Trea待复核、人工待验**。
+## 当前快照
 
-**当前现场见第33节与[AF-025执行记录](../execution/AF-025.md)。** 第1–32节保留历史HEAD/PID/未提交及验收快照，不替代当前状态，不反填Trea报告。当前3655/3656无监听，AF-024人工状态STOPPED，本轮未启停进程。
+UI2-01–04（AF-030–033）均已CODE_VERIFIED，UI-2批次等待负责人检查（OWNER_CHECK_PENDING），人工验收PENDING；Codex批次Writer停止，30分钟续跑已暂停，不接续其他批次。实际dev@`092295670115dae1db9acec6ed7f2944f95c1c73`，开始前继承42 tracked修改/35未跟踪项，见`.artifacts/ui-2/baseline.json`；所有既有差异保留。UI-2仅增加后台壳、用户/角色管理页面和按服务端菜单构建的工作台总览；Prisma Schema/migration、API权限owner未新增变更。实际运行校验、手工入口和未完成事项见[AF-033执行记录](../execution/AF-033.md)，每卡证据见AF-030至AF-033记录。AF-025-A与UI-1原人工待验状态未接收/未反填；原轻企目录未连接/未写入；Git add/commit/push/发行/部署节点未操作。
+
+负责人授权的历史进程停止记录：旧Web仅向核验PID发送SIGTERM；旧API在SIGTERM无响应后再次核验并按负责人明确授权发送SIGKILL。详见`.artifacts/ui-2/exception-stop-2026-10-28.json`、`exception-kill-2026-10-28.json`。数据库和其他项目进程未停止。
+
+### 2026-10-27 UI-2启动时的历史阻塞（已解除）
+
+2026-10-27 UI-2启动检查时历史自有Web/API仍占3655/3656，CWD无法核验，批次暂时BLOCKED，Writer停止；该状态在2026-10-28负责人授权定向处理后解除。保留当时记录和证据，不能作为当前状态。见[AF-030记录](../execution/AF-030.md)。
+
+2026-10-27后续流程更新（当日历史状态）：按负责人指示，后续任务不再要求Trea复核，改为Codex唯一Writer批内连续实现/校验/修复，负责人按批接收；旧Trea记录保留为历史，不反填通过。UI-1及AF-025-A当时待接收，UI-2后来获单独授权并在第37节完成机器校验。执行规则见[批量开发工作流](../planning/BATCH_WORKFLOW.md)。
+
+2026-10-27 UI-1本批交付历史：负责人明确批准UI1-01–04，本地映射AF-026–029；原记录中的人工/Trea状态按当时流程保留，AF-025-A仍由负责人接收。UI-2后续获授权；当时Web/API入口和PID仅为UI-1历史快照。浏览器证据见[AF-029](../execution/AF-029.md)。
+
+2026-10-27现场更新：负责人要求重新梳理剩余工作量与连续编码方案，本轮仅补文档，不接续功能。实际仍为dev@092295670115dae1db9acec6ed7f2944f95c1c73，继承AF-025-A的24个tracked修改/14个新增文件；没有收到A接收确认。当前3655/3656均无监听，旧PID70954不作为现行地址。历史226+2结果未在本轮重跑；Trea/人工待验状态不代改。
+
+当前规划见[DELIVERY_PLAN](DELIVERY_PLAN.md)、[规划队列](../planning/CODING_QUEUE.json)及第35节。下文10月20日摘要和第1–34节保留当时实现/校验/服务快照；新增规划不是下一项功能已获授权或正式发行完成。
+
+日期2026-10-20（Asia/Shanghai）。负责人同意拆分并仅指派AF-025-A；实际dev@092295670115dae1db9acec6ed7f2944f95c1c73干净开始。客户邮箱登录、会话签发/查库认证与独立Cookie/issuer/audience已实现，226项+2宿主及适用门禁exit0；**Trea待复核、人工待验**。父AF-025仍未完成，AF-025-B未指派。
+
+**当前现场见第34节与[AF-025-A执行记录](../execution/AF-025-A.md)。** 第1–33节保留历史HEAD/PID/待验及阻塞快照，不替代当前状态，不反填Review。当前API70954在127.0.0.1:3656，Web未启动；实际账号/密码获取与停止规则见[客户认证指南](../development/CLIENT_AUTHENTICATION.md)。
 
 ## 1. F00 写入前 Git 核对（历史）
 
@@ -599,7 +617,7 @@ AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。�
 
 原dev/test表/af005哨兵各1、配置/凭据/实例及源15435容器安全元数据、源Git/index/定向hash保持，原库不连接；本库原dev/test仅只读核对未deploy/seed。写入限本任务和注册声明回归合成库/忽略证据/缓存/凭据，不称文件系统零写入。无本项阻塞；无日志Web/导出/保留清理/客户Workspace权限/生产部署/会话安全，不把查询投影当作历史存储加密或外部live。完整差异、Schema/数据/API/页面/权限/日志影响、逐命令及各退出码、保护见[AF-024记录](../execution/AF-024.md)及.artifacts/af-024/{command-ledger,handoff,validation}.json。未add/commit/push/分支/PR/merge/tag/发行/部署；**Trea待复核、人工待验**。交付后停写，不接续。
 
-## 33. AF-025 客户会话、改密与同意记录（当前现场：阻塞）
+## 33. AF-025 客户会话、改密与同意记录（拆分前阻塞历史）
 
 负责人确认AF-024接收；现场dev@3f1b5c529ce89c0f40681e703cf56acf9fb069a9，前序33文件+618/-32已提交，开始工作区/暂存/未跟踪均空。8条Git基线均0，源dev@cd8d006干净；证据.artifacts/af-025/baseline.json。没有回退旧HEAD、fetch或代做Git节点。
 
@@ -610,3 +628,55 @@ AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。�
 - 3655/3656开始及交付无监听；AF-024人工记录STOPPED、旧PID53079已不存在、池为空。本轮未启停服务、无客户URL/账号/初始密码文件；旧AF-024历史PID不作为现场入口。本库dev/test仅只读核对身份/表/哨兵各1，凭据/容器及前序账号保持，未创建新库或迁移/Seed；原库不连接、不写入。
 
 完整命令/退出码、诊断与保护证据、影响、未实现范围和建议子卡见[AF-025执行记录](../execution/AF-025.md)及.artifacts/af-025/{dependency,handoff}.json。原库Git/index/定向hash、目标HEAD/remote/index及前序所有无关tracked内容保持；未add/commit/push/分支/PR/merge/tag/发行/部署。**AF-025未完成；Trea待复核、人工待验**。交付后停止写入，不自动执行子卡或下一任务。
+
+## 34. AF-025-A 客户登录与会话认证前置（当前现场）
+
+负责人同意AF-025-A/B拆分，仅授权A；开始dev@092295670115dae1db9acec6ed7f2944f95c1c73、工作区/暂存/未跟踪均空，前序4文档+118/-11已在HEAD。本轮不回退旧基线、不fetch或代做Git节点。8条Git各0，源Git/index/定向SHA与本库数据库/凭据/容器基线见.artifacts/af-025-a/baseline.json及source.json。
+
+- 按F00 M09定向抽取原ClientAuth六文件中的邮箱bcrypt登录、会话持久化/Guard、JWT/Cookie与HMAC rate-bucket机制；保留AIJ identity唯一owner，复用本库唯一Prisma。Controller/Service/DTO/Guard和独立CLIENT_JWT_SERVICE由唯一ClientAuthModule实际装配，公开Service/Guard；共享AuthErrorsModule保持同一安全错误owner。
+- CLIENT_AUTH_ENABLED独立opt-in、默认false，只在启用时强制DB/独立CLIENT_JWT_SECRET与CLIENT_AUTH_RATE_LIMIT_SECRET；无开发fallback，不强索取未用的单次令牌/通知凭据。客户issuer=宿主issuer+:client、audience=urn:aij:<projectId>:<APP_ENV>:client，Cookie派生本项目/环境前缀、host-only、HttpOnly/SameSite=Strict/Path=/api/client、固定7天，生产序列化增加Secure；只有Header属性测试，不冒充生产TLS/浏览器部署。
+- POST /api/client/auth/login严格DTO/72字节bcrypt限制和精确Origin/跨站拒绝；JSON仅安全member，不返回Token。GET /api/client/auth/me仅接收唯一合法本项目Cookie，拒绝Bearer/query/旧产品Cookie/错误issuer/audience/用途/项目/环境/时效/算法/缺会话与篡改；每请求查当前DB成员/version与会话owner/status/revokedAt/deletedAt/expiry，不信任自报workspace/权限。
+- 登录在事务中重查凭据/version/状态，签发+会话+lastLoginAt+同库去敏审计原子提交；rate桶只存namespace HMAC，15分钟identity5/IP30预留控制并发。会话不存完整JWT，IP/设备只存HMAC/固定摘要。现有审计投影只新增client-auth三种已知action、member_auth与固定login路径，不放开邮箱/自由字段；真实管理员查询验证可追溯。
+- 最终verify=0/PASS，.artifacts/verification/AF-025-A/run-ktULKn/report.json；2前置+12step全0，226结构化有效项+2宿主，无fail/skip/todo。包含104配置/目标/Seed、56执行器/管理员配置、13管理员HTTP、15 RBAC HTTP、14审计HTTP、3客户配置、16客户HTTP/DB、5新main；Prisma validate/generate、API build与lint/typecheck均实际0。
+- 真实并发停用等待后登录失败/无会话、自有新库af025a_reject_login约束导致审计失败时原子回滚（finally已移除）、并发限流、错Cookie/Token/成员或会话状态、断自身逻辑库503/health200恢复、缺迁移、独立启停与零池均执行。直接修改合成状态仅证明Guard，未冒充B的改密/注销/撤销API。无源码探针/全局reset/drop/down -v/DB容器启停。
+- 早期void advisory lock查询导致503和测试失败时宿主保留已修正，日志与精确PID归属后停止证据保留；二次测试修正HTTP旧连接复用和缺迁移测试误用另一库key。首轮整套复用旧AF-013人工库时被旧Schema快照保护拒绝，不修改/修复该旧库；最终选当前Schema新库管理员HTTP/RBAC及新main控制验证，不声称旧人工库恢复。详见执行记录。
+- 注册prepare实际0/PREPARED；当前PID70954、PPID1、birth Tue Oct 20 08:30:25 2026，CWD本库apps/api、本机Node执行本库dist/main.js，127.0.0.1:3656/一条有意保留池。人工库aij_foundation_af025a_test_62703f682bf3baf0、24个public表，仅合成数据。客户af025a-member@example.test与af025a-other@example.test；密码在本机忽略client-accounts.json，路径/账号/Origin/操作见客户指南。自动观察login/me200、匿名/跨Cookie401、缺Origin403、管理员审计200，重复准备PID/密码/key保持，不代替人工验收。
+
+无Schema/两迁移/manifest/锁/Web变更，前序无关tracked、账号、dev/test表/哨兵各1、配置/凭据/容器与源Git/index/定向SHA保持；原库不连接/不写入。写入限本任务及显式AF-013/014/024回归合成库和忽略产物，不称零写入。完整diff、逐命令/退出码、影响、证据和人工步骤见[AF-025-A记录](../execution/AF-025-A.md)及.artifacts/af-025-a/{command-ledger,handoff}.json。**Trea待复核、人工待验；AF-025父任务未完成，AF-025-B未授权。** 未add/commit/push/分支/PR/merge/tag/发行/部署；交付后停写，不接续。
+
+## 35. 2026-10-27 剩余工作与连续编码规划（文档交付）
+
+负责人本轮仅要求重新梳理工作量并形成可支持连续coding的文档。写入前实际dev@0922956，继承AF-025-A的24 M/14新增、tracked +136/-50；原有38项完整基线及全部文件SHA保存.artifacts/planning-2026-10-27/baseline.json。本轮只在README/本文件/ROADMAP追加规划入口与日期说明，新增DELIVERY_PLAN.md及docs/planning/CODING_QUEUE.json，运行源码/测试/Schema/环境配置/原执行记录及历史报告保持。
+
+- 现有核心API可复用；Web仍工程入口，插件空白名单，无实际packages/新项目安装器。客户A已交付但未获接收确认，客户B未指派；不按任务号估完成比例，不重写已实现管理员/RBAC/角色服务。
+- 逐包估算累计：可操作后台18–29h，核心后台45–74h，正式base133–206h，AI标准版163–252h，全选路线215–336h；是有效工程工时规划，人工等待/生产与真实接入另计，建议另留20%–30%风险预算。
+- 提议UI-1四卡7–11h拿真实浏览器登录链，UI-2四卡8–13h完成壳/用户/角色操作；通常2–3h/卡、超过4h拆分。先复核接收A或由负责人显式指定继承待验工作区，批内机器绿灯可继续的规则必须由批次指派明确。
+- 队列为PROPOSED、授权NOT_GRANTED、正式taskId为空，无自动编码执行器/定时唤醒已安装。本轮未启动UI-1/UI-2/B或后台任务，不创建远端Issue；提供下一轮可复制的有限批次指派，不擅改AGENTS或批准范围。
+- 端口3655/3656当前均无监听（lsof各exit1、空stdout/stderr），不把旧PREPARED/PID当当前运行。没有启停服务、连接数据库或原库，也未重跑历史功能门禁；本轮只校验文档/JSON/估算/依赖与既有文件保持。
+
+完整计划、范围与一次性授权模板见[DELIVERY_PLAN](DELIVERY_PLAN.md)。本轮命令、算术/队列依赖/文档链接检查及保护结果见.artifacts/planning-2026-10-27/validation.json。未add/commit/push/切分支/PR/merge/tag/发行/部署；Trea/人工/负责人接收仍按各原任务状态等待，不代勾选。文档交付后停止写入。
+
+## 36. UI-1有限批次实际交付（2026-10-27）
+
+负责人明确批准UI1-01–04并允许AF-025-A待验叠加；本批映射AF-026–029，未占用旧编号范围。实际dev@092295670115dae1db9acec6ed7f2944f95c1c73保持，开始24 M+16新增含两规划文件，继承快照`.artifacts/ui-1/baseline.json`/`baseline.patch`；最终逐文件差异见`final-diff.json`。
+
+四卡CODE_VERIFIED；最终run-sTvx4P 255结构化有效项+2宿主，3前置/15步骤均exit0，lint/typecheck及API/Web真实构建通过。新增管理员会话一条迁移，24模型；原两迁移保持。Cookie/CSRF和Web登录退出已实测Chrome，异常状态/刷新/过期/跨身份拒绝及真实DB事务回滚见[AF-029](../execution/AF-029.md)。
+
+人工入口http://localhost:3655/login，Web PID56810、API PID57053；仅127.0.0.1，库aij_foundation_af029_test_b256f19c7593d266在55433，25表含账本。合成账号aij-admin，密码路径与操作见[浏览器指南](../development/ADMIN_BROWSER_AUTHENTICATION.md)及执行记录，密码不回显。当前原dev/test未迁移Seed，test容器按本库归属恢复后保留；旧快照库和原15435不连接。
+
+30分钟本聊天续跑aij-ui-1首卡通过后启用，批次结束PAUSED；队列REVIEW_PENDING。Trea待复核、人工待验，AF-025-A仍待验。Git节点未执行，没有发布或正式部署；保留人工服务，Writer交付后停写，不接续UI-2/B。
+
+## 37. UI-2四卡实际交付（2026-10-28）
+
+负责人批准UI-2仅执行UI2-01–04，Codex唯一Writer、无Trea复核；允许AF-025-A/UI-1待验改动叠加。开始前实际`dev@092295670115dae1db9acec6ed7f2944f95c1c73`，继承42 tracked修改/35未跟踪项，基线见`.artifacts/ui-2/baseline.json`、`baseline.patch`和`before/`。期间未回退、覆盖既有差异或执行Git节点。
+
+四卡均CODE_VERIFIED：AF-030后台壳/动态菜单；AF-031管理员用户页；AF-032角色权限页；AF-033工作台权限总览及跨身份闭环。AF-031/032复用既有Prisma/Auth/JWT/RBAC/审计与真实API；AF-033仅将实际后端菜单暴露给受控工作台，用权限驱动入口卡片，不生成插件/健康假状态。UI-2新增/修改Web页面、共享上下文/样式、页面可用性登记、真实测试、注册、执行记录和必要README/队列/本状态更新。**无Schema/migration、API端点、数据owner或权限Guard变更**；测试数据均为任务隔离合成数据。
+
+- 最终AF-030：`pnpm run verify:task -- AF-030` exit0，15个RBAC真实HTTP/DB用例+7个工作台测试及2宿主报告见`.artifacts/verification/AF-030/run-hkK7iv/report.json`。lint/typecheck/API/Web build均exit0；详见[AF-030](../execution/AF-030.md)。
+- AF-031：verify exit0，API/Web build 0，admin-users 22/22、ui2-users 7/7；lint/typecheck 0；报告`.artifacts/verification/AF-031/run-sSuqIS/report.json`，浏览器用户CRUD证据`.artifacts/ui-2/browser/af031-*`。
+- AF-032：保留早期错误注册legacy RBAC suite失败`run-YUrpLX`，以及固定roleCode重复运行冲突`run-OWcc9Q`；修复后最终verify exit0，API/Web build 0，7/7通过，0 fail/skip/todo，证据`.artifacts/verification/AF-032/run-UY6VlX/report.json`。lint/typecheck批次exit0。Chrome证明角色管理员页/按钮权限与无权直达拒绝；没保存新增授权。
+- AF-033：`pnpm run lint` exit0，`pnpm run typecheck` exit0；`pnpm run verify:task -- AF-033` exit0，API/Web build各0，真实PostgreSQL/HTTP/Web子用例5/5、0 fail/skip/todo，证据`.artifacts/verification/AF-033/run-JIfruE/report.json`。只读真实校验ready、匿名401、无效登录不发Cookie、root/用户管理员/角色管理员/只读/空权限的菜单及API 200/403边界、已交付页面响应；不向真实外部服务发请求。
+
+开始时旧UI-1服务不可验证CWD。负责人先授权对准确PID发送SIGTERM；旧Web停止，旧API无响应后负责人再次核验并单独批准SIGKILL。仅处理PID56810/57053，无数据库或其他进程停止；证据`.artifacts/ui-2/exception-stop-2026-10-28.json`、`exception-kill-2026-10-28.json`。之后AF-031/032自己的manual进程按owner检查后精确停止；AF-033 prepare hook exit0/PREPARED，服务保留给负责人：`http://localhost:3655/login`、`http://localhost:3656/api/ready`。合成账号用户名及密码文件路径见`.artifacts/af-033/manual.json`与`.local-data/seed/test/aij_foundation_af033_test_da390a37e94e8d9a/{initial-admin.json,ui2-accounts.json}`；密码不回显、不重置。人工验收逐步操作见[AF-033](../execution/AF-033.md)，尚待负责人执行。
+
+批次已达4/4卡，状态`OWNER_CHECK_PENDING`；负责人批次检查和人工验收PENDING。自恢复起约75壁钟分钟；有效工程小时未单独计时，不以壁钟冒充预算消耗。现有30分钟续跑`aij-ui-1`已暂停，不创建新续跑、不接续下一批。负责人随后明确授权本地提交当前累计工作区；提交只归档代码与历史待验差异，不代表正式接收。未执行push、分支、PR、merge、tag、发布或部署。轻企原库目录保持只读且未连接；本库dev/test共享实例/现有哨兵未重置或清理，AF-033仅增加独立合成验收数据库；无`reset/drop/down -v`。队列最终快照见`.artifacts/ui-2/final-validation.json`；批次结束停止写入。

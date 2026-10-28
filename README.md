@@ -1,10 +1,20 @@
 # AIJ Foundation
 
+2026-10-28 UI-2批次交付：UI2-01至UI2-04（AF-030至AF-033）全部CODE_VERIFIED，负责人批次检查与人工验收仍待执行；旧Web/API进程阻塞已按负责人限定PID授权处置，真实基线仍为`dev@092295670115dae1db9acec6ed7f2944f95c1c73`。实际代码、API/页面/数据库影响、逐命令证据及AF-033本机入口见[UI-2交付记录](docs/execution/AF-033.md)，前序启动阻塞历史见[AF-030](docs/execution/AF-030.md)。30分钟续跑已暂停；不自动启动下一批。AF-025-A仍待验收。
+
+2026-10-27 UI-2启动时的进程CWD阻塞已解除：负责人明确允许仅停止核验后的历史Web/API PID，Web收到SIGTERM，API按再次核验后明确批准的SIGKILL停止；未停止数据库/其他项目。见`.artifacts/ui-2/exception-stop-2026-10-28.json`和`exception-kill-2026-10-28.json`。此为恢复历史，不代表批次失败或被回退。
+
+2026-10-27后续流程更新：按负责人指示，后续任务不再要求Trea复核，改为Codex唯一Writer批内连续实现/校验/修复，负责人按批接收；旧Trea记录保留为历史，不反填通过。UI-2已在后续单独批准并完成机器校验；当前等待负责人按批检查，后续批次未授权。执行规则见[批量开发工作流](docs/planning/BATCH_WORKFLOW.md)。
+
+2026-10-27 UI-1本批交付历史：负责人明确批准UI1-01–04，本地映射AF-026–029；原记录中的Trea/人工状态保留，不反填。AF-025-A仍待验；真实登录/退出证据及当时入口见[AF-029](docs/execution/AF-029.md)。当时Web/API地址和PID是UI-1历史快照，不表示当前PID。
+
 AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程装配、运行时和系统插件；轻企业务由独立的 `qingqi-ai-consultant` 仓库维护。
 
-**当前阶段：P2；AF-024已确认接收，AF-025因客户认证前置缺失而阻塞，未完成。** 现场为dev@3f1b5c5，开始工作区干净。客户身份已有五个Schema模型，但本库尚无客户登录签发、会话Guard或Cookie处理；现有认证仅服务管理员。
+**2026-10-27重新梳理（历史规划快照）：** [剩余工作量与连续编码计划](docs/current/DELIVERY_PLAN.md)及队列保留当时的工作量规划和UI-2启动模板；后续负责人已单独批准并执行UI-2。下文10月20日PID/准备状态属于历史交付快照。
 
-本轮只记录依赖与建议子卡，未新增客户接口、功能测试或任务注册；实际`pnpm run verify:task -- AF-025`退出2（Unknown task），不能标PASS。3655/3656均无监听，AF-024人工记录已为STOPPED；历史246项+2宿主结果见[AF-024记录](docs/execution/AF-024.md)，不作为AF-025证据。阻塞、全部未执行验收和保护状态见[AF-025记录](docs/execution/AF-025.md)；**Trea待复核、人工待验**。
+**当前阶段：P2；UI-2四卡（AF-030–033）代码与自动门禁已验证，状态OWNER_CHECK_PENDING，人工验收待执行；AF-025-A仍待负责人验收，父AF-025未完成，AF-025-B未指派。** UI-2实际开始基线`dev@092295670115dae1db9acec6ed7f2944f95c1c73`，保留全部继承差异；批次交付入口见[AF-033](docs/execution/AF-033.md)。本机待验服务当前入口`http://localhost:3655/login`，API ready为`http://localhost:3656/api/ready`；账号/忽略密码文件路径见`.artifacts/af-033/manual.json`，不在README回显密码。续跑在交付时暂停；下一批未授权。
+
+AF-025-A交付时的历史快照（2026-10-20）：ClientAuthModule复用Prisma提供客户邮箱登录/会话校验；当时的226结构化项和API PID不代表当前进程或本次UI-2验收。父AF-025仍未完成；客户logout/撤销/改密/同意接口是否已由后续任务实现按其各自记录确认。详见[AF-025-A](docs/execution/AF-025-A.md)。
 
 ## 从这里检查
 
@@ -26,6 +36,7 @@ AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程�
 | [AF-005 执行记录](docs/execution/AF-005.md) | 实例/身份/端口占用/哨兵持久化证据与交接 |
 | [RBAC Schema边界](docs/development/RBAC_SCHEMA.md) | 七模型owner、约束/删除策略、Prisma编译命令与未迁范围 |
 | [AF-006 执行记录](docs/execution/AF-006.md) | 来源抽取、真实校验、影响与本轮交接 |
+| [客户登录与会话认证](docs/development/CLIENT_AUTHENTICATION.md) | 独立客户Cookie/JWT、实际合成账号、人工步骤与AF-025-A边界 |
 | [客户身份Schema](docs/development/CLIENT_IDENTITY_SCHEMA.md) | 五模型owner、会话/令牌/同意字段、身份隔离与未实现服务 |
 | [AF-007 执行记录](docs/execution/AF-007.md) | 实际基线、44项断言、生成证据与人工交接 |
 | [配置/引用/审计Schema](docs/development/CONFIGURATION_SCHEMA.md) | 六模型owner、版本/审计适配、归属与租户授权区别及未实现服务 |
@@ -65,9 +76,9 @@ AIJ 独立底座产品仓库。目标提供通用后台、身份权限、工程�
 
 ## 运行与协作约定
 
-- AF-025实际开始dev@3f1b5c529ce89c0f40681e703cf56acf9fb069a9、工作区干净；AF-024前序33文件+618/-32已在HEAD，本轮仅记录缺失前置与阻塞，不回退历史基线、不代做Git节点。
+- AF-025-A实际开始dev@092295670115dae1db9acec6ed7f2944f95c1c73、工作区干净；AF-025拆分前记录已在HEAD，本轮差异另计，不回退历史基线、不代做Git节点。
 - One Issue / One Writer，交付即停写；负责人控制提交/推送/分支/PR/merge/tag/发布和部署。
-- AF-025开始及交付3655/3656空闲、AF-024人工记录STOPPED/零池；本轮未启停服务。Schema/两迁移/原dev/test及前序凭据保持；旧API的PID/准备状态仅见历史执行记录。
+- 本轮开始3655/3656空闲、AF-024人工STOPPED；交付保留本轮客户API70954/3656及一条有意保留池，3655未运行。Schema/两迁移/原dev/test及前序凭据保持；旧PID和准备状态仅为历史。
 - 启动器解析本库根目录 `.env`（可选）；DATABASE_ENABLED=true时宿主另读所选dev/test本机忽略配置，环境变量优先；test不回退dev。不执行shell环境文件、不读原库.env。数据库默认关闭，3655/3656默认值保留；细节见Readiness指南。
 - 本机 ExFAT 使用 `.npmrc` 的 hoisted/copy 布局；依赖由 pnpm 安装到新库，不链接原库 node_modules。锁文件以源 manifest 选定的版本重建，未复制原完整锁文件。
 

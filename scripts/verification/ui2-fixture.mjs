@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { randomBytes, randomUUID } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { acceptanceRecord, assertLocalPath, readDatabaseEnvironment, repositoryRoot, withDatabase } from "../database/connection.mjs";
+import { seedDatabase } from "../database/seed.mjs";
+
+export const UI2_TASKS = ["AF-030", "AF-031", "AF-032", "AF-033"];
+const bcrypt = createRequire(join(repositoryRoot, "apps/api/package.json"))("bcryptjs");
+export async function prepareUi2Fixture(id, task) {
+  assert.ok(UI2_TASKS.includes(task)); const lease = acceptanceRecord("test", id); assert.equal(lease.task, task);
+  const seed = await seedDatabase({ mode: "test", acceptanceId: id, generateCredentials: true, adminUsers: true, rbacManagement: true, menuManagement: true });
+  const file = join(repositoryRoot, ".local-data/seed/test", lease.database, "ui2-accounts.json"); assertLocalPath(file);
+  execFileSync("git", ["--no-optional-locks", "check-ignore", "--quiet", file], { cwd: repositoryRoot });
+  const definitions = [
+    { username: "ui2-reader", name: "只读观察员", permissions: ["aij.bootstrap.admin"] },
+    { username: "ui2-empty", name: "未授权观察员", permissions: [] },
+    { username: "ui2-user-manager", name: "用户管理员", permissions: ["admin.user.manage"] },
+    { username: "ui2-role-manager", name: "角色管理员", permissions: ["admin.role.manage"] }
+  ];
+  const saved = existsSync(file) ? JSON.parse(readFileSync(file)) : null;
+  if (saved) { assert.equal(saved.task, task); assert.equal(saved.database, lease.database); assert.equal(saved.instanceId, lease.instanceId); }
+  await withDatabase("test", readDatabaseEnvironment("test", process.env, id), async client => {
+    await client.query("BEGIN");
+    try {
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('aij-ui2-fixture'))");
+      const count = (await client.query("SELECT count(*)::int n FROM public.sys_user WHERE username=ANY($1::text[])", [definitions.map(d => d.username)])).rows[0].n;
+      if (count) { assert.ok(saved && count === definitions.length, "Existing observation accounts require original credentials; never reset"); await client.query("COMMIT"); return; }
+      assert.equal((await client.query("SELECT count(*)::int n FROM public.sys_role WHERE role_code LIKE 'ui2_%' ")).rows[0].n, 0);
+      const record = saved ?? { task, database: lease.database, instanceId: lease.instanceId, accounts: definitions.map(d => ({ username: d.username, password: "U7-" + randomBytes(24).toString("hex") })) };
+      if (!saved) writeFileSync(file, JSON.stringify(record, null, 2) + "\n", { flag: "wx", mode: 0o600 });
+      for (const d of definitions) {
+        const user = randomUUID(), role = randomUUID();
+        await client.query("INSERT INTO public.sys_user(id,username,password_hash,real_name,updated_at) VALUES($1,$2,$3,$4,NOW())", [user, d.username, await bcrypt.hash(record.accounts.find(a => a.username === d.username).password, 12), d.name]);
+        await client.query("INSERT INTO public.sys_role(id,role_code,role_name,updated_at) VALUES($1,$2,$3,NOW())", [role, d.username.replaceAll("-", "_"), d.name]);
+        await client.query("INSERT INTO public.sys_user_role(id,user_id,role_id) VALUES($1,$2,$3)", [randomUUID(), user, role]);
+        for (const code of d.permissions) { const permission = (await client.query("SELECT id FROM public.sys_permission WHERE permission_code=$1 AND status='active'", [code])).rows[0]; assert.ok(permission); await client.query("INSERT INTO public.sys_role_permission(id,role_id,permission_id) VALUES($1,$2,$3)", [randomUUID(), role, permission.id]); }
+      }
+      const pages = [{ path: "/admin", title: "工作台", code: "aij.bootstrap.admin" }];
+      if (task !== "AF-030") pages.push({ path: "/auth/admin-users", title: "管理员用户", code: "admin.user.manage" });
+      if (["AF-032", "AF-033"].includes(task)) pages.push({ path: "/auth/roles", title: "角色与权限", code: "admin.role.manage" });
+      for (const [index, page] of pages.entries()) {
+        const route = page.path === "/admin" ? "apps/web/app/admin/page.tsx" : "apps/web/app" + page.path + "/page.tsx";
+        assert.ok(existsSync(join(repositoryRoot, route)), "Only delivered real routes can be seeded");
+        await client.query("INSERT INTO public.sys_menu(id,title,path,permission_code,sort_order,updated_at) VALUES($1,$2,$3,$4,$5,NOW())", [randomUUID(), page.title, page.path, page.code, index]);
+      }
+      await client.query("COMMIT");
+    } catch (error) { await client.query("ROLLBACK"); throw error; }
+  }, { acceptanceId: id });
+  return { seed, accounts: definitions.map(d => ({ username: d.username, role: d.name, initialPasswordFile: file })) };
+}
