@@ -20,6 +20,10 @@ AF-022当前服务/优先级/版本/公开过滤与实际人工API见[配置指�
 | DELETE `/admin/dict-items/:id` | 软删200 `{id,deleted:true}` |
 | GET `/dictionaries/:dictCode/items` | 明确匿名公开；仅page/pageSize；安全投影分页 |
 
+## 1.1 管理页面（AF-035 / G6-01）
+
+后台页面位于`/auth/dictionaries`，由`AdminShell`要求`admin.dict.manage`；后端菜单可用页面目录仅在路由实际交付后登记此路径。页面复用本节API，不新增第二套字典服务或数据模型。分类和条目使用服务端分页、筛选及稳定的`sortOrder,id`顺序；表格列可对当前页排序。编码创建后不可修改，重复分类编码/条目值显示服务端409；分类/条目停用、软删除与公开过滤继续由API执行。插件归属分类只读，页面操作权限不替代API Guard。
+
 分页返回`{items,total,page,pageSize}`；page=[1,10000]、pageSize=[1,100]，默认1/20，越界/非整数/多余参数400。管理q≤64字符，status为active/disabled；sortOrder为[-10000,10000]整数。同层/分类条目均sortOrder升序、id升序，分页与total在同一RepeatableRead快照中计算。
 
 创建分类只允许`custom.`前缀的规范小写code（8–96字符）；条目itemValue为1–64字符小写标识（字母开头，允许分隔`.`/`_`/`-`）；分类名/标签为1–64字符非空白文字。description可null或≤256字符。默认status=active、sortOrder=0、isPublic=false；不使用通用凭据、业务数据或业务Prompt。

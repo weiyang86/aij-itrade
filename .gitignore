@@ -46,6 +46,7 @@ next-env.d.ts
 **/dist/
 **/build/
 **/.next/
+apps/web/.next-af035/
 **/coverage/
 .artifacts/
 *.tgz

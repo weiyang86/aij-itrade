@@ -10,7 +10,7 @@ const scopedNextVitals = nextVitals.map((config) => config.ignores ? config : {
 });
 
 export default tseslint.config(
-  { ignores: ["**/node_modules/**", "**/.next/**", "**/dist/**", "**/coverage/**", "**/._*", "**/next-env.d.ts", ".local-data/**", ".artifacts/**"] },
+  { ignores: ["**/node_modules/**", "**/.next/**", "**/.next-af035/**", "**/dist/**", "**/coverage/**", "**/._*", "**/next-env.d.ts", ".local-data/**", ".artifacts/**"] },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   ...scopedNextVitals,

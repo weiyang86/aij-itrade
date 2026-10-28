@@ -10,7 +10,7 @@ import { prepareAuthManual, stopAuthManual } from "./auth-manual.mjs";
 import { inspectApi } from "./readiness-manual.mjs";
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-function paths(task) { assert.ok(["AF-028", "AF-029", "AF-030", "AF-031", "AF-032", "AF-033"].includes(task)); const directory = join(repositoryRoot, ".artifacts", task.toLowerCase()); assertLocalPath(directory); return { directory, stateFile: join(directory, "web.json") }; }
+function paths(task) { assert.ok(["AF-028", "AF-029", "AF-030", "AF-031", "AF-032", "AF-033", "AF-035"].includes(task)); const directory = join(repositoryRoot, ".artifacts", task.toLowerCase()); assertLocalPath(directory); return { directory, stateFile: join(directory, "web.json") }; }
 function owned(state, actual) {
   assert.equal(acceptanceRecord("test", state.acceptanceId).task, state.task);
   assert.equal(actual.pid, state.process.pid); assert.ok(actual.ppid === state.process.ppid || actual.ppid === 1);
@@ -45,11 +45,11 @@ export async function prepareUi1(task) {
     await assertPortAvailable(3655); const api = await prepareAuthManual(task), runId = randomUUID();
     const logFile = join(directory, "web-" + runId + ".log"), fd = openSync(logFile, "wx", 0o600);
     const child = spawn(process.execPath, [resolve(repositoryRoot, "scripts/verification/ui1-web-host.mjs")], { cwd: resolve(repositoryRoot, "apps/web"), detached: true,
-      env: { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.TMPDIR, LANG: "C.UTF-8", LC_ALL: "C.UTF-8", NODE_ENV: "production", APP_ENV: "test", RUNTIME_PROFILE: "host", PROJECT_ID: "aij-foundation", AUTH_ENABLED: "false", DATABASE_ENABLED: "false", CLIENT_AUTH_ENABLED: "false", ENABLED_PLUGINS: "", WEB_PORT: "3655", API_PORT: "3656", WEB_URL: "http://localhost:3655", NEXT_PUBLIC_API_URL: "http://localhost:3656/api" }, stdio: ["ignore", fd, fd] });
+      env: { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.TMPDIR, LANG: "C.UTF-8", LC_ALL: "C.UTF-8", NODE_ENV: "production", APP_ENV: "test", RUNTIME_PROFILE: "host", PROJECT_ID: "aij-foundation", AUTH_ENABLED: "false", DATABASE_ENABLED: "false", CLIENT_AUTH_ENABLED: "false", ENABLED_PLUGINS: "", WEB_PORT: "3655", API_PORT: "3656", WEB_URL: "http://localhost:3655", NEXT_PUBLIC_API_URL: "http://localhost:3656/api", ...(task === "AF-035" ? { AIJ_NEXT_DIST_DIR: ".next-af035" } : {}) }, stdio: ["ignore", fd, fd] });
     closeSync(fd); assert.ok(child.pid); child.unref(); let actual;
     for (let i = 0; i < 30; i++) { actual = inspectApi(child.pid); if (actual?.birth && actual.cwd) break; await sleep(100); }
     assert.ok(actual); const state = { task, runId, status: "STARTING", process: actual, acceptanceId: api.acceptanceId, database: api.database, apiPid: api.pid, apiState: join(directory, "manual.json"), username: api.username, initialPasswordFile: api.initialPasswordFile,
-      loginUrl: "http://localhost:3655/login", adminUrl: "http://localhost:3655/admin", apiUrl: "http://localhost:3656/api", logFile, stopCommand: "node scripts/verification/ui1-manual.mjs stop --task " + task,
+      loginUrl: "http://localhost:3655/login", adminUrl: "http://localhost:3655/admin", dictionaryUrl: "http://localhost:3655/auth/dictionaries", apiUrl: "http://localhost:3656/api", logFile, stopCommand: "node scripts/verification/ui1-manual.mjs stop --task " + task,
       cleanup: "Retain synthetic database and credentials; stop only recorded processes, no reset/drop/down -v" };
     owned(state, actual); writeFileSync(stateFile, JSON.stringify(state, null, 2));
     try { await waitWeb(); state.status = "PREPARED"; writeFileSync(stateFile, JSON.stringify(state, null, 2)); return state; }

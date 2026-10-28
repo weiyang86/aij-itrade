@@ -7,18 +7,19 @@ import { join } from "node:path";
 import { acceptanceRecord, assertLocalPath, readDatabaseEnvironment, repositoryRoot, withDatabase } from "../database/connection.mjs";
 import { seedDatabase } from "../database/seed.mjs";
 
-export const UI2_TASKS = ["AF-030", "AF-031", "AF-032", "AF-033"];
+export const UI2_TASKS = ["AF-030", "AF-031", "AF-032", "AF-033", "AF-035"];
 const bcrypt = createRequire(join(repositoryRoot, "apps/api/package.json"))("bcryptjs");
 export async function prepareUi2Fixture(id, task) {
   assert.ok(UI2_TASKS.includes(task)); const lease = acceptanceRecord("test", id); assert.equal(lease.task, task);
-  const seed = await seedDatabase({ mode: "test", acceptanceId: id, generateCredentials: true, adminUsers: true, rbacManagement: true, menuManagement: true });
+  const seed = await seedDatabase({ mode: "test", acceptanceId: id, generateCredentials: true, adminUsers: true, rbacManagement: true, menuManagement: true, ...(task === "AF-035" ? { dictionaries: true } : {}) });
   const file = join(repositoryRoot, ".local-data/seed/test", lease.database, "ui2-accounts.json"); assertLocalPath(file);
   execFileSync("git", ["--no-optional-locks", "check-ignore", "--quiet", file], { cwd: repositoryRoot });
   const definitions = [
     { username: "ui2-reader", name: "只读观察员", permissions: ["aij.bootstrap.admin"] },
     { username: "ui2-empty", name: "未授权观察员", permissions: [] },
     { username: "ui2-user-manager", name: "用户管理员", permissions: ["admin.user.manage"] },
-    { username: "ui2-role-manager", name: "角色管理员", permissions: ["admin.role.manage"] }
+    { username: "ui2-role-manager", name: "角色管理员", permissions: ["admin.role.manage"] },
+    ...(task === "AF-035" ? [{ username: "ui2-dictionary-manager", name: "字典管理员", permissions: ["admin.dict.manage"] }] : [])
   ];
   const saved = existsSync(file) ? JSON.parse(readFileSync(file)) : null;
   if (saved) { assert.equal(saved.task, task); assert.equal(saved.database, lease.database); assert.equal(saved.instanceId, lease.instanceId); }
@@ -41,6 +42,7 @@ export async function prepareUi2Fixture(id, task) {
       const pages = [{ path: "/admin", title: "工作台", code: "aij.bootstrap.admin" }];
       if (task !== "AF-030") pages.push({ path: "/auth/admin-users", title: "管理员用户", code: "admin.user.manage" });
       if (["AF-032", "AF-033"].includes(task)) pages.push({ path: "/auth/roles", title: "角色与权限", code: "admin.role.manage" });
+      if (task === "AF-035") pages.push({ path: "/auth/dictionaries", title: "字典分类", code: "admin.dict.manage" });
       for (const [index, page] of pages.entries()) {
         const route = page.path === "/admin" ? "apps/web/app/admin/page.tsx" : "apps/web/app" + page.path + "/page.tsx";
         assert.ok(existsSync(join(repositoryRoot, route)), "Only delivered real routes can be seeded");
