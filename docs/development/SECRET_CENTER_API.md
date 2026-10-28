@@ -1,5 +1,7 @@
 # AF-023 密钥引用与受控配置API
 
+2026-10-28 AF-037增量：新增 `/auth/secrets` 管理页面，使用现有 SecretCenter API 和 `admin.secret.manage`，不新增服务端实现。页面列表只消费 API 安全投影；登记/轮换只提交引用字符串，检查/清除提交当前 `updatedAt`。页面不收集或展示密钥值，不回显 API 错误原文。configured 仅表示本机适配器状态。端到端集成与负责人浏览器验收以[AF-037执行记录](../execution/AF-037.md)为准；本地构建通过不代表 API/DB 测试通过。
+
 2026-10-20 AF-024当前人工入口为审计API，AF-023已接收、其旧人工API已停止；当前地址/账号与受控启停见[审计指南](AUDIT_LOG_API.md)。本页原阶段地址与PID保留历史，不能据此假定旧验收服务运行。
 
 F00 M06定向适配原Secret Center的引用/adapter/元数据/检查结构，唯一实现为API的SecretCenterModule。SecretRefPort通过useExisting公开同一个SecretCenterService，ConfigurationModule消费该端口；没有第二份Secret/审计/Prisma实现。Schema、两迁移、依赖和Web保持。
@@ -40,6 +42,12 @@ API不写入/接收密钥值，不创建真实SecretStore。prepare工具仅为�
 `private.integrationRef`写入另需admin.config.manage+admin.secret.manage，global仍需DB超级。普通配置角色不能借“已登记？”结果探测引用；仅保存规范引用字符串，无真实值进入ScopedConfig。Seed --secrets只注册权限定义；--configuration也登记这个显式依赖，不修复已有状态/授权，不种配置值。当前读取配置API继续隐藏敏感引用；公开project/context仍只有品牌和实际能力白名单。
 
 创建/轮换/清除/检查及每个配置重绑定的共享AuditLog与ConfigurationChange原子写入，仅资源ID/字段名/版本/操作者/关联ID和安全状态，不记录ref旧值/实际secret/request body。审计或变更插入失败整笔503回滚。权限撤销/角色停用对同JWT下一请求即时生效，菜单/CORS/自报permission/workspace不授予权限。
+
+### AF-037 SecretRef 管理页面
+
+页面位于 `http://localhost:3655/auth/secrets`，菜单与页面都使用 `admin.secret.manage`；API 仍独立执行认证、权限、项目环境命名空间、DTO 和版本检查。页面展示引用、provider、configured、状态和更新时间；详情不展示自由文本说明。新建只登记引用，轮换只提交新引用及当前 `expectedUpdatedAt`，检查与清除使用当前时间戳；不会向任何接口发送实际secret值。清除只禁用数据库引用，不删除env/local SecretStore内容。
+
+页面把409显示为引用版本冲突并提示重新检查，不显示响应原文、堆栈或secret。创建、检查、轮换和清除后的反馈只显示安全configured状态；未配置时仍明确失败闭合。列表/详情只信任服务端返回的 `id/ref/provider/status/configured/updatedAt`，渲染和错误提示不使用浏览器console。实际路由、后端菜单目录、执行器及真实数据库/HTTP测试见[AF-037执行记录](../execution/AF-037.md)。
 
 ## 4. 当前实际人工入口（待负责人执行）
 

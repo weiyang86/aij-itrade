@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
 
 const task = process.argv[2] ?? "AF-035";
-if (process.argv.length > 3 || !["AF-035", "AF-036"].includes(task)) {
-  process.stderr.write("Usage: web-build-isolated.mjs [AF-035|AF-036]\n");
+if (process.argv.length > 3 || !["AF-035", "AF-036", "AF-037"].includes(task)) {
+  process.stderr.write("Usage: web-build-isolated.mjs [AF-035|AF-036|AF-037]\n");
   process.exit(2);
 }
 const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => /^(PATH|HOME|TMPDIR|TMP|TEMP|SystemRoot|WINDIR|CI|LANG|LC_ALL|TZ)$/i.test(key)));
