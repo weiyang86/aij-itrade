@@ -260,7 +260,7 @@ test("failed explicit manual child exit is propagated and never produces PREPARE
 test("only registered auth and UI-1 manual tasks permit local auth/seed credential directories", async () => {
   const definition = databaseManualTask();
   definition.prepareManual.effects = { ...definition.prepareManual.effects, writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"] };
-  for (const taskId of ["AF-013", "AF-014", "AF-015", "AF-028", "AF-029"]) {
+  for (const taskId of ["AF-013", "AF-014", "AF-015", "AF-028", "AF-029", "AF-038"]) {
     const result = await runTask(taskId, { root: fixture(), registry: { [taskId]: definition }, log: () => {}, prepareManual: true });
     assert.equal(result.exitCode, 0); assert.equal(saved(result).status, "PREPARED");
   }
@@ -269,7 +269,7 @@ test("only registered auth and UI-1 manual tasks permit local auth/seed credenti
 test("registered auth and UI-1 preparation cannot extend to source or unrelated local directories", async () => {
   for (const path of [".env", "apps/api/", ".local-data/", ".local-data/other/", ".local-data/auth/../other/"]) {
     const definition = databaseManualTask(); definition.prepareManual.effects = { ...definition.prepareManual.effects, writes: [path] };
-    for (const taskId of ["AF-013", "AF-014", "AF-015", "AF-028", "AF-029"]) {
+    for (const taskId of ["AF-013", "AF-014", "AF-015", "AF-028", "AF-029", "AF-038"]) {
       const result = await runTask(taskId, { root: fixture(), registry: { [taskId]: definition }, log: () => {}, prepareManual: true });
       assert.equal(result.exitCode, 2); assert.equal(saved(result).manual.length, 0);
     }

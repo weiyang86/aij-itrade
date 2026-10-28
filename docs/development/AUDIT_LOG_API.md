@@ -1,5 +1,7 @@
 # AF-024 审计日志查询与脱敏API
 
+2026-10-28 AF-038增量：新增 `/auth/audit-logs` 管理查询页，复用本文件定义的 `/admin/logs` 与 `admin.log.read`。不增加审计查询/写入 owner、字段或原始日志导出。页面只呈现模块化安全投影；操作者姓名、IP、User-Agent、关联ID原值、前后快照、未知值始终隐藏，服务端 API 继续负责真正的授权与脱敏。
+
 2026-10-20，AF-023已由负责人接收。AuditQueryModule是查询的唯一实现，复用Prisma、JWT、RBAC、ManagementAccessService的数据库错误边界和既有AuditLog记录；AppModule只在AUTH_ENABLED时装配。未增加第二份写入Service、全局审计Interceptor或日志表。原登录、管理事务、权限拒绝写入owner保持，Schema/两迁移/依赖/Web不变。
 
 ## 1. 查询契约
@@ -72,3 +74,9 @@ Seed需显式--audit-logs注册admin.log.read定义，重复不改已有grant/�
 `pnpm run verify:task -- AF-024`首次整套exit0，246结构化有效项+2宿主；2前置+15step全0，无fail/skip/todo。继承AF-023227项，新增14 HTTP/DB项（含父项）和5 main项；Prisma validate/generate/API build、lint/typecheck均实际0。最终报告`/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation/.artifacts/verification/AF-024/run-a89Yzq/report.json`。独立node --test审计14项也exit0；未知AF-025及非法manual参数均2。
 
 真实分页/时间/筛选、登录及管理审计落库、401/403/跨issuer/伪造Token、恶意原始历史载荷与未知元数据脱敏、外Workspace排除、不重写历史、同JWT撤权和DB故障503/live200恢复/关闭零池均运行。不是打印成功/仅查文件存在/修改源码探针；不启停DB容器、不发外部真实消息/支付/模型请求。受管凭据及日志去敏检查、差异与所有命令见[AF-024执行记录](../execution/AF-024.md)。**Trea待复核、人工待验**；未提交/推送/发行/部署，Writer交付后停止，不接下一项。
+
+## 5. AF-038 审计日志页面契约
+
+页面路由为 `/auth/audit-logs`，菜单与页面声明 `admin.log.read`；API 仍独立检查 JWT、权限和本项目 core 范围。筛选字段直接映射现有 DTO：`module/action/status/resourceType/userId/resourceId/correlationId/startAt/endAt`，并使用服务端分页。时间必须是带时区的 ISO 8601。页面不新增自由文本全文搜索、原始载荷查询、导出、修改或删除操作。
+
+列表和详情只使用 `projectAudit` 当前投影；前端再次 allowlist module/action/status/method/path/ID 与 requestSummary 的字段名/权限码，不展示 `userName/ip/userAgent`、关联ID原值、before/after 原始快照或未知字段。unknown `workspaceId` 等参数仍由严格 DTO 400 拒绝；菜单隐藏和页面 `AdminShell` 不替代 API 403。目标 UI/API 地址、合成审计样例、验证状态和当前阻塞以 [AF-038 执行记录](../execution/AF-038.md) 为准。
