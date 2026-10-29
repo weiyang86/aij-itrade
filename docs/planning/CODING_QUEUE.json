@@ -647,17 +647,18 @@
       "NEXT-02 deferred/not accepted",
       "AF-025-A pending/not accepted"
     ],
-    "currentCard": "G12-02/AF-060",
+    "currentCard": "G12-03/AF-061",
     "startedAt": "2026-10-29T20:08:51.896Z",
     "baseline": ".artifacts/next-08/baseline.json",
     "writer": "Codex",
     "commit": true,
     "push": true,
     "completedInRun": [
-      "G12-01/AF-059 CODE_VERIFIED; 3/3 boundary audit tests and lint passed; per-card commit ready."
+      "G12-01/AF-059 CODE_VERIFIED; commit f73a1bdb6538154e767e2ddb3fc446dace3f0a84; not yet pushed (batch push deferred).",
+      "G12-02/AF-060 CODE_VERIFIED; final report run-pdBUWh: Core 3/3, built-host HTTP 1/1, boundary regression 3/3, API build/lint/typecheck pass; commit ready."
     ],
     "status": "RUNNING",
-    "effectiveHoursUsed": 0.5,
+    "effectiveHoursUsed": 2,
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
     "nextBatchAuthorized": false
   },
@@ -3399,14 +3400,144 @@
       },
       "git": {
         "branch": "dev",
+        "commit": "f73a1bdb6538154e767e2ddb3fc446dace3f0a84",
         "title": "包边界/导出清单与来源许可依赖审计",
+        "status": "COMMITTED_LOCAL",
+        "push": "deferred until NEXT-08 batch completion"
+      }
+    },
+    {
+      "alias": "G12-02",
+      "formalTaskId": "AF-060",
+      "title": "@aij/core关联ID策略与API宿主消费",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "batch": "NEXT-08",
+        "approvedAt": "2026-10-29T20:08:51.896Z",
+        "scope": "仅 NEXT-08 G12-01..G12-04；本卡创建并让 API 消费 @aij/core；批末提交/推送按负责人授权。"
+      },
+      "executionRecord": "docs/execution/AF-060.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "startedAt": "2026-10-29T20:12:34.667Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "f73a1bdb6538154e767e2ddb3fc446dace3f0a84",
+        "originDev": "41561c1f6f5d74cb9152f8246b705701dd30d091",
+        "worktree": "only prior-card commit SHA backfill in CODING_QUEUE.json; no inherited source diff",
+        "aheadBehind": "1 ahead before AF-060 changes",
+        "evidence": ".artifacts/next-08/AF-060-baseline.json",
+        "prerequisite": "AF-059 CODE_VERIFIED and exact-title local commit f73a1bdb6538154e767e2ddb3fc446dace3f0a84"
+      },
+      "completedAt": "2026-10-29T20:22:44.420Z",
+      "implementation": {
+        "summary": "Created a real private @aij/core package from the current API correlation owner and moved API correlation parsing/propagation out of the Nest adapter; API host imports the package through workspace:*.",
+        "schemaChanges": false,
+        "added": [
+          "packages/core/package.json",
+          "packages/core/src/index.ts",
+          "scripts/build-workspace-package.mjs",
+          "scripts/verification/core-package.test.mjs",
+          "scripts/verification/core-api-host.test.mjs",
+          "docs/execution/AF-060.md"
+        ],
+        "modified": [
+          "apps/api/package.json",
+          "apps/api/src/common/interceptors/correlation.interceptor.ts",
+          "pnpm-lock.yaml",
+          "scripts/verification/registry.mjs",
+          "scripts/verification/package-boundary.test.mjs",
+          "docs/development/PACKAGE_BOUNDARIES.md",
+          "docs/governance/SOURCE_PROVENANCE.md",
+          "docs/current/ARCHITECTURE.md",
+          "docs/current/CURRENT_STATE.md",
+          "docs/planning/CODING_QUEUE.json"
+        ]
+      },
+      "verification": {
+        "status": "PASS",
+        "report": ".artifacts/verification/AF-060/run-pdBUWh/report.json",
+        "prerequisites": {
+          "previous-card-code-verified": 0,
+          "node-24-workspace-package": 0
+        },
+        "stepExitCodes": {
+          "workspace-lockfile": 0,
+          "workspace-install": 0,
+          "core-package-build": 0,
+          "core-package-runtime-contract": 0,
+          "api-build": 0,
+          "api-built-host-http": 0,
+          "package-boundary-regression": 0,
+          "lint": 0,
+          "typecheck": 0
+        },
+        "testCounts": {
+          "core-package-runtime-contract": {
+            "passed": 3,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "api-built-host-http": {
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "package-boundary-regression": {
+            "passed": 3,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        },
+        "failedAttempts": [
+          {
+            "report": ".artifacts/verification/AF-060/run-3cGPqe/report.json",
+            "exitCode": 1,
+            "reason": "Lockfile-only did not materialize workspace dependency; API build could not resolve @aij/core.",
+            "remediation": "Added full offline workspace install step."
+          },
+          {
+            "report": ".artifacts/verification/AF-060/run-5Ndfi7/report.json",
+            "exitCode": 1,
+            "reason": "Sandbox EPERM for loopback HTTP host.",
+            "remediation": "Reran the same API test with narrow local execution permission; then registered a built-host HTTP test."
+          },
+          {
+            "report": ".artifacts/verification/AF-060/run-Ks4ZHK/report.json",
+            "exitCode": 2,
+            "reason": "Malformed empty verification step.",
+            "remediation": "Removed the empty step and reran."
+          },
+          {
+            "report": ".artifacts/verification/AF-060/run-XKrFX1/report.json",
+            "exitCode": 1,
+            "reason": "Lint found unused import in builder.",
+            "remediation": "Removed import and reran."
+          },
+          {
+            "report": ".artifacts/verification/AF-060/run-czrJDh/report.json",
+            "exitCode": 1,
+            "reason": "Boundary test regex did not escape literal asterisk.",
+            "remediation": "Corrected regex and reran full verification."
+          }
+        ]
+      },
+      "manualAcceptance": {
+        "status": "NO_PERSISTENT_MANUAL_SERVICE",
+        "reason": "Card validates package boundary, build and ephemeral owned API HTTP; no lasting address/account."
+      },
+      "git": {
+        "branch": "dev",
+        "title": "@aij/core关联ID策略与API宿主消费",
         "status": "COMMIT_READY",
         "push": "deferred until NEXT-08 batch completion"
       }
     }
   ],
-  "nextCardCandidate": "G12-02/AF-060",
-  "nextAuthorizedWork": "NEXT-08 is active. G12-02/AF-060 is current; G12-01/AF-059 CODE_VERIFIED and ready for its exact-title local commit. Do not start NEXT-09.",
+  "nextCardCandidate": "G12-03/AF-061",
+  "nextAuthorizedWork": "NEXT-08 is active. G12-03/AF-061 is current; AF-059 and AF-060 are CODE_VERIFIED, with AF-060 awaiting its exact-title local commit. Do not start NEXT-09.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-29",
     "source": "Owner instruction in the current chat",

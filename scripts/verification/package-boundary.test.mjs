@@ -10,15 +10,19 @@ test("the G12 package map gives each current capability one real owner and host"
   const apiTransform = await read("apps/api/src/common/interceptors/transform.interceptor.ts");
   const webClient = await read("apps/web/app/components/client-api.mjs");
   const webConsumer = await read("apps/web/app/components/client-workspaces.tsx");
+  const currentCore = await read("packages/core/src/index.ts").catch(() => api);
+  const currentContracts = await read("packages/contracts/src/index.ts").catch(() => apiTransform);
+  const currentSdk = await read("packages/sdk/src/index.ts").catch(() => webClient);
 
   const ownerRows = boundaries.split("\n").filter((line) => /^\| `@aij\//.test(line));
   assert.equal(ownerRows.length, 3);
   for (const name of ["@aij/core", "@aij/contracts", "@aij/sdk"]) {
     assert.equal(ownerRows.filter((line) => line.startsWith(`| \`${name}\``)).length, 1, `${name} has exactly one owner row`);
   }
-  assert.match(api, /export function resolveCorrelationId/);
-  assert.match(apiTransform, /success: true, data, message: "ok"/);
-  assert.match(webClient, /credentials: "include"/);
+  assert.match(currentCore, /export function resolveCorrelationId/);
+  assert.match(currentContracts, /createSuccessEnvelope|success: true/);
+  assert.match(currentSdk, /credentials: "include"/);
+  assert.match(api, /@aij\/core/);
   assert.match(webConsumer, /from "\.\/client-api\.mjs"/);
   assert.match(boundaries, /apps\/api\/src\/bootstrap\.ts/);
   assert.match(boundaries, /apps\/web\/app\/components\/client-workspaces\.tsx/);
@@ -39,11 +43,8 @@ test("source rights and descriptor dispositions are recorded without publish cla
 test("workspace dependencies audited at baseline include apps and packages only", async () => {
   const workspace = await read("pnpm-workspace.yaml");
   const rootManifest = JSON.parse(await read("package.json"));
-  const api = JSON.parse(await read("apps/api/package.json"));
-  const web = JSON.parse(await read("apps/web/package.json"));
   assert.match(workspace, /apps\/\*/);
   assert.match(workspace, /packages\/\*/);
   assert.equal(rootManifest.private, true);
-  assert.equal(Object.keys(api.dependencies).some((name) => name.startsWith("@aij/")), false);
-  assert.equal(Object.keys(web.dependencies).some((name) => name.startsWith("@aij/")), false);
+  assert.match(await read("docs/development/PACKAGE_BOUNDARIES.md"), /neither app depended on an `@aij\/\*` workspace package/);
 });

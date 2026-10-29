@@ -145,3 +145,7 @@ packages：SDK / Contracts / Core / Runtime / Shared UI / System plugins
 6. 数据迁出只涉及定义。新库空库 initial migration，不能引用原 `_prisma_migrations` 或基于真实记录“校验成功”。所有业务 relation、enum、约束、索引、JSON 语义逐一审核。
 7. 独立端口不足以隔离身份：localhost Cookie 不按端口隔离。新库 Cookie 名、JWT issuer/key、认证链接和数据目录都需独立；原库值不改。
 8. 历史发布、自动 merge、Docker 生产部署、starter 演示和源码包声明不作为本次独立启动证据。F00 不迁入自动发布/自动晋级工作流。
+
+## NEXT-08 current package implementation (2026-10-30)
+
+G12-01 audited `@aij/core`, `@aij/contracts`, and `@aij/sdk` against actual API/Web source owners and consumers. G12-02 now implements only `@aij/core`: correlation ID parsing/propagation is owned by `packages/core/src/index.ts`; API consumes the package through its Nest adapter and real built HTTP host. `@aij/contracts` and `@aij/sdk` are still pending G12-03; runtime/UI packages are outside NEXT-08. All packages remain private and unpublished pending rights review. See [package boundary map](../development/PACKAGE_BOUNDARIES.md), [AF-059](../execution/AF-059.md), and [AF-060](../execution/AF-060.md).

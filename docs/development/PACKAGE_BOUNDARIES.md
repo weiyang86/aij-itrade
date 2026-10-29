@@ -25,3 +25,9 @@ This document is the G12-01 audit for the repository state at `dev@41561c1f6f5d7
 2. A package is complete only when its actual host imports the package entry and the real host build/runtime check consumes it.
 3. Build output is generated from one package source owner. ESM and CommonJS outputs are distribution formats, not separately maintained implementations.
 4. `pnpm pack` smoke tests are local artifact checks. They do not publish packages or establish permission to distribute them.
+
+## G12-02 result: `@aij/core`
+
+`packages/core/src/index.ts` is now the only owner of correlation ID validation and request/response propagation. It has no Nest dependency. `apps/api` declares `@aij/core: workspace:*`; its Nest interceptor is a thin adapter that imports/re-exports the package function. The package exports ESM, CommonJS and declarations generated from this one TypeScript source. Generated output remains ignored build output. The built API was started on a task-owned OS-assigned loopback port and returned the caller's valid correlation ID while replacing an invalid one with a UUID.
+
+G12-02 code verification is recorded in [AF-060](../execution/AF-060.md). `@aij/contracts` and `@aij/sdk` remain the next G12 card; no completion is claimed for them here.

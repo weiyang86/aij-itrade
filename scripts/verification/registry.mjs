@@ -1579,3 +1579,106 @@ taskRegistry["AF-059"] = {
     effects: artifactOnly
   }]
 };
+
+const g12CoreFiles = [
+  "packages/core/package.json",
+  "packages/core/src/index.ts",
+  "scripts/build-workspace-package.mjs",
+  "scripts/verification/core-package.test.mjs",
+  "scripts/verification/core-api-host.test.mjs",
+  "apps/api/package.json",
+  "apps/api/src/common/interceptors/correlation.interceptor.ts",
+  "apps/api/test/assembly.test.ts",
+  "docs/current/ARCHITECTURE.md",
+  "docs/current/CURRENT_STATE.md",
+  "docs/development/PACKAGE_BOUNDARIES.md",
+  "docs/execution/AF-060.md",
+  "docs/governance/SOURCE_PROVENANCE.md",
+  "scripts/verification/package-boundary.test.mjs",
+  "docs/execution/AF-059.md",
+  "docs/planning/CODING_QUEUE.json",
+  "scripts/verification/registry.mjs"
+];
+taskRegistry["AF-060"] = {
+  title: "@aij/core关联ID策略与API宿主消费",
+  prerequisites: [{
+    id: "previous-card-code-verified",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';import{readFileSync}from'node:fs';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const p=q.taskExecutions.find(x=>x.formalTaskId==='AF-059');assert.equal(p?.status,'CODE_VERIFIED');assert.equal(p?.git?.commit,'f73a1bdb6538154e767e2ddb3fc446dace3f0a84');assert.equal(p?.git?.status,'COMMITTED_LOCAL');assert.equal(execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),'f73a1bdb6538154e767e2ddb3fc446dace3f0a84');assert.equal(execFileSync('git',['log','-1','--pretty=%s'],{encoding:'utf8'}).trim(),p.title);assert.ok(q.activeRun?.completedInRun?.some(x=>x.startsWith('G12-02/AF-060 CODE_VERIFIED')));console.log('AF-059 and AF-060 code verified; prior card committed with exact title');"],
+    files: ["docs/execution/AF-059.md", "docs/planning/CODING_QUEUE.json", "docs/development/PACKAGE_BOUNDARIES.md"],
+    verification: ["AF-059 is CODE_VERIFIED and locally committed with exact task title; AF-060 has completed its code verification in the authorized NEXT-08 batch"],
+    effects: artifactOnly
+  }, {
+    id: "node-24-workspace-package",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{readFileSync}from'node:fs';const p=JSON.parse(readFileSync('packages/core/package.json','utf8'));const api=JSON.parse(readFileSync('apps/api/package.json','utf8'));assert.equal(process.versions.node.split('.')[0],'24');assert.equal(p.name,'@aij/core');assert.equal(p.private,true);assert.equal(p.license,'UNLICENSED');assert.deepEqual(p.dependencies??{},{});assert.equal(api.dependencies['@aij/core'],'workspace:*');console.log('Node 24, private dependency-free @aij/core workspace package, and API consumer are configured');"],
+    files: ["packages/core/package.json", "apps/api/package.json", "pnpm-workspace.yaml"],
+    verification: ["Node 24; private/UNLICENSED @aij/core has no framework dependencies; API consumes it using workspace protocol"],
+    effects: artifactOnly
+  }],
+  steps: [{
+    id: "workspace-lockfile",
+    kind: "check",
+    command: ["pnpm", "install", "--lockfile-only", "--offline"],
+    files: ["pnpm-lock.yaml", "pnpm-workspace.yaml", "apps/api/package.json", "packages/core/package.json"],
+    verification: ["The actual workspace lock records @aij/core without importing source lockfiles or updating unrelated dependency versions"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-install",
+    kind: "check",
+    command: ["pnpm", "install", "--offline"],
+    files: ["pnpm-lock.yaml", "pnpm-workspace.yaml", "apps/api/package.json", "packages/core/package.json"],
+    verification: ["Offline install materializes the actual @aij/core workspace consumer link and uses no network or source repository dependencies"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/", "apps/api/node_modules/"] }
+  }, {
+    id: "core-package-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/core", "build"],
+    files: ["packages/core/package.json", "packages/core/src/index.ts", "scripts/build-workspace-package.mjs"],
+    verification: ["Builds CJS, ESM and typed entry points from the single TypeScript owner; @aij/core contains no Nest imports"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "packages/core/dist/"] }
+  }, {
+    id: "core-package-runtime-contract",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/core-package.test.mjs"],
+    testFiles: ["scripts/verification/core-package.test.mjs"],
+    files: ["packages/core/src/index.ts", "scripts/verification/core-package.test.mjs"],
+    verification: ["Three real assertions cover header ID acceptance, rejection fallback, request/response mutation and equivalent ESM/CommonJS exports"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "packages/core/dist/"] }
+  }, {
+    id: "api-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/package.json", "apps/api/src/common/interceptors/correlation.interceptor.ts", "packages/core/package.json", "packages/core/src/index.ts", "pnpm-lock.yaml"],
+    verification: ["The actual Nest API host compiles against @aij/core and keeps the Nest interceptor as a thin adapter"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "api-built-host-http",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/core-api-host.test.mjs"],
+    testFiles: ["scripts/verification/core-api-host.test.mjs"],
+    files: ["apps/api/src/bootstrap.ts", "apps/api/src/common/interceptors/correlation.interceptor.ts", "packages/core/src/index.ts", "scripts/verification/core-api-host.test.mjs"],
+    verification: ["Real built Nest API host binds an OS-assigned loopback port and consumes @aij/core: valid ID echoed, invalid ID replaced by UUID, HTTP health succeeds, owned app closes; no DB/fixed port"],
+    effects: { ...artifactOnly, services: ["owned ephemeral API HTTP host:127.0.0.1:0"] }
+  }, {
+    id: "package-boundary-regression",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/package-boundary.test.mjs"],
+    testFiles: ["scripts/verification/package-boundary.test.mjs"],
+    files: ["docs/development/PACKAGE_BOUNDARIES.md", "docs/governance/SOURCE_PROVENANCE.md", "apps/api/src/common/interceptors/correlation.interceptor.ts", "apps/api/src/common/interceptors/transform.interceptor.ts", "apps/web/app/components/client-api.mjs", "apps/web/app/components/client-workspaces.tsx", "packages/core/src/index.ts"],
+    verification: ["Three assertions keep the original source/license decision and baseline audit intact while confirming the correlation implementation now has one @aij/core owner"],
+    effects: artifactOnly
+  }, {
+    id: "lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: g12CoreFiles,
+    verification: ["ESLint has no warnings in the package, API adapter, tests or registration"],
+    effects: artifactOnly
+  }, {
+    id: "typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: g12CoreFiles,
+    verification: ["All workspace packages and API/Web hosts typecheck against the public core declarations"],
+    effects: artifactOnly
+  }]
+};
