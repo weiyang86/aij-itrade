@@ -1318,3 +1318,70 @@ taskRegistry["AF-055"] = {
     effects: artifactOnly
   }]
 };
+
+const g10IsolationFiles = [
+  ...g10ManagementFiles,
+  "scripts/verification/workspace-isolation-fixture.mjs",
+  "scripts/verification/workspace-isolation.test.mjs"
+];
+const g10IsolationEffects = {
+  writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/", ".local-data/auth/"],
+  services: ["local PostgreSQL test target:127.0.0.1:55433", "random AF-056 acceptance database", "owned ephemeral Nest HTTP host:127.0.0.1:0"],
+  testDatabase: true,
+  uniqueWriter: false
+};
+taskRegistry["AF-056"] = {
+  title: "跨Workspace隔离与身份混淆拒绝验收",
+  prerequisites: [{
+    id: "previous-card-code-verified",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const p=q.taskExecutions.find(x=>x.formalTaskId==='AF-055');assert.equal(p?.status,'CODE_VERIFIED');assert.equal(p.verification?.status,'PASS');assert.equal(q.activeRun?.batch,'NEXT-06');assert.equal(q.activeRun?.currentCard,'G10-04/AF-056');assert.ok(q.activeRun.authorizedCards.includes('G10-04/AF-056'));assert.match(readFileSync('docs/execution/AF-055.md','utf8'),/^# AF-055[\\s\\S]*?状态：`CODE_VERIFIED`/m);console.log('AF-055 prerequisite: CODE_VERIFIED; G10-04 explicitly authorized');"],
+    files: ["docs/execution/AF-055.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["G10-03 AF-055 is fully verified and committed; G10-04/AF-056 is the final explicitly authorized NEXT-06 card; NEXT-02 and AF-025-A remain unaccepted"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {checkDatabase} from './scripts/database/connection.mjs';const r=await checkDatabase('test');assert.equal(r.target.host,'127.0.0.1');assert.equal(r.target.port,55433);assert.equal(r.target.database,'aij_foundation_test');assert.equal(r.target.user,'aij_foundation_test');assert.equal(r.identity.database,r.target.database);assert.equal(r.identity.user,r.target.user);assert.equal(r.identity.sessionUser,r.target.user);assert.equal(r.identity.serverPort,5432);console.log(JSON.stringify({status:r.status,target:{host:r.target.host,port:r.target.port,database:r.target.database,user:r.target.user},identity:{database:r.identity.database,user:r.identity.user,sessionUser:r.identity.sessionUser,serverPort:r.identity.serverPort}}));"],
+    files: ["scripts/database/connection.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Read-only identity check validates this repository's loopback test PostgreSQL and role before a newly recorded AF-056 acceptance database is created; no fixed API port is used or stopped"],
+    effects: { writes: [".artifacts/"], services: ["local PostgreSQL test target:127.0.0.1:55433"], testDatabase: false, uniqueWriter: false }
+  }],
+  steps: [{
+    id: "target-runtime-seed-regression",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/test/runtime-environment.test.mjs", "scripts/test/project-configuration.test.mjs", "scripts/test/database-target.test.mjs", "scripts/verification/migration-cli.test.mjs", "scripts/verification/seed-cli.test.mjs"],
+    testFiles: ["scripts/test/runtime-environment.test.mjs", "scripts/test/project-configuration.test.mjs", "scripts/test/database-target.test.mjs", "scripts/verification/migration-cli.test.mjs", "scripts/verification/seed-cli.test.mjs"],
+    files: g10IsolationFiles,
+    verification: ["Explicit task allowlists, acceptance IDs, target separation and fail-closed runtime capability checks remain valid after registering AF-056"],
+    effects: artifactOnly
+  }, {
+    id: "api-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: g10IsolationFiles,
+    verification: ["The existing ClientWorkspacesModule, context guard and CRUD API build against the current Prisma schema; AF-056 adds no production schema or service implementation"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "workspace-isolation-http-database",
+    kind: "node-test",
+    timeoutMs: 300000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/workspace-isolation.test.mjs"],
+    testFiles: ["scripts/verification/workspace-isolation.test.mjs"],
+    files: g10IsolationFiles,
+    verification: ["Real HTTP and a new AF-056-owned PostgreSQL test database prove active member context success; anonymous and forged foreign Workspace selectors reject; role/permission/client/member headers cannot elevate; cross-Workspace membership mutation is 404; admin browser cookie/token is rejected by client auth and customer cookie/token is rejected by admin auth; persisted audit is credential-free and app pool closes"],
+    effects: g10IsolationEffects
+  }, {
+    id: "lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: g10IsolationFiles,
+    verification: ["Repository ESLint completes with zero warnings for AF-056 fixture, integration test and task registration"],
+    effects: artifactOnly
+  }, {
+    id: "typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: g10IsolationFiles,
+    verification: ["API and Web typechecks complete against the committed Workspace schema and generated Prisma client"],
+    effects: artifactOnly
+  }]
+};

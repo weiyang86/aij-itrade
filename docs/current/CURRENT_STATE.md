@@ -1,6 +1,6 @@
-# 当前执行状态（2026-10-29 NEXT-06 / G10-03 已代码校验，继续授权批次）
+# 当前执行状态（2026-10-29 NEXT-06 / G10-01 至 G10-04 代码校验完成，统一检查待执行）
 
-负责人已批准 NEXT-06 的 G10-01 至 G10-04，最多 4 卡/12 有效工程小时；AF-053/G10-01、AF-054/G10-02 和 AF-055/G10-03 已 `CODE_VERIFIED`。统一负责人检查与接收待批末执行，代码校验和本地提交均不等于负责人接收。NEXT-02 统一验收仍延期、未接收；AF-025-A 仍待确认、未接收。当前进入获批的 G10-04/AF-056，不进入 NEXT-07。
+负责人已批准 NEXT-06 的 G10-01 至 G10-04，最多 4 卡/12 有效工程小时；AF-053/G10-01 至 AF-056/G10-04 全部 `CODE_VERIFIED`。批次统一负责人检查、人工验收与接收待执行；代码校验和本地提交均不等于负责人接收。NEXT-02 统一验收仍延期、未接收；AF-025-A 仍待确认、未接收。NEXT-07 未授权，本轮停止在 NEXT-06。
 
 - AF-053/G10-01 Schema 与独立迁移：真实 PostgreSQL、validate/generate、API build、lint/typecheck 全通过；本地提交 `4ad6400`，未推送。详见 [AF-053](../execution/AF-053.md)。
 - AF-054/G10-02 Workspace 上下文解析与默认拒绝 Guard：`pnpm run verify:task -- AF-054` exit 0；9/9 结构化真实 HTTP/数据库用例通过，API build、lint/typecheck 均 exit 0。新库 `aij_foundation_af054_test_728be2cf9e84d84e` 只含本卡合成客户、Workspace、角色、权限和成员记录；证据 `.artifacts/verification/AF-054/run-UETJDG/report.json` 与 `.artifacts/af-054/workspace-context-728be2cf9e84d84e.json`。`GET /api/client/workspaces/context` 要求客户会话、`x-aij-workspace-id` 对应有效成员关系和 `workspace.context.read`；每请求从 DB 读取，伪造 Workspace/Role/Permission 不能扩大授权。Schema/migration、管理员 API、UI 未改。
@@ -855,3 +855,12 @@ AF-055 在 `dev@1539577a592da8f2c0a340453f4f460a0821dcfe` 的干净卡片基线�
 - 真实验证包括匿名 401、跨站写入 403、幂等冲突、成员分页与角色绑定、权限子集委派拒绝、状态下一请求生效、跨 Workspace ID 404、最后 OWNER 保护及并发离开串行化；未授权的管理员/Project身份没有成为客户租户边界。审计不含密码、哈希或 Token。临时 API 通过 OS loopback 端口运行后关闭，未触碰固定 3655/3656 服务。
 - 五次早期失败报告均保留并已修复后全量重跑通过，详情见 [AF-055执行记录](../execution/AF-055.md)。没有人工常驻服务或账号；负责人批末人工验收仍待执行。
 - AF-055 本地提交按卡片标题完成，不推送。NEXT-02 统一验收延期且未接收；AF-025-A 待确认且未接收。当前顺序卡为 G10-04/AF-056，任务执行记录见队列。
+
+## 43. NEXT-06 / AF-056 G10-04 Workspace 隔离与身份混淆验收
+
+AF-056 的开始基线为干净 `dev@99602aa1eaa72470bb73ae83a8d256d2b30455cb`；AF-055 已先按卡片标题提交。正式编号 AF-056 在本地执行记录与注册表均空闲后分配，本卡仅完成 G10-04 的真实 HTTP/数据库回归，没有扩展到 UI 或下一批。
+
+- `pnpm run verify:task -- AF-056` exit 0，报告 `.artifacts/verification/AF-056/run-6P4KKP/report.json`：运行环境/Seed 105/105、AF-056 隔离 HTTP/DB 5/5；API build、lint、typecheck 与数据库目标/前置检查均 exit 0，fail/skip/todo 为 0。隔离证据 `.artifacts/af-056/workspace-isolation-53c38c268373df84.json`。
+- 实际成功路径验证有效客户创建/选择所属 Workspace、B 客户作为 Alpha 的 MEMBER 获得仅有 `workspace.context.read`；拒绝路径验证匿名 401、foreign Workspace 403、伪造角色/权限/成员字段无效、跨 Workspace Membership ID 修改 404、admin/client cookie 与 Token 互相认证 401。该卡没有修改 production API、Schema、migration、页面或授权策略。
+- 只写新建随机验收库 `aij_foundation_af056_test_53c38c268373df84` 的合成数据，API 运行在 OS 临时 loopback 端口并已关闭。没有触碰 3655/3656 上的服务、没有清库、没有连接轻企来源。
+- AF-056 按卡片标题本地提交，不推送。NEXT-06 四卡代码校验完成，统一负责人检查/人工验收/接收 `PENDING`；NEXT-02 延期未接收，AF-025-A 待确认未接收。下一候选是 NEXT-07/G10-05，但仍 `PROPOSED_NOT_AUTHORIZED`，必须另行授权。

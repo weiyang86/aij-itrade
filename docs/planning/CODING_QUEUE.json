@@ -181,8 +181,8 @@
         "low": 16,
         "high": 20
       },
-      "status": "IN_PROGRESS",
-      "statusNote": "NEXT-06 G10-01/AF-053、G10-02/AF-054、G10-03/AF-055均CODE_VERIFIED；进入G10-04/AF-056，批末统一负责人检查待执行。NEXT-02及AF-025-A未接收。"
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "statusNote": "NEXT-06 G10-01/AF-053、G10-02/AF-054、G10-03/AF-055、G10-04/AF-056均CODE_VERIFIED；批次统一负责人检查/人工验收/接收待执行。NEXT-02及AF-025-A未接收。NEXT-07/G10-05未授权。"
     },
     {
       "id": "G11",
@@ -630,8 +630,8 @@
     "PROPOSED_NOT_AUTHORIZED",
     "PARTIALLY_ACCEPTED"
   ],
-  "nextAfterAuthorizedBatches": "按REMAINING_TASK_PROMPTS.md的依赖顺序逐批另行批准；G4需AF-025-A接收或本批明确批准叠加，G19需先选定场景。",
-  "status": "NEXT06_G10-03_CODE_VERIFIED",
+  "nextAfterAuthorizedBatches": "NEXT-06 G10-01..G10-04 已全部 CODE_VERIFIED；批次统一负责人检查/接收仍待执行。下一候选 NEXT-07/G10-05..G10-06 为 PROPOSED_NOT_AUTHORIZED，必须另行批准后开始。NEXT-02 仍延期未接收；AF-025-A 仍待确认。按依赖顺序执行，不自动接续。",
+  "status": "NEXT06_CODE_VERIFIED_OWNER_CHECK_PENDING",
   "activeRun": {
     "batch": "NEXT-06",
     "authorizedCards": [
@@ -655,15 +655,16 @@
     "completedInRun": [
       "G10-01/AF-053",
       "G10-02/AF-054",
-      "G10-03/AF-055"
+      "G10-03/AF-055",
+      "G10-04/AF-056"
     ],
-    "status": "G10-03_CODE_VERIFIED_COMMIT_PENDING",
-    "effectiveHoursUsed": 1.5,
+    "status": "OWNER_CHECK_PENDING",
+    "effectiveHoursUsed": 2,
     "effectiveHoursBasis": "粗略估算的有效实现和校验时间，不计等待；不是精确计时；批次上限12小时",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
     "nextBatchAuthorized": false,
-    "lastCardCompletedAt": "2026-10-29T13:16:13.600Z",
-    "startedCurrentCardAt": "2026-10-29T12:58:05.027Z"
+    "lastCardCompletedAt": "2026-10-29T13:26:52.114Z",
+    "startedCurrentCardAt": "2026-10-29T13:24:14.444Z"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -671,7 +672,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "NEXT-06",
+  "recommendedNextBatch": "NEXT-07",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -1146,7 +1147,7 @@
         "G10-03",
         "G10-04"
       ],
-      "status": "AUTHORIZED_IN_PROGRESS",
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
       "estimateHours": {
         "low": 10,
         "high": 12
@@ -2991,14 +2992,73 @@
       },
       "startedAt": "2026-10-29T12:58:05.027Z",
       "completedAt": "2026-10-29T13:16:13.600Z"
+    },
+    {
+      "alias": "G10-04",
+      "formalTaskId": "AF-056",
+      "title": "跨Workspace隔离与身份混淆拒绝验收",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "batch": "NEXT-06",
+        "approvedAt": "2026-10-29T12:26:05Z",
+        "scope": "仅 NEXT-06 G10-01 至 G10-04；允许 NEXT-02 待验状态叠加但不接收；AF-025-A仍待确认；逐卡本地提交，不推送"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "99602aa1eaa72470bb73ae83a8d256d2b30455cb",
+        "evidence": ".artifacts/next-06/AF-056-baseline.json",
+        "prerequisite": "G10-03/AF-055 CODE_VERIFIED and committed; NEXT-02 code verified with owner acceptance deferred; AF-025-A pending/not accepted",
+        "staged": false,
+        "trackedModified": 0,
+        "untracked": 0
+      },
+      "executionRecord": "docs/execution/AF-056.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "verification": {
+        "registered": true,
+        "status": "PASS",
+        "tests": 110,
+        "testFailures": 0,
+        "skipped": 0,
+        "todo": 0,
+        "steps": [
+          "previous-card-code-verified",
+          "test-database-target",
+          "target-runtime-seed-regression",
+          "api-build",
+          "workspace-isolation-http-database",
+          "lint",
+          "typecheck"
+        ],
+        "stepExitCodes": {
+          "previous-card-code-verified": 0,
+          "test-database-target": 0,
+          "target-runtime-seed-regression": 0,
+          "api-build": 0,
+          "workspace-isolation-http-database": 0,
+          "lint": 0,
+          "typecheck": 0
+        },
+        "testFiles": [
+          "scripts/test/runtime-environment.test.mjs",
+          "scripts/test/project-configuration.test.mjs",
+          "scripts/test/database-target.test.mjs",
+          "scripts/verification/migration-cli.test.mjs",
+          "scripts/verification/seed-cli.test.mjs",
+          "scripts/verification/workspace-isolation.test.mjs"
+        ],
+        "report": ".artifacts/verification/AF-056/run-6P4KKP/report.json",
+        "startedAt": "2026-10-29T13:26:30.405Z",
+        "completedAt": "2026-10-29T13:26:52.114Z",
+        "failedAttempts": [],
+        "remediation": null
+      },
+      "startedAt": "2026-10-29T13:24:14.444Z",
+      "completedAt": "2026-10-29T13:26:52.114Z"
     }
   ],
-  "nextCardCandidate": "G10-04/AF-056",
-  "nextAuthorizedWork": {
-    "batch": "NEXT-06",
-    "card": "G10-04/AF-056",
-    "title": "跨Workspace隔离与身份混淆拒绝验收"
-  },
+  "nextCardCandidate": "G10-05 / NEXT-07 (PROPOSED_NOT_AUTHORIZED)",
+  "nextAuthorizedWork": null,
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-29",
     "source": "Owner instruction in the current chat",
