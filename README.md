@@ -1,6 +1,6 @@
 # AIJ Foundation
 
-2026-10-29 当前批次：NEXT-06/G10-01至G10-04（AF-053–AF-056）已全部通过代码校验并按卡提交；批次状态为 `OWNER_CHECK_PENDING`，统一负责人检查、人工验收与接收待执行。测试使用独立合成 Workspace 和 PostgreSQL，HTTP 绑定临时 loopback 端口，没有接管3655/3656。NEXT-02统一验收仍延期、未接收；AF-025-A仍待确认、未接收。NEXT-07/G10-05至G10-06 是下一候选，尚未获批。本地 `dev` 是唯一开发分支，`main` 保持稳定基线。详见[当前状态](docs/current/CURRENT_STATE.md)、[G10 Workspace上下文契约](docs/development/CUSTOMER_WORKSPACE_SCHEMA.md)、[AF-053](docs/execution/AF-053.md)至[AF-056](docs/execution/AF-056.md)、[队列](docs/planning/CODING_QUEUE.json)。
+2026-10-29 当前批次：NEXT-06/G10-01至G10-04（AF-053–AF-056）已全部通过代码校验并按卡提交；批次状态为 `OWNER_CHECK_PENDING`，统一负责人检查、人工验收与接收待执行。负责人已授权将提交序列快进推送至 `origin/dev`，当前本地 `dev` 与云端 `origin/dev` 同步；`main` 保持稳定基线。本地仅 `dev` 是开发分支。测试使用独立合成 Workspace 和 PostgreSQL，HTTP 绑定临时 loopback 端口，没有接管3655/3656。NEXT-02统一验收仍延期、未接收；AF-025-A仍待确认、未接收。NEXT-07/G10-05至G10-06 是下一候选，尚未获批。详见[当前状态](docs/current/CURRENT_STATE.md)、[G10 Workspace上下文契约](docs/development/CUSTOMER_WORKSPACE_SCHEMA.md)、[AF-053](docs/execution/AF-053.md)至[AF-056](docs/execution/AF-056.md)、[队列](docs/planning/CODING_QUEUE.json)。
 
 以下 UI-2 交付段落为历史快照，不代表 NEXT-03 的当前卡、服务或进程状态：
 
