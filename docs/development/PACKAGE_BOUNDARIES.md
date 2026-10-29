@@ -38,4 +38,12 @@ G12-02 code verification is recorded in [AF-060](../execution/AF-060.md).
 
 `@aij/sdk` now owns browser request construction, response-envelope validation, credentialed no-store fetch behavior, workspace selector header handling, and safe request-error messages. It depends only on the workspace `@aij/contracts` package and browser platform APIs. The Web `client-api.mjs` module is a thin adapter that supplies `NEXT_PUBLIC_API_URL`; existing pages continue through that adapter, while its declaration resolves the public SDK types.
 
-Both packages are private, local-only, and `UNLICENSED`. Their ESM, CommonJS, and type entry points are generated from one TypeScript owner with the workspace builder. Generated output is ignored. No package is published and no source prototype was copied. Build/typecheck/consumer evidence is recorded in [AF-061](../execution/AF-061.md). G12-04 still owns packed-tarball and dual-consumer smoke verification.
+Both packages are private, local-only, and `UNLICENSED`. Their ESM, CommonJS, and type entry points are generated from one TypeScript owner with the workspace builder. Generated output is ignored. No package is published and no source prototype was copied. Build/typecheck/consumer evidence is recorded in [AF-061](../execution/AF-061.md); packed-tarball and ESM/CJS consumer verification completed under [AF-062](../execution/AF-062.md).
+
+## G12-04 result: packed exports and consumer compatibility
+
+AF-062 verified `@aij/core`, `@aij/contracts`, and `@aij/sdk` through actual `pnpm pack` tarballs. Each packed manifest retains `private: true`, `UNLICENSED`, `files: ["dist"]`, and import/require runtime plus declaration conditions. The tarballs contain ESM, CommonJS, `.d.ts`, `.d.mts`, and `.d.cts` entry files.
+
+An isolated consumer installed the local tarballs offline, executed ESM and CommonJS imports, and compiled separate `.mts` and `.cts` consumers with NodeNext resolution. The SDK's packed dependency on contracts was overridden to the local contracts tarball inside that isolated consumer; no registry publish or external lookup was used. The packed consumer passed 5/5 subtests, package ownership regression passed 3/3, and the API/Web builds and lint/typecheck passed. Full details and failure repairs are recorded in [AF-062](../execution/AF-062.md).
+
+These checks establish local archive and consumer compatibility only. The packages remain unpublished and private; rights to distribute source-derived material remain unresolved and are not inferred from passing pack tests.

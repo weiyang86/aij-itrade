@@ -1813,3 +1813,131 @@ taskRegistry["AF-061"] = {
     effects: artifactOnly
   }]
 };
+
+const g12PackFiles = [
+  "packages/core/package.json",
+  "packages/core/src/index.ts",
+  "packages/contracts/package.json",
+  "packages/contracts/src/index.ts",
+  "packages/sdk/package.json",
+  "packages/sdk/src/index.ts",
+  "packages/sdk/test/contracts-sdk.test.mjs",
+  "scripts/build-workspace-package.mjs",
+  "scripts/verification/package-pack-smoke.test.mjs",
+  "scripts/verification/package-boundary.test.mjs",
+  "scripts/verification/registry.mjs",
+  "scripts/verification/web-build-isolated.mjs",
+  "apps/api/package.json",
+  "apps/api/src/common/interceptors/correlation.interceptor.ts",
+  "apps/api/src/common/interceptors/transform.interceptor.ts",
+  "apps/web/package.json",
+  "apps/web/app/components/client-api.mjs",
+  "apps/web/app/components/client-api.d.mts",
+  "apps/web/app/components/client-workspaces.tsx",
+  "pnpm-lock.yaml",
+  ".gitignore",
+  "eslint.config.mjs",
+  "docs/development/PACKAGE_BOUNDARIES.md",
+  "docs/governance/SOURCE_PROVENANCE.md",
+  "docs/current/ARCHITECTURE.md",
+  "docs/current/CURRENT_STATE.md",
+  "docs/execution/AF-062.md",
+  "docs/planning/CODING_QUEUE.json"
+];
+taskRegistry["AF-062"] = {
+  title: "package exports/types/ESM-CJS 与单 owner 回归；拒绝空 descriptor 包",
+  prerequisites: [{
+    id: "previous-card-and-current-card-code-verified",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';import{readFileSync}from'node:fs';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const p=q.taskExecutions.find(x=>x.formalTaskId==='AF-061');const current=q.taskExecutions.find(x=>x.formalTaskId==='AF-062');assert.equal(p?.status,'CODE_VERIFIED');assert.equal(p?.verification?.status,'PASS');assert.equal(p?.git?.commit,'3d65779530f8c9ef1935f31d7ce3f927409447b0');assert.equal(p?.git?.status,'COMMITTED_LOCAL');assert.equal(execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),'3d65779530f8c9ef1935f31d7ce3f927409447b0');assert.equal(execFileSync('git',['log','-1','--pretty=%s'],{encoding:'utf8'}).trim(),p.title);assert.equal(current?.status,'CODE_VERIFIED');assert.equal(q.activeRun?.currentCard,null);assert.equal(q.formalTaskIdAssignments?.ids?.['G12-04'],'AF-062');console.log('AF-061 remains committed; AF-062 is assigned and code verified as the final authorized NEXT-08 card');"],
+    files: ["docs/execution/AF-061.md", "docs/planning/CODING_QUEUE.json", "packages/contracts/package.json", "packages/sdk/package.json"],
+    verification: ["AF-061 is CODE_VERIFIED and committed with its exact title; AF-062 is assigned and code verified as the last authorized NEXT-08 card"],
+    effects: artifactOnly
+  }, {
+    id: "package-export-contract",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{readFileSync}from'node:fs';import{taskRegistry}from'./scripts/verification/registry.mjs';const names=['core','contracts','sdk'];for(const name of names){const p=JSON.parse(readFileSync('packages/'+name+'/package.json','utf8'));assert.equal(p.name,'@aij/'+name);assert.equal(p.private,true);assert.equal(p.license,'UNLICENSED');assert.deepEqual(p.files,['dist']);assert.equal(p.main,'./dist/index.cjs');assert.equal(p.module,'./dist/index.mjs');for(const condition of ['import','require']){assert.ok(p.exports['.'][condition].default);assert.ok(p.exports['.'][condition].types)}}const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const task=taskRegistry['AF-062'];assert.ok(task?.steps?.some(step=>step.testFiles?.includes('scripts/verification/package-pack-smoke.test.mjs')));assert.equal(q.taskExecutions.filter(x=>x.formalTaskId==='AF-062').length,1);console.log('Three private packages expose import/require runtime and declaration conditions; AF-062 has a unique queue row and real packed-consumer test');"],
+    files: ["packages/core/package.json", "packages/contracts/package.json", "packages/sdk/package.json", "docs/planning/CODING_QUEUE.json", "scripts/verification/registry.mjs"],
+    verification: ["All three manifests specify private UNLICENSED packages with ESM/CommonJS and matching type conditions; registered AF-062 and queue row are unique"],
+    effects: artifactOnly
+  }],
+  steps: [{
+    id: "core-package-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/core", "build"],
+    files: ["packages/core/package.json", "packages/core/src/index.ts", "scripts/build-workspace-package.mjs"],
+    verification: ["Builds the actual core implementation to ESM/CJS and type declarations from one source owner"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "packages/core/dist/"] }
+  }, {
+    id: "contracts-package-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/contracts", "build"],
+    files: ["packages/contracts/package.json", "packages/contracts/src/index.ts", "scripts/build-workspace-package.mjs"],
+    verification: ["Builds the actual success envelope contract to ESM/CJS and type declarations from one source owner"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "packages/contracts/dist/"] }
+  }, {
+    id: "sdk-package-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/sdk", "build"],
+    files: ["packages/sdk/package.json", "packages/sdk/src/index.ts", "packages/contracts/package.json", "packages/contracts/src/index.ts", "scripts/build-workspace-package.mjs"],
+    verification: ["Builds the actual SDK against contracts and emits ESM/CJS and declaration entry points from one owner"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "packages/sdk/dist/"] }
+  }, {
+    id: "packed-package-consumer-smoke",
+    kind: "node-test",
+    timeoutMs: 300000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/package-pack-smoke.test.mjs"],
+    testFiles: ["scripts/verification/package-pack-smoke.test.mjs"],
+    files: ["scripts/verification/package-pack-smoke.test.mjs", "packages/core/package.json", "packages/core/src/index.ts", "packages/contracts/package.json", "packages/contracts/src/index.ts", "packages/sdk/package.json", "packages/sdk/src/index.ts", "pnpm-lock.yaml"],
+    verification: ["Real pnpm pack tarballs for all three packages; verify packed ESM/CJS/declaration files and manifests; offline install into an isolated temp consumer; execute ESM/CommonJS runtime consumers and typecheck separate .mts/.cts consumers through import/require exports"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "packages/core/dist/", "packages/contracts/dist/", "packages/sdk/dist/"] }
+  }, {
+    id: "package-boundary-regression",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/package-boundary.test.mjs"],
+    testFiles: ["scripts/verification/package-boundary.test.mjs"],
+    files: ["docs/development/PACKAGE_BOUNDARIES.md", "docs/governance/SOURCE_PROVENANCE.md", "packages/core/src/index.ts", "packages/contracts/src/index.ts", "packages/sdk/src/index.ts", "apps/api/src/common/interceptors/correlation.interceptor.ts", "apps/api/src/common/interceptors/transform.interceptor.ts", "apps/web/app/components/client-api.mjs", "apps/web/app/components/client-workspaces.tsx"],
+    verification: ["Single-owner regression for core/contracts/SDK, actual API and Web consumers, thin adapters, and retained source-rights restrictions"],
+    effects: artifactOnly
+  }, {
+    id: "api-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/package.json", "apps/api/src/common/interceptors/correlation.interceptor.ts", "apps/api/src/common/interceptors/transform.interceptor.ts", "packages/core/package.json", "packages/contracts/package.json", "pnpm-lock.yaml"],
+    verification: ["Actual API application compiles with both core and contracts workspace imports"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "web-typecheck",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/web", "typecheck"],
+    files: ["apps/web/package.json", "apps/web/app/components/client-api.mjs", "apps/web/app/components/client-api.d.mts", "apps/web/app/components/client-workspaces.tsx", "packages/sdk/package.json"],
+    verification: ["Actual Web Workspace consumer resolves packed-public SDK declarations through the environment adapter"],
+    effects: artifactOnly
+  }, {
+    id: "web-production-build",
+    kind: "check",
+    command: [process.execPath, "scripts/verification/web-build-isolated.mjs", "AF-062"],
+    files: ["scripts/verification/web-build-isolated.mjs", "apps/web/next.config.mjs", "apps/web/app/components/client-workspaces.tsx", "packages/sdk/package.json", "packages/sdk/src/index.ts"],
+    verification: ["Actual Next production build resolves SDK ESM package entry while writing only to the isolated AF-062 dist directory and restoring tsconfig"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/web/.next-af062/"] }
+  }, {
+    id: "lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: g12PackFiles,
+    verification: ["Repository ESLint apps/scripts quality gate passes"],
+    effects: artifactOnly
+  }, {
+    id: "package-lint",
+    kind: "check",
+    command: ["pnpm", "exec", "eslint", "packages/core/src/index.ts", "packages/contracts/src/index.ts", "packages/sdk/src/index.ts", "packages/sdk/test/contracts-sdk.test.mjs", "--max-warnings=0"],
+    files: ["packages/core/src/index.ts", "packages/contracts/src/index.ts", "packages/sdk/src/index.ts", "packages/sdk/test/contracts-sdk.test.mjs"],
+    verification: ["Package source and package runtime tests are linted directly with zero warnings"],
+    effects: artifactOnly
+  }, {
+    id: "typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: g12PackFiles,
+    verification: ["API and Web workspaces typecheck against the public package declarations after pack smoke"],
+    effects: artifactOnly
+  }]
+};

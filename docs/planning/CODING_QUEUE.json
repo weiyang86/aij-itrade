@@ -632,8 +632,8 @@
     "PROPOSED_NOT_AUTHORIZED",
     "PARTIALLY_ACCEPTED"
   ],
-  "nextAfterAuthorizedBatches": "NEXT-08 G12-01/AF-059 through G12-04/AF-062 are authorized in dependency order; commit each verified card locally, push only after batch completion. Stop after four cards; NEXT-09 remains unauthorized. NEXT-02 remains deferred/not accepted; AF-025-A remains pending/not accepted.",
-  "status": "NEXT08_IN_PROGRESS",
+  "nextAfterAuthorizedBatches": "NEXT-08 G12-01/AF-059 through G12-04/AF-062 are code verified; finalize the exact-title local AF-062 commit and fast-forward push dev as authorized, then stop for unified owner check. Do not start NEXT-09. NEXT-02 and AF-025-A remain unaccepted.",
+  "status": "NEXT08_CODE_VERIFIED_COMMIT_READY",
   "activeRun": {
     "batch": "NEXT-08",
     "authorizedCards": [
@@ -647,7 +647,7 @@
       "NEXT-02 deferred/not accepted",
       "AF-025-A pending/not accepted"
     ],
-    "currentCard": "G12-03/AF-061",
+    "currentCard": null,
     "startedAt": "2026-10-29T20:08:51.896Z",
     "baseline": ".artifacts/next-08/baseline.json",
     "writer": "Codex",
@@ -656,9 +656,10 @@
     "completedInRun": [
       "G12-01/AF-059 CODE_VERIFIED; commit f73a1bdb6538154e767e2ddb3fc446dace3f0a84; not yet pushed (batch push deferred).",
       "G12-02/AF-060 CODE_VERIFIED; commit 37c0102859caf007d63012066034b7212f5e3276; push deferred until NEXT-08 batch completion.",
-      "G12-03/AF-061 CODE_VERIFIED; final report run-gmGJ1E: 13 assertions, API/Web build and typecheck, lint/package-lint pass; exact-title local commit pending."
+      "G12-03/AF-061 CODE_VERIFIED; final report run-gmGJ1E (13 assertions, API/Web builds and quality gates pass); exact-title commit 3d65779530f8c9ef1935f31d7ce3f927409447b0; push deferred until NEXT-08 batch completion.",
+      "G12-04/AF-062 CODE_VERIFIED; final report run-od0AUr (5/5 packed-consumer, 3/3 package-boundary, all 11 registered steps and both prerequisites exit 0); exact-title local card commit is next, then batch push."
     ],
-    "status": "RUNNING",
+    "status": "CODE_VERIFIED_COMMIT_READY",
     "effectiveHoursUsed": 2,
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
     "nextBatchAuthorized": false
@@ -1258,7 +1259,7 @@
         "G12-03",
         "G12-04"
       ],
-      "status": "AUTHORIZED_IN_PROGRESS",
+      "status": "CODE_VERIFIED_CARD_COMMIT_READY_BATCH_PUSH_PENDING",
       "estimateHours": {
         "low": 10,
         "high": 12
@@ -1272,6 +1273,29 @@
         "G12-02": "AF-060",
         "G12-03": "AF-061",
         "G12-04": "AF-062"
+      },
+      "completedAt": "2026-10-29T20:43:54.000Z",
+      "executionProgress": {
+        "completed": [
+          "G12-01/AF-059 CODE_VERIFIED",
+          "G12-02/AF-060 CODE_VERIFIED",
+          "G12-03/AF-061 CODE_VERIFIED",
+          "G12-04/AF-062 CODE_VERIFIED"
+        ],
+        "remaining": [],
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "nextBatchAuthorized": false,
+        "verification": ".artifacts/verification/AF-062/run-od0AUr/report.json",
+        "tests": 8,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cardCommits": {
+          "AF059": "f73a1bdb6538154e767e2ddb3fc446dace3f0a84",
+          "AF060": "37c0102859caf007d63012066034b7212f5e3276",
+          "AF061": "3d65779530f8c9ef1935f31d7ce3f927409447b0",
+          "AF062": "READY_AFTER_CARD_COMMIT"
+        }
       }
     },
     {
@@ -3648,20 +3672,123 @@
       },
       "git": {
         "branch": "dev",
-        "commit": null,
+        "commit": "3d65779530f8c9ef1935f31d7ce3f927409447b0",
         "title": "@aij/contracts / SDK 最小 API 与实际 consumer 编译契约",
-        "status": "COMMIT_READY",
+        "status": "COMMITTED_LOCAL",
         "push": "deferred until NEXT-08 batch completion"
       },
       "completedAt": "2026-10-29T20:36:26.489Z"
+    },
+    {
+      "alias": "G12-04",
+      "formalTaskId": "AF-062",
+      "title": "package exports/types/ESM-CJS 与单 owner 回归；拒绝空 descriptor 包",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "batch": "NEXT-08",
+        "approvedAt": "2026-10-29T20:08:51.896Z",
+        "scope": "仅 NEXT-08 G12-01..G12-04；校验三包pack exports/types/ESM-CJS/单owner与真实packed consumer；每卡提交，批末推送，不发布。"
+      },
+      "executionRecord": "docs/execution/AF-062.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "startedAt": "2026-10-29T20:40:10.550Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "3d65779530f8c9ef1935f31d7ce3f927409447b0",
+        "originDev": "06cf9ba0b2b259da37bb3d7b5ad17ad64a2b3a58",
+        "worktree": "clean after AF-061 exact-title local commit",
+        "evidence": ".artifacts/next-08/AF-062-baseline.json",
+        "prerequisite": "AF-061 CODE_VERIFIED and exact-title local commit 3d65779530f8c9ef1935f31d7ce3f927409447b0"
+      },
+      "implementation": {
+        "summary": "Verified all three real package archives and actual offline consumers across ESM, CommonJS, and declarations; packages remain private and unpublished, with one implementation owner each.",
+        "schemaChanges": false,
+        "added": [
+          "scripts/verification/package-pack-smoke.test.mjs",
+          "docs/execution/AF-062.md"
+        ],
+        "modified": [
+          "scripts/verification/registry.mjs",
+          "scripts/verification/web-build-isolated.mjs",
+          ".gitignore",
+          "eslint.config.mjs",
+          "docs/planning/CODING_QUEUE.json",
+          "README.md",
+          "docs/current/CURRENT_STATE.md",
+          "docs/development/PACKAGE_BOUNDARIES.md"
+        ]
+      },
+      "verification": {
+        "status": "PASS",
+        "report": ".artifacts/verification/AF-062/run-od0AUr/report.json",
+        "prerequisites": {
+          "previous-card-and-current-card-code-verified": 0,
+          "package-export-contract": 0
+        },
+        "stepExitCodes": {
+          "core-package-build": 0,
+          "contracts-package-build": 0,
+          "sdk-package-build": 0,
+          "packed-package-consumer-smoke": 0,
+          "package-boundary-regression": 0,
+          "api-build": 0,
+          "web-typecheck": 0,
+          "web-production-build": 0,
+          "lint": 0,
+          "package-lint": 0,
+          "typecheck": 0
+        },
+        "testCounts": {
+          "packed-package-consumer-smoke": {
+            "passed": 5,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "package-boundary-regression": {
+            "passed": 3,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        },
+        "failedAttempts": [
+          {
+            "report": ".artifacts/verification/AF-062/run-fI7oVm/report.json",
+            "exitCode": 1,
+            "reason": "pnpm --filter <package> pack was interpreted as recursive and rejected by pnpm 10.",
+            "remediation": "Run pnpm pack with the package directory as cwd."
+          },
+          {
+            "command": "node --test scripts/verification/package-pack-smoke.test.mjs",
+            "exitCode": 1,
+            "reason": "ExFAT AppleDouble ._*.tgz sidecar was counted as an additional archive.",
+            "remediation": "Exclude AppleDouble sidecars from the generated tarball list."
+          },
+          {
+            "command": "node --test scripts/verification/package-pack-smoke.test.mjs",
+            "exitCode": 1,
+            "reason": "pnpm attempted writes to the user-level store (EPERM) and offline metadata resolution for the SDK workspace dependency.",
+            "remediation": "Use an artifact-local pnpm store and override the packed SDK dependency to the local contracts tarball in the isolated offline consumer."
+          }
+        ]
+      },
+      "git": {
+        "branch": "dev",
+        "commit": null,
+        "title": "package exports/types/ESM-CJS 与单 owner 回归；拒绝空 descriptor 包",
+        "status": "COMMIT_READY",
+        "push": "authorized after NEXT-08 final card commit"
+      },
+      "completedAt": "2026-10-29T20:43:54.000Z"
     }
   ],
-  "nextCardCandidate": "G12-03/AF-061",
-  "nextAuthorizedWork": "NEXT-08 G12-03/AF-061 code verification passed; make the exact-title local card commit before transitioning to G12-04/AF-062. Do not start NEXT-09.",
+  "nextCardCandidate": null,
+  "nextAuthorizedWork": "NEXT-08 G12-01..G12-04 are CODE_VERIFIED; commit AF-062 with the exact queue title, then fast-forward push dev as authorized. Stop for unified owner check. NEXT-09 remains unauthorized.",
   "perCardCommitPolicy": {
-    "effectiveDate": "2026-10-29",
-    "source": "Owner instruction in the current chat",
-    "rule": "For NEXT-07, after each card verification and record/queue update, commit using the exact queue task title and push dev fast-forward only, as explicitly authorized by the owner. Do not force push or change main. Include only safely isolated card changes; commit does not imply owner acceptance.",
+    "effectiveDate": "2026-10-30",
+    "source": "Owner authorization for NEXT-08 in the current chat",
+    "rule": "For cards in an explicitly authorized batch with per-card commit enabled, after verification and execution-record/queue updates, commit only that card under its exact queue title. Push dev fast-forward only after all authorized batch cards are complete and only where explicitly authorized. Never force push or change main; commits/push do not imply owner acceptance.",
     "ownerExplicitNoCommitOverrides": true
   },
   "formalTaskIdAssignments": {

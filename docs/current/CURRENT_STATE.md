@@ -1,6 +1,6 @@
 # 当前执行状态（2026-10-30 NEXT-08 执行中）
 
-负责人已授权 NEXT-08（G12-01 至 G12-04）并授权逐卡本地提交及批末推送。批次基线为 `dev@41561c1f6f5d74cb9152f8246b705701dd30d091`，开始时与 `origin/dev` 同步。G12-01/AF-059 已 `CODE_VERIFIED` 并按任务名提交 `f73a1bd`。G12-02/AF-060 将关联 ID核心实现迁为唯一的 `@aij/core` owner，API workspace host 真实消费；Core 3/3、编译后 Nest HTTP 1/1、API build、lint、typecheck 全通过，已按任务名提交 `37c0102`。G12-03/AF-061 已代码校验通过：contracts/SDK 13/13 断言、API/Web production build、lint/package-lint/typecheck 均 exit 0，当前按任务名提交中。批末推送尚未执行，本批不发布 package。NEXT-09 未获授权；NEXT-02、NEXT-07 的 owner-check 和 AF-025-A 状态未变，均未因本批被接收。详见 [AF-059](../execution/AF-059.md)、[AF-060](../execution/AF-060.md)、[AF-061](../execution/AF-061.md)、[package boundary map](../development/PACKAGE_BOUNDARIES.md) 和队列。
+负责人已授权 NEXT-08（G12-01 至 G12-04）并授权逐卡本地提交及批末推送。批次基线为 `dev@41561c1f6f5d74cb9152f8246b705701dd30d091`，开始时与 `origin/dev` 同步。G12-01/AF-059、G12-02/AF-060、G12-03/AF-061 均代码校验通过并按任务名提交，提交依次为 `f73a1bd`、`37c0102`、`3d65779`。AF-061 的 contracts/SDK 13/13 断言、API/Web production build、lint/package-lint/typecheck 均 exit 0。G12-04/AF-062 的真实 pack tarball、离线 consumer、ESM/CJS/runtime/types、API/Web build、lint 和 typecheck 均通过；正在完成本卡执行记录和准确标题提交，随后执行批末 `dev` 快进推送。本批不发布 package，负责人统一检查仍待执行。NEXT-09 未获授权；NEXT-02、NEXT-07 的 owner-check 和 AF-025-A 状态未变，均未因本批被接收。详见 [AF-059](../execution/AF-059.md)、[AF-060](../execution/AF-060.md)、[AF-061](../execution/AF-061.md)、[AF-062](../execution/AF-062.md)、[package boundary map](../development/PACKAGE_BOUNDARIES.md) 和队列。
 
 ## NEXT-08 基线与工作流
 
