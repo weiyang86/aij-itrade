@@ -1,10 +1,10 @@
-# 当前执行状态（2026-10-30 NEXT-08 执行中）
+# 当前执行状态（2026-10-30 NEXT-08 已完成代码校验与推送，待统一负责人检查）
 
-负责人已授权 NEXT-08（G12-01 至 G12-04）并授权逐卡本地提交及批末推送。批次基线为 `dev@41561c1f6f5d74cb9152f8246b705701dd30d091`，开始时与 `origin/dev` 同步。G12-01/AF-059、G12-02/AF-060、G12-03/AF-061 均代码校验通过并按任务名提交，提交依次为 `f73a1bd`、`37c0102`、`3d65779`。AF-061 的 contracts/SDK 13/13 断言、API/Web production build、lint/package-lint/typecheck 均 exit 0。G12-04/AF-062 的真实 pack tarball、离线 consumer、ESM/CJS/runtime/types、API/Web build、lint 和 typecheck 均通过；正在完成本卡执行记录和准确标题提交，随后执行批末 `dev` 快进推送。本批不发布 package，负责人统一检查仍待执行。NEXT-09 未获授权；NEXT-02、NEXT-07 的 owner-check 和 AF-025-A 状态未变，均未因本批被接收。详见 [AF-059](../execution/AF-059.md)、[AF-060](../execution/AF-060.md)、[AF-061](../execution/AF-061.md)、[AF-062](../execution/AF-062.md)、[package boundary map](../development/PACKAGE_BOUNDARIES.md) 和队列。
+负责人已授权 NEXT-08（G12-01 至 G12-04）并授权逐卡本地提交及批末推送。批次基线为 `dev@41561c1f6f5d74cb9152f8246b705701dd30d091`，开始时与 `origin/dev` 同步。G12-01/AF-059、G12-02/AF-060、G12-03/AF-061、G12-04/AF-062 均代码校验通过并按任务名提交，提交依次为 `f73a1bd`、`37c0102`、`3d65779`、`21a463d`。AF-062 的真实 pack tarball、离线 consumer、ESM/CJS/runtime/types、API/Web build、lint 和 typecheck 均 exit 0；五项 packed-consumer、三项单 owner 回归均通过。`git push origin dev:dev` exit 0，远端从 `41561c1f6f5d74cb9152f8246b705701dd30d091` 快进至 `21a463df23b97f6acd53d384a764069f1217276c`，`ls-remote` 回读匹配。本批不发布 package，负责人统一检查仍待执行。NEXT-09 未获授权；NEXT-02、NEXT-07 的 owner-check 和 AF-025-A 状态未变，均未因本批被接收。详见 [AF-059](../execution/AF-059.md)、[AF-060](../execution/AF-060.md)、[AF-061](../execution/AF-061.md)、[AF-062](../execution/AF-062.md)、[package boundary map](../development/PACKAGE_BOUNDARIES.md) 和队列。
 
 ## NEXT-08 基线与工作流
 
-NEXT-08 仅执行 G12-01..G12-04，正式编号 AF-059..AF-062。开始基线、只读源库状态和候选源码哈希保存在 `.artifacts/next-08/baseline.json`。每卡仅暂存本卡差异并以队列标题本地提交；完成整批后按负责人授权快进推送 `dev`，不推 `main`、不发布 package。负责人统一检查仍待执行；此状态不等于产品接收或发布授权。
+NEXT-08 仅执行 G12-01..G12-04，正式编号 AF-059..AF-062。开始基线、只读源库状态和候选源码哈希保存在 `.artifacts/next-08/baseline.json`。四卡均按队列标题本地提交；整批完成后按负责人授权将 `dev` 快进推送至 `21a463df23b97f6acd53d384a764069f1217276c`，`main` 未改、package 未发布。负责人统一检查仍待执行；此状态不等于产品接收或发布授权。
 
 负责人确认 NEXT-06 的 G10-01至G10-04 检查完成，并批准 NEXT-07 的 G10-05/AF-057 与 G10-06/AF-058。AF-057 已真实校验、提交并推送 `53d30b8`。AF-058 的注册校验 `pnpm run verify:task -- AF-058` exit 0：真实 PostgreSQL/Nest HTTP 用例 4/4、API/Web build、lint、typecheck 均通过；已提交 `0e6eefb` 并快进推送 `origin/dev`。本机浏览器工具访问 loopback 被策略/连接限制，页面人工观察待负责人完成，未记为通过。NEXT-07开工基线 `dev@06cf9ba0b2b259da37bb3d7b5ad17ad64a2b3a58`；AF-058基线 `dev@53d30b854f17fb8afae8a93aa109df92d9982209`，与 `origin/dev` 同步，快照 `.artifacts/next-07/AF-058-baseline.json`。NEXT-07批末统一负责人检查待执行；不自动接 NEXT-08。
 

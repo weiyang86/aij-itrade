@@ -632,8 +632,8 @@
     "PROPOSED_NOT_AUTHORIZED",
     "PARTIALLY_ACCEPTED"
   ],
-  "nextAfterAuthorizedBatches": "NEXT-08 G12-01/AF-059 through G12-04/AF-062 are code verified; finalize the exact-title local AF-062 commit and fast-forward push dev as authorized, then stop for unified owner check. Do not start NEXT-09. NEXT-02 and AF-025-A remain unaccepted.",
-  "status": "NEXT08_CODE_VERIFIED_COMMIT_READY",
+  "nextAfterAuthorizedBatches": "NEXT-08 G12-01/AF-059 through G12-04/AF-062 are code verified, committed under exact queue titles, and pushed to origin/dev by fast-forward (41561c1f6f5d74cb9152f8246b705701dd30d091 -> 21a463df23b97f6acd53d384a764069f1217276c, exit 0). Stop for unified owner check. NEXT-09 remains unauthorized; NEXT-02/NEXT-07 and AF-025-A acceptance states are unchanged.",
+  "status": "NEXT08_CODE_VERIFIED_PUSHED_OWNER_CHECK_PENDING",
   "activeRun": {
     "batch": "NEXT-08",
     "authorizedCards": [
@@ -654,15 +654,16 @@
     "commit": true,
     "push": true,
     "completedInRun": [
-      "G12-01/AF-059 CODE_VERIFIED; commit f73a1bdb6538154e767e2ddb3fc446dace3f0a84; not yet pushed (batch push deferred).",
-      "G12-02/AF-060 CODE_VERIFIED; commit 37c0102859caf007d63012066034b7212f5e3276; push deferred until NEXT-08 batch completion.",
-      "G12-03/AF-061 CODE_VERIFIED; final report run-gmGJ1E (13 assertions, API/Web builds and quality gates pass); exact-title commit 3d65779530f8c9ef1935f31d7ce3f927409447b0; push deferred until NEXT-08 batch completion.",
-      "G12-04/AF-062 CODE_VERIFIED; final report run-od0AUr (5/5 packed-consumer, 3/3 package-boundary, all 11 registered steps and both prerequisites exit 0); exact-title local card commit is next, then batch push."
+      "G12-01/AF-059 CODE_VERIFIED; commit f73a1bdb6538154e767e2ddb3fc446dace3f0a84; pushed in NEXT-08 fast-forward batch update.",
+      "G12-02/AF-060 CODE_VERIFIED; commit 37c0102859caf007d63012066034b7212f5e3276; pushed in NEXT-08 fast-forward batch update.",
+      "G12-03/AF-061 CODE_VERIFIED; final report run-gmGJ1E (13 assertions, API/Web builds and quality gates pass); exact-title commit 3d65779530f8c9ef1935f31d7ce3f927409447b0; pushed in NEXT-08 fast-forward batch update.",
+      "G12-04/AF-062 CODE_VERIFIED (final report run-od0AUr, 8/8 structured assertions, all prereqs and quality/build steps exit 0); exact-title commit 21a463df23b97f6acd53d384a764069f1217276c; included in successful NEXT-08 batch push."
     ],
-    "status": "CODE_VERIFIED_COMMIT_READY",
+    "status": "CODE_VERIFIED_BATCH_PUSHED_OWNER_CHECK_PENDING",
     "effectiveHoursUsed": 2,
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
-    "nextBatchAuthorized": false
+    "nextBatchAuthorized": false,
+    "completedAt": "2026-10-29T20:48:20.000Z"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -670,7 +671,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "NEXT-08",
+  "recommendedNextBatch": "NEXT-09 (PROPOSED_NOT_AUTHORIZED)",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -835,6 +836,46 @@
       "nextBatchAuthorized": true,
       "nextBatch": "NEXT-07",
       "writer": "STOPPED_AFTER_OWNER_CHECK"
+    },
+    {
+      "batch": "NEXT-08",
+      "cards": [
+        "AF-059",
+        "AF-060",
+        "AF-061",
+        "AF-062"
+      ],
+      "baseline": ".artifacts/next-08/baseline.json",
+      "completedAt": "2026-10-29T20:48:20.000Z",
+      "status": "CODE_VERIFIED_PUSHED_OWNER_CHECK_PENDING",
+      "verification": ".artifacts/verification/AF-062/run-od0AUr/report.json",
+      "tests": 8,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "cardCommits": {
+        "AF-059": "f73a1bdb6538154e767e2ddb3fc446dace3f0a84",
+        "AF-060": "37c0102859caf007d63012066034b7212f5e3276",
+        "AF-061": "3d65779530f8c9ef1935f31d7ce3f927409447b0",
+        "AF-062": "21a463df23b97f6acd53d384a764069f1217276c"
+      },
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "nextBatchAuthorized": false,
+      "cloudSync": {
+        "command": "git push origin dev:dev",
+        "exitCode": 0,
+        "from": "41561c1f6f5d74cb9152f8246b705701dd30d091",
+        "to": "21a463df23b97f6acd53d384a764069f1217276c",
+        "force": false,
+        "mainChanged": false,
+        "remoteReadback": {
+          "command": "git ls-remote origin refs/heads/dev",
+          "exitCode": 0,
+          "sha": "21a463df23b97f6acd53d384a764069f1217276c"
+        }
+      },
+      "writer": "STOPPED_AFTER_BATCH_HANDOFF",
+      "note": "NEXT-02/NEXT-07 owner check and AF-025-A acceptance states were not changed; NEXT-09 remains unauthorized."
     }
   ],
   "remainingBacklog": {
@@ -1259,7 +1300,7 @@
         "G12-03",
         "G12-04"
       ],
-      "status": "CODE_VERIFIED_CARD_COMMIT_READY_BATCH_PUSH_PENDING",
+      "status": "CODE_VERIFIED_PUSHED_OWNER_CHECK_PENDING",
       "estimateHours": {
         "low": 10,
         "high": 12
@@ -1274,7 +1315,7 @@
         "G12-03": "AF-061",
         "G12-04": "AF-062"
       },
-      "completedAt": "2026-10-29T20:43:54.000Z",
+      "completedAt": "2026-10-29T20:48:20.000Z",
       "executionProgress": {
         "completed": [
           "G12-01/AF-059 CODE_VERIFIED",
@@ -1291,10 +1332,23 @@
         "skipped": 0,
         "todo": 0,
         "cardCommits": {
-          "AF059": "f73a1bdb6538154e767e2ddb3fc446dace3f0a84",
-          "AF060": "37c0102859caf007d63012066034b7212f5e3276",
-          "AF061": "3d65779530f8c9ef1935f31d7ce3f927409447b0",
-          "AF062": "READY_AFTER_CARD_COMMIT"
+          "AF-059": "f73a1bdb6538154e767e2ddb3fc446dace3f0a84",
+          "AF-060": "37c0102859caf007d63012066034b7212f5e3276",
+          "AF-061": "3d65779530f8c9ef1935f31d7ce3f927409447b0",
+          "AF-062": "21a463df23b97f6acd53d384a764069f1217276c"
+        },
+        "cloudSync": {
+          "command": "git push origin dev:dev",
+          "exitCode": 0,
+          "from": "41561c1f6f5d74cb9152f8246b705701dd30d091",
+          "to": "21a463df23b97f6acd53d384a764069f1217276c",
+          "force": false,
+          "mainChanged": false,
+          "remoteReadback": {
+            "command": "git ls-remote origin refs/heads/dev",
+            "exitCode": 0,
+            "sha": "21a463df23b97f6acd53d384a764069f1217276c"
+          }
         }
       }
     },
@@ -3428,7 +3482,7 @@
         "commit": "f73a1bdb6538154e767e2ddb3fc446dace3f0a84",
         "title": "包边界/导出清单与来源许可依赖审计",
         "status": "COMMITTED_LOCAL",
-        "push": "deferred until NEXT-08 batch completion"
+        "push": "PUSHED with NEXT-08 batch: origin/dev fast-forward 41561c1f6f5d74cb9152f8246b705701dd30d091 -> 21a463df23b97f6acd53d384a764069f1217276c; exit 0; remote readback matched"
       }
     },
     {
@@ -3558,7 +3612,7 @@
         "commit": "37c0102859caf007d63012066034b7212f5e3276",
         "title": "@aij/core关联ID策略与API宿主消费",
         "status": "COMMITTED_LOCAL",
-        "push": "deferred until NEXT-08 batch completion"
+        "push": "PUSHED with NEXT-08 batch: origin/dev fast-forward 41561c1f6f5d74cb9152f8246b705701dd30d091 -> 21a463df23b97f6acd53d384a764069f1217276c; exit 0; remote readback matched"
       }
     },
     {
@@ -3675,7 +3729,7 @@
         "commit": "3d65779530f8c9ef1935f31d7ce3f927409447b0",
         "title": "@aij/contracts / SDK 最小 API 与实际 consumer 编译契约",
         "status": "COMMITTED_LOCAL",
-        "push": "deferred until NEXT-08 batch completion"
+        "push": "PUSHED with NEXT-08 batch: origin/dev fast-forward 41561c1f6f5d74cb9152f8246b705701dd30d091 -> 21a463df23b97f6acd53d384a764069f1217276c; exit 0; remote readback matched"
       },
       "completedAt": "2026-10-29T20:36:26.489Z"
     },
@@ -3695,10 +3749,11 @@
       "baseline": {
         "branch": "dev",
         "head": "3d65779530f8c9ef1935f31d7ce3f927409447b0",
-        "originDev": "06cf9ba0b2b259da37bb3d7b5ad17ad64a2b3a58",
+        "originDev": "41561c1f6f5d74cb9152f8246b705701dd30d091",
         "worktree": "clean after AF-061 exact-title local commit",
         "evidence": ".artifacts/next-08/AF-062-baseline.json",
-        "prerequisite": "AF-061 CODE_VERIFIED and exact-title local commit 3d65779530f8c9ef1935f31d7ce3f927409447b0"
+        "prerequisite": "AF-061 CODE_VERIFIED and exact-title local commit 3d65779530f8c9ef1935f31d7ce3f927409447b0",
+        "originDevCorrection": "Corrected the earlier inherited-ref value 06cf9ba; NEXT-08 baseline and card-start ahead-by-three status show origin/dev was 41561c1f6f5d74cb9152f8246b705701dd30d091."
       },
       "implementation": {
         "summary": "Verified all three real package archives and actual offline consumers across ESM, CommonJS, and declarations; packages remain private and unpublished, with one implementation owner each.",
@@ -3715,7 +3770,10 @@
           "docs/planning/CODING_QUEUE.json",
           "README.md",
           "docs/current/CURRENT_STATE.md",
-          "docs/development/PACKAGE_BOUNDARIES.md"
+          "docs/development/PACKAGE_BOUNDARIES.md",
+          "docs/execution/AF-059.md",
+          "docs/execution/AF-060.md",
+          "docs/execution/AF-061.md"
         ]
       },
       "verification": {
@@ -3775,16 +3833,29 @@
       },
       "git": {
         "branch": "dev",
-        "commit": null,
+        "commit": "21a463df23b97f6acd53d384a764069f1217276c",
         "title": "package exports/types/ESM-CJS 与单 owner 回归；拒绝空 descriptor 包",
-        "status": "COMMIT_READY",
-        "push": "authorized after NEXT-08 final card commit"
+        "status": "COMMITTED_LOCAL",
+        "push": {
+          "batch": "NEXT-08",
+          "command": "git push origin dev:dev",
+          "exitCode": 0,
+          "from": "41561c1f6f5d74cb9152f8246b705701dd30d091",
+          "to": "21a463df23b97f6acd53d384a764069f1217276c",
+          "force": false,
+          "mainChanged": false,
+          "remoteReadback": {
+            "command": "git ls-remote origin refs/heads/dev",
+            "exitCode": 0,
+            "sha": "21a463df23b97f6acd53d384a764069f1217276c"
+          }
+        }
       },
       "completedAt": "2026-10-29T20:43:54.000Z"
     }
   ],
   "nextCardCandidate": null,
-  "nextAuthorizedWork": "NEXT-08 G12-01..G12-04 are CODE_VERIFIED; commit AF-062 with the exact queue title, then fast-forward push dev as authorized. Stop for unified owner check. NEXT-09 remains unauthorized.",
+  "nextAuthorizedWork": "STOP after NEXT-08. All four cards are CODE_VERIFIED, committed, and fast-forward pushed. Unified owner check remains pending. NEXT-09 is not authorized.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
