@@ -76,3 +76,51 @@ a { color: #315b3a; text-underline-offset: 4px; }
 .admin-safe-preview { margin: 0; padding: 18px 20px; overflow: auto; border-top: 1px solid #edf0ea; background: #f8faf7; color: #253225; font: 12px/1.7 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .admin-permission-section { margin-top: 48px; }.admin-permission-section h2 { margin: 0; font-size: 20px; font-weight: 600; }.admin-permission-section > .admin-heading-actions { margin-bottom: 16px; }
 @media (max-width: 800px) { .admin-heading-actions { align-items: flex-start; }.admin-list-tools { flex-direction: column; padding: 16px; }.admin-list-tools > .ant-input-search { max-width: none; }.admin-table-panel .ant-pagination { padding: 0 8px; } }
+
+.client-auth-frame { max-width: 1120px; }
+.client-principal { display: grid; gap: 6px; border-block: 1px solid #e2e7df; padding: 18px 0; margin: 18px 0; overflow-wrap: anywhere; }
+.client-principal span, .client-auth-frame .auth-help { color: #657161; font-size: 13px; }
+.client-login-actions { display: grid; gap: 10px; }
+.client-workspace-frame { min-height: 100svh; background: #f7f8f5; }
+.client-workspace-topbar { min-height: 76px; padding: 12px max(24px, calc((100vw - 1360px) / 2)); display: flex; align-items: center; justify-content: space-between; gap: 20px; background: #fff; border-bottom: 1px solid #d5dcd1; }
+.client-workspace-topbar .auth-brand { font-size: 25px; }
+.client-topbar-identity { display: flex; align-items: center; gap: 16px; font-size: 13px; }
+.client-workspace-main { width: min(1180px, 100%); margin: 0 auto; padding: 40px 28px 64px; }
+.client-workspace-main .admin-page-heading { margin-bottom: 26px; }
+.client-workspace-main .admin-page-heading h1 { font-size: 32px; }
+.client-workspace-main .admin-page-heading p:last-child { color: #657161; }
+.client-workspace-picker, .client-context-card { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 22px 24px; background: #fff; border: 1px solid #d5dcd1; border-radius: 10px; margin: 18px 0; }
+.client-workspace-picker label { font-weight: 600; }
+.client-workspace-picker p, .client-context-card p { margin: 5px 0 0; color: #657161; font-size: 13px; }
+.client-workspace-picker .ant-select { width: min(440px, 60%); }
+.client-context-card h2 { font-size: 22px; margin: 8px 0 0; font-weight: 600; }
+.client-context-card .ant-tag { flex: 0 0 auto; }
+.client-workspace-main .admin-overview-section { margin: 18px 0; }
+.client-workspace-main .overview-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.client-workspace-main .overview-section-heading h2 { font-size: 17px; margin: 0; font-weight: 600; }
+.client-workspace-main .overview-section-heading span { color: #657161; font-size: 12px; }
+.client-role-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.client-role-card { display: grid; gap: 7px; padding: 15px; border: 1px solid #e2e7df; border-radius: 8px; overflow-wrap: anywhere; }
+.client-role-card span, .client-role-card small, .workspace-secondary { color: #657161; font-size: 12px; }
+.client-role-card small { line-height: 1.6; }
+.client-add-member-form { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-bottom: 20px; }
+.client-add-member-form .ant-form-item { margin-inline-end: 4px; }
+.client-add-member-form .ant-input { min-width: min(250px, 55vw); }
+.workspace-id { display: inline-block; margin-top: 5px; max-width: 100%; color: #657161; font-size: 11px; overflow-wrap: anywhere; }
+.client-empty-state { background: #fff; border: 1px dashed #cbd5c8; border-radius: 10px; margin: 18px 0; padding: 26px; }
+.client-empty-state h2 { margin: 0 0 8px; font-size: 18px; }
+.client-empty-state p { margin: 0; color: #657161; font-size: 13px; }
+.client-workspace-footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+.client-workspace-main .ant-table-wrapper { overflow-x: auto; }
+.client-workspace-frame a:focus-visible, .client-workspace-frame button:focus-visible { outline: 3px solid #315b3a; outline-offset: 3px; }
+@media (max-width: 720px) {
+  .client-workspace-topbar { min-height: 64px; padding: 10px 16px; }
+  .client-topbar-identity { gap: 8px; }.client-topbar-identity > span { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .client-workspace-main { padding: 26px 16px 42px; }
+  .client-workspace-picker, .client-context-card { align-items: flex-start; flex-direction: column; padding: 18px; gap: 14px; }
+  .client-workspace-picker .ant-select { width: 100%; }
+  .client-workspace-main .admin-overview-section { padding: 18px; }
+  .client-workspace-main .overview-section-heading { align-items: flex-start; flex-direction: column; }
+  .client-add-member-form { display: grid; }.client-add-member-form .ant-form-item { margin: 0; }
+  .client-workspace-footer { justify-content: stretch; flex-direction: column; }
+}

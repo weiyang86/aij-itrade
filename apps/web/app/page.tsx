@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import Link from "next/link";
 
 type HealthResponse = {
   success: boolean;
@@ -32,7 +33,8 @@ export default async function Home() {
           <dt>插件</dt><dd>{health ? (health.enabledPlugins.length ? health.enabledPlugins.join(", ") : "未装配插件") : "尚未获取"}</dd>
         </dl>
       </section>
-      <p><a href="/login">进入管理员登录</a></p>
+      <p><Link href="/login">进入管理员登录</Link></p>
+      <p><Link href="/client/login">进入客户 Workspace</Link></p>
       <p className="note">进程健康结果不代表数据库就绪。管理员登录需要本项目认证与数据库配置。</p>
     </main>
   );

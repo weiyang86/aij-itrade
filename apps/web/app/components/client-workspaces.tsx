@@ -1,0 +1,293 @@
+"use client";
+
+import { Alert, Button, ConfigProvider, Form, Input, Select, Spin, Table, Tag } from "antd";
+import type { ColumnsType } from "antd/es/table";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { clientApi, clientRequestMessage, ClientRequestFailure } from "./client-api.mjs";
+import { adminTheme } from "./admin-api";
+
+type ClientMember = { id: string; email: string | null; nickname: string };
+type ClientPrincipal = { id: string; email: string | null; nickname: string };
+type WorkspaceItem = {
+  membershipId: string;
+  joinedAt: string;
+  workspace: { id: string; code: string; name: string; status: string };
+  role: { id: string; code: string; name: string };
+};
+type WorkspacePage = { page: number; pageSize: number; total: number; items: WorkspaceItem[] };
+type WorkspaceContext = {
+  workspaceId: string;
+  workspaceCode: string;
+  workspaceName: string;
+  roleId: string;
+  roleCode: string;
+  permissions: string[];
+};
+type WorkspaceRole = { id: string; code: string; name: string; permissions: string[]; isSystem: boolean; sortOrder: number };
+type Membership = {
+  id: string;
+  memberId: string;
+  status: "active" | "suspended";
+  member: ClientMember;
+  role: { id: string; code: string; name: string };
+};
+type MemberPage = { page: number; pageSize: number; total: number; items: Membership[] };
+const permission = {
+  context: "workspace.context.read",
+  workspaceManage: "workspace.manage",
+  memberRead: "workspace.member.read",
+  memberManage: "workspace.member.manage",
+  roleRead: "workspace.role.read"
+};
+const clientTheme = { token: { ...adminTheme.token, colorPrimary: "#315b3a" } };
+
+function AuthFrame({ children }: { children: React.ReactNode }) {
+  return <ConfigProvider theme={clientTheme}><main className="auth-frame client-auth-frame">
+    <div className="auth-intro"><Link href="/" className="auth-brand" aria-label="AIJ Foundation 首页">AIJ<span>FOUNDATION</span></Link>
+      <div className="auth-intro-copy"><p className="eyebrow">客户 Workspace</p><h1>在你的空间里，<br />继续协作。</h1><p>登录后只会看到你已加入且仍有效的 Workspace。</p></div>
+      <p className="auth-footer">AIJ Foundation · 客户入口</p>
+    </div><div className="auth-panel">{children}</div>
+  </main></ConfigProvider>;
+}
+
+export function ClientLogin() {
+  const router = useRouter();
+  const [form] = Form.useForm();
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [principal, setPrincipal] = useState<ClientPrincipal | null>(null);
+  const [notice, setNotice] = useState("");
+  const refresh = useCallback(async () => {
+    try {
+      const client = await clientApi("/client/auth/me") as ClientPrincipal;
+      setPrincipal(client);
+    } catch {
+      setPrincipal(null);
+    } finally { setLoading(false); }
+  }, []);
+  useEffect(() => { queueMicrotask(() => { void refresh(); }); }, [refresh]);
+
+  async function signOut() {
+    setBusy(true); setError("");
+    try {
+      await clientApi("/client/auth/logout", { method: "POST" });
+      setPrincipal(null); setNotice("已退出当前账号。可在此登录另一个账号。"); form.resetFields();
+    } catch (failure) { setError(clientRequestMessage(failure)); }
+    finally { setBusy(false); }
+  }
+  async function login(values: { email: string; password: string }) {
+    setBusy(true); setError("");
+    try {
+      const client = await clientApi("/client/auth/login", { method: "POST", body: JSON.stringify(values) }) as ClientPrincipal;
+      form.resetFields(["password"]); setPrincipal(client); setNotice(""); router.replace("/client/workspaces");
+    } catch (failure) {
+      setError(failure instanceof ClientRequestFailure && failure.status === 401 ? "邮箱或密码不正确，请重新输入。" : clientRequestMessage(failure));
+    } finally { setBusy(false); }
+  }
+  return <AuthFrame><div className="auth-card">
+    <p className="auth-kicker">客户账号</p><h2>Workspace 登录</h2><p className="auth-description">使用你的客户账号进入已授权空间。</p>
+    {loading ? <div role="status" className="auth-loading"><Spin /><span>正在确认登录状态…</span></div> : principal ? <>
+      {error && <Alert role="alert" className="auth-alert" type="error" showIcon title={error} />}
+      {notice && <Alert className="auth-alert" type="success" showIcon title={notice} />}
+      <div className="client-principal"><strong>{principal.nickname || principal.email || "客户账号"}</strong><span>{principal.email}</span></div>
+      <div className="client-login-actions"><Button type="primary" block onClick={() => router.push("/client/workspaces")}>继续进入 Workspace</Button>
+        <Button block loading={busy} onClick={() => void signOut()}>退出并切换账号</Button></div>
+      <p className="auth-help">切换账号会先在服务端撤销当前会话。</p>
+    </> : <>
+      {error && <Alert role="alert" className="auth-alert" type="error" showIcon title={error} />}
+      {notice && <Alert className="auth-alert" type="success" showIcon title={notice} />}
+      <Form form={form} name="client-login" layout="vertical" onFinish={login} requiredMark={false} autoComplete="on">
+        <Form.Item label="邮箱" name="email" rules={[{ required: true, message: "请输入邮箱" }, { type: "email", message: "请输入有效邮箱" }]}><Input autoComplete="username" autoFocus maxLength={254} disabled={busy} /></Form.Item>
+        <Form.Item label="密码" name="password" rules={[{ required: true, message: "请输入密码" }]}><Input.Password autoComplete="current-password" maxLength={72} disabled={busy} /></Form.Item>
+        <Button type="primary" htmlType="submit" block loading={busy}>登录</Button>
+      </Form>
+      <p className="auth-help">账号由项目负责人或 Workspace 管理员提供。</p>
+    </>}
+  </div></AuthFrame>;
+}
+
+export function ClientWorkspaceHome() {
+  const router = useRouter();
+  const [principal, setPrincipal] = useState<ClientPrincipal | null>(null);
+  const [workspaces, setWorkspaces] = useState<WorkspaceItem[]>([]);
+  const [selectedId, setSelectedId] = useState("");
+  const [context, setContext] = useState<WorkspaceContext | null>(null);
+  const [roles, setRoles] = useState<WorkspaceRole[]>([]);
+  const [members, setMembers] = useState<Membership[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(true);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [memberForm] = Form.useForm();
+  const [workspaceForm] = Form.useForm();
+  const contextRequest = useRef(0);
+  const permissions = useMemo(() => new Set(context?.permissions ?? []), [context]);
+  const can = useCallback((code: string) => permissions.has(code), [permissions]);
+  const assignableRoles = useMemo(() => roles.filter(role => role.permissions.every(code => permissions.has(code))), [roles, permissions]);
+
+  const requireSession = useCallback(async () => {
+    try {
+      const session = await clientApi("/client/auth/me") as ClientPrincipal;
+      setPrincipal(session);
+      return true;
+    } catch (failure) {
+      if (failure instanceof ClientRequestFailure && failure.status === 401) router.replace("/client/login");
+      else setError(clientRequestMessage(failure));
+      return false;
+    } finally { setChecking(false); }
+  }, [router]);
+
+  const loadWorkspaces = useCallback(async (preferredId?: string) => {
+    const result = await clientApi("/client/workspaces?page=1&pageSize=100") as WorkspacePage;
+    setWorkspaces(result.items);
+    const selected = result.items.some(item => item.workspace.id === preferredId) ? preferredId! : result.items[0]?.workspace.id ?? "";
+    setSelectedId(selected);
+    return selected;
+  }, []);
+
+  const loadContext = useCallback(async (workspaceId: string) => {
+    if (!workspaceId) { setContext(null); setRoles([]); setMembers([]); return; }
+    const requestId = ++contextRequest.current;
+    setContext(null); setRoles([]); setMembers([]);
+    setBusy(true); setError(""); setMessage("");
+    try {
+      // The ID is a selector only. The API rechecks the session, active membership and permissions on every request.
+      const next = await clientApi("/client/workspaces/context", { workspaceId }) as WorkspaceContext;
+      if (requestId !== contextRequest.current) return;
+      setContext(next);
+      workspaceForm.setFieldsValue({ name: next.workspaceName });
+      const [nextRoles, nextMembers] = await Promise.all([
+        next.permissions.includes(permission.roleRead) ? clientApi("/client/workspaces/roles", { workspaceId }) as Promise<WorkspaceRole[]> : Promise.resolve([]),
+        next.permissions.includes(permission.memberRead) ? clientApi("/client/workspaces/members?page=1&pageSize=100", { workspaceId }) as Promise<MemberPage> : Promise.resolve({ page: 1, pageSize: 100, total: 0, items: [] } as MemberPage)
+      ]);
+      if (requestId !== contextRequest.current) return;
+      setRoles(nextRoles); setMembers(nextMembers.items);
+    } catch (failure) {
+      if (requestId !== contextRequest.current) return;
+      setContext(null); setRoles([]); setMembers([]);
+      if (failure instanceof ClientRequestFailure && failure.status === 401) router.replace("/client/login");
+      else setError(clientRequestMessage(failure));
+    } finally { if (requestId === contextRequest.current) setBusy(false); }
+  }, [router, workspaceForm]);
+
+  useEffect(() => {
+    void (async () => {
+      if (!await requireSession()) return;
+      try {
+        const selected = await loadWorkspaces();
+        if (selected) await loadContext(selected);
+      } catch (failure) {
+        if (failure instanceof ClientRequestFailure && failure.status === 401) router.replace("/client/login");
+        else setError(clientRequestMessage(failure));
+      }
+    })();
+  }, [loadContext, loadWorkspaces, requireSession, router]);
+  useEffect(() => {
+    if (checking || !principal) return;
+    const timer = window.setInterval(() => {
+      void clientApi("/client/auth/me").catch(failure => {
+        if (failure instanceof ClientRequestFailure && failure.status === 401) router.replace("/client/login");
+      });
+    }, 15000);
+    const onFocus = () => { void clientApi("/client/auth/me").catch(failure => {
+      if (failure instanceof ClientRequestFailure && failure.status === 401) router.replace("/client/login");
+    }); };
+    window.addEventListener("focus", onFocus);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", onFocus); };
+  }, [checking, principal, router]);
+
+  async function refresh() {
+    setBusy(true); setError("");
+    try { if (await requireSession()) { const selected = await loadWorkspaces(selectedId); if (selected) await loadContext(selected); } }
+    catch (failure) { setError(clientRequestMessage(failure)); }
+    finally { setBusy(false); }
+  }
+  async function signOut() {
+    setBusy(true); setError("");
+    try { await clientApi("/client/auth/logout", { method: "POST" }); setPrincipal(null); router.replace("/client/login"); }
+    catch (failure) {
+      if (failure instanceof ClientRequestFailure && failure.status === 401) router.replace("/client/login");
+      else setError(clientRequestMessage(failure));
+    } finally { setBusy(false); }
+  }
+  async function addMember(values: { memberId: string; roleId: string }) {
+    if (!selectedId) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      await clientApi("/client/workspaces/members", { method: "POST", workspaceId: selectedId, body: JSON.stringify(values) });
+      memberForm.resetFields(); setMessage("成员已添加。"); await loadContext(selectedId);
+    } catch (failure) { setError(clientRequestMessage(failure)); }
+    finally { setBusy(false); }
+  }
+  async function changeMembership(membershipId: string, path: "role" | "status", value: string) {
+    if (!selectedId) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      await clientApi(`/client/workspaces/members/${encodeURIComponent(membershipId)}/${path}`, {
+        method: "PATCH", workspaceId: selectedId,
+        body: JSON.stringify(path === "role" ? { roleId: value } : { status: value })
+      });
+      setMessage("成员设置已更新。"); await loadContext(selectedId);
+    } catch (failure) { setError(clientRequestMessage(failure)); }
+    finally { setBusy(false); }
+  }
+  async function updateWorkspace(values: { name: string }) {
+    if (!selectedId) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      await clientApi("/client/workspaces/details", { method: "PATCH", workspaceId: selectedId, body: JSON.stringify(values) });
+      setMessage("Workspace 名称已更新。"); await loadWorkspaces(); await loadContext(selectedId);
+    } catch (failure) { setError(clientRequestMessage(failure)); }
+    finally { setBusy(false); }
+  }
+  async function leaveWorkspace() {
+    if (!selectedId || !window.confirm("确认退出当前 Workspace？此操作会使当前成员关系立即失效。")) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      await clientApi("/client/workspaces/leave", { method: "POST", workspaceId: selectedId });
+      setContext(null); setMessage("已退出 Workspace。"); await loadWorkspaces();
+    } catch (failure) { setError(clientRequestMessage(failure)); }
+    finally { setBusy(false); }
+  }
+
+  const columns: ColumnsType<Membership> = [
+    { title: "成员", key: "member", render: (_, row) => <div><strong>{row.member.nickname || row.member.email || "客户成员"}</strong><div className="workspace-secondary">{row.member.email || "未设置邮箱"}</div><code className="workspace-id">{row.memberId}</code></div> },
+    { title: "角色", key: "role", render: (_, row) => can(permission.memberManage) ? <Select aria-label={`调整 ${row.member.email || row.memberId} 的角色`} value={row.role.id} disabled={busy || assignableRoles.length === 0} options={assignableRoles.map(role => ({ value: role.id, label: role.name }))} onChange={value => void changeMembership(row.id, "role", value)} /> : <Tag>{row.role.name}</Tag> },
+    { title: "状态", dataIndex: "status", render: status => <Tag color={status === "active" ? "green" : "default"}>{status === "active" ? "有效" : "已暂停"}</Tag> },
+    { title: "操作", key: "action", render: (_, row) => can(permission.memberManage) && row.memberId !== principal?.id ? <Select aria-label={`调整 ${row.member.email || row.memberId} 的成员状态`} value={row.status} disabled={busy} options={[{ value: "active", label: "恢复有效" }, { value: "suspended", label: "暂停成员" }, { value: "removed", label: "移除成员" }]} onChange={value => void changeMembership(row.id, "status", value)} /> : <span className="workspace-secondary">—</span> }
+  ];
+
+  return <ConfigProvider theme={clientTheme}><div className="client-workspace-frame">
+    <header className="client-workspace-topbar"><Link href="/" className="auth-brand">AIJ<span>FOUNDATION</span></Link>
+      <div className="client-topbar-identity"><span>{principal?.nickname || principal?.email || "客户账号"}</span><Button onClick={() => void signOut()} loading={busy}>退出登录</Button></div>
+    </header>
+    <main className="client-workspace-main">
+      <div className="admin-page-heading"><p className="eyebrow">客户工作区</p><h1>Workspace</h1><p>空间和操作由服务端会话、成员关系及当前角色权限决定。</p></div>
+      {error && <Alert role="alert" className="admin-error" type="error" showIcon title={error} action={<Button onClick={() => void refresh()}>重试</Button>} />}
+      {message && <Alert className="admin-feedback" type="success" showIcon title={message} />}
+      {checking ? <div role="status" className="auth-loading"><Spin /><span>正在确认客户会话…</span></div> : <>
+        <section className="client-workspace-picker" aria-labelledby="workspace-selector-title">
+          <div><label id="workspace-selector-title" htmlFor="workspace-select">切换 Workspace</label><p>仅显示当前账号有效的成员空间。</p></div>
+          <Select id="workspace-select" aria-label="切换 Workspace" value={workspaces.some(item => item.workspace.id === selectedId) ? selectedId : undefined} placeholder="选择 Workspace" loading={busy && workspaces.length === 0} options={workspaces.map(item => ({ value: item.workspace.id, label: `${item.workspace.name} · ${item.role.name}` }))} onChange={id => { setSelectedId(id); void loadContext(id); }} />
+        </section>
+        {!workspaces.length && <section className="client-empty-state"><h2>还没有可访问的 Workspace</h2><p>当前账号尚未加入有效空间。请联系 Workspace 管理员获得邀请。</p></section>}
+        {!!workspaces.length && !context && !error && <div role="status" className="auth-loading"><Spin /><span>正在验证所选 Workspace 权限…</span></div>}
+        {context && <>
+          <section className="client-context-card"><div><p className="auth-kicker">当前空间</p><h2>{context.workspaceName}</h2><p>{principal?.email} · {context.roleCode}</p></div><Tag color="green">服务端已确认</Tag></section>
+          {can(permission.workspaceManage) && <section className="admin-overview-section"><div className="overview-section-heading"><h2>Workspace 设置</h2><span>需要 workspace.manage</span></div>
+            <Form form={workspaceForm} layout="inline" onFinish={updateWorkspace}><Form.Item name="name" rules={[{ required: true, min: 2, max: 120 }]}><Input aria-label="Workspace 名称" maxLength={120} /></Form.Item><Button type="primary" htmlType="submit" loading={busy}>保存名称</Button></Form>
+          </section>}
+          {can(permission.roleRead) && <section className="admin-overview-section"><div className="overview-section-heading"><h2>可用角色</h2><span>由当前 Workspace 返回</span></div><div className="client-role-list">{roles.map(role => <div className="client-role-card" key={role.id}><strong>{role.name}</strong><span>{role.code}</span><small>{role.permissions.length ? role.permissions.join(" · ") : "无分配权限"}</small></div>)}</div></section>}
+          {can(permission.memberRead) ? <section className="admin-overview-section"><div className="overview-section-heading"><h2>成员管理</h2><span>{members.length} 位成员 · 当前授权决定可用操作</span></div>
+            {can(permission.memberManage) && <Form form={memberForm} layout="inline" onFinish={addMember} className="client-add-member-form"><Form.Item label="客户成员 ID" name="memberId" rules={[{ required: true, message: "请输入成员 ID" }]}><Input aria-label="客户成员 ID" maxLength={128} /></Form.Item><Form.Item label="角色" name="roleId" rules={[{ required: true, message: "请选择角色" }]}><Select aria-label="新成员角色" options={assignableRoles.map(role => ({ value: role.id, label: role.name }))} style={{ minWidth: 180 }} /></Form.Item><Button type="primary" htmlType="submit" loading={busy} disabled={!assignableRoles.length}>添加成员</Button></Form>}
+            <Table<Membership> rowKey="id" columns={columns} dataSource={members} pagination={false} loading={busy} scroll={{ x: 760 }} locale={{ emptyText: "当前 Workspace 没有可显示的成员" }} />
+          </section> : <section className="client-empty-state"><h2>成员信息不可用</h2><p>此角色没有 workspace.member.read 权限，因此不会请求或展示成员列表。</p></section>}
+          <div className="client-workspace-footer">{can(permission.context) && <Button danger onClick={() => void leaveWorkspace()} loading={busy}>退出此 Workspace</Button>}<Button onClick={() => void refresh()} loading={busy}>重新验证访问</Button></div>
+        </>}
+      </>}
+    </main>
+  </div></ConfigProvider>;
+}

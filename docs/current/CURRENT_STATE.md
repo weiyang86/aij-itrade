@@ -1,4 +1,12 @@
-# 当前执行状态（2026-10-29 NEXT-06 / G10-01 至 G10-04 代码校验完成并同步云端，统一检查待执行）
+# 当前执行状态（2026-10-29 NEXT-07 / G10-05 代码已校验，提交推送待办）
+
+负责人确认 NEXT-06 的 G10-01至G10-04 检查完成，并明确批准 NEXT-07 的 G10-05/AF-057 与 G10-06/AF-058。G10-05/AF-057“Workspace切换与成员管理页面”已完成真实校验（API build、数据库/HTTP、helper 3/3、HTTP/DB 4/4、Web production build、lint、typecheck 均通过），正在按负责人指令提交并推送；AF-058将在AF-057提交同步后开始。NEXT-07基线为 `dev@06cf9ba0b2b259da37bb3d7b5ad17ad64a2b3a58`，开工前工作区干净且与 `origin/dev` 同步；快照 `.artifacts/next-07/baseline.json`。批末统一负责人检查仍待执行，不自动接 NEXT-08。
+
+NEXT-06已通过四卡代码校验；负责人本轮表示检查完成。其已提交代码通过非强制快进推送与 `origin/dev` 同步，`main` 未修改。此描述只记录负责人检查，不额外推断正式“接收”。NEXT-02统一验收仍延期、未接收；AF-025-A仍待确认、未接收。
+
+正式编号：G10-05/AF-057“Workspace切换与成员管理页面”（`CODE_VERIFIED`，提交/推送待记录）；G10-06/AF-058“Workspace多账号与跨租户浏览器回归”（等待前卡提交/推送）。详细范围与状态见[队列](../planning/CODING_QUEUE.json)、[NEXT-07提示](../planning/REMAINING_TASK_PROMPTS.md)及[AF-057执行记录](../execution/AF-057.md)。
+
+## NEXT-06 收尾快照（2026-10-29，G10-01 至 G10-04 代码校验完成）
 
 负责人已批准 NEXT-06 的 G10-01 至 G10-04，最多 4 卡/12 有效工程小时；AF-053/G10-01 至 AF-056/G10-04 全部 `CODE_VERIFIED`。批次统一负责人检查、人工验收与接收待执行；代码校验、提交和推送均不等于负责人接收。NEXT-02 统一验收仍延期、未接收；AF-025-A 仍待确认、未接收。NEXT-07 未授权，本轮停止在 NEXT-06。
 

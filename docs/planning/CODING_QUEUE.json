@@ -5,7 +5,7 @@
   "plan": "docs/current/DELIVERY_PLAN.md",
   "executorInstalled": false,
   "authorization": {
-    "status": "UI_1_UI_2_BATCHES_APPROVED; UI_2_ACCEPTED; G6_01_G6_02_G6_03_G6_04_SINGLE_CARDS_AUTHORIZED; OTHER_REMAINING_BATCHES_NOT_AUTHORIZED; NEXT_03_G4_BATCH_AUTHORIZED; NEXT_04_G8_BATCH_AUTHORIZED; NEXT_06_G10_BATCH_AUTHORIZED_2026-10-29",
+    "status": "UI_1_UI_2_BATCHES_APPROVED; UI_2_ACCEPTED; G6_01_G6_02_G6_03_G6_04_SINGLE_CARDS_AUTHORIZED; OTHER_REMAINING_BATCHES_NOT_AUTHORIZED; NEXT_03_G4_BATCH_AUTHORIZED; NEXT_04_G8_BATCH_AUTHORIZED; NEXT_06_G10_BATCH_AUTHORIZED_2026-10-29; NEXT_07_G10_UI_AUTHORIZED_2026-10-29",
     "approvedBatches": [
       "UI-1",
       "UI-2",
@@ -13,7 +13,8 @@
       "NEXT-04",
       "NEXT-06",
       "NEXT-02",
-      "NEXT-05"
+      "NEXT-05",
+      "NEXT-07"
     ],
     "formalTaskIdsAssigned": true,
     "approvedSingleCards": [
@@ -24,7 +25,7 @@
       "G7-01/AF-042"
     ],
     "acceptanceOfAF025A": "PENDING_OWNER_CONFIRMATION",
-    "note": "G6-01/AF-035、G6-02/AF-036、G6-03/AF-037、G6-04/AF-038分别获单卡授权；各卡校验与环境限制见对应执行记录。NEXT-01整体仍未获批，其他批次不授权；不得自动接续。UI-1、UI-2、AF-025-A接收状态保持原记录。NEXT-03/G4-01至G4-03曾获单批授权，明确允许AF-025-A待验状态叠加但不接收；G4-01/AF-039已完成真实HTTP/数据库校验并获负责人确认代码验收。负责人现指示顺序继续完成G4-02/03，批末统一人工验收；模块优化另列为验收后的后续阶段。aij-ui-1仍暂停。 本次负责人泛化单卡指令仅授权G7-01/AF-042；NEXT-02整批仍未获批。 G7-01/AF-042经负责人“下一张可执行卡、仅一张”指令单卡授权且已CODE_VERIFIED；统一验收待执行，NEXT-02整批仍未获批。 Owner instruction 2026-10-29T06:01:42.683Z confirms NEXT-01 constituent cards are CODE_VERIFIED with unified acceptance still pending, and authorizes only NEXT-02 remaining G7-02/AF-043 and G7-03/AF-044; G7-01/AF-042 is already complete. That earlier instruction authorized no commit/push or NEXT-03+ at the time. Later owner instructions explicitly approved NEXT-04 G8-01 through G8-04 in dependency order, max 12 effective engineering hours, no commit/push; unified manual acceptance deferred, AF-025-A remains pending/not accepted. Owner instruction 2026-10-29 authorized NEXT-06 G10-01..04 as an overlay while NEXT-02 unified acceptance remains deferred and not accepted; AF-025-A remains pending/not accepted. Owner authorized one-time local consolidation commit ec9eedc1f271ebc735a2947293b090b494f1932b; no push. Owner instruction 2026-10-29 authorizes NEXT-06 G10-01..04; NEXT-02 unified check remains deferred/not accepted and AF-025-A remains pending/not accepted. Per-card local commit is required after code verification and record/queue update; do not push.",
+    "note": "G6-01/AF-035、G6-02/AF-036、G6-03/AF-037、G6-04/AF-038分别获单卡授权；各卡校验与环境限制见对应执行记录。NEXT-01整体仍未获批，其他批次不授权；不得自动接续。UI-1、UI-2、AF-025-A接收状态保持原记录。NEXT-03/G4-01至G4-03曾获单批授权，明确允许AF-025-A待验状态叠加但不接收；G4-01/AF-039已完成真实HTTP/数据库校验并获负责人确认代码验收。负责人现指示顺序继续完成G4-02/03，批末统一人工验收；模块优化另列为验收后的后续阶段。aij-ui-1仍暂停。 本次负责人泛化单卡指令仅授权G7-01/AF-042；NEXT-02整批仍未获批。 G7-01/AF-042经负责人“下一张可执行卡、仅一张”指令单卡授权且已CODE_VERIFIED；统一验收待执行，NEXT-02整批仍未获批。 Owner instruction 2026-10-29T06:01:42.683Z confirms NEXT-01 constituent cards are CODE_VERIFIED with unified acceptance still pending, and authorizes only NEXT-02 remaining G7-02/AF-043 and G7-03/AF-044; G7-01/AF-042 is already complete. That earlier instruction authorized no commit/push or NEXT-03+ at the time. Later owner instructions explicitly approved NEXT-04 G8-01 through G8-04 in dependency order, max 12 effective engineering hours, no commit/push; unified manual acceptance deferred, AF-025-A remains pending/not accepted. Owner instruction 2026-10-29 authorized NEXT-06 G10-01..04 as an overlay while NEXT-02 unified acceptance remains deferred and not accepted; AF-025-A remains pending/not accepted. Owner authorized one-time local consolidation commit ec9eedc1f271ebc735a2947293b090b494f1932b; no push. Owner instruction 2026-10-29 authorizes NEXT-06 G10-01..04; NEXT-02 unified check remains deferred/not accepted and AF-025-A remains pending/not accepted. Per-card local commit is required after code verification and record/queue update; do not push. Owner instruction 2026-10-29 confirms NEXT-06 owner check complete and explicitly authorizes NEXT-07 G10-05/G10-06; commits and push are authorized. NEXT-02 and AF-025-A acceptance states remain unchanged.",
     "acceptanceOfUI1": "PENDING_OWNER_CONFIRMATION",
     "acceptanceOfUI2": "ACCEPTED_BY_OWNER_2026-10-28"
   },
@@ -181,8 +182,8 @@
         "low": 16,
         "high": 20
       },
-      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
-      "statusNote": "NEXT-06 G10-01/AF-053、G10-02/AF-054、G10-03/AF-055、G10-04/AF-056均CODE_VERIFIED；批次统一负责人检查/人工验收/接收待执行。NEXT-02及AF-025-A未接收。NEXT-07/G10-05未授权。"
+      "status": "NEXT-07_IN_PROGRESS",
+      "statusNote": "NEXT-06四卡CODE_VERIFIED，负责人已指示检查完成；NEXT-07/G10-05/AF-057与G10-06/AF-058获批执行。NEXT-02及AF-025-A状态未改变。"
     },
     {
       "id": "G11",
@@ -630,51 +631,32 @@
     "PROPOSED_NOT_AUTHORIZED",
     "PARTIALLY_ACCEPTED"
   ],
-  "nextAfterAuthorizedBatches": "NEXT-06 G10-01..G10-04 已全部 CODE_VERIFIED；批次统一负责人检查/接收仍待执行。下一候选 NEXT-07/G10-05..G10-06 为 PROPOSED_NOT_AUTHORIZED，必须另行批准后开始。NEXT-02 仍延期未接收；AF-025-A 仍待确认。按依赖顺序执行，不自动接续。",
-  "status": "NEXT06_CODE_VERIFIED_OWNER_CHECK_PENDING",
+  "nextAfterAuthorizedBatches": "NEXT-07 G10-05/AF-057 and G10-06/AF-058 are authorized in dependency order; stop after both code-verified, owner check pending. NEXT-02 remains deferred/not accepted; AF-025-A remains pending/not accepted.",
+  "status": "NEXT07_IN_PROGRESS",
   "activeRun": {
-    "batch": "NEXT-06",
+    "batch": "NEXT-07",
     "authorizedCards": [
-      "G10-01/AF-053",
-      "G10-02/AF-054",
-      "G10-03/AF-055",
-      "G10-04/AF-056"
+      "G10-05/AF-057",
+      "G10-06/AF-058"
     ],
     "completedBeforeRun": [
-      "NEXT-05 G9-01..G9-04 code verified; owner check pending",
-      "NEXT-04 G8-01..G8-04 code verified; owner check pending",
-      "NEXT-02 G7-02/AF-043 and G7-03/AF-044 code verified; acceptance deferred, not accepted",
+      "NEXT-06 G10-01..G10-04 CODE_VERIFIED; owner check completed per current owner instruction; no extra formal acceptance inferred",
+      "NEXT-02 deferred/not accepted",
       "AF-025-A pending/not accepted"
     ],
-    "currentCard": null,
-    "startedAt": "2026-10-29T12:26:05Z",
-    "baseline": ".artifacts/next-06/baseline.json",
+    "currentCard": "G10-05/AF-057",
+    "startedAt": "2026-10-29T13:58:55.743Z",
+    "baseline": ".artifacts/next-07/baseline.json",
     "writer": "Codex",
     "commit": true,
-    "push": false,
-    "postRunCloudSync": {
-      "ownerAuthorization": "负责人在本聊天明确授权将当前已提交代码与云端同步",
-      "command": "git push origin dev:dev",
-      "exitCode": 0,
-      "from": "092295670115dae1db9acec6ed7f2944f95c1c73",
-      "to": "d5d541f",
-      "force": false,
-      "mainChanged": false,
-      "verifiedLocalTracking": "dev == origin/dev at d5d541f; ahead/behind 0/0"
-    },
+    "push": true,
     "completedInRun": [
-      "G10-01/AF-053",
-      "G10-02/AF-054",
-      "G10-03/AF-055",
-      "G10-04/AF-056"
+      "G10-05/AF-057 CODE_VERIFIED; commit/push pending"
     ],
-    "status": "OWNER_CHECK_PENDING",
-    "effectiveHoursUsed": 2,
-    "effectiveHoursBasis": "粗略估算的有效实现和校验时间，不计等待；不是精确计时；批次上限12小时",
+    "status": "AWAITING_CARD_COMMIT_PUSH",
+    "effectiveHoursUsed": 0.5,
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
-    "nextBatchAuthorized": false,
-    "lastCardCompletedAt": "2026-10-29T13:26:52.114Z",
-    "startedCurrentCardAt": "2026-10-29T13:24:14.444Z"
+    "nextBatchAuthorized": false
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -806,6 +788,47 @@
       "nextBatch": "NOT_AUTHORIZED",
       "writer": "STOPPED_AFTER_HANDOFF",
       "git": "No add/commit/push; all inherited and batch changes remain in the local dev worktree."
+    },
+    {
+      "batch": "NEXT-06",
+      "cards": [
+        "AF-053",
+        "AF-054",
+        "AF-055",
+        "AF-056"
+      ],
+      "baseline": ".artifacts/next-06/baseline.json",
+      "completedAt": "2026-10-29T13:26:52.114Z",
+      "status": "CODE_VERIFIED_OWNER_CHECK_COMPLETED",
+      "ownerCheck": {
+        "status": "COMPLETED_PER_OWNER_INSTRUCTION",
+        "source": "负责人指令：负责人检查已完成；开始NEXT-07"
+      },
+      "formalAcceptance": "NOT_SEPARATELY_STATED",
+      "ownerAcceptance": "NOT_INFERRED",
+      "cloudSync": {
+        "pushes": [
+          {
+            "command": "git push origin dev:dev",
+            "exitCode": 0,
+            "from": "092295670115dae1db9acec6ed7f2944f95c1c73",
+            "to": "d5d541f",
+            "force": false
+          },
+          {
+            "command": "git push origin dev:dev",
+            "exitCode": 0,
+            "from": "d5d541f",
+            "to": "06cf9ba",
+            "force": false
+          }
+        ],
+        "finalRef": "06cf9ba",
+        "mainChanged": false
+      },
+      "nextBatchAuthorized": true,
+      "nextBatch": "NEXT-07",
+      "writer": "STOPPED_AFTER_OWNER_CHECK"
     }
   ],
   "remainingBacklog": {
@@ -1157,7 +1180,7 @@
         "G10-03",
         "G10-04"
       ],
-      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "status": "CODE_VERIFIED_OWNER_CHECK_COMPLETE",
       "estimateHours": {
         "low": 10,
         "high": 12
@@ -1166,7 +1189,12 @@
         "NEXT-02"
       ],
       "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
-      "promptHeading": "NEXT-06"
+      "promptHeading": "NEXT-06",
+      "ownerCheckCompletion": {
+        "completedAt": "2026-10-29T13:58:55.743Z",
+        "source": "负责人当前指令：负责人检查已完成"
+      },
+      "formalAcceptance": "NOT_SEPARATELY_STATED"
     },
     {
       "id": "NEXT-07",
@@ -1174,7 +1202,7 @@
         "G10-05",
         "G10-06"
       ],
-      "status": "PROPOSED_NOT_AUTHORIZED",
+      "status": "IN_PROGRESS",
       "estimateHours": {
         "low": 6,
         "high": 8
@@ -1183,7 +1211,39 @@
         "NEXT-06"
       ],
       "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
-      "promptHeading": "NEXT-07"
+      "promptHeading": "NEXT-07",
+      "authorization": {
+        "approvedAt": "2026-10-29T13:58:55.743Z",
+        "source": "负责人当前指令：负责人检查已完成，开始NEXT-07，并提交和push",
+        "scope": [
+          "G10-05",
+          "G10-06"
+        ],
+        "formalTaskIds": {
+          "G10-05": "AF-057",
+          "G10-06": "AF-058"
+        },
+        "prerequisites": {
+          "NEXT_06_CODE_VERIFIED": true,
+          "NEXT_06_OWNER_CHECK": "COMPLETED_PER_OWNER_INSTRUCTION",
+          "NEXT_02": "DEFERRED_NOT_ACCEPTED",
+          "AF_025_A": "PENDING_NOT_ACCEPTED"
+        },
+        "commit": true,
+        "push": true,
+        "noNextBatch": true
+      },
+      "currentCard": "G10-05/AF-057",
+      "executionProgress": {
+        "completed": [],
+        "current": "G10-05/AF-057",
+        "remaining": [
+          "G10-06/AF-058"
+        ],
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+      },
+      "budgetHours": 8,
+      "budgetNote": "估时6–8小时；单卡超过4有效工程小时先拆卡。"
     },
     {
       "id": "NEXT-08",
@@ -1538,9 +1598,9 @@
   },
   "currentBaseline": {
     "branch": "dev",
-    "head": "91b7d3dfe8942ed4f4bb81b5fa90147d3f4ddf9f",
-    "statusAtPlanningStart": "clean; ahead 1 of origin/dev",
-    "evidence": ".artifacts/remaining-plan-2026-10-28/baseline.json"
+    "head": "06cf9ba0b2b259da37bb3d7b5ad17ad64a2b3a58",
+    "statusAtStart": "clean; dev == origin/dev",
+    "evidence": ".artifacts/next-07/baseline.json"
   },
   "taskExecutions": [
     {
@@ -3065,14 +3125,117 @@
       },
       "startedAt": "2026-10-29T13:24:14.444Z",
       "completedAt": "2026-10-29T13:26:52.114Z"
+    },
+    {
+      "alias": "G10-05",
+      "formalTaskId": "AF-057",
+      "title": "Workspace切换与成员管理页面",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "batch": "NEXT-07",
+        "approvedAt": "2026-10-29T13:58:55.743Z",
+        "scope": "仅G10-05 Workspace切换与成员管理页面; owner requested commit and push"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "06cf9ba0b2b259da37bb3d7b5ad17ad64a2b3a58",
+        "evidence": ".artifacts/next-07/baseline.json",
+        "prerequisite": "AF-053..AF-056 CODE_VERIFIED; NEXT-06 owner check complete per owner; NEXT-02/AF-025-A not accepted",
+        "staged": false,
+        "trackedModified": 0,
+        "untracked": 0
+      },
+      "executionRecord": "docs/execution/AF-057.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "startedAt": "2026-10-29T13:58:55.743Z",
+      "completedAt": "2026-10-29T14:20:22.663Z",
+      "verification": {
+        "status": "PASS",
+        "report": ".artifacts/verification/AF-057/run-Ga1F0T/report.json",
+        "prerequisites": {
+          "previous-card-code-verified": 0,
+          "test-database-target": 0
+        },
+        "stepExitCodes": {
+          "api-build": 0,
+          "client-api-contract": 0,
+          "workspace-ui-http-database": 0,
+          "web-build": 0,
+          "lint": 0,
+          "typecheck": 0
+        },
+        "testCounts": {
+          "client-api-contract": {
+            "passed": 3,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "workspace-ui-http-database": {
+            "passed": 4,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        },
+        "failedAttempts": [
+          {
+            "report": ".artifacts/verification/AF-057/run-V4LkMT/report.json",
+            "exitCode": 1,
+            "step": "lint",
+            "reason": "isolated .next-af057 generated files were included in eslint scan",
+            "remediation": "added .next-af057/.next-af058 ESLint ignores and reran complete task"
+          }
+        ]
+      },
+      "diff": {
+        "added": [
+          "apps/web/app/client/login/page.tsx",
+          "apps/web/app/client/workspaces/page.tsx",
+          "apps/web/app/components/client-api.mjs",
+          "apps/web/app/components/client-api.d.mts",
+          "apps/web/app/components/client-workspaces.tsx",
+          "scripts/verification/client-api.test.mjs",
+          "scripts/verification/workspace-ui-fixture.mjs",
+          "scripts/verification/workspace-ui-http.test.mjs",
+          "docs/execution/AF-057.md"
+        ],
+        "modified": [
+          ".gitignore",
+          "README.md",
+          "apps/web/app/globals.css",
+          "apps/web/app/page.tsx",
+          "docs/current/CURRENT_STATE.md",
+          "docs/planning/CODING_QUEUE.json",
+          "eslint.config.mjs",
+          "scripts/database/migration.mjs",
+          "scripts/database/seed.mjs",
+          "scripts/runtime-environment.cjs",
+          "scripts/verification/auth-support.mjs",
+          "scripts/verification/registry.mjs"
+        ]
+      }
+    },
+    {
+      "alias": "G10-06",
+      "formalTaskId": "AF-058",
+      "title": "Workspace多账号与跨租户浏览器回归",
+      "status": "WAITING_FOR_AF_057_COMMIT_PUSH",
+      "authorization": {
+        "batch": "NEXT-07",
+        "approvedAt": "2026-10-29T13:58:55.743Z",
+        "scope": "仅G10-06真实浏览器多账号、租户隔离、退出与会话失效回归"
+      },
+      "executionRecord": "docs/execution/AF-058.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
     }
   ],
-  "nextCardCandidate": "G10-05 / NEXT-07 (PROPOSED_NOT_AUTHORIZED)",
-  "nextAuthorizedWork": null,
+  "nextCardCandidate": "G10-05 / AF-057 (CODE_VERIFIED; commit/push pending)",
+  "nextAuthorizedWork": "NEXT-07 only: finish AF-057 commit/push, then start G10-06/AF-058",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-29",
     "source": "Owner instruction in the current chat",
-    "rule": "每张正式任务卡完成真实校验并更新执行记录/队列后，以队列中的原始任务名称作为本地提交标题；AF编号可放提交正文。只提交可安全隔离的本卡差异；不包含继承差异；提交不代表验收；不推送。",
+    "rule": "For NEXT-07, after each card verification and record/queue update, commit using the exact queue task title and push dev fast-forward only, as explicitly authorized by the owner. Do not force push or change main. Include only safely isolated card changes; commit does not imply owner acceptance.",
     "ownerExplicitNoCommitOverrides": true
   }
 }

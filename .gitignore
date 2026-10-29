@@ -52,6 +52,8 @@ apps/web/.next-af037/
 apps/web/.next-af038/
 apps/web/.next-af043/
 apps/web/.next-af048/
+apps/web/.next-af057/
+apps/web/.next-af058/
 **/coverage/
 .artifacts/
 *.tgz

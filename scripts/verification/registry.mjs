@@ -1385,3 +1385,93 @@ taskRegistry["AF-056"] = {
     effects: artifactOnly
   }]
 };
+
+const g10WorkspaceUiFiles = [
+  "apps/web/app/client/login/page.tsx",
+  "apps/web/app/client/workspaces/page.tsx",
+  "apps/web/app/components/client-api.mjs",
+  "apps/web/app/components/client-api.d.mts",
+  "apps/web/app/components/client-workspaces.tsx",
+  "apps/web/app/globals.css",
+  "apps/web/app/page.tsx",
+  "apps/web/next.config.mjs",
+  "eslint.config.mjs",
+  ".gitignore",
+  "scripts/runtime-environment.cjs",
+  "scripts/database/migration.mjs",
+  "scripts/database/seed.mjs",
+  "scripts/verification/auth-support.mjs",
+  "scripts/verification/client-auth-fixture.mjs",
+  "scripts/verification/workspace-ui-fixture.mjs",
+  "scripts/verification/client-api.test.mjs",
+  "scripts/verification/workspace-ui-http.test.mjs",
+  "scripts/verification/registry.mjs"
+];
+const g10WorkspaceUiEffects = {
+  writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/", ".local-data/auth/"],
+  services: ["local PostgreSQL test target:127.0.0.1:55433", "random AF-057 acceptance database", "owned ephemeral Nest HTTP host:127.0.0.1:0"],
+  testDatabase: true,
+  uniqueWriter: false
+};
+taskRegistry["AF-057"] = {
+  title: "Workspace切换与成员管理页面",
+  prerequisites: [{
+    id: "previous-card-code-verified",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));for(const id of ['AF-053','AF-054','AF-055','AF-056']){const t=q.taskExecutions.find(x=>x.formalTaskId===id);assert.equal(t?.status,'CODE_VERIFIED',id+' must be CODE_VERIFIED')}assert.equal(q.activeRun?.batch,'NEXT-07');assert.equal(q.activeRun?.currentCard,'G10-05/AF-057');assert.ok(q.activeRun.authorizedCards.includes('G10-05/AF-057'));assert.equal(q.activeRun.nextBatchAuthorized,false);console.log('NEXT-06 G10-01..04 are CODE_VERIFIED; only G10-05/AF-057 is current');"],
+    files: ["docs/execution/AF-053.md", "docs/execution/AF-054.md", "docs/execution/AF-055.md", "docs/execution/AF-056.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["G10-01..04 server-side Workspace schema, auth, permission guard, CRUD and isolation are CODE_VERIFIED; NEXT-07 explicitly authorized, NEXT-02/AF-025-A remain unaccepted"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {checkDatabase} from './scripts/database/connection.mjs';const r=await checkDatabase('test');assert.equal(r.target.host,'127.0.0.1');assert.equal(r.target.port,55433);assert.equal(r.target.database,'aij_foundation_test');assert.equal(r.target.user,'aij_foundation_test');assert.equal(r.identity.database,r.target.database);assert.equal(r.identity.user,r.target.user);assert.equal(r.identity.sessionUser,r.target.user);assert.equal(r.identity.serverPort,5432);console.log(JSON.stringify({status:r.status,target:{host:r.target.host,port:r.target.port,database:r.target.database,user:r.target.user},identity:{database:r.identity.database,user:r.identity.user,sessionUser:r.identity.sessionUser}}));"],
+    files: ["scripts/database/connection.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Read-only check verifies only this repository's loopback PostgreSQL test instance and configured role before the AF-057 random acceptance database is created"],
+    effects: { ...artifactOnly, services: ["local PostgreSQL test target:127.0.0.1:55433"] }
+  }],
+  steps: [{
+    id: "api-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: g10WorkspaceUiFiles,
+    verification: ["Current client login, workspace context and management endpoints compile against the existing Prisma owner; AF-057 adds no API/schema owner"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "client-api-contract",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/client-api.test.mjs"],
+    testFiles: ["scripts/verification/client-api.test.mjs"],
+    files: g10WorkspaceUiFiles,
+    verification: ["Real client API helper assertions: cookie credentials and no-store stay enabled, workspace ID is a request selector only, server 403 propagates as an authorization denial rather than empty success"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-ui-http-database",
+    kind: "node-test",
+    timeoutMs: 300000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/workspace-ui-http.test.mjs"],
+    testFiles: ["scripts/verification/workspace-ui-http.test.mjs"],
+    files: g10WorkspaceUiFiles,
+    verification: ["Real PostgreSQL and Nest HTTP: the picker lists only active memberships; owner context enables member operations; MEMBER context receives no member/role permissions and those API calls reject 403; forged foreign workspace ID rejects; member suspension removes that workspace immediately and restoring it re-enables access; logout invalidates old cookie; synthetic credentials stay in ignored files"],
+    effects: g10WorkspaceUiEffects
+  }, {
+    id: "web-build",
+    kind: "check",
+    command: ["env", "AIJ_NEXT_DIST_DIR=.next-af057", "pnpm", "--filter", "@aij/web", "build"],
+    files: g10WorkspaceUiFiles,
+    verification: ["Production Next.js build compiles /client/login, /client/workspaces, client session API helper and the responsive workspace/member UI"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/web/.next-af057/"] }
+  }, {
+    id: "lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: g10WorkspaceUiFiles,
+    verification: ["Repository ESLint completes with zero warnings for the AF-057 UI, fixtures, integration tests and registration"],
+    effects: artifactOnly
+  }, {
+    id: "typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: g10WorkspaceUiFiles,
+    verification: ["API and Web production/test TypeScript complete against the existing generated Workspace Prisma client"],
+    effects: artifactOnly
+  }]
+};
