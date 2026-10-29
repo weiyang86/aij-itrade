@@ -16,8 +16,9 @@ function safeOutput(text, values, variable) {
   for (const value of [values[variable], decodeURIComponent(url.password), url.password]) if (value) text = text.split(value).join("[REDACTED]");
   return text.replace(/([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+:[^\s/@]+@/gi, "$1[REDACTED]@");
 }
-function evidence(value) {
-  const directory = join(repositoryRoot, ".artifacts/af-010/operations"); assertLocalPath(directory);
+function evidence(value, task = "AF-010") {
+  if (!/^AF-\d{3}(?:-[A-Z])?$/.test(task)) throw new DatabaseOperationError("Invalid evidence task identifier", 2);
+  const directory = join(repositoryRoot, ".artifacts", task.toLowerCase(), "operations"); assertLocalPath(directory);
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   const path = join(directory, randomUUID() + ".json");
   writeFileSync(path, JSON.stringify(value, null, 2) + "\n", { flag: "wx", mode: 0o600 });
@@ -26,7 +27,7 @@ function evidence(value) {
 
 // Explicit test preparation: create only a new, random, recorded database. Never adopt/drop/reset.
 export async function createAcceptance(mode, task = "AF-010") {
-  if (!["AF-010", "AF-011", "AF-012", "AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024", "AF-025-A", "AF-026", "AF-027", "AF-028", "AF-029", "AF-030", "AF-031", "AF-032", "AF-033", "AF-035", "AF-036", "AF-037", "AF-038", "AF-039", "AF-040", "AF-041", "AF-042", "AF-043", "AF-044", "AF-045", "AF-046", "AF-047", "AF-048", "AF-049", "AF-050", "AF-051", "AF-052"].includes(task)) throw new DatabaseOperationError("Unregistered acceptance task", 2);
+  if (!["AF-010", "AF-011", "AF-012", "AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024", "AF-025-A", "AF-026", "AF-027", "AF-028", "AF-029", "AF-030", "AF-031", "AF-032", "AF-033", "AF-035", "AF-036", "AF-037", "AF-038", "AF-039", "AF-040", "AF-041", "AF-042", "AF-043", "AF-044", "AF-045", "AF-046", "AF-047", "AF-048", "AF-049", "AF-050", "AF-051", "AF-052", "AF-053"].includes(task)) throw new DatabaseOperationError("Unregistered acceptance task", 2);
   const p = profile(mode), values = readDatabaseEnvironment(mode);
   resolveDatabaseTarget(mode, values);
   await preflight([mode]);
@@ -96,7 +97,7 @@ export async function migrate({ mode, action, acceptanceId }, input = process.en
       const exitCode = child.status ?? (child.error?.code === "ETIMEDOUT" ? 124 : 1);
       const result = { command: [invocation.command, ...invocation.args], cwd: invocation.options.cwd, target, identity: checked.identity,
         exitCode, signal: child.signal, stdout: safeOutput(child.stdout || "", values, target.variable), stderr: safeOutput(child.stderr || "", values, target.variable) };
-      const evidenceFile = evidence(result);
+      const evidenceFile = evidence(result, acceptanceId ? acceptanceRecord(mode, acceptanceId).task : "AF-010");
       if (exitCode) throw new DatabaseOperationError("Prisma migrate " + action + " failed; inspect sanitized evidence", exitCode, { target, evidenceFile, childExitCode: exitCode });
       return { status: action === "deploy" ? "DEPLOYED" : "UP_TO_DATE", target, identity: checked.identity, exitCode, evidenceFile };
     } finally { await client.query("SELECT pg_advisory_unlock(hashtext('aij-foundation-migrate'),hashtext(current_database()))"); }

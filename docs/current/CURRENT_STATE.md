@@ -823,3 +823,13 @@ AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。�
 NEXT-04最后一张 G8-04 已完成代码和自动校验。客户分页列表只读取当前 project + 当前用户 owner；管理员列表/下载由 admin.file.read RBAC 保护并限制当前项目；共享 FileContentService 检验文件长度与 SHA-256，缺失/损坏对象 fail closed。后台路由 /auth/files 已通过隔离 production build。使用既有 FileAsset / 单一 LocalStorageAdapter 和 Prisma owner，无Schema/migration变更、无菜单自动创建/权限自动授予。
 
 最终 pnpm run verify:task -- AF-048 exit 0；真实 HTTP/PostgreSQL/本地文件测试 11/11，AF-047真实回归8/8，Seed/模块14/14；Prisma validate/generate、API/Web build、lint/typecheck 均exit 0。无失败/跳过/todo。报告 .artifacts/verification/AF-048/run-aFIpF2/report.json。失败尝试保留并已修复，详见 [AF-048执行记录](../execution/AF-048.md)。基线 dev@bf1e8f71942291e613b77f02c4379105ad12d76a；继承差异保留，未add/commit/push。固定3655/3656继承服务未触碰；测试只用随机隔离AF-048 test acceptance DB及合成对象，不清库、不连接轻企。统一负责人检查仍pending；NEXT-02人工验收暂缓但未接收，AF-025-A仍待确认。NEXT-05未获授权，停止在此。
+
+## 41. NEXT-06 / AF-053 G10-01 Workspace/Membership Schema
+
+负责人于2026-10-29批准 NEXT-06 G10-01至G10-04；允许 NEXT-02 统一验收待执行状态叠加开发，但不接收。AF-025-A仍待确认。批次开始基线 `dev@ec9eedc1f271ebc735a2947293b090b494f1932b`、tracked worktree clean；基线在 `.artifacts/next-06/baseline.json`。这是负责人授权的一次工作区汇总提交，未推送。只读来源 `dev@cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb` 且干净；只定向核对 F00 M10、Workspace/Membership/Role/Permission源定义和创建路径，不读原业务数据或连接源数据库。
+
+- AF-053/ G10-01 owner审计确认本库之前没有客户Workspace模型。新增 `ClientWorkspace`、`ClientWorkspaceRole`、`ClientWorkspacePermission`、`ClientWorkspaceRolePermission`、`ClientWorkspaceMembership` 五模型和additive migration `20261029030000_client_workspace`。Customer MemberUser identity可关联Workspace；客户角色/权限与平台 ProjectProfile / SysRole分离；复合FK拒绝跨Workspace角色成员关联，删除引用均RESTRICT。没有迁移企业档案、IP、诊断、订单、邀请历史或任何来源数据，不新增API/页面/租户权限功能。schema条目owner清单和来源审计均更新。
+- 最终 `pnpm run verify:task -- AF-053` exit 0，报告 `.artifacts/verification/AF-053/run-aXyQv9/report.json`；Prisma validate/generate、API build、lint/typecheck、真实PostgreSQL migration测试所有step exit 0。随机库 `aij_foundation_af053_test_5fb166115aa6589e` 部署全迁移链两次、status `UP_TO_DATE`；测试2/2，断言表/外键/唯一键、跨tenant角色复合FK与Restrict删除，失败/跳过/todo均0。真实数据证据 `.artifacts/af-053/workspace-schema-5fb166115aa6589e.json`。前两轮运行时allowlist、验收URL和旧type fixture问题已修复；失败报告保留在AF-053验证目录。
+- 受沙箱普通调用的 `pnpm run db:check -- test` 返回3/EPERM；经许可后只读身份校验exit 0，确认 `127.0.0.1:55433/aij_foundation_test`及user/sessionUser一致。三个失败尝试和成功尝试共留下4个有owner记录的AF-053随机逻辑验收库；未清理/删除，测试期间只写这些新库。`aij_foundation_dev`未写。
+- 固定端口3655/3656已有监听（PID 70694/70658），进程详情/loopback bind受权限限制返回EPERM。本卡没有API/HTTP启动需求，未停止或复用既有服务。原轻企仓库和数据库均未写/未连接。没有密码或凭据写入文档。
+- 记录状态：AF-053 `CODE_VERIFIED`；批末统一负责人验收待执行。当前下一卡为 G10-02/AF-054：服务端Workspace上下文与Guard；仅在前卡代码校验通过后推进。批次无自动跨到NEXT-07。

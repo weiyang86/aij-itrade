@@ -11,8 +11,8 @@ export const revoke: Prisma.ClientAuthSessionUpdateInput = { status: 'revoked', 
 export const consume: Prisma.ClientAuthOneTimeTokenUpdateInput = { consumedAt: new Date(0) };
 export const rateKey: Prisma.ClientAuthRateBucketWhereUniqueInput = { scope_keyHash: { scope: 'type-fixture', keyHash: 'hash-only-fixture' } };
 
-// @ts-expect-error Client identity must not depend on the old workspace model.
-export const workspace: keyof Prisma.MemberUserCreateInput = 'workspaceMemberships';
+// Customer tenancy belongs to MemberUser but remains separate from administrator roles.
+export const workspaceMembershipField: keyof Prisma.MemberUserCreateInput = 'workspaceMemberships';
 // @ts-expect-error Client identity must not inherit administrator role assignments.
 export const adminRole: keyof Prisma.MemberUserCreateInput = 'userRoles';
 // @ts-expect-error No account export/deletion model was migrated.

@@ -346,3 +346,11 @@ ConfigurationModule公开消费唯一端口，Secret轮换与已绑定配置引�
 | apps/web/package.json | e756f778ad0dc627b177167cef1adac5fa4dab573162fe40c597d927c4f62be1 |
 
 管理员会话模型/新迁移、浏览器Origin/CSRF/严格传输用途、任务服务管理及回归为本库适配增量，不冒充源有同等安全保证。原.env/历史migration/客户数据/上传目录未读取或复制，原库未连接；保留原许可证缺项和All rights reserved边界，不推定MIT或发布授权。
+
+## NEXT-06 / AF-053 G10-01 Customer Workspace Schema
+
+2026-10-29，目标基线 `dev@ec9eedc1f271ebc735a2947293b090b494f1932b`；只读源基线 `dev@cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb`。只定向核对 F00 M10、源 Prisma 的 `QingqiWorkspace`、`QingqiWorkspaceRole`、`QingqiWorkspaceRolePermission`、`QingqiWorkspaceMembership`、`QingqiPermission` 定义及 `qingqi-workspace.service.ts` 创建关系；没有读业务数据或连接原库。
+
+目标仅定义空的 `ClientWorkspace*` 客户租户表与 additive migration `20261029030000_client_workspace`，不迁任何来源行。名字、成员和角色分别归客户 identity-organization owner，不使用 `ProjectProfile` 或管理员 `SysRole`。源 Workspace 对企业档案/产品域的反向关系被排除；创建时自动建立 CompanyProfile 的行为不迁。角色、成员、权限目录及其关联采用本库显式唯一键、同 Workspace 复合角色外键和 Restrict 删除策略。`QingqiWorkspaceInvitation` 与 `QingqiWorkspaceRoleHistory` 继续保留为未迁候选，不在 NEXT-06 的授权卡中提前实现。
+
+来源与目标的当前归属状态更新见 [PRISMA_MODEL_OWNERSHIP.csv](../generated/PRISMA_MODEL_OWNERSHIP.csv) 与 [AF-053 执行记录](../execution/AF-053.md)。源仓库、index、文件与数据库只读；许可证/分发限制没有因本地抽取变化，也没有发布。

@@ -1155,3 +1155,39 @@ g9Card("AF-051", "G9-03 有界重试、退避、Dead 状态与幂等副作用", 
   "Random AF-051 database executes actual job and outbox handlers; transient failures persist exponential retry time and stop at maxAttempts; unsafe provider error text is not stored; repeat transactional idempotency key produces one real database side effect; orchestrated handlers receive their idempotency key and cooperative timeout signal; no provider service is invoked", "AF-050", "docs/execution/AF-050.md");
 g9Card("AF-052", "G9-04 Runtime Readiness/监控、权限与恢复", "scripts/verification/runtime-readiness.test.mjs",
   "Real Nest HTTP on an OS-selected loopback port plus random AF-052 DB: anonymous 401, authenticated no-grant 403, administrator 200; queue summaries never return payload, tokens, idempotency keys or raw errors; disabling connections only on this new logical database returns sanitized 503 while /health stays 200; restoring it returns ready and the real API closes all Prisma sessions", "AF-051", "docs/execution/AF-051.md");
+
+const g10Files = [
+  "apps/api/prisma/schema.prisma",
+  "apps/api/prisma/migrations/20261029030000_client_workspace/migration.sql",
+  "apps/api/src/client-auth/client-auth.service.ts",
+  "apps/api/src/client-auth/client-auth.guard.ts",
+  "apps/api/src/prisma/prisma.service.ts",
+  "apps/api/test/types/client-identity-schema.ts",
+  "scripts/database/migration.mjs",
+  "scripts/verification/workspace-schema.test.mjs",
+  "docs/generated/PRISMA_MODEL_OWNERSHIP.csv"
+];
+const g10Effects = {
+  writes: [".artifacts/", ".local-data/postgres/acceptance/"],
+  services: ["local PostgreSQL test target:127.0.0.1:55433", "random task-owned logical acceptance database"],
+  testDatabase: true,
+  uniqueWriter: false
+};
+taskRegistry["AF-053"] = {
+  title: "Workspace/Membership 基础 Schema 与独立迁移",
+  prerequisites: [{
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {schemaInvocation} from './scripts/prisma-schema.mjs';import {checkDatabase} from './scripts/database/connection.mjs';assert.equal(process.versions.node.split('.')[0],'24');schemaInvocation(['validate']);const r=await checkDatabase('test');assert.equal(r.target.host,'127.0.0.1');assert.equal(r.target.port,55433);assert.equal(r.target.database,'aij_foundation_test');assert.equal(r.target.user,'aij_foundation_test');assert.equal(r.identity.database,r.target.database);assert.equal(r.identity.user,r.target.user);assert.equal(r.identity.sessionUser,r.target.user);assert.equal(r.identity.serverPort,5432);console.log(JSON.stringify({status:r.status,target:{host:r.target.host,port:r.target.port,database:r.target.database,user:r.target.user},identity:{database:r.identity.database,user:r.identity.user,serverPort:r.identity.serverPort}}));"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", "scripts/prisma-schema.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "ops/compose.test.yml"],
+    verification: ["Validate Node 24/Prisma schema and authenticate SELECT-only to this repository's test PostgreSQL; writes may only use a newly recorded random AF-053 logical database; no fixed host listener is stopped or reused"],
+    effects: { writes: [".artifacts/"], services: ["local PostgreSQL test target:127.0.0.1:55433"], testDatabase: false, uniqueWriter: false }
+  }],
+  steps: [
+    { id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"], files: ["apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", "scripts/prisma-schema.mjs"], verification: ["Validate ClientWorkspace, customer role/permission and membership relations; ProjectProfile and SysRole remain separate"], effects: artifactOnly },
+    { id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"], files: ["apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", "scripts/prisma-schema.mjs", "apps/api/package.json"], verification: ["Generate the single local Prisma client for all five customer Workspace models"], effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] } },
+    { id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"], files: [...g10Files, "apps/api/package.json", "pnpm-lock.yaml"], verification: ["Compile the API against the generated schema; no second Prisma client or application service is introduced in the schema card"], effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] } },
+    { id: "workspace-schema-postgres", kind: "node-test", timeoutMs: 300000, command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/workspace-schema.test.mjs"], testFiles: ["scripts/verification/workspace-schema.test.mjs"], files: [...g10Files, "scripts/database/connection.mjs", "scripts/runtime-environment.cjs", "scripts/database/managed.mjs"], verification: ["Real random AF-053 logical database: apply the checked-in migration twice and status UP_TO_DATE; introspect five tables/owner-only foreign keys; exercise unique, composite same-workspace role, and delete restrictions on synthetic rows; no CompanyProfile/IP/diagnosis/order tables or data"], effects: g10Effects },
+    { id: "lint", kind: "check", command: ["pnpm", "run", "lint"], files: [...g10Files, "scripts/verification/registry.mjs"], verification: ["Repository ESLint zero warnings for the task code and registration"], effects: artifactOnly },
+    { id: "typecheck", kind: "check", command: ["pnpm", "run", "typecheck"], files: [...g10Files, "apps/api/package.json", "pnpm-lock.yaml"], verification: ["API, API test types and Web workspaces complete real typechecks with the new Prisma client"], effects: artifactOnly }
+  ]
+};

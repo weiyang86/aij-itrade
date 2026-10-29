@@ -172,6 +172,8 @@ model MemberUser {
   authSessions   ClientAuthSession[]
   authTokens     ClientAuthOneTimeToken[]
   consentRecords ClientConsentRecord[]
+  createdWorkspaces ClientWorkspace[] @relation("ClientWorkspaceCreator")
+  workspaceMemberships ClientWorkspaceMembership[]
 
   @@index([status])
   @@map("member_user")
@@ -257,6 +259,109 @@ model ClientAuthRateBucket {
   @@index([scope, blockedUntil])
   @@index([windowStartedAt])
   @@map("client_auth_rate_bucket")
+}
+
+// AF-053 / NEXT-06: customer tenancy is separate from ProjectProfile and SysRole.
+// Invitations and business/product relations are intentionally outside this base schema.
+model ClientWorkspace {
+  id                     String    @id @default(cuid())
+  code                   String    @unique
+  name                   String
+  status                 String    @default("active")
+  timezone               String    @default("Asia/Shanghai")
+  locale                 String    @default("zh-CN")
+  createdByMemberId      String    @map("created_by_member_id")
+  creationIdempotencyKey String    @map("creation_idempotency_key")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+  deletedAt              DateTime? @map("deleted_at")
+
+  createdBy    MemberUser                 @relation("ClientWorkspaceCreator", fields: [createdByMemberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  roles        ClientWorkspaceRole[]
+  memberships  ClientWorkspaceMembership[]
+
+  @@unique([createdByMemberId, creationIdempotencyKey], map: "client_workspace_creator_idempotency_key")
+  @@index([status, deletedAt], map: "client_workspace_status_deleted_idx")
+  @@map("client_workspace")
+}
+
+model ClientWorkspaceRole {
+  id          String    @id @default(cuid())
+  workspaceId String    @map("workspace_id")
+  code        String
+  name        String
+  description String?
+  isSystem    Boolean   @default(false) @map("is_system")
+  status      String    @default("active")
+  sortOrder   Int       @default(0) @map("sort_order")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  workspace       ClientWorkspace                 @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  memberships     ClientWorkspaceMembership[]
+  rolePermissions ClientWorkspaceRolePermission[]
+
+  @@unique([workspaceId, code], map: "client_workspace_role_workspace_code_key")
+  @@unique([workspaceId, id], map: "client_workspace_role_workspace_id_key")
+  @@index([workspaceId, status, sortOrder], map: "client_workspace_role_scope_status_sort_idx")
+  @@map("client_workspace_role")
+}
+
+model ClientWorkspacePermission {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  name        String
+  description String?
+  status      String    @default("active")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  rolePermissions ClientWorkspaceRolePermission[]
+
+  @@index([status], map: "client_workspace_permission_status_idx")
+  @@map("client_workspace_permission")
+}
+
+model ClientWorkspaceRolePermission {
+  id           String    @id @default(cuid())
+  roleId       String    @map("role_id")
+  permissionId String    @map("permission_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  role       ClientWorkspaceRole       @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  permission ClientWorkspacePermission @relation(fields: [permissionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([roleId, permissionId], map: "client_workspace_role_permission_key")
+  @@index([permissionId], map: "client_workspace_role_permission_permission_idx")
+  @@map("client_workspace_role_permission")
+}
+
+model ClientWorkspaceMembership {
+  id             String    @id @default(cuid())
+  workspaceId    String    @map("workspace_id")
+  memberId       String    @map("member_id")
+  roleId         String    @map("role_id")
+  status         String    @default("active")
+  sessionVersion Int       @default(0) @map("session_version")
+  joinedAt       DateTime  @default(now()) @map("joined_at")
+  disabledAt     DateTime? @map("disabled_at")
+  removedAt      DateTime? @map("removed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  workspace ClientWorkspace     @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  member    MemberUser          @relation(fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  role      ClientWorkspaceRole @relation(fields: [workspaceId, roleId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([workspaceId, memberId], map: "client_workspace_membership_workspace_member_key")
+  @@index([memberId, status, createdAt], map: "client_workspace_membership_member_status_idx")
+  @@index([workspaceId, roleId, status], map: "client_workspace_membership_role_status_idx")
+  @@map("client_workspace_membership")
 }
 
 // AF-008: configuration, reference and audit definitions; provenance section 8.
