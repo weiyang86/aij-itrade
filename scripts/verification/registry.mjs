@@ -1475,3 +1475,80 @@ taskRegistry["AF-057"] = {
     effects: artifactOnly
   }]
 };
+
+const g10WorkspaceBrowserFiles = [
+  "apps/api/src/app.module.ts",
+  "apps/api/src/bootstrap.ts",
+  "scripts/runtime-environment.cjs",
+  "scripts/database/migration.mjs",
+  "scripts/database/seed.mjs",
+  "scripts/verification/auth-support.mjs",
+  "scripts/verification/client-auth-fixture.mjs",
+  "scripts/verification/workspace-browser-fixture.mjs",
+  "scripts/verification/workspace-browser-http.test.mjs",
+  "scripts/verification/workspace-browser-build.mjs",
+  "scripts/verification/workspace-browser-manual.mjs",
+  "scripts/verification/registry.mjs",
+  "docs/execution/AF-058.md"
+];
+const g10WorkspaceBrowserEffects = {
+  writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/", ".local-data/auth/"],
+  services: ["local PostgreSQL test target:127.0.0.1:55433", "random AF-058 acceptance database", "owned ephemeral Nest HTTP host:loopback", "owned Next production host:loopback dynamic port"],
+  testDatabase: true,
+  uniqueWriter: false
+};
+taskRegistry["AF-058"] = {
+  title: "Workspace多账号与跨租户浏览器回归",
+  prerequisites: [{
+    id: "previous-card-commit-push",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';import{readFileSync}from'node:fs';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const prev=q.taskExecutions.find(x=>x.formalTaskId==='AF-057');assert.equal(prev?.status,'CODE_VERIFIED');assert.equal(prev?.git?.commit,'53d30b854f17fb8afae8a93aa109df92d9982209');assert.equal(prev?.git?.push?.exitCode,0);assert.equal(q.activeRun?.batch,'NEXT-07');assert.equal(q.activeRun?.currentCard,'G10-06/AF-058');assert.equal(q.activeRun?.nextBatchAuthorized,false);assert.equal(execFileSync('git',['rev-parse','--abbrev-ref','HEAD'],{encoding:'utf8'}).trim(),'dev');assert.equal(execFileSync('git',['rev-parse','origin/dev'],{encoding:'utf8'}).trim(),'53d30b854f17fb8afae8a93aa109df92d9982209');console.log('AF-057 CODE_VERIFIED, committed/pushed; only authorized G10-06/AF-058 is current');"],
+    files: ["docs/execution/AF-057.md", "docs/planning/CODING_QUEUE.json", "README.md", "docs/current/CURRENT_STATE.md"],
+    verification: ["AF-057 has actual verified commit/push; NEXT-07 alone is authorized, NEXT-08 is not authorized; dev is current and origin/dev is at the recorded baseline"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{checkDatabase}from'./scripts/database/connection.mjs';const r=await checkDatabase('test');assert.equal(r.target.host,'127.0.0.1');assert.equal(r.target.port,55433);assert.equal(r.target.database,'aij_foundation_test');assert.equal(r.target.user,'aij_foundation_test');assert.equal(r.identity.database,r.target.database);assert.equal(r.identity.user,r.target.user);assert.equal(r.identity.sessionUser,r.target.user);assert.equal(r.identity.serverPort,5432);console.log(JSON.stringify({status:r.status,target:{host:r.target.host,port:r.target.port,database:r.target.database,user:r.target.user},identity:{database:r.identity.database,user:r.identity.user,sessionUser:r.identity.sessionUser}}));"],
+    files: ["scripts/database/connection.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Read-only preflight confirms only this repository's loopback test PostgreSQL identity before a new random AF-058 acceptance database is created"],
+    effects: { ...artifactOnly, services: ["local PostgreSQL test target:127.0.0.1:55433"] }
+  }],
+  steps: [{
+    id: "api-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: g10WorkspaceBrowserFiles,
+    verification: ["The test-only loopback browser Origin override compiles; the existing Nest modules, Prisma, Workspace API and runtime configuration remain the single implementation owner"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "workspace-browser-http-database",
+    kind: "node-test",
+    timeoutMs: 300000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/workspace-browser-http.test.mjs"],
+    testFiles: ["scripts/verification/workspace-browser-http.test.mjs"],
+    files: g10WorkspaceBrowserFiles,
+    verification: ["Real PostgreSQL, Nest HTTP and dynamic loopback Origin: exact credentialed CORS, foreign Origin rejection, account-specific Workspace lists, server-side forged selector 403, MEMBER role reads 403, logout invalidates only its old cookie, unrelated user remains active and Prisma pool closes"],
+    effects: g10WorkspaceBrowserEffects
+  }, {
+    id: "web-production-build",
+    kind: "check",
+    timeoutMs: 720000,
+    command: [process.execPath, "scripts/verification/workspace-browser-build.mjs"],
+    files: g10WorkspaceBrowserFiles,
+    verification: ["Actual production Next build under an isolated project profile and generated free loopback API/Web ports; artifacts record the exact URL pair used by the browser; tsconfig returns to its pre-build bytes"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/web/.next-af058/"], services: ["temporary loopback port probes"] }
+  }, {
+    id: "lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: g10WorkspaceBrowserFiles,
+    verification: ["Repository ESLint completes with zero warnings for the test-only origin mode, HTTP fixture, browser launcher and registration"],
+    effects: artifactOnly
+  }, {
+    id: "typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: g10WorkspaceBrowserFiles,
+    verification: ["API/Web TypeScript checks complete; no Prisma Schema or generated client changes"],
+    effects: artifactOnly
+  }]
+};

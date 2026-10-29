@@ -1,10 +1,10 @@
-# 当前执行状态（2026-10-29 NEXT-07 / G10-05 代码已校验，提交推送待办）
+# 当前执行状态（2026-10-29 NEXT-07 代码校验完成，浏览器人工观察待办）
 
-负责人确认 NEXT-06 的 G10-01至G10-04 检查完成，并明确批准 NEXT-07 的 G10-05/AF-057 与 G10-06/AF-058。G10-05/AF-057“Workspace切换与成员管理页面”已完成真实校验（API build、数据库/HTTP、helper 3/3、HTTP/DB 4/4、Web production build、lint、typecheck 均通过），正在按负责人指令提交并推送；AF-058将在AF-057提交同步后开始。NEXT-07基线为 `dev@06cf9ba0b2b259da37bb3d7b5ad17ad64a2b3a58`，开工前工作区干净且与 `origin/dev` 同步；快照 `.artifacts/next-07/baseline.json`。批末统一负责人检查仍待执行，不自动接 NEXT-08。
+负责人确认 NEXT-06 的 G10-01至G10-04 检查完成，并批准 NEXT-07 的 G10-05/AF-057 与 G10-06/AF-058。AF-057 已真实校验、提交并推送 `53d30b8`。AF-058 的注册校验 `pnpm run verify:task -- AF-058` exit 0：真实 PostgreSQL/Nest HTTP 用例 4/4、API/Web build、lint、typecheck 均通过；本机浏览器工具访问 loopback 被策略/连接限制，页面人工观察待负责人完成，未记为通过。NEXT-07开工基线 `dev@06cf9ba0b2b259da37bb3d7b5ad17ad64a2b3a58`；AF-058基线 `dev@53d30b854f17fb8afae8a93aa109df92d9982209`，与 `origin/dev` 同步，快照 `.artifacts/next-07/AF-058-baseline.json`。NEXT-07批末统一负责人检查待执行；不自动接 NEXT-08。
 
 NEXT-06已通过四卡代码校验；负责人本轮表示检查完成。其已提交代码通过非强制快进推送与 `origin/dev` 同步，`main` 未修改。此描述只记录负责人检查，不额外推断正式“接收”。NEXT-02统一验收仍延期、未接收；AF-025-A仍待确认、未接收。
 
-正式编号：G10-05/AF-057“Workspace切换与成员管理页面”（`CODE_VERIFIED`，提交/推送待记录）；G10-06/AF-058“Workspace多账号与跨租户浏览器回归”（等待前卡提交/推送）。详细范围与状态见[队列](../planning/CODING_QUEUE.json)、[NEXT-07提示](../planning/REMAINING_TASK_PROMPTS.md)及[AF-057执行记录](../execution/AF-057.md)。
+正式编号：G10-05/AF-057“Workspace切换与成员管理页面”（`CODE_VERIFIED`，提交/推送完成）；G10-06/AF-058“Workspace多账号与跨租户浏览器回归”（代码门禁 `CODE_VERIFIED`，浏览器人工观察与批末负责人检查待办）。详细范围与状态见[队列](../planning/CODING_QUEUE.json)、[NEXT-07提示](../planning/REMAINING_TASK_PROMPTS.md)、[AF-057](../execution/AF-057.md)及[AF-058](../execution/AF-058.md)。
 
 ## NEXT-06 收尾快照（2026-10-29，G10-01 至 G10-04 代码校验完成）
 

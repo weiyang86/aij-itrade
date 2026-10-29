@@ -20,8 +20,8 @@ import { AsyncRuntimeModule } from "./async-runtime/async-runtime.module";
 
 @Module({})
 export class AppModule {
-  static forRoot(): DynamicModule {
-    const runtime = loadRuntimeEnvironment();
+  static forRoot(runtimeOverride?: ReturnType<typeof loadRuntimeEnvironment>): DynamicModule {
+    const runtime = runtimeOverride ?? loadRuntimeEnvironment();
     return {
       module: AppModule,
       imports: [

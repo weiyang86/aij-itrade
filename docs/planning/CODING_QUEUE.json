@@ -182,8 +182,8 @@
         "low": 16,
         "high": 20
       },
-      "status": "NEXT-07_IN_PROGRESS",
-      "statusNote": "NEXT-06四卡CODE_VERIFIED，负责人已指示检查完成；NEXT-07/G10-05/AF-057与G10-06/AF-058获批执行。NEXT-02及AF-025-A状态未改变。"
+      "status": "CODE_VERIFIED_PENDING_OWNER_ACCEPTANCE",
+      "statusNote": "NEXT-07 的 AF-057、AF-058 代码校验通过。AF-058 本机浏览器观察受浏览器工具 loopback 策略限制，待负责人本机检查；批末负责人统一检查待执行。提交/推送按负责人授权进行，不表示正式接收。"
     },
     {
       "id": "G11",
@@ -644,19 +644,22 @@
       "NEXT-02 deferred/not accepted",
       "AF-025-A pending/not accepted"
     ],
-    "currentCard": "G10-05/AF-057",
+    "currentCard": null,
     "startedAt": "2026-10-29T13:58:55.743Z",
     "baseline": ".artifacts/next-07/baseline.json",
     "writer": "Codex",
     "commit": true,
     "push": true,
     "completedInRun": [
-      "G10-05/AF-057 CODE_VERIFIED; commit/push pending"
+      "G10-05/AF-057 CODE_VERIFIED; commit 53d30b854f17fb8afae8a93aa109df92d9982209; pushed origin/dev with exit 0",
+      "G10-06/AF-058 CODE_VERIFIED; registered DB/HTTP, build, lint and typecheck pass; browser manual check pending owner tool access; commit/push pending"
     ],
-    "status": "AWAITING_CARD_COMMIT_PUSH",
-    "effectiveHoursUsed": 0.5,
+    "status": "AWAITING_OWNER_CHECK",
+    "effectiveHoursUsed": 1.5,
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
-    "nextBatchAuthorized": false
+    "nextBatchAuthorized": false,
+    "nextCardCandidate": "NEXT-08 / G12-01..G12-04 (PROPOSED_NOT_AUTHORIZED)",
+    "endedAt": "2026-10-29T14:46:15.300Z"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -3214,24 +3217,116 @@
           "scripts/verification/auth-support.mjs",
           "scripts/verification/registry.mjs"
         ]
+      },
+      "git": {
+        "branch": "dev",
+        "commit": "53d30b854f17fb8afae8a93aa109df92d9982209",
+        "title": "Workspace切换与成员管理页面",
+        "push": {
+          "command": "git push origin dev:dev",
+          "exitCode": 0,
+          "fastForward": "06cf9ba..53d30b8",
+          "remoteRef": "origin/dev"
+        },
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
       }
     },
     {
       "alias": "G10-06",
       "formalTaskId": "AF-058",
       "title": "Workspace多账号与跨租户浏览器回归",
-      "status": "WAITING_FOR_AF_057_COMMIT_PUSH",
+      "status": "CODE_VERIFIED",
       "authorization": {
         "batch": "NEXT-07",
         "approvedAt": "2026-10-29T13:58:55.743Z",
         "scope": "仅G10-06真实浏览器多账号、租户隔离、退出与会话失效回归"
       },
       "executionRecord": "docs/execution/AF-058.md",
-      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "startedAt": "2026-10-29T14:24:26.292Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "53d30b854f17fb8afae8a93aa109df92d9982209",
+        "originDev": "53d30b854f17fb8afae8a93aa109df92d9982209",
+        "worktree": "clean",
+        "aheadBehind": "0\t0",
+        "evidence": ".artifacts/next-07/AF-058-baseline.json",
+        "prerequisite": "AF-057 CODE_VERIFIED, committed and pushed"
+      },
+      "completedAt": "2026-10-29T14:46:15.300Z",
+      "implementation": {
+        "summary": "Test-only loopback browser Origin override; real PostgreSQL/Nest HTTP account and Workspace isolation regression; isolated Next production build and manual browser launcher.",
+        "schemaChanges": false,
+        "added": [
+          "docs/execution/AF-058.md",
+          "scripts/verification/workspace-browser-build.mjs",
+          "scripts/verification/workspace-browser-fixture.mjs",
+          "scripts/verification/workspace-browser-http.test.mjs",
+          "scripts/verification/workspace-browser-manual.mjs"
+        ],
+        "modified": [
+          "README.md",
+          "apps/api/src/app.module.ts",
+          "apps/api/src/bootstrap.ts",
+          "docs/current/CURRENT_STATE.md",
+          "docs/execution/AF-057.md",
+          "docs/planning/CODING_QUEUE.json",
+          "scripts/database/migration.mjs",
+          "scripts/database/seed.mjs",
+          "scripts/runtime-environment.cjs",
+          "scripts/verification/auth-support.mjs",
+          "scripts/verification/registry.mjs"
+        ]
+      },
+      "verification": {
+        "status": "PASS",
+        "report": ".artifacts/verification/AF-058/run-dDaFKo/report.json",
+        "prerequisites": {
+          "previous-card-commit-push": 0,
+          "test-database-target": 0
+        },
+        "stepExitCodes": {
+          "api-build": 0,
+          "workspace-browser-http-database": 0,
+          "web-production-build": 0,
+          "lint": 0,
+          "typecheck": 0
+        },
+        "testCounts": {
+          "workspace-browser-http-database": {
+            "passed": 4,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        },
+        "failedAttempts": [
+          {
+            "report": ".artifacts/verification/AF-058/run-FhSXS4/report.json",
+            "exitCode": 1,
+            "reason": "Two assertions expected the wrong Express CORS preflight behavior and response nesting.",
+            "remediation": "Aligned assertions with observed allow-origin behavior and the actual one-level API response; reran the complete registered task successfully."
+          }
+        ]
+      },
+      "manualAcceptance": {
+        "status": "PENDING_OWNER_BROWSER_CHECK",
+        "reason": "The computer-use browser could not access this task-owned 127.0.0.1 URL due browser URL policy/connection refusal; no policy workaround was attempted.",
+        "evidence": [
+          ".artifacts/af-058/manual-83ac94f5342f8a9d.json",
+          ".artifacts/af-058/manual.json"
+        ],
+        "services": "Task-owned API/Web session stopped via its terminal; fixed ports 3655/3656 were untouched."
+      },
+      "git": {
+        "status": "PENDING_OWNER_AUTHORIZED_COMMIT_AND_PUSH",
+        "branch": "dev",
+        "title": "Workspace多账号与跨租户浏览器回归"
+      }
     }
   ],
-  "nextCardCandidate": "G10-05 / AF-057 (CODE_VERIFIED; commit/push pending)",
-  "nextAuthorizedWork": "NEXT-07 only: finish AF-057 commit/push, then start G10-06/AF-058",
+  "nextCardCandidate": "NEXT-08 / G12-01..G12-04 (PROPOSED_NOT_AUTHORIZED)",
+  "nextAuthorizedWork": "None; NEXT-07 cards are complete. NEXT-08 requires explicit owner authorization.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-29",
     "source": "Owner instruction in the current chat",

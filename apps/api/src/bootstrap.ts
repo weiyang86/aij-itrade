@@ -7,12 +7,30 @@ import { TransformInterceptor } from "./common/interceptors/transform.intercepto
 import { correlateRequest } from "./common/interceptors/correlation.interceptor";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-export async function createApplication() {
-  const runtime = loadRuntimeEnvironment();
-  const app = await NestFactory.create(AppModule.forRoot(), { rawBody: true });
+function testBrowserOrigin(runtime: ReturnType<typeof loadRuntimeEnvironment>, value?: string) {
+  if (value === undefined) return runtime.webUrl;
+  if (runtime.nodeEnv !== "test" || runtime.environment !== "test") {
+    throw new Error("Test browser origin override is available only in the test environment");
+  }
+  let url: URL;
+  try { url = new URL(value); } catch { throw new Error("Test browser origin must be a loopback HTTP origin"); }
+  if (url.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(url.hostname) ||
+      !/^\d{4,5}$/.test(url.port) || Number(url.port) < 1024 || Number(url.port) > 65535 ||
+      [3655, 3656, 55432, 55433, 15435].includes(Number(url.port)) || url.pathname !== "/" ||
+      url.username || url.password || url.search || url.hash) {
+    throw new Error("Test browser origin must be an unreserved loopback HTTP origin");
+  }
+  return url.origin;
+}
+
+export async function createApplication(options: { testBrowserOrigin?: string } = {}) {
+  const loadedRuntime = loadRuntimeEnvironment();
+  const origin = testBrowserOrigin(loadedRuntime, options.testBrowserOrigin);
+  const runtime = origin === loadedRuntime.webUrl ? loadedRuntime : Object.freeze({ ...loadedRuntime, webUrl: origin });
+  const app = await NestFactory.create(AppModule.forRoot(runtime), { rawBody: true });
   if (runtime.trustProxyHops > 0) app.getHttpAdapter().getInstance().set("trust proxy", runtime.trustProxyHops);
   app.setGlobalPrefix("api");
-  app.enableCors({ origin: runtime.webUrl, credentials: true });
+  app.enableCors({ origin, credentials: true });
   app.use((request: IncomingMessage & { correlationId?: string }, response: ServerResponse, next: () => void) => { correlateRequest(request, response); next(); });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.useGlobalInterceptors(new TransformInterceptor());
