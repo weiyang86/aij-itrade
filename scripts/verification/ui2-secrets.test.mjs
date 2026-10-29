@@ -30,7 +30,11 @@ test("AF-037 SecretRef page manages references without exposing values", { timeo
     await t.test("real route and server menu are permission-filtered; API remains authoritative", async () => {
       const page = await fetch(origin + "/auth/secrets", { headers: { cookie: manager.cookie }, signal: AbortSignal.timeout(8000) });
       assert.equal(page.status, 200); assert.match(page.headers.get("content-type") ?? "", /text\/html/);
-      assert.ok((await page.text()).includes("密钥引用"));
+      const html = await page.text();
+      // This route is a client component: the server returns the authenticated app shell,
+      // while the page heading and table appear after browser hydration.
+      assert.match(html, /class="admin-frame"/);
+      assert.match(html, /src="\/_next\/static\/chunks\/app\/auth\/secrets\/page-[^"]+\.js"/);
       const flatten = nodes => nodes.flatMap(node => [...(node.path ? [node.path] : []), ...flatten(node.children)]);
       assert.ok(flatten(await call(manager, "/admin/menus/my")).includes("/auth/secrets"));
       assert.ok(!flatten(await call(reader, "/admin/menus/my")).includes("/auth/secrets"));

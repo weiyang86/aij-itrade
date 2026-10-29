@@ -45,11 +45,12 @@ export type ProjectConfiguration = Readonly<{
 export type RuntimeEnvironment = ProjectConfiguration & Readonly<{
   nodeEnv: "development" | "test" | "production";
   trustProxyHops: number;
+  asyncRuntimeEnabled: boolean;
 }>;
 export const repositoryRoot: string;
 export function resolveProjectConfiguration(input: ProjectInput, options?: ProjectOptions): ProjectConfiguration;
 export function assertProjectIsolation(configs: readonly ProjectConfiguration[]): true;
-export function assertRuntimeCapabilities(config: ProjectConfiguration): void;
+export function assertRuntimeCapabilities(config: ProjectConfiguration & Partial<Pick<RuntimeEnvironment, "asyncRuntimeEnabled">>): void;
 export function resolveRuntimeEnvironment(environment?: NodeJS.ProcessEnv): RuntimeEnvironment;
 export function readRepositoryEnvironment(environment?: NodeJS.ProcessEnv): NodeJS.ProcessEnv;
 export function readApplicationEnvironment(environment?: NodeJS.ProcessEnv): NodeJS.ProcessEnv;

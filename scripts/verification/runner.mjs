@@ -52,6 +52,9 @@ function localFile(root, name) {
 function validateEntry(entry, root, isTest = false) {
   if (!entry || !/^[a-z0-9-]+$/.test(entry.id) || !nonemptyStrings(entry.verification)) throw invalid("Missing id or verification items");
   if (entry.skip || entry.optional) throw invalid("Skipped or optional prerequisites/checks cannot PASS");
+  if (entry.timeoutMs !== undefined && (!Number.isSafeInteger(entry.timeoutMs) || entry.timeoutMs < 1000 || entry.timeoutMs > 900000)) {
+    throw invalid("Registered timeout must be an integer between 1000 and 900000 milliseconds");
+  }
   if (!nonemptyStrings(entry.command) || entry.command.some((arg) => arg.includes("\0"))) throw invalid("Missing command argument array");
   if (!Array.isArray(entry.files)) throw invalid("Missing registered files array");
   entry.files.forEach((file) => localFile(root, file));
@@ -174,7 +177,7 @@ export async function runTask(taskId, {
       if (hook.command) {
         // Explicitly registered local DB commands are reviewed code, not an arbitrary CLI escape.
         const declaredServices = new Set(task.steps.flatMap((entry) => entry.effects.services));
-        const localWrites = [...(taskId === "AF-023" ? [".local-data/secrets/"] : []), ".artifacts/", ".local-data/postgres/", ...(["AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024", "AF-025-A", "AF-028", "AF-029", "AF-030", "AF-031", "AF-032", "AF-033", "AF-035", "AF-036", "AF-037", "AF-038"].includes(taskId) ? [".local-data/seed/", ".local-data/auth/"] : [])];
+        const localWrites = [...(taskId === "AF-023" ? [".local-data/secrets/"] : []), ".artifacts/", ".local-data/postgres/", ...(["AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024", "AF-025-A", "AF-028", "AF-029", "AF-030", "AF-031", "AF-032", "AF-033", "AF-035", "AF-036", "AF-037", "AF-038", "AF-039", "AF-040", "AF-041", "AF-043"].includes(taskId) ? [".local-data/seed/", ".local-data/auth/"] : [])];
         if (hook.run || hook.scope !== "owned-local-database" || !hook.effects.testDatabase ||
             !task.prerequisites.some((entry) => entry.id === "test-database-target") ||
             !hook.effects.services.length || hook.effects.services.some((service) => !declaredServices.has(service)) ||
@@ -189,10 +192,10 @@ export async function runTask(taskId, {
     const runEntry = async (entry, destination) => {
       say({ phase: destination, id: entry.id, command: entry.command, files: entry.files,
         verification: entry.verification, effects: entry.effects });
-      const result = await execute(entry.command, root, env, timeoutMs);
+      const result = await execute(entry.command, root, env, entry.timeoutMs ?? timeoutMs);
       exitCode = result.effectiveExitCode;
       const record = { id: entry.id, command: entry.command, files: entry.files, testFiles: entry.testFiles, kind: entry.kind, verification: entry.verification,
-        effects: entry.effects, exitCode: result.exitCode, signal: result.signal,
+        timeoutMs: entry.timeoutMs ?? timeoutMs, effects: entry.effects, exitCode: result.exitCode, signal: result.signal,
         timedOut: result.timedOut, overflow: result.overflow, effectiveExitCode: exitCode };
       report[destination].push(record);
       say({ id: entry.id, exitCode: result.exitCode, effectiveExitCode: exitCode, signal: result.signal });

@@ -260,7 +260,7 @@ test("failed explicit manual child exit is propagated and never produces PREPARE
 test("only registered auth and UI-1 manual tasks permit local auth/seed credential directories", async () => {
   const definition = databaseManualTask();
   definition.prepareManual.effects = { ...definition.prepareManual.effects, writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"] };
-  for (const taskId of ["AF-013", "AF-014", "AF-015", "AF-028", "AF-029", "AF-038"]) {
+  for (const taskId of ["AF-013", "AF-014", "AF-015", "AF-028", "AF-029", "AF-038", "AF-039", "AF-040", "AF-041", "AF-043"]) {
     const result = await runTask(taskId, { root: fixture(), registry: { [taskId]: definition }, log: () => {}, prepareManual: true });
     assert.equal(result.exitCode, 0); assert.equal(saved(result).status, "PREPARED");
   }
@@ -269,7 +269,7 @@ test("only registered auth and UI-1 manual tasks permit local auth/seed credenti
 test("registered auth and UI-1 preparation cannot extend to source or unrelated local directories", async () => {
   for (const path of [".env", "apps/api/", ".local-data/", ".local-data/other/", ".local-data/auth/../other/"]) {
     const definition = databaseManualTask(); definition.prepareManual.effects = { ...definition.prepareManual.effects, writes: [path] };
-    for (const taskId of ["AF-013", "AF-014", "AF-015", "AF-028", "AF-029", "AF-038"]) {
+    for (const taskId of ["AF-013", "AF-014", "AF-015", "AF-028", "AF-029", "AF-038", "AF-039", "AF-040", "AF-041", "AF-043"]) {
       const result = await runTask(taskId, { root: fixture(), registry: { [taskId]: definition }, log: () => {}, prepareManual: true });
       assert.equal(result.exitCode, 2); assert.equal(saved(result).manual.length, 0);
     }
@@ -319,6 +319,21 @@ test("timeout is nonzero and records the actual signal plus effective 124", asyn
   const result = await run(task([check("timeout", "setInterval(()=>{},1000)")]), { timeoutMs: 100 });
   assert.equal(result.exitCode, 124);
   assert.equal(saved(result).steps[0].timedOut, true);
+});
+test("registered step timeout overrides the default within the bounded maximum", async () => {
+  const step = check("long-step", "setTimeout(()=>process.exit(0),80)");
+  step.timeoutMs = 1000;
+  const definition = task([step]);
+  definition.prerequisites[0].timeoutMs = 1000;
+  const result = await run(definition, { timeoutMs: 10 });
+  assert.equal(result.exitCode, 0);
+  assert.equal(saved(result).steps[0].timedOut, false);
+  for (const timeoutMs of [999, 900001, 1.5]) {
+    const invalidStep = check("invalid-timeout", "process.exit(0)");
+    invalidStep.timeoutMs = timeoutMs;
+    const rejected = await run(task([invalidStep]));
+    assert.equal(rejected.exitCode, 2);
+  }
 });
 test("child signal is nonzero and is retained in evidence", async () => {
   const result = await run(task([check("signal", "process.kill(process.pid,'SIGTERM')")]));

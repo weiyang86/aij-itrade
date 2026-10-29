@@ -1,19 +1,29 @@
 {
   "schemaVersion": "aij.coding-plan/v1",
   "kind": "APPROVED_AGENT_BATCH_LOG_NOT_EXECUTABLE",
-  "planningDate": "2026-10-27",
+  "planningDate": "2026-10-28",
   "plan": "docs/current/DELIVERY_PLAN.md",
   "executorInstalled": false,
   "authorization": {
-    "status": "GRANTED_UI_1_UI_2_ONLY",
+    "status": "UI_1_UI_2_BATCHES_APPROVED; UI_2_ACCEPTED; G6_01_G6_02_G6_03_G6_04_SINGLE_CARDS_AUTHORIZED; REMAINING_BATCHES_NOT_AUTHORIZED; NEXT_03_G4_BATCH_AUTHORIZED; NEXT_04_G8_BATCH_AUTHORIZED",
     "approvedBatches": [
       "UI-1",
-      "UI-2"
+      "UI-2",
+      "NEXT-03",
+      "NEXT-04"
     ],
     "formalTaskIdsAssigned": true,
+    "approvedSingleCards": [
+      "G6-01/AF-035",
+      "G6-02/AF-036",
+      "G6-03/AF-037",
+      "G6-04/AF-038",
+      "G7-01/AF-042"
+    ],
     "acceptanceOfAF025A": "PENDING_OWNER_CONFIRMATION",
-    "note": "2026-10-27负责人明确批准UI2-01至04，允许UI-1/AF-025-A待验叠加；无Trea门槛，批内连续，最多4卡12有效工程小时。",
-    "acceptanceOfUI1": "PENDING_OWNER_CONFIRMATION"
+    "note": "G6-01/AF-035、G6-02/AF-036、G6-03/AF-037、G6-04/AF-038分别获单卡授权；各卡校验与环境限制见对应执行记录。NEXT-01整体仍未获批，其他批次不授权；不得自动接续。UI-1、UI-2、AF-025-A接收状态保持原记录。NEXT-03/G4-01至G4-03曾获单批授权，明确允许AF-025-A待验状态叠加但不接收；G4-01/AF-039已完成真实HTTP/数据库校验并获负责人确认代码验收。负责人现指示顺序继续完成G4-02/03，批末统一人工验收；模块优化另列为验收后的后续阶段。aij-ui-1仍暂停。 本次负责人泛化单卡指令仅授权G7-01/AF-042；NEXT-02整批仍未获批。 G7-01/AF-042经负责人“下一张可执行卡、仅一张”指令单卡授权且已CODE_VERIFIED；统一验收待执行，NEXT-02整批仍未获批。 Owner instruction 2026-10-29T06:01:42.683Z confirms NEXT-01 constituent cards are CODE_VERIFIED with unified acceptance still pending, and authorizes only NEXT-02 remaining G7-02/AF-043 and G7-03/AF-044; G7-01/AF-042 is already complete. No commit/push or NEXT-03+ authorization. Owner instruction 2026-10-29 explicitly approved NEXT-04 G8-01 through G8-04 in dependency order, max 12 effective engineering hours, no commit/push; unified manual acceptance deferred, AF-025-A remains pending/not accepted.",
+    "acceptanceOfUI1": "PENDING_OWNER_CONFIRMATION",
+    "acceptanceOfUI2": "ACCEPTED_BY_OWNER_2026-10-28"
   },
   "baseline": {
     "branch": "dev",
@@ -33,7 +43,7 @@
     "internalDependencyGate": "CODE_VERIFIED_WITHIN_EXPLICITLY_APPROVED_BATCH",
     "neverInferAcceptance": true,
     "autoContinueUnapprovedBatches": false,
-    "gitControl": "OWNER_ONLY",
+    "gitControl": "OWNER_CONTROLS_BRANCH_AND_REMOTE; CODEX_LOCAL_COMMIT_REQUIRED_PER_VERIFIED_AUTHORIZED_CARD",
     "sourceRepositoryAccess": "READ_ONLY",
     "taskVerificationPrefix": [
       "pnpm",
@@ -52,7 +62,19 @@
     "perCardConfirmationRequired": false,
     "verificationStrategy": "TARGETED_PER_CARD_PLUS_BATCH_INTEGRATION_WITH_REQUIRED_GATES",
     "documentationStrategy": "CARD_RECORD_AND_QUEUE_THEN_BATCH_SUMMARY",
-    "resumeStrategy": "ONE_EXISTING_CHAT_HEARTBEAT_AFTER_SCOPE_APPROVAL_NO_DUPLICATE_WRITER"
+    "resumeStrategy": "ONE_EXISTING_CHAT_HEARTBEAT_AFTER_SCOPE_APPROVAL_NO_DUPLICATE_WRITER",
+    "perCardCommit": {
+      "required": true,
+      "when": "After the registered verify:task and applicable quality gates pass, and the card execution record and queue are updated.",
+      "subjectTemplate": "Exact task name from CODING_QUEUE.json (formal AF ID may appear in commit body)",
+      "scope": "Only safely isolated changes owned by this card, including its execution record and queue update.",
+      "neverIncludeInheritedOrOtherCardChanges": true,
+      "ifSafeIsolationFails": "Do not broadly stage or commit; record the blocker and hand it to the owner.",
+      "failureOrBlocker": "Do not commit the card as CODE_VERIFIED.",
+      "commitMeansOwnerAcceptance": false,
+      "pushAuthorized": false,
+      "ownerExplicitNoCommitOverrides": true
+    }
   },
   "workPackages": [
     {
@@ -62,7 +84,8 @@
         "low": 3,
         "high": 5
       },
-      "status": "PROPOSED"
+      "status": "WAITING_ACCEPTANCE",
+      "statusNote": "前置验收夹具/AF-025-A接收状态仍待负责人处理；不重做准备工作。"
     },
     {
       "id": "G1",
@@ -71,7 +94,8 @@
         "low": 5,
         "high": 8
       },
-      "status": "PROPOSED"
+      "status": "CODE_VERIFIED_PENDING_OWNER_ACCEPTANCE",
+      "statusNote": "实现映射UI-1/AF-026–029已校验，负责人接收和人工验收仍待执行。"
     },
     {
       "id": "G2",
@@ -80,7 +104,8 @@
         "low": 8,
         "high": 12
       },
-      "status": "PROPOSED"
+      "status": "PARTIALLY_ACCEPTED",
+      "statusNote": "UI-2管理页部分AF-030–033已接收；UI-1登录链仍待接收。"
     },
     {
       "id": "G3",
@@ -89,14 +114,15 @@
         "low": 2,
         "high": 4
       },
-      "status": "PROPOSED"
+      "status": "PARTIALLY_ACCEPTED",
+      "statusNote": "UI-2后台权限闭环已接收；UI-1人工登录链仍待验。"
     },
     {
       "id": "G4",
       "name": "AF-025-B客户生命周期",
       "estimateHours": {
-        "low": 6,
-        "high": 10
+        "low": 7,
+        "high": 9
       },
       "status": "PROPOSED"
     },
@@ -104,7 +130,7 @@
       "id": "G5",
       "name": "客户注册/验证/找回",
       "estimateHours": {
-        "low": 6,
+        "low": 8,
         "high": 10
       },
       "status": "PROPOSED"
@@ -113,7 +139,7 @@
       "id": "G6",
       "name": "其余管理面与客户基础管理",
       "estimateHours": {
-        "low": 12,
+        "low": 16,
         "high": 20
       },
       "status": "PROPOSED"
@@ -122,7 +148,7 @@
       "id": "G7",
       "name": "核心后台独立运行回归",
       "estimateHours": {
-        "low": 3,
+        "low": 4,
         "high": 5
       },
       "status": "PROPOSED"
@@ -131,7 +157,7 @@
       "id": "G8",
       "name": "文件服务与页面",
       "estimateHours": {
-        "low": 8,
+        "low": 10,
         "high": 12
       },
       "status": "PROPOSED"
@@ -141,7 +167,7 @@
       "name": "异步运行时",
       "estimateHours": {
         "low": 12,
-        "high": 18
+        "high": 12
       },
       "status": "PROPOSED"
     },
@@ -150,7 +176,7 @@
       "name": "通用Workspace闭环",
       "estimateHours": {
         "low": 16,
-        "high": 24
+        "high": 20
       },
       "status": "PROPOSED"
     },
@@ -159,7 +185,7 @@
       "name": "插件生命周期",
       "estimateHours": {
         "low": 16,
-        "high": 24
+        "high": 20
       },
       "status": "PROPOSED"
     },
@@ -168,7 +194,7 @@
       "name": "SDK/Core/Runtime/Contracts/UI实包",
       "estimateHours": {
         "low": 20,
-        "high": 30
+        "high": 28
       },
       "status": "PROPOSED"
     },
@@ -177,7 +203,7 @@
       "name": "新项目安装/兼容/恢复/base终验",
       "estimateHours": {
         "low": 16,
-        "high": 24
+        "high": 16
       },
       "status": "PROPOSED"
     },
@@ -186,7 +212,7 @@
       "name": "通知最小插件",
       "estimateHours": {
         "low": 8,
-        "high": 12
+        "high": 10
       },
       "status": "PROPOSED"
     },
@@ -195,7 +221,7 @@
       "name": "AI执行/Trace/Cost",
       "estimateHours": {
         "low": 12,
-        "high": 18
+        "high": 16
       },
       "status": "PROPOSED"
     },
@@ -204,7 +230,7 @@
       "name": "AI管理/组合验收",
       "estimateHours": {
         "low": 10,
-        "high": 16
+        "high": 12
       },
       "status": "PROPOSED"
     },
@@ -213,7 +239,7 @@
       "name": "integration",
       "estimateHours": {
         "low": 12,
-        "high": 20
+        "high": 16
       },
       "status": "PROPOSED"
     },
@@ -221,7 +247,7 @@
       "id": "G18",
       "name": "支付轨道与页面",
       "estimateHours": {
-        "low": 12,
+        "low": 14,
         "high": 20
       },
       "status": "PROPOSED"
@@ -233,7 +259,12 @@
         "low": 28,
         "high": 44
       },
-      "status": "PROPOSED"
+      "status": "WAITING_OWNER_DECISION",
+      "decisionEstimateHours": {
+        "low": 1,
+        "high": 2
+      },
+      "estimateNote": "28–44h是未选择场景前的粗略实现估算；负责人决策后必须拆卡重估。"
     }
   ],
   "milestones": [
@@ -464,7 +495,7 @@
     },
     {
       "id": "UI-2",
-      "status": "OWNER_CHECK_PENDING",
+      "status": "ACCEPTED",
       "maxCards": 4,
       "estimatedHours": {
         "low": 8,
@@ -496,7 +527,8 @@
             "普通角色菜单过滤、空权限不返回全菜单",
             "实际渲染、错误态和路由契约"
           ],
-          "evidence": ".artifacts/verification/AF-030/run-hkK7iv/report.json"
+          "evidence": ".artifacts/verification/AF-030/run-hkK7iv/report.json",
+          "ownerAcceptance": "ACCEPTED_WITH_BATCH"
         },
         {
           "alias": "UI2-02",
@@ -518,7 +550,8 @@
             "真实浏览器CRUD与DB落库",
             "普通角色直调403、最后管理员保护"
           ],
-          "evidence": ".artifacts/verification/AF-031/run-sSuqIS/report.json"
+          "evidence": ".artifacts/verification/AF-031/run-sSuqIS/report.json",
+          "ownerAcceptance": "ACCEPTED_WITH_BATCH"
         },
         {
           "alias": "UI2-03",
@@ -540,7 +573,8 @@
             "真实授权/撤权后Guard结果改变",
             "非法权限/越权拒绝及安全审计"
           ],
-          "evidence": ".artifacts/verification/AF-032/run-UY6VlX/report.json"
+          "evidence": ".artifacts/verification/AF-032/run-UY6VlX/report.json",
+          "ownerAcceptance": "ACCEPTED_WITH_BATCH"
         },
         {
           "alias": "UI2-04",
@@ -565,11 +599,17 @@
             "适用质量/构建/集成回归报告",
             "交接与剩余缺口"
           ],
-          "evidence": ".artifacts/verification/AF-033/run-JIfruE/report.json"
+          "evidence": ".artifacts/verification/AF-033/run-JIfruE/report.json",
+          "ownerAcceptance": "ACCEPTED_WITH_BATCH"
         }
       ],
       "budgetHours": 12,
-      "budgetNote": "已批准上限12有效工程小时，单卡超过4小时先拆卡，不删验收项。"
+      "budgetNote": "已批准上限12有效工程小时，单卡超过4小时先拆卡，不删验收项。",
+      "ownerAcceptedAt": "2026-10-28",
+      "ownerAcceptanceSource": "本聊天负责人明确确认接收这一批",
+      "manualAcceptance": "PENDING",
+      "entryGatesSatisfied": true,
+      "acceptanceRecord": "本聊天负责人明确确认接收 UI-2（AF-030–AF-033）"
     }
   ],
   "reviewStates": [
@@ -581,39 +621,45 @@
     "ACCEPTED",
     "BLOCKED",
     "WAIT_ENV",
-    "WAIT_ACCEPTANCE"
+    "WAIT_ACCEPTANCE",
+    "BACKLOG_READY_WAITING_NEXT_BATCH_AUTHORIZATION",
+    "PROPOSED_NOT_AUTHORIZED",
+    "PARTIALLY_ACCEPTED"
   ],
-  "nextAfterAuthorizedBatches": "另行指派G4/G5/G6/G7；不得自动接续AF-025-B或系统插件",
-  "status": "OWNER_CHECK_PENDING",
+  "nextAfterAuthorizedBatches": "按REMAINING_TASK_PROMPTS.md的依赖顺序逐批另行批准；G4需AF-025-A接收或本批明确批准叠加，G19需先选定场景。",
+  "status": "NEXT05_CODE_VERIFIED_OWNER_CHECK_PENDING",
   "activeRun": {
-    "batch": "UI-2",
-    "baseline": ".artifacts/ui-2/baseline.json",
-    "diff": ".artifacts/ui-2/baseline.patch",
-    "startedAt": "2026-10-27T12:54:39.860838+00:00",
-    "checkpointAt": "2026-10-28T03:20:38.000Z",
+    "batch": "NEXT-05",
+    "authorizedCards": [
+      "G9-01/AF-049",
+      "G9-02/AF-050",
+      "G9-03/AF-051",
+      "G9-04/AF-052"
+    ],
+    "completedBeforeRun": [
+      "NEXT-04 G8-01..G8-04 code verified; owner check pending",
+      "NEXT-02 G7-02/AF-043 and G7-03/AF-044 code verified; unified owner check deferred/not accepted",
+      "AF-025-A pending/not accepted"
+    ],
     "currentCard": null,
-    "writer": "STOPPED",
-    "automation": "PAUSED",
-    "automationId": "aij-ui-1",
-    "trea": "NOT_REQUIRED_BY_OWNER_POLICY_2026-10-27",
-    "manualAcceptance": "PENDING",
-    "effectiveEngineeringHours": null,
-    "budgetHours": 12,
-    "handoff": "docs/execution/AF-033.md",
-    "blockedReason": null,
-    "elapsedWallMinutes": 75.0,
-    "completedAt": "2026-10-28T03:20:38.000Z",
+    "startedAt": "2026-10-29T09:19:35.953Z",
+    "baseline": ".artifacts/next-05/baseline.json",
+    "writer": "STOPPED_AFTER_HANDOFF",
+    "commit": false,
+    "push": false,
+    "completedInRun": [
+      "G9-01/AF-049",
+      "G9-02/AF-050",
+      "G9-03/AF-051",
+      "G9-04/AF-052"
+    ],
     "status": "OWNER_CHECK_PENDING",
-    "budgetAccounting": "UI-2四卡均CODE_VERIFIED；自恢复起壁钟约75分钟。有效工程小时未独立计时，不能以壁钟时间代替预算核算；批准上限4卡/12h未变。",
-    "resumeEvidence": ".artifacts/ui-2/resume-2026-10-28.json",
-    "processEvidence": ".artifacts/ui-2/exception-stop-2026-10-28.json",
-    "resumedAt": "2026-10-28T02:05:41.301488+00:00",
-    "engineeringSegments": [
-      {
-        "start": "2026-10-28T02:05:41.301488+00:00",
-        "purpose": "UI-2 implementation after environment recovery"
-      }
-    ]
+    "effectiveHoursUsed": 2.0,
+    "effectiveHoursBasis": "仅估算有效编码与校验时间，不计空闲等待；上限12小时",
+    "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+    "nextBatchAuthorized": false,
+    "lastCardCompletedAt": "2026-10-29T10:09:46.482Z",
+    "completedAt": "2026-10-29T10:13:20Z"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -621,7 +667,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "等待负责人检查并另行指派",
+  "recommendedNextBatch": "NEXT-05 G9-01至G9-04代码校验完成，统一负责人检查/接收待执行；未授权下一批，不提交/推送。",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -649,8 +695,13 @@
       "startedAt": "2026-10-27T12:54:39.860838+00:00",
       "resumedAt": "2026-10-28T02:05:41.301488+00:00",
       "completedAt": "2026-10-28T03:20:38.000Z",
-      "status": "OWNER_CHECK_PENDING",
-      "cards": ["AF-030", "AF-031", "AF-032", "AF-033"],
+      "status": "ACCEPTED",
+      "cards": [
+        "AF-030",
+        "AF-031",
+        "AF-032",
+        "AF-033"
+      ],
       "writer": "STOPPED",
       "automation": "PAUSED",
       "automationId": "aij-ui-1",
@@ -658,7 +709,2104 @@
       "manualAcceptance": "PENDING",
       "effectiveEngineeringHours": null,
       "handoff": "docs/execution/AF-033.md",
-      "recoveryEvidence": ".artifacts/ui-2/exception-kill-2026-10-28.json"
+      "recoveryEvidence": ".artifacts/ui-2/exception-kill-2026-10-28.json",
+      "ownerAcceptedAt": "2026-10-28",
+      "acceptanceSource": "本聊天负责人明确确认接收这一批"
+    },
+    {
+      "batch": "NEXT-03",
+      "cards": [
+        "AF-039",
+        "AF-040",
+        "AF-041"
+      ],
+      "baseline": ".artifacts/af-039/resume-baseline-20261029.json",
+      "completedAt": "2026-10-29T02:54:44.873Z",
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "manualAcceptance": "PENDING_UNIFIED_NEXT03_OWNER_ACCEPTANCE",
+      "moduleOptimization": "SEPARATE_PHASE_AFTER_UNIFIED_ACCEPTANCE",
+      "writer": "STOPPED_AFTER_HANDOFF",
+      "automation": "PAUSED",
+      "automationId": "aij-ui-1",
+      "git": "No commit/push; all changes remain on local dev worktree."
+    },
+    {
+      "card": "G6-01/AF-035",
+      "startedAt": "2026-10-29T03:03:50.446Z",
+      "completedAt": "2026-10-29T03:04:08.069Z",
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "verification": ".artifacts/verification/AF-035/run-5Sk1sT/report.json",
+      "manualAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE",
+      "writer": "STOPPED_AFTER_HANDOFF",
+      "git": "No add/commit/push; inherited worktree changes retained."
+    },
+    {
+      "card": "G6-02/AF-036",
+      "startedAt": "2026-10-29T03:16:47.630Z",
+      "completedAt": "2026-10-29T03:17:13.484Z",
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "verification": ".artifacts/verification/AF-036/run-FnbF2H/report.json",
+      "manualAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE",
+      "writer": "STOPPED_AFTER_HANDOFF",
+      "git": "No add/commit/push; inherited worktree changes retained."
+    },
+    {
+      "batch": "NEXT-04",
+      "cards": [
+        "AF-045",
+        "AF-046",
+        "AF-047",
+        "AF-048"
+      ],
+      "baseline": ".artifacts/next-04/baseline.json",
+      "completedAt": "2026-10-29T07:58:28.156Z",
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "verification": ".artifacts/verification/AF-048/run-aFIpF2/report.json",
+      "tests": 33,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "nextBatch": "NOT_AUTHORIZED",
+      "writer": "STOPPED_AFTER_HANDOFF",
+      "git": "No add/commit/push; all inherited worktree changes retained."
+    },
+    {
+      "batch": "NEXT-05",
+      "cards": [
+        "AF-049",
+        "AF-050",
+        "AF-051",
+        "AF-052"
+      ],
+      "baseline": ".artifacts/next-05/baseline.json",
+      "completedAt": "2026-10-29T10:13:20Z",
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "verification": ".artifacts/verification/AF-052/run-CetCRq/report.json",
+      "tests": 21,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "nextBatch": "NOT_AUTHORIZED",
+      "writer": "STOPPED_AFTER_HANDOFF",
+      "git": "No add/commit/push; all inherited and batch changes remain in the local dev worktree."
     }
-  ]
+  ],
+  "remainingBacklog": {
+    "status": "PROPOSED_NOT_AUTHORIZED",
+    "source": "docs/planning/REMAINING_TASK_PROMPTS.md",
+    "baselineHead": "91b7d3dfe8942ed4f4bb81b5fa90147d3f4ddf9f",
+    "workPackages": [
+      "G4",
+      "G5",
+      "G6",
+      "G7",
+      "G8",
+      "G9",
+      "G10",
+      "G11",
+      "G12",
+      "G13",
+      "G14",
+      "G15",
+      "G16",
+      "G17",
+      "G18",
+      "G19"
+    ],
+    "batchCount": 26,
+    "promptCount": 26,
+    "recommendedFirstBatch": "NEXT-01",
+    "executorInstalled": false,
+    "note": "批次和Prompt只是计划，不自动运行；NEXT-19只做G19场景决策，不生成未知业务实现。",
+    "cardCount": 71,
+    "estimateHours": {
+      "baseG4ToG13": {
+        "low": 125,
+        "high": 152
+      },
+      "aiStandardG14ToG16": {
+        "low": 30,
+        "high": 38
+      },
+      "optionalG17ToG19": {
+        "low": 55,
+        "high": 82
+      },
+      "allPlanned": {
+        "low": 210,
+        "high": 272
+      },
+      "unit": "effective engineering hours",
+      "note": "含G19决策1–2h与其暂估实现28–44h；实现估时须在负责人选择场景后重估。"
+    }
+  },
+  "proposedBatches": [
+    {
+      "id": "NEXT-01",
+      "taskAliases": [
+        "G6-01",
+        "G6-02",
+        "G6-03",
+        "G6-04"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 8,
+        "high": 10
+      },
+      "dependsOn": [],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-01",
+      "observedExecutionState": {
+        "status": "ALL_CONSTITUENT_CARDS_CODE_VERIFIED_OWNER_ACCEPTANCE_PENDING",
+        "cards": [
+          {
+            "alias": "G6-01",
+            "formalTaskId": "AF-035",
+            "status": "CODE_VERIFIED",
+            "ownerAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE"
+          },
+          {
+            "alias": "G6-02",
+            "formalTaskId": "AF-036",
+            "status": "CODE_VERIFIED",
+            "ownerAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE"
+          },
+          {
+            "alias": "G6-03",
+            "formalTaskId": "AF-037",
+            "status": "CODE_VERIFIED",
+            "ownerAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE"
+          },
+          {
+            "alias": "G6-04",
+            "formalTaskId": "AF-038",
+            "status": "CODE_VERIFIED",
+            "ownerAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE"
+          }
+        ],
+        "batchAuthorization": "NOT_GRANTED_AS_A_BATCH",
+        "confirmedAt": "2026-10-29T06:01:42.683Z",
+        "source": "owner request to confirm NEXT-01 batch status"
+      }
+    },
+    {
+      "id": "NEXT-02",
+      "taskAliases": [
+        "G7-01",
+        "G7-02",
+        "G7-03"
+      ],
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "estimateHours": {
+        "low": 4,
+        "high": 5
+      },
+      "dependsOn": [
+        "UI-2_ACCEPTED",
+        "NEXT-01"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-02",
+      "authorization": {
+        "approvedAt": "2026-10-29T06:01:42.683Z",
+        "source": "owner instruction: confirm NEXT-01 status and explicitly authorize NEXT-02 remaining G7-02/G7-03",
+        "scope": [
+          "G7-02",
+          "G7-03"
+        ],
+        "formalTaskIds": {
+          "G7-02": "AF-043",
+          "G7-03": "AF-044"
+        },
+        "completedBeforeAuthorization": {
+          "G7-01": "AF-042 CODE_VERIFIED; do not rerun"
+        },
+        "prerequisites": {
+          "UI-2_ACCEPTED": true,
+          "NEXT-01_CARD_WORK_CODE_VERIFIED": true,
+          "NEXT-01_OWNER_ACCEPTANCE": "PENDING; not represented as accepted"
+        },
+        "manualAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE",
+        "noCommitOrPush": true,
+        "noNextBatch": true
+      },
+      "executionStartedAt": "2026-10-29T06:01:42.683Z",
+      "statusUpdatedAt": "2026-10-29T06:01:42.683Z",
+      "currentCard": null,
+      "executionProgress": {
+        "completed": [
+          "G7-01/AF-042 CODE_VERIFIED before authorization",
+          "G7-02/AF-043 CODE_VERIFIED",
+          "G7-03/AF-044 CODE_VERIFIED"
+        ],
+        "remaining": [],
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE",
+        "nextBatchAuthorized": false
+      },
+      "completedAt": "2026-10-29T06:26:20.615Z",
+      "finalChecks": {
+        "checkedAt": "2026-10-29T06:26:20.615Z",
+        "command": "node --test scripts/verification/runner.test.mjs && pnpm run lint && pnpm run typecheck",
+        "exitCode": 0,
+        "runnerTests": {
+          "passed": 54,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "lint": "PASS",
+        "typecheck": "PASS",
+        "gitDiffCheck": "PASS"
+      }
+    },
+    {
+      "id": "NEXT-03",
+      "taskAliases": [
+        "G4-01",
+        "G4-02",
+        "G4-03"
+      ],
+      "status": "ALL_CODE_VERIFIED_UNIFIED_OWNER_ACCEPTANCE_PENDING",
+      "estimateHours": {
+        "low": 7,
+        "high": 9
+      },
+      "dependsOn": [
+        "AF-025-A_ACCEPTANCE_OR_EXPLICIT_OVERLAY"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-03",
+      "authorization": {
+        "scope": "G4-01 through G4-03 only",
+        "approvedAt": "2026-10-28T23:24:00+08:00",
+        "af025AOverlayExplicitlyAllowed": true,
+        "af025AAcceptance": "PENDING_OWNER_CONFIRMATION",
+        "hardStop": "2026-10-29T06:50:00+08:00",
+        "noAutomaticNextBatch": true
+      },
+      "statusUpdatedAt": "2026-10-29T02:54:44.873Z",
+      "ownerAction": "Perform unified manual acceptance and batch acceptance for AF-039/040/041. This is the only outstanding NEXT-03 owner action; module optimization is a separate post-acceptance phase. Do not start another batch until separately authorized.",
+      "resumeAuthorization": {
+        "approvedAt": "2026-10-29T09:22:13+08:00",
+        "source": "latest owner instruction to force-close the two port occupants and proceed with next development",
+        "scope": "G4-01/AF-039 only",
+        "g4_02_g4_03": "not started; no continuation in current turn",
+        "automation": "aij-ui-1 remains PAUSED; no recurring continuation",
+        "forcedStopAuthorized": true,
+        "forcedStopEvidence": ".artifacts/af-039/forced-stop-20261029.json",
+        "g4_01Status": "CODE_VERIFIED_OWNER_CHECK_PENDING"
+      },
+      "previousBlockedReason": "Original hard stop expired before G4-01 implementation. Fixed ports remain occupied by AF-033 recorded processes; current CWD is not readable, so the registered safe stop hook failed closed before SIGTERM.",
+      "currentTurnScope": "NEXT-03 code work complete; stop and hand off for unified owner acceptance. No additional cards or batches.",
+      "ownerAcceptance": {
+        "status": "ACCEPTED_CODE_ONLY",
+        "acceptedAt": "2026-10-29T10:22:59+08:00",
+        "source": "Owner instruction: confirm AF-039 code acceptance and correct stale documentation.",
+        "scope": "AF-039 / G4-01 code delivery only",
+        "manualAcceptance": "PENDING_UNIFIED_NEXT03_OWNER_ACCEPTANCE",
+        "af025AAcceptance": "PENDING_OWNER_CONFIRMATION",
+        "nextCardAuthorization": "OWNER_RESUMED_REMAINING_NEXT03_CARDS",
+        "batchStatus": "CODE_VERIFIED_OWNER_CHECK_PENDING"
+      },
+      "continuationInstruction": {
+        "approvedAt": "2026-10-29T02:31:53.697+00:00",
+        "source": "Owner instruction to complete the remaining NEXT-03 cards quickly, then conduct one unified manual acceptance and module optimization.",
+        "scope": "G4-02 and G4-03 completed sequentially after AF-039 code acceptance; unified manual acceptance is the next owner action",
+        "manualAcceptance": "PENDING_UNIFIED_NEXT03_OWNER_ACCEPTANCE",
+        "postBatchOptimization": "SEPARATE_PHASE_AFTER_UNIFIED_ACCEPTANCE",
+        "recurringAutomation": "REMAINS_PAUSED",
+        "completedAt": "2026-10-29T02:54:44.873Z"
+      }
+    },
+    {
+      "id": "NEXT-04",
+      "taskAliases": [
+        "G8-01",
+        "G8-02",
+        "G8-03",
+        "G8-04"
+      ],
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "estimateHours": {
+        "low": 10,
+        "high": 12
+      },
+      "dependsOn": [
+        "NEXT-02"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-04",
+      "authorization": {
+        "approvedAt": "2026-10-29T06:59:08.991Z",
+        "source": "Owner instruction explicitly approved NEXT-04 G8-01 through G8-04.",
+        "scope": [
+          "G8-01",
+          "G8-02",
+          "G8-03",
+          "G8-04"
+        ],
+        "formalTaskIds": {
+          "G8-01": "AF-045",
+          "G8-02": "AF-046",
+          "G8-03": "AF-047",
+          "G8-04": "AF-048"
+        },
+        "prerequisites": {
+          "NEXT_02_CODE_VERIFIED": true,
+          "NEXT_02_OWNER_ACCEPTANCE": "DEFERRED_PENDING_UNIFIED_CHECK; not accepted",
+          "AF_025_A": "PENDING_OWNER_CONFIRMATION; not accepted"
+        },
+        "manualAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "noCommitOrPush": true,
+        "noNextBatch": true
+      },
+      "executionStartedAt": "2026-10-29T06:59:08.991Z",
+      "statusUpdatedAt": "2026-10-29T08:01:03Z",
+      "currentCard": null,
+      "executionProgress": {
+        "completed": [
+          "G8-01/AF-045",
+          "G8-02/AF-046",
+          "G8-03/AF-047",
+          "G8-04/AF-048"
+        ],
+        "current": null,
+        "remaining": [],
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "nextBatchAuthorized": false
+      }
+    },
+    {
+      "id": "NEXT-05",
+      "taskAliases": [
+        "G9-01",
+        "G9-02",
+        "G9-03",
+        "G9-04"
+      ],
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "estimateHours": {
+        "low": 12,
+        "high": 12
+      },
+      "dependsOn": [
+        "NEXT-02"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-05",
+      "authorization": {
+        "approvedAt": "2026-10-29T09:19:35.952Z",
+        "scope": "仅执行G9-01至G9-04，按依赖顺序；NEXT-02统一人工验收暂缓但未接收；不提交/推送",
+        "prerequisites": {
+          "NEXT-02": "统一验收暂缓到后续检查，未接收；本批允许叠加开发",
+          "AF-025-A": "待确认、未接收；本批未改变其状态"
+        }
+      },
+      "statusUpdatedAt": "2026-10-29T10:13:20Z",
+      "completedAt": "2026-10-29T10:13:20Z",
+      "currentCard": null,
+      "formalTaskIds": {
+        "G9-01": "AF-049",
+        "G9-02": "AF-050",
+        "G9-03": "AF-051",
+        "G9-04": "AF-052"
+      },
+      "executionProgress": {
+        "completed": [
+          "G9-01/AF-049",
+          "G9-02/AF-050",
+          "G9-03/AF-051",
+          "G9-04/AF-052"
+        ],
+        "current": null,
+        "remaining": [],
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "nextBatchAuthorized": false,
+        "verification": ".artifacts/verification/AF-052/run-CetCRq/report.json",
+        "tests": 21,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "manualAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "noCommitOrPush": true
+    },
+    {
+      "id": "NEXT-06",
+      "taskAliases": [
+        "G10-01",
+        "G10-02",
+        "G10-03",
+        "G10-04"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 10,
+        "high": 12
+      },
+      "dependsOn": [
+        "NEXT-02"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-06"
+    },
+    {
+      "id": "NEXT-07",
+      "taskAliases": [
+        "G10-05",
+        "G10-06"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 6,
+        "high": 8
+      },
+      "dependsOn": [
+        "NEXT-06"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-07"
+    },
+    {
+      "id": "NEXT-08",
+      "taskAliases": [
+        "G12-01",
+        "G12-02",
+        "G12-03",
+        "G12-04"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 10,
+        "high": 12
+      },
+      "dependsOn": [],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-08"
+    },
+    {
+      "id": "NEXT-09",
+      "taskAliases": [
+        "G12-05",
+        "G12-06",
+        "G12-07"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 8,
+        "high": 12
+      },
+      "dependsOn": [
+        "NEXT-08"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-09"
+    },
+    {
+      "id": "NEXT-09B",
+      "taskAliases": [
+        "G12-08"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 2,
+        "high": 4
+      },
+      "dependsOn": [
+        "NEXT-09"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-09B"
+    },
+    {
+      "id": "NEXT-10",
+      "taskAliases": [
+        "G11-01",
+        "G11-02",
+        "G11-03",
+        "G11-04"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 12,
+        "high": 12
+      },
+      "dependsOn": [
+        "NEXT-09B"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-10"
+    },
+    {
+      "id": "NEXT-10B",
+      "taskAliases": [
+        "G11-05",
+        "G11-06"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 4,
+        "high": 8
+      },
+      "dependsOn": [
+        "NEXT-10"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-10B"
+    },
+    {
+      "id": "NEXT-11A",
+      "taskAliases": [
+        "G13-01",
+        "G13-02"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 8,
+        "high": 8
+      },
+      "dependsOn": [
+        "NEXT-04",
+        "NEXT-05",
+        "NEXT-07",
+        "NEXT-10B"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-11A"
+    },
+    {
+      "id": "NEXT-11B",
+      "taskAliases": [
+        "G13-03",
+        "G13-04"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 8,
+        "high": 8
+      },
+      "dependsOn": [
+        "NEXT-11A"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-11B"
+    },
+    {
+      "id": "NEXT-12",
+      "taskAliases": [
+        "G14-01",
+        "G14-02",
+        "G14-03"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 8,
+        "high": 10
+      },
+      "dependsOn": [
+        "NEXT-05",
+        "NEXT-10B"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-12"
+    },
+    {
+      "id": "NEXT-13",
+      "taskAliases": [
+        "G5-01",
+        "G5-02",
+        "G5-03",
+        "G5-04"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 8,
+        "high": 10
+      },
+      "dependsOn": [
+        "NEXT-03",
+        "NEXT-12"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-13"
+    },
+    {
+      "id": "NEXT-14",
+      "taskAliases": [
+        "G6-05",
+        "G6-06",
+        "G6-07",
+        "G6-08"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 8,
+        "high": 10
+      },
+      "dependsOn": [
+        "NEXT-03",
+        "NEXT-13"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-14"
+    },
+    {
+      "id": "NEXT-15A",
+      "taskAliases": [
+        "G15-01",
+        "G15-02"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 6,
+        "high": 8
+      },
+      "dependsOn": [
+        "NEXT-05",
+        "NEXT-10B"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-15A"
+    },
+    {
+      "id": "NEXT-15B",
+      "taskAliases": [
+        "G15-03",
+        "G15-04"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 6,
+        "high": 8
+      },
+      "dependsOn": [
+        "NEXT-15A"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-15B"
+    },
+    {
+      "id": "NEXT-16",
+      "taskAliases": [
+        "G16-01",
+        "G16-02",
+        "G16-03",
+        "G16-04"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 10,
+        "high": 12
+      },
+      "dependsOn": [
+        "NEXT-15B"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-16"
+    },
+    {
+      "id": "NEXT-17",
+      "taskAliases": [
+        "G17-01",
+        "G17-02",
+        "G17-03"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 10,
+        "high": 12
+      },
+      "dependsOn": [
+        "NEXT-05",
+        "NEXT-10B"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-17"
+    },
+    {
+      "id": "NEXT-17B",
+      "taskAliases": [
+        "G17-04"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 2,
+        "high": 4
+      },
+      "dependsOn": [
+        "NEXT-17"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-17B"
+    },
+    {
+      "id": "NEXT-18A",
+      "taskAliases": [
+        "G18-01",
+        "G18-02"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 6,
+        "high": 8
+      },
+      "dependsOn": [
+        "NEXT-05",
+        "NEXT-10B"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-18A"
+    },
+    {
+      "id": "NEXT-18B",
+      "taskAliases": [
+        "G18-03",
+        "G18-04"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 6,
+        "high": 8
+      },
+      "dependsOn": [
+        "NEXT-18A"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-18B"
+    },
+    {
+      "id": "NEXT-18C",
+      "taskAliases": [
+        "G18-05"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 2,
+        "high": 4
+      },
+      "dependsOn": [
+        "NEXT-18B"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-18C"
+    },
+    {
+      "id": "NEXT-19",
+      "taskAliases": [
+        "G19-00"
+      ],
+      "status": "PROPOSED_NOT_AUTHORIZED",
+      "estimateHours": {
+        "low": 1,
+        "high": 2
+      },
+      "dependsOn": [
+        "OWNER_SCENARIO_DECISION"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-19"
+    }
+  ],
+  "automationState": {
+    "status": "PAUSED",
+    "automationId": "aij-ui-1",
+    "resumeAuthorized": false,
+    "batch": "NEXT-03",
+    "currentCard": null,
+    "hardStop": "2026-10-29T06:50:00+08:00",
+    "repeatEveryMinutes": 30,
+    "pausedAt": "2026-10-29T06:50:00+08:00",
+    "pauseReason": "NEXT-03 code scope is complete; recurring automation stayed paused; waiting for unified owner acceptance. No automatic next batch."
+  },
+  "currentBaseline": {
+    "branch": "dev",
+    "head": "91b7d3dfe8942ed4f4bb81b5fa90147d3f4ddf9f",
+    "statusAtPlanningStart": "clean; ahead 1 of origin/dev",
+    "evidence": ".artifacts/remaining-plan-2026-10-28/baseline.json"
+  },
+  "taskExecutions": [
+    {
+      "alias": "G6-01",
+      "formalTaskId": "AF-035",
+      "title": "字典分类与条目管理页面",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "scope": "仅重试G6-01/AF-035一张卡；本次没有执行兄弟卡。NEXT-01未作为整批启动。",
+        "siblingsAuthorized": "G6-02至G6-04有各自历史单卡授权；不在本次范围内。",
+        "batch": "NEXT-01整批仍未启动；继续卡片仍按负责人逐次授权。"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "91b7d3dfe8942ed4f4bb81b5fa90147d3f4ddf9f",
+        "evidence": ".artifacts/af-035/baseline.json"
+      },
+      "implementation": "后台字典页面与菜单/API复用保持；AF-035真实HTTP/PostgreSQL/production Next校验现已通过，测试审计查询按AuditLog.resourceId数据库映射修正。",
+      "verification": {
+        "passed": [
+          "pnpm --filter @aij/api build",
+          "node scripts/verification/web-build-isolated.mjs (route /auth/dictionaries present)",
+          "pnpm run lint && pnpm run typecheck",
+          "pnpm run verify:task -- AF-035 (run-5Sk1sT; exit 0; real HTTP/PostgreSQL/Next tests 5/5)",
+          "pnpm run lint && pnpm run typecheck (exit 0)",
+          "git --no-optional-locks diff --check (exit 0)"
+        ],
+        "historicalBlockedAttempts": [
+          {
+            "command": "pnpm run verify:task -- AF-035",
+            "report": ".artifacts/verification/AF-035/run-07zpFe/report.json",
+            "exitCode": 1,
+            "reason": "loopback port 3656 probe EPERM; test steps not started"
+          },
+          {
+            "command": "pnpm run verify:task -- AF-035",
+            "report": ".artifacts/verification/AF-035/run-qbFqxm/report.json",
+            "exitCode": 1,
+            "reason": "Docker Desktop socket permission denied; test steps not started"
+          },
+          {
+            "command": "pnpm run verify:task -- AF-035",
+            "report": ".artifacts/verification/AF-035/run-g62fnl/report.json",
+            "exitCode": 1,
+            "reason": "real TEST_DATABASE_URL identity connection to 127.0.0.1:55433 failed EPERM; no SQL/test steps"
+          }
+        ],
+        "resolvedTestFailure": {
+          "command": "pnpm run verify:task -- AF-035",
+          "report": ".artifacts/verification/AF-035/run-OxZbvp/report.json",
+          "exitCode": 1,
+          "reason": "真实HTTP/DB首轮3个子用例通过，审计查询因测试误用不存在的target_id报42703；已按resource_id修正并在最终run-5Sk1sT全通过。"
+        },
+        "latestRun": {
+          "command": "pnpm run verify:task -- AF-035",
+          "report": ".artifacts/verification/AF-035/run-5Sk1sT/report.json",
+          "exitCode": 0,
+          "startedAt": "2026-10-29T03:03:50.446Z",
+          "finishedAt": "2026-10-29T03:04:08.069Z",
+          "prerequisites": {
+            "testDatabaseTarget": 0,
+            "nodePrismaAndPort": 0,
+            "webPort": 0
+          },
+          "steps": {
+            "apiBuild": 0,
+            "isolatedWebBuild": 0,
+            "dictionaryManagementPage": 0
+          },
+          "testCounts": {
+            "tests": 5,
+            "passed": 5,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        },
+        "ownerAction": "统一人工验收与负责人接收待执行；本次未运行prepare-manual。下一张G6-02/AF-036未启动。"
+      },
+      "executionRecord": "docs/execution/AF-035.md",
+      "state": "OWNER_CHECK_PENDING",
+      "implementationCommit": "9733270ed781bc31fc081315d96be9090242ed30",
+      "git": "历史实现提交9733270ed781bc31fc081315d96be9090242ed30仍在HEAD；本次测试修正和文档/队列变更未暂存/提交/推送；继承差异保留。",
+      "manualAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE",
+      "retryBaseline": ".artifacts/af-035/retry-baseline-2026-10-29.json"
+    },
+    {
+      "alias": "G6-02",
+      "formalTaskId": "AF-036",
+      "title": "项目与组织配置页面",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "scope": "本次仅重验G6-02/AF-036一张卡；没有启动兄弟卡。",
+        "siblingsAuthorized": "G6-03/G6-04有各自历史单卡交付；不在本次范围。",
+        "batch": "NEXT-01未作为整批启动；其他卡按负责人逐次授权。"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "65d01d7321dd25486505c3a5b74d6dfe673b8a6b",
+        "evidence": ".artifacts/af-036/baseline.json"
+      },
+      "implementation": "项目/组织配置页面与实际菜单目录、隔离构建及配置 API owner 复用保持；2026-10-29真实 PostgreSQL/HTTP/生产 Next 验证已通过。",
+      "verification": {
+        "passed": [
+          "pnpm run lint",
+          "pnpm run typecheck",
+          "pnpm --filter @aij/api build",
+          "node scripts/verification/web-build-isolated.mjs AF-036 (route /auth/configuration present)",
+          "pnpm --filter @aij/api prisma:validate",
+          "node --test scripts/verification/runner.test.mjs (53 passed, 0 failed/skipped/todo)",
+          "git check-ignore for synthetic seed/auth paths",
+          "pnpm run verify:task -- AF-036 (run-FnbF2H; exit 0; real HTTP/PostgreSQL/Next tests 6/6)",
+          "pnpm run lint && pnpm run typecheck (exit 0)",
+          "git --no-optional-locks diff --check (exit 0)"
+        ],
+        "historicalBlockedAttempts": [
+          {
+            "command": "pnpm run verify:task -- AF-036",
+            "report": ".artifacts/verification/AF-036/run-aJ47Rw/report.json",
+            "exitCode": 1,
+            "reason": "node-prisma-and-ports prerequisite failed at loopback 127.0.0.1:3655 with EPERM; real HTTP/database steps not started (0 steps)"
+          }
+        ],
+        "latestRun": {
+          "command": "pnpm run verify:task -- AF-036",
+          "report": ".artifacts/verification/AF-036/run-FnbF2H/report.json",
+          "exitCode": 0,
+          "startedAt": "2026-10-29T03:16:47.630Z",
+          "finishedAt": "2026-10-29T03:17:13.484Z",
+          "prerequisites": {
+            "nodePrismaAndPorts": 0,
+            "testDatabaseTarget": 0
+          },
+          "steps": {
+            "apiBuild": 0,
+            "isolatedWebBuild": 0,
+            "configurationManagementPage": 0
+          },
+          "testCounts": {
+            "tests": 6,
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        },
+        "ownerAction": "统一人工验收与负责人接收待执行；本次未运行prepare-manual。下一张G6-03/AF-037未启动。"
+      },
+      "executionRecord": "docs/execution/AF-036.md",
+      "state": "OWNER_CHECK_PENDING",
+      "implementationCommit": "e7f5453c2467719999fb7ff7844dd058ee408ad3",
+      "recordCommit": "04f31cf2d51912b67be441221fa69376bbb9fae9",
+      "git": "历史实现与执行记录提交仍在HEAD；本轮仅更新执行/队列/状态文档，未add/commit/push；继承差异保留。",
+      "manualAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE",
+      "retryBaseline": ".artifacts/af-036/retry-baseline-2026-10-29.json"
+    },
+    {
+      "alias": "G6-03",
+      "formalTaskId": "AF-037",
+      "title": "SecretRef管理页面与密钥值保护",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "scope": "单卡G6-03",
+        "siblingsAuthorized": false,
+        "batch": "G6-04 and NEXT-01 remain proposed; no automatic continuation"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "04f31cf2d51912b67be441221fa69376bbb9fae9",
+        "aheadBehind": "ahead 6 of origin/dev",
+        "evidence": ".artifacts/af-037/baseline.json",
+        "inheritedPatchSha256": "ac199c63323366fd9f27dab4836c79c3c43da37e1ba6cd4cc58142d2efbac654"
+      },
+      "implementation": "Added /auth/secrets using existing AF-023 SecretCenter API, RBAC and audit; registered actual menu route, AF-037 verify and manual hook; added real HTTP/DB assertions. No schema/API owner duplication.",
+      "verification": {
+        "passed": [
+          "git diff --check (exit 0)",
+          "pnpm run lint (exit 0)",
+          "pnpm run typecheck (exit 0)",
+          "pnpm --filter @aij/api build (exit 0)",
+          "node scripts/verification/web-build-isolated.mjs AF-037 (exit 0; /auth/secrets route)",
+          "pnpm --filter @aij/api prisma:validate (exit 0; no schema changes)",
+          "node --test scripts/verification/runner.test.mjs (53 pass, 0 fail/skip/todo)",
+          "pnpm run verify:task -- AF-037 (run-6k2W5p; exit 0; real HTTP/PostgreSQL/production Next, 5/5 tests)",
+          "pnpm run lint && pnpm run typecheck (exit 0 after assertion repair)",
+          "git --no-optional-locks diff --check (exit 0 after documentation update)"
+        ],
+        "manualPreparation": "Automatic integration fixture prepared AF-037-owned synthetic accounts and test database, then stopped its API/Web services. Explicit --prepare-manual was not run. Synthetic secret-manager account ui2-secret-manager is recorded in ignored .local-data/seed/test/aij_foundation_af037_test_57d333b766492846/ui2-accounts.json; no password was emitted in output.",
+        "historicalBlockedAttempts": [
+          {
+            "command": "pnpm run verify:task -- AF-037",
+            "report": ".artifacts/verification/AF-037/run-EdSq5A/report.json",
+            "exitCode": 1,
+            "reason": "node-prisma-and-ports precondition failed because inherited PID 41462 occupies 3655; lsof also shows inherited PID 41426 on 3656. Runner recorded steps=[]; real HTTP/DB/menu/API/audit assertions did not execute. No process was stopped."
+          },
+          {
+            "command": "pnpm run verify:task -- AF-037 (ordinary sandbox retry)",
+            "report": ".artifacts/verification/AF-037/run-GSYGhw/report.json",
+            "exitCode": 1,
+            "reason": "All task ports were listener-free, but sandbox loopback bind probe returned EPERM before real task steps; rerun with approved local loopback access."
+          }
+        ],
+        "resolvedTestFailure": {
+          "command": "pnpm run verify:task -- AF-037",
+          "report": ".artifacts/verification/AF-037/run-c9ae4p/report.json",
+          "exitCode": 1,
+          "reason": "Real page/API/PostgreSQL tests ran; one assertion incorrectly expected a client-rendered heading in the initial HTML. Updated to assert the AdminShell and route-specific production hydration chunk; final run passed."
+        },
+        "latestRun": {
+          "command": "pnpm run verify:task -- AF-037",
+          "report": ".artifacts/verification/AF-037/run-6k2W5p/report.json",
+          "exitCode": 0,
+          "startedAt": "2026-10-29T03:24:55.618Z",
+          "finishedAt": "2026-10-29T03:25:13.780Z",
+          "prerequisites": {
+            "nodePrismaAndPorts": 0,
+            "testDatabaseTarget": 0
+          },
+          "steps": {
+            "apiBuild": 0,
+            "isolatedWebBuild": 0,
+            "secretReferenceManagementPage": 0
+          },
+          "testCounts": {
+            "tests": 5,
+            "passed": 5,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        },
+        "ownerAction": "Unified browser/manual acceptance and owner receipt remain pending. G6-04/AF-038 was not started; requires its next single-card instruction."
+      },
+      "executionRecord": "docs/execution/AF-037.md",
+      "state": "OWNER_CHECK_PENDING",
+      "implementationCommit": "ae920a046ca24493955e352a65dc9264834320ae",
+      "recordCommit": "52f74793358a8d664c3c179a27e4108ffed5b1a9",
+      "git": "Existing implementation commit ae920a046ca24493955e352a65dc9264834320ae is in the retry HEAD. This retry changes the page assertion and execution/queue/status records only; no add/commit/push. The 27 tracked modifications and 8 untracked files in retry baseline are preserved.",
+      "retryBaseline": ".artifacts/af-037/retry-baseline-2026-10-29.json",
+      "manualAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE"
+    },
+    {
+      "alias": "G6-04",
+      "formalTaskId": "AF-038",
+      "title": "审计查询与脱敏管理页面",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "scope": "单卡G6-04",
+        "siblingsAuthorized": false,
+        "batch": "NEXT-01 remains proposed; no automatic continuation"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "52f74793358a8d664c3c179a27e4108ffed5b1a9",
+        "aheadBehind": "ahead 8 of origin/dev",
+        "evidence": ".artifacts/af-038/baseline.json",
+        "inheritedPatchSha256": "de9583397e0544dcff096b7d276364cc6eb7070955a5c533b013bae982d87c6d"
+      },
+      "implementation": "Added /auth/audit-logs, actual menu route registration, AF-038 verify/manual registration, real HTTP/DB assertions, and the page safety contract. Reuses AF-024 AuditQuery/RBAC/redaction and AF-036 AdminShell; no new API or schema owner.",
+      "verification": {
+        "passed": [
+          "git diff --check (exit 0)",
+          "pnpm run lint (exit 0)",
+          "pnpm run typecheck (exit 0)",
+          "pnpm --filter @aij/api build (exit 0)",
+          "node scripts/verification/web-build-isolated.mjs AF-038 (exit 0; /auth/audit-logs route)",
+          "pnpm --filter @aij/api prisma:validate (exit 0; schema unchanged)",
+          "node --test scripts/verification/runner.test.mjs (53 pass, 0 fail/skip/todo)",
+          "pnpm run verify:task -- AF-038 (run-wRUGMB; exit 0; real HTTP/PostgreSQL/production Next, 4/4 tests)",
+          "pnpm run lint && pnpm run typecheck (exit 0 after AF-038 revalidation)",
+          "git --no-optional-locks diff --check (exit 0 after documentation update)",
+          "git --no-optional-locks diff --check (exit 0; AF-038收尾后)"
+        ],
+        "manualPreparation": "Automated test fixture created AF-038-owned synthetic accounts and database, then stopped the task-owned API/Web; explicit --prepare-manual was not run. ui2-audit-manager is present in ignored .local-data/seed/test/aij_foundation_af038_test_4a7a4bcb2e1af118/ui2-accounts.json; no password was emitted.",
+        "historicalBlockedAttempts": [
+          {
+            "command": "pnpm run verify:task -- AF-038",
+            "report": ".artifacts/verification/AF-038/run-iyuVHQ/report.json",
+            "exitCode": 1,
+            "reason": "First node-prisma-and-ports prerequisite exited 1: loopback bind probe hit EPERM at 127.0.0.1:3655; lsof showed inherited PID 41462 on 3655 and PID 41426 on 3656. Runner recorded zero verification steps, so real HTTP/DB assertions did not run. No process was stopped."
+          }
+        ],
+        "latestRun": {
+          "command": "pnpm run verify:task -- AF-038",
+          "report": ".artifacts/verification/AF-038/run-wRUGMB/report.json",
+          "exitCode": 0,
+          "startedAt": "2026-10-29T03:45:57.567Z",
+          "finishedAt": "2026-10-29T03:46:21.404Z",
+          "prerequisites": {
+            "nodePrismaAndPorts": 0,
+            "testDatabaseTarget": 0
+          },
+          "steps": {
+            "apiBuild": 0,
+            "isolatedWebBuild": 0,
+            "auditLogManagementPage": 0
+          },
+          "testCounts": {
+            "tests": 4,
+            "passed": 4,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        },
+        "ownerAction": "G6-04人工浏览器观察与负责人统一验收/接收待执行；后续负责人单卡指令授权G7-01/AF-042，已完成；NEXT-02整批仍未获批。"
+      },
+      "executionRecord": "docs/execution/AF-038.md",
+      "state": "OWNER_CHECK_PENDING",
+      "git": "Existing AF-038 implementation and prior execution commits remain in the retry HEAD. This retry changes execution/queue/status documents only; no add/commit/push. The 29 tracked modifications and 8 untracked files in retry baseline are preserved.",
+      "implementationCommit": "9daeb7b290a825621ee36fb52b32ac1eaa1e9dae",
+      "recordCommit": "812e82867da0769dab05b70d9e6cd2d266196201",
+      "retryBaseline": ".artifacts/af-038/retry-baseline-2026-10-29T034531-525Z.json",
+      "manualAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE"
+    },
+    {
+      "alias": "G4-01",
+      "formalTaskId": "AF-039",
+      "title": "客户登出与单会话/全会话撤销",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "scope": "NEXT-03 G4-01–G4-03",
+        "siblingsAuthorizedWithinBatch": true,
+        "af025AOverlayExplicitlyAllowed": true,
+        "af025AAcceptance": "PENDING_OWNER_CONFIRMATION",
+        "hardStop": "2026-10-29T06:50:00+08:00"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "bf1e8f71942291e613b77f02c4379105ad12d76a",
+        "evidence": ".artifacts/af-039/resume-baseline-20261029.json",
+        "inheritedWorktreeBeforeResume": [
+          "docs/current/CURRENT_STATE.md",
+          "docs/current/DELIVERY_PLAN.md",
+          "docs/execution/AF-039.md",
+          "docs/planning/BATCH_WORKFLOW.md",
+          "docs/planning/CODING_QUEUE.json",
+          "docs/planning/REMAINING_TASK_PROMPTS.md"
+        ],
+        "inheritedChangesPreserved": true
+      },
+      "implementation": "Added project/environment namespace to customer sessions with fail-closed legacy migration; implemented current-session logout and same-namespace revoke-all using the existing ClientAuth/Prisma/audit owners, strict Origin checks, cookie expiry and sensitive-data-safe audit projection. G4-01 is complete; no G4-02/03 work was started.",
+      "verification": {
+        "passed": [
+          "Approved elevated read-only test target preflight: TARGETS_VALID for test only (exit 0); no database container lifecycle action.",
+          "pnpm run verify:task -- AF-039 (final run, exit 0; .artifacts/verification/AF-039/run-59L72I/report.json): Prisma validate, generate, API build, 53/53 runner tests and 5/5 real HTTP/PostgreSQL lifecycle tests; 0 skipped/todo.",
+          "pnpm run lint && pnpm run typecheck (final run, exit 0; ESLint and API/Web typecheck pass).",
+          "Real test PostgreSQL migrations and queries used only AF-039-owned acceptance databases; final DB aij_foundation_af039_test_d198a32d44802123; evidence .artifacts/verification/AF-039/{result,logout,revoke-all,audit}.json.",
+          "lsof found no listener on 3655 or 3656 after service/test cleanup; the API test closed its database pools.",
+          "git --no-optional-locks diff --check and jq empty docs/planning/CODING_QUEUE.json (exit 0)."
+        ],
+        "failedAttempts": [
+          {
+            "command": "pnpm run verify:task -- AF-039",
+            "exitCode": 1,
+            "report": ".artifacts/verification/AF-039/run-aZn0Ao/report.json",
+            "reason": "The registered node-prisma-and-port eval string had a syntax error; fixed before running steps."
+          },
+          {
+            "command": "pnpm run verify:task -- AF-039",
+            "exitCode": 1,
+            "report": ".artifacts/verification/AF-039/run-nhH8up/report.json",
+            "reason": "Real integration assertions exposed a nested revoke-all response mapping; controller now returns the service result directly and final reruns pass."
+          },
+          {
+            "command": "pnpm run lint && pnpm run typecheck",
+            "exitCode": 1,
+            "reason": "First lint found an unused test helper; removed it."
+          },
+          {
+            "command": "pnpm run lint && pnpm run typecheck",
+            "exitCode": 2,
+            "reason": "Typecheck required namespace in the existing compile-time ClientAuthSession fixture; fixture updated and final lint/typecheck pass."
+          }
+        ],
+        "blocked": [],
+        "manualAcceptance": "DEFERRED_TO_NEXT03_BATCH_END; no per-card manual acceptance required",
+        "ownerAction": "AF-039 code accepted; manual acceptance is deferred until the entire NEXT-03 batch is code-verified. AF-025-A remains pending confirmation. G4-02/AF-040 is now CODE_VERIFIED; continue G4-03 only."
+      },
+      "executionRecord": "docs/execution/AF-039.md",
+      "state": "OWNER_ACCEPTED_CODE_UNIFIED_MANUAL_ACCEPTANCE_PENDING",
+      "git": "AF-039 source, schema, migration, verification, execution record and queue/current-state changes are uncommitted and unstaged on dev; no push. Inherited planning diffs remain preserved and were not included in any commit.",
+      "recordCommit": "bf1e8f71942291e613b77f02c4379105ad12d76a",
+      "followUpStatus": "G4_01_OWNER_ACCEPTED_CODE_MANUAL_PENDING_G4_02_03_NOT_STARTED",
+      "lastEnvironmentCheck": ".artifacts/af-039/forced-stop-20261029.json",
+      "ownerAction": "AF-039 code accepted; manual acceptance is deferred until the entire NEXT-03 batch is code-verified. AF-025-A remains pending confirmation. G4-02/AF-040 is now CODE_VERIFIED; continue G4-03 only.",
+      "resumeBaseline": ".artifacts/af-039/resume-baseline-20261029.json",
+      "priorBlockedHistory": [
+        {
+          "command": "lsof -nP -iTCP:3655 -iTCP:3656 -sTCP:LISTEN",
+          "exitCode": 0,
+          "evidence": ".artifacts/af-039/baseline.json",
+          "reason": "Inherited PID 41462 listens on 3655 and PID 41426 on 3656; explicit instruction requires stop before implementation. Prior AF-038 loopback bind probe recorded EPERM, but not reused as AF-039 test."
+        },
+        {
+          "command": "lsof -nP -iTCP:3655 -iTCP:3656 -sTCP:LISTEN; ps -p 41462,41426 -o pid=,ppid=,lstart=,command=",
+          "exitCode": "lsof=0; ps=127",
+          "evidence": ".artifacts/af-039/preflight-20261029T0057+08.json",
+          "reason": "At 2026-10-29 00:57 Asia/Shanghai the same inherited PIDs still listen on fixed ports; ps identity inspection was denied with EPERM. No loopback probe, service action, DB access, source edit, or test was attempted."
+        },
+        {
+          "command": "lsof -nP -iTCP:3655 -iTCP:3656 -sTCP:LISTEN; ps -p 41462,41426 -o pid=,ppid=,lstart=,command=",
+          "exitCode": "lsof=0; ps=127",
+          "evidence": ".artifacts/af-039/preflight-20261029T0127+08.json",
+          "reason": "At 2026-10-29 01:27 Asia/Shanghai the same inherited PIDs remain on 3655/3656 and process identity inspection is still denied with EPERM. No loopback probe, service action, DB access, source edit, or test was attempted."
+        },
+        {
+          "command": "lsof -nP -iTCP:3655 -iTCP:3656 -sTCP:LISTEN; ps -p 41462,41426 -o pid=,ppid=,lstart=,command=",
+          "exitCode": "lsof=0; ps=127",
+          "evidence": ".artifacts/af-039/preflight-20261029T0157+08.json",
+          "reason": "At 2026-10-29 01:57 Asia/Shanghai the same inherited PIDs remain on 3655/3656 and process identity inspection is still denied with EPERM. No loopback probe, service action, DB access, source edit, or test was attempted."
+        },
+        {
+          "command": "lsof -nP -iTCP:3655 -iTCP:3656 -sTCP:LISTEN; ps -p 41462,41426 -o pid=,ppid=,lstart=,command=",
+          "exitCode": "lsof=0; ps=127",
+          "evidence": ".artifacts/af-039/preflight-20261029T0227+08.json",
+          "reason": "At 2026-10-29 02:27 Asia/Shanghai the same inherited PIDs remain on 3655/3656 and process identity inspection is still denied with EPERM. No loopback probe, service action, DB access, source edit, or test was attempted."
+        },
+        {
+          "command": "lsof -nP -iTCP:3655 -iTCP:3656 -sTCP:LISTEN; ps -p 41462,41426 -o pid=,ppid=,lstart=,command=",
+          "exitCode": "lsof=0; ps=127",
+          "evidence": ".artifacts/af-039/preflight-20261029T0257+08.json",
+          "reason": "At 2026-10-29 02:57 Asia/Shanghai the same inherited PIDs remain on 3655/3656 and process identity inspection is still denied with EPERM. No loopback probe, service action, DB access, source edit, or test was attempted."
+        },
+        {
+          "command": "lsof -nP -iTCP:3655 -iTCP:3656 -sTCP:LISTEN; ps -p 41462,41426 -o pid=,ppid=,lstart=,command=",
+          "exitCode": "lsof=0; ps=127",
+          "evidence": ".artifacts/af-039/preflight-20261029T0327+08.json",
+          "reason": "At 2026-10-29 03:27 Asia/Shanghai the same inherited PIDs remain on 3655/3656 and process identity inspection is still denied with EPERM. No loopback probe, service action, DB access, source edit, or test was attempted."
+        },
+        {
+          "command": "lsof -nP -iTCP:3655 -iTCP:3656 -sTCP:LISTEN; ps -p 41462,41426 -o pid=,ppid=,lstart=,command=",
+          "exitCode": "lsof=0; ps=127",
+          "evidence": ".artifacts/af-039/preflight-20261029T0357+08.json",
+          "reason": "At 2026-10-29 03:57 Asia/Shanghai the same inherited PIDs remain on 3655/3656 and process identity inspection is still denied with EPERM. No loopback probe, service action, DB access, source edit, or test was attempted."
+        },
+        {
+          "command": "lsof -nP -iTCP:3655 -iTCP:3656 -sTCP:LISTEN; ps -p 41462,41426 -o pid=,ppid=,lstart=,command=",
+          "exitCode": "lsof=0; ps=127",
+          "evidence": ".artifacts/af-039/preflight-20261029T0427+08.json",
+          "reason": "At 2026-10-29 04:27 Asia/Shanghai the same inherited PIDs remain on 3655/3656 and process identity inspection is still denied with EPERM. No loopback probe, service action, DB access, source edit, or test was attempted."
+        },
+        {
+          "command": "lsof -nP -iTCP:3655 -iTCP:3656 -sTCP:LISTEN; ps -p 41462,41426 -o pid=,ppid=,lstart=,command=",
+          "exitCode": "lsof=0; ps=127",
+          "evidence": ".artifacts/af-039/preflight-20261029T0457+08.json",
+          "reason": "At 2026-10-29 04:57 Asia/Shanghai the same inherited PIDs remain on 3655/3656 and process identity inspection is still denied with EPERM. No loopback probe, service action, DB access, source edit, or test was attempted."
+        },
+        {
+          "command": "lsof -nP -iTCP:3655 -iTCP:3656 -sTCP:LISTEN; ps -p 41462,41426 -o pid=,ppid=,lstart=,command=",
+          "exitCode": "lsof=0; ps=127",
+          "evidence": ".artifacts/af-039/preflight-20261029T0527+08.json",
+          "reason": "At 2026-10-29 05:27 Asia/Shanghai the same inherited PIDs remain on 3655/3656 and process identity inspection is still denied with EPERM. No loopback probe, service action, DB access, source edit, or test was attempted."
+        },
+        {
+          "command": "lsof -nP -iTCP:3655 -iTCP:3656 -sTCP:LISTEN; ps -p 41462,41426 -o pid=,ppid=,lstart=,command=",
+          "exitCode": "lsof=0; ps=127",
+          "evidence": ".artifacts/af-039/preflight-20261029T0557+08.json",
+          "reason": "At 2026-10-29 05:57 Asia/Shanghai the same inherited PIDs remain on 3655/3656 and process identity inspection is still denied with EPERM. No loopback probe, service action, DB access, source edit, or test was attempted."
+        },
+        {
+          "command": "lsof -nP -iTCP:3655 -iTCP:3656 -sTCP:LISTEN; ps -p 41462,41426 -o pid=,ppid=,lstart=,command= (approved read-only elevated query); lsof -a -p 41462 -d cwd -Fn; lsof -a -p 41426 -d cwd -Fn; node scripts/verification/ui1-manual.mjs stop --task AF-033",
+          "exitCode": "lsof-ports=0; ps=0 elevated (ordinary shell=127); lsof-cwd=0 with CWD unavailable; stop-hook=2",
+          "evidence": ".artifacts/af-039/recovery-prep-20261029.json",
+          "reason": "Ports still belong to PID 41462 (Web) and 41426 (API). PID/PPID/start/command are identifiable, but both current CWD reads return “No such file or directory”. The registered stop hook rejected before sending SIGTERM. No signal, loopback probe, DB action, or G4-01 verify was run. Original batch hard stop has expired; fresh owner authorization is required."
+        },
+        {
+          "command": "node --input-type=module -e assertPortAvailable(3655,3656); same command under approved elevated execution",
+          "exitCode": "ordinary=1 EPERM at 3655; approved elevated=0 for 3655 and 3656",
+          "evidence": ".artifacts/af-039/resume-baseline-20261029.json",
+          "reason": "After user-authorized termination of only AF-033 PID 41462/41426, both ports were free (lsof no listeners). Ordinary bind remained EPERM; policy-approved elevated bind-close passed on both ports. Current turn resumes G4-01 only; automation remains paused."
+        }
+      ],
+      "resumedAt": "2026-10-29T09:22:13+08:00",
+      "completedAt": "2026-10-29T09:36:28+08:00",
+      "evidence": {
+        "finalVerify": ".artifacts/verification/AF-039/run-59L72I/report.json",
+        "runnerTests": ".artifacts/verification/AF-039/run-59L72I/runner-and-auth-configuration.stdout.log",
+        "lifecycleTests": ".artifacts/verification/AF-039/run-59L72I/client-auth-lifecycle.stdout.log",
+        "data": ".artifacts/verification/AF-039/",
+        "processStop": ".artifacts/af-039/forced-stop-20261029.json",
+        "resumeBaseline": ".artifacts/af-039/resume-baseline-20261029.json",
+        "finalDatabase": "aij_foundation_af039_test_d198a32d44802123"
+      },
+      "ownerAcceptance": {
+        "status": "ACCEPTED_CODE_ONLY",
+        "acceptedAt": "2026-10-29T10:22:59+08:00",
+        "source": "Owner instruction: confirm AF-039 code acceptance and correct stale documentation.",
+        "scope": "AF-039 / G4-01 code delivery only",
+        "manualAcceptance": "PENDING_UNIFIED_NEXT03_OWNER_ACCEPTANCE",
+        "af025AAcceptance": "PENDING_OWNER_CONFIRMATION",
+        "nextCardAuthorization": "OWNER_RESUMED_REMAINING_NEXT03_CARDS"
+      }
+    },
+    {
+      "alias": "G4-02",
+      "formalTaskId": "AF-040",
+      "title": "客户改密、重新认证、旧会话撤销与限流审计",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "scope": "NEXT-03 G4-02 after G4-01 CODE_VERIFIED; G4-03 only after this card passes",
+        "af025AOverlayExplicitlyAllowed": true,
+        "af025AAcceptance": "PENDING_OWNER_CONFIRMATION",
+        "manualAcceptance": "DEFERRED_TO_NEXT03_BATCH_END",
+        "recurringAutomation": "PAUSED"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "bf1e8f71942291e613b77f02c4379105ad12d76a",
+        "evidence": ".artifacts/af-040/baseline.json",
+        "inheritedChangesPreserved": true
+      },
+      "implementation": "Added guarded PATCH /api/client/auth/password with current-password reauthentication, bcrypt cost 12, race-safe password hash/tokenVersion update, account-wide old-session revocation and cookie expiry. Reused existing MemberUser passwordChangedAt/tokenVersion, namespace-keyed ClientAuthRateBucket, audit and ClientAuth owners; no Schema change.",
+      "verification": {
+        "passed": [
+          "pnpm run lint && pnpm run typecheck (exit 0).",
+          "pnpm run verify:task -- AF-040 (final exit 0; .artifacts/verification/AF-040/run-gOkeSv/report.json): node/Prisma/3656 preflight 0; isolated test DB target preflight 0; Prisma validate/generate and API build 0; runner regression 53/53; AF-039 logout/revoke regression 5/5; AF-040 real password lifecycle HTTP/PostgreSQL 5/5; zero fail/skip/todo.",
+          "Real HTTP/DB evidence .artifacts/verification/AF-040/{result,password-changed,rate-limit,audit}.json; correct new password signs in; old sessions including another namespace are revoked because MemberUser has a single account-wide password/tokenVersion; five bad reauth attempts return 401 and the next returns 429; audit/rate keys contain no raw identity/network/password/token.",
+          "Prisma schema unchanged; no new migration. Two AF-040-owned isolated test databases are retained; no reset/drop/volume cleanup.",
+          "git diff --check (exit 0) and queue JSON parse/assertions (exit 0)."
+        ],
+        "failedAttempts": [
+          {
+            "command": "pnpm run verify:task -- AF-040 (sandbox/default)",
+            "exitCode": 1,
+            "report": ".artifacts/verification/AF-040/run-NkR9gu/report.json",
+            "reason": "Loopback port probe at 127.0.0.1:3656 failed with EPERM; zero steps ran and no DB access occurred."
+          },
+          {
+            "command": "pnpm run verify:task -- AF-040 (first approved elevated run)",
+            "exitCode": 1,
+            "report": ".artifacts/verification/AF-040/run-g5Y3I4/report.json",
+            "reason": "Real test setup found AF-040 missing from the runtime acceptance ownership allowlist. Added AF-040 to the allowlist and reran. The setup-created AF-040 acceptance database is retained, not dropped."
+          }
+        ],
+        "manualAcceptance": "DEFERRED_TO_NEXT03_BATCH_END",
+        "ownerAction": "Continue G4-03 only. Conduct unified manual acceptance after G4-01/02/03 code verification; module optimization remains a later separately scoped phase."
+      },
+      "executionRecord": "docs/execution/AF-040.md",
+      "state": "CODE_VERIFIED_OWNER_BATCH_CHECK_PENDING",
+      "git": "AF-040 changes remain unstaged/uncommitted on dev alongside inherited G4-01/workflow differences; no push.",
+      "acceptedAtOwnerCode": "NOT_YET_REQUESTED",
+      "evidence": {
+        "baseline": ".artifacts/af-040/baseline.json",
+        "finalVerify": ".artifacts/verification/AF-040/run-gOkeSv/report.json",
+        "passwordHttp": ".artifacts/verification/AF-040/password-changed.json",
+        "rateLimit": ".artifacts/verification/AF-040/rate-limit.json",
+        "audit": ".artifacts/verification/AF-040/audit.json",
+        "result": ".artifacts/verification/AF-040/result.json",
+        "retainedAcceptanceIds": [
+          "ed0acdf6582fa988",
+          "e077925ebffdc643"
+        ]
+      },
+      "ownerAcceptance": {
+        "status": "PENDING_UNIFIED_NEXT03_OWNER_ACCEPTANCE",
+        "manualAcceptance": "PENDING_UNIFIED_NEXT03_OWNER_ACCEPTANCE"
+      },
+      "manualAcceptance": "PENDING_UNIFIED_NEXT03_OWNER_ACCEPTANCE"
+    },
+    {
+      "alias": "G4-03",
+      "formalTaskId": "AF-041",
+      "title": "客户同意版本、撤回记录与幂等API",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "scope": "NEXT-03 G4-03 after AF-040 CODE_VERIFIED",
+        "af025AOverlayExplicitlyAllowed": true,
+        "af025AAcceptance": "PENDING_OWNER_CONFIRMATION",
+        "manualAcceptance": "DEFERRED_TO_NEXT03_BATCH_END",
+        "noNextBatch": true
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "bf1e8f71942291e613b77f02c4379105ad12d76a",
+        "evidence": ".artifacts/af-041/baseline.json",
+        "inheritedChangesPreserved": true
+      },
+      "implementation": "Adds namespace-scoped ClientConsentRecord history and a protected migration; implements authenticated same-origin GET/PATCH consent APIs with allowlisted consent type, version/digest validation, server-owned source, transaction advisory lock, idempotent same-state updates, append-only version/withdrawal history, and redacted AuditLog events. Reuses ClientAuth/Prisma/audit owners; no account export/delete.",
+      "verification": {
+        "passed": [
+          "pnpm run lint && pnpm run typecheck (exit 0).",
+          "pnpm --filter @aij/api prisma:validate (exit 0), prisma:generate (exit 0), and pnpm --filter @aij/api build (exit 0).",
+          "node --test scripts/verification/runner.test.mjs (53/53, exit 0; 0 failed/skipped/todo).",
+          "pnpm run verify:task -- AF-041 final run (exit 0; .artifacts/verification/AF-041/run-WWS20c/report.json): target/ports preconditions, real Prisma validate/generate, API build, 53/53 runner cases, 7/7 HTTP/PostgreSQL consent cases; no failed/skipped/todo.",
+          "Real migration deploy/status applied the local migration chain in new AF-041 test acceptance DB; status UP_TO_DATE; three task-owned logical DBs retained; no dev DB writes/reset/drop/volume cleanup.",
+          "git diff --check and queue JSON parse/assertions pass before final handoff."
+        ],
+        "failedAttempts": [
+          {
+            "command": "node --input-type=module -e preflight([test])",
+            "exitCode": 1,
+            "reason": "Default sandbox denied Docker Desktop context access before database write; .artifacts/af-005/operations/7b536243-fa60-4d6c-8406-c4e4d85b6eb3.jsonl."
+          },
+          {
+            "command": "pnpm run verify:task -- AF-041 (first elevated run)",
+            "exitCode": 1,
+            "report": ".artifacts/verification/AF-041/run-jyz0T2/report.json",
+            "reason": "Harness used missing password property instead of reading the task-owned ignored synthetic credential file; login correctly rejected it; fixed harness."
+          },
+          {
+            "command": "pnpm run verify:task -- AF-041 (second elevated run)",
+            "exitCode": 1,
+            "report": ".artifacts/verification/AF-041/run-9nSmoo/report.json",
+            "reason": "Wrong-audience JWT fixture copied exp then also supplied expiresIn; fixed fixture claims and reran."
+          }
+        ],
+        "realHttpDatabase": "PASS",
+        "manualAcceptance": "PENDING_UNIFIED_NEXT03_OWNER_ACCEPTANCE"
+      },
+      "executionRecord": "docs/execution/AF-041.md",
+      "state": "CODE_VERIFIED_OWNER_BATCH_CHECK_PENDING",
+      "git": "AF-041 and inherited NEXT-03 changes remain uncommitted on dev; no push.",
+      "manualAcceptance": "PENDING_UNIFIED_NEXT03_OWNER_ACCEPTANCE",
+      "acceptedAtOwnerCode": "NOT_YET_REQUESTED",
+      "evidence": {
+        "baseline": ".artifacts/af-041/baseline.json",
+        "finalVerify": ".artifacts/verification/AF-041/run-WWS20c/report.json",
+        "runnerTests": ".artifacts/verification/AF-041/run-WWS20c/runner-regression.stdout.log",
+        "data": ".artifacts/verification/AF-041/",
+        "acceptanceDatabases": [
+          "aij_foundation_af041_test_06789aa20ed274a6",
+          "aij_foundation_af041_test_0e7958d2385db345",
+          "aij_foundation_af041_test_25fb8f7ba90c1267"
+        ]
+      }
+    },
+    {
+      "alias": "G7-01",
+      "formalTaskId": "AF-042",
+      "title": "独立核心验收库、迁移状态与幂等最小Seed",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "scope": "负责人指示队列下一张可执行卡、仅一张；本次仅G7-01/AF-042",
+        "batch": "NEXT-02整批仍为PROPOSED_NOT_AUTHORIZED；不授权G7-02/03或其他卡",
+        "manualAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "bf1e8f71942291e613b77f02c4379105ad12d76a",
+        "evidence": ".artifacts/af-042/baseline.json",
+        "inheritedTrackedModified": 30,
+        "inheritedUntracked": 8,
+        "staged": false
+      },
+      "implementation": "复用唯一 migration/Seed 数据库 owner；正式编号AF-042加入本地随机test验收库白名单，注册真实迁移/Seed回归。无Schema、migration SQL、API、页面或权限策略改动。",
+      "verification": {
+        "passed": [
+          "Node 24.21.0 / Prisma 6.19.0 preflight (exit 0)",
+          "test PostgreSQL ownership preflight + real db:check identity on 127.0.0.1:55433 (exit 0; aij_foundation_test / aij_foundation_test; SELECT-only)",
+          "pnpm --filter @aij/api prisma:validate (exit 0; schema unchanged)",
+          "pnpm --filter @aij/api prisma:generate (exit 0)",
+          "bootstrap-policy-regression: 73/73 assertions, 0 fail/skip/todo",
+          "core-bootstrap-database: 5/5 real PostgreSQL assertions, 0 fail/skip/todo; deploy/status/redeploy stable, full current migration checksums and table allowlist, Seed twice with preserved changed password hash/role/project values, default test snapshot and old lease preservation",
+          "pnpm run verify:task -- AF-042 (run-zlCOnW; exit 0)",
+          "pnpm run lint && pnpm run typecheck (exit 0; API/Web)",
+          "git --no-optional-locks diff --check (exit 0 after documentation update)"
+        ],
+        "failedAttempts": [
+          {
+            "command": "ordinary sandbox preflight([test])",
+            "exitCode": 1,
+            "reason": "Docker Desktop socket EPERM; no DB/service mutation."
+          },
+          {
+            "command": "ordinary sandbox pnpm run db:check -- test",
+            "exitCode": 3,
+            "reason": "127.0.0.1:55433 loopback EPERM; no SQL write; restricted local read-only retry succeeded."
+          },
+          {
+            "command": "pnpm run verify:task -- AF-042",
+            "report": ".artifacts/verification/AF-042/run-ouq6UE/report.json",
+            "exitCode": 2,
+            "reason": "Runner rejected invalid directory path scripts registry; zero prerequisites/steps. Corrected registration to explicit migration file paths."
+          },
+          {
+            "command": "pnpm run verify:task -- AF-042",
+            "report": ".artifacts/verification/AF-042/run-qNCxUg/report.json",
+            "exitCode": 1,
+            "reason": "Real migration and initial seed ran; assertions failed on AppleDouble sidecar filtering and exact POSIX file mode expectation. Updated to filter ._ sidecars and require owner-only permissions. Retained database and credential file; no cleanup."
+          }
+        ],
+        "supersededSuccessfulRuns": [
+          {
+            "command": "pnpm run verify:task -- AF-042",
+            "report": ".artifacts/verification/AF-042/run-dWDNed/report.json",
+            "exitCode": 0,
+            "reason": "5/5 real DB assertions passed; test subsequently tightened to check the generated password against raw CLI output before storing command evidence, then final run rerun."
+          }
+        ],
+        "latestRun": {
+          "command": "pnpm run verify:task -- AF-042",
+          "report": ".artifacts/verification/AF-042/run-zlCOnW/report.json",
+          "exitCode": 0,
+          "startedAt": "2026-10-29T04:00:08.027Z",
+          "finishedAt": "2026-10-29T04:00:29.475Z",
+          "prerequisites": {
+            "nodePrisma": 0,
+            "testDatabaseTarget": 0
+          },
+          "steps": {
+            "prismaValidate": 0,
+            "prismaGenerate": 0,
+            "bootstrapPolicyRegression": 0,
+            "coreBootstrapDatabase": 0
+          },
+          "testCounts": {
+            "bootstrapPolicyRegression": {
+              "tests": 73,
+              "passed": 73,
+              "failed": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            "coreBootstrapDatabase": {
+              "tests": 5,
+              "passed": 5,
+              "failed": 0,
+              "skipped": 0,
+              "todo": 0
+            }
+          }
+        },
+        "evidence": {
+          "baseline": ".artifacts/af-042/baseline.json",
+          "finalVerify": ".artifacts/verification/AF-042/run-zlCOnW/report.json",
+          "finalIntegration": ".artifacts/af-042/integration/52a318c0223ed6ae/",
+          "retainedAcceptanceDatabases": [
+            "aij_foundation_af042_test_52a318c0223ed6ae",
+            "aij_foundation_af042_test_8edb972f6f307f70",
+            "aij_foundation_af042_test_b644d6f1174411c8"
+          ]
+        },
+        "manualAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE",
+        "ownerAction": "负责人统一人工验收/接收待执行。G7-02是下一候选卡但正式AF编号未分配；NEXT-02整批仍PROPOSED_NOT_AUTHORIZED，需要新的单卡指令。"
+      },
+      "executionRecord": "docs/execution/AF-042.md",
+      "state": "OWNER_CHECK_PENDING",
+      "git": "dev @ bf1e8f71942291e613b77f02c4379105ad12d76a；开始30个tracked修改和8个未跟踪差异完整保留，本卡新添AF-042记录/测试两项未跟踪文件；无暂存、提交或推送。",
+      "retryBaseline": ".artifacts/af-042/baseline.json",
+      "manualAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE",
+      "evidence": {
+        "baseline": ".artifacts/af-042/baseline.json",
+        "finalVerify": ".artifacts/verification/AF-042/run-zlCOnW/report.json",
+        "finalIntegration": ".artifacts/af-042/integration/52a318c0223ed6ae/",
+        "acceptanceDatabases": [
+          "aij_foundation_af042_test_52a318c0223ed6ae",
+          "aij_foundation_af042_test_8edb972f6f307f70",
+          "aij_foundation_af042_test_b644d6f1174411c8"
+        ]
+      },
+      "nextCardCandidate": {
+        "alias": "G7-02",
+        "formalTaskId": "UNASSIGNED",
+        "authorization": "NOT_YET_GRANTED; NEXT-02 remains PROPOSED_NOT_AUTHORIZED"
+      }
+    },
+    {
+      "alias": "G7-02",
+      "formalTaskId": "AF-043",
+      "title": "管理员与普通角色真实HTTP/浏览器授权回归",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "batch": "NEXT-02",
+        "approvedAt": "2026-10-29T06:01:42.683Z",
+        "scope": "G7-02 only; G7-03 follows only after G7-02 code verification",
+        "manualAcceptance": "DEFERRED_TO_BATCH_END"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "bf1e8f71942291e613b77f02c4379105ad12d76a",
+        "evidence": ".artifacts/next-02/baseline.json"
+      },
+      "executionRecord": "docs/execution/AF-043.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE",
+      "verification": {
+        "report": ".artifacts/verification/AF-043/run-XU9fei/report.json",
+        "effectiveTests": 60,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "lint": "PASS",
+        "typecheck": "PASS",
+        "browserInteraction": "PENDING_OWNER_MANUAL_CHECK",
+        "finalRunnerRegression": {
+          "report": "direct final command; no saved report",
+          "command": "node --test scripts/verification/runner.test.mjs",
+          "exitCode": 0,
+          "passed": 54,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "batchFinalLint": "PASS",
+        "batchFinalTypecheck": "PASS",
+        "manualPreparation": {
+          "status": "PREPARED_BUT_LOOPBACK_UNVERIFIED",
+          "report": ".artifacts/verification/AF-043/run-rn1aYf/report.json",
+          "apiState": ".artifacts/af-043/manual.json",
+          "webState": ".artifacts/af-043/web.json",
+          "urls": [
+            "http://localhost:3655/login",
+            "http://localhost:3656/api/ready"
+          ],
+          "hostChecks": {
+            "lsof": "exit 0; recorded API/Web Node PIDs 70658/70694 listed on 3656/3655",
+            "curl": "exit 7 for both URLs",
+            "ps": "EPERM"
+          },
+          "ownerBrowserInteraction": "PENDING_UNIFIED_OWNER_ACCEPTANCE"
+        }
+      }
+    },
+    {
+      "alias": "G7-03",
+      "formalTaskId": "AF-044",
+      "title": "真实API服务重启、数据库不可用与恢复回归",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "batch": "NEXT-02",
+        "approvedAt": "2026-10-29T06:01:42.683Z",
+        "scope": "G7-03 only after G7-02 CODE_VERIFIED",
+        "manualAcceptance": "DEFERRED_TO_BATCH_END"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "bf1e8f71942291e613b77f02c4379105ad12d76a",
+        "evidence": ".artifacts/next-02/baseline.json"
+      },
+      "executionRecord": "docs/execution/AF-044.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE",
+      "verification": {
+        "report": ".artifacts/verification/AF-044/run-VJsb5B/report.json",
+        "effectiveTests": 6,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "prismaValidate": "PASS",
+        "apiBuild": "PASS",
+        "lint": "PASS",
+        "typecheck": "PASS",
+        "batchFinalLint": "PASS",
+        "batchFinalTypecheck": "PASS",
+        "batchFinalRunnerRegression": {
+          "command": "node --test scripts/verification/runner.test.mjs",
+          "exitCode": 0,
+          "passed": 54,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      }
+    },
+    {
+      "alias": "G8-01",
+      "formalTaskId": "AF-045",
+      "title": "FileAsset owner规则与本地隔离StorageAdapter",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "batch": "NEXT-04",
+        "approvedAt": "2026-10-29T06:59:08.991Z",
+        "scope": "only NEXT-04 cards G8-01 through G8-04, in dependency order",
+        "manualAcceptance": "DEFERRED_TO_BATCH_END"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "bf1e8f71942291e613b77f02c4379105ad12d76a",
+        "evidence": ".artifacts/next-04/baseline.json",
+        "resumeEvidence": ".artifacts/next-04/resume-check.json",
+        "inheritedTrackedModified": 36,
+        "inheritedUntracked": 14,
+        "staged": false
+      },
+      "executionRecord": "docs/execution/AF-045.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "verification": {
+        "registered": true,
+        "tests": 63,
+        "testFailures": 0,
+        "skipped": 0,
+        "report": ".artifacts/verification/AF-045/run-k8bfmL/report.json",
+        "commands": 5
+      },
+      "completedAt": "2026-10-29T07:15:15.512Z"
+    },
+    {
+      "alias": "G8-02",
+      "formalTaskId": "AF-046",
+      "title": "安全文件上传API与元数据事务",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "batch": "NEXT-04",
+        "approvedAt": "2026-10-29T06:59:08.991Z",
+        "scope": "only NEXT-04 cards G8-01 through G8-04, in dependency order",
+        "manualAcceptance": "DEFERRED_TO_BATCH_END"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "bf1e8f71942291e613b77f02c4379105ad12d76a",
+        "evidence": ".artifacts/af-046/baseline.json",
+        "inheritedBatchBaseline": ".artifacts/next-04/baseline.json",
+        "inheritedTrackedModified": 39,
+        "inheritedUntracked": 19,
+        "staged": false,
+        "prerequisite": "G8-01/AF-045 CODE_VERIFIED"
+      },
+      "executionRecord": "docs/execution/AF-046.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "verification": {
+        "registered": true,
+        "tests": 7,
+        "testFailures": 0,
+        "skipped": 0,
+        "todo": 0,
+        "report": ".artifacts/verification/AF-046/run-clml2Z/report.json",
+        "result": ".artifacts/verification/AF-046/result.json",
+        "commands": 6,
+        "prismaValidate": "PASS",
+        "prismaGenerate": "PASS",
+        "apiBuild": "PASS",
+        "lint": "PASS",
+        "typecheck": "PASS"
+      },
+      "startedAt": "2026-10-29T07:15:15.512Z",
+      "completedAt": "2026-10-29T07:27:44.785Z"
+    },
+    {
+      "alias": "G8-03",
+      "formalTaskId": "AF-047",
+      "title": "文件下载/删除授权与失败回滚",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "batch": "NEXT-04",
+        "approvedAt": "2026-10-29T06:59:08.991Z",
+        "scope": "only NEXT-04 cards G8-01 through G8-04, in dependency order",
+        "manualAcceptance": "DEFERRED_TO_BATCH_END"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "bf1e8f71942291e613b77f02c4379105ad12d76a",
+        "evidence": ".artifacts/af-047/baseline.json",
+        "prerequisite": "G8-02/AF-046 CODE_VERIFIED"
+      },
+      "executionRecord": "docs/execution/AF-047.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "verification": {
+        "registered": true,
+        "tests": 8,
+        "testFailures": 0,
+        "skipped": 0,
+        "todo": 0,
+        "report": ".artifacts/verification/AF-047/run-ciTIs4/report.json",
+        "result": ".artifacts/verification/AF-047/result.json",
+        "commands": 6,
+        "prismaValidate": "PASS",
+        "prismaGenerate": "PASS",
+        "apiBuild": "PASS",
+        "lint": "PASS",
+        "typecheck": "PASS"
+      },
+      "startedAt": "2026-10-29T07:27:44.785Z",
+      "completedAt": "2026-10-29T07:35:53.091Z"
+    },
+    {
+      "alias": "G8-04",
+      "formalTaskId": "AF-048",
+      "title": "客户/管理员文件列表、查看与授权",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "batch": "NEXT-04",
+        "approvedAt": "2026-10-29T06:59:08.991Z",
+        "scope": "only NEXT-04 cards G8-01 through G8-04, in dependency order",
+        "manualAcceptance": "DEFERRED_TO_BATCH_END"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "bf1e8f71942291e613b77f02c4379105ad12d76a",
+        "evidence": ".artifacts/af-048/baseline.json",
+        "prerequisite": "G8-03/AF-047 CODE_VERIFIED",
+        "staged": false,
+        "trackedModified": 40,
+        "untracked": 27
+      },
+      "executionRecord": "docs/execution/AF-048.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "verification": {
+        "registered": true,
+        "status": "PASS",
+        "tests": 33,
+        "testFailures": 0,
+        "skipped": 0,
+        "todo": 0,
+        "steps": [
+          "test-database-target",
+          "prisma-validate",
+          "prisma-generate",
+          "api-build",
+          "admin-files-web-build",
+          "file-view-http-db-filesystem",
+          "file-access-http-db-regression",
+          "file-seed-and-module-regression",
+          "lint",
+          "typecheck"
+        ],
+        "stepExitCodes": {
+          "test-database-target": 0,
+          "prisma-validate": 0,
+          "prisma-generate": 0,
+          "api-build": 0,
+          "admin-files-web-build": 0,
+          "file-view-http-db-filesystem": 0,
+          "file-access-http-db-regression": 0,
+          "file-seed-and-module-regression": 0,
+          "lint": 0,
+          "typecheck": 0
+        },
+        "testFiles": [
+          "scripts/verification/file-view.test.mjs",
+          "scripts/verification/file-access.test.mjs",
+          "scripts/verification/file-storage-module.test.mjs",
+          "scripts/verification/seed-cli.test.mjs"
+        ],
+        "report": ".artifacts/verification/AF-048/run-aFIpF2/report.json",
+        "startedAt": "2026-10-29T07:57:40.984Z",
+        "completedAt": "2026-10-29T07:58:28.156Z",
+        "failedAttempts": [
+          ".artifacts/verification/AF-048/run-OQAvVV/report.json",
+          ".artifacts/verification/AF-048/run-aFlCDT/report.json",
+          ".artifacts/verification/AF-048/run-xH3KLM/report.json",
+          ".artifacts/verification/AF-048/run-sTyV26/report.json",
+          ".artifacts/verification/AF-048/run-H2nDcX/report.json"
+        ],
+        "remediation": "fixed API type/import build errors, allowed AF-048 isolated Web build, sequenced DB tests, corrected fail-closed response assertions, ignored generated .next-af048 outputs and removed unused imports; full suite rerun passed"
+      },
+      "startedAt": "2026-10-29T07:51:04.257Z",
+      "completedAt": "2026-10-29T07:58:28.156Z"
+    },
+    {
+      "alias": "G9-01",
+      "formalTaskId": "AF-049",
+      "title": "持久化 Outbox/Job Schema 与事务投递",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "batch": "NEXT-05",
+        "approvedAt": "2026-10-29T09:19:35.952Z",
+        "scope": "仅 NEXT-05 G9-01 至 G9-04；NEXT-02 统一验收暂缓但未接收；不提交/推送"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "bf1e8f71942291e613b77f02c4379105ad12d76a",
+        "evidence": ".artifacts/next-05/baseline.json",
+        "prerequisite": "test-database-target passed; source product remains read-only",
+        "staged": false,
+        "trackedModified": 42,
+        "untracked": 38
+      },
+      "executionRecord": "docs/execution/AF-049.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "verification": {
+        "registered": true,
+        "status": "PASS",
+        "tests": 5,
+        "testFailures": 0,
+        "skipped": 0,
+        "todo": 0,
+        "steps": [
+          "test-database-target",
+          "prisma-validate",
+          "prisma-generate",
+          "api-build",
+          "runtime-http-database",
+          "lint",
+          "typecheck"
+        ],
+        "stepExitCodes": {
+          "test-database-target": 0,
+          "prisma-validate": 0,
+          "prisma-generate": 0,
+          "api-build": 0,
+          "runtime-http-database": 0,
+          "lint": 0,
+          "typecheck": 0
+        },
+        "testFiles": [
+          "scripts/verification/runtime-persistence.test.mjs"
+        ],
+        "report": ".artifacts/verification/AF-049/run-ayK3ct/report.json",
+        "startedAt": "2026-10-29T09:49:58.856Z",
+        "completedAt": "2026-10-29T09:50:19.646Z",
+        "failedAttempts": [
+          ".artifacts/verification/AF-049/run-v5JlGj/report.json",
+          ".artifacts/verification/AF-049/run-6zVpYP/report.json"
+        ],
+        "remediation": "Corrected registered guard id test-database-target; after full real migration-status validation, reused the fixture verified status rather than invoking a second CLI after isolated API environment cleared PATH. Re-ran full Prisma/build/real DB+HTTP/lint/typecheck chain successfully."
+      },
+      "startedAt": "2026-10-29T09:19:35.953Z",
+      "completedAt": "2026-10-29T09:50:19.646Z"
+    },
+    {
+      "alias": "G9-02",
+      "formalTaskId": "AF-050",
+      "title": "Worker租约、并发Claim、调度恢复与优雅关闭",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "batch": "NEXT-05",
+        "approvedAt": "2026-10-29T09:19:35.952Z",
+        "scope": "仅 NEXT-05 G9-01 至 G9-04；NEXT-02暂缓未接收；不提交/推送"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "bf1e8f71942291e613b77f02c4379105ad12d76a",
+        "evidence": ".artifacts/next-05/baseline.json",
+        "prerequisite": "G9-01/AF-049 CODE_VERIFIED",
+        "staged": false,
+        "trackedModified": 42,
+        "untracked": 38
+      },
+      "executionRecord": "docs/execution/AF-050.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "verification": {
+        "registered": true,
+        "status": "PASS",
+        "tests": 6,
+        "testFailures": 0,
+        "skipped": 0,
+        "todo": 0,
+        "steps": [
+          "test-database-target",
+          "previous-card-code-verified",
+          "api-build",
+          "runtime-http-database",
+          "lint",
+          "typecheck"
+        ],
+        "stepExitCodes": {
+          "test-database-target": 0,
+          "previous-card-code-verified": 0,
+          "api-build": 0,
+          "runtime-http-database": 0,
+          "lint": 0,
+          "typecheck": 0
+        },
+        "testFiles": [
+          "scripts/verification/runtime-worker.test.mjs"
+        ],
+        "report": ".artifacts/verification/AF-050/run-3ur5C5/report.json",
+        "startedAt": "2026-10-29T09:54:32.711Z",
+        "completedAt": "2026-10-29T09:55:03.421Z",
+        "failedAttempts": [
+          ".artifacts/verification/AF-050/run-EINn51/report.json"
+        ],
+        "remediation": "The previous-card prerequisite requires the exact plain-text marker 状态：CODE_VERIFIED; removed markdown code delimiters from AF-049 status and reran all AF-050 steps."
+      },
+      "startedAt": "2026-10-29T09:53:44.000Z",
+      "completedAt": "2026-10-29T09:55:03.421Z"
+    },
+    {
+      "alias": "G9-03",
+      "formalTaskId": "AF-051",
+      "title": "有界重试、退避、Dead状态与幂等副作用",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "batch": "NEXT-05",
+        "approvedAt": "2026-10-29T09:19:35.952Z",
+        "scope": "仅 NEXT-05 G9-01 至 G9-04；NEXT-02暂缓未接收；不提交/推送"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "bf1e8f71942291e613b77f02c4379105ad12d76a",
+        "evidence": ".artifacts/next-05/baseline.json",
+        "prerequisite": "G9-02/AF-050 CODE_VERIFIED",
+        "staged": false,
+        "trackedModified": 42,
+        "untracked": 38
+      },
+      "executionRecord": "docs/execution/AF-051.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "verification": {
+        "registered": true,
+        "status": "PASS",
+        "tests": 6,
+        "testFailures": 0,
+        "skipped": 0,
+        "todo": 0,
+        "steps": [
+          "test-database-target",
+          "previous-card-code-verified",
+          "api-build",
+          "runtime-http-database",
+          "lint",
+          "typecheck"
+        ],
+        "stepExitCodes": {
+          "test-database-target": 0,
+          "previous-card-code-verified": 0,
+          "api-build": 0,
+          "runtime-http-database": 0,
+          "lint": 0,
+          "typecheck": 0
+        },
+        "testFiles": [
+          "scripts/verification/runtime-retry.test.mjs"
+        ],
+        "report": ".artifacts/verification/AF-051/run-HWr7WQ/report.json",
+        "startedAt": "2026-10-29T09:56:44.589Z",
+        "completedAt": "2026-10-29T09:57:03.281Z",
+        "failedAttempts": [],
+        "remediation": null
+      },
+      "startedAt": "2026-10-29T09:56:20.000Z",
+      "completedAt": "2026-10-29T09:57:03.281Z"
+    },
+    {
+      "alias": "G9-04",
+      "formalTaskId": "AF-052",
+      "title": "Runtime Readiness/监控、权限与恢复",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "batch": "NEXT-05",
+        "approvedAt": "2026-10-29T09:19:35.952Z",
+        "scope": "仅 NEXT-05 G9-01 至 G9-04；NEXT-02暂缓未接收；不提交/推送"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "bf1e8f71942291e613b77f02c4379105ad12d76a",
+        "evidence": ".artifacts/next-05/baseline.json",
+        "prerequisite": "G9-03/AF-051 CODE_VERIFIED",
+        "staged": false,
+        "trackedModified": 42,
+        "untracked": 38
+      },
+      "executionRecord": "docs/execution/AF-052.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "verification": {
+        "registered": true,
+        "status": "PASS",
+        "tests": 4,
+        "testFailures": 0,
+        "skipped": 0,
+        "todo": 0,
+        "steps": [
+          "test-database-target",
+          "previous-card-code-verified",
+          "api-build",
+          "runtime-http-database",
+          "lint",
+          "typecheck"
+        ],
+        "stepExitCodes": {
+          "test-database-target": 0,
+          "previous-card-code-verified": 0,
+          "api-build": 0,
+          "runtime-http-database": 0,
+          "lint": 0,
+          "typecheck": 0
+        },
+        "testFiles": [
+          "scripts/verification/runtime-readiness.test.mjs"
+        ],
+        "report": ".artifacts/verification/AF-052/run-CetCRq/report.json",
+        "startedAt": "2026-10-29T10:09:29.194Z",
+        "completedAt": "2026-10-29T10:09:46.482Z",
+        "failedAttempts": [
+          ".artifacts/verification/AF-052/run-37pRcd/report.json",
+          ".artifacts/verification/AF-052/run-ku8m6j/report.json",
+          ".artifacts/verification/AF-052/run-KIRbFV/report.json",
+          ".artifacts/verification/AF-052/run-ssI6zq/report.json",
+          ".artifacts/verification/AF-052/run-t8bqIQ/report.json"
+        ],
+        "remediation": "Four real HTTP/DB attempts returned 401 because RuntimeAdminService passed the resource id instead of the authenticated operator id to protected write/audit. Corrected to use operatorId and reran. A fifth attempt reached the successful POST but expected 200 while Nest returned 201; retained the endpoint contract and corrected the assertion to 201. Final full run passed."
+      },
+      "startedAt": "2026-10-29T09:57:59.000Z",
+      "completedAt": "2026-10-29T10:09:46.482Z"
+    }
+  ],
+  "nextCardCandidate": null,
+  "nextAuthorizedWork": null,
+  "perCardCommitPolicy": {
+    "effectiveDate": "2026-10-29",
+    "source": "Owner instruction in the current chat",
+    "rule": "每张正式任务卡完成真实校验并更新执行记录/队列后，以队列中的原始任务名称作为本地提交标题；AF编号可放提交正文。只提交可安全隔离的本卡差异；不包含继承差异；提交不代表验收；不推送。",
+    "ownerExplicitNoCommitOverrides": true
+  }
 }

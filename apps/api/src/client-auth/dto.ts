@@ -1,9 +1,24 @@
 import { Transform } from "class-transformer";
-import { IsEmail, IsString, Length, MaxLength } from "class-validator";
+import { IsBoolean, IsEmail, IsIn, IsString, Length, Matches, MaxLength } from "class-validator";
 
 // Source ClientLoginDto only; no registration/reset/consent endpoints in AF-025-A.
 export class ClientLoginDto {
   @Transform(({ value }: { value: unknown }) => typeof value === "string" ? value.trim().toLowerCase() : value)
   @IsEmail() @MaxLength(254) email!: string;
   @IsString() @Length(1, 72) password!: string;
+}
+
+const CLIENT_PASSWORD_POLICY = /^(?=.*[A-Za-z])(?=.*\d)[^\s]{8,72}$/;
+export class ClientPasswordChangeDto {
+  @IsString() @Length(1, 72) currentPassword!: string;
+  @IsString() @Matches(CLIENT_PASSWORD_POLICY, { message: "newPassword must be 8-72 characters and include letters and numbers" }) newPassword!: string;
+}
+
+// These generic consent categories follow the source ClientAuth contract. Text
+// content remains owned by the consuming product; only its version and digest are captured.
+export class ClientConsentUpdateDto {
+  @IsIn(["ai_assistance", "marketing"]) consentType!: "ai_assistance" | "marketing";
+  @IsBoolean() granted!: boolean;
+  @IsString() @Length(1, 64) @Matches(/^[A-Za-z0-9][A-Za-z0-9._-]*$/) textVersion!: string;
+  @IsString() @Matches(/^[a-f0-9]{64}$/i) textDigest!: string;
 }

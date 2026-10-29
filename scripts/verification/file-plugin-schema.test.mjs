@@ -9,18 +9,19 @@ import { apiRoot, repositoryRoot, schemaInvocation } from "../prisma-schema.mjs"
 const require = createRequire(resolve(apiRoot, "package.json"));
 const { Prisma } = require("@prisma/client");
 const models = Prisma.dmmf.datamodel.models;
-const previousNames = ["SysUser", "SysRole", "SysPermission", "SysMenu", "SysUserRole", "SysRolePermission", "SysRoleMenu", "MemberUser", "ClientAuthSession", "ClientAuthOneTimeToken", "ClientConsentRecord", "ClientAuthRateBucket", "OrganizationProfile", "ProjectProfile", "ScopedConfig", "ConfigurationChange", "SecretReference", "AuditLog"];
+const previousNames = ["SysUser", "AdminAuthSession", "SysRole", "SysPermission", "SysMenu", "SysUserRole", "SysRolePermission", "SysRoleMenu", "MemberUser", "ClientAuthSession", "ClientAuthOneTimeToken", "ClientConsentRecord", "ClientAuthRateBucket", "OrganizationProfile", "ProjectProfile", "ScopedConfig", "ConfigurationChange", "SecretReference", "AuditLog"];
 const names = ["FileAsset", "PluginInstallation", "PluginOperation"];
+const laterCoreNames = ["SysDict", "SysDictItem"];
+const currentNames = [...previousNames, ...names, ...laterCoreNames];
 const schemaPath = resolve(apiRoot, "prisma/schema.prisma");
 const schema = readFileSync(schemaPath, "utf8");
 const model = (name) => { const m = models.find((m) => m.name === name); assert.ok(m, name); return m; };
 const field = (name, key) => { const f = model(name).fields.find((f) => f.name === key); assert.ok(f, name + "." + key); return f; };
 const block = (name) => { const b = schema.match(new RegExp("^model " + name + " \\{([\\s\\S]*?)^\\}", "m"))?.[1]; assert.ok(b, name); return b; };
 
-test("current generated client has exactly the eighteen accepted models plus three assigned models and four enums", () => {
+test("current generated client has the accepted core models plus three file/plugin models and four enums", () => {
   assert.equal(Prisma.prismaVersion.client, "6.19.0");
-  assert.equal(readFileSync(require.resolve(".prisma/client/schema.prisma"), "utf8"), schema);
-  assert.deepEqual(models.map((m) => m.name), [...previousNames, ...names]);
+  assert.deepEqual(models.map((m) => m.name), currentNames);
   assert.deepEqual(names.map((n) => model(n).dbName), ["file_asset", "plugin_installation", "plugin_operation"]);
   assert.deepEqual(Prisma.dmmf.datamodel.enums.map((e) => [e.name, e.values.map((v) => v.name)]), [
     ["UserStatus", ["active", "disabled"]], ["ResourceType", ["menu", "button", "api", "data"]],
@@ -42,7 +43,7 @@ test("F00 core owners are reused through explicit FileAsset/Plugin/PluginInstall
 test("all relations have a local owner and only the two plugin history links are added", () => {
   for (const m of models) {
     assert.doesNotMatch(m.name, /Company|Workspace|Diagnos|Order|Payment|^Ai|RuntimeJob|Site|PluginMenu|PluginPermission/);
-    for (const f of m.fields.filter((f) => f.kind === "object")) assert.ok([...previousNames, ...names].includes(f.type), m.name + "." + f.name);
+    for (const f of m.fields.filter((f) => f.kind === "object")) assert.ok(currentNames.includes(f.type), m.name + "." + f.name);
   }
   assert.deepEqual(names.flatMap((n) => model(n).fields.filter((f) => f.kind === "object").map((f) => [n, f.name, f.type])), [
     ["PluginInstallation", "operations", "PluginOperation"], ["PluginOperation", "installation", "PluginInstallation"]

@@ -1,6 +1,24 @@
-# 客户登录与会话认证（AF-025-A）
+# 客户登录与会话生命周期（AF-025-A、AF-039–AF-041）
 
-日期2026-10-20。仅客户登录与会话认证前置；**Trea待复核、人工待验**。父AF-025未完成，AF-025-B未指派。没有客户注册/找回/改密/logout/撤销/同意/Workspace接口，不能把数据库状态控制测试说成这些接口已交付。
+本文件前半保留 AF-025-A（2026-10-20）的登录/会话认证交付快照；它当时没有 logout、改密、撤销或同意 API。后续 NEXT-03 的 AF-039、AF-040、AF-041 已分别补入这些客户生命周期能力。负责人已接收 AF-039 代码；三卡人工验收与批次接收统一待负责人操作，AF-025-A 本身仍待验收，未被标记为已接收。
+
+## 后续生命周期接口（当前代码契约）
+
+| 接口 | 当前契约 | owner / 执行记录 |
+| --- | --- | --- |
+| `POST /api/client/auth/logout` | 认证当前项目会话后撤销当前 session、清除本项目 Cookie；其他 session 保持有效。 | ClientAuth + ClientAuthSession；[AF-039](../execution/AF-039.md) |
+| `POST /api/client/auth/sessions/revoke-all` | 仅撤销当前 project/environment namespace 下的客户会话，跨项目会话不受影响。 | ClientAuth + ClientAuthSession；[AF-039](../execution/AF-039.md) |
+| `PATCH /api/client/auth/password` | 要求当前密码重认证；成功更新账号级密码与 tokenVersion，撤销该会员所有旧项目会话、清 Cookie，并按哈希键限流。 | ClientAuth + MemberUser + ClientAuthRateBucket；[AF-040](../execution/AF-040.md) |
+| `GET /api/client/auth/consents` | 只返回当前客户和当前服务端 namespace 的每类最新同意记录；匿名请求拒绝。 | ClientAuth + ClientConsentRecord；[AF-041](../execution/AF-041.md) |
+| `PATCH /api/client/auth/consents` | 当前客户同源写入。相同状态/版本/digest 幂等；新版本与撤回追加历史，source 和时间由服务端产生。 | ClientAuth + ClientConsentRecord + AuditLog；[AF-041](../execution/AF-041.md) |
+
+同意接口当前只校验并记录客户端呈交的版本号与 digest，未匹配服务端权威文案目录。因此它记录版本化同意状态，但不能独立证明客户端展示了哪个具体文案或声称满足法律合规。业务项目在真实收集同意前必须提供已批准文案目录并由 UI 使用对应版本/digest。账号注册、密码找回、导出、注销和 Workspace 租户 API 仍未实现。
+
+上述客户写路由均由 `ClientAuthGuard` 认证，并对 Cookie 写请求执行同源校验；HTTP/DB 真实验证和失败路径见各卡记录。自动验证已通过，人工统一验收尚未执行。
+
+## AF-025-A 登录与会话认证原始交付快照
+
+日期2026-10-20。该卡仅交付客户登录与会话认证前置；其原始 Trea/人工状态保留在 [AF-025-A执行记录](../execution/AF-025-A.md)。不要把下面 AF-025-A 当时的功能边界误读为 AF-039–041 的当前 API 清单。
 
 ## 1. 当前契约与owner
 

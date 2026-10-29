@@ -13,6 +13,9 @@ export { readSessionCookie as readClientCookie } from "../common/session-cookie"
 export function clientCookieHeader(name: string, token: string, production: boolean): string {
   return name + "=" + token + "; Path=/api/client; HttpOnly; SameSite=Strict; Max-Age=" + CLIENT_SESSION_SECONDS + (production ? "; Secure" : "");
 }
+export function expiredClientCookieHeader(name: string, production: boolean): string {
+  return name + "=; Path=/api/client; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT" + (production ? "; Secure" : "");
+}
 export type ClientPrincipal = Readonly<{ id: string; email: string | null; nickname: string }>;
 export type ClientClaims = Readonly<{ sub: string; sessionId: string; tokenVersion: number }>;
-export type ClientRequest = IncomingMessage & { client?: ClientPrincipal; correlationId?: string };
+export type ClientRequest = IncomingMessage & { client?: ClientPrincipal; clientClaims?: ClientClaims; correlationId?: string };

@@ -1,5 +1,5 @@
 // Source ClientAuth login/createSession/Guard/rate-bucket mechanisms, adapted to AIJ owner.
-import { BadRequestException, HttpException, Inject, Injectable, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ConflictException, HttpException, Inject, Injectable, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import { Prisma } from "@prisma/client";
@@ -7,11 +7,12 @@ import * as bcrypt from "bcryptjs";
 import { randomBytes, randomUUID } from "node:crypto";
 import { readApplicationEnvironment } from "../../../../scripts/runtime-environment.cjs";
 import { PrismaService } from "../prisma/prisma.service";
-import { ClientLoginDto } from "./dto";
+import { ClientConsentUpdateDto, ClientLoginDto, ClientPasswordChangeDto } from "./dto";
 import { CLIENT_JWT_SERVICE, CLIENT_SESSION_SECONDS, ClientClaims, hashClientContext } from "./client-auth.security";
 
 const safeMember = { id: true, email: true, nickname: true } as const;
 type LoginContext = { ip: string; userAgent: string; correlationId?: string };
+type RateKey = { scope: string; keyHash: string; limit: number };
 @Injectable()
 export class ClientAuthService {
   private readonly dummyHash = bcrypt.hash(randomBytes(32).toString("hex"), 12);
@@ -23,14 +24,14 @@ export class ClientAuthService {
   }
   private hash(scope: string, value: string) { return hashClientContext(this.rateSecret, this.config.getOrThrow("namespace"), scope, value); }
   private async ensureDatabase() { if (!(await this.prisma.readiness()).ready) throw new ServiceUnavailableException("Client authentication unavailable"); }
-  private audit(tx: Prisma.TransactionClient, action: "login" | "login_failed" | "login_rate_limited", memberId: string | undefined, correlationId?: string) {
-    return tx.auditLog.create({ data: { module: "client-auth", action, status: action === "login" ? "success" : "failed", resourceType: "member_auth", resourceId: memberId,
-      path: "/api/client/auth/login", method: "POST", requestSummary: { correlationId: correlationId || "unavailable" } } });
+  private audit(tx: Prisma.TransactionClient, action: "login" | "login_failed" | "login_rate_limited" | "logout" | "sessions_revoked" | "password_changed" | "password_change_failed" | "password_change_rate_limited" | "consent_changed" | "consent_withdrawn", memberId: string | undefined, correlationId?: string, path = "/api/client/auth/login") {
+    return tx.auditLog.create({ data: { module: "client-auth", action, status: ["login", "logout", "sessions_revoked", "password_changed", "consent_changed", "consent_withdrawn"].includes(action) ? "success" : "failed", resourceType: action.startsWith("consent_") ? "client_consent" : "member_auth", resourceId: memberId,
+      path, method: action.startsWith("consent_") ? "PATCH" : "POST", requestSummary: { correlationId: correlationId || "unavailable" } } });
   }
   // Atomic reservations bound concurrent guesses; no plaintext identity/IP in rate buckets.
-  private reserve(email: string, ip: string) {
+  private reserveKeys(keys: RateKey[]) {
     return this.prisma.$transaction(async tx => {
-      const now = new Date(), keys = [{ scope: "login_identity", keyHash: this.hash("login_identity", email), limit: 5 }, { scope: "login_ip", keyHash: this.hash("login_ip", ip), limit: 30 }];
+      const now = new Date();
       for (const key of [...keys].sort((a, b) => a.keyHash.localeCompare(b.keyHash))) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key.scope + ":" + key.keyHash}, 0))`;
       for (const key of keys) {
         const bucket = await tx.clientAuthRateBucket.findUnique({ where: { scope_keyHash: { scope: key.scope, keyHash: key.keyHash } } });
@@ -46,11 +47,17 @@ export class ClientAuthService {
       return true;
     });
   }
+  private reserveLogin(email: string, ip: string) {
+    return this.reserveKeys([{ scope: "login_identity", keyHash: this.hash("login_identity", email), limit: 5 }, { scope: "login_ip", keyHash: this.hash("login_ip", ip), limit: 30 }]);
+  }
+  private passwordChangeKeys(memberId: string, ip: string): RateKey[] {
+    return [{ scope: "password_change_identity", keyHash: this.hash("password_change_identity", memberId), limit: 5 }, { scope: "password_change_ip", keyHash: this.hash("password_change_ip", ip), limit: 30 }];
+  }
   async login(dto: ClientLoginDto, context: LoginContext) {
     if (Buffer.byteLength(dto.password, "utf8") > 72) throw new BadRequestException("Invalid request");
     await this.ensureDatabase();
     try {
-      if (!(await this.reserve(dto.email, context.ip))) {
+      if (!(await this.reserveLogin(dto.email, context.ip))) {
         await this.prisma.$transaction(tx => this.audit(tx, "login_rate_limited", undefined, context.correlationId));
         throw new HttpException("Too many login attempts", 429);
       }
@@ -65,7 +72,7 @@ export class ClientAuthService {
       return await this.prisma.$transaction(async tx => {
         const changed = await tx.memberUser.updateMany({ where: { id: member.id, passwordHash: member.passwordHash, tokenVersion: member.tokenVersion, status: "active", deletedAt: null }, data: { lastLoginAt: now } });
         if (changed.count !== 1) throw new UnauthorizedException("Invalid credentials");
-        const session = await tx.clientAuthSession.create({ data: { memberId: member.id, status: "active", deviceHash: this.hash("device", context.userAgent.slice(0, 2048)), deviceSummary: "Browser session",
+        const session = await tx.clientAuthSession.create({ data: { memberId: member.id, namespace: this.config.getOrThrow("namespace"), status: "active", deviceHash: this.hash("device", context.userAgent.slice(0, 2048)), deviceSummary: "Browser session",
           ipHash: this.hash("session_ip", context.ip), issuedAt: now, lastSeenAt: now, expiresAt }, select: { id: true } });
         // Sign before commit: a signing/audit failure must not leave a usable orphan session.
         const token = await this.jwt.signAsync({ sub: member.id, tokenKind: "client", projectId: this.config.getOrThrow("projectId"), environment: this.config.getOrThrow("environment"),
@@ -87,13 +94,137 @@ export class ClientAuthService {
         await tx.$queryRaw`SELECT id FROM public.member_user WHERE id=${claims.sub} FOR SHARE`;
         const member = await tx.memberUser.findFirst({ where: { id: claims.sub, tokenVersion: claims.tokenVersion, status: "active", deletedAt: null }, select: safeMember });
         if (!member) throw new UnauthorizedException("Invalid client session");
-        const updated = await tx.clientAuthSession.updateMany({ where: { id: claims.sessionId, memberId: member.id, status: "active", revokedAt: null, deletedAt: null, issuedAt: { lte: new Date() }, expiresAt: { gt: new Date() } }, data: { lastSeenAt: new Date() } });
+        const updated = await tx.clientAuthSession.updateMany({ where: { id: claims.sessionId, memberId: member.id, namespace: this.config.getOrThrow("namespace"), status: "active", revokedAt: null, deletedAt: null, issuedAt: { lte: new Date() }, expiresAt: { gt: new Date() } }, data: { lastSeenAt: new Date() } });
         if (updated.count !== 1) throw new UnauthorizedException("Invalid client session");
         return member;
       });
     } catch (error) {
       if (error instanceof UnauthorizedException) throw error;
       throw new ServiceUnavailableException("Client authentication unavailable");
+    }
+  }
+
+  async logoutCurrent(memberId: string, sessionId: string, correlationId?: string) {
+    await this.ensureDatabase();
+    try {
+      await this.prisma.$transaction(async tx => {
+        const now = new Date();
+        const result = await tx.clientAuthSession.updateMany({ where: { id: sessionId, memberId, namespace: this.config.getOrThrow("namespace"), status: "active", revokedAt: null, deletedAt: null },
+          data: { status: "revoked", revokedAt: now, revokeReason: "client_logout" } });
+        if (result.count !== 1) throw new UnauthorizedException("Invalid client session");
+        await this.audit(tx, "logout", memberId, correlationId, "/api/client/auth/logout");
+      });
+      return { signedOut: true };
+    } catch (error) {
+      if (error instanceof UnauthorizedException) throw error;
+      throw new ServiceUnavailableException("Client authentication unavailable");
+    }
+  }
+
+  async revokeAll(memberId: string, correlationId?: string) {
+    await this.ensureDatabase();
+    try {
+      return await this.prisma.$transaction(async tx => {
+        const now = new Date();
+        const result = await tx.clientAuthSession.updateMany({ where: { memberId, namespace: this.config.getOrThrow("namespace"), status: "active", revokedAt: null, deletedAt: null },
+          data: { status: "revoked", revokedAt: now, revokeReason: "client_logout_all" } });
+        await this.audit(tx, "sessions_revoked", memberId, correlationId, "/api/client/auth/sessions/revoke-all");
+        return { signedOut: true, revokedCount: result.count };
+      });
+    } catch (error) {
+      if (error instanceof UnauthorizedException) throw error;
+      throw new ServiceUnavailableException("Client authentication unavailable");
+    }
+  }
+
+  async changePassword(memberId: string, dto: ClientPasswordChangeDto, context: Pick<LoginContext, "ip" | "correlationId">) {
+    if (Buffer.byteLength(dto.currentPassword, "utf8") > 72 || Buffer.byteLength(dto.newPassword, "utf8") > 72) throw new BadRequestException("Invalid request");
+    await this.ensureDatabase();
+    const rateKeys = this.passwordChangeKeys(memberId, context.ip);
+    try {
+      if (!(await this.reserveKeys(rateKeys))) {
+        await this.prisma.$transaction(tx => this.audit(tx, "password_change_rate_limited", memberId, context.correlationId, "/api/client/auth/password"));
+        throw new HttpException("Too many password change attempts", 429);
+      }
+      const outcome = await this.prisma.$transaction(async tx => {
+        await tx.$queryRaw`SELECT id FROM public.member_user WHERE id=${memberId} FOR UPDATE`;
+        const member = await tx.memberUser.findFirst({ where: { id: memberId, status: "active", deletedAt: null }, select: { id: true, passwordHash: true, tokenVersion: true } });
+        const currentMatches = member?.passwordHash ? await bcrypt.compare(dto.currentPassword, member.passwordHash) : await bcrypt.compare(dto.currentPassword, await this.dummyHash);
+        if (!member?.passwordHash || !currentMatches) {
+          await this.audit(tx, "password_change_failed", memberId, context.correlationId, "/api/client/auth/password");
+          return "invalid" as const;
+        }
+        if (await bcrypt.compare(dto.newPassword, member.passwordHash)) {
+          await this.audit(tx, "password_change_failed", memberId, context.correlationId, "/api/client/auth/password");
+          return "reused" as const;
+        }
+        const now = new Date(), passwordHash = await bcrypt.hash(dto.newPassword, 12);
+        const changed = await tx.memberUser.updateMany({ where: { id: member.id, passwordHash: member.passwordHash, tokenVersion: member.tokenVersion, status: "active", deletedAt: null },
+          data: { passwordHash, passwordChangedAt: now, tokenVersion: { increment: 1 } } });
+        if (changed.count !== 1) {
+          await this.audit(tx, "password_change_failed", memberId, context.correlationId, "/api/client/auth/password");
+          return "invalid" as const;
+        }
+        // A password is a MemberUser-wide credential, so every old project session is invalidated together.
+        await tx.clientAuthSession.updateMany({ where: { memberId: member.id, status: "active", revokedAt: null, deletedAt: null },
+          data: { status: "revoked", revokedAt: now, revokeReason: "password_changed" } });
+        await tx.clientAuthRateBucket.updateMany({ where: { scope: "password_change_identity", keyHash: this.hash("password_change_identity", member.id) },
+          data: { attemptCount: 0, blockedUntil: null, windowStartedAt: now, lastAttemptAt: now } });
+        await this.audit(tx, "password_changed", member.id, context.correlationId, "/api/client/auth/password");
+        return "changed" as const;
+      });
+      if (outcome === "invalid") throw new UnauthorizedException("Current password is invalid");
+      if (outcome === "reused") throw new ConflictException("New password must differ from current password");
+      return { changed: true };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException("Client authentication unavailable");
+    }
+  }
+
+  private consentView(row: Prisma.ClientConsentRecordGetPayload<Record<string, never>>) {
+    return { consentType: row.consentType, granted: row.granted, textVersion: row.textVersion, textDigest: row.textDigest, source: row.source, capturedAt: row.capturedAt };
+  }
+
+  async getConsents(memberId: string) {
+    await this.ensureDatabase();
+    try {
+      const rows = await this.prisma.clientConsentRecord.findMany({
+        where: { memberId, namespace: this.config.getOrThrow("namespace"), deletedAt: null },
+        orderBy: [{ consentType: "asc" }, { capturedAt: "desc" }, { id: "desc" }]
+      });
+      const latest = new Map<string, typeof rows[number]>();
+      for (const row of rows) if (!latest.has(row.consentType)) latest.set(row.consentType, row);
+      return [...latest.values()].map(row => this.consentView(row));
+    } catch {
+      throw new ServiceUnavailableException("Client consent unavailable");
+    }
+  }
+
+  async updateConsent(memberId: string, dto: ClientConsentUpdateDto, correlationId?: string) {
+    await this.ensureDatabase();
+    const namespace = this.config.getOrThrow("namespace");
+    try {
+      return await this.prisma.$transaction(async tx => {
+        const lockKey = `client-consent:${namespace}:${memberId}:${dto.consentType}`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
+        const latest = await tx.clientConsentRecord.findFirst({
+          where: { memberId, namespace, consentType: dto.consentType, deletedAt: null },
+          orderBy: [{ capturedAt: "desc" }, { id: "desc" }]
+        });
+        const sameState = latest && latest.granted === dto.granted && latest.textVersion === dto.textVersion && latest.textDigest === dto.textDigest;
+        if (sameState) return { ...this.consentView(latest), unchanged: true };
+
+        const capturedAt = new Date(Math.max(Date.now(), (latest?.capturedAt.getTime() ?? 0) + 1));
+        const row = await tx.clientConsentRecord.create({ data: {
+          memberId, namespace, consentType: dto.consentType, granted: dto.granted,
+          textVersion: dto.textVersion, textDigest: dto.textDigest, source: "client_settings_api", capturedAt
+        } });
+        await this.audit(tx, dto.granted ? "consent_changed" : "consent_withdrawn", memberId, correlationId, "/api/client/auth/consents");
+        return { ...this.consentView(row), unchanged: false };
+      });
+    } catch {
+      throw new ServiceUnavailableException("Client consent unavailable");
     }
   }
 }

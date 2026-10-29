@@ -180,6 +180,7 @@ model MemberUser {
 model ClientAuthSession {
   id            String    @id @default(cuid())
   memberId      String    @map("member_id")
+  namespace     String
   status        String    @default("active")
   deviceHash    String    @map("device_hash")
   deviceSummary String    @map("device_summary")
@@ -196,7 +197,7 @@ model ClientAuthSession {
 
   member MemberUser @relation(fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
-  @@index([memberId, status, lastSeenAt], map: "client_auth_session_member_status_seen_idx")
+  @@index([namespace, memberId, status, lastSeenAt], map: "client_auth_session_namespace_member_status_seen_idx")
   @@index([expiresAt], map: "client_auth_session_expires_idx")
   @@map("client_auth_session")
 }
@@ -223,6 +224,7 @@ model ClientAuthOneTimeToken {
 model ClientConsentRecord {
   id          String    @id @default(cuid())
   memberId    String    @map("member_id")
+  namespace   String
   consentType String    @map("consent_type")
   granted     Boolean
   textVersion String    @map("text_version")
@@ -235,7 +237,7 @@ model ClientConsentRecord {
 
   member MemberUser @relation(fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
-  @@index([memberId, consentType, capturedAt], map: "client_consent_member_type_captured_idx")
+  @@index([namespace, memberId, consentType, capturedAt], map: "client_consent_namespace_member_type_captured_idx")
   @@map("client_consent_record")
 }
 
@@ -448,6 +450,29 @@ enum PluginOperationStatus {
   failed
 }
 
+enum RuntimeOutboxStatus {
+  pending
+  processing
+  retry
+  processed
+  dead
+}
+
+enum RuntimeJobStatus {
+  pending
+  running
+  retry
+  completed
+  failed
+  dead
+  cancelled
+}
+
+enum RuntimeIdempotencyStatus {
+  processing
+  completed
+}
+
 // Adapted from source Plugin, not a copy of its business module registry.
 // Version is the requested/last-known version, including an uninstalled row.
 // Owner is the implementation package/module identifier, never authorization.
@@ -534,4 +559,109 @@ model SysDictItem {
   @@index([dictId])
   @@index([status])
   @@map("system_dict_item")
+}
+
+// AF-049: durable generic runtime queue owner. No business-specific relations or payload logging.
+model RuntimeOutbox {
+  id             String              @id @default(uuid())
+  eventType      String              @map("event_type")
+  eventVersion   Int                 @default(1) @map("event_version")
+  occurredAt     DateTime            @map("occurred_at")
+  producer       String
+  scope          Json
+  correlationId  String?             @map("correlation_id")
+  causationId    String?             @map("causation_id")
+  idempotencyKey String              @map("idempotency_key")
+  payload        Json
+  status         RuntimeOutboxStatus @default(pending)
+  attempts       Int                 @default(0)
+  maxAttempts    Int                 @default(8) @map("max_attempts")
+  nextAttemptAt  DateTime            @default(now()) @map("next_attempt_at")
+  processedAt    DateTime?           @map("processed_at")
+  lastError      String?             @map("last_error")
+  leaseOwner     String?             @map("lease_owner")
+  leaseExpiresAt DateTime?           @map("lease_expires_at")
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+  deletedAt      DateTime?           @map("deleted_at")
+
+  @@unique([eventType, idempotencyKey])
+  @@index([status, nextAttemptAt])
+  @@index([leaseExpiresAt])
+  @@map("runtime_outbox")
+}
+
+// AF-049: generic scheduled/background work. Business handlers register against this contract.
+model RuntimeJob {
+  id              String          @id @default(cuid())
+  jobType         String          @map("job_type")
+  jobVersion      Int             @default(1) @map("job_version")
+  payload         Json
+  scope           String
+  scopeId         String          @map("scope_id")
+  pluginCode      String          @default("") @map("plugin_code")
+  workspaceId     String?         @map("workspace_id")
+  status          RuntimeJobStatus @default(pending)
+  priority        Int             @default(0)
+  runAt           DateTime        @default(now()) @map("run_at")
+  attempts        Int             @default(0)
+  maxAttempts     Int             @default(5) @map("max_attempts")
+  timeoutMs       Int             @default(30000) @map("timeout_ms")
+  dedupeKey       String?         @map("dedupe_key")
+  idempotencyKey  String          @map("idempotency_key")
+  correlationId   String?         @map("correlation_id")
+  resultReference Json?           @map("result_reference")
+  lastError       String?         @map("last_error")
+  leaseOwner      String?         @map("lease_owner")
+  leaseExpiresAt  DateTime?       @map("lease_expires_at")
+  startedAt       DateTime?       @map("started_at")
+  completedAt     DateTime?       @map("completed_at")
+  cancelledAt     DateTime?       @map("cancelled_at")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+  deletedAt       DateTime?       @map("deleted_at")
+
+  @@unique([scope, scopeId, jobType, dedupeKey])
+  @@unique([scope, scopeId, jobType, idempotencyKey])
+  @@index([status, runAt, priority])
+  @@index([leaseExpiresAt])
+  @@index([workspaceId, status, runAt], map: "runtime_job_workspace_status_run_idx")
+  @@map("runtime_job")
+}
+
+// AF-049: leader/scheduler lease, isolated by unique schedule code.
+model RuntimeSchedulerLock {
+  id             String    @id @default(cuid())
+  scheduleCode   String    @unique @map("schedule_code")
+  leaseOwner     String    @map("lease_owner")
+  leaseExpiresAt DateTime  @map("lease_expires_at")
+  lastEnqueuedAt DateTime? @map("last_enqueued_at")
+  status         String    @default("active")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  @@index([leaseExpiresAt])
+  @@map("runtime_scheduler_lock")
+}
+
+// AF-049: durable idempotency ledger for transactional queue handlers and outbox delivery.
+model RuntimeIdempotency {
+  id              String                   @id @default(cuid())
+  requestScope    String                   @map("request_scope")
+  scope           String
+  scopeId         String                   @map("scope_id")
+  pluginCode      String                   @default("") @map("plugin_code")
+  owner           String
+  idempotencyKey  String                   @map("idempotency_key")
+  status          RuntimeIdempotencyStatus @default(processing)
+  resultReference Json?                    @map("result_reference")
+  expiresAt       DateTime                 @map("expires_at")
+  createdAt       DateTime                 @default(now()) @map("created_at")
+  updatedAt       DateTime                 @updatedAt @map("updated_at")
+  deletedAt       DateTime?                @map("deleted_at")
+
+  @@unique([requestScope, scope, scopeId, pluginCode, owner, idempotencyKey], map: "runtime_idempotency_scope_owner_key")
+  @@index([status, expiresAt])
+  @@map("runtime_idempotency")
 }

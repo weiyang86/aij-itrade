@@ -61,12 +61,12 @@ test("AF-035 dictionary page uses the existing API, permission menu and audited 
       await call(manager, "/admin/dict-items/" + itemOne, 200, "DELETE");
       await call(manager, "/admin/dict-items/" + itemTwo, 200, "DELETE");
       await call(manager, "/admin/dicts/" + dictId, 200, "DELETE");
-      const rows = await query(client => client.query("SELECT action,target_id FROM public.audit_log WHERE module='dictionaries' AND target_id = ANY($1::text[])", [[dictId, itemOne, itemTwo]]));
+      const rows = await query(client => client.query("SELECT action,resource_id FROM public.audit_log WHERE module='dictionaries' AND resource_id = ANY($1::text[])", [[dictId, itemOne, itemTwo]]));
       const actions = rows.rows.map(row => row.action);
       assert.ok(actions.includes("dict_created")); assert.ok(actions.includes("dict_item_created"));
       assert.ok(actions.includes("dict_updated")); assert.ok(actions.includes("dict_deleted"));
       assert.ok(actions.includes("dict_item_updated")); assert.ok(actions.includes("dict_item_deleted"));
-      assert.ok(rows.rows.every(row => [dictId, itemOne, itemTwo].includes(row.target_id)));
+      assert.ok(rows.rows.every(row => [dictId, itemOne, itemTwo].includes(row.resource_id)));
     });
   } finally {
     if (state) await stopUi1("AF-035");

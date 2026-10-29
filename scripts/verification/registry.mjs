@@ -670,6 +670,78 @@ taskRegistry["AF-025-A"] = {
   }
 };
 
+const clientLifecycleFiles = [...clientAuthFiles, "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261029000000_client_auth_session_namespace/migration.sql", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/client-auth-lifecycle.test.mjs", "scripts/verification/readiness-support.mjs"];
+const clientLifecycleEffects = { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned AF-039 API:127.0.0.1:3656", "owned AF-039 logical test database on 127.0.0.1:55433"], testDatabase: true, uniqueWriter: false };
+taskRegistry["AF-039"] = {
+  title: "G4-01 客户登出与单会话/项目内全会话撤销",
+  prerequisites: acceptedAuthChecks.prerequisites.map(entry => ({ ...entry,
+    command: entry.id === "node-prisma-and-port" ? [process.execPath, "--input-type=module", "--eval", "import a from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {schemaInvocation} from './scripts/prisma-schema.mjs';import {assertPortAvailable} from './scripts/port-availability.mjs';a.equal(process.versions.node.split('.')[0],'24');schemaInvocation(['validate']);await assertPortAvailable(3655);await assertPortAvailable(3656);execFileSync('git',['--no-optional-locks','check-ignore','--quiet','.local-data/seed/test/probe']);execFileSync('git',['--no-optional-locks','check-ignore','--quiet','.local-data/auth/test/probe']);"] : entry.command,
+    files: [...entry.files, "docs/execution/AF-025-A.md", ...clientLifecycleFiles],
+    verification: [entry.id === "test-database-target" ? "实际只读核验本库test实例/身份/卷；只新建AF-039合成验收库，原dev/test不deploy/seed，轻企原库不连接，不启停PostgreSQL容器" : "AF-025-A代码仍为待验前置而非已接收；Node24/Prisma6.19；3655与3656均空闲，测试只绑定127.0.0.1；JWT/Cookie/合成凭据只在Git忽略文件"],
+    effects: entry.id === "node-prisma-and-port" ? { ...entry.effects, services: ["temporary loopback availability probes:3655", "temporary loopback availability probes:3656"] } : entry.effects
+  })),
+  steps: [
+    { ...acceptedAuthChecks.steps.find(entry => entry.id === "prisma-validate"), files: [...clientLifecycleFiles, "scripts/prisma-schema.mjs"], verification: ["对新增ClientAuthSession.namespace执行真实Prisma validate；无需连接数据库"] },
+    { ...acceptedAuthChecks.steps.find(entry => entry.id === "prisma-generate"), files: [...clientLifecycleFiles, "scripts/prisma-schema.mjs"], verification: ["按本库Schema真实生成Prisma客户端，供namespace迁移和HTTP/DB断言使用"] },
+    { ...acceptedAuthChecks.steps.find(entry => entry.id === "api-build"), files: [...clientLifecycleFiles, ...clientAuthFiles], verification: ["实际构建唯一ClientAuth Controller/Service/Guard/Prisma owner；新增logout与revoke-all只复用既有会话/JWT/Cookie，不复制认证实现"] },
+    { id: "runner-and-auth-configuration", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/runner.test.mjs"], testFiles: ["scripts/verification/runner.test.mjs"], files: ["scripts/verification/runner.mjs", "scripts/verification/registry.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/readiness-support.mjs"], verification: ["执行器注册/退出码/安全目录白名单真实断言；AF-039可使用隔离seed/auth路径，越界写入仍拒绝；不扩展其他任务或数据库目标"], effects: artifactOnly },
+    { id: "client-auth-lifecycle", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/client-auth-lifecycle.test.mjs"], testFiles: ["scripts/verification/client-auth-lifecycle.test.mjs"], files: clientLifecycleFiles, verification: ["真实HTTP/PostgreSQL新AF-039库：匿名401、跨Origin/跨站403且无状态变化、当前会话logout后旧Cookie401而并行会话有效、revoke-all仅撤销当前namespace且外项目行保持active、Cookie过期清理、去敏审计落库、数据库池归零；实际执行迁移并用数据库身份白名单保护，不触碰AF-025-A数据"], effects: clientLifecycleEffects }
+  ]
+};
+
+const clientPasswordFiles = [...new Set([...clientAuthFiles, "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261029000000_client_auth_session_namespace/migration.sql", "scripts/runtime-environment.cjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/verification/auth-support.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/readiness-support.mjs", "scripts/verification/client-password-change.test.mjs", "scripts/verification/client-auth-lifecycle.test.mjs", "scripts/verification/runner.mjs", "scripts/verification/runner.test.mjs", "scripts/verification/registry.mjs"] )];
+const clientPasswordEffects = { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned AF-040 API:127.0.0.1:3656", "owned AF-040 isolated logical test databases on 127.0.0.1:55433"], testDatabase: true, uniqueWriter: false };
+taskRegistry["AF-040"] = {
+  title: "G4-02 客户改密、重新认证、旧会话撤销与限流审计",
+  prerequisites: [{
+    id: "node-prisma-and-port",
+    command: [process.execPath, "--input-type=module", "--eval", "import a from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {schemaInvocation} from './scripts/prisma-schema.mjs';import {assertPortAvailable} from './scripts/port-availability.mjs';a.equal(process.versions.node.split('.')[0],'24');schemaInvocation(['validate']);await assertPortAvailable(3656);for(const p of ['.local-data/seed/test/probe','.local-data/auth/test/probe'])execFileSync('git',['--no-optional-locks','check-ignore','--quiet',p]);"],
+    files: [...clientPasswordFiles, "apps/api/package.json", "pnpm-lock.yaml"],
+    verification: ["Node24/Prisma6.19；AF-039 ClientAuth/Prisma owner和历史迁移存在；3656无监听且本机loopback probe通过；seed/auth凭据路径Git忽略；不触碰既有进程"],
+    effects: { ...artifactOnly, services: ["temporary loopback availability probe:3656"] }
+  }, {
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import {preflight} from './scripts/database/managed.mjs';const r=await preflight(['test']);console.log(JSON.stringify(r));if(r.status!=='TARGETS_VALID')process.exit(1);"],
+    files: ["scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["连接前核验仅本库test PostgreSQL 55433、身份和卷；只创建AF-040随机隔离测试库；不部署/seed dev，不重置/删除已有库，不连接轻企库"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/"] }
+  }],
+  steps: [
+    { id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"], files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"], verification: ["实际Prisma validate，依赖的passwordChangedAt/tokenVersion/ClientAuthRateBucket均由既有AF-039 Schema定义；不改Schema"], effects: artifactOnly },
+    { id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"], files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"], verification: ["实际Prisma generate并供编译和DB/HTTP校验消费，不执行migration命令"], effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] } },
+    { id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"], files: [...clientPasswordFiles, "apps/api/package.json", "pnpm-lock.yaml"], verification: ["实际Nest API构建，仍由唯一ClientAuth Controller/Service/Guard/Prisma owner提供能力，无第二套实现"], effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] } },
+    { id: "runner-regression", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/runner.test.mjs"], testFiles: ["scripts/verification/runner.test.mjs"], files: ["scripts/verification/runner.mjs", "scripts/verification/registry.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/verification/auth-support.mjs", "scripts/verification/readiness-support.mjs"], verification: ["实际校验AF-040注册、退出码传播、task-local seed/auth白名单；拒绝未注册和越界写入"], effects: artifactOnly },
+    { id: "client-session-revocation-regression", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/client-auth-lifecycle.test.mjs"], testFiles: ["scripts/verification/client-auth-lifecycle.test.mjs"], files: clientPasswordFiles, verification: ["重跑AF-039真实HTTP/PostgreSQL：单logout与revoke-all保持当前项目namespace隔离，防止密码功能回归旧撤销契约"], effects: clientPasswordEffects },
+    { id: "client-password-change", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/client-password-change.test.mjs"], testFiles: ["scripts/verification/client-password-change.test.mjs"], files: clientPasswordFiles, verification: ["真实HTTP/PostgreSQL：匿名401、跨站403、额外字段400、错误当前密码401和同密码409无状态变化；成功改密写bcrypt hash/passwordChangedAt/tokenVersion、清cookie并撤销所有旧会话；旧密码拒绝/新密码成功；连续5次失败后429；密码/hash/email/IP/token不进入审计、响应、rate key；关闭数据库连接池"], effects: clientPasswordEffects }
+  ]
+};
+
+const clientConsentFiles = [...new Set([...clientPasswordFiles, "apps/api/prisma/migrations/20261029010000_client_consent_namespace/migration.sql", "scripts/verification/client-consent-lifecycle.test.mjs"] )];
+const clientConsentEffects = { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned AF-041 API:127.0.0.1:3656", "owned AF-041 isolated logical test databases on 127.0.0.1:55433"], testDatabase: true, uniqueWriter: false };
+taskRegistry["AF-041"] = {
+  title: "G4-03 客户同意版本、撤回记录与幂等API",
+  prerequisites: [{
+    id: "node-prisma-and-ports",
+    command: [process.execPath, "--input-type=module", "--eval", "import a from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {schemaInvocation} from './scripts/prisma-schema.mjs';import {assertPortAvailable} from './scripts/port-availability.mjs';a.equal(process.versions.node.split('.')[0],'24');schemaInvocation(['validate']);for(const p of ['.local-data/seed/test/probe','.local-data/auth/test/probe'])execFileSync('git',['--no-optional-locks','check-ignore','--quiet',p]);await assertPortAvailable(3655);await assertPortAvailable(3656);"],
+    files: [...new Set([...clientConsentFiles, "apps/api/package.json", "pnpm-lock.yaml"])],
+    verification: ["Node24/Prisma6.19；AF-039/040客户Auth owner与迁移存在；3655/3656端口探测可用；只对本任务服务启动，源目录只读；合成凭据路径Git忽略"],
+    effects: { ...artifactOnly, services: ["temporary loopback availability probes:3655,3656"] }
+  }, {
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import a from 'node:assert/strict';import {preflight} from './scripts/database/managed.mjs';const r=await preflight(['test']);a.equal(r.status,'TARGETS_VALID');console.log(JSON.stringify({status:r.status,mode:'test'}));"],
+    files: ["scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["连接前核对本库test实例身份/卷/目标；AF-041仅创建随机逻辑验收库；不连接dev、旧库或轻企，不启停实例"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/"] }
+  }],
+  steps: [
+    { id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"], files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"], verification: ["对新增ClientConsentRecord.namespace及组合索引实际Prisma validate；不连接数据库"], effects: artifactOnly },
+    { id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"], files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs", "apps/api/test/types/client-identity-schema.ts"], verification: ["生成公开ClientConsentRecord namespace类型并由本库类型断言消费"], effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] } },
+    { id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"], files: clientConsentFiles, verification: ["构建唯一ClientAuth Controller/Service/Guard与Prisma owner；GET/PATCH同意端点并入现有模块，无第二份实现"], effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] } },
+    { id: "runner-regression", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/runner.test.mjs"], testFiles: ["scripts/verification/runner.test.mjs"], files: ["scripts/verification/runner.mjs", "scripts/verification/registry.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/readiness-support.mjs"], verification: ["执行器真实注册/安全allowlist测试；AF-041可使用本地合成test DB/seed/auth路径，未知任务和其他目录仍拒绝"], effects: artifactOnly },
+    { id: "client-consent-lifecycle", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/client-consent-lifecycle.test.mjs"], testFiles: ["scripts/verification/client-consent-lifecycle.test.mjs"], files: clientConsentFiles, verification: ["真实HTTP/PostgreSQL新AF-041库及实际initial/namespace/consent migrations：匿名401、跨Origin403、越界字段/非法类型或版本/digest 400；已认证更新持久化命名空间/版本/摘要/服务端source/time；同payload重复PATCH无新增历史或审计，版本改变追加历史，撤回granted=false追加记录且GET只返当前状态；其他namespace数据隔离；审计不含email/IP/cookie/token/body，DB pool关闭；无注册/找回/账号导出/注销"], effects: clientConsentEffects }
+  ]
+};
+
 // UI-1: owner-approved finite batch; AF-025-A remains pending acceptance.
 const adminSessionFiles = ["apps/api/src/auth/auth.service.ts", "apps/api/src/auth/auth.controller.ts", "apps/api/src/auth/dto/change-password.dto.ts", "apps/api/src/common/guards/jwt-auth.guard.ts", "apps/api/src/admin/admin-users.service.ts", "apps/api/prisma/migrations/20261027000000_admin_sessions/migration.sql"];
 const ui1DatabaseEffects = { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned acceptance API:127.0.0.1:3656", "owned fresh logical test databases:127.0.0.1:55433"], testDatabase: true, uniqueWriter: false };
@@ -829,3 +901,257 @@ taskRegistry["AF-038"] = {
   ],
   prepareManual: { ...taskRegistry["AF-036"].prepareManual, command: [process.execPath, "scripts/verification/ui1-manual.mjs", "prepare", "--task", "AF-038"], files: [...auditPageFiles, "apps/api/dist/main.js", "apps/web/.next-af038/BUILD_ID"], verification: ["Only AF-038 synthetic core audit observer; page http://localhost:3655/auth/audit-logs, API http://localhost:3656/api/admin/logs; account ui2-audit-manager has only admin.log.read; password only in ignored AF-038 test database ui2-accounts.json; no secret sample copied or raw audit output exposed; existing credentials never reset; stop only exact PID/PPID/CWD/command/birth recorded by AF-038"] }
 };
+
+const g7BootstrapEffects = { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", "owned AF-042 acceptance database on test"], services: [], testDatabase: true, uniqueWriter: false };
+const g7MigrationFiles = ["apps/api/prisma/migrations/20261019000000_initial/migration.sql", "apps/api/prisma/migrations/20261019010000_dictionaries/migration.sql", "apps/api/prisma/migrations/20261027000000_admin_sessions/migration.sql", "apps/api/prisma/migrations/20261029000000_client_auth_session_namespace/migration.sql", "apps/api/prisma/migrations/20261029010000_client_consent_namespace/migration.sql"];
+const g7BootstrapFiles = ["scripts/runtime-environment.cjs", "scripts/database/connection.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/verification/g7-core-bootstrap.test.mjs", "apps/api/prisma/schema.prisma", ...g7MigrationFiles, "apps/api/package.json", "package.json"];
+taskRegistry["AF-042"] = {
+  title: "G7-01 独立核心验收库、迁移状态与幂等最小Seed",
+  prerequisites: [{
+    id: "node-24-prisma-6",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import api from './apps/api/package.json' with {type:'json'};import {schemaInvocation} from './scripts/prisma-schema.mjs';assert.equal(process.versions.node.split('.')[0],'24');assert.equal(api.devDependencies.prisma,'6.19.0');schemaInvocation(['validate']);console.log(JSON.stringify({node:process.versions.node,prisma:api.devDependencies.prisma,schema:'present'}));"],
+    files: ["apps/api/package.json", "pnpm-lock.yaml", "apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", ...g7MigrationFiles, "apps/api/prisma/migrations/migration_lock.toml", "scripts/prisma-schema.mjs"],
+    verification: ["Node24/Prisma6.19实际依赖与目标Schema/迁移存在；不连接源库，不写数据库"], effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {preflight} from './scripts/database/managed.mjs';import {checkDatabase} from './scripts/database/connection.mjs';const p=await preflight(['test']);assert.equal(p.status,'TARGETS_VALID');const r=await checkDatabase('test');assert.equal(r.status,'CONNECTED');assert.equal(r.target.host,'127.0.0.1');assert.equal(r.target.port,55433);assert.equal(r.identity.database,'aij_foundation_test');assert.equal(r.identity.user,'aij_foundation_test');assert.equal(r.identity.sessionUser,'aij_foundation_test');assert.equal(r.identity.serverPort,5432);console.log(JSON.stringify({status:r.status,preflight:p.status,target:{host:r.target.host,port:r.target.port,database:r.target.database,user:r.target.user},identity:{database:r.identity.database,user:r.identity.user,serverPort:r.identity.serverPort}}));"],
+    files: ["scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["连接前核验本库test容器/卷/凭据；SELECT实际确认127.0.0.1:55433的aij_foundation_test数据库和用户；不启停服务，不写SQL"],
+    effects: { ...artifactOnly, writes: [".artifacts/"], services: ["read-only owned test PostgreSQL:127.0.0.1:55433"] }
+  }],
+  steps: [
+    { id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"], files: ["apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", "scripts/prisma-schema.mjs"], verification: ["Prisma6.19实际校验当前Schema；本卡不修改Schema或生成migration"], effects: artifactOnly },
+    { id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"], files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"], verification: ["真实生成当前本库Prisma客户端，供新验收库Schema白名单断言消费"], effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] } },
+    { id: "bootstrap-policy-regression", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/test/runtime-environment.test.mjs", "scripts/test/database-target.test.mjs", "scripts/verification/migration-cli.test.mjs", "scripts/verification/seed-cli.test.mjs"], testFiles: ["scripts/test/runtime-environment.test.mjs", "scripts/test/database-target.test.mjs", "scripts/verification/migration-cli.test.mjs", "scripts/verification/seed-cli.test.mjs"], files: ["scripts/runtime-environment.cjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/verification/migration-cli.test.mjs", "scripts/verification/seed-cli.test.mjs"], verification: ["真实目标白名单、路径/项目/环境拒绝、deploy/status命令限制、未登记验收库和Seed凭据的连接前拒绝；含AF-042真实验收任务登记"], effects: artifactOnly },
+    { id: "core-bootstrap-database", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/g7-core-bootstrap.test.mjs"], testFiles: ["scripts/verification/g7-core-bootstrap.test.mjs"], files: [...g7BootstrapFiles], verification: ["真实本库test PostgreSQL新AF-042随机验收库；空库deploy全本地迁移链，ledger/checksum/表白名单匹配，重复deploy/status无变化；db:seed实际执行两次，记录数稳定且已修改密码hash/角色/项目字段保留；默认TEST库哨兵和旧lease不变；真实凭据仅Git忽略文件；不reset/drop/删lease/清卷"], effects: g7BootstrapEffects }
+  ]
+};
+
+const g7AdminEffects = { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/", "owned AF-043 acceptance database on test"], services: ["owned AF-043 API:127.0.0.1:3656", "owned AF-043 production Web:127.0.0.1:3655"], testDatabase: true, uniqueWriter: false };
+const g7AdminManualEffects = { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: g7AdminEffects.services, testDatabase: true, uniqueWriter: false };
+const g7AdminFiles = ["apps/web/app/components/admin-auth.tsx", "apps/web/app/components/admin-shell.tsx", "apps/web/app/components/admin-api.ts", "apps/web/app/components/admin-users.tsx", "apps/web/app/components/admin-roles.tsx", "apps/web/app/login/page.tsx", "apps/web/app/admin/page.tsx", "apps/web/app/auth/admin-users/page.tsx", "apps/web/app/auth/roles/page.tsx", "apps/api/src/auth/auth.controller.ts", "apps/api/src/auth/auth.service.ts", "apps/api/src/rbac/rbac.controller.ts", "apps/api/src/rbac/permissions.service.ts", "apps/api/src/admin/admin-users.controller.ts", "apps/api/src/rbac/management.controller.ts", "apps/api/src/menus/menus.controller.ts", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-manual.mjs", "scripts/verification/auth-support.mjs", "scripts/verification/readiness-support.mjs", "scripts/verification/ui1-manual.mjs", "scripts/verification/ui2-fixture.mjs", "scripts/verification/ui2-support.mjs", "scripts/verification/web-build-isolated.mjs", "scripts/verification/g7-admin-access.test.mjs", "scripts/verification/runner.mjs", "scripts/verification/runner.test.mjs", "scripts/verification/registry.mjs", "eslint.config.mjs", ".gitignore"];
+const g7TaskPortPrerequisite = (ports, files) => ({
+  id: "node-prisma-and-owned-ports",
+  command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {schemaInvocation} from './scripts/prisma-schema.mjs';import {assertPortAvailable} from './scripts/port-availability.mjs';assert.equal(process.versions.node.split('.')[0],'24');schemaInvocation(['validate']);await Promise.all(" + JSON.stringify(ports) + ".map(assertPortAvailable));console.log(JSON.stringify({node:process.versions.node,ports:" + JSON.stringify(ports) + ",available:true}));"],
+  files: [...files, "apps/api/package.json", "apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", "scripts/prisma-schema.mjs", "scripts/port-availability.mjs"],
+  verification: ["Node24/Prisma6.19及真实当前Schema；仅探测本卡所需loopback端口，任意占用/EPERM均在启动服务前失败，不停止既有进程"], effects: artifactOnly
+});
+const g7ReadOnlyTestDatabase = () => ({
+  ...taskRegistry["AF-042"].prerequisites.find(entry => entry.id === "test-database-target"),
+  verification: ["SELECT-only核对本库test PostgreSQL 127.0.0.1:55433身份、项目/卷/凭据；本卡只向随机AF-043/044逻辑验收库写合成数据，不连接轻企/dev或默认test数据"]
+});
+
+taskRegistry["AF-043"] = {
+  title: "G7-02 管理员与普通角色真实HTTP/浏览器授权回归",
+  prerequisites: [g7TaskPortPrerequisite([3655, 3656], g7AdminFiles), g7ReadOnlyTestDatabase()],
+  steps: [
+    { id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"], files: [...g7AdminFiles, "apps/api/package.json", "pnpm-lock.yaml"], verification: ["构建现有API认证/RBAC/菜单owner；不新增第二套认证、会话或权限实现"], effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] } },
+    { id: "runner-contract", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/runner.test.mjs"], testFiles: ["scripts/verification/runner.test.mjs"], files: ["scripts/verification/runner.mjs", "scripts/verification/runner.test.mjs", "scripts/verification/registry.mjs", "scripts/verification/reporter.mjs"], verification: ["执行器回归确认逐步时限的边界校验、超时退出传播和证据记录真实断言"], effects: artifactOnly },
+    { id: "web-build-isolated", kind: "check", timeoutMs: 600000, command: [process.execPath, "scripts/verification/web-build-isolated.mjs", "AF-043"], files: [...g7AdminFiles, "apps/web/package.json", "pnpm-lock.yaml"], verification: ["Next生产构建到apps/web/.next-af043，隔离AF-033和其他构建输出；600秒受限步骤超时；helper恢复生成器对tsconfig的自动改写；退出码由子进程原样传播"], effects: { ...artifactOnly, writes: [".artifacts/", "apps/web/.next-af043/"] } },
+    { id: "g7-admin-http-regression", kind: "node-test", timeoutMs: 600000, command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/g7-admin-access.test.mjs"], testFiles: ["scripts/verification/g7-admin-access.test.mjs"], files: g7AdminFiles, verification: ["真实随机AF-043 test库、管理员/读取者/用户管理员/角色管理员/空权限用户及生产Next/API；匿名401和坏登录无Cookie；菜单过滤与直调401/403/授权200一致；伪造permission/workspace头和查询参数不升权；页面HTTP可达。浏览器驱动未安装时仅将实机交互列为统一人工验收，不宣称自动浏览器通过；精确核验并停止本卡自有Web/API，保留数据库/凭据"], effects: g7AdminEffects }
+  ],
+  prepareManual: {
+    id: "prepare-g7-admin-browser-observation", kind: "check", safe: true, scope: "owned-local-database",
+    command: [process.execPath, "scripts/verification/ui1-manual.mjs", "prepare", "--task", "AF-043"],
+    files: [...g7AdminFiles, "apps/api/dist/main.js", "apps/web/.next-af043/BUILD_ID"],
+    verification: ["只准备AF-043合成用户/角色/项目及本卡API/Web；复用已存在账号和忽略密码文件、不重置；输出本机URL、角色用户名、密码文件路径与精确停止命令；不打印密码；PREPARED不代表人工验收"],
+    effects: g7AdminManualEffects
+  }
+};
+
+const g7RecoveryEffects = { writes: [".artifacts/", ".local-data/postgres/acceptance/", "owned AF-044 logical test database ALLOW_CONNECTIONS state"], services: ["owned AF-044 API process:127.0.0.1:3656", "existing local test PostgreSQL:127.0.0.1:55433; no container stop"], testDatabase: true, uniqueWriter: false };
+const g7RecoveryFiles = ["apps/api/src/main.ts", "apps/api/src/bootstrap.ts", "apps/api/src/health.controller.ts", "apps/api/src/ready.controller.ts", "apps/api/src/prisma/prisma.service.ts", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261019000000_initial/migration.sql", "apps/api/prisma/migrations/20261019010000_dictionaries/migration.sql", "apps/api/prisma/migrations/20261027000000_admin_sessions/migration.sql", "apps/api/prisma/migrations/20261029000000_client_auth_session_namespace/migration.sql", "apps/api/prisma/migrations/20261029010000_client_consent_namespace/migration.sql", "scripts/runtime-environment.cjs", "scripts/database/connection.mjs", "scripts/database/migration.mjs", "scripts/verification/readiness-support.mjs", "scripts/verification/readiness-manual.mjs", "scripts/verification/g7-readiness-recovery.test.mjs"];
+taskRegistry["AF-044"] = {
+  title: "G7-03 真实API进程重启、数据库不可用与恢复回归",
+  prerequisites: [g7TaskPortPrerequisite([3656], g7RecoveryFiles), g7ReadOnlyTestDatabase()],
+  steps: [
+    { id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"], files: ["apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", "scripts/prisma-schema.mjs"], verification: ["Validate当前真实Prisma schema；本卡不改schema或migration SQL"], effects: artifactOnly },
+    { id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"], files: [...g7RecoveryFiles, "apps/api/package.json", "pnpm-lock.yaml"], verification: ["构建实际API main/bootstrap/唯一Prisma服务/readiness端点"], effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] } },
+    { id: "g7-service-readiness-recovery", kind: "node-test", timeoutMs: 180000, command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/g7-readiness-recovery.test.mjs"], testFiles: ["scripts/verification/g7-readiness-recovery.test.mjs"], files: g7RecoveryFiles, verification: ["仅随机AF-044逻辑test库deploy并实际启动/停止本卡自有API；初始ready200/health200；先核验PID/PPID/CWD/完整命令/birth再SIGTERM并断言pool为零；仅ALTER该随机库ALLOW_CONNECTIONS=false模拟数据库不可用，ready503且health200、错误去敏；恢复同一逻辑库后同一API进程ready200，再实际重启ready200；最终migrate status UP_TO_DATE/pool零；不停止PostgreSQL容器、不reset/drop/down-v"], effects: g7RecoveryEffects }
+  ]
+};
+
+const g8StorageFiles = [
+  "apps/api/src/app.module.ts", "apps/api/src/files/files.module.ts", "apps/api/src/files/local-storage.adapter.ts",
+  "scripts/runtime-environment.cjs", "scripts/test/project-configuration.test.mjs",
+  "scripts/verification/file-plugin-schema.test.mjs", "scripts/verification/file-storage-adapter.test.mjs", "scripts/verification/file-storage-module.test.mjs",
+  "apps/api/prisma/schema.prisma", "docs/generated/PRISMA_MODEL_OWNERSHIP.csv"
+];
+const g8ArtifactEffects = { writes: [".artifacts/", "apps/api/dist/"], services: [], testDatabase: false, uniqueWriter: false };
+taskRegistry["AF-045"] = {
+  title: "G8-01 FileAsset owner规则与项目隔离本地StorageAdapter",
+  prerequisites: [{
+    id: "node-24-and-safe-local-storage-root",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import runtime from './scripts/runtime-environment.cjs';assert.equal(process.versions.node.split('.')[0],'24');const config=runtime.resolveRuntimeEnvironment({});assert.equal(config.storageRoot.includes('aij-foundation/development/storage'),true);assert.doesNotThrow(()=>runtime.assertRuntimeCapabilities({...config,capabilities:{...config.capabilities,storage:true}}));console.log(JSON.stringify({node:process.versions.node,storageRootScoped:true,storageCapability:'adapter-available'}));"],
+    files: ["package.json", "apps/api/package.json", "apps/api/src/files/local-storage.adapter.ts", "apps/api/src/files/files.module.ts", "scripts/runtime-environment.cjs", "docs/execution/AF-045.md", "apps/api/prisma/schema.prisma"],
+    verification: ["Node24/Prisma前置、FileAsset现有core owner字段和runtime项目/环境路径契约；storage capability只装配本地adapter；不连接数据库或访问轻企路径"], effects: g8ArtifactEffects
+  }],
+  steps: [
+    { id: "prisma-schema-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"], files: ["apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", "scripts/prisma-schema.mjs"], verification: ["对当前接受的FileAsset/插件Schema执行真实Prisma validate；不迁移或连接数据库"], effects: { writes: [".artifacts/"], services: [], testDatabase: false, uniqueWriter: false } },
+    { id: "prisma-client-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"], files: ["apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", "scripts/prisma-schema.mjs", "apps/api/package.json"], verification: ["生成与当前接受Schema一致的本库客户端，供实际DMMF owner约束测试消费；不连接数据库"], effects: { writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"], services: [], testDatabase: false, uniqueWriter: false } },
+    { id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"], files: [...g8StorageFiles, "apps/api/package.json", "pnpm-lock.yaml"], verification: ["Nest API真实构建；FilesModule导出唯一LocalStorageAdapter并只在显式STORAGE_ENABLED装配；无endpoint或数据库写入"], effects: { ...g8ArtifactEffects, writes: [".artifacts/", "apps/api/dist/"] } },
+    { id: "runtime-storage-configuration", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/test/runtime-environment.test.mjs", "scripts/test/project-configuration.test.mjs"], testFiles: ["scripts/test/runtime-environment.test.mjs", "scripts/test/project-configuration.test.mjs"], files: ["scripts/runtime-environment.cjs", "scripts/test/runtime-environment.test.mjs", "scripts/test/project-configuration.test.mjs", "apps/api/src/app.module.ts"], verification: ["真实宿主3655/3656默认约定与项目/环境存储根回归；storage启用契约允许并由AppModule装配；错误scope/旧源目录/路径越界仍拒绝，配置解析不创建目录"], effects: g8ArtifactEffects },
+    { id: "storage-module-assembly", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/file-storage-module.test.mjs"], testFiles: ["scripts/verification/file-storage-module.test.mjs"], files: ["apps/api/src/app.module.ts", "apps/api/src/files/files.module.ts", "apps/api/src/files/local-storage.adapter.ts", "scripts/verification/file-storage-module.test.mjs"], verification: ["真实Nest模块注入唯一LocalStorageAdapter；仅初始化应用不绑定任何端口；构造服务不创建存储目录"], effects: { writes: [".artifacts/"], services: [], testDatabase: false, uniqueWriter: false } },
+    { id: "file-owner-and-real-filesystem", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/file-plugin-schema.test.mjs", "scripts/verification/file-storage-adapter.test.mjs"], testFiles: ["scripts/verification/file-plugin-schema.test.mjs", "scripts/verification/file-storage-adapter.test.mjs"], files: [...g8StorageFiles], verification: ["Prisma DMMF/owner映射断言FileAsset通用项目/客户owner字段与无业务关系；编译后的Nest适配器实际写/读/删本地文件；UUID键、owner-only目录/文件权限、O_EXCL不覆盖、路径穿越/越界/符号链接拒绝、同键跨项目隔离与错误去敏；ExFAT观察到的权限位写入忽略证据"], effects: g8ArtifactEffects }
+  ]
+};
+
+const g8UploadEffects = {
+  writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"],
+  services: ["local PostgreSQL test target:127.0.0.1:55433", "owned AF-046 API on task-selected ephemeral 127.0.0.1 port"],
+  testDatabase: true, uniqueWriter: false
+};
+const g8UploadFiles = [
+  "apps/api/src/app.module.ts", "apps/api/src/files/files.module.ts", "apps/api/src/files/local-storage.adapter.ts",
+  "apps/api/src/files/client-files.module.ts", "apps/api/src/files/client-files.controller.ts", "apps/api/src/files/client-files.dto.ts", "apps/api/src/files/client-files.service.ts",
+  "apps/api/src/client-auth/client-auth.module.ts", "apps/api/src/client-auth/client-auth.guard.ts", "apps/api/src/client-auth/client-auth.security.ts",
+  "apps/api/src/prisma/prisma.service.ts", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261019000000_initial/migration.sql",
+  "scripts/runtime-environment.cjs", "scripts/database/connection.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs",
+  "scripts/verification/auth-support.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/readiness-support.mjs",
+  "scripts/verification/file-upload.test.mjs", "docs/execution/AF-045.md", "docs/execution/AF-046.md"
+];
+taskRegistry["AF-046"] = {
+  title: "G8-02 客户安全上传API与FileAsset一致性",
+  prerequisites: [{
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {checkDatabase} from './scripts/database/connection.mjs';const r=await checkDatabase('test');assert.equal(r.target.host,'127.0.0.1');assert.equal(r.target.port,55433);assert.equal(r.target.database,'aij_foundation_test');assert.equal(r.target.user,'aij_foundation_test');assert.equal(r.identity.database,r.target.database);assert.equal(r.identity.user,r.target.user);assert.equal(r.identity.sessionUser,r.target.user);assert.equal(r.identity.serverPort,5432);console.log(JSON.stringify({status:r.status,target:{host:r.target.host,port:r.target.port,database:r.target.database,user:r.target.user},identity:{database:r.identity.database,user:r.identity.user,serverPort:r.identity.serverPort}}));"],
+    files: ["scripts/database/connection.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml", "docs/execution/AF-045.md"],
+    verification: ["SELECT-only actual identity check against this repository's test PostgreSQL before writing; fresh acceptance DBs are random AF-046 names bound to the recorded test instance; no dev/source DB or service shutdown"],
+    effects: { writes: [".artifacts/"], services: ["local PostgreSQL test target:127.0.0.1:55433"], testDatabase: false, uniqueWriter: false }
+  }],
+  steps: [
+    { id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"], files: ["apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", "scripts/prisma-schema.mjs"], verification: ["Validate the existing FileAsset schema without migration or source database connection"], effects: { writes: [".artifacts/"], services: [], testDatabase: false, uniqueWriter: false } },
+    { id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"], files: ["apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", "scripts/prisma-schema.mjs", "apps/api/package.json"], verification: ["Generate the existing Prisma client consumed by the actual upload API; no migration or database writes"], effects: { writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"], services: [], testDatabase: false, uniqueWriter: false } },
+    { id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"], files: [...g8UploadFiles, "apps/api/package.json", "pnpm-lock.yaml"], verification: ["Build the actual Nest upload controller, service, guards, FileInterceptor and runtime assembly; upload module is loaded only when client auth and storage are both enabled"], effects: { writes: [".artifacts/", "apps/api/dist/"], services: [], testDatabase: false, uniqueWriter: false } },
+    { id: "file-upload-http-db", kind: "node-test", timeoutMs: 240000, command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/file-upload.test.mjs"], testFiles: ["scripts/verification/file-upload.test.mjs"], files: g8UploadFiles, verification: ["Real multipart HTTP on a task-selected ephemeral loopback port; isolated random AF-046 test database deploy/seed; anonymous/cross-origin/type/signature/size refusals have zero state change; path-like display names are sanitized; request scope fields cannot override project/member owner; exact stored bytes/size/SHA-256 match FileAsset; real PostgreSQL CHECK failure after object write returns a sanitized error and removes the object; migration status UP_TO_DATE and Prisma pool closes; fixed inherited host ports and processes remain untouched"], effects: g8UploadEffects },
+    { id: "lint", kind: "check", command: ["pnpm", "run", "lint"], files: ["apps/api/src/files/client-files.controller.ts", "apps/api/src/files/client-files.service.ts", "apps/api/src/files/client-files.dto.ts", "apps/api/src/files/client-files.module.ts", "apps/api/src/app.module.ts", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/file-upload.test.mjs", "scripts/verification/registry.mjs"], verification: ["ESLint on the repository application and verification scripts with no warnings"], effects: { writes: [".artifacts/"], services: [], testDatabase: false, uniqueWriter: false } },
+    { id: "typecheck", kind: "check", command: ["pnpm", "run", "typecheck"], files: ["apps/api/src/files/client-files.controller.ts", "apps/api/src/files/client-files.service.ts", "apps/api/src/files/client-files.dto.ts", "apps/api/src/files/client-files.module.ts", "apps/api/src/app.module.ts", "scripts/verification/file-upload.test.mjs", "apps/api/test/types/client-identity-schema.ts"], verification: ["Typecheck API, API tests and Web workspace for the implemented upload contract"], effects: { writes: [".artifacts/"], services: [], testDatabase: false, uniqueWriter: false } }
+  ]
+};
+
+const g8AccessEffects = {
+  writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"],
+  services: ["local PostgreSQL test target:127.0.0.1:55433", "owned AF-047 API on task-selected ephemeral 127.0.0.1 port"],
+  testDatabase: true, uniqueWriter: false
+};
+const g8AccessFiles = [
+  "apps/api/src/files/client-files.controller.ts", "apps/api/src/files/client-files.service.ts", "apps/api/src/files/client-files.dto.ts", "apps/api/src/files/client-files.module.ts",
+  "apps/api/src/files/local-storage.adapter.ts", "apps/api/src/client-auth/client-auth.guard.ts", "apps/api/src/client-auth/client-auth.service.ts",
+  "apps/api/src/prisma/prisma.service.ts", "apps/api/prisma/schema.prisma",
+  "scripts/runtime-environment.cjs", "scripts/database/connection.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs",
+  "scripts/verification/auth-support.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/readiness-support.mjs",
+  "scripts/verification/file-access.test.mjs", "docs/execution/AF-045.md", "docs/execution/AF-046.md", "docs/execution/AF-047.md"
+];
+taskRegistry["AF-047"] = {
+  title: "G8-03 客户文件下载/删除授权与失败补偿",
+  prerequisites: [{
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {checkDatabase} from './scripts/database/connection.mjs';const r=await checkDatabase('test');assert.equal(r.target.host,'127.0.0.1');assert.equal(r.target.port,55433);assert.equal(r.target.database,'aij_foundation_test');assert.equal(r.target.user,'aij_foundation_test');assert.equal(r.identity.database,r.target.database);assert.equal(r.identity.user,r.target.user);assert.equal(r.identity.sessionUser,r.target.user);assert.equal(r.identity.serverPort,5432);console.log(JSON.stringify({status:r.status,target:{host:r.target.host,port:r.target.port,database:r.target.database,user:r.target.user},identity:{database:r.identity.database,user:r.identity.user,serverPort:r.identity.serverPort}}));"],
+    files: ["scripts/database/connection.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml", "docs/execution/AF-046.md"],
+    verification: ["SELECT-only identity check targets this repository's test PostgreSQL before writes; fresh acceptance database is random AF-047 and bound to the recorded test instance; inherited fixed-port hosts and source/dev databases are untouched"],
+    effects: { writes: [".artifacts/"], services: ["local PostgreSQL test target:127.0.0.1:55433"], testDatabase: false, uniqueWriter: false }
+  }],
+  steps: [
+    { id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"], files: ["apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", "scripts/prisma-schema.mjs"], verification: ["Validate the real current FileAsset Schema; this card adds no model or migration"], effects: { writes: [".artifacts/"], services: [], testDatabase: false, uniqueWriter: false } },
+    { id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"], files: ["apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", "scripts/prisma-schema.mjs", "apps/api/package.json"], verification: ["Generate the single current Prisma client consumed by the real file API; no database writes"], effects: { writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"], services: [], testDatabase: false, uniqueWriter: false } },
+    { id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"], files: [...g8AccessFiles, "apps/api/package.json", "pnpm-lock.yaml"], verification: ["Compile the actual authenticated download/delete routes and compensation service; no second storage or auth owner"], effects: { writes: [".artifacts/", "apps/api/dist/"], services: [], testDatabase: false, uniqueWriter: false } },
+    { id: "file-access-http-db", kind: "node-test", timeoutMs: 300000, command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/file-access.test.mjs"], testFiles: ["scripts/verification/file-access.test.mjs"], files: g8AccessFiles, verification: ["Real API on task-selected ephemeral loopback port and random AF-047 test database; anonymous, cross-origin, other-owner and cross-project requests denied; authorized download bytes and private headers match metadata; authorized delete removes bytes and soft-deletes row, repeat actions return 404; a real PostgreSQL constraint failure after object removal restores exact bytes and active metadata; missing objects fail closed; migration remains UP_TO_DATE and Prisma pool closes; no fixed-port process or source database is touched"], effects: g8AccessEffects },
+    { id: "lint", kind: "check", command: ["pnpm", "run", "lint"], files: ["apps/api/src/files/client-files.controller.ts", "apps/api/src/files/client-files.service.ts", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/readiness-support.mjs", "scripts/verification/file-access.test.mjs", "scripts/verification/registry.mjs"], verification: ["Repository ESLint completes without warnings"], effects: { writes: [".artifacts/"], services: [], testDatabase: false, uniqueWriter: false } },
+    { id: "typecheck", kind: "check", command: ["pnpm", "run", "typecheck"], files: ["apps/api/src/files/client-files.controller.ts", "apps/api/src/files/client-files.service.ts", "apps/api/test/types/client-identity-schema.ts", "scripts/verification/file-access.test.mjs"], verification: ["API, API test types and Web workspace typechecks complete"], effects: { writes: [".artifacts/"], services: [], testDatabase: false, uniqueWriter: false } }
+  ]
+};
+
+const g8ViewEffects = {
+  writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"],
+  services: ["local PostgreSQL test target:127.0.0.1:55433", "owned AF-048 API on task-selected ephemeral 127.0.0.1 port"],
+  testDatabase: true, uniqueWriter: false
+};
+const g8ViewFiles = [
+  "apps/api/src/app.module.ts", "apps/api/src/files/admin-files.controller.ts", "apps/api/src/files/admin-files.dto.ts", "apps/api/src/files/admin-files.module.ts", "apps/api/src/files/admin-files.service.ts",
+  "apps/api/src/files/client-files.controller.ts", "apps/api/src/files/client-files.dto.ts", "apps/api/src/files/client-files.module.ts", "apps/api/src/files/client-files.service.ts",
+  "apps/api/src/files/file-content.service.ts", "apps/api/src/files/files.module.ts", "apps/api/src/files/local-storage.adapter.ts",
+  "apps/api/src/menus/menu-availability.service.ts", "apps/api/src/auth/auth.module.ts", "apps/api/src/rbac/rbac.module.ts", "apps/api/src/common/decorators/permissions.decorator.ts",
+  "apps/api/prisma/schema.prisma", "scripts/file-policy.cjs", "scripts/file-policy.d.cts", "scripts/database/connection.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs",
+  "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/readiness-support.mjs",
+  "scripts/verification/file-access.test.mjs", "scripts/verification/file-view.test.mjs", "scripts/verification/file-storage-module.test.mjs", "scripts/verification/seed-cli.test.mjs",
+  "scripts/verification/registry.mjs", "scripts/verification/web-build-isolated.mjs",
+  "apps/web/app/auth/files/page.tsx", "apps/web/app/components/admin-files.tsx", "apps/web/app/components/admin-api.ts", "apps/web/app/components/admin-shell.tsx",
+  "docs/execution/AF-045.md", "docs/execution/AF-046.md", "docs/execution/AF-047.md", "docs/execution/AF-048.md"
+];
+taskRegistry["AF-048"] = {
+  title: "G8-04 管理员/客户文件列表与查看入口",
+  prerequisites: [{
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {checkDatabase} from './scripts/database/connection.mjs';const r=await checkDatabase('test');assert.equal(r.target.host,'127.0.0.1');assert.equal(r.target.port,55433);assert.equal(r.target.database,'aij_foundation_test');assert.equal(r.target.user,'aij_foundation_test');assert.equal(r.identity.database,r.target.database);assert.equal(r.identity.user,r.target.user);assert.equal(r.identity.sessionUser,r.target.user);assert.equal(r.identity.serverPort,5432);console.log(JSON.stringify({status:r.status,target:{host:r.target.host,port:r.target.port,database:r.target.database,user:r.target.user},identity:{database:r.identity.database,user:r.identity.user,serverPort:r.identity.serverPort}}));"],
+    files: ["scripts/database/connection.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml", "docs/execution/AF-047.md"],
+    verification: ["SELECT-only target check proves the repository-owned test endpoint and role before any writes; each AF-048 acceptance database is randomly generated and recorded; no dev/source database or inherited service is stopped"],
+    effects: { writes: [".artifacts/"], services: ["local PostgreSQL test target:127.0.0.1:55433"], testDatabase: false, uniqueWriter: false }
+  }],
+  steps: [
+    { id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"], files: ["apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", "scripts/prisma-schema.mjs"], verification: ["Validate the consumed existing FileAsset model; AF-048 adds no table, relation or migration"], effects: { writes: [".artifacts/"], services: [], testDatabase: false, uniqueWriter: false } },
+    { id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"], files: ["apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", "scripts/prisma-schema.mjs", "apps/api/package.json"], verification: ["Generate the existing Prisma client used by both real file-view services; no DB mutation"], effects: { writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"], services: [], testDatabase: false, uniqueWriter: false } },
+    { id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"], files: [...g8ViewFiles, "apps/api/package.json", "pnpm-lock.yaml"], verification: ["Build both customer and RBAC-guarded admin HTTP routes with one shared FileContentService and LocalStorageAdapter owner"], effects: { writes: [".artifacts/", "apps/api/dist/"], services: [], testDatabase: false, uniqueWriter: false } },
+    { id: "admin-files-web-build", kind: "check", command: [process.execPath, "scripts/verification/web-build-isolated.mjs", "AF-048"], files: ["apps/web/app/auth/files/page.tsx", "apps/web/app/components/admin-files.tsx", "apps/web/app/components/admin-api.ts", "apps/web/app/components/admin-shell.tsx", "apps/web/next.config.mjs", "apps/web/tsconfig.json", "scripts/verification/web-build-isolated.mjs"], verification: ["Build the production Next target in isolated .next-af048 output and confirm /auth/files is a real route; do not overwrite a running host's build output"], effects: { writes: [".artifacts/", "apps/web/.next-af048/"], services: [], testDatabase: false, uniqueWriter: false } },
+    { id: "file-view-http-db-filesystem", kind: "node-test", timeoutMs: 420000, command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/file-view.test.mjs"], testFiles: ["scripts/verification/file-view.test.mjs"], files: g8ViewFiles, verification: ["Real random AF-048 PostgreSQL acceptance DB, actual Nest HTTP on OS-selected loopback and local filesystem: customer owner list/pagination, admin RBAC list and file-view page menu, anonymous 401, normal admin 403, customer/admin exact byte downloads, guessed cross-project IDs 404 without metadata changes, invalid pagination 400, missing object 404/status=missing, corrupt bytes 503/status=corrupt/no bytes, soft-delete cleanup removes owned bytes, all task objects are empty after cleanup, migration UP_TO_DATE and Prisma pool closes"], effects: g8ViewEffects },
+    { id: "file-access-http-db-regression", kind: "node-test", timeoutMs: 300000, command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/file-access.test.mjs"], testFiles: ["scripts/verification/file-access.test.mjs"], files: g8ViewFiles, verification: ["Run AF-047 as a separate sequential real HTTP/PostgreSQL/filesystem regression: customer scope, download bytes, delete compensation on a real DB constraint, missing-file handling and pool close"], effects: g8ViewEffects },
+    { id: "file-seed-and-module-regression", kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/seed-cli.test.mjs", "scripts/verification/file-storage-module.test.mjs"], testFiles: ["scripts/verification/seed-cli.test.mjs", "scripts/verification/file-storage-module.test.mjs"], files: ["scripts/database/seed.mjs", "scripts/file-policy.cjs", "scripts/verification/seed-cli.test.mjs", "scripts/verification/file-storage-module.test.mjs", "apps/api/src/app.module.ts", "apps/api/src/files/files.module.ts", "apps/api/src/files/file-content.service.ts"], verification: ["--files Seed flag is explicit and non-duplicable, existing weak/template/missing credential and target refusals persist; actual FilesModule still injects its single local adapter without implicit directory creation"], effects: { writes: [".artifacts/"], services: [], testDatabase: false, uniqueWriter: false } },
+    { id: "lint", kind: "check", command: ["pnpm", "run", "lint"], files: [...g8ViewFiles, "scripts/verification/registry.mjs"], verification: ["Repository ESLint completes with zero warnings"], effects: { writes: [".artifacts/"], services: [], testDatabase: false, uniqueWriter: false } },
+    { id: "typecheck", kind: "check", command: ["pnpm", "run", "typecheck"], files: [...g8ViewFiles, "apps/api/test/types/client-identity-schema.ts"], verification: ["API, API tests and Web workspace complete their real typechecks"], effects: { writes: [".artifacts/"], services: [], testDatabase: false, uniqueWriter: false } }
+  ]
+};
+
+const g9Effects = {
+  writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"],
+  services: ["local PostgreSQL test target:127.0.0.1:55433", "Nest API bound by the OS to an ephemeral 127.0.0.1 port"],
+  testDatabase: true, uniqueWriter: false
+};
+const g9Files = [
+  "apps/api/src/app.module.ts", "apps/api/src/async-runtime/async-runtime.module.ts", "apps/api/src/async-runtime/runtime-contracts.ts",
+  "apps/api/src/async-runtime/registry.ts", "apps/api/src/async-runtime/job.service.ts", "apps/api/src/async-runtime/outbox.service.ts",
+  "apps/api/src/async-runtime/scheduler.service.ts", "apps/api/src/async-runtime/runtime-worker.service.ts", "apps/api/src/async-runtime/runtime-health.service.ts",
+  "apps/api/src/async-runtime/runtime-admin.controller.ts", "apps/api/src/async-runtime/runtime-admin.dto.ts", "apps/api/src/async-runtime/runtime-admin.service.ts",
+  "apps/api/src/rbac/management-access.service.ts", "apps/api/src/audit-log/audit-redaction.ts", "apps/api/src/prisma/prisma.service.ts",
+  "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261029020000_async_runtime/migration.sql",
+  "scripts/runtime-policy.cjs", "scripts/runtime-policy.d.cts", "scripts/runtime-environment.cjs", "scripts/database/connection.mjs",
+  "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/verification/auth-support.mjs",
+  "scripts/verification/readiness-support.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/registry.mjs"
+];
+const g9TargetPrerequisite = {
+  id: "test-database-target",
+  command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {checkDatabase} from './scripts/database/connection.mjs';const r=await checkDatabase('test');assert.equal(r.target.host,'127.0.0.1');assert.equal(r.target.port,55433);assert.equal(r.target.database,'aij_foundation_test');assert.equal(r.target.user,'aij_foundation_test');assert.equal(r.identity.database,r.target.database);assert.equal(r.identity.user,r.target.user);assert.equal(r.identity.sessionUser,r.target.user);assert.equal(r.identity.serverPort,5432);console.log(JSON.stringify({status:r.status,target:{host:r.target.host,port:r.target.port,database:r.target.database,user:r.target.user},identity:{database:r.identity.database,user:r.identity.user,serverPort:r.identity.serverPort}}));"],
+  files: ["scripts/database/connection.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml", "docs/execution/AF-048.md"],
+  verification: ["Read-only real PostgreSQL identity preflight confirms this repository's test database and role at 127.0.0.1:55433 before any acceptance database writes"],
+  effects: { writes: [".artifacts/"], services: ["local PostgreSQL test target:127.0.0.1:55433"], testDatabase: false, uniqueWriter: false }
+};
+const g9PreviousPrerequisite = (previous, file) => ({
+  id: "previous-card-code-verified",
+  command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const s=readFileSync(process.argv[1],'utf8');assert.match(s,/状态：CODE_VERIFIED/);assert.match(s,/verify:task/);console.log(JSON.stringify({status:'PREVIOUS_CARD_CODE_VERIFIED',file:process.argv[1]}));", file],
+  files: [file], verification: [previous + " has a completed real test and CODE_VERIFIED execution record before this dependent card starts"],
+  effects: { writes: [".artifacts/"], services: [], testDatabase: false, uniqueWriter: false }
+});
+function g9Card(task, title, testFile, assertions, previous, previousFile, schema = false) {
+  const steps = [];
+  if (schema) {
+    steps.push({ id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"], files: ["apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", "scripts/prisma-schema.mjs"], verification: ["Validate the complete local PostgreSQL Prisma schema including the four generic runtime tables"], effects: { writes: [".artifacts/"], services: [], testDatabase: false, uniqueWriter: false } });
+    steps.push({ id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"], files: ["apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", "scripts/prisma-schema.mjs"], verification: ["Generate the one Prisma client used by API and persistent runtime services"], effects: { writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"], services: [], testDatabase: false, uniqueWriter: false } });
+  }
+  steps.push(
+    { id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"], files: [...g9Files, "apps/api/package.json", "pnpm-lock.yaml"], verification: ["Compile actual Nest runtime module, queue services, worker, readiness monitor, admin DTOs and RBAC-protected HTTP routes"], effects: { writes: [".artifacts/", "apps/api/dist/"], services: [], testDatabase: false, uniqueWriter: false } },
+    { id: "runtime-http-database", kind: "node-test", timeoutMs: 300000, command: [process.execPath, "--test", "--test-reporter=" + reporterPath, testFile], testFiles: [testFile], files: [...g9Files, testFile, "scripts/verification/runtime-fixture.mjs"], verification: [assertions], effects: g9Effects },
+    { id: "lint", kind: "check", command: ["pnpm", "run", "lint"], files: [...g9Files, testFile, "scripts/verification/registry.mjs"], verification: ["Repository ESLint completes with zero warnings for the runtime implementation and registered test"], effects: { writes: [".artifacts/"], services: [], testDatabase: false, uniqueWriter: false } },
+    { id: "typecheck", kind: "check", command: ["pnpm", "run", "typecheck"], files: [...g9Files, testFile], verification: ["API, API test types and Web workspaces complete their real typechecks"], effects: { writes: [".artifacts/"], services: [], testDatabase: false, uniqueWriter: false } }
+  );
+  taskRegistry[task] = {
+    title,
+    prerequisites: [g9TargetPrerequisite, ...(previous ? [g9PreviousPrerequisite(previous, previousFile)] : [])],
+    steps
+  };
+}
+g9Card("AF-049", "G9-01 持久化 Outbox/Job Schema 与事务投递", "scripts/verification/runtime-persistence.test.mjs",
+  "New random AF-049 test database deploys the actual local migrations and uses Prisma services for durable job/outbox writes; duplicate unique idempotency keys fail at PostgreSQL; caller transaction rollback removes the enqueued row; four generic tables have no foreign key to business models; the runtime admin route returns no payload/credential fields; no source DB, dev DB, fixed host port or shared volume is touched", null, null, true);
+g9Card("AF-050", "G9-02 Worker 租约、并发Claim、调度恢复与优雅关闭", "scripts/verification/runtime-worker.test.mjs",
+  "Random AF-050 test database with two independent Prisma pools races actual SKIP LOCKED claims; one row has one owner, expired lease is reclaimed and attempts advance, exhausted expired work transitions to dead, concurrent scheduler ticks enqueue once, worker shutdown awaits its active poll and Prisma pools close", "AF-049", "docs/execution/AF-049.md");
+g9Card("AF-051", "G9-03 有界重试、退避、Dead 状态与幂等副作用", "scripts/verification/runtime-retry.test.mjs",
+  "Random AF-051 database executes actual job and outbox handlers; transient failures persist exponential retry time and stop at maxAttempts; unsafe provider error text is not stored; repeat transactional idempotency key produces one real database side effect; orchestrated handlers receive their idempotency key and cooperative timeout signal; no provider service is invoked", "AF-050", "docs/execution/AF-050.md");
+g9Card("AF-052", "G9-04 Runtime Readiness/监控、权限与恢复", "scripts/verification/runtime-readiness.test.mjs",
+  "Real Nest HTTP on an OS-selected loopback port plus random AF-052 DB: anonymous 401, authenticated no-grant 403, administrator 200; queue summaries never return payload, tokens, idempotency keys or raw errors; disabling connections only on this new logical database returns sanitized 503 while /health stays 200; restoring it returns ready and the real API closes all Prisma sessions", "AF-051", "docs/execution/AF-051.md");

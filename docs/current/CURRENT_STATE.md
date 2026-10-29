@@ -1,10 +1,127 @@
-# 当前状态（最新：2026-10-28 UI-2批次交付）
+# 当前执行状态（2026-10-29 NEXT-05 代码校验完成，等待统一负责人检查）
+
+负责人批准 NEXT-05 的 G9-01/AF-049 至 G9-04/AF-052，四卡依赖顺序均已完成代码校验，批次状态 `CODE_VERIFIED_OWNER_CHECK_PENDING`。本批自动校验共 21 项结构化 HTTP/数据库断言，0 fail/skip/todo；统一负责人检查和接收仍待执行。NEXT-02 统一验收继续暂缓、未接收；AF-025-A 仍待确认、未接收。
+
+- G9-01/AF-049 持久化 Outbox/Job、事务投递与 migration：报告 `.artifacts/verification/AF-049/run-ayK3ct/report.json`，真实 PostgreSQL/HTTP 5/5，Prisma validate/generate、API build、lint/typecheck 均 exit 0。随机库 `aij_foundation_af049_test_9a350a5a8c23dd39`。
+- G9-02/AF-050 Worker lease/竞争 claim、调度恢复、graceful close：报告 `.artifacts/verification/AF-050/run-3ur5C5/report.json`，真实 PostgreSQL/HTTP 6/6，API build、lint/typecheck 均 exit 0。随机库 `aij_foundation_af050_test_2ec66890bf264449`。
+- G9-03/AF-051 有界 retry/backoff、dead 状态、事务幂等与错误去敏：报告 `.artifacts/verification/AF-051/run-HWr7WQ/report.json`，真实 PostgreSQL/HTTP 6/6，API build、lint/typecheck 均 exit 0。随机库 `aij_foundation_af051_test_74725559ef6adb28`。
+- G9-04/AF-052 readiness/管理监控、RBAC 拒绝与受控恢复：最终报告 `.artifacts/verification/AF-052/run-CetCRq/report.json`，真实 PostgreSQL/HTTP 4/4，API build、lint/typecheck 均 exit 0。随机库 `aij_foundation_af052_test_5412d1da7e8afba1`。五次失败尝试均已查明并修复后完整重跑：管理授权/审计使用错误操作者 ID 的缺陷已修复；另将测试响应断言改为 Nest POST 实际 201。
+
+当前架构与运行接口见[异步运行时指南](../development/ASYNC_RUNTIME.md)，单卡结果见 [AF-049](../execution/AF-049.md) 至 [AF-052](../execution/AF-052.md)。批次基线为 `dev@bf1e8f71942291e613b77f02c4379105ad12d76a`，继承差异快照 `.artifacts/next-05/baseline.json`，起始 42 项 tracked 修改、38 项 untracked、无 staged；既有差异全部保留。只操作本库随机验收数据库与合成数据，未连接轻企、未修改 dev/共享 test 表、未 reset/drop/down-v/清卷；临时 API 使用 OS loopback 端口并已退出，3655/3656 继承服务未触碰。未暂存、未提交、未推送。批次交付后 Writer 停止，不自动接续 NEXT-06。
+
+自 2026-10-29 起，后续每张正式任务卡在真实 `verify:task` 和适用质量门禁通过、更新该卡执行记录及队列后，以队列中的原始任务名称作为本地提交标题；AF 编号可写在提交正文。负责人可在某张卡指令中明确要求不提交。只包含可安全隔离的本卡新增差异；不能隔离时不宽泛暂存，交负责人处理。提交不代表接收，仍不自动推送。此规则不追溯授权本次 NEXT-05 提交。详见根 [AGENTS.md](../../AGENTS.md) 和[批次工作流](../planning/BATCH_WORKFLOW.md)。
+
+# 历史状态快照（截至 NEXT-04 代码校验完成时）
 
 ## 当前快照
 
-UI2-01–04（AF-030–033）均已CODE_VERIFIED，UI-2批次等待负责人检查（OWNER_CHECK_PENDING），人工验收PENDING；Codex批次Writer停止，30分钟续跑已暂停，不接续其他批次。实际dev@`092295670115dae1db9acec6ed7f2944f95c1c73`，开始前继承42 tracked修改/35未跟踪项，见`.artifacts/ui-2/baseline.json`；所有既有差异保留。UI-2仅增加后台壳、用户/角色管理页面和按服务端菜单构建的工作台总览；Prisma Schema/migration、API权限owner未新增变更。实际运行校验、手工入口和未完成事项见[AF-033执行记录](../execution/AF-033.md)，每卡证据见AF-030至AF-033记录。AF-025-A与UI-1原人工待验状态未接收/未反填；原轻企目录未连接/未写入；Git add/commit/push/发行/部署节点未操作。
+### 2026-10-29 NEXT-04 / G8 安全文件能力（代码校验完成，统一负责人检查待执行）
+
+负责人已明确批准仅执行 G8-01 至 G8-04，依赖顺序执行，最多 4 卡/12 有效工程小时；G8-01/AF-045、G8-02/AF-046、G8-03/AF-047 均 `CODE_VERIFIED`，G8-04/AF-048 已 CODE_VERIFIED，NEXT-04 四卡代码校验全部完成。正式编号 AF-045–AF-048 已在队列中分配。批次起始分支 `dev`、HEAD `bf1e8f71942291e613b77f02c4379105ad12d76a`；批次基线 `.artifacts/next-04/baseline.json`、恢复核对 `.artifacts/next-04/resume-check.json`。G8-03 基线 `.artifacts/af-047/baseline.json`，捕获时 40 个 tracked 修改、25 个未跟踪文件、无暂存差异；包含 AF-045/046 与继承差异，未覆盖或清理。G8-03 完成证据见 `.artifacts/verification/AF-047/run-ciTIs4/report.json`。
+
+NEXT-02 的 G7-02/AF-043、G7-03/AF-044 代码校验完成，但统一人工验收/负责人接收经负责人明确暂缓到后续统一检查，不能记为已接收。AF-025-A 仍为 `PENDING_OWNER_CONFIRMATION`。NEXT-01 四卡代码校验完成但整批仍未获授权/接收。NEXT-04 代码校验完成，统一人工验收与负责人接收仍待执行；未提交/推送，不接续 NEXT-05。
+
+AF-043 继承进程 PID 70658/70694 仍分别占用 3656/3655；NEXT-04 未停止或触碰这两项服务。AF-046 使用任务测试进程绑定临时 loopback 端口 `127.0.0.1:57243` 并退出时释放；AF-047 也仅使用 OS 分配的临时 loopback 端口，并在关闭 Nest 应用后释放。普通沙箱对 `pnpm run db:check -- test` 返回 exit 3/EPERM；经批准的本机执行通道对 test 数据库只读身份校验 exit 0，确认 `127.0.0.1:55433/aij_foundation_test` 与对应用户，未在该共享基准库写应用数据。轻企来源仓库、数据库和上传目录未访问。
+
+AF-045 在已有 `FileAsset` 元数据/owner 上新增按项目/环境隔离的本地 `LocalStorageAdapter`，经显式 `STORAGE_ENABLED` 由 Nest `FilesModule` 装配；无上传API、Schema/migration、数据库记录或页面变更。最终 `pnpm run verify:task -- AF-045` exit 0：Prisma validate/generate、API build、配置回归38/38、FileAsset与真实文件系统24/24、模块注入1/1；lint/typecheck exit 0。真实测试覆盖文件写/读/删、O_EXCL重复键拒绝、路径/symlink拒绝、跨项目根隔离和owner字段。卷权限位限制见[AF-045](../execution/AF-045.md)及`.artifacts/af-045/storage-test/round-trip.json`。
+
+AF-046 新增仅在客户认证与 storage 同时启用时装配的 `POST /api/client/files`。它复用 `ClientAuthGuard`、唯一 `PrismaService/FileAsset` 与 AF-045 adapter；服务端确定项目与客户 owner，限制单文件 5 MiB 和 JPEG/PNG/WebP/PDF/UTF-8 text MIME/内容特征，净化展示文件名，不将客户端路径用于对象键。真实 `pnpm run verify:task -- AF-046` exit 0，最终 runner 报告 `.artifacts/verification/AF-046/run-clml2Z/report.json`：前置 test DB 身份、Prisma validate/generate、API build、lint/typecheck 全部 exit 0，真实 multipart HTTP/PostgreSQL/文件系统测试 7/7、0 fail/skip/todo。断言覆盖成功上传、FileAsset 字节/size/SHA-256 与 owner 一致、匿名/跨域/伪造 scope/类型签名/超限拒绝无状态变化，以及受控真实 PostgreSQL 约束失败时清除已写入文件。首次失败（Guard JWT provider 导出遗漏及截断 JPEG 检查不足）均修复并重跑；失败证据保留。最终隔离库 `aij_foundation_af046_test_b89ccc7cd450e5c1` 和合成凭据/存储位于本库忽略目录，失败运行的随机验收库同样保留；未 reset/drop/down-v。
+
+AF-047 新增客户下载 `GET /api/client/files/:id`、删除 `DELETE /api/client/files/:id`；授权要求服务端 project、owner type/id、无 workspace/plugin、active 和未删除匹配，不以随机 ID 当授权。删除操作额外拒绝跨 Origin/cross-site。真实 verify 最终 exit 0，报告 `.artifacts/verification/AF-047/run-ciTIs4/report.json`：test DB 身份、Prisma validate/generate、API build、lint/typecheck 均 exit 0，真实 HTTP/PostgreSQL/文件测试 8/8、无失败/跳过/todo。覆盖匿名/跨 Origin/其他客户/跨项目拒绝、合法下载字节与摘要一致、删除软状态和对象清除、重复操作拒绝、缺文件 fail-closed，以及 PostgreSQL 故障后恢复原文件和 metadata。最终库 `aij_foundation_af047_test_4f0ce49d067cfe6c`，另有两个失败尝试的随机验收库均保留；最终库保留仅用于故障注入的具名 CHECK 约束。没有 Schema/migration、页面、审计或 RBAC 变化；未清理任何验收卷/库。
+
+NEXT-02 的 G7-02/AF-043、G7-03/AF-044 代码校验完成，但统一人工验收/负责人接收经负责人明确暂缓到后续统一检查，不能记为已接收。AF-025-A 仍为 `PENDING_OWNER_CONFIRMATION`。NEXT-01 四卡代码校验完成但整批仍未获授权/接收。NEXT-04 代码校验完成，统一负责人检查待执行；未提交/推送，不接续其他批次。
+
+已有 AF-043 人工准备状态记录 PID 70658/70694 占用 3656/3655；loopback curl 仍失败且 `ps` 返回 EPERM，因此不停止这两项既有服务。NEXT-04 不触碰固定宿主端口。本库 test PostgreSQL 的只读目标在批次开始前已核验；AF-045自身不连接数据库。轻企来源和数据库未访问。
+
+当前卡的执行记录：[AF-048](../execution/AF-048.md)。G8-03/AF-047 已通过真实下载/删除授权与补偿校验；G8-04/AF-048 最终 pnpm run verify:task -- AF-048 exit 0：test DB 目标前置、Prisma validate/generate、API build、隔离 Next build、真实文件 HTTP/PostgreSQL/文件系统测试 11/11、AF-047回归 8/8、Seed/模块回归14/14、lint、typecheck 全部通过；结构化测试33/33，0 fail/skip/todo。证据 .artifacts/verification/AF-048/run-aFIpF2/report.json；细节见 [AF-048执行记录](../execution/AF-048.md)。批次统一人工验收/负责人接收待执行，AF-025-A仍待确认，NEXT-02仍为暂缓统一验收、未接收。AF-047 无持久人工 URL，测试服务已退出；统一人工验收与 NEXT-04 批次接收仍待负责人。代码校验不等于负责人接收。
+
+### 2026-10-29 NEXT-02 / G7-02–03 最终状态（负责人已同意延后统一验收）
+
+NEXT-01 的四张构成卡 G6-01/AF-035 至 G6-04/AF-038 均为 `CODE_VERIFIED`，但 NEXT-01 整批状态仍为 `PROPOSED_NOT_AUTHORIZED`，批次授权未授予，四卡统一负责人验收待执行；不得把构成卡代码通过表述成批次接收。
+
+负责人已明确授权 NEXT-02 剩余 G7-02/AF-043、G7-03/AF-044；G7-01/AF-042 此前已完成。AF-043 与 AF-044 均 `CODE_VERIFIED`，NEXT-02 状态为 `CODE_VERIFIED_OWNER_CHECK_PENDING`，负责人统一人工验收/接收待执行。AF-043 最终真实 API/Web/数据库校验为 6/6，执行器回归 54/54，生产 Web build/API build 及 lint/typecheck 通过；AF-044 真实 HTTP/PostgreSQL Readiness/恢复断言为 6/6，Prisma validate、API build、lint/typecheck 通过。详见 [AF-043](../execution/AF-043.md)、[AF-044](../execution/AF-044.md) 和队列证据路径。
+
+AF-043 人工准备钩子 `pnpm run verify:task -- AF-043 --prepare-manual` 已 exit 0，报告状态 `PREPARED`，服务记录在 `.artifacts/af-043/manual.json` 和 `web.json`，本机入口为 `http://localhost:3655/login`、`http://localhost:3656/api/ready`。但是本轮 shell 对两个 loopback 地址的 `curl` 均 exit 7（连接失败），`ps` 核验因 EPERM 被拒；`lsof` 显示记录中的本机 Node PID 70694/70658 正占用 3655/3656。故仅记录“钩子 PREPARED、当前 HTTP 可达性未验证”，不宣称人工页面可用或人工验收通过；没有停止这些服务。合成管理员账号 `aij-admin`，其他角色名和被忽略密码文件路径见上述状态 JSON；密码未输出。人工交互和负责人统一接收仍待执行。
+
+本次最终 `node --test scripts/verification/runner.test.mjs` exit 0（54/54，0 fail/skip/todo），`pnpm run lint && pnpm run typecheck` exit 0；未重新运行会与当前人工准备服务端口冲突的 AF-043/044 verify。批次期间各卡最终真实 verify 报告见执行记录。Git 保持 `dev` @ `bf1e8f71942291e613b77f02c4379105ad12d76a`，继承差异完整保留，无暂存、提交或推送。本批未接续其他批次。轻企来源只读；仅使用本库随机隔离 test 验收数据库，无 reset/drop/down-v/清卷。
+
+AF-025-A 仍为 `PENDING_OWNER_CONFIRMATION`，不因任何覆盖开发而视为接收。NEXT-01 批次接收、NEXT-02 统一人工验收/接收均待负责人处理。
+
+### 2026-10-29 G7-01 / AF-042 真实迁移与Seed校验（NEXT-02授权前的历史快照）
+
+G7-01/AF-042 已通过本库 test PostgreSQL 验收：最终 `pnpm run verify:task -- AF-042` exit 0，当前 migration 链 deploy/status/redeploy 稳定、Schema 表白名单匹配；Seed 两次执行记录数稳定，被测试改写的密码 hash、角色关联和项目字段均保留。策略回归 73/73、真实数据库断言 5/5 通过，lint/typecheck exit 0。最终证据见 [AF-042 执行记录](../execution/AF-042.md) 与 `.artifacts/verification/AF-042/run-zlCOnW/`。
+
+测试只对随机 AF-042 test 验收库写入合成数据；三个本卡验收库和忽略凭据文件均保留。默认 `aij_foundation_test` 身份、表/哨兵快照及既有 lease 未变化。轻企仓库/数据库未访问。未启动或停止 API、Web、数据库；收尾只有本库 PostgreSQL PID 4018 监听 55433，3655/3656/55432 空闲。
+
+在负责人授权 NEXT-02 剩余两卡前，负责人统一人工验收/接收待执行；本卡无浏览器页面。该时点的下一候选为 G7-02（正式 AF 编号未分配），NEXT-02 尚未获批。该历史快照已由上方最新状态覆盖。
+
+### 2026-10-29 G6-04 / AF-038 真实校验恢复（已完成，历史状态）
+
+G6-04/AF-038 真实 HTTP、PostgreSQL 与生产 Next 校验 exit 0，4/4 用例通过，lint/typecheck exit 0；完整记录见 [AF-038 执行记录](../execution/AF-038.md)。人工浏览器观察及负责人统一验收仍待执行。
+
+### 2026-10-29 NEXT-03 批内续跑与统一验收（历史批次状态）
+
+负责人已明确确认 AF-039/G4-01 代码交付。AF-040/G4-02 与 AF-041/G4-03 已完成真实 HTTP/PostgreSQL 和适用质量门禁。负责人要求三卡统一人工验收与批次确认；该验收待负责人执行，暂不拆成逐卡阻塞。模块优化属于统一验收后的独立阶段。记录见[AF-039](../execution/AF-039.md)、[AF-040](../execution/AF-040.md)、[AF-041](../execution/AF-041.md)。
+
+AF-039 新增 ClientAuth session namespace、独立 migration、客户单会话 logout 与 namespace 内 revoke-all、同源写校验和审计白名单；`pnpm run verify:task -- AF-039` 最终 exit 0：Prisma validate/generate、API build、53 项执行器测试、5/5 真实 HTTP/PostgreSQL 生命周期用例通过；`pnpm run lint && pnpm run typecheck` exit 0。真实测试只使用四个 AF-039 隔离 test 验收库与合成凭据，保留数据库，不执行 reset/drop/清卷。证据和失败修复历史见[AF-039执行记录](../execution/AF-039.md)与`.artifacts/verification/AF-039/`。
+
+NEXT-03 的 G4-01/AF-039、G4-02/AF-040、G4-03/AF-041 均为 `CODE_VERIFIED`；负责人统一人工验收与批次接收待执行。本批结束后 Writer 停止；`aij-ui-1` 保持暂停，不续跑下一卡/批次。AF-025-A 仍为 `PENDING_OWNER_CONFIRMATION`，仅按明确 overlay 开发，从未记为已接收。分支 `dev`、代码基线 HEAD `bf1e8f71942291e613b77f02c4379105ad12d76a`；AF-039/040/041 与继承规划差异均未暂存、未提交/未推送。轻企目录/数据库只读；本批仅写本库隔离 test 验收库，不执行 reset/drop/清卷。
+
+### 2026-10-29 G6-03 真实校验恢复（AF-037）
+
+负责人批准队列下一张单卡 G6-03/AF-037。起始基线为 `dev` @ `bf1e8f71942291e613b77f02c4379105ad12d76a`，继承差异为 27 个 tracked 修改、8 个未跟踪文件；快照 `.artifacts/af-037/retry-baseline-2026-10-29.json`。保留原实现，不接续 G6-04。
+
+最终 `pnpm run verify:task -- AF-037` exit 0，报告 `.artifacts/verification/AF-037/run-6k2W5p/report.json`：Node/Prisma/忽略路径/3655、3656 loopback 前置、实际 TEST PostgreSQL 身份核对、API build、隔离 Next 生产构建和真实页面/API/PostgreSQL 测试全部 exit 0；测试 5/5 pass，0 fail/skip/todo。覆盖页面管理壳与专属 hydration chunk、服务端菜单过滤、匿名 401/无权 403、SecretRef 安全字段、重复/旧版本拒绝、密钥值拒绝和日志去敏、轮换/清除 fail-closed、审计落库。首轮发现客户端标题不应由服务端 HTML 断言，已修正为真实路由与 hydration chunk 断言；普通沙箱重跑的 loopback bind 另遇 EPERM（步骤数 0），之后在授权 loopback 执行中完整通过。`pnpm run lint`、`pnpm run typecheck` 均 exit 0；最终 `git diff --check` 结果见执行记录与队列。
+
+真实测试仅写入 AF-037 合成库 `aij_foundation_af037_test_57d333b766492846` 和忽略的账号文件；服务钩子停止了本卡 API/Web。收尾未发现 3655/3656/55432 listener；55433 Docker PostgreSQL PID 4018 仍在运行，未停止、清库或 drop。Schema、migration 与 API owner 无改动，轻企原库未访问。人工浏览器验收与负责人接收仍待执行；合成账号和本机人工操作路径见 [AF-037 执行记录](../execution/AF-037.md)。本轮未 add/commit/push，所有继承差异保留。下一张队列卡是 G6-04/AF-038；本轮未启动。
+
+### 2026-10-29 09:10现场更新（历史阻塞，已解除）
+
+G4-01/AF-039仍停在实现前环境阻塞：继承PID 41462/41426继续占用`127.0.0.1:3655/3656`。只读提权`ps`已能核对PID、PPID、启动时间和命令；当前CWD读取仍返回`No such file or directory`，因此AF-033注册的安全stop hook exit 2并在SIGTERM前拒绝。没有信号、数据库访问、源码/测试修改；端口仍占用，loopback和AF-039真实verify未运行。
+
+NEXT-03原硬截止`2026-10-29 06:50+08:00`已过，既有`aij-ui-1`续跑已暂停，不能据原指派自动恢复。G4-02/03未开始；AF-025-A仍待负责人确认，未标记接收。负责人先在本机确认AF-033人工验收不再使用，再执行`node scripts/verification/ui1-manual.mjs stop --task AF-033`；该脚本拒绝时不得绕过或强杀。端口释放后仍需负责人另行批准新的执行时间窗口，才从G4-01续跑。完整诊断与证据见[AF-039环境恢复记录](../execution/AF-039.md)和`.artifacts/af-039/recovery-prep-20261029.json`。
+
+负责人已确认接收UI-2（AF-030–AF-033）。累计改动已在`dev`本地提交`91b7d3dfe8942ed4f4bb81b5fa90147d3f4ddf9f`；之后队列/Prompt/CURRENT_STATE 规划文档修改仍未提交或推送。UI-2人工验收仍待负责人操作；Codex Writer停止，30分钟续跑暂停。UI-1（AF-026–AF-029）及AF-025-A仍待负责人接收，UI-2接收不改变其状态。后台交付范围、自动校验证据和人工步骤见[AF-033执行记录](../execution/AF-033.md)。
+
+剩余G4–G19规划工作包已拆成提议批次并附可复制Prompt，见[剩余任务与启动Prompt](../planning/REMAINING_TASK_PROMPTS.md)；机器可读状态见[CODING_QUEUE.json](../planning/CODING_QUEUE.json)，执行规则见[BATCH_WORKFLOW.md](../planning/BATCH_WORKFLOW.md)。G6-04/AF-038与G7-01/AF-042的真实校验状态见各自执行记录。NEXT-02仍为未批准整批；仅G7-01/AF-042已获单卡授权并完成。下一候选G7-02正式AF编号未分配，须等待新单卡指令。NEXT-03中AF-039已由负责人确认代码验收，AF-040/041已通过代码门禁；统一人工验收待执行。AF-025-A仍待接收，不因NEXT-03叠加开发而视为接收。G19高级AI实现等待场景决策。`verify:task`仍不是自动编码器。
+
+### 2026-10-28 G6-01 单卡状态（AF-035）
+
+负责人只批准G6-01，正式编号AF-035。字典管理页、路由菜单登记、真实校验注册与隔离Web生产构建已完成；lint/typecheck、API build、隔离Web build通过。真实HTTP/数据库集成用例没有开始：`verify:task`三次均在前置失败，分别因3656 loopback探测EPERM、Docker socket拒绝访问、测试库55433连接EPERM。当前lsof仍显示AF-033遗留Web/API占用3655/3656，Docker监听55433；未核实进程完整身份，未停止任何服务，未创建或改写数据库。AF-035状态为`BLOCKED_ENVIRONMENT / OWNER_ACTION_REQUIRED`，不是验收通过。独有实现和执行记录已本地提交`9733270ed781bc31fc081315d96be9090242ed30`，未推送；继承规划文件仍在工作区。详情、证据和恢复后人工步骤见[AF-035执行记录](../execution/AF-035.md)。
+
+此授权仅覆盖G6-01，不代表NEXT-01或G6-02至G6-04获批；其余队列仍待负责人另行授权。CURRENT_STATE、CODING_QUEUE和剩余Prompt含继承中的规划差异，本卡增补保留在工作区且未纳入本卡提交。
+
+### 2026-10-28 G6-02 单卡状态（AF-036）
+
+负责人随后单独授权G6-02，正式编号AF-036。项目/组织配置页面已连接既有AF-022配置、权限与审计API，并加入实际后端菜单目录；API build、隔离Next生产构建（`/auth/configuration` 路由）、lint/typecheck、Prisma validate 和执行器53项单测通过。正式 `pnpm run verify:task -- AF-036` 在loopback端口前置失败，错误为对127.0.0.1:3655监听探测 `EPERM`，注册的真实HTTP/数据库步骤数为0。现场lsof显示继承监听PID 41462占3655、PID 41426占3656；本卡未核验归属后停止进程，也未运行人工准备。AF-036专属源码/记录已本地提交`e7f5453c2467719999fb7ff7844dd058ee408ad3`，未推送；混合继承规划文件仍在工作区。故状态是`BLOCKED_ENVIRONMENT / OWNER_CHECK_PENDING`，不等于端到端验收通过。记录和证据见[AF-036执行记录](../execution/AF-036.md)。
+
+在AF-036交付时，G6-03/G6-04与NEXT-01批次尚未获授权；其时状态按历史保留。G6-03后来获得负责人单卡授权。
+
+### 2026-10-28 G6-03 首次交付状态（AF-037，历史阻塞已解除）
+
+该段记录AF-037初次交付时的事实：当时真实HTTP/数据库校验被继承PID 41462/41426占用固定端口阻塞，未运行人工准备。2026-10-29恢复重验后已通过，当前状态以上方“G6-03 真实校验恢复”及 [AF-037 执行记录](../execution/AF-037.md) 为准。
+
+AF-037专属实现提交为`ae920a046ca24493955e352a65dc9264834320ae`，执行记录另提交为`52f74793358a8d664c3c179a27e4108ffed5b1a9`；均仅在本地`dev`，未推送。混合继承中的CURRENT_STATE、CODING_QUEUE、REMAINING_TASK_PROMPTS保留在工作区，不纳入提交。NEXT-01不视为整体获批，G6-04不自动启动。
 
 负责人授权的历史进程停止记录：旧Web仅向核验PID发送SIGTERM；旧API在SIGTERM无响应后再次核验并按负责人明确授权发送SIGKILL。详见`.artifacts/ui-2/exception-stop-2026-10-28.json`、`exception-kill-2026-10-28.json`。数据库和其他项目进程未停止。
+
+### 2026-10-28 G6-04 单卡状态（AF-038）
+
+负责人只批准G6-04，正式编号AF-038；NEXT-01整体及其他批次仍未获批。新增 `/auth/audit-logs` 审计列表/详情页，复用AF-024 AuditQuery API/RBAC/服务端脱敏及AF-036 AdminShell；注册本卡 verify/manual hook 并将真实路由加入后端菜单可用目录。无Schema、migration、API、数据owner或写入端变更。隔离Next生产构建exit 0并包含 `/auth/audit-logs`；lint、typecheck、API build、Prisma validate、执行器53项单测均exit 0。
+
+`pnpm run verify:task -- AF-038` exit 1，证据`.artifacts/verification/AF-038/run-iyuVHQ/report.json`：首个 `node-prisma-and-ports` 前置在loopback 3655探测处EPERM；lsof现场显示继承PID 41462监听3655、PID 41426监听3656。执行器步骤为0，真实页面/API/RBAC/数据库/审计去敏断言未运行。本卡未停止进程、未运行人工准备、未写库。测试账号/密码文件未生成；人工URL只是注册的目标地址，当前服务未启动。端口释放和loopback许可恢复后重跑verify及`--prepare-manual`。详细基线、校验、人工操作和Git差异见[AF-038执行记录](../execution/AF-038.md)。
+
+G6-04状态为`OWNER_CHECK_PENDING_BLOCKED_ENVIRONMENT`，尚未由负责人验收。本卡源码/测试/契约已作为独有提交`9daeb7b290a825621ee36fb52b32ac1eaa1e9dae`，执行记录另提交`812e82867da0769dab05b70d9e6cd2d266196201`，均在本地`dev`且未推送。继承规划文档和本卡在其中的状态更新留在工作区，未纳入本卡提交。原轻企仓库和数据库只读且未访问。
+
+### NEXT-03 启动时的 G4-01 阻塞快照（历史，AF-039 后续已完成）
+
+以下内容保留启动时证据，不代表当前状态。G4-01 后续已通过真实校验，并由负责人确认代码验收；当前状态以上方最新记录及 [AF-039 执行记录](../execution/AF-039.md) 为准。
+
+负责人批准NEXT-03仅执行G4-01至G4-03，并明确允许AF-025-A保持待验叠加开发；没有接收AF-025-A。AF-039为G4-01正式编号，AF-039/040/041原先均空闲。AF-025-A已有独立客户登录、项目issuer/audience与session核验，但明确没有logout、改密、撤销或同意功能；NEXT-03必须复用该客户身份/Prisma owner。
+
+基线为`dev@812e82867da0769dab05b70d9e6cd2d266196201`；继承规划差异见`.artifacts/af-039/baseline.json`及`inherited.patch`。前置`lsof -nP -iTCP:3655 -iTCP:3656 -sTCP:LISTEN` exit0显示继承PID41462监听3655、PID41426监听3656。按负责人指令在源码改动、真实DB/HTTP校验前停止当前卡；未停止任何进程，未连/写DB，未创建G4 API/测试或菜单，不用AF-038的EPERM结果冒充G4校验。详情见[AF-039执行记录](../execution/AF-039.md)。
+
+在该启动快照时，AF-039处于`BLOCKED_ENVIRONMENT_BEFORE_IMPLEMENTATION`，原计划是在端口/loopback恢复后续跑G4-01；当时的硬截止为2026-10-29 06:50（Asia/Shanghai），心跳`aij-ui-1`只配置到该时间。此后负责人另行授权恢复并完成G4-01，自动化仍已暂停；实际后续状态见本文件顶部及[AF-039执行记录](../execution/AF-039.md)。原环境阻塞记录已独立提交`bf1e8f71942291e613b77f02c4379105ad12d76a`至本地`dev`，未推送；继承规划文档中的授权/队列变化保留未提交，不混入该提交。
 
 ### 2026-10-27 UI-2启动时的历史阻塞（已解除）
 
@@ -680,3 +797,29 @@ AF-013负责人已确认接收，本轮唯一Writer Codex，仅执行AF-014。�
 开始时旧UI-1服务不可验证CWD。负责人先授权对准确PID发送SIGTERM；旧Web停止，旧API无响应后负责人再次核验并单独批准SIGKILL。仅处理PID56810/57053，无数据库或其他进程停止；证据`.artifacts/ui-2/exception-stop-2026-10-28.json`、`exception-kill-2026-10-28.json`。之后AF-031/032自己的manual进程按owner检查后精确停止；AF-033 prepare hook exit0/PREPARED，服务保留给负责人：`http://localhost:3655/login`、`http://localhost:3656/api/ready`。合成账号用户名及密码文件路径见`.artifacts/af-033/manual.json`与`.local-data/seed/test/aij_foundation_af033_test_da390a37e94e8d9a/{initial-admin.json,ui2-accounts.json}`；密码不回显、不重置。人工验收逐步操作见[AF-033](../execution/AF-033.md)，尚待负责人执行。
 
 批次已达4/4卡，状态`OWNER_CHECK_PENDING`；负责人批次检查和人工验收PENDING。自恢复起约75壁钟分钟；有效工程小时未单独计时，不以壁钟冒充预算消耗。现有30分钟续跑`aij-ui-1`已暂停，不创建新续跑、不接续下一批。负责人随后明确授权本地提交当前累计工作区；提交只归档代码与历史待验差异，不代表正式接收。未执行push、分支、PR、merge、tag、发布或部署。轻企原库目录保持只读且未连接；本库dev/test共享实例/现有哨兵未重置或清理，AF-033仅增加独立合成验收数据库；无`reset/drop/down -v`。队列最终快照见`.artifacts/ui-2/final-validation.json`；批次结束停止写入。
+
+## 38. AF-035 / G6-01 真实集成校验恢复（2026-10-29）
+
+负责人指令为“执行队列下一张可执行卡，仅一张”；按已登记顺序重试 AF-035/G6-01，没有开始 G6-02。开始现场为 `dev` @ `bf1e8f71942291e613b77f02c4379105ad12d76a`，继承 AF-039–041 工作区差异全部保留；续跑快照见 `.artifacts/af-035/retry-baseline-2026-10-29.json`。
+
+- 运行 `pnpm run verify:task -- AF-035`：测试目标身份检查、Node 24/Prisma validate、忽略目录及 3655/3656 可用性前置通过；API build、隔离 Next production build 通过。首次恢复测试 run-OxZbvp 的真实 HTTP/DB 前三项通过，审计断言因测试查询错用 `target_id` 收到 PostgreSQL 42703；按既有 AuditLog `resourceId`→`resource_id` 映射修正测试后，最终 run-5Sk1sT exit 0，真实 HTTP/PostgreSQL/production Next 路由 5/5 通过，0失败/跳过/todo。报告 `.artifacts/verification/AF-035/run-5Sk1sT/report.json`。
+- `pnpm run lint && pnpm run typecheck` exit 0；`git --no-optional-locks diff --check` 收尾 exit 0。只有测试 SQL 断言、AF-035执行记录、队列/规划摘要和本节状态更新；无 Schema、迁移、API、页面实现或权限行为变化。Next 构建自动改写的 `apps/web/tsconfig.json` 已按开始时无差异的状态定向还原。
+- 测试仅使用新建的 AF-035 合成验收库 `aij_foundation_af035_test_76f7d207393d6c14` 和忽略目录账号，不清库。临时 API/Web 已由测试钩子停止；结束检查未见 3655/3656/55432 监听，55433 仍为 Docker PostgreSQL PID 4018，本轮未停止。轻企来源/数据库未访问。
+- AF-035代码已验证，负责人统一人工验收/接收待执行；本轮没有运行 `--prepare-manual`，其页面/API目前未保留运行。后续人工入口、合成账号文件位置及操作步骤见 [AF-035执行记录](../execution/AF-035.md)。AF-025-A与NEXT-03统一验收状态不变；未开始模块优化。
+- Git HEAD不变，无 add/commit/push；AF-035测试修正与记录/队列/当前状态更新留在本地工作区，其余继承差异保留。下一张顺序卡为 G6-02/AF-036，本轮未开始。
+
+## 39. AF-036 / G6-02 真实集成校验恢复（2026-10-29）
+
+负责人批准按队列执行下一张卡、仅一张。本轮复跑 G6-02/AF-036，未启动 G6-03。开始实际基线为 `dev` @ `bf1e8f71942291e613b77f02c4379105ad12d76a`，继承工作区为 26 个 tracked 修改、8 个未跟踪文件；快照见 `.artifacts/af-036/retry-baseline-2026-10-29.json`，前序差异均保留。
+
+- 原环境阻塞证据 `run-aJ47Rw` 保留；恢复后 `pnpm run verify:task -- AF-036` 最终 `run-FnbF2H` exit 0。Node24/Prisma validate/ignored path/3655、3656 端口及真实 test PostgreSQL 身份两前置、API build、隔离 Next build、配置页面真实 HTTP/PostgreSQL/production route 测试全 exit 0；有效测试 6/6，0失败/跳过/todo。证据 `.artifacts/verification/AF-036/run-FnbF2H/report.json`。
+- `pnpm run lint && pnpm run typecheck` exit 0；收尾 `git diff --check` 和队列 JSON/AF036状态断言均 exit 0。未改 Schema、migration、API、页面实现、权限或审计 owner；Next build 对 `apps/web/tsconfig.json` 的生成改写已定向恢复。AF-036 本轮只更新执行记录、队列、规划摘要和本状态。
+- 真实测试写入仅在 AF-036 独立合成库 `aij_foundation_af036_test_d0c3467f10e3e803`，迁移/Seed与 HTTP 场景均执行；合成库及忽略账号文件保留。测试期间 API PID 47517（PPID 47165，CWD 本库 `apps/api`，命令本库 `dist/main.js`）和 Web 由本任务测试钩子停止。结束时 3655/3656/55432 无 listener，55433 仍由 Docker PostgreSQL 提供；未停容器或清库。
+- 人工准备钩子未运行；负责人统一人工验收与接收仍待执行。AF-025-A、NEXT-03统一验收与模块优化状态不变。完整人工入口和合成账号路径见 [AF-036执行记录](../execution/AF-036.md)。下一张队列卡 G6-03/AF-037，本轮未启动。
+- Git HEAD 未变；未 add/commit/push。AF-036记录、队列与本状态变更留在工作区，所有继承差异保留。
+
+## 40. AF-048 / G8-04 管理员与客户文件查看入口（代码校验完成）
+
+NEXT-04最后一张 G8-04 已完成代码和自动校验。客户分页列表只读取当前 project + 当前用户 owner；管理员列表/下载由 admin.file.read RBAC 保护并限制当前项目；共享 FileContentService 检验文件长度与 SHA-256，缺失/损坏对象 fail closed。后台路由 /auth/files 已通过隔离 production build。使用既有 FileAsset / 单一 LocalStorageAdapter 和 Prisma owner，无Schema/migration变更、无菜单自动创建/权限自动授予。
+
+最终 pnpm run verify:task -- AF-048 exit 0；真实 HTTP/PostgreSQL/本地文件测试 11/11，AF-047真实回归8/8，Seed/模块14/14；Prisma validate/generate、API/Web build、lint/typecheck 均exit 0。无失败/跳过/todo。报告 .artifacts/verification/AF-048/run-aFIpF2/report.json。失败尝试保留并已修复，详见 [AF-048执行记录](../execution/AF-048.md)。基线 dev@bf1e8f71942291e613b77f02c4379105ad12d76a；继承差异保留，未add/commit/push。固定3655/3656继承服务未触碰；测试只用随机隔离AF-048 test acceptance DB及合成对象，不清库、不连接轻企。统一负责人检查仍pending；NEXT-02人工验收暂缓但未接收，AF-025-A仍待确认。NEXT-05未获授权，停止在此。

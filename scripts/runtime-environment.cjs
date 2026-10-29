@@ -160,7 +160,7 @@ function acceptanceRecord(mode, id) {
   let record, owner;
   try { record = JSON.parse(readFileSync(path, "utf8")); owner = JSON.parse(readFileSync(p.stateFile, "utf8")); }
   catch { throw new DatabaseOperationError("Acceptance ownership record is missing or unreadable", 2); }
-  if (!["AF-010", "AF-011", "AF-012", "AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024", "AF-025-A", "AF-026", "AF-027", "AF-028", "AF-029", "AF-030", "AF-031", "AF-032", "AF-033", "AF-035", "AF-036", "AF-037", "AF-038"].includes(record.task) || record.id !== id || record.mode !== mode || record.ready !== true ||
+  if (!["AF-010", "AF-011", "AF-012", "AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024", "AF-025-A", "AF-026", "AF-027", "AF-028", "AF-029", "AF-030", "AF-031", "AF-032", "AF-033", "AF-035", "AF-036", "AF-037", "AF-038", "AF-039", "AF-040", "AF-041", "AF-042", "AF-043", "AF-044", "AF-045", "AF-046", "AF-047", "AF-048", "AF-049", "AF-050", "AF-051", "AF-052"].includes(record.task) || record.id !== id || record.mode !== mode || record.ready !== true ||
       record.repository !== repositoryRoot || record.database !== "aij_foundation_" + record.task.toLowerCase().replaceAll("-", "") + "_" + mode + "_" + id ||
       owner.repository !== repositoryRoot || owner.mode !== mode || owner.project !== p.project ||
       !/^[a-f0-9-]{36}$/.test(owner.instanceId) || record.instanceId !== owner.instanceId) {
@@ -316,6 +316,8 @@ function resolveRuntimeEnvironment(environment = process.env) {
   const clientAuth = environment.CLIENT_AUTH_ENABLED ?? "false";
   if (!["true", "false"].includes(clientAuth)) throw new Error("CLIENT_AUTH_ENABLED must be true or false");
   capabilities.clientAuth = clientAuth === "true";
+  const asyncRuntime = environment.ASYNC_RUNTIME_ENABLED ?? "false";
+  if (!["true", "false"].includes(asyncRuntime)) throw new Error("ASYNC_RUNTIME_ENABLED must be true or false");
   const selected = host && capabilities.database ? selectDatabaseEnvironment(appEnv === "test" ? "test" : "dev", environment, environment.DATABASE_ACCEPTANCE_ID) : environment;
   const config = resolveConfiguration({
     projectId, environment: appEnv, databaseAcceptanceId: environment.DATABASE_ACCEPTANCE_ID,
@@ -333,7 +335,7 @@ function resolveRuntimeEnvironment(environment = process.env) {
   const nodeEnv = environment.NODE_ENV || "development";
   if (!["development", "test", "production"].includes(nodeEnv)) throw new Error("NODE_ENV must be development, test or production");
   const runtime = Object.freeze({
-    ...config, nodeEnv, trustProxyHops: Number(hops)
+    ...config, nodeEnv, trustProxyHops: Number(hops), asyncRuntimeEnabled: asyncRuntime === "true"
   });
   isolationData.set(runtime, isolationData.get(config));
   return runtime;
@@ -354,8 +356,8 @@ function loadRuntimeEnvironment(environment = process.env) {
 
 function assertRuntimeCapabilities(config) {
   if (config.capabilities.clientAuth && !config.capabilities.database) throw new Error("Client auth requires the database capability");
-  if (config.capabilities.storage) throw new Error("Storage capability implementation has not been migrated");
   if (config.capabilities.auth && !config.capabilities.database) throw new Error("Administrator auth requires the database capability");
+  if (config.asyncRuntimeEnabled && (!config.capabilities.auth || !config.capabilities.database)) throw new Error("Async runtime requires administrator auth and the database capability");
 }
 
 module.exports = { repositoryRoot, resolveProjectConfiguration, assertProjectIsolation, assertRuntimeCapabilities, resolveRuntimeEnvironment, readRepositoryEnvironment, loadRuntimeEnvironment, DatabaseTargetError, resolveDatabaseEnvironment, DatabaseOperationError, profile, assertLocalPath, acceptanceRecord, resolveDatabaseTarget, readDatabaseEnvironment, readApplicationEnvironment };

@@ -140,10 +140,10 @@ test("test runtime never falls back to DATABASE_URL", () => {
     DATABASE_URL: databaseUrl("alpha", "development")
   }), /Database capability/);
 });
-test("administrator auth requires its database and storage remains unavailable", () => {
+test("administrator auth requires its database and local storage adapter capability is available", () => {
   const config = configure({ ...input(), capabilities: { auth: true }, secrets: authSecrets() }, options);
   assert.throws(() => environment.assertRuntimeCapabilities(config), /requires the database/);
-  assert.throws(() => environment.assertRuntimeCapabilities({ ...config, capabilities: { storage: true } }), /not been migrated/);
+  assert.doesNotThrow(() => environment.assertRuntimeCapabilities({ ...config, capabilities: { storage: true } }));
 });
 test("APP_ENV namespace is independent of framework production build mode and stays loopback", () => {
   assert.equal(runtime({ NODE_ENV: "production" }).namespace, "aij-foundation:development");

@@ -24,6 +24,7 @@ export class ClientAuthGuard implements CanActivate {
       claims = { sub: payload.sub, sessionId: payload.sessionId, tokenVersion: payload.tokenVersion };
     } catch { throw new UnauthorizedException("Invalid client session"); }
     request.client = await this.auth.authenticate(claims);
+    request.clientClaims = claims;
     return true;
   }
 }

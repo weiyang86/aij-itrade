@@ -1,5 +1,7 @@
 # 当前架构与工程边界
 
+2026-10-29 NEXT-05 / AF-049–AF-052 当前增量：唯一异步运行时 owner 为 `apps/api/src/async-runtime`，Job/Outbox/调度锁/幂等账本有本库迁移；服务只在认证、数据库已装配且显式启用时启动。实际 readiness/监控投影与受控重试/取消入口由管理 RBAC 保护，队列载荷、幂等键和原始错误不返回；真实 PostgreSQL lease、退避、幂等、副作用、HTTP 拒绝/恢复和关闭池校验已通过。外部 exactly-once、provider 接入和人工统一验收没有被本批证明。接口与配置边界见[异步运行时指南](../development/ASYNC_RUNTIME.md)及[AF-049–AF-052](../execution/AF-052.md)。以下旧状态按各自历史时间保留。
+
 2026-10-27 UI-1本批交付：负责人明确批准UI1-01–04，本地映射AF-026–029；四卡代码与自动门禁通过，**Trea待复核、人工待验**。AF-025-A保留待验，UI-2及AF-025-B未授权、未接续。管理员持久会话/失效、Cookie/CSRF和真实Web登录/退出已接入；当前入口与合成凭据获取见[浏览器指南](../development/ADMIN_BROWSER_AUTHENTICATION.md)，实际基线/差异/逐命令/服务见[AF-029](../execution/AF-029.md)。每30分钟续跑首卡后启用，批次结束已暂停。下文旧范围、无监听、未实现及PID均按日期保留历史。 管理员会话数据owner仍为core/auth；客户ClientAuthSession独立，唯一Prisma未复制。24模型/三条本库迁移，未引入Workspace/AI或插件实现。
 
 2026-10-20 AF-025-A当前增量：唯一ClientAuthModule按F00 M09抽取邮箱登录/持久会话/Guard；复用Prisma，独立客户JWT service/issuer/audience/host-only HttpOnly Cookie、严格Origin与DTO、当前DB身份/version/会话重验。登录及去敏AuditLog同事务；仅扩展已有安全查询投影的已知客户元数据。CLIENT_AUTH_ENABLED默认false，与管理员认证独立；没有客户logout/撤销/改密/同意/注册/找回/Workspace。Schema/迁移/依赖/Web保持，226+2及门禁通过；当前现场见[AF-025-A](../execution/AF-025-A.md)，下方增量均为历史。

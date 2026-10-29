@@ -12,6 +12,10 @@ import { ClientAuthModule } from "./client-auth/client-auth.module";
 import { ConfigurationModule } from "./configuration/configuration.module";
 import { DictionariesModule } from "./dictionaries/dictionaries.module";
 import { MenusModule } from "./menus/menus.module";
+import { FilesModule } from "./files/files.module";
+import { ClientFilesModule } from "./files/client-files.module";
+import { AdminFilesModule } from "./files/admin-files.module";
+import { AsyncRuntimeModule } from "./async-runtime/async-runtime.module";
 
 @Module({})
 export class AppModule {
@@ -22,8 +26,11 @@ export class AppModule {
       imports: [
         ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, load: [() => runtime] }),
         PluginRuntimeModule.forRoot(runtime.enabledPlugins), PrismaModule,
-        ...(runtime.capabilities.auth ? [AdminUsersModule, MenusModule, DictionariesModule, ConfigurationModule, AuditQueryModule] : []),
-        ...(runtime.capabilities.clientAuth ? [ClientAuthModule] : [])
+        ...(runtime.capabilities.auth ? [AdminUsersModule, MenusModule, DictionariesModule, ConfigurationModule, AuditQueryModule, ...(runtime.capabilities.storage ? [AdminFilesModule] : [])] : []),
+        ...(runtime.capabilities.clientAuth && runtime.capabilities.storage ? [ClientFilesModule] : []),
+        ...(runtime.capabilities.clientAuth && !runtime.capabilities.storage ? [ClientAuthModule] : []),
+        ...(runtime.capabilities.auth && runtime.capabilities.database ? [AsyncRuntimeModule] : []),
+        ...(runtime.capabilities.storage && !runtime.capabilities.clientAuth && !runtime.capabilities.auth ? [FilesModule] : [])
       ],
       controllers: [HealthController, ReadyController]
     };

@@ -21,6 +21,6 @@ import { CLIENT_JWT_SERVICE, CLIENT_SESSION_SECONDS, clientAudience, clientIssue
     } },
     ClientAuthService, ClientAuthGuard
   ],
-  exports: [ClientAuthService, ClientAuthGuard]
+  exports: [CLIENT_JWT_SERVICE, ClientAuthService, ClientAuthGuard]
 })
 export class ClientAuthModule {}

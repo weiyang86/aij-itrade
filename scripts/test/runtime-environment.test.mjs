@@ -12,6 +12,12 @@ test("AIJ defaults are independent loopback ports and an empty plugin set", () =
   assert.equal(config.apiPort, 3656);
   assert.equal(config.apiUrl, "http://localhost:3656/api");
   assert.deepEqual(config.enabledPlugins, []);
+  assert.equal(config.asyncRuntimeEnabled, false);
+});
+
+test("durable async runtime stays off by default and fails closed without auth/database", () => {
+  assert.throws(() => environment.resolveRuntimeEnvironment({ ASYNC_RUNTIME_ENABLED: "yes" }), /ASYNC_RUNTIME_ENABLED/);
+  assert.throws(() => environment.resolveRuntimeEnvironment({ ASYNC_RUNTIME_ENABLED: "true" }), /requires administrator auth and the database capability/);
 });
 
 test("old product ports and malformed port settings fail before startup", () => {

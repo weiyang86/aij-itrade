@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { acceptanceRecord, assertLocalPath, readDatabaseEnvironment, repositoryRoot, withDatabase } from "../database/connection.mjs";
 import { seedDatabase } from "../database/seed.mjs";
 
-export const UI2_TASKS = ["AF-030", "AF-031", "AF-032", "AF-033", "AF-035", "AF-036", "AF-037", "AF-038"];
+export const UI2_TASKS = ["AF-030", "AF-031", "AF-032", "AF-033", "AF-035", "AF-036", "AF-037", "AF-038", "AF-043"];
 const bcrypt = createRequire(join(repositoryRoot, "apps/api/package.json"))("bcryptjs");
 export async function prepareUi2Fixture(id, task) {
   assert.ok(UI2_TASKS.includes(task)); const lease = acceptanceRecord("test", id); assert.equal(lease.task, task);
@@ -44,7 +44,7 @@ export async function prepareUi2Fixture(id, task) {
       }
       const pages = [{ path: "/admin", title: "工作台", code: "aij.bootstrap.admin" }];
       if (task !== "AF-030") pages.push({ path: "/auth/admin-users", title: "管理员用户", code: "admin.user.manage" });
-      if (["AF-032", "AF-033"].includes(task)) pages.push({ path: "/auth/roles", title: "角色与权限", code: "admin.role.manage" });
+      if (["AF-032", "AF-033", "AF-043"].includes(task)) pages.push({ path: "/auth/roles", title: "角色与权限", code: "admin.role.manage" });
       if (task === "AF-035") pages.push({ path: "/auth/dictionaries", title: "字典分类", code: "admin.dict.manage" });
       if (task === "AF-036") pages.push({ path: "/auth/configuration", title: "项目配置", code: "admin.config.manage" });
       if (task === "AF-037") pages.push({ path: "/auth/secrets", title: "密钥引用", code: "admin.secret.manage" });

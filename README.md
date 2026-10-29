@@ -1,6 +1,8 @@
 # AIJ Foundation
 
-2026-10-28 UI-2批次交付：UI2-01至UI2-04（AF-030至AF-033）全部CODE_VERIFIED，负责人批次检查与人工验收仍待执行；旧Web/API进程阻塞已按负责人限定PID授权处置，真实基线仍为`dev@092295670115dae1db9acec6ed7f2944f95c1c73`。实际代码、API/页面/数据库影响、逐命令证据及AF-033本机入口见[UI-2交付记录](docs/execution/AF-033.md)，前序启动阻塞历史见[AF-030](docs/execution/AF-030.md)。30分钟续跑已暂停；不自动启动下一批。AF-025-A仍待验收。
+2026-10-29 当前批次：NEXT-04/G8-01至G8-04 已获授权，按依赖顺序开发；G8-01/AF-045 已代码校验通过，当前 G8-02/AF-046 进行中，整批上限4卡/12有效工程小时。NEXT-02的AF-043/044代码校验完成，统一人工验收/负责人接收经负责人同意延期，不标记为接收；AF-025-A仍待确认。NEXT-04未提交/推送，不接续其他批次。详见[当前状态](docs/current/CURRENT_STATE.md)、[批量开发工作流](docs/planning/BATCH_WORKFLOW.md)、[剩余任务Prompt](docs/planning/REMAINING_TASK_PROMPTS.md)。
+
+以下 UI-2 交付段落为历史快照，不代表 NEXT-03 的当前卡、服务或进程状态：
 
 2026-10-27 UI-2启动时的进程CWD阻塞已解除：负责人明确允许仅停止核验后的历史Web/API PID，Web收到SIGTERM，API按再次核验后明确批准的SIGKILL停止；未停止数据库/其他项目。见`.artifacts/ui-2/exception-stop-2026-10-28.json`和`exception-kill-2026-10-28.json`。此为恢复历史，不代表批次失败或被回退。
 
