@@ -880,3 +880,13 @@ AF-056 的开始基线为干净 `dev@99602aa1eaa72470bb73ae83a8d256d2b30455cb`�
 - 实际成功路径验证有效客户创建/选择所属 Workspace、B 客户作为 Alpha 的 MEMBER 获得仅有 `workspace.context.read`；拒绝路径验证匿名 401、foreign Workspace 403、伪造角色/权限/成员字段无效、跨 Workspace Membership ID 修改 404、admin/client cookie 与 Token 互相认证 401。该卡没有修改 production API、Schema、migration、页面或授权策略。
 - 只写新建随机验收库 `aij_foundation_af056_test_53c38c268373df84` 的合成数据，API 运行在 OS 临时 loopback 端口并已关闭。没有触碰 3655/3656 上的服务、没有清库、没有连接轻企来源。
 - AF-056 按卡片标题本地提交，不推送。NEXT-06 四卡代码校验完成，统一负责人检查/人工验收/接收 `PENDING`；NEXT-02 延期未接收，AF-025-A 待确认未接收。下一候选是 NEXT-07/G10-05，但仍 `PROPOSED_NOT_AUTHORIZED`，必须另行授权。
+
+## 44. 负责人统一验收归档（2026-10-30）
+
+负责人明确要求将 **AF-025-A、NEXT-02（AF-042/043/044）与 NEXT-07（AF-057/058）标记为负责人已验收通过，并提交、推送本次记录**。队列与各卡执行记录均已按此更新，状态为 `ACCEPTED_BY_OWNER_2026-10-30`。这次只归档负责人接受决定，不重跑实现或功能校验。
+
+- NEXT-02：AF-042、AF-043、AF-044此前已有代码校验通过记录；队列已从 `CODE_VERIFIED_OWNER_CHECK_PENDING` 更新为负责人验收通过。AF-043 的 loopback/curl 检查与浏览器人工交互当时未实际通过/未执行，负责人知情接受；记录为 `NOT_PERFORMED_OWNER_ACCEPTED`，不是浏览器通过证据。
+- NEXT-07：AF-057、AF-058此前已有代码校验、提交及推送记录；批次摘要此前错误停留在 `IN_PROGRESS` / G10-05。现修正为 AF-057/058 均完成且负责人验收通过，`currentCard=null`。AF-058 浏览器工具未能访问 loopback，页面人工操作未执行；负责人知情接受，未标为人工浏览器通过。
+- AF-025-A：负责人已验收 A 子卡。父 AF-025 仍未完成，AF-025-B 仍未指派；不把父任务状态一并改为完成。
+- Git：开始基线为 `dev@ca521b35d404ce71b6ef8f9b3480f3218ac46892`，与 `origin/dev` 同步且工作区干净。AF-025-A 实现已在祖先提交 `91b7d3d`，AF-042/043/044 已在祖先汇总提交 `ec9eedc`，AF-057/058 已在 `53d30b8` / `0e6eefb` 提交并推送；本次只提交验收记录、队列和当前状态文档，不重复提交实现。负责人明确授权将本次状态记录提交并向 `origin/dev` 推送；实际结果以提交及远端分支读取为准。`main`、数据库和服务不在本次改动范围。
+- NEXT-08 的负责人验收状态没有被本次决定覆盖；没有启动下一批。

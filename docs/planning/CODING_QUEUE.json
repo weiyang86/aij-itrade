@@ -25,8 +25,8 @@
       "G6-04/AF-038",
       "G7-01/AF-042"
     ],
-    "acceptanceOfAF025A": "PENDING_OWNER_CONFIRMATION",
-    "note": "G6-01/AF-035、G6-02/AF-036、G6-03/AF-037、G6-04/AF-038分别获单卡授权；各卡校验与环境限制见对应执行记录。NEXT-01整体仍未获批，其他批次不授权；不得自动接续。UI-1、UI-2、AF-025-A接收状态保持原记录。NEXT-03/G4-01至G4-03曾获单批授权，明确允许AF-025-A待验状态叠加但不接收；G4-01/AF-039已完成真实HTTP/数据库校验并获负责人确认代码验收。负责人现指示顺序继续完成G4-02/03，批末统一人工验收；模块优化另列为验收后的后续阶段。aij-ui-1仍暂停。 本次负责人泛化单卡指令仅授权G7-01/AF-042；NEXT-02整批仍未获批。 G7-01/AF-042经负责人“下一张可执行卡、仅一张”指令单卡授权且已CODE_VERIFIED；统一验收待执行，NEXT-02整批仍未获批。 Owner instruction 2026-10-29T06:01:42.683Z confirms NEXT-01 constituent cards are CODE_VERIFIED with unified acceptance still pending, and authorizes only NEXT-02 remaining G7-02/AF-043 and G7-03/AF-044; G7-01/AF-042 is already complete. That earlier instruction authorized no commit/push or NEXT-03+ at the time. Later owner instructions explicitly approved NEXT-04 G8-01 through G8-04 in dependency order, max 12 effective engineering hours, no commit/push; unified manual acceptance deferred, AF-025-A remains pending/not accepted. Owner instruction 2026-10-29 authorized NEXT-06 G10-01..04 as an overlay while NEXT-02 unified acceptance remains deferred and not accepted; AF-025-A remains pending/not accepted. Owner authorized one-time local consolidation commit ec9eedc1f271ebc735a2947293b090b494f1932b; no push. Owner instruction 2026-10-29 authorizes NEXT-06 G10-01..04; NEXT-02 unified check remains deferred/not accepted and AF-025-A remains pending/not accepted. Per-card local commit is required after code verification and record/queue update; do not push. Owner instruction 2026-10-29 confirms NEXT-06 owner check complete and explicitly authorizes NEXT-07 G10-05/G10-06; commits and push are authorized. NEXT-02 and AF-025-A acceptance states remain unchanged. Owner instruction 2026-10-30 explicitly authorizes NEXT-08 G12-01..G12-04, with local per-card commits and push after batch completion; this scope does not infer NEXT-07, NEXT-02 or AF-025-A acceptance.",
+    "acceptanceOfAF025A": "ACCEPTED_BY_OWNER_2026-10-30",
+    "note": "G6-01/AF-035、G6-02/AF-036、G6-03/AF-037、G6-04/AF-038分别获单卡授权；各卡校验与环境限制见对应执行记录。NEXT-01整体仍未获批，其他批次不授权；不得自动接续。UI-1、UI-2、AF-025-A接收状态保持原记录。NEXT-03/G4-01至G4-03曾获单批授权，明确允许AF-025-A待验状态叠加但不接收；G4-01/AF-039已完成真实HTTP/数据库校验并获负责人确认代码验收。负责人现指示顺序继续完成G4-02/03，批末统一人工验收；模块优化另列为验收后的后续阶段。aij-ui-1仍暂停。 本次负责人泛化单卡指令仅授权G7-01/AF-042；NEXT-02整批仍未获批。 G7-01/AF-042经负责人“下一张可执行卡、仅一张”指令单卡授权且已CODE_VERIFIED；统一验收待执行，NEXT-02整批仍未获批。 Owner instruction 2026-10-29T06:01:42.683Z confirms NEXT-01 constituent cards are CODE_VERIFIED with unified acceptance still pending, and authorizes only NEXT-02 remaining G7-02/AF-043 and G7-03/AF-044; G7-01/AF-042 is already complete. That earlier instruction authorized no commit/push or NEXT-03+ at the time. Later owner instructions explicitly approved NEXT-04 G8-01 through G8-04 in dependency order, max 12 effective engineering hours, no commit/push; unified manual acceptance deferred, AF-025-A remains pending/not accepted. Owner instruction 2026-10-29 authorized NEXT-06 G10-01..04 as an overlay while NEXT-02 unified acceptance remains deferred and not accepted; AF-025-A remains pending/not accepted. Owner authorized one-time local consolidation commit ec9eedc1f271ebc735a2947293b090b494f1932b; no push. Owner instruction 2026-10-29 authorizes NEXT-06 G10-01..04; NEXT-02 unified check remains deferred/not accepted and AF-025-A remains pending/not accepted. Per-card local commit is required after code verification and record/queue update; do not push. Owner instruction 2026-10-29 confirms NEXT-06 owner check complete and explicitly authorizes NEXT-07 G10-05/G10-06; commits and push are authorized. NEXT-02 and AF-025-A acceptance states remain unchanged. Owner instruction 2026-10-30 explicitly authorizes NEXT-08 G12-01..G12-04, with local per-card commits and push after batch completion; this scope does not infer NEXT-07, NEXT-02 or AF-025-A acceptance. Owner instruction 2026-10-30 explicitly accepts AF-025-A and NEXT-02 (AF-042/043/044) and NEXT-07 (AF-057/058). This supersedes earlier pending acceptance notes for those listed deliverables only. AF-043 and AF-058 browser observations were not performed; owner accepted the deliverables with those limitations recorded, not as browser-pass evidence. NEXT-08 acceptance is unchanged.",
     "acceptanceOfUI1": "PENDING_OWNER_CONFIRMATION",
     "acceptanceOfUI2": "ACCEPTED_BY_OWNER_2026-10-28"
   },
@@ -156,7 +156,8 @@
         "low": 4,
         "high": 5
       },
-      "status": "PROPOSED"
+      "status": "ACCEPTED_BY_OWNER_2026-10-30",
+      "statusNote": "NEXT-02 的 AF-042/043/044 均获负责人验收。AF-043 本机浏览器观察未执行，负责人知情接受；代码校验记录与本机浏览器观察分别标记。"
     },
     {
       "id": "G8",
@@ -183,8 +184,8 @@
         "low": 16,
         "high": 20
       },
-      "status": "CODE_VERIFIED_PENDING_OWNER_ACCEPTANCE",
-      "statusNote": "NEXT-07 的 AF-057、AF-058 代码校验通过。AF-058 本机浏览器观察受浏览器工具 loopback 策略限制，待负责人本机检查；批末负责人统一检查待执行。提交/推送按负责人授权进行，不表示正式接收。"
+      "status": "ACCEPTED_BY_OWNER_2026-10-30",
+      "statusNote": "NEXT-07 的 AF-057/058 均获负责人验收并已提交、推送。AF-058 浏览器观察未执行，负责人知情接受；不得将其描述为人工浏览器通过。"
     },
     {
       "id": "G11",
@@ -876,6 +877,22 @@
       },
       "writer": "STOPPED_AFTER_BATCH_HANDOFF",
       "note": "NEXT-02/NEXT-07 owner check and AF-025-A acceptance states were not changed; NEXT-09 remains unauthorized."
+    },
+    {
+      "batch": "OWNER_ACCEPTANCE_UPDATE_2026-10-30",
+      "cards": [
+        "AF-025-A",
+        "AF-042",
+        "AF-043",
+        "AF-044",
+        "AF-057",
+        "AF-058"
+      ],
+      "acceptedAt": "2026-10-30T07:31:56+08:00",
+      "status": "ACCEPTED_BY_OWNER_2026-10-30",
+      "source": "负责人当前聊天明确指示：这些任务都标记负责人已验收通过，且提交推送",
+      "browserObservations": "AF-043 and AF-058 browser observations were not performed; owner acceptance does not assert browser-pass evidence.",
+      "commitPush": "Owner authorized a documentation-only commit and fast-forward push for this state update; no implementation code is resubmitted."
     }
   ],
   "remainingBacklog": {
@@ -984,7 +1001,7 @@
         "G7-02",
         "G7-03"
       ],
-      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "status": "ACCEPTED_BY_OWNER_2026-10-30",
       "estimateHours": {
         "low": 4,
         "high": 5
@@ -1019,7 +1036,7 @@
         "noNextBatch": true
       },
       "executionStartedAt": "2026-10-29T06:01:42.683Z",
-      "statusUpdatedAt": "2026-10-29T06:01:42.683Z",
+      "statusUpdatedAt": "2026-10-30T07:31:56+08:00",
       "currentCard": null,
       "executionProgress": {
         "completed": [
@@ -1028,7 +1045,7 @@
           "G7-03/AF-044 CODE_VERIFIED"
         ],
         "remaining": [],
-        "ownerAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE",
+        "ownerAcceptance": "ACCEPTED_BY_OWNER_2026-10-30",
         "nextBatchAuthorized": false
       },
       "completedAt": "2026-10-29T06:26:20.615Z",
@@ -1045,6 +1062,14 @@
         "lint": "PASS",
         "typecheck": "PASS",
         "gitDiffCheck": "PASS"
+      },
+      "ownerAcceptance": "ACCEPTED_BY_OWNER_2026-10-30",
+      "ownerAcceptanceSource": "负责人明确指示：AF-042、AF-043、AF-044均验收通过；保留AF-043浏览器人工观察未执行的事实。",
+      "manualAcceptance": "OWNER_ACCEPTED_WITH_AF043_BROWSER_OBSERVATION_NOT_PERFORMED",
+      "ownerCommitPushAuthorization": {
+        "authorizedAt": "2026-10-30T07:31:56+08:00",
+        "source": "负责人当前聊天明确要求提交并推送验收状态归档",
+        "scope": "本次仅限验收记录、队列与CURRENT_STATE文档；不重提已推送代码"
       }
     },
     {
@@ -1249,7 +1274,7 @@
         "G10-05",
         "G10-06"
       ],
-      "status": "IN_PROGRESS",
+      "status": "ACCEPTED_BY_OWNER_2026-10-30",
       "estimateHours": {
         "low": 6,
         "high": 8
@@ -1280,17 +1305,22 @@
         "push": true,
         "noNextBatch": true
       },
-      "currentCard": "G10-05/AF-057",
+      "currentCard": null,
       "executionProgress": {
-        "completed": [],
-        "current": "G10-05/AF-057",
-        "remaining": [
-          "G10-06/AF-058"
+        "completed": [
+          "G10-05/AF-057 CODE_VERIFIED and previously committed/pushed",
+          "G10-06/AF-058 CODE_VERIFIED and previously committed/pushed"
         ],
-        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+        "current": null,
+        "remaining": [],
+        "ownerAcceptance": "ACCEPTED_BY_OWNER_2026-10-30"
       },
       "budgetHours": 8,
-      "budgetNote": "估时6–8小时；单卡超过4有效工程小时先拆卡。"
+      "budgetNote": "估时6–8小时；单卡超过4有效工程小时先拆卡。",
+      "statusUpdatedAt": "2026-10-30T07:31:56+08:00",
+      "manualAcceptance": "OWNER_ACCEPTED_WITH_AF058_BROWSER_OBSERVATION_NOT_PERFORMED",
+      "ownerAcceptance": "ACCEPTED_BY_OWNER_2026-10-30",
+      "ownerAcceptanceSource": "负责人明确指示：AF-057、AF-058验收通过；保留AF-058浏览器人工观察未执行的事实。"
     },
     {
       "id": "NEXT-08",
@@ -2431,7 +2461,7 @@
       "state": "OWNER_CHECK_PENDING",
       "git": "dev @ bf1e8f71942291e613b77f02c4379105ad12d76a；开始30个tracked修改和8个未跟踪差异完整保留，本卡新添AF-042记录/测试两项未跟踪文件；无暂存、提交或推送。",
       "retryBaseline": ".artifacts/af-042/baseline.json",
-      "manualAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE",
+      "manualAcceptance": "OWNER_ACCEPTED; no separate re-run was performed for this acceptance update",
       "evidence": {
         "baseline": ".artifacts/af-042/baseline.json",
         "finalVerify": ".artifacts/verification/AF-042/run-zlCOnW/report.json",
@@ -2446,7 +2476,11 @@
         "alias": "G7-02",
         "formalTaskId": "UNASSIGNED",
         "authorization": "NOT_YET_GRANTED; NEXT-02 remains PROPOSED_NOT_AUTHORIZED"
-      }
+      },
+      "ownerAcceptance": "ACCEPTED_BY_OWNER_2026-10-30",
+      "ownerAcceptanceAt": "2026-10-30T07:31:56+08:00",
+      "ownerAcceptanceSource": "负责人明确指示将本卡列为已验收通过",
+      "ownerAction": "Owner accepted on 2026-10-30; no additional manual/browser check was recorded in this update."
     },
     {
       "alias": "G7-02",
@@ -2465,7 +2499,7 @@
         "evidence": ".artifacts/next-02/baseline.json"
       },
       "executionRecord": "docs/execution/AF-043.md",
-      "ownerAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE",
+      "ownerAcceptance": "ACCEPTED_BY_OWNER_2026-10-30",
       "verification": {
         "report": ".artifacts/verification/AF-043/run-XU9fei/report.json",
         "effectiveTests": 60,
@@ -2474,7 +2508,7 @@
         "todo": 0,
         "lint": "PASS",
         "typecheck": "PASS",
-        "browserInteraction": "PENDING_OWNER_MANUAL_CHECK",
+        "browserInteraction": "NOT_PERFORMED_OWNER_ACCEPTED",
         "finalRunnerRegression": {
           "report": "direct final command; no saved report",
           "command": "node --test scripts/verification/runner.test.mjs",
@@ -2500,9 +2534,12 @@
             "curl": "exit 7 for both URLs",
             "ps": "EPERM"
           },
-          "ownerBrowserInteraction": "PENDING_UNIFIED_OWNER_ACCEPTANCE"
+          "ownerBrowserInteraction": "NOT_PERFORMED_OWNER_ACCEPTED"
         }
-      }
+      },
+      "ownerAcceptanceAt": "2026-10-30T07:31:56+08:00",
+      "ownerAcceptanceSource": "负责人明确指示将本卡列为已验收通过",
+      "manualAcceptance": "NOT_PERFORMED_OWNER_ACCEPTED"
     },
     {
       "alias": "G7-03",
@@ -2521,7 +2558,7 @@
         "evidence": ".artifacts/next-02/baseline.json"
       },
       "executionRecord": "docs/execution/AF-044.md",
-      "ownerAcceptance": "PENDING_UNIFIED_OWNER_ACCEPTANCE",
+      "ownerAcceptance": "ACCEPTED_BY_OWNER_2026-10-30",
       "verification": {
         "report": ".artifacts/verification/AF-044/run-VJsb5B/report.json",
         "effectiveTests": 6,
@@ -2542,7 +2579,11 @@
           "skipped": 0,
           "todo": 0
         }
-      }
+      },
+      "ownerAcceptanceAt": "2026-10-30T07:31:56+08:00",
+      "ownerAcceptanceSource": "负责人明确指示将本卡列为已验收通过",
+      "manualAcceptance": "OWNER_ACCEPTED; original automated HTTP/DB evidence not rerun for this acceptance update",
+      "ownerAction": "Owner accepted on 2026-10-30; this record does not claim a new HTTP/DB run."
     },
     {
       "alias": "G8-01",
@@ -3236,7 +3277,7 @@
         "untracked": 0
       },
       "executionRecord": "docs/execution/AF-057.md",
-      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "ownerAcceptance": "ACCEPTED_BY_OWNER_2026-10-30",
       "startedAt": "2026-10-29T13:58:55.743Z",
       "completedAt": "2026-10-29T14:20:22.663Z",
       "verification": {
@@ -3316,7 +3357,9 @@
           "remoteRef": "origin/dev"
         },
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
-      }
+      },
+      "ownerAcceptanceAt": "2026-10-30T07:31:56+08:00",
+      "ownerAcceptanceSource": "负责人明确指示将本卡列为已验收通过"
     },
     {
       "alias": "G10-06",
@@ -3329,7 +3372,7 @@
         "scope": "仅G10-06真实浏览器多账号、租户隔离、退出与会话失效回归"
       },
       "executionRecord": "docs/execution/AF-058.md",
-      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "ownerAcceptance": "ACCEPTED_BY_OWNER_2026-10-30",
       "startedAt": "2026-10-29T14:24:26.292Z",
       "baseline": {
         "branch": "dev",
@@ -3397,13 +3440,14 @@
         ]
       },
       "manualAcceptance": {
-        "status": "PENDING_OWNER_BROWSER_CHECK",
+        "status": "NOT_PERFORMED_OWNER_ACCEPTED",
         "reason": "The computer-use browser could not access this task-owned 127.0.0.1 URL due browser URL policy/connection refusal; no policy workaround was attempted.",
         "evidence": [
           ".artifacts/af-058/manual-83ac94f5342f8a9d.json",
           ".artifacts/af-058/manual.json"
         ],
-        "services": "Task-owned API/Web session stopped via its terminal; fixed ports 3655/3656 were untouched."
+        "services": "Task-owned API/Web session stopped via its terminal; fixed ports 3655/3656 were untouched.",
+        "ownerDisposition": "Owner accepted the deliverable while aware the browser interaction was not completed."
       },
       "git": {
         "branch": "dev",
@@ -3417,7 +3461,9 @@
         },
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "status": "PUSHED"
-      }
+      },
+      "ownerAcceptanceAt": "2026-10-30T07:31:56+08:00",
+      "ownerAcceptanceSource": "负责人明确指示将本卡列为已验收通过"
     },
     {
       "alias": "G12-01",
@@ -3871,5 +3917,30 @@
       "G12-03": "AF-061",
       "G12-04": "AF-062"
     }
-  }
+  },
+  "ownerAcceptanceRecords": [
+    {
+      "acceptedAt": "2026-10-30T07:31:56+08:00",
+      "source": "负责人当前聊天明确指示：这些任务都标记负责人已验收通过，且提交推送",
+      "scope": [
+        "AF-025-A",
+        "NEXT-02",
+        "NEXT-07"
+      ],
+      "cards": [
+        "AF-025-A",
+        "AF-042",
+        "AF-043",
+        "AF-044",
+        "AF-057",
+        "AF-058"
+      ],
+      "status": "ACCEPTED_BY_OWNER_2026-10-30",
+      "browserObservations": {
+        "AF-043": "NOT_PERFORMED_OWNER_ACCEPTED; prior loopback/browser check was not verified",
+        "AF-058": "NOT_PERFORMED_OWNER_ACCEPTED; browser tool could not access loopback"
+      },
+      "commitPush": "Owner authorized a documentation-only commit and fast-forward push for this acceptance update; no implementation code is resubmitted."
+    }
+  ]
 }
