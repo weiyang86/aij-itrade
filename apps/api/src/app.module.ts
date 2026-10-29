@@ -8,6 +8,7 @@ import { ReadyController } from "./ready.controller";
 import { AdminUsersModule } from "./admin/admin-users.module";
 import { AuditQueryModule } from "./audit-log/audit-query.module";
 import { ClientAuthModule } from "./client-auth/client-auth.module";
+import { ClientWorkspacesModule } from "./client-workspaces/client-workspaces.module";
 
 import { ConfigurationModule } from "./configuration/configuration.module";
 import { DictionariesModule } from "./dictionaries/dictionaries.module";
@@ -29,6 +30,7 @@ export class AppModule {
         ...(runtime.capabilities.auth ? [AdminUsersModule, MenusModule, DictionariesModule, ConfigurationModule, AuditQueryModule, ...(runtime.capabilities.storage ? [AdminFilesModule] : [])] : []),
         ...(runtime.capabilities.clientAuth && runtime.capabilities.storage ? [ClientFilesModule] : []),
         ...(runtime.capabilities.clientAuth && !runtime.capabilities.storage ? [ClientAuthModule] : []),
+        ...(runtime.capabilities.clientAuth ? [ClientWorkspacesModule] : []),
         ...(runtime.capabilities.auth && runtime.capabilities.database ? [AsyncRuntimeModule] : []),
         ...(runtime.capabilities.storage && !runtime.capabilities.clientAuth && !runtime.capabilities.auth ? [FilesModule] : [])
       ],

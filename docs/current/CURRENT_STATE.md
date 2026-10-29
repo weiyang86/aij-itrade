@@ -1,4 +1,17 @@
-# 当前执行状态（2026-10-29 NEXT-05 代码校验完成，等待统一负责人检查）
+# 当前执行状态（2026-10-29 NEXT-06 / G10-02 已代码校验，继续授权批次）
+
+负责人已批准 NEXT-06 的 G10-01 至 G10-04，最多 4 卡/12 有效工程小时；AF-053/G10-01 和 AF-054/G10-02 已 `CODE_VERIFIED`。统一负责人检查与接收待批末执行，代码校验和本地提交均不等于负责人接收。NEXT-02 统一验收仍延期、未接收；AF-025-A 仍待确认、未接收。当前卡推进 G10-03/AF-055，不进入 NEXT-07。
+
+- AF-053/G10-01 Schema 与独立迁移：真实 PostgreSQL、validate/generate、API build、lint/typecheck 全通过；本地提交 `4ad6400`，未推送。详见 [AF-053](../execution/AF-053.md)。
+- AF-054/G10-02 Workspace 上下文解析与默认拒绝 Guard：`pnpm run verify:task -- AF-054` exit 0；9/9 结构化真实 HTTP/数据库用例通过，API build、lint/typecheck 均 exit 0。新库 `aij_foundation_af054_test_728be2cf9e84d84e` 只含本卡合成客户、Workspace、角色、权限和成员记录；证据 `.artifacts/verification/AF-054/run-UETJDG/report.json` 与 `.artifacts/af-054/workspace-context-728be2cf9e84d84e.json`。`GET /api/client/workspaces/context` 要求客户会话、`x-aij-workspace-id` 对应有效成员关系和 `workspace.context.read`；每请求从 DB 读取，伪造 Workspace/Role/Permission 不能扩大授权。Schema/migration、管理员 API、UI 未改。
+- 普通沙箱下 test DB 只读检查遇 EPERM（exit 3）；受限本机执行通道下同一 `db:check -- test` exit 0，确认本库 `127.0.0.1:55433/aij_foundation_test` 及数据库/user/sessionUser 身份匹配。测试 HTTP 绑定 OS 临时端口 `127.0.0.1:0` 并随 app.close 结束；没有检查或停止 3655/3656 上的继承服务，没有 dev DB 写入。无常驻人工观察 URL。
+- AF-054 文档与接口约定见 [客户 Workspace Schema/上下文](../development/CUSTOMER_WORKSPACE_SCHEMA.md)；完整范围、命令和未验项见 [AF-054](../execution/AF-054.md)。AF-054 的卡片提交依队列标题执行，不推送。
+
+批次基线 `dev@ec9eedc1f271ebc735a2947293b090b494f1932b`，NEXT-06 批次开工时工作区干净；AF-053 已独立提交 `4ad640090cb6f7fb40aecbcf777b290867b5592b`。AF-054 卡内起始基线干净 `dev@4ad640090cb6f7fb40aecbcf777b290867b5592b`，见 `.artifacts/next-06/AF-054-baseline.json`。轻企来源与原数据库未访问；无 reset/drop/down-v/清卷。负责人统一验收之后批次收口。
+
+## 历史状态快照（NEXT-05及更早）
+
+## NEXT-05 历史快照（2026-10-29 代码校验完成时）
 
 负责人批准 NEXT-05 的 G9-01/AF-049 至 G9-04/AF-052，四卡依赖顺序均已完成代码校验，批次状态 `CODE_VERIFIED_OWNER_CHECK_PENDING`。本批自动校验共 21 项结构化 HTTP/数据库断言，0 fail/skip/todo；统一负责人检查和接收仍待执行。NEXT-02 统一验收继续暂缓、未接收；AF-025-A 仍待确认、未接收。
 

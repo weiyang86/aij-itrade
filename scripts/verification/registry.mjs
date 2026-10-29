@@ -1191,3 +1191,42 @@ taskRegistry["AF-053"] = {
     { id: "typecheck", kind: "check", command: ["pnpm", "run", "typecheck"], files: [...g10Files, "apps/api/package.json", "pnpm-lock.yaml"], verification: ["API, API test types and Web workspaces complete real typechecks with the new Prisma client"], effects: artifactOnly }
   ]
 };
+
+const g10ContextFiles = [
+  ...g10Files,
+  "apps/api/src/app.module.ts",
+  "apps/api/src/client-auth/client-auth.security.ts",
+  "apps/api/src/client-workspaces/client-workspace-context.controller.ts",
+  "apps/api/src/client-workspaces/client-workspace-permission.decorator.ts",
+  "apps/api/src/client-workspaces/client-workspaces.module.ts",
+  "apps/api/src/client-workspaces/workspace-context.guard.ts",
+  "apps/api/src/client-workspaces/workspace-context.service.ts",
+  "scripts/database/seed.mjs",
+  "scripts/verification/auth-support.mjs",
+  "scripts/verification/client-auth-fixture.mjs",
+  "scripts/verification/workspace-context-fixture.mjs",
+  "scripts/verification/workspace-context.test.mjs"
+];
+
+taskRegistry["AF-054"] = {
+  title: "Workspace上下文解析与默认拒绝Guard",
+  prerequisites: [{
+    id: "previous-card-code-verified",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const t=q.taskExecutions.find(x=>x.formalTaskId==='AF-053');assert.equal(t?.status,'CODE_VERIFIED');assert.equal(q.activeRun?.batch,'NEXT-06');assert.ok(q.activeRun.authorizedCards.includes('G10-02/AF-054'));assert.match(readFileSync('docs/execution/AF-053.md','utf8'),/^# AF-053[\\s\\S]*?状态：CODE_VERIFIED/m);console.log('AF-053 prerequisite: CODE_VERIFIED');"],
+    files: ["docs/execution/AF-053.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["G10-01/AF-053 execution record and queue both remain CODE_VERIFIED; only the explicitly authorized NEXT-06 card proceeds"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {checkDatabase} from './scripts/database/connection.mjs';const r=await checkDatabase('test');assert.equal(r.target.host,'127.0.0.1');assert.equal(r.target.port,55433);assert.equal(r.target.database,'aij_foundation_test');assert.equal(r.identity.database,r.target.database);assert.equal(r.identity.user,r.target.user);assert.equal(r.identity.sessionUser,r.target.user);assert.equal(r.identity.serverPort,5432);console.log(JSON.stringify({status:r.status,target:{host:r.target.host,port:r.target.port,database:r.target.database,user:r.target.user},identity:{database:r.identity.database,user:r.identity.user,serverPort:r.identity.serverPort}}));"],
+    files: ["scripts/database/connection.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Read-only connection confirms this repository's loopback test PostgreSQL identity before any AF-054 acceptance database is created"],
+    effects: { ...artifactOnly, services: ["local PostgreSQL test target:127.0.0.1:55433"] }
+  }],
+  steps: [
+    { id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"], files: g10ContextFiles, verification: ["Compile the client Workspace module, guard and controller against the existing Prisma owner; no Schema/migration change"], effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] } },
+    { id: "workspace-context-http-guard", kind: "node-test", timeoutMs: 300000, command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/workspace-context.test.mjs"], testFiles: ["scripts/verification/workspace-context.test.mjs"], files: g10ContextFiles, verification: ["Real Nest HTTP on OS-selected loopback port and random AF-054 PostgreSQL DB: client session required; only active same-Workspace membership, active Workspace/role and assigned active required permission resolves; client-supplied workspace/role/permission hints never grant; missing policy denies; revoked session/admin identity reject; changes re-read per request; pool closes"], effects: { ...g10Effects, services: [...g10Effects.services, "owned ephemeral loopback API:127.0.0.1:0"] } },
+    { id: "lint", kind: "check", command: ["pnpm", "run", "lint"], files: g10ContextFiles, verification: ["Repository ESLint zero warnings for AF-054 implementation and registry"], effects: artifactOnly },
+    { id: "typecheck", kind: "check", command: ["pnpm", "run", "typecheck"], files: g10ContextFiles, verification: ["API, API test types and Web workspaces complete real typechecks against the generated Workspace schema"], effects: artifactOnly }
+  ]
+};

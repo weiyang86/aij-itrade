@@ -18,4 +18,17 @@ export function expiredClientCookieHeader(name: string, production: boolean): st
 }
 export type ClientPrincipal = Readonly<{ id: string; email: string | null; nickname: string }>;
 export type ClientClaims = Readonly<{ sub: string; sessionId: string; tokenVersion: number }>;
-export type ClientRequest = IncomingMessage & { client?: ClientPrincipal; clientClaims?: ClientClaims; correlationId?: string };
+export type ClientWorkspaceContext = Readonly<{
+  workspaceId: string;
+  workspaceCode: string;
+  workspaceName: string;
+  roleId: string;
+  roleCode: string;
+  permissions: readonly string[];
+}>;
+export type ClientRequest = IncomingMessage & {
+  client?: ClientPrincipal;
+  clientClaims?: ClientClaims;
+  workspaceContext?: ClientWorkspaceContext;
+  correlationId?: string;
+};

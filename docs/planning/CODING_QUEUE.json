@@ -182,7 +182,7 @@
         "high": 20
       },
       "status": "IN_PROGRESS",
-      "statusNote": "NEXT-06 G10-01/AF-053已CODE_VERIFIED；当前批次继续G10-02/AF-054，批末统一负责人检查待执行。NEXT-02及AF-025-A未接收。"
+      "statusNote": "NEXT-06 G10-01/AF-053、G10-02/AF-054均CODE_VERIFIED；当前继续G10-03/AF-055，批末统一负责人检查待执行。NEXT-02及AF-025-A未接收。"
     },
     {
       "id": "G11",
@@ -631,7 +631,7 @@
     "PARTIALLY_ACCEPTED"
   ],
   "nextAfterAuthorizedBatches": "按REMAINING_TASK_PROMPTS.md的依赖顺序逐批另行批准；G4需AF-025-A接收或本批明确批准叠加，G19需先选定场景。",
-  "status": "NEXT06_G10-01_CODE_VERIFIED",
+  "status": "NEXT06_G10-02_CODE_VERIFIED",
   "activeRun": {
     "batch": "NEXT-06",
     "authorizedCards": [
@@ -653,14 +653,15 @@
     "commit": true,
     "push": false,
     "completedInRun": [
-      "G10-01/AF-053"
+      "G10-01/AF-053",
+      "G10-02/AF-054"
     ],
-    "status": "G10-01_CODE_VERIFIED_CONTINUING",
-    "effectiveHoursUsed": 0.5,
+    "status": "G10-02_CODE_VERIFIED_CONTINUING",
+    "effectiveHoursUsed": 1,
     "effectiveHoursBasis": "估算有效编码与校验时间，不计等待；批次上限12小时",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
     "nextBatchAuthorized": false,
-    "lastCardCompletedAt": "2026-10-29T12:34:02.377Z"
+    "lastCardCompletedAt": "2026-10-29T12:53:30.934Z"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -2859,13 +2860,69 @@
         "remediation": "Added AF-053 to both protected acceptance task allowlists; passed the acceptance-specific environment into the DB guard; updated the prior client identity type assertion to expect the newly owned Workspace membership field. Final full task rerun passed."
       },
       "completedAt": "2026-10-29T12:34:02.377Z"
+    },
+    {
+      "alias": "G10-02",
+      "formalTaskId": "AF-054",
+      "title": "Workspace上下文解析与默认拒绝Guard",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "batch": "NEXT-06",
+        "approvedAt": "2026-10-29T12:26:05Z",
+        "scope": "仅 NEXT-06 G10-01 至 G10-04；允许 NEXT-02 待验状态叠加但不接收；AF-025-A仍待确认；逐卡本地提交，不推送"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "4ad640090cb6f7fb40aecbcf777b290867b5592b",
+        "evidence": ".artifacts/next-06/AF-054-baseline.json",
+        "prerequisite": "G10-01/AF-053 CODE_VERIFIED; NEXT-02 code verified with owner acceptance deferred; AF-025-A pending/not accepted",
+        "staged": false,
+        "trackedModified": 0,
+        "untracked": 0
+      },
+      "executionRecord": "docs/execution/AF-054.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "verification": {
+        "registered": true,
+        "status": "PASS",
+        "tests": 9,
+        "testFailures": 0,
+        "skipped": 0,
+        "todo": 0,
+        "steps": [
+          "previous-card-code-verified",
+          "test-database-target",
+          "api-build",
+          "workspace-context-http-guard",
+          "lint",
+          "typecheck"
+        ],
+        "stepExitCodes": {
+          "previous-card-code-verified": 0,
+          "test-database-target": 0,
+          "api-build": 0,
+          "workspace-context-http-guard": 0,
+          "lint": 0,
+          "typecheck": 0
+        },
+        "testFiles": [
+          "scripts/verification/workspace-context.test.mjs"
+        ],
+        "report": ".artifacts/verification/AF-054/run-UETJDG/report.json",
+        "startedAt": "2026-10-29T12:52:51.431Z",
+        "completedAt": "2026-10-29T12:53:30.934Z",
+        "failedAttempts": [],
+        "remediation": null
+      },
+      "startedAt": "2026-10-29T12:48:51.452Z",
+      "completedAt": "2026-10-29T12:53:30.934Z"
     }
   ],
-  "nextCardCandidate": "G10-02/AF-054",
+  "nextCardCandidate": "G10-03/AF-055",
   "nextAuthorizedWork": {
     "batch": "NEXT-06",
-    "card": "G10-02/AF-054",
-    "title": "Workspace上下文解析与默认拒绝Guard"
+    "card": "G10-03/AF-055",
+    "title": "Workspace/Membership CRUD与角色绑定、并发状态保护"
   },
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-29",
