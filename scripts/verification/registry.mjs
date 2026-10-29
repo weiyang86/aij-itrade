@@ -1230,3 +1230,91 @@ taskRegistry["AF-054"] = {
     { id: "typecheck", kind: "check", command: ["pnpm", "run", "typecheck"], files: g10ContextFiles, verification: ["API, API test types and Web workspaces complete real typechecks against the generated Workspace schema"], effects: artifactOnly }
   ]
 };
+
+const g10ManagementFiles = [
+  ...g10ContextFiles,
+  "apps/api/src/client-workspaces/client-workspace-context.controller.ts",
+  "apps/api/src/client-workspaces/client-workspace-management.controller.ts",
+  "apps/api/src/client-workspaces/client-workspace-management.service.ts",
+  "apps/api/src/client-workspaces/client-workspace-permissions.ts",
+  "apps/api/src/client-workspaces/client-workspace.dto.ts",
+  "apps/api/src/client-workspaces/client-workspaces.module.ts",
+  "scripts/runtime-environment.cjs",
+  "scripts/database/migration.mjs",
+  "scripts/database/seed.mjs",
+  "scripts/verification/auth-support.mjs",
+  "scripts/verification/client-auth-fixture.mjs",
+  "scripts/verification/workspace-management-fixture.mjs",
+  "scripts/verification/workspace-management.test.mjs",
+  "scripts/verification/registry.mjs"
+];
+const g10ManagementEffects = {
+  writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/", ".local-data/auth/"],
+  services: ["local PostgreSQL test target:127.0.0.1:55433", "random task-owned logical acceptance databases", "owned ephemeral Nest HTTP hosts:127.0.0.1:0"],
+  testDatabase: true,
+  uniqueWriter: false
+};
+taskRegistry["AF-055"] = {
+  title: "Workspace/Membership CRUD与角色绑定、并发状态保护",
+  prerequisites: [{
+    id: "previous-card-code-verified",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const t=q.taskExecutions.find(x=>x.formalTaskId==='AF-054');assert.equal(t?.status,'CODE_VERIFIED');assert.equal(q.activeRun?.batch,'NEXT-06');assert.ok(q.activeRun.authorizedCards.includes('G10-03/AF-055'));assert.match(readFileSync('docs/execution/AF-054.md','utf8'),/^# AF-054[\\s\\S]*?状态：`?CODE_VERIFIED`?/m);console.log('AF-054 prerequisite: CODE_VERIFIED');"],
+    files: ["docs/execution/AF-054.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["G10-02/AF-054 real DB/HTTP workspace context guard is CODE_VERIFIED; G10-03 is explicitly authorized in NEXT-06; pending owner acceptance remains pending"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {checkDatabase} from './scripts/database/connection.mjs';const r=await checkDatabase('test');assert.equal(r.target.host,'127.0.0.1');assert.equal(r.target.port,55433);assert.equal(r.target.database,'aij_foundation_test');assert.equal(r.target.user,'aij_foundation_test');assert.equal(r.identity.database,r.target.database);assert.equal(r.identity.user,r.target.user);assert.equal(r.identity.sessionUser,r.target.user);assert.equal(r.identity.serverPort,5432);console.log(JSON.stringify({status:r.status,target:{host:r.target.host,port:r.target.port,database:r.target.database,user:r.target.user},identity:{database:r.identity.database,user:r.identity.user,sessionUser:r.identity.sessionUser,serverPort:r.identity.serverPort}}));"],
+    files: ["scripts/database/connection.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Read-only identity check confirms the repository's loopback test PostgreSQL and configured role before a newly recorded random AF-055 acceptance database is created; fixed host API ports are not used or stopped"],
+    effects: { writes: [".artifacts/"], services: ["local PostgreSQL test target:127.0.0.1:55433"], testDatabase: false, uniqueWriter: false }
+  }],
+  steps: [{
+    id: "target-runtime-seed-regression",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/test/runtime-environment.test.mjs", "scripts/test/project-configuration.test.mjs", "scripts/test/database-target.test.mjs", "scripts/verification/migration-cli.test.mjs", "scripts/verification/seed-cli.test.mjs"],
+    testFiles: ["scripts/test/runtime-environment.test.mjs", "scripts/test/project-configuration.test.mjs", "scripts/test/database-target.test.mjs", "scripts/verification/migration-cli.test.mjs", "scripts/verification/seed-cli.test.mjs"],
+    files: g10ManagementFiles,
+    verification: ["Actual target/runtime/acceptance CLI regression: only explicitly registered AF IDs can create logical databases or seed; AF-055 may use only its newly recorded test lease; unknown task and dev/test target confusion remain rejected"],
+    effects: artifactOnly
+  }, {
+    id: "api-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: g10ManagementFiles,
+    verification: ["Build the sole Nest ClientWorkspacesModule/controller/service using existing Prisma, customer session, and WorkspaceContextGuard; no new schema, migration, duplicate auth service, or business relation"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "workspace-context-http-database-regression",
+    kind: "node-test",
+    timeoutMs: 300000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/workspace-context.test.mjs"],
+    testFiles: ["scripts/verification/workspace-context.test.mjs"],
+    files: g10ManagementFiles,
+    verification: ["Previous AF-054 real Nest HTTP/PostgreSQL regression: customer session and valid context succeeds, unauthenticated/forged identity/foreign workspace/missing permission/inactive membership or role reject; role and permission re-read is immediate and pool closes"],
+    effects: g10ManagementEffects
+  }, {
+    id: "workspace-management-http-database",
+    kind: "node-test",
+    timeoutMs: 300000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/workspace-management.test.mjs"],
+    testFiles: ["scripts/verification/workspace-management.test.mjs"],
+    files: g10ManagementFiles,
+    verification: ["Real Nest HTTP on OS-selected loopback port plus a random task-owned PostgreSQL database: create/list/rename Workspace, idempotent retry, default generic owner/member roles and permission grants, member paging/add/role/status/reactivation/leave, non-manager and over-delegation 403, cross-workspace ID denial, owner-retention lock serializes concurrent leaves, status/grant changes affect next request, audit writes are credential-free, and Prisma pool closes"],
+    effects: g10ManagementEffects
+  }, {
+    id: "lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: g10ManagementFiles,
+    verification: ["Repository ESLint completes with zero warnings for AF-055 implementation, fixture, test and registry"],
+    effects: artifactOnly
+  }, {
+    id: "typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: g10ManagementFiles,
+    verification: ["API production/test TypeScript and Web typecheck complete against the existing generated Workspace Prisma client"],
+    effects: artifactOnly
+  }]
+};

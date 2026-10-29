@@ -182,7 +182,7 @@
         "high": 20
       },
       "status": "IN_PROGRESS",
-      "statusNote": "NEXT-06 G10-01/AF-053、G10-02/AF-054均CODE_VERIFIED；当前继续G10-03/AF-055，批末统一负责人检查待执行。NEXT-02及AF-025-A未接收。"
+      "statusNote": "NEXT-06 G10-01/AF-053、G10-02/AF-054、G10-03/AF-055均CODE_VERIFIED；进入G10-04/AF-056，批末统一负责人检查待执行。NEXT-02及AF-025-A未接收。"
     },
     {
       "id": "G11",
@@ -631,7 +631,7 @@
     "PARTIALLY_ACCEPTED"
   ],
   "nextAfterAuthorizedBatches": "按REMAINING_TASK_PROMPTS.md的依赖顺序逐批另行批准；G4需AF-025-A接收或本批明确批准叠加，G19需先选定场景。",
-  "status": "NEXT06_G10-02_CODE_VERIFIED",
+  "status": "NEXT06_G10-03_CODE_VERIFIED",
   "activeRun": {
     "batch": "NEXT-06",
     "authorizedCards": [
@@ -654,14 +654,16 @@
     "push": false,
     "completedInRun": [
       "G10-01/AF-053",
-      "G10-02/AF-054"
+      "G10-02/AF-054",
+      "G10-03/AF-055"
     ],
-    "status": "G10-02_CODE_VERIFIED_CONTINUING",
-    "effectiveHoursUsed": 1,
-    "effectiveHoursBasis": "估算有效编码与校验时间，不计等待；批次上限12小时",
+    "status": "G10-03_CODE_VERIFIED_COMMIT_PENDING",
+    "effectiveHoursUsed": 1.5,
+    "effectiveHoursBasis": "粗略估算的有效实现和校验时间，不计等待；不是精确计时；批次上限12小时",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
     "nextBatchAuthorized": false,
-    "lastCardCompletedAt": "2026-10-29T12:53:30.934Z"
+    "lastCardCompletedAt": "2026-10-29T13:16:13.600Z",
+    "startedCurrentCardAt": "2026-10-29T12:58:05.027Z"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -2916,13 +2918,86 @@
       },
       "startedAt": "2026-10-29T12:48:51.452Z",
       "completedAt": "2026-10-29T12:53:30.934Z"
+    },
+    {
+      "alias": "G10-03",
+      "formalTaskId": "AF-055",
+      "title": "Workspace/Membership CRUD与角色绑定、并发状态保护",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "batch": "NEXT-06",
+        "approvedAt": "2026-10-29T12:26:05Z",
+        "scope": "仅 NEXT-06 G10-01 至 G10-04；允许 NEXT-02 待验状态叠加但不接收；AF-025-A仍待确认；逐卡本地提交，不推送"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "1539577a592da8f2c0a340453f4f460a0821dcfe",
+        "evidence": ".artifacts/next-06/AF-055-baseline.json",
+        "prerequisite": "G10-02/AF-054 CODE_VERIFIED; NEXT-02 code verified with acceptance deferred; AF-025-A pending/not accepted",
+        "staged": false,
+        "trackedModified": 0,
+        "untracked": 0
+      },
+      "executionRecord": "docs/execution/AF-055.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "verification": {
+        "registered": true,
+        "status": "PASS",
+        "tests": 125,
+        "testFailures": 0,
+        "skipped": 0,
+        "todo": 0,
+        "steps": [
+          "previous-card-code-verified",
+          "test-database-target",
+          "target-runtime-seed-regression",
+          "api-build",
+          "workspace-context-http-database-regression",
+          "workspace-management-http-database",
+          "lint",
+          "typecheck"
+        ],
+        "stepExitCodes": {
+          "previous-card-code-verified": 0,
+          "test-database-target": 0,
+          "target-runtime-seed-regression": 0,
+          "api-build": 0,
+          "workspace-context-http-database-regression": 0,
+          "workspace-management-http-database": 0,
+          "lint": 0,
+          "typecheck": 0
+        },
+        "testFiles": [
+          "scripts/test/runtime-environment.test.mjs",
+          "scripts/test/project-configuration.test.mjs",
+          "scripts/test/database-target.test.mjs",
+          "scripts/verification/migration-cli.test.mjs",
+          "scripts/verification/seed-cli.test.mjs",
+          "scripts/verification/workspace-context.test.mjs",
+          "scripts/verification/workspace-management.test.mjs"
+        ],
+        "report": ".artifacts/verification/AF-055/run-dzoswo/report.json",
+        "startedAt": "2026-10-29T13:15:48.675Z",
+        "completedAt": "2026-10-29T13:16:13.600Z",
+        "failedAttempts": [
+          ".artifacts/verification/AF-055/run-Xw2LLS/report.json",
+          ".artifacts/verification/AF-055/run-ePEwbZ/report.json",
+          ".artifacts/verification/AF-055/run-U81k8f/report.json",
+          ".artifacts/verification/AF-055/run-cXfSY5/report.json",
+          ".artifacts/verification/AF-055/run-F6Ixms/report.json",
+          ".artifacts/verification/AF-055/run-QSMkoJ/report.json"
+        ],
+        "remediation": "Corrected prerequisite status matching for Markdown code formatting; enforced the already specified runtime capability assertion in resolveRuntimeEnvironment; serialized DB suites behind the managed database-operation lock; used Prisma executeRaw for PostgreSQL advisory-lock void results; corrected integration assertions to observed database state and Nest POST 201 semantics. All failed reports were retained and the entire registered verification was rerun successfully."
+      },
+      "startedAt": "2026-10-29T12:58:05.027Z",
+      "completedAt": "2026-10-29T13:16:13.600Z"
     }
   ],
-  "nextCardCandidate": "G10-03/AF-055",
+  "nextCardCandidate": "G10-04/AF-056",
   "nextAuthorizedWork": {
     "batch": "NEXT-06",
-    "card": "G10-03/AF-055",
-    "title": "Workspace/Membership CRUD与角色绑定、并发状态保护"
+    "card": "G10-04/AF-056",
+    "title": "跨Workspace隔离与身份混淆拒绝验收"
   },
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-29",

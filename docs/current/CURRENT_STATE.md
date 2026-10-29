@@ -1,6 +1,6 @@
-# 当前执行状态（2026-10-29 NEXT-06 / G10-02 已代码校验，继续授权批次）
+# 当前执行状态（2026-10-29 NEXT-06 / G10-03 已代码校验，继续授权批次）
 
-负责人已批准 NEXT-06 的 G10-01 至 G10-04，最多 4 卡/12 有效工程小时；AF-053/G10-01 和 AF-054/G10-02 已 `CODE_VERIFIED`。统一负责人检查与接收待批末执行，代码校验和本地提交均不等于负责人接收。NEXT-02 统一验收仍延期、未接收；AF-025-A 仍待确认、未接收。当前卡推进 G10-03/AF-055，不进入 NEXT-07。
+负责人已批准 NEXT-06 的 G10-01 至 G10-04，最多 4 卡/12 有效工程小时；AF-053/G10-01、AF-054/G10-02 和 AF-055/G10-03 已 `CODE_VERIFIED`。统一负责人检查与接收待批末执行，代码校验和本地提交均不等于负责人接收。NEXT-02 统一验收仍延期、未接收；AF-025-A 仍待确认、未接收。当前进入获批的 G10-04/AF-056，不进入 NEXT-07。
 
 - AF-053/G10-01 Schema 与独立迁移：真实 PostgreSQL、validate/generate、API build、lint/typecheck 全通过；本地提交 `4ad6400`，未推送。详见 [AF-053](../execution/AF-053.md)。
 - AF-054/G10-02 Workspace 上下文解析与默认拒绝 Guard：`pnpm run verify:task -- AF-054` exit 0；9/9 结构化真实 HTTP/数据库用例通过，API build、lint/typecheck 均 exit 0。新库 `aij_foundation_af054_test_728be2cf9e84d84e` 只含本卡合成客户、Workspace、角色、权限和成员记录；证据 `.artifacts/verification/AF-054/run-UETJDG/report.json` 与 `.artifacts/af-054/workspace-context-728be2cf9e84d84e.json`。`GET /api/client/workspaces/context` 要求客户会话、`x-aij-workspace-id` 对应有效成员关系和 `workspace.context.read`；每请求从 DB 读取，伪造 Workspace/Role/Permission 不能扩大授权。Schema/migration、管理员 API、UI 未改。
@@ -846,3 +846,12 @@ NEXT-04最后一张 G8-04 已完成代码和自动校验。客户分页列表只
 - 受沙箱普通调用的 `pnpm run db:check -- test` 返回3/EPERM；经许可后只读身份校验exit 0，确认 `127.0.0.1:55433/aij_foundation_test`及user/sessionUser一致。三个失败尝试和成功尝试共留下4个有owner记录的AF-053随机逻辑验收库；未清理/删除，测试期间只写这些新库。`aij_foundation_dev`未写。
 - 固定端口3655/3656已有监听（PID 70694/70658），进程详情/loopback bind受权限限制返回EPERM。本卡没有API/HTTP启动需求，未停止或复用既有服务。原轻企仓库和数据库均未写/未连接。没有密码或凭据写入文档。
 - 记录状态：AF-053 `CODE_VERIFIED`；批末统一负责人验收待执行。当前下一卡为 G10-02/AF-054：服务端Workspace上下文与Guard；仅在前卡代码校验通过后推进。批次无自动跨到NEXT-07。
+
+## 42. NEXT-06 / AF-055 G10-03 Workspace/Membership CRUD与角色绑定
+
+AF-055 在 `dev@1539577a592da8f2c0a340453f4f460a0821dcfe` 的干净卡片基线上实现客户 Workspace 与 Membership CRUD、角色绑定和状态保护。新增 Nest controller/DTO/service/客户权限目录，并复用现有 Prisma、客户会话 Guard 和 WorkspaceContextGuard；没有新增 Schema、migration、页面或客户业务数据 owner。
+
+- `pnpm run verify:task -- AF-055` exit 0：目标 runtime/seed 回归 105/105，AF-054 HTTP/DB 回归 9/9，AF-055 HTTP/DB 11/11，API build、lint、typecheck 均 exit 0。最终报告 `.artifacts/verification/AF-055/run-dzoswo/report.json`；真实 HTTP/PostgreSQL 证据 `.artifacts/af-055/workspace-management-6c36766f8529c21d.json`，随机验收库 `aij_foundation_af055_test_6c36766f8529c21d` 只含本卡合成身份/Workspace/角色/权限/成员/审计数据。
+- 真实验证包括匿名 401、跨站写入 403、幂等冲突、成员分页与角色绑定、权限子集委派拒绝、状态下一请求生效、跨 Workspace ID 404、最后 OWNER 保护及并发离开串行化；未授权的管理员/Project身份没有成为客户租户边界。审计不含密码、哈希或 Token。临时 API 通过 OS loopback 端口运行后关闭，未触碰固定 3655/3656 服务。
+- 五次早期失败报告均保留并已修复后全量重跑通过，详情见 [AF-055执行记录](../execution/AF-055.md)。没有人工常驻服务或账号；负责人批末人工验收仍待执行。
+- AF-055 本地提交按卡片标题完成，不推送。NEXT-02 统一验收延期且未接收；AF-025-A 待确认且未接收。当前顺序卡为 G10-04/AF-056，任务执行记录见队列。
