@@ -1682,3 +1682,134 @@ taskRegistry["AF-060"] = {
     effects: artifactOnly
   }]
 };
+
+const g12ContractsSdkFiles = [
+  "packages/contracts/package.json",
+  "packages/contracts/src/index.ts",
+  "packages/sdk/package.json",
+  "packages/sdk/src/index.ts",
+  "scripts/build-workspace-package.mjs",
+  "packages/sdk/test/contracts-sdk.test.mjs",
+  "scripts/verification/client-api.test.mjs",
+  "scripts/verification/package-boundary.test.mjs",
+  "apps/api/package.json",
+  "apps/api/src/common/interceptors/transform.interceptor.ts",
+  "apps/web/package.json",
+  "apps/web/app/components/client-api.mjs",
+  "apps/web/app/components/client-api.d.mts",
+  "apps/web/app/components/client-workspaces.tsx",
+  "scripts/verification/web-build-isolated.mjs",
+  "package.json",
+  "pnpm-workspace.yaml",
+  "pnpm-lock.yaml",
+  "docs/development/PACKAGE_BOUNDARIES.md",
+  "docs/governance/SOURCE_PROVENANCE.md",
+  "docs/current/ARCHITECTURE.md",
+  "docs/current/CURRENT_STATE.md",
+  "docs/execution/AF-061.md",
+  "docs/planning/CODING_QUEUE.json",
+  "scripts/verification/registry.mjs"
+];
+taskRegistry["AF-061"] = {
+  title: "@aij/contracts / SDK 最小 API 与实际 consumer 编译契约",
+  prerequisites: [{
+    id: "previous-card-code-verified",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';import{readFileSync}from'node:fs';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const p=q.taskExecutions.find(x=>x.formalTaskId==='AF-060');assert.equal(p?.status,'CODE_VERIFIED');assert.equal(p?.git?.commit,'37c0102859caf007d63012066034b7212f5e3276');assert.equal(p?.git?.status,'COMMITTED_LOCAL');assert.equal(execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),'37c0102859caf007d63012066034b7212f5e3276');assert.equal(execFileSync('git',['log','-1','--pretty=%s'],{encoding:'utf8'}).trim(),p.title);assert.equal(q.activeRun?.currentCard,'G12-03/AF-061');console.log('AF-060 dependency and exact-title local commit verified; AF-061 is current in authorized NEXT-08');"],
+    files: ["docs/execution/AF-060.md", "docs/planning/CODING_QUEUE.json", "packages/core/package.json", "apps/api/package.json"],
+    verification: ["AF-060 is code-verified and locally committed with exact queue title; AF-061 is the active dependency-ordered NEXT-08 card"],
+    effects: artifactOnly
+  }, {
+    id: "node-24-workspace-package-contract",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{readFileSync}from'node:fs';const read=p=>JSON.parse(readFileSync(p,'utf8'));const contracts=read('packages/contracts/package.json'),sdk=read('packages/sdk/package.json'),api=read('apps/api/package.json'),web=read('apps/web/package.json');assert.equal(process.versions.node.split('.')[0],'24');for(const p of [contracts,sdk]){assert.equal(p.private,true);assert.equal(p.license,'UNLICENSED');assert.ok(p.exports?.['.']?.import?.default);assert.ok(p.exports?.['.']?.require?.default)}assert.deepEqual(contracts.dependencies??{},{});assert.deepEqual(sdk.dependencies,{'@aij/contracts':'workspace:*'});assert.equal(api.dependencies['@aij/contracts'],'workspace:*');assert.equal(web.dependencies['@aij/sdk'],'workspace:*');console.log('Node 24; private UNLICENSED contracts/SDK packages and real API/Web workspace consumers are declared');"],
+    files: ["packages/contracts/package.json", "packages/sdk/package.json", "apps/api/package.json", "apps/web/package.json", "pnpm-workspace.yaml"],
+    verification: ["Node 24; both packages have public ESM/CommonJS export conditions, no accidental dependencies, and their actual API/Web hosts declare workspace consumers"],
+    effects: artifactOnly
+  }],
+  steps: [{
+    id: "workspace-lockfile",
+    kind: "check",
+    command: ["pnpm", "install", "--lockfile-only", "--offline"],
+    files: ["pnpm-lock.yaml", "pnpm-workspace.yaml", "apps/api/package.json", "apps/web/package.json", "packages/contracts/package.json", "packages/sdk/package.json"],
+    verification: ["Offline lockfile records only local contracts and SDK workspace edges without source repository packages or network resolution"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-install",
+    kind: "check",
+    command: ["pnpm", "install", "--offline"],
+    files: ["pnpm-lock.yaml", "pnpm-workspace.yaml", "apps/api/package.json", "apps/web/package.json", "packages/contracts/package.json", "packages/sdk/package.json"],
+    verification: ["Offline install materializes the exact local @aij/contracts and @aij/sdk consumer links"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/", "apps/api/node_modules/", "apps/web/node_modules/", "packages/sdk/node_modules/"] }
+  }, {
+    id: "contracts-package-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/contracts", "build"],
+    files: ["packages/contracts/package.json", "packages/contracts/src/index.ts", "scripts/build-workspace-package.mjs"],
+    verification: ["Builds typed success envelope and runtime validator from the one contracts owner into ESM/CommonJS/declaration exports"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "packages/contracts/dist/"] }
+  }, {
+    id: "sdk-package-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/sdk", "build"],
+    files: ["packages/sdk/package.json", "packages/sdk/src/index.ts", "packages/contracts/package.json", "packages/contracts/src/index.ts", "scripts/build-workspace-package.mjs"],
+    verification: ["Builds the SDK against the built contracts public declarations into ESM/CommonJS/declaration exports"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "packages/sdk/dist/"] }
+  }, {
+    id: "contracts-sdk-runtime-contract",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "packages/sdk/test/contracts-sdk.test.mjs", "scripts/verification/client-api.test.mjs"],
+    testFiles: ["packages/sdk/test/contracts-sdk.test.mjs", "scripts/verification/client-api.test.mjs"],
+    files: ["packages/contracts/src/index.ts", "packages/sdk/src/index.ts", "packages/sdk/test/contracts-sdk.test.mjs", "scripts/verification/client-api.test.mjs", "apps/web/app/components/client-api.mjs"],
+    verification: ["Structured Node tests exercise success-envelope valid/malformed cases, ESM/CommonJS parity, SDK no-base/HTTP-denial/malformed-body behavior, safe message mapping and the existing credentialed client request contract"],
+    effects: { ...artifactOnly, writes: [".artifacts/"] }
+  }, {
+    id: "api-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/package.json", "apps/api/src/common/interceptors/transform.interceptor.ts", "packages/contracts/package.json", "packages/contracts/src/index.ts", "pnpm-lock.yaml"],
+    verification: ["Nest API compiles while its response interceptor consumes the one shared success-envelope contract"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "web-typecheck",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/web", "typecheck"],
+    files: ["apps/web/package.json", "apps/web/app/components/client-api.mjs", "apps/web/app/components/client-api.d.mts", "apps/web/app/components/client-workspaces.tsx", "packages/sdk/package.json", "packages/sdk/src/index.ts"],
+    verification: ["The actual client-workspaces TSX consumer resolves ClientApi, ClientRequestFailure and request options from @aij/sdk declarations through the thin environment adapter"],
+    effects: artifactOnly
+  }, {
+    id: "web-production-build",
+    kind: "check",
+    command: [process.execPath, "scripts/verification/web-build-isolated.mjs", "AF-061"],
+    files: ["apps/web/package.json", "apps/web/next.config.mjs", "apps/web/app/components/client-api.mjs", "apps/web/app/components/client-api.d.mts", "apps/web/app/components/client-workspaces.tsx", "packages/sdk/package.json", "packages/sdk/src/index.ts", "scripts/verification/web-build-isolated.mjs"],
+    verification: ["Isolated production Next build consumes the actual SDK entry in client workspace/auth pages without touching a running host's .next directory"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/web/.next-af061/"] }
+  }, {
+    id: "package-boundary-regression",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/package-boundary.test.mjs"],
+    testFiles: ["scripts/verification/package-boundary.test.mjs"],
+    files: ["docs/development/PACKAGE_BOUNDARIES.md", "docs/governance/SOURCE_PROVENANCE.md", "apps/api/src/common/interceptors/transform.interceptor.ts", "apps/web/app/components/client-api.mjs", "apps/web/app/components/client-workspaces.tsx", "packages/contracts/src/index.ts", "packages/sdk/src/index.ts"],
+    verification: ["Boundary regression asserts each package has exactly one owner, API/Web import the intended package, client adapter contains no duplicate transport implementation, source license restrictions remain, and no descriptor-only package is counted"],
+    effects: artifactOnly
+  }, {
+    id: "lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: g12ContractsSdkFiles,
+    verification: ["Existing repository lint gate covers apps/scripts without scanning generated build output"],
+    effects: artifactOnly
+  }, {
+    id: "package-lint",
+    kind: "check",
+    command: ["pnpm", "exec", "eslint", "packages/contracts/src/index.ts", "packages/sdk/src/index.ts", "packages/sdk/test/contracts-sdk.test.mjs", "--max-warnings=0"],
+    files: ["packages/contracts/src/index.ts", "packages/sdk/src/index.ts", "packages/sdk/test/contracts-sdk.test.mjs"],
+    verification: ["ESLint explicitly checks the new private package implementation and its runtime contract tests"],
+    effects: artifactOnly
+  }, {
+    id: "typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: g12ContractsSdkFiles,
+    verification: ["Workspace, API and Web types compile against the generated public contracts/SDK declarations"],
+    effects: artifactOnly
+  }]
+};

@@ -374,6 +374,12 @@ The source root has no LICENSE/COPYING/NOTICE, so it does not establish the auth
 
 Any `@aij/*` package created in NEXT-08 is private and local-only (`license: UNLICENSED`). No original package's license is inferred or replaced, and no package is published.
 
+## NEXT-08 G12-03 target package implementation
+
+- `@aij/contracts` and `@aij/sdk` are new private target workspace packages (`UNLICENSED`, not publishable from this work). They were extracted from the target repository's already-audited API transform and Web client helper, not copied from the read-only source package prototypes.
+- The API success-envelope projection is now owned by `packages/contracts/src/index.ts`; the browser request client/error mapper is now owned by `packages/sdk/src/index.ts`. The API interceptor and Web `client-api.mjs` are consumers/adapters, not parallel implementations.
+- The source repository snapshot and its all-rights-reserved package declarations remain unchanged. No redistribution, publication, or open-source rights are inferred. See [AF-061](../execution/AF-061.md) for target files and verification.
+
 ## NEXT-08 / AF-060 `@aij/core` implementation
 
 `@aij/core` is adapted from the already-migrated target implementation whose batch-start SHA is recorded above; no source-repository package file was copied. The shared correlation pattern, UUID fallback, request property and response header behavior now have one owner at `packages/core/src/index.ts`. The API's former pure functions were removed from `apps/api/src/common/interceptors/correlation.interceptor.ts`; that file imports/re-exports the package behavior and retains only Nest wiring. `apps/api/package.json` consumes it as `workspace:*` and the root lock records the local workspace link. API build plus an actual built Nest HTTP request proved the package is resolved at runtime. The package is private/UNLICENSED, with no third-party framework dependency and no publish authorization. Rights review remains pending before distribution.

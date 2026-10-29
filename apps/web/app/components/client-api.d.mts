@@ -1,5 +1,3 @@
-export class ClientRequestFailure extends Error {
-  readonly status: number;
-}
-export function clientApi<T = unknown>(path: string, options?: RequestInit & { workspaceId?: string }): Promise<T>;
-export function clientRequestMessage(error: unknown): string;
+export { ClientRequestFailure, clientRequestMessage } from "@aij/sdk";
+export type { ClientApi, ClientApiOptions } from "@aij/sdk";
+export declare const clientApi: import("@aij/sdk").ClientApi;

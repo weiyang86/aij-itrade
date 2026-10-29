@@ -30,4 +30,12 @@ This document is the G12-01 audit for the repository state at `dev@41561c1f6f5d7
 
 `packages/core/src/index.ts` is now the only owner of correlation ID validation and request/response propagation. It has no Nest dependency. `apps/api` declares `@aij/core: workspace:*`; its Nest interceptor is a thin adapter that imports/re-exports the package function. The package exports ESM, CommonJS and declarations generated from this one TypeScript source. Generated output remains ignored build output. The built API was started on a task-owned OS-assigned loopback port and returned the caller's valid correlation ID while replacing an invalid one with a UUID.
 
-G12-02 code verification is recorded in [AF-060](../execution/AF-060.md). `@aij/contracts` and `@aij/sdk` remain the next G12 card; no completion is claimed for them here.
+G12-02 code verification is recorded in [AF-060](../execution/AF-060.md).
+
+## G12-03 implementation: contracts and browser SDK
+
+`@aij/contracts` now owns the typed success envelope and its runtime validator. The Nest transform interceptor calls `createSuccessEnvelope`; it no longer defines a second inline envelope implementation.
+
+`@aij/sdk` now owns browser request construction, response-envelope validation, credentialed no-store fetch behavior, workspace selector header handling, and safe request-error messages. It depends only on the workspace `@aij/contracts` package and browser platform APIs. The Web `client-api.mjs` module is a thin adapter that supplies `NEXT_PUBLIC_API_URL`; existing pages continue through that adapter, while its declaration resolves the public SDK types.
+
+Both packages are private, local-only, and `UNLICENSED`. Their ESM, CommonJS, and type entry points are generated from one TypeScript owner with the workspace builder. Generated output is ignored. No package is published and no source prototype was copied. Build/typecheck/consumer evidence is recorded in [AF-061](../execution/AF-061.md). G12-04 still owns packed-tarball and dual-consumer smoke verification.

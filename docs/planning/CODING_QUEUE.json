@@ -655,7 +655,8 @@
     "push": true,
     "completedInRun": [
       "G12-01/AF-059 CODE_VERIFIED; commit f73a1bdb6538154e767e2ddb3fc446dace3f0a84; not yet pushed (batch push deferred).",
-      "G12-02/AF-060 CODE_VERIFIED; final report run-pdBUWh: Core 3/3, built-host HTTP 1/1, boundary regression 3/3, API build/lint/typecheck pass; commit ready."
+      "G12-02/AF-060 CODE_VERIFIED; commit 37c0102859caf007d63012066034b7212f5e3276; push deferred until NEXT-08 batch completion.",
+      "G12-03/AF-061 CODE_VERIFIED; final report run-gmGJ1E: 13 assertions, API/Web build and typecheck, lint/package-lint pass; exact-title local commit pending."
     ],
     "status": "RUNNING",
     "effectiveHoursUsed": 2,
@@ -3530,14 +3531,133 @@
       },
       "git": {
         "branch": "dev",
+        "commit": "37c0102859caf007d63012066034b7212f5e3276",
         "title": "@aij/core关联ID策略与API宿主消费",
-        "status": "COMMIT_READY",
+        "status": "COMMITTED_LOCAL",
         "push": "deferred until NEXT-08 batch completion"
       }
+    },
+    {
+      "alias": "G12-03",
+      "formalTaskId": "AF-061",
+      "title": "@aij/contracts / SDK 最小 API 与实际 consumer 编译契约",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "batch": "NEXT-08",
+        "approvedAt": "2026-10-29T20:08:51.896Z",
+        "scope": "仅 NEXT-08 G12-01..G12-04；本卡建立 contracts/SDK 最小公开 API 并让真实 API/Web consumer 使用；逐卡提交，批末推送，不发布。"
+      },
+      "executionRecord": "docs/execution/AF-061.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "startedAt": "2026-10-29T20:31:13.899Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "37c0102859caf007d63012066034b7212f5e3276",
+        "originDev": "06cf9ba0b2b259da37bb3d7b5ad17ad64a2b3a58",
+        "worktree": "only AF-060 commit metadata/current-card queue update; no inherited source diff",
+        "evidence": ".artifacts/next-08/AF-061-baseline.json",
+        "prerequisite": "AF-060 CODE_VERIFIED and exact-title local commit 37c0102859caf007d63012066034b7212f5e3276"
+      },
+      "implementation": {
+        "summary": "Created one shared SuccessEnvelope owner in @aij/contracts and moved browser HTTP transport/error mapping to @aij/sdk; API transform interceptor and Web Workspace consumer use public workspace package entries.",
+        "schemaChanges": false,
+        "added": [
+          "packages/contracts/package.json",
+          "packages/contracts/src/index.ts",
+          "packages/sdk/package.json",
+          "packages/sdk/src/index.ts",
+          "packages/sdk/test/contracts-sdk.test.mjs",
+          "docs/execution/AF-061.md"
+        ],
+        "modified": [
+          "apps/api/package.json",
+          "apps/api/src/common/interceptors/transform.interceptor.ts",
+          "apps/web/package.json",
+          "apps/web/app/components/client-api.mjs",
+          "apps/web/app/components/client-api.d.mts",
+          "pnpm-lock.yaml",
+          "scripts/verification/client-api.test.mjs",
+          "scripts/verification/package-boundary.test.mjs",
+          "scripts/verification/registry.mjs",
+          "scripts/verification/web-build-isolated.mjs",
+          "eslint.config.mjs",
+          ".gitignore",
+          "README.md",
+          "docs/current/ARCHITECTURE.md",
+          "docs/current/CURRENT_STATE.md",
+          "docs/development/PACKAGE_BOUNDARIES.md",
+          "docs/governance/SOURCE_PROVENANCE.md",
+          "docs/planning/CODING_QUEUE.json"
+        ]
+      },
+      "verification": {
+        "status": "PASS",
+        "report": ".artifacts/verification/AF-061/run-gmGJ1E/report.json",
+        "prerequisites": {
+          "previous-card-code-verified": 0,
+          "node-24-workspace-package-contract": 0
+        },
+        "stepExitCodes": {
+          "workspace-lockfile": 0,
+          "workspace-install": 0,
+          "contracts-package-build": 0,
+          "sdk-package-build": 0,
+          "contracts-sdk-runtime-contract": 0,
+          "api-build": 0,
+          "web-typecheck": 0,
+          "web-production-build": 0,
+          "package-boundary-regression": 0,
+          "lint": 0,
+          "package-lint": 0,
+          "typecheck": 0
+        },
+        "testCounts": {
+          "contracts-sdk-runtime-contract": {
+            "passed": 10,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "package-boundary-regression": {
+            "passed": 3,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        },
+        "failedAttempts": [
+          {
+            "report": ".artifacts/verification/AF-061/run-uQNlmd/report.json",
+            "exitCode": 1,
+            "reason": "Root-level Node test could not resolve workspace package entries; existing success fixture omitted the actual envelope message field.",
+            "remediation": "Moved package contract tests into packages/sdk/test and updated the legacy fixture to the actual API envelope."
+          },
+          {
+            "report": ".artifacts/verification/AF-061/run-6QoLeW/report.json",
+            "exitCode": 1,
+            "reason": "Boundary regression test duplicated the apiTransform declaration.",
+            "remediation": "Removed the duplicate declaration and reran."
+          },
+          {
+            "report": ".artifacts/verification/AF-061/run-rsHkZO/report.json",
+            "exitCode": 1,
+            "reason": "Temporary broad lint command traversed generated Next output and the SDK test lacked Node globals.",
+            "remediation": "Restored the existing apps/scripts lint scope; added a separate explicit package ESLint step, ignored .next-af061 output, and used globalThis in runtime fixtures."
+          }
+        ]
+      },
+      "git": {
+        "branch": "dev",
+        "commit": null,
+        "title": "@aij/contracts / SDK 最小 API 与实际 consumer 编译契约",
+        "status": "COMMIT_READY",
+        "push": "deferred until NEXT-08 batch completion"
+      },
+      "completedAt": "2026-10-29T20:36:26.489Z"
     }
   ],
   "nextCardCandidate": "G12-03/AF-061",
-  "nextAuthorizedWork": "NEXT-08 is active. G12-03/AF-061 is current; AF-059 and AF-060 are CODE_VERIFIED, with AF-060 awaiting its exact-title local commit. Do not start NEXT-09.",
+  "nextAuthorizedWork": "NEXT-08 G12-03/AF-061 code verification passed; make the exact-title local card commit before transitioning to G12-04/AF-062. Do not start NEXT-09.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-29",
     "source": "Owner instruction in the current chat",

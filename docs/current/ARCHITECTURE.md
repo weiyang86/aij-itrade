@@ -108,8 +108,8 @@ Prisma：本产品独立 Schema + Initial Migration + 幂等安全 Seed
     │
 PostgreSQL：aij_foundation_dev（独立实例/账户/卷）；测试另库/另卷
 
-packages：SDK / Contracts / Core / Runtime / Shared UI / System plugins
-          逐任务从宿主抽取唯一实现，宿主以包的公开导出消费
+packages：@aij/core / @aij/contracts / @aij/sdk / Runtime / Shared UI / System plugins
+          G12-01..03 建立了实际 owner 与 API/Web consumer；其余仍待后续授权
 ```
 
 迁出初期保留 `apps/api/src/` 和 `apps/web/app/` 的熟悉结构降低变更面。实包阶段将已验收能力迁到包的单一 owner；宿主只保留装配或薄 adapter，禁止在 app/package 各保留一份同名实际服务。工作区包使用本地依赖；新应用建议 `@aij/api`、`@aij/web` 且 private，公共 registry scope 和发布版本不在 F00 决定。

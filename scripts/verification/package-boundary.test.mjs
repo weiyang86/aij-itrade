@@ -23,6 +23,9 @@ test("the G12 package map gives each current capability one real owner and host"
   assert.match(currentContracts, /createSuccessEnvelope|success: true/);
   assert.match(currentSdk, /credentials: "include"/);
   assert.match(api, /@aij\/core/);
+  assert.match(apiTransform, /@aij\/contracts/);
+  assert.match(webClient, /@aij\/sdk/);
+  assert.doesNotMatch(webClient, /await fetch\(|new Headers\(/);
   assert.match(webConsumer, /from "\.\/client-api\.mjs"/);
   assert.match(boundaries, /apps\/api\/src\/bootstrap\.ts/);
   assert.match(boundaries, /apps\/web\/app\/components\/client-workspaces\.tsx/);

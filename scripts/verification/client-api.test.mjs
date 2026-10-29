@@ -15,7 +15,7 @@ test("clientApi keeps the client session cookie, cache and workspace selector co
     let observed;
     globalThis.fetch = async (url, options) => {
       observed = { url, options };
-      return new Response(JSON.stringify({ success: true, data: { workspaceId: "ws-owned" } }), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ success: true, data: { workspaceId: "ws-owned" }, message: "ok" }), { status: 200, headers: { "content-type": "application/json" } });
     };
     const result = await clientApi("/client/workspaces/context", { workspaceId: "ws-owned" });
     assert.deepEqual(result, { workspaceId: "ws-owned" });

@@ -32,6 +32,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@aij/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@aij/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -87,6 +90,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@aij/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
       antd:
         specifier: 6.3.7
         version: 6.3.7(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
@@ -113,7 +119,15 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
+  packages/contracts: {}
+
   packages/core: {}
+
+  packages/sdk:
+    dependencies:
+      '@aij/contracts':
+        specifier: workspace:*
+        version: link:../contracts
 
 packages:
 
