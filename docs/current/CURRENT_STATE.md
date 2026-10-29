@@ -1,6 +1,6 @@
 # 当前执行状态（2026-10-29 NEXT-07 代码校验完成，浏览器人工观察待办）
 
-负责人确认 NEXT-06 的 G10-01至G10-04 检查完成，并批准 NEXT-07 的 G10-05/AF-057 与 G10-06/AF-058。AF-057 已真实校验、提交并推送 `53d30b8`。AF-058 的注册校验 `pnpm run verify:task -- AF-058` exit 0：真实 PostgreSQL/Nest HTTP 用例 4/4、API/Web build、lint、typecheck 均通过；本机浏览器工具访问 loopback 被策略/连接限制，页面人工观察待负责人完成，未记为通过。NEXT-07开工基线 `dev@06cf9ba0b2b259da37bb3d7b5ad17ad64a2b3a58`；AF-058基线 `dev@53d30b854f17fb8afae8a93aa109df92d9982209`，与 `origin/dev` 同步，快照 `.artifacts/next-07/AF-058-baseline.json`。NEXT-07批末统一负责人检查待执行；不自动接 NEXT-08。
+负责人确认 NEXT-06 的 G10-01至G10-04 检查完成，并批准 NEXT-07 的 G10-05/AF-057 与 G10-06/AF-058。AF-057 已真实校验、提交并推送 `53d30b8`。AF-058 的注册校验 `pnpm run verify:task -- AF-058` exit 0：真实 PostgreSQL/Nest HTTP 用例 4/4、API/Web build、lint、typecheck 均通过；已提交 `0e6eefb` 并快进推送 `origin/dev`。本机浏览器工具访问 loopback 被策略/连接限制，页面人工观察待负责人完成，未记为通过。NEXT-07开工基线 `dev@06cf9ba0b2b259da37bb3d7b5ad17ad64a2b3a58`；AF-058基线 `dev@53d30b854f17fb8afae8a93aa109df92d9982209`，与 `origin/dev` 同步，快照 `.artifacts/next-07/AF-058-baseline.json`。NEXT-07批末统一负责人检查待执行；不自动接 NEXT-08。
 
 NEXT-06已通过四卡代码校验；负责人本轮表示检查完成。其已提交代码通过非强制快进推送与 `origin/dev` 同步，`main` 未修改。此描述只记录负责人检查，不额外推断正式“接收”。NEXT-02统一验收仍延期、未接收；AF-025-A仍待确认、未接收。
 

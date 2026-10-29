@@ -652,7 +652,7 @@
     "push": true,
     "completedInRun": [
       "G10-05/AF-057 CODE_VERIFIED; commit 53d30b854f17fb8afae8a93aa109df92d9982209; pushed origin/dev with exit 0",
-      "G10-06/AF-058 CODE_VERIFIED; registered DB/HTTP, build, lint and typecheck pass; browser manual check pending owner tool access; commit/push pending"
+      "G10-06/AF-058 CODE_VERIFIED; commit 0e6eefb81d1d2aa1b25c48a972c30160dccf4646; pushed origin/dev (exit 0); manual browser observation pending owner local browser check"
     ],
     "status": "AWAITING_OWNER_CHECK",
     "effectiveHoursUsed": 1.5,
@@ -3319,14 +3319,22 @@
         "services": "Task-owned API/Web session stopped via its terminal; fixed ports 3655/3656 were untouched."
       },
       "git": {
-        "status": "PENDING_OWNER_AUTHORIZED_COMMIT_AND_PUSH",
         "branch": "dev",
-        "title": "Workspace多账号与跨租户浏览器回归"
+        "commit": "0e6eefb81d1d2aa1b25c48a972c30160dccf4646",
+        "title": "Workspace多账号与跨租户浏览器回归",
+        "push": {
+          "command": "git push origin dev:dev",
+          "exitCode": 0,
+          "fastForward": "53d30b8..0e6eefb",
+          "remoteRef": "origin/dev"
+        },
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "status": "PUSHED"
       }
     }
   ],
   "nextCardCandidate": "NEXT-08 / G12-01..G12-04 (PROPOSED_NOT_AUTHORIZED)",
-  "nextAuthorizedWork": "None; NEXT-07 cards are complete. NEXT-08 requires explicit owner authorization.",
+  "nextAuthorizedWork": "None; NEXT-07 is complete. NEXT-08 requires explicit owner authorization.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-29",
     "source": "Owner instruction in the current chat",

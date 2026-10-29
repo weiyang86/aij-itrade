@@ -1,6 +1,6 @@
 # AIJ Foundation
 
-2026-10-29 NEXT-07 的 G10-05/AF-057 与 G10-06/AF-058 代码校验均已通过；AF-057 已提交并推送，AF-058 的真实浏览器手工观察仍待负责人完成（本地浏览器工具无法访问 loopback）。NEXT-07 批末统一负责人检查待执行；不自动接 NEXT-08。本地 `dev` 为开发分支，`main` 保持稳定基线。NEXT-02仍延期未接收；AF-025-A仍待确认、未接收。详见[当前状态](docs/current/CURRENT_STATE.md)、[G10 Workspace上下文契约](docs/development/CUSTOMER_WORKSPACE_SCHEMA.md)、[AF-053](docs/execution/AF-053.md)至[AF-058](docs/execution/AF-058.md)、[队列](docs/planning/CODING_QUEUE.json)。
+2026-10-29 NEXT-07 的 G10-05/AF-057 与 G10-06/AF-058 代码校验均已通过；AF-057 已提交并推送，AF-058 已提交 `0e6eefb` 并推送 `origin/dev`。AF-058 的真实浏览器手工观察仍待负责人完成（本地浏览器工具无法访问 loopback）；NEXT-07 批末统一负责人检查也待执行，不自动接 NEXT-08。本地 `dev` 为开发分支，`main` 保持稳定基线。NEXT-02仍延期未接收；AF-025-A仍待确认、未接收。详见[当前状态](docs/current/CURRENT_STATE.md)、[G10 Workspace上下文契约](docs/development/CUSTOMER_WORKSPACE_SCHEMA.md)、[AF-053](docs/execution/AF-053.md)至[AF-058](docs/execution/AF-058.md)、[队列](docs/planning/CODING_QUEUE.json)。
 
 以下 UI-2 交付段落为历史快照，不代表 NEXT-03 的当前卡、服务或进程状态：
 
