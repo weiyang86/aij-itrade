@@ -1,0 +1,27 @@
+# AIJ workspace package boundaries
+
+## Current audit and ownership decision
+
+This document is the G12-01 audit for the repository state at `dev@41561c1f6f5d74cb9152f8246b705701dd30d091` (2026-10-30 Asia/Shanghai). The root workspace already includes `apps/*` and `packages/*`, but `packages/` did not exist at the audit baseline and neither app depended on an `@aij/*` workspace package. Package names below are assigned to real existing behavior and consumers; they are not generic architecture placeholders.
+
+| Package | Single capability owner | Existing implementation audited | Real host consumer | Public entry intent |
+| --- | --- | --- | --- | --- |
+| `@aij/core` | Node-side correlation identity utilities | `apps/api/src/common/interceptors/correlation.interceptor.ts` | Nest API request middleware in `apps/api/src/bootstrap.ts` | `resolveCorrelationId`, `correlateRequest`; no Nest dependency |
+| `@aij/contracts` | Shared API success-envelope runtime/type contract | Actual response projection in `apps/api/src/common/interceptors/transform.interceptor.ts` and validation in the existing Web client API module | API response interceptor and `@aij/sdk` response parser | `SuccessEnvelope`, `createSuccessEnvelope`, `isSuccessEnvelope` |
+| `@aij/sdk` | Browser-side HTTP client and safe error-message mapping | `apps/web/app/components/client-api.mjs` and its declaration | `apps/web/app/components/client-workspaces.tsx` | `ClientRequestFailure`, `createClientApi`, `clientRequestMessage` |
+
+`apps/api` and `apps/web` remain composition hosts. The old Web helper will become a thin environment adapter only; request construction, response validation, and safe error mapping must have one implementation in `@aij/sdk`. The API interceptor retains Nest wiring only; correlation policy must have one implementation in `@aij/core`. The success-envelope shape and builder/parser must have one implementation in `@aij/contracts`.
+
+## Source, license, and dependency audit
+
+- Read-only source repository snapshot: `dev@cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb`, clean working tree. Targeted source files, manifest hashes, and the exact package LICENSE hashes inspected are recorded in `docs/governance/SOURCE_PROVENANCE.md` under “NEXT-08 package audit”.
+- The source `packages/foundation-core` and `packages/foundation-contracts` exports are small descriptor/contract starters, not the API/Web runtime implementations above. `packages/plugin-sdk` is a real plugin-manifest validator, but NEXT-08 has no installed plugin consumer; it is not copied or assigned an unused package in this batch. Its lifecycle consumer belongs to the later plugin-runtime work.
+- The inspected source package LICENSE files state `Copyright (c) weiyang86. All rights reserved.`. The source repository has no root LICENSE/COPYING/NOTICE and does not establish `apps/api` or `apps/web` package rights. Existing package prototypes are therefore not copied. The target packages must remain private, local-only, and marked `UNLICENSED`; no publish, public registry, OSS-license, or redistribution authorization is inferred. Rights review remains an owner decision before any publication.
+- Target baseline direct dependencies: root tooling is pnpm 10 / Node 24 / TypeScript 5.9.3; API is Nest 11 / Prisma 6.19 with no shared package; Web is Next 16 / React 19 with no shared package. `@aij/core` must have no Nest dependency; `@aij/contracts` must have no framework dependency; `@aij/sdk` may depend only on `@aij/contracts` and browser platform APIs. No source lockfile or `node_modules` is reused.
+
+## Boundary rules for this batch
+
+1. Move only the three audited responsibilities above; do not add framework service layers, business models, database ownership, plugin descriptors, or UI components.
+2. A package is complete only when its actual host imports the package entry and the real host build/runtime check consumes it.
+3. Build output is generated from one package source owner. ESM and CommonJS outputs are distribution formats, not separately maintained implementations.
+4. `pnpm pack` smoke tests are local artifact checks. They do not publish packages or establish permission to distribute them.

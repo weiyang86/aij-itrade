@@ -354,3 +354,22 @@ ConfigurationModule公开消费唯一端口，Secret轮换与已绑定配置引�
 目标仅定义空的 `ClientWorkspace*` 客户租户表与 additive migration `20261029030000_client_workspace`，不迁任何来源行。名字、成员和角色分别归客户 identity-organization owner，不使用 `ProjectProfile` 或管理员 `SysRole`。源 Workspace 对企业档案/产品域的反向关系被排除；创建时自动建立 CompanyProfile 的行为不迁。角色、成员、权限目录及其关联采用本库显式唯一键、同 Workspace 复合角色外键和 Restrict 删除策略。`QingqiWorkspaceInvitation` 与 `QingqiWorkspaceRoleHistory` 继续保留为未迁候选，不在 NEXT-06 的授权卡中提前实现。
 
 来源与目标的当前归属状态更新见 [PRISMA_MODEL_OWNERSHIP.csv](../generated/PRISMA_MODEL_OWNERSHIP.csv) 与 [AF-053 执行记录](../execution/AF-053.md)。源仓库、index、文件与数据库只读；许可证/分发限制没有因本地抽取变化，也没有发布。
+# NEXT-08 package audit (2026-10-30)
+
+Target start baseline: `dev@41561c1f6f5d74cb9152f8246b705701dd30d091`; target worktree was clean. Read-only source baseline: `dev@cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb`, clean. Only package manifests, entry sources and LICENSE files listed below were read; no source files were changed.
+
+| Read-only source path | SHA-256 | Finding and disposition |
+| --- | --- | --- |
+| `packages/foundation-core/package.json` | `da3cff8d20fb13be72804d8fceb637b52dc3322753972d0d369ba5f2da43ca98` | Local descriptor starter; not copied |
+| `packages/foundation-core/src/index.js` | `8f7c63797f8b97478d5166e0fd6648c43746f9c51cb6cb299eeb9166e5c81eec` | Capability list/composition descriptor, not the API correlation implementation; not copied |
+| `packages/foundation-core/LICENSE` | `85368c5dfbcb900ac1dd770883a82873865ee1bc02de1070dbf6ff03d079fb28` | `Copyright (c) weiyang86. All rights reserved.`; preserved as evidence, not copied into new target package |
+| `packages/foundation-contracts/package.json` | `3993b310dd6d320c56e2ff02e598b44343ed06d6b25ff5536d78afb3a527383c` | Contract starter; not copied |
+| `packages/foundation-contracts/src/index.js` | `4e1e1c25555f57336cd103da0135c9aa6babe7577f003e375eeab8d01c47091b` | Descriptor constants/function; not the actual API response contract; not copied |
+| `packages/foundation-contracts/LICENSE` | `85368c5dfbcb900ac1dd770883a82873865ee1bc02de1070dbf6ff03d079fb28` | `Copyright (c) weiyang86. All rights reserved.` |
+| `packages/plugin-sdk/package.json` | `1df05bda2b8d8b70f7f23a6ff0551f4107854b52cd9745bae53c56092caeee75` | Plugin package has no consumer in the current NEXT-08 scope; defer, do not create an unused SDK facade |
+| `packages/plugin-sdk/src/index.ts` | `2721d0d3e75aba90e303c5bbeb80e8a1fecc0a02b5f84a6c9dc867b4b0d781b2` | Real manifest validator, reviewed only; defer to a plugin lifecycle card |
+| `packages/plugin-sdk/LICENSE` | `85368c5dfbcb900ac1dd770883a82873865ee1bc02de1070dbf6ff03d079fb28` | `Copyright (c) weiyang86. All rights reserved.` |
+
+The source root has no LICENSE/COPYING/NOTICE, so it does not establish the authorization scope for apps or permit package redistribution. The inspected source packages are not imported into this target. The target's current correlation helper is `apps/api/src/common/interceptors/correlation.interceptor.ts` (`0f129ff0a6f31fbb17037758afac17c5394f96f13ab2e94d769982dced426c11` at batch start). The actual Web helper and consumer are `apps/web/app/components/client-api.mjs` (`8eac07129751006eb516d1c912f12308925d0ca9b7cd3af4ab07c0e420ad2b4d`), `client-api.d.mts` (`79a4bb0fcc43e2b517299edb50942713999a835f73ae29082821daf472ed2dee`) and `client-workspaces.tsx` (`22a6a1ef755a256d2289468ce92d779b32116bab505258a92f111925caa5167c`). API response envelope source is `apps/api/src/common/interceptors/transform.interceptor.ts` (`554b1222d57db72d60402724963bba5c360bf5b6e7325178616b9ffcaf5b3c32`). These target files are internal migration candidates, not a statement of public licensing.
+
+Any `@aij/*` package created in NEXT-08 is private and local-only (`license: UNLICENSED`). No original package's license is inferred or replaced, and no package is published.

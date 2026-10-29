@@ -1552,3 +1552,30 @@ taskRegistry["AF-058"] = {
     effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-059"] = {
+  title: "包边界/导出清单与来源许可依赖审计",
+  prerequisites: [{
+    id: "next-08-authorization-and-id",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{readFileSync}from'node:fs';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));assert.equal(q.proposedBatches.find(x=>x.id==='NEXT-08')?.status,'AUTHORIZED_IN_PROGRESS');assert.equal(q.formalTaskIdAssignments?.ids?.['G12-01'],'AF-059');assert.equal(q.activeRun?.currentCard,'G12-01/AF-059');assert.equal(q.activeRun?.nextBatchAuthorized,false);console.log('NEXT-08 authorized; AF-059 allocated to G12-01; no next batch authorized');"],
+    files: ["docs/planning/CODING_QUEUE.json", "docs/planning/REMAINING_TASK_PROMPTS.md", "docs/development/PACKAGE_BOUNDARIES.md"],
+    verification: ["The owner authorized only NEXT-08 G12-01..G12-04; AF-059 is the unused formal ID for G12-01; NEXT-09 remains unauthorized"],
+    effects: artifactOnly
+  }],
+  steps: [{
+    id: "package-boundary-audit",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/package-boundary.test.mjs"],
+    testFiles: ["scripts/verification/package-boundary.test.mjs"],
+    files: ["docs/development/PACKAGE_BOUNDARIES.md", "docs/governance/SOURCE_PROVENANCE.md", "pnpm-workspace.yaml", "package.json", "apps/api/package.json", "apps/web/package.json", "apps/api/src/common/interceptors/correlation.interceptor.ts", "apps/api/src/common/interceptors/transform.interceptor.ts", "apps/web/app/components/client-api.mjs", "apps/web/app/components/client-workspaces.tsx"],
+    verification: ["Three effective assertions verify one owner row per planned package, actual current API/Web consumers, apps/packages workspace boundary, private root and documented all-rights-reserved/unknown-rights decision; no descriptor package or publication claim"],
+    effects: artifactOnly
+  }, {
+    id: "lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: ["scripts/verification/package-boundary.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["ESLint passes for the new package-boundary assertions and registered AF-059 task"],
+    effects: artifactOnly
+  }]
+};
