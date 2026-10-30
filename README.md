@@ -1,6 +1,6 @@
 # AIJ Foundation
 
-2026-10-30 NEXT-09（G12-05 至 G12-07）已获批顺序执行：AF-063 与 AF-064 均代码校验通过并按队列任务名本地提交；AF-065 packed tarball 双模式 smoke 尚未开始。NEXT-09 推送会等三卡均通过后再快进执行；没有发布 package。NEXT-08 统一负责人验收仍待执行且不因叠加开发而改变；NEXT-02、NEXT-07、AF-025-A 按现有队列状态保留。详见[当前状态](docs/current/CURRENT_STATE.md)、[包边界](docs/development/PACKAGE_BOUNDARIES.md)、[AF-063](docs/execution/AF-063.md)、[AF-064](docs/execution/AF-064.md)、[队列](docs/planning/CODING_QUEUE.json)。
+2026-10-30 NEXT-09（G12-05 至 G12-07）三卡均已代码校验通过并按队列任务名本地提交；批末快进推送 `dev` 与远端 SHA 回读结果见队列和 AF-065 执行记录。五个本地 package 的 workspace link、packed tarball、ESM/CJS、类型声明及 API/Web consumer build 均通过；没有发布 package。NEXT-09 统一负责人验收待执行；NEXT-08 统一负责人验收仍待执行且未因叠加开发而改变；NEXT-02、NEXT-07、AF-025-A 按现有队列状态保留。详见[当前状态](docs/current/CURRENT_STATE.md)、[包边界](docs/development/PACKAGE_BOUNDARIES.md)、[AF-063](docs/execution/AF-063.md)、[AF-064](docs/execution/AF-064.md)、[AF-065](docs/execution/AF-065.md)、[队列](docs/planning/CODING_QUEUE.json)。
 
 以下 UI-2 交付段落为历史快照，不代表 NEXT-03 的当前卡、服务或进程状态：
 

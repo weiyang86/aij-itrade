@@ -634,7 +634,7 @@
     "PROPOSED_NOT_AUTHORIZED",
     "PARTIALLY_ACCEPTED"
   ],
-  "nextAfterAuthorizedBatches": "NEXT-09 G12-05/AF-063 through G12-07/AF-065 are authorized in sequence; stop after the batch and preserve NEXT-08 pending owner acceptance.",
+  "nextAfterAuthorizedBatches": "NEXT-09 G12-05/AF-063 through G12-07/AF-065 code verification complete; finish authorized local commits and fast-forward push, then stop. NEXT-09B/G12-08 is only a candidate and is not authorized.",
   "status": "NEXT09_IN_PROGRESS",
   "activeRun": {
     "batch": "NEXT-09",
@@ -646,21 +646,27 @@
     "completedBeforeRun": [
       "NEXT-08 G12-01..G12-04 code verified, committed and pushed; owner acceptance remains pending and is not inferred"
     ],
-    "currentCard": "G12-06/AF-064",
+    "currentCard": null,
     "startedAt": "2026-10-30T07:42:00+08:00",
     "baseline": ".artifacts/next-09/baseline.json",
     "writer": "Codex",
     "commit": true,
-    "push": true,
-    "status": "IN_PROGRESS",
-    "effectiveHoursUsed": 0.25,
+    "push": {
+      "status": "AUTHORIZED_AFTER_ALL_CARDS_PASS",
+      "remoteBefore": "21d6c7368a08bb1afd1462bc6f044a062fa54a3a",
+      "force": false
+    },
+    "status": "ALL_CARDS_COMMITTED_WAITING_FAST_FORWARD_PUSH",
+    "effectiveHoursUsed": 0.7,
     "ownerAcceptance": "PENDING_BATCH_EXIT",
     "nextBatchAuthorized": false,
     "completedInRun": [
       "G12-05/AF-063 CODE_VERIFIED and COMMITTED_LOCAL; push deferred until all NEXT-09 cards pass",
-      "G12-06/AF-064 CODE_VERIFIED and COMMITTED_LOCAL; push deferred until NEXT-09 passes"
+      "G12-06/AF-064 CODE_VERIFIED and COMMITTED_LOCAL; push deferred until NEXT-09 passes",
+      "G12-07/AF-065 CODE_VERIFIED; local commit pending, batch push follows all card commits"
     ],
-    "startedCurrentCardAt": "2026-10-30T00:07:11.370Z"
+    "startedCurrentCardAt": "2026-10-30T00:24:20.736Z",
+    "completedAt": "2026-10-30T00:39:41.346Z"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -1385,7 +1391,7 @@
         "G12-06",
         "G12-07"
       ],
-      "status": "IN_PROGRESS",
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
       "estimateHours": {
         "low": 8,
         "high": 12
@@ -1397,7 +1403,7 @@
       "promptHeading": "NEXT-09",
       "authorizedAt": "2026-10-30T07:42:00+08:00",
       "executionStartedAt": "2026-10-30T07:42:00+08:00",
-      "statusUpdatedAt": "2026-10-30T00:19:17.084Z",
+      "statusUpdatedAt": "2026-10-30T00:42:53.053Z",
       "authorization": {
         "approvedAt": "2026-10-30T07:42:00+08:00",
         "source": "负责人当前指令明确批准NEXT-09 G12-05至G12-07；NEXT-08待验收状态允许叠加且不改为接收",
@@ -1419,20 +1425,37 @@
         "push": "after all authorized cards pass; fast-forward only",
         "noNextBatch": true
       },
-      "currentCard": "G12-06/AF-064",
+      "currentCard": null,
       "executionProgress": {
         "completed": [
           "G12-05/AF-063 CODE_VERIFIED and COMMITTED_LOCAL; push deferred until all NEXT-09 cards pass",
-          "G12-06/AF-064 CODE_VERIFIED and COMMITTED_LOCAL; push deferred until NEXT-09 passes"
+          "G12-06/AF-064 CODE_VERIFIED and COMMITTED_LOCAL; push deferred until NEXT-09 passes",
+          "G12-07/AF-065 CODE_VERIFIED and COMMITTED_LOCAL"
         ],
-        "current": "G12-06/AF-064",
-        "remaining": [
-          "G12-07/AF-065"
-        ],
-        "ownerAcceptance": "PENDING_BATCH_EXIT",
-        "nextBatchAuthorized": false
+        "current": null,
+        "remaining": [],
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "nextBatchAuthorized": false,
+        "verification": ".artifacts/verification/AF-065/run-vJBboP/report.json",
+        "tests": 9,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "push": {
+          "status": "AUTHORIZED_AFTER_ALL_CARDS_PASS",
+          "command": "git push origin dev:dev",
+          "remoteBefore": "21d6c7368a08bb1afd1462bc6f044a062fa54a3a",
+          "force": false,
+          "mainChanged": false
+        }
       },
-      "budgetHours": 12
+      "budgetHours": 12,
+      "completed": [
+        "G12-05/AF-063 CODE_VERIFIED and COMMITTED_LOCAL; push deferred until all NEXT-09 cards pass",
+        "G12-06/AF-064 CODE_VERIFIED and COMMITTED_LOCAL; push deferred until NEXT-09 passes",
+        "G12-07/AF-065 CODE_VERIFIED; local commit pending, batch push follows all card commits"
+      ],
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
     },
     {
       "id": "NEXT-09B",
@@ -4166,26 +4189,178 @@
       "alias": "G12-07",
       "batch": "NEXT-09",
       "title": "workspace link 与 packed tarball 双模式 smoke 及单 owner 回归",
-      "status": "AUTHORIZED_PENDING_DEPENDENCY",
+      "status": "CODE_VERIFIED",
       "authorization": {
         "scope": "NEXT-09 sequential dependent card",
-        "ownerAcceptanceOfNEXT08": "PENDING_UNIFIED_OWNER_CHECK; explicit overlay allowed"
+        "ownerAcceptanceOfNEXT08": "PENDING_UNIFIED_OWNER_CHECK; explicit overlay allowed",
+        "dependencySatisfied": "AF-064 CODE_VERIFIED and COMMITTED_LOCAL"
       },
       "verification": {
-        "status": "NOT_STARTED"
+        "status": "CODE_VERIFIED",
+        "command": "pnpm run verify:task -- AF-065",
+        "exitCode": 0,
+        "report": ".artifacts/verification/AF-065/run-vJBboP/report.json",
+        "prerequisites": [
+          {
+            "id": "af064-code-verified-committed-and-next08-overlay-preserved",
+            "exitCode": 0
+          },
+          {
+            "id": "offline-react-peer-cache",
+            "exitCode": 0
+          }
+        ],
+        "steps": [
+          {
+            "id": "core-package-build",
+            "exitCode": 0
+          },
+          {
+            "id": "contracts-package-build",
+            "exitCode": 0
+          },
+          {
+            "id": "sdk-package-build",
+            "exitCode": 0
+          },
+          {
+            "id": "runtime-contracts-package-build",
+            "exitCode": 0
+          },
+          {
+            "id": "ui-package-build",
+            "exitCode": 0
+          },
+          {
+            "id": "workspace-and-packed-consumers",
+            "exitCode": 0,
+            "tests": 6,
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "api-build",
+            "exitCode": 0
+          },
+          {
+            "id": "web-build-isolated",
+            "exitCode": 0
+          },
+          {
+            "id": "package-ownership-regression",
+            "exitCode": 0,
+            "tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "lint",
+            "exitCode": 0
+          },
+          {
+            "id": "package-lint",
+            "exitCode": 0
+          },
+          {
+            "id": "typecheck",
+            "exitCode": 0
+          },
+          {
+            "id": "diff-check",
+            "exitCode": 0
+          }
+        ],
+        "effectiveTests": {
+          "tests": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "failedAttempts": [
+          {
+            "report": ".artifacts/verification/AF-065/run-fxnUKN/report.json",
+            "exitCode": 1,
+            "reason": "Precondition expected AF-064 git.commit queue field which was not recorded; corrected to validate actual HEAD and exact commit subject."
+          },
+          {
+            "report": ".artifacts/verification/AF-065/run-0skoql/report.json",
+            "exitCode": 1,
+            "reason": "Precondition treated @types/react/package.json as an exported Node entry; corrected to check the declared version and local declaration file."
+          },
+          {
+            "report": ".artifacts/verification/AF-065/run-4UXKCD/report.json",
+            "exitCode": 1,
+            "reason": "Offline packed install attempted to write a tarball into the user pnpm store and hit EPERM; corrected to use an ignored task-local store and local workspace React peer links."
+          }
+        ],
+        "latestRun": {
+          "command": "pnpm run verify:task -- AF-065",
+          "report": ".artifacts/verification/AF-065/run-vJBboP/report.json",
+          "exitCode": 0,
+          "startedAt": "2026-10-30T00:39:13.713Z",
+          "finishedAt": "2026-10-30T00:39:41.346Z",
+          "prerequisites": {
+            "af064Dependency": 0,
+            "localReactPeer": 0
+          },
+          "steps": {
+            "core-package-build": 0,
+            "contracts-package-build": 0,
+            "sdk-package-build": 0,
+            "runtime-contracts-package-build": 0,
+            "ui-package-build": 0,
+            "workspace-and-packed-consumers": 0,
+            "api-build": 0,
+            "web-build-isolated": 0,
+            "package-ownership-regression": 0,
+            "lint": 0,
+            "package-lint": 0,
+            "typecheck": 0,
+            "diff-check": 0
+          },
+          "testCounts": {
+            "tests": 9,
+            "passed": 9,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        }
       },
       "git": {
-        "status": "NOT_COMMITTED"
-      }
+        "status": "COMMITTED_LOCAL",
+        "title": "workspace link 与 packed tarball 双模式 smoke 及单 owner 回归",
+        "push": "PENDING_AUTHORIZED_BATCH_FAST_FORWARD_PUSH"
+      },
+      "startedAt": "2026-10-30T00:24:20.736Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "5d4e6fd66a3d76eb7c30cfdbf8675c6cbe82fb58",
+        "originDev": "21d6c7368a08bb1afd1462bc6f044a062fa54a3a",
+        "workspaceClean": true,
+        "evidence": ".artifacts/next-09/AF-065-baseline.json"
+      },
+      "state": "OWNER_CHECK_PENDING",
+      "manualAcceptance": "PENDING_BATCH_OWNER_CHECK",
+      "ownerAction": "NEXT-09统一负责人验收待执行；本地提交、代码校验和批末推送均不表示验收/接收。",
+      "implementation": "Verified API/Web workspace links and local offline packed tarballs for all five @aij packages, including ESM/CommonJS runtime and import/require TypeScript declarations. No package owner, API behavior, schema, permissions, or database changed.",
+      "executionRecord": "docs/execution/AF-065.md",
+      "completedAt": "2026-10-30T00:39:41.346Z"
     }
   ],
   "nextCardCandidate": {
-    "batch": "NEXT-09",
-    "alias": "G12-05",
-    "formalTaskId": "AF-063",
-    "title": "Runtime/存储/队列 contracts 的真实 package 导出和原宿主消费"
+    "batch": "NEXT-09B",
+    "alias": "G12-08",
+    "formalTaskId": null,
+    "title": "跨 workspace 与 packed consumer 版本及依赖兼容矩阵",
+    "authorization": "CANDIDATE_ONLY_NOT_AUTHORIZED"
   },
-  "nextAuthorizedWork": "G12-05/AF-063 code verified and committed locally; G12-06/AF-064 is the next dependent card. Push remains deferred until G12-05..G12-07 all pass.",
+  "nextAuthorizedWork": "NEXT-09 cards are code-verified; finish the local AF-065 commit and authorized batch push. No later batch is authorized. G12-08/NEXT-09B remains a candidate requiring owner approval.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",

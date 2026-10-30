@@ -2133,3 +2133,129 @@ taskRegistry["AF-064"] = {
     effects: artifactOnly
   }]
 };
+
+const g12PackFilesAf065 = [
+  "packages/core/package.json", "packages/core/src/index.ts",
+  "packages/contracts/package.json", "packages/contracts/src/index.ts",
+  "packages/sdk/package.json", "packages/sdk/src/index.ts",
+  "packages/runtime-contracts/package.json", "packages/runtime-contracts/src/index.ts",
+  "packages/ui/package.json", "packages/ui/src/index.ts",
+  "apps/api/package.json", "apps/web/package.json",
+  "scripts/build-workspace-package.mjs", "scripts/verification/package-workspace-pack.test.mjs",
+  "scripts/verification/package-boundary.test.mjs", "scripts/verification/web-build-isolated.mjs",
+  "docs/development/PACKAGE_BOUNDARIES.md", "docs/execution/AF-065.md",
+  "docs/planning/CODING_QUEUE.json", ".gitignore", "pnpm-lock.yaml"
+];
+taskRegistry["AF-065"] = {
+  title: "workspace link 与 packed tarball 双模式 smoke 及单 owner 回归",
+  prerequisites: [{
+    id: "af064-code-verified-committed-and-next08-overlay-preserved",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{readFileSync}from'node:fs';import{execFileSync}from'node:child_process';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const p=q.taskExecutions.find(x=>x.formalTaskId==='AF-064');const b=q.proposedBatches.find(x=>x.id==='NEXT-08');assert.equal(p?.status,'CODE_VERIFIED');assert.equal(p?.git?.status,'COMMITTED_LOCAL');assert.equal(p?.title,'UI 公共组件 package 与实际 Web 宿主消费');assert.equal(execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),'5d4e6fd66a3d76eb7c30cfdbf8675c6cbe82fb58');assert.equal(execFileSync('git',['log','-1','--pretty=%s'],{encoding:'utf8'}).trim(),p.title);assert.equal(b?.executionProgress?.ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');assert.equal(q.formalTaskIdAssignments?.ids?.['G12-07'],'AF-065');assert.equal(q.taskExecutions.filter(x=>x.formalTaskId==='AF-065').length,1);console.log('AF-064 exact-title dependency commit is HEAD; NEXT-08 owner acceptance remains pending; AF-065 assignment is unique');"],
+    files: ["docs/planning/CODING_QUEUE.json", "docs/execution/AF-064.md", "docs/execution/AF-065.md", "scripts/verification/registry.mjs"],
+    verification: ["AF-064 is CODE_VERIFIED and COMMITTED_LOCAL at HEAD; NEXT-08 acceptance remains pending; AF-065 has one assigned queue row and this registered task"],
+    effects: artifactOnly
+  }, {
+    id: "offline-react-peer-cache",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{createRequire}from'node:module';import{readFileSync,existsSync}from'node:fs';import{resolve}from'node:path';const r=createRequire(resolve('apps/web/package.json'));const m=JSON.parse(readFileSync('apps/web/package.json','utf8'));assert.equal(m.dependencies.react,'19.2.6');assert.equal(m.dependencies['react-dom'],'19.2.6');assert.equal(m.devDependencies['@types/react'],'19.2.14');for(const name of ['react','react-dom/server'])assert.ok(r.resolve(name),name+' resolves locally');assert.ok(existsSync(resolve('node_modules/@types/react/index.d.ts')),'React declarations are available in the local pnpm workspace');console.log('React runtime and declaration peer versions resolve locally for offline packed-consumer installation');"],
+    files: ["apps/web/package.json", "pnpm-lock.yaml", "docs/execution/AF-065.md"],
+    verification: ["React 19.2.6, React DOM 19.2.6 and @types/react 19.2.14 resolve from the local workspace before an offline consumer install"],
+    effects: artifactOnly
+  }],
+  steps: [{
+    id: "core-package-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/core", "build"],
+    files: ["packages/core/package.json", "packages/core/src/index.ts", "scripts/build-workspace-package.mjs"],
+    verification: ["Build core ESM, CommonJS and declaration public entries from its single source owner"],
+    effects: { ...artifactOnly, writes: ["packages/core/dist/"] }
+  }, {
+    id: "contracts-package-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/contracts", "build"],
+    files: ["packages/contracts/package.json", "packages/contracts/src/index.ts", "scripts/build-workspace-package.mjs"],
+    verification: ["Build contracts ESM, CommonJS and declaration public entries from its single source owner"],
+    effects: { ...artifactOnly, writes: ["packages/contracts/dist/"] }
+  }, {
+    id: "sdk-package-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/sdk", "build"],
+    files: ["packages/sdk/package.json", "packages/sdk/src/index.ts", "packages/contracts/package.json", "scripts/build-workspace-package.mjs"],
+    verification: ["Build SDK ESM, CommonJS and declarations after its contracts dependency; tarball must rewrite the dependency to version 0.1.0"],
+    effects: { ...artifactOnly, writes: ["packages/sdk/dist/"] }
+  }, {
+    id: "runtime-contracts-package-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/runtime-contracts", "build"],
+    files: ["packages/runtime-contracts/package.json", "packages/runtime-contracts/src/index.ts", "scripts/build-workspace-package.mjs"],
+    verification: ["Build runtime/storage/queue public runtime and declaration entries from one owner"],
+    effects: { ...artifactOnly, writes: ["packages/runtime-contracts/dist/"] }
+  }, {
+    id: "ui-package-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/ui", "build"],
+    files: ["packages/ui/package.json", "packages/ui/src/index.ts", "scripts/build-workspace-package.mjs"],
+    verification: ["Build UI ESM, CommonJS and ReactNode declarations from one source; React remains a peer"],
+    effects: { ...artifactOnly, writes: ["packages/ui/dist/"] }
+  }, {
+    id: "workspace-and-packed-consumers",
+    kind: "node-test",
+    timeoutMs: 600000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/package-workspace-pack.test.mjs"],
+    testFiles: ["scripts/verification/package-workspace-pack.test.mjs"],
+    files: [...g12PackFilesAf065],
+    verification: ["Real API/Web workspace links resolve built package public exports; pnpm pack emits five local tarballs; an offline temporary consumer installs them, executes ESM/CommonJS, and typechecks import/require declaration conditions including React peer and runtime types"],
+    effects: { ...artifactOnly, writes: [".artifacts/af-065/"] }
+  }, {
+    id: "api-build",
+    kind: "check",
+    timeoutMs: 600000,
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/package.json", "apps/api/src/bootstrap.ts", "apps/api/src/async-runtime/job.service.ts", "packages/core/package.json", "packages/contracts/package.json", "packages/runtime-contracts/package.json", "pnpm-lock.yaml"],
+    verification: ["Actual Nest API production build consumes core, contracts and runtime-contracts through workspace public exports"],
+    effects: { ...artifactOnly, writes: ["apps/api/dist/"] }
+  }, {
+    id: "web-build-isolated",
+    kind: "check",
+    timeoutMs: 600000,
+    command: [process.execPath, "scripts/verification/web-build-isolated.mjs", "AF-065"],
+    files: ["scripts/verification/web-build-isolated.mjs", "apps/web/package.json", "apps/web/next.config.mjs", "apps/web/app/components/client-api.mjs", "apps/web/app/components/client-workspaces.tsx", "packages/sdk/package.json", "packages/sdk/src/index.ts", "packages/ui/package.json", "packages/ui/src/index.ts", "pnpm-lock.yaml"],
+    verification: ["Actual Next production build resolves SDK and UI workspace exports into isolated apps/web/.next-af065 output; helper restores generated tsconfig and next-env changes"],
+    effects: { ...artifactOnly, writes: ["apps/web/.next-af065/"] }
+  }, {
+    id: "package-ownership-regression",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/package-boundary.test.mjs"],
+    testFiles: ["scripts/verification/package-boundary.test.mjs"],
+    files: ["scripts/verification/package-boundary.test.mjs", "docs/development/PACKAGE_BOUNDARIES.md", "packages/runtime-contracts/src/index.ts", "apps/api/src/async-runtime/job.service.ts", "packages/ui/src/index.ts", "apps/web/app/components/client-workspaces.tsx"],
+    verification: ["Single-owner, source-rights and host-consumer regression assertions pass for all five packages"],
+    effects: artifactOnly
+  }, {
+    id: "lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: ["scripts/verification/registry.mjs", "scripts/verification/package-workspace-pack.test.mjs", "scripts/verification/web-build-isolated.mjs"],
+    verification: ["Repository ESLint passes with zero warnings, including the registered consumer test and build helper"],
+    effects: artifactOnly
+  }, {
+    id: "package-lint",
+    kind: "check",
+    command: ["pnpm", "exec", "eslint", "packages/core/src/index.ts", "packages/contracts/src/index.ts", "packages/sdk/src/index.ts", "packages/runtime-contracts/src/index.ts", "packages/ui/src/index.ts", "scripts/verification/package-workspace-pack.test.mjs", "--max-warnings=0"],
+    files: [...g12PackFilesAf065],
+    verification: ["All five actual package sources and the real packed/workspace consumer assertions pass explicit ESLint"],
+    effects: artifactOnly
+  }, {
+    id: "typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/package.json", "apps/web/package.json", "pnpm-lock.yaml", ...g12PackFilesAf065.filter(file => file.startsWith("packages/"))],
+    verification: ["API and Web host typechecks consume workspace package declarations; packed consumer separately resolves both import and require types"],
+    effects: artifactOnly
+  }, {
+    id: "diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: [".gitignore", "scripts/verification/registry.mjs", "scripts/verification/web-build-isolated.mjs", "scripts/verification/package-workspace-pack.test.mjs", "docs/execution/AF-065.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["Current task's tracked diff has no whitespace errors"],
+    effects: artifactOnly
+  }]
+};
