@@ -637,7 +637,7 @@
     "PROPOSED_NOT_AUTHORIZED",
     "PARTIALLY_ACCEPTED"
   ],
-  "nextAfterAuthorizedBatches": "NEXT-10B and NEXT-11A completed CODE_VERIFIED and committed locally; unified owner acceptance pending; dev push pending fast-forward check; no next batch authorized.",
+  "nextAfterAuthorizedBatches": "NEXT-10B and NEXT-11A completed, four cards CODE_VERIFIED/committed and dev fast-forward push read back successfully; unified owner acceptance pending; no next batch authorized.",
   "status": "NEXT11A_IN_PROGRESS_OWNER_CHECK_PENDING",
   "activeRun": {
     "batch": "NEXT-11A",
@@ -659,17 +659,29 @@
     "baseline": ".artifacts/next-11a/AF-073-baseline.json",
     "writer": "STOPPED_AFTER_BATCH",
     "commit": "Per-card local commit after registered verification and applicable gates; exact queue title",
-    "push": "After all four authorized cards CODE_VERIFIED and committed; fast-forward only",
-    "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+    "status": "CODE_VERIFIED_PUSHED_OWNER_CHECK_PENDING",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
     "nextBatchAuthorized": false,
     "hardStop": "2026-10-31T10:00:00+08:00",
     "maxCards": 4,
     "maxEffectiveEngineeringHours": 12,
-    "automation": "BATCH_COMPLETE; no active schedule verified; no duplicate created",
+    "automation": "BATCH_COMPLETE; automation not verified active; no duplicate created",
     "currentCardStartedAt": "2026-10-30T14:29:07.824Z",
     "currentCardCompletedAt": "2026-10-30T14:46:22.872Z",
-    "completedAt": "2026-10-30T14:46:22.872Z"
+    "completedAt": "2026-10-30T14:50:05.524Z",
+    "cardsPush": {
+      "command": "git push origin dev:dev",
+      "exitCode": 0,
+      "from": "8a72ed925d8991afaf14315b7baeb40c82b5eb01",
+      "to": "c473bf8b7ed8e3b98395ff2c57ff99dc75fceb24",
+      "force": false,
+      "mainChanged": false,
+      "remoteReadback": {
+        "command": "git ls-remote origin refs/heads/dev",
+        "exitCode": 0,
+        "sha": "c473bf8b7ed8e3b98395ff2c57ff99dc75fceb24"
+      }
+    }
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -1687,7 +1699,7 @@
         "G11-05",
         "G11-06"
       ],
-      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "status": "CODE_VERIFIED_PUSHED_OWNER_CHECK_PENDING",
       "estimateHours": {
         "low": 4,
         "high": 8
@@ -1704,7 +1716,47 @@
         "G11-06": "AF-072"
       },
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
-      "completedAt": "2026-10-30T14:02:23+08:00"
+      "completedAt": "2026-10-30T14:50:05.524Z",
+      "executionProgress": {
+        "completed": [
+          "G11-05/AF-071 CODE_VERIFIED and committed with exact title",
+          "G11-06/AF-072 CODE_VERIFIED and committed with exact title"
+        ],
+        "current": null,
+        "remaining": [],
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "nextBatchAuthorized": false,
+        "cardCommits": {
+          "AF-071": "3baf6c497c6557bb320ab7ac3da6f3a173c3b75b",
+          "AF-072": "bba0b0805492ac58c24397c0bd4bd7c762dd9886"
+        },
+        "push": {
+          "command": "git push origin dev:dev",
+          "exitCode": 0,
+          "from": "8a72ed925d8991afaf14315b7baeb40c82b5eb01",
+          "to": "c473bf8b7ed8e3b98395ff2c57ff99dc75fceb24",
+          "force": false,
+          "mainChanged": false,
+          "remoteReadback": {
+            "command": "git ls-remote origin refs/heads/dev",
+            "exitCode": 0,
+            "sha": "c473bf8b7ed8e3b98395ff2c57ff99dc75fceb24"
+          }
+        }
+      },
+      "cardsPush": {
+        "command": "git push origin dev:dev",
+        "exitCode": 0,
+        "from": "8a72ed925d8991afaf14315b7baeb40c82b5eb01",
+        "to": "c473bf8b7ed8e3b98395ff2c57ff99dc75fceb24",
+        "force": false,
+        "mainChanged": false,
+        "remoteReadback": {
+          "command": "git ls-remote origin refs/heads/dev",
+          "exitCode": 0,
+          "sha": "c473bf8b7ed8e3b98395ff2c57ff99dc75fceb24"
+        }
+      }
     },
     {
       "id": "NEXT-11A",
@@ -1712,7 +1764,7 @@
         "G13-01",
         "G13-02"
       ],
-      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "status": "CODE_VERIFIED_PUSHED_OWNER_CHECK_PENDING",
       "estimateHours": {
         "low": 8,
         "high": 8
@@ -1733,12 +1785,12 @@
         "G13-02": "AF-074"
       },
       "startedAt": "2026-10-30T14:08:00+08:00",
-      "completedAt": "2026-10-30T14:46:22.872Z",
+      "completedAt": "2026-10-30T14:50:05.524Z",
       "currentCard": null,
       "executionProgress": {
         "completed": [
-          "G13-01/AF-073 CODE_VERIFIED and COMMITTED_LOCAL; owner acceptance pending",
-          "G13-02/AF-074 CODE_VERIFIED and COMMITTED_LOCAL; owner acceptance pending"
+          "G13-01/AF-073 CODE_VERIFIED and committed with exact title",
+          "G13-02/AF-074 CODE_VERIFIED and committed with exact title"
         ],
         "current": null,
         "remaining": [],
@@ -1759,9 +1811,21 @@
         "stepsFailed": 0,
         "cardCommits": {
           "AF-073": "bf39340795d6d156f4c8b7065ebbb57176835b67",
-          "AF-074": "COMMITTED_LOCAL_WITH_EXACT_QUEUE_TITLE"
+          "AF-074": "c473bf8b7ed8e3b98395ff2c57ff99dc75fceb24"
         },
-        "push": "authorized after all four cards; fast-forward only, pending remote check"
+        "cardsPush": {
+          "command": "git push origin dev:dev",
+          "exitCode": 0,
+          "from": "8a72ed925d8991afaf14315b7baeb40c82b5eb01",
+          "to": "c473bf8b7ed8e3b98395ff2c57ff99dc75fceb24",
+          "force": false,
+          "mainChanged": false,
+          "remoteReadback": {
+            "command": "git ls-remote origin refs/heads/dev",
+            "exitCode": 0,
+            "sha": "c473bf8b7ed8e3b98395ff2c57ff99dc75fceb24"
+          }
+        }
       }
     },
     {
@@ -2005,7 +2069,7 @@
     "currentCard": null,
     "hardStop": "2026-10-31T10:00:00+08:00",
     "repeatEveryMinutes": 30,
-    "pauseReason": "NEXT-10B and NEXT-11A authorized cards completed before deadline; app view did not return a verifiable schedule state. Batch is stopped; no duplicate automation created."
+    "pauseReason": "Authorized NEXT-10B/NEXT-11A cards completed and pushed before the deadline; scheduler state was not verifiable, and no duplicate automation was created."
   },
   "currentBaseline": {
     "branch": "dev",
@@ -5031,7 +5095,7 @@
         "status": "COMMITTED_LOCAL",
         "branch": "dev",
         "commitAuthorized": true,
-        "push": "PENDING_BATCH_END_FAST_FORWARD_ONLY",
+        "push": "PUSHED_WITH_NEXT10B_NEXT11A_FAST_FORWARD",
         "title": "插件依赖图/版本兼容检查和缺依赖拒绝",
         "commitSha": "3baf6c497c6557bb320ab7ac3da6f3a173c3b75b",
         "commitShort": "3baf6c4",
@@ -5117,7 +5181,7 @@
         "status": "COMMITTED_LOCAL",
         "branch": "dev",
         "commitAuthorized": true,
-        "push": "PENDING_BATCH_END_FAST_FORWARD_ONLY",
+        "push": "PUSHED_WITH_NEXT10B_NEXT11A_FAST_FORWARD",
         "title": "升级失败回滚、重试幂等和停用后恢复",
         "committedAt": "2026-10-30T14:02:23+08:00"
       },
@@ -5238,7 +5302,7 @@
         "status": "COMMITTED_LOCAL",
         "branch": "dev",
         "commitAuthorized": true,
-        "push": "BATCH_END_ONLY_AFTER_ALL_FOUR_CARDS_AND_FAST_FORWARD",
+        "push": "PUSHED_WITH_NEXT10B_NEXT11A_FAST_FORWARD",
         "title": "创建项目模板/CLI：强制 projectId、唯一端口/origin/issuer/cookie prefix/storage root",
         "commit": "bf39340795d6d156f4c8b7065ebbb57176835b67"
       },
@@ -5290,7 +5354,7 @@
         "status": "COMMITTED_LOCAL",
         "branch": "dev",
         "commitAuthorized": true,
-        "push": "BATCH_END_ONLY_AFTER_ALL_FOUR_CARDS_AND_FAST_FORWARD",
+        "push": "PUSHED_WITH_NEXT10B_NEXT11A_FAST_FORWARD",
         "title": "两个合成项目并行运行与文件/凭据/DB namespace 隔离验证",
         "committedAt": "2026-10-30T14:46:22.872Z"
       },
