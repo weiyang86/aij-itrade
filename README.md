@@ -1,6 +1,6 @@
 # AIJ Foundation
 
-2026-10-30 NEXT-09（G12-05 至 G12-07）三卡均已代码校验、按队列任务名提交并快进推送 `dev`；卡片提交 `96c85da` 已由远端 SHA 回读确认。五个本地 package 的 workspace link、packed tarball、ESM/CJS、类型声明及 API/Web consumer build 均通过；没有发布 package。NEXT-09 统一负责人验收待执行；NEXT-08 统一负责人验收仍待执行且未因叠加开发而改变；NEXT-02、NEXT-07、AF-025-A 按现有队列状态保留。详见[当前状态](docs/current/CURRENT_STATE.md)、[包边界](docs/development/PACKAGE_BOUNDARIES.md)、[AF-063](docs/execution/AF-063.md)、[AF-064](docs/execution/AF-064.md)、[AF-065](docs/execution/AF-065.md)、[队列](docs/planning/CODING_QUEUE.json)。
+2026-10-30 NEXT-10 的 G11-01/AF-067 已完成代码校验：manifest v2/支持的 SemVer 范围、插件权限声明和静态 allowlist 的 12/12 真实测试、API build、lint、typecheck 均通过。运行时静态插件注册表仍为空，未安装插件不会默认启动；依赖图和生命周期属于后续卡。来源 SDK 标注 All Rights Reserved，未取得发行授权；无 package publish。AF-067 负责人验收待执行，G11-02 至 G11-04 未获授权。NEXT-09B、NEXT-09、NEXT-08、NEXT-02、NEXT-07、AF-025-A 的既有待验/接收状态保留。详见[当前状态](docs/current/CURRENT_STATE.md)、[插件 manifest 契约](docs/development/PLUGIN_MANIFEST.md)、[AF-067](docs/execution/AF-067.md)、[来源记录](docs/governance/SOURCE_PROVENANCE.md)和[队列](docs/planning/CODING_QUEUE.json)。
 
 以下 UI-2 交付段落为历史快照，不代表 NEXT-03 的当前卡、服务或进程状态：
 

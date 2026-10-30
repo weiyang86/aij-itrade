@@ -383,3 +383,14 @@ Any `@aij/*` package created in NEXT-08 is private and local-only (`license: UNL
 ## NEXT-08 / AF-060 `@aij/core` implementation
 
 `@aij/core` is adapted from the already-migrated target implementation whose batch-start SHA is recorded above; no source-repository package file was copied. The shared correlation pattern, UUID fallback, request property and response header behavior now have one owner at `packages/core/src/index.ts`. The API's former pure functions were removed from `apps/api/src/common/interceptors/correlation.interceptor.ts`; that file imports/re-exports the package behavior and retains only Nest wiring. `apps/api/package.json` consumes it as `workspace:*` and the root lock records the local workspace link. API build plus an actual built Nest HTTP request proved the package is resolved at runtime. The package is private/UNLICENSED, with no third-party framework dependency and no publish authorization. Rights review remains pending before distribution.
+
+## 15. NEXT-10 / G11-01 manifest adaptation (AF-067)
+
+Date: 2026-10-30. The source checkout remains read-only at `dev@cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb`; its worktree was clean when checked. Source hashes match the earlier audit:
+
+| Source path | SHA-256 | Use in this card |
+| --- | --- | --- |
+| `packages/plugin-sdk/src/index.ts` | `2721d0d3e75aba90e303c5bbeb80e8a1fecc0a02b5f84a6c9dc867b4b0d781b2` | Adapt manifest v2 declarations/validation concepts and SemVer compatibility into the existing API plugin-runtime owner; do not copy the plugin package or its lifecycle graph executor |
+| `packages/plugin-sdk/LICENSE` | `85368c5dfbcb900ac1dd770883a82873865ee1bc02de1070dbf6ff03d079fb28` | Exact notice retained at `apps/api/src/plugin-runtime/PLUGIN_SDK_LICENSE.txt` |
+
+The source states `Copyright (c) weiyang86. All rights reserved.` The target adaptation is private in-repository work with preserved attribution; it does not infer permission to publish, redistribute or release a package. No plugin package was created because the existing API runtime is the real consumer and remains the single implementation owner. The adaptation validates declaration shape, supported SemVer ranges, plugin-scoped permission metadata, path/config/lifecycle/migration declarations, and a static Nest module allowlist. It deliberately does not resolve dependency graphs (G11-05), persist lifecycle state, execute migrations or hooks, expose management routes, or start a plugin. See [PLUGIN_MANIFEST](../development/PLUGIN_MANIFEST.md) and [AF-067](../execution/AF-067.md).

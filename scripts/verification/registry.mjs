@@ -2349,3 +2349,42 @@ taskRegistry["AF-066"] = {
     }
   ]
 };
+
+taskRegistry["AF-067"] = {
+  title: "插件 manifest/schema、版本兼容、权限声明与 allowlist 验证",
+  prerequisites: [{
+    id: "next09b-and-af067-scope",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{readFileSync}from'node:fs';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const next09b=q.proposedBatches.find(b=>b.id==='NEXT-09B');const next10=q.proposedBatches.find(b=>b.id==='NEXT-10');const dep=q.taskExecutions.find(t=>t.formalTaskId==='AF-066');const row=q.taskExecutions.find(t=>t.formalTaskId==='AF-067');const assignments=[...(q.formalTaskIdAssignmentsHistory??[]),q.formalTaskIdAssignments].flatMap(x=>Object.values(x?.ids??{}));assert.equal(dep?.alias,'G12-08');assert.equal(dep?.status,'CODE_VERIFIED');assert.equal(dep?.verification?.status,'PASS');assert.equal(next09b?.status,'CODE_VERIFIED_OWNER_CHECK_PENDING');assert.equal(next09b?.executionProgress?.ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');assert.ok(next10?.currentCard==='G11-01/AF-067'||next10?.executionProgress?.completed?.some(x=>x.startsWith('G11-01/AF-067 CODE_VERIFIED')));assert.equal(next10?.authorization?.scope?.join(','),'G11-01');assert.equal(row?.alias,'G11-01');assert.ok(['IN_PROGRESS','CODE_VERIFIED'].includes(row?.status));assert.equal(row?.ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');assert.equal(assignments.filter(id=>id==='AF-067').length,1);assert.equal(q.taskExecutions.filter(t=>t.formalTaskId==='AF-067').length,1);console.log('G12-08/AF-066 prerequisite is CODE_VERIFIED; AF-067 uniquely maps to G11-01, the only authorized card; owner acceptance remains pending');"],
+    files: ["docs/planning/CODING_QUEUE.json", "docs/execution/AF-066.md", "docs/current/CURRENT_STATE.md"],
+    verification: ["NEXT-09B dependency is CODE_VERIFIED with owner acceptance pending; AF-067 is unique and only G11-01 is authorized; no later G11 card is activated"],
+    effects: artifactOnly
+  }],
+  steps: [{
+    id: "plugin-manifest-and-static-allowlist-tests", kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/plugin-manifest.test.mjs"],
+    testFiles: ["scripts/verification/plugin-manifest.test.mjs"],
+    files: ["scripts/verification/plugin-manifest.test.mjs", "apps/api/src/plugin-runtime/plugin-manifest.ts", "apps/api/src/plugin-runtime/plugin-runtime.module.ts", "apps/api/src/plugin-runtime/PLUGIN_SDK_LICENSE.txt", "apps/api/src/common/decorators/permissions.decorator.ts", "scripts/verification/reporter.mjs"],
+    verification: ["12 real Node tests load the API TypeScript owner; validate success and rejection for manifest fields, strict SemVer, permission namespace/no implicit grant, route traversal, secret defaults, lifecycle/migration declarations, core compatibility, and static allowlist resolution; production registry remains empty by default"],
+    effects: artifactOnly
+  }, {
+    id: "api-host-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/package.json", "apps/api/src/plugin-runtime/plugin-manifest.ts", "apps/api/src/plugin-runtime/plugin-runtime.module.ts", "apps/api/src/app.module.ts"],
+    verification: ["Actual Nest API production build compiles the manifest validator and the sole PluginRuntimeModule consumer"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "repository-lint", kind: "check", command: ["pnpm", "run", "lint"],
+    files: ["scripts/verification/registry.mjs", "scripts/verification/plugin-manifest.test.mjs", "apps/api/src/plugin-runtime/plugin-manifest.ts", "apps/api/src/plugin-runtime/plugin-runtime.module.ts"],
+    verification: ["Repository ESLint passes without warnings for the new validator, static host adapter, test and task registration"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/package.json", "apps/api/src/plugin-runtime/plugin-manifest.ts", "apps/api/src/plugin-runtime/plugin-runtime.module.ts", "apps/api/test/assembly.test.ts"],
+    verification: ["API and Web workspace TypeScript checks pass; API test-config compilation still resolves module types"],
+    effects: artifactOnly
+  }, {
+    id: "tracked-diff-check", kind: "check", command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["scripts/verification/registry.mjs", "apps/api/src/plugin-runtime/plugin-manifest.ts", "apps/api/src/plugin-runtime/plugin-runtime.module.ts", "scripts/verification/plugin-manifest.test.mjs", "apps/api/src/plugin-runtime/PLUGIN_SDK_LICENSE.txt", "docs/execution/AF-067.md", "docs/planning/CODING_QUEUE.json", "docs/planning/REMAINING_TASK_PROMPTS.md", "docs/current/CURRENT_STATE.md", "docs/current/ARCHITECTURE.md", "docs/governance/SOURCE_PROVENANCE.md"],
+    verification: ["Task-owned tracked changes pass whitespace validation; new files are separately linted and included in the execution-record diff review"],
+    effects: artifactOnly
+  }]
+};

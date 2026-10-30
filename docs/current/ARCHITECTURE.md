@@ -146,6 +146,10 @@ packages：@aij/core / @aij/contracts / @aij/sdk / Runtime / Shared UI / System 
 7. 独立端口不足以隔离身份：localhost Cookie 不按端口隔离。新库 Cookie 名、JWT issuer/key、认证链接和数据目录都需独立；原库值不改。
 8. 历史发布、自动 merge、Docker 生产部署、starter 演示和源码包声明不作为本次独立启动证据。F00 不迁入自动发布/自动晋级工作流。
 
+## NEXT-10 G11-01: 插件 manifest 校验
+
+AF-067 将 `apps/api/src/plugin-runtime/plugin-manifest.ts` 设为插件 manifest v2 与声明元数据校验 owner；现有 `PluginRuntimeModule` 仍是唯一宿主装配点。仅允许编译期静态注册的 Nest module class，拒绝 manifest 提供任意 import 路径；当前注册表为空，因此不默认启动插件。依赖图解析、持久化安装/启停状态、生命周期事务与管理 API 属于后续 G11 卡。源 `plugin-sdk` 的 All Rights Reserved 声明已保留，本地适配不表示获准发行。见[manifest契约](../development/PLUGIN_MANIFEST.md)、[AF-067](../execution/AF-067.md)与[来源记录](../governance/SOURCE_PROVENANCE.md#15-next-10-g11-01-manifest-adaptation-af-067)。
+
 ## NEXT-08 current package implementation (2026-10-30)
 
 G12-01 audited `@aij/core`, `@aij/contracts`, and `@aij/sdk` against actual API/Web source owners and consumers. G12-02 now implements only `@aij/core`: correlation ID parsing/propagation is owned by `packages/core/src/index.ts`; API consumes the package through its Nest adapter and real built HTTP host. `@aij/contracts` and `@aij/sdk` are still pending G12-03; runtime/UI packages are outside NEXT-08. All packages remain private and unpublished pending rights review. See [package boundary map](../development/PACKAGE_BOUNDARIES.md), [AF-059](../execution/AF-059.md), and [AF-060](../execution/AF-060.md).

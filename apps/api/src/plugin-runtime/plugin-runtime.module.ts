@@ -1,14 +1,14 @@
-import { DynamicModule, Module, Type } from "@nestjs/common";
+import { DynamicModule, Module } from "@nestjs/common";
+import type { Type } from "@nestjs/common";
+import { resolveAllowlistedPluginModules } from "./plugin-manifest";
+import type { PluginRegistration } from "./plugin-manifest";
 
-// F01 has no migrated system plugin modules. Future tasks explicitly register them here.
-const REGISTERED_MODULES: ReadonlyMap<string, Type<unknown>> = new Map();
+// No system plugin modules are currently installed. Future plugin owners must register
+// an immutable manifest and an imported Nest module here; manifest paths are never loaded.
+const REGISTERED_PLUGINS: ReadonlyMap<string, PluginRegistration> = new Map();
 
 export function resolvePluginModules(enabledCodes: readonly string[]): Type<unknown>[] {
-  return enabledCodes.map((code) => {
-    const module = REGISTERED_MODULES.get(code);
-    if (!module) throw new Error(`Plugin ${code} is not in the migrated backend allowlist`);
-    return module;
-  });
+  return resolveAllowlistedPluginModules(enabledCodes, REGISTERED_PLUGINS);
 }
 
 @Module({})

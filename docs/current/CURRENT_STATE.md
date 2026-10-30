@@ -1,8 +1,8 @@
-# 当前执行状态（2026-10-30 NEXT-09B G12-08 代码校验完成）
+# 当前执行状态（2026-10-30 NEXT-10 G11-01/AF-067 代码校验完成）
 
-NEXT-09B 仅授权卡 G12-08/AF-066 已完成代码校验：两个隔离 consumer 对五个真实 `@aij/*` 包完成 workspace 与离线本地 tarball 安装，实际执行 ESM/CJS、解析两种 TypeScript 声明并拒绝不兼容 workspace 版本；五个 package build、API/Web 宿主 build、package owner regression 3/3、lint、typecheck 均通过。`pnpm run verify:task -- AF-066` exit 0，消费矩阵 4/4，报告 `.artifacts/verification/AF-066/run-99DMlC/report.json`。任务只用本地 pack、无网络发布；包仍 `private`/`UNLICENSED`，发行许可仍待负责人确认。最终实现、失败修复和 Git 保护细节见 [AF-066](../execution/AF-066.md) 与 [包边界](../development/PACKAGE_BOUNDARIES.md)。
+NEXT-10 仅授权 G11-01/AF-067 已完成代码校验：`pnpm run verify:task -- AF-067` exit 0，12/12 manifest/compatibility/permission/allowlist 测试通过，API production build、lint、typecheck、diff-check 全部 exit 0。lint 成功时输出 Next `no-html-link-for-pages` 对根 `pages` 目录的提示。实现位于 API 现有 plugin-runtime owner，无 Schema、migration、数据库、HTTP route 或页面变更。静态插件注册表仍为空，未知插件 code 装配时拒绝；未安装或未注册插件不会默认启动。实际生命周期和依赖图未实现。详见 [AF-067](../execution/AF-067.md)、[manifest 契约](../development/PLUGIN_MANIFEST.md)。
 
-AF-066 负责人统一验收仍待执行，未标为已验收或已接收。NEXT-08/NEXT-09 统一验收仍待执行且未被本卡改写；AF-025-A 等历史状态按队列保留。NEXT-10/G11-01 至 G11-04 仅为 `PROPOSED_NOT_AUTHORIZED`，本卡完成后停止，不自动开始。继承的 `docs/planning/REMAINING_WORKLOAD.md` 未修改、未提交。
+AF-067 负责人统一验收仍待执行，未标为已验收或已接收。NEXT-09B 的 AF-066 负责人统一验收仍待执行；NEXT-08/NEXT-09 统一验收与 AF-025-A 等历史状态均按队列原值保留。NEXT-10 G11-02 至 G11-04 未获授权，本卡完成后停止，不自动开始。继承的 `docs/planning/REMAINING_WORKLOAD.md` 未修改、未提交。
 
 ## NEXT-09B/G12-08 执行结果
 
