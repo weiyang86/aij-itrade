@@ -22,5 +22,8 @@
   "files": ["dist"],
   "scripts": {
     "build": "node ../../scripts/build-workspace-package.mjs packages/core"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.18"
   }
 }

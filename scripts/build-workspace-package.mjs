@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import ts from "typescript";
-import { repositoryRoot } from "./verification/registry.mjs";
+
+const repositoryRoot = resolve(fileURLToPath(new URL("../", import.meta.url)));
 
 const requested = process.argv[2];
 if (!requested || isAbsolute(requested)) throw new Error("Usage: node scripts/build-workspace-package.mjs packages/<name>");
@@ -43,7 +45,7 @@ const program = ts.createProgram([sourcePath], {
   emitDeclarationOnly: true,
   strict: true,
   skipLibCheck: true,
-  types: ["node"],
+  types: manifest.devDependencies?.["@types/node"] ? ["node"] : [],
   lib: ["lib.es2022.d.ts", "lib.dom.d.ts"],
   rootDir: dirname(sourcePath),
   outDir: declarationDirectory

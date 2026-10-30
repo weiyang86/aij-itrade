@@ -654,8 +654,8 @@
     "PROPOSED_NOT_AUTHORIZED",
     "PARTIALLY_ACCEPTED"
   ],
-  "nextAfterAuthorizedBatches": "Continue in frozen queue order at AF-078 after AF-077 code verification, exact-title commit, and fast-forward push. Keep AF-076 incomplete until AF-078, AF-079, and original end-to-end acceptance pass.",
-  "status": "NEXT11B_AF077_COMMITTED_PUSHED_AF078_READY",
+  "nextAfterAuthorizedBatches": "AF-078 G13-04B CODE_VERIFIED after real packed-host and PostgreSQL checks; commit and fast-forward push AF-078 before AF-079; AF-076 remains incomplete until AF-079 and original end-to-end acceptance pass.",
+  "status": "NEXT11B_AF078_CODE_VERIFIED_PENDING_GIT",
   "activeRun": {
     "batch": "NEXT-11B",
     "authorizedCards": [
@@ -672,7 +672,7 @@
       "NEXT-07 accepted state preserved",
       "NEXT-08/09B pending owner acceptance preserved"
     ],
-    "currentCard": "G13-04A/AF-077",
+    "currentCard": "G13-04C/AF-079",
     "startedAt": "2026-10-30T23:30:01+08:00",
     "baseline": ".artifacts/next-11b/baseline.json",
     "writer": "Codex",
@@ -683,15 +683,15 @@
     "hardStop": null,
     "maxCards": 4,
     "maxEffectiveEngineeringHours": 12,
-    "effectiveHoursUsed": 0.7,
+    "effectiveHoursUsed": 1.4,
     "commit": "exact queue title after card verification",
     "push": "fast-forward only after live remote check",
     "automation": "NOT_CONFIRMED; no duplicate automation created",
-    "currentCardStartedAt": "2026-10-31T05:58:00+08:00",
-    "currentCardVerification": ".artifacts/verification/AF-077/run-Tt4722/report.json",
+    "currentCardStartedAt": null,
+    "currentCardVerification": ".artifacts/verification/AF-078/run-RADvpK/report.json",
     "stoppedAt": null,
     "stopReason": null,
-    "currentCardCompletedAt": "2026-10-31T06:29:48+08:00"
+    "currentCardCompletedAt": "2026-10-31T07:05:52+08:00"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -699,7 +699,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "Finish AF-077 card commit/push, then G13-04B/AF-078.",
+  "recommendedNextBatch": "Finish AF-078 exact-title commit and fast-forward push, then execute G13-04C/AF-079.",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -1055,6 +1055,25 @@
             "sha": "c5ae1cebfff08814fb605c679b3550552d3f9597"
           }
         }
+      },
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "nextBatchAuthorized": true,
+      "writer": "ACTIVE_SINGLE_WRITER"
+    },
+    {
+      "batch": "NEXT-11B_G13-04B_AF-078",
+      "cards": [
+        "G13-04B/AF-078"
+      ],
+      "startedAt": "2026-10-31T06:41:28+08:00",
+      "completedAt": "2026-10-31T07:05:52+08:00",
+      "status": "CODE_VERIFIED_PENDING_GIT",
+      "effectiveHoursUsed": 0.7,
+      "baseline": ".artifacts/af-078/baseline.json",
+      "verification": ".artifacts/verification/AF-078/run-RADvpK/report.json",
+      "git": {
+        "status": "PENDING_TASK_COMMIT",
+        "title": "packed consumer 构建、启动与 readiness 验收"
       },
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "nextBatchAuthorized": true,
@@ -1919,7 +1938,7 @@
         "G13-03",
         "G13-04"
       ],
-      "status": "AUTHORIZED_IN_PROGRESS",
+      "status": "IN_PROGRESS",
       "estimateHours": {
         "low": 8,
         "high": 8
@@ -1938,19 +1957,21 @@
       },
       "startedAt": "2026-10-30T23:30:01+08:00",
       "completedAt": null,
-      "currentCard": "G13-03/AF-075",
+      "currentCard": "G13-04C/AF-079",
       "executionProgress": {
         "completed": [
-          "G13-03/AF-075 CODE_VERIFIED; per-card commit/push pending"
+          "G13-03/AF-075 CODE_VERIFIED; per-card commit/push pending",
+          "G13-04B/AF-078 CODE_VERIFIED; actual external packed consumer build/start/readiness and database recovery passed"
         ],
-        "current": "G13-03/AF-075 card commit and fast-forward push",
+        "current": "G13-04C/AF-079 is authorized and dependency-satisfied; AF-076 remains an incomplete umbrella pending this child and original end-to-end acceptance.",
         "remaining": [
-          "G13-04/AF-076"
+          "G13-04C/AF-079: packed consumer previous-schema upgrade plus isolated synthetic database/file backup and restore",
+          "AF-076: original end-to-end integration acceptance after child cards"
         ],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "hardStop": "2026-10-31T10:00:00+08:00",
         "maxEffectiveEngineeringHours": 12,
-        "effectiveHoursUsed": 0.4,
+        "effectiveHoursUsed": 1.4,
         "baseline": ".artifacts/next-11b/baseline.json",
         "verification": ".artifacts/verification/AF-075/run-ZaqHup/report.json"
       }
@@ -5650,7 +5671,7 @@
         "endToEndAcceptanceRequired": true
       },
       "blockers": [
-        "AF-077/078/079 and original AF-076 end-to-end acceptance are incomplete."
+        "AF-079 upgrade/database/file restore and original AF-076 end-to-end acceptance remain incomplete; AF-078 build/start/readiness child passed."
       ]
     },
     {
@@ -5751,7 +5772,7 @@
       "alias": "G13-04B",
       "batch": "NEXT-11B",
       "title": "packed consumer 构建、启动与 readiness 验收",
-      "status": "AUTHORIZED_READY",
+      "status": "CODE_VERIFIED",
       "authorization": {
         "source": "负责人当前聊天：冻结队列快照持续开发，并明确授权G13-04拆分",
         "scope": [
@@ -5765,21 +5786,67 @@
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "dataOwner": "scripts/distribution/aij-base packed consumer + existing API/Web/Prisma runtime owner.",
       "git": {
-        "status": "NOT_STARTED",
+        "status": "CODE_VERIFIED_PENDING_COMMIT",
         "branch": "dev",
         "commitAuthorized": true,
         "pushAuthorized": true,
         "pushPolicy": "fast-forward only after live origin/dev verification",
         "title": "packed consumer 构建、启动与 readiness 验收"
       },
-      "waitReason": "AF-077 is CODE_VERIFIED and its exact-title commit and fast-forward push were read back successfully."
+      "waitReason": "AF-077 is CODE_VERIFIED and its exact-title commit and fast-forward push were read back successfully.",
+      "executionRecord": "docs/execution/AF-078.md",
+      "implementation": "Installed the local private @aij/base tarball into an external isolated consumer, then generated project config and ran actual Prisma/API/Web host builds and real HTTP/database readiness, rejection, outage, and recovery checks.",
+      "verification": {
+        "status": "PASS",
+        "command": "pnpm run verify:task -- AF-078",
+        "report": ".artifacts/verification/AF-078/run-RADvpK/report.json",
+        "hostReport": ".artifacts/af-078/host-run-66e86ac081/report.json",
+        "exitCode": 0,
+        "prerequisites": {
+          "passed": 1,
+          "failed": 0
+        },
+        "steps": {
+          "passed": 4,
+          "failed": 0
+        },
+        "assertions": {
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "checks": {
+          "localTarballInstallAndExternalMaterialization": "exit 0",
+          "generatedProjectDatabaseTargetSuccessAndRejects": "success + 3 rejects",
+          "realPostgresIdentityAndInitialMigration": "match + 8/8 migrations applied",
+          "prismaGenerateValidateAndMigrateDeployStatus": "exit 0",
+          "packageApiWebBuilds": "exit 0",
+          "apiHealthAndReadiness": "200/200",
+          "wrongDatabaseIdentity": "rejected before listen",
+          "databaseOutageAndRecovery": "health 200, readiness 503, restored readiness 200",
+          "webHttpAndRenderedProjectIdentity": "200 + projectId present",
+          "lint": 0,
+          "typecheck": 0,
+          "diffCheck": 0
+        },
+        "failedAttemptsRepaired": [
+          "run-Inwmyx: ensure generated runtime project root exists before configuration resolution",
+          "run-rdesbj and run-RRwawt: use valid PostgreSQL health/identity probing",
+          "run-xVRJL9: repair external workspace package build dependencies",
+          "run-DfWUpk and run-ihbu5q: declare Node type dependency for core and scope compiler types"
+        ],
+        "finishedAt": "2026-10-31T07:05:52+08:00"
+      },
+      "completedAt": "2026-10-31T07:05:52+08:00",
+      "effectiveHoursUsed": 0.7
     },
     {
       "formalTaskId": "AF-079",
       "alias": "G13-04C",
       "batch": "NEXT-11B",
       "title": "packed consumer 升级与数据库/文件合成恢复验收",
-      "status": "AUTHORIZED_WAITING_AF078_CODE_VERIFIED",
+      "status": "AUTHORIZED_READY",
       "authorization": {
         "source": "负责人当前聊天：冻结队列快照持续开发，并明确授权G13-04拆分",
         "scope": [
@@ -5801,23 +5868,22 @@
         "pushPolicy": "fast-forward only after live origin/dev verification",
         "title": "packed consumer 升级与数据库/文件合成恢复验收"
       },
-      "waitReason": "Requires AF-077 and AF-078 CODE_VERIFIED; AF-078 is not started."
+      "waitReason": null
     }
   ],
   "nextCardCandidate": {
     "batch": "NEXT-11B",
-    "alias": "G13-04B",
-    "formalTaskId": "AF-078",
-    "title": "packed consumer 构建、启动与 readiness 验收",
+    "alias": "G13-04C",
+    "formalTaskId": "AF-079",
+    "title": "packed consumer 升级与数据库/文件合成恢复验收",
     "status": "AUTHORIZED_READY",
-    "authorization": "AUTHORIZED_IN_CURRENT_CHAT",
-    "dependency": "AF-077 CODE_VERIFIED, exact-title committed and fast-forward pushed; owner acceptance remains pending",
-    "scope": "Install the packed aij-base consumer as a private local artifact; build/start the actual host and verify health/readiness; do not publish or deploy.",
-    "verification": "To be registered at AF-078 start",
-    "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+    "authorization": "AUTHORIZED_IN_FROZEN_QUEUE_SNAPSHOT",
+    "dependency": "AF-077 and AF-078 CODE_VERIFIED; both passed",
+    "scope": "Upgrade prior schema and verify isolated synthetic database/file backup and restore; no real/source data.",
+    "verification": "Verify registration, create a new baseline, and run actual migration/database/file restore checks before any data writes.",
     "gitStatus": "NOT_STARTED"
   },
-  "nextAuthorizedWork": "NEXT-11B G13-04B/AF-078 packed consumer build/start/readiness; AF-076 remains incomplete.",
+  "nextAuthorizedWork": "Commit and fast-forward push AF-078; then G13-04C/AF-079 is eligible because AF-077 and AF-078 are CODE_VERIFIED.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -5931,8 +5997,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T06:29:48+08:00",
-  "updatedAt": "2026-10-31T06:29:48+08:00",
+  "statusUpdatedAt": "2026-10-31T07:05:52+08:00",
+  "updatedAt": "2026-10-31T07:05:52+08:00",
   "continuousQueueRun": {
     "source": "负责人当前聊天：授权当前冻结队列快照中所有未完成卡按队列顺序持续开发",
     "snapshot": ".artifacts/continuous/CODING_QUEUE.snapshot.2026-10-31.json",

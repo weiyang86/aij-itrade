@@ -127,7 +127,11 @@ importers:
 
   packages/contracts: {}
 
-  packages/core: {}
+  packages/core:
+    devDependencies:
+      '@types/node':
+        specifier: 22.19.18
+        version: 22.19.18
 
   packages/runtime-contracts: {}
 

@@ -2940,3 +2940,45 @@ taskRegistry["AF-077"] = {
     effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-078"] = {
+  title: "packed consumer 构建、启动与 readiness 验收",
+  prerequisites: [{
+    id: "test-database-target",
+    command: [process.execPath, "scripts/verification/packed-consumer-host.preflight.mjs"],
+    files: ["scripts/verification/packed-consumer-host.preflight.mjs", "scripts/runtime-environment.cjs", "scripts/port-availability.mjs", ".artifacts/af-078/baseline.json", ".artifacts/continuous/CODING_QUEUE.snapshot.2026-10-31.json", "docs/planning/CODING_QUEUE.json"],
+    verification: ["核对冻结快照、AF-077依赖和AF编号唯一性；确认生成项目自有loopback DB目标允许、AF-078专用端口空闲、固定PostgreSQL镜像已缓存；此步不连接或写入共享数据库"],
+    effects: artifactOnly
+  }],
+  steps: [{
+    id: "packed-consumer-host-real-database-http",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/packed-consumer-host.test.mjs"],
+    testFiles: ["scripts/verification/packed-consumer-host.test.mjs"],
+    timeoutMs: 900000,
+    files: ["scripts/verification/packed-consumer-host.test.mjs", "scripts/distribution/pack-aij-base.mjs", "scripts/distribution/aij-base/package.json", "scripts/distribution/aij-base/src/runtime.cjs", "scripts/distribution/aij-base/bin/aij-base.cjs", "scripts/project/cli.mjs", "scripts/runtime-environment.cjs", "scripts/run-app.mjs", "scripts/prisma-schema.mjs", "scripts/build-workspace-package.mjs", "apps/api/src/health.controller.ts", "apps/api/src/ready.controller.ts", "apps/api/src/prisma/prisma.service.ts", "apps/api/prisma/schema.prisma", "apps/web/next.config.mjs", "apps/web/app/page.tsx", "packages/contracts/package.json", "packages/contracts/src/index.ts", "packages/core/package.json", "packages/core/src/index.ts", "packages/runtime-contracts/package.json", "packages/runtime-contracts/src/index.ts", "packages/sdk/package.json", "packages/sdk/src/index.ts", "packages/ui/package.json", "packages/ui/src/index.ts", "package.json", "pnpm-lock.yaml"],
+    verification: ["真实本地private tarball离线安装至独立consumer，materialize出checkout外源码并离线安装workspace依赖；从该外部packed源码Prisma validate/generate、真实迁移deploy/status，先按workspace依赖构建所有包，再实际构建API与Web；用新建且唯一标记/卷的AF-078 Postgres实例完成真实health200/readiness200、错误项目数据库目标启动前拒绝、断DB时health200/readiness503、同实例/同卷恢复后readiness200、Web真实HTTP200且SSR显示生成项目身份；PID/CWD/命令与容器标签/端口/卷全程核验，停止仅本卡拥有进程和容器，保留卷和证据"],
+    effects: { writes: [".artifacts/af-078/", "/private/tmp/aij-af078-<random>/"], services: ["AF-078-owned API 127.0.0.1:37256", "AF-078-owned Web 127.0.0.1:37255", "AF-078-owned PostgreSQL 127.0.0.1:55443 with unique retained volume"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "repository-lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: ["apps/web/next.config.mjs", "scripts/verification/packed-consumer-host.preflight.mjs", "scripts/verification/packed-consumer-host.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["仓库lint覆盖AF-078的外部consumer集成测试、前置检查和Web配置变更"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: ["apps/web/next.config.mjs", "scripts/verification/packed-consumer-host.test.mjs"],
+    verification: ["现有API/Web workspace类型检查通过；实际packed API/Web编译由真实consumer步骤执行"],
+    effects: artifactOnly
+  }, {
+    id: "tracked-diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["apps/web/next.config.mjs", "scripts/verification/registry.mjs", "scripts/verification/packed-consumer-host.preflight.mjs", "scripts/verification/packed-consumer-host.test.mjs"],
+    verification: ["AF-078相关tracked差异无空白错误；继承AF-076/剩余工作量文档不暂存"],
+    effects: artifactOnly
+  }]
+};
