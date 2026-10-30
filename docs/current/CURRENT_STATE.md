@@ -1,6 +1,6 @@
 # 当前执行状态（2026-10-30 NEXT-09 三卡代码校验完成）
 
-NEXT-08（G12-01 至 G12-04）四卡已代码校验、按任务名提交并快进推送 `dev` 至 AF-062 的 `21a463d`；负责人统一验收仍待执行，不因 NEXT-09 叠加开发而改变。负责人另行授权的 NEXT-09（G12-05 至 G12-07）现已三卡代码校验通过；AF-063、AF-064 和 AF-065 均按队列精确标题本地提交，批末快进推送与远端 SHA 回读结果见队列。NEXT-09 负责人统一验收待执行。批次开始基线为 `dev@21d6c7368a08bb1afd1462bc6f044a062fa54a3a`，当时与 `origin/dev` 同步且干净。NEXT-02、NEXT-07、AF-025-A 状态未因本批指令改写。详见 [AF-063](../execution/AF-063.md)、[AF-064](../execution/AF-064.md)、[AF-065](../execution/AF-065.md)、[包边界](../development/PACKAGE_BOUNDARIES.md) 和队列。
+NEXT-08（G12-01 至 G12-04）四卡已代码校验、按任务名提交并快进推送 `dev` 至 AF-062 的 `21a463d`；负责人统一验收仍待执行，不因 NEXT-09 叠加开发而改变。负责人另行授权的 NEXT-09（G12-05 至 G12-07）现已三卡代码校验通过；AF-063、AF-064 和 AF-065 均按队列精确标题提交并推送。AF-065 任务提交 `96c85da99a6b4911bb01b1eebac556ec8e581ce1` 经 `git ls-remote` 回读确认与远端一致。NEXT-09 负责人统一验收待执行。批次开始基线为 `dev@21d6c7368a08bb1afd1462bc6f044a062fa54a3a`，当时与 `origin/dev` 同步且干净。NEXT-02、NEXT-07、AF-025-A 状态未因本批指令改写。详见 [AF-063](../execution/AF-063.md)、[AF-064](../execution/AF-064.md)、[AF-065](../execution/AF-065.md)、[包边界](../development/PACKAGE_BOUNDARIES.md) 和队列。
 
 ## NEXT-09 批次结果（2026-10-30）
 
