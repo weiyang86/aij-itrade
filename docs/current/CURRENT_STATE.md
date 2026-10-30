@@ -1,12 +1,18 @@
-# 当前执行状态（2026-10-30/31 NEXT-11B 持续队列执行）
+# 当前执行状态（2026-10-31 NEXT-11B / AF-077）
+
+## 最新状态：AF-077 已代码验证、提交并推送；AF-078 就绪
+
+G13-04A/AF-077 已完成本地 private `@aij/base` 打包、隔离 consumer 离线安装、ESM/CJS 运行导入、TypeScript `.mts`/`.cts` 类型解析及 CLI 材料化/拒绝路径。最终 `pnpm run verify:task -- AF-077` exit 0，6/6 consumer tests；lint、typecheck 和差异检查通过。详见 [AF-077](../execution/AF-077.md) 与 [报告](../../.artifacts/verification/AF-077/run-Tt4722/report.json)。此卡没有声称 API/Web host readiness、数据库升级或备份恢复通过。
+
+AF-077 按队列标题提交 `c5ae1cebfff08814fb605c679b3550552d3f9597`，父提交为 `66c9328a185baca60e1f8a5380188e95edd6f75c`；`git push origin dev:dev` exit 0，推送后 `origin/dev` 回读与该 SHA 一致。AF-077 的统一负责人验收仍待执行。G13-04B/AF-078 已授权且依赖满足，下一步开展 host build/start/readiness；G13-04C/AF-079 等待 AF-078。父任务 AF-076 仍是 `IN_PROGRESS_DECOMPOSED`，直到所有子任务及原端到端验收真实完成才可关闭。许可、公开渠道、支持平台待负责人决定。
+
+冻结队列快照：`.artifacts/continuous/CODING_QUEUE.snapshot.2026-10-31.json`，SHA-256 `c41e1aafb3a765713099ddc6a2f77ad034cb108c2cd7a3e1fd6f10911577bb3b`。仅快照内未完成卡受本次授权。AF-025-A 和其他负责人验收/接收状态保持既有值；代码、提交和推送不推断接收。
 
 ## NEXT-11B 当前进度
 
-负责人已授权从下一个依赖满足的批次开始，按队列顺序持续执行至 2026-10-31 10:00（Asia/Shanghai）或累计 12 有效工程小时，以先到者为准；每个节点在真实校验及记录完成后按队列标题提交，并仅快进推送 `dev`。当前批次 NEXT-11B：G13-03/AF-075 已 `CODE_VERIFIED`，执行记录为 [AF-075](../execution/AF-075.md)，最终报告 `.artifacts/verification/AF-075/run-pIHaNS/report.json`（`pnpm run verify:task -- AF-075` exit 0；真实数据库测试 54 项，0 fail/skip/todo；Prisma validate/generate、lint、typecheck、API build、diff-check 全通过）。此时 AF-075 提交/推送尚未执行；G13-04/AF-076 仍等待 AF-075 Git 前置，未开始。NEXT-11B 统一负责人验收继续待执行。
+G13-03/AF-075 的真实 PostgreSQL 升级与回滚验证已通过并提交/推送。AF-076 已由负责人授权拆分：AF-077/G13-04A 完成代码校验并提交/推送，AF-078/G13-04B 为下一张已就绪卡，AF-079/G13-04C 等待 AF-078；AF-076 原端到端验收仍未完成。原轻企仓库及数据库未连接，开发宿主和已有数据库服务未停止。续跑自动化 `aij-ui-1` 未能从应用工具核验为有效调度；没有创建重复自动化。
 
-AF-075 使用本库 test PostgreSQL（`127.0.0.1:55433`）上经 owner 记录的随机逻辑验收库，保留全部测试库；没有改 Prisma Schema、migration、API、页面、权限或审计行为。继承 Web/API/数据库服务没有停止，原轻企仓库及数据库未访问。`docs/planning/REMAINING_WORKLOAD.md` 是继承未跟踪文件，哈希保持原值且排除提交。自动化 `aij-ui-1` 目前未能从应用工具确认有效调度；未创建重复自动化，队列保留 `NOT_ACTIVE`，本次连续工作由当前聊天推进。
-
-历史负责人接收/待验状态不随本轮覆盖开发改变；代码校验、提交和推送不等于人工验收或接收。AF-025-A 与其他队列条目的 owner 状态保持原记录。
+历史负责人验收与接收状态不因本批覆盖开发而变化。
 
 ## 2026-10-30 NEXT-10B 与 NEXT-11A 当前进度
 

@@ -1,6 +1,6 @@
 # AIJ Foundation
 
-2026-10-30/31 NEXT-11B（G13-03/AF-075、G13-04/AF-076）已获准依序执行至 2026-10-31 10:00（Asia/Shanghai）或累计 12 有效工程小时。AF-075 已通过真实 PostgreSQL 升级、重复部署、数据保留和失败迁移回滚验证，正按队列标题准备逐卡提交和快进推送；AF-076 等待 AF-075 Git 前置完成后执行。统一负责人验收仍待执行，不因代码校验、提交或推送而改变。当前详情见[CURRENT_STATE](docs/current/CURRENT_STATE.md)、[AF-075](docs/execution/AF-075.md)及[队列](docs/planning/CODING_QUEUE.json)。
+2026-10-31 NEXT-11B：AF-075 已真实验证并提交/推送（`66c9328`）。G13-04 已拆为 AF-077/078/079，父验收 AF-076 保持未完成。AF-077 本地 private pack/tarball consumer、实际离线安装、ESM/CJS exports 与类型解析已代码校验通过，提交 `c5ae1cebfff08814fb605c679b3550552d3f9597` 并快进推送至 `origin/dev`；远端回读一致。AF-078 是下一个已授权的宿主 build/start/readiness 卡；AF-079 等待 AF-078。统一负责人验收仍待执行；许可、公开渠道和支持平台仍待负责人决定。详见 [CURRENT_STATE](docs/current/CURRENT_STATE.md)、[AF-076](docs/execution/AF-076.md)、[AF-077](docs/execution/AF-077.md) 与 [队列](docs/planning/CODING_QUEUE.json)。
 
 以下 UI-2 交付段落为历史快照，不代表 NEXT-03 的当前卡、服务或进程状态：
 

@@ -654,8 +654,8 @@
     "PROPOSED_NOT_AUTHORIZED",
     "PARTIALLY_ACCEPTED"
   ],
-  "nextAfterAuthorizedBatches": "Continue at AF-078 only after AF-077 exact-title commit and safe fast-forward push; AF-076 stays incomplete.",
-  "status": "NEXT11B_AF077_CODE_VERIFIED_READY_FOR_CARD_GIT_DELIVERY",
+  "nextAfterAuthorizedBatches": "Continue in frozen queue order at AF-078 after AF-077 code verification, exact-title commit, and fast-forward push. Keep AF-076 incomplete until AF-078, AF-079, and original end-to-end acceptance pass.",
+  "status": "NEXT11B_AF077_COMMITTED_PUSHED_AF078_READY",
   "activeRun": {
     "batch": "NEXT-11B",
     "authorizedCards": [
@@ -676,7 +676,7 @@
     "startedAt": "2026-10-30T23:30:01+08:00",
     "baseline": ".artifacts/next-11b/baseline.json",
     "writer": "Codex",
-    "status": "IN_PROGRESS_CARD_GIT_DELIVERY",
+    "status": "READY_FOR_NEXT_CARD",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
     "nextBatchAuthorized": true,
     "authorizationPolicy": "next queue batch only when dependencies are CODE_VERIFIED; sequence order; no skip",
@@ -690,7 +690,8 @@
     "currentCardStartedAt": "2026-10-31T05:58:00+08:00",
     "currentCardVerification": ".artifacts/verification/AF-077/run-Tt4722/report.json",
     "stoppedAt": null,
-    "stopReason": null
+    "stopReason": null,
+    "currentCardCompletedAt": "2026-10-31T06:29:48+08:00"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -1034,22 +1035,30 @@
         "G13-04A/AF-077"
       ],
       "startedAt": "2026-10-31T05:58:00+08:00",
-      "completedAt": "2026-10-31T06:12:12+08:00",
-      "status": "CODE_VERIFIED_READY_FOR_CARD_COMMIT",
+      "completedAt": "2026-10-31T06:29:48+08:00",
+      "status": "CODE_VERIFIED_COMMITTED_PUSHED_CONTINUING",
       "effectiveHoursUsed": 0.7,
       "baseline": ".artifacts/af-077/baseline.json",
       "verification": ".artifacts/verification/AF-077/run-Tt4722/report.json",
       "git": {
-        "commitAttempted": false,
-        "pushAttempted": false,
-        "remoteReadback": {
+        "commitAttempted": true,
+        "commit": "c5ae1cebfff08814fb605c679b3550552d3f9597",
+        "pushAttempted": true,
+        "push": {
+          "command": "git push origin dev:dev",
           "exitCode": 0,
-          "sha": "66c9328a185baca60e1f8a5380188e95edd6f75c"
+          "from": "66c9328a185baca60e1f8a5380188e95edd6f75c",
+          "to": "c5ae1cebfff08814fb605c679b3550552d3f9597",
+          "force": false,
+          "remoteReadback": {
+            "exitCode": 0,
+            "sha": "c5ae1cebfff08814fb605c679b3550552d3f9597"
+          }
         }
       },
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
-      "nextBatchAuthorized": false,
-      "writer": "STOPPED"
+      "nextBatchAuthorized": true,
+      "writer": "ACTIVE_SINGLE_WRITER"
     }
   ],
   "remainingBacklog": {
@@ -5649,7 +5658,7 @@
       "alias": "G13-04A",
       "batch": "NEXT-11B",
       "title": "定义并打包本地 private aij-base consumer",
-      "status": "CODE_VERIFIED",
+      "status": "CODE_VERIFIED_COMMITTED_PUSHED",
       "authorization": {
         "source": "负责人当前聊天：冻结队列快照持续开发，并明确授权G13-04拆分",
         "scope": [
@@ -5705,28 +5714,44 @@
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "dataOwner": "scripts/distribution/aij-base local pack/package owner; apps/API/Web and storage remain existing owners.",
       "git": {
-        "status": "READY_FOR_CARD_COMMIT",
+        "status": "COMMITTED_PUSHED",
         "branch": "dev",
         "commitAuthorized": true,
         "pushAuthorized": true,
         "pushPolicy": "fast-forward only after live origin/dev verification",
         "title": "定义并打包本地 private aij-base consumer",
-        "commit": null,
-        "push": null,
+        "commit": "c5ae1cebfff08814fb605c679b3550552d3f9597",
+        "push": {
+          "command": "git push origin dev:dev",
+          "exitCode": 0,
+          "from": "66c9328a185baca60e1f8a5380188e95edd6f75c",
+          "to": "c5ae1cebfff08814fb605c679b3550552d3f9597",
+          "force": false,
+          "remoteReadback": {
+            "command": "git --no-optional-locks ls-remote origin refs/heads/dev",
+            "exitCode": 0,
+            "sha": "c5ae1cebfff08814fb605c679b3550552d3f9597"
+          }
+        },
         "remoteReadback": {
           "command": "git --no-optional-locks ls-remote origin refs/heads/dev",
           "exitCode": 0,
-          "sha": "66c9328a185baca60e1f8a5380188e95edd6f75c"
-        }
+          "sha": "c5ae1cebfff08814fb605c679b3550552d3f9597"
+        },
+        "parent": "66c9328a185baca60e1f8a5380188e95edd6f75c",
+        "commitAttempted": true,
+        "pushAttempted": true,
+        "pushCommand": "git push origin dev:dev",
+        "pushExitCode": 0
       },
-      "completedAt": "2026-10-31T06:07:10+08:00"
+      "completedAt": "2026-10-31T06:29:48+08:00"
     },
     {
       "formalTaskId": "AF-078",
       "alias": "G13-04B",
       "batch": "NEXT-11B",
       "title": "packed consumer 构建、启动与 readiness 验收",
-      "status": "AUTHORIZED_WAITING_AF077_COMMIT_PUSH",
+      "status": "AUTHORIZED_READY",
       "authorization": {
         "source": "负责人当前聊天：冻结队列快照持续开发，并明确授权G13-04拆分",
         "scope": [
@@ -5747,7 +5772,7 @@
         "pushPolicy": "fast-forward only after live origin/dev verification",
         "title": "packed consumer 构建、启动与 readiness 验收"
       },
-      "waitReason": "AF-077 code checks pass; start only after its exact-title commit and fast-forward push are confirmed."
+      "waitReason": "AF-077 is CODE_VERIFIED and its exact-title commit and fast-forward push were read back successfully."
     },
     {
       "formalTaskId": "AF-079",
@@ -5781,18 +5806,18 @@
   ],
   "nextCardCandidate": {
     "batch": "NEXT-11B",
-    "alias": "G13-04A",
-    "formalTaskId": "AF-077",
-    "title": "定义并打包本地 private aij-base consumer",
-    "status": "CODE_VERIFIED_READY_FOR_CARD_COMMIT",
+    "alias": "G13-04B",
+    "formalTaskId": "AF-078",
+    "title": "packed consumer 构建、启动与 readiness 验收",
+    "status": "AUTHORIZED_READY",
     "authorization": "AUTHORIZED_IN_CURRENT_CHAT",
-    "dependency": "AF-073/074/075 CODE_VERIFIED; AF-075 committed and previously pushed; owner acceptance remains unchanged",
-    "scope": "Local private pack/tarball only; isolated consumer install; verify exports/types; no publish/license/platform determination.",
-    "verification": ".artifacts/verification/AF-077/run-Tt4722/report.json",
+    "dependency": "AF-077 CODE_VERIFIED, exact-title committed and fast-forward pushed; owner acceptance remains pending",
+    "scope": "Install the packed aij-base consumer as a private local artifact; build/start the actual host and verify health/readiness; do not publish or deploy.",
+    "verification": "To be registered at AF-078 start",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
-    "gitStatus": "READY_FOR_CARD_COMMIT"
+    "gitStatus": "NOT_STARTED"
   },
-  "nextAuthorizedWork": "G13-04A/AF-077 code verified; commit/push this card, then start G13-04B/AF-078; G13-04C/AF-079 waits for AF-078 CODE_VERIFIED; close parent AF-076 only after original end-to-end checks.",
+  "nextAuthorizedWork": "NEXT-11B G13-04B/AF-078 packed consumer build/start/readiness; AF-076 remains incomplete.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -5906,8 +5931,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T06:15:00+08:00",
-  "updatedAt": "2026-10-31T06:15:00+08:00",
+  "statusUpdatedAt": "2026-10-31T06:29:48+08:00",
+  "updatedAt": "2026-10-31T06:29:48+08:00",
   "continuousQueueRun": {
     "source": "负责人当前聊天：授权当前冻结队列快照中所有未完成卡按队列顺序持续开发",
     "snapshot": ".artifacts/continuous/CODING_QUEUE.snapshot.2026-10-31.json",
