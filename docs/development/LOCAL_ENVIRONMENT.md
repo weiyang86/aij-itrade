@@ -52,6 +52,21 @@ AF-015当前保留自有新逻辑合成库与人工API3656，原dev/test仍只�
 
 AF-003由唯一解析器校验宿主默认值与生成项目显式参数；旧项目、外部/带凭据URL、无效端口、未分环境的issuer/Cookie/存储路径拒绝。JWT_ISSUER、Cookie派生名和管理员storage key已形成配置契约，但尚无真实Token/Cookie或文件服务。LOCAL_STORAGE_ROOT基于项目根解析而不是应用cwd；宿主契约路径为 `.local-data/aij-foundation/development/storage`，不迁移既有数据。条件数据库URL只做合成目标校验，不建立连接。
 
+### AF-073/G13-01：本地项目模板 CLI
+
+本库的 `pnpm run aij:project -- create` 生成新的 `aij.project.json`、`.env.example`、`.gitignore` 和项目说明。必须显式提供 `--project-id`、`--environment`、`--dir`、`--web-port`、`--api-port`；可重复传入 `--peer <manifest-or-project-dir>` 检查已生成项目的身份及端口冲突。生成配置分别派生 Web/API loopback URL、issuer、Cookie 前缀和 `.local-data/<projectId>/<environment>/storage`。默认不启用插件，也不启用 Auth、数据库、文件存储或异步运行时；密钥只允许由负责人之后写入项目自己的忽略 `.env`，生成 CLI 不产生账号或秘密。
+
+示例（端口和目录须由使用者先选定且不要与现有服务冲突）：
+
+```sh
+pnpm run aij:project -- create --project-id sample-one --environment development --dir /path/to/sample-one --web-port 46111 --api-port 46112
+pnpm run aij:project -- show --dir /path/to/sample-one
+pnpm run aij:project -- create --project-id sample-two --environment development --dir /path/to/sample-two --web-port 46121 --api-port 46122 --peer /path/to/sample-one/aij.project.json
+pnpm run aij:project -- run --dir /path/to/sample-one --app api --mode dev
+```
+
+生成器拒绝重复 projectId/端口、底座宿主端口、非法/旧产品身份、已存在目录、不可安全解析的旧产品路径或符号链接，以及与生成身份不符的本地环境覆盖。CLI 的 `show` 输出不含秘密。当前 `run` 仍从本仓库 `apps/api` / `apps/web` 提供宿主源码；项目目录只拥有配置和数据根，因此这是项目隔离模板，不是已独立安装的可发行产品。宿主 `aij-foundation` 仍默认使用 3655/3656；真实下游独立安装、服务并行/数据库与文件隔离由 AF-074 及后续发行门禁验证。生产公网监听和部署策略仍留给部署任务。
+
 | 关切 | 源库实际值 | 新库要求 |
 | --- | --- | --- |
 | JWT issuer | `qingqi-api`，admin/client audience 分开 | 当前开发契约 `urn:aij:aij-foundation:development:api`；真实Token校验/跨产品拒绝待Auth迁入 |

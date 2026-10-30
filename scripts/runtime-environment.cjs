@@ -304,6 +304,8 @@ function resolveRuntimeEnvironment(environment = process.env) {
   const profile = environment.RUNTIME_PROFILE || "host";
   if (!["host", "project"].includes(profile)) throw new Error("RUNTIME_PROFILE must be host or project");
   const host = profile === "host";
+  if (host && environment.AIJ_PROJECT_ROOT !== undefined) throw new Error("AIJ_PROJECT_ROOT is only valid for the project runtime profile");
+  const projectRoot = host ? repositoryRoot : environment.AIJ_PROJECT_ROOT || repositoryRoot;
   const projectId = host ? environment.PROJECT_ID ?? "aij-foundation" : environment.PROJECT_ID;
   if (host && projectId !== "aij-foundation") throw new Error("Custom PROJECT_ID requires RUNTIME_PROFILE=project");
   const appEnv = host ? environment.APP_ENV || (environment.NODE_ENV === "test" ? "test" : "development") : environment.APP_ENV;
@@ -329,7 +331,7 @@ function resolveRuntimeEnvironment(environment = process.env) {
     storageRoot: environment.LOCAL_STORAGE_ROOT ?? (host ? ".local-data/aij-foundation/" + appEnv + "/storage" : undefined),
     enabledPlugins: (environment.ENABLED_PLUGINS || "").split(",").map((code) => code.trim()).filter(Boolean),
     capabilities, secrets: environment, databaseUrl: appEnv === "test" ? selected.TEST_DATABASE_URL : selected.DATABASE_URL
-  }, {}, host);
+  }, { projectRoot }, host);
   const hops = environment.TRUST_PROXY_HOPS ?? "0";
   if (!/^\d+$/.test(hops) || Number(hops) > 10) throw new Error("TRUST_PROXY_HOPS must be an integer from 0 to 10");
   const nodeEnv = environment.NODE_ENV || "development";
@@ -343,7 +345,10 @@ function resolveRuntimeEnvironment(environment = process.env) {
 }
 
 function readRepositoryEnvironment(environment = process.env) {
-  const file = resolve(repositoryRoot, ".env");
+  const root = environment.RUNTIME_PROFILE === "project" && environment.AIJ_PROJECT_ROOT
+    ? realpathSync(environment.AIJ_PROJECT_ROOT)
+    : repositoryRoot;
+  const file = resolve(root, ".env");
   const fileValues = existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : {};
   // Parse data rather than sourcing shell commands; process env has explicit precedence.
   return { ...fileValues, ...environment };

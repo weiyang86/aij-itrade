@@ -1,5 +1,7 @@
 # 正式底座发行配置与验收边界
 
+2026-10-30 G13-01/AF-073 当前实现：本地项目模板 CLI 已 `CODE_VERIFIED`，可生成强制 projectId/端口/URL/issuer/Cookie 前缀/存储根配置并拒绝重复命名空间及旧产品路径；前置配置回归、API/Web 构建、lint/typecheck 全通过，详见 [AF-073](../execution/AF-073.md)。这只证明本仓库内的本地生成器和配置消费，不等于新项目独立安装或发布；AF-074 两项目真实隔离仍待执行，许可、分发渠道、支持平台仍待负责人决定。统一负责人验收仍待执行。
+
 2026-10-27 UI-1本批交付：负责人明确批准UI1-01–04，本地映射AF-026–029；四卡代码与自动门禁通过，**Trea待复核、人工待验**。AF-025-A保留待验，UI-2及AF-025-B未授权、未接续。管理员持久会话/失效、Cookie/CSRF和真实Web登录/退出已接入；当前入口与合成凭据获取见[浏览器指南](../development/ADMIN_BROWSER_AUTHENTICATION.md)，实际基线/差异/逐命令/服务见[AF-029](../execution/AF-029.md)。每30分钟续跑首卡后启用，批次结束已暂停。下文旧范围、无监听、未实现及PID均按日期保留历史。 此次不是aij-base正式完成；新项目安装、插件生命周期、升级恢复和许可/发布门禁不变。
 
 2026-10-20当前增量：AF-025-A客户登录与数据库会话认证已实现，独立Cookie/issuer/audience、226+2与适用门禁exit0，Trea待复核、人工待验；AF-025父任务未完成、B未指派。未实现客户完整生命周期/同意/注册找回，不扩大发行/部署/安装/升级/许可承诺。见[AF-025-A](../execution/AF-025-A.md)，下方增量保留历史。
@@ -51,7 +53,7 @@ AF-019历史：角色分页/编辑/权限分配和状态复用唯一服务，新
 | aij-payment | 按需 | 按需 | 未迁入；不含轻企业务订单/权益 | aij-payment；F17B/F17C |
 | API Key/Webhook/Transfer | 按需 | 按需 | 未迁入；只由 integration 实包提供实际能力 | aij-integration；F12B/F12C/F19 |
 | AI 高级路由/评测/Agent/Skill/Workflow/MCP/Tool | 不含 | 按需扩展 | 未迁入；不把“AI 标准版”写成全量高级功能承诺 | aij-ai 通用子能力；F18C–F18F |
-| 新项目安装、版本兼容、升级恢复交付 | 必备 | 继承且验证插件组合 | 未实现；本仓库历史 pnpm 安装不等于下游新项目安装 | 分发/新项目装配与各迁移 owner；M23/F20，需补独立任务 |
+| 新项目安装、版本兼容、升级恢复交付 | 必备 | 继承且验证插件组合 | AF-073 已有本地项目配置生成器；仍未实现独立包安装/升级恢复，历史 pnpm 安装不等于下游新项目安装 | 分发/新项目装配与各迁移 owner；M23/F20，需补独立任务 |
 
 HealthController负责 `/api/health`，ReadyController负责 `/api/ready`，唯一PrismaService执行真实数据库探针和关闭；AppModule消费PrismaModule导出。公共无入参探针没有DTO/Guard，不提供管理权限。后续入口归Controller、能力归Service、校验归DTO、认证授权归Guard；模型按[ARCHITECTURE](ARCHITECTURE.md)和[owner清单](../governance/F00_MIGRATION_INVENTORY.md)定向迁入，不能因混合文件位置而整体归core。包内已有实现时只补公开导出/宿主消费，禁止镜像复制。
 

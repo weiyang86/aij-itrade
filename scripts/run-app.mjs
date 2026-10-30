@@ -14,7 +14,9 @@ environment.assertRuntimeCapabilities(runtime);
 if (runtime.enabledPlugins.length) {
   throw new Error("No plugins have been migrated in F01; ENABLED_PLUGINS must be empty");
 }
-const workingDirectory = resolve(runtime.repositoryRoot, "apps", application);
+// The source checkout owns the application code; a generated project root owns
+// its storage and local configuration. Keep those two roots independent.
+const workingDirectory = resolve(environment.repositoryRoot, "apps", application);
 const require = createRequire(resolve(workingDirectory, "package.json"));
 const port = application === "api" ? runtime.apiPort : runtime.webPort;
 if (command !== "build") {

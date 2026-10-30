@@ -2687,3 +2687,66 @@ taskRegistry["AF-072"] = {
     effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-073"] = {
+  title: "创建项目模板/CLI：强制 projectId、唯一端口/origin/issuer/cookie prefix/storage root",
+  prerequisites: [{
+    id: "next11a-g1301-authorization-dependencies-and-formal-id",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{readFileSync}from'node:fs';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const expected=['G8-01','G8-02','G8-03','G8-04','G9-01','G9-02','G9-03','G9-04','G10-01','G10-02','G10-03','G10-04','G10-05','G10-06','G12-01','G12-02','G12-03','G12-04','G12-05','G12-06','G12-07','G12-08','G11-01','G11-02','G11-03','G11-04','G11-05','G11-06'];for(const alias of expected){const rows=q.taskExecutions.filter(x=>x.alias===alias);assert.equal(rows.length,1,alias);assert.equal(rows[0].status,'CODE_VERIFIED',alias)}const done=q.taskExecutions.find(x=>x.formalTaskId==='AF-072');assert.equal(done.status,'CODE_VERIFIED');assert.equal(done.git.status,'COMMITTED_LOCAL');assert.equal(done.ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');assert.deepEqual(q.formalTaskIdAssignments.ids,{'G13-01':'AF-073','G13-02':'AF-074'});assert.equal(q.taskExecutions.filter(x=>x.formalTaskId==='AF-073').length,1);assert.equal(q.taskExecutions.filter(x=>x.formalTaskId==='AF-074').length,1);const cur=q.taskExecutions.find(x=>x.formalTaskId==='AF-073');assert.equal(cur.alias,'G13-01');assert.ok(['IN_PROGRESS','CODE_VERIFIED'].includes(cur.status));assert.equal(cur.ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');assert.equal(q.activeRun.currentCard,'G13-01/AF-073');assert.equal(q.proposedBatches.find(x=>x.id==='NEXT-11A').status,'AUTHORIZED_IN_PROGRESS');assert.equal(q.automationState.status,'BLOCKED_NOT_ACTIVE');for(const id of ['AF-045','AF-049','AF-067','AF-068','AF-069','AF-070'])assert.equal(q.taskExecutions.find(x=>x.formalTaskId===id).ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');assert.equal(q.taskExecutions.find(x=>x.formalTaskId==='AF-057').ownerAcceptance,'ACCEPTED_BY_OWNER_2026-10-30');assert.equal(q.activeRun.hardStop,'2026-10-31T10:00:00+08:00');console.log('NEXT-11A prerequisites and AF-073/074 unique allocation verified; pending and accepted owner states preserved')"],
+    files: ["docs/planning/CODING_QUEUE.json", "docs/execution/AF-072.md", "docs/execution/AF-073.md"],
+    verification: ["NEXT-10B committed code state, G8/G9/G10/G11/G12 CODE_VERIFIED dependencies, AF-073/074 formal IDs, single active G13-01 card and owner acceptance states are checked from the queue"],
+    effects: artifactOnly
+  }],
+  steps: [{
+    id: "project-template-cli-filesystem-tests",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/project-generator.test.mjs"],
+    testFiles: ["scripts/verification/project-generator.test.mjs"],
+    files: ["scripts/project/cli.mjs", "scripts/runtime-environment.cjs", "scripts/run-app.mjs", "package.json"],
+    verification: ["Real CLI creates two distinct project roots and files; runtime resolver consumes each generated configuration; missing identity, invalid/duplicate ports, duplicate namespace, reserved host port, invalid/old identity, existing output preservation and local identity tampering reject; no template secret, enabled plugin or storage directory is created"],
+    effects: { writes: [".artifacts/next-11a/project-generator-tests/"], services: [], testDatabase: false, uniqueWriter: false }
+  }, {
+    id: "project-runtime-host-regression",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/test/project-configuration.test.mjs"],
+    testFiles: ["scripts/test/project-configuration.test.mjs"],
+    files: ["scripts/runtime-environment.cjs", "scripts/project/cli.mjs"],
+    verification: ["Existing project runtime contract remains validated, including the aij-foundation host's 3655/3656 ports, independent identities, secret rules and storage path guards"],
+    effects: { writes: [".artifacts/af-003/config-tests/"], services: [], testDatabase: false, uniqueWriter: false }
+  }, {
+    id: "api-project-runtime-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["scripts/runtime-environment.cjs", "scripts/run-app.mjs"],
+    verification: ["API host compiles against project-root-aware runtime configuration"],
+    effects: { ...artifactOnly, writes: ["apps/api/dist/", ".artifacts/"] }
+  }, {
+    id: "web-project-runtime-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/web", "build"],
+    files: ["scripts/runtime-environment.cjs", "scripts/run-app.mjs"],
+    verification: ["Existing Web host production build remains consumable from the project CLI runner"],
+    effects: { ...artifactOnly, writes: ["apps/web/.next/", ".artifacts/"] }
+  }, {
+    id: "repository-lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: ["scripts/project/cli.mjs", "scripts/runtime-environment.cjs", "scripts/run-app.mjs", "scripts/verification/project-generator.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository lint passes the project generator and runtime root separation"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: ["scripts/project/cli.mjs", "scripts/runtime-environment.cjs", "scripts/run-app.mjs"],
+    verification: ["Workspace type checks remain clean after runtime environment changes"],
+    effects: artifactOnly
+  }, {
+    id: "tracked-diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["package.json", "scripts/project/cli.mjs", "scripts/runtime-environment.cjs", "scripts/run-app.mjs", "scripts/verification/project-generator.test.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-073.md", "docs/planning/CODING_QUEUE.json", "docs/current/CURRENT_STATE.md", "docs/development/LOCAL_ENVIRONMENT.md", "docs/current/RELEASE_PROFILES.md"],
+    verification: ["G13-01 tracked changes pass whitespace validation; inherited REMAINING_WORKLOAD.md remains outside the task diff"],
+    effects: artifactOnly
+  }]
+};
