@@ -2041,3 +2041,95 @@ taskRegistry["AF-063"] = {
     effects: artifactOnly
   }]
 };
+
+const g12UiFiles = [
+  "packages/ui/package.json",
+  "packages/ui/src/index.ts",
+  "apps/web/package.json",
+  "apps/web/app/components/admin-users.tsx",
+  "apps/web/app/components/admin-audit-logs.tsx",
+  "apps/web/app/components/admin-secrets.tsx",
+  "apps/web/app/components/admin-configuration.tsx",
+  "apps/web/app/components/admin-roles.tsx",
+  "apps/web/app/components/admin-dictionaries.tsx",
+  "apps/web/app/components/admin-files.tsx",
+  "apps/web/app/components/admin-shell.tsx",
+  "apps/web/app/components/client-workspaces.tsx",
+  "apps/web/next.config.mjs",
+  "apps/web/tsconfig.json",
+  "apps/web/next-env.d.ts",
+  "scripts/build-workspace-package.mjs",
+  "scripts/verification/package-boundary.test.mjs",
+  "scripts/verification/ui-package.test.mjs",
+  "scripts/verification/web-build-isolated.mjs",
+  "scripts/verification/registry.mjs",
+  "eslint.config.mjs",
+  "pnpm-lock.yaml",
+  ".gitignore",
+  "docs/development/PACKAGE_BOUNDARIES.md",
+  "docs/execution/AF-064.md",
+  "docs/planning/CODING_QUEUE.json"
+];
+taskRegistry["AF-064"] = {
+  title: "UI 公共组件 package 与实际 Web 宿主消费",
+  prerequisites: [{
+    id: "af063-code-verified-committed-and-next08-overlay-preserved",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{readFileSync}from'node:fs';import{execFileSync}from'node:child_process';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const a=q.taskExecutions.find(x=>x.formalTaskId==='AF-063');const b=q.proposedBatches.find(x=>x.id==='NEXT-08');assert.equal(q.activeRun?.currentCard,'G12-06/AF-064');assert.equal(a?.status,'CODE_VERIFIED');assert.equal(a?.git?.status,'COMMITTED_LOCAL');assert.equal(execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),'87cfdd60f3f396546e71c172d3e111d65f9579c2');assert.equal(b?.executionProgress?.ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');assert.equal(q.taskExecutions.filter(x=>x.formalTaskId==='AF-064').length,1);console.log('AF-063 dependency commit and NEXT-08 pending overlay verified; AF-064 has one assigned ID');"],
+    files: ["docs/planning/CODING_QUEUE.json", "docs/execution/AF-063.md", "scripts/verification/registry.mjs"],
+    verification: ["AF-063 is CODE_VERIFIED and committed locally; the NEXT-08 owner check remains pending as an explicit overlay; this is the sole registered AF-064 task"],
+    effects: artifactOnly
+  }],
+  steps: [{
+    id: "ui-package-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/ui", "build"],
+    files: ["packages/ui/package.json", "packages/ui/src/index.ts", "scripts/build-workspace-package.mjs"],
+    verification: ["Build the single PageHeading source into ESM, CommonJS and import/require declaration entry points"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "packages/ui/dist/"] }
+  }, {
+    id: "ui-package-web-consumer",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ui-package.test.mjs"],
+    testFiles: ["scripts/verification/ui-package.test.mjs"],
+    files: [...g12UiFiles, "packages/ui/dist/index.mjs", "packages/ui/dist/index.cjs", "packages/ui/dist/index.d.ts"],
+    verification: ["4 assertions: package manifest/exports/declarations; actual Web workspace CommonJS resolution; ESM+CJS server rendering and optional actions; nine Web host components consume the single package without inline copies"],
+    effects: artifactOnly
+  }, {
+    id: "web-build-isolated",
+    kind: "check",
+    timeoutMs: 600000,
+    command: [process.execPath, "scripts/verification/web-build-isolated.mjs", "AF-064"],
+    files: [...g12UiFiles, "apps/web/package.json", "pnpm-lock.yaml"],
+    verification: ["Real Next production build consumes @aij/ui and writes apps/web/.next-af064; helper restores tsconfig and next-env after build"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/web/.next-af064/"] }
+  }, {
+    id: "package-ownership-regression",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/package-boundary.test.mjs"],
+    testFiles: ["scripts/verification/package-boundary.test.mjs"],
+    files: [...g12UiFiles, "packages/runtime-contracts/src/index.ts", "apps/api/src/async-runtime/job.service.ts", "packages/core/src/index.ts", "packages/contracts/src/index.ts", "packages/sdk/src/index.ts"],
+    verification: ["3 single-owner/source-rights/workspace assertions cover the public UI package, existing runtime-contracts/API owner, existing SDK/Web consumer and retained private license boundary"],
+    effects: artifactOnly
+  }, {
+    id: "lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: [...g12UiFiles, "scripts/verification/registry.mjs"],
+    verification: ["Repository ESLint over application and script sources passes with zero warnings"],
+    effects: artifactOnly
+  }, {
+    id: "package-lint",
+    kind: "check",
+    command: ["pnpm", "exec", "eslint", "packages/ui/src/index.ts", "scripts/verification/ui-package.test.mjs", "--max-warnings=0"],
+    files: ["packages/ui/src/index.ts", "scripts/verification/ui-package.test.mjs"],
+    verification: ["New package implementation and real public-consumer tests are explicitly linted"],
+    effects: artifactOnly
+  }, {
+    id: "typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: [...g12UiFiles, "pnpm-lock.yaml"],
+    verification: ["API and Web workspace typechecks pass; Web resolves PageHeading and its ReactNode props through the package declarations"],
+    effects: artifactOnly
+  }]
+};

@@ -1,4 +1,5 @@
 "use client";
+import { PageHeading } from "@aij/ui";
 
 import { Alert, Button, Checkbox, Form, Input, InputNumber, Modal, Select, Space, Table, Tag } from "antd";
 import { useEffect, useEffectEvent, useState } from "react";
@@ -101,7 +102,7 @@ export function AdminConfiguration() {
   const effective = CONFIG_SPECS.map(spec => ({ key: spec.key, spec, resolved: resolved[spec.key] }));
 
   return <>
-    <div className="admin-page-heading admin-heading-actions"><div><p className="eyebrow">系统管理 · 项目配置</p><h1>项目与组织配置</h1><p>配置范围由后端可信项目上下文解析；每次更新须提交当前版本。</p></div><Button onClick={() => { setError(""); setSuccess(""); setRevision(v => v + 1); }}>刷新</Button></div>
+    <PageHeading eyebrow="系统管理 · 项目配置" title="项目与组织配置" description="配置范围由后端可信项目上下文解析；每次更新须提交当前版本。" actions={<Button onClick={() => { setError(""); setSuccess(""); setRevision(v => v + 1); }}>刷新</Button>} />
     {error && <div role="alert" className="admin-feedback"><Alert type="error" showIcon title={error} /></div>}
     {success && <div role="status" className="admin-feedback"><Alert type="success" showIcon title={success} /></div>}
     {profile && <section className="admin-table-panel" aria-label="项目归属"><h2>当前项目</h2><div className="admin-overview"><div><span className="admin-field-label">项目编码</span><strong>{profile.code}</strong><div className="admin-cell-secondary">{profile.status}</div></div><div><span className="admin-field-label">项目组织</span><strong>{profile.organization.id}</strong><div className="admin-cell-secondary">{profile.organization.status}</div></div><div><span className="admin-field-label">资料版本</span><strong>{profile.updatedAt}</strong></div></div></section>}

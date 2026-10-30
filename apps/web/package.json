@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@aij/sdk": "workspace:*",
+    "@aij/ui": "workspace:*",
     "antd": "6.3.7",
     "next": "16.2.6",
     "react": "19.2.6",

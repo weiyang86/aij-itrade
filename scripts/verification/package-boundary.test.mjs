@@ -10,13 +10,16 @@ test("the G12 package map gives each current capability one real owner and host"
   const apiTransform = await read("apps/api/src/common/interceptors/transform.interceptor.ts");
   const webClient = await read("apps/web/app/components/client-api.mjs");
   const webConsumer = await read("apps/web/app/components/client-workspaces.tsx");
+  const uiPackage = await read("packages/ui/src/index.ts");
+  const runtimePackage = await read("packages/runtime-contracts/src/index.ts");
+  const runtimeHost = await read("apps/api/src/async-runtime/job.service.ts");
   const currentCore = await read("packages/core/src/index.ts").catch(() => api);
   const currentContracts = await read("packages/contracts/src/index.ts").catch(() => apiTransform);
   const currentSdk = await read("packages/sdk/src/index.ts").catch(() => webClient);
 
   const ownerRows = boundaries.split("\n").filter((line) => /^\| `@aij\//.test(line));
-  assert.equal(ownerRows.length, 3);
-  for (const name of ["@aij/core", "@aij/contracts", "@aij/sdk"]) {
+  assert.equal(ownerRows.length, 5);
+  for (const name of ["@aij/core", "@aij/contracts", "@aij/sdk", "@aij/runtime-contracts", "@aij/ui"]) {
     assert.equal(ownerRows.filter((line) => line.startsWith(`| \`${name}\``)).length, 1, `${name} has exactly one owner row`);
   }
   assert.match(currentCore, /export function resolveCorrelationId/);
@@ -27,8 +30,13 @@ test("the G12 package map gives each current capability one real owner and host"
   assert.match(webClient, /@aij\/sdk/);
   assert.doesNotMatch(webClient, /await fetch\(|new Headers\(/);
   assert.match(webConsumer, /from "\.\/client-api\.mjs"/);
+  assert.match(webConsumer, /from "@aij\/ui"/);
+  assert.match(uiPackage, /export function PageHeading/);
+  assert.match(runtimePackage, /export interface QueueAdapter|export type QueueAdapter/);
+  assert.match(runtimeHost, /implements QueueAdapter/);
   assert.match(boundaries, /apps\/api\/src\/bootstrap\.ts/);
   assert.match(boundaries, /apps\/web\/app\/components\/client-workspaces\.tsx/);
+  assert.match(boundaries, /`@aij\/ui`/);
   assert.doesNotMatch(boundaries, /CompanyProfile|QingqiWorkspace|merchant/i);
 });
 

@@ -646,7 +646,7 @@
     "completedBeforeRun": [
       "NEXT-08 G12-01..G12-04 code verified, committed and pushed; owner acceptance remains pending and is not inferred"
     ],
-    "currentCard": "G12-05/AF-063",
+    "currentCard": "G12-06/AF-064",
     "startedAt": "2026-10-30T07:42:00+08:00",
     "baseline": ".artifacts/next-09/baseline.json",
     "writer": "Codex",
@@ -657,8 +657,10 @@
     "ownerAcceptance": "PENDING_BATCH_EXIT",
     "nextBatchAuthorized": false,
     "completedInRun": [
-      "G12-05/AF-063 CODE_VERIFIED and COMMITTED_LOCAL; push deferred until all NEXT-09 cards pass"
-    ]
+      "G12-05/AF-063 CODE_VERIFIED and COMMITTED_LOCAL; push deferred until all NEXT-09 cards pass",
+      "G12-06/AF-064 CODE_VERIFIED and COMMITTED_LOCAL; push deferred until NEXT-09 passes"
+    ],
+    "startedCurrentCardAt": "2026-10-30T00:07:11.370Z"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -1395,7 +1397,7 @@
       "promptHeading": "NEXT-09",
       "authorizedAt": "2026-10-30T07:42:00+08:00",
       "executionStartedAt": "2026-10-30T07:42:00+08:00",
-      "statusUpdatedAt": "2026-10-30T07:56:58+08:00",
+      "statusUpdatedAt": "2026-10-30T00:19:17.084Z",
       "authorization": {
         "approvedAt": "2026-10-30T07:42:00+08:00",
         "source": "负责人当前指令明确批准NEXT-09 G12-05至G12-07；NEXT-08待验收状态允许叠加且不改为接收",
@@ -1417,14 +1419,14 @@
         "push": "after all authorized cards pass; fast-forward only",
         "noNextBatch": true
       },
-      "currentCard": "G12-05/AF-063",
+      "currentCard": "G12-06/AF-064",
       "executionProgress": {
         "completed": [
-          "G12-05/AF-063 CODE_VERIFIED and COMMITTED_LOCAL; push deferred until all NEXT-09 cards pass"
+          "G12-05/AF-063 CODE_VERIFIED and COMMITTED_LOCAL; push deferred until all NEXT-09 cards pass",
+          "G12-06/AF-064 CODE_VERIFIED and COMMITTED_LOCAL; push deferred until NEXT-09 passes"
         ],
-        "current": "G12-05/AF-063",
+        "current": "G12-06/AF-064",
         "remaining": [
-          "G12-06/AF-064",
           "G12-07/AF-065"
         ],
         "ownerAcceptance": "PENDING_BATCH_EXIT",
@@ -4029,17 +4031,135 @@
       "alias": "G12-06",
       "batch": "NEXT-09",
       "title": "UI 公共组件 package 与实际 Web 宿主消费",
-      "status": "AUTHORIZED_PENDING_DEPENDENCY",
+      "status": "CODE_VERIFIED",
       "authorization": {
         "scope": "NEXT-09 sequential dependent card",
-        "ownerAcceptanceOfNEXT08": "PENDING_UNIFIED_OWNER_CHECK; explicit overlay allowed"
+        "ownerAcceptanceOfNEXT08": "PENDING_UNIFIED_OWNER_CHECK; explicit overlay allowed",
+        "dependencySatisfied": "AF-063 CODE_VERIFIED and COMMITTED_LOCAL"
       },
       "verification": {
-        "status": "NOT_STARTED"
+        "status": "CODE_VERIFIED",
+        "command": "pnpm run verify:task -- AF-064",
+        "exitCode": 0,
+        "report": ".artifacts/verification/AF-064/run-YfI6ni/report.json",
+        "prerequisites": [
+          {
+            "id": "af063-code-verified-committed-and-next08-overlay-preserved",
+            "exitCode": 0
+          }
+        ],
+        "steps": [
+          {
+            "id": "ui-package-build",
+            "exitCode": 0
+          },
+          {
+            "id": "ui-package-web-consumer",
+            "exitCode": 0,
+            "tests": 4,
+            "passed": 4,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "web-build-isolated",
+            "exitCode": 0
+          },
+          {
+            "id": "package-ownership-regression",
+            "exitCode": 0,
+            "tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "lint",
+            "exitCode": 0
+          },
+          {
+            "id": "package-lint",
+            "exitCode": 0
+          },
+          {
+            "id": "typecheck",
+            "exitCode": 0
+          }
+        ],
+        "effectiveTests": {
+          "tests": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "passedCommands": [
+          "pnpm install --lockfile-only --offline (exit 0)",
+          "pnpm install --offline --ignore-scripts (exit 0)",
+          "pnpm --filter @aij/ui build (exit 0; ESM/CJS/types emitted)",
+          "node --test scripts/verification/package-boundary.test.mjs scripts/verification/ui-package.test.mjs (exit 0; 7/7)",
+          "node scripts/verification/web-build-isolated.mjs AF-064 (exit 0; real Web production build)",
+          "pnpm run lint (exit 0)",
+          "pnpm exec eslint packages/ui/src/index.ts scripts/verification/ui-package.test.mjs --max-warnings=0 (exit 0)",
+          "pnpm run typecheck (exit 0; API and Web)",
+          "pnpm run verify:task -- AF-064 (exit 0; 7 steps, 7/7 effective tests)",
+          "git --no-optional-locks diff --check (exit 0)"
+        ],
+        "failedAttempts": [
+          {
+            "report": ".artifacts/verification/AF-064/run-vwcwtG/report.json",
+            "exitCode": 1,
+            "reason": "Next build output apps/web/.next-af064 was picked up by ESLint (9172 generated-file lint diagnostics); eslint.config.mjs now ignores isolated apps/web/.next-* outputs and the complete registered verification passed on rerun."
+          }
+        ],
+        "latestRun": {
+          "command": "pnpm run verify:task -- AF-064",
+          "report": ".artifacts/verification/AF-064/run-YfI6ni/report.json",
+          "exitCode": 0,
+          "startedAt": "2026-10-30T00:18:57.173Z",
+          "finishedAt": "2026-10-30T00:19:17.084Z",
+          "prerequisites": {
+            "af063": 0
+          },
+          "steps": {
+            "ui-package-build": 0,
+            "ui-package-web-consumer": 0,
+            "web-build-isolated": 0,
+            "package-ownership-regression": 0,
+            "lint": 0,
+            "package-lint": 0,
+            "typecheck": 0
+          },
+          "testCounts": {
+            "tests": 7,
+            "passed": 7,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        }
       },
       "git": {
-        "status": "NOT_COMMITTED"
-      }
+        "status": "COMMITTED_LOCAL",
+        "title": "UI 公共组件 package 与实际 Web 宿主消费",
+        "push": "DEFERRED_UNTIL_NEXT09_ALL_CARDS_PASS"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "87cfdd60f3f396546e71c172d3e111d65f9579c2",
+        "originDev": "21d6c7368a08bb1afd1462bc6f044a062fa54a3a",
+        "evidence": ".artifacts/next-09/AF-064-baseline.json",
+        "workspaceClean": true
+      },
+      "startedAt": "2026-10-30T00:07:11.370Z",
+      "implementation": "Added private @aij/ui PageHeading package and moved nine existing admin/client-workspace page heading instances to its single public export. API, CSS, data loading and actions remain Web-owned; no API/Schema owner changed.",
+      "executionRecord": "docs/execution/AF-064.md",
+      "state": "OWNER_CHECK_PENDING",
+      "manualAcceptance": "PENDING_BATCH_OWNER_CHECK; no browser visual review performed",
+      "ownerAction": "NEXT-09 unified owner check remains pending; local commit and code verification do not imply owner acceptance.",
+      "completedAt": "2026-10-30T00:19:17.084Z"
     },
     {
       "formalTaskId": "AF-065",

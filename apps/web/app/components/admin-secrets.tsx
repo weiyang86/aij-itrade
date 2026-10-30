@@ -1,4 +1,5 @@
 "use client";
+import { PageHeading } from "@aij/ui";
 
 import { Alert, Button, Descriptions, Form, Input, Modal, Popconfirm, Space, Table, Tag } from "antd";
 import { useState } from "react";
@@ -86,7 +87,7 @@ export function AdminSecretReferences() {
   ];
 
   return <>
-    <div className="admin-page-heading admin-heading-actions"><div><p className="eyebrow">系统管理 · SecretRef</p><h1>密钥引用</h1><p>管理服务端引用元数据。密钥值由本机环境或受保护的 SecretStore 维护。</p></div><Button type="primary" disabled={!writable || busy} onClick={openCreate}>登记引用</Button></div>
+    <PageHeading eyebrow="系统管理 · SecretRef" title="密钥引用" description="管理服务端引用元数据。密钥值由本机环境或受保护的 SecretStore 维护。" actions={<Button type="primary" disabled={!writable || busy} onClick={openCreate}>登记引用</Button>} />
     <ManagementAlert error={error || list.error} success={success} />
     <Alert className="admin-feedback" type="info" showIcon message="本页不接收、不显示或复制密钥值。configured 仅表示当前项目环境中的本机适配器可解析该引用，不代表外部 Provider 已连通。清除会停用引用，不会删除环境变量或本机存储文件。" />
     <div className="admin-table-panel"><ListTools placeholder="搜索引用名称" onSearch={list.search} status={list.status} onStatus={list.filter} reload={list.reload} />

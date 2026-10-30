@@ -1,6 +1,6 @@
 # AIJ Foundation
 
-2026-10-30 NEXT-08（G12-01 至 G12-04）四卡代码校验、按任务名本地提交及 `dev` 批末快进推送均已完成；批次推送回读确认 `origin/dev` 到达 AF-062 卡片提交 `21a463d`。本批不发布 package，负责人统一检查仍待执行。NEXT-09 未获授权；NEXT-02、NEXT-07 的 owner-check 和 AF-025-A 状态不因本批改变。详见[当前状态](docs/current/CURRENT_STATE.md)、[包边界](docs/development/PACKAGE_BOUNDARIES.md)、[AF-059](docs/execution/AF-059.md)、[AF-060](docs/execution/AF-060.md)、[AF-061](docs/execution/AF-061.md)、[AF-062](docs/execution/AF-062.md)、[队列](docs/planning/CODING_QUEUE.json)。
+2026-10-30 NEXT-09（G12-05 至 G12-07）已获批顺序执行：AF-063 与 AF-064 均代码校验通过并按队列任务名本地提交；AF-065 packed tarball 双模式 smoke 尚未开始。NEXT-09 推送会等三卡均通过后再快进执行；没有发布 package。NEXT-08 统一负责人验收仍待执行且不因叠加开发而改变；NEXT-02、NEXT-07、AF-025-A 按现有队列状态保留。详见[当前状态](docs/current/CURRENT_STATE.md)、[包边界](docs/development/PACKAGE_BOUNDARIES.md)、[AF-063](docs/execution/AF-063.md)、[AF-064](docs/execution/AF-064.md)、[队列](docs/planning/CODING_QUEUE.json)。
 
 以下 UI-2 交付段落为历史快照，不代表 NEXT-03 的当前卡、服务或进程状态：
 

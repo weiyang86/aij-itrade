@@ -1,4 +1,5 @@
 "use client";
+import { PageHeading } from "@aij/ui";
 import { Button, Form, Input, Modal, Select, Space, Table, Tag } from "antd";
 import { useState } from "react";
 import { useAdmin } from "./admin-shell";
@@ -47,7 +48,7 @@ export function AdminUsers() {
     } catch (failure) { setError(requestMessage(failure)); }
     finally { setBusy(false); }
   }
-  return <><div className="admin-page-heading admin-heading-actions"><div><p className="eyebrow">身份与权限</p><h1>管理员用户</h1><p>维护管理员资料、角色和账号状态。</p></div><Button type="primary" disabled={busy || !can("admin.user.manage")} onClick={() => void open("create")}>新增管理员</Button></div>
+  return <><PageHeading eyebrow="身份与权限" title="管理员用户" description="维护管理员资料、角色和账号状态。" actions={<Button type="primary" disabled={busy || !can("admin.user.manage")} onClick={() => void open("create")}>新增管理员</Button>} />
     <ManagementAlert error={error || list.error} success={success} /><div className="admin-table-panel"><ListTools onSearch={list.search} status={list.status} onStatus={list.filter} reload={list.reload} placeholder="搜索账号或姓名" />
       <Table<User> rowKey="id" dataSource={list.data.items} loading={list.loading} scroll={{ x: 900 }} locale={{ emptyText: "没有匹配的管理员，请调整筛选或新增账号。" }} pagination={{ current: list.page, pageSize: list.pageSize, total: list.data.total, onChange: list.paginate, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100], showTotal: total => `共 ${total} 位管理员` }} columns={[
         { title: "账号 / 姓名", key: "identity", render: (_, user) => <div><strong>{user.username}</strong><div className="admin-cell-secondary">{user.realName}</div></div> },

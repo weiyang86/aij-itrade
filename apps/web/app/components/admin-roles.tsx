@@ -1,4 +1,5 @@
 "use client";
+import { PageHeading } from "@aij/ui";
 
 import { Alert, Button, Checkbox, Form, Input, Modal, Popconfirm, Select, Space, Table, Tag } from "antd";
 import { useState } from "react";
@@ -72,7 +73,7 @@ export function AdminRoles() {
   ];
 
   return <>
-    <div className="admin-page-heading admin-heading-actions"><div><p className="eyebrow">身份与权限</p><h1>角色与权限</h1><p>角色授权由服务端即时解析；页面控件不替代 API 守卫。</p></div><Button type="primary" onClick={() => openRole()}>新建角色</Button></div>
+    <PageHeading eyebrow="身份与权限" title="角色与权限" description="角色授权由服务端即时解析；页面控件不替代 API 守卫。" actions={<Button type="primary" onClick={() => openRole()}>新建角色</Button>} />
     <ManagementAlert error={feedback.error || roles.error} success={feedback.success} />
     <section className="admin-table-panel" aria-label="角色列表">
       <ListTools placeholder="搜索角色编码或名称" onSearch={roles.search} status={roles.status} onStatus={roles.filter} reload={roles.reload} />

@@ -1,4 +1,5 @@
 "use client";
+import { PageHeading } from "@aij/ui";
 
 import { Alert, Button, Table, Tag } from "antd";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -60,7 +61,7 @@ export function AdminFiles() {
   ];
 
   return <>
-    <div className="admin-page-heading admin-heading-actions"><div><p className="eyebrow">系统管理 · 文件</p><h1>客户文件</h1><p>仅列出本项目的通用客户文件。文件状态由服务端校验，页面和下载 API 均单独执行授权。</p></div><Button onClick={() => setRevision(value => value + 1)}>刷新</Button></div>
+    <PageHeading eyebrow="系统管理 · 文件" title="客户文件" description="仅列出本项目的通用客户文件。文件状态由服务端校验，页面和下载 API 均单独执行授权。" actions={<Button onClick={() => setRevision(value => value + 1)}>刷新</Button>} />
     {error && <div role="alert" className="admin-feedback"><Alert type="error" showIcon title={error} /></div>}
     <section className="admin-table-panel" aria-label="客户文件列表"><Table<FileRow> rowKey="id" dataSource={data.items} columns={columns} loading={loading} scroll={{ x: 900 }} pagination={{ current: page, pageSize, total: data.total, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100], onChange: (nextPage, nextSize) => { if (nextSize !== pageSize) setPage(1); else setPage(nextPage); setPageSize(nextSize); } }} locale={{ emptyText: error ? "无法读取文件，请检查权限或服务状态。" : "暂无客户文件。" }} /></section>
     <p className="admin-help">列表不包含本地路径、对象键或密钥。客户只能看到自己上传的文件；管理员范围限制在当前项目，其他项目的文件 ID 返回未找到。</p>

@@ -1,4 +1,5 @@
 "use client";
+import { PageHeading } from "@aij/ui";
 
 import { Alert, Button, ConfigProvider, Form, Input, Select, Spin, Table, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -265,7 +266,7 @@ export function ClientWorkspaceHome() {
       <div className="client-topbar-identity"><span>{principal?.nickname || principal?.email || "客户账号"}</span><Button onClick={() => void signOut()} loading={busy}>退出登录</Button></div>
     </header>
     <main className="client-workspace-main">
-      <div className="admin-page-heading"><p className="eyebrow">客户工作区</p><h1>Workspace</h1><p>空间和操作由服务端会话、成员关系及当前角色权限决定。</p></div>
+      <PageHeading eyebrow="客户工作区" title="Workspace" description="空间和操作由服务端会话、成员关系及当前角色权限决定。" />
       {error && <Alert role="alert" className="admin-error" type="error" showIcon title={error} action={<Button onClick={() => void refresh()}>重试</Button>} />}
       {message && <Alert className="admin-feedback" type="success" showIcon title={message} />}
       {checking ? <div role="status" className="auth-loading"><Spin /><span>正在确认客户会话…</span></div> : <>

@@ -1,4 +1,5 @@
 "use client";
+import { PageHeading } from "@aij/ui";
 
 import { Button, Checkbox, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Table, Tag } from "antd";
 import { useState } from "react";
@@ -78,7 +79,7 @@ export function AdminDictionaries() {
 
   if (selected) return <DictionaryItems dictionary={selected} onBack={() => setSelected(null)} />;
   return <>
-    <div className="admin-page-heading admin-heading-actions"><div><p className="eyebrow">系统管理 · 通用字典</p><h1>字典分类</h1><p>管理底座自定义分类与条目。业务分类由对应插件注册。</p></div><Button type="primary" disabled={!can("admin.dict.manage")} onClick={() => openEditor("create")}>新建分类</Button></div>
+    <PageHeading eyebrow="系统管理 · 通用字典" title="字典分类" description="管理底座自定义分类与条目。业务分类由对应插件注册。" actions={<Button type="primary" disabled={!can("admin.dict.manage")} onClick={() => openEditor("create")}>新建分类</Button>} />
     <ManagementAlert error={error || list.error} success={success} />
     <div className="admin-table-panel"><ListTools placeholder="搜索分类编码或名称" onSearch={list.search} status={list.status} onStatus={list.filter} reload={list.reload} />
       <Table<Dictionary> rowKey="id" dataSource={list.data.items} columns={columns} loading={list.loading} pagination={{ current: list.page, pageSize: list.pageSize, total: list.data.total, showSizeChanger: true, onChange: list.paginate }} scroll={{ x: 1000 }} />
@@ -142,7 +143,7 @@ function DictionaryItems({ dictionary, onBack }: { dictionary: Dictionary; onBac
   ];
   const canCreate = mutable && dictionary.status === "active";
   return <>
-    <div className="admin-page-heading admin-heading-actions"><div><p className="eyebrow">系统管理 · 字典条目</p><h1>{dictionary.dictName}</h1><p><code>{dictionary.dictCode}</code> · 分类状态：{statusTag(dictionary.status)} · {dictionary.pluginCode ? `插件归属：${dictionary.pluginCode}` : "底座自定义"}</p></div><Space><Button onClick={onBack}>返回分类</Button><Button type="primary" disabled={!canCreate} onClick={() => open()}>新建条目</Button></Space></div>
+    <PageHeading eyebrow="系统管理 · 字典条目" title={dictionary.dictName} description={<><code>{dictionary.dictCode}</code> · 分类状态：{statusTag(dictionary.status)} · {dictionary.pluginCode ? `插件归属：${dictionary.pluginCode}` : "底座自定义"}</>} actions={<Space><Button onClick={onBack}>返回分类</Button><Button type="primary" disabled={!canCreate} onClick={() => open()}>新建条目</Button></Space>} />
     {dictionary.status !== "active" && <ManagementAlert error="该分类已停用，不能新增或重新启用条目；公开读取会隐藏全部条目。" />}
     <ManagementAlert error={error || list.error} success={success} />
     <div className="admin-table-panel"><ListTools placeholder="搜索条目值或显示名称" onSearch={list.search} status={list.status} onStatus={list.filter} reload={list.reload} />

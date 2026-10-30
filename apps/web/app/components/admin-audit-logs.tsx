@@ -1,4 +1,5 @@
 "use client";
+import { PageHeading } from "@aij/ui";
 
 import { Alert, Button, Descriptions, Form, Input, Modal, Select, Space, Table, Tag } from "antd";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -87,7 +88,7 @@ export function AdminAuditLogs() {
   ];
 
   return <>
-    <div className="admin-page-heading admin-heading-actions"><div><p className="eyebrow">系统管理 · 审计</p><h1>审计日志</h1><p>仅查询本项目核心审计记录。姓名、网络地址、自由文本和原始快照在页面中始终隐藏。</p></div><Button onClick={() => setRevision(value => value + 1)}>刷新</Button></div>
+    <PageHeading eyebrow="系统管理 · 审计" title="审计日志" description="仅查询本项目核心审计记录。姓名、网络地址、自由文本和原始快照在页面中始终隐藏。" actions={<Button onClick={() => setRevision(value => value + 1)}>刷新</Button>} />
     {error && <div role="alert" className="admin-feedback"><Alert type="error" showIcon title={error} /></div>}
     <section className="admin-table-panel" aria-label="审计筛选"><Form form={form} layout="vertical" onFinish={apply} preserve={false} style={{ padding: 20 }}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))", gap: "0 16px" }}>

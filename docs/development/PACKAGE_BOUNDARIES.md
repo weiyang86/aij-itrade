@@ -10,6 +10,7 @@ This document is the G12-01 audit for the repository state at `dev@41561c1f6f5d7
 | `@aij/contracts` | Shared API success-envelope runtime/type contract | Actual response projection in `apps/api/src/common/interceptors/transform.interceptor.ts` and validation in the existing Web client API module | API response interceptor and `@aij/sdk` response parser | `SuccessEnvelope`, `createSuccessEnvelope`, `isSuccessEnvelope` |
 | `@aij/sdk` | Browser-side HTTP client and safe error-message mapping | `apps/web/app/components/client-api.mjs` and its declaration | `apps/web/app/components/client-workspaces.tsx` | `ClientRequestFailure`, `createClientApi`, `clientRequestMessage` |
 | `@aij/runtime-contracts` | Public runtime event/job, queue/storage adapter and storage-error contracts; API retains runtime behavior | Existing runtime and storage implementations in `apps/api/src/async-runtime/` and `apps/api/src/files/local-storage.adapter.ts` | Nest API (`apps/api`) | `RuntimeScope`, `RuntimeEvent`, `RuntimeJobInput`, `QueueAdapter`, `StorageAdapter`, `OutboxTransaction`, `LocalStorageError` |
+| `@aij/ui` | Shared presentational page-heading component; Web retains page data, permissions, actions and styling | Repeated page-heading markup in existing admin and client workspace components | Web (`apps/web`) | `PageHeading`, `PageHeadingProps`; React is a peer dependency |
 
 `apps/api` and `apps/web` remain composition hosts. The old Web helper will become a thin environment adapter only; request construction, response validation, and safe error mapping must have one implementation in `@aij/sdk`. The API interceptor retains Nest wiring only; correlation policy must have one implementation in `@aij/core`. The success-envelope shape and builder/parser must have one implementation in `@aij/contracts`.
 
@@ -22,7 +23,7 @@ This document is the G12-01 audit for the repository state at `dev@41561c1f6f5d7
 
 ## Boundary rules for this batch
 
-1. Move only the three audited responsibilities above; do not add framework service layers, business models, database ownership, plugin descriptors, or UI components.
+1. Move only explicitly audited responsibilities; do not add framework service layers, business models, database ownership, plugin descriptors, or UI components without a real host consumer.
 2. A package is complete only when its actual host imports the package entry and the real host build/runtime check consumes it.
 3. Build output is generated from one package source owner. ESM and CommonJS outputs are distribution formats, not separately maintained implementations.
 4. `pnpm pack` smoke tests are local artifact checks. They do not publish packages or establish permission to distribute them.
@@ -58,3 +59,9 @@ The existing API remains the single owner of execution and persistence behavior:
 `pnpm run verify:task -- AF-063` passed with exit 0; the report and per-step counts are in [AF-063](../execution/AF-063.md) and `.artifacts/verification/AF-063/run-jxXERr/report.json`. API consumes the CommonJS package condition; the test checks its class identity against that same condition and separately checks the ESM export. Cross-format `instanceof` identity between separately built ESM and CommonJS module instances is not part of the package contract. G12-07 will perform local packed-tarball installation and isolated consumer type-resolution checks for the new packages; AF-063 does not claim that deferred packed-consumer gate has passed.
 
 Four random AF-063 logical acceptance databases were created on this repository's existing test instance during the verified and repaired runs; three completed the runtime persistence test, and one retained only its synthetic Seed after an early fixture-init failure. All owner records, synthetic data and ignored credentials are retained. The task adds only its exact AF-063 acceptance, Seed, runtime-environment and auth-fixture allowlist entries; it does not weaken dev/test target guards or change Schema/migrations. No source database was accessed. Packages remain local-only and unpublished; the source license limitations recorded above still apply.
+
+## G12-06 implementation: shared UI heading and Web host consumption
+
+`@aij/ui` owns one stateless `PageHeading` component and its ReactNode prop contract. It emits the current host class names while `apps/web` continues to own CSS, page copy, API calls, permissions and actions. Nine existing Web admin/client-workspace heading instances now consume the package export; the prior inline heading markup is not retained in those consumers. The package has React as a peer dependency, is `private` and `UNLICENSED`, and has no API, database, or business dependencies.
+
+The workspace package builder emits ESM, CommonJS and declaration entry points from `packages/ui/src/index.ts`. The Web host resolves it through `workspace:*`; local production builds use an isolated `.next-af064` directory and restore Next-generated `tsconfig` and `next-env.d.ts` mutations. G12-07 will still validate local packed-tarball installation and an isolated consumer; this card does not claim the packed consumer gate is complete. No package is published.
