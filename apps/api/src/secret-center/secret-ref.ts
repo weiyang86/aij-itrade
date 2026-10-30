@@ -19,4 +19,7 @@ export function assertOwnedRef(input: string, identity: SecretIdentity): ParsedS
   return parsed;
 }
 // Server-side dependency port only. No HTTP method returns its resolved result.
-export abstract class SecretRefPort { abstract resolveTrusted(ref: string): Promise<string>; }
+export abstract class SecretRefPort {
+  abstract resolveTrusted(ref: string): Promise<string>;
+  abstract resolveTrustedForPlugin(pluginCode: string, ref: string): Promise<string>;
+}

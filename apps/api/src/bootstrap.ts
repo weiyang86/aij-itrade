@@ -3,6 +3,7 @@ import { NestFactory } from "@nestjs/core";
 import { ValidationPipe } from "@nestjs/common";
 import { loadRuntimeEnvironment } from "../../../scripts/runtime-environment.cjs";
 import { AppModule } from "./app.module";
+import { PluginCatalog } from "./plugin-runtime/plugin-catalog";
 import { TransformInterceptor } from "./common/interceptors/transform.interceptor";
 import { correlateRequest } from "./common/interceptors/correlation.interceptor";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -23,11 +24,11 @@ function testBrowserOrigin(runtime: ReturnType<typeof loadRuntimeEnvironment>, v
   return url.origin;
 }
 
-export async function createApplication(options: { testBrowserOrigin?: string } = {}) {
+export async function createApplication(options: { testBrowserOrigin?: string; pluginCatalog?: PluginCatalog } = {}) {
   const loadedRuntime = loadRuntimeEnvironment();
   const origin = testBrowserOrigin(loadedRuntime, options.testBrowserOrigin);
   const runtime = origin === loadedRuntime.webUrl ? loadedRuntime : Object.freeze({ ...loadedRuntime, webUrl: origin });
-  const app = await NestFactory.create(AppModule.forRoot(runtime), { rawBody: true });
+  const app = await NestFactory.create(AppModule.forRoot(runtime, options.pluginCatalog), { rawBody: true });
   if (runtime.trustProxyHops > 0) app.getHttpAdapter().getInstance().set("trust proxy", runtime.trustProxyHops);
   app.setGlobalPrefix("api");
   app.enableCors({ origin, credentials: true });

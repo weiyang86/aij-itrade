@@ -5,6 +5,7 @@ import { Prisma, RuntimeJobStatus } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { backoffAt, runtimeErrorIsRetryable, safeRuntimeError, safeRuntimePayload, validateRuntimeJobInput } from "./runtime-contracts";
 import { RuntimeRegistry } from "./registry";
+import { PluginRuntimeAccessService } from "../plugin-runtime/plugin-runtime-access.service";
 
 type ClaimedJob = {
   id: string;
@@ -27,7 +28,8 @@ export class JobService implements QueueAdapter {
   private readonly logger = new Logger(JobService.name);
   constructor(
     private readonly prisma: PrismaService,
-    private readonly registry: RuntimeRegistry
+    private readonly registry: RuntimeRegistry,
+    private readonly pluginAccess: PluginRuntimeAccessService
   ) {}
 
   async enqueue(input: RuntimeJobInput) {
@@ -36,8 +38,12 @@ export class JobService implements QueueAdapter {
     return this.prisma.$transaction(tx => this.enqueueInTransaction(tx, validated));
   }
 
-  async enqueueInTransaction(tx: Pick<Prisma.TransactionClient, "runtimeJob">, input: RuntimeJobInput) {
+  async enqueueInTransaction(tx: Prisma.TransactionClient, input: RuntimeJobInput) {
     const validated = validateRuntimeJobInput(input);
+    if (validated.scope.type === "plugin") {
+      const projectId = await this.pluginAccess.projectId(tx);
+      await this.pluginAccess.assertEnabledInTransaction(tx, projectId, validated.scope.pluginCode!);
+    }
     this.registry.assertJobDeclared(validated.type, validated.version);
     const id = validated.id || randomUUID();
     const row = await tx.runtimeJob.create({
@@ -68,13 +74,18 @@ export class JobService implements QueueAdapter {
     }
     const registered = this.registry.registeredJobDefinitions();
     if (!registered.length) return [];
+    const enabledPlugins = await this.pluginAccess.enabledCodes();
     const allowlist = Prisma.join(registered.map((entry) => Prisma.sql`(${entry.type}, ${entry.version})`));
+    const pluginFilter = enabledPlugins.length
+      ? Prisma.sql`AND (plugin_code = '' OR plugin_code IN (${Prisma.join(enabledPlugins)}))`
+      : Prisma.sql`AND plugin_code = ''`;
     await this.prisma.$executeRaw`UPDATE runtime_job SET status = 'dead', last_error = 'lease_expired_at_attempt_limit', lease_owner = NULL, lease_expires_at = NULL, updated_at = NOW() WHERE status = 'running' AND deleted_at IS NULL AND lease_expires_at < NOW() AND attempts >= max_attempts`;
     return this.prisma.$queryRaw<ClaimedJob[]>(Prisma.sql`
       WITH candidates AS (
         SELECT id FROM runtime_job
         WHERE deleted_at IS NULL AND run_at <= NOW()
           AND (job_type, job_version) IN (${allowlist})
+          ${pluginFilter}
           AND attempts < max_attempts AND (status IN ('pending', 'retry') OR (status = 'running' AND lease_expires_at < NOW()))
         ORDER BY priority DESC, run_at, created_at
         FOR UPDATE SKIP LOCKED LIMIT ${limit}
@@ -90,6 +101,13 @@ export class JobService implements QueueAdapter {
 
   async execute(row: ClaimedJob) {
     try {
+      if (row.plugin_code && !(await this.pluginAccess.isEnabled(row.plugin_code))) {
+        await this.prisma.runtimeJob.updateMany({
+          where: { id: row.id, status: "running", leaseOwner: row.lease_owner },
+          data: { status: "retry", runAt: backoffAt(row.attempts), lastError: "PLUGIN_DISABLED", leaseOwner: null, leaseExpiresAt: null }
+        });
+        return;
+      }
       const registration = this.registry.jobRegistration(row.job_type, row.job_version);
       if (registration.executionMode === "orchestrated") {
         await this.executeOrchestrated(row, registration.handler);
@@ -99,6 +117,10 @@ export class JobService implements QueueAdapter {
         timeout.unref();
         await this.prisma.$transaction(
           async (tx) => {
+            if (row.plugin_code) {
+              const projectId = await this.pluginAccess.projectId(tx);
+              await this.pluginAccess.assertEnabledInTransaction(tx, projectId, row.plugin_code);
+            }
             const identity = {
               requestScope: "job",
               scope: row.scope,

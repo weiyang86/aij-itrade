@@ -5,6 +5,7 @@ import { Prisma, SecretReference } from "@prisma/client";
 import { SECRET_PERMISSION } from "../../../../scripts/secret-policy.cjs";
 import { PrismaService } from "../prisma/prisma.service";
 import { ManagementAccessService } from "../rbac/management-access.service";
+import { PluginRuntimeAccessService } from "../plugin-runtime/plugin-runtime-access.service";
 import { AdminListDto } from "../admin/dto";
 import { CreateSecretReferenceDto, RotateSecretReferenceDto, SecretVersionDto } from "./dto";
 import { EnvSecretAdapter, LocalSecretStoreAdapter, SecretAdapter } from "./secret-adapter";
@@ -13,7 +14,7 @@ import { assertOwnedRef, prefixes, SecretIdentity, SecretRefPort } from "./secre
 export class SecretCenterService implements SecretRefPort {
   private readonly identity: SecretIdentity;
   private readonly adapters: Record<"env" | "local", SecretAdapter>;
-  constructor(private readonly prisma: PrismaService, private readonly access: ManagementAccessService, runtime: ConfigService) {
+  constructor(private readonly prisma: PrismaService, private readonly access: ManagementAccessService, private readonly pluginAccess: PluginRuntimeAccessService, runtime: ConfigService) {
     this.identity = { projectId: runtime.getOrThrow<string>("projectId"), environment: runtime.getOrThrow<string>("environment"), namespace: runtime.getOrThrow<string>("namespace"), repositoryRoot: runtime.getOrThrow<string>("repositoryRoot") };
     this.adapters = { env: new EnvSecretAdapter(), local: new LocalSecretStoreAdapter(this.identity) };
   }
@@ -40,6 +41,17 @@ export class SecretCenterService implements SecretRefPort {
     const parsed = assertOwnedRef(ref, this.identity);
     return this.read(async tx => {
       if (!await tx.secretReference.findFirst({ where: { ref, provider: parsed.provider, status: "active", deletedAt: null } })) throw new NotFoundException("Configured secret unavailable");
+      return this.adapters[parsed.provider].resolve(parsed);
+    });
+  }
+  resolveTrustedForPlugin(pluginCode: string, ref: string): Promise<string> {
+    const parsed = assertOwnedRef(ref, this.identity);
+    if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(pluginCode)) throw new NotFoundException("Plugin capability unavailable");
+    return this.read(async tx => {
+      const profile = await this.context(tx);
+      await this.pluginAccess.assertEnabledInTransaction(tx, profile.id, pluginCode);
+      const bound = await tx.scopedConfig.findFirst({ where: { scope: "project", scopeId: profile.id, pluginCode, configKey: { not: "" }, configValue: ref, valueType: "secretRef", status: "active", deletedAt: null }, select: { id: true } });
+      if (!bound || !await tx.secretReference.findFirst({ where: { ref, provider: parsed.provider, status: "active", deletedAt: null }, select: { id: true } })) throw new NotFoundException("Plugin capability unavailable");
       return this.adapters[parsed.provider].resolve(parsed);
     });
   }

@@ -8,6 +8,7 @@ import { RuntimeHealthService } from "./runtime-health.service";
 import { RuntimeRegistry } from "./registry";
 import { RuntimeWorkerService } from "./runtime-worker.service";
 import { SchedulerService } from "./scheduler.service";
+import { PluginRuntimeAccessModule } from "../plugin-runtime/plugin-runtime-access.module";
 
-@Module({ imports: [RbacModule], controllers: [RuntimeAdminController], providers: [RuntimeRegistry, RuntimeHealthService, JobService, OutboxService, SchedulerService, RuntimeAdminService, RuntimeWorkerService], exports: [RuntimeRegistry, RuntimeHealthService, JobService, OutboxService] })
+@Module({ imports: [RbacModule, PluginRuntimeAccessModule], controllers: [RuntimeAdminController], providers: [RuntimeRegistry, RuntimeHealthService, JobService, OutboxService, SchedulerService, RuntimeAdminService, RuntimeWorkerService], exports: [RuntimeRegistry, RuntimeHealthService, JobService, OutboxService] })
 export class AsyncRuntimeModule {}

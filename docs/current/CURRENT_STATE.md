@@ -1,4 +1,10 @@
-# 当前执行状态（2026-10-30 NEXT-10 G11-03/AF-069 代码校验完成）
+# 当前执行状态（2026-10-30 NEXT-10 G11-04/AF-070 代码校验完成；负责人统一验收待执行）
+
+## NEXT-10 收尾：G11-04/AF-070
+
+NEXT-10 的 G11-01/AF-067 至 G11-04/AF-070 均已 `CODE_VERIFIED`。AF-070 的 `pnpm run verify:task -- AF-070` 最终退出码 0：真实 PostgreSQL/loopback HTTP 4/4、Prisma validate、API build、lint、typecheck、diff-check 全部通过；测试失败后已修复夹具并完整重跑。AF-070 已按队列精确标题本地提交；未推送。NEXT-10 批次统一负责人验收待执行；AF-066/AF-067 等既有验收状态、AF-025-A 状态均未由本卡改写。NEXT-10B 未获授权，当前无后续获批卡片。
+
+AF-070 实现插件管理 API 和按项目插件安装状态检查的路由、worker、SecretRef gate。生产静态插件 catalog 仍为空；测试使用合成 catalog，不证明真实插件接入或发行授权。Schema/migration、页面没有变化。详细实现、首次失败及最终报告见 [AF-070](../execution/AF-070.md)。
 
 ## 2026-10-30 NEXT-10 续跑：G11-02/AF-068
 
@@ -8,7 +14,7 @@ G11-02/AF-068 已新增插件生命周期唯一 Service、静态可信 Catalog �
 
 AF-066/AF-067 的负责人统一验收继续待执行；AF-025-A 和其他历史接收/待验记录均不因本批续跑而改写。3655/3656 继承服务和 55433 PostgreSQL 容器均未停止；源轻企仓库/数据库未连接。无 reset/drop/down-v/清卷；未提交、未推送。
 
-## NEXT-10 先行卡状态
+## NEXT-10 / G11-01 先行卡状态（G11-02 至 G11-04 开始前的历史快照）
 
 ## 2026-10-30 NEXT-10 G11-03/AF-069
 

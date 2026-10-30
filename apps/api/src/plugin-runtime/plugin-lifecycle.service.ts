@@ -185,4 +185,16 @@ export class PluginLifecycleService {
       }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 3000 });
     } catch { throw new ServiceUnavailableException("Plugin management unavailable"); }
   }
+
+  listOperations(pluginCode: string) {
+    if (!validCode(pluginCode)) throw new BadRequestException("Invalid plugin code");
+    this.catalog.get(pluginCode);
+    return this.access.database(() => this.prisma.$transaction(async tx => {
+      const projectId = await this.projectId(tx);
+      const installation = await tx.pluginInstallation.findUnique({ where: { projectId_pluginCode: { projectId, pluginCode } }, select: { id: true } });
+      if (!installation) throw new NotFoundException("Plugin installation not found");
+      const rows = await tx.pluginOperation.findMany({ where: { installationId: installation.id }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: 100 });
+      return rows.map(row => this.publicOperation(row));
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 3000 }));
+  }
 }

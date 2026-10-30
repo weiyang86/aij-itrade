@@ -13,6 +13,15 @@ AF-067 / G11-01 在 `apps/api/src/plugin-runtime/plugin-manifest.ts` 建立 API 
 
 ## 运行时 allowlist
 
-Nest `PluginRuntimeModule` 只接受编译期静态注册的 `PluginRegistration`（经验证的 manifest 加 Nest module class）。manifest 不包含可供 `import()` 的模块路径。当前注册表有意为空：默认没有系统插件启动；空启用列表返回空导入，配置了未注册或重复 code 则装配失败。实际安装状态、生命周期事务、失败恢复和管理 API 由后续 G11 卡完成，本卡不读取或写入 `PluginInstallation` / `PluginOperation`。
+Nest `PluginRuntimeModule` 只接受编译期静态注册的 `PluginRegistration`（经验证的 manifest 加 Nest module class）。manifest 不包含可供 `import()` 的模块路径。当前生产注册表有意为空：默认没有系统插件启动；空启用列表返回空导入，配置了未注册或重复 code 则装配失败。
 
-验证入口：`pnpm run verify:task -- AF-067`，任务测试真实加载此 TypeScript owner，见 [AF-067 执行记录](../execution/AF-067.md)。本卡不新增 Schema、迁移、数据库记录、HTTP 路由、页面或角色授权。
+## G11-04 管理与运行态契约
+
+- 后台路由位于 `/api/admin/plugins`：列表、安装、升级、启用、停用、操作历史和对失败操作的显式重试请求。API 只复用 `PluginLifecycleService`、`PluginCatalog`、Prisma `PluginInstallation/PluginOperation`、`ManagementAccessService` 与审计；没有第二个生命周期 Service。未知/未注册插件和非法版本在写入前拒绝。
+- 管理列表显示宿主静态可信目录与当前项目安装记录。管理 API 不从数据库加载任意模块，不执行 manifest 中的路径、Shell 或生命周期 handler。重试只记录 pending intent；不表示插件代码已重跑。
+- 插件 HTTP controller 必须逐 controller 或逐 handler 使用 `PluginRoute(code)`。守卫每次请求读取当前项目安装状态；非 enabled 返回不可用，不把前端菜单隐藏当作授权。
+- 插件异步任务写入前在持有生命周期事务锁时检查 enabled；worker 仅 claim 当前项目已启用插件的任务，并在执行时再检查。若 task 已 claim 后状态已关闭，handler 不运行，任务释放租约并置为 retry。已经开始运行的 handler 不会被强行中断；disable 影响状态提交后的新进入和可重验的已 claim 任务。
+- 插件凭据只能通过 `SecretRefPort.resolveTrustedForPlugin(code, ref)` 服务端解析；必须有该插件自己的 project-scoped `secretRef` 配置绑定，且安装仍 enabled。禁用后新解析拒绝；普通 secret API 只返回引用和 configured 状态。
+- 当前生产静态注册目录仍为空，没有任何真实插件 HTTP 路由、worker handler 或 plugin-scoped 凭据绑定，因此生产进程不会因本 API 自动启动插件。AF-070 的正向路径使用测试专用合成 catalog，并在独立 PostgreSQL acceptance DB 上运行，不构成真实系统插件发布/接入或许可证授权证明。
+
+AF-067 原验证入口为 `pnpm run verify:task -- AF-067`，任务测试真实加载 manifest owner，见 [AF-067 执行记录](../execution/AF-067.md)。AF-067 本卡不新增 Schema、迁移、数据库记录、HTTP 路由、页面或角色授权。

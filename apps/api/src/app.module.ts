@@ -17,11 +17,16 @@ import { FilesModule } from "./files/files.module";
 import { ClientFilesModule } from "./files/client-files.module";
 import { AdminFilesModule } from "./files/admin-files.module";
 import { AsyncRuntimeModule } from "./async-runtime/async-runtime.module";
+import { PluginCatalog } from "./plugin-runtime/plugin-catalog";
+import { PluginManagementModule } from "./plugin-runtime/plugin-management.module";
 
 @Module({})
 export class AppModule {
-  static forRoot(runtimeOverride?: ReturnType<typeof loadRuntimeEnvironment>): DynamicModule {
+  static forRoot(runtimeOverride?: ReturnType<typeof loadRuntimeEnvironment>, pluginCatalogOverride?: PluginCatalog): DynamicModule {
     const runtime = runtimeOverride ?? loadRuntimeEnvironment();
+    if (pluginCatalogOverride && (runtime.nodeEnv !== "test" || runtime.environment !== "test")) {
+      throw new Error("Plugin catalog overrides are available only to isolated test applications");
+    }
     return {
       module: AppModule,
       imports: [
@@ -32,6 +37,7 @@ export class AppModule {
         ...(runtime.capabilities.clientAuth && !runtime.capabilities.storage ? [ClientAuthModule] : []),
         ...(runtime.capabilities.clientAuth ? [ClientWorkspacesModule] : []),
         ...(runtime.capabilities.auth && runtime.capabilities.database ? [AsyncRuntimeModule] : []),
+        ...(runtime.capabilities.auth && runtime.capabilities.database ? [PluginManagementModule.forRoot(pluginCatalogOverride)] : []),
         ...(runtime.capabilities.storage && !runtime.capabilities.clientAuth && !runtime.capabilities.auth ? [FilesModule] : [])
       ],
       controllers: [HealthController, ReadyController]

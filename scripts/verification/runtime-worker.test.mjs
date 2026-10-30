@@ -21,7 +21,9 @@ test("G9-02 PostgreSQL SKIP LOCKED leases, scheduler exclusion, expiry recovery 
     const { JobService } = require(join(repositoryRoot, "apps/api/dist/async-runtime/job.service.js"));
     const { SchedulerService } = require(join(repositoryRoot, "apps/api/dist/async-runtime/scheduler.service.js"));
     const { RuntimeHealthService } = require(join(repositoryRoot, "apps/api/dist/async-runtime/runtime-health.service.js"));
-    const jobsA = f.jobs, jobsB = new JobService(secondClient, registry);
+    const { PluginRuntimeAccessService } = require(join(repositoryRoot, "apps/api/dist/plugin-runtime/plugin-runtime-access.service.js"));
+    const pluginAccess = f.app.get(PluginRuntimeAccessService);
+    const jobsA = f.jobs, jobsB = new JobService(secondClient, registry, pluginAccess);
     const health = f.app.get(RuntimeHealthService);
     let held;
 
@@ -68,7 +70,7 @@ test("G9-02 PostgreSQL SKIP LOCKED leases, scheduler exclusion, expiry recovery 
       f.outbox.claim = async () => { entered(); await gate; return []; };
       const { RuntimeRegistry } = require(join(repositoryRoot, "apps/api/dist/async-runtime/registry.js"));
       const emptyRegistry = new RuntimeRegistry();
-      const worker = new RuntimeWorkerService(f.outbox, new JobService(f.prisma, emptyRegistry), f.app.get(SchedulerService), health, { get: key => key === "asyncRuntimeEnabled" ? true : undefined } );
+      const worker = new RuntimeWorkerService(f.outbox, new JobService(f.prisma, emptyRegistry, pluginAccess), f.app.get(SchedulerService), health, { get: key => key === "asyncRuntimeEnabled" ? true : undefined } );
       worker.onModuleInit(); const active = worker.poll(); await enteredPromise;
       let stopped = false; const closing = worker.onModuleDestroy().then(() => { stopped = true; });
       await sleep(30); assert.equal(stopped, false, "shutdown waits for in-flight work");

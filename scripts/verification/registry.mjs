@@ -2489,3 +2489,64 @@ taskRegistry["AF-069"] = {
     verification: ["AF-069 tracked changes have no whitespace errors; inherited REMAINING_WORKLOAD remains excluded"], effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-070"] = {
+  title: "插件管理 API 与生命周期测试；禁用后路由/worker/凭据访问按契约停止",
+  prerequisites: [{
+    id: "next10-af070-authorization-and-dependencies",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{readFileSync}from'node:fs';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const b=q.proposedBatches.find(x=>x.id==='NEXT-10');const ids=['AF-066','AF-067','AF-068','AF-069'];for(const id of ids){const r=q.taskExecutions.filter(x=>x.formalTaskId===id);assert.equal(r.length,1);assert.equal(r[0].status,'CODE_VERIFIED');assert.equal(r[0].ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK')}for(const id of ['AF-068','AF-069'])assert.equal(q.taskExecutions.find(x=>x.formalTaskId===id).git.status,'COMMITTED_LOCAL');assert.ok(q.activeRun.authorizedCards.includes('G11-04/AF-070'));assert.equal(q.activeRun.currentCard,null);assert.equal(q.activeRun.status,'CODE_VERIFIED_OWNER_CHECK_PENDING');assert.deepEqual(b.authorization.scope,['G11-02','G11-03','G11-04']);assert.equal(b.authorization.formalTaskIds['G11-04'],'AF-070');assert.equal(q.formalTaskIdAssignments.ids['G11-04'],'AF-070');const c=q.taskExecutions.filter(x=>x.formalTaskId==='AF-070');assert.equal(c.length,1);assert.equal(c[0].status,'CODE_VERIFIED');assert.equal(c[0].ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');assert.equal(c[0].title,'插件管理 API 与生命周期测试；禁用后路由/worker/凭据访问按契约停止');assert.equal(q.activeRun.nextBatchAuthorized,false);assert.equal(b.ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');console.log('AF-066..069 code-verified prerequisites and pending owner acceptance preserved; only authorized NEXT-10 G11-04/AF-070 is current; NEXT-10B remains unauthorized');"],
+    files: ["docs/planning/CODING_QUEUE.json", "docs/execution/AF-066.md", "docs/execution/AF-067.md", "docs/execution/AF-068.md", "docs/execution/AF-069.md", "docs/execution/AF-070.md"],
+    verification: ["AF-066..069 are code-verified dependencies, AF-068/069 are locally committed, all inherited owner checks remain pending, AF-070 is uniquely assigned and code-verified, and no next batch is authorized"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Read-only identity check confirms the isolated local TEST PostgreSQL target 127.0.0.1:55433/aij_foundation_test before the integration test creates its independent acceptance database"],
+    effects: { ...artifactOnly, services: ["owned PostgreSQL:aij-foundation-test:127.0.0.1:55433"], testDatabase: true }
+  }],
+  steps: [{
+    id: "plugin-schema-validation",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261019000000_initial/migration.sql", "scripts/prisma-schema.mjs"],
+    verification: ["Existing PluginInstallation, PluginOperation, ScopedConfig and RuntimeJob Prisma owners validate; AF-070 adds no schema or migration"],
+    effects: artifactOnly
+  }, {
+    id: "api-plugin-management-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/app.module.ts", "apps/api/src/bootstrap.ts", "apps/api/src/plugin-runtime/plugin-management.controller.ts", "apps/api/src/plugin-runtime/plugin-management.module.ts", "apps/api/src/plugin-runtime/plugin-lifecycle.service.ts", "apps/api/src/plugin-runtime/plugin-runtime-access.service.ts", "apps/api/src/plugin-runtime/plugin-enabled.guard.ts", "apps/api/src/async-runtime/job.service.ts", "apps/api/src/secret-center/secret-center.service.ts"],
+    verification: ["Production Nest API compiles the actual authenticated plugin lifecycle API, per-request route guard, worker gate and server-side plugin secret resolver"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "plugin-management-real-http-postgres-integration",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/plugin-management.test.mjs"],
+    testFiles: ["scripts/verification/plugin-management.test.mjs"],
+    files: ["scripts/verification/plugin-management.test.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "apps/api/src/plugin-runtime/plugin-management.controller.ts", "apps/api/src/plugin-runtime/plugin-management.dto.ts", "apps/api/src/plugin-runtime/plugin-management.module.ts", "apps/api/src/plugin-runtime/plugin-runtime-access.service.ts", "apps/api/src/plugin-runtime/plugin-enabled.guard.ts", "apps/api/src/plugin-runtime/plugin-lifecycle.service.ts", "apps/api/src/async-runtime/job.service.ts", "apps/api/src/secret-center/secret-center.service.ts", "apps/api/prisma/schema.prisma"],
+    verification: ["Real isolated PostgreSQL plus ephemeral-loopback Nest HTTP: anonymous 401, ordinary manager 403, trusted install/enable/disable/retry, bad version and untrusted catalog rejection, operation/audit persistence and redaction, enabled/disabled plugin route, worker claim/defer, and plugin-scoped secret resolution refusal after disable; response bodies exclude synthetic secret"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned PostgreSQL:aij-foundation-test:127.0.0.1:55433", "in-process Nest API and test-only guarded plugin HTTP app on ephemeral loopback ports"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "repository-lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/app.module.ts", "apps/api/src/bootstrap.ts", "apps/api/src/plugin-runtime/plugin-management.controller.ts", "apps/api/src/plugin-runtime/plugin-management.dto.ts", "apps/api/src/plugin-runtime/plugin-management.module.ts", "apps/api/src/plugin-runtime/plugin-runtime-access.service.ts", "apps/api/src/plugin-runtime/plugin-enabled.guard.ts", "apps/api/src/plugin-runtime/plugin-lifecycle.service.ts", "apps/api/src/async-runtime/job.service.ts", "apps/api/src/secret-center/secret-center.service.ts", "scripts/verification/plugin-management.test.mjs", "scripts/verification/runtime-worker.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository ESLint passes the new API, runtime gate, integration tests and registry with zero warning failures"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/plugin-runtime/plugin-management.controller.ts", "apps/api/src/plugin-runtime/plugin-runtime-access.service.ts", "apps/api/src/plugin-runtime/plugin-enabled.guard.ts", "apps/api/src/async-runtime/job.service.ts", "apps/api/src/secret-center/secret-center.service.ts", "apps/api/src/secret-center/secret-ref.ts", "apps/api/test/types/file-plugin-schema.ts"],
+    verification: ["API/test and Web workspace TypeScript checks pass after wiring the plugin state owner into the worker and SecretRefPort"],
+    effects: artifactOnly
+  }, {
+    id: "tracked-diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["apps/api/src/app.module.ts", "apps/api/src/bootstrap.ts", "apps/api/src/plugin-runtime/plugin-management.controller.ts", "apps/api/src/plugin-runtime/plugin-management.dto.ts", "apps/api/src/plugin-runtime/plugin-management.module.ts", "apps/api/src/plugin-runtime/plugin-runtime-access.service.ts", "apps/api/src/plugin-runtime/plugin-runtime-access.module.ts", "apps/api/src/plugin-runtime/plugin-enabled.guard.ts", "apps/api/src/plugin-runtime/plugin-lifecycle.service.ts", "apps/api/src/async-runtime/async-runtime.module.ts", "apps/api/src/async-runtime/job.service.ts", "apps/api/src/secret-center/secret-center.module.ts", "apps/api/src/secret-center/secret-center.service.ts", "apps/api/src/secret-center/secret-ref.ts", "scripts/verification/plugin-management.test.mjs", "scripts/verification/runtime-worker.test.mjs", "scripts/verification/registry.mjs", "docs/development/PLUGIN_MANIFEST.md", "docs/execution/AF-070.md", "docs/planning/CODING_QUEUE.json", "docs/planning/REMAINING_TASK_PROMPTS.md", "docs/current/CURRENT_STATE.md", "README.md"],
+    verification: ["AF-070 tracked changes pass git whitespace validation; inherited REMAINING_WORKLOAD.md remains excluded and unmodified"],
+    effects: artifactOnly
+  }]
+};
