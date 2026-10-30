@@ -58,6 +58,15 @@ export function migrationArguments(args) {
   return { mode, action, acceptanceId };
 }
 
+// Kept as the single migration-history compatibility guard so restore/upgrade
+// verification can exercise the same fail-closed check used before Prisma.
+export function assertLocalMigrationLedger(migrations, ledger) {
+  for (const row of ledger) if (!row.finished_at || row.rolled_back_at || !migrations.some((migration) => migration.name === row.migration_name && migration.checksum === row.checksum)) {
+    throw new DatabaseOperationError("Migration history/checksum is not the local applied chain; no repair/reset", 2);
+  }
+  return true;
+}
+
 export async function migrate({ mode, action, acceptanceId }, input = process.env) {
   if (!["deploy", "status"].includes(action)) throw new DatabaseOperationError("Only migrate deploy/status are permitted", 2);
   const values = readDatabaseEnvironment(mode, input, acceptanceId);
@@ -86,9 +95,7 @@ export async function migrate({ mode, action, acceptanceId }, input = process.en
       }
       if (tables.some((r) => r.tablename === "_prisma_migrations")) {
         const { rows: ledger } = await client.query("SELECT migration_name,checksum,finished_at,rolled_back_at FROM public._prisma_migrations");
-        for (const row of ledger) if (!row.finished_at || row.rolled_back_at || !migrations.some((m) => m.name === row.migration_name && m.checksum === row.checksum)) {
-          throw new DatabaseOperationError("Migration history/checksum is not the local applied chain; no repair/reset", 2);
-        }
+        assertLocalMigrationLedger(migrations, ledger);
       }
       const invocation = schemaInvocation(["validate"]);
       invocation.args = [invocation.args[0], "migrate", action, "--config", join(apiRoot, "prisma.config.mjs")];

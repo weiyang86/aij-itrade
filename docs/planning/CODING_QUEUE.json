@@ -654,8 +654,8 @@
     "PROPOSED_NOT_AUTHORIZED",
     "PARTIALLY_ACCEPTED"
   ],
-  "nextAfterAuthorizedBatches": "AF-078 G13-04B CODE_VERIFIED, committed and fast-forward pushed; G13-04C/AF-079 is next and authorized; AF-076 remains incomplete until AF-079 and original end-to-end acceptance pass.",
-  "status": "NEXT11B_AF078_COMMITTED_PUSHED_AF079_READY",
+  "nextAfterAuthorizedBatches": "AF-079 G13-04C CODE_VERIFIED; AF-076 remains incomplete until its original packed-consumer end-to-end acceptance is separately exercised.",
+  "status": "NEXT11B_AF078_AF079_CODE_VERIFIED_AF076_E2E_PENDING",
   "activeRun": {
     "batch": "NEXT-11B",
     "authorizedCards": [
@@ -674,24 +674,24 @@
     ],
     "currentCard": "G13-04C/AF-079",
     "startedAt": "2026-10-30T23:30:01+08:00",
-    "baseline": ".artifacts/next-11b/baseline.json",
+    "baseline": ".artifacts/af-079/baseline.json",
     "writer": "Codex",
-    "status": "READY_FOR_NEXT_CARD",
+    "status": "CARD_VERIFIED_AWAITING_GIT",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
     "nextBatchAuthorized": true,
     "authorizationPolicy": "next queue batch only when dependencies are CODE_VERIFIED; sequence order; no skip",
     "hardStop": null,
     "maxCards": 4,
     "maxEffectiveEngineeringHours": 12,
-    "effectiveHoursUsed": 1.4,
+    "effectiveHoursUsed": 1.8,
     "commit": "exact queue title after card verification",
     "push": "fast-forward only after live remote check",
     "automation": "NOT_CONFIRMED; no duplicate automation created",
-    "currentCardStartedAt": null,
-    "currentCardVerification": ".artifacts/verification/AF-078/run-RADvpK/report.json",
+    "currentCardStartedAt": "2026-10-31T07:16:00+08:00",
+    "currentCardVerification": ".artifacts/verification/AF-079/run-cTE2Ty/report.json",
     "stoppedAt": null,
     "stopReason": null,
-    "currentCardCompletedAt": "2026-10-31T07:14:18+08:00"
+    "currentCardCompletedAt": "2026-10-31T07:37:23+08:00"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -5879,7 +5879,7 @@
       "alias": "G13-04C",
       "batch": "NEXT-11B",
       "title": "packed consumer 升级与数据库/文件合成恢复验收",
-      "status": "AUTHORIZED_READY",
+      "status": "CODE_VERIFIED",
       "authorization": {
         "source": "负责人当前聊天：冻结队列快照持续开发，并明确授权G13-04拆分",
         "scope": [
@@ -5894,14 +5894,69 @@
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "dataOwner": "existing scripts/database/migration.mjs + Prisma migrations + LocalStorageAdapter/FileAsset owners.",
       "git": {
-        "status": "NOT_STARTED",
+        "status": "VERIFIED_READY_TO_COMMIT",
         "branch": "dev",
         "commitAuthorized": true,
         "pushAuthorized": true,
         "pushPolicy": "fast-forward only after live origin/dev verification",
         "title": "packed consumer 升级与数据库/文件合成恢复验收"
       },
-      "waitReason": null
+      "waitReason": null,
+      "startedAt": "2026-10-31T07:16:00+08:00",
+      "baseline": {
+        "branch": "dev",
+        "head": "d525e8c584b9d65333da20cc090729d9729e9599",
+        "originDev": "d525e8c584b9d65333da20cc090729d9729e9599",
+        "evidence": ".artifacts/af-079/baseline.json"
+      },
+      "verification": {
+        "status": "PASS",
+        "command": "pnpm run verify:task -- AF-079",
+        "report": ".artifacts/verification/AF-079/run-cTE2Ty/report.json",
+        "hostReport": ".artifacts/af-079/restore-run-9beb7b41bc/report.json",
+        "exitCode": 0,
+        "prerequisites": {
+          "passed": 1,
+          "failed": 0
+        },
+        "steps": {
+          "passed": 4,
+          "failed": 0
+        },
+        "assertions": {
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "checks": {
+          "privatePackedConsumerInstallAndMaterialization": 0,
+          "prismaGenerateAndValidate": 0,
+          "workspacePackageBuild": 0,
+          "apiBuild": 0,
+          "oldSchemaSevenMigrationDeploy": 0,
+          "oldSchemaExpectedPendingMigrationStatus": 1,
+          "syntheticDatabaseAndFileBackupRestore": 0,
+          "restoredDatabaseUpgradeAndStatus": 0,
+          "transactionalChecksumAndUnfinishedLedgerRejection": 0,
+          "lint": 0,
+          "typecheck": 0,
+          "diffCheck": 0
+        },
+        "failedAttemptsRepaired": [
+          "run-1rmuRT: add the runner-required protected database target prerequisite",
+          "run-1xxpfE: correct preflight to the locally cached pinned PostgreSQL image digest without pulling",
+          "run-3H7JQ2: create the isolated consumer package directory before writing manifest",
+          "run-aLl3nM: use a randomly generated 32-byte probe password",
+          "run-Mjkulq: create generated project configuration and local data root before API build",
+          "run-EPcjuw: create a fresh isolated restore storage parent tree",
+          "run-oBGQLC: map PostgreSQL snake_case FileAsset row to the FileContentService camelCase input"
+        ],
+        "summary": "Real private tarball consumer, two independent retained-volume loopback Postgres targets, actual 7-to-8 migration upgrade, pg_dump and tar backup/restore with record/content/checksum checks passed; checksum and unfinished-ledger refusal verified against temporary database mutations rolled back in transactions. Owner acceptance remains pending.",
+        "finishedAt": "2026-10-31T07:37:23+08:00"
+      },
+      "completedAt": "2026-10-31T07:37:23+08:00",
+      "implementation": "Installed the local private aij-base tarball into a separate external consumer, constructed a real seven-migration source database, backed up synthetic PluginOperation/FileAsset rows and actual local file content, restored them into a fresh independent database/storage root, upgraded the restored database to all eight migrations, and checked the production ledger guard against transactional database corruption."
     }
   ],
   "nextCardCandidate": {
