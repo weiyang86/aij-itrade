@@ -1,4 +1,12 @@
-# 当前执行状态（2026-10-30 NEXT-09 三卡代码校验完成）
+# 当前执行状态（2026-10-30 NEXT-09B G12-08 代码校验完成）
+
+NEXT-09B 仅授权卡 G12-08/AF-066 已完成代码校验：两个隔离 consumer 对五个真实 `@aij/*` 包完成 workspace 与离线本地 tarball 安装，实际执行 ESM/CJS、解析两种 TypeScript 声明并拒绝不兼容 workspace 版本；五个 package build、API/Web 宿主 build、package owner regression 3/3、lint、typecheck 均通过。`pnpm run verify:task -- AF-066` exit 0，消费矩阵 4/4，报告 `.artifacts/verification/AF-066/run-99DMlC/report.json`。任务只用本地 pack、无网络发布；包仍 `private`/`UNLICENSED`，发行许可仍待负责人确认。最终实现、失败修复和 Git 保护细节见 [AF-066](../execution/AF-066.md) 与 [包边界](../development/PACKAGE_BOUNDARIES.md)。
+
+AF-066 负责人统一验收仍待执行，未标为已验收或已接收。NEXT-08/NEXT-09 统一验收仍待执行且未被本卡改写；AF-025-A 等历史状态按队列保留。NEXT-10/G11-01 至 G11-04 仅为 `PROPOSED_NOT_AUTHORIZED`，本卡完成后停止，不自动开始。继承的 `docs/planning/REMAINING_WORKLOAD.md` 未修改、未提交。
+
+## NEXT-09B/G12-08 执行结果
+
+本卡开始基线为 `dev@300f723dd08af42548fce2cab98a0e6b3f7c20eb`，tracked diff clean，只有继承未跟踪 `REMAINING_WORKLOAD.md`。最终注册报告包含五包构建、真实 workspace/packed consumer、API/Web 生产构建、owner regression、lint/typecheck 和 diff-check，15 个前置/步骤均 exit 0；结构化测试 4/4，0 fail/skip/todo。此前因 filtered workspace 安装暂时影响根 hoisted React 类型而出现的 Web 校验失败，已修复为测试 finally 离线恢复冻结依赖，并在最终完整重跑中通过。实际本地提交及远端回读以本卡交付时的 Git 报告为准；不修改 `main`、不强推、不发布/部署。
 
 NEXT-08（G12-01 至 G12-04）四卡已代码校验、按任务名提交并快进推送 `dev` 至 AF-062 的 `21a463d`；负责人统一验收仍待执行，不因 NEXT-09 叠加开发而改变。负责人另行授权的 NEXT-09（G12-05 至 G12-07）现已三卡代码校验通过；AF-063、AF-064 和 AF-065 均按队列精确标题提交并推送。AF-065 任务提交 `96c85da99a6b4911bb01b1eebac556ec8e581ce1` 经 `git ls-remote` 回读确认与远端一致。NEXT-09 负责人统一验收待执行。批次开始基线为 `dev@21d6c7368a08bb1afd1462bc6f044a062fa54a3a`，当时与 `origin/dev` 同步且干净。NEXT-02、NEXT-07、AF-025-A 状态未因本批指令改写。详见 [AF-063](../execution/AF-063.md)、[AF-064](../execution/AF-064.md)、[AF-065](../execution/AF-065.md)、[包边界](../development/PACKAGE_BOUNDARIES.md) 和队列。
 

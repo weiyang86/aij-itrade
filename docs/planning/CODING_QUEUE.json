@@ -634,47 +634,29 @@
     "PROPOSED_NOT_AUTHORIZED",
     "PARTIALLY_ACCEPTED"
   ],
-  "nextAfterAuthorizedBatches": "NEXT-09 G12-05/AF-063 through G12-07/AF-065 are code-verified, committed and pushed; unified owner check is pending. Stop here. NEXT-09B/G12-08 remains a candidate only and is not authorized.",
-  "status": "NEXT09_CODE_VERIFIED_PUSHED_OWNER_CHECK_PENDING",
+  "nextAfterAuthorizedBatches": "NEXT-09B/G12-08/AF-066 code verification completed; owner acceptance pending. NEXT-10/G11 is a proposal only and is not authorized.",
+  "status": "NEXT09B_CODE_VERIFIED_OWNER_CHECK_PENDING",
   "activeRun": {
-    "batch": "NEXT-09",
+    "batch": "NEXT-09B",
     "authorizedCards": [
-      "G12-05/AF-063",
-      "G12-06/AF-064",
-      "G12-07/AF-065"
+      "G12-08/AF-066"
     ],
     "completedBeforeRun": [
-      "NEXT-08 G12-01..G12-04 code verified, committed and pushed; owner acceptance remains pending and is not inferred"
+      "NEXT-09 G12-05/AF-063 through G12-07/AF-065 CODE_VERIFIED, committed and pushed; owner check pending and explicitly overlaid"
     ],
     "currentCard": null,
-    "startedAt": "2026-10-30T07:42:00+08:00",
-    "baseline": ".artifacts/next-09/baseline.json",
-    "writer": "Codex",
+    "startedAt": "2026-10-30T01:45:28.014Z",
+    "baseline": ".artifacts/next-09b/baseline.json",
+    "writer": "STOPPED_AFTER_CARD_COMMIT_PUSH",
     "commit": true,
-    "push": {
-      "command": "git push origin dev:dev",
-      "exitCode": 0,
-      "from": "21d6c7368a08bb1afd1462bc6f044a062fa54a3a",
-      "to": "96c85da99a6b4911bb01b1eebac556ec8e581ce1",
-      "force": false,
-      "mainChanged": false,
-      "remoteReadback": {
-        "command": "git ls-remote origin refs/heads/dev",
-        "exitCode": 0,
-        "sha": "96c85da99a6b4911bb01b1eebac556ec8e581ce1"
-      }
-    },
-    "status": "CODE_VERIFIED_PUSHED_OWNER_CHECK_PENDING",
-    "effectiveHoursUsed": 0.7,
+    "push": "fast-forward only after successful verification and local commit",
+    "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
     "nextBatchAuthorized": false,
-    "completedInRun": [
-      "G12-05/AF-063 CODE_VERIFIED and COMMITTED_LOCAL; included in NEXT-09 fast-forward push",
-      "G12-06/AF-064 CODE_VERIFIED and COMMITTED_LOCAL; included in NEXT-09 fast-forward push",
-      "G12-07/AF-065 CODE_VERIFIED, committed with exact task title, and included in NEXT-09 fast-forward push (96c85da99a6b4911bb01b1eebac556ec8e581ce1)"
+    "completed": [
+      "G12-08/AF-066"
     ],
-    "startedCurrentCardAt": "2026-10-30T00:24:20.736Z",
-    "completedAt": "2026-10-30T00:39:41.346Z"
+    "completedAt": "2026-10-30T01:54:02.929Z"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -682,7 +664,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "NEXT-09 (IN_PROGRESS)",
+  "recommendedNextBatch": "NEXT-10 (PROPOSED_NOT_AUTHORIZED)",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -903,6 +885,70 @@
       "source": "负责人当前聊天明确指示：这些任务都标记负责人已验收通过，且提交推送",
       "browserObservations": "AF-043 and AF-058 browser observations were not performed; owner acceptance does not assert browser-pass evidence.",
       "commitPush": "Owner authorized a documentation-only commit and fast-forward push for this state update; no implementation code is resubmitted."
+    },
+    {
+      "batch": "NEXT-09",
+      "authorizedCards": [
+        "G12-05/AF-063",
+        "G12-06/AF-064",
+        "G12-07/AF-065"
+      ],
+      "completedBeforeRun": [
+        "NEXT-08 G12-01..G12-04 code verified, committed and pushed; owner acceptance remains pending and is not inferred"
+      ],
+      "currentCard": null,
+      "startedAt": "2026-10-30T07:42:00+08:00",
+      "baseline": ".artifacts/next-09/baseline.json",
+      "writer": "Codex",
+      "commit": true,
+      "push": {
+        "command": "git push origin dev:dev",
+        "exitCode": 0,
+        "from": "21d6c7368a08bb1afd1462bc6f044a062fa54a3a",
+        "to": "96c85da99a6b4911bb01b1eebac556ec8e581ce1",
+        "force": false,
+        "mainChanged": false,
+        "remoteReadback": {
+          "command": "git ls-remote origin refs/heads/dev",
+          "exitCode": 0,
+          "sha": "96c85da99a6b4911bb01b1eebac556ec8e581ce1"
+        }
+      },
+      "status": "CODE_VERIFIED_PUSHED_OWNER_CHECK_PENDING",
+      "effectiveHoursUsed": 0.7,
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "nextBatchAuthorized": false,
+      "completedInRun": [
+        "G12-05/AF-063 CODE_VERIFIED and COMMITTED_LOCAL; included in NEXT-09 fast-forward push",
+        "G12-06/AF-064 CODE_VERIFIED and COMMITTED_LOCAL; included in NEXT-09 fast-forward push",
+        "G12-07/AF-065 CODE_VERIFIED, committed with exact task title, and included in NEXT-09 fast-forward push (96c85da99a6b4911bb01b1eebac556ec8e581ce1)"
+      ],
+      "startedCurrentCardAt": "2026-10-30T00:24:20.736Z",
+      "completedAt": "2026-10-30T00:39:41.346Z"
+    },
+    {
+      "batch": "NEXT-09B",
+      "authorizedCards": [
+        "G12-08/AF-066"
+      ],
+      "completedBeforeRun": [
+        "NEXT-09 G12-05/AF-063 through G12-07/AF-065 CODE_VERIFIED and pushed; owner acceptance remains pending"
+      ],
+      "startedAt": "2026-10-30T01:45:28.014Z",
+      "completedAt": "2026-10-30T01:54:02.929Z",
+      "baseline": ".artifacts/next-09b/baseline.json",
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "verification": ".artifacts/verification/AF-066/run-99DMlC/report.json",
+      "tests": 4,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "steps": 13,
+      "stepsFailed": 0,
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "nextBatchAuthorized": false,
+      "writer": "STOPPED_AFTER_CARD_COMMIT_PUSH",
+      "note": "Actual commit/push are authorized by the card instruction; NEXT-08/NEXT-09 owner acceptance remains unchanged. No package publish."
     }
   ],
   "remainingBacklog": {
@@ -1494,7 +1540,7 @@
       "taskAliases": [
         "G12-08"
       ],
-      "status": "PROPOSED_NOT_AUTHORIZED",
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
       "estimateHours": {
         "low": 2,
         "high": 4
@@ -1503,7 +1549,53 @@
         "NEXT-09"
       ],
       "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
-      "promptHeading": "NEXT-09B"
+      "promptHeading": "NEXT-09B",
+      "authorizedAt": "2026-10-30T01:45:28.014Z",
+      "executionStartedAt": "2026-10-30T01:45:28.014Z",
+      "statusUpdatedAt": "2026-10-30T01:54:02.929Z",
+      "formalTaskIds": {
+        "G12-08": "AF-066"
+      },
+      "authorization": {
+        "approvedAt": "2026-10-30T01:45:28.014Z",
+        "source": "负责人当前指令明确批准 NEXT-09B，仅 G12-08；允许 NEXT-08/NEXT-09 统一验收暂缓并叠加开发",
+        "scope": [
+          "G12-08"
+        ],
+        "formalTaskIds": {
+          "G12-08": "AF-066"
+        },
+        "prerequisites": {
+          "NEXT_09": "CODE_VERIFIED_AND_PUSHED",
+          "NEXT_08_OWNER_ACCEPTANCE": "PENDING_UNIFIED_OWNER_CHECK; overlay explicitly allowed",
+          "NEXT_09_OWNER_ACCEPTANCE": "PENDING_UNIFIED_OWNER_CHECK; overlay explicitly allowed"
+        },
+        "commit": true,
+        "push": "after card verification and local commit; fast-forward only",
+        "noNextBatch": true
+      },
+      "currentCard": null,
+      "executionProgress": {
+        "completed": [
+          "G12-08/AF-066 CODE_VERIFIED; workspace and packed consumer matrix, API/Web builds, lint and typecheck passed"
+        ],
+        "current": null,
+        "remaining": [],
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "nextBatchAuthorized": false,
+        "verification": ".artifacts/verification/AF-066/run-99DMlC/report.json",
+        "tests": 4,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "steps": 13,
+        "stepsFailed": 0,
+        "commit": "authorized; exact task-title commit required after verification",
+        "push": "authorized; fast-forward only after local commit; remote readback required"
+      },
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "noNextBatch": true,
+      "completedAt": "2026-10-30T01:54:02.929Z"
     },
     {
       "id": "NEXT-10",
@@ -4393,16 +4485,75 @@
       "implementation": "Verified API/Web workspace links and local offline packed tarballs for all five @aij packages, including ESM/CommonJS runtime and import/require TypeScript declarations. No package owner, API behavior, schema, permissions, or database changed.",
       "executionRecord": "docs/execution/AF-065.md",
       "completedAt": "2026-10-30T00:39:41.346Z"
+    },
+    {
+      "formalTaskId": "AF-066",
+      "alias": "G12-08",
+      "batch": "NEXT-09B",
+      "title": "跨 workspace 与 packed consumer 版本及依赖兼容矩阵",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "负责人当前指令；仅 G12-08；NEXT-08/NEXT-09 待验收状态允许叠加且不改为接收",
+        "ownerAcceptanceOfNEXT08": "PENDING_UNIFIED_OWNER_CHECK; overlay allowed",
+        "ownerAcceptanceOfNEXT09": "PENDING_UNIFIED_OWNER_CHECK; overlay allowed"
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "300f723dd08af42548fce2cab98a0e6b3f7c20eb",
+        "originDev": "300f723dd08af42548fce2cab98a0e6b3f7c20eb",
+        "remoteOriginDev": "300f723dd08af42548fce2cab98a0e6b3f7c20eb",
+        "trackedDiffClean": true,
+        "inheritedUntracked": [
+          "docs/planning/REMAINING_WORKLOAD.md"
+        ],
+        "evidence": ".artifacts/next-09b/baseline.json"
+      },
+      "verification": {
+        "status": "PASS",
+        "exitCode": 0,
+        "command": "pnpm run verify:task -- AF-066",
+        "report": ".artifacts/verification/AF-066/run-99DMlC/report.json",
+        "tests": {
+          "total": 4,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "steps": {
+          "total": 13,
+          "passed": 13,
+          "failed": 0
+        },
+        "keyAssertions": [
+          "Five actual @aij packages consumed through workspace:* and offline local pnpm pack tarballs",
+          "ESM/CJS imports execute and .mts/.cts declarations compile in both consumers",
+          "Package versions, dependency ranges, public exports, React peer, and packed dist contents match",
+          "pnpm rejects @aij/core@workspace:^99.0.0 with ERR_PNPM_NO_MATCHING_VERSION_INSIDE_WORKSPACE",
+          "API and Next Web production host builds pass; lint and typecheck pass; root lockfile remains unchanged"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-066.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "git": {
+        "branch": "dev",
+        "baselineHead": "300f723dd08af42548fce2cab98a0e6b3f7c20eb",
+        "commitTitle": "跨 workspace 与 packed consumer 版本及依赖兼容矩阵",
+        "commitAuthorized": true,
+        "pushAuthorized": "fast-forward only; remote SHA readback required",
+        "inheritedWorkloadDocumentExcluded": true,
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+      }
     }
   ],
   "nextCardCandidate": {
-    "batch": "NEXT-09B",
-    "alias": "G12-08",
+    "batch": "NEXT-10",
+    "alias": "G11-01",
     "formalTaskId": null,
-    "title": "跨 workspace 与 packed consumer 版本及依赖兼容矩阵",
-    "authorization": "CANDIDATE_ONLY_NOT_AUTHORIZED"
+    "title": "插件 manifest/schema、版本兼容、权限声明与 allowlist 验证",
+    "authorization": "PROPOSED_NOT_AUTHORIZED; do not start without explicit owner authorization"
   },
-  "nextAuthorizedWork": "NEXT-09 verification, per-card commits and fast-forward push are complete; unified owner acceptance is pending. G12-08/NEXT-09B is only a candidate requiring explicit owner approval.",
+  "nextAuthorizedWork": "NEXT-09B G12-08/AF-066 is CODE_VERIFIED; unified owner acceptance remains pending. NEXT-10 is proposed but not authorized. Stop after AF-066; no automatic continuation.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -4410,12 +4561,10 @@
     "ownerExplicitNoCommitOverrides": true
   },
   "formalTaskIdAssignments": {
-    "batch": "NEXT-09",
-    "assignedAt": "2026-10-30T07:42:00+08:00",
+    "batch": "NEXT-09B",
+    "assignedAt": "2026-10-30T01:45:28.014Z",
     "ids": {
-      "G12-05": "AF-063",
-      "G12-06": "AF-064",
-      "G12-07": "AF-065"
+      "G12-08": "AF-066"
     }
   },
   "ownerAcceptanceRecords": [
@@ -4452,6 +4601,15 @@
         "G12-02": "AF-060",
         "G12-03": "AF-061",
         "G12-04": "AF-062"
+      }
+    },
+    {
+      "batch": "NEXT-09",
+      "assignedAt": "2026-10-30T07:42:00+08:00",
+      "ids": {
+        "G12-05": "AF-063",
+        "G12-06": "AF-064",
+        "G12-07": "AF-065"
       }
     }
   ]

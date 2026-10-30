@@ -2259,3 +2259,93 @@ taskRegistry["AF-065"] = {
     effects: artifactOnly
   }]
 };
+
+const g12ConsumerMatrixFilesAf066 = [
+  "packages/core/package.json", "packages/core/src/index.ts",
+  "packages/contracts/package.json", "packages/contracts/src/index.ts",
+  "packages/sdk/package.json", "packages/sdk/src/index.ts",
+  "packages/runtime-contracts/package.json", "packages/runtime-contracts/src/index.ts",
+  "packages/ui/package.json", "packages/ui/src/index.ts",
+  "apps/api/package.json", "apps/web/package.json", "pnpm-lock.yaml",
+  "scripts/build-workspace-package.mjs", "scripts/verification/package-consumer-matrix.test.mjs",
+  "scripts/verification/package-boundary.test.mjs", "scripts/verification/web-build-isolated.mjs",
+  "docs/development/PACKAGE_BOUNDARIES.md", "docs/execution/AF-066.md",
+  "docs/planning/CODING_QUEUE.json", "docs/planning/REMAINING_TASK_PROMPTS.md", ".gitignore"
+];
+
+taskRegistry["AF-066"] = {
+  title: "跨 workspace 与 packed consumer 版本及依赖兼容矩阵",
+  prerequisites: [{
+    id: "next09-dependency-and-unique-af066-assignment",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{readFileSync}from'node:fs';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const next09=q.proposedBatches.find(b=>b.id==='NEXT-09');const next08=q.proposedBatches.find(b=>b.id==='NEXT-08');const row=q.taskExecutions.find(t=>t.formalTaskId==='AF-066');const assignments=[...(q.formalTaskIdAssignmentsHistory??[]),q.formalTaskIdAssignments].flatMap(x=>Object.values(x?.ids??{}));assert.equal(next09?.status,'CODE_VERIFIED_PUSHED_OWNER_CHECK_PENDING');assert.equal(next09?.executionProgress?.ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');assert.equal(next08?.executionProgress?.ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');assert.ok(next09?.executionProgress?.completed?.some(x=>x.startsWith('G12-07/AF-065 CODE_VERIFIED')));assert.equal(assignments.filter(id=>id==='AF-066').length,1);assert.equal(q.formalTaskIdAssignments?.ids?.['G12-08'],'AF-066');assert.equal(q.taskExecutions.filter(t=>t.formalTaskId==='AF-066').length,1);assert.equal(row?.alias,'G12-08');assert.equal(row?.title,'跨 workspace 与 packed consumer 版本及依赖兼容矩阵');assert.ok(['IN_PROGRESS','CODE_VERIFIED'].includes(row?.status));console.log('NEXT-09 dependency is code-verified and pushed; NEXT-08/NEXT-09 owner checks remain pending; AF-066 is unique for G12-08');"],
+    files: ["docs/planning/CODING_QUEUE.json", "docs/execution/AF-065.md", "docs/execution/AF-066.md"],
+    verification: ["NEXT-09 is CODE_VERIFIED and pushed; NEXT-08 and NEXT-09 owner acceptance remain pending and explicitly overlaid; G12-08/AF-066 assignment is unique"],
+    effects: artifactOnly
+  }, {
+    id: "node-pnpm-local-consumer-toolchain",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';import{existsSync,readFileSync}from'node:fs';import{resolve}from'node:path';assert.equal(process.versions.node.split('.')[0],'24');assert.match(execFileSync('pnpm',['--version'],{encoding:'utf8'}).trim(),/^10\\./);for(const name of ['core','contracts','sdk','runtime-contracts','ui']){const dir=resolve('packages',name);const m=JSON.parse(readFileSync(resolve(dir,'package.json'),'utf8'));assert.equal(m.version,'0.1.0');assert.equal(m.private,true);assert.equal(m.license,'UNLICENSED');assert.ok(existsSync(resolve(dir,'src/index.ts')));assert.ok(existsSync(resolve(dir,'dist/index.mjs')));}assert.ok(existsSync('node_modules/typescript/bin/tsc'));assert.ok(existsSync('node_modules/@types/react/index.d.ts'));console.log('Node 24/pnpm 10 and all five real package sources, built outputs, TypeScript, and React types are available locally');"],
+    files: ["package.json", "pnpm-lock.yaml", "packages/core/package.json", "packages/contracts/package.json", "packages/sdk/package.json", "packages/runtime-contracts/package.json", "packages/ui/package.json", "node_modules/typescript/bin/tsc", "node_modules/@types/react/index.d.ts"],
+    verification: ["Local Node 24/pnpm 10, five package sources/versions/build outputs, TypeScript and React declaration peer are available; no registry or product credentials are needed"],
+    effects: artifactOnly
+  }],
+  steps: [
+    ...["core", "contracts", "sdk", "runtime-contracts", "ui"].map(name => ({
+      id: `${name}-package-build`, kind: "check",
+      command: ["pnpm", "--filter", `@aij/${name}`, "build"],
+      files: [`packages/${name}/package.json`, `packages/${name}/src/index.ts`, "scripts/build-workspace-package.mjs"],
+      verification: [`Build @aij/${name} ESM, CommonJS and declaration entries from its one source owner`],
+      effects: { ...artifactOnly, writes: [`packages/${name}/dist/`] }
+    })),
+    {
+      id: "isolated-workspace-and-packed-consumer-matrix", kind: "node-test", timeoutMs: 900000,
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/package-consumer-matrix.test.mjs"],
+      testFiles: ["scripts/verification/package-consumer-matrix.test.mjs"],
+      files: [...g12ConsumerMatrixFilesAf066],
+      verification: ["Two separately installed synthetic consumers resolve all five actual @aij packages: workspace:* and offline local tarballs; each executes ESM/CJS and compiles import/require types; dependency/version matrix and React peer are checked; pnpm rejects workspace:^99.0.0; root lockfile remains byte-identical"],
+      effects: { ...artifactOnly, writes: [".artifacts/af-066/", "temporary packages/af066-* consumers (removed in finally)", "node_modules/ (restored offline from pnpm-lock.yaml in finally)"] }
+    }, {
+      id: "api-host-build", kind: "check", timeoutMs: 600000,
+      command: ["pnpm", "--filter", "@aij/api", "build"],
+      files: ["apps/api/package.json", "apps/api/src/bootstrap.ts", "packages/core/package.json", "packages/contracts/package.json", "packages/runtime-contracts/package.json", "pnpm-lock.yaml"],
+      verification: ["Actual Nest API consumer build resolves core/contracts/runtime-contracts through workspace exports"],
+      effects: { ...artifactOnly, writes: ["apps/api/dist/"] }
+    }, {
+      id: "web-host-build", kind: "check", timeoutMs: 600000,
+      command: [process.execPath, "scripts/verification/web-build-isolated.mjs", "AF-066"],
+      files: ["scripts/verification/web-build-isolated.mjs", "apps/web/package.json", "apps/web/next.config.mjs", "apps/web/app/components/client-api.mjs", "apps/web/app/components/client-workspaces.tsx", "packages/sdk/package.json", "packages/ui/package.json", "pnpm-lock.yaml"],
+      verification: ["Actual Next production build resolves SDK/UI workspace exports into isolated .next-af066 output; generated tsconfig and next-env changes are restored"],
+      effects: { ...artifactOnly, writes: ["apps/web/.next-af066/"] }
+    }, {
+      id: "single-package-owner-regression", kind: "node-test",
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/package-boundary.test.mjs"],
+      testFiles: ["scripts/verification/package-boundary.test.mjs"],
+      files: ["scripts/verification/package-boundary.test.mjs", "docs/development/PACKAGE_BOUNDARIES.md", "packages/runtime-contracts/src/index.ts", "apps/api/src/async-runtime/job.service.ts", "packages/ui/src/index.ts", "apps/web/app/components/client-workspaces.tsx"],
+      verification: ["Existing source rights and one-owner/real-host regression passes for all five packages"],
+      effects: artifactOnly
+    }, {
+      id: "repository-lint", kind: "check",
+      command: ["pnpm", "run", "lint"],
+      files: ["scripts/verification/registry.mjs", "scripts/verification/package-consumer-matrix.test.mjs", "scripts/verification/web-build-isolated.mjs"],
+      verification: ["Repository ESLint passes with zero warnings, including task test and build helper"],
+      effects: artifactOnly
+    }, {
+      id: "package-and-consumer-lint", kind: "check",
+      command: ["pnpm", "exec", "eslint", "packages/core/src/index.ts", "packages/contracts/src/index.ts", "packages/sdk/src/index.ts", "packages/runtime-contracts/src/index.ts", "packages/ui/src/index.ts", "scripts/verification/package-consumer-matrix.test.mjs", "--max-warnings=0"],
+      files: [...g12ConsumerMatrixFilesAf066],
+      verification: ["Explicit ESLint checks all five package source owners and the real compatibility-matrix test"],
+      effects: artifactOnly
+    }, {
+      id: "workspace-typecheck", kind: "check",
+      command: ["pnpm", "run", "typecheck"],
+      files: ["apps/api/package.json", "apps/web/package.json", "pnpm-lock.yaml", ...g12ConsumerMatrixFilesAf066.filter(file => file.startsWith("packages/"))],
+      verification: ["API/Web workspace typechecks plus the matrix test's separate ESM/CJS type consumer compilation"],
+      effects: artifactOnly
+    }, {
+      id: "tracked-diff-check", kind: "check",
+      command: ["git", "--no-optional-locks", "diff", "--check"],
+      files: [".gitignore", "scripts/verification/registry.mjs", "scripts/verification/web-build-isolated.mjs", "scripts/verification/package-consumer-matrix.test.mjs", "docs/execution/AF-066.md", "docs/planning/CODING_QUEUE.json", "docs/planning/REMAINING_TASK_PROMPTS.md", "docs/current/CURRENT_STATE.md", "docs/development/PACKAGE_BOUNDARIES.md"],
+      verification: ["Tracked task diff has no whitespace errors; new test is also covered by ESLint"],
+      effects: artifactOnly
+    }
+  ]
+};
