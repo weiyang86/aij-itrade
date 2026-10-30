@@ -4317,17 +4317,22 @@
           {
             "report": ".artifacts/verification/AF-065/run-fxnUKN/report.json",
             "exitCode": 1,
-            "reason": "Precondition expected AF-064 git.commit queue field which was not recorded; corrected to validate actual HEAD and exact commit subject."
+            "reason": "AF-064 prerequisite expected a queue commit SHA field that was absent; changed to assert actual HEAD and exact commit subject."
+          },
+          {
+            "report": ".artifacts/verification/AF-065/run-WRDEe9/report.json",
+            "exitCode": 1,
+            "reason": "Prerequisite attempted Node resolution of @types/react/package.json, blocked by package exports; changed to check declared version and declaration availability."
           },
           {
             "report": ".artifacts/verification/AF-065/run-0skoql/report.json",
             "exitCode": 1,
-            "reason": "Precondition treated @types/react/package.json as an exported Node entry; corrected to check the declared version and local declaration file."
+            "reason": "Prerequisite checked React declaration path under apps/web/node_modules although pnpm hoisted it to repository node_modules; corrected path."
           },
           {
             "report": ".artifacts/verification/AF-065/run-4UXKCD/report.json",
             "exitCode": 1,
-            "reason": "Offline packed install attempted to write a tarball into the user pnpm store and hit EPERM; corrected to use an ignored task-local store and local workspace React peer links."
+            "reason": "Offline packed install attempted to write tarballs into the user pnpm store and hit EPERM; switched to task-local ignored store and local workspace React peer links."
           }
         ],
         "latestRun": {
