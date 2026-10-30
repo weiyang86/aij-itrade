@@ -10,7 +10,7 @@ AF-072/G11-06 基线为 `dev@3baf6c497c6557bb320ab7ac3da6f3a173c3b75b`，唯一�
 
 30 分钟续跑状态未能核验：应用工具只渲染了 `aij-ui-1` 自动化卡片，没有返回可核验的启用/调度结果；本轮没有创建重复自动化。由于授权四卡现已全部完成，本批停止，不等待额外心跳。轻企来源与数据库未访问，既有开发宿主和 `127.0.0.1:55433` listener 未停止或改动；AF-074 仅新增运行并停止了带本卡唯一 labels 的两个合成 PostgreSQL 容器，卷保留。
 
-NEXT-11A G13-01/AF-073、G13-02/AF-074 均已 `CODE_VERIFIED` 并按队列标题提交；已随 NEXT-10B 四卡在 dev 快进推送中同步，详见 [AF-073](../execution/AF-073.md) 和 [AF-074](../execution/AF-074.md)。AF-074 最终报告 `.artifacts/verification/AF-074/run-GJUtqr/report.json`：2/2 前置、7/7 步骤通过；DB 目标保护 43 项、两项目真实 DB/HTTP/文件/认证集成 1 项、生成器/runtime 回归 36 项、文件系统回归 9 项全过；API build、lint、typecheck、diff-check 均 exit 0。两项目的独立 PostgreSQL volumes 保留，API 与容器已停止；固定 3655/3656、既有 55433 服务未触碰。批次 owner check 待负责人统一执行；下一批未授权。
+NEXT-11A G13-01/AF-073、G13-02/AF-074 均已 `CODE_VERIFIED` 并按队列标题提交；已随 NEXT-10B 四卡在 dev 快进推送中同步，详见 [AF-073](../execution/AF-073.md) 和 [AF-074](../execution/AF-074.md)。AF-074 最终报告 `.artifacts/verification/AF-074/run-GJUtqr/report.json`：2/2 前置、7/7 步骤通过；DB 目标保护 43 项、两项目真实 DB/HTTP/文件/认证集成 1 项、生成器/runtime 回归 36 项、文件系统回归 9 项全过；API build、lint、typecheck、diff-check 均 exit 0。两项目的独立 PostgreSQL volumes 保留，AF-074 API 与容器已停止。最终 `lsof` 观察到 3655 PID 70694/PPID 1（`scripts/verification/ui1-web-host.mjs`，Oct 29 启动）、3656 PID 70658/PPID 1（`apps/api/dist/main.js`，Oct 29 启动），均先于 AF-074；CWD 无法读取，本卡未停止。既有 55433 PID 4018 未触碰。批次 owner check 待负责人统一执行；下一批未授权。
 
 ## NEXT-10 收尾：G11-04/AF-070（历史批次记录）
 
