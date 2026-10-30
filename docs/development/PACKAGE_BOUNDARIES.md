@@ -79,3 +79,9 @@ AF-066 verifies two separate synthetic consumers against all five existing packa
 Filtered workspace installation can recalculate the root hoisted dependency tree. The test therefore removes its temporary workspace members and restores dependencies with `pnpm install --offline --frozen-lockfile` in `finally`; it confirms root React declarations are present and `pnpm-lock.yaml` remains byte-identical. Consumer test 4/4, package-owner regression 3/3, all five package builds, API/Web production builds, lint and typecheck passed. Full command evidence is in [AF-066](../execution/AF-066.md) and `.artifacts/verification/AF-066/run-99DMlC/report.json`.
 
 This proves local install and host compatibility only. Every package remains `private` and `UNLICENSED`; source rights and redistribution authorization remain unresolved. No package was published.
+
+## G13-04A / AF-077: local private `@aij/base` pack
+
+AF-077 adds one local-only package owner at `scripts/distribution/aij-base`. `pnpm pack` creates a private tarball containing a curated, tracked project template and an installer; a separate synthetic consumer installs that tarball offline and exercises the public ESM, CommonJS, and type exports. The CLI materializes a new target and refuses an existing target or unsafe archive entries. It does not resolve runtime code from the source checkout after installation.
+
+`pnpm run verify:task -- AF-077` passed with 6/6 consumer tests; lint and typecheck passed. Evidence is in [AF-077](../execution/AF-077.md) and `.artifacts/verification/AF-077/run-Tt4722/report.json`. The package remains `private`, version `0.1.0`, and local-only. This card does not establish an independently running API/Web host, database readiness, upgrade, or backup/restore; those gates remain assigned to AF-078/079 and parent AF-076. No publish, deployment, public distribution, license, or supported-platform decision is implied.

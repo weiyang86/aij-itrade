@@ -5,7 +5,7 @@
   "plan": "docs/current/DELIVERY_PLAN.md",
   "executorInstalled": false,
   "authorization": {
-    "status": "UI_1_UI_2_BATCHES_APPROVED; UI_2_ACCEPTED; G6_01_G6_02_G6_03_G6_04_SINGLE_CARDS_AUTHORIZED; OTHER_REMAINING_BATCHES_NOT_AUTHORIZED; NEXT_03_G4_BATCH_AUTHORIZED; NEXT_04_G8_BATCH_AUTHORIZED; NEXT_06_G10_BATCH_AUTHORIZED_2026-10-29; NEXT_07_G10_UI_AUTHORIZED_2026-10-29; NEXT_08_G12_01_TO_G12_04_AUTHORIZED_2026-10-30; NEXT_09_G12_BATCH_AUTHORIZED_2026-10-30; NEXT-10_G11_02_TO_G11_04_AUTHORIZED_2026-10-30; NEXT-10B_G11_05_G11_06_AND_NEXT-11A_G13_01_G13_02_AUTHORIZED_2026-10-30; CONTINUOUS_NEXT_ELIGIBLE_BATCHES_AUTHORIZED_TO_2026-10-31T10:00+08_12_EFFECTIVE_HOURS; PER_CARD_COMMIT_AND_PUSH_AUTHORIZED",
+    "status": "UI_1_UI_2_BATCHES_APPROVED; UI_2_ACCEPTED; G6_01_G6_02_G6_03_G6_04_SINGLE_CARDS_AUTHORIZED; OTHER_REMAINING_BATCHES_NOT_AUTHORIZED; NEXT_03_G4_BATCH_AUTHORIZED; NEXT_04_G8_BATCH_AUTHORIZED; NEXT_06_G10_BATCH_AUTHORIZED_2026-10-29; NEXT_07_G10_UI_AUTHORIZED_2026-10-29; NEXT_08_G12_01_TO_G12_04_AUTHORIZED_2026-10-30; NEXT_09_G12_BATCH_AUTHORIZED_2026-10-30; NEXT-10_G11_02_TO_G11_04_AUTHORIZED_2026-10-30; NEXT-10B_G11_05_G11_06_AND_NEXT-11A_G13_01_G13_02_AUTHORIZED_2026-10-30; CONTINUOUS_NEXT_ELIGIBLE_BATCHES_AUTHORIZED_TO_2026-10-31T10:00+08_12_EFFECTIVE_HOURS; PER_CARD_COMMIT_AND_PUSH_AUTHORIZED; CONTINUOUS_FROZEN_QUEUE_SNAPSHOT_AUTHORIZED_2026-10-31",
     "approvedBatches": [
       "UI-1",
       "UI-2",
@@ -43,6 +43,11 @@
       "perCardCommitAndPush": true,
       "pushPolicy": "fast-forward only; no force push; stop on network/remote conflict",
       "ownerAcceptanceStates": "preserve pending/accepted history; do not infer or rewrite acceptance"
+    },
+    "frozenQueueSnapshot": {
+      "path": ".artifacts/continuous/CODING_QUEUE.snapshot.2026-10-31.json",
+      "sha256": "c41e1aafb3a765713099ddc6a2f77ad034cb108c2cd7a3e1fd6f10911577bb3b",
+      "scope": "Only incomplete cards in the captured snapshot, in queue order."
     }
   },
   "baseline": {
@@ -649,13 +654,16 @@
     "PROPOSED_NOT_AUTHORIZED",
     "PARTIALLY_ACCEPTED"
   ],
-  "nextAfterAuthorizedBatches": "NEXT-11B and subsequent queue-ordered eligible batches are authorized through hardStop or 12 effective hours, whichever comes first; preserve owner checks.",
-  "status": "NEXT11B_IN_PROGRESS",
+  "nextAfterAuthorizedBatches": "Continue at AF-078 only after AF-077 exact-title commit and safe fast-forward push; AF-076 stays incomplete.",
+  "status": "NEXT11B_AF077_CODE_VERIFIED_READY_FOR_CARD_GIT_DELIVERY",
   "activeRun": {
     "batch": "NEXT-11B",
     "authorizedCards": [
       "G13-03/AF-075",
-      "G13-04/AF-076"
+      "G13-04/AF-076",
+      "G13-04A/AF-077",
+      "G13-04B/AF-078",
+      "G13-04C/AF-079"
     ],
     "completedBeforeRun": [
       "NEXT-10B G11-05/AF-071 and G11-06/AF-072 CODE_VERIFIED, committed, pushed; unified owner acceptance pending",
@@ -664,22 +672,25 @@
       "NEXT-07 accepted state preserved",
       "NEXT-08/09B pending owner acceptance preserved"
     ],
-    "currentCard": "G13-03/AF-075",
+    "currentCard": "G13-04A/AF-077",
     "startedAt": "2026-10-30T23:30:01+08:00",
     "baseline": ".artifacts/next-11b/baseline.json",
     "writer": "Codex",
-    "status": "IN_PROGRESS",
+    "status": "IN_PROGRESS_CARD_GIT_DELIVERY",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
     "nextBatchAuthorized": true,
     "authorizationPolicy": "next queue batch only when dependencies are CODE_VERIFIED; sequence order; no skip",
-    "hardStop": "2026-10-31T10:00:00+08:00",
+    "hardStop": null,
     "maxCards": 4,
     "maxEffectiveEngineeringHours": 12,
-    "effectiveHoursUsed": 0.4,
-    "commit": "per card after verification and record update; exact task title",
-    "push": "per card, fast-forward only; stop if remote cannot safely advance",
-    "automation": "NOT_ACTIVE; app tool did not provide verifiable scheduled state; no duplicate created",
-    "currentCardStartedAt": "2026-10-30T23:30:01+08:00"
+    "effectiveHoursUsed": 0.7,
+    "commit": "exact queue title after card verification",
+    "push": "fast-forward only after live remote check",
+    "automation": "NOT_CONFIRMED; no duplicate automation created",
+    "currentCardStartedAt": "2026-10-31T05:58:00+08:00",
+    "currentCardVerification": ".artifacts/verification/AF-077/run-Tt4722/report.json",
+    "stoppedAt": null,
+    "stopReason": null
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -687,7 +698,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "NEXT-11B authorized and in progress; after completion select the next queue-ordered eligible batch under continuous authorization.",
+  "recommendedNextBatch": "Finish AF-077 card commit/push, then G13-04B/AF-078.",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -1016,6 +1027,29 @@
           "sha": "c473bf8b7ed8e3b98395ff2c57ff99dc75fceb24"
         }
       }
+    },
+    {
+      "batch": "NEXT-11B_G13-04A_AF-077",
+      "cards": [
+        "G13-04A/AF-077"
+      ],
+      "startedAt": "2026-10-31T05:58:00+08:00",
+      "completedAt": "2026-10-31T06:12:12+08:00",
+      "status": "CODE_VERIFIED_READY_FOR_CARD_COMMIT",
+      "effectiveHoursUsed": 0.7,
+      "baseline": ".artifacts/af-077/baseline.json",
+      "verification": ".artifacts/verification/AF-077/run-Tt4722/report.json",
+      "git": {
+        "commitAttempted": false,
+        "pushAttempted": false,
+        "remoteReadback": {
+          "exitCode": 0,
+          "sha": "66c9328a185baca60e1f8a5380188e95edd6f75c"
+        }
+      },
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "nextBatchAuthorized": false,
+      "writer": "STOPPED"
     }
   ],
   "remainingBacklog": {
@@ -2129,24 +2163,23 @@
     }
   ],
   "automationState": {
-    "status": "CONFIGURATION_PENDING",
+    "status": "NOT_CONFIRMED",
     "automationId": "aij-ui-1",
     "resumeAuthorized": true,
-    "batch": "NEXT-11B_THEN_NEXT_ELIGIBLE_QUEUE_BATCHES",
-    "currentCard": "G13-03/AF-075",
-    "hardStop": "2026-10-31T10:00:00+08:00",
+    "batch": "FROZEN_QUEUE_SNAPSHOT",
+    "currentCard": "G13-04A/AF-077",
+    "hardStop": null,
     "repeatEveryMinutes": 30,
-    "pauseReason": "Will be updated only after the existing heartbeat is confirmed/updated; no duplicate automation is assumed."
+    "pauseReason": "Codex app automation view returned no schedule metadata. No duplicate automation created; unattended wakeup is not confirmed."
   },
   "currentBaseline": {
     "branch": "dev",
-    "head": "4f2945f27b1e3f28cde5b99e20dbc4c6b47e1ca6",
-    "originDev": "4f2945f27b1e3f28cde5b99e20dbc4c6b47e1ca6",
+    "head": "66c9328a185baca60e1f8a5380188e95edd6f75c",
+    "originDev": "66c9328a185baca60e1f8a5380188e95edd6f75c",
     "originDevLiveReadbackExitCode": 0,
-    "statusAtStart": "tracked and staged clean; inherited untracked docs/planning/REMAINING_WORKLOAD.md retained",
-    "cleanAtStart": false,
-    "evidence": ".artifacts/next-11b/baseline.json",
-    "startedAt": "2026-10-30T23:30:01+08:00"
+    "statusAtStart": "inherited tracked documentation and queue changes preserved; no staged changes",
+    "evidence": ".artifacts/af-077/baseline.json",
+    "startedAt": "2026-10-31T05:58:00+08:00"
   },
   "taskExecutions": [
     {
@@ -5572,7 +5605,7 @@
       "alias": "G13-04",
       "batch": "NEXT-11B",
       "title": "新consumer安装、启动、readiness、升级与恢复端到端验收",
-      "status": "WAITING_FOR_AF-075",
+      "status": "IN_PROGRESS_DECOMPOSED",
       "authorization": {
         "source": "负责人本聊天批准按队列连续执行至硬截止/预算",
         "scope": [
@@ -5596,18 +5629,170 @@
         "after": "AF-075",
         "evidence": ".artifacts/next-11b/AF-076-baseline.json"
       },
-      "dataOwner": "scripts/project/cli.mjs + scripts/runtime-environment.cjs + PrismaService + LocalStorageAdapter"
+      "dataOwner": "scripts/project/cli.mjs + scripts/runtime-environment.cjs + PrismaService + LocalStorageAdapter",
+      "subtaskAuthorization": {
+        "source": "负责人当前聊天明确授权G13-04A/B/C拆分",
+        "assignedAt": "2026-10-31T05:58:00+08:00",
+        "formalTaskIds": {
+          "G13-04A": "AF-077",
+          "G13-04B": "AF-078",
+          "G13-04C": "AF-079"
+        },
+        "endToEndAcceptanceRequired": true
+      },
+      "blockers": [
+        "AF-077/078/079 and original AF-076 end-to-end acceptance are incomplete."
+      ]
+    },
+    {
+      "formalTaskId": "AF-077",
+      "alias": "G13-04A",
+      "batch": "NEXT-11B",
+      "title": "定义并打包本地 private aij-base consumer",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "负责人当前聊天：冻结队列快照持续开发，并明确授权G13-04拆分",
+        "scope": [
+          "G13-04A"
+        ],
+        "formalTaskId": "AF-077",
+        "prerequisites": {
+          "AF-073": "CODE_VERIFIED",
+          "AF-074": "CODE_VERIFIED",
+          "AF-075": "CODE_VERIFIED_COMMITTED_PUSHED"
+        }
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "66c9328a185baca60e1f8a5380188e95edd6f75c",
+        "evidence": ".artifacts/af-077/baseline.json"
+      },
+      "implementation": "Local private @aij/base pack/tarball with a curated embedded template, safe project materializer and ESM/CJS/type consumer exports; no host runtime packaging claim.",
+      "verification": {
+        "status": "PASS",
+        "command": "pnpm run verify:task -- AF-077",
+        "report": ".artifacts/verification/AF-077/run-Tt4722/report.json",
+        "exitCode": 0,
+        "prerequisites": {
+          "passed": 1,
+          "failed": 0
+        },
+        "steps": {
+          "passed": 4,
+          "failed": 0
+        },
+        "assertions": {
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "checks": {
+          "consumerPackInstallAndRuntimeAndTypes": "6/6",
+          "lint": 0,
+          "typecheck": 0,
+          "diffCheck": 0
+        },
+        "failedAttemptsRepaired": [
+          "run-m89WpP: removed AppleDouble pack-stage sidecars before asserting single tarball",
+          "run-Z3qebg: added the missing packed CommonJS export entry",
+          "run-OlPxQ8: fixed ESLint type-only declaration usage"
+        ],
+        "summary": "Local pnpm pack tarball was installed offline in a separate synthetic consumer; actual ESM/CJS imports, CLI materialization and overwrite/invalid-option rejection, curated-template exclusion, and .mts/.cts type resolution passed. No API/Web host readiness, database upgrade, or recovery claim.",
+        "finishedAt": "2026-10-30T22:12:12.540Z"
+      },
+      "executionRecord": "docs/execution/AF-077.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "scripts/distribution/aij-base local pack/package owner; apps/API/Web and storage remain existing owners.",
+      "git": {
+        "status": "READY_FOR_CARD_COMMIT",
+        "branch": "dev",
+        "commitAuthorized": true,
+        "pushAuthorized": true,
+        "pushPolicy": "fast-forward only after live origin/dev verification",
+        "title": "定义并打包本地 private aij-base consumer",
+        "commit": null,
+        "push": null,
+        "remoteReadback": {
+          "command": "git --no-optional-locks ls-remote origin refs/heads/dev",
+          "exitCode": 0,
+          "sha": "66c9328a185baca60e1f8a5380188e95edd6f75c"
+        }
+      },
+      "completedAt": "2026-10-31T06:07:10+08:00"
+    },
+    {
+      "formalTaskId": "AF-078",
+      "alias": "G13-04B",
+      "batch": "NEXT-11B",
+      "title": "packed consumer 构建、启动与 readiness 验收",
+      "status": "AUTHORIZED_WAITING_AF077_COMMIT_PUSH",
+      "authorization": {
+        "source": "负责人当前聊天：冻结队列快照持续开发，并明确授权G13-04拆分",
+        "scope": [
+          "G13-04B"
+        ],
+        "formalTaskId": "AF-078",
+        "prerequisites": {
+          "AF-077": "CODE_VERIFIED"
+        }
+      },
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "scripts/distribution/aij-base packed consumer + existing API/Web/Prisma runtime owner.",
+      "git": {
+        "status": "NOT_STARTED",
+        "branch": "dev",
+        "commitAuthorized": true,
+        "pushAuthorized": true,
+        "pushPolicy": "fast-forward only after live origin/dev verification",
+        "title": "packed consumer 构建、启动与 readiness 验收"
+      },
+      "waitReason": "AF-077 code checks pass; start only after its exact-title commit and fast-forward push are confirmed."
+    },
+    {
+      "formalTaskId": "AF-079",
+      "alias": "G13-04C",
+      "batch": "NEXT-11B",
+      "title": "packed consumer 升级与数据库/文件合成恢复验收",
+      "status": "AUTHORIZED_WAITING_AF078_CODE_VERIFIED",
+      "authorization": {
+        "source": "负责人当前聊天：冻结队列快照持续开发，并明确授权G13-04拆分",
+        "scope": [
+          "G13-04C"
+        ],
+        "formalTaskId": "AF-079",
+        "prerequisites": {
+          "AF-077": "CODE_VERIFIED",
+          "AF-078": "CODE_VERIFIED"
+        }
+      },
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "existing scripts/database/migration.mjs + Prisma migrations + LocalStorageAdapter/FileAsset owners.",
+      "git": {
+        "status": "NOT_STARTED",
+        "branch": "dev",
+        "commitAuthorized": true,
+        "pushAuthorized": true,
+        "pushPolicy": "fast-forward only after live origin/dev verification",
+        "title": "packed consumer 升级与数据库/文件合成恢复验收"
+      },
+      "waitReason": "Requires AF-077 and AF-078 CODE_VERIFIED; AF-078 is not started."
     }
   ],
   "nextCardCandidate": {
     "batch": "NEXT-11B",
-    "alias": "G13-03",
-    "formalTaskId": "AF-075",
-    "title": "从前一版迁移到当前Schema并验证迁移状态、兼容性和失败回滚策略",
+    "alias": "G13-04A",
+    "formalTaskId": "AF-077",
+    "title": "定义并打包本地 private aij-base consumer",
+    "status": "CODE_VERIFIED_READY_FOR_CARD_COMMIT",
     "authorization": "AUTHORIZED_IN_CURRENT_CHAT",
-    "dependency": "NEXT-11A / G13-01 and G13-02 CODE_VERIFIED and pushed; verified from records and live dev"
+    "dependency": "AF-073/074/075 CODE_VERIFIED; AF-075 committed and previously pushed; owner acceptance remains unchanged",
+    "scope": "Local private pack/tarball only; isolated consumer install; verify exports/types; no publish/license/platform determination.",
+    "verification": ".artifacts/verification/AF-077/run-Tt4722/report.json",
+    "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+    "gitStatus": "READY_FOR_CARD_COMMIT"
   },
-  "nextAuthorizedWork": "G13-03/AF-075 then G13-04/AF-076; after NEXT-11B passes, continue to the next queue-ordered batch with CODE_VERIFIED prerequisites until the hard stop or budget.",
+  "nextAuthorizedWork": "G13-04A/AF-077 code verified; commit/push this card, then start G13-04B/AF-078; G13-04C/AF-079 waits for AF-078 CODE_VERIFIED; close parent AF-076 only after original end-to-end checks.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -5616,10 +5801,13 @@
   },
   "formalTaskIdAssignments": {
     "batch": "NEXT-11B",
-    "assignedAt": "2026-10-30T23:30:01+08:00",
+    "assignedAt": "2026-10-31T05:58:00+08:00",
     "ids": {
       "G13-03": "AF-075",
-      "G13-04": "AF-076"
+      "G13-04": "AF-076",
+      "G13-04A": "AF-077",
+      "G13-04B": "AF-078",
+      "G13-04C": "AF-079"
     }
   },
   "ownerAcceptanceRecords": [
@@ -5706,8 +5894,32 @@
         "G13-01": "AF-073",
         "G13-02": "AF-074"
       }
+    },
+    {
+      "batch": "NEXT-11B-G13-04-SPLIT",
+      "assignedAt": "2026-10-31T05:58:00+08:00",
+      "source": "负责人当前聊天明确授权G13-04A/B/C拆分；正式编号冲突扫描通过",
+      "ids": {
+        "G13-04A": "AF-077",
+        "G13-04B": "AF-078",
+        "G13-04C": "AF-079"
+      }
     }
   ],
-  "statusUpdatedAt": "2026-10-30T15:56:53.808Z",
-  "updatedAt": "2026-10-30T15:56:53.808Z"
+  "statusUpdatedAt": "2026-10-31T06:15:00+08:00",
+  "updatedAt": "2026-10-31T06:15:00+08:00",
+  "continuousQueueRun": {
+    "source": "负责人当前聊天：授权当前冻结队列快照中所有未完成卡按队列顺序持续开发",
+    "snapshot": ".artifacts/continuous/CODING_QUEUE.snapshot.2026-10-31.json",
+    "snapshotSha256": "c41e1aafb3a765713099ddc6a2f77ad034cb108c2cd7a3e1fd6f10911577bb3b",
+    "freezeCapturedAt": "2026-10-31T05:49:10+08:00",
+    "scope": "Incomplete cards present in this snapshot only; no post-snapshot tasks. Existing CODE_VERIFIED cards are not rerun.",
+    "continueAfterBatch": true,
+    "perCardCommitAndPush": true,
+    "pushPolicy": "fast-forward only; stop if origin/dev cannot be read or remote is not safely fast-forwardable.",
+    "ownerAcceptance": "Never infer or rewrite; preserve pending/accepted history.",
+    "startsWith": "NEXT-11B/G13-04A",
+    "maxEffectiveEngineeringHours": 12,
+    "hardStop": null
+  }
 }

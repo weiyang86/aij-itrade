@@ -2898,3 +2898,45 @@ taskRegistry["AF-075"] = {
     effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-077"] = {
+  title: "定义并打包本地 private aij-base consumer",
+  prerequisites: [{
+    id: "af076-split-and-af077-unique-assignment",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{createHash}from'node:crypto';import{readFileSync,existsSync}from'node:fs';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const b=JSON.parse(readFileSync('.artifacts/af-077/baseline.json','utf8'));const snap=readFileSync(b.queueSnapshot);assert.equal(createHash('sha256').update(snap).digest('hex'),b.queueSnapshotSha256);assert.equal(q.activeRun.currentCard,'G13-04A/AF-077');assert.equal(q.taskExecutions.find(x=>x.formalTaskId==='AF-075')?.status,'CODE_VERIFIED');assert.equal(q.taskExecutions.find(x=>x.formalTaskId==='AF-073')?.status,'CODE_VERIFIED');assert.equal(q.taskExecutions.find(x=>x.formalTaskId==='AF-074')?.status,'CODE_VERIFIED');for(const [alias,id] of Object.entries({'G13-04A':'AF-077','G13-04B':'AF-078','G13-04C':'AF-079'})){assert.equal(q.formalTaskIdAssignmentsHistory.filter(x=>x.ids?.[alias]===id).length,1);assert.equal(q.taskExecutions.filter(x=>x.formalTaskId===id).length,1);assert.ok(existsSync('docs/execution/'+id+'.md')||id!=='AF-077');}assert.equal(q.taskExecutions.find(x=>x.formalTaskId==='AF-076')?.status,'IN_PROGRESS_DECOMPOSED');assert.equal(q.taskExecutions.find(x=>x.formalTaskId==='AF-076')?.ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');console.log('Frozen snapshot and AF-076 split assignment are unique; AF-073/074/075 dependencies are CODE_VERIFIED; owner acceptance remains pending');"],
+    files: ["docs/planning/CODING_QUEUE.json", "docs/execution/AF-073.md", "docs/execution/AF-074.md", "docs/execution/AF-075.md", "docs/execution/AF-076.md", "docs/execution/AF-077.md", ".artifacts/af-077/baseline.json", ".artifacts/continuous/CODING_QUEUE.snapshot.2026-10-31.json"],
+    verification: ["Frozen queue snapshot hash matches its recorded checksum; AF-073/074/075 dependencies are CODE_VERIFIED; AF-077/078/079 assignments are unique; AF-076 remains incomplete and owner acceptance is pending"],
+    effects: artifactOnly
+  }],
+  steps: [{
+    id: "local-private-pack-consumer-install-and-types",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/base-consumer-pack.test.mjs"],
+    testFiles: ["scripts/verification/base-consumer-pack.test.mjs"],
+    timeoutMs: 900000,
+    files: ["scripts/distribution/pack-aij-base.mjs", "scripts/distribution/aij-base/package.json", "scripts/distribution/aij-base/src/runtime.cjs", "scripts/distribution/aij-base/src/index.mjs", "scripts/distribution/aij-base/src/index.cjs", "scripts/distribution/aij-base/src/index.d.mts", "scripts/distribution/aij-base/src/index.d.cts", "scripts/distribution/aij-base/bin/aij-base.cjs", "scripts/verification/base-consumer-pack.test.mjs", "package.json", "pnpm-lock.yaml"],
+    verification: ["Actual pnpm pack creates a private local @aij/base tarball from the curated tracked runtime tree; pnpm installs that .tgz offline into a separate synthetic consumer; ESM/CJS imports, exports, CLI install, embedded source exclusions, overwrite/invalid-option rejection and .mts/.cts public type resolution execute against the installed package; no checkout runtime imports, database, app process, publish, license or platform claim"],
+    effects: { ...artifactOnly, writes: [".artifacts/af-077/ (private pack, isolated consumer, materialized synthetic project, evidence)"] }
+  }, {
+    id: "repository-lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: ["scripts/distribution/pack-aij-base.mjs", "scripts/distribution/aij-base/package.json", "scripts/distribution/aij-base/src/runtime.cjs", "scripts/distribution/aij-base/src/index.mjs", "scripts/distribution/aij-base/src/index.cjs", "scripts/distribution/aij-base/src/index.d.mts", "scripts/distribution/aij-base/src/index.d.cts", "scripts/distribution/aij-base/bin/aij-base.cjs", "scripts/verification/base-consumer-pack.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository ESLint checks AF-077 scripts and the actual consumer test with zero warnings"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: ["scripts/distribution/aij-base/src/index.d.mts", "scripts/distribution/aij-base/src/index.d.cts", "apps/api/package.json", "apps/web/package.json"],
+    verification: ["Existing API/Web workspace typechecks plus the registered isolated .mts/.cts consumer compilation"],
+    effects: artifactOnly
+  }, {
+    id: "tracked-diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["scripts/verification/registry.mjs", "docs/execution/AF-077.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["AF-077 tracked diff is whitespace clean; inherited AF-076 docs and planning differences are excluded from this card commit"],
+    effects: artifactOnly
+  }]
+};
