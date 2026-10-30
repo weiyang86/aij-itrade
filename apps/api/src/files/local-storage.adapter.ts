@@ -4,13 +4,14 @@ import type { StorageAdapter } from "@aij/runtime-contracts";
 import { ConfigService } from "@nestjs/config";
 import { constants } from "node:fs";
 import { lstat, mkdir, open, unlink } from "node:fs/promises";
+import { realpathSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const PRIVATE_MODE = 0o077;
 const NOFOLLOW = constants.O_NOFOLLOW ?? 0;
 // API is built to apps/api/dist/files; resolve from this module's runtime location.
-const repositoryRoot = resolve(__dirname, "../../../..");
+const sourceRepositoryRoot = resolve(__dirname, "../../../..");
 
 export { LocalStorageError, type LocalStorageErrorCode } from "@aij/runtime-contracts";
 
@@ -18,19 +19,21 @@ export { LocalStorageError, type LocalStorageErrorCode } from "@aij/runtime-cont
 export class LocalStorageAdapter implements StorageAdapter {
   private readonly root: string;
   private readonly objects: string;
+  private readonly projectRoot: string;
   private readonly projectId: string;
   private readonly environment: string;
 
   constructor(config: ConfigService) {
     this.projectId = config.getOrThrow<string>("projectId");
     this.environment = config.getOrThrow<string>("environment");
+    this.projectRoot = realpathSync(config.getOrThrow<string>("repositoryRoot") || sourceRepositoryRoot);
     this.root = resolve(config.getOrThrow<string>("storageRoot"));
     this.objects = join(this.root, "objects");
     if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(this.projectId) || !["development", "test", "production"].includes(this.environment)) {
       throw new LocalStorageError("STORAGE_ROOT_INVALID");
     }
-    this.assertInsideRepository(this.root);
-    const segments = relative(repositoryRoot, this.root).split(sep);
+    this.assertInsideProjectRoot(this.root);
+    const segments = relative(this.projectRoot, this.root).split(sep);
     if (!segments.some((segment, index) => segment === this.projectId && segments[index + 1] === this.environment && index + 2 < segments.length)) {
       throw new LocalStorageError("STORAGE_ROOT_INVALID");
     }
@@ -41,8 +44,8 @@ export class LocalStorageAdapter implements StorageAdapter {
     return "objects/" + objectKey;
   }
 
-  private assertInsideRepository(path: string) {
-    const rel = relative(repositoryRoot, path);
+  private assertInsideProjectRoot(path: string) {
+    const rel = relative(this.projectRoot, path);
     if (!rel || rel === ".." || rel.startsWith(".." + sep) || isAbsolute(rel)) throw new LocalStorageError("STORAGE_ROOT_INVALID");
   }
 
@@ -52,9 +55,9 @@ export class LocalStorageAdapter implements StorageAdapter {
 
   private async assertNoSymlinks(path: string) {
     const full = resolve(path);
-    this.assertInsideRepository(full);
-    const parts = relative(repositoryRoot, full).split(sep);
-    let current = repositoryRoot;
+    this.assertInsideProjectRoot(full);
+    const parts = relative(this.projectRoot, full).split(sep);
+    let current = this.projectRoot;
     for (const part of parts) {
       if (!part || part === "." || part === "..") throw new LocalStorageError("STORAGE_PATH_UNSAFE");
       current = join(current, part);
@@ -70,9 +73,9 @@ export class LocalStorageAdapter implements StorageAdapter {
 
   private async secureDirectory(path: string) {
     const full = resolve(path);
-    this.assertInsideRepository(full);
-    const parts = relative(repositoryRoot, full).split(sep);
-    let current = repositoryRoot;
+    this.assertInsideProjectRoot(full);
+    const parts = relative(this.projectRoot, full).split(sep);
+    let current = this.projectRoot;
     for (const part of parts) {
       if (!part || part === "." || part === "..") throw new LocalStorageError("STORAGE_PATH_UNSAFE");
       current = join(current, part);

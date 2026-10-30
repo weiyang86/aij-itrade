@@ -2750,3 +2750,74 @@ taskRegistry["AF-073"] = {
     effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-074"] = {
+  title: "两个合成项目并行运行与文件/凭据/DB namespace 隔离验证",
+  prerequisites: [{
+    id: "test-database-target",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/test/database-target.test.mjs"],
+    files: ["scripts/runtime-environment.cjs", "scripts/test/database-target.test.mjs", "scripts/verification/project-isolation.test.mjs"],
+    verification: ["Run the actual database-target tests, including explicit test-vs-dev selection and unsafe-target rejection; the real integration separately validates each generated project's unique loopback TEST_DATABASE_URL before Prisma deploy/status."],
+    effects: artifactOnly
+  }, {
+    id: "next11a-g1302-af073-committed-and-batch-gates",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{readFileSync}from'node:fs';import{execFileSync}from'node:child_process';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const a=q.taskExecutions.find(x=>x.formalTaskId==='AF-073'),b=q.taskExecutions.find(x=>x.formalTaskId==='AF-074');assert.equal(a.alias,'G13-01');assert.equal(a.status,'CODE_VERIFIED');assert.equal(a.git.status,'COMMITTED_LOCAL');assert.equal(b.alias,'G13-02');assert.equal(b.status,'IN_PROGRESS');assert.equal(b.ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');assert.deepEqual(q.formalTaskIdAssignments.ids,{'G13-01':'AF-073','G13-02':'AF-074'});assert.equal(q.activeRun.currentCard,'G13-02/AF-074');assert.equal(q.activeRun.hardStop,'2026-10-31T10:00:00+08:00');assert.equal(q.activeRun.nextBatchAuthorized,false);assert.equal(q.automationState.status,'BLOCKED_NOT_ACTIVE');for(const id of ['AF-045','AF-049','AF-067','AF-068','AF-069','AF-070'])assert.equal(q.taskExecutions.find(x=>x.formalTaskId===id).ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');assert.equal(q.taskExecutions.find(x=>x.formalTaskId==='AF-057').ownerAcceptance,'ACCEPTED_BY_OWNER_2026-10-30');const base=JSON.parse(readFileSync('.artifacts/next-11a/AF-074-baseline.json','utf8'));const head=execFileSync('git',['--no-optional-locks','rev-parse','HEAD'],{encoding:'utf8'}).trim();assert.equal(head,base.head,'G13-02 baseline HEAD must remain unchanged until its own commit');console.log('AF-073 committed, AF-074 unique assignment and authorization/deadline/pending acceptance gates are valid')"],
+    files: ["docs/planning/CODING_QUEUE.json", "docs/execution/AF-073.md", "docs/execution/AF-074.md", ".artifacts/next-11a/AF-074-baseline.json"],
+    verification: ["G13-01 must be CODE_VERIFIED and COMMITTED_LOCAL; AF-074 must be the active assigned card; pending owner acceptance states and the hard deadline remain unchanged"],
+    effects: artifactOnly
+  }],
+  steps: [{
+    id: "api-project-runtime-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/files/local-storage.adapter.ts", "scripts/runtime-environment.cjs", "scripts/run-app.mjs"],
+    verification: ["API production build compiles the project-root-bounded storage adapter and project-root-aware host runtime"],
+    effects: { writes: ["apps/api/dist/", ".artifacts/"], services: [], testDatabase: false, uniqueWriter: false }
+  }, {
+    id: "two-project-real-http-db-file-and-auth-isolation",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/project-isolation.test.mjs"],
+    testFiles: ["scripts/verification/project-isolation.test.mjs"],
+    files: ["scripts/project/cli.mjs", "scripts/runtime-environment.cjs", "scripts/run-app.mjs", "apps/api/src/files/local-storage.adapter.ts", "scripts/verification/project-isolation.test.mjs"],
+    verification: ["Actually create two generated projects, start two project-scoped PostgreSQL containers with separate labels/volumes/credentials, target-validate and deploy/status Prisma migrations, persist disjoint synthetic DB rows and files, start both API processes concurrently, require readiness 200 and own-project admin login/me, reject cross-project bearer/cookie, and prove logs/responses do not expose secrets. Cleanup stops only verified AF-074 containers and verified owned API PIDs; volumes are retained."],
+    timeoutMs: 420000,
+    effects: { writes: [".artifacts/next-11a/project-isolation/"], services: ["two AF-074-labeled local PostgreSQL containers", "two spawned project API process trees"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "project-generator-and-host-runtime-regression",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/project-generator.test.mjs", "scripts/test/project-configuration.test.mjs"],
+    testFiles: ["scripts/verification/project-generator.test.mjs", "scripts/test/project-configuration.test.mjs"],
+    files: ["scripts/project/cli.mjs", "scripts/runtime-environment.cjs", "scripts/verification/project-generator.test.mjs"],
+    verification: ["Generated project config regressions pass and existing host 3655/3656 defaults remain intact"],
+    effects: { writes: [".artifacts/next-11a/project-generator-tests/", ".artifacts/af-003/config-tests/"], services: [], testDatabase: false, uniqueWriter: false }
+  }, {
+    id: "real-filesystem-storage-regression",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/file-storage-adapter.test.mjs", "scripts/verification/runtime-contracts-filesystem.test.mjs"],
+    testFiles: ["scripts/verification/file-storage-adapter.test.mjs", "scripts/verification/runtime-contracts-filesystem.test.mjs"],
+    files: ["apps/api/src/files/local-storage.adapter.ts", "scripts/verification/file-storage-adapter.test.mjs", "scripts/verification/runtime-contracts-filesystem.test.mjs"],
+    verification: ["Existing host storage behavior and real filesystem contract tests remain valid after storage-root ownership moves from source checkout to configured project root"],
+    effects: { writes: [".artifacts/af-045/", ".artifacts/af-063/"], services: [], testDatabase: false, uniqueWriter: false }
+  }, {
+    id: "repository-lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: ["scripts/project/cli.mjs", "apps/api/src/files/local-storage.adapter.ts", "scripts/verification/project-isolation.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository lint passes the project runtime and filesystem integration changes"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: ["scripts/project/cli.mjs", "apps/api/src/files/local-storage.adapter.ts", "scripts/run-app.mjs"],
+    verification: ["Workspace type checks pass after project-root storage changes"],
+    effects: artifactOnly
+  }, {
+    id: "tracked-diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["apps/api/src/files/local-storage.adapter.ts", "scripts/project/cli.mjs", "scripts/verification/project-isolation.test.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-074.md", "docs/planning/CODING_QUEUE.json", "docs/current/CURRENT_STATE.md"],
+    verification: ["G13-02 task files pass whitespace validation and inherited REMAINING_WORKLOAD.md remains outside the task"],
+    effects: artifactOnly
+  }]
+};

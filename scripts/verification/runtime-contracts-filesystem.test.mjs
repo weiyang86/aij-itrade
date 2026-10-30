@@ -13,7 +13,7 @@ await mkdir(evidenceRoot, { recursive: true, mode: 0o700 });
 const fixture = await mkdtemp(join(evidenceRoot, "filesystem-"));
 
 function adapter(projectId, environment, storageRoot) {
-  const values = { projectId, environment, storageRoot };
+  const values = { projectId, environment, storageRoot, repositoryRoot };
   return new LocalStorageAdapter({ getOrThrow: key => values[key] });
 }
 

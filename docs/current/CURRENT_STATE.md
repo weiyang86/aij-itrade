@@ -1,16 +1,16 @@
-# 当前执行状态（2026-10-30 NEXT-10B 完成；NEXT-11A G13-01/AF-073 进行中）
+# 当前执行状态（2026-10-30 NEXT-10B/NEXT-11A 四卡代码校验完成；等待统一负责人验收和快进推送）
 
-## 2026-10-30 NEXT-10B 当前进度
+## 2026-10-30 NEXT-10B 与 NEXT-11A 当前进度
 
-负责人授权依序执行 NEXT-10B（G11-05/06）及 NEXT-11A（G13-01/02），上限四卡/12 有效工程小时，截止 2026-10-31 10:00（Asia/Shanghai）。AF-071/G11-05 与 AF-072/G11-06 均 `CODE_VERIFIED` 并按队列标题提交到本地 `dev`；AF-072 commit `bba0b080`，未推送。NEXT-10B 代码阶段已完成，统一负责人验收仍待执行。G8/G9/G10/G11/G12 相关依赖均在队列中核验为 `CODE_VERIFIED`，NEXT-07 保持负责人已接收；AF-073/074 在无冲突后分配给 G13-01/02，当前仅 AF-073 进行中。NEXT-04、NEXT-05、NEXT-10 的既有待验状态可继续叠加但没有改标接收；NEXT-07 原负责人接收状态不变；AF-025-A 状态按队列保留。
+负责人授权依序执行 NEXT-10B（G11-05/06）及 NEXT-11A（G13-01/02），上限四卡/12 有效工程小时，硬截止 2026-10-31 10:00（Asia/Shanghai）。AF-071、AF-072、AF-073、AF-074 均 `CODE_VERIFIED`，并分别按任务标题提交到本地 `dev`；批次提交尚未推送，正在核验 `origin/dev` 是否可快进。NEXT-10B 与 NEXT-11A 负责人统一验收均待执行。G8/G9/G10/G11/G12 前置依赖已按队列核验；NEXT-07 负责人接收状态不变。NEXT-04、NEXT-05、NEXT-10、NEXT-08、NEXT-09B 和 AF-025-A 的原待验/接收状态均保留，没有反填接受。
 
 AF-071 实现静态插件依赖图、版本范围检查、循环拒绝、确定的依赖优先顺序，以及现有生命周期 API 的依赖安装/启用/停用/升级兼容保护。最终注册验证 `pnpm run verify:task -- AF-071` exit 0：manifest 15/15、真实隔离 PostgreSQL + HTTP 3/3，Prisma validate、API build、lint、typecheck、diff-check 均 exit 0。失败路径及修复保留在 [.artifacts/verification/AF-071](../../.artifacts/verification/AF-071/)；具体报告见 [AF-071 执行记录](../execution/AF-071.md)。本卡无 Schema/migration、页面或新路由变更；生产插件目录仍为空。
 
 AF-072/G11-06 基线为 `dev@3baf6c497c6557bb320ab7ac3da6f3a173c3b75b`，唯一继承未跟踪文件 `docs/planning/REMAINING_WORKLOAD.md` 未修改。新增前向 migration 和操作版本/retry 链字段，并扩展唯一 `PluginLifecycleService`。最终 `pnpm run verify:task -- AF-072` exit 0，2/2 前置、7/7 步骤、真实 PostgreSQL 集成用例 4/4 通过；Prisma validate/generate、API build、lint、typecheck、diff-check 全部通过。包含已修复失败尝试及普通沙箱 `EPERM` 证据见 `.artifacts/verification/AF-072/`，最终报告为 `run-YaZ0D6/report.json`。AF-072 已按队列标题提交到本地 `dev`，未推送。测试未启动监听端口，只连接本库隔离 TEST PostgreSQL 中的随机验收库；源轻企及其数据库未访问。详见 [AF-072 执行记录](../execution/AF-072.md)。
 
-30 分钟续跑状态仍未确认可用：应用工具返回了 `aij-ui-1` 自动化卡片，但没有提供可核验的调度状态；本地自动化目录中也未找到对应配置。先前创建替代自动化曾被自动审查拒绝，本轮不创建重复项。不得宣称无人值守续跑已启用；仅当聊天被调度器实际唤醒时继续本批。轻企来源与数据库未访问，开发宿主服务未停止；AF-071/AF-072 仅使用本库 `127.0.0.1:55433` 隔离 TEST PostgreSQL。
+30 分钟续跑状态未能核验：应用工具只渲染了 `aij-ui-1` 自动化卡片，没有返回可核验的启用/调度结果；本轮没有创建重复自动化。由于授权四卡现已全部完成，本批停止，不等待额外心跳。轻企来源与数据库未访问，既有开发宿主和 `127.0.0.1:55433` listener 未停止或改动；AF-074 仅新增运行并停止了带本卡唯一 labels 的两个合成 PostgreSQL 容器，卷保留。
 
-NEXT-11A G13-01/AF-073 已 `CODE_VERIFIED`：本地生成器 5/5、运行时回归 31/31；API/Web 构建、lint、typecheck、diff-check 均 exit 0，完整报告 `.artifacts/verification/AF-073/run-secqwp/report.json`。已按队列标题提交到本地 `dev`，未推送；统一负责人验收待执行。基线为 `dev@bba0b0805492ac58c24397c0bd4bd7c762dd9886`，继承未跟踪 `docs/planning/REMAINING_WORKLOAD.md` 未修改。生成目录和CLI限制详见 [AF-073](../execution/AF-073.md)。G13-02/AF-074 已分配但须等 AF-073 本地提交后才开始。
+NEXT-11A G13-01/AF-073、G13-02/AF-074 均已 `CODE_VERIFIED` 并按队列标题提交到本地 `dev`，未单独推送；详见 [AF-073](../execution/AF-073.md) 和 [AF-074](../execution/AF-074.md)。AF-074 最终报告 `.artifacts/verification/AF-074/run-GJUtqr/report.json`：2/2 前置、7/7 步骤通过；DB 目标保护 43 项、两项目真实 DB/HTTP/文件/认证集成 1 项、生成器/runtime 回归 36 项、文件系统回归 9 项全过；API build、lint、typecheck、diff-check 均 exit 0。两项目的独立 PostgreSQL volumes 保留，API 与容器已停止；固定 3655/3656、既有 55433 服务未触碰。批次 owner check 待负责人统一执行；下一批未授权。
 
 ## NEXT-10 收尾：G11-04/AF-070（历史批次记录）
 

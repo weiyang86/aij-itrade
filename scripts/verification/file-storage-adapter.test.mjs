@@ -16,7 +16,7 @@ let observedFileMode;
 let observedDirectoryMode;
 
 function adapter(projectId, environment, storageRoot) {
-  const values = { projectId, environment, storageRoot };
+  const values = { projectId, environment, storageRoot, repositoryRoot };
   return new LocalStorageAdapter({ getOrThrow: (key) => values[key] });
 }
 

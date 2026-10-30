@@ -11,6 +11,7 @@ const manifestName = "aij.project.json";
 const templateSchema = "aij.project-template/v1";
 const baseCapabilities = Object.freeze({ auth: false, clientAuth: false, database: false, storage: false });
 const immutableEnv = ["RUNTIME_PROFILE", "AIJ_PROJECT_ROOT", "PROJECT_ID", "APP_ENV", "WEB_PORT", "API_PORT", "WEB_URL", "NEXT_PUBLIC_API_URL", "JWT_ISSUER", "COOKIE_PREFIX", "LOCAL_STORAGE_ROOT"];
+const allowedLocalEnv = new Set([...immutableEnv, "AUTH_ENABLED", "CLIENT_AUTH_ENABLED", "DATABASE_ENABLED", "STORAGE_ENABLED", "ASYNC_RUNTIME_ENABLED", "ENABLED_PLUGINS", "JWT_SECRET", "CLIENT_JWT_SECRET", "CLIENT_AUTH_RATE_LIMIT_SECRET", "CLIENT_AUTH_TOKEN_SECRET", "DATABASE_URL", "TEST_DATABASE_URL", "TRUST_PROXY_HOPS"]);
 const oldProductSegment = "qingqi-ai-consultant";
 
 function assertOutsideOldProduct(path) {
@@ -228,14 +229,16 @@ function validateProjectEnvironment(project) {
     }
   }
   if ((local.ENABLED_PLUGINS || "").trim()) throw new Error("Generated aij-base project has no enabled plugins in this profile");
+  const localOverrides = Object.fromEntries(Object.entries(local).filter(([key]) => allowedLocalEnv.has(key)));
   const childEnvironment = {
     PATH: process.env.PATH,
     HOME: process.env.HOME,
     TMPDIR: process.env.TMPDIR,
     LANG: process.env.LANG,
     LC_ALL: process.env.LC_ALL,
-    ...local,
     ...defaults,
+    ...localOverrides,
+    ...Object.fromEntries(immutableEnv.map(key => [key, key === "AIJ_PROJECT_ROOT" ? project.root : defaults[key]])),
     AIJ_PROJECT_ROOT: project.root
   };
   const runtime = environment.resolveRuntimeEnvironment(childEnvironment);
