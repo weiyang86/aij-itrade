@@ -3,6 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
 import { comparePluginVersions } from "./plugin-manifest";
 import { PluginCatalog } from "./plugin-catalog";
+import { MAX_PLUGIN_OPERATION_ATTEMPTS, publicPluginFailureReason, safePluginFailureReason } from "./plugin-operation-policy";
 import { PLUGIN_MANAGEMENT_PERMISSION } from "../../../../scripts/plugin-policy.cjs";
 import { PrismaService } from "../prisma/prisma.service";
 import { ManagementAccessService } from "../rbac/management-access.service";
@@ -53,6 +54,74 @@ export class PluginLifecycleService {
     await this.access.audit(tx, operatorId, installationId, action, "plugin-runtime", "plugin-installation", correlationId, ["pluginCode", "version", "status"]);
   }
 
+  private publicOperation(record: { id: string; installationId: string; action: string; version: string; owner: string; status: string; failureReason: string | null; operatorId: string | null; startedAt: Date | null; finishedAt: Date | null; createdAt: Date }) {
+    return { id: record.id, installationId: record.installationId, action: record.action, version: record.version, owner: record.owner,
+      status: record.status, failureReason: publicPluginFailureReason(record.failureReason), operatorId: record.operatorId,
+      startedAt: record.startedAt, finishedAt: record.finishedAt, createdAt: record.createdAt };
+  }
+
+  /** Persist a lifecycle failure as a safe category and force the installation closed. */
+  recordFailure(installationId: string, action: PluginLifecycleAction, operatorId: string, cause: unknown, correlationId?: string, operationId?: string) {
+    if (!actions.includes(action)) throw new BadRequestException("Unsupported plugin lifecycle action");
+    return this.access.write(operatorId, [PLUGIN_MANAGEMENT_PERMISSION], async (tx, actor) => {
+      const projectId = await this.projectId(tx);
+      const found = await tx.pluginInstallation.findFirst({ where: { id: installationId, projectId } });
+      if (!found) throw new NotFoundException("Plugin installation not found");
+      await this.lock(tx, projectId, found.pluginCode);
+      const current = await tx.pluginInstallation.findFirst({ where: { id: installationId, projectId } });
+      if (!current) throw new NotFoundException("Plugin installation not found");
+      const now = new Date();
+      const failureReason = safePluginFailureReason(cause);
+      let operation;
+      if (operationId) {
+        const running = await tx.pluginOperation.findFirst({ where: {
+          id: operationId, installationId, action, status: { in: ["pending", "running"] }
+        } });
+        if (!running) throw new ConflictException("Plugin operation cannot transition to failed");
+        operation = await tx.pluginOperation.update({ where: { id: running.id }, data: { status: "failed", failureReason, finishedAt: now } });
+      } else {
+        operation = await tx.pluginOperation.create({ data: {
+          installationId, action, version: current.version, owner: current.owner, status: "failed", failureReason,
+          operatorId: actor.id, startedAt: now, finishedAt: now
+        } });
+      }
+      await tx.pluginInstallation.update({ where: { id: current.id }, data: {
+        status: "failed", failureReason, ...(current.status === "enabled" ? { disabledAt: now } : {})
+      } });
+      await this.access.audit(tx, actor.id, operation.id, "plugin-operation-failed", "plugin-runtime", "plugin-operation", correlationId,
+        ["installationId", "action", "status", "failureReason"]);
+      return this.publicOperation(operation);
+    });
+  }
+
+  /** Queue one explicit retry request. It records intent but does not execute plugin code or retry automatically. */
+  requestRetry(installationId: string, failedOperationId: string, operatorId: string, correlationId?: string) {
+    return this.access.write(operatorId, [PLUGIN_MANAGEMENT_PERMISSION], async (tx, actor) => {
+      const projectId = await this.projectId(tx);
+      const found = await tx.pluginInstallation.findFirst({ where: { id: installationId, projectId } });
+      if (!found) throw new NotFoundException("Plugin installation not found");
+      await this.lock(tx, projectId, found.pluginCode);
+      const current = await tx.pluginInstallation.findFirst({ where: { id: installationId, projectId } });
+      if (!current || current.status !== "failed") throw new ConflictException("Only a failed plugin installation can be retried");
+      const failed = await tx.pluginOperation.findFirst({ where: { id: failedOperationId, installationId, status: "failed" } });
+      if (!failed || !actions.includes(failed.action as PluginLifecycleAction)) throw new NotFoundException("Failed plugin operation not found");
+      const trusted = this.catalog.get(current.pluginCode);
+      if (trusted.manifest.version !== failed.version || trusted.manifest.version !== current.version) {
+        throw new ConflictException("Failed plugin version is no longer in the trusted catalog");
+      }
+      const active = await tx.pluginOperation.count({ where: { installationId, action: failed.action, status: { in: ["pending", "running"] } } });
+      if (active > 0) throw new ConflictException("A retry for this plugin operation is already pending");
+      const failures = await tx.pluginOperation.count({ where: { installationId, action: failed.action, status: "failed" } });
+      if (failures >= MAX_PLUGIN_OPERATION_ATTEMPTS) throw new ConflictException("Plugin operation retry limit reached");
+      const operation = await tx.pluginOperation.create({ data: {
+        installationId, action: failed.action, version: failed.version, owner: failed.owner, status: "pending", operatorId: actor.id
+      } });
+      await this.access.audit(tx, actor.id, operation.id, "plugin-operation-retry-requested", "plugin-runtime", "plugin-operation", correlationId,
+        ["installationId", "action", "status"]);
+      return this.publicOperation(operation);
+    });
+  }
+
   private write(pluginCode: string, requestedVersion: string | undefined, operatorId: string, correlationId: string | undefined,
     action: PluginLifecycleAction) {
     if (!actions.includes(action)) throw new BadRequestException("Unsupported plugin lifecycle action");
@@ -95,9 +164,10 @@ export class PluginLifecycleService {
     });
   }
 
-  private public(record: { id: string; projectId: string; pluginCode: string; version: string; owner: string; status: string; installedAt: Date | null; enabledAt: Date | null; disabledAt: Date | null; updatedAt: Date }) {
+  private public(record: { id: string; projectId: string; pluginCode: string; version: string; owner: string; status: string; installedAt: Date | null; enabledAt: Date | null; disabledAt: Date | null; updatedAt: Date; failureReason?: string | null }) {
     return { id: record.id, projectId: record.projectId, pluginCode: record.pluginCode, version: record.version, owner: record.owner,
-      status: record.status, installedAt: record.installedAt, enabledAt: record.enabledAt, disabledAt: record.disabledAt, updatedAt: record.updatedAt };
+      status: record.status, installedAt: record.installedAt, enabledAt: record.enabledAt, disabledAt: record.disabledAt, updatedAt: record.updatedAt,
+      failureReason: publicPluginFailureReason(record.failureReason ?? null) };
   }
 
   install(pluginCode: string, version: string, operatorId: string, correlationId?: string) { return this.write(pluginCode, version, operatorId, correlationId, "install"); }

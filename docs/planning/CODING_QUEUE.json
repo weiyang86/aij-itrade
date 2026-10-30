@@ -636,7 +636,7 @@
     "PARTIALLY_ACCEPTED"
   ],
   "nextAfterAuthorizedBatches": "NEXT-10 G11-02/AF-068, G11-03/AF-069, G11-04/AF-070 authorized in order; stop after these cards. NEXT-10B is not authorized.",
-  "status": "NEXT10_G11_02_TO_04_IN_PROGRESS",
+  "status": "NEXT10_G11_03_TO_04_IN_PROGRESS",
   "activeRun": {
     "batch": "NEXT-10",
     "authorizedCards": [
@@ -648,7 +648,7 @@
       "G11-01/AF-067 CODE_VERIFIED; owner acceptance remains pending",
       "G12-08/AF-066 CODE_VERIFIED_AND_PUSHED; owner acceptance remains pending"
     ],
-    "currentCard": "G11-02/AF-068",
+    "currentCard": "G11-03/AF-069",
     "startedAt": "2026-10-30T05:17:36.199Z",
     "baseline": ".artifacts/next-10/NEXT10-resume-baseline-20261030.json",
     "writer": "ACTIVE_CODEX_WRITER",
@@ -1646,21 +1646,22 @@
         "push": "Not authorized by this continuation; do not push",
         "noNextBatch": true
       },
-      "currentCard": "G11-02/AF-068",
+      "currentCard": "G11-03/AF-069",
       "executionProgress": {
         "completed": [
           "G11-01/AF-067 CODE_VERIFIED; owner acceptance remains pending",
-          "G11-02/AF-068 CODE_VERIFIED and COMMITTED_LOCAL; owner acceptance remains pending"
+          "G11-02/AF-068 CODE_VERIFIED and COMMITTED_LOCAL; owner acceptance remains pending",
+          "G11-03/AF-069 CODE_VERIFIED and COMMITTED_LOCAL; owner acceptance remains pending"
         ],
-        "current": "G11-02/AF-068",
+        "current": "G11-03/AF-069",
         "remaining": [
-          "G11-03/AF-069",
           "G11-04/AF-070"
         ],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "nextBatchAuthorized": false,
         "baseline": ".artifacts/next-10/NEXT10-resume-baseline-20261030.json",
-        "af068": "CODE_VERIFIED_AND_COMMITTED_LOCAL"
+        "af068": "CODE_VERIFIED_AND_COMMITTED_LOCAL",
+        "af069": "CODE_VERIFIED_AND_COMMITTED_LOCAL"
       },
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "noNextBatch": true
@@ -4767,14 +4768,94 @@
       "startedAt": "2026-10-30T05:17:36.199Z",
       "updatedAt": "2026-10-30T05:33:37.579Z",
       "completedAt": "2026-10-30T05:30:22.942Z"
+    },
+    {
+      "formalTaskId": "AF-069",
+      "alias": "G11-03",
+      "batch": "NEXT-10",
+      "title": "PluginOperation 记录、失败原因去敏、重试/恢复策略和权限门",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "负责人继续 NEXT-10；G11-03 位于授权 scope 内，前置 G11-02 已代码校验并本地提交",
+        "scope": [
+          "G11-02",
+          "G11-03",
+          "G11-04"
+        ],
+        "priorOwnerAcceptance": {
+          "AF066": "PENDING_UNIFIED_OWNER_CHECK",
+          "AF067": "PENDING_UNIFIED_OWNER_CHECK",
+          "AF068": "PENDING_UNIFIED_OWNER_CHECK"
+        },
+        "noNextBatch": true
+      },
+      "baseline": {
+        "branch": "dev",
+        "head": "27edb74b06eabb5a38d59cfd939b7e0ddb6a275c",
+        "originDev": "8a72ed925d8991afaf14315b7baeb40c82b5eb01",
+        "trackedDiffClean": true,
+        "inheritedUntracked": [
+          "docs/planning/REMAINING_WORKLOAD.md"
+        ],
+        "evidence": ".artifacts/next-10/AF-069-baseline.json"
+      },
+      "verification": {
+        "status": "PASS",
+        "exitCode": 0,
+        "command": "pnpm run verify:task -- AF-069",
+        "report": ".artifacts/verification/AF-069/run-zdRUl9/report.json",
+        "prerequisites": {
+          "total": 2,
+          "passed": 2,
+          "failed": 0
+        },
+        "steps": {
+          "total": 6,
+          "passed": 6,
+          "failed": 0
+        },
+        "tests": {
+          "total": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "keyAssertions": [
+          "PluginOperation and PluginInstallation persist only fixed safe failure reason categories",
+          "Failure sets installation status failed and audit row is persisted without message/stack/secret",
+          "Retry permission rejection is 403 and creates no operation",
+          "Cross-project retry lookup is 404",
+          "Manual retry request is pending/idempotency guarded and capped at three failed attempts; retry is not automatically executed"
+        ],
+        "failedAttempts": [],
+        "completedAt": "2026-10-30T12:47:52.139Z"
+      },
+      "implementation": [
+        "失败原因映射为固定安全类别并投影脱敏",
+        "管理员明确请求、最多三次的持久化 retry intent；默认不自动重试/执行插件代码",
+        "使用同一 plugin management 权限、项目锁和审计；失败状态 fail closed"
+      ],
+      "executionRecord": "docs/execution/AF-069.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "git": {
+        "status": "COMMITTED_LOCAL",
+        "branch": "dev",
+        "title": "PluginOperation 记录、失败原因去敏、重试/恢复策略和权限门",
+        "push": "NOT_AUTHORIZED",
+        "commitAuthorized": true
+      },
+      "startedAt": "2026-10-30T12:44:15.660Z",
+      "updatedAt": "2026-10-30T12:49:21.535Z",
+      "completedAt": "2026-10-30T12:47:52.139Z"
     }
   ],
   "nextCardCandidate": {
     "batch": "NEXT-10",
-    "alias": "G11-02",
-    "formalTaskId": "AF-068",
-    "title": "安装、升级、启用与停用状态机",
-    "authorization": "AUTHORIZED_IN_CURRENT_CHAT; G11-01/AF-067 CODE_VERIFIED; prior owner acceptance pending"
+    "alias": "G11-03",
+    "formalTaskId": "AF-069",
+    "title": "PluginOperation 记录、失败原因去敏、重试/恢复策略和权限门",
+    "authorization": "AUTHORIZED_IN_CURRENT_CHAT; G11-02/AF-068 CODE_VERIFIED_AND_COMMITTED_LOCAL; owner acceptance remains pending"
   },
   "nextAuthorizedWork": "NEXT-10 G11-02/AF-068 → G11-03/AF-069 → G11-04/AF-070; stop after G11-04. NEXT-10B is not authorized.",
   "perCardCommitPolicy": {
@@ -4855,5 +4936,5 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-10-30T05:34:08.469Z"
+  "statusUpdatedAt": "2026-10-30T12:49:21.537Z"
 }
