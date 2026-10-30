@@ -112,7 +112,7 @@ export function validatePluginManifest(input: unknown): PluginManifestV2 {
   return deepFreeze(structuredClone(candidate)) as PluginManifestV2;
 }
 
-/** Checks the core API compatibility and unique plugin codes. Dependency graph resolution is G11-05. */
+/** Checks core API compatibility, unique plugin codes and the complete static dependency graph. */
 export function validatePluginCatalog(manifests: readonly unknown[], coreVersion = AIJ_PLUGIN_API_VERSION): ReadonlyMap<string, PluginManifestV2> {
   if (!Array.isArray(manifests) || !isSemVer(coreVersion)) throw new PluginManifestError("unknown", ["plugin catalog or core version is invalid"]);
   const catalog = new Map<string, PluginManifestV2>();
@@ -122,7 +122,42 @@ export function validatePluginCatalog(manifests: readonly unknown[], coreVersion
     if (!satisfiesVersion(coreVersion, manifest.coreVersionRange)) throw new PluginManifestError(manifest.code, ["core plugin API version is incompatible"]);
     catalog.set(manifest.code, manifest);
   }
+  resolvePluginDependencyOrder(catalog);
   return catalog;
+}
+
+/** Returns a deterministic dependency-first plan without installing or executing plugin code. */
+export function resolvePluginDependencyOrder(catalog: ReadonlyMap<string, PluginManifestV2>): string[] {
+  const state = new Map<string, "visiting" | "visited">();
+  const order: string[] = [];
+  const visit = (code: string, path: readonly string[]) => {
+    const manifest = catalog.get(code);
+    if (!manifest) throw new PluginManifestError(path.at(-1) ?? code, [`required dependency ${code} is missing from the trusted catalog`]);
+    if (state.get(code) === "visited") return;
+    if (state.get(code) === "visiting") {
+      const start = path.indexOf(code);
+      const cycle = [...path.slice(start < 0 ? 0 : start), code];
+      throw new PluginManifestError(code, [`dependency cycle detected: ${cycle.join(" -> ")}`]);
+    }
+    state.set(code, "visiting");
+    const dependencies = Object.entries(manifest.dependencies).map(([dependencyCode, range]) => ({ dependencyCode, range, required: true }));
+    const optional = Object.entries(manifest.optionalDependencies).map(([dependencyCode, range]) => ({ dependencyCode, range, required: false }));
+    for (const dependency of [...dependencies, ...optional].sort((left, right) => left.dependencyCode.localeCompare(right.dependencyCode))) {
+      const registered = catalog.get(dependency.dependencyCode);
+      if (!registered) {
+        if (dependency.required) throw new PluginManifestError(code, [`required dependency ${dependency.dependencyCode} is missing from the trusted catalog`]);
+        continue;
+      }
+      if (!satisfiesVersion(registered.version, dependency.range)) {
+        throw new PluginManifestError(code, [`dependency ${dependency.dependencyCode} version is incompatible with the declared range`]);
+      }
+      visit(dependency.dependencyCode, [...path, dependency.dependencyCode]);
+    }
+    state.set(code, "visited");
+    order.push(code);
+  };
+  for (const code of [...catalog.keys()].sort()) visit(code, [code]);
+  return order;
 }
 
 export type PluginRegistration = Readonly<{ manifest: PluginManifestV2; module: Type<unknown> }>;

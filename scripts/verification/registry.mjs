@@ -2550,3 +2550,72 @@ taskRegistry["AF-070"] = {
     effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-071"] = {
+  title: "插件依赖图/版本兼容检查和缺依赖拒绝",
+  prerequisites: [{
+    id: "next10b-af071-authorization-and-prerequisites",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{readFileSync}from'node:fs';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));for(const id of ['AF-067','AF-068','AF-069','AF-070']){const rows=q.taskExecutions.filter(row=>row.formalTaskId===id);assert.equal(rows.length,1);assert.equal(rows[0].status,'CODE_VERIFIED')}assert.deepEqual(q.proposedBatches.find(batch=>batch.id==='NEXT-10B').formalTaskIds,{'G11-05':'AF-071','G11-06':'AF-072'});const row=q.taskExecutions.filter(task=>task.alias==='G11-05');assert.equal(row.length,1);assert.equal(row[0].formalTaskId,'AF-071');assert.ok(['IN_PROGRESS','CODE_VERIFIED'].includes(row[0].status));assert.equal(q.automationState.status,'BLOCKED_NOT_ACTIVE');for(const id of ['AF-071','AF-072'])assert.equal(q.taskExecutions.filter(task=>task.formalTaskId===id).length,1);console.log('NEXT-10 dependencies are code-verified; AF-071/072 are uniquely assigned; pending owner checks unchanged')"],
+    files: ["docs/planning/CODING_QUEUE.json", "docs/execution/AF-067.md", "docs/execution/AF-068.md", "docs/execution/AF-069.md", "docs/execution/AF-070.md"],
+    verification: ["NEXT-10 G11-01..04 are CODE_VERIFIED; AF-071/072 are unique formal IDs; owner acceptance remains separate; automation is truthfully recorded as unavailable"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Read-only guard confirms the isolated local TEST PostgreSQL target before acceptance test creates its own synthetic database"],
+    effects: { ...artifactOnly, services: ["owned PostgreSQL:aij-foundation-test:127.0.0.1:55433"], testDatabase: true }
+  }],
+  steps: [{
+    id: "prisma-validate",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261019000000_initial/migration.sql", "scripts/prisma-schema.mjs"],
+    verification: ["Existing PluginInstallation, PluginOperation and ScopedConfig models remain valid; AF-071 changes no schema or migration"],
+    effects: artifactOnly
+  }, {
+    id: "api-plugin-dependency-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugin-runtime/plugin-manifest.ts", "apps/api/src/plugin-runtime/plugin-catalog.ts", "apps/api/src/plugin-runtime/plugin-lifecycle.service.ts"],
+    verification: ["Production Nest API compiles the real dependency graph and lifecycle guards"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "plugin-manifest-dependency-assertions",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/plugin-manifest.test.mjs"],
+    testFiles: ["scripts/verification/plugin-manifest.test.mjs"],
+    files: ["apps/api/src/plugin-runtime/plugin-manifest.ts", "scripts/verification/plugin-manifest.test.mjs"],
+    verification: ["Actual manifest owner tests dependency-first order, deterministic resolution, required missing rejection, incompatible version rejection, cycle rejection, and optional missing acceptance"],
+    effects: artifactOnly
+  }, {
+    id: "plugin-dependency-real-http-postgres",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/plugin-dependency-lifecycle.test.mjs"],
+    testFiles: ["scripts/verification/plugin-dependency-lifecycle.test.mjs"],
+    files: ["apps/api/src/plugin-runtime/plugin-manifest.ts", "apps/api/src/plugin-runtime/plugin-catalog.ts", "apps/api/src/plugin-runtime/plugin-lifecycle.service.ts", "scripts/verification/plugin-dependency-lifecycle.test.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "apps/api/prisma/schema.prisma"],
+    verification: ["Real isolated PostgreSQL and ephemeral-loopback HTTP: dependent install before dependency, enable before dependency, incompatible persisted dependency version, and disabling an active dependency are rejected without transition/audit writes; compatible dependency install/enable/disable succeeds; absent optional dependency does not block; audit and installation states persist"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned PostgreSQL:aij-foundation-test:127.0.0.1:55433", "in-process Nest API on ephemeral loopback"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "repository-lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/plugin-runtime/plugin-manifest.ts", "apps/api/src/plugin-runtime/plugin-catalog.ts", "apps/api/src/plugin-runtime/plugin-lifecycle.service.ts", "scripts/verification/plugin-manifest.test.mjs", "scripts/verification/plugin-dependency-lifecycle.test.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository lint passes changed runtime owner, real DB/HTTP tests and registry with zero warning failures"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/plugin-runtime/plugin-manifest.ts", "apps/api/src/plugin-runtime/plugin-catalog.ts", "apps/api/src/plugin-runtime/plugin-lifecycle.service.ts"],
+    verification: ["API and Web workspace typechecks pass with generated Prisma client and the dependency-aware lifecycle service"],
+    effects: artifactOnly
+  }, {
+    id: "tracked-diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["apps/api/src/plugin-runtime/plugin-manifest.ts", "apps/api/src/plugin-runtime/plugin-catalog.ts", "apps/api/src/plugin-runtime/plugin-lifecycle.service.ts", "scripts/verification/plugin-manifest.test.mjs", "scripts/verification/plugin-dependency-lifecycle.test.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/registry.mjs", "docs/development/PLUGIN_MANIFEST.md", "docs/execution/AF-071.md", "docs/planning/CODING_QUEUE.json", "docs/current/CURRENT_STATE.md", "README.md"],
+    verification: ["Task-owned tracked changes pass whitespace validation; inherited REMAINING_WORKLOAD.md is excluded and preserved"],
+    effects: artifactOnly
+  }]
+};

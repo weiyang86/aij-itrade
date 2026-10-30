@@ -1,5 +1,5 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
-import { resolveAllowlistedPluginModules, validatePluginCatalog } from "./plugin-manifest";
+import { resolveAllowlistedPluginModules, resolvePluginDependencyOrder, validatePluginCatalog } from "./plugin-manifest";
 import type { PluginManifestV2, PluginRegistration } from "./plugin-manifest";
 
 export type TrustedPluginRegistration = PluginRegistration & Readonly<{ owner: string }>;
@@ -37,5 +37,17 @@ export class PluginCatalog {
     return registration;
   }
 
+  has(code: string): boolean { return this.entries.has(code); }
+
   manifest(code: string): PluginManifestV2 { return this.get(code).manifest; }
+
+  dependencyOrder(): string[] {
+    return resolvePluginDependencyOrder(new Map([...this.entries].map(([code, registration]) => [code, registration.manifest])));
+  }
+
+  dependentsOf(code: string): PluginManifestV2[] {
+    return [...this.entries.values()].map(({ manifest }) => manifest)
+      .filter(manifest => Object.hasOwn(manifest.dependencies, code))
+      .sort((left, right) => left.code.localeCompare(right.code));
+  }
 }

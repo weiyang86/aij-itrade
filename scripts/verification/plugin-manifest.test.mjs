@@ -8,6 +8,7 @@ const {
   AIJ_PLUGIN_API_VERSION,
   PluginManifestError,
   resolveAllowlistedPluginModules,
+  resolvePluginDependencyOrder,
   satisfiesVersion,
   validatePluginCatalog,
   validatePluginManifest
@@ -119,6 +120,30 @@ test("rejects core API incompatibility and duplicate catalog codes", () => {
   assert.throws(() => validatePluginCatalog([manifest()], "1.0.0"), /incompatible/);
   assert.throws(() => validatePluginCatalog([manifest(), manifest()], "0.1.0"), /duplicate plugin code/);
   assert.equal(AIJ_PLUGIN_API_VERSION, "0.1.0");
+});
+
+test("resolves required dependency graphs in deterministic dependency-first order", () => {
+  const base = manifest({ code: "af071-base", name: "AF-071 base", permissions: [], menus: [], frontendRoutes: [], lifecycle: {}, events: [], jobs: [] });
+  const app = manifest({ code: "af071-app", name: "AF-071 app", permissions: [], menus: [], frontendRoutes: [], lifecycle: {}, events: [], jobs: [], dependencies: { "af071-base": "^1.0.0" } });
+  const catalog = validatePluginCatalog([app, base]);
+  assert.deepEqual(resolvePluginDependencyOrder(catalog), ["af071-base", "af071-app"]);
+  assert.deepEqual(resolvePluginDependencyOrder(new Map([...catalog].reverse())), ["af071-base", "af071-app"]);
+});
+
+test("rejects missing required dependencies and statically incompatible dependency versions", () => {
+  const app = manifest({ code: "af071-app", name: "AF-071 app", permissions: [], menus: [], frontendRoutes: [], lifecycle: {}, events: [], jobs: [], dependencies: { "af071-missing": "^1.0.0" } });
+  assert.throws(() => validatePluginCatalog([app]), /required dependency af071-missing is missing/);
+  const base = manifest({ code: "af071-base", name: "AF-071 base", version: "0.9.0", permissions: [], menus: [], frontendRoutes: [], lifecycle: {}, events: [], jobs: [] });
+  const incompatible = manifest({ code: "af071-app", name: "AF-071 app", permissions: [], menus: [], frontendRoutes: [], lifecycle: {}, events: [], jobs: [], dependencies: { "af071-base": "^1.0.0" } });
+  assert.throws(() => validatePluginCatalog([base, incompatible]), /dependency af071-base version is incompatible/);
+});
+
+test("rejects dependency cycles while allowing absent optional dependencies", () => {
+  const a = manifest({ code: "af071-a", name: "AF-071 A", permissions: [], menus: [], frontendRoutes: [], lifecycle: {}, events: [], jobs: [], dependencies: { "af071-b": "^1.0.0" } });
+  const b = manifest({ code: "af071-b", name: "AF-071 B", permissions: [], menus: [], frontendRoutes: [], lifecycle: {}, events: [], jobs: [], dependencies: { "af071-a": "^1.0.0" } });
+  assert.throws(() => validatePluginCatalog([a, b]), /dependency cycle detected/);
+  const optionalOnly = manifest({ code: "af071-optional", name: "AF-071 optional", permissions: [], menus: [], frontendRoutes: [], lifecycle: {}, events: [], jobs: [], optionalDependencies: { "af071-absent": "^1.0.0" } });
+  assert.deepEqual(resolvePluginDependencyOrder(validatePluginCatalog([optionalOnly])), ["af071-optional"]);
 });
 
 test("resolves only statically allowlisted Nest module references", () => {

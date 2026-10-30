@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
-import { comparePluginVersions } from "./plugin-manifest";
+import { comparePluginVersions, satisfiesVersion } from "./plugin-manifest";
 import { PluginCatalog } from "./plugin-catalog";
 import { MAX_PLUGIN_OPERATION_ATTEMPTS, publicPluginFailureReason, safePluginFailureReason } from "./plugin-operation-policy";
 import { PLUGIN_MANAGEMENT_PERMISSION } from "../../../../scripts/plugin-policy.cjs";
@@ -41,6 +41,59 @@ export class PluginLifecycleService {
 
   private async lock(tx: Prisma.TransactionClient, projectId: string, pluginCode: string) {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"plugin-lifecycle:" + projectId + ":" + pluginCode}))`;
+  }
+
+  private async lockMany(tx: Prisma.TransactionClient, projectId: string, pluginCodes: readonly string[]) {
+    for (const code of [...new Set(pluginCodes)].sort()) await this.lock(tx, projectId, code);
+  }
+
+  private async assertRuntimeDependencies(tx: Prisma.TransactionClient, projectId: string, pluginCode: string, action: "install" | "upgrade" | "enable") {
+    const manifest = this.catalog.manifest(pluginCode);
+    const required = Object.entries(manifest.dependencies);
+    const optional = Object.entries(manifest.optionalDependencies).filter(([code]) => this.catalog.has(code));
+    const dependencyCodes = [...required, ...optional].map(([code]) => code);
+    if (!dependencyCodes.length) return;
+    const installed = await tx.pluginInstallation.findMany({
+      where: { projectId, pluginCode: { in: dependencyCodes } },
+      select: { pluginCode: true, version: true, status: true }
+    });
+    const byCode = new Map(installed.map(row => [row.pluginCode, row]));
+    for (const [dependencyCode, range] of required) {
+      const dependency = byCode.get(dependencyCode);
+      const acceptableStatus = dependency && (action === "enable" ? dependency.status === "enabled" : ["installed", "enabled"].includes(dependency.status));
+      if (!dependency || !acceptableStatus) throw new ConflictException(`Required plugin dependency ${dependencyCode} is not ${action === "enable" ? "enabled" : "installed"}`);
+      if (!satisfiesVersion(dependency.version, range)) throw new ConflictException(`Required plugin dependency ${dependencyCode} has an incompatible installed version`);
+    }
+    for (const [dependencyCode, range] of optional) {
+      const dependency = byCode.get(dependencyCode);
+      if (dependency && !satisfiesVersion(dependency.version, range)) {
+        throw new ConflictException(`Optional plugin dependency ${dependencyCode} has an incompatible installed version`);
+      }
+    }
+  }
+
+  private async assertNoEnabledDependents(tx: Prisma.TransactionClient, projectId: string, pluginCode: string) {
+    const dependentCodes = this.catalog.dependentsOf(pluginCode).map(manifest => manifest.code);
+    if (!dependentCodes.length) return;
+    const enabled = await tx.pluginInstallation.findMany({
+      where: { projectId, pluginCode: { in: dependentCodes }, status: "enabled" },
+      select: { pluginCode: true }
+    });
+    if (enabled.length) throw new ConflictException(`Cannot disable a plugin while required dependents are enabled: ${enabled.map(row => row.pluginCode).sort().join(", ")}`);
+  }
+
+  private async assertUpgradeCompatibleWithDependents(tx: Prisma.TransactionClient, projectId: string, pluginCode: string, targetVersion: string) {
+    const dependents = this.catalog.dependentsOf(pluginCode);
+    const installed = await tx.pluginInstallation.findMany({
+      where: { projectId, pluginCode: { in: dependents.map(manifest => manifest.code) }, status: { in: ["installed", "enabled"] } },
+      select: { pluginCode: true }
+    });
+    for (const row of installed) {
+      const range = this.catalog.manifest(row.pluginCode).dependencies[pluginCode];
+      if (range && !satisfiesVersion(targetVersion, range)) {
+        throw new ConflictException(`Upgrade would make installed dependent ${row.pluginCode} incompatible`);
+      }
+    }
   }
 
   private async operation(tx: Prisma.TransactionClient, installation: { id: string; pluginCode: string; version: string }, action: PluginLifecycleAction, owner: string, operatorId: string, at: Date) {
@@ -128,7 +181,12 @@ export class PluginLifecycleService {
     return this.access.write(operatorId, [PLUGIN_MANAGEMENT_PERMISSION], async (tx, actor) => {
       const registration = this.trusted(pluginCode, requestedVersion);
       const projectId = await this.projectId(tx);
-      await this.lock(tx, projectId, pluginCode);
+      const lockCodes = [pluginCode, ...Object.keys(registration.manifest.dependencies), ...Object.keys(registration.manifest.optionalDependencies)];
+      if (action === "disable") lockCodes.push(...this.catalog.dependentsOf(pluginCode).map(manifest => manifest.code));
+      if (action === "upgrade") lockCodes.push(...this.catalog.dependentsOf(pluginCode).map(manifest => manifest.code));
+      await this.lockMany(tx, projectId, lockCodes);
+      if (action !== "disable") await this.assertRuntimeDependencies(tx, projectId, pluginCode, action);
+      else await this.assertNoEnabledDependents(tx, projectId, pluginCode);
       const key = { projectId_pluginCode: { projectId, pluginCode } };
       const current = await tx.pluginInstallation.findUnique({ where: key });
       const now = new Date();
@@ -147,6 +205,7 @@ export class PluginLifecycleService {
         if (action === "upgrade") {
           if (current.status !== "installed") throw new ConflictException("Plugin must be installed and disabled before upgrade");
           if (comparePluginVersions(registration.manifest.version, current.version) <= 0) throw new ConflictException("Upgrade must select a newer trusted version");
+          await this.assertUpgradeCompatibleWithDependents(tx, projectId, pluginCode, registration.manifest.version);
           result = await tx.pluginInstallation.update({ where: { id: current.id }, data: { version: registration.manifest.version, owner: registration.owner, failureReason: null } });
         } else if (action === "enable") {
           if (current.status === "enabled") return this.public(current);
