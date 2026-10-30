@@ -1,4 +1,6 @@
 import { Injectable } from "@nestjs/common";
+import { LocalStorageError } from "@aij/runtime-contracts";
+import type { StorageAdapter } from "@aij/runtime-contracts";
 import { ConfigService } from "@nestjs/config";
 import { constants } from "node:fs";
 import { lstat, mkdir, open, unlink } from "node:fs/promises";
@@ -10,27 +12,10 @@ const NOFOLLOW = constants.O_NOFOLLOW ?? 0;
 // API is built to apps/api/dist/files; resolve from this module's runtime location.
 const repositoryRoot = resolve(__dirname, "../../../..");
 
-export type LocalStorageErrorCode =
-  | "STORAGE_ROOT_INVALID"
-  | "STORAGE_PATH_UNSAFE"
-  | "STORAGE_ROOT_PERMISSIONS"
-  | "OBJECT_KEY_INVALID"
-  | "OBJECT_EXISTS"
-  | "OBJECT_MISSING"
-  | "OBJECT_INVALID"
-  | "STORAGE_WRITE_FAILED"
-  | "STORAGE_READ_FAILED"
-  | "STORAGE_DELETE_FAILED";
-
-export class LocalStorageError extends Error {
-  constructor(readonly code: LocalStorageErrorCode) {
-    super(code);
-    this.name = "LocalStorageError";
-  }
-}
+export { LocalStorageError, type LocalStorageErrorCode } from "@aij/runtime-contracts";
 
 @Injectable()
-export class LocalStorageAdapter {
+export class LocalStorageAdapter implements StorageAdapter {
   private readonly root: string;
   private readonly objects: string;
   private readonly projectId: string;

@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { BadRequestException, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import type { QueueAdapter, RuntimeJobInput } from "@aij/runtime-contracts";
 import { Prisma, RuntimeJobStatus } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
-import { backoffAt, RuntimeJobInput, runtimeErrorIsRetryable, safeRuntimeError, safeRuntimePayload, validateRuntimeJobInput } from "./runtime-contracts";
+import { backoffAt, runtimeErrorIsRetryable, safeRuntimeError, safeRuntimePayload, validateRuntimeJobInput } from "./runtime-contracts";
 import { RuntimeRegistry } from "./registry";
 
 type ClaimedJob = {
@@ -20,10 +21,6 @@ type ClaimedJob = {
   timeout_ms: number;
   lease_owner: string;
 };
-
-export interface QueueAdapter {
-  enqueue(input: RuntimeJobInput): Promise<{ id: string }>;
-}
 
 @Injectable()
 export class JobService implements QueueAdapter {

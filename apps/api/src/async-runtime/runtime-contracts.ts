@@ -1,35 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { BadRequestException } from "@nestjs/common";
+import type { OutboxTransaction, RuntimeEvent, RuntimeJobInput, RuntimeScope } from "@aij/runtime-contracts";
 import { redactText } from "../audit-log/audit-redaction";
 
-export type RuntimeScope = { type: "global" | "organization" | "project" | "plugin"; id: string; pluginCode?: string };
-export type RuntimeEvent<T = unknown> = {
-  id: string;
-  type: string;
-  version: number;
-  occurredAt: string;
-  producer: string;
-  scope: RuntimeScope;
-  correlationId?: string;
-  causationId?: string;
-  idempotencyKey: string;
-  payload: T;
-};
-export type RuntimeJobInput<T = unknown> = {
-  id?: string;
-  type: string;
-  version: number;
-  payload: T;
-  scope: RuntimeScope;
-  workspaceId?: string;
-  idempotencyKey: string;
-  dedupeKey?: string;
-  priority?: number;
-  runAt?: Date;
-  maxAttempts?: number;
-  timeoutMs?: number;
-  correlationId?: string;
-};
+export type { OutboxTransaction, RuntimeEvent, RuntimeJobInput, RuntimeScope } from "@aij/runtime-contracts";
 
 const TYPE = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$/;
 const KEY = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
@@ -101,7 +75,6 @@ export function validateRuntimeJobInput(input: RuntimeJobInput) {
   return { ...input, payload: safeRuntimePayload(input.payload) };
 }
 
-export type OutboxTransaction = { runtimeOutbox: { create(args: { data: Record<string, unknown> }): Promise<unknown> } };
 export async function writeOutboxInTransaction(tx: OutboxTransaction, event: RuntimeEvent) {
   await tx.runtimeOutbox.create({
     data: {

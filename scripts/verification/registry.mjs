@@ -1941,3 +1941,103 @@ taskRegistry["AF-062"] = {
     effects: artifactOnly
   }]
 };
+
+const g12RuntimeFiles = [
+  "packages/runtime-contracts/package.json",
+  "packages/runtime-contracts/src/index.ts",
+  "apps/api/package.json",
+  "apps/api/src/async-runtime/runtime-contracts.ts",
+  "apps/api/src/async-runtime/job.service.ts",
+  "apps/api/src/async-runtime/registry.ts",
+  "apps/api/src/files/local-storage.adapter.ts",
+  "scripts/verification/runtime-contracts-package.test.mjs",
+  "scripts/verification/runtime-contracts-filesystem.test.mjs",
+  "scripts/verification/runtime-contracts-http-database.test.mjs",
+  "scripts/database/migration.mjs",
+  "scripts/database/seed.mjs",
+  "scripts/runtime-environment.cjs",
+  "scripts/verification/auth-support.mjs",
+  "scripts/build-workspace-package.mjs",
+  "pnpm-lock.yaml",
+  "scripts/verification/registry.mjs",
+  "docs/development/PACKAGE_BOUNDARIES.md",
+  "docs/execution/AF-063.md",
+  "docs/planning/CODING_QUEUE.json"
+];
+const g12RuntimeEffects = {
+  writes: [".artifacts/", "packages/runtime-contracts/dist/", "apps/api/dist/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"],
+  services: ["local PostgreSQL test target:127.0.0.1:55433", "new AF-063 logical acceptance DB for real runtime HTTP/persistence verification", "temporary filesystem fixture under .artifacts/af-063/"],
+  testDatabase: true,
+  uniqueWriter: false
+};
+taskRegistry["AF-063"] = {
+  title: "Runtime/存储/队列 contracts 的真实 package 导出和原宿主消费",
+  prerequisites: [{
+    id: "next-08-complete-overlay-approved-and-card-id-free",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{readFileSync,existsSync}from'node:fs';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const b=q.proposedBatches.find(x=>x.id==='NEXT-08');const r=q.taskExecutions.find(x=>x.formalTaskId==='AF-062');assert.equal(b?.status,'CODE_VERIFIED_PUSHED_OWNER_CHECK_PENDING');assert.equal(b?.executionProgress?.ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');assert.equal(r?.status,'CODE_VERIFIED');assert.equal(q.proposedBatches.find(x=>x.id==='NEXT-09')?.authorization?.prerequisites?.NEXT_08,'CODE_VERIFIED_AND_PUSHED');assert.equal(q.taskExecutions.filter(x=>x.formalTaskId==='AF-063').length,1);assert.equal(existsSync('docs/execution/AF-063.md'),true);console.log('NEXT-08 is code-complete/pushed with owner acceptance pending; explicit overlay is recorded and AF-063 has one registered queue/execution ID');"],
+    files: ["docs/planning/CODING_QUEUE.json", "docs/execution/AF-062.md", "docs/execution/AF-063.md", "scripts/verification/registry.mjs"],
+    verification: ["NEXT-08 code and push are complete; owner acceptance remains pending and is not inferred; NEXT-09 overlay is authorized; AF-063 registration/queue row is unique"],
+    effects: artifactOnly
+  }, g9TargetPrerequisite],
+  steps: [{
+    id: "runtime-contracts-package-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/runtime-contracts", "build"],
+    files: ["packages/runtime-contracts/package.json", "packages/runtime-contracts/src/index.ts", "scripts/build-workspace-package.mjs"],
+    verification: ["Build actual runtime DTOs, queue/storage adapter ports and storage error contract to ESM, CommonJS and declarations from one source owner"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "packages/runtime-contracts/dist/"] }
+  }, {
+    id: "api-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: [...g12RuntimeFiles, "apps/api/src/async-runtime/outbox.service.ts", "apps/api/src/async-runtime/scheduler.service.ts"],
+    verification: ["Nest API compiles against @aij/runtime-contracts; JobService implements the exported QueueAdapter and LocalStorageAdapter implements the exported StorageAdapter without a second implementation owner"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "runtime-contracts-host-consumer",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/runtime-contracts-package.test.mjs"],
+    testFiles: ["scripts/verification/runtime-contracts-package.test.mjs"],
+    files: [...g12RuntimeFiles, "apps/api/dist/files/local-storage.adapter.js"],
+    verification: ["Real package ESM import, generated public declarations, API CommonJS host import identity, one storage error class, and queue/event type-owner assertions"],
+    effects: artifactOnly
+  }, {
+    id: "storage-filesystem-regression",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/runtime-contracts-filesystem.test.mjs"],
+    testFiles: ["scripts/verification/runtime-contracts-filesystem.test.mjs"],
+    files: ["apps/api/src/files/local-storage.adapter.ts", "packages/runtime-contracts/src/index.ts", "scripts/verification/runtime-contracts-filesystem.test.mjs"],
+    verification: ["Real isolated filesystem write/read/exists/remove, permissions, duplicate-key rejection, symlink refusal and cross-project same-key isolation continue through the API implementation"],
+    effects: { writes: [".artifacts/"], services: [], testDatabase: false, uniqueWriter: false }
+  }, {
+    id: "runtime-persistence-http-database-regression",
+    kind: "node-test",
+    timeoutMs: 300000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/runtime-contracts-http-database.test.mjs"],
+    testFiles: ["scripts/verification/runtime-contracts-http-database.test.mjs"],
+    files: ["apps/api/src/async-runtime/runtime-contracts.ts", "apps/api/src/async-runtime/job.service.ts", "apps/api/src/async-runtime/outbox.service.ts", "packages/runtime-contracts/src/index.ts", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/runtime-contracts-http-database.test.mjs"],
+    verification: ["Actual isolated PostgreSQL and Nest HTTP regression proves the host can enqueue durable jobs/outbox records, enforce unique idempotency, roll back caller transactions and keep public runtime responses payload-safe"],
+    effects: g12RuntimeEffects
+  }, {
+    id: "lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: [...g12RuntimeFiles, "scripts/verification/registry.mjs"],
+    verification: ["Repository ESLint over apps and scripts completes with zero warnings"],
+    effects: artifactOnly
+  }, {
+    id: "package-lint",
+    kind: "check",
+    command: ["pnpm", "exec", "eslint", "packages/runtime-contracts/src/index.ts", "scripts/verification/runtime-contracts-package.test.mjs", "--max-warnings=0"],
+    files: ["packages/runtime-contracts/src/index.ts", "scripts/verification/runtime-contracts-package.test.mjs"],
+    verification: ["New package source and real package-host consumer test are linted explicitly"],
+    effects: artifactOnly
+  }, {
+    id: "typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: [...g12RuntimeFiles, "apps/api/src/async-runtime/outbox.service.ts", "apps/api/src/async-runtime/scheduler.service.ts"],
+    verification: ["API and Web typechecks compile against the generated runtime contract declarations and existing implementation types"],
+    effects: artifactOnly
+  }]
+};

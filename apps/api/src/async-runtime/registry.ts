@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
-import { RuntimeEvent, RuntimeJobInput } from "./runtime-contracts";
+import type { RuntimeEvent, RuntimeJobInput } from "@aij/runtime-contracts";
 
 export type EventHandler = (event: RuntimeEvent, tx: unknown) => Promise<void>;
 export type JobHandler = (
