@@ -180,6 +180,13 @@ export function satisfiesVersion(version: string, range: string): boolean {
   });
 }
 
+/** Compares two strict SemVer values using the same ordering as the manifest validator. */
+export function comparePluginVersions(left: string, right: string): number {
+  const a = parseVersion(left), b = parseVersion(right);
+  if (!a || !b) throw new PluginManifestError("unknown", ["plugin version comparison requires strict SemVer"]);
+  return compareVersions(a, b);
+}
+
 type ParsedVersion = { major: number; minor: number; patch: number; prerelease: readonly (string | number)[] };
 
 function parseVersion(value: string): ParsedVersion | undefined {

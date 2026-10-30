@@ -2388,3 +2388,55 @@ taskRegistry["AF-067"] = {
     effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-068"] = {
+  title: "安装/升级/启用/停用状态机和受控事务；非法插件/版本拒绝",
+  prerequisites: [{
+    id: "next10-af068-authorization-and-prerequisites",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{readFileSync}from'node:fs';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const b=q.proposedBatches.find(x=>x.id==='NEXT-10');const dep=q.taskExecutions.find(x=>x.formalTaskId==='AF-066');const prior=q.taskExecutions.find(x=>x.formalTaskId==='AF-067');const current=q.taskExecutions.filter(x=>x.formalTaskId==='AF-068');assert.ok(q.activeRun?.authorizedCards?.includes('G11-02/AF-068'));assert.deepEqual(b?.authorization?.scope,['G11-02','G11-03','G11-04']);assert.equal(b?.formalTaskIds?.['G11-02'],'AF-068');assert.equal(dep?.status,'CODE_VERIFIED');assert.equal(prior?.status,'CODE_VERIFIED');assert.equal(prior?.ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');assert.equal(b?.ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');assert.equal(current.length,1);assert.ok(['IN_PROGRESS','CODE_VERIFIED'].includes(current[0]?.status));assert.equal(current[0]?.ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');assert.equal(current[0]?.title,'安装/升级/启用/停用状态机和受控事务；非法插件/版本拒绝');console.log('NEXT-09B/G11-01 dependencies are CODE_VERIFIED; pending owner acceptance is preserved; AF-068 has one authorized, unique execution row');"],
+    files: ["docs/planning/CODING_QUEUE.json", "docs/execution/AF-066.md", "docs/execution/AF-067.md", "docs/execution/AF-068.md"],
+    verification: ["NEXT-09B/G12-08 and G11-01 dependencies are CODE_VERIFIED; owner acceptance remains pending; AF-068 has one unique authorized execution row in progress"], effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Actual local TEST PostgreSQL identity matches 127.0.0.1:55433/aij_foundation_test; no schema/data changes in shared test DB"],
+    effects: { ...artifactOnly, services: ["owned PostgreSQL:aij-foundation-test:127.0.0.1:55433"], testDatabase: true }
+  }],
+  steps: [{
+    id: "prisma-schema-validation", kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261019000000_initial/migration.sql", "scripts/prisma-schema.mjs"],
+    verification: ["The existing PluginInstallation/PluginOperation owner and migration validate; no schema or migration is added by this card"], effects: artifactOnly
+  }, {
+    id: "api-host-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugin-runtime/plugin-manifest.ts", "apps/api/src/plugin-runtime/plugin-catalog.ts", "apps/api/src/plugin-runtime/plugin-lifecycle.service.ts", "apps/api/src/prisma/prisma.service.ts"],
+    verification: ["Nest API production build compiles the actual lifecycle service and existing Prisma model client"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "plugin-lifecycle-postgres-integration", kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/plugin-lifecycle-core.test.mjs"],
+    testFiles: ["scripts/verification/plugin-lifecycle-core.test.mjs"],
+    files: ["scripts/verification/plugin-lifecycle-core.test.mjs", "scripts/verification/auth-support.mjs", "apps/api/src/plugin-runtime/plugin-catalog.ts", "apps/api/src/plugin-runtime/plugin-lifecycle.service.ts", "apps/api/src/plugin-runtime/plugin-manifest.ts", "scripts/plugin-policy.cjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "apps/api/prisma/schema.prisma"],
+    verification: ["Real fresh AF-068 acceptance PostgreSQL database: install/enable/disable/update transitions, idempotency, trusted plugin/version rejection, newer-only upgrade, project-scoped uniqueness, transaction audit/PluginOperation rows and missing permission denial; no fixture DB or log-string PASS"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned PostgreSQL:aij-foundation-test:127.0.0.1:55433", "in-process Nest application without fixed-port listener"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "seed-cli-contract-regression", kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/seed-cli.test.mjs"],
+    testFiles: ["scripts/verification/seed-cli.test.mjs"],
+    files: ["scripts/verification/seed-cli.test.mjs", "scripts/database/seed.mjs", "scripts/database/migration.mjs", "scripts/plugin-policy.cjs"],
+    verification: ["Seed parser accepts one explicit plugin-management definition flag and rejects duplicate flags/unknown targets before connecting; credentials and real URLs do not appear in output"], effects: artifactOnly
+  }, {
+    id: "repository-lint", kind: "check", command: ["pnpm", "run", "lint"],
+    files: ["scripts/verification/registry.mjs", "scripts/verification/plugin-lifecycle-core.test.mjs", "scripts/database/seed.mjs", "scripts/database/migration.mjs", "scripts/verification/auth-support.mjs", "scripts/plugin-policy.cjs", "apps/api/src/plugin-runtime/plugin-catalog.ts", "apps/api/src/plugin-runtime/plugin-lifecycle.service.ts", "apps/api/src/plugin-runtime/plugin-manifest.ts"],
+    verification: ["Repository ESLint passes with zero warnings for lifecycle policy, transaction service, test and registered commands"], effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/package.json", "apps/api/src/plugin-runtime/plugin-catalog.ts", "apps/api/src/plugin-runtime/plugin-lifecycle.service.ts", "apps/api/test/types/file-plugin-schema.ts"],
+    verification: ["API and Web workspace typechecks; API generated-client test compilation still resolves plugin state/operation types"], effects: artifactOnly
+  }, {
+    id: "tracked-diff-check", kind: "check", command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["scripts/verification/registry.mjs", "scripts/verification/plugin-lifecycle-core.test.mjs", "scripts/database/seed.mjs", "scripts/database/migration.mjs", "scripts/verification/auth-support.mjs", "scripts/verification/seed-cli.test.mjs", "scripts/plugin-policy.cjs", "scripts/plugin-policy.d.cts", "apps/api/src/plugin-runtime/plugin-catalog.ts", "apps/api/src/plugin-runtime/plugin-lifecycle.service.ts", "apps/api/src/plugin-runtime/plugin-manifest.ts", "docs/execution/AF-068.md", "docs/planning/CODING_QUEUE.json", "docs/planning/REMAINING_TASK_PROMPTS.md", "docs/current/CURRENT_STATE.md", "README.md"],
+    verification: ["Tracked AF-068 changes pass whitespace validation; all new files are in lint/build/test inputs"], effects: artifactOnly
+  }]
+};

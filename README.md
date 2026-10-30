@@ -1,6 +1,6 @@
 # AIJ Foundation
 
-2026-10-30 NEXT-10 的 G11-01/AF-067 已完成代码校验：manifest v2/支持的 SemVer 范围、插件权限声明和静态 allowlist 的 12/12 真实测试、API build、lint、typecheck 均通过。运行时静态插件注册表仍为空，未安装插件不会默认启动；依赖图和生命周期属于后续卡。来源 SDK 标注 All Rights Reserved，未取得发行授权；无 package publish。AF-067 负责人验收待执行，G11-02 至 G11-04 未获授权。NEXT-09B、NEXT-09、NEXT-08、NEXT-02、NEXT-07、AF-025-A 的既有待验/接收状态保留。详见[当前状态](docs/current/CURRENT_STATE.md)、[插件 manifest 契约](docs/development/PLUGIN_MANIFEST.md)、[AF-067](docs/execution/AF-067.md)、[来源记录](docs/governance/SOURCE_PROVENANCE.md)和[队列](docs/planning/CODING_QUEUE.json)。
+2026-10-30 NEXT-10 已获授权续做 G11-02/AF-068、G11-03/AF-069、G11-04/AF-070；按依赖顺序在 G11-04 后停止，不启动 NEXT-10B。AF-068 生命周期状态机已通过注册校验（真实隔离 PostgreSQL 5/5、Seed CLI 回归 13/13、API build、Prisma validate、lint/typecheck）并按队列任务名本地提交；未推送。AF-067 manifest v2/权限声明/静态 allowlist 的 12/12 校验已通过，生产插件静态注册表仍为空，不会默认启动插件。来源 SDK 标注 All Rights Reserved，未取得发行授权；无 package publish。AF-066、AF-067 负责人统一验收仍待执行，本批叠加开发不改变其状态。详见[当前状态](docs/current/CURRENT_STATE.md)、[插件 manifest 契约](docs/development/PLUGIN_MANIFEST.md)、[AF-067](docs/execution/AF-067.md)、[AF-068](docs/execution/AF-068.md)、[来源记录](docs/governance/SOURCE_PROVENANCE.md)和[队列](docs/planning/CODING_QUEUE.json)。
 
 以下 UI-2 交付段落为历史快照，不代表 NEXT-03 的当前卡、服务或进程状态：
 

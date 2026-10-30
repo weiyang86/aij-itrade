@@ -1,4 +1,14 @@
-# 当前执行状态（2026-10-30 NEXT-10 G11-01/AF-067 代码校验完成）
+# 当前执行状态（2026-10-30 NEXT-10 G11-02/AF-068 代码校验完成）
+
+## 2026-10-30 NEXT-10 续跑：G11-02/AF-068
+
+负责人已授权仅续做 G11-02/AF-068、G11-03/AF-069、G11-04/AF-070，依赖顺序执行，最多 3 卡/12 有效工程小时，在 G11-04 后停止；NEXT-10B 不在授权范围。批次开工基线为 `dev` @ `8a72ed925d8991afaf14315b7baeb40c82b5eb01`，`origin/dev` 同 SHA，tracked diff clean；继承未跟踪 `docs/planning/REMAINING_WORKLOAD.md` 保留且不纳入本卡提交。批次快照见 `.artifacts/next-10/NEXT10-resume-baseline-20261030.json`。
+
+G11-02/AF-068 已新增插件生命周期唯一 Service、静态可信 Catalog 和显式权限定义。最终 `pnpm run verify:task -- AF-068` exit 0；2 项前置和 7 个步骤均通过，真实 PostgreSQL/Nest 用例 5/5、Seed CLI 回归 13/13，Prisma validate、API build、lint、typecheck、diff-check 均 exit 0。首轮任务白名单/guard 注册错误均已修复并保留失败证据。当前卡已 `CODE_VERIFIED` 并按任务名提交至本地 `dev`，未推送。现有生产插件注册表仍为空；本卡没有公开管理 HTTP API，API 由 G11-04 提供。详见 [AF-068](../execution/AF-068.md) 和队列。
+
+AF-066/AF-067 的负责人统一验收继续待执行；AF-025-A 和其他历史接收/待验记录均不因本批续跑而改写。3655/3656 继承服务和 55433 PostgreSQL 容器均未停止；源轻企仓库/数据库未连接。无 reset/drop/down-v/清卷；未提交、未推送。
+
+## 已完成前置
 
 NEXT-10 仅授权 G11-01/AF-067 已完成代码校验：`pnpm run verify:task -- AF-067` exit 0，12/12 manifest/compatibility/permission/allowlist 测试通过，API production build、lint、typecheck、diff-check 全部 exit 0。lint 成功时输出 Next `no-html-link-for-pages` 对根 `pages` 目录的提示。实现位于 API 现有 plugin-runtime owner，无 Schema、migration、数据库、HTTP route 或页面变更。静态插件注册表仍为空，未知插件 code 装配时拒绝；未安装或未注册插件不会默认启动。实际生命周期和依赖图未实现。详见 [AF-067](../execution/AF-067.md)、[manifest 契约](../development/PLUGIN_MANIFEST.md)。
 

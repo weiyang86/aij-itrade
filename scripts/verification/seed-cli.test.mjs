@@ -18,6 +18,8 @@ test("seed CLI requires an explicit mode, one optional separator and only declar
   assert.throws(() => seedArguments(["test", "--files", "--files"]));
   assert.deepEqual(seedArguments(["test", "--runtime"]), { mode: "test", acceptanceId: undefined, generateCredentials: false, runtimeManagement: true });
   assert.throws(() => seedArguments(["test", "--runtime", "--runtime"]));
+  assert.deepEqual(seedArguments(["test", "--plugin-management"]), { mode: "test", acceptanceId: undefined, generateCredentials: false, pluginManagement: true });
+  assert.throws(() => seedArguments(["test", "--plugin-management", "--plugin-management"]));
   assert.deepEqual(seedArguments(["dev"]), { mode: "dev", acceptanceId: undefined, generateCredentials: false });
   for (const args of [[], ["both"], ["production"], ["test", "--", "--"], ["test", "reset"], ["test", "--password", secret], ["test", "--acceptance"], ["test", "--acceptance", "../old"], ["test", "--generate-credentials", "--generate-credentials"], ["test", "--acceptance", "a".repeat(16), "--acceptance", "b".repeat(16)]]) assert.throws(() => seedArguments(args));
 });
