@@ -2619,3 +2619,71 @@ taskRegistry["AF-071"] = {
     effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-072"] = {
+  title: "升级失败回滚、重试幂等和停用后恢复",
+  prerequisites: [{
+    id: "next10b-af072-authorization-and-dependencies",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{readFileSync}from'node:fs';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const prior=q.taskExecutions.filter(row=>row.formalTaskId==='AF-071');const current=q.taskExecutions.filter(row=>row.formalTaskId==='AF-072');assert.equal(prior.length,1);assert.equal(prior[0].status,'CODE_VERIFIED');assert.equal(prior[0].git.status,'COMMITTED_LOCAL');assert.equal(prior[0].ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');assert.equal(current.length,1);assert.ok(['IN_PROGRESS','CODE_VERIFIED'].includes(current[0].status));assert.equal(current[0].title,'升级失败回滚、重试幂等和停用后恢复');assert.equal(current[0].ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');assert.equal(q.activeRun.currentCard,'G11-06/AF-072');assert.equal(q.automationState.status,'BLOCKED_NOT_ACTIVE');assert.deepEqual(q.proposedBatches.find(batch=>batch.id==='NEXT-10B').formalTaskIds,{'G11-05':'AF-071','G11-06':'AF-072'});for(const id of ['AF-071','AF-072'])assert.equal(q.taskExecutions.filter(row=>row.formalTaskId===id).length,1);console.log('AF-071 is verified and locally committed; AF-072 is the unique authorized current card; AF-072 is the unique current card; owner checks remain pending')"],
+    files: ["docs/planning/CODING_QUEUE.json", "docs/execution/AF-071.md", "docs/execution/AF-072.md"],
+    verification: ["Only AF-072 follows committed CODE_VERIFIED AF-071; owner acceptance state remains separate; automation remains truthfully blocked"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Read-only identity check confirms isolated local TEST PostgreSQL before the integration test creates a new AF-072 acceptance database"],
+    effects: { ...artifactOnly, services: ["owned PostgreSQL:aij-foundation-test:127.0.0.1:55433"], testDatabase: true }
+  }],
+  steps: [{
+    id: "plugin-operation-rollback-schema-validate",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261030140000_plugin_operation_rollback_retry/migration.sql", "scripts/prisma-schema.mjs"],
+    verification: ["Validate previousVersion and unique self-referencing retry chain fields in the sole PluginOperation owner"],
+    effects: artifactOnly
+  }, {
+    id: "plugin-operation-rollback-client-generate",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261030140000_plugin_operation_rollback_retry/migration.sql", "scripts/prisma-schema.mjs"],
+    verification: ["Generate the API Prisma client from the actual AF-072 schema"],
+    effects: { ...artifactOnly, writes: ["node_modules/@prisma/client/", ".artifacts/"] }
+  }, {
+    id: "api-plugin-rollback-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugin-runtime/plugin-lifecycle.service.ts", "apps/api/prisma/schema.prisma"],
+    verification: ["Production Nest API compiles rollback metadata, retry links and lifecycle transitions"],
+    effects: { ...artifactOnly, writes: ["apps/api/dist/", ".artifacts/"] }
+  }, {
+    id: "plugin-upgrade-rollback-retry-recovery-postgres",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/plugin-upgrade-recovery.test.mjs"],
+    testFiles: ["scripts/verification/plugin-upgrade-recovery.test.mjs"],
+    files: ["apps/api/src/plugin-runtime/plugin-lifecycle.service.ts", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261030140000_plugin_operation_rollback_retry/migration.sql", "scripts/verification/plugin-upgrade-recovery.test.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs"],
+    verification: ["Actual isolated PostgreSQL applies deploy migrations and persists synthetic admins/plugins/config; a PostgreSQL trigger fails upgrade operation insertion to assert transaction rollback; service failure recording restores prior version with redacted audit; duplicate retry returns same pending operation without duplicate audit; disabling and re-enabling preserves plugin config and unrelated enabled plugin state; trigger is removed in finally"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/", ".local-data/seed/", ".local-data/auth/"], services: ["owned PostgreSQL:aij-foundation-test:127.0.0.1:55433", "in-process Nest application without listener"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "repository-lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/plugin-runtime/plugin-lifecycle.service.ts", "apps/api/prisma/schema.prisma", "scripts/verification/plugin-upgrade-recovery.test.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository ESLint passes changed lifecycle code and true database test registration with zero warning failures"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/plugin-runtime/plugin-lifecycle.service.ts", "apps/api/prisma/schema.prisma"],
+    verification: ["API/test and Web workspace TypeScript checks pass with generated Prisma client"],
+    effects: artifactOnly
+  }, {
+    id: "tracked-diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["apps/api/src/plugin-runtime/plugin-lifecycle.service.ts", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261030140000_plugin_operation_rollback_retry/migration.sql", "scripts/verification/plugin-upgrade-recovery.test.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/registry.mjs", "docs/execution/AF-072.md", "docs/planning/CODING_QUEUE.json", "docs/current/CURRENT_STATE.md"],
+    verification: ["AF-072 task-owned changes pass whitespace checks; inherited REMAINING_WORKLOAD.md remains unmodified and excluded"],
+    effects: artifactOnly
+  }]
+};

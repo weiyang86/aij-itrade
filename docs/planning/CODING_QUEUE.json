@@ -637,7 +637,7 @@
     "PROPOSED_NOT_AUTHORIZED",
     "PARTIALLY_ACCEPTED"
   ],
-  "nextAfterAuthorizedBatches": "NEXT-10 G11-01/AF-067 through G11-04/AF-070 CODE_VERIFIED; unified owner check pending. NEXT-10B is not authorized.",
+  "nextAfterAuthorizedBatches": "NEXT-10B G11-05/AF-071 and G11-06/AF-072 are CODE_VERIFIED and committed locally; unified owner check remains pending. NEXT-11A G13-01/02 is authorized after dependency confirmation and formal ID allocation.",
   "status": "NEXT10B_IN_PROGRESS_OWNER_CHECK_PENDING",
   "activeRun": {
     "batch": "NEXT-10B",
@@ -653,19 +653,20 @@
       "NEXT-05/AF-049..052 CODE_VERIFIED; owner check pending",
       "NEXT-07/AF-057..058 owner accepted; status unchanged"
     ],
-    "currentCard": "G11-05/AF-071",
+    "currentCard": null,
     "startedAt": "2026-10-30T13:35:00+08:00",
     "baseline": ".artifacts/next-10b/baseline.json",
     "writer": "ACTIVE_SINGLE_WRITER_CURRENT_CHAT",
     "commit": "Per-card local commit required after gates pass, exact queue task title",
     "push": "After all four authorized cards are CODE_VERIFIED and recorded, fast-forward only",
-    "status": "IN_PROGRESS",
+    "status": "NEXT-10B_CODE_VERIFIED_OWNER_CHECK_PENDING",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
     "nextBatchAuthorized": false,
     "hardStop": "2026-10-31T10:00:00+08:00",
     "maxCards": 4,
     "maxEffectiveEngineeringHours": 12,
-    "automation": "BLOCKED_NOT_ACTIVE; no duplicate created"
+    "automation": "BLOCKED_NOT_ACTIVE; no duplicate created",
+    "currentCardStartedAt": "2026-10-30T13:46:39.250Z"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -1683,7 +1684,7 @@
         "G11-05",
         "G11-06"
       ],
-      "status": "AUTHORIZED_IN_PROGRESS",
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
       "estimateHours": {
         "low": 4,
         "high": 8
@@ -1699,7 +1700,8 @@
         "G11-05": "AF-071",
         "G11-06": "AF-072"
       },
-      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "completedAt": "2026-10-30T14:02:23+08:00"
     },
     {
       "id": "NEXT-11A",
@@ -4989,11 +4991,14 @@
       "executionRecord": "docs/execution/AF-071.md",
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "git": {
-        "status": "NOT_COMMITTED",
+        "status": "COMMITTED_LOCAL",
         "branch": "dev",
         "commitAuthorized": true,
-        "push": "BATCH_END_ONLY_AFTER_ALL_FOUR_CARDS_AND_FAST_FORWARD",
-        "title": "插件依赖图/版本兼容检查和缺依赖拒绝"
+        "push": "PENDING_BATCH_END_FAST_FORWARD_ONLY",
+        "title": "插件依赖图/版本兼容检查和缺依赖拒绝",
+        "commitSha": "3baf6c497c6557bb320ab7ac3da6f3a173c3b75b",
+        "commitShort": "3baf6c4",
+        "committedAt": "2026-10-30T13:46:39.250Z"
       },
       "updatedAt": "2026-10-30T13:43:30.979Z",
       "completedAt": "2026-10-30T13:43:30.979Z",
@@ -5054,7 +5059,7 @@
       "alias": "G11-06",
       "batch": "NEXT-10B",
       "title": "升级失败回滚、重试幂等和停用后恢复",
-      "status": "AUTHORIZED_NOT_STARTED",
+      "status": "CODE_VERIFIED",
       "authorization": {
         "source": "负责人当前聊天明确授权 NEXT-10B G11-05/06",
         "scope": [
@@ -5072,22 +5077,91 @@
       "executionRecord": "docs/execution/AF-072.md",
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "git": {
-        "status": "NOT_COMMITTED",
+        "status": "COMMITTED_LOCAL",
         "branch": "dev",
         "commitAuthorized": true,
-        "push": "BATCH_END_ONLY_AFTER_ALL_FOUR_CARDS_AND_FAST_FORWARD",
-        "title": "升级失败回滚、重试幂等和停用后恢复"
-      }
+        "push": "PENDING_BATCH_END_FAST_FORWARD_ONLY",
+        "title": "升级失败回滚、重试幂等和停用后恢复",
+        "committedAt": "2026-10-30T14:02:23+08:00"
+      },
+      "startedAt": "2026-10-30T13:46:39.250Z",
+      "updatedAt": "2026-10-30T14:01:27.123Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "3baf6c497c6557bb320ab7ac3da6f3a173c3b75b",
+        "originDev": "8a72ed925d8991afaf14315b7baeb40c82b5eb01",
+        "trackedDiffClean": true,
+        "inheritedUntracked": [
+          "docs/planning/REMAINING_WORKLOAD.md"
+        ],
+        "evidence": ".artifacts/next-10b/AF-072-baseline.json"
+      },
+      "dataOwner": "PluginLifecycleService / PluginOperation / PluginInstallation / ManagementAccessService audit",
+      "completedAt": "2026-10-30T13:57:42.264Z",
+      "verification": {
+        "status": "PASS",
+        "exitCode": 0,
+        "command": "pnpm run verify:task -- AF-072",
+        "report": ".artifacts/verification/AF-072/run-YaZ0D6/report.json",
+        "prerequisites": {
+          "total": 2,
+          "passed": 2,
+          "failed": 0
+        },
+        "steps": {
+          "total": 7,
+          "passed": 7,
+          "failed": 0
+        },
+        "tests": {
+          "total": 4,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "keyAssertions": [
+          "PostgreSQL transaction failure injection restores the original installation version and leaves operations, audit, config and unrelated plugins unchanged",
+          "Failed upgrade is compensated to the previous installed version; failure reason and audit are safe and redact injected credentials",
+          "Duplicate retry request returns the same pending operation without duplicate operation or audit rows",
+          "Disable/re-enable preserves the plugin config and unrelated enabled plugin state",
+          "Prisma validate/generate, API build, lint, typecheck and diff-check pass"
+        ],
+        "finishedAt": "2026-10-30T14:02:22.332Z"
+      },
+      "verificationAttempts": [
+        {
+          "report": ".artifacts/verification/AF-072/run-vre9hM/report.json",
+          "exitCode": 1,
+          "reason": "Synthetic Nest fixture registered the same module class twice; corrected the fixture module graph."
+        },
+        {
+          "report": ".artifacts/verification/AF-072/run-SuAMXi/report.json",
+          "exitCode": 1,
+          "reason": "Initial expected audit count was wrong; corrected expectation based on actual persisted audit rows."
+        },
+        {
+          "report": ".artifacts/verification/AF-072/run-2xYkSv/report.json",
+          "exitCode": 1,
+          "reason": "Strengthened rollback assertions exposed a second incorrect audit count; corrected it and reran the complete registration."
+        },
+        {
+          "report": ".artifacts/verification/AF-072/run-lQydki/report.json",
+          "exitCode": 3,
+          "reason": "Ordinary sandbox loopback returned EPERM during TEST database identity check; no task steps ran. Re-ran the same registered task against the authorized local TEST PostgreSQL and all steps passed."
+        }
+      ]
     }
   ],
   "nextCardCandidate": {
-    "batch": "NEXT-10B",
-    "alias": "G11-05",
-    "formalTaskId": "AF-071",
-    "title": "插件依赖图/版本兼容检查和缺依赖拒绝",
-    "authorization": "AUTHORIZED_IN_CURRENT_CHAT"
+    "batch": "NEXT-11A",
+    "alias": "G13-01",
+    "formalTaskId": null,
+    "title": "创建项目模板/CLI：强制项目命名空间与运行隔离配置",
+    "authorization": "AUTHORIZED_IN_CURRENT_CHAT",
+    "dependency": "NEXT-10B CODE_VERIFIED; NEXT-04/05 CODE_VERIFIED; NEXT-07 owner status preserved"
   },
-  "nextAuthorizedWork": "Continue NEXT-10B G11-05/AF-071 then G11-06/AF-072; only after both CODE_VERIFIED and dependencies pass, execute NEXT-11A G13-01/02. No other work is authorized.",
+  "nextAuthorizedWork": "Continue NEXT-10B G11-06/AF-072. Only after AF-071 and AF-072 are CODE_VERIFIED and dependency checks pass, assign available formal IDs and execute NEXT-11A G13-01/02. No other work is authorized.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -5173,5 +5247,5 @@
     }
   ],
   "statusUpdatedAt": "2026-10-30T13:35:00+08:00",
-  "updatedAt": "2026-10-30T13:35:00+08:00"
+  "updatedAt": "2026-10-30T14:04:52.107Z"
 }

@@ -610,15 +610,19 @@ model PluginOperation {
   installationId String                @map("installation_id")
   action         String
   version        String
+  previousVersion String?               @map("previous_version")
   owner          String
   status         PluginOperationStatus @default(pending)
   failureReason  String?               @map("failure_reason")
   operatorId     String?               @map("operator_id")
+  retryOfOperationId String?           @unique(map: "plugin_operation_retry_of_key") @map("retry_of_operation_id")
   startedAt      DateTime?             @map("started_at")
   finishedAt     DateTime?             @map("finished_at")
   createdAt      DateTime              @default(now()) @map("created_at")
 
   installation PluginInstallation @relation(fields: [installationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  retryOfOperation PluginOperation? @relation("PluginOperationRetry", fields: [retryOfOperationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  retryAttempt PluginOperation? @relation("PluginOperationRetry")
 
   @@index([installationId, createdAt])
   @@index([status, createdAt])

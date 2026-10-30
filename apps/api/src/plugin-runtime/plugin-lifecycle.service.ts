@@ -96,9 +96,9 @@ export class PluginLifecycleService {
     }
   }
 
-  private async operation(tx: Prisma.TransactionClient, installation: { id: string; pluginCode: string; version: string }, action: PluginLifecycleAction, owner: string, operatorId: string, at: Date) {
+  private async operation(tx: Prisma.TransactionClient, installation: { id: string; pluginCode: string; version: string }, action: PluginLifecycleAction, owner: string, operatorId: string, at: Date, previousVersion: string | null = null) {
     await tx.pluginOperation.create({ data: {
-      installationId: installation.id, action, version: installation.version, owner,
+      installationId: installation.id, action, version: installation.version, previousVersion, owner,
       status: "succeeded", operatorId, startedAt: at, finishedAt: at
     } });
   }
@@ -107,8 +107,9 @@ export class PluginLifecycleService {
     await this.access.audit(tx, operatorId, installationId, action, "plugin-runtime", "plugin-installation", correlationId, ["pluginCode", "version", "status"]);
   }
 
-  private publicOperation(record: { id: string; installationId: string; action: string; version: string; owner: string; status: string; failureReason: string | null; operatorId: string | null; startedAt: Date | null; finishedAt: Date | null; createdAt: Date }) {
-    return { id: record.id, installationId: record.installationId, action: record.action, version: record.version, owner: record.owner,
+  private publicOperation(record: { id: string; installationId: string; action: string; version: string; previousVersion: string | null; retryOfOperationId: string | null; owner: string; status: string; failureReason: string | null; operatorId: string | null; startedAt: Date | null; finishedAt: Date | null; createdAt: Date }) {
+    return { id: record.id, installationId: record.installationId, action: record.action, version: record.version,
+      previousVersion: record.previousVersion, retryOfOperationId: record.retryOfOperationId, owner: record.owner,
       status: record.status, failureReason: publicPluginFailureReason(record.failureReason), operatorId: record.operatorId,
       startedAt: record.startedAt, finishedAt: record.finishedAt, createdAt: record.createdAt };
   }
@@ -116,6 +117,7 @@ export class PluginLifecycleService {
   /** Persist a lifecycle failure as a safe category and force the installation closed. */
   recordFailure(installationId: string, action: PluginLifecycleAction, operatorId: string, cause: unknown, correlationId?: string, operationId?: string) {
     if (!actions.includes(action)) throw new BadRequestException("Unsupported plugin lifecycle action");
+    if (action === "upgrade" && !operationId) throw new ConflictException("Upgrade failure requires its operation id to restore the previous version");
     return this.access.write(operatorId, [PLUGIN_MANAGEMENT_PERMISSION], async (tx, actor) => {
       const projectId = await this.projectId(tx);
       const found = await tx.pluginInstallation.findFirst({ where: { id: installationId, projectId } });
@@ -127,20 +129,35 @@ export class PluginLifecycleService {
       const failureReason = safePluginFailureReason(cause);
       let operation;
       if (operationId) {
-        const running = await tx.pluginOperation.findFirst({ where: {
-          id: operationId, installationId, action, status: { in: ["pending", "running"] }
+        const foundOperation = await tx.pluginOperation.findFirst({ where: {
+          id: operationId, installationId, action, status: { in: ["pending", "running", ...(action === "upgrade" ? ["succeeded" as const] : [])] }
         } });
-        if (!running) throw new ConflictException("Plugin operation cannot transition to failed");
-        operation = await tx.pluginOperation.update({ where: { id: running.id }, data: { status: "failed", failureReason, finishedAt: now } });
+        if (!foundOperation) throw new ConflictException("Plugin operation cannot transition to failed");
+        if (action === "upgrade") {
+          if (!foundOperation.previousVersion) throw new ConflictException("Upgrade operation has no recorded previous version");
+          const postUpgradeState = foundOperation.status === "succeeded" && ["installed", "enabled"].includes(current.status) && current.version === foundOperation.version;
+          const pendingRetryState = ["pending", "running"].includes(foundOperation.status) && current.status === "installed" && current.version === foundOperation.previousVersion;
+          if (!postUpgradeState && !pendingRetryState) throw new ConflictException("Upgrade state changed before rollback");
+        } else if (!["pending", "running"].includes(foundOperation.status)) {
+          throw new ConflictException("Plugin operation cannot transition to failed");
+        }
+        operation = await tx.pluginOperation.update({ where: { id: foundOperation.id }, data: { status: "failed", failureReason, finishedAt: now } });
       } else {
         operation = await tx.pluginOperation.create({ data: {
-          installationId, action, version: current.version, owner: current.owner, status: "failed", failureReason,
+          installationId, action, version: current.version, previousVersion: null, owner: current.owner, status: "failed", failureReason,
           operatorId: actor.id, startedAt: now, finishedAt: now
         } });
       }
-      await tx.pluginInstallation.update({ where: { id: current.id }, data: {
-        status: "failed", failureReason, ...(current.status === "enabled" ? { disabledAt: now } : {})
-      } });
+      if (action === "upgrade") {
+        await tx.pluginInstallation.update({ where: { id: current.id }, data: {
+          version: operation.previousVersion!, status: "installed", failureReason: null,
+          ...(current.status === "enabled" ? { disabledAt: now } : {})
+        } });
+      } else {
+        await tx.pluginInstallation.update({ where: { id: current.id }, data: {
+          status: "failed", failureReason, ...(current.status === "enabled" ? { disabledAt: now } : {})
+        } });
+      }
       await this.access.audit(tx, actor.id, operation.id, "plugin-operation-failed", "plugin-runtime", "plugin-operation", correlationId,
         ["installationId", "action", "status", "failureReason"]);
       return this.publicOperation(operation);
@@ -155,11 +172,21 @@ export class PluginLifecycleService {
       if (!found) throw new NotFoundException("Plugin installation not found");
       await this.lock(tx, projectId, found.pluginCode);
       const current = await tx.pluginInstallation.findFirst({ where: { id: installationId, projectId } });
-      if (!current || current.status !== "failed") throw new ConflictException("Only a failed plugin installation can be retried");
+      if (!current) throw new ConflictException("Only a failed plugin installation can be retried");
       const failed = await tx.pluginOperation.findFirst({ where: { id: failedOperationId, installationId, status: "failed" } });
       if (!failed || !actions.includes(failed.action as PluginLifecycleAction)) throw new NotFoundException("Failed plugin operation not found");
+      const existingRetry = await tx.pluginOperation.findUnique({ where: { retryOfOperationId: failed.id } });
+      if (existingRetry) {
+        if (["pending", "running", "succeeded"].includes(existingRetry.status)) return this.publicOperation(existingRetry);
+        throw new ConflictException("This operation retry has failed; retry the latest failed operation");
+      }
+      const rolledBackUpgrade = failed.action === "upgrade" && failed.previousVersion !== null &&
+        current.status === "installed" && current.version === failed.previousVersion;
+      if (current.status !== "failed" && !rolledBackUpgrade) throw new ConflictException("Only a failed installation or rolled-back upgrade can be retried");
       const trusted = this.catalog.get(current.pluginCode);
-      if (trusted.manifest.version !== failed.version || trusted.manifest.version !== current.version) {
+      if (trusted.manifest.version !== failed.version || (failed.action === "upgrade"
+        ? !rolledBackUpgrade
+        : trusted.manifest.version !== current.version)) {
         throw new ConflictException("Failed plugin version is no longer in the trusted catalog");
       }
       const active = await tx.pluginOperation.count({ where: { installationId, action: failed.action, status: { in: ["pending", "running"] } } });
@@ -167,7 +194,8 @@ export class PluginLifecycleService {
       const failures = await tx.pluginOperation.count({ where: { installationId, action: failed.action, status: "failed" } });
       if (failures >= MAX_PLUGIN_OPERATION_ATTEMPTS) throw new ConflictException("Plugin operation retry limit reached");
       const operation = await tx.pluginOperation.create({ data: {
-        installationId, action: failed.action, version: failed.version, owner: failed.owner, status: "pending", operatorId: actor.id
+        installationId, action: failed.action, version: failed.version, previousVersion: failed.previousVersion,
+        retryOfOperationId: failed.id, owner: failed.owner, status: "pending", operatorId: actor.id
       } });
       await this.access.audit(tx, actor.id, operation.id, "plugin-operation-retry-requested", "plugin-runtime", "plugin-operation", correlationId,
         ["installationId", "action", "status"]);
@@ -191,6 +219,7 @@ export class PluginLifecycleService {
       const current = await tx.pluginInstallation.findUnique({ where: key });
       const now = new Date();
       let result;
+      let previousVersion: string | null = null;
       if (action === "install") {
         if (current?.status === "enabled") throw new ConflictException("Disable the plugin before reinstalling");
         if (current?.status === "installed") {
@@ -206,6 +235,7 @@ export class PluginLifecycleService {
           if (current.status !== "installed") throw new ConflictException("Plugin must be installed and disabled before upgrade");
           if (comparePluginVersions(registration.manifest.version, current.version) <= 0) throw new ConflictException("Upgrade must select a newer trusted version");
           await this.assertUpgradeCompatibleWithDependents(tx, projectId, pluginCode, registration.manifest.version);
+          previousVersion = current.version;
           result = await tx.pluginInstallation.update({ where: { id: current.id }, data: { version: registration.manifest.version, owner: registration.owner, failureReason: null } });
         } else if (action === "enable") {
           if (current.status === "enabled") return this.public(current);
@@ -217,7 +247,7 @@ export class PluginLifecycleService {
           result = await tx.pluginInstallation.update({ where: { id: current.id }, data: { status: "installed", disabledAt: now } });
         }
       }
-      await this.operation(tx, result, action, registration.owner, actor.id, now);
+      await this.operation(tx, result, action, registration.owner, actor.id, now, previousVersion);
       await this.audit(tx, actor.id, result.id, action, correlationId);
       return this.public(result);
     });
