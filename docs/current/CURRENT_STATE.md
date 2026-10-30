@@ -1,4 +1,12 @@
-# 当前执行状态（2026-10-30 NEXT-10B/NEXT-11A 四卡已代码校验、提交并快进推送；等待统一负责人验收）
+# 当前执行状态（2026-10-30/31 NEXT-11B 持续队列执行）
+
+## NEXT-11B 当前进度
+
+负责人已授权从下一个依赖满足的批次开始，按队列顺序持续执行至 2026-10-31 10:00（Asia/Shanghai）或累计 12 有效工程小时，以先到者为准；每个节点在真实校验及记录完成后按队列标题提交，并仅快进推送 `dev`。当前批次 NEXT-11B：G13-03/AF-075 已 `CODE_VERIFIED`，执行记录为 [AF-075](../execution/AF-075.md)，最终报告 `.artifacts/verification/AF-075/run-pIHaNS/report.json`（`pnpm run verify:task -- AF-075` exit 0；真实数据库测试 54 项，0 fail/skip/todo；Prisma validate/generate、lint、typecheck、API build、diff-check 全通过）。此时 AF-075 提交/推送尚未执行；G13-04/AF-076 仍等待 AF-075 Git 前置，未开始。NEXT-11B 统一负责人验收继续待执行。
+
+AF-075 使用本库 test PostgreSQL（`127.0.0.1:55433`）上经 owner 记录的随机逻辑验收库，保留全部测试库；没有改 Prisma Schema、migration、API、页面、权限或审计行为。继承 Web/API/数据库服务没有停止，原轻企仓库及数据库未访问。`docs/planning/REMAINING_WORKLOAD.md` 是继承未跟踪文件，哈希保持原值且排除提交。自动化 `aij-ui-1` 目前未能从应用工具确认有效调度；未创建重复自动化，队列保留 `NOT_ACTIVE`，本次连续工作由当前聊天推进。
+
+历史负责人接收/待验状态不随本轮覆盖开发改变；代码校验、提交和推送不等于人工验收或接收。AF-025-A 与其他队列条目的 owner 状态保持原记录。
 
 ## 2026-10-30 NEXT-10B 与 NEXT-11A 当前进度
 

@@ -2821,3 +2821,80 @@ taskRegistry["AF-074"] = {
     effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-075"] = {
+  title: "从前一版迁移到当前Schema并验证迁移状态、兼容性和失败回滚策略",
+  prerequisites: [{
+    id: "next11a-and-af075-assignment-gate",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{readFileSync}from'node:fs';import{execFileSync}from'node:child_process';const q=JSON.parse(readFileSync('docs/planning/CODING_QUEUE.json','utf8'));const a=q.taskExecutions.find(x=>x.formalTaskId==='AF-073'),b=q.taskExecutions.find(x=>x.formalTaskId==='AF-074'),c=q.taskExecutions.find(x=>x.formalTaskId==='AF-075');assert.equal(a.status,'CODE_VERIFIED');assert.equal(a.git.status,'COMMITTED_LOCAL');assert.equal(b.status,'CODE_VERIFIED');assert.equal(b.git.status,'COMMITTED_LOCAL');assert.ok(['IN_PROGRESS','CODE_VERIFIED'].includes(c.status));assert.equal(q.activeRun.currentCard,'G13-03/AF-075');assert.equal(q.formalTaskIdAssignments.ids['G13-03'],'AF-075');assert.equal(q.formalTaskIdAssignmentsHistory.some(x=>x.ids?.['G13-01']==='AF-073'&&x.ids?.['G13-02']==='AF-074'),true);assert.equal(q.activeRun.hardStop,'2026-10-31T10:00:00+08:00');assert.equal(q.activeRun.ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');for(const id of ['AF-045','AF-049','AF-067','AF-068','AF-069','AF-070'])assert.equal(q.taskExecutions.find(x=>x.formalTaskId===id).ownerAcceptance,'PENDING_UNIFIED_OWNER_CHECK');const base=JSON.parse(readFileSync('.artifacts/next-11b/baseline.json','utf8'));const head=execFileSync('git',['--no-optional-locks','rev-parse','HEAD'],{encoding:'utf8'}).trim();if(head===base.head)assert.ok(['IN_PROGRESS','CODE_VERIFIED'].includes(c.status));else{assert.equal(c.status,'CODE_VERIFIED');const subjects=execFileSync('git',['--no-optional-locks','log','--format=%s',base.head+'..HEAD'],{encoding:'utf8'}).trim().split('\\n');assert.ok(subjects.includes(c.title),'the exact AF-075 queue title must be committed after baseline');}console.log('NEXT-11A verified/pushed; AF-075 assignment/status and original owner states are valid')"],
+    files: ["docs/planning/CODING_QUEUE.json", "docs/execution/AF-073.md", "docs/execution/AF-074.md", ".artifacts/next-11b/baseline.json"],
+    verification: ["依赖 NEXT-11A 的 G13-01/02 为 CODE_VERIFIED 并已推送；AF-075 正式编号未覆盖；owner acceptance 保持原状态；HEAD 与本卡开始基线一致"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import{preflight}from'./scripts/database/managed.mjs';import{checkDatabase}from'./scripts/database/connection.mjs';const r=await preflight(['test']);assert.equal(r.status,'TARGETS_VALID');assert.deepEqual(r.modes,['test']);const c=await checkDatabase('test');assert.equal(c.status,'CONNECTED');assert.equal(c.identity.database,'aij_foundation_test');assert.equal(c.identity.user,'aij_foundation_test');console.log('Owned isolated test PostgreSQL identity verified; no resources stopped or removed')"],
+    files: ["scripts/database/managed.mjs", "scripts/database/connection.mjs", "ops/compose.test.yml", "docs/execution/AF-005.md"],
+    verification: ["连接前核对本库 test 实例、owner、项目、端口 55433、卷及凭据身份；只允许新建 AF-075 随机逻辑验收库，不停止容器"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/"], testDatabase: true }
+  }],
+  steps: [{
+    id: "prisma-validate",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", "scripts/prisma-schema.mjs"],
+    verification: ["Prisma 6.19 validates the current target schema without connecting to a database"],
+    effects: artifactOnly
+  }, {
+    id: "prisma-generate",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma.config.mjs", "scripts/prisma-schema.mjs"],
+    verification: ["Prisma 6.19 generates the target client; only ignored generated artifacts are written"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] }
+  }, {
+    id: "migration-cli-and-target-regression",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/migration-cli.test.mjs", "scripts/test/database-target.test.mjs"],
+    testFiles: ["scripts/verification/migration-cli.test.mjs", "scripts/test/database-target.test.mjs"],
+    files: ["scripts/db-migrate.mjs", "scripts/database/migration.mjs", "scripts/database/connection.mjs", "scripts/runtime-environment.cjs"],
+    verification: ["Only explicit dev/test deploy/status; reject reset, resolve, cross-environment URL, external/legacy targets and missing acceptance ownership before mutation"],
+    effects: artifactOnly
+  }, {
+    id: "real-previous-version-upgrade-and-failure-policy",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/schema-upgrade-acceptance.test.mjs"],
+    testFiles: ["scripts/verification/schema-upgrade-acceptance.test.mjs"],
+    files: ["scripts/verification/schema-upgrade-acceptance.test.mjs", "scripts/verification/schema-upgrade-acceptance.support.mjs", "scripts/database/migration.mjs", "scripts/database/connection.mjs", "scripts/runtime-environment.cjs", "apps/api/prisma/migrations/20261019000000_initial/migration.sql", "apps/api/prisma/migrations/20261019010000_dictionaries/migration.sql", "apps/api/prisma/migrations/20261027000000_admin_sessions/migration.sql", "apps/api/prisma/migrations/20261029000000_client_auth_session_namespace/migration.sql", "apps/api/prisma/migrations/20261029010000_client_consent_namespace/migration.sql", "apps/api/prisma/migrations/20261029020000_async_runtime/migration.sql", "apps/api/prisma/migrations/20261029030000_client_workspace/migration.sql", "apps/api/prisma/migrations/20261030140000_plugin_operation_rollback_retry/migration.sql"],
+    verification: ["Actual isolated test PostgreSQL: apply the historical initial migration to a fresh owned database; persist synthetic member/session/consent rows; use protected db:migrate to upgrade the same database and verify namespace backfill, data, current schema, status and repeat-deploy ledger idempotence. A second owned database injects a transactional failing migration; assert failed DDL rollback, prior successful migrations/data retained, failed ledger plus sanitized CLI diagnostic artifact retained, and protected status rejects automatic repair. Bootstrap test DB and source migrations remain unchanged; no reset/drop/container stop."],
+    timeoutMs: 600000,
+    effects: { writes: [".artifacts/", ".local-data/postgres/", "owned AF-075 logical test databases on 127.0.0.1:55433"], services: ["existing owned test PostgreSQL instance, verified before connect; not stopped"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "repository-lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: ["scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "scripts/verification/schema-upgrade-acceptance.support.mjs", "scripts/verification/schema-upgrade-acceptance.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository lint passes for the migration guard and actual migration acceptance test"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: ["scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "scripts/verification/schema-upgrade-acceptance.support.mjs"],
+    verification: ["Workspace TypeScript checks pass after migration target ownership changes"],
+    effects: artifactOnly
+  }, {
+    id: "api-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/migration_lock.toml"],
+    verification: ["API production build consumes the same current Prisma schema/client after real migration compatibility verification"],
+    effects: { ...artifactOnly, writes: ["apps/api/dist/", "node_modules/.prisma/", "node_modules/@prisma/client/"] }
+  }, {
+    id: "tracked-diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "scripts/verification/schema-upgrade-acceptance.support.mjs", "scripts/verification/schema-upgrade-acceptance.test.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-075.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["AF-075 tracked changes are whitespace clean; inherited REMAINING_WORKLOAD.md is not staged"],
+    effects: artifactOnly
+  }]
+};
