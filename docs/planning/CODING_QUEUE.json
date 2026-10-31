@@ -681,17 +681,14 @@
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G17-01/AF-099",
+    "currentCard": "G17-02/FORMAL_ID_PENDING",
     "startedAt": "2026-10-31T20:51:25.814Z",
     "baseline": {
       "branch": "dev",
       "head": "0fe293762e4b0980689911c661bbf6d9410bc5da",
       "originDevTrackingRef": "0fe293762e4b0980689911c661bbf6d9410bc5da",
-      "liveRemoteCheck": "PASS_BEFORE_WRITE",
-      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-099-baseline.json",
-      "inheritedStatusCount": 1264,
-      "inheritedStatusSha256": "d13611d13ee3a3aa05c360451672bc00ea532f810c15a61d8134ba87a78aa21f",
-      "ordinaryGitIndexSha256": "56d3468e5d0750b00170c69213edb42943765e0364331a5917498ef067ae7755"
+      "liveRemoteCheck": "PASS; origin/dev=0fe293762e4b0980689911c661bbf6d9410bc5da",
+      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-099-baseline.json"
     },
     "writer": "Codex",
     "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
@@ -703,10 +700,10 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
-    "currentCardStartedAt": "2026-10-31T20:51:25.814Z",
-    "cardStatus": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
-    "lastCompletedCard": "G16-04/AF-098 CODE_VERIFIED, COMMITTED_AND_PUSHED",
-    "lastCompletedAt": "2026-11-01T04:41:24+08:00",
+    "currentCardStartedAt": null,
+    "cardStatus": "READY_FOR_FORMAL_ID_ASSIGNMENT",
+    "lastCompletedCard": "G17-01/AF-099 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+    "lastCompletedAt": "2026-11-01T05:04:13+08:00",
     "gitCloseoutPending": [],
     "nextCardAuthorized": true
   },
@@ -2288,9 +2285,9 @@
       "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
       "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
       "dependencyStatus": "NEXT-05 and NEXT-10B are CODE_VERIFIED; NEXT-16 G16-04/AF-098 is now CODE_VERIFIED, COMMITTED_AND_PUSHED. Owner acceptance pending is not a dependency.",
-      "currentCard": "G17-01/AF-099",
+      "currentCard": "G17-02/FORMAL_ID_PENDING",
       "executionProgress": {
-        "current": "G17-01/AF-099/CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
+        "current": "G17-02/FORMAL_ID_PENDING",
         "remaining": [
           "G17-02",
           "G17-03"
@@ -8483,9 +8480,23 @@
         ]
       },
       "git": {
-        "status": "COMMIT_PENDING",
-        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
-      }
+        "status": "COMMITTED_AND_PUSHED",
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "title": "Connector manifest、scope、SecretRef 和 allowlist",
+        "commitSha": "8b235f4aa5adb3722089785640aedd5d3b2a472a",
+        "parentSha": "0fe293762e4b0980689911c661bbf6d9410bc5da",
+        "pushCommand": "git push origin dev:dev",
+        "pushExitCode": 0,
+        "remote": "origin/dev",
+        "remoteReadbackCommand": "git ls-remote origin refs/heads/dev",
+        "remoteReadbackExitCode": 0,
+        "remoteReadbackSha": "8b235f4aa5adb3722089785640aedd5d3b2a472a",
+        "fastForwardOnly": true,
+        "forcePush": false,
+        "remoteReadbackObservedAt": "2026-10-31T21:04:13Z",
+        "ordinaryGitIndexSha256": "56d3468e5d0750b00170c69213edb42943765e0364331a5917498ef067ae7755"
+      },
+      "completedAt": "2026-11-01T05:04:13+08:00"
     }
   ],
   "nextCardCandidate": {
@@ -8494,12 +8505,12 @@
     "title": "webhook 签名验证、时间窗、防重放和幂等入站记录",
     "status": "READY_FOR_FORMAL_ID_ASSIGNMENT",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
-    "dependency": "G17-01/AF-099 must be committed and pushed; owner acceptance pending is not a code dependency.",
+    "dependency": "G17-01/AF-099 is CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance pending is not a code dependency.",
     "scope": "通用 webhook 入站签名/时间窗/replay 防护及幂等记录；不联系外部 live URL，使用合成 HTTP 请求和本库 test DB。",
     "formalTaskId": null,
     "formalIdEvidence": null
   },
-  "nextAuthorizedWork": "AF-099 is CODE_VERIFIED; complete its isolated commit and fast-forward push, then scan a unique formal AF identifier for G17-02 before starting that card.",
+  "nextAuthorizedWork": "G17-02 is next in the authorized NEXT-17 sequence. Perform a fresh formal AF identifier collision scan and record its baseline before implementation.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -8762,8 +8773,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T21:01:42.203Z",
-  "updatedAt": "2026-10-31T21:01:42.203Z",
+  "statusUpdatedAt": "2026-10-31T21:04:13Z",
+  "updatedAt": "2026-10-31T21:04:13Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -8780,11 +8791,11 @@
     "maxEffectiveEngineeringHoursPerCard": 4,
     "hardStop": "G19-00 completion or owner-input hard block",
     "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set.",
-    "currentCard": "G17-01/AF-099",
-    "cardStatus": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
-    "currentCardStartedAt": "2026-10-31T20:51:25.814Z",
-    "lastCompletedCard": "G16-04/AF-098 CODE_VERIFIED, COMMITTED_AND_PUSHED",
-    "lastCompletedAt": "2026-11-01T04:41:24+08:00"
+    "currentCard": "G17-02/FORMAL_ID_PENDING",
+    "cardStatus": "READY_FOR_FORMAL_ID_ASSIGNMENT",
+    "currentCardStartedAt": null,
+    "lastCompletedCard": "G17-01/AF-099 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+    "lastCompletedAt": "2026-11-01T05:04:13+08:00"
   },
   "recommendedNextBatchStatus": "AUTHORIZED_IN_PROGRESS"
 }
