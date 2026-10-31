@@ -654,8 +654,8 @@
     "PROPOSED_NOT_AUTHORIZED",
     "PARTIALLY_ACCEPTED"
   ],
-  "nextAfterAuthorizedBatches": "Frozen snapshot development complete after AF-076 card Git; stop at unified owner check. NEXT-12 is outside the snapshot and not authorized.",
-  "status": "NEXT11B_AF076_CODE_VERIFIED_GIT_PENDING_OWNER_CHECK",
+  "nextAfterAuthorizedBatches": "Frozen snapshot work complete; pause for unified owner check. NEXT-12 and all post-snapshot tasks require fresh authorization.",
+  "status": "FROZEN_SNAPSHOT_COMPLETE_OWNER_CHECK_PENDING",
   "activeRun": {
     "batch": "NEXT-11B",
     "authorizedCards": [
@@ -672,13 +672,13 @@
       "NEXT-07 accepted state preserved",
       "NEXT-08/09B pending owner acceptance preserved"
     ],
-    "currentCard": "G13-04/AF-076 original end-to-end acceptance — CODE_VERIFIED; card Git pending",
+    "currentCard": null,
     "startedAt": "2026-10-30T23:30:01+08:00",
     "baseline": ".artifacts/af-079/baseline.json",
-    "writer": "ACTIVE_SINGLE_WRITER",
-    "status": "CARD_CODE_VERIFIED_GIT_PENDING",
+    "writer": "STOPPED_AFTER_FROZEN_SNAPSHOT",
+    "status": "FROZEN_SNAPSHOT_COMPLETE_OWNER_CHECK_PENDING",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
-    "nextBatchAuthorized": true,
+    "nextBatchAuthorized": false,
     "authorizationPolicy": "next queue batch only when dependencies are CODE_VERIFIED; sequence order; no skip",
     "hardStop": null,
     "maxCards": 4,
@@ -689,8 +689,8 @@
     "automation": "NOT_CONFIRMED; no duplicate automation created",
     "currentCardStartedAt": "2026-10-31T07:16:00+08:00",
     "currentCardVerification": ".artifacts/verification/AF-076/run-Ryh30Y/report.json",
-    "stoppedAt": null,
-    "stopReason": null,
+    "stoppedAt": "2026-10-31T08:08:00+08:00",
+    "stopReason": "All incomplete development cards in the frozen snapshot are code-verified, committed and pushed. Owner acceptance remains pending; no post-snapshot task is authorized.",
     "currentCardCompletedAt": "2026-10-31T08:06:00+08:00"
   },
   "workflowPolicyUpdate": {
@@ -1095,8 +1095,8 @@
         "G13-04/AF-076"
       ],
       "startedAt": "2026-10-31T07:52:41+08:00",
-      "completedAt": "2026-10-31T08:06:00+08:00",
-      "status": "CODE_VERIFIED_GIT_PENDING",
+      "completedAt": "2026-10-31T08:08:00+08:00",
+      "status": "CODE_VERIFIED_COMMITTED_PUSHED",
       "baseline": ".artifacts/af-076/e2e-baseline.json",
       "verification": ".artifacts/verification/AF-076/run-Ryh30Y/report.json",
       "tests": 8,
@@ -1105,7 +1105,12 @@
       "todo": 0,
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "nextBatchAuthorized": false,
-      "writer": "ACTIVE_SINGLE_WRITER"
+      "writer": "STOPPED_AFTER_FROZEN_SNAPSHOT",
+      "git": {
+        "commitSha": "a6256e365ebdd1959021a850f9cfe704caed9aa5",
+        "pushExitCode": 0,
+        "remoteReadbackSha": "a6256e365ebdd1959021a850f9cfe704caed9aa5"
+      }
     }
   ],
   "remainingBacklog": {
@@ -1966,7 +1971,7 @@
         "G13-03",
         "G13-04"
       ],
-      "status": "CODE_VERIFIED_GIT_PENDING_OWNER_CHECK",
+      "status": "OWNER_CHECK_PENDING",
       "estimateHours": {
         "low": 8,
         "high": 8
@@ -1984,8 +1989,8 @@
         "G13-04": "AF-076"
       },
       "startedAt": "2026-10-30T23:30:01+08:00",
-      "completedAt": null,
-      "currentCard": "G13-04/AF-076 original end-to-end acceptance",
+      "completedAt": "2026-10-31T08:08:00+08:00",
+      "currentCard": null,
       "executionProgress": {
         "completed": [
           "G13-03/AF-075 code-verified, exact-title committed and pushed",
@@ -1994,7 +1999,7 @@
           "G13-04C/AF-079 code-verified, exact-title committed and pushed",
           "G13-04/AF-076 original packed consumer E2E code-verified 8/8; Git pending"
         ],
-        "current": "All frozen-snapshot development cards are code-verified; AF-076 card Git pending.",
+        "current": "All NEXT-11B frozen-snapshot development cards are code-verified and card commits are pushed; waiting for unified owner check.",
         "remaining": [],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "hardStop": "2026-10-31T10:00:00+08:00",
@@ -2003,7 +2008,17 @@
         "baseline": ".artifacts/next-11b/baseline.json",
         "verification": ".artifacts/verification/AF-076/run-Ryh30Y/report.json",
         "blockers": [],
-        "requiredOwnerInput": "No new owner input identified for the authorized local-only private acceptance; license, public distribution, publishing, deployment and platform support remain out of scope and undecided."
+        "requiredOwnerInput": "No new owner input identified for the authorized local-only private acceptance; license, public distribution, publishing, deployment and platform support remain out of scope and undecided.",
+        "status": "CODE_VERIFIED_COMMITTED_PUSHED_OWNER_CHECK_PENDING",
+        "completedAt": "2026-10-31T08:08:00+08:00",
+        "git": {
+          "command": "git push origin dev:dev",
+          "exitCode": 0,
+          "from": "38da584f1b032f68bee13ee7dac1d8f6c21d5e48",
+          "to": "a6256e365ebdd1959021a850f9cfe704caed9aa5",
+          "force": false,
+          "remoteReadbackSha": "a6256e365ebdd1959021a850f9cfe704caed9aa5"
+        }
       },
       "blockedAt": null
     },
@@ -5666,7 +5681,7 @@
       "alias": "G13-04",
       "batch": "NEXT-11B",
       "title": "新consumer安装、启动、readiness、升级与恢复端到端验收",
-      "status": "CODE_VERIFIED",
+      "status": "CODE_VERIFIED_COMMITTED_PUSHED",
       "authorization": {
         "source": "负责人本聊天批准按队列连续执行至硬截止/预算",
         "scope": [
@@ -5680,11 +5695,26 @@
       "executionRecord": "docs/execution/AF-076.md",
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "git": {
-        "status": "READY_FOR_CARD_COMMIT",
+        "status": "COMMITTED_PUSHED",
         "branch": "dev",
         "commitAuthorized": true,
         "pushAuthorized": true,
-        "pushPolicy": "Fast-forward only after live origin/dev readback; only AF-076 delta and its execution/queue records."
+        "title": "新consumer安装、启动、readiness、升级与恢复端到端验收",
+        "commitSha": "a6256e365ebdd1959021a850f9cfe704caed9aa5",
+        "parent": "38da584f1b032f68bee13ee7dac1d8f6c21d5e48",
+        "commitExitCode": 0,
+        "push": {
+          "command": "git push origin dev:dev",
+          "exitCode": 0,
+          "from": "38da584f1b032f68bee13ee7dac1d8f6c21d5e48",
+          "to": "a6256e365ebdd1959021a850f9cfe704caed9aa5",
+          "force": false,
+          "remoteReadback": {
+            "command": "git --no-optional-locks ls-remote origin refs/heads/dev",
+            "exitCode": 0,
+            "sha": "a6256e365ebdd1959021a850f9cfe704caed9aa5"
+          }
+        }
       },
       "baseline": {
         "branch": "dev",
@@ -5728,7 +5758,7 @@
         "pushReadbackSha": "ac934c49c753af220afb53c390ffabcc2d072a38",
         "originalParentEndToEndAcceptance": "PENDING"
       },
-      "completedAt": "2026-10-31T08:06:00+08:00",
+      "completedAt": "2026-10-31T08:08:00+08:00",
       "verification": {
         "status": "CODE_VERIFIED",
         "checkedAt": "2026-10-31T08:06:00+08:00",
@@ -6239,8 +6269,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T08:06:00+08:00",
-  "updatedAt": "2026-10-31T08:06:00+08:00",
+  "statusUpdatedAt": "2026-10-31T08:08:00+08:00",
+  "updatedAt": "2026-10-31T08:08:00+08:00",
   "continuousQueueRun": {
     "source": "负责人当前聊天：授权当前冻结队列快照中所有未完成卡按队列顺序持续开发",
     "snapshot": ".artifacts/continuous/CODING_QUEUE.snapshot.2026-10-31.json",
