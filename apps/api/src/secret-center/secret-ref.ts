@@ -1,5 +1,6 @@
 // F00 M06: directed adaptation of source secret-ref.ts; no legacy arbitrary env names.
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
+import type { Prisma } from "@prisma/client";
 export type SecretProvider = "env" | "local";
 export type ParsedSecretRef = Readonly<{ ref: string; provider: SecretProvider; name: string }>;
 export type SecretIdentity = Readonly<{ projectId: string; environment: string; namespace: string; repositoryRoot: string }>;
@@ -22,4 +23,6 @@ export function assertOwnedRef(input: string, identity: SecretIdentity): ParsedS
 export abstract class SecretRefPort {
   abstract resolveTrusted(ref: string): Promise<string>;
   abstract resolveTrustedForPlugin(pluginCode: string, ref: string): Promise<string>;
+  /** Returns only whether an owned active reference is backed by a value; never returns that value. */
+  abstract configuredTrusted(tx: Prisma.TransactionClient, ref: string): Promise<boolean>;
 }

@@ -55,6 +55,13 @@ export class SecretCenterService implements SecretRefPort {
       return this.adapters[parsed.provider].resolve(parsed);
     });
   }
+  async configuredTrusted(tx: Prisma.TransactionClient, ref: string): Promise<boolean> {
+    const parsed = assertOwnedRef(ref, this.identity);
+    const row = await tx.secretReference.findFirst({ where: { ref: parsed.ref, provider: parsed.provider, status: "active", deletedAt: null }, select: { id: true } });
+    if (!row) return false;
+    try { return await this.adapters[parsed.provider].exists(parsed); }
+    catch { return false; }
+  }
   list(query: AdminListDto) {
     return this.read(async tx => {
       const where = { ...this.ownedWhere(), ...(query.status ? { status: query.status } : {}), ...(query.q ? { ref: { contains: query.q } } : {}) };

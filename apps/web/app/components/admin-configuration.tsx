@@ -12,7 +12,7 @@ type ConfigRow = { id: string; scope: Scope; scopeId: string; configKey: string;
 type Profile = { id: string; code: string; status: Status; updatedAt: string; organization: { id: string; status: Status } };
 type Change = { id: string; scope: Scope; scopeId: string; configKey: string; configId: string | null; configVersion: number | null; auditLogId: string; operatorId: string; createdAt: string };
 type Resolved = { configKey: string; source: Scope | "default"; version?: number; configValue?: string | number | boolean; value?: string | number | boolean; sensitive: boolean };
-type ConfigSpec = { key: string; label: string; valueType: "string" | "boolean" | "number"; public: boolean; defaultValue: string | boolean | number };
+type ConfigSpec = { key: string; label: string; valueType: "string" | "boolean" | "number" | "secretRef"; public: boolean; defaultValue: string | boolean | number; projectOnly?: boolean };
 type PublicContext = { projectCode: string; brand: Record<string, string>; capabilities: Record<string, boolean>; enabledPlugins: string[] };
 type Editor = { scope: Scope; spec: ConfigSpec; row?: ConfigRow };
 
@@ -22,7 +22,11 @@ const CONFIG_SPECS: ConfigSpec[] = [
   { key: "brand.primaryColor", label: "公开主色", valueType: "string", public: true, defaultValue: "#2563EB" },
   { key: "brand.logoPath", label: "公开 Logo 路径", valueType: "string", public: true, defaultValue: "/" },
   { key: "capabilities.publicContextEnabled", label: "公开上下文开关", valueType: "boolean", public: true, defaultValue: true },
-  { key: "internal.retentionDays", label: "内部保留天数", valueType: "number", public: false, defaultValue: 30 }
+  { key: "internal.retentionDays", label: "内部保留天数", valueType: "number", public: false, defaultValue: 30 },
+  { key: "ai.providerCode", label: "AI Provider 代码", valueType: "string", public: false, defaultValue: "", projectOnly: true },
+  { key: "ai.modelCode", label: "AI 模型代码", valueType: "string", public: false, defaultValue: "", projectOnly: true },
+  { key: "ai.credentialRef", label: "AI 凭据 SecretRef", valueType: "secretRef", public: false, defaultValue: "", projectOnly: true },
+  { key: "capabilities.ai.text.generate", label: "AI 文本生成能力", valueType: "boolean", public: false, defaultValue: false, projectOnly: true }
 ];
 const SCOPE_LABEL: Record<Scope, string> = { global: "全局", organization: "项目组织", project: "项目" };
 const status = (value: Status) => <Tag color={value === "active" ? "green" : "default"}>{value === "active" ? "启用" : "停用"}</Tag>;
@@ -44,7 +48,7 @@ function formatError(error: unknown) {
 }
 
 export function AdminConfiguration() {
-  const { request, permissions } = useAdmin();
+  const { request, permissions, can } = useAdmin();
   const [profile, setProfile] = useState<Profile | null>(null), [rows, setRows] = useState<ConfigRow[]>([]), [changes, setChanges] = useState<Change[]>([]), [resolved, setResolved] = useState<Record<string, Resolved>>({}), [publicContext, setPublicContext] = useState<PublicContext | null>(null), [publicContextError, setPublicContextError] = useState("");
   const [scope, setScope] = useState<Scope>("project"), [newKey, setNewKey] = useState(CONFIG_SPECS[0].key), [editor, setEditor] = useState<Editor | null>(null), [loading, setLoading] = useState(true), [saving, setSaving] = useState(false), [revision, setRevision] = useState(0);
   const [error, setError] = useState(""), [success, setSuccess] = useState("");
@@ -67,7 +71,7 @@ export function AdminConfiguration() {
   useEffect(() => { const timer = setTimeout(() => void load(true), 0); return () => clearTimeout(timer); }, [revision]);
 
   function openEditor(spec: ConfigSpec, row?: ConfigRow) {
-    form.resetFields(); form.setFieldsValue({ configValue: row ? row.configValue : spec.defaultValue, isPublic: row?.isPublic ?? spec.public, status: row?.status ?? "active" });
+    form.resetFields(); form.setFieldsValue({ configValue: spec.valueType === "secretRef" ? "" : row ? row.configValue : spec.defaultValue, isPublic: row?.isPublic ?? spec.public, status: row?.status ?? "active" });
     setEditor({ scope, spec, row }); setError(""); setSuccess("");
   }
   async function save(values: { configValue: string | number | boolean; isPublic: boolean; status: Status }) {
@@ -83,23 +87,25 @@ export function AdminConfiguration() {
     } finally { setSaving(false); }
   }
 
+  const availableSpecs = CONFIG_SPECS.filter(spec => !spec.projectOnly || scope === "project");
+  const selectedNewSpec = availableSpecs.find(item => item.key === newKey) ?? availableSpecs[0];
   const selectedRows = rows.filter(row => row.scope === scope);
-  const values = CONFIG_SPECS.map(spec => {
+  const values = availableSpecs.map(spec => {
     const row = selectedRows.find(item => item.configKey === spec.key);
     return { key: spec.key, configKey: spec.key, label: spec.label, valueType: spec.valueType, isPublic: row?.isPublic ?? spec.public, status: row?.status ?? "active" as Status, version: row?.version ?? 0, scopeId: row?.scopeId ?? "由服务端上下文解析", storedValue: row?.configValue, defaultValue: spec.defaultValue, configured: !!row, safe: true, spec, row };
   });
-  const extraRows = selectedRows.filter(row => !CONFIG_SPECS.some(spec => spec.key === row.configKey)).map(row => ({ key: row.id, configKey: row.configKey, label: row.sensitive ? "敏感配置（仅安全元数据）" : "未列入本页面编辑目录", valueType: row.valueType, isPublic: row.isPublic, status: row.status, version: row.version, scopeId: row.scopeId, storedValue: undefined, defaultValue: undefined, configured: true, safe: false, spec: undefined, row }));
+  const extraRows = selectedRows.filter(row => !availableSpecs.some(spec => spec.key === row.configKey)).map(row => ({ key: row.id, configKey: row.configKey, label: row.sensitive ? "敏感配置（仅安全元数据）" : "未列入本页面编辑目录", valueType: row.valueType, isPublic: row.isPublic, status: row.status, version: row.version, scopeId: row.scopeId, storedValue: undefined, defaultValue: undefined, configured: true, safe: false, spec: undefined, row }));
   const columns = [
     { title: "配置项", key: "key", render: (_: unknown, row: typeof values[number] | typeof extraRows[number]) => <><strong>{row.label}</strong><div className="admin-cell-secondary"><code>{row.configKey}</code></div></> },
     { title: "层级", key: "scope", render: () => SCOPE_LABEL[scope] },
     { title: "归属 ID", dataIndex: "scopeId", key: "scopeId", render: (value: string) => <code>{value}</code> },
-    { title: "当前值", key: "value", render: (_: unknown, row: typeof values[number] | typeof extraRows[number]) => row.safe ? <code>{String(row.storedValue ?? row.defaultValue)}</code> : <Tag>敏感值不展示</Tag> },
+    { title: "当前值", key: "value", render: (_: unknown, row: typeof values[number] | typeof extraRows[number]) => row.spec?.valueType === "secretRef" ? <Tag color={row.row?.referenceConfigured ? "green" : "orange"}>{row.row?.referenceConfigured ? "SecretRef 可用" : row.configured ? "SecretRef 当前不可用" : "未配置"}</Tag> : row.safe ? <code>{String(row.storedValue ?? row.defaultValue)}</code> : <Tag>敏感值不展示</Tag> },
     { title: "版本", dataIndex: "version", key: "version", render: (value: number) => value ? `v${value}` : "未配置（0）" },
     { title: "状态", dataIndex: "status", key: "status", render: (value: Status) => status(value) },
     { title: "公开", dataIndex: "isPublic", key: "isPublic", render: (value: boolean) => value ? "是" : "否" },
-    { title: "操作", key: "action", render: (_: unknown, row: typeof values[number] | typeof extraRows[number]) => row.spec ? <Button size="small" onClick={() => openEditor(row.spec!, row.row)}>配置</Button> : <Tag>只读</Tag> }
+    { title: "操作", key: "action", render: (_: unknown, row: typeof values[number] | typeof extraRows[number]) => row.spec ? row.spec.valueType !== "secretRef" || can("admin.secret.manage") ? <Button size="small" onClick={() => openEditor(row.spec!, row.row)}>配置</Button> : <Tag>需要密钥管理权限</Tag> : <Tag>只读</Tag> }
   ];
-  const effective = CONFIG_SPECS.map(spec => ({ key: spec.key, spec, resolved: resolved[spec.key] }));
+  const effective = availableSpecs.map(spec => ({ key: spec.key, spec, resolved: resolved[spec.key] }));
 
   return <>
     <PageHeading eyebrow="系统管理 · 项目配置" title="项目与组织配置" description="配置范围由后端可信项目上下文解析；每次更新须提交当前版本。" actions={<Button onClick={() => { setError(""); setSuccess(""); setRevision(v => v + 1); }}>刷新</Button>} />
@@ -109,7 +115,8 @@ export function AdminConfiguration() {
     <section className="admin-table-panel" aria-label="有效公开上下文"><div className="admin-heading-actions"><div><h2>公开上下文预览</h2><p className="admin-help">显示匿名接口的固定安全投影；不展示配置表、组织资料、密钥引用或变更载荷。</p></div><Tag color="blue">匿名 API 投影</Tag></div>
       {publicContext ? <pre className="admin-safe-preview">{JSON.stringify(publicContext, null, 2)}</pre> : <p role="status">{publicContextError || "正在读取公开上下文…"}</p>}
     </section>
-    <section className="admin-table-panel" aria-label="分层配置"><div className="admin-heading-actions"><div><h2>配置层级与版本</h2><p className="admin-help">项目优先于组织、组织优先于全局。未配置项使用服务端默认值；并发更新以 409 拒绝。</p></div><Space><Select aria-label="配置范围" value={scope} onChange={(value: Scope) => setScope(value)} options={[{ value: "project", label: "项目" }, { value: "organization", label: "项目组织" }, ...(permissions.isSuperAdmin ? [{ value: "global", label: "全局" }] : [])]} /><Select aria-label="新增配置项" value={newKey} onChange={setNewKey} options={CONFIG_SPECS.map(spec => ({ value: spec.key, label: spec.label }))} /><Button onClick={() => { const spec = CONFIG_SPECS.find(item => item.key === newKey)!; openEditor(spec, selectedRows.find(row => row.configKey === spec.key)); }}>配置所选项</Button></Space></div>
+    <section className="admin-table-panel" aria-label="分层配置"><div className="admin-heading-actions"><div><h2>配置层级与版本</h2><p className="admin-help">项目优先于组织、组织优先于全局。未配置项使用服务端默认值；并发更新以 409 拒绝。</p></div><Space><Select aria-label="配置范围" value={scope} onChange={(value: Scope) => setScope(value)} options={[{ value: "project", label: "项目" }, { value: "organization", label: "项目组织" }, ...(permissions.isSuperAdmin ? [{ value: "global", label: "全局" }] : [])]} /><Select aria-label="新增配置项" value={selectedNewSpec?.key} onChange={setNewKey} options={availableSpecs.map(spec => ({ value: spec.key, label: spec.label }))} /><Button disabled={!selectedNewSpec || selectedNewSpec.valueType === "secretRef" && !can("admin.secret.manage")} onClick={() => selectedNewSpec && openEditor(selectedNewSpec, selectedRows.find(row => row.configKey === selectedNewSpec.key))}>配置所选项</Button></Space></div>
+      {scope === "project" && <Alert className="admin-feedback" type="info" showIcon title="AI Provider 与模型配置" description="Provider、模型和能力开关只保存到当前项目的 aij-ai 配置；SecretRef 仅显示可用状态，密钥值不会回显。保存配置不代表已注册可用 Provider，也不会触发模型调用。" />}
       <Table rowKey="key" dataSource={[...values, ...extraRows]} columns={columns as never} loading={loading} pagination={false} scroll={{ x: 1100 }} />
       <p className="admin-help">系统配置目录由后端固定 schema 校验；SecretRef 仅在其专用页面管理。页面隐藏敏感载荷，API 仍独立执行 RBAC、scope 和版本检查。</p>
     </section>
@@ -119,7 +126,7 @@ export function AdminConfiguration() {
     <Modal title={`${SCOPE_LABEL[editor?.scope ?? scope]} · ${editor?.spec.label ?? "配置"}`} open={!!editor} onCancel={() => { if (!saving) setEditor(null); }} onOk={() => void form.submit()} confirmLoading={saving} okText="按当前版本保存" cancelText="取消" destroyOnHidden>
       {editor && <Alert className="admin-feedback" type="info" showIcon title={`expectedVersion=${editor.row?.version ?? 0}。服务端拒绝旧版本；全局写入${permissions.isSuperAdmin ? "可用" : "仅系统管理员可执行"}。`} />}
       <Form form={form} layout="vertical" onFinish={save} preserve={false}>
-        {editor?.spec.valueType === "boolean" ? <Form.Item name="configValue" label="配置值" rules={[{ required: true }]}><Select options={[{ value: true, label: "开启" }, { value: false, label: "关闭" }]} /></Form.Item> : editor?.spec.valueType === "number" ? <Form.Item name="configValue" label="配置值" rules={[{ required: true }]}><InputNumber min={1} max={365} precision={0} style={{ width: "100%" }} /></Form.Item> : <Form.Item name="configValue" label="配置值" rules={[{ required: true, whitespace: true, max: 64 }]}><Input maxLength={64} /></Form.Item>}
+        {editor?.spec.valueType === "boolean" ? <Form.Item name="configValue" label="配置值" rules={[{ required: true }]}><Select options={[{ value: true, label: "开启" }, { value: false, label: "关闭" }]} /></Form.Item> : editor?.spec.valueType === "number" ? <Form.Item name="configValue" label="配置值" rules={[{ required: true }]}><InputNumber min={1} max={365} precision={0} style={{ width: "100%" }} /></Form.Item> : editor?.spec.valueType === "secretRef" ? <Form.Item name="configValue" label="SecretRef（保存后仅显示状态）" rules={[{ required: true, whitespace: true, max: 256 }]}><Input.Password autoComplete="new-password" maxLength={256} /></Form.Item> : <Form.Item name="configValue" label="配置值" rules={[{ required: true, whitespace: true, max: 128 }]}><Input maxLength={128} /></Form.Item>}
         <Form.Item name="status" label="状态" rules={[{ required: true }]}><Select options={[{ value: "active", label: "启用" }, { value: "disabled", label: "停用" }]} /></Form.Item>
         <Form.Item name="isPublic" valuePropName="checked"><Checkbox disabled={!editor?.spec.public}>允许进入匿名公开上下文</Checkbox></Form.Item>
       </Form>

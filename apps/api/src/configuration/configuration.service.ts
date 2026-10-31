@@ -20,37 +20,42 @@ export class ConfigurationService {
     if (!allowDisabled && (profile.status !== "active" || profile.organization.status !== "active")) throw new ForbiddenException("Project context disabled");
     return { profile, projectId: profile.id, organizationId: profile.organizationId };
   }
-  private targets(context: { projectId: string; organizationId: string }) {
-    return CONFIG_SCOPES_LOCAL.map(scope => ({ scope, scopeId: scopeIdFor(scope, context), pluginCode: "" }));
+  private targets(context: { projectId: string; organizationId: string }, pluginCode = "") {
+    return CONFIG_SCOPES_LOCAL.map(scope => ({ scope, scopeId: scopeIdFor(scope, context), pluginCode }));
+  }
+  private targetsFor(key: string, context: { projectId: string; organizationId: string }) {
+    const definition = definitionFor(key);
+    if (definition.projectOnly) return [{ scope: "project", scopeId: context.projectId, pluginCode: definition.pluginCode ?? "" }];
+    return this.targets(context, definition.pluginCode ?? "");
   }
   private read<T>(operation: (tx: Prisma.TransactionClient) => Promise<T>) {
     return this.access.database(() => this.prisma.$transaction(operation, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 2000 }));
   }
-  private safe(row: ScopedConfig) {
+  private async safe(row: ScopedConfig, tx: Prisma.TransactionClient) {
     const known = Object.hasOwn(CONFIG_SCHEMA, row.configKey), sensitive = !known || definitionFor(row.configKey).sensitive || row.sensitive || row.valueType === "secretRef";
     return { id: row.id, scope: row.scope, scopeId: row.scopeId, configKey: row.configKey, valueType: row.valueType, isPublic: row.isPublic, sensitive, status: row.status, version: row.version,
-      ...(sensitive ? { referenceConfigured: known && row.valueType === "secretRef" } : { configValue: parseTypedConfig(row.configKey, row.configValue, row.valueType) }) };
+      ...(sensitive ? { referenceConfigured: known && row.valueType === "secretRef" && await this.secrets.configuredTrusted(tx, row.configValue) } : { configValue: parseTypedConfig(row.configKey, row.configValue, row.valueType) }) };
   }
   profile() { return this.read(async tx => { const c = await this.context(tx, true); return { id: c.projectId, code: c.profile.code, status: c.profile.status, updatedAt: c.profile.updatedAt, organization: { id: c.organizationId, status: c.profile.organization.status } }; }); }
   list(query: ScopedConfigQueryDto) {
     return this.read(async tx => {
       const c = await this.context(tx); if (query.scopeId && !query.scope) throw new BadRequestException("scope is required");
       if (query.scope) assertTrustedScope(query.scope, query.scopeId, c);
-      const rows = await tx.scopedConfig.findMany({ where: { deletedAt: null, OR: this.targets(c), ...(query.scope ? { scope: query.scope } : {}) }, orderBy: [{ scope: "asc" }, { configKey: "asc" }] });
-      return rows.map(row => this.safe(row));
+      const rows = await tx.scopedConfig.findMany({ where: { deletedAt: null, OR: [...this.targets(c), ...this.targets(c, "aij-ai")], ...(query.scope ? { scope: query.scope } : {}) }, orderBy: [{ scope: "asc" }, { configKey: "asc" }] });
+      return Promise.all(rows.map(row => this.safe(row, tx)));
     });
   }
   resolve(key: string) {
-    definitionFor(key); return this.read(async tx => {
-      const c = await this.context(tx), rows = await tx.scopedConfig.findMany({ where: { configKey: key, status: "active", deletedAt: null, OR: this.targets(c) } });
-      const row = chooseConfigCandidate(rows); return row ? { ...this.safe(row), source: row.scope } : { configKey: key, source: "default", sensitive: definitionFor(key).sensitive, value: definitionFor(key).defaultValue };
+    const def = definitionFor(key); return this.read(async tx => {
+      const c = await this.context(tx), rows = await tx.scopedConfig.findMany({ where: { configKey: key, status: "active", deletedAt: null, OR: this.targetsFor(key, c) } });
+      const row = chooseConfigCandidate(rows); return row ? { ...await this.safe(row, tx), source: row.scope } : { configKey: key, source: "default", sensitive: def.sensitive, value: def.defaultValue };
     });
   }
   // Backend consumers only. Public/admin projections never call this value-bearing method.
   async resolveTrustedSecret(key: string): Promise<string> {
     if (definitionFor(key).type !== "secretRef") throw new BadRequestException("Secret reference configuration required");
     const ref = await this.read(async tx => {
-      const c = await this.context(tx), row = chooseConfigCandidate(await tx.scopedConfig.findMany({ where: { configKey: key, status: "active", deletedAt: null, OR: this.targets(c) } }));
+      const c = await this.context(tx), row = chooseConfigCandidate(await tx.scopedConfig.findMany({ where: { configKey: key, status: "active", deletedAt: null, OR: this.targetsFor(key, c) } }));
       if (!row || row.valueType !== "secretRef") throw new NotFoundException("Configured capability unavailable");
       return parseTypedConfig(key, row.configValue, row.valueType) as string;
     });
@@ -76,17 +81,19 @@ export class ConfigurationService {
   upsert(key: string, dto: UpsertScopedConfigDto, operator: string, correlationId?: string) {
     const def = definitionFor(key); parseTypedConfig(key, dto.configValue, dto.valueType);
     if (dto.isPublic && !def.public) throw new BadRequestException("Configuration cannot be public");
+    if (def.projectOnly && dto.scope !== "project") throw new BadRequestException("AI configuration must be project scoped");
     return this.access.write(operator, [CONFIGURATION_PERMISSION, ...(def.sensitive ? [SECRET_PERMISSION] : [])], async (tx, actor) => {
       if (dto.scope === "global" && !actor.isSuperAdmin) throw new ForbiddenException("Global configuration requires system administrator");
       const c = await this.context(tx); assertTrustedScope(dto.scope, dto.scopeId, c); const scopeId = scopeIdFor(dto.scope, c);
-      if (def.sensitive && !await tx.secretReference.findFirst({ where: { ref: dto.configValue, status: "active", deletedAt: null } })) throw new BadRequestException("Reference is not registered");
-      const where = { scope_scopeId_pluginCode_configKey: { scope: dto.scope, scopeId, pluginCode: "", configKey: key } }, previous = await tx.scopedConfig.findUnique({ where });
+      if (def.sensitive && !await this.secrets.configuredTrusted(tx, dto.configValue)) throw new BadRequestException("Reference is not configured");
+      const pluginCode = def.pluginCode ?? "";
+      const where = { scope_scopeId_pluginCode_configKey: { scope: dto.scope, scopeId, pluginCode, configKey: key } }, previous = await tx.scopedConfig.findUnique({ where });
       if (previous?.deletedAt || (previous?.version ?? 0) !== dto.expectedVersion) throw new ConflictException("Configuration version conflict");
       const data = { configValue: dto.configValue, valueType: dto.valueType, isPublic: dto.isPublic, sensitive: def.sensitive, status: dto.status };
-      const row = previous ? await tx.scopedConfig.update({ where: { id: previous.id, version: dto.expectedVersion }, data: { ...data, version: { increment: 1 } } }) : await tx.scopedConfig.create({ data: { ...data, configKey: key, name: key, scope: dto.scope, scopeId, pluginCode: "" } });
+      const row = previous ? await tx.scopedConfig.update({ where: { id: previous.id, version: dto.expectedVersion }, data: { ...data, version: { increment: 1 } } }) : await tx.scopedConfig.create({ data: { ...data, configKey: key, name: key, scope: dto.scope, scopeId, pluginCode } });
       const audit = await this.access.audit(tx, actor.id, row.id, "scoped_config_updated", "configuration", "scoped_config", correlationId, ["configValue", "isPublic", "status", "version"]);
-      await tx.configurationChange.create({ data: { configId: row.id, configVersion: row.version, auditLogId: audit.id, operatorId: actor.id, scope: dto.scope, scopeId, configKey: key, changeMetadata: { previousVersion: previous?.version ?? 0, valueType: row.valueType, sensitive: def.sensitive } } });
-      return this.safe(row);
+      await tx.configurationChange.create({ data: { configId: row.id, configVersion: row.version, auditLogId: audit.id, operatorId: actor.id, scope: dto.scope, scopeId, pluginCode, configKey: key, changeMetadata: { previousVersion: previous?.version ?? 0, valueType: row.valueType, sensitive: def.sensitive } } });
+      return this.safe(row, tx);
     });
   }
   updateProfile(dto: UpdateProjectProfileDto, operator: string, correlationId?: string) {
@@ -102,6 +109,6 @@ export class ConfigurationService {
       return { id: c.projectId, status: dto.status, updatedAt };
     });
   }
-  changes() { return this.read(async tx => { const c = await this.context(tx); return tx.configurationChange.findMany({ where: { OR: this.targets(c), deletedAt: null }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 100, select: { id: true, scope: true, scopeId: true, configKey: true, configId: true, configVersion: true, auditLogId: true, operatorId: true, createdAt: true } }); }); }
+  changes() { return this.read(async tx => { const c = await this.context(tx); return tx.configurationChange.findMany({ where: { OR: [...this.targets(c), ...this.targets(c, "aij-ai")], deletedAt: null }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 100, select: { id: true, scope: true, scopeId: true, pluginCode: true, configKey: true, configId: true, configVersion: true, auditLogId: true, operatorId: true, createdAt: true } }); }); }
 }
 const CONFIG_SCOPES_LOCAL: readonly ConfigScope[] = ["global", "organization", "project"];

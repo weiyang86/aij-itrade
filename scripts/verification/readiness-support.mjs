@@ -33,10 +33,11 @@ export async function response(path, expected) {
   assert.equal(result.status, expected); assert.equal(result.headers.get("x-correlation-id"), "af011-real-http-probe");
   return result.json();
 }
-export async function waitReady() {
+export async function waitReady(baseUrl = "http://127.0.0.1:3656") {
+  const readyUrl = baseUrl.replace(/\/$/, "") + "/api/ready";
   const deadline=Date.now()+12000;
   while(Date.now()<deadline) {
-    try { const r=await fetch("http://127.0.0.1:3656/api/ready",{signal:AbortSignal.timeout(3000)});if(r.status===200)return r.json(); } catch { /* bounded recovery/startup observation */ }
+    try { const r=await fetch(readyUrl,{signal:AbortSignal.timeout(3000)});if(r.status===200)return r.json(); } catch { /* bounded recovery/startup observation */ }
     await new Promise(r=>setTimeout(r,100));
   }
   throw new Error("Readiness did not recover");

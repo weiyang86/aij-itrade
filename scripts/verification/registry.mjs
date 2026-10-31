@@ -4119,3 +4119,75 @@ taskRegistry["AF-094"] = {
     effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-095"] = {
+  title: "模型/Provider 配置与权限页面",
+  prerequisites: [{
+    id: "g16-assignment-dependencies-and-baseline",
+    command: [process.execPath, "scripts/verification/ai-configuration.preflight.mjs"],
+    files: ["scripts/verification/ai-configuration.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-093.md", "docs/execution/AF-094.md", ".artifacts/continuous/2026-11-01-to-G19/AF-095-baseline.json"],
+    verification: ["AF-095 is the unique G16-01 assignment; G15-03/04 are code-verified and pushed; owner acceptance remains pending; dev HEAD and tracking ref match the captured baseline"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Verify the repository-owned test PostgreSQL identity at loopback before any acceptance database is created; do not connect to source/dev or stop services"],
+    effects: { ...artifactOnly, writes: [".artifacts/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433"], testDatabase: true, uniqueWriter: false }
+  }],
+  steps: [{
+    id: "api-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/configuration/configuration-policy.ts", "apps/api/src/configuration/configuration.service.ts", "apps/api/src/secret-center/secret-ref.ts", "apps/api/src/secret-center/secret-center.service.ts", "apps/api/src/plugins/aij-ai/ai-configuration.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts"],
+    verification: ["Production Nest build compiles the existing ScopedConfig/AuditLog/SecretCenter owners and AI Provider configuration/capability adapter"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "ai-configuration-real-http-postgres",
+    kind: "node-test",
+    timeoutMs: 900000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ai-configuration.test.mjs"],
+    testFiles: ["scripts/verification/ai-configuration.test.mjs"],
+    files: ["scripts/verification/ai-configuration.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "apps/api/src/configuration/configuration.service.ts", "apps/api/src/plugins/aij-ai/ai-configuration.ts", "apps/api/src/secret-center/secret-center.service.ts"],
+    verification: ["Real isolated test PostgreSQL and OS-selected Nest loopback HTTP: anonymous401/reader403/config-admin success; invalid provider/model/type and non-project scope rejected; only secret-admin may bind SecretRef; HTTP returns configured status only; SecretRef is project/plugin-owned, secret/provider payload absent from public context, response, audit and change metadata; runtime config adapter reads trusted DB rows and fails closed when environment secret is absent; default-disabled capability rejects after disable; no real Provider call"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "test-owned Nest host on OS-selected loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "shared-configuration-http-regression",
+    kind: "node-test",
+    timeoutMs: 900000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/configuration.test.mjs"],
+    testFiles: ["scripts/verification/configuration.test.mjs"],
+    files: ["scripts/verification/configuration.test.mjs", "scripts/verification/readiness-support.mjs", "scripts/verification/rbac-fixture.mjs", "apps/api/src/configuration/configuration.service.ts", "apps/api/src/configuration/configuration-policy.ts"],
+    verification: ["Existing real HTTP/PostgreSQL configuration regression preserves layered scope, private/sensitive projection, expectedVersion conflict and audit behavior after adding AI project-only configuration; API and readiness recovery probe use an OS-selected ephemeral loopback port rather than requiring development port 3656"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "test-owned API host on OS-selected ephemeral loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "web-production-build",
+    kind: "check",
+    timeoutMs: 900000,
+    command: [process.execPath, "scripts/verification/web-build-isolated.mjs", "AF-095"],
+    files: ["apps/web/app/components/admin-configuration.tsx", "apps/web/app/auth/configuration/page.tsx", "scripts/verification/web-build-isolated.mjs"],
+    verification: ["Real Next production build consumes the configuration UI; isolated .next-af095 output and helper restores tsconfig/next-env files"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/web/.next-af095/"] }
+  }, {
+    id: "repository-lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/configuration/configuration-policy.ts", "apps/api/src/configuration/configuration.service.ts", "apps/api/src/secret-center/secret-ref.ts", "apps/api/src/secret-center/secret-center.service.ts", "apps/api/src/plugins/aij-ai/ai-configuration.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/web/app/components/admin-configuration.tsx", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/configuration.test.mjs", "scripts/verification/readiness-support.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/web-build-isolated.mjs", "scripts/verification/ai-configuration.preflight.mjs", "scripts/verification/ai-configuration.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository ESLint checks the AI configuration implementation, actual UI consumer, owned test fixture and task registration with zero warnings"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/configuration/configuration-policy.ts", "apps/api/src/configuration/configuration.service.ts", "apps/api/src/secret-center/secret-ref.ts", "apps/api/src/secret-center/secret-center.service.ts", "apps/api/src/plugins/aij-ai/ai-configuration.ts", "apps/web/app/components/admin-configuration.tsx"],
+    verification: ["API/test and Web TypeScript workspaces typecheck against the shared configuration and SecretRef contracts"],
+    effects: artifactOnly
+  }, {
+    id: "card-diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["apps/api/src/configuration/configuration-policy.ts", "apps/api/src/configuration/configuration.service.ts", "apps/api/src/secret-center/secret-ref.ts", "apps/api/src/secret-center/secret-center.service.ts", "apps/api/src/plugins/aij-ai/ai-configuration.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/web/app/components/admin-configuration.tsx", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/configuration.test.mjs", "scripts/verification/readiness-support.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/web-build-isolated.mjs", "scripts/verification/ai-configuration.preflight.mjs", "scripts/verification/ai-configuration.test.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-095.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["Current tracked changes have no whitespace errors; inherited Git index/worktree changes are not included in the card commit"],
+    effects: artifactOnly
+  }]
+};

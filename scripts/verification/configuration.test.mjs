@@ -6,14 +6,12 @@ import { join } from "node:path";
 import test from "node:test";
 import { createAcceptance, migrate } from "../database/migration.mjs";
 import { readDatabaseEnvironment, repositoryRoot, withDatabase } from "../database/connection.mjs";
-import { assertPortAvailable } from "../port-availability.mjs";
 import { applicationSessions, setTaskDatabaseConnections, waitReady } from "./readiness-support.mjs";
 import { authEnvironment, authKeys } from "./auth-support.mjs";
 import { prepareRbacFixture } from "./rbac-fixture.mjs";
 import { seedArguments, seedDatabase } from "../database/seed.mjs";
 
 test("AF-022 real layered configuration, public context, concurrency and atomic change/audit", { timeout: 55000 }, async t => {
-  await assertPortAvailable(3656);
   const parent = join(repositoryRoot, ".artifacts/af-022/http"); mkdirSync(parent, { recursive: true }); const directory = mkdtempSync(join(parent, "run-"));
   const lease = await createAcceptance("test", "AF-022"); await migrate({ mode: "test", action: "deploy", acceptanceId: lease.id });
   const fixture = await prepareRbacFixture(lease.id, "AF-022"), initial = JSON.parse(readFileSync(fixture.initialPasswordFile)), accounts = JSON.parse(readFileSync(fixture.accounts[0].initialPasswordFile)).accounts;
@@ -22,11 +20,11 @@ test("AF-022 real layered configuration, public context, concurrency and atomic 
   const hash = p => createHash("sha256").update(readFileSync(p)).digest("hex"), hashes = protectedPaths.map(hash), save = (name, value) => writeFileSync(join(directory, name + ".json"), JSON.stringify(value, null, 2) + "\n");
   for (const key of Object.keys(process.env)) delete process.env[key]; Object.assign(process.env, environment);
   const require = createRequire(join(repositoryRoot, "apps/api/package.json")), { createApplication } = require(join(repositoryRoot, "apps/api/dist/bootstrap.js")), { PrismaService } = require(join(repositoryRoot, "apps/api/dist/prisma/prisma.service.js"));
-  let app, prisma, profile, managerRole, permission;
+  let app, prisma, profile, managerRole, permission, baseUrl;
   const query = operation => withDatabase("test", readDatabaseEnvironment("test", process.env, lease.id), operation, { acceptanceId: lease.id });
   async function request(path, expected, { token = tokens.root, method = "GET", body } = {}) {
-    const response = await fetch("http://127.0.0.1:3656/api/" + path, { method, headers: { "x-correlation-id": "af022-http", ...(token ? { authorization: "Bearer " + token } : {}), ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10000) });
-    assert.equal(response.status, expected, method + " " + path); const value = await response.json(); if (value.data?.accessToken) secrets.push(value.data.accessToken);
+    const response = await fetch(baseUrl + "/api/" + path, { method, headers: { "x-correlation-id": "af022-http", ...(token ? { authorization: "Bearer " + token } : {}), ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10000) });
+    const value = await response.json(); assert.equal(response.status, expected, method + " " + path + " response=" + JSON.stringify(value)); if (value.data?.accessToken) secrets.push(value.data.accessToken);
     for (const secret of secrets.filter(s => s !== value.data?.accessToken)) assert.ok(!JSON.stringify(value).includes(secret)); assert.ok(!/passwordHash|password_hash|\$2[aby]\$\d\d\$/.test(JSON.stringify(value)));
     if (path.startsWith("admin/") || path.startsWith("project/")) assert.equal(response.headers.get("cache-control"), "no-store"); events.push({ path, method, status: response.status }); return value.data;
   }
@@ -37,7 +35,9 @@ test("AF-022 real layered configuration, public context, concurrency and atomic 
   const config = (key, scope = "project") => prisma.scopedConfig.findFirst({ where: { configKey: key, scope, scopeId: scope === "global" ? "global" : scope === "organization" ? profile.organization.id : profile.id, pluginCode: "" } });
   const auditCount = () => prisma.auditLog.count({ where: { module: "configuration" } });
   try {
-    app = await createApplication(); await app.listen(3656, "127.0.0.1"); prisma = app.get(PrismaService);
+    app = await createApplication(); await app.listen(0, "127.0.0.1");
+    const address = app.getHttpServer().address(); assert.ok(address && typeof address === "object" && address.port > 0, "API binds an OS-selected ephemeral loopback port");
+    baseUrl = "http://127.0.0.1:" + address.port; prisma = app.get(PrismaService);
     await t.test("accepted Seed/project identity and explicit configuration definition are real and non-reconciling", async () => {
       assert.deepEqual(seedArguments(["test", "--configuration"]), { mode: "test", acceptanceId: undefined, generateCredentials: false, configuration: true }); assert.throws(() => seedArguments(["test", "--configuration", "--configuration"]));
       tokens.root = await login(initial); tokens.manager = await login(accounts[0]); tokens.reader = await login(accounts[1]); profile = await prisma.projectProfile.findUniqueOrThrow({ where: { code: "aij-foundation-test" }, include: { organization: true } });
@@ -77,13 +77,17 @@ test("AF-022 real layered configuration, public context, concurrency and atomic 
       await put("brand.displayName", "project", "AF022 project", 3); save("shadowing", { disabledFallback: true, privateHigherHidesLowerPublic: true, sensitiveHigherHidesLowerPublic: true });
     });
     await t.test("sensitive refs are opaque, registered and redacted even to authorized API consumers", async () => {
-      const ref = "env://AIJ_SYNTHETIC_CONFIG_ONLY", syntheticSecret = "T7-" + randomBytes(24).toString("hex"); secrets.push(syntheticSecret); process.env.AIJ_SYNTHETIC_CONFIG_ONLY = syntheticSecret;
-      await put("private.integrationRef", "project", ref, 0, { valueType: "secretRef", isPublic: false }, 400);
-      await prisma.secretReference.create({ data: { ref, provider: "synthetic", description: "AF022 opaque metadata only" } });
-      await put("private.integrationRef", "project", ref, 0, { valueType: "secretRef", isPublic: true }, 400);
-      const result = await put("private.integrationRef", "project", ref, 0, { valueType: "secretRef", isPublic: false }); assert.equal(result.referenceConfigured, true); assert.ok(!JSON.stringify(result).includes(ref));
+      const ref = "env://AIJ_SECRET_AIJ_FOUNDATION_TEST_SYNTHETIC_CONFIG_ONLY", secretName = ref.slice(6), syntheticSecret = "T7-" + randomBytes(24).toString("hex"); secrets.push(syntheticSecret); process.env[secretName] = syntheticSecret;
+      assert.ok(await prisma.sysPermission.findFirst({ where: { permissionCode: "admin.secret.manage", status: "active" } }));
+      const managerActor = await prisma.sysUser.findUniqueOrThrow({ where: { username: accounts[0].username }, select: { id: true } });
+      assert.equal((await request("auth/me", 200, { token: tokens.manager })).id, managerActor.id, "the role-granted token resolves to the fixture manager");
+      assert.ok(await prisma.sysUser.findFirst({ where: { isSuperAdmin: true, status: "active" } }), "the bootstrap principal is an active system administrator");
+      await put("private.integrationRef", "project", ref, 0, { valueType: "secretRef", isPublic: false }, 400, tokens.root);
+      await prisma.secretReference.create({ data: { ref, provider: "env", description: "AF022 opaque metadata only" } });
+      await put("private.integrationRef", "project", ref, 0, { valueType: "secretRef", isPublic: true }, 400, tokens.root);
+      const result = await put("private.integrationRef", "project", ref, 0, { valueType: "secretRef", isPublic: false }, 200, tokens.root); assert.equal(result.referenceConfigured, true); assert.ok(!JSON.stringify(result).includes(ref));
       for (const value of [await context(), await resolve("private.integrationRef"), await request("admin/scoped-configs", 200), await request("admin/configuration-changes", 200)]) { assert.ok(!JSON.stringify(value).includes(ref)); assert.ok(!JSON.stringify(value).includes(syntheticSecret)); }
-      assert.equal((await config("private.integrationRef")).configValue, ref); assert.ok(!JSON.stringify(await prisma.configurationChange.findMany()).includes(ref)); delete process.env.AIJ_SYNTHETIC_CONFIG_ONLY;
+      assert.equal((await config("private.integrationRef")).configValue, ref); assert.ok(!JSON.stringify(await prisma.configurationChange.findMany()).includes(ref)); delete process.env[secretName];
       save("sensitive", { missingReference: 400, sensitivePublic: 400, adminValueRedacted: true, noEnvironmentResolution: true });
     });
     await t.test("public whitelist ignores profile legal/meta and poisoned legacy public rows", async () => {
@@ -96,7 +100,7 @@ test("AF-022 real layered configuration, public context, concurrency and atomic 
       const value = await context(); assert.deepEqual(Object.keys(value).sort(), ["brand", "capabilities", "enabledPlugins", "projectCode"]); assert.ok(!JSON.stringify(value).includes("SYNTHETIC_PRIVATE")); assert.equal((await request("admin/scoped-configs", 200)).find(r => r.configKey === "legacy.apiKey").configValue, undefined);
     });
     await t.test("optimistic create/update conflicts keep exact one change per version under concurrent writers", async () => {
-      const run = async (expectedVersion, color) => { const r = await fetch("http://127.0.0.1:3656/api/admin/scoped-configs/brand.primaryColor", { method: "PUT", headers: { authorization: "Bearer " + tokens.root, "content-type": "application/json", "x-correlation-id": "af022-http" }, body: JSON.stringify({ scope: "project", configValue: color, valueType: "string", isPublic: true, status: "active", expectedVersion }) }); return r.status; };
+      const run = async (expectedVersion, color) => { const r = await fetch(baseUrl + "/api/admin/scoped-configs/brand.primaryColor", { method: "PUT", headers: { authorization: "Bearer " + tokens.root, "content-type": "application/json", "x-correlation-id": "af022-http" }, body: JSON.stringify({ scope: "project", configValue: color, valueType: "string", isPublic: true, status: "active", expectedVersion }) }); return r.status; };
       assert.deepEqual((await Promise.all([run(0, "#111111"), run(0, "#222222")])).sort(), [200, 409]);
       assert.deepEqual((await Promise.all([run(1, "#333333"), run(1, "#444444")])).sort(), [200, 409]);
       const row = await config("brand.primaryColor"), changes = await prisma.configurationChange.findMany({ where: { configId: row.id }, orderBy: { configVersion: "asc" } }); assert.equal(row.version, 2); assert.deepEqual(changes.map(c => c.configVersion), [1, 2]); assert.ok(changes.every(c => c.auditLogId));
@@ -144,7 +148,7 @@ test("AF-022 real layered configuration, public context, concurrency and atomic 
       await prisma.$disconnect(); await setTaskDatabaseConnections(lease.id, false, "AF-022");
       try { await request("project/context", 503, { token: null }); await request("admin/scoped-configs", 503); await request("health", 200, { token: null }); await request("ready", 503, { token: null }); }
       finally { await setTaskDatabaseConnections(lease.id, true, "AF-022"); }
-      await waitReady(); await context();
+      await waitReady(baseUrl); await context();
     });
     await t.test("versioned changes link safe audit records and no original brand/customer payload is copied", async () => {
       const changes = await prisma.configurationChange.findMany({ where: { auditLogId: { not: null } }, include: { auditLog: true, config: true } }); assert.ok(changes.length >= 10);

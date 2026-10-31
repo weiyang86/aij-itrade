@@ -4,14 +4,13 @@ import { PluginRuntimeAccessModule } from "../../plugin-runtime/plugin-runtime-a
 import { SecretCenterModule } from "../../secret-center/secret-center.module";
 import { AiModelExecutionService } from "./ai-execution.service";
 import { AiExecutionTraceService } from "./ai-execution-trace.service";
+import { ScopedAiCapabilityPolicy, ScopedAiProviderConfiguration } from "./ai-configuration";
 import {
   AiBudgetAdmissionPort,
   AiCapabilityPolicyPort,
   AiProviderConfigurationPort,
   AiProviderRegistry,
-  DisabledAiCapabilityPolicy,
-  UnconfiguredAiBudgetAdmission,
-  UnconfiguredAiProviderConfiguration
+  UnconfiguredAiBudgetAdmission
 } from "./ai-provider";
 
 @Module({
@@ -20,8 +19,8 @@ import {
     AiModelExecutionService,
     AiExecutionTraceService,
     { provide: AiProviderRegistry, useFactory: () => new AiProviderRegistry([]) },
-    { provide: AiProviderConfigurationPort, useClass: UnconfiguredAiProviderConfiguration },
-    { provide: AiCapabilityPolicyPort, useClass: DisabledAiCapabilityPolicy },
+    { provide: AiProviderConfigurationPort, useClass: ScopedAiProviderConfiguration },
+    { provide: AiCapabilityPolicyPort, useClass: ScopedAiCapabilityPolicy },
     { provide: AiBudgetAdmissionPort, useClass: UnconfiguredAiBudgetAdmission }
   ],
   exports: [AiModelExecutionService, AiProviderRegistry, AiProviderConfigurationPort, AiCapabilityPolicyPort, AiBudgetAdmissionPort]
