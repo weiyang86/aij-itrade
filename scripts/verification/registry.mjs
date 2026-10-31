@@ -3164,3 +3164,54 @@ taskRegistry["AF-081"] = {
     verification: ["Tracked AF-081 patch is whitespace clean; inherited planning changes remain excluded from the card-only commit"], effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-082"] = {
+  title: "通知配置状态API与权限集成",
+  prerequisites: [{
+    id: "notification-config-baseline-and-dependency",
+    command: [process.execPath, "scripts/verification/notification-config.preflight.mjs"],
+    files: ["scripts/verification/notification-config.preflight.mjs", "docs/planning/CODING_QUEUE.json", ".artifacts/continuous/2026-10-31-to-G19/queue-start.json", ".artifacts/continuous/2026-10-31-to-G19/AF-082-baseline.json", "docs/execution/AF-081.md"],
+    verification: ["AF-082 assignment is unique; frozen NEXT-12 snapshot and saved dev baseline are unchanged; AF-081 is CODE_VERIFIED with recorded exact-title commit and remote readback; owner acceptance remains pending"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Before any test database write, validate this repository's isolated test PostgreSQL identity on 127.0.0.1:55433; no dev/source DB fallback or service stop"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "api-build",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugin-runtime/plugin-management.module.ts", "apps/api/src/plugins/aij-notification/notification-management.controller.ts", "apps/api/src/plugins/aij-notification/notification-management.dto.ts", "apps/api/src/plugins/aij-notification/notification-management.module.ts", "apps/api/src/plugins/aij-notification/notification-management.service.ts"],
+    verification: ["Nest API build compiles notification management before the HTTP integration test imports the built host; runtime delivery remains opt-in"],
+    effects: { writes: [".artifacts/", "apps/api/dist/"], services: [], testDatabase: false, uniqueWriter: false }
+  }],
+  steps: [{
+    id: "notification-config-postgresql-http",
+    kind: "node-test", timeoutMs: 420000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/notification-config.test.mjs"],
+    testFiles: ["scripts/verification/notification-config.test.mjs"],
+    files: ["scripts/verification/notification-config.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/database/seed.mjs", "scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "apps/api/src/plugin-runtime/plugin-management.module.ts", "apps/api/src/plugins/aij-notification/notification-management.controller.ts", "apps/api/src/plugins/aij-notification/notification-management.dto.ts", "apps/api/src/plugins/aij-notification/notification-management.module.ts", "apps/api/src/plugins/aij-notification/notification-management.service.ts", "apps/api/prisma/schema.prisma"],
+    verification: ["Actual isolated PostgreSQL and Nest HTTP on OS-selected loopback port; management endpoint exists with plugin runtime disabled; anonymous 401, reader 403, uninstalled-plugin write and unknown channel rejected; authorized manager sets/rotates/clears project-owned registered SecretRefs with optimistic versions; stale version, foreign-project ref, raw credential and unknown payload fields rejected; ScopedConfig plugin namespace/version/status and audit/configuration history persist without credential material; no notification Outbox event or external provider call"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433", "owned API host on OS-selected loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "notification-outbox-real-db-regression", kind: "node-test", timeoutMs: 420000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/notification-outbox.test.mjs"],
+    testFiles: ["scripts/verification/notification-outbox.test.mjs"],
+    files: ["scripts/verification/notification-outbox.test.mjs", "scripts/verification/runtime-fixture.mjs", "apps/api/src/plugins/aij-notification/notification-delivery.service.ts", "apps/api/src/plugin-runtime/plugin-management.module.ts", "apps/api/src/plugins/aij-notification/notification-management.module.ts", "apps/api/src/async-runtime/outbox.service.ts", "apps/api/src/async-runtime/job.service.ts"],
+    verification: ["Real AF-081 notification outbox/RuntimeJob/PostgreSQL integration still passes with the management module present; retries remain the sole delivery status and no live provider is called"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433", "owned API host on OS-selected loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "repository-lint", kind: "check", command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/plugin-runtime/plugin-management.module.ts", "apps/api/src/plugins/aij-notification/notification-management.controller.ts", "apps/api/src/plugins/aij-notification/notification-management.dto.ts", "apps/api/src/plugins/aij-notification/notification-management.module.ts", "apps/api/src/plugins/aij-notification/notification-management.service.ts", "scripts/database/seed.mjs", "scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/notification-config.preflight.mjs", "scripts/verification/notification-config.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository ESLint checks all AF-082 source, fixtures, tests and registration with zero warnings"], effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/plugin-runtime/plugin-management.module.ts", "apps/api/src/plugins/aij-notification/notification-management.controller.ts", "apps/api/src/plugins/aij-notification/notification-management.dto.ts", "apps/api/src/plugins/aij-notification/notification-management.module.ts", "apps/api/src/plugins/aij-notification/notification-management.service.ts", "scripts/verification/runtime-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/verification/rbac-fixture.mjs"],
+    verification: ["API production and test TypeScript plus Web workspace typecheck complete"], effects: artifactOnly
+  }, {
+    id: "tracked-diff-check", kind: "check", command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["apps/api/src/plugin-runtime/plugin-management.module.ts", "apps/api/src/plugins/aij-notification/notification-management.controller.ts", "apps/api/src/plugins/aij-notification/notification-management.dto.ts", "apps/api/src/plugins/aij-notification/notification-management.module.ts", "apps/api/src/plugins/aij-notification/notification-management.service.ts", "scripts/database/seed.mjs", "scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/notification-config.preflight.mjs", "scripts/verification/notification-config.test.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-082.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["Tracked AF-082 patch has no whitespace errors; pre-existing README/CURRENT_STATE/RELEASE_PROFILES/AF-081/remaining-workload changes are retained and excluded from the AF-082-only commit"], effects: artifactOnly
+  }]
+};

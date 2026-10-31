@@ -5,20 +5,23 @@ import { createAcceptance, migrate } from "../database/migration.mjs";
 import { acceptanceRecord, repositoryRoot, withDatabase } from "../database/connection.mjs";
 import { seedDatabase } from "../database/seed.mjs";
 import { authEnvironment, authKeys } from "./auth-support.mjs";
+import { prepareRbacFixture } from "./rbac-fixture.mjs";
 
 const require = createRequire(join(repositoryRoot, "apps/api/package.json"));
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-export async function createRuntimeFixture(task, { workerEnabled = false, enabledPlugins = [] } = {}) {
+export async function createRuntimeFixture(task, { workerEnabled = false, enabledPlugins = [], rbacFixture = false } = {}) {
   const lease = await createAcceptance("test", task);
   const migration = await migrate({ mode: "test", action: "deploy", acceptanceId: lease.id });
   assert.equal(migration.exitCode, 0, "new task-owned logical test database deploys only the local migration chain");
   const migrationStatus = await migrate({ mode: "test", action: "status", acceptanceId: lease.id });
   assert.equal(migrationStatus.exitCode, 0, "task database migration status is up to date before application writes");
-  const seeded = await seedDatabase({ mode: "test", acceptanceId: lease.id, generateCredentials: true, runtimeManagement: true });
+  const seeded = await seedDatabase({ mode: "test", acceptanceId: lease.id, generateCredentials: true, runtimeManagement: true,
+    ...(task === "AF-082" ? { adminUsers: true, configuration: true, secrets: true, pluginManagement: true } : {}) });
   assert.equal(seeded.status, "SEEDED");
   assert.equal(acceptanceRecord("test", lease.id).task, task);
   const credential = JSON.parse(await (await import("node:fs/promises")).readFile(seeded.credentials.file, "utf8"));
+  const roleFixture = rbacFixture ? await prepareRbacFixture(lease.id, task) : undefined;
   const key = authKeys(lease.id, task);
   const previousEnv = { ...process.env };
   for (const name of Object.keys(process.env)) delete process.env[name];
@@ -45,7 +48,7 @@ export async function createRuntimeFixture(task, { workerEnabled = false, enable
   const token = loginBody.data.accessToken;
   assert.ok(typeof token === "string" && token.length > 50);
   return {
-    task, lease, seeded, migrationStatus, credentialFile: seeded.credentials.file, keyFile: key.path, baseUrl, app, prisma, registry, jobs, outbox, token,
+    task, lease, seeded, migrationStatus, rbacFixture: roleFixture, credentialFile: seeded.credentials.file, keyFile: key.path, baseUrl, app, prisma, registry, jobs, outbox, token,
     request: async (path, { expected = 200, method = "GET", body, authorization = token } = {}) => {
       const response = await fetch(baseUrl + path, { method, headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...(authorization ? { authorization: "Bearer " + authorization } : {}) }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(8000) });
       const text = await response.text();

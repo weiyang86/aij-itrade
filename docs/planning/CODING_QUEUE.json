@@ -681,7 +681,7 @@
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G14-02/AF-081",
+    "currentCard": "G14-03/AF-082",
     "startedAt": "2026-10-31T00:53:15.577Z",
     "baseline": {
       "branch": "dev",
@@ -697,7 +697,9 @@
     "maxEffectiveEngineeringHoursPerCard": 4,
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
-    "nextBatchAuthorized": true
+    "nextBatchAuthorized": true,
+    "cardStatus": "CODE_VERIFIED_AWAITING_GIT_CLOSEOUT",
+    "currentCardStartedAt": "2026-10-31T02:08:31.225Z"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -705,7 +707,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "Complete AF-081 exact-title commit and fast-forward push, then continue NEXT-12 with G14-03/AF-082.",
+  "recommendedNextBatch": "After AF-082 exact-title commit and authorized fast-forward push/readback, continue NEXT-13 at G5-01; NEXT-12 owner acceptance remains pending.",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -2035,7 +2037,7 @@
         "G14-02",
         "G14-03"
       ],
-      "status": "AUTHORIZED_IN_PROGRESS",
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
       "estimateHours": {
         "low": 8,
         "high": 10
@@ -2057,12 +2059,11 @@
       "executionProgress": {
         "completed": [
           "G14-01/AF-080",
-          "G14-02/AF-081"
-        ],
-        "current": "G14-02/AF-081",
-        "remaining": [
+          "G14-02/AF-081",
           "G14-03/AF-082"
         ],
+        "current": null,
+        "remaining": [],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
       }
@@ -6343,7 +6344,7 @@
       "alias": "G14-03",
       "batch": "NEXT-12",
       "title": "通知配置状态API与权限集成",
-      "status": "AUTHORIZED_READY",
+      "status": "CODE_VERIFIED",
       "authorization": {
         "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
         "scope": [
@@ -6357,31 +6358,133 @@
       "executionRecord": "docs/execution/AF-082.md",
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "dataOwner": "apps/api/src/plugins/aij-notification (single notification owner) + existing AsyncRuntime/Outbox, SecretRef, AuditLog and Prisma owners",
-      "startedAt": null,
+      "startedAt": "2026-10-31T02:08:31.225Z",
       "baseline": {
         "branch": "dev",
-        "head": "6fffbd78988c81f637952fddec1614f2e1db57c2",
-        "evidence": ".artifacts/continuous/2026-10-31-to-G19/baseline.json"
+        "head": "f80a7eab54176ac126486db7bc58fcf1e4eb247f",
+        "evidence": ".artifacts/continuous/2026-10-31-to-G19/AF-082-baseline.json"
       },
       "verification": {
-        "status": "NOT_RUN",
-        "command": "pnpm run verify:task -- AF-082"
-      }
+        "status": "CODE_VERIFIED",
+        "command": "pnpm run verify:task -- AF-082",
+        "report": ".artifacts/verification/AF-082/run-pVmqnu/report.json",
+        "exitCode": 0,
+        "prerequisites": [
+          {
+            "id": "notification-config-baseline-and-dependency",
+            "exitCode": 0
+          },
+          {
+            "id": "test-database-target",
+            "exitCode": 0
+          },
+          {
+            "id": "api-build",
+            "exitCode": 0
+          }
+        ],
+        "steps": [
+          {
+            "id": "notification-config-postgresql-http",
+            "exitCode": 0,
+            "tests": 6,
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "notification-outbox-real-db-regression",
+            "exitCode": 0,
+            "tests": 6,
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "repository-lint",
+            "exitCode": 0
+          },
+          {
+            "id": "workspace-typecheck",
+            "exitCode": 0
+          },
+          {
+            "id": "tracked-diff-check",
+            "exitCode": 0
+          }
+        ],
+        "effectiveTests": {
+          "tests": 12,
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "qualityGates": {
+          "apiBuild": 0,
+          "lint": 0,
+          "typecheck": 0,
+          "diffCheck": 0
+        },
+        "keyAssertions": [
+          "Real Nest HTTP and isolated PostgreSQL notification configuration management passed",
+          "Anonymous 401 and ordinary reader 403; manager setup works while delivery runtime is disabled",
+          "Uninstalled plugin, unsupported channel, stale version, foreign/unregistered SecretRef, raw credential, and unknown DTO fields rejected without partial writes or secret echo",
+          "Project-scoped configuration version, ConfigurationChange and AuditLog rows persist for set/rotate/clear; no raw credential is stored and no Outbox/provider call occurs",
+          "AF-081 real PostgreSQL Outbox/RuntimeJob regression passed 6/6"
+        ],
+        "failedAttemptsRepaired": [
+          {
+            "report": ".artifacts/verification/AF-082/run-p4Qv7N/report.json",
+            "exitCode": 1,
+            "result": "Preflight compared the wrong snapshot hash property; corrected to snapshotSha256."
+          },
+          {
+            "report": ".artifacts/verification/AF-082/run-b7kd6Y/report.json",
+            "exitCode": 3,
+            "result": "Sandbox denied the isolated test DB socket; rechecked through the authorized local execution path."
+          },
+          {
+            "report": ".artifacts/verification/AF-082/run-bklJtB/report.json",
+            "exitCode": 1,
+            "result": "AF-082 was missing from the protected acceptance task allowlist; registered it and reran."
+          },
+          {
+            "report": ".artifacts/verification/AF-082/run-cD3Y0Y/report.json",
+            "exitCode": 1,
+            "result": "RBAC fixture preparation ran after environment sanitization; reordered preparation and reran."
+          },
+          {
+            "report": ".artifacts/verification/AF-082/run-3Srtxo/report.json",
+            "exitCode": 1,
+            "result": "HTTP test path omitted leading slash and resolved under /apiadmin; corrected paths and reran."
+          },
+          {
+            "report": ".artifacts/verification/AF-082/run-Bc3uPY/report.json",
+            "exitCode": 1,
+            "result": "Lint found an unused test variable after integrations passed; removed it and reran complete verification."
+          }
+        ],
+        "finishedAt": "2026-10-31T02:25:32.145Z"
+      },
+      "completedAt": "2026-10-31T02:25:32.145Z"
     }
   ],
   "nextCardCandidate": {
     "batch": "NEXT-12",
-    "alias": "G14-02",
-    "formalTaskId": "AF-081",
-    "title": "通知Outbox投递幂等与重试",
-    "status": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
+    "alias": "G14-03",
+    "formalTaskId": "AF-082",
+    "title": "通知配置状态API与权限集成",
+    "status": "CODE_VERIFIED_AWAITING_GIT_CLOSEOUT",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
-    "dependency": "AF-080 CODE_VERIFIED",
-    "scope": "Notification Outbox consumer, idempotency, retry/backoff and delivery status owner using the existing AsyncRuntime/Outbox.",
-    "verification": "Registered real isolated PostgreSQL/queue tests and applicable quality gates; no live notification provider.",
-    "gitStatus": "AF-080 committed and fast-forward pushed; AF-081 CODE_VERIFIED, isolated commit/push pending"
+    "dependency": "AF-081 CODE_VERIFIED, committed and fast-forward pushed",
+    "scope": "Notification configuration/status API and RBAC integration using existing notification, plugin lifecycle, SecretRef and configuration owners.",
+    "verification": "Registered real HTTP/PostgreSQL success and rejection paths; no real email/SMS/provider call.",
+    "gitStatus": "AF-082 verification passed; exact-title card commit and authorized fast-forward push/readback pending."
   },
-  "nextAuthorizedWork": "G14-02/AF-081 is CODE_VERIFIED; finish its isolated commit and safe fast-forward push before G14-03/AF-082.",
+  "nextAuthorizedWork": "AF-082 CODE_VERIFIED; exact-title card commit and authorized fast-forward push/readback remain before NEXT-13; owner acceptance remains pending.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -6504,8 +6607,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T09:17:01+08:00",
-  "updatedAt": "2026-10-31T09:23:31+08:00",
+  "statusUpdatedAt": "2026-10-31T02:25:32.145Z",
+  "updatedAt": "2026-10-31T02:25:32.145Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
