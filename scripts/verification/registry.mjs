@@ -3379,3 +3379,58 @@ taskRegistry["AF-085"] = {
     verification: ["AF-085 source/document patch has no whitespace errors; inherited changes are preserved and excluded from the card-only commit"], effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-086"] = {
+  title: "真实 DB/HTTP/浏览器注册→验证→登录→找回闭环",
+  prerequisites: [{
+    id: "client-auth-web-flow-baseline",
+    command: [process.execPath, "scripts/verification/client-auth-web-flow.preflight.mjs"],
+    files: ["scripts/verification/client-auth-web-flow.preflight.mjs", "docs/planning/CODING_QUEUE.json", ".artifacts/continuous/2026-10-31-to-G19/queue-start.json", ".artifacts/continuous/2026-10-31-to-G19/AF-086-baseline.json", "docs/execution/AF-086.md"],
+    verification: ["Unique G5-04/AF-086 assignment, frozen NEXT-12-to-G19 scope, dev baseline, predecessor code verification and pending owner acceptance match the saved evidence"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Before any writes, verify this repository's local test PostgreSQL identity at 127.0.0.1:55433; no dev/source database fallback or service stop"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433"], testDatabase: true, uniqueWriter: false }
+  }],
+  steps: [{
+    id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/client-auth/client-auth.controller.ts", "apps/api/src/client-auth/client-auth.service.ts", "apps/api/src/client-auth/client-auth-notification.adapter.ts", "apps/api/src/client-auth/dto.ts", "apps/api/src/bootstrap.ts"],
+    verification: ["Build the existing Nest ClientAuth API owner before importing its compiled routes; do not create an API mirror"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "client-auth-web-flow-postgresql-http", kind: "node-test", timeoutMs: 720000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/client-auth-web-flow.test.mjs"],
+    testFiles: ["scripts/verification/client-auth-web-flow.test.mjs"],
+    files: ["scripts/verification/client-auth-web-flow.test.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/database/connection.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "apps/api/prisma/schema.prisma", "apps/api/src/client-auth/client-auth.controller.ts", "apps/api/src/client-auth/client-auth.service.ts", "apps/api/src/client-auth/client-auth-notification.adapter.ts", "apps/api/src/client-auth/client-auth.security.ts", "apps/api/src/client-auth/dto.ts"],
+    verification: ["Real AF-086-owned PostgreSQL acceptance database, deploy/status, seed and Nest HTTP on OS-selected loopback: invalid privilege fields and duplicate account, pending-login reject, verification token replay reject, HttpOnly/SameSite cookie and /me success, password reset/revocation/old-password reject/new-password success, audit and response redaction. Test notification adapter only; no real mail/SMS/provider call"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433", "owned AF-086 Nest HTTP host on OS-selected loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "client-auth-web-route-http", kind: "node-test", timeoutMs: 720000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/client-auth-web-routes.test.mjs"],
+    testFiles: ["scripts/verification/client-auth-web-routes.test.mjs"],
+    files: ["scripts/verification/client-auth-web-routes.test.mjs", "apps/web/next.config.mjs", "apps/web/app/client/login/page.tsx", "apps/web/app/client/register/page.tsx", "apps/web/app/client/verify-email/page.tsx", "apps/web/app/client/forgot-password/page.tsx", "apps/web/app/client/reset-password/page.tsx", "apps/web/app/components/client-workspaces.tsx"],
+    verification: ["Start a real isolated Next Web consumer on an OS-selected loopback port and GET all five customer-auth routes; assert 200, rendered headings and Next document marker; no fixed 3655/3656 listener is stopped or used for writes"],
+    effects: { writes: [".artifacts/", ".local-data/projects/", "apps/web/.next-af086-routes-wp/"], services: ["owned AF-086 Next Web HTTP host on OS-selected loopback port"], testDatabase: false, uniqueWriter: false }
+  }, {
+    id: "isolated-web-production-build", kind: "check",
+    command: [process.execPath, "scripts/verification/web-build-isolated.mjs", "AF-086"],
+    files: ["scripts/verification/web-build-isolated.mjs", "apps/web/next.config.mjs", "apps/web/app/components/client-workspaces.tsx", "apps/web/app/client/login/page.tsx", "apps/web/app/client/register/page.tsx", "apps/web/app/client/verify-email/page.tsx", "apps/web/app/client/forgot-password/page.tsx", "apps/web/app/client/reset-password/page.tsx"],
+    verification: ["Production Next build of the actual @aij/web workspace into isolated .next-af086 output; no publish or deployment"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/web/.next-af086/"] }
+  }, {
+    id: "repository-lint", kind: "check", command: ["pnpm", "run", "lint"],
+    files: [".gitignore", "apps/web/app/components/client-workspaces.tsx", "apps/web/app/globals.css", "apps/web/app/client/register/page.tsx", "apps/web/app/client/verify-email/page.tsx", "apps/web/app/client/forgot-password/page.tsx", "apps/web/app/client/reset-password/page.tsx", "scripts/verification/client-auth-web-flow.preflight.mjs", "scripts/verification/client-auth-web-flow.test.mjs", "scripts/verification/client-auth-web-routes.test.mjs", "scripts/verification/registry.mjs", "scripts/runtime-environment.cjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/verification/auth-support.mjs", "scripts/verification/web-build-isolated.mjs"],
+    verification: ["Repository lint exits zero and covers AF-086 Web pages, real DB/HTTP and route tests, runner registration, ignore rules and acceptance allowlists; Next's app-router pages-directory hint is non-fatal and no lint error is reported"], effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", command: ["pnpm", "run", "typecheck"],
+    files: ["apps/web/app/components/client-workspaces.tsx", "apps/web/app/client/register/page.tsx", "apps/web/app/client/verify-email/page.tsx", "apps/web/app/client/forgot-password/page.tsx", "apps/web/app/client/reset-password/page.tsx", "apps/api/src/client-auth/client-auth.controller.ts", "apps/api/src/client-auth/client-auth.service.ts"],
+    verification: ["Workspace API production/test TypeScript and Web TypeScript complete"], effects: artifactOnly
+  }, {
+    id: "tracked-diff-check", kind: "check", command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: [".gitignore", "apps/web/app/components/client-workspaces.tsx", "apps/web/app/globals.css", "apps/web/app/client/register/page.tsx", "apps/web/app/client/verify-email/page.tsx", "apps/web/app/client/forgot-password/page.tsx", "apps/web/app/client/reset-password/page.tsx", "scripts/verification/client-auth-web-flow.preflight.mjs", "scripts/verification/client-auth-web-flow.test.mjs", "scripts/verification/client-auth-web-routes.test.mjs", "scripts/verification/registry.mjs", "scripts/runtime-environment.cjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/verification/auth-support.mjs", "scripts/verification/web-build-isolated.mjs", "docs/execution/AF-086.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["AF-086 whitespace validation passes; inherited documentation diffs remain outside the card-only commit"], effects: artifactOnly
+  }]
+};

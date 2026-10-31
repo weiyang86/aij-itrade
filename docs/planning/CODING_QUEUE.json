@@ -675,11 +675,12 @@
   "activeRun": {
     "batch": "NEXT-13",
     "authorizedCards": [
-      "G5-03/AF-085"
+      "G5-03/AF-085",
+      "G5-04/AF-086"
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": null,
+    "currentCard": "G5-04/AF-086",
     "startedAt": "2026-10-31T00:53:15.577Z",
     "baseline": {
       "branch": "dev",
@@ -696,10 +697,10 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
-    "currentCardStartedAt": "2026-10-31T08:20:11Z",
-    "cardStatus": "GIT_CLOSEOUT_COMPLETE_OWNER_ACCEPTANCE_PENDING",
-    "lastCompletedCard": "G5-03/AF-085",
-    "lastCompletedAt": "2026-10-31T08:51:48.607Z"
+    "currentCardStartedAt": "2026-10-31T09:06:54.972Z",
+    "cardStatus": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
+    "lastCompletedCard": "G5-04/AF-086",
+    "lastCompletedAt": "2026-10-31T14:51:58.375Z"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -7143,21 +7144,134 @@
         },
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
       }
+    },
+    {
+      "formalTaskId": "AF-086",
+      "alias": "G5-04",
+      "batch": "NEXT-13",
+      "title": "真实 DB/HTTP/浏览器注册→验证→登录→找回闭环",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+        "scope": [
+          "G5-04"
+        ],
+        "formalTaskId": "AF-086",
+        "prerequisites": [
+          "AF-080 CODE_VERIFIED",
+          "AF-081 CODE_VERIFIED",
+          "AF-082 CODE_VERIFIED",
+          "AF-083 CODE_VERIFIED",
+          "AF-084 CODE_VERIFIED",
+          "AF-085 CODE_VERIFIED"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-086.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "apps/api/src/client-auth/** (existing API/service/database owner); apps/web/app/client/** and apps/web/app/components/client-workspaces.tsx (Web consumer only)",
+      "startedAt": "2026-10-31T09:06:54.972Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "d5a3a1d8cfcea0949d600ec95906f2101c821880",
+        "originDevTracking": "d5a3a1d8cfcea0949d600ec95906f2101c821880",
+        "evidence": ".artifacts/continuous/2026-10-31-to-G19/AF-086-baseline.json",
+        "inheritedPaths": [
+          "README.md",
+          "docs/current/CURRENT_STATE.md",
+          "docs/current/RELEASE_PROFILES.md",
+          "docs/execution/AF-081.md",
+          "docs/planning/AIJ_REMAINING_WORK_INDEX.md",
+          "docs/planning/CODING_QUEUE.json",
+          "docs/planning/REMAINING_WORKLOAD.md"
+        ]
+      },
+      "verification": {
+        "status": "CODE_VERIFIED",
+        "command": "pnpm run verify:task -- AF-086",
+        "report": ".artifacts/verification/AF-086/run-mMMUZd/report.json",
+        "exitCode": 0,
+        "prerequisites": [
+          {
+            "id": "client-auth-web-flow-baseline",
+            "exitCode": 0
+          },
+          {
+            "id": "test-database-target",
+            "exitCode": 0
+          }
+        ],
+        "steps": [
+          {
+            "id": "api-build",
+            "exitCode": 0
+          },
+          {
+            "id": "client-auth-web-flow-postgresql-http",
+            "exitCode": 0,
+            "tests": 6,
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "client-auth-web-route-http",
+            "exitCode": 0,
+            "tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "isolated-web-production-build",
+            "exitCode": 0
+          },
+          {
+            "id": "repository-lint",
+            "exitCode": 0,
+            "note": "Non-fatal Next app-router pages-directory hint only"
+          },
+          {
+            "id": "workspace-typecheck",
+            "exitCode": 0
+          },
+          {
+            "id": "tracked-diff-check",
+            "exitCode": 0
+          }
+        ]
+      },
+      "inheritedPaths": [
+        "README.md",
+        "docs/current/CURRENT_STATE.md",
+        "docs/current/RELEASE_PROFILES.md",
+        "docs/execution/AF-081.md",
+        "docs/planning/AIJ_REMAINING_WORK_INDEX.md",
+        "docs/planning/CODING_QUEUE.json",
+        "docs/planning/REMAINING_WORKLOAD.md"
+      ],
+      "completedAt": "2026-10-31T14:51:58.375Z",
+      "git": {
+        "status": "PENDING_CARD_COMMIT_AND_PUSH",
+        "commit": null,
+        "push": null
+      }
     }
   ],
   "nextCardCandidate": {
     "batch": "NEXT-13",
     "alias": "G5-04",
-    "formalTaskId": "ALLOCATE_AFTER_REGISTRY_CHECK",
+    "formalTaskId": "AF-086",
     "title": "真实 DB/HTTP/浏览器注册→验证→登录→找回闭环",
-    "status": "AUTHORIZED_READY",
+    "status": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
-    "dependency": "G5-01/AF-083, G5-02/AF-084, G5-03/AF-085 CODE_VERIFIED; owner acceptance remains pending",
-    "scope": "Integrate existing customer register/email verification/login/password-reset contracts in the actual Web consumer; no real external message delivery claim.",
-    "verification": "Real DB/HTTP/browser success and rejection; synthetic fixtures only; owner-triggered live mail remains pending.",
-    "gitStatus": "AF-085 committed and pushed to origin/dev; run collision scan before assigning G5-04."
+    "dependency": "AF-080 through AF-085 CODE_VERIFIED; owner acceptance remains pending",
+    "scope": "Integrate existing customer register/email verification/login/password-reset contracts into the actual Web consumer; keep provider live delivery unclaimed.",
+    "verification": "Real isolated DB/HTTP 6/6, Next route HTTP 1/1 across five pages, production Web build, lint/typecheck and diff-check all exit 0; latest report is run-mMMUZd. Live email delivery remains unclaimed.",
+    "gitStatus": "Card commit and fast-forward push pending; inherited documentation diffs remain excluded."
   },
-  "nextAuthorizedWork": "NEXT-13 / G5-04 is next after AF-085 commit/push; dependencies G5-01/AF-083 through G5-03/AF-085 are CODE_VERIFIED. Assign a unique formal AF ID before starting.",
+  "nextAuthorizedWork": "AF-086 is CODE_VERIFIED; finish its isolated card commit and safe fast-forward push, then continue NEXT-14 / G6-05 in frozen queue order after collision-checking the next AF id.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -7171,7 +7285,8 @@
     "ids": {
       "G5-01": "AF-083",
       "G5-02": "AF-084",
-      "G5-03": "AF-085"
+      "G5-03": "AF-085",
+      "G5-04": "AF-086"
     }
   },
   "ownerAcceptanceRecords": [
@@ -7310,10 +7425,18 @@
       "ids": {
         "G5-03": "AF-085"
       }
+    },
+    {
+      "batch": "NEXT-13",
+      "assignedAt": "2026-10-31T09:06:54.972Z",
+      "source": "负责人持续开发至G19授权；NEXT-13/G5-04在 formalTaskIdAssignments、taskExecutions、docs/execution、registry 和全仓任务记录检索均未占用 AF-086；前置 G5-01/02/03 与 NEXT-12 均 CODE_VERIFIED。",
+      "ids": {
+        "G5-04": "AF-086"
+      }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T08:51:48.607Z",
-  "updatedAt": "2026-10-31T08:51:48.607Z",
+  "statusUpdatedAt": "2026-10-31T14:51:58.375Z",
+  "updatedAt": "2026-10-31T14:51:58.375Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",

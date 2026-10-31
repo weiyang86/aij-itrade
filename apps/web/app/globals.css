@@ -81,6 +81,8 @@ a { color: #315b3a; text-underline-offset: 4px; }
 .client-principal { display: grid; gap: 6px; border-block: 1px solid #e2e7df; padding: 18px 0; margin: 18px 0; overflow-wrap: anywhere; }
 .client-principal span, .client-auth-frame .auth-help { color: #657161; font-size: 13px; }
 .client-login-actions { display: grid; gap: 10px; }
+.client-auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 18px; font-size: 13px; }
+.client-auth-links a { color: #315b3a; text-decoration: underline; text-underline-offset: 3px; }
 .client-workspace-frame { min-height: 100svh; background: #f7f8f5; }
 .client-workspace-topbar { min-height: 76px; padding: 12px max(24px, calc((100vw - 1360px) / 2)); display: flex; align-items: center; justify-content: space-between; gap: 20px; background: #fff; border-bottom: 1px solid #d5dcd1; }
 .client-workspace-topbar .auth-brand { font-size: 25px; }

@@ -1,11 +1,12 @@
-# 当前执行状态（2026-10-31 NEXT-13 / AF-085）
+# 当前执行状态（2026-10-31 NEXT-13 / AF-086）
 
-## 最新状态：AF-085 客户密码重设已代码验证、提交并推送
+## 最新状态：AF-086 客户注册、验证、登录与找回已代码验证；Git 收尾中
 
-NEXT-13 / G5-03 / AF-085 通过最终注册校验 `pnpm run verify:task -- AF-085`，报告 `.artifacts/verification/AF-085/run-W2jDGT/report.json`，exit 0，22/22 测试通过，API build、lint、typecheck 和 diff check 均通过。真实隔离 PostgreSQL/Nest HTTP 覆盖注册与邮箱验证回归、密码重设令牌、密码更新、跨 namespace 会话/令牌撤销、旧凭据拒绝及审计去敏。无 Schema/migration 变化，未发送真实邮件。
+NEXT-13 / G5-04 / AF-086 的最终 `pnpm run verify:task -- AF-086` exit 0，报告 `.artifacts/verification/AF-086/run-mMMUZd/report.json`。真实 PostgreSQL/Nest HTTP 6/6、Next 五个客户认证路由真实 HTTP 1/1、隔离 Web production build、lint、typecheck 和 diff check 全通过。浏览器只读 smoke 查看了注册、验证、忘记密码和无令牌重设页；没有在浏览器输入/更改凭据或触发真实邮件。无 Schema/migration/API owner 变化；未发送真实邮件或短信。负责人统一验收/接收仍待执行。
 
-AF-085 按队列标题提交 `2ec77d22e8be324ca5ac88758d8a58779c5fe33b`，从 `7a3ce076172272caf17e1d897bc8497b2518e978` 快进推送；推送后 `origin/dev` 回读一致。负责人统一验收/接收仍待执行。下一候选 G5-04「真实 DB/HTTP/浏览器注册→验证→登录→找回闭环」，正式编号冲突扫描后分配。
+AF-086 基线为 `dev @ d5a3a1d8cfcea0949d600ec95906f2101c821880`；live `origin/dev` 读取成功且与基线一致。正在按卡片隔离执行记录、队列和代码提交，随后普通快进推送；继承的 README、CURRENT_STATE、RELEASE_PROFILES、AF-081、剩余工作索引、队列与工作量文档差异必须保留且排除在卡片提交外。下一候选为 NEXT-14 / G6-05「客户列表、状态、会话/同意只读页面」，在 AF-086 Git 收尾后检查正式 AF 编号并继续。
 
+AF-086 本机视觉 smoke 临时地址 `http://127.0.0.1:43686/client/register` 已停止，不是持久人工服务。真实邮件/账号凭据由负责人本机安全操作；AF-025-A 与其他历史接收状态不由本卡改写。
 此处之后的既有正文为历史状态快照，保留供审计；其中旧的“当前卡”不覆盖本节。
 
 # 历史状态快照（2026-10-31 NEXT-12 / AF-081）

@@ -105,8 +105,136 @@ export function ClientLogin() {
         <Form.Item label="密码" name="password" rules={[{ required: true, message: "请输入密码" }]}><Input.Password autoComplete="current-password" maxLength={72} disabled={busy} /></Form.Item>
         <Button type="primary" htmlType="submit" block loading={busy}>登录</Button>
       </Form>
-      <p className="auth-help">账号由项目负责人或 Workspace 管理员提供。</p>
+      <nav className="client-auth-links" aria-label="客户账号操作">
+        <Link href="/client/register">创建客户账号</Link>
+        <Link href="/client/forgot-password">忘记密码</Link>
+      </nav>
+      <p className="auth-help">注册后需完成邮箱验证；邮件链接只在本项目中使用。</p>
     </>}
+  </div></AuthFrame>;
+}
+
+function AuthFormFeedback({ error, notice }: { error: string; notice: string }) {
+  return <>{error && <Alert role="alert" className="auth-alert" type="error" showIcon title={error} />}{notice && <Alert role="status" className="auth-alert" type="success" showIcon title={notice} />}</>;
+}
+
+export function ClientRegister() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  async function submit(values: { email: string; nickname: string; password: string }) {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await clientApi("/client/auth/register", { method: "POST", body: JSON.stringify(values) });
+      await clientApi("/client/auth/email/verification/request", { method: "POST", body: JSON.stringify({ email: values.email }) });
+      setNotice("如果该邮箱可以注册，系统已接受请求。请查看邮箱中的验证链接；也可以在此重新请求验证邮件。");
+    } catch (failure) { setError(clientRequestMessage(failure)); }
+    finally { setBusy(false); }
+  }
+  return <AuthFrame><div className="auth-card">
+    <p className="auth-kicker">客户账号</p><h2>创建账号</h2><p className="auth-description">验证邮箱后即可登录。注册不会自动加入 Workspace 或获得管理权限。</p>
+    <AuthFormFeedback error={error} notice={notice} />
+    <Form name="client-register" layout="vertical" onFinish={submit} requiredMark={false} autoComplete="on">
+      <Form.Item label="邮箱" name="email" rules={[{ required: true, message: "请输入邮箱" }, { type: "email", message: "请输入有效邮箱" }]}><Input autoComplete="email" maxLength={254} disabled={busy} /></Form.Item>
+      <Form.Item label="昵称" name="nickname" rules={[{ required: true, message: "请输入昵称" }, { whitespace: true, message: "昵称不能为空" }, { max: 50, message: "昵称不能超过 50 个字符" }]}><Input autoComplete="nickname" maxLength={50} disabled={busy} /></Form.Item>
+      <Form.Item label="密码" name="password" rules={[{ required: true, message: "请输入密码" }, { pattern: /^(?=.*[A-Za-z])(?=.*\d)[^\s]{8,72}$/, message: "密码需为 8–72 位，并同时包含字母和数字" }]}><Input.Password autoComplete="new-password" maxLength={72} disabled={busy} /></Form.Item>
+      <Button type="primary" htmlType="submit" block loading={busy}>注册并请求邮箱验证</Button>
+    </Form>
+    <nav className="client-auth-links" aria-label="返回登录"><Link href="/client/login">已有账号？登录</Link><Link href="/client/verify-email">重新请求验证邮件</Link></nav>
+  </div></AuthFrame>;
+}
+
+function consumeFragmentToken(): string {
+  const token = new URLSearchParams(window.location.hash.slice(1)).get("token") || "";
+  if (window.location.hash) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  return token;
+}
+
+export function ClientEmailVerification() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [form] = Form.useForm();
+  useEffect(() => {
+    const token = consumeFragmentToken();
+    if (!token) return;
+    queueMicrotask(() => {
+      setBusy(true);
+      void clientApi("/client/auth/email/verification/confirm", { method: "POST", body: JSON.stringify({ token }) })
+        .then(() => setNotice("邮箱验证完成，现在可以登录。"))
+        .catch(failure => setError(clientRequestMessage(failure)))
+        .finally(() => setBusy(false));
+    });
+  }, []);
+  async function resend(values: { email: string }) {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await clientApi("/client/auth/email/verification/request", { method: "POST", body: JSON.stringify(values) });
+      setNotice("如果该邮箱需要验证，系统已接受请求。请检查邮箱或稍后重试。"); form.resetFields();
+    } catch (failure) { setError(clientRequestMessage(failure)); }
+    finally { setBusy(false); }
+  }
+  return <AuthFrame><div className="auth-card">
+    <p className="auth-kicker">邮箱验证</p><h2>验证客户邮箱</h2><p className="auth-description">验证链接仅在当前项目中有效，处理后会从地址栏移除。</p>
+    {busy && <div role="status" className="auth-loading"><Spin /><span>正在验证邮箱…</span></div>}
+    <AuthFormFeedback error={error} notice={notice} />
+    {!busy && !notice && <Form form={form} name="client-verification-request" layout="vertical" onFinish={resend} requiredMark={false}>
+      <Form.Item label="邮箱" name="email" rules={[{ required: true, message: "请输入邮箱" }, { type: "email", message: "请输入有效邮箱" }]}><Input autoComplete="email" maxLength={254} /></Form.Item>
+      <Button type="primary" htmlType="submit" block loading={busy}>重新请求验证邮件</Button>
+    </Form>}
+    <nav className="client-auth-links" aria-label="登录导航"><Link href="/client/login">返回登录</Link><Link href="/client/register">创建账号</Link></nav>
+  </div></AuthFrame>;
+}
+
+export function ClientPasswordResetRequest() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [form] = Form.useForm();
+  async function submit(values: { email: string }) {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await clientApi("/client/auth/password/reset/request", { method: "POST", body: JSON.stringify(values) });
+      setNotice("如果该邮箱对应可用账号，系统已接受重设请求。请检查邮箱中的链接。"); form.resetFields();
+    } catch (failure) { setError(clientRequestMessage(failure)); }
+    finally { setBusy(false); }
+  }
+  return <AuthFrame><div className="auth-card">
+    <p className="auth-kicker">客户账号</p><h2>找回密码</h2><p className="auth-description">无论账号状态如何，系统都会使用相同的公开反馈。</p>
+    <AuthFormFeedback error={error} notice={notice} />
+    <Form form={form} name="client-password-reset-request" layout="vertical" onFinish={submit} requiredMark={false}>
+      <Form.Item label="注册邮箱" name="email" rules={[{ required: true, message: "请输入邮箱" }, { type: "email", message: "请输入有效邮箱" }]}><Input autoComplete="email" maxLength={254} disabled={busy} /></Form.Item>
+      <Button type="primary" htmlType="submit" block loading={busy}>请求重设链接</Button>
+    </Form>
+    <nav className="client-auth-links" aria-label="登录导航"><Link href="/client/login">返回登录</Link><Link href="/client/register">创建账号</Link></nav>
+  </div></AuthFrame>;
+}
+
+export function ClientPasswordResetConfirm() {
+  const [form] = Form.useForm();
+  const [token, setToken] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  useEffect(() => { queueMicrotask(() => setToken(consumeFragmentToken())); }, []);
+  async function submit(values: { password: string }) {
+    if (!token) { setError("重设链接缺失或已失效，请重新请求。"); return; }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await clientApi("/client/auth/password/reset/confirm", { method: "POST", body: JSON.stringify({ token, newPassword: values.password }) });
+      setToken(""); form.resetFields(); setNotice("密码已更新。请使用新密码重新登录；其他现有会话已撤销。");
+    } catch (failure) { setError(clientRequestMessage(failure)); }
+    finally { setBusy(false); }
+  }
+  return <AuthFrame><div className="auth-card">
+    <p className="auth-kicker">客户账号</p><h2>设置新密码</h2><p className="auth-description">重设链接只会从地址片段读取，提交后会立即从地址栏移除。</p>
+    <AuthFormFeedback error={error} notice={notice} />
+    {token && !notice ? <Form form={form} name="client-password-reset-confirm" layout="vertical" onFinish={submit} requiredMark={false}>
+      <Form.Item label="新密码" name="password" rules={[{ required: true, message: "请输入新密码" }, { pattern: /^(?=.*[A-Za-z])(?=.*\d)[^\s]{8,72}$/, message: "密码需为 8–72 位，并同时包含字母和数字" }]}><Input.Password autoComplete="new-password" maxLength={72} disabled={busy} /></Form.Item>
+      <Form.Item label="确认新密码" name="confirmation" dependencies={["password"]} rules={[{ required: true, message: "请再次输入新密码" }, ({ getFieldValue }) => ({ validator(_, value) { return !value || getFieldValue("password") === value ? Promise.resolve() : Promise.reject(new Error("两次密码输入不一致")); } })]}><Input.Password autoComplete="new-password" maxLength={72} disabled={busy} /></Form.Item>
+      <Button type="primary" htmlType="submit" block loading={busy}>更新密码</Button>
+    </Form> : !notice && <p role="status">重设链接不可用，请重新请求。</p>}
+    <nav className="client-auth-links" aria-label="登录导航"><Link href="/client/login">返回登录</Link><Link href="/client/forgot-password">重新请求链接</Link></nav>
   </div></AuthFrame>;
 }
 
