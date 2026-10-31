@@ -3709,3 +3709,112 @@ taskRegistry["AF-089"] = {
     effects: artifactOnly
   }]
 };
+
+const clientRoleBrowserFiles = [
+  "apps/web/next.config.mjs",
+  "apps/web/app/auth/clients/page.tsx",
+  "apps/web/app/components/admin-client-directory.tsx",
+  "apps/web/app/components/admin-shell.tsx",
+  "apps/api/src/admin-clients/admin-client-directory.controller.ts",
+  "apps/api/src/admin-clients/admin-client-directory.dto.ts",
+  "apps/api/src/admin-clients/admin-client-directory.service.ts",
+  "apps/api/src/auth/auth.controller.ts",
+  "scripts/runtime-environment.cjs",
+  "scripts/database/migration.mjs",
+  "scripts/database/seed.mjs",
+  "scripts/verification/auth-support.mjs",
+  "scripts/verification/ui2-fixture.mjs",
+  "scripts/verification/web-build-isolated.mjs",
+  "scripts/verification/g6-role-browser.preflight.mjs",
+  "scripts/verification/g6-role-browser.test.mjs",
+  "scripts/verification/web-test-api-url-policy.test.mjs",
+  "scripts/verification/g6-session-consent.test.mjs",
+  "scripts/verification/registry.mjs",
+  "docs/execution/AF-090.md",
+  "docs/planning/CODING_QUEUE.json"
+];
+const clientRoleBrowserEffects = {
+  writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/", "apps/web/.next-af090/"],
+  services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433", "owned AF-090 Nest API on OS-selected loopback", "owned AF-090 Next/Web proxy on OS-selected loopback"],
+  testDatabase: true,
+  uniqueWriter: false
+};
+taskRegistry["AF-090"] = {
+  title: "权限矩阵、客户角色浏览器验收和信息去敏",
+  prerequisites: [{
+    id: "g6-role-browser-baseline-dependencies",
+    command: [process.execPath, "scripts/verification/g6-role-browser.preflight.mjs"],
+    files: ["scripts/verification/g6-role-browser.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-087.md", "docs/execution/AF-088.md", "docs/execution/AF-089.md", ".artifacts/continuous/2026-10-31-to-G19/queue-start.json", ".artifacts/continuous/2026-10-31-to-G19/AF-090-baseline.json"],
+    verification: ["AF-090 collision scan and frozen queue hash match; G6-05/06/07 are CODE_VERIFIED and pushed; all owner acceptances remain pending; current dev/HEAD matches saved baseline"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Validate this repository's test PostgreSQL identity before writes; migration and fixture writes use only a new AF-090 acceptance database; do not stop PostgreSQL or use dev/source targets"],
+    effects: { ...artifactOnly, writes: [".artifacts/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433"], testDatabase: true }
+  }],
+  steps: [{
+    id: "api-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: clientRoleBrowserFiles.filter(file => file.startsWith("apps/api/")),
+    verification: ["Build the existing AdminClientDirectory/Auth owners and existing API Guard; no parallel customer/session Service is introduced"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "test-api-url-policy",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/web-test-api-url-policy.test.mjs"],
+    testFiles: ["scripts/verification/web-test-api-url-policy.test.mjs"],
+    files: ["apps/web/next.config.mjs", "scripts/verification/web-test-api-url-policy.test.mjs"],
+    verification: ["Same-origin /api override is accepted only for APP_ENV=test; production/development and external-origin overrides are rejected"],
+    effects: artifactOnly
+  }, {
+    id: "isolated-web-production-build",
+    kind: "check",
+    timeoutMs: 600000,
+    command: [process.execPath, "scripts/verification/web-build-isolated.mjs", "AF-090"],
+    files: ["scripts/verification/web-build-isolated.mjs", "apps/web/next.config.mjs", "apps/web/app/auth/clients/page.tsx", "apps/web/app/components/admin-client-directory.tsx", "apps/web/app/components/admin-shell.tsx", "packages/ui/src/index.ts"],
+    verification: ["Actual Next production build for /auth/clients; same-origin /api override is allowed only for APP_ENV=test and writes to isolated apps/web/.next-af090"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/web/.next-af090/"] }
+  }, {
+    id: "customer-role-browser-postgresql-http",
+    kind: "node-test",
+    timeoutMs: 900000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/g6-role-browser.test.mjs"],
+    testFiles: ["scripts/verification/g6-role-browser.test.mjs"],
+    files: clientRoleBrowserFiles.filter(file => file !== "docs/execution/AF-090.md" && file !== "docs/planning/CODING_QUEUE.json"),
+    verification: ["Real AF-090 PostgreSQL, Admin auth/Guard HTTP and production Web route: manager login/list 200, ordinary role direct API 403, permission-filtered menu, browser manager sees masked client data, ordinary browser sees the restricted page without calling the protected list API, logout succeeds, synthetic email/password/session/device/IP/consent digest canaries stay out of all projections; the test waits for run-bound actual CUA observation before closing its listeners"],
+    effects: clientRoleBrowserEffects
+  }, {
+    id: "scoped-session-consent-regression",
+    kind: "node-test",
+    timeoutMs: 720000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/g6-session-consent.test.mjs"],
+    testFiles: ["scripts/verification/g6-session-consent.test.mjs"],
+    files: ["scripts/verification/g6-session-consent.test.mjs", "scripts/verification/auth-support.mjs", "scripts/verification/ui2-fixture.mjs", "apps/api/src/admin-clients/admin-client-directory.service.ts", "apps/api/src/client-auth/client-auth.service.ts", "apps/api/src/auth/auth.service.ts"],
+    verification: ["Re-run prior real PostgreSQL/API assertions: session revoke remains limited to one member and current project; foreign-project/parallel sessions remain active; consent history is traceable while hashes/digest and credentials remain redacted"],
+    effects: clientRoleBrowserEffects
+  }, {
+    id: "repository-lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: clientRoleBrowserFiles,
+    verification: ["ESLint validates the test-only Web config guard, role fixture, real browser harness, API sources and registration without warnings"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: clientRoleBrowserFiles.filter(file => /\.(?:ts|tsx|cts)$/.test(file)),
+    verification: ["API production/test and Web TypeScript compile for the actual customer admin route and API consumer"],
+    effects: artifactOnly
+  }, {
+    id: "card-diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: clientRoleBrowserFiles,
+    verification: ["No whitespace errors in the AF-090 worktree diff; inherited status/index entries are not staged or committed here"],
+    effects: artifactOnly
+  }]
+};

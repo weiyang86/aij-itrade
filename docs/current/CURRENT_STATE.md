@@ -1,3 +1,14 @@
+# 当前执行状态（2026-11-01 NEXT-14 / G6-08）
+
+## 最新状态：AF-090 代码校验通过，Git 收尾待完成
+
+NEXT-14/G6-08「权限矩阵、客户角色浏览器验收和信息去敏」正式编号 AF-090。开工基线为 dev@c9ada0671fa7af7f422dc04b834a0c98b6f46c8f，开工时 origin/dev 同 SHA；队列冻结快照 SHA-256 1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960。AF-087/088/089 依赖代码校验、提交、推送均已满足；这些卡的负责人统一验收仍待执行。
+
+最终 pnpm run verify:task -- AF-090 exit 0，报告 .artifacts/verification/AF-090/run-TOVIX6/report.json：2 项前置、8 项步骤全通过；API 构建、同源测试 URL 策略测试 1/1、隔离 Next 生产构建、真实 PostgreSQL/Nest HTTP/CUA 浏览器矩阵 4/4、客户会话/同意回归 6/6、lint、typecheck 和 diff-check 均通过。管理角色可读客户列表与遮蔽详情；普通角色菜单无客户入口、页面拒绝，直调 API 为 403；退出返回 /login。无 Schema/migration 变化。测试仅写随机隔离 AF-090 数据库，固定 3655/3656 服务与仓库测试 PostgreSQL 进程未停止，轻企来源/数据库未连接。
+
+本卡执行记录见 [AF-090](../execution/AF-090.md)。工作区仍含 74 项开工前继承差异；提交将使用隔离 Git index，仅包含 AF-090 可识别差异。队列中的负责人验收/接收保持 PENDING_UNIFIED_OWNER_CHECK。
+
+
 # 当前执行状态（2026-11-01 NEXT-14 / G6-07）
 
 ## 最新状态：AF-089 代码校验通过，已提交并推送；G6-08 等待编号冲突扫描

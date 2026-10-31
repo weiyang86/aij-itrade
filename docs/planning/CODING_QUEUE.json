@@ -676,19 +676,19 @@
     "batch": "NEXT-14",
     "authorizedCards": [
       "G6-05/AF-087",
-      "G6-06 (formal id pending)",
-      "G6-07 (formal id pending)",
-      "G6-08 (formal id pending)"
+      "G6-06/AF-088",
+      "G6-07/AF-089",
+      "G6-08/AF-090"
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G6-08 (formal id collision scan)",
+    "currentCard": "G6-08/AF-090",
     "startedAt": "2026-10-31T15:05:54.134Z",
     "baseline": {
       "branch": "dev",
-      "head": "71d1da489c5775b745e87a8fe5683c9fb752919b",
-      "originDevLive": "71d1da489c5775b745e87a8fe5683c9fb752919b",
-      "evidence": ".artifacts/continuous/2026-10-31-to-G19/AF-088-baseline.json"
+      "head": "c9ada0671fa7af7f422dc04b834a0c98b6f46c8f",
+      "originDevLive": "c9ada0671fa7af7f422dc04b834a0c98b6f46c8f",
+      "evidence": ".artifacts/continuous/2026-10-31-to-G19/AF-090-baseline.json"
     },
     "writer": "Codex",
     "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
@@ -700,10 +700,10 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
-    "currentCardStartedAt": "2026-10-31T16:05:01.352Z",
-    "cardStatus": "WAITING_FOR_FORMAL_ID_SCAN",
+    "currentCardStartedAt": "2026-10-31T16:45:17.700Z",
+    "cardStatus": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
     "lastCompletedCard": "G6-07/AF-089",
-    "lastCompletedAt": "2026-10-31T16:29:07Z"
+    "lastCompletedAt": "2026-10-31T16:05:01.352Z"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -2144,7 +2144,7 @@
         "G6-07",
         "G6-08"
       ],
-      "status": "IN_PROGRESS",
+      "status": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
       "estimateHours": {
         "low": 8,
         "high": 10
@@ -2158,9 +2158,10 @@
       "authorizedAt": "2026-10-31T00:53:15.577Z",
       "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
       "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
-      "currentCard": "G6-06/AF-088",
+      "currentCard": "G6-08/AF-090",
       "dependencyStatus": "NEXT-03 and NEXT-13 code dependencies verified",
-      "lastCompletedCard": "G6-05/AF-087"
+      "lastCompletedCard": "G6-07/AF-089",
+      "codeVerifiedAt": "2026-10-31T17:05:58.372Z"
     },
     {
       "id": "NEXT-15A",
@@ -7546,20 +7547,80 @@
         "forcePush": false,
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
       }
+    },
+    {
+      "formalTaskId": "AF-090",
+      "alias": "G6-08",
+      "batch": "NEXT-14",
+      "title": "权限矩阵、客户角色浏览器验收和信息去敏",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "Owner authorized continuous queue execution through G19; this card is in frozen NEXT-14 snapshot.",
+        "scope": [
+          "G6-08"
+        ],
+        "formalTaskId": "AF-090",
+        "prerequisites": [
+          "G6-05/AF-087 CODE_VERIFIED, committed and pushed",
+          "G6-06/AF-088 CODE_VERIFIED, committed and pushed",
+          "G6-07/AF-089 CODE_VERIFIED, committed and pushed"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-090.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "AdminClientDirectory remains the sole client-management read projection and authorization owner; ClientAuthService remains the sole client session/consent state writer; AdminShell consumes server permissions and menus while API guards remain authoritative.",
+      "startedAt": "2026-10-31T16:45:17.700Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "c9ada0671fa7af7f422dc04b834a0c98b6f46c8f",
+        "originDevLive": "c9ada0671fa7af7f422dc04b834a0c98b6f46c8f",
+        "evidence": ".artifacts/continuous/2026-10-31-to-G19/AF-090-baseline.json"
+      },
+      "implementation": "Completed the real customer role matrix on the existing AdminClientDirectory/Auth/Menu owners. The manager browser sees masked client details; ordinary role has no client menu and receives the restricted page; direct API read is 403. No Schema change or second customer/session data owner.",
+      "verification": {
+        "status": "PASS",
+        "command": "pnpm run verify:task -- AF-090",
+        "exitCode": 0,
+        "report": ".artifacts/verification/AF-090/run-TOVIX6/report.json",
+        "startedAt": "2026-10-31T17:01:07.557Z",
+        "finishedAt": "2026-10-31T17:05:58.372Z",
+        "prerequisites": 2,
+        "steps": 8,
+        "nodeTestCases": 11,
+        "assertions": [
+          "real test PostgreSQL target check",
+          "API build",
+          "same-origin test URL accept/reject",
+          "isolated production Web build",
+          "real PostgreSQL/Nest HTTP/browser role matrix 4/4",
+          "G6 session/consent regression 6/6",
+          "lint",
+          "typecheck",
+          "git diff --check"
+        ]
+      },
+      "git": {
+        "status": "PENDING_CARD_COMMIT_AND_PUSH",
+        "title": "权限矩阵、客户角色浏览器验收和信息去敏",
+        "policy": "Use a separate index from HEAD; include only AF-090 diffs and its execution record/queue update; push only if origin/dev fast-forwards."
+      },
+      "completedAt": "2026-10-31T17:05:58.372Z"
     }
   ],
   "nextCardCandidate": {
     "batch": "NEXT-14",
     "alias": "G6-08",
-    "formalTaskId": null,
+    "formalTaskId": "AF-090",
     "title": "权限矩阵、客户角色浏览器验收和信息去敏",
-    "status": "READY_PENDING_FORMAL_ID_SCAN",
+    "status": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
     "dependency": "G6-05/AF-087 through G6-07/AF-089 CODE_VERIFIED, committed and pushed",
-    "scope": "Actual browser role matrix for customer management, sensitive data redaction, UI hiding plus API Guard; browser steps not executed remain pending.",
-    "gitStatus": "AF-089 is committed and pushed; run a fresh formal AF ID collision scan, then baseline and begin G6-08."
+    "scope": "Actual browser role matrix for customer management, sensitive data redaction, UI hiding plus API Guard; browser steps run through a private local session handoff.",
+    "gitStatus": "G6-08/AF-090 assigned after clean collision scan; per-card commit and fast-forward push authorized.",
+    "verificationReport": ".artifacts/verification/AF-090/run-TOVIX6/report.json",
+    "exitCode": 0
   },
-  "nextAuthorizedWork": "AF-089 is committed and pushed as ba7b07b6a1f182cc41f301d41dc6a6ee6623c676; collision-scan a fresh formal ID, then start G6-08.",
+  "nextAuthorizedWork": "AF-090 real browser/DB verification passed; card commit and fast-forward push are pending before assigning the next dependency-satisfied card.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -7568,12 +7629,13 @@
   },
   "formalTaskIdAssignments": {
     "batch": "NEXT-14",
-    "assignedAt": "2026-10-31T16:05:01.352Z",
-    "source": "Owner authorized continuous execution through G19; AF-089 collision scan passed before G6-07 implementation.",
+    "assignedAt": "2026-10-31T16:45:17.700Z",
+    "source": "AF-090 collision scan found no assignment, task execution, documentation filename/content or Git history collision. AF-087/088/089 are CODE_VERIFIED and committed/pushed; owner acceptance remains pending.",
     "ids": {
       "G6-05": "AF-087",
       "G6-06": "AF-088",
-      "G6-07": "AF-089"
+      "G6-07": "AF-089",
+      "G6-08": "AF-090"
     }
   },
   "ownerAcceptanceRecords": [
@@ -7736,10 +7798,21 @@
       "ids": {
         "G6-06": "AF-088"
       }
+    },
+    {
+      "batch": "NEXT-14",
+      "assignedAt": "2026-10-31T16:45:17.700Z",
+      "source": "AF-090 collision scan found no assignment, task execution, documentation filename/content or Git history collision. AF-087/088/089 are CODE_VERIFIED and committed/pushed; owner acceptance remains pending.",
+      "ids": {
+        "G6-05": "AF-087",
+        "G6-06": "AF-088",
+        "G6-07": "AF-089",
+        "G6-08": "AF-090"
+      }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T16:29:07Z",
-  "updatedAt": "2026-10-31T16:29:07Z",
+  "statusUpdatedAt": "2026-10-31T17:05:58.372Z",
+  "updatedAt": "2026-10-31T17:05:58.372Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -7755,6 +7828,11 @@
     "maxEffectiveEngineeringHoursPerBatch": 12,
     "maxEffectiveEngineeringHoursPerCard": 4,
     "hardStop": "G19-00 completion or owner-input hard block",
-    "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set."
+    "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set.",
+    "currentCard": "G6-08/AF-090",
+    "cardStatus": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
+    "currentCardStartedAt": "2026-10-31T16:45:17.700Z",
+    "lastCompletedCard": "G6-07/AF-089",
+    "lastCompletedAt": "2026-10-31T16:05:01.352Z"
   }
 }
