@@ -679,7 +679,7 @@
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G5-03/AF-085",
+    "currentCard": null,
     "startedAt": "2026-10-31T00:53:15.577Z",
     "baseline": {
       "branch": "dev",
@@ -696,10 +696,10 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
-    "cardStatus": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
     "currentCardStartedAt": "2026-10-31T08:20:11Z",
-    "lastCompletedCard": "G5-02/AF-084",
-    "lastCompletedAt": "2026-10-31T08:16:56Z"
+    "cardStatus": "GIT_CLOSEOUT_COMPLETE_OWNER_ACCEPTANCE_PENDING",
+    "lastCompletedCard": "G5-03/AF-085",
+    "lastCompletedAt": "2026-10-31T08:51:48.607Z"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -707,7 +707,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "NEXT-13 G5-04 is next after AF-085 commit/push; dependencies G5-01/AF-083 through G5-03/AF-085 are CODE_VERIFIED; collision-scan before AF ID assignment.",
+  "recommendedNextBatch": "NEXT-13 G5-04 is the next authorized card; dependencies G5-01/AF-083 through G5-03/AF-085 are CODE_VERIFIED; collision-scan the formal ID before assignment.",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -1137,7 +1137,8 @@
         "status": "PENDING_CARD_COMMIT_AND_FAST_FORWARD_PUSH",
         "title": "忘记密码/重设：单次令牌、重新认证边界、旧会话撤销、审计去敏"
       }
-    }
+    },
+    null
   ],
   "remainingBacklog": {
     "status": "PROPOSED_NOT_AUTHORIZED",
@@ -6979,6 +6980,169 @@
         "status": "PENDING_CARD_COMMIT_AND_PUSH",
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
       }
+    },
+    {
+      "formalTaskId": "AF-085",
+      "alias": "G5-03",
+      "batch": "NEXT-13",
+      "title": "忘记密码/重设：单次令牌、重新认证边界、旧会话撤销、审计去敏",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "负责人持续开发至G19；按依赖顺序执行NEXT-13，G5-03的正式AF编号在注册表冲突扫描确认空闲后分配。",
+        "scope": [
+          "G5-03"
+        ],
+        "formalTaskId": "AF-085",
+        "prerequisites": [
+          "G5-01/AF-083 CODE_VERIFIED",
+          "G5-02/AF-084 CODE_VERIFIED",
+          "NEXT-12 CODE_VERIFIED"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-085.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "apps/api/src/client-auth (single client identity/password/session/token owner); reuse ClientAuthSession, ClientAuthOneTimeToken, ClientAuthRateBucket, AuditLog and existing notification port.",
+      "startedAt": "2026-10-31T08:20:11Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "7a3ce076172272caf17e1d897bc8497b2518e978",
+        "originDevTracking": "7a3ce076172272caf17e1d897bc8497b2518e978",
+        "evidence": ".artifacts/continuous/2026-10-31-to-G19/AF-085-baseline.json"
+      },
+      "verification": {
+        "status": "CODE_VERIFIED",
+        "command": "pnpm run verify:task -- AF-085",
+        "report": ".artifacts/verification/AF-085/run-W2jDGT/report.json",
+        "exitCode": 0,
+        "prerequisites": [
+          {
+            "id": "password-reset-queue-and-baseline",
+            "exitCode": 0
+          },
+          {
+            "id": "test-database-target",
+            "exitCode": 0
+          }
+        ],
+        "steps": [
+          {
+            "id": "api-build",
+            "exitCode": 0
+          },
+          {
+            "id": "client-auth-configuration-regression",
+            "exitCode": 0,
+            "tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "client-registration-http-regression",
+            "exitCode": 0,
+            "tests": 5,
+            "passed": 5,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "email-verification-http-regression",
+            "exitCode": 0,
+            "tests": 8,
+            "passed": 8,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "password-reset-http-postgresql",
+            "exitCode": 0,
+            "tests": 6,
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "repository-lint",
+            "exitCode": 0
+          },
+          {
+            "id": "workspace-typecheck",
+            "exitCode": 0
+          },
+          {
+            "id": "tracked-diff-check",
+            "exitCode": 0
+          }
+        ],
+        "effectiveTests": {
+          "tests": 22,
+          "passed": 22,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "qualityGates": {
+          "apiBuild": 0,
+          "lint": 0,
+          "typecheck": 0,
+          "diffCheck": 0
+        },
+        "failedAttemptsRepaired": [
+          {
+            "exitCode": 1,
+            "command": "node scripts/verification/client-password-reset.preflight.mjs",
+            "result": "Initial assertion read baseline.formalTaskId; corrected to baseline.task and reran successfully."
+          },
+          {
+            "exitCode": 3,
+            "command": "pnpm run db:check -- test",
+            "result": "Sandbox loopback EPERM; no connection succeeded in that attempt. Authorized local retry connected and validated the expected test database identity (exit 0)."
+          }
+        ],
+        "summary": "Two preconditions and eight registered steps passed. Four node-test commands reported 22 passed tests with zero failure/skip/todo; real isolated PostgreSQL and OS-selected loopback Nest HTTP verified password reset and predecessor regressions. API build, lint, typecheck and diff check all exited 0. No schema/migration changes and no real notification messages were sent.",
+        "keyAssertions": [
+          "Unknown/known identity reset requests have the same generic 202 response; disabled adapter creates no token row.",
+          "Purpose/namespace-bound HMAC token is stored only as a digest, expires in 30 minutes, and reissue/expiry/foreign-purpose/replay/malformed requests are handled.",
+          "Atomic confirmation changes bcrypt password, passwordChangedAt and tokenVersion once; all namespace sessions and competing namespace reset tokens are revoked.",
+          "Old cookie /me is 401, old password login is 401, new password login is 200; authenticated password change requires current password.",
+          "Rate buckets store HMAC identifiers; audit HTTP projection excludes identity, token, credentials, IP, user-agent and secrets.",
+          "Only the in-memory test adapter was used; no external provider call or real email/SMS."
+        ],
+        "git": {
+          "status": "PENDING_CARD_COMMIT_AND_PUSH",
+          "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+        }
+      },
+      "inheritedPaths": [
+        "README.md",
+        "docs/current/CURRENT_STATE.md",
+        "docs/current/RELEASE_PROFILES.md",
+        "docs/execution/AF-081.md",
+        "docs/planning/AIJ_REMAINING_WORK_INDEX.md",
+        "docs/planning/CODING_QUEUE.json",
+        "docs/planning/REMAINING_WORKLOAD.md"
+      ],
+      "finishedAt": "2026-10-31T08:44:35Z",
+      "completedAt": "2026-10-31T08:44:35Z",
+      "git": {
+        "commit": "2ec77d22e8be324ca5ac88758d8a58779c5fe33b",
+        "title": "忘记密码/重设：单次令牌、重新认证边界、旧会话撤销、审计去敏",
+        "parent": "7a3ce076172272caf17e1d897bc8497b2518e978",
+        "pushCommand": "git push origin dev:dev",
+        "pushExitCode": 0,
+        "from": "7a3ce076172272caf17e1d897bc8497b2518e978",
+        "to": "2ec77d22e8be324ca5ac88758d8a58779c5fe33b",
+        "force": false,
+        "remoteReadback": {
+          "exitCode": 0,
+          "sha": "2ec77d22e8be324ca5ac88758d8a58779c5fe33b"
+        },
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+      }
     }
   ],
   "nextCardCandidate": {
@@ -6991,9 +7155,9 @@
     "dependency": "G5-01/AF-083, G5-02/AF-084, G5-03/AF-085 CODE_VERIFIED; owner acceptance remains pending",
     "scope": "Integrate existing customer register/email verification/login/password-reset contracts in the actual Web consumer; no real external message delivery claim.",
     "verification": "Real DB/HTTP/browser success and rejection; synthetic fixtures only; owner-triggered live mail remains pending.",
-    "gitStatus": "Start after AF-085 card commit/push; collision-scan formal AF ID before assignment."
+    "gitStatus": "AF-085 committed and pushed to origin/dev; run collision scan before assigning G5-04."
   },
-  "nextAuthorizedWork": "NEXT-13 / G5-04 is the next authorized card after AF-085 Git closeout; G5-01/AF-083 through G5-03/AF-085 are CODE_VERIFIED. Assign a unique formal AF ID before starting.",
+  "nextAuthorizedWork": "NEXT-13 / G5-04 is next after AF-085 commit/push; dependencies G5-01/AF-083 through G5-03/AF-085 are CODE_VERIFIED. Assign a unique formal AF ID before starting.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -7138,10 +7302,18 @@
       "ids": {
         "G5-03": "AF-085"
       }
+    },
+    {
+      "batch": "NEXT-13",
+      "assignedAt": "2026-10-31T08:20:11Z",
+      "source": "负责人持续至G19授权；G5-03/AF-085正式编号冲突扫描为空。",
+      "ids": {
+        "G5-03": "AF-085"
+      }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T09:02:00Z",
-  "updatedAt": "2026-10-31T09:02:00Z",
+  "statusUpdatedAt": "2026-10-31T08:51:48.607Z",
+  "updatedAt": "2026-10-31T08:51:48.607Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",

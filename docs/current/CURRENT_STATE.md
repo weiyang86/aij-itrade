@@ -1,10 +1,10 @@
 # 当前执行状态（2026-10-31 NEXT-13 / AF-085）
 
-## 最新状态：AF-085 客户密码重设已代码验证
+## 最新状态：AF-085 客户密码重设已代码验证、提交并推送
 
-NEXT-13 / G5-03 / AF-085 通过最终注册校验 `pnpm run verify:task -- AF-085`，exit 0；报告 `.artifacts/verification/AF-085/run-W2jDGT/report.json`，22/22 测试通过，API build、lint、typecheck 和 diff check 均通过。真实隔离 PostgreSQL/Nest HTTP 覆盖注册与邮箱验证回归、一次性密码重设令牌、密码更新、跨 namespace 会话/令牌撤销、旧 Cookie/旧密码拒绝与审计去敏。无 Schema/migration 变化；未发送真实邮件。负责人统一验收/接收仍待执行。
+NEXT-13 / G5-03 / AF-085 通过最终注册校验 `pnpm run verify:task -- AF-085`，报告 `.artifacts/verification/AF-085/run-W2jDGT/report.json`，exit 0，22/22 测试通过，API build、lint、typecheck 和 diff check 均通过。真实隔离 PostgreSQL/Nest HTTP 覆盖注册与邮箱验证回归、密码重设令牌、密码更新、跨 namespace 会话/令牌撤销、旧凭据拒绝及审计去敏。无 Schema/migration 变化，未发送真实邮件。
 
-开卡基线为 `dev @ 7a3ce076172272caf17e1d897bc8497b2518e978`。卡片提交/安全快进推送正在收尾；继承差异不纳入 AF-085 提交。下一候选 G5-04「真实 DB/HTTP/浏览器注册→验证→登录→找回闭环」，须先做正式 AF 编号冲突扫描。
+AF-085 按队列标题提交 `2ec77d22e8be324ca5ac88758d8a58779c5fe33b`，从 `7a3ce076172272caf17e1d897bc8497b2518e978` 快进推送；推送后 `origin/dev` 回读一致。负责人统一验收/接收仍待执行。下一候选 G5-04「真实 DB/HTTP/浏览器注册→验证→登录→找回闭环」，正式编号冲突扫描后分配。
 
 此处之后的既有正文为历史状态快照，保留供审计；其中旧的“当前卡”不覆盖本节。
 
