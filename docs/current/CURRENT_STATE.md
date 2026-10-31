@@ -1,14 +1,14 @@
-# 当前执行状态（2026-10-31 NEXT-13 / AF-086）
+# 当前执行状态（2026-10-31 NEXT-14 / G6-05）
 
-## 最新状态：AF-086 客户注册、验证、登录与找回已代码验证；Git 收尾中
+## 最新状态：AF-086 已提交并推送；下一张为 G6-05
 
-NEXT-13 / G5-04 / AF-086 的最终 `pnpm run verify:task -- AF-086` exit 0，报告 `.artifacts/verification/AF-086/run-mMMUZd/report.json`。真实 PostgreSQL/Nest HTTP 6/6、Next 五个客户认证路由真实 HTTP 1/1、隔离 Web production build、lint、typecheck 和 diff check 全通过。浏览器只读 smoke 查看了注册、验证、忘记密码和无令牌重设页；没有在浏览器输入/更改凭据或触发真实邮件。无 Schema/migration/API owner 变化；未发送真实邮件或短信。负责人统一验收/接收仍待执行。
+NEXT-13 / G5-04 / AF-086 已完成代码校验，提交 `真实 DB/HTTP/浏览器注册→验证→登录→找回闭环`，commit `1bd0e4503c0e291e19353e45b22f3d3ab57739a8`，父提交 `d5a3a1d8cfcea0949d600ec95906f2101c821880`。普通快进推送 `git push origin dev:dev` exit 0；实时 `git ls-remote origin refs/heads/dev` exit 0，回读 SHA 与本地一致。AF-086 负责人统一验收/接收仍待执行。
 
-AF-086 基线为 `dev @ d5a3a1d8cfcea0949d600ec95906f2101c821880`；live `origin/dev` 读取成功且与基线一致。正在按卡片隔离执行记录、队列和代码提交，随后普通快进推送；继承的 README、CURRENT_STATE、RELEASE_PROFILES、AF-081、剩余工作索引、队列与工作量文档差异必须保留且排除在卡片提交外。下一候选为 NEXT-14 / G6-05「客户列表、状态、会话/同意只读页面」，在 AF-086 Git 收尾后检查正式 AF 编号并继续。
+冻结队列快照 `.artifacts/continuous/2026-10-31-to-G19/queue-start.json` SHA-256 `1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960` 保持不变；NEXT-14 / G6-05「客户列表、状态、会话/同意只读页面」为下一卡，正式 AF 编号须先确认未占用。其依赖 G4/G5 均为 `CODE_VERIFIED`。人工统一验收、负责人接收和 AF-025-A 状态不变。
 
-AF-086 本机视觉 smoke 临时地址 `http://127.0.0.1:43686/client/register` 已停止，不是持久人工服务。真实邮件/账号凭据由负责人本机安全操作；AF-025-A 与其他历史接收状态不由本卡改写。
-此处之后的既有正文为历史状态快照，保留供审计；其中旧的“当前卡”不覆盖本节。
+继承工作区差异、包括旧主索引中的 AF-086 反向暂存记录，均保留，未清理或改写；本次收据仅在卡片隔离索引中提交。轻企来源只读，未连接其数据库；未停止无关服务。
 
+此处之后的既有正文为历史状态快照，保留供审计。
 # 历史状态快照（2026-10-31 NEXT-12 / AF-081）
 
 ## 最新状态：AF-080/G14-01 已代码验证、提交并推送；AF-081 当前

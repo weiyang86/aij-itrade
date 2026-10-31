@@ -673,14 +673,14 @@
   "nextAfterAuthorizedBatches": "Continue NEXT-12 through NEXT-19 in the authorized scope; stop after G19-00 and request owner inputs before any G19 implementation.",
   "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
   "activeRun": {
-    "batch": "NEXT-13",
+    "batch": "NEXT-14",
     "authorizedCards": [
       "G5-03/AF-085",
       "G5-04/AF-086"
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G5-04/AF-086",
+    "currentCard": "G6-05 (formal id pending)",
     "startedAt": "2026-10-31T00:53:15.577Z",
     "baseline": {
       "branch": "dev",
@@ -698,7 +698,7 @@
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
     "currentCardStartedAt": "2026-10-31T09:06:54.972Z",
-    "cardStatus": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
+    "cardStatus": "READY_PENDING_FORMAL_ID",
     "lastCompletedCard": "G5-04/AF-086",
     "lastCompletedAt": "2026-10-31T14:51:58.375Z"
   },
@@ -708,7 +708,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "NEXT-13 G5-04 is the next authorized card; dependencies G5-01/AF-083 through G5-03/AF-085 are CODE_VERIFIED; collision-scan the formal ID before assignment.",
+  "recommendedNextBatch": "NEXT-14 G6-05 is next in frozen queue order; dependencies G4/G5 CODE_VERIFIED; assign an unused AF id after collision scan.",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -7253,25 +7253,33 @@
       ],
       "completedAt": "2026-10-31T14:51:58.375Z",
       "git": {
-        "status": "PENDING_CARD_COMMIT_AND_PUSH",
-        "commit": null,
-        "push": null
+        "status": "COMMITTED_PUSHED",
+        "commitSha": "1bd0e4503c0e291e19353e45b22f3d3ab57739a8",
+        "title": "真实 DB/HTTP/浏览器注册→验证→登录→找回闭环",
+        "parentSha": "d5a3a1d8cfcea0949d600ec95906f2101c821880",
+        "pushCommand": "git push origin dev:dev",
+        "pushExitCode": 0,
+        "remoteReadbackCommand": "git ls-remote origin refs/heads/dev",
+        "remoteReadbackExitCode": 0,
+        "remoteReadbackSha": "1bd0e4503c0e291e19353e45b22f3d3ab57739a8",
+        "fastForwardOnly": true,
+        "forcePush": false,
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
       }
     }
   ],
   "nextCardCandidate": {
-    "batch": "NEXT-13",
-    "alias": "G5-04",
-    "formalTaskId": "AF-086",
-    "title": "真实 DB/HTTP/浏览器注册→验证→登录→找回闭环",
-    "status": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
+    "batch": "NEXT-14",
+    "alias": "G6-05",
+    "formalTaskId": null,
+    "title": "客户列表、状态、会话/同意只读页面",
+    "status": "READY_PENDING_FORMAL_ID",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
-    "dependency": "AF-080 through AF-085 CODE_VERIFIED; owner acceptance remains pending",
-    "scope": "Integrate existing customer register/email verification/login/password-reset contracts into the actual Web consumer; keep provider live delivery unclaimed.",
-    "verification": "Real isolated DB/HTTP 6/6, Next route HTTP 1/1 across five pages, production Web build, lint/typecheck and diff-check all exit 0; latest report is run-mMMUZd. Live email delivery remains unclaimed.",
-    "gitStatus": "Card commit and fast-forward push pending; inherited documentation diffs remain excluded."
+    "dependency": "G4/G5 code verified; NEXT-13 G5-04/AF-086 committed and pushed; owner acceptance remains pending",
+    "scope": "Read-only customer list, status, session and consent pages; server pagination and RBAC remain authoritative; no logout or data export operations.",
+    "gitStatus": "Not started; inherited worktree changes must remain excluded from the card commit."
   },
-  "nextAuthorizedWork": "AF-086 is CODE_VERIFIED; finish its isolated card commit and safe fast-forward push, then continue NEXT-14 / G6-05 in frozen queue order after collision-checking the next AF id.",
+  "nextAuthorizedWork": "AF-086 is CODE_VERIFIED, committed and pushed as 1bd0e4503c0e291e19353e45b22f3d3ab57739a8; continue NEXT-14 / G6-05 after confirming its prerequisites and collision-checking the next AF id.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
