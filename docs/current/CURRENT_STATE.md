@@ -1,4 +1,16 @@
-# 当前执行状态（2026-11-01 NEXT-17 / G17-03 / AF-101）
+# 当前执行状态（2026-11-01 NEXT-17B / G17-04 / AF-102）
+
+## AF-102 代码校验通过，提交推送待完成
+
+G17-04「凭据引用轮换、connector 停用/恢复和 in-flight 事件处理」已分配 AF-102。正式编号冲突扫描和开工基线记录于 `.artifacts/continuous/2026-11-01-to-G19/AF-102-baseline.json`。基线为 `dev@3dae289ccb5d699f6ec78ca51ce333ebfb2eaa00`，远端 origin/dev 同 SHA。
+
+前置 AF-099、AF-100、AF-101 均已代码校验、提交并推送；负责人统一验收仍保持 `PENDING_UNIFIED_OWNER_CHECK`，没有改写为已接收。AF-102 注册校验已通过（真实 DB/HTTP 和回归 25/25，lint/typecheck、Prisma validate/generate、API build 均 exit 0），当前准备隔离提交并快进推送；仅使用本库合成 SecretRef，不连接轻企或第三方。
+
+本卡继续沿用 IntegrationCenter、SecretCenter、RBAC、AuditLog 唯一 owner；仅本库 test 数据库可用于隔离 HTTP/DB 校验。执行结果、证据、提交和推送状态见 [AF-102 执行记录](../execution/AF-102.md)。
+
+---
+
+# 历史状态快照（2026-11-01 NEXT-17 / G17-03 / AF-101）
 
 ## AF-101 代码校验、提交并推送完成
 
@@ -7,10 +19,9 @@ G17-03/AF-101「失败重试/操作查询/权限页面及真实 HTTP/DB 测试�
 IntegrationCenter 持有本地 SecretRef 就绪操作记录、查询和限次重试；RBAC/AuditLog 为既有 owner，Web 页面只消费 API。操作不发起第三方请求，不保存或回显密钥，通用任务队列仍归 AsyncRuntime。本卡只写本库 test PostgreSQL 的随机隔离验收库；轻企/共享/正式库未访问，固定开发服务未启停。
 
 AF-101 按队列标题作隔离提交 `caf82ad50744ca16379897ad8d5391591d735c7f`（父 `ad274f96eda9f4a07403b1042a08a58214cfb94e`）；`git push origin dev:dev` exit 0，远端 `origin/dev` 回读相同 SHA。普通 Git index 和继承工作区差异未纳入本卡提交。负责人统一验收/接收仍为 `PENDING_UNIFIED_OWNER_CHECK`；AF-099/AF-100 和更早卡的负责人验收状态不变。
-
 ---
 
-# 当前执行状态（2026-11-01 NEXT-17 / G17-02 / AF-100）
+# 历史状态快照（2026-11-01 NEXT-17 / G17-02 / AF-100）
 
 ## AF-100 已代码校验、提交并推送
 

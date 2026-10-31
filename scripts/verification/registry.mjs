@@ -4546,3 +4546,74 @@ taskRegistry["AF-101"] = {
     verification: ["AF-101 changed-file diff-check completes without whitespace errors; inherited files remain outside the isolated commit"], effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-102"] = {
+  title: "凭据引用轮换、connector 停用/恢复和 in-flight 事件处理",
+  prerequisites: [{
+    id: "g17-lifecycle-assignment-dependencies-and-baseline",
+    command: [process.execPath, "scripts/verification/connector-lifecycle.preflight.mjs"],
+    files: ["scripts/verification/connector-lifecycle.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-099.md", "docs/execution/AF-100.md", "docs/execution/AF-101.md", "docs/execution/AF-102.md", ".artifacts/continuous/2026-11-01-to-G19/AF-102-baseline.json", "apps/api/src/integration-center/integration-center.service.ts", "apps/api/src/integration-center/connector-webhook.service.ts", "apps/api/src/secret-center/secret-ref.ts"],
+    verification: ["AF-102 is uniquely assigned to G17-04; AF-099/100/101 are code-verified and pushed; dev/HEAD/origin baseline and ordinary index remain intact; owner acceptance remains pending"], effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Read-only check confirms the repository-owned test PostgreSQL identity before creating an AF-102 random logical acceptance database; do not fall back to dev or stop unrelated services"],
+    effects: { writes: [".artifacts/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433"], testDatabase: false, uniqueWriter: false }
+  }],
+  steps: [{
+    id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+    files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+    verification: ["Existing connector/inbound-operation schema validates; AF-102 introduces no duplicate lifecycle data owner or migration"], effects: artifactOnly
+  }, {
+    id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+    files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+    verification: ["Generate the repository-owned Prisma client used by the IntegrationCenter HTTP/DB tests"],
+    effects: { writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"], services: [], testDatabase: false, uniqueWriter: false }
+  }, {
+    id: "api-build", kind: "check", timeoutMs: 300000, command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/integration-center/connector.dto.ts", "apps/api/src/integration-center/integration-center.controller.ts", "apps/api/src/integration-center/integration-center.service.ts", "apps/api/src/integration-center/connector-webhook.service.ts", "apps/api/src/integration-center/integration-center.module.ts"],
+    verification: ["Build the actual Nest AppModule consumer for versioned connector lifecycle and webhook stale-snapshot checks"],
+    effects: { writes: [".artifacts/", "apps/api/dist/"], services: [], testDatabase: false, uniqueWriter: false }
+  }, {
+    id: "connector-lifecycle-http-postgresql", kind: "node-test", timeoutMs: 300000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/connector-lifecycle-http-db.test.mjs"],
+    testFiles: ["scripts/verification/connector-lifecycle-http-db.test.mjs"],
+    files: ["scripts/verification/connector-lifecycle-http-db.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "apps/api/src/integration-center/connector.dto.ts", "apps/api/src/integration-center/integration-center.controller.ts", "apps/api/src/integration-center/integration-center.service.ts", "apps/api/src/integration-center/connector-webhook.service.ts", "apps/api/src/secret-center/secret-center.service.ts", "apps/api/src/secret-center/secret-ref.ts"],
+    verification: ["Use a new AF-102 logical test DB and actual loopback Nest HTTP to assert manager/anonymous/default-deny lifecycle calls, malformed/stale version rejection, current SecretRef readiness, active-to-disabled and disabled-rotation-to-enabled transitions, old-key refusal/new-key acceptance, audit redaction, and a deterministic in-flight disable race that writes no event or idempotency row; no third-party calls"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "AF-102-owned Nest host on OS-selected ephemeral loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "af100-webhook-regression", kind: "node-test", timeoutMs: 300000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/connector-webhook-http-db.test.mjs"],
+    testFiles: ["scripts/verification/connector-webhook-http-db.test.mjs"],
+    files: ["scripts/verification/connector-webhook-http-db.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/auth-support.mjs", "apps/api/src/integration-center/connector-webhook.service.ts"],
+    verification: ["Re-run real PostgreSQL/Nest HTTP signature, idempotency, disabled connector, revoked reference, and no-raw-body regressions"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "test-owned Nest host on OS-selected ephemeral loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "af101-operation-regression", kind: "node-test", timeoutMs: 300000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/integration-operations.test.mjs"],
+    testFiles: ["scripts/verification/integration-operations.test.mjs"],
+    files: ["scripts/verification/integration-operations.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/auth-support.mjs", "apps/api/src/integration-center/connector-operations.service.ts", "apps/api/src/integration-center/integration-center.service.ts"],
+    verification: ["Re-run actual manager permission, operation start/query/retry, disabled connector refusal, and secret redaction against a fresh isolated test database"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "test-owned Nest host on OS-selected ephemeral loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "af099-configuration-regression", kind: "node-test", timeoutMs: 300000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/integration-center.test.mjs"],
+    testFiles: ["scripts/verification/integration-center.test.mjs"],
+    files: ["scripts/verification/integration-center.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/auth-support.mjs", "apps/api/src/integration-center/integration-center.controller.ts", "apps/api/src/integration-center/integration-center.service.ts"],
+    verification: ["Re-run connector manifest/configuration, SecretRef rotation ownership, permission and optimistic-version behavior against real PostgreSQL/Nest HTTP"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "test-owned Nest host on OS-selected ephemeral loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "repository-lint", kind: "check", timeoutMs: 300000, command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/integration-center/connector.dto.ts", "apps/api/src/integration-center/integration-center.controller.ts", "apps/api/src/integration-center/integration-center.service.ts", "scripts/verification/connector-lifecycle.preflight.mjs", "scripts/verification/connector-lifecycle-http-db.test.mjs", "scripts/verification/auth-support.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Run repository ESLint with zero warnings over AF-102 lifecycle source, tests, fixtures, and registry"], effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", timeoutMs: 300000, command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/integration-center/connector.dto.ts", "apps/api/src/integration-center/integration-center.controller.ts", "apps/api/src/integration-center/integration-center.service.ts", "apps/api/src/integration-center/connector-webhook.service.ts"],
+    verification: ["Typecheck API and Web consumers against the versioned lifecycle DTO/API contract"], effects: artifactOnly
+  }, {
+    id: "card-diff-check", kind: "check", files: ["apps/api/src/integration-center/connector.dto.ts", "apps/api/src/integration-center/integration-center.controller.ts", "apps/api/src/integration-center/integration-center.service.ts", "scripts/verification/auth-support.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/connector-lifecycle.preflight.mjs", "scripts/verification/connector-lifecycle-http-db.test.mjs", "scripts/verification/registry.mjs", "docs/development/INTEGRATION_WEBHOOKS.md", "docs/execution/AF-102.md", "docs/current/CURRENT_STATE.md", "docs/planning/CODING_QUEUE.json"],
+    command: ["git", "--no-optional-locks", "diff", "--check", "--", "apps/api/src/integration-center/connector.dto.ts", "apps/api/src/integration-center/integration-center.controller.ts", "apps/api/src/integration-center/integration-center.service.ts", "scripts/verification/auth-support.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/connector-lifecycle.preflight.mjs", "scripts/verification/connector-lifecycle-http-db.test.mjs", "scripts/verification/registry.mjs", "docs/development/INTEGRATION_WEBHOOKS.md", "docs/execution/AF-102.md", "docs/current/CURRENT_STATE.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["Check only AF-102-owned paths for whitespace errors; inherited differences are outside the isolated index"], effects: artifactOnly
+  }]
+};

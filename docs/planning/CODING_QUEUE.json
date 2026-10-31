@@ -285,7 +285,7 @@
         "low": 12,
         "high": 16
       },
-      "status": "PROPOSED"
+      "status": "IN_PROGRESS"
     },
     {
       "id": "G18",
@@ -673,22 +673,23 @@
   "nextAfterAuthorizedBatches": "Continue NEXT-12 through NEXT-19 in the authorized scope; stop after G19-00 and request owner inputs before any G19 implementation.",
   "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
   "activeRun": {
-    "batch": "NEXT-17",
+    "batch": "NEXT-17B",
     "authorizedCards": [
-      "G17-01/AF-099",
-      "G17-02",
-      "G17-03"
+      "G17-04/AF-102"
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G17-04/FORMAL_ID_PENDING",
-    "startedAt": "2026-10-31T20:51:25.814Z",
+    "currentCard": "G17-04/AF-102",
+    "startedAt": "2026-10-31T22:06:29.985Z",
     "baseline": {
       "branch": "dev",
-      "head": "0fe293762e4b0980689911c661bbf6d9410bc5da",
-      "originDevTrackingRef": "0fe293762e4b0980689911c661bbf6d9410bc5da",
-      "liveRemoteCheck": "PASS; origin/dev=0fe293762e4b0980689911c661bbf6d9410bc5da",
-      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-099-baseline.json"
+      "head": "3dae289ccb5d699f6ec78ca51ce333ebfb2eaa00",
+      "originDevTrackingRef": "3dae289ccb5d699f6ec78ca51ce333ebfb2eaa00",
+      "liveRemoteCheck": "PASS; origin/dev=3dae289ccb5d699f6ec78ca51ce333ebfb2eaa00",
+      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-102-baseline.json",
+      "verificationHead": "c9bcdbb3281642e7e778c8c626cb235efdc332ea",
+      "verificationOriginDevTrackingRef": "c9bcdbb3281642e7e778c8c626cb235efdc332ea",
+      "allowedContinuationCommit": "c9bcdbb3281642e7e778c8c626cb235efdc332ea"
     },
     "writer": "Codex",
     "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
@@ -700,8 +701,8 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
-    "currentCardStartedAt": null,
-    "cardStatus": "READY_FOR_FORMAL_ID_ASSIGNMENT",
+    "currentCardStartedAt": "2026-10-31T22:06:29.985Z",
+    "cardStatus": "CODE_VERIFIED_PENDING_GIT",
     "lastCompletedCard": "G17-03/AF-101 CODE_VERIFIED, COMMITTED_AND_PUSHED",
     "lastCompletedAt": "2026-10-31T21:54:38Z",
     "gitCloseoutPending": [],
@@ -713,7 +714,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "NEXT-17",
+  "recommendedNextBatch": "NEXT-17B",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -2324,7 +2325,7 @@
       "taskAliases": [
         "G17-04"
       ],
-      "status": "READY_FOR_FORMAL_ID_ASSIGNMENT",
+      "status": "CODE_VERIFIED_COMMIT_PENDING",
       "estimateHours": {
         "low": 2,
         "high": 4
@@ -2337,13 +2338,10 @@
       "authorizedAt": "2026-10-31T00:53:15.577Z",
       "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
       "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
-      "currentCard": "G17-04/FORMAL_ID_PENDING",
+      "currentCard": "G17-04/AF-102",
       "executionProgress": {
-        "current": "G17-04/FORMAL_ID_PENDING",
-        "remaining": [
-          "G17-04"
-        ],
-        "dependency": "NEXT-17 G17-01 through G17-03 CODE_VERIFIED and COMMITTED_AND_PUSHED",
+        "current": "G17-04/AF-102 CODE_VERIFIED; isolated card commit and push in progress",
+        "remaining": [],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
       }
     },
@@ -8867,19 +8865,147 @@
         "remoteReadbackObservedAt": "2026-10-31T21:25:24.594Z",
         "ordinaryGitIndexSha256": "56d3468e5d0750b00170c69213edb42943765e0364331a5917498ef067ae7755"
       }
+    },
+    {
+      "formalTaskId": "AF-102",
+      "alias": "G17-04",
+      "batch": "NEXT-17B",
+      "title": "凭据引用轮换、connector 停用/恢复和 in-flight 事件处理",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "负责人于2026-11-01授权按队列持续开发至G19；G17-04在AF-101完成提交/推送后依赖满足。唯一编号冲突扫描和dev基线见 .artifacts/continuous/2026-11-01-to-G19/AF-102-baseline.json。",
+        "scope": [
+          "G17-04"
+        ],
+        "formalTaskId": "AF-102",
+        "prerequisites": [
+          "G17-01/AF-099 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+          "G17-02/AF-100 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+          "G17-03/AF-101 CODE_VERIFIED, COMMITTED_AND_PUSHED"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-102.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "IntegrationCenter唯一拥有Connector配置/生命周期与版本；SecretCenter唯一解析当前SecretRef；ConnectorWebhookService在验签后事务内复核安装版本、状态与引用并持久化不可变摘要回执；RBAC和AuditLog沿用现有owner。",
+      "startedAt": "2026-10-31T22:06:29.985Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "3dae289ccb5d699f6ec78ca51ce333ebfb2eaa00",
+        "originDevTrackingRef": "3dae289ccb5d699f6ec78ca51ce333ebfb2eaa00",
+        "liveRemoteCheck": "PASS; origin/dev=3dae289ccb5d699f6ec78ca51ce333ebfb2eaa00",
+        "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-102-baseline.json",
+        "inheritedStatusCount": 1102,
+        "inheritedStatusSha256": "53d932d8ee16c08287336c854f4fbc20e172898196613309b894d3bb99882f4d",
+        "ordinaryGitIndexSha256": "56d3468e5d0750b00170c69213edb42943765e0364331a5917498ef067ae7755",
+        "postRemountPreservationAnchor": {
+          "indexSha256": "ad97b164c7573379d3f95b7926df3b7e9cd3b46715b00158f527f322c8835904",
+          "cachedPatchSha256": "ef66516f4b76781e1d1173eb1657962909db794888b72dc92eb359230f67e7cd",
+          "cachedPathCount": 131,
+          "observedAt": "2026-10-31T22:12:44.699Z"
+        },
+        "verificationContinuation": {
+          "head": "c9bcdbb3281642e7e778c8c626cb235efdc332ea",
+          "originDevTrackingRef": "c9bcdbb3281642e7e778c8c626cb235efdc332ea",
+          "allowedCommitSha": "c9bcdbb3281642e7e778c8c626cb235efdc332ea",
+          "allowedCommitTitle": "webhook 签名验证、时间窗、防重放和幂等入站记录",
+          "allowedPaths": [
+            "docs/execution/AF-100.md",
+            "docs/planning/CODING_QUEUE.json"
+          ]
+        }
+      },
+      "implementation": "Complete: RBAC-protected versioned enable/disable; enabling requires current owned SecretRef readiness; rotation while disabled remains disabled; webhook stale snapshots are rejected before receipt persistence. Lifecycle audit/configuration history stores only status/version metadata.",
+      "verification": {
+        "status": "PASS",
+        "command": "pnpm run verify:task -- AF-102",
+        "exitCode": 0,
+        "report": ".artifacts/verification/AF-102/run-rnaLu7/report.json",
+        "startedAt": "2026-10-31T22:27:02.345Z",
+        "completedAt": "2026-10-31T22:27:49.216Z",
+        "summary": {
+          "prerequisites": 2,
+          "prerequisitesPassed": 2,
+          "steps": 10,
+          "stepsPassed": 10,
+          "realPostgreSqlHttp": {
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "af100WebhookRegression": {
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "af101OperationRegression": {
+            "passed": 7,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "af099ConfigurationRegression": {
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "totalTests": 25,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0,
+          "prismaValidate": 0,
+          "prismaGenerate": 0,
+          "apiBuild": 0,
+          "lint": 0,
+          "typecheck": 0,
+          "diffCheck": 0
+        },
+        "attempts": [
+          {
+            "report": ".artifacts/verification/AF-102/run-QNiD98/report.json",
+            "exitCode": 3,
+            "reason": "Default sandbox denied the read-only connection to repository test PostgreSQL with EPERM before querying; rerun used the authorized local loopback access."
+          },
+          {
+            "report": ".artifacts/verification/AF-102/run-CAWQ7A/report.json",
+            "exitCode": 1,
+            "reason": "The new task was absent from the protected database migration acceptance allowlist; registered AF-102."
+          },
+          {
+            "report": ".artifacts/verification/AF-102/run-FCCcZ1/report.json",
+            "exitCode": 1,
+            "reason": "The acceptance database was absent from runtime-environment registration; registered AF-102."
+          },
+          {
+            "report": ".artifacts/verification/AF-102/run-jrvPla/report.json",
+            "exitCode": 1,
+            "reason": "The test expected a malformed HTTP 409 matcher, so later lifecycle state was not set up. Corrected to assert expected 409 and bounded the race barrier; final full rerun passed."
+          }
+        ]
+      },
+      "git": {
+        "status": "PENDING_COMMIT_AND_PUSH",
+        "title": "凭据引用轮换、connector 停用/恢复和 in-flight 事件处理",
+        "branch": "dev",
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "fastForwardOnly": true,
+        "forcePush": false
+      }
     }
   ],
   "nextCardCandidate": {
     "batch": "NEXT-17B",
     "alias": "G17-04",
-    "formalTaskId": null,
+    "formalTaskId": "AF-102",
     "title": "凭据引用轮换、connector 停用/恢复和 in-flight 事件处理",
-    "status": "READY_FOR_FORMAL_ID_ASSIGNMENT",
+    "status": "CODE_VERIFIED_PENDING_GIT",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
-    "dependency": "NEXT-17 G17-01/AF-099, G17-02/AF-100 and G17-03/AF-101 are CODE_VERIFIED and COMMITTED_AND_PUSHED; owner acceptance pending is not a code dependency.",
-    "scope": "合成 SecretRef 轮换/失效和 connector 停用恢复；新操作 fail-closed，存量事件不泄露凭据，禁止第三方 live 调用。"
+    "dependency": "NEXT-17 G17-01/AF-099, G17-02/AF-100, G17-03/AF-101 CODE_VERIFIED and COMMITTED_AND_PUSHED; owner acceptance pending is not a code dependency.",
+    "scope": "仅合成 SecretRef：轮换后新引用生效，旧引用不用于新请求；Connector 停用对新请求 fail-closed；停用/轮换与校验并发时拒绝旧快照，已入账事件保持仅摘要且不可重放。无第三方 live。"
   },
-  "nextAuthorizedWork": "G17-04 is the next authorized card in NEXT-17B; before implementation, scan formalTaskIdAssignments/history, taskExecutions, source/docs and Git refs, then assign a free AF ID and capture the new dev/origin baseline.",
+  "nextAuthorizedWork": "G17-04/AF-102 in progress: implement versioned connector disable/enable with current SecretRef readiness, verify rotation and in-flight webhook fail-closed against real test PostgreSQL/Nest HTTP.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -8887,13 +9013,11 @@
     "ownerExplicitNoCommitOverrides": true
   },
   "formalTaskIdAssignments": {
-    "batch": "NEXT-17",
-    "assignedAt": "2026-10-31T20:51:25.813Z",
-    "source": "Owner-authorized frozen queue through G19; NEXT-05 and NEXT-10B are code-verified and NEXT-16/AF-098 is committed and pushed; AF-099 collision scan and dev baseline are recorded in .artifacts/continuous/2026-11-01-to-G19/AF-099-baseline.json.",
+    "batch": "NEXT-17B",
+    "assignedAt": "2026-10-31T22:06:29.985Z",
+    "source": "负责人于2026-11-01授权按队列持续开发至G19；G17-04在AF-101完成提交/推送后依赖满足。唯一编号冲突扫描和dev基线见 .artifacts/continuous/2026-11-01-to-G19/AF-102-baseline.json。",
     "ids": {
-      "G17-01": "AF-099",
-      "G17-02": "AF-100",
-      "G17-03": "AF-101"
+      "G17-04": "AF-102"
     }
   },
   "ownerAcceptanceRecords": [
@@ -9158,10 +9282,18 @@
       "ids": {
         "G17-03": "AF-101"
       }
+    },
+    {
+      "batch": "NEXT-17B",
+      "assignedAt": "2026-10-31T22:06:29.985Z",
+      "source": "负责人于2026-11-01授权按队列持续开发至G19；G17-04在AF-101完成提交/推送后依赖满足。唯一编号冲突扫描和dev基线见 .artifacts/continuous/2026-11-01-to-G19/AF-102-baseline.json。",
+      "ids": {
+        "G17-04": "AF-102"
+      }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T21:54:38Z",
-  "updatedAt": "2026-10-31T21:54:38Z",
+  "statusUpdatedAt": "2026-10-31T22:28:00Z",
+  "updatedAt": "2026-10-31T22:28:00Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",

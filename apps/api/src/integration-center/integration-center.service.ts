@@ -5,7 +5,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { ManagementAccessService } from "../rbac/management-access.service";
 import { SecretRefPort } from "../secret-center/secret-ref";
 import { assertOwnedRef, SecretIdentity } from "../secret-center/secret-ref";
-import { ConfigureConnectorDto } from "./connector.dto";
+import { ConfigureConnectorDto, ConnectorLifecycleAction, ConnectorLifecycleDto } from "./connector.dto";
 import { connectorCatalog, requireConnectorManifest, validateGrantedScopes } from "./connector-manifest";
 import { INTEGRATION_MANAGEMENT_PERMISSION } from "../../../../scripts/integration-policy.cjs";
 
@@ -69,6 +69,45 @@ export class IntegrationCenterService {
         ["connectorCode", "manifestVersion", "scopes", "secretRef", "version"]);
       await tx.configurationChange.create({ data: { scope: "project", scopeId: project.id, pluginCode: connectorCode, configKey: "integration.connector",
         operatorId: actor.id, auditLogId: audit.id, eventType: "connector_configured", changeMetadata: { connectorCode, scopes, secretRefId: (await tx.secretReference.findUniqueOrThrow({ where: { ref: parsedRef.ref }, select: { id: true } })).id, version: row.version } } });
+      return this.safe(row, tx);
+    });
+  }
+
+  setLifecycle(projectCode: string, connectorCode: string, dto: ConnectorLifecycleDto, operatorId: string, correlationId?: string) {
+    return this.access.write(operatorId, [INTEGRATION_MANAGEMENT_PERMISSION], async (tx, actor) => {
+      const project = await this.project(tx, projectCode);
+      const manifest = requireConnectorManifest(connectorCode);
+      const unique = { projectId_connectorCode: { projectId: project.id, connectorCode } };
+      const before = await tx.connectorInstallation.findUnique({ where: unique });
+      if (!before || before.deletedAt) throw new NotFoundException("Connector installation unavailable");
+      if (before.version !== dto.expectedVersion) throw new ConflictException("Connector configuration version conflict");
+
+      let status: "disabled" | "enabled";
+      if (dto.action === ConnectorLifecycleAction.disable) {
+        if (!(["configured", "enabled"] as string[]).includes(before.status)) throw new ConflictException("Connector is not active");
+        status = "disabled";
+      } else {
+        if (dto.action !== ConnectorLifecycleAction.enable || before.status !== "disabled") throw new ConflictException("Connector is not disabled");
+        const parsedRef = assertOwnedRef(before.secretRef, this.secretIdentity);
+        if (!manifest.secretProviders.includes(parsedRef.provider)) throw new ConflictException("Connector secret provider is unavailable");
+        validateGrantedScopes(manifest, before.scopes);
+        if (!await this.secrets.configuredTrusted(tx, parsedRef.ref)) throw new ConflictException("Connector secret reference is unavailable");
+        status = "enabled";
+      }
+
+      const updatedAt = new Date(Math.max(Date.now(), before.updatedAt.getTime() + 1));
+      const row = await tx.connectorInstallation.update({
+        where: { id: before.id, version: dto.expectedVersion },
+        data: { status, version: { increment: 1 }, updatedAt }
+      });
+      const eventType = status === "disabled" ? "connector_disabled" : "connector_enabled";
+      const audit = await this.access.audit(tx, actor.id, row.id, eventType, "integration-center", "connector_installation", correlationId,
+        ["connectorCode", "status", "version"]);
+      await tx.configurationChange.create({ data: {
+        scope: "project", scopeId: project.id, pluginCode: connectorCode, configKey: "integration.connector.lifecycle",
+        operatorId: actor.id, auditLogId: audit.id, eventType,
+        changeMetadata: { connectorCode, previousStatus: before.status, status: row.status, version: row.version }
+      } });
       return this.safe(row, tx);
     });
   }
