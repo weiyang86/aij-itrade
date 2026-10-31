@@ -1,6 +1,19 @@
-# 当前执行状态（2026-10-31 NEXT-11B / AF-077）
+# 当前执行状态（2026-10-31 NEXT-12 / AF-081）
 
-## 最新状态：AF-077 已代码验证、提交并推送；AF-078 就绪
+## 最新状态：AF-080/G14-01 已代码验证、提交并推送；AF-081 当前
+
+负责人已授权按队列顺序持续开发 NEXT-12 至 NEXT-19，停在 G19-00 决策/输入边界。G14-01/AF-080 已完成注册验证并记录为 `CODE_VERIFIED`；按队列标题提交 `b35139ddc7e6a9869ee11acdc2293044c827a55f`，父提交 `6fffbd78988c81f637952fddec1614f2e1db57c2`。推送前 live `origin/dev` 为父提交；普通快进 `git push origin dev:dev` 退出 0；推送后回读 `origin/dev=b35139ddc7e6a9869ee11acdc2293044c827a55f`。当前卡为 G14-02/AF-081，AF-082 依赖 AF-081；后续正式 AF 编号逐卡核对注册表后分配。
+
+`pnpm run verify:task -- AF-080` 最终退出 0，报告 `.artifacts/verification/AF-080/run-kd8tav/report.json`：前置 1/1；注册测试入口 1/1，入口调用 API workspace 的真实 TypeScript 合同测试 6/6；API build、lint、typecheck 与 diff-check 均退出 0。首次失败路径已修复并完整重跑，记录见 [AF-080](../execution/AF-080.md)。实现通知 Provider/SecretRef 合同和安全模板；无 Schema/migration、数据库写入、HTTP route、Web 页面、RBAC 或审计数据变更，也未触发真实 Provider。
+
+AF-080 Git 原始证据见 `.artifacts/continuous/2026-10-31-to-G19/AF-080-git.json`。NEXT-12 至 NEXT-19 的统一负责人验收/接收保持各自队列原状态；不从代码、提交或推送推断接收。AF-025-A 等历史 owner 状态不在本次被改写。队列的后台续跑器仍为 `NOT_CONFIRMED`，本次依赖当前聊天持续推进。轻企源码/数据库只读；本卡未连接数据库、启停服务、发布或部署。
+
+此处之后的既有正文为历史状态快照，保留供审计；其中旧的“当前卡”不覆盖本节。
+
+## AF-077 历史状态（保留提交时快照）
+
+
+### 历史快照：AF-077 在 NEXT-12 启动前的状态
 
 G13-04A/AF-077 已完成本地 private `@aij/base` 打包、隔离 consumer 离线安装、ESM/CJS 运行导入、TypeScript `.mts`/`.cts` 类型解析及 CLI 材料化/拒绝路径。最终 `pnpm run verify:task -- AF-077` exit 0，6/6 consumer tests；lint、typecheck 和差异检查通过。详见 [AF-077](../execution/AF-077.md) 与 [报告](../../.artifacts/verification/AF-077/run-Tt4722/report.json)。此卡没有声称 API/Web host readiness、数据库升级或备份恢复通过。
 
