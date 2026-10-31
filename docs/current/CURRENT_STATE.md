@@ -1,3 +1,17 @@
+# 当前执行状态（2026-11-01 NEXT-17 / G17-03 / AF-101）
+
+## AF-101 代码校验完成，Git 收尾待执行
+
+G17-03/AF-101「失败重试/操作查询/权限页面及真实 HTTP/DB 测试」的 `pnpm run verify:task -- AF-101` 最终 exit 0，报告 `.artifacts/verification/AF-101/run-GPPECd/report.json`。前置 2/2、注册步骤 11/11；真实 PostgreSQL/Nest HTTP 7/7、UI 契约 1/1、AF-100 回归 6/6、AF-099 回归 6/6，失败/跳过/todo 均为0；Prisma validate/generate、API build、隔离 Web 生产构建、lint、typecheck 和卡片 diff 检查均 exit 0。修复过程及失败尝试见 [AF-101 执行记录](../execution/AF-101.md)。
+
+IntegrationCenter 持有本地 SecretRef 就绪操作记录、查询和限次重试；RBAC/AuditLog 为既有 owner，Web 页面只消费 API。操作不发起第三方请求，不保存或回显密钥，通用任务队列仍归 AsyncRuntime。本卡只写本库 test PostgreSQL 的随机隔离验收库；轻企/共享/正式库未访问，固定开发服务未启停。
+
+AF-101 负责人统一验收/接收仍为 `PENDING_UNIFIED_OWNER_CHECK`。本次隔离提交和 `origin/dev` 快进推送尚待执行；AF-099/AF-100 和更早卡的负责人验收状态不变。
+
+---
+
+---
+
 # 当前执行状态（2026-11-01 NEXT-17 / G17-02 / AF-100）
 
 ## AF-100 已代码校验、提交并推送

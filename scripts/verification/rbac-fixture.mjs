@@ -10,7 +10,7 @@ import { seedDatabase, validateInitialPassword } from "../database/seed.mjs";
 
 const require = createRequire(join(repositoryRoot, "apps/api/package.json")), bcrypt = require("bcryptjs");
 export async function prepareRbacFixture(id, task = "AF-014") {
-  assert.ok(["AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024", "AF-082", "AF-095", "AF-096", "AF-097", "AF-098", "AF-099"].includes(task));
+  assert.ok(["AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024", "AF-082", "AF-095", "AF-096", "AF-097", "AF-098", "AF-099", "AF-101"].includes(task));
   const lease = acceptanceRecord("test", id); assert.equal(lease.task, task);
   const definitions = task === "AF-095" ? [
     { username: "af095-config", role: "af095_config", permissions: ["admin.config.manage"], expectedCatalog: 403 },
@@ -25,6 +25,9 @@ export async function prepareRbacFixture(id, task = "AF-014") {
   ] : task === "AF-099" ? [
     { username: "af099-integration-manager", role: "af099_integration_manager", permissions: ["admin.integration.manage"], expectedCatalog: 200 },
     { username: "af099-no-access", role: "af099_no_access", permissions: [], expectedCatalog: 403 }
+  ] : task === "AF-101" ? [
+    { username: "af101-integration-manager", role: "af101_integration_manager", permissions: ["admin.integration.manage"], expectedCatalog: 200 },
+    { username: "af101-no-access", role: "af101_no_access", permissions: [], expectedCatalog: 403 }
   ] : task === "AF-096" ? [
     { username: "af096-trace-reader", role: "af096_trace_reader", permissions: ["admin.runtime.read"], expectedCatalog: 403 },
     { username: "af096-no-read", role: "af096_no_read", permissions: [], expectedCatalog: 403 }
@@ -47,8 +50,8 @@ export async function prepareRbacFixture(id, task = "AF-014") {
     { username: "af014-reader", role: "af014_reader", permissions: ["aij.bootstrap.admin"], expectedCatalog: 200 },
     { username: "af014-no-access", role: "super_admin", permissions: [], expectedCatalog: 403 }
   ];
-  const seed = await seedDatabase({ auditLogs: task === "AF-024", menuManagement: task === "AF-020", dictionaries: task === "AF-021", configuration: ["AF-022", "AF-023", "AF-082", "AF-095"].includes(task), secrets: ["AF-022", "AF-023", "AF-082", "AF-095"].includes(task), pluginManagement: task === "AF-082", integrationManagement: task === "AF-099", mode: "test", acceptanceId: id, generateCredentials: true, adminUsers: ["AF-015", "AF-016", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024", "AF-082", "AF-095", "AF-096", "AF-097", "AF-098", "AF-099"].includes(task), rbacManagement: ["AF-016", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-082", "AF-095", "AF-096", "AF-097", "AF-098", "AF-099"].includes(task) });
-  const path = join(repositoryRoot, ".local-data/seed/test", lease.database, task === "AF-024" ? "audit-accounts.json" : task === "AF-017" ? "rbac-enforcement-accounts.json" : ["AF-016", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024", "AF-082", "AF-096", "AF-097", "AF-098", "AF-099"].includes(task) ? "rbac-management-accounts.json" : ["AF-015", "AF-018"].includes(task) ? "admin-accounts.json" : "rbac-accounts.json");
+  const seed = await seedDatabase({ auditLogs: task === "AF-024", menuManagement: task === "AF-020", dictionaries: task === "AF-021", configuration: ["AF-022", "AF-023", "AF-082", "AF-095"].includes(task), secrets: ["AF-022", "AF-023", "AF-082", "AF-095"].includes(task), pluginManagement: task === "AF-082", integrationManagement: ["AF-099", "AF-101"].includes(task), mode: "test", acceptanceId: id, generateCredentials: true, adminUsers: ["AF-015", "AF-016", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024", "AF-082", "AF-095", "AF-096", "AF-097", "AF-098", "AF-099", "AF-101"].includes(task), rbacManagement: ["AF-016", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-082", "AF-095", "AF-096", "AF-097", "AF-098", "AF-099", "AF-101"].includes(task) });
+  const path = join(repositoryRoot, ".local-data/seed/test", lease.database, task === "AF-024" ? "audit-accounts.json" : task === "AF-017" ? "rbac-enforcement-accounts.json" : ["AF-016", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024", "AF-082", "AF-096", "AF-097", "AF-098", "AF-099", "AF-101"].includes(task) ? "rbac-management-accounts.json" : ["AF-015", "AF-018"].includes(task) ? "admin-accounts.json" : "rbac-accounts.json");
   assertLocalPath(path); execFileSync("git", ["--no-optional-locks", "check-ignore", "--quiet", path], { cwd: repositoryRoot });
   const saved = existsSync(path) ? JSON.parse(readFileSync(path)) : undefined;
   if (saved) {

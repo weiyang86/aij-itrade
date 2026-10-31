@@ -6,11 +6,13 @@ import { IntegrationCenterController } from "./integration-center.controller";
 import { IntegrationCenterService } from "./integration-center.service";
 import { ConnectorWebhookController } from "./connector-webhook.controller";
 import { ConnectorWebhookService } from "./connector-webhook.service";
+import { ConnectorOperationsController } from "./connector-operations.controller";
+import { ConnectorOperationsService } from "./connector-operations.service";
 
 @Module({
   imports: [AuthModule, RbacModule, SecretCenterModule],
-  controllers: [IntegrationCenterController, ConnectorWebhookController],
-  providers: [IntegrationCenterService, ConnectorWebhookService],
-  exports: [IntegrationCenterService, ConnectorWebhookService]
+  controllers: [IntegrationCenterController, ConnectorWebhookController, ConnectorOperationsController],
+  providers: [IntegrationCenterService, ConnectorWebhookService, ConnectorOperationsService],
+  exports: [IntegrationCenterService, ConnectorWebhookService, ConnectorOperationsService]
 })
 export class IntegrationCenterModule {}

@@ -499,6 +499,7 @@ model ConnectorInstallation {
   project        ProjectProfile @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   secretReference SecretReference @relation(fields: [secretRef], references: [ref], onDelete: Restrict, onUpdate: Cascade)
   inboundEvents  ConnectorInboundEvent[]
+  operations     ConnectorOperation[]
 
   @@unique([projectId, connectorCode], map: "connector_installation_project_connector_key")
   @@index([projectId, status], map: "connector_installation_project_status_idx")
@@ -523,6 +524,60 @@ model ConnectorInboundEvent {
   @@unique([projectId, connectorCode, idempotencyKey], map: "connector_inbound_event_idempotency_key")
   @@index([projectId, connectorCode, receivedAt], map: "connector_inbound_event_received_idx")
   @@map("connector_inbound_event")
+}
+
+enum ConnectorOperationType {
+  secret_reference_check
+}
+
+enum ConnectorOperationStatus {
+  succeeded
+  failed
+}
+
+enum ConnectorOperationFailureCode {
+  secret_unavailable
+}
+
+// G17-03: auditable local connector readiness checks; retries re-read SecretRef metadata only.
+// No webhook body, raw secret, provider result or external request is stored.
+model ConnectorOperation {
+  id                     String                      @id @default(cuid())
+  projectId              String                      @map("project_id")
+  connectorCode          String                      @map("connector_code")
+  type                   ConnectorOperationType
+  status                 ConnectorOperationStatus
+  attemptCount           Int                         @default(1) @map("attempt_count")
+  lastFailureCode        ConnectorOperationFailureCode? @map("last_failure_code")
+  installationVersion    Int                         @map("installation_version")
+  startedAt              DateTime                    @map("started_at")
+  completedAt            DateTime                    @map("completed_at")
+  createdAt              DateTime                    @default(now()) @map("created_at")
+  updatedAt              DateTime                    @updatedAt @map("updated_at")
+
+  installation ConnectorInstallation        @relation(fields: [projectId, connectorCode], references: [projectId, connectorCode], onDelete: Restrict, onUpdate: Cascade)
+  attempts     ConnectorOperationAttempt[]
+
+  @@index([projectId, connectorCode, createdAt, id], map: "connector_operation_project_created_idx")
+  @@index([status, updatedAt], map: "connector_operation_status_updated_idx")
+  @@map("connector_operation")
+}
+
+model ConnectorOperationAttempt {
+  id          String                     @id @default(cuid())
+  operationId String                     @map("operation_id")
+  attempt     Int
+  status      ConnectorOperationStatus
+  failureCode ConnectorOperationFailureCode? @map("failure_code")
+  startedAt   DateTime                   @map("started_at")
+  completedAt DateTime                   @map("completed_at")
+  createdAt   DateTime                   @default(now()) @map("created_at")
+
+  operation ConnectorOperation @relation(fields: [operationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([operationId, attempt], map: "connector_operation_attempt_number_key")
+  @@index([operationId, attempt], map: "connector_operation_attempt_history_idx")
+  @@map("connector_operation_attempt")
 }
 
 model AuditLog {

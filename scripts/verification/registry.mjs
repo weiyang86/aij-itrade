@@ -4469,3 +4469,80 @@ taskRegistry["AF-100"] = {
     verification: ["Tracked AF-100 changes pass diff-check; inherited ordinary-index/worktree state stays outside the isolated card commit"], effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-101"] = {
+  title: "失败重试/操作查询/权限页面及真实 HTTP/DB 测试",
+  prerequisites: [{
+    id: "g17-assignment-dependencies-and-baseline",
+    command: [process.execPath, "scripts/verification/integration-operations.preflight.mjs"],
+    files: ["scripts/verification/integration-operations.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-099.md", "docs/execution/AF-100.md", "docs/execution/AF-101.md", ".artifacts/continuous/2026-11-01-to-G19/AF-101-baseline.json", "apps/api/src/integration-center/integration-center.module.ts", "apps/api/src/secret-center/secret-ref.ts", "apps/api/src/rbac/management-access.service.ts", "apps/web/app/components/admin-shell.tsx"],
+    verification: ["AF-101 is the unique G17-03 assignment; AF-099 and AF-100 code dependencies are committed/pushed; owner acceptance remains pending; captured dev HEAD and IntegrationCenter/SecretCenter/RBAC/Web ownership still match"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Read-only verify the repository-owned test PostgreSQL identity at 127.0.0.1:55433 before creating a random AF-101 logical acceptance database; no dev/source database or unrelated process is written or stopped"],
+    effects: { writes: [".artifacts/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433"], testDatabase: true, uniqueWriter: false }
+  }],
+  steps: [{
+    id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101030000_connector_operation/migration.sql", "scripts/prisma-schema.mjs"],
+    verification: ["Validate the operation/status/failure enums, composite connector-installation FK, attempt-history unique key, and SQL check constraints against the single Prisma schema"], effects: artifactOnly
+  }, {
+    id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+    files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+    verification: ["Generate the repository-owned Prisma 6.19 client consumed by IntegrationCenter operation persistence"],
+    effects: { writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"], services: [], testDatabase: false, uniqueWriter: false }
+  }, {
+    id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"], timeoutMs: 300000,
+    files: ["apps/api/src/integration-center/connector-operation.dto.ts", "apps/api/src/integration-center/connector-operations.controller.ts", "apps/api/src/integration-center/connector-operations.service.ts", "apps/api/src/integration-center/integration-center.module.ts", "apps/api/prisma/schema.prisma"],
+    verification: ["Build the actual Nest AppModule consumer with the database-backed IntegrationCenter operations controller and SecretCenter/RBAC providers"],
+    effects: { writes: [".artifacts/", "apps/api/dist/"], services: [], testDatabase: false, uniqueWriter: false }
+  }, {
+    id: "integration-operations-http-postgresql", kind: "node-test", timeoutMs: 300000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/integration-operations.test.mjs"],
+    testFiles: ["scripts/verification/integration-operations.test.mjs"],
+    files: ["scripts/verification/integration-operations.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "apps/api/src/integration-center/connector-operation.dto.ts", "apps/api/src/integration-center/connector-operations.controller.ts", "apps/api/src/integration-center/connector-operations.service.ts", "apps/api/src/integration-center/integration-center.module.ts", "apps/api/src/secret-center/secret-center.service.ts", "apps/api/src/secret-center/secret-ref.ts", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101030000_connector_operation/migration.sql"],
+    verification: ["Use a new isolated AF-101 PostgreSQL database and real ephemeral-loopback Nest API to assert manager/anonymous/denied paths, success, SecretRef missing failure, persisted retry attempts and recovery after local configuration returns, project scoping, disabled connector rejection, query bounds, audit and safe responses; no third-party endpoint is contacted"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "AF-101-owned Nest host on OS-selected ephemeral loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "integration-operations-web-contract", kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/integration-operations-ui.test.mjs"],
+    testFiles: ["scripts/verification/integration-operations-ui.test.mjs"],
+    files: ["scripts/verification/integration-operations-ui.test.mjs", "apps/web/app/auth/integrations/page.tsx", "apps/web/app/components/admin-integration-operations.tsx", "apps/web/app/components/admin-shell.tsx", "apps/api/src/menus/menu-availability.service.ts"],
+    verification: ["Assert the actual Next route uses AdminShell with admin.integration.manage, calls the registered operation/query/retry APIs, discloses local-only readiness semantics and is registered in the actual route allowlist"], effects: artifactOnly
+  }, {
+    id: "af100-webhook-regression", kind: "node-test", timeoutMs: 300000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/connector-webhook-http-db.test.mjs"],
+    testFiles: ["scripts/verification/connector-webhook-http-db.test.mjs"],
+    files: ["scripts/verification/connector-webhook-http-db.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "apps/api/src/integration-center/connector-webhook.controller.ts", "apps/api/src/integration-center/connector-webhook.service.ts", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101020000_connector_inbound_event/migration.sql"],
+    verification: ["Re-run AF-100 real signed webhook HTTP/PostgreSQL success, tamper/replay refusal, idempotency and no-raw-body persistence coverage after adding operation storage"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "test-owned Nest host on OS-selected ephemeral loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "af099-integration-regression", kind: "node-test", timeoutMs: 300000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/integration-center.test.mjs"],
+    testFiles: ["scripts/verification/integration-center.test.mjs"],
+    files: ["scripts/verification/integration-center.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/rbac-fixture.mjs", "apps/api/src/integration-center/integration-center.controller.ts", "apps/api/src/integration-center/integration-center.service.ts"],
+    verification: ["Re-run AF-099 real connector configuration, manager permission, invalid manifest and SecretRef behavior against a fresh isolated PostgreSQL database"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "test-owned Nest host on OS-selected ephemeral loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "web-production-build", kind: "check", timeoutMs: 900000,
+    command: [process.execPath, "scripts/verification/web-build-isolated.mjs", "AF-101"],
+    files: ["scripts/verification/web-build-isolated.mjs", "apps/web/package.json", "apps/web/next.config.mjs", "apps/web/app/auth/integrations/page.tsx", "apps/web/app/components/admin-integration-operations.tsx", "apps/web/app/components/admin-shell.tsx", "packages/ui/src/index.ts", "pnpm-lock.yaml"],
+    verification: ["Run a production Next.js build of the actual integration operations route into ignored apps/web/.next-af101, without taking over fixed web host 3655 or another isolated build directory"],
+    effects: { writes: [".artifacts/", "apps/web/.next-af101/", "apps/web/tsconfig.tsbuildinfo"], services: [], testDatabase: false, uniqueWriter: false }
+  }, {
+    id: "repository-lint", kind: "check", timeoutMs: 300000, command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/integration-center/connector-operation.dto.ts", "apps/api/src/integration-center/connector-operations.controller.ts", "apps/api/src/integration-center/connector-operations.service.ts", "apps/api/src/integration-center/integration-center.module.ts", "apps/api/src/menus/menu-availability.service.ts", "apps/web/app/auth/integrations/page.tsx", "apps/web/app/components/admin-integration-operations.tsx", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/integration-operations.preflight.mjs", "scripts/verification/integration-operations.test.mjs", "scripts/verification/integration-operations-ui.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Run the repository ESLint gate over AF-101 API, Web, migration, fixtures and verification registry"], effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", timeoutMs: 300000, command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/integration-center/connector-operation.dto.ts", "apps/api/src/integration-center/connector-operations.controller.ts", "apps/api/src/integration-center/connector-operations.service.ts", "apps/api/src/integration-center/integration-center.module.ts", "apps/web/app/auth/integrations/page.tsx", "apps/web/app/components/admin-integration-operations.tsx", "apps/api/prisma/schema.prisma"],
+    verification: ["Typecheck API and Web against the generated Prisma operations client and page contracts"], effects: artifactOnly
+  }, {
+    id: "card-diff-check", kind: "check", files: [".gitignore", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101030000_connector_operation/migration.sql", "apps/api/src/integration-center/connector-operation.dto.ts", "apps/api/src/integration-center/connector-operations.controller.ts", "apps/api/src/integration-center/connector-operations.service.ts", "apps/api/src/integration-center/integration-center.module.ts", "apps/api/src/menus/menu-availability.service.ts", "apps/web/app/auth/integrations/page.tsx", "apps/web/app/components/admin-integration-operations.tsx", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/web-build-isolated.mjs", "scripts/verification/integration-operations.preflight.mjs", "scripts/verification/integration-operations.test.mjs", "scripts/verification/integration-operations-ui.test.mjs", "scripts/verification/registry.mjs", "docs/generated/PRISMA_MODEL_OWNERSHIP.csv", "docs/development/INTEGRATION_OPERATIONS.md", "docs/execution/AF-101.md", "docs/current/CURRENT_STATE.md", "docs/planning/CODING_QUEUE.json"],
+    command: ["git", "--no-optional-locks", "diff", "--check", "--", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101030000_connector_operation/migration.sql", "apps/api/src/integration-center/connector-operation.dto.ts", "apps/api/src/integration-center/connector-operations.controller.ts", "apps/api/src/integration-center/connector-operations.service.ts", "apps/api/src/integration-center/integration-center.module.ts", "apps/api/src/menus/menu-availability.service.ts", "apps/web/app/auth/integrations/page.tsx", "apps/web/app/components/admin-integration-operations.tsx", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/web-build-isolated.mjs", "scripts/verification/integration-operations.preflight.mjs", "scripts/verification/integration-operations.test.mjs", "scripts/verification/integration-operations-ui.test.mjs", "scripts/verification/registry.mjs", "docs/generated/PRISMA_MODEL_OWNERSHIP.csv", "docs/development/INTEGRATION_OPERATIONS.md", "docs/execution/AF-101.md", "docs/current/CURRENT_STATE.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["AF-101 changed-file diff-check completes without whitespace errors; inherited files remain outside the isolated commit"], effects: artifactOnly
+  }]
+};
