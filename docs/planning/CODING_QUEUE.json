@@ -680,7 +680,7 @@
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G15-01/AF-091",
+    "currentCard": "G15-02 (formal AF id collision scan)",
     "startedAt": "2026-10-31T17:26:18.917Z",
     "baseline": {
       "branch": "dev",
@@ -700,12 +700,10 @@
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
     "currentCardStartedAt": "2026-10-31T17:26:18.917Z",
-    "cardStatus": "CODE_VERIFIED",
-    "lastCompletedCard": "G15-01/AF-091 CODE_VERIFIED",
-    "lastCompletedAt": "2026-10-31T17:32:23.615Z",
-    "gitCloseoutPending": [
-      "AF-091"
-    ]
+    "cardStatus": "WAITING_FOR_FORMAL_ID_SCAN",
+    "lastCompletedCard": "G15-01/AF-091 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+    "lastCompletedAt": "2026-10-31T17:36:39Z",
+    "gitCloseoutPending": []
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -2192,12 +2190,12 @@
       "formalTaskIds": {
         "G15-01": "AF-091"
       },
-      "currentCard": "G15-01/AF-091",
+      "currentCard": "G15-02 (formal AF id collision scan)",
       "executionProgress": {
         "completed": [
-          "G15-01/AF-091 CODE_VERIFIED"
+          "G15-01/AF-091 CODE_VERIFIED, COMMITTED_AND_PUSHED"
         ],
-        "current": "G15-01/AF-091 GIT_CLOSEOUT_PENDING",
+        "current": "G15-02 formal AF id collision scan",
         "remaining": [
           "G15-02"
         ],
@@ -2424,8 +2422,8 @@
   },
   "currentBaseline": {
     "branch": "dev",
-    "head": "b6a4ac24b6bb5b2665ccdd2ff980b4ae70d98cfe",
-    "originDevTrackingRef": "b6a4ac24b6bb5b2665ccdd2ff980b4ae70d98cfe",
+    "head": "21769e00fe4537079e94e17afd86b117147352db",
+    "originDevTrackingRef": "21769e00fe4537079e94e17afd86b117147352db",
     "worktreeInheritedChangesPreserved": true,
     "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-091-baseline-restart.json"
   },
@@ -7744,24 +7742,36 @@
         ]
       },
       "git": {
-        "status": "PENDING_ISOLATED_COMMIT_AND_PUSH",
-        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+        "status": "COMMITTED_AND_PUSHED",
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "commitTitle": "AI Provider/模型合同、SecretRef、能力开关与预算校验",
+        "commitSha": "21769e00fe4537079e94e17afd86b117147352db",
+        "parentSha": "b6a4ac24b6bb5b2665ccdd2ff980b4ae70d98cfe",
+        "pushCommand": "git --no-optional-locks push origin dev:dev",
+        "pushExitCode": 0,
+        "remote": "origin/dev",
+        "remoteReadbackCommand": "git --no-optional-locks ls-remote origin refs/heads/dev",
+        "remoteReadbackExitCode": 0,
+        "remoteReadbackSha": "21769e00fe4537079e94e17afd86b117147352db",
+        "fastForwardOnly": true,
+        "forcePush": false,
+        "pushedAt": "2026-10-31T17:36:39Z"
       },
       "completedAt": "2026-10-31T17:32:23.615Z"
     }
   ],
   "nextCardCandidate": {
     "batch": "NEXT-15A",
-    "alias": "G15-01",
-    "formalTaskId": "AF-091",
-    "title": "AI Provider/模型合同、SecretRef、能力开关与预算校验",
-    "status": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
+    "alias": "G15-02",
+    "formalTaskId": null,
+    "title": "AI 异步执行、幂等/取消/超时状态机",
+    "status": "READY_PENDING_FORMAL_ID_SCAN",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
-    "dependency": "NEXT-05 and NEXT-10B code verified; prior owner acceptance remains pending.",
-    "scope": "Provider/model contract, plugin-bound SecretRef, default-disabled capability and fail-closed budget policy; no paid provider call.",
-    "gitStatus": "AF-091 requires isolated exact-title commit and fast-forward push."
+    "dependency": "G15-01/AF-091 CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance remains pending and is not inferred.",
+    "scope": "Implement asynchronous execution, idempotency, cancellation, timeout and status transitions with the existing single queue owner; require real DB/queue success and rejection paths.",
+    "gitStatus": "Start only after AF-091 commit/push evidence is recorded; check formal AF ID collision before assignment."
   },
-  "nextAuthorizedWork": "AF-091/G15-01 is CODE_VERIFIED; complete its isolated exact-title commit and fast-forward push before assigning G15-02.",
+  "nextAuthorizedWork": "G15-02 AI 异步执行、幂等/取消/超时状态机 is next; AF-091 is CODE_VERIFIED, COMMITTED_AND_PUSHED, owner acceptance pending. Perform formal AF ID collision scan and fresh baseline before G15-02 writes.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -7900,15 +7910,7 @@
     {
       "batch": "NEXT-13",
       "assignedAt": "2026-10-31T08:20:11Z",
-      "source": "负责人持续至G19授权；G5-03/AF-085正式编号冲突扫描为空。",
-      "ids": {
-        "G5-03": "AF-085"
-      }
-    },
-    {
-      "batch": "NEXT-13",
-      "assignedAt": "2026-10-31T08:20:11Z",
-      "source": "负责人持续至G19授权；G5-03/AF-085正式编号冲突扫描为空。",
+      "source": "负责人持续至G19授权；G5-03/AF-085冲突扫描为空，G5-01/AF-083、G5-02/AF-084与NEXT-12均CODE_VERIFIED。",
       "ids": {
         "G5-03": "AF-085"
       }
@@ -7918,6 +7920,17 @@
       "assignedAt": "2026-10-31T09:06:54.972Z",
       "source": "负责人持续开发至G19授权；NEXT-13/G5-04在 formalTaskIdAssignments、taskExecutions、docs/execution、registry 和全仓任务记录检索均未占用 AF-086；前置 G5-01/02/03 与 NEXT-12 均 CODE_VERIFIED。",
       "ids": {
+        "G5-04": "AF-086"
+      }
+    },
+    {
+      "batch": "NEXT-13",
+      "assignedAt": "2026-10-31T09:06:54.972Z",
+      "source": "负责人持续开发至G19授权；NEXT-13/G5-04在 formalTaskIdAssignments、taskExecutions、docs/execution、registry 和全仓任务记录检索均未占用 AF-086；前置 G5-01/02/03 与 NEXT-12 均 CODE_VERIFIED。 Archived before NEXT-14/G6-05 assignment.",
+      "ids": {
+        "G5-01": "AF-083",
+        "G5-02": "AF-084",
+        "G5-03": "AF-085",
         "G5-04": "AF-086"
       }
     },
@@ -7957,8 +7970,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T17:26:51.560Z",
-  "updatedAt": "2026-11-01T01:32:23+08:00",
+  "statusUpdatedAt": "2026-11-01T01:36:39+08:00",
+  "updatedAt": "2026-11-01T01:36:39+08:00",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -7975,11 +7988,11 @@
     "maxEffectiveEngineeringHoursPerCard": 4,
     "hardStop": "G19-00 completion or owner-input hard block",
     "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set.",
-    "currentCard": "G15-01/AF-091",
-    "cardStatus": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
+    "currentCard": "G15-02 (formal AF id collision scan)",
+    "cardStatus": "WAITING_FOR_FORMAL_ID_SCAN",
     "currentCardStartedAt": "2026-10-31T17:26:18.917Z",
-    "lastCompletedCard": "G15-01/AF-091 CODE_VERIFIED",
-    "lastCompletedAt": "2026-10-31T17:11:00Z"
+    "lastCompletedCard": "G15-01/AF-091 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+    "lastCompletedAt": "2026-10-31T17:36:39Z"
   },
   "recommendedNextBatchStatus": "AUTHORIZED_READY"
 }

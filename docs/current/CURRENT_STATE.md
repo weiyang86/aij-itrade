@@ -1,12 +1,13 @@
 # 当前执行状态（2026-11-01 NEXT-15A / G15-01）
 
-## 最新状态：AF-091 代码校验通过，隔离提交/推送待收尾
+## 最新状态：AF-091 已代码校验、提交并推送
 
-G15-01/AF-091「AI Provider/模型合同、SecretRef、能力开关与预算校验」已完成。`pnpm run verify:task -- AF-091` exit 0：1 项依赖/编号前置，API build、11/11 真实编译类合同断言、lint、workspace typecheck、diff-check 全部通过。Provider/配置/能力/budget port 在未配置时 fail-closed；SecretRef 仅通过既有 SecretCenter 的插件绑定解析。无 Schema、HTTP endpoint、Web 页面、Trace/Cost ledger 或真实 Provider；不调用付费模型。负责人统一验收/接收仍待执行。
+G15-01/AF-091「AI Provider/模型合同、SecretRef、能力开关与预算校验」已完成。最终 `pnpm run verify:task -- AF-091` exit 0，报告 `.artifacts/verification/AF-091/run-heDPWt/report.json`：1 项依赖前置、API build、11/11 编译后合同断言、lint、workspace typecheck、diff-check 全部通过。Provider/配置/能力/budget port 在未配置时 fail-closed；请求 payload 在权限检查前深拷贝并冻结，SecretRef 仅通过既有插件绑定解析。无 Schema、HTTP endpoint、Web 页面、Trace/Cost ledger 或真实 Provider；不调用付费模型。负责人统一验收/接收仍待执行。
 
-AF-091 冲突扫描确认唯一分配，基线 `dev@b6a4ac24b6bb5b2665ccdd2ff980b4ae70d98cfe`；开工前 446 项继承 status 保留。本卡当前仅待使用隔离 Git index 完成本卡精确标题提交及 live `origin/dev` 快进推送核验。NEXT-05/NEXT-10B 的验收状态未改；轻企来源/数据库未连接，既有服务未停止。
+AF-091 按队列标题提交 `21769e00fe4537079e94e17afd86b117147352db`（父 `b6a4ac24b6bb5b2665ccdd2ff980b4ae70d98cfe`）；普通快进推送成功，远端回读 `origin/dev=21769e00fe4537079e94e17afd86b117147352db`。提交只含 AF-091 的 11 个文件，普通 Git index 字节未改变，开工前 446 项继承 status 保留。NEXT-05/NEXT-10B 的负责人验收仍待统一检查；轻企来源/数据库未连接，既有服务未停止。下一卡 G15-02「AI 异步执行、幂等/取消/超时状态机」待正式编号冲突扫描。
 
 详见 [AF-091 执行记录](../execution/AF-091.md)、[队列](../planning/CODING_QUEUE.json) 和 `.artifacts/verification/AF-091/run-heDPWt/report.json`。
+
 
 
 
