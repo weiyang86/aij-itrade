@@ -3066,3 +3066,51 @@ taskRegistry["AF-076"] = {
     effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-080"] = {
+  title: "通知Provider合同与安全模板",
+  prerequisites: [{
+    id: "notification-scope-and-owner",
+    command: [process.execPath, "scripts/verification/notification-contract.preflight.mjs"],
+    files: ["scripts/verification/notification-contract.preflight.mjs", "docs/planning/CODING_QUEUE.json", ".artifacts/continuous/2026-10-31-to-G19/queue-start.json", "docs/execution/AF-080.md"],
+    verification: ["NEXT-12 owner authorization and AF-080..082 unique mapping; AF-080 is active or its CODE_VERIFIED completion matches batch progress; NEXT-05/NEXT-10B are CODE_VERIFIED; prior owner-acceptance ledger unchanged"],
+    effects: artifactOnly
+  }],
+  steps: [{
+    id: "notification-contract-http-types-and-template-tests",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "apps/api/test/notification-contract.test.mjs"],
+    testFiles: ["apps/api/test/notification-contract.test.mjs"],
+    files: ["apps/api/src/plugins/aij-notification/notification-provider.ts", "apps/api/src/plugins/aij-notification/template-engine.ts", "apps/api/test/notification-contract.test.ts", "apps/api/test/notification-contract.test.mjs", "apps/api/src/secret-center/secret-ref.ts"],
+    verification: ["Node task-runner wrapper loads the typed notification-contract.test.ts suite through API-workspace ts-node; actual assertions cover scalar interpolation and HTML escaping; missing/object/secret-shaped value rejection; executable/malformed template rejection; SecretRef-only parsing and plaintext/missing credential rejection; explicit provider allowlist and unavailable/duplicate provider rejection. No real provider call."],
+    effects: artifactOnly
+  }, {
+    id: "notification-api-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugins/aij-notification/notification-provider.ts", "apps/api/src/plugins/aij-notification/template-engine.ts"],
+    verification: ["actual Nest API build consumes the notification contract and existing SecretRef owner; no new module or provider is auto-started"],
+    effects: artifactOnly
+  }, {
+    id: "notification-workspace-lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/plugins/aij-notification/notification-provider.ts", "apps/api/src/plugins/aij-notification/template-engine.ts", "apps/api/test/notification-contract.test.ts", "scripts/verification/notification-contract.preflight.mjs", "scripts/verification/registry.mjs"],
+    verification: ["repository ESLint passes without warnings on the registered task and new TypeScript/MJS files"],
+    effects: artifactOnly
+  }, {
+    id: "notification-workspace-typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/plugins/aij-notification/notification-provider.ts", "apps/api/src/plugins/aij-notification/template-engine.ts", "apps/api/test/notification-contract.test.ts"],
+    verification: ["API production and test TypeScript typechecks consume the provider and template contracts"],
+    effects: artifactOnly
+  }, {
+    id: "notification-diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["apps/api/src/plugins/aij-notification/notification-provider.ts", "apps/api/src/plugins/aij-notification/template-engine.ts", "apps/api/test/notification-contract.test.ts", "scripts/verification/notification-contract.preflight.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-080.md", "docs/current/CURRENT_STATE.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["tracked AF-080 patch has no whitespace errors; inherited README/CURRENT_STATE/RELEASE_PROFILES/queue differences remain excluded from card-only commits"],
+    effects: artifactOnly
+  }]
+};

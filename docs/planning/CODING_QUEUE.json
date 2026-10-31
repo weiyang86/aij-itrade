@@ -5,7 +5,7 @@
   "plan": "docs/current/DELIVERY_PLAN.md",
   "executorInstalled": false,
   "authorization": {
-    "status": "UI_1_UI_2_BATCHES_APPROVED; UI_2_ACCEPTED; G6_01_G6_02_G6_03_G6_04_SINGLE_CARDS_AUTHORIZED; OTHER_REMAINING_BATCHES_NOT_AUTHORIZED; NEXT_03_G4_BATCH_AUTHORIZED; NEXT_04_G8_BATCH_AUTHORIZED; NEXT_06_G10_BATCH_AUTHORIZED_2026-10-29; NEXT_07_G10_UI_AUTHORIZED_2026-10-29; NEXT_08_G12_01_TO_G12_04_AUTHORIZED_2026-10-30; NEXT_09_G12_BATCH_AUTHORIZED_2026-10-30; NEXT-10_G11_02_TO_G11_04_AUTHORIZED_2026-10-30; NEXT-10B_G11_05_G11_06_AND_NEXT-11A_G13_01_G13_02_AUTHORIZED_2026-10-30; CONTINUOUS_NEXT_ELIGIBLE_BATCHES_AUTHORIZED_TO_2026-10-31T10:00+08_12_EFFECTIVE_HOURS; PER_CARD_COMMIT_AND_PUSH_AUTHORIZED; CONTINUOUS_FROZEN_QUEUE_SNAPSHOT_AUTHORIZED_2026-10-31",
+    "status": "CONTINUOUS_NEXT12_TO_NEXT19_OWNER_AUTHORIZED; G19_00_DECISION_ONLY",
     "approvedBatches": [
       "UI-1",
       "UI-2",
@@ -20,7 +20,19 @@
       "NEXT-10",
       "NEXT-10B",
       "NEXT-11A",
-      "NEXT-11B"
+      "NEXT-11B",
+      "NEXT-12",
+      "NEXT-13",
+      "NEXT-14",
+      "NEXT-15A",
+      "NEXT-15B",
+      "NEXT-16",
+      "NEXT-17",
+      "NEXT-17B",
+      "NEXT-18A",
+      "NEXT-18B",
+      "NEXT-18C",
+      "NEXT-19"
     ],
     "formalTaskIdsAssigned": true,
     "approvedSingleCards": [
@@ -35,20 +47,22 @@
     "acceptanceOfUI1": "PENDING_OWNER_CONFIRMATION",
     "acceptanceOfUI2": "ACCEPTED_BY_OWNER_2026-10-28",
     "continuousQueueRun": {
-      "source": "负责人本聊天明确批准从当前队列下一个依赖已满足批次开始，按序连续推进可执行批次",
-      "startsWith": "NEXT-11B",
+      "source": "负责人当前聊天：授权当前冻结队列快照中所有未完成卡按队列顺序持续开发",
+      "snapshot": ".artifacts/continuous/CODING_QUEUE.snapshot.2026-10-31.json",
+      "snapshotSha256": "c41e1aafb3a765713099ddc6a2f77ad034cb108c2cd7a3e1fd6f10911577bb3b",
+      "freezeCapturedAt": "2026-10-31T05:49:10+08:00",
+      "scope": "Incomplete cards present in this snapshot only; no post-snapshot tasks. Existing CODE_VERIFIED cards are not rerun.",
       "continueAfterBatch": true,
-      "hardStop": "2026-10-31T10:00:00+08:00",
-      "maxEffectiveEngineeringHours": 12,
       "perCardCommitAndPush": true,
-      "pushPolicy": "fast-forward only; no force push; stop on network/remote conflict",
-      "ownerAcceptanceStates": "preserve pending/accepted history; do not infer or rewrite acceptance"
+      "pushPolicy": "fast-forward only; stop if origin/dev cannot be read or remote is not safely fast-forwardable.",
+      "ownerAcceptance": "Never infer or rewrite; preserve pending/accepted history."
     },
     "frozenQueueSnapshot": {
       "path": ".artifacts/continuous/CODING_QUEUE.snapshot.2026-10-31.json",
       "sha256": "c41e1aafb3a765713099ddc6a2f77ad034cb108c2cd7a3e1fd6f10911577bb3b",
       "scope": "Only incomplete cards in the captured snapshot, in queue order."
-    }
+    },
+    "continuousRunSource": "当前聊天负责人明确授权持续开发至G19；详见continuousQueueRun与本次队列快照。"
   },
   "baseline": {
     "branch": "dev",
@@ -67,7 +81,7 @@
     "maxCardHours": 4,
     "internalDependencyGate": "CODE_VERIFIED_WITHIN_EXPLICITLY_APPROVED_BATCH",
     "neverInferAcceptance": true,
-    "autoContinueUnapprovedBatches": false,
+    "autoContinueUnapprovedBatches": true,
     "gitControl": "OWNER_CONTROLS_BRANCH_AND_REMOTE; CODEX_LOCAL_COMMIT_REQUIRED_PER_VERIFIED_AUTHORIZED_CARD",
     "sourceRepositoryAccess": "READ_ONLY",
     "taskVerificationPrefix": [
@@ -100,7 +114,9 @@
       "pushAuthorized": true,
       "ownerExplicitNoCommitOverrides": true,
       "pushAuthorization": "Explicit owner instruction in current chat, 2026-10-30; fast-forward only, no force push."
-    }
+    },
+    "autoContinueScope": "ONLY_INCOMPLETE_CARDS_IN_FROZEN_QUEUE_SNAPSHOT",
+    "frozenSnapshot": ".artifacts/continuous/CODING_QUEUE.snapshot.2026-10-31.json"
   },
   "workPackages": [
     {
@@ -654,44 +670,34 @@
     "PROPOSED_NOT_AUTHORIZED",
     "PARTIALLY_ACCEPTED"
   ],
-  "nextAfterAuthorizedBatches": "Frozen snapshot work complete; pause for unified owner check. NEXT-12 and all post-snapshot tasks require fresh authorization.",
-  "status": "FROZEN_SNAPSHOT_COMPLETE_OWNER_CHECK_PENDING",
+  "nextAfterAuthorizedBatches": "Continue NEXT-12 through NEXT-19 in the authorized scope; stop after G19-00 and request owner inputs before any G19 implementation.",
+  "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
   "activeRun": {
-    "batch": "NEXT-11B",
+    "batch": "NEXT-12",
     "authorizedCards": [
-      "G13-03/AF-075",
-      "G13-04/AF-076",
-      "G13-04A/AF-077",
-      "G13-04B/AF-078",
-      "G13-04C/AF-079"
+      "G14-01/AF-080",
+      "G14-02/AF-081",
+      "G14-03/AF-082"
     ],
-    "completedBeforeRun": [
-      "NEXT-10B G11-05/AF-071 and G11-06/AF-072 CODE_VERIFIED, committed, pushed; unified owner acceptance pending",
-      "NEXT-11A G13-01/AF-073 and G13-02/AF-074 CODE_VERIFIED, committed, pushed; unified owner acceptance pending",
-      "NEXT-04/05/10 pending owner acceptance preserved",
-      "NEXT-07 accepted state preserved",
-      "NEXT-08/09B pending owner acceptance preserved"
-    ],
-    "currentCard": null,
-    "startedAt": "2026-10-30T23:30:01+08:00",
-    "baseline": ".artifacts/af-079/baseline.json",
-    "writer": "STOPPED_AFTER_FROZEN_SNAPSHOT",
-    "status": "FROZEN_SNAPSHOT_COMPLETE_OWNER_CHECK_PENDING",
+    "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
+    "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
+    "currentCard": "G14-02/AF-081",
+    "startedAt": "2026-10-31T00:53:15.577Z",
+    "baseline": {
+      "branch": "dev",
+      "head": "6fffbd78988c81f637952fddec1614f2e1db57c2",
+      "evidence": ".artifacts/continuous/2026-10-31-to-G19/baseline.json"
+    },
+    "writer": "Codex",
+    "status": "IN_PROGRESS",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
-    "nextBatchAuthorized": false,
-    "authorizationPolicy": "next queue batch only when dependencies are CODE_VERIFIED; sequence order; no skip",
-    "hardStop": null,
+    "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "maxCards": 4,
-    "maxEffectiveEngineeringHours": 12,
-    "effectiveHoursUsed": 2.1,
-    "commit": "exact queue title after card verification",
-    "push": "fast-forward only after live remote check",
-    "automation": "NOT_CONFIRMED; no duplicate automation created",
-    "currentCardStartedAt": "2026-10-31T07:16:00+08:00",
-    "currentCardVerification": ".artifacts/verification/AF-076/run-Ryh30Y/report.json",
-    "stoppedAt": "2026-10-31T08:08:00+08:00",
-    "stopReason": "All incomplete development cards in the frozen snapshot are code-verified, committed and pushed. Owner acceptance remains pending; no post-snapshot task is authorized.",
-    "currentCardCompletedAt": "2026-10-31T08:06:00+08:00"
+    "maxEffectiveEngineeringHoursPerBatch": 12,
+    "maxEffectiveEngineeringHoursPerCard": 4,
+    "commit": "Per card after registered verification and docs; exact task title",
+    "push": "Fast-forward only with remote readback; no force push",
+    "nextBatchAuthorized": true
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -699,7 +705,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "Execute the dependency-satisfied G13-04C/AF-079 packed consumer upgrade and synthetic database/file recovery card.",
+  "recommendedNextBatch": "Continue NEXT-12 with G14-02/AF-081 after AF-080 card commit/push.",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -2029,7 +2035,7 @@
         "G14-02",
         "G14-03"
       ],
-      "status": "PROPOSED_NOT_AUTHORIZED",
+      "status": "AUTHORIZED_IN_PROGRESS",
       "estimateHours": {
         "low": 8,
         "high": 10
@@ -2039,7 +2045,27 @@
         "NEXT-10B"
       ],
       "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
-      "promptHeading": "NEXT-12"
+      "promptHeading": "NEXT-12",
+      "authorizedAt": "2026-10-31T00:53:15.577Z",
+      "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+      "formalTaskIds": {
+        "G14-01": "AF-080",
+        "G14-02": "AF-081",
+        "G14-03": "AF-082"
+      },
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "executionProgress": {
+        "completed": [
+          "G14-01/AF-080"
+        ],
+        "current": "G14-02/AF-081",
+        "remaining": [
+          "G14-02/AF-081",
+          "G14-03/AF-082"
+        ],
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
+      }
     },
     {
       "id": "NEXT-13",
@@ -2049,7 +2075,7 @@
         "G5-03",
         "G5-04"
       ],
-      "status": "PROPOSED_NOT_AUTHORIZED",
+      "status": "AUTHORIZED_WAITING_DEPENDENCY",
       "estimateHours": {
         "low": 8,
         "high": 10
@@ -2059,7 +2085,10 @@
         "NEXT-12"
       ],
       "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
-      "promptHeading": "NEXT-13"
+      "promptHeading": "NEXT-13",
+      "authorizedAt": "2026-10-31T00:53:15.577Z",
+      "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
     },
     {
       "id": "NEXT-14",
@@ -2069,7 +2098,7 @@
         "G6-07",
         "G6-08"
       ],
-      "status": "PROPOSED_NOT_AUTHORIZED",
+      "status": "AUTHORIZED_WAITING_DEPENDENCY",
       "estimateHours": {
         "low": 8,
         "high": 10
@@ -2079,7 +2108,10 @@
         "NEXT-13"
       ],
       "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
-      "promptHeading": "NEXT-14"
+      "promptHeading": "NEXT-14",
+      "authorizedAt": "2026-10-31T00:53:15.577Z",
+      "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
     },
     {
       "id": "NEXT-15A",
@@ -2087,7 +2119,7 @@
         "G15-01",
         "G15-02"
       ],
-      "status": "PROPOSED_NOT_AUTHORIZED",
+      "status": "AUTHORIZED_WAITING_DEPENDENCY",
       "estimateHours": {
         "low": 6,
         "high": 8
@@ -2097,7 +2129,10 @@
         "NEXT-10B"
       ],
       "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
-      "promptHeading": "NEXT-15A"
+      "promptHeading": "NEXT-15A",
+      "authorizedAt": "2026-10-31T00:53:15.577Z",
+      "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
     },
     {
       "id": "NEXT-15B",
@@ -2105,7 +2140,7 @@
         "G15-03",
         "G15-04"
       ],
-      "status": "PROPOSED_NOT_AUTHORIZED",
+      "status": "AUTHORIZED_WAITING_DEPENDENCY",
       "estimateHours": {
         "low": 6,
         "high": 8
@@ -2114,7 +2149,10 @@
         "NEXT-15A"
       ],
       "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
-      "promptHeading": "NEXT-15B"
+      "promptHeading": "NEXT-15B",
+      "authorizedAt": "2026-10-31T00:53:15.577Z",
+      "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
     },
     {
       "id": "NEXT-16",
@@ -2124,7 +2162,7 @@
         "G16-03",
         "G16-04"
       ],
-      "status": "PROPOSED_NOT_AUTHORIZED",
+      "status": "AUTHORIZED_WAITING_DEPENDENCY",
       "estimateHours": {
         "low": 10,
         "high": 12
@@ -2133,7 +2171,10 @@
         "NEXT-15B"
       ],
       "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
-      "promptHeading": "NEXT-16"
+      "promptHeading": "NEXT-16",
+      "authorizedAt": "2026-10-31T00:53:15.577Z",
+      "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
     },
     {
       "id": "NEXT-17",
@@ -2142,7 +2183,7 @@
         "G17-02",
         "G17-03"
       ],
-      "status": "PROPOSED_NOT_AUTHORIZED",
+      "status": "AUTHORIZED_WAITING_DEPENDENCY",
       "estimateHours": {
         "low": 10,
         "high": 12
@@ -2152,14 +2193,17 @@
         "NEXT-10B"
       ],
       "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
-      "promptHeading": "NEXT-17"
+      "promptHeading": "NEXT-17",
+      "authorizedAt": "2026-10-31T00:53:15.577Z",
+      "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
     },
     {
       "id": "NEXT-17B",
       "taskAliases": [
         "G17-04"
       ],
-      "status": "PROPOSED_NOT_AUTHORIZED",
+      "status": "AUTHORIZED_WAITING_DEPENDENCY",
       "estimateHours": {
         "low": 2,
         "high": 4
@@ -2168,7 +2212,10 @@
         "NEXT-17"
       ],
       "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
-      "promptHeading": "NEXT-17B"
+      "promptHeading": "NEXT-17B",
+      "authorizedAt": "2026-10-31T00:53:15.577Z",
+      "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
     },
     {
       "id": "NEXT-18A",
@@ -2176,7 +2223,7 @@
         "G18-01",
         "G18-02"
       ],
-      "status": "PROPOSED_NOT_AUTHORIZED",
+      "status": "AUTHORIZED_WAITING_DEPENDENCY",
       "estimateHours": {
         "low": 6,
         "high": 8
@@ -2186,7 +2233,10 @@
         "NEXT-10B"
       ],
       "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
-      "promptHeading": "NEXT-18A"
+      "promptHeading": "NEXT-18A",
+      "authorizedAt": "2026-10-31T00:53:15.577Z",
+      "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
     },
     {
       "id": "NEXT-18B",
@@ -2194,7 +2244,7 @@
         "G18-03",
         "G18-04"
       ],
-      "status": "PROPOSED_NOT_AUTHORIZED",
+      "status": "AUTHORIZED_WAITING_DEPENDENCY",
       "estimateHours": {
         "low": 6,
         "high": 8
@@ -2203,14 +2253,17 @@
         "NEXT-18A"
       ],
       "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
-      "promptHeading": "NEXT-18B"
+      "promptHeading": "NEXT-18B",
+      "authorizedAt": "2026-10-31T00:53:15.577Z",
+      "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
     },
     {
       "id": "NEXT-18C",
       "taskAliases": [
         "G18-05"
       ],
-      "status": "PROPOSED_NOT_AUTHORIZED",
+      "status": "AUTHORIZED_WAITING_DEPENDENCY",
       "estimateHours": {
         "low": 2,
         "high": 4
@@ -2219,14 +2272,17 @@
         "NEXT-18B"
       ],
       "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
-      "promptHeading": "NEXT-18C"
+      "promptHeading": "NEXT-18C",
+      "authorizedAt": "2026-10-31T00:53:15.577Z",
+      "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
     },
     {
       "id": "NEXT-19",
       "taskAliases": [
         "G19-00"
       ],
-      "status": "PROPOSED_NOT_AUTHORIZED",
+      "status": "AUTHORIZED_WAITING_DEPENDENCY",
       "estimateHours": {
         "low": 1,
         "high": 2
@@ -2235,7 +2291,10 @@
         "OWNER_SCENARIO_DECISION"
       ],
       "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
-      "promptHeading": "NEXT-19"
+      "promptHeading": "NEXT-19",
+      "authorizedAt": "2026-10-31T00:53:15.577Z",
+      "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
     }
   ],
   "automationState": {
@@ -2250,12 +2309,10 @@
   },
   "currentBaseline": {
     "branch": "dev",
-    "head": "66c9328a185baca60e1f8a5380188e95edd6f75c",
-    "originDev": "66c9328a185baca60e1f8a5380188e95edd6f75c",
-    "originDevLiveReadbackExitCode": 0,
-    "statusAtStart": "inherited tracked documentation and queue changes preserved; no staged changes",
-    "evidence": ".artifacts/af-077/baseline.json",
-    "startedAt": "2026-10-31T05:58:00+08:00"
+    "head": "6fffbd78988c81f637952fddec1614f2e1db57c2",
+    "originDevAtRunStart": "6fffbd78988c81f637952fddec1614f2e1db57c2",
+    "worktreeInheritedChangesPreserved": true,
+    "evidence": ".artifacts/continuous/2026-10-31-to-G19/baseline.json"
   },
   "taskExecutions": [
     {
@@ -6141,21 +6198,161 @@
       },
       "completedAt": "2026-10-31T07:37:23+08:00",
       "implementation": "Installed the local private aij-base tarball into a separate external consumer, constructed a real seven-migration source database, backed up synthetic PluginOperation/FileAsset rows and actual local file content, restored them into a fresh independent database/storage root, upgraded the restored database to all eight migrations, and checked the production ledger guard against transactional database corruption."
+    },
+    {
+      "formalTaskId": "AF-080",
+      "alias": "G14-01",
+      "batch": "NEXT-12",
+      "title": "通知Provider合同与安全模板",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+        "scope": [
+          "G14-01"
+        ],
+        "formalTaskId": "AF-080",
+        "prerequisites": [
+          "NEXT-05 CODE_VERIFIED",
+          "NEXT-10B CODE_VERIFIED"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-080.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "apps/api/src/plugins/aij-notification (single notification owner) + existing AsyncRuntime/Outbox, SecretRef, AuditLog and Prisma owners",
+      "startedAt": "2026-10-31T00:53:15.577Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "6fffbd78988c81f637952fddec1614f2e1db57c2",
+        "evidence": ".artifacts/continuous/2026-10-31-to-G19/baseline.json"
+      },
+      "verification": {
+        "status": "CODE_VERIFIED",
+        "checkedAt": "2026-10-31T09:17:01+08:00",
+        "command": "pnpm run verify:task -- AF-080",
+        "report": ".artifacts/verification/AF-080/run-kd8tav/report.json",
+        "exitCode": 0,
+        "prerequisites": {
+          "passed": 1,
+          "failed": 0
+        },
+        "steps": {
+          "passed": 5,
+          "failed": 0
+        },
+        "testCases": {
+          "registeredRunner": {
+            "passed": 1,
+            "failed": 0
+          },
+          "typedSuite": {
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        },
+        "checks": {
+          "apiBuild": 0,
+          "lint": 0,
+          "typecheck": 0,
+          "diffCheck": 0
+        },
+        "repairedFailures": [
+          {
+            "command": "pnpm run verify:task -- AF-080",
+            "exitCode": 2,
+            "result": "Verifier rejected TypeScript test path; registered an executable .mjs wrapper which invokes the real API ts-node test suite."
+          },
+          {
+            "command": "pnpm run verify:task -- AF-080",
+            "exitCode": 1,
+            "result": "First full run stopped at ESLint no-undef for Node globals; imports were corrected and the entire command rerun."
+          },
+          {
+            "command": "pnpm run verify:task -- AF-080",
+            "exitCode": 1,
+            "result": "Intermediate wrapper run exposed nested test-runner context and an invalid named process import; sanitized NODE_TEST_CONTEXT/NODE_OPTIONS and used the default process import before final rerun."
+          }
+        ],
+        "summary": "One preflight and five registered steps passed. The .mjs registered test entry executed the typed contract suite (6/6, zero failed/skipped/todo); API build, workspace lint, workspace typecheck, and diff check exited 0. No DB, live HTTP, or external provider was needed or claimed."
+      },
+      "implementation": "Added explicit notification provider contract/allowlist and SecretRef-only fail-closed handling; added safe declarative template validation/rendering with scalar allowlist, escaping, and secret/error rejection. No schema, runtime module assembly, API route, DB write, or provider live call.",
+      "completedAt": "2026-10-31T09:13:15+08:00"
+    },
+    {
+      "formalTaskId": "AF-081",
+      "alias": "G14-02",
+      "batch": "NEXT-12",
+      "title": "通知Outbox投递幂等与重试",
+      "status": "AUTHORIZED_READY",
+      "authorization": {
+        "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+        "scope": [
+          "G14-02"
+        ],
+        "formalTaskId": "AF-081",
+        "prerequisites": [
+          "AF-080 CODE_VERIFIED"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-081.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "apps/api/src/plugins/aij-notification (single notification owner) + existing AsyncRuntime/Outbox, SecretRef, AuditLog and Prisma owners",
+      "startedAt": null,
+      "baseline": {
+        "branch": "dev",
+        "head": "6fffbd78988c81f637952fddec1614f2e1db57c2",
+        "evidence": ".artifacts/continuous/2026-10-31-to-G19/baseline.json"
+      },
+      "verification": {
+        "status": "NOT_RUN",
+        "command": "pnpm run verify:task -- AF-081"
+      }
+    },
+    {
+      "formalTaskId": "AF-082",
+      "alias": "G14-03",
+      "batch": "NEXT-12",
+      "title": "通知配置状态API与权限集成",
+      "status": "AUTHORIZED_READY",
+      "authorization": {
+        "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+        "scope": [
+          "G14-03"
+        ],
+        "formalTaskId": "AF-082",
+        "prerequisites": [
+          "AF-081 CODE_VERIFIED"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-082.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "apps/api/src/plugins/aij-notification (single notification owner) + existing AsyncRuntime/Outbox, SecretRef, AuditLog and Prisma owners",
+      "startedAt": null,
+      "baseline": {
+        "branch": "dev",
+        "head": "6fffbd78988c81f637952fddec1614f2e1db57c2",
+        "evidence": ".artifacts/continuous/2026-10-31-to-G19/baseline.json"
+      },
+      "verification": {
+        "status": "NOT_RUN",
+        "command": "pnpm run verify:task -- AF-082"
+      }
     }
   ],
   "nextCardCandidate": {
-    "batch": "NEXT-11B",
-    "alias": "G13-04C",
-    "formalTaskId": "AF-079",
-    "title": "packed consumer 升级与数据库/文件合成恢复验收",
+    "batch": "NEXT-12",
+    "alias": "G14-02",
+    "formalTaskId": "AF-081",
+    "title": "通知Outbox投递幂等与重试",
     "status": "AUTHORIZED_READY",
-    "authorization": "AUTHORIZED_IN_FROZEN_QUEUE_SNAPSHOT",
-    "dependency": "AF-077 and AF-078 CODE_VERIFIED; both passed",
-    "scope": "Upgrade prior schema and verify isolated synthetic database/file backup and restore; no real/source data.",
-    "verification": "Verify registration, create a new baseline, and run actual migration/database/file restore checks before any data writes.",
-    "gitStatus": "NOT_STARTED"
+    "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
+    "dependency": "AF-080 CODE_VERIFIED",
+    "scope": "Notification Outbox consumer, idempotency, retry/backoff and delivery status owner using the existing AsyncRuntime/Outbox.",
+    "verification": "Registered real isolated PostgreSQL/queue tests and applicable quality gates; no live notification provider.",
+    "gitStatus": "AF-080 commit/push pending before card start"
   },
-  "nextAuthorizedWork": "Start G13-04C/AF-079; AF-077 and AF-078 are CODE_VERIFIED_COMMITTED_PUSHED.",
+  "nextAuthorizedWork": "AF-080/G14-01 is CODE_VERIFIED; complete its isolated commit/push, then continue G14-02/AF-081.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -6163,14 +6360,13 @@
     "ownerExplicitNoCommitOverrides": true
   },
   "formalTaskIdAssignments": {
-    "batch": "NEXT-11B",
-    "assignedAt": "2026-10-31T05:58:00+08:00",
+    "batch": "NEXT-12",
+    "assignedAt": "2026-10-31T00:53:15.577Z",
+    "source": "Owner continuous NEXT-12-to-G19 authorization; AF-080..082 confirmed free in queue/history/docs",
     "ids": {
-      "G13-03": "AF-075",
-      "G13-04": "AF-076",
-      "G13-04A": "AF-077",
-      "G13-04B": "AF-078",
-      "G13-04C": "AF-079"
+      "G14-01": "AF-080",
+      "G14-02": "AF-081",
+      "G14-03": "AF-082"
     }
   },
   "ownerAcceptanceRecords": [
@@ -6267,22 +6463,35 @@
         "G13-04B": "AF-078",
         "G13-04C": "AF-079"
       }
+    },
+    {
+      "batch": "NEXT-12",
+      "assignedAt": "2026-10-31T00:53:15.577Z",
+      "source": "负责人当前聊天授权持续开发至G19；AF编号冲突扫描通过",
+      "ids": {
+        "G14-01": "AF-080",
+        "G14-02": "AF-081",
+        "G14-03": "AF-082"
+      }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T08:08:00+08:00",
-  "updatedAt": "2026-10-31T08:08:00+08:00",
+  "statusUpdatedAt": "2026-10-31T09:17:01+08:00",
+  "updatedAt": "2026-10-31T09:17:01+08:00",
   "continuousQueueRun": {
-    "source": "负责人当前聊天：授权当前冻结队列快照中所有未完成卡按队列顺序持续开发",
-    "snapshot": ".artifacts/continuous/CODING_QUEUE.snapshot.2026-10-31.json",
-    "snapshotSha256": "c41e1aafb3a765713099ddc6a2f77ad034cb108c2cd7a3e1fd6f10911577bb3b",
-    "freezeCapturedAt": "2026-10-31T05:49:10+08:00",
-    "scope": "Incomplete cards present in this snapshot only; no post-snapshot tasks. Existing CODE_VERIFIED cards are not rerun.",
+    "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+    "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
+    "snapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
+    "snapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
+    "freezeCapturedAt": "2026-10-31T00:53:15.577Z",
     "continueAfterBatch": true,
     "perCardCommitAndPush": true,
-    "pushPolicy": "fast-forward only; stop if origin/dev cannot be read or remote is not safely fast-forwardable.",
-    "ownerAcceptance": "Never infer or rewrite; preserve pending/accepted history.",
-    "startsWith": "NEXT-11B/G13-04A",
-    "maxEffectiveEngineeringHours": 12,
-    "hardStop": null
+    "pushPolicy": "Fast-forward only after live origin/dev readback; stop if remote cannot be safely advanced.",
+    "ownerAcceptance": "Preserve all existing accepted/pending records; never infer acceptance from code, commit or push.",
+    "startsWith": "NEXT-12/G14-01/AF-080",
+    "maxCardsPerBatch": 4,
+    "maxEffectiveEngineeringHoursPerBatch": 12,
+    "maxEffectiveEngineeringHoursPerCard": 4,
+    "hardStop": "G19-00 completion or owner-input hard block",
+    "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set."
   }
 }
