@@ -12,6 +12,7 @@ const {
   DisabledAiCapabilityPolicy,
   UnconfiguredAiBudgetAdmission,
   UnconfiguredAiProviderConfiguration,
+  validateAiProviderResult,
   validateAiInvocation,
   validateAiProviderConfiguration
 } = require("../../apps/api/dist/plugins/aij-ai/ai-provider.js");
@@ -29,7 +30,7 @@ function makeHarness(overrides = {}) {
     models: [{ modelCode: "fixture-model-v1", capabilities: ["text.generate"] }],
     async invoke(request, receivedCredential) {
       calls.push({ type: "provider", request, receivedCredential });
-      return { text: "fixture response" };
+      return { output: { text: "fixture response" }, usage: { promptTokens: 3, completionTokens: 2, costAmountNanos: "120", costCurrency: "USD" } };
     }
   };
   const dependencies = {
@@ -68,6 +69,7 @@ function makeHarness(overrides = {}) {
     },
     providers: new AiProviderRegistry([provider])
   };
+  dependencies.traces = {};
   dependencies.jobs = {};
   dependencies.runtimeRegistry = {};
   Object.assign(dependencies, overrides);
@@ -84,7 +86,8 @@ function makeHarness(overrides = {}) {
       dependencies.configuration,
       dependencies.budget,
       dependencies.secrets,
-      dependencies.providers
+      dependencies.providers,
+      dependencies.traces
     )
   };
 }
@@ -129,6 +132,18 @@ test("provider configuration accepts a SecretRef but rejects plaintext and calle
   assert.throws(() => validateAiProviderConfiguration({ providerCode: "fixture-provider", modelCode: "fixture-model-v1", credentialRef: "local://aij-foundation/test/AI_PROVIDER_KEY", credential: "leak" }), ServiceUnavailableException);
 });
 
+test("provider receipts require bounded token counts and authoritative integer cost with currency", () => {
+  assert.deepEqual(validateAiProviderResult({ output: { text: "synthetic" }, usage: { promptTokens: 3, costAmountNanos: "0", costCurrency: "USD" } }), {
+    output: { text: "synthetic" }, usage: { promptTokens: 3, costAmountNanos: "0", costCurrency: "USD" }
+  });
+  assert.deepEqual(validateAiProviderResult({ output: null }).usage, undefined);
+  assert.throws(() => validateAiProviderResult({ output: "ok", usage: { costAmountNanos: 12, costCurrency: "USD" } }), ServiceUnavailableException);
+  assert.throws(() => validateAiProviderResult({ output: "ok", usage: { costAmountNanos: "100", costCurrency: "usd" } }), ServiceUnavailableException);
+  assert.throws(() => validateAiProviderResult({ output: "ok", usage: { costAmountNanos: "100" } }), ServiceUnavailableException);
+  assert.throws(() => validateAiProviderResult({ output: "ok", usage: { promptTokens: 2_147_483_648 } }), ServiceUnavailableException);
+  assert.throws(() => validateAiProviderResult({ text: "legacy untyped response" }), ServiceUnavailableException);
+});
+
 test("unconfigured runtime policy ports fail closed", async () => {
   const tx = {};
   await assert.rejects(new DisabledAiCapabilityPolicy().assertEnabled(tx, "project", "text.generate"), ServiceUnavailableException);
@@ -166,7 +181,7 @@ test("budget rejection occurs before SecretRef resolution and provider invocatio
 
 test("successful offline protocol fixture resolves the plugin-owned SecretRef only after all gates", async () => {
   const harness = makeHarness();
-  assert.deepEqual(await harness.service.execute(request()), { text: "fixture response" });
+  assert.deepEqual(await harness.service.execute(request()), { output: { text: "fixture response" } });
   const types = harness.calls.map(call => call.type);
   assert.ok(types.indexOf("plugin-enabled") < types.indexOf("capability"));
   assert.ok(types.indexOf("capability") < types.indexOf("configuration"));

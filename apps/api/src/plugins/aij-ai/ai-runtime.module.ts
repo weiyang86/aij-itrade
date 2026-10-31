@@ -3,6 +3,7 @@ import { AsyncRuntimeModule } from "../../async-runtime/async-runtime.module";
 import { PluginRuntimeAccessModule } from "../../plugin-runtime/plugin-runtime-access.module";
 import { SecretCenterModule } from "../../secret-center/secret-center.module";
 import { AiModelExecutionService } from "./ai-execution.service";
+import { AiExecutionTraceService } from "./ai-execution-trace.service";
 import {
   AiBudgetAdmissionPort,
   AiCapabilityPolicyPort,
@@ -17,6 +18,7 @@ import {
   imports: [AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule],
   providers: [
     AiModelExecutionService,
+    AiExecutionTraceService,
     { provide: AiProviderRegistry, useFactory: () => new AiProviderRegistry([]) },
     { provide: AiProviderConfigurationPort, useClass: UnconfiguredAiProviderConfiguration },
     { provide: AiCapabilityPolicyPort, useClass: DisabledAiCapabilityPolicy },

@@ -15,14 +15,27 @@ export type AiProviderRequest = Readonly<{
   modelCode: string;
   capabilityCode: AiCapabilityCode;
   payload: Readonly<Record<string, unknown>>;
+  traceId?: string;
+  correlationId?: string;
   signal?: AbortSignal;
 }>;
+
+export type AiProviderUsage = Readonly<{
+  promptTokens?: number;
+  completionTokens?: number;
+  cachedTokens?: number;
+  /** Only an authoritative provider receipt may populate this amount; token-price estimates are not accepted here. */
+  costAmountNanos?: string;
+  costCurrency?: string;
+}>;
+
+export type AiProviderResult = Readonly<{ output: unknown; usage?: AiProviderUsage }>;
 
 /** Implementations are trusted code registered by the host; caller input never selects a module path. */
 export interface AiProvider {
   readonly providerCode: string;
   readonly models: readonly AiModelContract[];
-  invoke(request: AiProviderRequest, credential: string): Promise<unknown>;
+  invoke(request: AiProviderRequest, credential: string): Promise<AiProviderResult>;
 }
 
 /** The registry is immutable after construction and accepts only host-owned adapters. */
@@ -164,6 +177,47 @@ export function validateAiProviderConfiguration(input: unknown): AiProviderConfi
     throw new ServiceUnavailableException("AI provider credentials are unavailable");
   }
   return Object.freeze({ providerCode: input.providerCode, modelCode: input.modelCode, credentialRef: input.credentialRef });
+}
+
+export function validateAiProviderResult(input: unknown): AiProviderResult {
+  if (!isRecord(input) || Object.keys(input).some(key => !["output", "usage"].includes(key)) || !Object.hasOwn(input, "output")) {
+    throw new ServiceUnavailableException("AI provider response is invalid");
+  }
+  try {
+    const serialized = JSON.stringify(input.output);
+    if (serialized === undefined) throw new Error("not JSON");
+    JSON.parse(serialized);
+  } catch {
+    throw new ServiceUnavailableException("AI provider response is invalid");
+  }
+
+  let usage: AiProviderUsage | undefined;
+  if (input.usage !== undefined) {
+    if (!isRecord(input.usage) || Object.keys(input.usage).some(key => ![
+      "promptTokens", "completionTokens", "cachedTokens", "costAmountNanos", "costCurrency"
+    ].includes(key))) throw new ServiceUnavailableException("AI provider usage is invalid");
+    for (const key of ["promptTokens", "completionTokens", "cachedTokens"] as const) {
+      const value = input.usage[key];
+      if (value !== undefined && (!Number.isSafeInteger(value) || (value as number) < 0 || (value as number) > 2_147_483_647)) {
+        throw new ServiceUnavailableException("AI provider usage is invalid");
+      }
+    }
+    const amount = input.usage.costAmountNanos;
+    const currency = input.usage.costCurrency;
+    if ((amount === undefined) !== (currency === undefined) ||
+        amount !== undefined && (typeof amount !== "string" || !/^(?:0|[1-9][0-9]{0,18})$/.test(amount) ||
+          BigInt(amount) > 9_223_372_036_854_775_807n) ||
+        currency !== undefined && (typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency))) {
+      throw new ServiceUnavailableException("AI provider cost receipt is invalid");
+    }
+    usage = Object.freeze({
+      ...(input.usage.promptTokens === undefined ? {} : { promptTokens: input.usage.promptTokens as number }),
+      ...(input.usage.completionTokens === undefined ? {} : { completionTokens: input.usage.completionTokens as number }),
+      ...(input.usage.cachedTokens === undefined ? {} : { cachedTokens: input.usage.cachedTokens as number }),
+      ...(amount === undefined ? {} : { costAmountNanos: amount as string, costCurrency: currency as string })
+    });
+  }
+  return Object.freeze({ output: input.output, ...(usage ? { usage } : {}) });
 }
 
 const PROVIDER_CODE = /^[a-z][a-z0-9-]{1,62}$/;

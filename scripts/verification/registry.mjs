@@ -3938,3 +3938,89 @@ taskRegistry["AF-092"] = {
     effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-093"] = {
+  title: "Trace 关联、输入输出脱敏、失败分类和成本真值 owner",
+  prerequisites: [{
+    id: "g15-ai-trace-assignment-and-dependencies",
+    command: [process.execPath, "scripts/verification/ai-trace-cost.preflight.mjs"],
+    files: ["scripts/verification/ai-trace-cost.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-091.md", "docs/execution/AF-092.md", ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"],
+    verification: ["AF-093 is the unique G15-03 assignment; AF-091 and AF-092 are code-verified and pushed; owner acceptance remains pending and is not inferred"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Before database writes, verify the repository's isolated test PostgreSQL identity at 127.0.0.1:55433; no dev/source database or service shutdown"],
+    effects: { writes: [".artifacts/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433"], testDatabase: true, uniqueWriter: false }
+  }],
+  steps: [{
+    id: "prisma-validate",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+    files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+    verification: ["Prisma validates AiExecutionTrace relations, enums, unique attempt key and nullable provider cost receipt fields"],
+    effects: { ...artifactOnly, writes: ["apps/api/node_modules/.prisma/", "node_modules/.prisma/"] }
+  }, {
+    id: "prisma-generate",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+    files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+    verification: ["Generate Prisma client used by the production API and real PostgreSQL trace tests"],
+    effects: { ...artifactOnly, writes: ["apps/api/node_modules/.prisma/", "node_modules/.prisma/"] }
+  }, {
+    id: "api-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugins/aij-ai/ai-provider.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-execution-trace.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/prisma/schema.prisma"],
+    verification: ["Production Nest build compiles trace redaction and provider receipt handling under the existing AI and AsyncRuntime owners"],
+    effects: { ...artifactOnly, writes: ["apps/api/dist/"] }
+  }, {
+    id: "ai-provider-contract-regression",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ai-provider-contract.test.mjs"],
+    testFiles: ["scripts/verification/ai-provider-contract.test.mjs"],
+    files: ["apps/api/src/plugins/aij-ai/ai-provider.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "scripts/verification/ai-provider-contract.test.mjs"],
+    verification: ["Compiled provider contract rejects malformed usage/cost receipts and preserves configuration, capability, SecretRef, budget and sanitized failure paths using only an offline synthetic provider"],
+    effects: artifactOnly
+  }, {
+    id: "ai-async-runtime-regression",
+    kind: "node-test",
+    timeoutMs: 720000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ai-async-execution.test.mjs"],
+    testFiles: ["scripts/verification/ai-async-execution.test.mjs"],
+    files: ["scripts/verification/ai-async-execution.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/database/migration.mjs", "apps/api/prisma/schema.prisma", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-execution-trace.service.ts", "apps/api/src/async-runtime/job.service.ts"],
+    verification: ["Real isolated PostgreSQL and Nest HTTP regression verifies G15-02 queue idempotency, rejection, cancellation, timeout/retry and sanitized state after trace integration"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433", "owned Nest HTTP host on OS-selected loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "ai-trace-cost-postgresql-http",
+    kind: "node-test",
+    timeoutMs: 900000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ai-trace-cost.test.mjs"],
+    testFiles: ["scripts/verification/ai-trace-cost.test.mjs"],
+    files: ["scripts/verification/ai-trace-cost.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101000000_ai_execution_trace/migration.sql", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-execution-trace.service.ts", "apps/api/src/plugins/aij-ai/ai-provider.ts", "apps/api/src/async-runtime/job.service.ts"],
+    verification: ["Actual task-owned PostgreSQL acceptance DB migrates the new schema and an owned Nest HTTP host is health-checked; real RuntimeJob attempts link to one trace each; values, keys, email, provider credential and raw errors are absent; provider receipt cost is stored once and conflicting replay is refused; token-only use remains unpriced; budget, provider and invalid-receipt failures are classified; no paid provider/network call"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433", "owned AF-093 Nest HTTP host on OS-selected loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "repository-lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/plugins/aij-ai/ai-provider.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-execution-trace.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/verification/ai-provider-contract.test.mjs", "scripts/verification/ai-async-execution.test.mjs", "scripts/verification/ai-trace-cost.preflight.mjs", "scripts/verification/ai-trace-cost.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository ESLint checks changed implementation, migration allowlists, tests and registry with no warnings"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/plugins/aij-ai/ai-provider.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-execution-trace.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts"],
+    verification: ["API production/test TypeScript projects and Web workspace typecheck complete"],
+    effects: artifactOnly
+  }, {
+    id: "card-diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101000000_ai_execution_trace/migration.sql", "apps/api/src/plugins/aij-ai/ai-provider.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-execution-trace.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/verification/ai-provider-contract.test.mjs", "scripts/verification/ai-async-execution.test.mjs", "scripts/verification/ai-trace-cost.preflight.mjs", "scripts/verification/ai-trace-cost.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Tracked source diff has no whitespace errors; inherited index/worktree content is not staged by this task"],
+    effects: artifactOnly
+  }]
+};

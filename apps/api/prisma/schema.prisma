@@ -399,6 +399,7 @@ model ProjectProfile {
   deletedAt      DateTime? @map("deleted_at")
 
   organization OrganizationProfile @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  aiExecutionTraces AiExecutionTrace[]
 
   @@index([organizationId, status])
   @@map("project_profile")
@@ -578,6 +579,29 @@ enum RuntimeIdempotencyStatus {
   completed
 }
 
+enum AiExecutionTraceStatus {
+  running
+  succeeded
+  failed
+}
+
+enum AiExecutionFailureCategory {
+  configuration_unavailable
+  capability_unavailable
+  budget_denied
+  credential_unavailable
+  provider_unavailable
+  invalid_provider_response
+  provider_error
+  timeout
+  execution_error
+}
+
+enum AiTraceCostSource {
+  unreported
+  provider_reported
+}
+
 // Adapted from source Plugin, not a copy of its business module registry.
 // Version is the requested/last-known version, including an uninstalled row.
 // Owner is the implementation package/module identifier, never authorization.
@@ -729,6 +753,7 @@ model RuntimeJob {
   createdAt       DateTime        @default(now()) @map("created_at")
   updatedAt       DateTime        @updatedAt @map("updated_at")
   deletedAt       DateTime?       @map("deleted_at")
+  aiExecutionTraces AiExecutionTrace[]
 
   @@unique([scope, scopeId, jobType, dedupeKey])
   @@unique([scope, scopeId, jobType, idempotencyKey])
@@ -736,6 +761,42 @@ model RuntimeJob {
   @@index([leaseExpiresAt])
   @@index([workspaceId, status, runAt], map: "runtime_job_workspace_status_run_idx")
   @@map("runtime_job")
+}
+
+// G15-03: one AI-owned trace/cost truth row per durable runtime-job attempt.
+// Content is stored only as a value-free shape projection; cost is provider-reported or absent.
+model AiExecutionTrace {
+  id                 String                       @id @default(uuid())
+  jobId              String                       @map("job_id")
+  attempt            Int
+  projectId          String                       @map("project_id")
+  correlationId      String                       @map("correlation_id")
+  capabilityCode     String                       @map("capability_code")
+  providerCode       String?                      @map("provider_code")
+  modelCode          String?                      @map("model_code")
+  status             AiExecutionTraceStatus       @default(running)
+  failureCategory    AiExecutionFailureCategory?  @map("failure_category")
+  inputShape         Json                         @map("input_shape")
+  outputShape        Json?                        @map("output_shape")
+  promptTokens       Int?                         @map("prompt_tokens")
+  completionTokens   Int?                         @map("completion_tokens")
+  cachedTokens       Int?                         @map("cached_tokens")
+  costAmountNanos    BigInt?                      @map("cost_amount_nanos")
+  costCurrency       String?                      @map("cost_currency") @db.Char(3)
+  costSource         AiTraceCostSource            @default(unreported) @map("cost_source")
+  startedAt          DateTime                     @default(now()) @map("started_at")
+  completedAt        DateTime?                    @map("completed_at")
+  createdAt          DateTime                     @default(now()) @map("created_at")
+  updatedAt          DateTime                     @updatedAt @map("updated_at")
+
+  job     RuntimeJob      @relation(fields: [jobId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  project ProjectProfile @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([jobId, attempt], map: "ai_execution_trace_job_attempt_key")
+  @@index([projectId, createdAt], map: "ai_execution_trace_project_created_idx")
+  @@index([correlationId], map: "ai_execution_trace_correlation_idx")
+  @@index([status, createdAt], map: "ai_execution_trace_status_created_idx")
+  @@map("ai_execution_trace")
 }
 
 // AF-049: leader/scheduler lease, isolated by unique schedule code.

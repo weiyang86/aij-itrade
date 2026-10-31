@@ -6,12 +6,13 @@ import {
   NotFoundException,
   ServiceUnavailableException
 } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { AiExecutionFailureCategory, Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { PluginRuntimeAccessService } from "../../plugin-runtime/plugin-runtime-access.service";
 import { JobService } from "../../async-runtime/job.service";
 import { RuntimeRegistry } from "../../async-runtime/registry";
 import { SecretRefPort } from "../../secret-center/secret-ref";
+import { AiExecutionTraceContext, AiExecutionTraceService } from "./ai-execution-trace.service";
 import {
   AI_PLUGIN_CODE,
   AiBudgetExceededException,
@@ -21,6 +22,7 @@ import {
   AiProviderRegistry,
   AiProviderRequest,
   validateAiInvocation,
+  validateAiProviderResult,
   validateAiProviderConfiguration
 } from "./ai-provider";
 
@@ -30,6 +32,14 @@ const JOB_IDEMPOTENCY_KEY = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
 const JOB_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$/;
 
 export type AiExecutionOptions = Readonly<{ idempotencyKey: string; timeoutMs?: number }>;
+export type AiExecutionOutcome = Readonly<{ output: unknown; traceId?: string }>;
+
+class AiExecutionFailure extends Error {
+  constructor(readonly category: AiExecutionFailureCategory) {
+    super("AI execution failed");
+    this.name = "AiExecutionFailure";
+  }
+}
 
 /** Internal application contract for future workers; there is no public model execution route in G15-01. */
 @Injectable()
@@ -43,14 +53,21 @@ export class AiModelExecutionService {
     private readonly configuration: AiProviderConfigurationPort,
     private readonly budget: AiBudgetAdmissionPort,
     private readonly secrets: SecretRefPort,
-    private readonly providers: AiProviderRegistry
+    private readonly providers: AiProviderRegistry,
+    private readonly traces: AiExecutionTraceService
   ) {}
 
   onModuleInit(): void {
     this.runtimeRegistry.registerOrchestratedJob(AI_EXECUTION_JOB, AI_EXECUTION_JOB_VERSION, async job => {
-      await this.execute(job.payload, job.signal);
-      // G15-02 tracks execution state only. Output/trace ownership is deferred to NEXT-15B.
-      return { resultReference: { executionId: job.id, outputStored: false } };
+      if (!Number.isSafeInteger(job.attempt) || (job.attempt ?? 0) < 1) {
+        throw new ServiceUnavailableException("AI execution attempt is unavailable");
+      }
+      const outcome = await this.execute(job.payload, job.signal, {
+        jobId: job.id,
+        attempt: job.attempt as number,
+        correlationId: job.correlationId || job.id
+      });
+      return { resultReference: { executionId: job.id, traceId: outcome.traceId, outputStored: false } };
     });
   }
 
@@ -124,28 +141,63 @@ export class AiModelExecutionService {
     }
   }
 
-  async execute(input: unknown, signal?: AbortSignal): Promise<unknown> {
+  async execute(input: unknown, signal?: AbortSignal, traceContext?: AiExecutionTraceContext): Promise<AiExecutionOutcome> {
     const request = validateAiInvocation(input);
-    const prepared = await this.prepare(request.capabilityCode);
-    let credential: string;
-    try {
-      credential = await this.secrets.resolveTrustedForPlugin(AI_PLUGIN_CODE, prepared.configuration.credentialRef);
-      if (typeof credential !== "string" || credential.length === 0) throw new Error("empty credential");
-    } catch {
-      throw new ServiceUnavailableException("AI provider credentials are unavailable");
+    let traceId: string | undefined;
+    if (traceContext) {
+      const projectId = await this.prisma.$transaction(tx => this.pluginAccess.projectId(tx), {
+        isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 3000
+      });
+      const trace = await this.traces.start({ ...traceContext, projectId, capabilityCode: request.capabilityCode, input: request.payload });
+      traceId = trace.id;
+      if (trace.status === "succeeded") return { output: undefined, traceId };
+      if (trace.status === "failed") throw new AiExecutionFailure(trace.failureCategory || AiExecutionFailureCategory.execution_error);
     }
 
-    const providerRequest: AiProviderRequest = Object.freeze({
-      modelCode: prepared.configuration.modelCode,
-      capabilityCode: request.capabilityCode,
-      payload: request.payload,
-      signal
-    });
     try {
-      return await prepared.provider.invoke(providerRequest, credential);
-    } catch {
-      // Provider exceptions can contain request bodies, SecretRefs or credentials; never return them.
-      throw new ServiceUnavailableException("AI provider request failed");
+      const prepared = await this.prepare(request.capabilityCode);
+      if (traceId) await this.traces.setProvider(traceId, prepared.configuration.providerCode, prepared.configuration.modelCode);
+      let credential: string;
+      try {
+        credential = await this.secrets.resolveTrustedForPlugin(AI_PLUGIN_CODE, prepared.configuration.credentialRef);
+        if (typeof credential !== "string" || credential.length === 0) throw new Error("empty credential");
+      } catch {
+        if (traceId) throw new AiExecutionFailure(AiExecutionFailureCategory.credential_unavailable);
+        throw new ServiceUnavailableException("AI provider credentials are unavailable");
+      }
+
+      const providerRequest: AiProviderRequest = Object.freeze({
+        modelCode: prepared.configuration.modelCode,
+        capabilityCode: request.capabilityCode,
+        payload: request.payload,
+        ...(traceId ? { traceId } : {}),
+        ...(traceContext ? { correlationId: traceContext.correlationId } : {}),
+        signal
+      });
+      let response: unknown;
+      try {
+        response = await prepared.provider.invoke(providerRequest, credential);
+      } catch {
+        if (traceId) throw new AiExecutionFailure(AiExecutionFailureCategory.provider_error);
+        throw new ServiceUnavailableException("AI provider request failed");
+      }
+      if (signal?.aborted) throw new AiExecutionFailure(AiExecutionFailureCategory.timeout);
+      let result;
+      try {
+        result = validateAiProviderResult(response);
+      } catch {
+        if (traceId) throw new AiExecutionFailure(AiExecutionFailureCategory.invalid_provider_response);
+        throw new ServiceUnavailableException("AI provider response is invalid");
+      }
+      if (traceId) await this.traces.succeed(traceId, result);
+      return { output: result.output, ...(traceId ? { traceId } : {}) };
+    } catch (error) {
+      if (traceId) {
+        const category = classifyAiFailure(error, signal);
+        await this.traces.fail(traceId, category);
+        throw error instanceof AiExecutionFailure ? error : new AiExecutionFailure(category);
+      }
+      throw error;
     }
   }
 
@@ -186,4 +238,18 @@ export class AiModelExecutionService {
     });
     return { configuration, provider };
   }
+}
+
+function classifyAiFailure(error: unknown, signal?: AbortSignal): AiExecutionFailureCategory {
+  if (signal?.aborted) return AiExecutionFailureCategory.timeout;
+  if (error instanceof AiExecutionFailure) return error.category;
+  if (error instanceof AiBudgetExceededException) return AiExecutionFailureCategory.budget_denied;
+  if (error instanceof ServiceUnavailableException) {
+    const message = error.message.toLowerCase();
+    if (message.includes("credential")) return AiExecutionFailureCategory.credential_unavailable;
+    if (message.includes("capability")) return AiExecutionFailureCategory.capability_unavailable;
+    if (message.includes("provider")) return AiExecutionFailureCategory.provider_unavailable;
+    return AiExecutionFailureCategory.configuration_unavailable;
+  }
+  return AiExecutionFailureCategory.execution_error;
 }

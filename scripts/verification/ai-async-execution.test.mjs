@@ -6,11 +6,13 @@ import { repositoryRoot } from "../database/connection.mjs";
 import { createRuntimeFixture, writeRuntimeEvidence } from "./runtime-fixture.mjs";
 
 const require = createRequire(join(repositoryRoot, "apps/api/package.json"));
+const stringifySafe = value => JSON.stringify(value, (_key, item) => typeof item === "bigint" ? item.toString() : item);
 
 test("AF-092 persists AI async state in the real RuntimeJob owner", { timeout: 240_000 }, async t => {
   const f = await createRuntimeFixture("AF-092", { enabledPlugins: [] });
   try {
     const { AiModelExecutionService, AI_EXECUTION_JOB } = require("../../apps/api/dist/plugins/aij-ai/ai-execution.service.js");
+    const { AiExecutionTraceService } = require("../../apps/api/dist/plugins/aij-ai/ai-execution-trace.service.js");
     const { AiProviderRegistry } = require("../../apps/api/dist/plugins/aij-ai/ai-provider.js");
     const { PluginRuntimeAccessService } = require("../../apps/api/dist/plugin-runtime/plugin-runtime-access.service.js");
     const project = await f.prisma.projectProfile.findUniqueOrThrow({ where: { code: "aij-foundation-test" }, select: { id: true } });
@@ -31,7 +33,7 @@ test("AF-092 persists AI async state in the real RuntimeJob owner", { timeout: 2
             else request.signal?.addEventListener("abort", rejectAfterAbort, { once: true });
           });
         }
-        return { text: "synthetic provider output; never persisted by G15-02" };
+        return { output: { text: "synthetic provider output; never persisted" }, usage: { promptTokens: 4, completionTokens: 2, costAmountNanos: "50", costCurrency: "USD" } };
       }
     };
     const service = new AiModelExecutionService(
@@ -46,7 +48,8 @@ test("AF-092 persists AI async state in the real RuntimeJob owner", { timeout: 2
         assert.equal(pluginCode, "aij-ai"); assert.equal(reference, "local://aij-foundation/test/AI_PROVIDER_KEY");
         return "synthetic-secret-only-in-memory";
       } },
-      new AiProviderRegistry([provider])
+      new AiProviderRegistry([provider]),
+      new AiExecutionTraceService(f.prisma)
     );
     service.onModuleInit();
 
@@ -130,6 +133,10 @@ test("AF-092 persists AI async state in the real RuntimeJob owner", { timeout: 2
       assert.equal(retry.lastError, "RUNTIME_OPERATION_FAILED");
       assert.equal(JSON.stringify(retry).includes("synthetic-secret-only-in-memory"), false);
       assert.equal(JSON.stringify(retry).includes("synthetic provider output"), false);
+      const failedTrace = await f.prisma.aiExecutionTrace.findUniqueOrThrow({ where: { jobId_attempt: { jobId: timeoutJobId, attempt: 1 } } });
+      assert.equal(failedTrace.status, "failed");
+      assert.equal(failedTrace.failureCategory, "timeout");
+      assert.equal(failedTrace.costAmountNanos, null);
       await f.prisma.runtimeJob.update({ where: { id: timeoutJobId }, data: { runAt: new Date(Date.now() - 1000) } });
       const [secondAttempt] = await f.jobs.claim("af092-timeout-worker-2", 10, 5000);
       assert.equal(secondAttempt.id, timeoutJobId);
@@ -137,7 +144,17 @@ test("AF-092 persists AI async state in the real RuntimeJob owner", { timeout: 2
       const completed = await f.prisma.runtimeJob.findUniqueOrThrow({ where: { id: timeoutJobId } });
       assert.equal(completed.status, "completed");
       assert.equal(completed.attempts, 2);
-      assert.deepEqual(completed.resultReference, { executionId: timeoutJobId, outputStored: false });
+      assert.deepEqual(completed.resultReference, { executionId: timeoutJobId, traceId: (await f.prisma.aiExecutionTrace.findUniqueOrThrow({ where: { jobId_attempt: { jobId: timeoutJobId, attempt: 2 } } })).id, outputStored: false });
+      const successTrace = await f.prisma.aiExecutionTrace.findUniqueOrThrow({ where: { jobId_attempt: { jobId: timeoutJobId, attempt: 2 } } });
+      assert.equal(successTrace.status, "succeeded");
+      assert.equal(successTrace.failureCategory, null);
+      assert.equal(successTrace.costSource, "provider_reported");
+      assert.equal(successTrace.costAmountNanos, 50n);
+      assert.equal(successTrace.costCurrency, "USD");
+      assert.deepEqual(successTrace.inputShape, { redacted: true, kind: "object", fieldCount: "1-4" });
+      assert.deepEqual(successTrace.outputShape, { redacted: true, kind: "object", fieldCount: "1-4" });
+      assert.equal(stringifySafe(successTrace).includes("synthetic provider output"), false);
+      assert.equal(stringifySafe(successTrace).includes("synthetic-secret-only-in-memory"), false);
       assert.equal(JSON.stringify(completed).includes("synthetic provider output"), false);
       assert.equal((await service.status(timeoutJobId)).status, "completed");
       assert.equal((await f.prisma.runtimeIdempotency.findFirstOrThrow({ where: { requestScope: "job", idempotencyKey: "timeout-retry-key" } })).status, "completed");
