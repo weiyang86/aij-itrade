@@ -8618,13 +8618,25 @@
         ]
       },
       "git": {
-        "status": "PENDING_COMMIT_AND_PUSH",
+        "status": "COMMITTED_AND_PUSHED",
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "title": "webhook 签名验证、时间窗、防重放和幂等入站记录",
         "remote": "origin/dev",
         "fastForwardOnly": true,
         "forcePush": false,
-        "ordinaryGitIndexSha256": "56d3468e5d0750b00170c69213edb42943765e0364331a5917498ef067ae7755"
+        "ordinaryGitIndexSha256": "56d3468e5d0750b00170c69213edb42943765e0364331a5917498ef067ae7755",
+        "commitSha": "a2b9bd20b1bf1fb8dde51eaba78a869e2e71a4d1",
+        "parentSha": "02ac4bc001834d4a60329f7b4c4dafb83bf0cc42",
+        "pushCommand": "git push origin dev:dev",
+        "pushExitCode": 0,
+        "remoteReadbackCommand": "git ls-remote origin refs/heads/dev",
+        "remoteReadbackExitCode": 0,
+        "remoteReadbackSha": "a2b9bd20b1bf1fb8dde51eaba78a869e2e71a4d1",
+        "metadataCloseoutCommitSha": "ad274f96eda9f4a07403b1042a08a58214cfb94e",
+        "metadataCloseoutParentSha": "a2b9bd20b1bf1fb8dde51eaba78a869e2e71a4d1",
+        "latestRemoteReadbackSha": "3dae289ccb5d699f6ec78ca51ce333ebfb2eaa00",
+        "latestRemoteReadbackAt": "2026-10-31T22:09:00Z",
+        "correction": "Queue status corrected after read-only ancestry and origin/dev verification; owner acceptance remains pending."
       }
     },
     {
