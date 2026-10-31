@@ -2366,23 +2366,23 @@
       "formalTaskIds": {
         "G18-01": "AF-103"
       },
-      "currentCard": "G18-01/AF-103",
+      "currentCard": "G18-02",
       "startedAt": "2026-10-31T22:39:43.780Z",
       "dependencyStatus": "NEXT-05 and NEXT-10B are CODE_VERIFIED; NEXT-17B/AF-102 is COMMITTED_AND_PUSHED. Owner acceptance remains pending and is not a code dependency.",
       "executionProgress": {
-        "completed": [],
+        "completed": [
+          "G18-01/AF-103"
+        ],
         "codeVerified": [
           "G18-01/AF-103"
         ],
-        "current": "G18-01/AF-103 CODE_VERIFIED; isolated commit/push pending",
+        "current": "G18-02 ready to start after AF-103 CODE_VERIFIED, COMMITTED_AND_PUSHED",
         "remaining": [
           "G18-02"
         ],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
-        "gitCloseoutPending": [
-          "G18-01/AF-103"
-        ]
+        "gitCloseoutPending": []
       }
     },
     {
@@ -9116,28 +9116,31 @@
         ]
       },
       "git": {
-        "status": "PENDING_ISOLATED_COMMIT",
+        "status": "COMMITTED_AND_PUSHED",
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "title": "支付 Provider contract 与订单/尝试/交易状态 owner 明确",
         "branch": "dev",
         "baselineHead": "3b8349941527a8dd83ac38bcd608739035842f03",
         "ordinaryGitIndexSha256": "ad97b164c7573379d3f95b7926df3b7e9cd3b46715b00158f527f322c8835904",
         "fastForwardOnly": true,
-        "forcePush": false
+        "forcePush": false,
+        "commitSha": "365dbedf8543e49143ce72ac36239897b0782435",
+        "parentSha": "3b8349941527a8dd83ac38bcd608739035842f03",
+        "pushedAt": "2026-11-01T06:48:45+0800",
+        "pushExitCode": 0,
+        "liveRemoteReadback": "365dbedf8543e49143ce72ac36239897b0782435",
+        "remoteBranch": "origin/dev"
       }
     }
   ],
   "nextCardCandidate": {
     "batch": "NEXT-18A",
-    "alias": "G18-01",
-    "formalTaskId": "AF-103",
-    "title": "支付 Provider contract 与订单/尝试/交易状态 owner 明确",
-    "status": "CODE_VERIFIED_COMMIT_PENDING",
-    "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
-    "dependency": "NEXT-05 and NEXT-10B CODE_VERIFIED; AF-102 committed/pushed; pending owner acceptance is not a code dependency.",
-    "scope": "Define the static payment Provider contract and registry; make order/attempt state transitions single-owner and transaction facts append-only. No real provider, live credentials, or funds movement."
+    "alias": "G18-02",
+    "title": "创建支付请求/查询状态及幂等键；金额和币种由服务端决定",
+    "status": "READY_TO_START",
+    "dependency": "G18-01/AF-103 CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance remains pending and is not a code dependency."
   },
-  "nextAuthorizedWork": "G18-01/AF-103 code verification passed; isolate its card-owned commit and fast-forward push before starting G18-02.",
+  "nextAuthorizedWork": "G18-01/AF-103 CODE_VERIFIED, COMMITTED_AND_PUSHED; G18-02 is the next authorized card.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -9433,7 +9436,7 @@
     }
   ],
   "statusUpdatedAt": "2026-10-31T22:43:20.248Z",
-  "updatedAt": "2026-10-31T22:43:20.248Z",
+  "updatedAt": "2026-11-01T06:48:45+0800",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -9450,11 +9453,11 @@
     "maxEffectiveEngineeringHoursPerCard": 4,
     "hardStop": "G19-00 completion or owner-input hard block",
     "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set.",
-    "currentCard": "G18-01/AF-103",
-    "cardStatus": "CODE_VERIFIED_COMMIT_PENDING",
+    "currentCard": "G18-02",
+    "cardStatus": "READY_TO_START",
     "currentCardStartedAt": null,
-    "lastCompletedCard": "G17-04/AF-102 CODE_VERIFIED, COMMITTED_AND_PUSHED",
-    "lastCompletedAt": "2026-10-31T21:54:38Z"
+    "lastCompletedCard": "G18-01/AF-103 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+    "lastCompletedAt": "2026-11-01T06:48:45+0800"
   },
   "recommendedNextBatchStatus": "AUTHORIZED_IN_PROGRESS"
 }
