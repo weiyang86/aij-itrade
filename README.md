@@ -1,5 +1,8 @@
 # AIJ Foundation
 
+2026-11-01 NEXT-18A：G18-01/AF-103「支付 Provider contract 与订单/尝试/交易状态 owner 明确」已代码校验通过，按队列标题提交/快进推送后由执行记录回填 SHA。aij-payment 默认无 Provider；本卡只增加离线可测 contract/state policy，不加支付 API、Schema/迁移或商户配置，不执行任何真实支付。业务方继续持有应付身份、价格和币种，aij-payment 是支付 ledger 唯一状态 owner，Provider 不写状态；负责人验收仍待统一执行。下一卡 G18-02 需依赖本卡代码校验和 Git closeout。详见[CURRENT_STATE](docs/current/CURRENT_STATE.md)、[AF-103](docs/execution/AF-103.md)、[Payment Provider contract](docs/development/PAYMENT_PROVIDER_CONTRACT.md)及[队列](docs/planning/CODING_QUEUE.json)。
+
+**历史状态快照（2026-10-31 NEXT-11B）：**
 2026-10-31 NEXT-11B：AF-075 已真实验证并提交/推送（`66c9328`）。G13-04 已拆为 AF-077/078/079，父验收 AF-076 保持未完成。AF-077 本地 private pack/tarball consumer、实际离线安装、ESM/CJS exports 与类型解析已代码校验通过，提交 `c5ae1cebfff08814fb605c679b3550552d3f9597` 并快进推送至 `origin/dev`；远端回读一致。AF-078 是下一个已授权的宿主 build/start/readiness 卡；AF-079 等待 AF-078。统一负责人验收仍待执行；许可、公开渠道和支持平台仍待负责人决定。详见 [CURRENT_STATE](docs/current/CURRENT_STATE.md)、[AF-076](docs/execution/AF-076.md)、[AF-077](docs/execution/AF-077.md) 与 [队列](docs/planning/CODING_QUEUE.json)。
 
 以下 UI-2 交付段落为历史快照，不代表 NEXT-03 的当前卡、服务或进程状态：

@@ -1,4 +1,17 @@
-# 当前执行状态（2026-11-01 NEXT-17B / G17-04 / AF-102）
+# 当前执行状态（2026-11-01 NEXT-18A / G18-01 / AF-103）
+
+## AF-103 代码校验通过；提交/推送收尾中，负责人验收待执行
+
+G18-01「支付 Provider contract 与订单/尝试/交易状态 owner 明确」已分配 AF-103。编号冲突扫描和开工基线见 `.artifacts/continuous/2026-11-01-to-G19/AF-103-baseline.json`；基线为 `dev@3b8349941527a8dd83ac38bcd608739035842f03`，开始时 live `origin/dev` 同 SHA。
+
+最终 `pnpm run verify:task -- AF-103` exit 0，报告 `.artifacts/verification/AF-103/run-hh3aYw/report.json`：前置1/1；API build、离线 Provider/state contract 6/6、lint、typecheck、卡片 diff-check 全 exit 0，无失败/跳过/todo。初始 preflight 字段名、TS 字面量推断及完成状态断言问题均已修复并完整重跑。无 Schema/迁移、API、页面、权限或数据库写入变化；G18-02 负责真实持久化和 HTTP 下单/查询。
+
+aij-payment 唯一持有支付 ledger 状态策略；业务插件持有 payable 身份、价格、币种和资格；Provider 适配器只返回规范化结果、不写数据库。默认 registry 为空，未连接真实 Provider、未支付/退款或使用真实凭据。详细 owner 与边界见[支付 Provider contract](../development/PAYMENT_PROVIDER_CONTRACT.md)。AF-103 校验通过；当前隔离提交/推送收尾中，负责人统一验收/接收保持 `PENDING_UNIFIED_OWNER_CHECK`；详见[AF-103 执行记录](../execution/AF-103.md)。
+
+
+---
+
+# 历史状态快照（2026-11-01 NEXT-17B / G17-04 / AF-102）
 
 ## AF-102 代码校验、提交并推送完成；负责人验收待执行
 

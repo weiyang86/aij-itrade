@@ -4617,3 +4617,42 @@ taskRegistry["AF-102"] = {
     verification: ["Check only AF-102-owned paths for whitespace errors; inherited differences are outside the isolated index"], effects: artifactOnly
   }]
 };
+taskRegistry["AF-103"] = {
+  title: "支付 Provider contract 与订单/尝试/交易状态 owner 明确",
+  prerequisites: [{
+    id: "g18-payment-owner-and-assignment",
+    command: [process.execPath, "scripts/verification/payment-provider.preflight.mjs"],
+    files: ["scripts/verification/payment-provider.preflight.mjs", "scripts/verification/registry.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-103.md", ".artifacts/continuous/2026-11-01-to-G19/AF-103-baseline.json", "apps/api/prisma/schema.prisma", "apps/api/src/plugins/aij-payment/payment-provider.ts", "apps/api/src/plugins/aij-payment/payment-state.ts"],
+    verification: ["AF-103 uniquely maps to G18-01 on dev; the frozen baseline and pending owner-acceptance state are intact; NEXT-05/NEXT-10B and AF-102 code dependencies are satisfied; no schema/API persistence is pulled forward from G18-02"],
+    effects: artifactOnly
+  }],
+  steps: [{
+    id: "api-build", kind: "check", timeoutMs: 300000, command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugins/aij-payment/payment-provider.ts", "apps/api/src/plugins/aij-payment/payment-state.ts"],
+    verification: ["Compile the actual API workspace's payment provider boundary and single-owner state policy"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "payment-provider-contract", kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/payment-provider-contract.test.mjs"],
+    testFiles: ["scripts/verification/payment-provider-contract.test.mjs"],
+    files: ["scripts/verification/payment-provider-contract.test.mjs", "apps/api/src/plugins/aij-payment/payment-provider.ts", "apps/api/src/plugins/aij-payment/payment-state.ts"],
+    verification: ["Exercise the compiled contract: empty/static registry and bad adapter rejection; server snapshot amount/currency/identity bounds; normalized result with no raw/secret/provider price; legal and illegal order/attempt transitions; append-only transaction facts. Fixture is offline and makes no payment"],
+    effects: artifactOnly
+  }, {
+    id: "repository-lint", kind: "check", timeoutMs: 300000, command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/plugins/aij-payment/payment-provider.ts", "apps/api/src/plugins/aij-payment/payment-state.ts", "scripts/verification/payment-provider-contract.test.mjs", "scripts/verification/payment-provider.preflight.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Run repository ESLint with zero warnings over the AF-103 payment contract, tests and registry"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", timeoutMs: 300000, command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/plugins/aij-payment/payment-provider.ts", "apps/api/src/plugins/aij-payment/payment-state.ts"],
+    verification: ["Typecheck API and Web workspaces after adding the payment contract; this card does not change Prisma schema"],
+    effects: artifactOnly
+  }, {
+    id: "card-diff-check", kind: "check",
+    files: ["README.md", "apps/api/src/plugins/aij-payment/payment-provider.ts", "apps/api/src/plugins/aij-payment/payment-state.ts", "scripts/verification/payment-provider-contract.test.mjs", "scripts/verification/payment-provider.preflight.mjs", "scripts/verification/registry.mjs", "docs/development/PAYMENT_PROVIDER_CONTRACT.md", "docs/execution/AF-103.md", "docs/current/CURRENT_STATE.md", "docs/current/ARCHITECTURE.md", "docs/planning/CODING_QUEUE.json"],
+    command: ["git", "--no-optional-locks", "diff", "--check", "--", "README.md", "apps/api/src/plugins/aij-payment/payment-provider.ts", "apps/api/src/plugins/aij-payment/payment-state.ts", "scripts/verification/payment-provider-contract.test.mjs", "scripts/verification/payment-provider.preflight.mjs", "scripts/verification/registry.mjs", "docs/development/PAYMENT_PROVIDER_CONTRACT.md", "docs/execution/AF-103.md", "docs/current/CURRENT_STATE.md", "docs/current/ARCHITECTURE.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["Check the AF-103 changed paths for whitespace errors without staging inherited changes"],
+    effects: artifactOnly
+  }]
+};

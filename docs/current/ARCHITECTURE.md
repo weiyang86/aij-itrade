@@ -133,6 +133,8 @@ packages：@aij/core / @aij/contracts / @aij/sdk / Runtime / Shared UI / System 
 | 商业订单/权益、诊断/方案、行动、知识、情报、FDE、CMS/站点、IP、CompanyOps、Finance | 相应轻企业务插件 | 原库保留；PublicSearchCache 归情报，不能因名称通用就迁入 |
 | ClientAccountLifecycleRequest | 表已定义、当前服务闭环未证实 | 暂留原库；另做能力与 owner 核对，不把定义当成已实现导出/注销 |
 
+G18-01/AF-103 补充支付边界：业务插件持有 payable 的身份、价格、币种与资格；aij-payment 持有订单/尝试状态和追加交易事实的唯一写入权；Provider 只能返回规范化观察结果。默认静态 Provider registry 为空。合同与状态跃迁见 [Payment Provider contract](../development/PAYMENT_PROVIDER_CONTRACT.md)；持久化/API 从 G18-02 起实现。
+
 224 模型逐项处理见 [Prisma owner 清单](../generated/PRISMA_MODEL_OWNERSHIP.csv)，包括各字段引用的模型类型和跨 owner 关系。
 
 ## 4. 必须守住的工程边界

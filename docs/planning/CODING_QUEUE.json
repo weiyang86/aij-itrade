@@ -673,28 +673,26 @@
   "nextAfterAuthorizedBatches": "Continue NEXT-12 through NEXT-19 in the authorized scope; stop after G19-00 and request owner inputs before any G19 implementation.",
   "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
   "activeRun": {
-    "batch": "NEXT-17B",
+    "batch": "NEXT-18A",
     "authorizedCards": [
-      "G17-04/AF-102"
+      "G18-01/AF-103"
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G17-04/AF-102",
-    "startedAt": "2026-10-31T22:06:29.985Z",
+    "currentCard": "G18-01/AF-103",
+    "startedAt": "2026-10-31T22:39:43.780Z",
     "baseline": {
       "branch": "dev",
-      "head": "3dae289ccb5d699f6ec78ca51ce333ebfb2eaa00",
-      "originDevTrackingRef": "3dae289ccb5d699f6ec78ca51ce333ebfb2eaa00",
-      "liveRemoteCheck": "PASS; origin/dev=3dae289ccb5d699f6ec78ca51ce333ebfb2eaa00",
-      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-102-baseline.json",
-      "verificationHead": "c9bcdbb3281642e7e778c8c626cb235efdc332ea",
-      "verificationOriginDevTrackingRef": "c9bcdbb3281642e7e778c8c626cb235efdc332ea",
-      "allowedContinuationCommit": "c9bcdbb3281642e7e778c8c626cb235efdc332ea"
+      "head": "3b8349941527a8dd83ac38bcd608739035842f03",
+      "originDevTrackingRef": "3b8349941527a8dd83ac38bcd608739035842f03",
+      "liveRemoteCheck": "PASS before AF-103 implementation; live origin/dev matched baseline.",
+      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-103-baseline.json",
+      "normalGitIndexSha256": "ad97b164c7573379d3f95b7926df3b7e9cd3b46715b00158f527f322c8835904"
     },
     "writer": "Codex",
     "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
-    "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+    "authorizationSource": "负责人授权的冻结队列持续执行至G19；每卡校验后提交并按快进规则推送。",
     "maxCards": 4,
     "maxEffectiveEngineeringHoursPerBatch": 12,
     "maxEffectiveEngineeringHoursPerCard": 4,
@@ -702,7 +700,7 @@
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
     "currentCardStartedAt": "2026-10-31T22:06:29.985Z",
-    "cardStatus": "COMMITTED_AND_PUSHED",
+    "cardStatus": "CODE_VERIFIED_COMMIT_PENDING",
     "lastCompletedCard": "G17-04/AF-102 CODE_VERIFIED, COMMITTED_AND_PUSHED",
     "lastCompletedAt": "2026-10-31T22:32:35Z",
     "gitCloseoutPending": [],
@@ -2351,7 +2349,7 @@
         "G18-01",
         "G18-02"
       ],
-      "status": "AUTHORIZED_WAITING_DEPENDENCY",
+      "status": "IN_PROGRESS",
       "estimateHours": {
         "low": 6,
         "high": 8
@@ -2364,7 +2362,28 @@
       "promptHeading": "NEXT-18A",
       "authorizedAt": "2026-10-31T00:53:15.577Z",
       "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
-      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
+      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
+      "formalTaskIds": {
+        "G18-01": "AF-103"
+      },
+      "currentCard": "G18-01/AF-103",
+      "startedAt": "2026-10-31T22:39:43.780Z",
+      "dependencyStatus": "NEXT-05 and NEXT-10B are CODE_VERIFIED; NEXT-17B/AF-102 is COMMITTED_AND_PUSHED. Owner acceptance remains pending and is not a code dependency.",
+      "executionProgress": {
+        "completed": [],
+        "codeVerified": [
+          "G18-01/AF-103"
+        ],
+        "current": "G18-01/AF-103 CODE_VERIFIED; isolated commit/push pending",
+        "remaining": [
+          "G18-02"
+        ],
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
+        "gitCloseoutPending": [
+          "G18-01/AF-103"
+        ]
+      }
     },
     {
       "id": "NEXT-18B",
@@ -9003,19 +9022,122 @@
         "ordinaryGitIndexSha256": "ad97b164c7573379d3f95b7926df3b7e9cd3b46715b00158f527f322c8835904",
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
       }
+    },
+    {
+      "formalTaskId": "AF-103",
+      "alias": "G18-01",
+      "batch": "NEXT-18A",
+      "title": "支付 Provider contract 与订单/尝试/交易状态 owner 明确",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "负责人当前聊天授权持续执行队列至G19；NEXT-18A 为冻结快照内授权批次。",
+        "scope": [
+          "G18-01"
+        ],
+        "formalTaskId": "AF-103",
+        "prerequisites": [
+          "NEXT-05 CODE_VERIFIED",
+          "NEXT-10B CODE_VERIFIED",
+          "AF-102 CODE_VERIFIED_COMMITTED_AND_PUSHED; owner acceptance is not a code dependency"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-103.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "apps/api/src/plugins/aij-payment owns the PaymentProvider port, payment state policy, and payment ledger. The business plugin that owns a payable item remains authoritative for its identity, price, and currency; payment persists only an opaque reference and server-authorized amount snapshot. Provider adapters never write order/attempt/transaction state.",
+      "startedAt": "2026-10-31T22:39:43.780Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "3b8349941527a8dd83ac38bcd608739035842f03",
+        "originDevTrackingRef": "3b8349941527a8dd83ac38bcd608739035842f03",
+        "liveRemoteCheck": "PASS; git ls-remote origin refs/heads/dev returned 3b8349941527a8dd83ac38bcd608739035842f03",
+        "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-103-baseline.json",
+        "inheritedStatusCount": 225,
+        "inheritedStatusSha256": "c59df86af1e2a344954bd79bf5d4aa894fa5fb787fa26d77aa011c06764e423f",
+        "ordinaryGitIndexSha256": "ad97b164c7573379d3f95b7926df3b7e9cd3b46715b00158f527f322c8835904"
+      },
+      "implementation": "Complete: aij-payment now defines a statically registered Provider port with strict server-snapshot/result validators, an empty-by-default registry, one order/attempt transition policy, and append-only transaction fact validation. Business payable identity/price/currency stay with the business plugin; provider adapters cannot write the ledger. No Prisma schema, migration, API, page, or real provider was added.",
+      "verification": {
+        "status": "PASS",
+        "command": "pnpm run verify:task -- AF-103",
+        "exitCode": 0,
+        "report": ".artifacts/verification/AF-103/run-hh3aYw/report.json",
+        "completedAt": "2026-10-31T22:47:18.000Z",
+        "summary": {
+          "prerequisites": 1,
+          "prerequisitesPassed": 1,
+          "steps": 5,
+          "stepsPassed": 5,
+          "contractTests": {
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "totalTests": 6,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0,
+          "apiBuild": 0,
+          "lint": 0,
+          "typecheck": 0,
+          "diffCheck": 0
+        },
+        "attempts": [
+          {
+            "report": ".artifacts/verification/AF-103/run-9FGOZ4/report.json",
+            "exitCode": 1,
+            "reason": "Preflight used an incorrect baseline tracking-ref property; fixed to trackingRef."
+          },
+          {
+            "report": ".artifacts/verification/AF-103/run-O0tVL2/report.json",
+            "exitCode": 1,
+            "reason": "TypeScript widened state transition arrays; changed to literal tuples."
+          },
+          {
+            "report": ".artifacts/verification/AF-103/run-aDbt1W/report.json",
+            "exitCode": 1,
+            "reason": "Preflight accepted only IN_PROGRESS, but the queue was correctly updated to CODE_VERIFIED before the closeout rerun; broadened allowed state."
+          },
+          {
+            "report": ".artifacts/verification/AF-103/run-LDiATB/report.json",
+            "exitCode": 0,
+            "reason": "Full registered task rerun after all corrections; all registered checks passed."
+          },
+          {
+            "report": ".artifacts/verification/AF-103/run-LDiATB/report.json",
+            "exitCode": 0,
+            "reason": "Full rerun after updating execution and current-state documentation; all steps passed."
+          },
+          {
+            "report": ".artifacts/verification/AF-103/run-hh3aYw/report.json",
+            "exitCode": 0,
+            "reason": "Final complete rerun including current README, architecture, execution record, and queue files; all checks passed."
+          }
+        ]
+      },
+      "git": {
+        "status": "PENDING_ISOLATED_COMMIT",
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "title": "支付 Provider contract 与订单/尝试/交易状态 owner 明确",
+        "branch": "dev",
+        "baselineHead": "3b8349941527a8dd83ac38bcd608739035842f03",
+        "ordinaryGitIndexSha256": "ad97b164c7573379d3f95b7926df3b7e9cd3b46715b00158f527f322c8835904",
+        "fastForwardOnly": true,
+        "forcePush": false
+      }
     }
   ],
   "nextCardCandidate": {
-    "batch": "NEXT-17B",
-    "alias": "G17-04",
-    "formalTaskId": "AF-102",
-    "title": "凭据引用轮换、connector 停用/恢复和 in-flight 事件处理",
-    "status": "CODE_VERIFIED_COMMITTED_AND_PUSHED_OWNER_CHECK_PENDING",
+    "batch": "NEXT-18A",
+    "alias": "G18-01",
+    "formalTaskId": "AF-103",
+    "title": "支付 Provider contract 与订单/尝试/交易状态 owner 明确",
+    "status": "CODE_VERIFIED_COMMIT_PENDING",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
-    "dependency": "NEXT-17 G17-01/AF-099, G17-02/AF-100, G17-03/AF-101 CODE_VERIFIED and COMMITTED_AND_PUSHED; owner acceptance pending is not a code dependency.",
-    "scope": "仅合成 SecretRef：轮换后新引用生效，旧引用不用于新请求；Connector 停用对新请求 fail-closed；停用/轮换与校验并发时拒绝旧快照，已入账事件保持仅摘要且不可重放。无第三方 live。"
+    "dependency": "NEXT-05 and NEXT-10B CODE_VERIFIED; AF-102 committed/pushed; pending owner acceptance is not a code dependency.",
+    "scope": "Define the static payment Provider contract and registry; make order/attempt state transitions single-owner and transaction facts append-only. No real provider, live credentials, or funds movement."
   },
-  "nextAuthorizedWork": "G17-04/AF-102 in progress: implement versioned connector disable/enable with current SecretRef readiness, verify rotation and in-flight webhook fail-closed against real test PostgreSQL/Nest HTTP.",
+  "nextAuthorizedWork": "G18-01/AF-103 code verification passed; isolate its card-owned commit and fast-forward push before starting G18-02.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -9023,11 +9145,11 @@
     "ownerExplicitNoCommitOverrides": true
   },
   "formalTaskIdAssignments": {
-    "batch": "NEXT-17B",
-    "assignedAt": "2026-10-31T22:06:29.985Z",
-    "source": "负责人于2026-11-01授权按队列持续开发至G19；G17-04在AF-101完成提交/推送后依赖满足。唯一编号冲突扫描和dev基线见 .artifacts/continuous/2026-11-01-to-G19/AF-102-baseline.json。",
+    "batch": "NEXT-18A",
+    "assignedAt": "2026-10-31T22:39:43.780Z",
+    "source": "负责人授权的冻结队列持续执行至G19；G18-01 依赖 NEXT-05/NEXT-10B 已代码校验。AF-103 冲突扫描与 dev/remote 基线见 .artifacts/continuous/2026-11-01-to-G19/AF-103-baseline.json。",
     "ids": {
-      "G17-04": "AF-102"
+      "G18-01": "AF-103"
     }
   },
   "ownerAcceptanceRecords": [
@@ -9300,10 +9422,18 @@
       "ids": {
         "G17-04": "AF-102"
       }
+    },
+    {
+      "batch": "NEXT-18A",
+      "assignedAt": "2026-10-31T22:39:43.780Z",
+      "source": "G18-01/AF-103 唯一编号冲突扫描为空；依赖 NEXT-05/NEXT-10B 已 CODE_VERIFIED，基线见 .artifacts/continuous/2026-11-01-to-G19/AF-103-baseline.json。",
+      "ids": {
+        "G18-01": "AF-103"
+      }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T22:32:35Z",
-  "updatedAt": "2026-10-31T22:32:35Z",
+  "statusUpdatedAt": "2026-10-31T22:43:20.248Z",
+  "updatedAt": "2026-10-31T22:43:20.248Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -9320,10 +9450,10 @@
     "maxEffectiveEngineeringHoursPerCard": 4,
     "hardStop": "G19-00 completion or owner-input hard block",
     "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set.",
-    "currentCard": "G17-04/FORMAL_ID_PENDING",
-    "cardStatus": "READY_FOR_FORMAL_ID_ASSIGNMENT",
+    "currentCard": "G18-01/AF-103",
+    "cardStatus": "CODE_VERIFIED_COMMIT_PENDING",
     "currentCardStartedAt": null,
-    "lastCompletedCard": "G17-03/AF-101 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+    "lastCompletedCard": "G17-04/AF-102 CODE_VERIFIED, COMMITTED_AND_PUSHED",
     "lastCompletedAt": "2026-10-31T21:54:38Z"
   },
   "recommendedNextBatchStatus": "AUTHORIZED_IN_PROGRESS"
