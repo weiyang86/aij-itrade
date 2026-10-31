@@ -1,6 +1,18 @@
+# 当前执行状态（2026-11-01 NEXT-16 / G16-02 / AF-096）
+
+## 最新状态：AF-096 代码校验完成
+
+AF-096「Trace/Cost 查询页面、分页/脱敏/审计」`pnpm run verify:task -- AF-096` exit 0，最终证据 `.artifacts/verification/AF-096/run-ThJPB0/report.json`。注册步骤通过：前置2/2、实际步骤8/8；真实 test PostgreSQL/Nest HTTP 为查询6/6、Trace/Cost 回归7/7、配置/SecretRef 回归7/7；API build、隔离 Web production build、lint、typecheck、diff-check 全通过。失败尝试及修复记录见 [AF-096 执行记录](../execution/AF-096.md)。无 Schema/migration 变化，无真实 Provider 调用。
+
+AF-096 数据查询复用 aij-ai 已有 Trace/Cost owner，API 按服务器项目上下文、RBAC 与插件启用状态过滤，并返回分页脱敏结果；审计只记录允许的筛选字段名。负责人统一验收/接收仍待执行。固定开发端口未启停；仅写本库 test PostgreSQL 的合成验收数据，轻企来源只读且未访问。
+
+开工 HEAD 与 live origin/dev 为 `f29f90bf22bd5de72c83cea2033f8ccced9e5d26`；继承工作区862项和普通 Git index 均保留。卡片提交/推送状态稍后在执行记录及队列闭环，不推断负责人验收。
+
+---
+
 # 当前执行状态（2026-11-01 NEXT-16 / G16-01 / AF-095）
 
-## 最新状态：AF-095 代码校验、提交和推送完成
+## 历史状态：AF-095 代码校验、提交和推送完成
 
 AF-095「模型/Provider 配置与权限页面」`pnpm run verify:task -- AF-095` exit 0，报告 `.artifacts/verification/AF-095/run-T0ZKZt/report.json`：前置2/2，注册步骤7/7，真实独立 PostgreSQL/Nest HTTP断言23/23；API构建、共享配置回归、隔离Web生产构建、lint、typecheck、diff-check 均通过。无 Schema/migration变化、无真实 Provider 请求。实现由 aij-ai runtime adapter 消费项目级 Provider/model/SecretRef/capability；UI复用现有配置页和权限，公开响应不暴露私密配置。
 

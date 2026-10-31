@@ -9,6 +9,7 @@ const databaseEffects = {
   testDatabase: true, uniqueWriter: false
 };
 
+
 // This is a trusted code registry. CLI arguments cannot supply commands or another registry.
 // Each future database-writing entry needs an actual test-database-target prerequisite;
 // source probes need uniqueWriter=true and AIJ_VERIFY_WRITER=<task ID>.
@@ -4189,5 +4190,66 @@ taskRegistry["AF-095"] = {
     files: ["apps/api/src/configuration/configuration-policy.ts", "apps/api/src/configuration/configuration.service.ts", "apps/api/src/secret-center/secret-ref.ts", "apps/api/src/secret-center/secret-center.service.ts", "apps/api/src/plugins/aij-ai/ai-configuration.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/web/app/components/admin-configuration.tsx", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/configuration.test.mjs", "scripts/verification/readiness-support.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/web-build-isolated.mjs", "scripts/verification/ai-configuration.preflight.mjs", "scripts/verification/ai-configuration.test.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-095.md", "docs/planning/CODING_QUEUE.json"],
     verification: ["Current tracked changes have no whitespace errors; inherited Git index/worktree changes are not included in the card commit"],
     effects: artifactOnly
+  }]
+};
+
+taskRegistry["AF-096"] = {
+  title: "Trace/Cost 查询页面、分页/脱敏/审计",
+  prerequisites: [{
+    id: "g16-assignment-dependencies-and-baseline",
+    command: [process.execPath, "scripts/verification/ai-trace-query.preflight.mjs"],
+    files: ["scripts/verification/ai-trace-query.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-095.md", ".artifacts/continuous/2026-11-01-to-G19/AF-096-baseline.json"],
+    verification: ["AF-096 assignment is unique; AF-095 is code-verified and pushed; the frozen G16-02 scope/owner/dependency and dev baseline are consistent"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Read-only validation of repository-owned test PostgreSQL identity at 127.0.0.1:55433 before creating only an AF-096-owned random acceptance database; no source/dev database or unrelated service is modified"],
+    effects: { ...artifactOnly, writes: [".artifacts/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433"], testDatabase: true }
+  }],
+  steps: [{
+    id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugins/aij-ai/ai-trace-query.controller.ts", "apps/api/src/plugins/aij-ai/ai-trace-query.dto.ts", "apps/api/src/plugins/aij-ai/ai-trace-query.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/menus/menu-availability.service.ts", "apps/api/src/audit-log/audit-redaction.ts"],
+    verification: ["Production Nest build compiles the plugin-owned query projection, existing RBAC/AuditLog owners and lifecycle-gated route; no schema or migration change"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "trace-cost-real-postgres-http", kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ai-trace-query.test.mjs"],
+    testFiles: ["scripts/verification/ai-trace-query.test.mjs"],
+    files: ["scripts/verification/ai-trace-query.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "apps/api/src/plugins/aij-ai/ai-trace-query.service.ts", "apps/api/src/plugins/aij-ai/ai-trace-query.controller.ts"],
+    verification: ["Real isolated PostgreSQL and OS-selected Nest HTTP: anonymous401/read-only role success/no-read403; strict DTO rejects forged project/status/page/time range; real current project pagination/filter and foreign-project exclusion; enabled plugin query succeeds and disabled plugin fails closed; responses omit job/project/correlation IDs, stored prompt/output/secret, query values; per-list AuditLog contains only allowlisted filter field names; offline synthetic rows only, no real Provider"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "test-owned Nest host on OS-selected ephemeral loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "ai-trace-cost-regression", kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ai-trace-cost.test.mjs"],
+    testFiles: ["scripts/verification/ai-trace-cost.test.mjs"],
+    files: ["scripts/verification/ai-trace-cost.test.mjs", "scripts/verification/runtime-fixture.mjs", "apps/api/src/plugins/aij-ai/ai-execution-trace.service.ts"],
+    verification: ["Existing real PostgreSQL/HTTP regression preserves the single AI execution trace/cost owner after adding the query controller; no external provider call"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "test-owned Nest host on OS-selected ephemeral loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "ai-configuration-regression", kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ai-configuration.test.mjs"],
+    testFiles: ["scripts/verification/ai-configuration.test.mjs"],
+    files: ["scripts/verification/ai-configuration.test.mjs", "scripts/verification/runtime-fixture.mjs", "apps/api/src/plugins/aij-ai/ai-configuration.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts"],
+    verification: ["Existing real PostgreSQL/HTTP regression preserves provider configuration and SecretRef status-only behavior after adding the query controller; no external provider call"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "test-owned Nest host on OS-selected ephemeral loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "web-production-build", kind: "check", command: [process.execPath, "scripts/verification/web-build-isolated.mjs", "AF-096"],
+    files: ["apps/web/app/auth/ai/traces/page.tsx", "apps/web/app/components/admin-ai-traces.tsx", "scripts/verification/web-build-isolated.mjs"],
+    verification: ["Real Next production build compiles the actual Trace/Cost page and admin API consumer using isolated .next-af096 output; helper restores Next-generated tsconfig and next-env files"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/web/.next-af096/"] }
+  }, {
+    id: "repository-lint", kind: "check", command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/plugins/aij-ai/ai-trace-query.controller.ts", "apps/api/src/plugins/aij-ai/ai-trace-query.dto.ts", "apps/api/src/plugins/aij-ai/ai-trace-query.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/menus/menu-availability.service.ts", "apps/api/src/audit-log/audit-redaction.ts", "apps/web/app/auth/ai/traces/page.tsx", "apps/web/app/components/admin-ai-traces.tsx", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/web-build-isolated.mjs", "scripts/verification/ai-trace-query.preflight.mjs", "scripts/verification/ai-trace-query.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository ESLint checks the real API, page, menu, audit projection, synthetic fixture and registered task with zero warnings"], effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/plugins/aij-ai/ai-trace-query.controller.ts", "apps/api/src/plugins/aij-ai/ai-trace-query.dto.ts", "apps/api/src/plugins/aij-ai/ai-trace-query.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/menus/menu-availability.service.ts", "apps/web/app/auth/ai/traces/page.tsx", "apps/web/app/components/admin-ai-traces.tsx"],
+    verification: ["API and Web TypeScript workspaces typecheck the protected Trace/Cost endpoint and actual page consumer"], effects: artifactOnly
+  }, {
+    id: "card-diff-check", kind: "check", command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["apps/api/src/plugins/aij-ai/ai-trace-query.controller.ts", "apps/api/src/plugins/aij-ai/ai-trace-query.dto.ts", "apps/api/src/plugins/aij-ai/ai-trace-query.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/menus/menu-availability.service.ts", "apps/api/src/audit-log/audit-redaction.ts", "apps/web/app/auth/ai/traces/page.tsx", "apps/web/app/components/admin-ai-traces.tsx", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/web-build-isolated.mjs", "scripts/verification/ai-trace-query.preflight.mjs", "scripts/verification/ai-trace-query.test.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-096.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["Diff-check passes for tracked card edits; inherited ordinary index/worktree changes remain excluded from the isolated card commit"], effects: artifactOnly
   }]
 };

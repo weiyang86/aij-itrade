@@ -3,7 +3,10 @@ import { ConfigService } from "@nestjs/config";
 
 export type MenuPage = Readonly<{ path: string; pluginCode: string | null }>;
 // Actual app route only. New core/plugin pages must be registered by their delivery owner.
-export const MENU_PAGES: readonly MenuPage[] = Object.freeze(["/", "/admin", "/auth/admin-users", "/auth/roles", "/auth/dictionaries", "/auth/configuration", "/auth/secrets", "/auth/audit-logs", "/auth/files", "/auth/clients"].map(path => Object.freeze({ path, pluginCode: null })));
+export const MENU_PAGES: readonly MenuPage[] = Object.freeze([
+  ...["/", "/admin", "/auth/admin-users", "/auth/roles", "/auth/dictionaries", "/auth/configuration", "/auth/secrets", "/auth/audit-logs", "/auth/files", "/auth/clients"].map(path => Object.freeze({ path, pluginCode: null })),
+  Object.freeze({ path: "/auth/ai/traces", pluginCode: "aij-ai" })
+]);
 @Injectable()
 export class MenuAvailabilityService {
   constructor(private readonly config: ConfigService) {}
