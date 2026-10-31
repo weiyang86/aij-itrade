@@ -676,18 +676,18 @@
     "batch": "NEXT-15A",
     "authorizedCards": [
       "G15-01/AF-091",
-      "G15-02 (formal AF id pending)"
+      "G15-02/AF-092"
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G15-02 (formal AF id collision scan)",
+    "currentCard": "G15-02/AF-092",
     "startedAt": "2026-10-31T17:26:18.917Z",
     "baseline": {
       "branch": "dev",
-      "head": "b6a4ac24b6bb5b2665ccdd2ff980b4ae70d98cfe",
-      "originDevTrackingRef": "b6a4ac24b6bb5b2665ccdd2ff980b4ae70d98cfe",
-      "liveRemoteCheck": "PENDING_BEFORE_PUSH",
-      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-091-baseline-restart.json"
+      "head": "74216954022bf702834e37c497999367a3d14191",
+      "originDevTrackingRef": "74216954022bf702834e37c497999367a3d14191",
+      "liveRemoteCheck": "VERIFIED_BEFORE_CARD",
+      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-092-baseline.json"
     },
     "writer": "Codex",
     "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
@@ -699,11 +699,13 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
-    "currentCardStartedAt": "2026-10-31T17:26:18.917Z",
-    "cardStatus": "WAITING_FOR_FORMAL_ID_SCAN",
+    "currentCardStartedAt": "2026-10-31T17:42:00Z",
+    "cardStatus": "CODE_VERIFIED_GIT_PENDING",
     "lastCompletedCard": "G15-01/AF-091 CODE_VERIFIED, COMMITTED_AND_PUSHED",
     "lastCompletedAt": "2026-10-31T17:36:39Z",
-    "gitCloseoutPending": []
+    "gitCloseoutPending": [
+      "G15-02/AF-092"
+    ]
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -2188,21 +2190,24 @@
       "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
       "dependencyStatus": "NEXT-05 CODE_VERIFIED_OWNER_CHECK_PENDING and NEXT-10B CODE_VERIFIED_PUSHED_OWNER_CHECK_PENDING; code dependencies satisfied, owner checks remain pending.",
       "formalTaskIds": {
-        "G15-01": "AF-091"
+        "G15-01": "AF-091",
+        "G15-02": "AF-092"
       },
-      "currentCard": "G15-02 (formal AF id collision scan)",
+      "currentCard": "G15-02/AF-092",
       "executionProgress": {
         "completed": [
-          "G15-01/AF-091 CODE_VERIFIED, COMMITTED_AND_PUSHED"
+          "G15-01/AF-091 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+          "G15-02/AF-092 CODE_VERIFIED"
         ],
-        "current": "G15-02 formal AF id collision scan",
-        "remaining": [
-          "G15-02"
-        ],
+        "current": "G15-02/AF-092 Git closeout",
+        "remaining": [],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
-        "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
+        "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
+        "gitCloseoutPending": [
+          "G15-02/AF-092"
+        ]
       },
-      "codeVerifiedAt": "2026-10-31T17:32:23.615Z"
+      "codeVerifiedAt": "2026-10-31T18:00:48.867Z"
     },
     {
       "id": "NEXT-15B",
@@ -7758,20 +7763,73 @@
         "pushedAt": "2026-10-31T17:36:39Z"
       },
       "completedAt": "2026-10-31T17:32:23.615Z"
+    },
+    {
+      "formalTaskId": "AF-092",
+      "alias": "G15-02",
+      "batch": "NEXT-15A",
+      "title": "AI 异步执行、幂等/取消/超时状态机",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "Owner authorized continuous queue execution through G19; formal ID scan found no AF-092/G15-02 collision in assignments, execution records, verification registry, docs or Git history. G15-01/AF-091 is CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance remains pending.",
+        "scope": [
+          "G15-02"
+        ],
+        "formalTaskId": "AF-092",
+        "prerequisites": [
+          "G15-01/AF-091 CODE_VERIFIED and COMMITTED_AND_PUSHED; owner acceptance pending does not block this authorized queue"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-092.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "apps/api/src/plugins/aij-ai owns AI execution request contract; apps/api/src/async-runtime JobService/RuntimeRegistry remains the only durable queue, job state and worker owner. Reuse Prisma RuntimeJob/RuntimeIdempotency and existing worker; no parallel queue/service or AI result ledger.",
+      "startedAt": "2026-10-31T17:42:00Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "74216954022bf702834e37c497999367a3d14191",
+        "originDevTrackingRef": "74216954022bf702834e37c497999367a3d14191",
+        "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-092-baseline.json",
+        "inheritedStatusCount": 461,
+        "inheritedStatusSha256": "634df80cd1b8f0fe2ddfb411ff78eb684f44e8715be7d2b6df06ce2fc200982f",
+        "ordinaryGitIndexSha256": "90839a90ccc59f7da0d18d230445a0324dbae82c587ae0944c958bd780797224"
+      },
+      "implementation": "AI submission now uses the existing AsyncRuntime JobService/RuntimeRegistry and RuntimeJob/RuntimeIdempotency owner. Capability, active configuration, provider/model support, SecretRef reference, budget admission and idempotent enqueue run in one transaction. Scoped status/cancel reject foreign projects; cancellation is limited to pending/retry; worker timeout aborts the provider, persists sanitized retry state and retries using the same durable job. No schema, public route or UI added; output/trace/cost remain deferred to NEXT-15B.",
+      "verification": {
+        "status": "PASS",
+        "command": "pnpm run verify:task -- AF-092",
+        "report": ".artifacts/verification/AF-092/run-HU76si/report.json",
+        "exitCode": 0,
+        "completedAt": "2026-10-31T18:00:48.867Z",
+        "tests": {
+          "providerContract": 11,
+          "aiAsyncPostgreSqlHttp": 6,
+          "notificationRuntimeRegression": 6,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "prismaSchemaChanged": false
+      },
+      "git": {
+        "status": "PENDING_CARD_COMMIT",
+        "title": "AI 异步执行、幂等/取消/超时状态机",
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+      },
+      "completedAt": "2026-10-31T18:00:48.867Z"
     }
   ],
   "nextCardCandidate": {
     "batch": "NEXT-15A",
     "alias": "G15-02",
-    "formalTaskId": null,
+    "formalTaskId": "AF-092",
     "title": "AI 异步执行、幂等/取消/超时状态机",
-    "status": "READY_PENDING_FORMAL_ID_SCAN",
+    "status": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
     "dependency": "G15-01/AF-091 CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance remains pending and is not inferred.",
-    "scope": "Implement asynchronous execution, idempotency, cancellation, timeout and status transitions with the existing single queue owner; require real DB/queue success and rejection paths.",
-    "gitStatus": "Start only after AF-091 commit/push evidence is recorded; check formal AF ID collision before assignment."
+    "scope": "AI async submit/status/cancel and idempotent queueing; existing RuntimeJob/RuntimeIdempotency/JobService/RuntimeRegistry; real isolated PostgreSQL queue success, replay, cancellation, timeout and denial paths.",
+    "gitStatus": "Commit exact task title and fast-forward push after registered gates; then advance NEXT-15B."
   },
-  "nextAuthorizedWork": "G15-02 AI 异步执行、幂等/取消/超时状态机 is next; AF-091 is CODE_VERIFIED, COMMITTED_AND_PUSHED, owner acceptance pending. Perform formal AF ID collision scan and fresh baseline before G15-02 writes.",
+  "nextAuthorizedWork": "G15-02/AF-092 code verification passed; isolated card commit and fast-forward push are pending. NEXT-15B starts only after readback confirms AF-092 is pushed.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -7780,10 +7838,11 @@
   },
   "formalTaskIdAssignments": {
     "batch": "NEXT-15A",
-    "assignedAt": "2026-10-31T17:26:18.917Z",
-    "source": "Owner-authorized continuous NEXT-12 through G19; fresh collision scan found AF-091 and G15-01 unassigned, with NEXT-05 and NEXT-10B code dependencies verified.",
+    "assignedAt": "2026-10-31T17:42:00Z",
+    "source": "Owner authorized continuous queue execution through G19; formal ID scan found no AF-092/G15-02 collision in assignments, execution records, verification registry, docs or Git history. G15-01/AF-091 is CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance remains pending.",
     "ids": {
-      "G15-01": "AF-091"
+      "G15-01": "AF-091",
+      "G15-02": "AF-092"
     }
   },
   "ownerAcceptanceRecords": [
@@ -7968,10 +8027,18 @@
       "ids": {
         "G15-01": "AF-091"
       }
+    },
+    {
+      "batch": "NEXT-15A",
+      "assignedAt": "2026-10-31T17:42:00Z",
+      "source": "Owner authorized continuous queue execution through G19; formal ID scan found no AF-092/G15-02 collision in assignments, execution records, verification registry, docs or Git history. G15-01/AF-091 is CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance remains pending.",
+      "ids": {
+        "G15-02": "AF-092"
+      }
     }
   ],
-  "statusUpdatedAt": "2026-11-01T01:36:39+08:00",
-  "updatedAt": "2026-11-01T01:36:39+08:00",
+  "statusUpdatedAt": "2026-10-31T18:00:48+00:00",
+  "updatedAt": "2026-10-31T18:00:48+00:00",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -7988,9 +8055,9 @@
     "maxEffectiveEngineeringHoursPerCard": 4,
     "hardStop": "G19-00 completion or owner-input hard block",
     "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set.",
-    "currentCard": "G15-02 (formal AF id collision scan)",
-    "cardStatus": "WAITING_FOR_FORMAL_ID_SCAN",
-    "currentCardStartedAt": "2026-10-31T17:26:18.917Z",
+    "currentCard": "G15-02/AF-092",
+    "cardStatus": "CODE_VERIFIED_GIT_PENDING",
+    "currentCardStartedAt": "2026-10-31T17:42:00Z",
     "lastCompletedCard": "G15-01/AF-091 CODE_VERIFIED, COMMITTED_AND_PUSHED",
     "lastCompletedAt": "2026-10-31T17:36:39Z"
   },

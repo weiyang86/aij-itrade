@@ -68,6 +68,8 @@ function makeHarness(overrides = {}) {
     },
     providers: new AiProviderRegistry([provider])
   };
+  dependencies.jobs = {};
+  dependencies.runtimeRegistry = {};
   Object.assign(dependencies, overrides);
   return {
     calls,
@@ -76,6 +78,8 @@ function makeHarness(overrides = {}) {
     service: new AiModelExecutionService(
       dependencies.prisma,
       dependencies.pluginAccess,
+      dependencies.jobs,
+      dependencies.runtimeRegistry,
       dependencies.capabilities,
       dependencies.configuration,
       dependencies.budget,

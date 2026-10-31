@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { secretStoreEnvironment } from "./secret-store-fixture.mjs";
 import { execFileSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { acceptanceRecord, assertLocalPath, repositoryRoot } from "../database/connection.mjs";
 
 export function authKeys(id, task = "AF-013") {
-  assert.ok(["AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024", "AF-025-A", "AF-026", "AF-027", "AF-028", "AF-029", "AF-030", "AF-031", "AF-032", "AF-033", "AF-035", "AF-036", "AF-037", "AF-038", "AF-039", "AF-040", "AF-041", "AF-043", "AF-046", "AF-047", "AF-048", "AF-049", "AF-050", "AF-051", "AF-052", "AF-053", "AF-054", "AF-055", "AF-056", "AF-057", "AF-058", "AF-063", "AF-068", "AF-069", "AF-070", "AF-071", "AF-072", "AF-081", "AF-082", "AF-083", "AF-084", "AF-085", "AF-086", "AF-087", "AF-088", "AF-089", "AF-090"].includes(task));
+  assert.ok(["AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024", "AF-025-A", "AF-026", "AF-027", "AF-028", "AF-029", "AF-030", "AF-031", "AF-032", "AF-033", "AF-035", "AF-036", "AF-037", "AF-038", "AF-039", "AF-040", "AF-041", "AF-043", "AF-046", "AF-047", "AF-048", "AF-049", "AF-050", "AF-051", "AF-052", "AF-053", "AF-054", "AF-055", "AF-056", "AF-057", "AF-058", "AF-063", "AF-068", "AF-069", "AF-070", "AF-071", "AF-072", "AF-081", "AF-082", "AF-083", "AF-084", "AF-085", "AF-086", "AF-087", "AF-088", "AF-089", "AF-090", "AF-092"].includes(task));
   const lease = acceptanceRecord("test", id); assert.equal(lease.task, task);
   const directory = join(repositoryRoot, ".local-data/auth/test", lease.database), path = join(directory, "keys.json");
   assertLocalPath(path); execFileSync("git", ["--no-optional-locks", "check-ignore", "--quiet", path], { cwd: repositoryRoot });
@@ -17,15 +17,25 @@ export function authKeys(id, task = "AF-013") {
   }
   const value = JSON.parse(readFileSync(path, "utf8"));
   assert.equal(value.task, task); assert.equal(value.repository, repositoryRoot); assert.equal(value.instanceId, lease.instanceId); assert.equal(value.database, lease.database);
-  return { path, secret: value.JWT_SECRET };
+  const deriveTestSecret = purpose => createHmac("sha256", value.JWT_SECRET).update("aij-foundation:test-fixture:" + purpose).digest("hex");
+  return {
+    path,
+    secret: value.JWT_SECRET,
+    clientJwtSecret: deriveTestSecret("client-jwt"),
+    clientRateLimitSecret: deriveTestSecret("client-rate-limit"),
+    clientTokenSecret: deriveTestSecret("client-token")
+  };
 }
 export function authEnvironment(id, secret, task = "AF-013") {
-  assert.ok(["AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024", "AF-025-A", "AF-026", "AF-027", "AF-028", "AF-029", "AF-030", "AF-031", "AF-032", "AF-033", "AF-035", "AF-036", "AF-037", "AF-038", "AF-039", "AF-040", "AF-041", "AF-043", "AF-046", "AF-047", "AF-048", "AF-049", "AF-050", "AF-051", "AF-052", "AF-053", "AF-054", "AF-055", "AF-056", "AF-057", "AF-058", "AF-063", "AF-068", "AF-069", "AF-070", "AF-071", "AF-072", "AF-081", "AF-082", "AF-083", "AF-084", "AF-085", "AF-086", "AF-087", "AF-088", "AF-089", "AF-090"].includes(task));
+  assert.ok(["AF-013", "AF-014", "AF-015", "AF-016", "AF-017", "AF-018", "AF-019", "AF-020", "AF-021", "AF-022", "AF-023", "AF-024", "AF-025-A", "AF-026", "AF-027", "AF-028", "AF-029", "AF-030", "AF-031", "AF-032", "AF-033", "AF-035", "AF-036", "AF-037", "AF-038", "AF-039", "AF-040", "AF-041", "AF-043", "AF-046", "AF-047", "AF-048", "AF-049", "AF-050", "AF-051", "AF-052", "AF-053", "AF-054", "AF-055", "AF-056", "AF-057", "AF-058", "AF-063", "AF-068", "AF-069", "AF-070", "AF-071", "AF-072", "AF-081", "AF-082", "AF-083", "AF-084", "AF-085", "AF-086", "AF-087", "AF-088", "AF-089", "AF-090", "AF-092"].includes(task));
   assert.equal(acceptanceRecord("test", id).task, task);
+  const keys = authKeys(id, task);
   return { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.TMPDIR, LANG: "C.UTF-8", LC_ALL: "C.UTF-8",
     ...(task === "AF-023" ? secretStoreEnvironment(id) : {}), RUNTIME_PROFILE: "host", PROJECT_ID: "aij-foundation", APP_ENV: "test", NODE_ENV: "test", DATABASE_ACCEPTANCE_ID: id,
-    AUTH_ENABLED: "true", DATABASE_ENABLED: "true", STORAGE_ENABLED: "false", ASYNC_RUNTIME_ENABLED: ["AF-049", "AF-050", "AF-051", "AF-052"].includes(task) ? "true" : "false", ENABLED_PLUGINS: "", JWT_SECRET: secret,
-    CLIENT_JWT_SECRET: "", CLIENT_AUTH_RATE_LIMIT_SECRET: "", CLIENT_AUTH_TOKEN_SECRET: "",
+    AUTH_ENABLED: "true", CLIENT_AUTH_ENABLED: "false", DATABASE_ENABLED: "true", STORAGE_ENABLED: "false", ASYNC_RUNTIME_ENABLED: ["AF-049", "AF-050", "AF-051", "AF-052"].includes(task) ? "true" : "false", ENABLED_PLUGINS: "", JWT_SECRET: secret,
+    CLIENT_JWT_SECRET: keys.clientJwtSecret,
+    CLIENT_AUTH_RATE_LIMIT_SECRET: keys.clientRateLimitSecret,
+    CLIENT_AUTH_TOKEN_SECRET: keys.clientTokenSecret,
     WEB_PORT: "3655", API_PORT: "3656", WEB_URL: "http://localhost:3655", NEXT_PUBLIC_API_URL: "http://localhost:3656/api",
     JWT_ISSUER: "urn:aij:aij-foundation:test:api", COOKIE_PREFIX: "aij_foundation_test", LOCAL_STORAGE_ROOT: ".local-data/aij-foundation/test/storage" };
 }

@@ -15,6 +15,7 @@ export type AiProviderRequest = Readonly<{
   modelCode: string;
   capabilityCode: AiCapabilityCode;
   payload: Readonly<Record<string, unknown>>;
+  signal?: AbortSignal;
 }>;
 
 /** Implementations are trusted code registered by the host; caller input never selects a module path. */

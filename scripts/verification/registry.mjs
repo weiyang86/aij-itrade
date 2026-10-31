@@ -3866,3 +3866,75 @@ taskRegistry["AF-091"] = {
     effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-092"] = {
+  title: "AI 异步执行、幂等/取消/超时状态机",
+  prerequisites: [{
+    id: "ai-async-execution-baseline",
+    command: [process.execPath, "scripts/verification/ai-async-execution.preflight.mjs"],
+    files: ["scripts/verification/ai-async-execution.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-091.md", ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"],
+    verification: ["AF-092 remains the unique G15-02 assignment; frozen scope matches; AF-091 dependency is CODE_VERIFIED and committed/pushed while owner acceptance remains pending"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Before writes, connect only to this repository's isolated test PostgreSQL at 127.0.0.1:55433 and assert database/user identity; do not use dev/source DB or stop services"],
+    effects: { writes: [".artifacts/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433"], testDatabase: true, uniqueWriter: false }
+  }],
+  steps: [{
+    id: "api-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugins/aij-ai/ai-provider.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/async-runtime/async-runtime.module.ts", "apps/api/src/async-runtime/job.service.ts"],
+    verification: ["Production Nest build assembles AI submission against the existing AsyncRuntime JobService/RuntimeRegistry owner"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "provider-contract-regression",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ai-provider-contract.test.mjs"],
+    testFiles: ["scripts/verification/ai-provider-contract.test.mjs"],
+    files: ["apps/api/src/plugins/aij-ai/ai-provider.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "scripts/verification/ai-provider-contract.test.mjs"],
+    verification: ["Compiled production classes retain the G15-01 fail-closed provider, SecretRef, capability, budget and sanitization assertions after async service injection"],
+    effects: artifactOnly
+  }, {
+    id: "ai-async-execution-postgresql-http",
+    kind: "node-test",
+    timeoutMs: 720000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ai-async-execution.test.mjs"],
+    testFiles: ["scripts/verification/ai-async-execution.test.mjs"],
+    files: ["scripts/verification/ai-async-execution.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "apps/api/prisma/schema.prisma", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-provider.ts", "apps/api/src/async-runtime/job.service.ts", "apps/api/src/async-runtime/registry.ts"],
+    verification: ["Real task-owned PostgreSQL acceptance DB and Nest HTTP on an OS-selected loopback port: concurrent identical requests create one RuntimeJob; changed body/idempotency reuse conflicts; plugin/capability/budget/forged-scope denials persist no job; status projection omits payload/output/error; scoped pending cancellation succeeds and terminal/foreign-project cancellation/status rejects; actual claim/execute timeout aborts offline provider, stores sanitized retry, second real queue attempt completes RuntimeJob/RuntimeIdempotency without storing AI output. Provider is in-process synthetic only; no paid/external API call"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433", "owned AF-092 Nest HTTP host on OS-selected loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "notification-runtime-regression",
+    kind: "node-test",
+    timeoutMs: 720000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/notification-outbox.test.mjs"],
+    testFiles: ["scripts/verification/notification-outbox.test.mjs"],
+    files: ["scripts/verification/notification-outbox.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "apps/api/src/async-runtime/job.service.ts", "apps/api/src/plugins/aij-notification/notification-delivery.service.ts"],
+    verification: ["Real isolated AF-081 PostgreSQL/API regression confirms notification plugin enqueue/claim, idempotent Outbox retries, existing RuntimeJob owner and disabled-provider behavior still work after JobService plugin-scope checks"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433", "owned AF-081 Nest HTTP host on OS-selected loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "repository-lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/plugins/aij-ai/ai-provider.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/async-runtime/job.service.ts", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/ai-provider-contract.test.mjs", "scripts/verification/ai-async-execution.preflight.mjs", "scripts/verification/ai-async-execution.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository ESLint validates the changed AI/async runtime sources and registered checks with zero errors or warnings"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/plugins/aij-ai/ai-provider.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/async-runtime/job.service.ts"],
+    verification: ["API production/test TypeScript and Web workspace typecheck complete"],
+    effects: artifactOnly
+  }, {
+    id: "card-diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["apps/api/src/plugins/aij-ai/ai-provider.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/async-runtime/job.service.ts", "scripts/verification/ai-provider-contract.test.mjs", "scripts/verification/ai-async-execution.preflight.mjs", "scripts/verification/ai-async-execution.test.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-092.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["Tracked diff whitespace check; inherited status/index is preserved and excluded from AF-092 isolated commit"],
+    effects: artifactOnly
+  }]
+};

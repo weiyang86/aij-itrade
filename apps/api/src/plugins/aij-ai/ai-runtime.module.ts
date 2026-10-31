@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { AsyncRuntimeModule } from "../../async-runtime/async-runtime.module";
 import { PluginRuntimeAccessModule } from "../../plugin-runtime/plugin-runtime-access.module";
 import { SecretCenterModule } from "../../secret-center/secret-center.module";
 import { AiModelExecutionService } from "./ai-execution.service";
@@ -13,7 +14,7 @@ import {
 } from "./ai-provider";
 
 @Module({
-  imports: [PluginRuntimeAccessModule, SecretCenterModule],
+  imports: [AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule],
   providers: [
     AiModelExecutionService,
     { provide: AiProviderRegistry, useFactory: () => new AiProviderRegistry([]) },

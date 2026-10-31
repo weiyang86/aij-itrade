@@ -1,3 +1,16 @@
+# 当前执行状态（2026-11-01 NEXT-15A / G15-02 / AF-092）
+
+## 最新状态：AF-092 代码校验通过，卡片提交待执行
+
+AF-091/G15-01 已提交推送至 74216954022bf702834e37c497999367a3d14191；其负责人统一验收/接收仍待执行。AF-092/G15-02 的真实注册验证通过，报告 .artifacts/verification/AF-092/run-HU76si/report.json：Provider 合约 11/11，AI 异步 PostgreSQL/HTTP 队列 6/6，通知 Outbox 回归 6/6，API build、lint、typecheck 与 diff-check 均 exit 0。
+
+AI 请求使用既有 AsyncRuntime/JobService/RuntimeJob/RuntimeIdempotency owner；真实数据库覆盖并发幂等、同键异参拒绝、受限取消、跨项目隔离、能力/预算拒绝、超时 abort/去敏重试/再次成功。未新增 Schema、公开 route 或页面；没有调用真实付费模型。最终合成数据库证据位于 .artifacts/af-092/integration/55c774c0f8588ef6/ai-async-execution.json，库名 aij_foundation_af092_test_55c774c0f8588ef6。
+
+AF-092 当前为 CODE_VERIFIED；卡片专属提交/推送收尾待执行。开工基线是 dev@74216954022bf702834e37c497999367a3d14191，461 项继承状态和普通 Git index 均保留。负责人统一验收/接收继续待执行，未从代码通过推断接收。轻企来源/数据库未连接；测试使用本库新建随机验收库，没有 reset/drop/清卷或停止无关服务。
+
+详见 docs/execution/AF-092.md、队列和最终 verify 报告。
+
+---
 # 当前执行状态（2026-11-01 NEXT-15A / G15-01）
 
 ## 最新状态：AF-091 已代码校验、提交并推送

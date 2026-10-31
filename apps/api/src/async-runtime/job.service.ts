@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { BadRequestException, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import type { QueueAdapter, RuntimeJobInput } from "@aij/runtime-contracts";
 import { Prisma, RuntimeJobStatus } from "@prisma/client";
+import { isDeepStrictEqual } from "node:util";
 import { PrismaService } from "../prisma/prisma.service";
 import { backoffAt, runtimeErrorIsRetryable, safeRuntimeError, safeRuntimePayload, validateRuntimeJobInput } from "./runtime-contracts";
 import { RuntimeRegistry } from "./registry";
@@ -23,6 +24,14 @@ type ClaimedJob = {
   lease_owner: string;
 };
 
+type ScopedRuntimeJobIdentity = Readonly<{
+  id: string;
+  jobType: string;
+  scope: string;
+  scopeId: string;
+  pluginCode: string;
+}>;
+
 @Injectable()
 export class JobService implements QueueAdapter {
   private readonly logger = new Logger(JobService.name);
@@ -43,6 +52,7 @@ export class JobService implements QueueAdapter {
     if (validated.scope.type === "plugin") {
       const projectId = await this.pluginAccess.projectId(tx);
       await this.pluginAccess.assertEnabledInTransaction(tx, projectId, validated.scope.pluginCode!);
+      if (validated.scope.id !== projectId) throw new ForbiddenException("Plugin job scope unavailable");
     }
     this.registry.assertJobDeclared(validated.type, validated.version);
     const id = validated.id || randomUUID();
@@ -66,6 +76,97 @@ export class JobService implements QueueAdapter {
       }
     });
     return { id: row.id };
+  }
+
+  /** Idempotent submission owned by the durable RuntimeJob store. */
+  async enqueueIdempotent(input: RuntimeJobInput) {
+    const validated = validateRuntimeJobInput(input);
+    this.registry.assertJobDeclared(validated.type, validated.version);
+    return this.prisma.$transaction(tx => this.enqueueIdempotentInTransaction(tx, validated));
+  }
+
+  async enqueueIdempotentInTransaction(tx: Prisma.TransactionClient, input: RuntimeJobInput) {
+    const validated = validateRuntimeJobInput(input);
+    if (validated.scope.type === "plugin") {
+      const projectId = await this.pluginAccess.projectId(tx);
+      await this.pluginAccess.assertEnabledInTransaction(tx, projectId, validated.scope.pluginCode!);
+      if (validated.scope.id !== projectId) throw new ForbiddenException("Plugin job scope unavailable");
+    }
+    this.registry.assertJobDeclared(validated.type, validated.version);
+    const id = validated.id || randomUUID();
+    const payload = safeRuntimePayload(validated.payload) as Prisma.InputJsonValue;
+    const pluginCode = validated.scope.pluginCode || "";
+    const scope = validated.scope.type;
+    const scopeId = validated.scope.id;
+    const maxAttempts = validated.maxAttempts ?? 5;
+    const timeoutMs = validated.timeoutMs ?? 30_000;
+    const dedupeKey = validated.dedupeKey ?? null;
+    const priority = validated.priority ?? 0;
+    const created = await tx.runtimeJob.createMany({
+      data: [{
+        id,
+        jobType: validated.type,
+        jobVersion: validated.version,
+        payload,
+        scope,
+        scopeId,
+        pluginCode,
+        workspaceId: validated.workspaceId,
+        idempotencyKey: validated.idempotencyKey,
+        dedupeKey,
+        priority,
+        runAt: validated.runAt ?? new Date(),
+        maxAttempts,
+        timeoutMs,
+        correlationId: validated.correlationId || id
+      }],
+      skipDuplicates: true
+    });
+    const row = await tx.runtimeJob.findUnique({
+      where: { scope_scopeId_jobType_idempotencyKey: { scope, scopeId, jobType: validated.type, idempotencyKey: validated.idempotencyKey } }
+    });
+    if (!row) throw new ConflictException("Runtime job idempotency key conflicts with an existing job");
+    const sameRequest = !row.deletedAt && row.jobVersion === validated.version && row.pluginCode === pluginCode &&
+      row.workspaceId === (validated.workspaceId ?? null) && row.dedupeKey === dedupeKey &&
+      row.priority === priority && row.maxAttempts === maxAttempts && row.timeoutMs === timeoutMs &&
+      isDeepStrictEqual(row.payload, payload) &&
+      (validated.runAt === undefined || row.runAt.getTime() === validated.runAt.getTime());
+    if (!sameRequest) throw new ConflictException("Runtime job idempotency key conflicts with a different request");
+    return { id: row.id, status: row.status, idempotentReplay: created.count === 0 };
+  }
+
+  async scopedStatusInTransaction(tx: Prisma.TransactionClient, identity: ScopedRuntimeJobIdentity) {
+    const row = await tx.runtimeJob.findFirst({
+      where: { ...identity, deletedAt: null },
+      select: { id: true, status: true, attempts: true, maxAttempts: true, runAt: true, completedAt: true, cancelledAt: true, lastError: true }
+    });
+    if (!row) throw new NotFoundException("Runtime job not found");
+    return {
+      id: row.id,
+      status: row.status,
+      attempts: row.attempts,
+      maxAttempts: row.maxAttempts,
+      nextAttemptAt: row.runAt,
+      completedAt: row.completedAt,
+      cancelledAt: row.cancelledAt,
+      hasError: !!row.lastError
+    };
+  }
+
+  /** Only the current lease/owner may scope a cancellation; running jobs are not falsely reported as stopped. */
+  async cancelScopedInTransaction(tx: Prisma.TransactionClient, identity: ScopedRuntimeJobIdentity) {
+    const current = await tx.runtimeJob.findFirst({ where: { ...identity, deletedAt: null }, select: { id: true, status: true } });
+    if (!current) throw new NotFoundException("Runtime job not found");
+    if (current.status !== "pending" && current.status !== "retry") {
+      throw new ConflictException("Runtime job cannot be cancelled in its current state");
+    }
+    const cancelledAt = new Date();
+    const updated = await tx.runtimeJob.updateMany({
+      where: { ...identity, deletedAt: null, status: current.status },
+      data: { status: "cancelled", cancelledAt, leaseOwner: null, leaseExpiresAt: null }
+    });
+    if (updated.count !== 1) throw new ConflictException("Runtime state conflict");
+    return { id: identity.id, status: "cancelled" as const, cancelledAt };
   }
 
   async claim(instanceId: string, limit = 10, leaseMs = 60_000): Promise<ClaimedJob[]> {
