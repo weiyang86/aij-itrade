@@ -1,5 +1,19 @@
 # 当前执行状态（2026-11-01 NEXT-15B / G15-04 / AF-094）
 
+## 最新状态：AF-094 代码校验、提交和推送完成
+
+AF-094「AI 成功/失败/重试/预算拒绝和持久化回归」的最终注册验证 `pnpm run verify:task -- AF-094` exit 0：test DB 目标保护、Prisma validate/generate、API build、Provider 合约 12/12、AsyncRuntime 真实 PostgreSQL/Nest HTTP 6/6、Trace/Cost 真实 PostgreSQL/Nest HTTP 7/7、本卡重试与预算拒绝真实 PostgreSQL/Nest HTTP 5/5、lint、typecheck 和 diff-check 全通过。最终报告 `.artifacts/verification/AF-094/run-jNDj5y/report.json`；数据库证据 `.artifacts/af-094/integration/*/ai-trace-retry.json`。错误导入修复及沙箱 EPERM 失败尝试均留在报告目录。
+
+本卡仅复用 AsyncRuntime 与 aij-ai Trace/Cost owner：Provider 首次失败后同一 RuntimeJob 在 attempt 2 恢复；每次 attempt 各一条去敏 Trace；只记 Provider 回报成本；Prisma 重连后仍持久；幂等重放不重复创建 Job/Cost；预算拒绝为 `budget_denied`，不估算成本、不调用 Provider。无 Schema/migration、公开 API、页面或权限变化；没有调用真实付费模型。
+
+AF-094 开工基线为 `dev@62479b1e61a24d31e9c0d80194ffc0b13769f060`，与当时 `origin/dev` 一致。继承工作区 481 项及普通 index SHA-256 `90839a90ccc59f7da0d18d230445a0324dbae82c587ae0944c958bd780797224` 保留且未纳入本卡提交；基线和正式编号检查见 `.artifacts/continuous/2026-11-01-to-G19/AF-094-baseline.json`。
+
+AF-094 按任务标题提交 `fe030124efc0ccf744b6aff13cf93318c3049f7f`（父 `62479b1e61a24d31e9c0d80194ffc0b13769f060`），`git push origin dev:dev` exit 0；`origin/dev` 回读与本地 HEAD 一致。负责人统一验收/接收仍 `PENDING_UNIFIED_OWNER_CHECK`。AF-093 等既有验收状态不变。轻企源码和数据库未访问；只写本库隔离合成 test DB；未 reset/drop/down-v、清卷或停止无关服务。详见 [AF-094](../execution/AF-094.md)。
+
+---
+
+# 当前执行状态（2026-11-01 NEXT-15B / G15-04 / AF-094）
+
 ## 最新状态：AF-094 代码校验完成，提交/推送收尾中
 
 AF-094「AI 成功/失败/重试/预算拒绝和持久化回归」的注册校验 `pnpm run verify:task -- AF-094` 最终 exit 0：test DB 目标保护、Prisma validate/generate、API build、Provider 12/12、AsyncRuntime 真实 PostgreSQL/Nest HTTP 6/6、Trace/Cost 真实 PostgreSQL/Nest HTTP 7/7、本卡重试/预算拒绝真实 PostgreSQL/Nest HTTP 5/5、lint、typecheck 和 diff-check 全通过。最终报告 `.artifacts/verification/AF-094/run-jNDj5y/report.json`；数据库证据 `.artifacts/af-094/integration/*/ai-trace-retry.json`。首次新增测试因异常导入模块错误而 exit 1，修正后通过；普通沙箱 loopback 返回 EPERM 的 run-yYoKP6 在获准的本机网络权限下完整重跑通过，原错误报告保留。
