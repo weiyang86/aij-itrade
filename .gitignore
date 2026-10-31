@@ -60,6 +60,7 @@ apps/web/.next-af064/
 apps/web/.next-af065/
 apps/web/.next-af066/
 apps/web/.next-af086*/
+apps/web/.next-af087/
 **/coverage/
 .artifacts/
 *.tgz

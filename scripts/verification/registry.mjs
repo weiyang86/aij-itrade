@@ -3434,3 +3434,98 @@ taskRegistry["AF-086"] = {
     verification: ["AF-086 whitespace validation passes; inherited documentation diffs remain outside the card-only commit"], effects: artifactOnly
   }]
 };
+
+const clientDirectoryFiles = [
+  ".gitignore",
+  "apps/api/src/app.module.ts",
+  "apps/api/src/admin-clients/admin-client-directory.controller.ts",
+  "apps/api/src/admin-clients/admin-client-directory.dto.ts",
+  "apps/api/src/admin-clients/admin-client-directory.module.ts",
+  "apps/api/src/admin-clients/admin-client-directory.service.ts",
+  "apps/api/src/menus/menu-availability.service.ts",
+  "apps/api/src/audit-log/audit-redaction.ts",
+  "apps/web/app/auth/clients/page.tsx",
+  "apps/web/app/components/admin-client-directory.tsx",
+  "docs/current/CURRENT_STATE.md",
+  "scripts/client-directory-policy.cjs",
+  "scripts/client-directory-policy.d.cts",
+  "scripts/database/migration.mjs",
+  "scripts/database/seed.mjs",
+  "scripts/runtime-environment.cjs",
+  "scripts/verification/auth-support.mjs",
+  "scripts/verification/ui2-fixture.mjs",
+  "scripts/verification/web-build-isolated.mjs",
+  "scripts/verification/client-directory.preflight.mjs",
+  "scripts/verification/g6-client-directory.test.mjs",
+  "scripts/verification/registry.mjs",
+  "docs/execution/AF-087.md",
+  "docs/planning/CODING_QUEUE.json"
+];
+const clientDirectoryEffects = {
+  writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/", ".local-data/projects/", "apps/web/.next-af087/"],
+  services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433", "owned AF-087 API on OS-selected loopback port", "owned AF-087 Web on OS-selected loopback port"],
+  testDatabase: true,
+  uniqueWriter: false
+};
+taskRegistry["AF-087"] = {
+  title: "客户列表、状态、会话/同意只读页面",
+  prerequisites: [{
+    id: "af087-baseline-and-dependencies",
+    command: [process.execPath, "scripts/verification/client-directory.preflight.mjs"],
+    files: ["scripts/verification/client-directory.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-087.md", ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"],
+    verification: ["Unique AF-087 assignment, frozen queue snapshot, G4/G5 card-level CODE_VERIFIED dependencies, owner acceptance remains pending, dev remains current"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Verify this repository's independent test PostgreSQL at 127.0.0.1:55433 before writes; no dev/source database fallback and no service stop"],
+    effects: { ...artifactOnly, writes: [".artifacts/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433"], testDatabase: true }
+  }],
+  steps: [{
+    id: "api-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/app.module.ts", "apps/api/src/admin-clients/admin-client-directory.controller.ts", "apps/api/src/admin-clients/admin-client-directory.dto.ts", "apps/api/src/admin-clients/admin-client-directory.module.ts", "apps/api/src/admin-clients/admin-client-directory.service.ts", "apps/api/src/menus/menu-availability.service.ts", "apps/api/src/audit-log/audit-redaction.ts", "scripts/client-directory-policy.cjs", "scripts/client-directory-policy.d.cts"],
+    verification: ["Actual Nest API owner builds the guarded client projection route; no second ClientAuth writer/service is introduced"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "isolated-web-production-build",
+    kind: "check",
+    timeoutMs: 600000,
+    command: [process.execPath, "scripts/verification/web-build-isolated.mjs", "AF-087"],
+    files: ["scripts/verification/web-build-isolated.mjs", "apps/web/next.config.mjs", "apps/web/app/auth/clients/page.tsx", "apps/web/app/components/admin-client-directory.tsx", "apps/web/app/components/admin-shell.tsx", "packages/ui/src/index.ts"],
+    verification: ["Real Next production build of the actual Web workspace writes only apps/web/.next-af087 and includes /auth/clients; no publish/deploy"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/web/.next-af087/"] }
+  }, {
+    id: "real-client-directory-postgresql-http-web",
+    kind: "node-test",
+    timeoutMs: 720000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/g6-client-directory.test.mjs"],
+    testFiles: ["scripts/verification/g6-client-directory.test.mjs"],
+    files: clientDirectoryFiles,
+    verification: ["Actual AF-087 isolated PostgreSQL, admin authentication/RBAC HTTP and Web consumer: anonymous 401, insufficient roles 403, invalid DTO 400, correct role 200, project namespace row isolation, token-only member inclusion, deterministic pagination/status filtering, masked email/hash/device/IP/token/digest redaction, real /auth/clients HTML and permission-filtered menus; close only the in-process API/Web listeners and leave fixed host owners untouched"],
+    effects: clientDirectoryEffects
+  }, {
+    id: "repository-lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: clientDirectoryFiles,
+    verification: ["Repository ESLint covers the API projection, UI, policies, database/test integration and task registry with zero warnings or errors"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: clientDirectoryFiles.filter(file => file.endsWith(".ts") || file.endsWith(".tsx") || file.endsWith(".cts")),
+    verification: ["API production/test TypeScript and Web TypeScript compile against the real route and projection types"],
+    effects: artifactOnly
+  }, {
+    id: "tracked-diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: clientDirectoryFiles,
+    verification: ["No whitespace errors in AF-087 files; inherited modifications remain excluded from card commit"],
+    effects: artifactOnly
+  }]
+};

@@ -1,5 +1,18 @@
 # 当前执行状态（2026-10-31 NEXT-14 / G6-05）
 
+## 最新状态：AF-087 代码校验通过，逐卡 Git 收尾进行中
+
+NEXT-14/G6-05「客户列表、状态、会话/同意只读页面」正式编号 AF-087，基线为 `dev@ab8114042e93eb02b959933eb2a9356aec324928`；开工时 live `origin/dev` 同 SHA。冻结队列快照仍为 `.artifacts/continuous/2026-10-31-to-G19/queue-start.json`，SHA-256 `1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960`。
+
+`pnpm run verify:task -- AF-087` 最终 exit 0，报告 `.artifacts/verification/AF-087/run-WKmiAK/report.json`：真实隔离 PostgreSQL/Admin HTTP/Next 路由测试 5/5，0 fail/skip/todo；API build、隔离 Web production build、lint、typecheck、diff-check 均 exit 0。覆盖 401/403/400/200、namespace 隔离、分页/状态筛选、token-only 会员、邮箱遮蔽、会话计数、最新同意摘要、Next 页面实际 HTTP 响应和权限过滤菜单。失败修复过程和报告保留在 `.artifacts/verification/AF-087/`。
+
+AF-087 新增只读管理员客户列表投影及 `/auth/clients` 页面；ClientAuth 仍是身份/会话/同意唯一写 owner。只增 `admin.client.read` 权限和实际页面菜单可用性登记；无 Schema/migration、真实客户数据、客户写 API 或导出改动。测试仅写本库独立随机 AF-087 合成验收库；动态 loopback API/Web listener 测后已关闭，固定 3655/3656 服务未停止。人工浏览器验收仍待负责人；入口为持有权限的本地管理员登录后访问 `http://localhost:3655/auth/clients`，合成管理员密码仅在对应忽略的 `.local-data/seed/test/<database>/ui2-accounts.json` 文件内，不在记录中回显。
+
+当前卡已 CODE_VERIFIED，逐卡提交/快进推送正在收尾；未改变 NEXT-02、NEXT-07、AF-025-A 或任何既有负责人验收/接收状态。轻企来源及其数据库只读，没有清库、停无关服务或触碰共享数据库。下一候选 G6-06；须在 G6-05 Git 收尾完成后重新检查编号、依赖和 owner。
+
+---
+# 当前执行状态（2026-10-31 NEXT-14 / G6-05）
+
 ## 最新状态：AF-086 已提交并推送；下一张为 G6-05
 
 NEXT-13 / G5-04 / AF-086 已完成代码校验，提交 `真实 DB/HTTP/浏览器注册→验证→登录→找回闭环`，commit `1bd0e4503c0e291e19353e45b22f3d3ab57739a8`，父提交 `d5a3a1d8cfcea0949d600ec95906f2101c821880`。普通快进推送 `git push origin dev:dev` exit 0；实时 `git ls-remote origin refs/heads/dev` exit 0，回读 SHA 与本地一致。AF-086 负责人统一验收/接收仍待执行。

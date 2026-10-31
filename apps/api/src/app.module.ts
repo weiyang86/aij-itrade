@@ -6,6 +6,7 @@ import { PluginRuntimeModule } from "./plugin-runtime/plugin-runtime.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { ReadyController } from "./ready.controller";
 import { AdminUsersModule } from "./admin/admin-users.module";
+import { AdminClientDirectoryModule } from "./admin-clients/admin-client-directory.module";
 import { AuditQueryModule } from "./audit-log/audit-query.module";
 import { ClientAuthModule } from "./client-auth/client-auth.module";
 import { ClientWorkspacesModule } from "./client-workspaces/client-workspaces.module";
@@ -32,7 +33,7 @@ export class AppModule {
       imports: [
         ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, load: [() => runtime] }),
         PluginRuntimeModule.forRoot(runtime.enabledPlugins), PrismaModule,
-        ...(runtime.capabilities.auth ? [AdminUsersModule, MenusModule, DictionariesModule, ConfigurationModule, AuditQueryModule, ...(runtime.capabilities.storage ? [AdminFilesModule] : [])] : []),
+        ...(runtime.capabilities.auth ? [AdminUsersModule, AdminClientDirectoryModule, MenusModule, DictionariesModule, ConfigurationModule, AuditQueryModule, ...(runtime.capabilities.storage ? [AdminFilesModule] : [])] : []),
         ...(runtime.capabilities.clientAuth && runtime.capabilities.storage ? [ClientFilesModule] : []),
         ...(runtime.capabilities.clientAuth && !runtime.capabilities.storage ? [ClientAuthModule] : []),
         ...(runtime.capabilities.clientAuth ? [ClientWorkspacesModule] : []),
