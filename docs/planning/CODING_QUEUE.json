@@ -673,23 +673,25 @@
   "nextAfterAuthorizedBatches": "Continue NEXT-12 through NEXT-19 in the authorized scope; stop after G19-00 and request owner inputs before any G19 implementation.",
   "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
   "activeRun": {
-    "batch": "NEXT-16",
+    "batch": "NEXT-17",
     "authorizedCards": [
-      "G16-01/AF-095",
-      "G16-02",
-      "G16-03",
-      "G16-04"
+      "G17-01/AF-099",
+      "G17-02",
+      "G17-03"
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G17-01/FORMAL_ID_PENDING",
-    "startedAt": "2026-10-31T19:13:34.876Z",
+    "currentCard": "G17-01/AF-099",
+    "startedAt": "2026-10-31T20:51:25.814Z",
     "baseline": {
       "branch": "dev",
-      "head": "c5309dc941b9241cc97373d0992fc397d4b3c876",
-      "originDevTrackingRef": "c5309dc941b9241cc97373d0992fc397d4b3c876",
-      "liveRemoteCheck": "PASS; origin/dev=c5309dc941b9241cc97373d0992fc397d4b3c876",
-      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-097-baseline.json"
+      "head": "0fe293762e4b0980689911c661bbf6d9410bc5da",
+      "originDevTrackingRef": "0fe293762e4b0980689911c661bbf6d9410bc5da",
+      "liveRemoteCheck": "PASS_BEFORE_WRITE",
+      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-099-baseline.json",
+      "inheritedStatusCount": 1264,
+      "inheritedStatusSha256": "d13611d13ee3a3aa05c360451672bc00ea532f810c15a61d8134ba87a78aa21f",
+      "ordinaryGitIndexSha256": "56d3468e5d0750b00170c69213edb42943765e0364331a5917498ef067ae7755"
     },
     "writer": "Codex",
     "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
@@ -701,8 +703,8 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
-    "currentCardStartedAt": null,
-    "cardStatus": "READY_FOR_FORMAL_ID_ASSIGNMENT",
+    "currentCardStartedAt": "2026-10-31T20:51:25.814Z",
+    "cardStatus": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
     "lastCompletedCard": "G16-04/AF-098 CODE_VERIFIED, COMMITTED_AND_PUSHED",
     "lastCompletedAt": "2026-11-01T04:41:24+08:00",
     "gitCloseoutPending": [],
@@ -714,7 +716,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "NEXT-16",
+  "recommendedNextBatch": "NEXT-17",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -2271,7 +2273,7 @@
         "G17-02",
         "G17-03"
       ],
-      "status": "READY_FOR_FORMAL_ID_ASSIGNMENT",
+      "status": "AUTHORIZED_IN_PROGRESS",
       "estimateHours": {
         "low": 10,
         "high": 12
@@ -2285,16 +2287,18 @@
       "authorizedAt": "2026-10-31T00:53:15.577Z",
       "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
       "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
-      "dependencyStatus": "NEXT-05 and NEXT-10B are CODE_VERIFIED; NEXT-16 G16-04/AF-098 is CODE_VERIFIED, COMMITTED_AND_PUSHED. Owner acceptance pending is not a dependency.",
-      "currentCard": "G17-01/FORMAL_ID_PENDING",
+      "dependencyStatus": "NEXT-05 and NEXT-10B are CODE_VERIFIED; NEXT-16 G16-04/AF-098 is now CODE_VERIFIED, COMMITTED_AND_PUSHED. Owner acceptance pending is not a dependency.",
+      "currentCard": "G17-01/AF-099",
       "executionProgress": {
-        "current": "G17-01/FORMAL_ID_PENDING",
+        "current": "G17-01/AF-099/CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
         "remaining": [
-          "G17-01",
           "G17-02",
           "G17-03"
         ],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+      },
+      "formalTaskIds": {
+        "G17-01": "AF-099"
       }
     },
     {
@@ -8391,20 +8395,111 @@
         "ordinaryGitIndexSha256": "56d3468e5d0750b00170c69213edb42943765e0364331a5917498ef067ae7755"
       },
       "completedAt": "2026-11-01T04:41:24+08:00"
+    },
+    {
+      "formalTaskId": "AF-099",
+      "alias": "G17-01",
+      "batch": "NEXT-17",
+      "title": "Connector manifest、scope、SecretRef 和 allowlist",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "Owner-authorized frozen queue through G19; NEXT-05 and NEXT-10B are code-verified and NEXT-16/AF-098 is committed and pushed; AF-099 collision scan and dev baseline are recorded in .artifacts/continuous/2026-11-01-to-G19/AF-099-baseline.json.",
+        "scope": [
+          "G17-01"
+        ],
+        "formalTaskId": "AF-099",
+        "prerequisites": [
+          "NEXT-05 CODE_VERIFIED; NEXT-10B CODE_VERIFIED; G16-04/AF-098 CODE_VERIFIED and COMMITTED_AND_PUSHED; owner acceptance pending is not a dependency"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-099.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "apps/api/src/integration-center is the sole Connector manifest/configuration owner; SecretCenter remains the SecretRef validation and resolution owner; ProjectProfile/RBAC/AuditLog remain shared owners; PluginRuntime is not reused as a connector registry.",
+      "startedAt": "2026-10-31T20:51:25.814Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "0fe293762e4b0980689911c661bbf6d9410bc5da",
+        "originDevTrackingRef": "0fe293762e4b0980689911c661bbf6d9410bc5da",
+        "liveRemoteCheck": "PASS_BEFORE_WRITE",
+        "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-099-baseline.json",
+        "inheritedStatusCount": 1264,
+        "inheritedStatusSha256": "d13611d13ee3a3aa05c360451672bc00ea532f810c15a61d8134ba87a78aa21f",
+        "ordinaryGitIndexSha256": "56d3468e5d0750b00170c69213edb42943765e0364331a5917498ef067ae7755"
+      },
+      "implementation": "Complete: aij-generic-webhook is an explicit static connector allowlist; project-scoped connector configuration validates scopes, current ProjectProfile/environment, integration RBAC and owned/configured SecretRef; only references are persisted and redacted audit/configuration-change records are written atomically. Optimistic expectedVersion rejects stale updates. No third-party endpoint is called.",
+      "verification": {
+        "status": "PASS",
+        "command": "pnpm run verify:task -- AF-099",
+        "exitCode": 0,
+        "report": ".artifacts/verification/AF-099/run-6jlIMX/report.json",
+        "completedAt": "2026-10-31T20:58:26.736Z",
+        "summary": {
+          "prerequisites": 2,
+          "prerequisitesPassed": 2,
+          "steps": 8,
+          "stepsPassed": 8,
+          "staticPolicy": {
+            "passed": 2,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "realPostgreSqlHttp": {
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "prismaValidate": 0,
+          "prismaGenerate": 0,
+          "apiBuild": 0,
+          "lint": 0,
+          "typecheck": 0,
+          "diffCheck": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "attempts": [
+          {
+            "report": ".artifacts/verification/AF-099/run-KoXQzM/report.json",
+            "exitCode": 3,
+            "reason": "Sandbox denied the read-only local test database connection with EPERM before any query; no acceptance DB was created."
+          },
+          {
+            "command": "pnpm run db:check -- test",
+            "exitCode": 0,
+            "reason": "After authorized local loopback access, read-only target verification confirmed test database/user aij_foundation_test on 127.0.0.1:55433."
+          },
+          {
+            "report": ".artifacts/verification/AF-099/run-YgwzmH/report.json",
+            "exitCode": 1,
+            "reason": "Real HTTP test exposed an incorrect expected status: cross-project SecretRef is intentionally rejected with HTTP 403; corrected the assertion and reran the complete registered task."
+          },
+          {
+            "report": ".artifacts/verification/AF-099/run-6jlIMX/report.json",
+            "exitCode": 0,
+            "reason": "Full registered verification passed after the correction; all preconditions, migration/client/build, static policy and real PostgreSQL/HTTP assertions plus lint/typecheck/diff-check passed."
+          }
+        ]
+      },
+      "git": {
+        "status": "COMMIT_PENDING",
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+      }
     }
   ],
   "nextCardCandidate": {
     "batch": "NEXT-17",
-    "alias": "G17-01",
-    "title": "Connector manifest、scope、SecretRef 和 allowlist",
+    "alias": "G17-02",
+    "title": "webhook 签名验证、时间窗、防重放和幂等入站记录",
     "status": "READY_FOR_FORMAL_ID_ASSIGNMENT",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
-    "dependency": "NEXT-05 and NEXT-10B are CODE_VERIFIED; NEXT-16 G16-04/AF-098 is now CODE_VERIFIED, COMMITTED_AND_PUSHED. Owner acceptance pending is not a dependency.",
-    "scope": "通用 Integration connector manifest、项目 scope、SecretRef 引用与服务端 allowlist；不包含客户业务实现，不连接第三方。",
+    "dependency": "G17-01/AF-099 must be committed and pushed; owner acceptance pending is not a code dependency.",
+    "scope": "通用 webhook 入站签名/时间窗/replay 防护及幂等记录；不联系外部 live URL，使用合成 HTTP 请求和本库 test DB。",
     "formalTaskId": null,
     "formalIdEvidence": null
   },
-  "nextAuthorizedWork": "AF-098 已代码校验、按标题提交并快进推送，负责人统一验收仍待执行。按冻结队列继续 G17-01：先扫描正式 AF 编号、确认 NEXT-05/NEXT-10B/NEXT-16 的卡级依赖与 owner，再记录新基线。",
+  "nextAuthorizedWork": "AF-099 is CODE_VERIFIED; complete its isolated commit and fast-forward push, then scan a unique formal AF identifier for G17-02 before starting that card.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -8412,14 +8507,11 @@
     "ownerExplicitNoCommitOverrides": true
   },
   "formalTaskIdAssignments": {
-    "batch": "NEXT-16",
-    "assignedAt": "2026-10-31T20:28:06.622Z",
-    "source": "Owner-authorized frozen queue through G19; G16-04 follows G16-01/AF-095, G16-02/AF-096 and G16-03/AF-097 after code verification and push. AF-098 collision scan and live dev baseline are recorded in .artifacts/continuous/2026-11-01-to-G19/AF-098-baseline.json.",
+    "batch": "NEXT-17",
+    "assignedAt": "2026-10-31T20:51:25.813Z",
+    "source": "Owner-authorized frozen queue through G19; NEXT-05 and NEXT-10B are code-verified and NEXT-16/AF-098 is committed and pushed; AF-099 collision scan and dev baseline are recorded in .artifacts/continuous/2026-11-01-to-G19/AF-099-baseline.json.",
     "ids": {
-      "G16-01": "AF-095",
-      "G16-02": "AF-096",
-      "G16-03": "AF-097",
-      "G16-04": "AF-098"
+      "G17-01": "AF-099"
     }
   },
   "ownerAcceptanceRecords": [
@@ -8660,10 +8752,18 @@
       "ids": {
         "G16-04": "AF-098"
       }
+    },
+    {
+      "batch": "NEXT-17",
+      "assignedAt": "2026-10-31T20:51:25.813Z",
+      "source": "Owner-authorized frozen queue through G19; NEXT-05 and NEXT-10B are code-verified and NEXT-16/AF-098 is committed and pushed; AF-099 collision scan and dev baseline are recorded in .artifacts/continuous/2026-11-01-to-G19/AF-099-baseline.json.",
+      "ids": {
+        "G17-01": "AF-099"
+      }
     }
   ],
-  "statusUpdatedAt": "2026-11-01T04:41:24+08:00",
-  "updatedAt": "2026-11-01T04:41:24+08:00",
+  "statusUpdatedAt": "2026-10-31T21:01:42.203Z",
+  "updatedAt": "2026-10-31T21:01:42.203Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -8680,11 +8780,11 @@
     "maxEffectiveEngineeringHoursPerCard": 4,
     "hardStop": "G19-00 completion or owner-input hard block",
     "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set.",
-    "currentCard": "G17-01/FORMAL_ID_PENDING",
-    "cardStatus": "READY_FOR_FORMAL_ID_ASSIGNMENT",
-    "currentCardStartedAt": null,
+    "currentCard": "G17-01/AF-099",
+    "cardStatus": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
+    "currentCardStartedAt": "2026-10-31T20:51:25.814Z",
     "lastCompletedCard": "G16-04/AF-098 CODE_VERIFIED, COMMITTED_AND_PUSHED",
     "lastCompletedAt": "2026-11-01T04:41:24+08:00"
   },
-  "recommendedNextBatchStatus": "AUTHORIZED_READY"
+  "recommendedNextBatchStatus": "AUTHORIZED_IN_PROGRESS"
 }

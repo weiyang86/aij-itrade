@@ -1,4 +1,16 @@
-# 当前执行状态（2026-11-01 NEXT-16 / G16-04 / AF-098）
+# 当前执行状态（2026-11-01 NEXT-17 / G17-01 / AF-099）
+
+## AF-099 代码校验通过；Git closeout 进行中
+
+AF-099「Connector manifest、scope、SecretRef 和 allowlist」最终注册校验 `pnpm run verify:task -- AF-099` exit 0，报告 `.artifacts/verification/AF-099/run-6jlIMX/report.json`。包含静态策略测试 2/2、真实 test PostgreSQL/Nest HTTP 6/6、Prisma validate/generate、API build、lint、typecheck、diff-check，均通过。首次沙箱数据库连接 EPERM 与首次跨项目 SecretRef 期望状态写错均已记录，修正后全量重跑通过。
+
+本卡建立 IntegrationCenter 唯一 Connector owner，复用 SecretCenter、ProjectProfile、RBAC 与 AuditLog；项目级 connector 配置仅持久化 SecretRef。新增 `ConnectorInstallation` schema/migration 与受权限保护的项目配置 API；不联系第三方、不存储密钥明文、不复用 PluginInstallation。只写本库隔离 test PostgreSQL 的合成 AF-099 数据；轻企来源/数据库只读，3655/3656 未启停，无 reset/drop/down-v 或清卷。
+
+当前继承工作区和普通 Git index 保留；AF-099 尚待隔离提交与 `origin/dev` 快进推送。负责人统一验收/接收仍为 `PENDING_UNIFIED_OWNER_CHECK`。下一卡是 G17-02「webhook 签名验证、时间窗、防重放和幂等入站记录」，须在 AF-099 提交推送后扫描正式编号。详见 [AF-099 执行记录](../execution/AF-099.md)。
+
+---
+
+# 历史状态快照（2026-11-01 NEXT-16 / G16-04 / AF-098）
 
 ## AF-098 代码校验、提交和推送完成
 

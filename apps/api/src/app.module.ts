@@ -20,6 +20,7 @@ import { AdminFilesModule } from "./files/admin-files.module";
 import { AsyncRuntimeModule } from "./async-runtime/async-runtime.module";
 import { PluginCatalog } from "./plugin-runtime/plugin-catalog";
 import { PluginManagementModule } from "./plugin-runtime/plugin-management.module";
+import { IntegrationCenterModule } from "./integration-center/integration-center.module";
 
 @Module({})
 export class AppModule {
@@ -38,7 +39,7 @@ export class AppModule {
         ...(runtime.capabilities.clientAuth && !runtime.capabilities.storage ? [ClientAuthModule] : []),
         ...(runtime.capabilities.clientAuth ? [ClientWorkspacesModule] : []),
         ...(runtime.capabilities.auth && runtime.capabilities.database ? [AsyncRuntimeModule] : []),
-        ...(runtime.capabilities.auth && runtime.capabilities.database ? [PluginManagementModule.forRoot(pluginCatalogOverride)] : []),
+        ...(runtime.capabilities.auth && runtime.capabilities.database ? [PluginManagementModule.forRoot(pluginCatalogOverride), IntegrationCenterModule] : []),
         ...(runtime.capabilities.storage && !runtime.capabilities.clientAuth && !runtime.capabilities.auth ? [FilesModule] : [])
       ],
       controllers: [HealthController, ReadyController]

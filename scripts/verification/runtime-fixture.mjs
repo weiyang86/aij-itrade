@@ -19,7 +19,8 @@ export async function createRuntimeFixture(task, { workerEnabled = false, enable
   const seeded = await seedDatabase({ mode: "test", acceptanceId: lease.id, generateCredentials: true, runtimeManagement: true,
     ...(task === "AF-082" ? { adminUsers: true, configuration: true, secrets: true, pluginManagement: true } : {}),
     ...(task === "AF-095" ? { adminUsers: true, configuration: true, secrets: true } : {}),
-    ...(task === "AF-096" ? { auditLogs: true } : {}) });
+    ...(task === "AF-096" ? { auditLogs: true } : {}),
+    ...(task === "AF-099" ? { integrationManagement: true } : {}) });
   assert.equal(seeded.status, "SEEDED");
   assert.equal(acceptanceRecord("test", lease.id).task, task);
   const credential = JSON.parse(await (await import("node:fs/promises")).readFile(seeded.credentials.file, "utf8"));

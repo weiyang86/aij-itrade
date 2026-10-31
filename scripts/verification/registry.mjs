@@ -4348,3 +4348,60 @@ taskRegistry["AF-098"] = {
     verification: ["Diff-check passes for AF-098 tracked edits; inherited ordinary Git index/worktree changes remain excluded from the isolated card commit"], effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-099"] = {
+  title: "Connector manifest、scope、SecretRef 和 allowlist",
+  prerequisites: [{
+    id: "g17-assignment-dependencies-baseline-and-owner",
+    command: [process.execPath, "scripts/verification/integration-center.preflight.mjs"],
+    files: ["scripts/verification/integration-center.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-099.md", ".artifacts/continuous/2026-11-01-to-G19/AF-099-baseline.json", "apps/api/src/secret-center/secret-ref.ts", "apps/api/src/rbac/management-access.service.ts"],
+    verification: ["AF-099 is the unique G17-01 assignment; NEXT-05/NEXT-10B code dependencies are satisfied, AF-098 is pushed, pending owner acceptance is preserved, and Integration/SecretCenter/RBAC owner boundaries are explicit"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Read-only identity check of repository-owned test PostgreSQL at 127.0.0.1:55433 before AF-099 creates a new random acceptance database; no source/dev database or unrelated service is altered"],
+    effects: { ...artifactOnly, writes: [".artifacts/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433"], testDatabase: true }
+  }],
+  steps: [{
+    id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101010000_integration_connector_installation/migration.sql", "scripts/prisma-schema.mjs"],
+    verification: ["Prisma validates the project-scoped ConnectorInstallation schema and migration; no PluginInstallation or business schema is repurposed"], effects: artifactOnly
+  }, {
+    id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+    files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+    verification: ["Generate the repository's single Prisma client from the connector schema for the API and real PostgreSQL tests"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] }
+  }, {
+    id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/app.module.ts", "apps/api/src/integration-center/integration-center.module.ts", "apps/api/src/integration-center/integration-center.controller.ts", "apps/api/src/integration-center/integration-center.service.ts", "apps/api/src/integration-center/connector-manifest.ts", "apps/api/src/integration-center/connector.dto.ts"],
+    verification: ["Builds the IntegrationCenter production Nest module and actual AppModule consumer, using SecretCenter/RBAC/ProjectProfile owners; no third-party endpoint is contacted"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "integration-manifest-and-seed-policy", kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/integration-policy.test.mjs"],
+    testFiles: ["scripts/verification/integration-policy.test.mjs"],
+    files: ["scripts/verification/integration-policy.test.mjs", "scripts/integration-policy.cjs", "scripts/integration-policy.d.cts", "scripts/database/seed.mjs", "apps/api/dist/integration-center/connector-manifest.js"],
+    verification: ["Real Node test assertions cover explicit-only integration permission seeding, duplicate option rejection, allowlisted manifest selection, scope subset/empty rejection and unknown connector 404"], effects: artifactOnly
+  }, {
+    id: "integration-real-postgresql-http",
+    kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/integration-center.test.mjs"],
+    testFiles: ["scripts/verification/integration-center.test.mjs"],
+    files: ["scripts/verification/integration-center.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "apps/api/src/integration-center/integration-center.controller.ts", "apps/api/src/integration-center/integration-center.service.ts", "apps/api/src/secret-center/secret-center.service.ts"],
+    verification: ["Real isolated PostgreSQL migration/seed and ephemeral loopback Nest HTTP: catalog allowlist, anonymous401/default-deny403, unregistered connector404, malformed/duplicate/out-of-manifest scope400, raw-secret DTO rejection, cross-project SecretRef403, missing/unconfigured SecretRef rejection, authorized project setup/update and optimistic stale-version409; rows/audit contain references only and zero external requests"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "test-owned Nest host on OS-selected ephemeral loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "repository-lint", kind: "check", command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/integration-center/connector-manifest.ts", "apps/api/src/integration-center/connector.dto.ts", "apps/api/src/integration-center/integration-center.controller.ts", "apps/api/src/integration-center/integration-center.service.ts", "scripts/integration-policy.cjs", "scripts/database/seed.mjs", "scripts/verification/integration-center.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository ESLint checks AF-099 source, policy, fixture and task registry with zero warnings"], effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/integration-center/integration-center.module.ts", "apps/api/src/integration-center/integration-center.controller.ts", "apps/api/src/integration-center/integration-center.service.ts", "apps/api/prisma/schema.prisma"],
+    verification: ["API production/test TypeScript and Web workspace typechecks pass against the generated single Prisma client"], effects: artifactOnly
+  }, {
+    id: "card-diff-check", kind: "check", command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101010000_integration_connector_installation/migration.sql", "apps/api/src/app.module.ts", "apps/api/src/integration-center/integration-center.module.ts", "apps/api/src/integration-center/integration-center.controller.ts", "apps/api/src/integration-center/integration-center.service.ts", "apps/api/src/integration-center/connector-manifest.ts", "apps/api/src/integration-center/connector.dto.ts", "scripts/integration-policy.cjs", "scripts/integration-policy.d.cts", "scripts/database/seed.mjs", "scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "scripts/verification/integration-center.preflight.mjs", "scripts/verification/integration-center.test.mjs", "scripts/verification/integration-policy.test.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-099.md", "docs/current/CURRENT_STATE.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["AF-099 tracked edits have no whitespace errors; inherited ordinary index/worktree changes remain excluded from the isolated card commit"], effects: artifactOnly
+  }]
+};
