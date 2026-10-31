@@ -682,7 +682,7 @@
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G6-05/AF-087",
+    "currentCard": "G6-06 (formal id pending)",
     "startedAt": "2026-10-31T15:05:54.134Z",
     "baseline": {
       "branch": "dev",
@@ -700,9 +700,9 @@
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
     "currentCardStartedAt": "2026-10-31T15:05:54.134Z",
-    "cardStatus": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
-    "lastCompletedCard": "G5-04/AF-086",
-    "lastCompletedAt": "2026-10-31T14:51:58.375Z"
+    "cardStatus": "CODE_VERIFIED_COMMITTED_PUSHED",
+    "lastCompletedCard": "G6-05/AF-087",
+    "lastCompletedAt": "2026-10-31T15:42:00Z"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -710,7 +710,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "NEXT-14 is active; G6-06 remains gated on G6-05 CODE_VERIFIED and card Git closeout.",
+  "recommendedNextBatch": "NEXT-14 remains in progress; G6-06 is the next card and is authorized by the frozen queue through G19, gated on a fresh ID scan and baseline.",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -2157,8 +2157,9 @@
       "authorizedAt": "2026-10-31T00:53:15.577Z",
       "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
       "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
-      "currentCard": "G6-05/AF-087",
-      "dependencyStatus": "NEXT-03 and NEXT-13 code dependencies verified"
+      "currentCard": "G6-06 (formal id pending)",
+      "dependencyStatus": "NEXT-03 and NEXT-13 code dependencies verified",
+      "lastCompletedCard": "G6-05/AF-087"
     },
     {
       "id": "NEXT-15A",
@@ -7371,10 +7372,18 @@
         ]
       },
       "git": {
-        "status": "PENDING_CARD_COMMIT_AND_PUSH",
+        "status": "COMMITTED_AND_PUSHED",
         "commitTitle": "客户列表、状态、会话/同意只读页面",
-        "commit": null,
-        "push": null
+        "commit": "8669452373f71230cc7483fa81b54d19e645f2d8",
+        "parent": "ab8114042e93eb02b959933eb2a9356aec324928",
+        "pushCommand": "git push origin dev:dev",
+        "pushExitCode": 0,
+        "remote": "origin/dev",
+        "remoteReadbackExitCode": 0,
+        "remoteReadbackSha": "8669452373f71230cc7483fa81b54d19e645f2d8",
+        "forcePush": false,
+        "pushedAt": "2026-10-31T15:42:00Z",
+        "inheritedMainIndexPreserved": true
       }
     }
   ],
@@ -7389,7 +7398,7 @@
     "scope": "Read-only details/status management using the delivered admin client directory API; no duplicate ClientAuth writer; inspect exact queue prompt and owner dependencies before assigning an AF id.",
     "gitStatus": "Not started; assign formal ID only after a fresh collision scan and baseline."
   },
-  "nextAuthorizedWork": "G6-05/AF-087 is CODE_VERIFIED; finish its isolated card commit and fast-forward push, then collision-scan and baseline G6-06.",
+  "nextAuthorizedWork": "AF-087 is committed and pushed; G6-06 is next. Perform a fresh formal-ID collision scan, baseline, owner and dependency check before implementation.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -7558,8 +7567,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T15:40:55.488Z",
-  "updatedAt": "2026-10-31T15:40:55.488Z",
+  "statusUpdatedAt": "2026-10-31T15:42:00Z",
+  "updatedAt": "2026-10-31T15:42:00Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
