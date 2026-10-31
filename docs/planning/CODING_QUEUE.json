@@ -675,18 +675,19 @@
   "activeRun": {
     "batch": "NEXT-15A",
     "authorizedCards": [
-      "G15-01 (formal AF id pending)",
+      "G15-01/AF-091",
       "G15-02 (formal AF id pending)"
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G15-01 (formal AF id collision scan)",
-    "startedAt": "2026-10-31T15:05:54.134Z",
+    "currentCard": "G15-01/AF-091",
+    "startedAt": "2026-10-31T17:26:18.917Z",
     "baseline": {
       "branch": "dev",
-      "head": "1783c17e8b75617251887292c740cbdbd832f811",
-      "originDevLive": "1783c17e8b75617251887292c740cbdbd832f811",
-      "evidence": null
+      "head": "b6a4ac24b6bb5b2665ccdd2ff980b4ae70d98cfe",
+      "originDevTrackingRef": "b6a4ac24b6bb5b2665ccdd2ff980b4ae70d98cfe",
+      "liveRemoteCheck": "PENDING_BEFORE_PUSH",
+      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-091-baseline-restart.json"
     },
     "writer": "Codex",
     "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
@@ -698,10 +699,13 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
-    "currentCardStartedAt": null,
-    "cardStatus": "WAITING_FOR_FORMAL_ID_SCAN",
-    "lastCompletedCard": "G6-08/AF-090",
-    "lastCompletedAt": "2026-10-31T17:11:00Z"
+    "currentCardStartedAt": "2026-10-31T17:26:18.917Z",
+    "cardStatus": "CODE_VERIFIED",
+    "lastCompletedCard": "G15-01/AF-091 CODE_VERIFIED",
+    "lastCompletedAt": "2026-10-31T17:32:23.615Z",
+    "gitCloseoutPending": [
+      "AF-091"
+    ]
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -2170,7 +2174,7 @@
         "G15-01",
         "G15-02"
       ],
-      "status": "AUTHORIZED_READY",
+      "status": "AUTHORIZED_IN_PROGRESS",
       "estimateHours": {
         "low": 6,
         "high": 8
@@ -2184,7 +2188,23 @@
       "authorizedAt": "2026-10-31T00:53:15.577Z",
       "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
       "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
-      "dependencyStatus": "NEXT-05 CODE_VERIFIED_OWNER_CHECK_PENDING and NEXT-10B CODE_VERIFIED_PUSHED_OWNER_CHECK_PENDING; code dependencies satisfied, owner checks remain pending."
+      "dependencyStatus": "NEXT-05 CODE_VERIFIED_OWNER_CHECK_PENDING and NEXT-10B CODE_VERIFIED_PUSHED_OWNER_CHECK_PENDING; code dependencies satisfied, owner checks remain pending.",
+      "formalTaskIds": {
+        "G15-01": "AF-091"
+      },
+      "currentCard": "G15-01/AF-091",
+      "executionProgress": {
+        "completed": [
+          "G15-01/AF-091 CODE_VERIFIED"
+        ],
+        "current": "G15-01/AF-091 GIT_CLOSEOUT_PENDING",
+        "remaining": [
+          "G15-02"
+        ],
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
+      },
+      "codeVerifiedAt": "2026-10-31T17:32:23.615Z"
     },
     {
       "id": "NEXT-15B",
@@ -2404,9 +2424,10 @@
   },
   "currentBaseline": {
     "branch": "dev",
-    "head": "1dc111951bd3d656bcfd43d9643124bc63386d0d",
-    "originDevLive": "1dc111951bd3d656bcfd43d9643124bc63386d0d",
-    "evidence": ".artifacts/continuous/2026-10-31-to-G19/AF-089-baseline.json"
+    "head": "b6a4ac24b6bb5b2665ccdd2ff980b4ae70d98cfe",
+    "originDevTrackingRef": "b6a4ac24b6bb5b2665ccdd2ff980b4ae70d98cfe",
+    "worktreeInheritedChangesPreserved": true,
+    "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-091-baseline-restart.json"
   },
   "taskExecutions": [
     {
@@ -7616,20 +7637,131 @@
         "forcePush": false
       },
       "completedAt": "2026-10-31T17:05:58.372Z"
+    },
+    {
+      "formalTaskId": "AF-091",
+      "alias": "G15-01",
+      "batch": "NEXT-15A",
+      "title": "AI Provider/模型合同、SecretRef、能力开关与预算校验",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "Owner-authorized continuous queue through G19; G15-01 is in frozen NEXT-12 to G19 scope.",
+        "scope": [
+          "G15-01"
+        ],
+        "formalTaskId": "AF-091",
+        "prerequisites": [
+          "NEXT-05 / AF-049–052 CODE_VERIFIED",
+          "NEXT-10B / AF-071–072 CODE_VERIFIED"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-091.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "apps/api/src/plugins/aij-ai is the single AI Provider/contract owner; reuse PluginRuntime, PluginRuntimeAccess, SecretCenter, Prisma and future AsyncRuntime consumers. Trace/Cost remains NEXT-15B owner.",
+      "startedAt": "2026-10-31T17:26:18.917Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "b6a4ac24b6bb5b2665ccdd2ff980b4ae70d98cfe",
+        "originDevTrackingRef": "b6a4ac24b6bb5b2665ccdd2ff980b4ae70d98cfe",
+        "liveRemoteCheck": "PENDING_BEFORE_PUSH",
+        "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-091-baseline-restart.json"
+      },
+      "implementation": "Added the single-owner aij-ai Provider/model protocol, static opt-in module registration, plugin-specific SecretRef port use, default-disabled capability policy and fail-closed budget admission. No live provider, HTTP route, schema, Trace or Cost ledger.",
+      "verification": {
+        "status": "PASS",
+        "command": "pnpm run verify:task -- AF-091",
+        "exitCode": 0,
+        "report": ".artifacts/verification/AF-091/run-heDPWt/report.json",
+        "startedAt": "2026-10-31T17:32:11.100Z",
+        "finishedAt": "2026-10-31T17:32:23.615Z",
+        "prerequisites": [
+          {
+            "id": "g15-ai-provider-baseline-and-dependencies",
+            "exitCode": 0
+          }
+        ],
+        "steps": [
+          {
+            "id": "api-build",
+            "command": "pnpm --filter @aij/api build",
+            "exitCode": 0
+          },
+          {
+            "id": "ai-provider-contract-tests",
+            "command": "node --test --test-reporter=scripts/verification/reporter.mjs scripts/verification/ai-provider-contract.test.mjs",
+            "exitCode": 0,
+            "tests": 11,
+            "passed": 11,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "repository-lint",
+            "command": "pnpm run lint",
+            "exitCode": 0
+          },
+          {
+            "id": "workspace-typecheck",
+            "command": "pnpm run typecheck",
+            "exitCode": 0
+          },
+          {
+            "id": "card-diff-check",
+            "command": "git --no-optional-locks diff --check",
+            "exitCode": 0
+          }
+        ],
+        "effectiveTests": {
+          "tests": 11,
+          "passed": 11,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "schemaChanged": false,
+        "prismaValidateGenerate": "Not applicable; no schema/migration changes",
+        "keyAssertions": [
+          "Static module allowlist includes aij-ai only by explicit runtime opt-in; feature flag default is false.",
+          "Unknown providers/models/capabilities, malformed requests/config, disabled plugin, disabled capability and budget rejection fail closed.",
+          "Budget and policy checks precede SecretRef resolution; SecretRefPort receives the fixed aij-ai plugin code and the provider receives the resolved value only.",
+          "Provider/secret exceptions are sanitized; no paid provider or real external network is called."
+        ],
+        "failedAttemptsRepaired": [
+          {
+            "commands": [
+              "pnpm --filter @aij/api build",
+              "pnpm --filter @aij/api typecheck"
+            ],
+            "exitCode": 1,
+            "result": "Nest did not export TooManyRequestsException and strict checking found an implicit any in model capabilities; replaced with local safe 429 exception and explicit unknown annotation."
+          },
+          {
+            "command": "pnpm run lint",
+            "exitCode": 1,
+            "result": "Three unused test imports; removed them."
+          }
+        ]
+      },
+      "git": {
+        "status": "PENDING_ISOLATED_COMMIT_AND_PUSH",
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+      },
+      "completedAt": "2026-10-31T17:32:23.615Z"
     }
   ],
   "nextCardCandidate": {
     "batch": "NEXT-15A",
     "alias": "G15-01",
-    "formalTaskId": null,
-    "title": "Provider/模型合同、SecretRef 与能力开关",
-    "status": "READY_PENDING_FORMAL_ID_SCAN",
+    "formalTaskId": "AF-091",
+    "title": "AI Provider/模型合同、SecretRef、能力开关与预算校验",
+    "status": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
-    "dependency": "NEXT-05 and NEXT-10B code verified; owner acceptance pending does not block the authorized continuous queue.",
-    "scope": "Define provider/model adapter contracts and SecretRef/capability gates; fail closed when unavailable or over budget; do not call a paid model.",
-    "gitStatus": "AF-090 committed and pushed; run collision scan and save baseline before G15-01 writes."
+    "dependency": "NEXT-05 and NEXT-10B code verified; prior owner acceptance remains pending.",
+    "scope": "Provider/model contract, plugin-bound SecretRef, default-disabled capability and fail-closed budget policy; no paid provider call.",
+    "gitStatus": "AF-091 requires isolated exact-title commit and fast-forward push."
   },
-  "nextAuthorizedWork": "NEXT-14/G6-08/AF-090 is CODE_VERIFIED, committed and pushed; proceed to NEXT-15A/G15-01 after a fresh formal AF ID collision scan and baseline.",
+  "nextAuthorizedWork": "AF-091/G15-01 is CODE_VERIFIED; complete its isolated exact-title commit and fast-forward push before assigning G15-02.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -7637,14 +7769,11 @@
     "ownerExplicitNoCommitOverrides": true
   },
   "formalTaskIdAssignments": {
-    "batch": "NEXT-14",
-    "assignedAt": "2026-10-31T16:45:17.700Z",
-    "source": "AF-090 collision scan found no assignment, task execution, documentation filename/content or Git history collision. AF-087/088/089 are CODE_VERIFIED and committed/pushed; owner acceptance remains pending.",
+    "batch": "NEXT-15A",
+    "assignedAt": "2026-10-31T17:26:18.917Z",
+    "source": "Owner-authorized continuous NEXT-12 through G19; fresh collision scan found AF-091 and G15-01 unassigned, with NEXT-05 and NEXT-10B code dependencies verified.",
     "ids": {
-      "G6-05": "AF-087",
-      "G6-06": "AF-088",
-      "G6-07": "AF-089",
-      "G6-08": "AF-090"
+      "G15-01": "AF-091"
     }
   },
   "ownerAcceptanceRecords": [
@@ -7818,10 +7947,18 @@
         "G6-07": "AF-089",
         "G6-08": "AF-090"
       }
+    },
+    {
+      "batch": "NEXT-15A",
+      "assignedAt": "2026-10-31T17:26:18.917Z",
+      "source": "Formal AF-091 collision scan: no assignment, execution, verification registration, execution file or Git history collision; dependencies satisfied.",
+      "ids": {
+        "G15-01": "AF-091"
+      }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T17:11:00Z",
-  "updatedAt": "2026-10-31T17:11:00Z",
+  "statusUpdatedAt": "2026-10-31T17:26:51.560Z",
+  "updatedAt": "2026-11-01T01:32:23+08:00",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -7838,10 +7975,10 @@
     "maxEffectiveEngineeringHoursPerCard": 4,
     "hardStop": "G19-00 completion or owner-input hard block",
     "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set.",
-    "currentCard": "G15-01 (formal AF id collision scan)",
-    "cardStatus": "WAITING_FOR_FORMAL_ID_SCAN",
-    "currentCardStartedAt": null,
-    "lastCompletedCard": "G6-08/AF-090",
+    "currentCard": "G15-01/AF-091",
+    "cardStatus": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
+    "currentCardStartedAt": "2026-10-31T17:26:18.917Z",
+    "lastCompletedCard": "G15-01/AF-091 CODE_VERIFIED",
     "lastCompletedAt": "2026-10-31T17:11:00Z"
   },
   "recommendedNextBatchStatus": "AUTHORIZED_READY"

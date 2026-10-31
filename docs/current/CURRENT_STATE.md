@@ -1,12 +1,13 @@
 # 当前执行状态（2026-11-01 NEXT-15A / G15-01）
 
-## 最新状态：AF-090 已代码校验、提交并推送；G15-01 等待正式编号扫描
+## 最新状态：AF-091 代码校验通过，隔离提交/推送待收尾
 
-NEXT-14/G6-08/AF-090「权限矩阵、客户角色浏览器验收和信息去敏」最终注册校验 exit 0，报告 .artifacts/verification/AF-090/run-TOVIX6/report.json：2 项前置、8 项步骤全通过，包含真实 PostgreSQL/API/浏览器用例 4/4、客户会话/同意回归 6/6、同源策略测试 1/1、API/Web 构建、lint、typecheck 与 diff-check。管理角色可读客户只读投影，普通角色菜单隐藏且页面拒绝、直调 API 403；浏览器退出回到管理员登录。无 Schema/migration 变化。AF-090 按队列标题提交 1783c17e8b75617251887292c740cbdbd832f811，并从父 c9ada0671fa7af7f422dc04b834a0c98b6f46c8f 普通快进推送；远端回读 SHA 与本地一致。提交使用隔离 index，仅含本卡 14 个文件；开工前 74 项继承差异保留。
+G15-01/AF-091「AI Provider/模型合同、SecretRef、能力开关与预算校验」已完成。`pnpm run verify:task -- AF-091` exit 0：1 项依赖/编号前置，API build、11/11 真实编译类合同断言、lint、workspace typecheck、diff-check 全部通过。Provider/配置/能力/budget port 在未配置时 fail-closed；SecretRef 仅通过既有 SecretCenter 的插件绑定解析。无 Schema、HTTP endpoint、Web 页面、Trace/Cost ledger 或真实 Provider；不调用付费模型。负责人统一验收/接收仍待执行。
 
-下一卡 NEXT-15A/G15-01「Provider/模型合同、SecretRef 与能力开关」依赖 NEXT-05 与 NEXT-10B，二者代码依赖均已满足；统一负责人验收仍待执行，不作为本次接收。G15-01 正式 AF 编号待本次冲突扫描。轻企来源/数据库未连接，固定服务未停止；AF-025-A 与其他待验/接收状态未改。
+AF-091 冲突扫描确认唯一分配，基线 `dev@b6a4ac24b6bb5b2665ccdd2ff980b4ae70d98cfe`；开工前 446 项继承 status 保留。本卡当前仅待使用隔离 Git index 完成本卡精确标题提交及 live `origin/dev` 快进推送核验。NEXT-05/NEXT-10B 的验收状态未改；轻企来源/数据库未连接，既有服务未停止。
 
-详见 [AF-090 执行记录](../execution/AF-090.md)、[队列](../planning/CODING_QUEUE.json)。
+详见 [AF-091 执行记录](../execution/AF-091.md)、[队列](../planning/CODING_QUEUE.json) 和 `.artifacts/verification/AF-091/run-heDPWt/report.json`。
+
 
 
 # 当前执行状态（2026-11-01 NEXT-14 / G6-08）

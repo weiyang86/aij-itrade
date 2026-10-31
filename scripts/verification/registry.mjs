@@ -3818,3 +3818,51 @@ taskRegistry["AF-090"] = {
     effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-091"] = {
+  title: "AI Provider/模型合同、SecretRef、能力开关与预算校验",
+  prerequisites: [{
+    id: "g15-ai-provider-baseline-and-dependencies",
+    command: [process.execPath, "scripts/verification/ai-provider-contract.preflight.mjs"],
+    files: ["scripts/verification/ai-provider-contract.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-091.md", ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"],
+    verification: ["Frozen queue hash, unique AF-091 assignment, NEXT-05/NEXT-10B code dependencies, G15-01 owner and pending acceptance states match"],
+    effects: artifactOnly
+  }],
+  steps: [{
+    id: "api-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugins/aij-ai/ai-provider.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-plugin.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/plugin-runtime/plugin-runtime.module.ts"],
+    verification: ["Nest API production build includes the AI contract/service, SecretRef port and explicit static allowlist registration; no schema change or default provider"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "ai-provider-contract-tests",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ai-provider-contract.test.mjs"],
+    testFiles: ["scripts/verification/ai-provider-contract.test.mjs"],
+    files: ["apps/api/src/plugins/aij-ai/ai-provider.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-plugin.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/plugin-runtime/plugin-runtime.module.ts", "scripts/verification/ai-provider-contract.test.mjs"],
+    verification: ["Actual compiled production classes: trusted provider/model registry, opt-in static module, disabled plugin/capability, budget/SecretRef ordering, invalid requests/config, unsupported model and sanitized fixture errors; no paid provider network call"],
+    effects: artifactOnly
+  }, {
+    id: "repository-lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/plugins/aij-ai/ai-provider.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-plugin.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/plugin-runtime/plugin-runtime.module.ts", "scripts/verification/ai-provider-contract.preflight.mjs", "scripts/verification/ai-provider-contract.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository ESLint validates this card's production and verification sources without warnings-as-errors"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/plugins/aij-ai/ai-provider.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-plugin.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/plugin-runtime/plugin-runtime.module.ts"],
+    verification: ["API production and test TypeScript projects plus Web workspace typecheck pass for the changed API implementation"],
+    effects: artifactOnly
+  }, {
+    id: "card-diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["apps/api/src/plugins/aij-ai/ai-provider.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-plugin.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/plugin-runtime/plugin-runtime.module.ts", "scripts/verification/ai-provider-contract.preflight.mjs", "scripts/verification/ai-provider-contract.test.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-091.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["No whitespace errors in AF-091; inherited staged and unstaged paths remain outside the isolated commit"],
+    effects: artifactOnly
+  }]
+};

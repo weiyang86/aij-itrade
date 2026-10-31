@@ -1,0 +1,26 @@
+import { Module } from "@nestjs/common";
+import { PluginRuntimeAccessModule } from "../../plugin-runtime/plugin-runtime-access.module";
+import { SecretCenterModule } from "../../secret-center/secret-center.module";
+import { AiModelExecutionService } from "./ai-execution.service";
+import {
+  AiBudgetAdmissionPort,
+  AiCapabilityPolicyPort,
+  AiProviderConfigurationPort,
+  AiProviderRegistry,
+  DisabledAiCapabilityPolicy,
+  UnconfiguredAiBudgetAdmission,
+  UnconfiguredAiProviderConfiguration
+} from "./ai-provider";
+
+@Module({
+  imports: [PluginRuntimeAccessModule, SecretCenterModule],
+  providers: [
+    AiModelExecutionService,
+    { provide: AiProviderRegistry, useFactory: () => new AiProviderRegistry([]) },
+    { provide: AiProviderConfigurationPort, useClass: UnconfiguredAiProviderConfiguration },
+    { provide: AiCapabilityPolicyPort, useClass: DisabledAiCapabilityPolicy },
+    { provide: AiBudgetAdmissionPort, useClass: UnconfiguredAiBudgetAdmission }
+  ],
+  exports: [AiModelExecutionService, AiProviderRegistry, AiProviderConfigurationPort, AiCapabilityPolicyPort, AiBudgetAdmissionPort]
+})
+export class AiRuntimeModule {}

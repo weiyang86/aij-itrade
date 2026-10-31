@@ -2,11 +2,13 @@ import { DynamicModule, Module } from "@nestjs/common";
 import type { Type } from "@nestjs/common";
 import { resolveAllowlistedPluginModules } from "./plugin-manifest";
 import type { PluginRegistration } from "./plugin-manifest";
+import { aiPluginRegistration } from "../plugins/aij-ai/ai-plugin";
 import { notificationPluginRegistration } from "../plugins/aij-notification/notification-plugin";
 
-// No system plugin modules are currently installed. Future plugin owners must register
-// an immutable manifest and an imported Nest module here; manifest paths are never loaded.
+// Trusted implementation modules are static allowlist entries. Project installation and the
+// explicit ENABLED_PLUGINS runtime opt-in still control loading; no plugin starts by default.
 const REGISTERED_PLUGINS: ReadonlyMap<string, PluginRegistration> = new Map([
+  ["aij-ai", aiPluginRegistration],
   ["aij-notification", notificationPluginRegistration]
 ]);
 
