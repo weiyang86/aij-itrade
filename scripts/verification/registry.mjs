@@ -4253,3 +4253,53 @@ taskRegistry["AF-096"] = {
     verification: ["Diff-check passes for tracked card edits; inherited ordinary index/worktree changes remain excluded from the isolated card commit"], effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-097"] = {
+  title: "角色拒绝、预算限制、插件关停和端到端组合回归",
+  prerequisites: [{
+    id: "g16-assignment-dependencies-and-baseline",
+    command: [process.execPath, "scripts/verification/ai-composition.preflight.mjs"],
+    files: ["scripts/verification/ai-composition.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-095.md", "docs/execution/AF-096.md", ".artifacts/continuous/2026-11-01-to-G19/AF-097-baseline.json"],
+    verification: ["AF-097 assignment is unique; AF-095/096 are code-verified, committed and pushed; owner acceptance remains pending; frozen G16-03 scope and current dev baseline are consistent"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Read-only validation of repository-owned test PostgreSQL identity at 127.0.0.1:55433 before creating only an AF-097-owned random acceptance database; no dev/source database or unrelated service is modified"],
+    effects: { ...artifactOnly, writes: [".artifacts/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433"], testDatabase: true }
+  }],
+  steps: [{
+    id: "api-build", kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-execution-trace.service.ts", "apps/api/src/plugins/aij-ai/ai-trace-query.controller.ts", "apps/api/src/async-runtime/job.service.ts", "apps/api/src/plugin-runtime/plugin-runtime-access.service.ts"],
+    verification: ["Production Nest build compiles the existing AI, RuntimeJob, Trace/Cost, server permission and plugin lifecycle owners; no source implementation is duplicated"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "ai-runtime-role-budget-plugin-composition",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ai-composition.test.mjs"],
+    testFiles: ["scripts/verification/ai-composition.test.mjs"],
+    files: ["scripts/verification/ai-composition.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-execution-trace.service.ts", "apps/api/src/plugins/aij-ai/ai-trace-query.controller.ts", "apps/api/src/plugins/aij-ai/ai-trace-query.service.ts", "apps/api/src/async-runtime/job.service.ts", "apps/api/src/rbac/permissions.service.ts", "apps/api/src/plugin-runtime/plugin-runtime-access.service.ts"],
+    verification: ["Real isolated PostgreSQL plus OS-selected Nest HTTP: anonymous401, no-permission role403, authorized role succeeds; offline synthetic Provider creates a real RuntimeJob, successful Trace and provider-reported Cost visible in the protected query; payload/output/credential values stay out of query and persisted trace/audit; post-enqueue budget denial records budget_denied with no Provider call or fabricated Cost; disabled plugin rejects submission and trace query without new jobs; no external endpoint or paid model"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "test-owned Nest host on OS-selected ephemeral loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "repository-lint", kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: ["scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/ai-composition.preflight.mjs", "scripts/verification/ai-composition.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository ESLint checks the new real integration fixture and AF-097 task registration with zero warnings"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-execution-trace.service.ts", "apps/api/src/plugins/aij-ai/ai-trace-query.controller.ts", "apps/api/src/async-runtime/job.service.ts"],
+    verification: ["API and Web TypeScript workspaces typecheck the consumed AI/Runtime/RBAC/plugin owners"],
+    effects: artifactOnly
+  }, {
+    id: "card-diff-check", kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/ai-composition.preflight.mjs", "scripts/verification/ai-composition.test.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-097.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["Tracked AF-097 edits have no whitespace errors; inherited ordinary Git index/worktree changes remain excluded from the isolated card commit"],
+    effects: artifactOnly
+  }]
+};

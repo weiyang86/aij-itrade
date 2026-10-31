@@ -682,17 +682,14 @@
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G16-03/FORMAL_ID_PENDING",
+    "currentCard": "G16-03/AF-097",
     "startedAt": "2026-10-31T19:13:34.876Z",
     "baseline": {
       "branch": "dev",
-      "head": "f29f90bf22bd5de72c83cea2033f8ccced9e5d26",
-      "originDevTrackingRef": "f29f90bf22bd5de72c83cea2033f8ccced9e5d26",
-      "liveRemoteCheck": "PASS_BEFORE_WRITE",
-      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-096-baseline.json",
-      "inheritedStatusCount": 862,
-      "inheritedStatusSha256": "1983df5c51299bb7bd70987a5aff25360af7f349a4a036b41ed75694725c78b4",
-      "ordinaryGitIndexSha256": "ccc3afa0ae75d3a515f54bc7397882bdbd2ca4eb36c14f916047ec921217df0c"
+      "head": "c5309dc941b9241cc97373d0992fc397d4b3c876",
+      "originDevTrackingRef": "c5309dc941b9241cc97373d0992fc397d4b3c876",
+      "liveRemoteCheck": "PASS; origin/dev=c5309dc941b9241cc97373d0992fc397d4b3c876",
+      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-097-baseline.json"
     },
     "writer": "Codex",
     "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
@@ -704,11 +701,14 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
-    "currentCardStartedAt": null,
-    "cardStatus": "READY_FOR_FORMAL_ID_ASSIGNMENT",
+    "currentCardStartedAt": "2026-10-31T20:11:54.412Z",
+    "cardStatus": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
     "lastCompletedCard": "G16-02/AF-096 CODE_VERIFIED, COMMITTED_AND_PUSHED",
     "lastCompletedAt": "2026-11-01T04:07:29+08:00",
-    "gitCloseoutPending": []
+    "gitCloseoutPending": [
+      "G16-03/AF-097"
+    ],
+    "nextCardAuthorized": true
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -2257,11 +2257,11 @@
       "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
       "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
       "dependencyStatus": "NEXT-15B G15-03/AF-093 and G15-04/AF-094 are CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance remains pending and is not a dependency.",
-      "currentCard": "G16-03/FORMAL_ID_PENDING",
+      "currentCard": "G16-03/AF-097",
       "startedAt": "2026-10-31T19:13:34.876Z",
       "lastCompletedCard": "G16-02/AF-096 CODE_VERIFIED, COMMITTED_AND_PUSHED",
       "executionProgress": {
-        "current": "G16-03/FORMAL_ID_PENDING",
+        "current": "G16-03/AF-097 CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
         "remaining": [
           "G16-04"
         ],
@@ -8196,19 +8196,93 @@
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
       },
       "completedAt": "2026-11-01T04:07:29+08:00"
+    },
+    {
+      "formalTaskId": "AF-097",
+      "alias": "G16-03",
+      "batch": "NEXT-16",
+      "title": "角色拒绝、预算限制、插件关停和端到端组合回归",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "Owner-authorized frozen queue through G19; G16-03 follows G16-01/AF-095 and G16-02/AF-096 after code verification and push. AF-097 collision scan passed in .artifacts/continuous/2026-11-01-to-G19/AF-097-baseline.json.",
+        "scope": [
+          "G16-03"
+        ],
+        "formalTaskId": "AF-097",
+        "prerequisites": [
+          "G16-01/AF-095 CODE_VERIFIED and COMMITTED_AND_PUSHED",
+          "G16-02/AF-096 CODE_VERIFIED and COMMITTED_AND_PUSHED; owner acceptance pending is not a dependency"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-097.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "aij-ai owns internal model execution and AiExecutionTrace; AsyncRuntime owns durable RuntimeJob/attempt; RBAC owns server-side role authorization; PluginRuntime owns aij-ai enabled-state gating; tests use one offline synthetic Provider.",
+      "startedAt": "2026-10-31T20:11:54.412Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "c5309dc941b9241cc97373d0992fc397d4b3c876",
+        "originDevTrackingRef": "c5309dc941b9241cc97373d0992fc397d4b3c876",
+        "liveRemoteCheck": "PASS; origin/dev=c5309dc941b9241cc97373d0992fc397d4b3c876",
+        "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-097-baseline.json",
+        "inheritedStatusCount": 1252,
+        "inheritedStatusSha256": "fd26de7aa0e6089151cdb03d538568d25144592c30c54914c189332269626f00",
+        "ordinaryGitIndexSha256": "56d3468e5d0750b00170c69213edb42943765e0364331a5917498ef067ae7755"
+      },
+      "implementation": "Complete: registered composition coverage reuses the existing AI execution, AsyncRuntime job, RBAC, plugin lifecycle, AiExecutionTrace/Cost and AuditLog owners. Real isolated PostgreSQL and Nest HTTP verify role denial, provider-reported success cost, post-enqueue budget denial without provider invocation, plugin disable fail-closed, and redacted/audited reads; no production implementation or schema was duplicated.",
+      "verification": {
+        "status": "PASS",
+        "command": "pnpm run verify:task -- AF-097",
+        "exitCode": 0,
+        "report": ".artifacts/verification/AF-097/run-KUdsYN/report.json",
+        "completedAt": "2026-10-31T20:17:19.000Z",
+        "summary": {
+          "prerequisites": 2,
+          "prerequisitesPassed": 2,
+          "steps": 5,
+          "stepsPassed": 5,
+          "realPostgreSqlHttpComposition": {
+            "passed": 5,
+            "failed": 0
+          },
+          "apiBuild": 0,
+          "lint": 0,
+          "typecheck": 0,
+          "diffCheck": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "attempts": [
+          {
+            "report": ".artifacts/verification/AF-097/run-tEoXGU/report.json",
+            "exitCode": 3,
+            "reason": "Sandbox loopback returned EPERM during the read-only test database target check; no acceptance database was created. Retried the same target check with approved local access and it passed."
+          },
+          {
+            "report": ".artifacts/verification/AF-097/run-w9thnX/report.json",
+            "exitCode": 1,
+            "reason": "First real composition test attempted to register aij-ai.execute@1 twice in the application RuntimeRegistry. Reworked the harness to use a private test RuntimeRegistry/JobService while preserving the existing AI and AsyncRuntime implementations; direct and full registered tests then passed."
+          }
+        ]
+      },
+      "git": {
+        "status": "PENDING_CARD_COMMIT",
+        "title": "角色拒绝、预算限制、插件关停和端到端组合回归",
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+      }
     }
   ],
   "nextCardCandidate": {
     "batch": "NEXT-16",
     "alias": "G16-03",
     "title": "角色拒绝、预算限制、插件关停和端到端组合回归",
-    "status": "READY_FOR_FORMAL_ID_ASSIGNMENT",
+    "status": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
-    "dependency": "G16-02/AF-096 CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance remains pending and is not a dependency.",
-    "scope": "组合真实 PostgreSQL/HTTP 回归：角色拒绝、预算限制和插件关停；通过正式编号冲突扫描后注册并运行。",
-    "formalIdEvidence": null
+    "dependency": "G16-01/AF-095 and G16-02/AF-096 CODE_VERIFIED and COMMITTED_AND_PUSHED; owner acceptance pending is not a dependency.",
+    "scope": "Role-denial, budget-denial and plugin-disable composition through real isolated PostgreSQL and OS-selected Nest HTTP with an offline synthetic Provider; assert durable job/Trace/Cost and fail-closed API response.",
+    "formalTaskId": "AF-097",
+    "formalIdEvidence": ".artifacts/continuous/2026-11-01-to-G19/AF-097-baseline.json"
   },
-  "nextAuthorizedWork": "G16-03 is next. Verify its dependencies and formal AF number are unoccupied, assign the number, then implement and verify it before G16-04.",
+  "nextAuthorizedWork": "AF-097 passed registered PostgreSQL/HTTP, API build, lint and typecheck; isolate and commit this card under its queue title, then fast-forward push and read back origin/dev before assigning G16-04.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -8217,11 +8291,12 @@
   },
   "formalTaskIdAssignments": {
     "batch": "NEXT-16",
-    "assignedAt": "2026-10-31T19:52:44.100Z",
-    "source": "Owner-authorized continuous queue snapshot NEXT-12 through G19; formal collision scan and AF-096 baseline evidence captured before this card. AF-095 CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance pending is not a dependency.",
+    "assignedAt": "2026-10-31T20:11:54.412Z",
+    "source": "Owner-authorized frozen queue through G19; G16-03 follows G16-01/AF-095 and G16-02/AF-096 after code verification and push. AF-097 collision scan passed in .artifacts/continuous/2026-11-01-to-G19/AF-097-baseline.json.",
     "ids": {
       "G16-01": "AF-095",
-      "G16-02": "AF-096"
+      "G16-02": "AF-096",
+      "G16-03": "AF-097"
     }
   },
   "ownerAcceptanceRecords": [
@@ -8446,10 +8521,18 @@
       "ids": {
         "G16-02": "AF-096"
       }
+    },
+    {
+      "batch": "NEXT-16",
+      "assignedAt": "2026-10-31T20:11:54.412Z",
+      "source": "Owner-authorized frozen queue through G19; G16-03 follows G16-01/AF-095 and G16-02/AF-096 after code verification and push. AF-097 collision scan passed in .artifacts/continuous/2026-11-01-to-G19/AF-097-baseline.json.",
+      "ids": {
+        "G16-03": "AF-097"
+      }
     }
   ],
-  "statusUpdatedAt": "2026-11-01T04:07:29+08:00",
-  "updatedAt": "2026-11-01T04:07:29+08:00",
+  "statusUpdatedAt": "2026-11-01T04:17:19+08:00",
+  "updatedAt": "2026-11-01T04:17:19+08:00",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
