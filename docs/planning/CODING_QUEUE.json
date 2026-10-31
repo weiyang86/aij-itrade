@@ -675,19 +675,19 @@
   "activeRun": {
     "batch": "NEXT-13",
     "authorizedCards": [
-      "G5-02/AF-084"
+      "G5-03/AF-085"
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": null,
+    "currentCard": "G5-03/AF-085",
     "startedAt": "2026-10-31T00:53:15.577Z",
     "baseline": {
       "branch": "dev",
-      "head": "808d9a9e458a36d59b72d9fa1a45d3756b9b804a",
-      "evidence": ".artifacts/continuous/2026-10-31-to-G19/AF-084-baseline.json"
+      "head": "7a3ce076172272caf17e1d897bc8497b2518e978",
+      "evidence": ".artifacts/continuous/2026-10-31-to-G19/AF-085-baseline.json"
     },
     "writer": "Codex",
-    "status": "IN_PROGRESS",
+    "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
     "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "maxCards": 4,
@@ -696,8 +696,8 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
-    "cardStatus": "GIT_CLOSEOUT_COMPLETE_OWNER_ACCEPTANCE_PENDING",
-    "currentCardStartedAt": "2026-10-31T07:52:15.931Z",
+    "cardStatus": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
+    "currentCardStartedAt": "2026-10-31T08:20:11Z",
     "lastCompletedCard": "G5-02/AF-084",
     "lastCompletedAt": "2026-10-31T08:16:56Z"
   },
@@ -707,7 +707,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "NEXT-13 G5-03 is the next authorized card; dependencies G5-01/AF-083 and G5-02/AF-084 are CODE_VERIFIED; assign formal AF ID after collision scan.",
+  "recommendedNextBatch": "NEXT-13 G5-04 is next after AF-085 commit/push; dependencies G5-01/AF-083 through G5-03/AF-085 are CODE_VERIFIED; collision-scan before AF ID assignment.",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -1118,6 +1118,24 @@
         "commitSha": "a6256e365ebdd1959021a850f9cfe704caed9aa5",
         "pushExitCode": 0,
         "remoteReadbackSha": "a6256e365ebdd1959021a850f9cfe704caed9aa5"
+      }
+    },
+    {
+      "batch": "NEXT-13_G5-03_AF-085",
+      "cards": [
+        "G5-03/AF-085"
+      ],
+      "startedAt": "2026-10-31T08:20:11Z",
+      "completedAt": "2026-10-31T08:44:35Z",
+      "status": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
+      "baseline": ".artifacts/continuous/2026-10-31-to-G19/AF-085-baseline.json",
+      "verification": ".artifacts/verification/AF-085/run-W2jDGT/report.json",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "nextBatchAuthorized": true,
+      "writer": "Codex",
+      "git": {
+        "status": "PENDING_CARD_COMMIT_AND_FAST_FORWARD_PUSH",
+        "title": "忘记密码/重设：单次令牌、重新认证边界、旧会话撤销、审计去敏"
       }
     }
   ],
@@ -6809,21 +6827,173 @@
         "forcePush": false,
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
       }
+    },
+    {
+      "formalTaskId": "AF-085",
+      "alias": "G5-03",
+      "batch": "NEXT-13",
+      "title": "忘记密码/重设：单次令牌、重新认证边界、旧会话撤销、审计去敏",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "负责人持续开发至G19；按依赖顺序执行NEXT-13，G5-03的正式AF编号在注册表冲突扫描确认空闲后分配。",
+        "scope": [
+          "G5-03"
+        ],
+        "formalTaskId": "AF-085",
+        "prerequisites": [
+          "G5-01/AF-083 CODE_VERIFIED",
+          "G5-02/AF-084 CODE_VERIFIED",
+          "NEXT-12 CODE_VERIFIED"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-085.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "apps/api/src/client-auth (single client identity/password/session/token owner); reuse ClientAuthSession, ClientAuthOneTimeToken, ClientAuthRateBucket, AuditLog and existing notification port.",
+      "startedAt": "2026-10-31T08:20:11Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "7a3ce076172272caf17e1d897bc8497b2518e978",
+        "originDevTracking": "7a3ce076172272caf17e1d897bc8497b2518e978",
+        "evidence": ".artifacts/continuous/2026-10-31-to-G19/AF-085-baseline.json"
+      },
+      "verification": {
+        "status": "CODE_VERIFIED",
+        "command": "pnpm run verify:task -- AF-085",
+        "report": ".artifacts/verification/AF-085/run-W2jDGT/report.json",
+        "exitCode": 0,
+        "prerequisites": [
+          {
+            "id": "password-reset-queue-and-baseline",
+            "exitCode": 0
+          },
+          {
+            "id": "test-database-target",
+            "exitCode": 0
+          }
+        ],
+        "steps": [
+          {
+            "id": "api-build",
+            "exitCode": 0
+          },
+          {
+            "id": "client-auth-configuration-regression",
+            "exitCode": 0,
+            "tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "client-registration-http-regression",
+            "exitCode": 0,
+            "tests": 5,
+            "passed": 5,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "email-verification-http-regression",
+            "exitCode": 0,
+            "tests": 8,
+            "passed": 8,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "password-reset-http-postgresql",
+            "exitCode": 0,
+            "tests": 6,
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "repository-lint",
+            "exitCode": 0
+          },
+          {
+            "id": "workspace-typecheck",
+            "exitCode": 0
+          },
+          {
+            "id": "tracked-diff-check",
+            "exitCode": 0
+          }
+        ],
+        "effectiveTests": {
+          "tests": 22,
+          "passed": 22,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "qualityGates": {
+          "apiBuild": 0,
+          "lint": 0,
+          "typecheck": 0,
+          "diffCheck": 0
+        },
+        "failedAttemptsRepaired": [
+          {
+            "exitCode": 1,
+            "command": "node scripts/verification/client-password-reset.preflight.mjs",
+            "result": "Initial assertion read baseline.formalTaskId; corrected to baseline.task and reran successfully."
+          },
+          {
+            "exitCode": 3,
+            "command": "pnpm run db:check -- test",
+            "result": "Sandbox loopback EPERM; no connection succeeded in that attempt. Authorized local retry connected and validated the expected test database identity (exit 0)."
+          }
+        ],
+        "summary": "Two preconditions and eight registered steps passed. Four node-test commands reported 22 passed tests with zero failure/skip/todo; real isolated PostgreSQL and OS-selected loopback Nest HTTP verified password reset and predecessor regressions. API build, lint, typecheck and diff check all exited 0. No schema/migration changes and no real notification messages were sent.",
+        "keyAssertions": [
+          "Unknown/known identity reset requests have the same generic 202 response; disabled adapter creates no token row.",
+          "Purpose/namespace-bound HMAC token is stored only as a digest, expires in 30 minutes, and reissue/expiry/foreign-purpose/replay/malformed requests are handled.",
+          "Atomic confirmation changes bcrypt password, passwordChangedAt and tokenVersion once; all namespace sessions and competing namespace reset tokens are revoked.",
+          "Old cookie /me is 401, old password login is 401, new password login is 200; authenticated password change requires current password.",
+          "Rate buckets store HMAC identifiers; audit HTTP projection excludes identity, token, credentials, IP, user-agent and secrets.",
+          "Only the in-memory test adapter was used; no external provider call or real email/SMS."
+        ],
+        "git": {
+          "status": "PENDING_CARD_COMMIT_AND_PUSH",
+          "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+        }
+      },
+      "inheritedPaths": [
+        "README.md",
+        "docs/current/CURRENT_STATE.md",
+        "docs/current/RELEASE_PROFILES.md",
+        "docs/execution/AF-081.md",
+        "docs/planning/AIJ_REMAINING_WORK_INDEX.md",
+        "docs/planning/CODING_QUEUE.json",
+        "docs/planning/REMAINING_WORKLOAD.md"
+      ],
+      "finishedAt": "2026-10-31T08:44:35Z",
+      "completedAt": "2026-10-31T08:44:35Z",
+      "git": {
+        "status": "PENDING_CARD_COMMIT_AND_PUSH",
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+      }
     }
   ],
   "nextCardCandidate": {
     "batch": "NEXT-13",
-    "alias": "G5-03",
+    "alias": "G5-04",
     "formalTaskId": "ALLOCATE_AFTER_REGISTRY_CHECK",
-    "title": "忘记密码/重设：单次令牌、重新认证边界、旧会话撤销、审计去敏",
+    "title": "真实 DB/HTTP/浏览器注册→验证→登录→找回闭环",
     "status": "AUTHORIZED_READY",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
-    "dependency": "G5-01/AF-083 and G5-02/AF-084 CODE_VERIFIED; NEXT-12 CODE_VERIFIED; owner acceptance remains pending",
-    "scope": "ClientAuth-owned forgotten-password/reset with single-use purpose-bound token, current-credential reauthentication boundary for authenticated change, revoke existing sessions on reset, and redacted audit; synthetic credentials only, no real messages.",
-    "verification": "Real isolated PostgreSQL/Nest HTTP success and rejection for request, invalid/expired/replay/wrong-purpose token, reset, prior-session rejection, ordinary login/change-password rejection boundaries and redacted audit; no real email delivery.",
-    "gitStatus": "AF-084 exact-title commit pushed; allocate G5-03 formal AF ID only after collision scan."
+    "dependency": "G5-01/AF-083, G5-02/AF-084, G5-03/AF-085 CODE_VERIFIED; owner acceptance remains pending",
+    "scope": "Integrate existing customer register/email verification/login/password-reset contracts in the actual Web consumer; no real external message delivery claim.",
+    "verification": "Real DB/HTTP/browser success and rejection; synthetic fixtures only; owner-triggered live mail remains pending.",
+    "gitStatus": "Start after AF-085 card commit/push; collision-scan formal AF ID before assignment."
   },
-  "nextAuthorizedWork": "NEXT-13 / G5-03: forgotten-password/reset, one-time token, reauthentication boundary, old-session revocation and redacted audit; dependencies G5-01/AF-083 and G5-02/AF-084 are CODE_VERIFIED. Check AF ID registry before assignment.",
+  "nextAuthorizedWork": "NEXT-13 / G5-04 is the next authorized card after AF-085 Git closeout; G5-01/AF-083 through G5-03/AF-085 are CODE_VERIFIED. Assign a unique formal AF ID before starting.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -6832,11 +7002,12 @@
   },
   "formalTaskIdAssignments": {
     "batch": "NEXT-13",
-    "assignedAt": "2026-10-31T10:47:51+08:00",
-    "source": "负责人持续至G19授权；AF-084编号冲突扫描为空，NEXT-13/G5-01与NEXT-12均CODE_VERIFIED。",
+    "assignedAt": "2026-10-31T08:20:11Z",
+    "source": "负责人持续至G19授权；AF-085冲突扫描通过，G5-01/AF-083、G5-02/AF-084及NEXT-12均CODE_VERIFIED。",
     "ids": {
       "G5-01": "AF-083",
-      "G5-02": "AF-084"
+      "G5-02": "AF-084",
+      "G5-03": "AF-085"
     }
   },
   "ownerAcceptanceRecords": [
@@ -6959,10 +7130,18 @@
       "ids": {
         "G5-02": "AF-084"
       }
+    },
+    {
+      "batch": "NEXT-13",
+      "assignedAt": "2026-10-31T08:20:11Z",
+      "source": "负责人持续至G19授权；G5-03/AF-085正式编号冲突扫描为空。",
+      "ids": {
+        "G5-03": "AF-085"
+      }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T08:16:56Z",
-  "updatedAt": "2026-10-31T08:16:56Z",
+  "statusUpdatedAt": "2026-10-31T09:02:00Z",
+  "updatedAt": "2026-10-31T09:02:00Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",

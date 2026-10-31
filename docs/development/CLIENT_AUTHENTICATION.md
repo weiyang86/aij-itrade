@@ -1,4 +1,4 @@
-# 客户登录与会话生命周期（AF-025-A、AF-039–AF-041）
+# 客户登录与会话生命周期（AF-025-A、AF-039–AF-041、AF-083–AF-085）
 
 本文件前半保留 AF-025-A（2026-10-20）的登录/会话认证交付快照；它当时没有 logout、改密、撤销或同意 API。后续 NEXT-03 的 AF-039、AF-040、AF-041 已分别补入这些客户生命周期能力。负责人已接收 AF-039 代码；三卡人工验收与批次接收统一待负责人操作，AF-025-A 本身仍待验收，未被标记为已接收。
 
@@ -13,12 +13,14 @@
 | `PATCH /api/client/auth/consents` | 当前客户同源写入。相同状态/版本/digest 幂等；新版本与撤回追加历史，source 和时间由服务端产生。 | ClientAuth + ClientConsentRecord + AuditLog；[AF-041](../execution/AF-041.md) |
 | `POST /api/client/auth/email/verification/request` | 匿名邮箱验证请求；未知账号、已验证账号和无法投递时均返回相同 `202 { accepted: true }`。只有显式配置可用通知适配器时才签发随机令牌。 | ClientAuth + ClientAuthOneTimeToken + ClientAuthRateBucket + AuditLog；[AF-084](../execution/AF-084.md) |
 | `POST /api/client/auth/email/verification/confirm` | 匿名确认；令牌绑定当前项目/环境用途，30 分钟过期、一次消费；无效/过期/撤销/重放返回通用 `400`，限流返回 `429`。成功设置 `emailVerifiedAt` 并激活待验证账号。 | ClientAuth + MemberUser + ClientAuthOneTimeToken + ClientAuthRateBucket + AuditLog；[AF-084](../execution/AF-084.md) |
+| `POST /api/client/auth/password/reset/request` | 匿名申请；邮箱规范化，已知与未知账号均返回 `202 { accepted: true }`。只对 active、已验证客户签发当前 namespace 的 30 分钟令牌；通知默认关闭，只有非生产内存 test adapter 可接收明文令牌。 | ClientAuth + ClientAuthOneTimeToken + ClientAuthRateBucket + AuditLog；[AF-085](../execution/AF-085.md) |
+| `POST /api/client/auth/password/reset/confirm` | 匿名持单次令牌重设。令牌用途绑定 project/environment namespace，数据库仅存 HMAC 摘要；确认事务原子消费令牌、更新 bcrypt 密码与 `tokenVersion`、撤销同一账号所有项目会话及竞争重设令牌。成功返回 `{ reset: true }` 并清除当前客户 Cookie；无效、过期、撤销或重放返回通用 `400`，限流 `429`。 | ClientAuth + MemberUser + ClientAuthSession + ClientAuthOneTimeToken + ClientAuthRateBucket + AuditLog；[AF-085](../execution/AF-085.md) |
 
-AF-084 复用既有 `ClientAuthOneTimeToken`，数据库只保存独立服务端 `CLIENT_AUTH_TOKEN_SECRET` 生成的 HMAC-SHA256 摘要；审计和 HTTP 响应不包含明文令牌。该密钥在 `CLIENT_AUTH_ENABLED=true` 时必填，需与客户 JWT 和限流密钥独立。通知适配器默认关闭；目前只有显式 `CLIENT_AUTH_NOTIFICATION_ADAPTER=test` 的内存验收适配器，生产环境拒绝该模式。真实邮件/短信适配器仍未接入，不能据此宣称已投递或人工验证闭环完成。
+AF-084 与 AF-085 复用既有 `ClientAuthOneTimeToken`，数据库只保存独立服务端 `CLIENT_AUTH_TOKEN_SECRET` 生成的 HMAC-SHA256 摘要；审计和 HTTP 响应不包含明文令牌。该密钥在 `CLIENT_AUTH_ENABLED=true` 时必填，需与客户 JWT 和限流密钥独立。通知适配器默认关闭；目前只有显式 `CLIENT_AUTH_NOTIFICATION_ADAPTER=test` 的内存验收适配器，生产环境拒绝该模式。真实邮件/短信适配器仍未接入，所以公开请求虽会统一应答，生产中不会实际投递密码重设链接；外部投递、链接页面和浏览器人工流程仍待后续 owner 决策与接入。
 
-同意接口当前只校验并记录客户端呈交的版本号与 digest，未匹配服务端权威文案目录。因此它记录版本化同意状态，但不能独立证明客户端展示了哪个具体文案或声称满足法律合规。业务项目在真实收集同意前必须提供已批准文案目录并由 UI 使用对应版本/digest。账号注册、密码找回、导出、注销和 Workspace 租户 API 仍未实现。
+同意接口当前只校验并记录客户端呈交的版本号与 digest，未匹配服务端权威文案目录。因此它记录版本化同意状态，但不能独立证明客户端展示了哪个具体文案或声称满足法律合规。业务项目在真实收集同意前必须提供已批准文案目录并由 UI 使用对应版本/digest。客户账号注销、身份导出和 Workspace 租户 API 仍未实现。
 
-上述客户写路由均由 `ClientAuthGuard` 认证，并对 Cookie 写请求执行同源校验；HTTP/DB 真实验证和失败路径见各卡记录。自动验证已通过，人工统一验收尚未执行。
+需要已登录会话的客户写路由由 `ClientAuthGuard` 认证，并对 Cookie 写请求执行同源校验；邮箱验证和密码重设申请/确认是匿名路由，依靠严格 DTO、项目用途绑定的单次令牌及限流，不接受客户端自报身份。所有响应设置 `no-store`。HTTP/DB 真实验证和拒绝路径见各卡记录。自动验证已通过，人工统一验收尚未执行。
 
 ## AF-025-A 登录与会话认证原始交付快照
 

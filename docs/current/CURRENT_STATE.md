@@ -1,10 +1,10 @@
-# 当前执行状态（2026-10-31 NEXT-13 / AF-084）
+# 当前执行状态（2026-10-31 NEXT-13 / AF-085）
 
-## 最新状态：AF-084 一次性验证令牌已代码验证
+## 最新状态：AF-085 客户密码重设已代码验证
 
-NEXT-13 / G5-02 / AF-084 已实现并通过注册校验。`pnpm run verify:task -- AF-084` 最终 exit 0，证据 `.artifacts/verification/AF-084/run-YejTwi/report.json`：16 个有效测试、0 failed/skipped/todo，覆盖实际隔离 PostgreSQL 与 Nest HTTP、用途/项目隔离、过期/重放/并发消费、限流、匿名账号枚举防护、去敏审计；API build、lint、typecheck、diff check 均 exit 0。无 Prisma schema/migration 变更；没有配置或调用真实邮件 Provider，真实投递未验收。详细执行和失败修复记录见 [AF-084](../execution/AF-084.md)。负责人统一验收/接收仍待执行；代码通过不代表接收。
+NEXT-13 / G5-03 / AF-085 通过最终注册校验 `pnpm run verify:task -- AF-085`，exit 0；报告 `.artifacts/verification/AF-085/run-W2jDGT/report.json`，22/22 测试通过，API build、lint、typecheck 和 diff check 均通过。真实隔离 PostgreSQL/Nest HTTP 覆盖注册与邮箱验证回归、一次性密码重设令牌、密码更新、跨 namespace 会话/令牌撤销、旧 Cookie/旧密码拒绝与审计去敏。无 Schema/migration 变化；未发送真实邮件。负责人统一验收/接收仍待执行。
 
-开卡基线为 `dev @ 808d9a9e458a36d59b72d9fa1a45d3756b9b804a`。AF-084 已按队列标题提交 `f699deb5108c4a3d5e248f2ca84d8b1c23b055b4`，从原基线快进推送；推送前远端为父提交，推送后 `origin/dev` 回读与本地 HEAD 一致。继承的 README、RELEASE_PROFILES、AF-081、剩余工作索引及队列历史差异已保留。3655/3656 有继承服务且未停止；AF-084 使用 OS 临时 loopback 端口。仅本库 test PostgreSQL 上创建隔离 AF-084 合成验收库；轻企仓库/数据库未连接。负责人验收仍待执行。下一候选 G5-03「忘记密码/重设、旧会话撤销与去敏审计」，依赖现已满足；正式编号须在注册表确认空闲后分配。
+开卡基线为 `dev @ 7a3ce076172272caf17e1d897bc8497b2518e978`。卡片提交/安全快进推送正在收尾；继承差异不纳入 AF-085 提交。下一候选 G5-04「真实 DB/HTTP/浏览器注册→验证→登录→找回闭环」，须先做正式 AF 编号冲突扫描。
 
 此处之后的既有正文为历史状态快照，保留供审计；其中旧的“当前卡”不覆盖本节。
 

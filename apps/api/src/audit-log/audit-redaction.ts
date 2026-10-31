@@ -9,7 +9,7 @@ export function redactText(input: string): string {
 }
 const actions: Readonly<Record<string, readonly string[]>> = {
   auth: ["login", "login_failed", "logout", "password_changed", "password_change_failed"], rbac: ["permission_denied"],
-  "client-auth": ["login", "login_failed", "login_rate_limited", "logout", "sessions_revoked"],
+  "client-auth": ["login", "login_failed", "login_rate_limited", "logout", "sessions_revoked", "password_reset_requested", "password_reset_rate_limited", "password_reset_failed", "password_reset_completed"],
   "admin-users": ["created", "updated", "enabled", "disabled", "deleted", "password_reset"],
   "rbac-management": ["role_created", "role_updated", "role_enabled", "role_disabled", "role_deleted", "role_permissions_assigned", "permission_created", "permission_updated", "permission_enabled", "permission_disabled", "permission_deleted"],
   menus: ["menu_created", "menu_updated", "menu_deleted"],
@@ -38,7 +38,7 @@ function summary(value: Prisma.JsonValue) {
 export function projectAudit(row: AuditLog) {
   const module = Object.hasOwn(actions, row.module) ? row.module : REDACTED;
   const path = row.path?.split(/[?#]/, 1)[0];
-  const routes = new Set(["/api/auth/login", "/api/auth/me", "/api/auth/logout", "/api/auth/password", "/api/client/auth/login", "/api/client/auth/logout", "/api/client/auth/sessions/revoke-all", "/api/admin/users", "/api/admin/roles", "/api/admin/menus", "/api/admin/logs", "/api/admin/scoped-configs", "/api/admin/secret-references", "/api/admin/runtime"]);
+  const routes = new Set(["/api/auth/login", "/api/auth/me", "/api/auth/logout", "/api/auth/password", "/api/client/auth/login", "/api/client/auth/logout", "/api/client/auth/sessions/revoke-all", "/api/client/auth/password/reset/request", "/api/client/auth/password/reset/confirm", "/api/admin/users", "/api/admin/roles", "/api/admin/menus", "/api/admin/logs", "/api/admin/scoped-configs", "/api/admin/secret-references", "/api/admin/runtime"]);
   return { id: identifier(row.id), module, action: module !== REDACTED && actions[module].includes(row.action) ? row.action : REDACTED,
     userId: identifier(row.userId), userName: row.userName === null ? null : REDACTED,
     status: ["success", "failed", "error"].includes(row.status) ? row.status : REDACTED,

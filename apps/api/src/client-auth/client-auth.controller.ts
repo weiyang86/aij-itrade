@@ -4,7 +4,7 @@ import type { ServerResponse } from "node:http";
 import { ClientAuthService } from "./client-auth.service";
 import { ClientAuthGuard } from "./client-auth.guard";
 import { clientCookieHeader, ClientRequest, expiredClientCookieHeader } from "./client-auth.security";
-import { ClientConsentUpdateDto, ClientEmailVerificationConfirmDto, ClientEmailVerificationRequestDto, ClientLoginDto, ClientPasswordChangeDto, ClientRegisterDto } from "./dto";
+import { ClientConsentUpdateDto, ClientEmailVerificationConfirmDto, ClientEmailVerificationRequestDto, ClientLoginDto, ClientPasswordChangeDto, ClientPasswordResetConfirmDto, ClientPasswordResetRequestDto, ClientRegisterDto } from "./dto";
 
 @Controller("client/auth")
 export class ClientAuthController {
@@ -28,6 +28,19 @@ export class ClientAuthController {
   @Post("email/verification/confirm") @HttpCode(200) @Header("Cache-Control", "no-store")
   confirmEmailVerification(@Body(new ValidationPipe({ expectedType: ClientEmailVerificationConfirmDto, whitelist: true, forbidNonWhitelisted: true, transform: true })) body: object, @Req() request: ClientRequest) {
     return this.auth.confirmEmailVerification((body as ClientEmailVerificationConfirmDto).token, { ip: request.socket.remoteAddress || "unknown", correlationId: request.correlationId });
+  }
+
+  @Post("password/reset/request") @HttpCode(202) @Header("Cache-Control", "no-store")
+  requestPasswordReset(@Body(new ValidationPipe({ expectedType: ClientPasswordResetRequestDto, whitelist: true, forbidNonWhitelisted: true, transform: true })) body: object, @Req() request: ClientRequest) {
+    return this.auth.requestPasswordReset(body as ClientPasswordResetRequestDto, { ip: request.socket.remoteAddress || "unknown", userAgent: request.headers["user-agent"] || "unknown", correlationId: request.correlationId });
+  }
+
+  @Post("password/reset/confirm") @HttpCode(200) @Header("Cache-Control", "no-store")
+  async confirmPasswordReset(@Body(new ValidationPipe({ expectedType: ClientPasswordResetConfirmDto, whitelist: true, forbidNonWhitelisted: true, transform: true })) body: object, @Req() request: ClientRequest, @Res({ passthrough: true }) response: ServerResponse) {
+    const input = body as ClientPasswordResetConfirmDto;
+    const result = await this.auth.confirmPasswordReset(input.token, input.newPassword, { ip: request.socket.remoteAddress || "unknown", correlationId: request.correlationId });
+    response.setHeader("Set-Cookie", expiredClientCookieHeader(this.config.getOrThrow("clientSessionCookie"), this.config.getOrThrow("nodeEnv") === "production"));
+    return result;
   }
 
   @Post("login") @HttpCode(200) @Header("Cache-Control", "no-store")

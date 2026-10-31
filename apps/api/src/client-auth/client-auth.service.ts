@@ -7,7 +7,7 @@ import * as bcrypt from "bcryptjs";
 import { randomBytes, randomUUID } from "node:crypto";
 import { readApplicationEnvironment } from "../../../../scripts/runtime-environment.cjs";
 import { PrismaService } from "../prisma/prisma.service";
-import { ClientConsentUpdateDto, ClientEmailVerificationRequestDto, ClientLoginDto, ClientPasswordChangeDto, ClientRegisterDto } from "./dto";
+import { ClientConsentUpdateDto, ClientEmailVerificationRequestDto, ClientLoginDto, ClientPasswordChangeDto, ClientPasswordResetRequestDto, ClientRegisterDto } from "./dto";
 import { CLIENT_JWT_SERVICE, CLIENT_SESSION_SECONDS, ClientClaims, createClientOneTimeToken, hashClientContext, hashClientOneTimeToken } from "./client-auth.security";
 import { ClientAuthNotificationAdapter } from "./client-auth-notification.adapter";
 
@@ -30,8 +30,8 @@ export class ClientAuthService {
   }
   private hash(scope: string, value: string) { return hashClientContext(this.rateSecret, this.config.getOrThrow("namespace"), scope, value); }
   private async ensureDatabase() { if (!(await this.prisma.readiness()).ready) throw new ServiceUnavailableException("Client authentication unavailable"); }
-  private audit(tx: Prisma.TransactionClient, action: "registration_requested" | "registration_rate_limited" | "verification_requested" | "verification_rate_limited" | "verification_failed" | "email_verified" | "login" | "login_failed" | "login_rate_limited" | "logout" | "sessions_revoked" | "password_changed" | "password_change_failed" | "password_change_rate_limited" | "consent_changed" | "consent_withdrawn", memberId: string | undefined, correlationId?: string, path = "/api/client/auth/login") {
-    return tx.auditLog.create({ data: { module: "client-auth", action, status: ["registration_requested", "verification_requested", "email_verified", "login", "logout", "sessions_revoked", "password_changed", "consent_changed", "consent_withdrawn"].includes(action) ? "success" : "failed", resourceType: action.startsWith("consent_") ? "client_consent" : "member_auth", resourceId: memberId,
+  private audit(tx: Prisma.TransactionClient, action: "registration_requested" | "registration_rate_limited" | "verification_requested" | "verification_rate_limited" | "verification_failed" | "email_verified" | "password_reset_requested" | "password_reset_rate_limited" | "password_reset_failed" | "password_reset_completed" | "login" | "login_failed" | "login_rate_limited" | "logout" | "sessions_revoked" | "password_changed" | "password_change_failed" | "password_change_rate_limited" | "consent_changed" | "consent_withdrawn", memberId: string | undefined, correlationId?: string, path = "/api/client/auth/login") {
+    return tx.auditLog.create({ data: { module: "client-auth", action, status: ["registration_requested", "verification_requested", "email_verified", "password_reset_requested", "password_reset_completed", "login", "logout", "sessions_revoked", "password_changed", "consent_changed", "consent_withdrawn"].includes(action) ? "success" : "failed", resourceType: action.startsWith("consent_") ? "client_consent" : "member_auth", resourceId: memberId,
       path, method: action.startsWith("consent_") ? "PATCH" : "POST", requestSummary: { correlationId: correlationId || "unavailable" } } });
   }
   // Atomic reservations bound concurrent guesses; no plaintext identity/IP in rate buckets.
@@ -140,7 +140,7 @@ export class ClientAuthService {
       });
       if (!created) return { accepted: true };
       try {
-        const delivered = await this.notifications.deliver({ memberId: member.id, email: member.email, token, expiresAt });
+        const delivered = await this.notifications.deliver({ purpose: "email_verification", memberId: member.id, email: member.email, token, expiresAt });
         if (delivered === "accepted") return { accepted: true };
       } catch {
         // Do not expose delivery state or identity existence through this endpoint.
@@ -199,6 +199,130 @@ export class ClientAuthService {
       }
       if (error instanceof HttpException) throw error;
       throw new ServiceUnavailableException("Client verification unavailable");
+    }
+  }
+
+  private passwordResetPurpose(namespace: string) {
+    return `client-password-reset:${namespace}`;
+  }
+
+  async requestPasswordReset(dto: ClientPasswordResetRequestDto, context: LoginContext) {
+    const email = dto.email.trim().toLowerCase();
+    await this.ensureDatabase();
+    const namespace = this.config.getOrThrow("namespace"), path = "/api/client/auth/password/reset/request";
+    try {
+      const allowed = await this.reserveKeys([
+        { scope: "password_reset_request_identity", keyHash: this.hash("password_reset_request_identity", email), limit: 5 },
+        { scope: "password_reset_request_ip", keyHash: this.hash("password_reset_request_ip", context.ip), limit: 30 }
+      ]);
+      if (!allowed) {
+        await this.prisma.$transaction(tx => this.audit(tx, "password_reset_rate_limited", undefined, context.correlationId, path));
+        return { accepted: true };
+      }
+      const member = await this.prisma.memberUser.findFirst({
+        where: { email: { equals: email, mode: "insensitive" }, status: "active", emailVerifiedAt: { not: null }, deletedAt: null },
+        select: { id: true, email: true }
+      });
+      // Keep the response and token state indistinguishable for unknown,
+      // disabled, unverified and adapter-unavailable identities.
+      if (!member?.email || !this.notifications.available) {
+        await this.prisma.$transaction(tx => this.audit(tx, "password_reset_requested", undefined, context.correlationId, path));
+        return { accepted: true };
+      }
+
+      const purpose = this.passwordResetPurpose(namespace), token = createClientOneTimeToken();
+      const now = new Date(), expiresAt = new Date(now.getTime() + 30 * 60 * 1000);
+      const created = await this.prisma.$transaction(async tx => {
+        const lockKey = `${namespace}:password-reset:${member.id}`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
+        const current = await tx.memberUser.findFirst({ where: { id: member.id, status: "active", emailVerifiedAt: { not: null }, deletedAt: null }, select: { id: true } });
+        if (!current) return false;
+        await tx.clientAuthOneTimeToken.updateMany({
+          where: { memberId: member.id, purpose, consumedAt: null, revokedAt: null, deletedAt: null },
+          data: { revokedAt: now }
+        });
+        await tx.clientAuthOneTimeToken.create({
+          data: { memberId: member.id, purpose, tokenHash: hashClientOneTimeToken(this.tokenSecret, purpose, token), expiresAt }
+        });
+        await this.audit(tx, "password_reset_requested", undefined, context.correlationId, path);
+        return true;
+      });
+      if (!created) return { accepted: true };
+      try {
+        if (await this.notifications.deliver({ purpose: "password_reset", memberId: member.id, email: member.email, token, expiresAt }) === "accepted") return { accepted: true };
+      } catch {
+        // Do not expose identity existence or adapter state.
+      }
+      await this.prisma.clientAuthOneTimeToken.updateMany({
+        where: { memberId: member.id, purpose, tokenHash: hashClientOneTimeToken(this.tokenSecret, purpose, token), consumedAt: null, revokedAt: null, deletedAt: null },
+        data: { revokedAt: new Date() }
+      });
+      return { accepted: true };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException("Password reset unavailable");
+    }
+  }
+
+  async confirmPasswordReset(rawToken: string, newPassword: string, context: Pick<LoginContext, "ip" | "correlationId">) {
+    if (typeof rawToken !== "string" || !/^[A-Za-z0-9_-]{40,100}$/.test(rawToken) || Buffer.byteLength(newPassword, "utf8") > 72) {
+      throw new BadRequestException("Invalid or expired reset request");
+    }
+    await this.ensureDatabase();
+    const namespace = this.config.getOrThrow("namespace"), purpose = this.passwordResetPurpose(namespace);
+    const tokenHash = hashClientOneTimeToken(this.tokenSecret, purpose, rawToken);
+    const path = "/api/client/auth/password/reset/confirm";
+    try {
+      const allowed = await this.reserveKeys([
+        { scope: "password_reset_confirm_token", keyHash: this.hash("password_reset_confirm_token", tokenHash), limit: 5 },
+        { scope: "password_reset_confirm_ip", keyHash: this.hash("password_reset_confirm_ip", context.ip), limit: 30 }
+      ]);
+      if (!allowed) {
+        await this.prisma.$transaction(tx => this.audit(tx, "password_reset_rate_limited", undefined, context.correlationId, path));
+        throw new HttpException("Too many reset attempts", 429);
+      }
+      const candidate = await this.prisma.clientAuthOneTimeToken.findUnique({
+        where: { tokenHash }, select: { id: true, memberId: true, purpose: true, expiresAt: true, consumedAt: true, revokedAt: true, deletedAt: true }
+      });
+      const now = new Date();
+      if (!candidate || candidate.purpose !== purpose || candidate.deletedAt || candidate.revokedAt || candidate.consumedAt || candidate.expiresAt <= now) {
+        throw new BadRequestException("Invalid or expired reset request");
+      }
+      await this.prisma.$transaction(async tx => {
+        // Serialize password resets on the member row before claiming a token.
+        // This keeps competing project namespaces on the same credential boundary.
+        await tx.$queryRaw`SELECT id FROM public.member_user WHERE id=${candidate.memberId} FOR UPDATE`;
+        const claimed = await tx.clientAuthOneTimeToken.updateMany({
+          where: { id: candidate.id, memberId: candidate.memberId, purpose, consumedAt: null, revokedAt: null, deletedAt: null, expiresAt: { gt: now } },
+          data: { consumedAt: now }
+        });
+        if (claimed.count !== 1) throw new BadRequestException("Invalid or expired reset request");
+        const member = await tx.memberUser.findFirst({ where: { id: candidate.memberId, status: "active", emailVerifiedAt: { not: null }, deletedAt: null },
+          select: { id: true, passwordHash: true, tokenVersion: true } });
+        if (!member?.passwordHash) throw new BadRequestException("Invalid or expired reset request");
+        if (await bcrypt.compare(newPassword, member.passwordHash)) throw new ConflictException("New password must differ from current password");
+        const passwordHash = await bcrypt.hash(newPassword, 12);
+        const changed = await tx.memberUser.updateMany({
+          where: { id: member.id, passwordHash: member.passwordHash, tokenVersion: member.tokenVersion, status: "active", deletedAt: null },
+          data: { passwordHash, passwordChangedAt: now, tokenVersion: { increment: 1 } }
+        });
+        if (changed.count !== 1) throw new BadRequestException("Invalid or expired reset request");
+        // Credentials belong to the member identity, so revoke sessions in every
+        // project namespace and all competing reset tokens in the same transaction.
+        await tx.clientAuthSession.updateMany({ where: { memberId: member.id, status: "active", revokedAt: null, deletedAt: null },
+          data: { status: "revoked", revokedAt: now, revokeReason: "password_reset" } });
+        await tx.clientAuthOneTimeToken.updateMany({ where: { memberId: member.id, purpose: { startsWith: "client-password-reset:" }, id: { not: candidate.id }, consumedAt: null, revokedAt: null, deletedAt: null },
+          data: { revokedAt: now } });
+        await this.audit(tx, "password_reset_completed", member.id, context.correlationId, path);
+      });
+      return { reset: true };
+    } catch (error) {
+      if (error instanceof BadRequestException || error instanceof ConflictException) {
+        try { await this.prisma.$transaction(tx => this.audit(tx, "password_reset_failed", undefined, context.correlationId, path)); }
+        catch { throw new ServiceUnavailableException("Password reset unavailable"); }
+      }
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException("Password reset unavailable");
     }
   }
 

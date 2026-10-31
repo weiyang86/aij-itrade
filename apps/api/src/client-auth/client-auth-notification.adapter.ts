@@ -1,7 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { readApplicationEnvironment } from "../../../../scripts/runtime-environment.cjs";
 
-export type ClientEmailVerificationDelivery = Readonly<{
+export type ClientAuthNotificationDelivery = Readonly<{
+  purpose?: "email_verification" | "password_reset";
   memberId: string;
   email: string;
   token: string;
@@ -9,13 +10,14 @@ export type ClientEmailVerificationDelivery = Readonly<{
 }>;
 
 /**
- * G5-02 delivery boundary. The only implementation available in this card is
- * an in-memory test adapter; production remains unavailable until a separately
- * verified notification integration is wired. Tokens are never persisted here.
+ * G5-02/G5-03 delivery boundary. The only implementation currently available
+ * is an in-memory test adapter; production remains unavailable until a
+ * separately verified notification integration is wired. Tokens are never
+ * persisted here.
  */
 @Injectable()
 export class ClientAuthNotificationAdapter {
-  readonly testDeliveries: ClientEmailVerificationDelivery[] = [];
+  readonly testDeliveries: ClientAuthNotificationDelivery[] = [];
   private readonly mode: "disabled" | "test";
 
   constructor() {
@@ -32,7 +34,7 @@ export class ClientAuthNotificationAdapter {
     return this.mode === "test";
   }
 
-  async deliver(input: ClientEmailVerificationDelivery): Promise<"accepted" | "not_configured"> {
+  async deliver(input: ClientAuthNotificationDelivery): Promise<"accepted" | "not_configured"> {
     if (this.mode !== "test") return "not_configured";
     this.testDeliveries.push({ ...input });
     return "accepted";
