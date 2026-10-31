@@ -681,7 +681,7 @@
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G14-03/AF-082",
+    "currentCard": null,
     "startedAt": "2026-10-31T00:53:15.577Z",
     "baseline": {
       "branch": "dev",
@@ -698,7 +698,7 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
-    "cardStatus": "CODE_VERIFIED_AWAITING_GIT_CLOSEOUT",
+    "cardStatus": "GIT_CLOSEOUT_COMPLETE_OWNER_ACCEPTANCE_PENDING",
     "currentCardStartedAt": "2026-10-31T02:08:31.225Z"
   },
   "workflowPolicyUpdate": {
@@ -707,7 +707,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "After AF-082 exact-title commit and authorized fast-forward push/readback, continue NEXT-13 at G5-01; NEXT-12 owner acceptance remains pending.",
+  "recommendedNextBatch": "NEXT-12 code verification, exact-title commit and fast-forward push are complete; owner acceptance remains pending. NEXT-13/G5-01 is next under the frozen continuous authorization; allocate a free AF ID before starting.",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -2076,7 +2076,7 @@
         "G5-03",
         "G5-04"
       ],
-      "status": "AUTHORIZED_WAITING_DEPENDENCY",
+      "status": "AUTHORIZED_READY",
       "estimateHours": {
         "low": 8,
         "high": 10
@@ -6469,22 +6469,30 @@
         ],
         "finishedAt": "2026-10-31T02:25:32.145Z"
       },
-      "completedAt": "2026-10-31T02:25:32.145Z"
+      "completedAt": "2026-10-31T02:25:32.145Z",
+      "git": {
+        "commit": "16345009622394723c97f1d042f34e8e6f3fade9",
+        "title": "通知配置状态API与权限集成",
+        "parent": "f80a7eab54176ac126486db7bc58fcf1e4eb247f",
+        "push": "origin/dev fast-forward",
+        "remoteReadback": "16345009622394723c97f1d042f34e8e6f3fade9",
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+      }
     }
   ],
   "nextCardCandidate": {
-    "batch": "NEXT-12",
-    "alias": "G14-03",
-    "formalTaskId": "AF-082",
-    "title": "通知配置状态API与权限集成",
-    "status": "CODE_VERIFIED_AWAITING_GIT_CLOSEOUT",
+    "batch": "NEXT-13",
+    "alias": "G5-01",
+    "title": "注册 API/DTO、身份去重和账号状态",
+    "status": "AUTHORIZED_READY",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
-    "dependency": "AF-081 CODE_VERIFIED, committed and fast-forward pushed",
-    "scope": "Notification configuration/status API and RBAC integration using existing notification, plugin lifecycle, SecretRef and configuration owners.",
-    "verification": "Registered real HTTP/PostgreSQL success and rejection paths; no real email/SMS/provider call.",
-    "gitStatus": "AF-082 verification passed; exact-title card commit and authorized fast-forward push/readback pending."
+    "dependency": "NEXT-03 and NEXT-12 CODE_VERIFIED; owner-acceptance states remain pending",
+    "formalTaskId": "ALLOCATE_AFTER_REGISTRY_CHECK",
+    "scope": "Customer registration API/DTO and identity uniqueness/status using the existing ClientAuth owner.",
+    "verification": "Real isolated PostgreSQL and HTTP success/rejection paths; no real message delivery.",
+    "gitStatus": "Commit and fast-forward push after registered verification and isolated staging."
   },
-  "nextAuthorizedWork": "AF-082 CODE_VERIFIED; exact-title card commit and authorized fast-forward push/readback remain before NEXT-13; owner acceptance remains pending.",
+  "nextAuthorizedWork": "NEXT-13/G5-01 is the next authorized card; confirm NEXT-03 and NEXT-12 CODE_VERIFIED, then allocate an unused formal AF ID before implementation. NEXT-12 owner acceptance remains pending.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -6607,8 +6615,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T02:25:32.145Z",
-  "updatedAt": "2026-10-31T02:25:32.145Z",
+  "statusUpdatedAt": "2026-10-31T02:42:49Z",
+  "updatedAt": "2026-10-31T02:42:49Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
