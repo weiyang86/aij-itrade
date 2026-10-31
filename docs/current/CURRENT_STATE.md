@@ -965,3 +965,7 @@ AF-056 的开始基线为干净 `dev@99602aa1eaa72470bb73ae83a8d256d2b30455cb`�
 - AF-025-A：负责人已验收 A 子卡。父 AF-025 仍未完成，AF-025-B 仍未指派；不把父任务状态一并改为完成。
 - Git：开始基线为 `dev@ca521b35d404ce71b6ef8f9b3480f3218ac46892`，与 `origin/dev` 同步且工作区干净。AF-025-A 实现已在祖先提交 `91b7d3d`，AF-042/043/044 已在祖先汇总提交 `ec9eedc`，AF-057/058 已在 `53d30b8` / `0e6eefb` 提交并推送；本次只提交验收记录、队列和当前状态文档，不重复提交实现。负责人明确授权将本次状态记录提交并向 `origin/dev` 推送；实际结果以提交及远端分支读取为准。`main`、数据库和服务不在本次改动范围。
 - NEXT-08 的负责人验收状态没有被本次决定覆盖；没有启动下一批。
+
+## 45. NEXT-12 / AF-081 通知 Outbox 幂等与重试
+
+AF-081/G14-02 已通过注册校验并记录为 CODE_VERIFIED；负责人统一验收仍待执行。真实 PostgreSQL/Nest 集成 6/6、AF-080 Provider 合约回归 1/1、API build、lint、typecheck 与 diff check 全部 exit 0。最终报告 .artifacts/verification/AF-081/run-32fXJh/report.json；合成记录 .artifacts/af-081/integration/d5cc7e1f0298a9c6/notification-outbox.json，仅测试库 aij_foundation_af081_test_d5cc7e1f0298a9c6 有写入。无 Schema/migration 变化、无通知管理 API/页面、无真实渠道调用。当前处于 AF-081 精确标题提交及安全快进推送前的 closeout；AF-082/G14-03 尚未启动。轻企来源和数据库只读，继承的工作区差异继续保留。

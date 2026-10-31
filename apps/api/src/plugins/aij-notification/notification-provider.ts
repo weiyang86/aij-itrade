@@ -28,18 +28,19 @@ export interface NotificationProvider {
 
 /** A catalog entry is code, never a user-supplied module path or executable environment script. */
 export class NotificationProviderRegistry {
-  private readonly providers: ReadonlyMap<NotificationChannelType, NotificationProvider>;
+  private readonly providers = new Map<NotificationChannelType, NotificationProvider>();
 
   constructor(providers: readonly NotificationProvider[]) {
-    const entries = new Map<NotificationChannelType, NotificationProvider>();
-    for (const provider of providers) {
-      if (!NOTIFICATION_CHANNEL_TYPES.includes(provider.channelType) || entries.has(provider.channelType) ||
-          provider.requiresSecretRef !== (provider.channelType !== "in_app")) {
-        throw new Error("Notification provider registration is invalid");
-      }
-      entries.set(provider.channelType, provider);
+    for (const provider of providers) this.register(provider);
+  }
+
+  /** Trusted host modules may register implementations at bootstrap; callers cannot add provider code. */
+  register(provider: NotificationProvider): void {
+    if (!provider || !NOTIFICATION_CHANNEL_TYPES.includes(provider.channelType) || this.providers.has(provider.channelType) ||
+        provider.requiresSecretRef !== (provider.channelType !== "in_app") || typeof provider.deliver !== "function") {
+      throw new Error("Notification provider registration is invalid");
     }
-    this.providers = entries;
+    this.providers.set(provider.channelType, provider);
   }
 
   get(channelType: string): NotificationProvider {

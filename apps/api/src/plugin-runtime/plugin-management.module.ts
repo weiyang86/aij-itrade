@@ -4,10 +4,11 @@ import { PluginCatalog } from "./plugin-catalog";
 import { PluginLifecycleService } from "./plugin-lifecycle.service";
 import { PluginManagementController } from "./plugin-management.controller";
 import { PluginRuntimeAccessModule } from "./plugin-runtime-access.module";
+import { notificationPluginRegistration } from "../plugins/aij-notification/notification-plugin";
 
 @Module({})
 export class PluginManagementModule {
-  static forRoot(catalog = new PluginCatalog()): DynamicModule {
+  static forRoot(catalog = new PluginCatalog(new Map([[notificationPluginRegistration.manifest.code, notificationPluginRegistration]]))): DynamicModule {
     return {
       module: PluginManagementModule,
       imports: [RbacModule, PluginRuntimeAccessModule],

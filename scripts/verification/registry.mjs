@@ -3114,3 +3114,53 @@ taskRegistry["AF-080"] = {
     effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-081"] = {
+  title: "通知Outbox投递幂等与重试",
+  prerequisites: [{
+    id: "notification-outbox-scope-and-owner",
+    command: [process.execPath, "scripts/verification/notification-outbox.preflight.mjs"],
+    files: ["scripts/verification/notification-outbox.preflight.mjs", "docs/planning/CODING_QUEUE.json", ".artifacts/continuous/2026-10-31-to-G19/queue-start.json", ".artifacts/continuous/2026-10-31-to-G19/AF-081-baseline.json", "docs/execution/AF-081.md"],
+    verification: ["Frozen NEXT-12 mapping and owner state remain intact; AF-080 is CODE_VERIFIED and fast-forward pushed; AF-081 baseline is current dev HEAD; G14-03 cannot start before this card verifies"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Before database writes, verify only this repository's test PostgreSQL at 127.0.0.1:55433 with expected database/user identity; no dev/source database fallback or service stop"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433"], testDatabase: true, uniqueWriter: false }
+  }],
+  steps: [{
+    id: "notification-provider-contract-regression", kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "apps/api/test/notification-contract.test.mjs"],
+    testFiles: ["apps/api/test/notification-contract.test.mjs"],
+    files: ["apps/api/src/plugins/aij-notification/notification-provider.ts", "apps/api/src/plugins/aij-notification/template-engine.ts", "apps/api/test/notification-contract.test.ts", "apps/api/test/notification-contract.test.mjs"],
+    verification: ["Run the prior typed AF-080 suite through its real wrapper; SecretRef-only contract, provider allowlist/missing-provider rejection and safe template assertions remain green"],
+    effects: artifactOnly
+  }, {
+    id: "notification-outbox-postgresql-queue",
+    kind: "node-test", timeoutMs: 420000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/notification-outbox.test.mjs"],
+    testFiles: ["scripts/verification/notification-outbox.test.mjs"],
+    files: ["scripts/verification/notification-outbox.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/auth-support.mjs", "apps/api/src/plugins/aij-notification/notification-delivery.service.ts", "apps/api/src/plugins/aij-notification/notification-runtime.module.ts", "apps/api/src/plugins/aij-notification/notification-plugin.ts", "apps/api/src/async-runtime/outbox.service.ts", "apps/api/src/async-runtime/job.service.ts", "apps/api/src/async-runtime/registry.ts", "apps/api/src/plugin-runtime/plugin-runtime.module.ts", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261019000000_initial/migration.sql", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs"],
+    verification: ["Actual random AF-081 PostgreSQL acceptance database and live Nest HTTP host; opt-in notification module registration; real outbox event/idempotent replay and mismatched-payload conflict; registered-event/plugin-enabled claim allowlist; outbox-to-job transaction; transient provider failure with persisted exponential backoff and safe error; retry with stable provider idempotency key; RuntimeJob is sole delivery status; disabled plugin remains pending; unavailable external provider fails closed; no external channel call"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433", "owned API host on OS-selected loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugins/aij-notification/notification-delivery.service.ts", "apps/api/src/plugins/aij-notification/notification-runtime.module.ts", "apps/api/src/plugins/aij-notification/notification-plugin.ts", "apps/api/src/async-runtime/outbox.service.ts", "apps/api/src/async-runtime/registry.ts", "apps/api/src/plugin-runtime/plugin-runtime.module.ts", "apps/api/src/plugin-runtime/plugin-management.module.ts"],
+    verification: ["Nest API build consumes one statically allowlisted notification module and existing Runtime/Prisma owners; module loads only when ENABLED_PLUGINS explicitly includes aij-notification"],
+    effects: { writes: [".artifacts/", "apps/api/dist/"], services: [], testDatabase: false, uniqueWriter: false }
+  }, {
+    id: "repository-lint", kind: "check", command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/plugins/aij-notification/notification-delivery.service.ts", "apps/api/src/plugins/aij-notification/notification-runtime.module.ts", "apps/api/src/plugins/aij-notification/notification-plugin.ts", "apps/api/src/plugins/aij-notification/notification-provider.ts", "apps/api/src/async-runtime/outbox.service.ts", "apps/api/src/async-runtime/registry.ts", "scripts/database/seed.mjs", "scripts/verification/auth-support.mjs", "scripts/verification/notification-outbox.test.mjs", "scripts/verification/notification-outbox.preflight.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository ESLint checks AF-081 source, module wiring, real DB test, preflight, and task registration with no warnings"], effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/plugins/aij-notification/notification-delivery.service.ts", "apps/api/src/plugins/aij-notification/notification-runtime.module.ts", "apps/api/src/plugins/aij-notification/notification-plugin.ts", "apps/api/src/plugins/aij-notification/notification-provider.ts", "apps/api/src/async-runtime/outbox.service.ts", "apps/api/src/async-runtime/registry.ts", "scripts/verification/runtime-fixture.mjs", "scripts/verification/auth-support.mjs"],
+    verification: ["API production/test TypeScript and Web workspace typecheck consume the notification runtime integration"], effects: artifactOnly
+  }, {
+    id: "tracked-diff-check", kind: "check", command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["apps/api/src/plugins/aij-notification/notification-delivery.service.ts", "apps/api/src/plugins/aij-notification/notification-runtime.module.ts", "apps/api/src/plugins/aij-notification/notification-plugin.ts", "apps/api/src/plugins/aij-notification/notification-provider.ts", "apps/api/src/async-runtime/outbox.service.ts", "apps/api/src/async-runtime/registry.ts", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/notification-outbox.test.mjs", "scripts/verification/notification-outbox.preflight.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-081.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["Tracked AF-081 patch is whitespace clean; inherited planning changes remain excluded from the card-only commit"], effects: artifactOnly
+  }]
+};

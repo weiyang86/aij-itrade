@@ -9,7 +9,7 @@ import { authEnvironment, authKeys } from "./auth-support.mjs";
 const require = createRequire(join(repositoryRoot, "apps/api/package.json"));
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-export async function createRuntimeFixture(task, { workerEnabled = false } = {}) {
+export async function createRuntimeFixture(task, { workerEnabled = false, enabledPlugins = [] } = {}) {
   const lease = await createAcceptance("test", task);
   const migration = await migrate({ mode: "test", action: "deploy", acceptanceId: lease.id });
   assert.equal(migration.exitCode, 0, "new task-owned logical test database deploys only the local migration chain");
@@ -22,7 +22,9 @@ export async function createRuntimeFixture(task, { workerEnabled = false } = {})
   const key = authKeys(lease.id, task);
   const previousEnv = { ...process.env };
   for (const name of Object.keys(process.env)) delete process.env[name];
-  Object.assign(process.env, authEnvironment(lease.id, key.secret, task), { ASYNC_RUNTIME_ENABLED: workerEnabled ? "true" : "false" });
+  Object.assign(process.env, authEnvironment(lease.id, key.secret, task), {
+    ASYNC_RUNTIME_ENABLED: workerEnabled ? "true" : "false", ENABLED_PLUGINS: enabledPlugins.join(",")
+  });
   const { createApplication } = require(join(repositoryRoot, "apps/api/dist/bootstrap.js"));
   const { PrismaService } = require(join(repositoryRoot, "apps/api/dist/prisma/prisma.service.js"));
   const { JobService } = require(join(repositoryRoot, "apps/api/dist/async-runtime/job.service.js"));

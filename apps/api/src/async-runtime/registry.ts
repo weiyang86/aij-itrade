@@ -27,6 +27,12 @@ export class RuntimeRegistry {
   registerEvent(type: string, version: number, handler: EventHandler) {
     this.register(this.eventHandlers, `${type}@${version}`, handler);
   }
+  registeredEventDefinitions() {
+    return [...this.eventHandlers.keys()].map((key) => {
+      const separator = key.lastIndexOf("@");
+      return { type: key.slice(0, separator), version: Number(key.slice(separator + 1)) };
+    });
+  }
   registerJob(type: string, version: number, handler: JobHandler) {
     this.declaredJobs.add(`${type}@${version}`);
     this.register(this.jobHandlers, `${type}@${version}`, { handler, executionMode: "transactional" });

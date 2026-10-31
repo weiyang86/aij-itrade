@@ -3,6 +3,7 @@ import { Prisma, RuntimeOutboxStatus } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { backoffAt, createRuntimeEvent, OutboxTransaction, RuntimeEvent, runtimeErrorIsRetryable, safeRuntimeError, writeOutboxInTransaction } from "./runtime-contracts";
 import { RuntimeRegistry } from "./registry";
+import { PluginRuntimeAccessService } from "../plugin-runtime/plugin-runtime-access.service";
 
 type TransactionClient = Prisma.TransactionClient;
 type ClaimedOutbox = {
@@ -14,7 +15,11 @@ type ClaimedOutbox = {
 @Injectable()
 export class OutboxService {
   private readonly logger = new Logger(OutboxService.name);
-  constructor(private readonly prisma: PrismaService, private readonly registry: RuntimeRegistry) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly registry: RuntimeRegistry,
+    private readonly pluginAccess: PluginRuntimeAccessService
+  ) {}
 
   async enqueue(tx: TransactionClient, eventInput: Omit<RuntimeEvent, "id" | "occurredAt"> & { id?: string; occurredAt?: string }) {
     const event = createRuntimeEvent(eventInput);
@@ -25,11 +30,24 @@ export class OutboxService {
     if (!/^[A-Za-z0-9._:-]{1,128}$/.test(instanceId) || !Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(leaseMs) || leaseMs < 1000 || leaseMs > 300_000) {
       throw new BadRequestException("invalid outbox claim options");
     }
-    await this.prisma.$executeRaw`UPDATE runtime_outbox SET status = 'dead', last_error = 'lease_expired_at_attempt_limit', lease_owner = NULL, lease_expires_at = NULL, updated_at = NOW() WHERE status = 'processing' AND lease_expires_at < NOW() AND attempts >= max_attempts`;
+    const registered = this.registry.registeredEventDefinitions();
+    if (!registered.length) return [];
+    const enabledPlugins = await this.pluginAccess.enabledCodes();
+    const eventAllowlist = Prisma.join(registered.map((entry) => Prisma.sql`(${entry.type}, ${entry.version})`));
+    const pluginFilter = enabledPlugins.length
+      ? Prisma.sql`AND (scope->>'type' <> 'plugin' OR scope->>'pluginCode' IN (${Prisma.join(enabledPlugins)}))`
+      : Prisma.sql`AND scope->>'type' <> 'plugin'`;
+    await this.prisma.$executeRaw(Prisma.sql`
+      UPDATE runtime_outbox SET status = 'dead', last_error = 'lease_expired_at_attempt_limit', lease_owner = NULL, lease_expires_at = NULL, updated_at = NOW()
+      WHERE status = 'processing' AND lease_expires_at < NOW() AND attempts >= max_attempts
+        AND (event_type, event_version) IN (${eventAllowlist}) ${pluginFilter}
+    `);
     return this.prisma.$queryRaw<ClaimedOutbox[]>(Prisma.sql`
       WITH candidates AS (
         SELECT id FROM runtime_outbox
         WHERE deleted_at IS NULL AND next_attempt_at <= NOW()
+          AND (event_type, event_version) IN (${eventAllowlist})
+          ${pluginFilter}
           AND attempts < max_attempts AND (status IN ('pending', 'retry') OR (status = 'processing' AND lease_expires_at < NOW()))
         ORDER BY next_attempt_at, created_at
         FOR UPDATE SKIP LOCKED LIMIT ${limit}
