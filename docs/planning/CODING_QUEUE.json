@@ -682,7 +682,7 @@
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G16-02/AF-096",
+    "currentCard": "G16-03/FORMAL_ID_PENDING",
     "startedAt": "2026-10-31T19:13:34.876Z",
     "baseline": {
       "branch": "dev",
@@ -704,10 +704,10 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
-    "currentCardStartedAt": "2026-10-31T19:52:44.100Z",
-    "cardStatus": "CODE_VERIFIED",
-    "lastCompletedCard": "G16-01/AF-095 CODE_VERIFIED, COMMITTED_AND_PUSHED",
-    "lastCompletedAt": "2026-11-01T03:42:12+08:00",
+    "currentCardStartedAt": null,
+    "cardStatus": "READY_FOR_FORMAL_ID_ASSIGNMENT",
+    "lastCompletedCard": "G16-02/AF-096 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+    "lastCompletedAt": "2026-11-01T04:07:29+08:00",
     "gitCloseoutPending": []
   },
   "workflowPolicyUpdate": {
@@ -2257,9 +2257,16 @@
       "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
       "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
       "dependencyStatus": "NEXT-15B G15-03/AF-093 and G15-04/AF-094 are CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance remains pending and is not a dependency.",
-      "currentCard": "G16-02/FORMAL_ID_PENDING",
+      "currentCard": "G16-03/FORMAL_ID_PENDING",
       "startedAt": "2026-10-31T19:13:34.876Z",
-      "lastCompletedCard": "G16-01/AF-095 CODE_VERIFIED, COMMITTED_AND_PUSHED"
+      "lastCompletedCard": "G16-02/AF-096 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+      "executionProgress": {
+        "current": "G16-03/FORMAL_ID_PENDING",
+        "remaining": [
+          "G16-04"
+        ],
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+      }
     },
     {
       "id": "NEXT-17",
@@ -8174,24 +8181,34 @@
         ]
       },
       "git": {
-        "status": "NOT_COMMITTED",
+        "status": "COMMITTED_AND_PUSHED",
         "title": "Trace/Cost 查询页面、分页/脱敏/审计",
+        "commitSha": "e71d13cca6b2e5022c947e286aa6bdfb542c0075",
+        "parentSha": "f29f90bf22bd5de72c83cea2033f8ccced9e5d26",
+        "pushCommand": "git --no-optional-locks push origin dev:dev",
+        "pushExitCode": 0,
+        "remote": "origin/dev",
+        "remoteReadbackCommand": "git --no-optional-locks ls-remote origin refs/heads/dev",
+        "remoteReadbackExitCode": 0,
+        "remoteReadbackSha": "e71d13cca6b2e5022c947e286aa6bdfb542c0075",
+        "fastForwardOnly": true,
+        "forcePush": false,
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
-      }
+      },
+      "completedAt": "2026-11-01T04:07:29+08:00"
     }
   ],
   "nextCardCandidate": {
     "batch": "NEXT-16",
-    "alias": "G16-02",
-    "title": "Trace/Cost 查询页面、分页/脱敏/审计",
-    "status": "CODE_VERIFIED",
+    "alias": "G16-03",
+    "title": "角色拒绝、预算限制、插件关停和端到端组合回归",
+    "status": "READY_FOR_FORMAL_ID_ASSIGNMENT",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
-    "dependency": "G16-01/AF-095 CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance remains pending and is not a dependency.",
-    "scope": "Trace/Cost query page with pagination, redaction and audit; use the existing AI trace/cost owner and real synthetic PostgreSQL/HTTP checks.",
-    "formalTaskId": "AF-096",
-    "formalIdEvidence": ".artifacts/continuous/2026-11-01-to-G19/AF-096-baseline.json"
+    "dependency": "G16-02/AF-096 CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance remains pending and is not a dependency.",
+    "scope": "组合真实 PostgreSQL/HTTP 回归：角色拒绝、预算限制和插件关停；通过正式编号冲突扫描后注册并运行。",
+    "formalIdEvidence": null
   },
-  "nextAuthorizedWork": "G16-02/AF-096 is code verified. Complete its isolated commit and fast-forward push before starting G16-03.",
+  "nextAuthorizedWork": "G16-03 is next. Verify its dependencies and formal AF number are unoccupied, assign the number, then implement and verify it before G16-04.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -8431,8 +8448,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T20:02:53.870Z",
-  "updatedAt": "2026-10-31T20:02:53.870Z",
+  "statusUpdatedAt": "2026-11-01T04:07:29+08:00",
+  "updatedAt": "2026-11-01T04:07:29+08:00",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -8449,11 +8466,11 @@
     "maxEffectiveEngineeringHoursPerCard": 4,
     "hardStop": "G19-00 completion or owner-input hard block",
     "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set.",
-    "currentCard": "G16-02/AF-096",
-    "cardStatus": "CODE_VERIFIED",
-    "currentCardStartedAt": "2026-10-31T19:52:44.100Z",
-    "lastCompletedCard": "G16-01/AF-095 CODE_VERIFIED, COMMITTED_AND_PUSHED",
-    "lastCompletedAt": "2026-11-01T03:42:12+08:00"
+    "currentCard": "G16-03/FORMAL_ID_PENDING",
+    "cardStatus": "READY_FOR_FORMAL_ID_ASSIGNMENT",
+    "currentCardStartedAt": null,
+    "lastCompletedCard": "G16-02/AF-096 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+    "lastCompletedAt": "2026-11-01T04:07:29+08:00"
   },
   "recommendedNextBatchStatus": "AUTHORIZED_READY"
 }
