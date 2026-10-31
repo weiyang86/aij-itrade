@@ -682,7 +682,7 @@
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G16-04/AF-098",
+    "currentCard": "G17-01/FORMAL_ID_PENDING",
     "startedAt": "2026-10-31T19:13:34.876Z",
     "baseline": {
       "branch": "dev",
@@ -701,13 +701,11 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
-    "currentCardStartedAt": "2026-10-31T20:28:06.622Z",
-    "cardStatus": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
-    "lastCompletedCard": "G16-03/AF-097 CODE_VERIFIED, COMMITTED_AND_PUSHED",
-    "lastCompletedAt": "2026-11-01T04:22:08+08:00",
-    "gitCloseoutPending": [
-      "G16-04/AF-098"
-    ],
+    "currentCardStartedAt": null,
+    "cardStatus": "READY_FOR_FORMAL_ID_ASSIGNMENT",
+    "lastCompletedCard": "G16-04/AF-098 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+    "lastCompletedAt": "2026-11-01T04:41:24+08:00",
+    "gitCloseoutPending": [],
     "nextCardAuthorized": true
   },
   "workflowPolicyUpdate": {
@@ -2243,7 +2241,7 @@
         "G16-03",
         "G16-04"
       ],
-      "status": "IN_PROGRESS",
+      "status": "OWNER_CHECK_PENDING",
       "estimateHours": {
         "low": 10,
         "high": 12
@@ -2261,7 +2259,7 @@
       "startedAt": "2026-10-31T19:13:34.876Z",
       "lastCompletedCard": "G16-03/AF-097 CODE_VERIFIED, COMMITTED_AND_PUSHED",
       "executionProgress": {
-        "current": "G16-04/AF-098",
+        "current": "G16-04/AF-098 CODE_VERIFIED, COMMITTED_AND_PUSHED",
         "remaining": [],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
       }
@@ -2273,7 +2271,7 @@
         "G17-02",
         "G17-03"
       ],
-      "status": "AUTHORIZED_WAITING_DEPENDENCY",
+      "status": "READY_FOR_FORMAL_ID_ASSIGNMENT",
       "estimateHours": {
         "low": 10,
         "high": 12
@@ -2286,7 +2284,18 @@
       "promptHeading": "NEXT-17",
       "authorizedAt": "2026-10-31T00:53:15.577Z",
       "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
-      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
+      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
+      "dependencyStatus": "NEXT-05 and NEXT-10B are CODE_VERIFIED; NEXT-16 G16-04/AF-098 is CODE_VERIFIED, COMMITTED_AND_PUSHED. Owner acceptance pending is not a dependency.",
+      "currentCard": "G17-01/FORMAL_ID_PENDING",
+      "executionProgress": {
+        "current": "G17-01/FORMAL_ID_PENDING",
+        "remaining": [
+          "G17-01",
+          "G17-02",
+          "G17-03"
+        ],
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+      }
     },
     {
       "id": "NEXT-17B",
@@ -8284,7 +8293,7 @@
       "alias": "G16-04",
       "batch": "NEXT-16",
       "title": "Provider 缺失、超预算、队列失败和撤权后的失败闭合及恢复",
-      "status": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
+      "status": "CODE_VERIFIED",
       "authorization": {
         "source": "Owner-authorized continuous queue snapshot NEXT-12 through G19; G16-04 follows code-verified/pushed AF-095/096/097.",
         "scope": [
@@ -8365,23 +8374,37 @@
         ]
       },
       "git": {
-        "status": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
-        "title": "Provider 缺失、超预算、队列失败和撤权后的失败闭合及恢复"
-      }
+        "status": "COMMITTED_AND_PUSHED",
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "title": "Provider 缺失、超预算、队列失败和撤权后的失败闭合及恢复",
+        "commitSha": "2190c9f4b023e4e537763d5cd1c174451c1d5be8",
+        "parentSha": "d24bf39a3ece88007d7571a9ffad7718a928e082",
+        "pushCommand": "git --no-optional-locks push origin dev:dev",
+        "pushExitCode": 0,
+        "remote": "origin/dev",
+        "remoteReadbackCommand": "git --no-optional-locks ls-remote origin refs/heads/dev",
+        "remoteReadbackExitCode": 0,
+        "remoteReadbackSha": "2190c9f4b023e4e537763d5cd1c174451c1d5be8",
+        "fastForwardOnly": true,
+        "forcePush": false,
+        "remoteReadbackObservedAt": "2026-11-01T04:41:24+08:00",
+        "ordinaryGitIndexSha256": "56d3468e5d0750b00170c69213edb42943765e0364331a5917498ef067ae7755"
+      },
+      "completedAt": "2026-11-01T04:41:24+08:00"
     }
   ],
   "nextCardCandidate": {
-    "batch": "NEXT-16",
-    "alias": "G16-04",
-    "title": "Provider 缺失、超预算、队列失败和撤权后的失败闭合及恢复",
-    "status": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
+    "batch": "NEXT-17",
+    "alias": "G17-01",
+    "title": "Connector manifest、scope、SecretRef 和 allowlist",
+    "status": "READY_FOR_FORMAL_ID_ASSIGNMENT",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
-    "dependency": "G16-01/AF-095, G16-02/AF-096 and G16-03/AF-097 are CODE_VERIFIED and COMMITTED_AND_PUSHED; owner acceptance remains pending and is not a dependency.",
-    "scope": "Provider 缺失、超预算、队列失败和撤权后的失败闭合及恢复；真实隔离数据库/HTTP回归，Provider 仅离线合成，不真实调用外部服务。",
-    "formalTaskId": "AF-098",
-    "formalIdEvidence": ".artifacts/continuous/2026-11-01-to-G19/AF-098-baseline.json"
+    "dependency": "NEXT-05 and NEXT-10B are CODE_VERIFIED; NEXT-16 G16-04/AF-098 is now CODE_VERIFIED, COMMITTED_AND_PUSHED. Owner acceptance pending is not a dependency.",
+    "scope": "通用 Integration connector manifest、项目 scope、SecretRef 引用与服务端 allowlist；不包含客户业务实现，不连接第三方。",
+    "formalTaskId": null,
+    "formalIdEvidence": null
   },
-  "nextAuthorizedWork": "AF-098 已 CODE_VERIFIED，等待按任务标题进行隔离提交并快进推送；完成 Git 回读后再转到冻结队列 NEXT-17/G17-01，并先进行正式编号冲突扫描。",
+  "nextAuthorizedWork": "AF-098 已代码校验、按标题提交并快进推送，负责人统一验收仍待执行。按冻结队列继续 G17-01：先扫描正式 AF 编号、确认 NEXT-05/NEXT-10B/NEXT-16 的卡级依赖与 owner，再记录新基线。",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -8639,8 +8662,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-11-01T04:35:00+08:00",
-  "updatedAt": "2026-11-01T04:35:00+08:00",
+  "statusUpdatedAt": "2026-11-01T04:41:24+08:00",
+  "updatedAt": "2026-11-01T04:41:24+08:00",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -8657,11 +8680,11 @@
     "maxEffectiveEngineeringHoursPerCard": 4,
     "hardStop": "G19-00 completion or owner-input hard block",
     "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set.",
-    "currentCard": "G16-04/AF-098",
-    "cardStatus": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
-    "currentCardStartedAt": "2026-10-31T20:28:06.622Z",
-    "lastCompletedCard": "G16-02/AF-096 CODE_VERIFIED, COMMITTED_AND_PUSHED",
-    "lastCompletedAt": "2026-11-01T04:07:29+08:00"
+    "currentCard": "G17-01/FORMAL_ID_PENDING",
+    "cardStatus": "READY_FOR_FORMAL_ID_ASSIGNMENT",
+    "currentCardStartedAt": null,
+    "lastCompletedCard": "G16-04/AF-098 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+    "lastCompletedAt": "2026-11-01T04:41:24+08:00"
   },
   "recommendedNextBatchStatus": "AUTHORIZED_READY"
 }
