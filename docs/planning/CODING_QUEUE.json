@@ -673,20 +673,18 @@
   "nextAfterAuthorizedBatches": "Continue NEXT-12 through NEXT-19 in the authorized scope; stop after G19-00 and request owner inputs before any G19 implementation.",
   "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
   "activeRun": {
-    "batch": "NEXT-12",
+    "batch": "NEXT-13",
     "authorizedCards": [
-      "G14-01/AF-080",
-      "G14-02/AF-081",
-      "G14-03/AF-082"
+      "G5-01/AF-083"
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": null,
+    "currentCard": "G5-01/AF-083",
     "startedAt": "2026-10-31T00:53:15.577Z",
     "baseline": {
       "branch": "dev",
-      "head": "6fffbd78988c81f637952fddec1614f2e1db57c2",
-      "evidence": ".artifacts/continuous/2026-10-31-to-G19/baseline.json"
+      "head": "b51eb9874f667b6781a0679416ea1390465ea95c",
+      "evidence": ".artifacts/continuous/2026-10-31-to-G19/AF-083-baseline.json"
     },
     "writer": "Codex",
     "status": "IN_PROGRESS",
@@ -698,8 +696,8 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
-    "cardStatus": "GIT_CLOSEOUT_COMPLETE_OWNER_ACCEPTANCE_PENDING",
-    "currentCardStartedAt": "2026-10-31T02:08:31.225Z"
+    "cardStatus": "CODE_VERIFIED_AWAITING_GIT_CLOSEOUT",
+    "currentCardStartedAt": "2026-10-31T10:47:51+08:00"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -707,7 +705,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "NEXT-12 code verification, exact-title commit and fast-forward push are complete; owner acceptance remains pending. NEXT-13/G5-01 is next under the frozen continuous authorization; allocate a free AF ID before starting.",
+  "recommendedNextBatch": "NEXT-13 G5-01/AF-083 code verification passed; exact-title isolated commit and fast-forward push pending. NEXT-12 owner acceptance remains pending.",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -2296,6 +2294,49 @@
       "authorizedAt": "2026-10-31T00:53:15.577Z",
       "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
       "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
+    },
+    {
+      "id": "NEXT-13",
+      "taskAliases": [
+        "G5-01",
+        "G5-02",
+        "G5-03",
+        "G5-04"
+      ],
+      "status": "AUTHORIZED_IN_PROGRESS",
+      "estimateHours": {
+        "low": 8,
+        "high": 10
+      },
+      "dependsOn": [
+        "NEXT-03",
+        "NEXT-12"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "NEXT-13",
+      "authorizedAt": "2026-10-31T00:53:15.577Z",
+      "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
+      "formalTaskIds": {
+        "G5-01": "AF-083"
+      },
+      "executionProgress": {
+        "completed": [],
+        "current": "G5-01/AF-083",
+        "remaining": [
+          "G5-02",
+          "G5-03",
+          "G5-04"
+        ],
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
+        "codeVerified": [
+          "G5-01/AF-083"
+        ],
+        "gitCloseoutPending": [
+          "G5-01/AF-083"
+        ]
+      }
     }
   ],
   "automationState": {
@@ -6478,21 +6519,121 @@
         "remoteReadback": "16345009622394723c97f1d042f34e8e6f3fade9",
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
       }
+    },
+    {
+      "formalTaskId": "AF-083",
+      "alias": "G5-01",
+      "batch": "NEXT-13",
+      "title": "注册 API/DTO、身份去重和账号状态",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "负责人当前聊天明确批准连续执行冻结队列 NEXT-12 至 G19；本卡依赖 NEXT-03 与 NEXT-12 CODE_VERIFIED。",
+        "scope": [
+          "G5-01"
+        ],
+        "formalTaskId": "AF-083",
+        "prerequisites": [
+          "NEXT-03 CODE_VERIFIED",
+          "NEXT-12 CODE_VERIFIED"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-083.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "apps/api/src/client-auth (single customer identity/auth owner); existing Prisma MemberUser, ClientAuth modules and AuditLog",
+      "startedAt": "2026-10-31T10:47:51+08:00",
+      "baseline": {
+        "branch": "dev",
+        "head": "b51eb9874f667b6781a0679416ea1390465ea95c",
+        "evidence": ".artifacts/continuous/2026-10-31-to-G19/AF-083-baseline.json"
+      },
+      "verification": {
+        "status": "CODE_VERIFIED",
+        "checkedAt": "2026-10-31T11:00:09+08:00",
+        "command": "pnpm run verify:task -- AF-083",
+        "report": ".artifacts/verification/AF-083/run-lKe4Ri/report.json",
+        "exitCode": 0,
+        "prerequisites": [
+          {
+            "id": "registration-baseline-and-dependencies",
+            "exitCode": 0
+          },
+          {
+            "id": "test-database-target",
+            "exitCode": 0
+          },
+          {
+            "id": "api-build",
+            "exitCode": 0
+          }
+        ],
+        "steps": [
+          {
+            "id": "client-registration-postgresql-http",
+            "exitCode": 0,
+            "tests": 5,
+            "passed": 5,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "repository-lint",
+            "exitCode": 0
+          },
+          {
+            "id": "workspace-typecheck",
+            "exitCode": 0
+          },
+          {
+            "id": "tracked-diff-check",
+            "exitCode": 0
+          }
+        ],
+        "qualityGates": {
+          "apiBuild": 0,
+          "lint": 0,
+          "typecheck": 0,
+          "diffCheck": 0
+        },
+        "failedAttemptsRepaired": [
+          {
+            "report": ".artifacts/verification/AF-083/run-c92TWl/report.json",
+            "exitCode": 3,
+            "result": "Sandbox denied access to the repository-owned isolated PostgreSQL test socket with EPERM; reran the complete registered verification through the authorized local test path, exit 0."
+          }
+        ],
+        "summary": "Three prerequisites and four registered steps passed. Real isolated PostgreSQL deploy/status and Nest HTTP registration tests passed 5/5 with zero failed/skipped/todo. API build, repository lint, workspace typecheck and diff check exited 0. No Prisma schema changed; no real email/SMS was sent."
+      },
+      "inheritedPaths": [
+        "README.md",
+        "docs/current/CURRENT_STATE.md",
+        "docs/current/RELEASE_PROFILES.md",
+        "docs/execution/AF-081.md",
+        "docs/planning/AIJ_REMAINING_WORK_INDEX.md",
+        "docs/planning/CODING_QUEUE.json",
+        "docs/planning/REMAINING_WORKLOAD.md"
+      ],
+      "completedAt": "2026-10-31T11:00:09+08:00",
+      "git": {
+        "status": "PENDING_CARD_COMMIT_AND_PUSH",
+        "title": "注册 API/DTO、身份去重和账号状态",
+        "policy": "Isolated AF-083-only commit; fast-forward push after live origin/dev readback."
+      }
     }
   ],
   "nextCardCandidate": {
     "batch": "NEXT-13",
     "alias": "G5-01",
+    "formalTaskId": "AF-083",
     "title": "注册 API/DTO、身份去重和账号状态",
-    "status": "AUTHORIZED_READY",
+    "status": "CODE_VERIFIED_AWAITING_GIT_CLOSEOUT",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
     "dependency": "NEXT-03 and NEXT-12 CODE_VERIFIED; owner-acceptance states remain pending",
-    "formalTaskId": "ALLOCATE_AFTER_REGISTRY_CHECK",
     "scope": "Customer registration API/DTO and identity uniqueness/status using the existing ClientAuth owner.",
     "verification": "Real isolated PostgreSQL and HTTP success/rejection paths; no real message delivery.",
-    "gitStatus": "Commit and fast-forward push after registered verification and isolated staging."
+    "gitStatus": "AF-083 exact-title commit and fast-forward push pending."
   },
-  "nextAuthorizedWork": "NEXT-13/G5-01 is the next authorized card; confirm NEXT-03 and NEXT-12 CODE_VERIFIED, then allocate an unused formal AF ID before implementation. NEXT-12 owner acceptance remains pending.",
+  "nextAuthorizedWork": "G5-01/AF-083 CODE_VERIFIED; finish isolated exact-title commit and fast-forward push before assigning G5-02.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -6500,13 +6641,11 @@
     "ownerExplicitNoCommitOverrides": true
   },
   "formalTaskIdAssignments": {
-    "batch": "NEXT-12",
-    "assignedAt": "2026-10-31T00:53:15.577Z",
-    "source": "Owner continuous NEXT-12-to-G19 authorization; AF-080..082 confirmed free in queue/history/docs",
+    "batch": "NEXT-13",
+    "assignedAt": "2026-10-31T10:47:51+08:00",
+    "source": "负责人持续至G19授权；AF-083冲突扫描在开卡时为空。",
     "ids": {
-      "G14-01": "AF-080",
-      "G14-02": "AF-081",
-      "G14-03": "AF-082"
+      "G5-01": "AF-083"
     }
   },
   "ownerAcceptanceRecords": [
@@ -6613,10 +6752,18 @@
         "G14-02": "AF-081",
         "G14-03": "AF-082"
       }
+    },
+    {
+      "batch": "NEXT-13",
+      "assignedAt": "2026-10-31T10:47:51+08:00",
+      "source": "负责人持续至G19授权；AF-083冲突扫描通过。",
+      "ids": {
+        "G5-01": "AF-083"
+      }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T02:42:49Z",
-  "updatedAt": "2026-10-31T02:42:49Z",
+  "statusUpdatedAt": "2026-10-31T11:00:09+08:00",
+  "updatedAt": "2026-10-31T11:00:09+08:00",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",

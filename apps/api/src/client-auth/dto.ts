@@ -8,6 +8,16 @@ export class ClientLoginDto {
   @IsString() @Length(1, 72) password!: string;
 }
 
+// G5-01 registration accepts only customer identity fields. Verification delivery
+// and one-time token issuance belong to the following G5-02 card.
+export class ClientRegisterDto {
+  @Transform(({ value }: { value: unknown }) => typeof value === "string" ? value.trim().toLowerCase() : value)
+  @IsEmail() @MaxLength(254) email!: string;
+  @Transform(({ value }: { value: unknown }) => typeof value === "string" ? value.trim() : value)
+  @IsString() @Length(1, 50) @Matches(/\S/, { message: "nickname must not be blank" }) nickname!: string;
+  @IsString() @Matches(/^(?=.*[A-Za-z])(?=.*\d)[^\s]{8,72}$/, { message: "password must be 8-72 characters and include letters and numbers" }) password!: string;
+}
+
 const CLIENT_PASSWORD_POLICY = /^(?=.*[A-Za-z])(?=.*\d)[^\s]{8,72}$/;
 export class ClientPasswordChangeDto {
   @IsString() @Length(1, 72) currentPassword!: string;

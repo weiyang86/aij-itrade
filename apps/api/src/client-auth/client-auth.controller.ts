@@ -4,7 +4,7 @@ import type { ServerResponse } from "node:http";
 import { ClientAuthService } from "./client-auth.service";
 import { ClientAuthGuard } from "./client-auth.guard";
 import { clientCookieHeader, ClientRequest, expiredClientCookieHeader } from "./client-auth.security";
-import { ClientConsentUpdateDto, ClientLoginDto, ClientPasswordChangeDto } from "./dto";
+import { ClientConsentUpdateDto, ClientLoginDto, ClientPasswordChangeDto, ClientRegisterDto } from "./dto";
 
 @Controller("client/auth")
 export class ClientAuthController {
@@ -13,6 +13,11 @@ export class ClientAuthController {
   private assertSameOrigin(request: ClientRequest) {
     // Cookie-authenticated writes must reject cross-site requests; CORS alone is not an authorization check.
     if (request.headers.origin !== this.config.getOrThrow("webUrl") || request.headers["sec-fetch-site"] === "cross-site") throw new ForbiddenException("Invalid request origin");
+  }
+
+  @Post("register") @HttpCode(202) @Header("Cache-Control", "no-store")
+  register(@Body(new ValidationPipe({ expectedType: ClientRegisterDto, whitelist: true, forbidNonWhitelisted: true, transform: true })) body: object, @Req() request: ClientRequest) {
+    return this.auth.register(body as ClientRegisterDto, { ip: request.socket.remoteAddress || "unknown", userAgent: request.headers["user-agent"] || "unknown", correlationId: request.correlationId });
   }
 
   @Post("login") @HttpCode(200) @Header("Cache-Control", "no-store")

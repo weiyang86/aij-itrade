@@ -7,7 +7,7 @@ import * as bcrypt from "bcryptjs";
 import { randomBytes, randomUUID } from "node:crypto";
 import { readApplicationEnvironment } from "../../../../scripts/runtime-environment.cjs";
 import { PrismaService } from "../prisma/prisma.service";
-import { ClientConsentUpdateDto, ClientLoginDto, ClientPasswordChangeDto } from "./dto";
+import { ClientConsentUpdateDto, ClientLoginDto, ClientPasswordChangeDto, ClientRegisterDto } from "./dto";
 import { CLIENT_JWT_SERVICE, CLIENT_SESSION_SECONDS, ClientClaims, hashClientContext } from "./client-auth.security";
 
 const safeMember = { id: true, email: true, nickname: true } as const;
@@ -24,8 +24,8 @@ export class ClientAuthService {
   }
   private hash(scope: string, value: string) { return hashClientContext(this.rateSecret, this.config.getOrThrow("namespace"), scope, value); }
   private async ensureDatabase() { if (!(await this.prisma.readiness()).ready) throw new ServiceUnavailableException("Client authentication unavailable"); }
-  private audit(tx: Prisma.TransactionClient, action: "login" | "login_failed" | "login_rate_limited" | "logout" | "sessions_revoked" | "password_changed" | "password_change_failed" | "password_change_rate_limited" | "consent_changed" | "consent_withdrawn", memberId: string | undefined, correlationId?: string, path = "/api/client/auth/login") {
-    return tx.auditLog.create({ data: { module: "client-auth", action, status: ["login", "logout", "sessions_revoked", "password_changed", "consent_changed", "consent_withdrawn"].includes(action) ? "success" : "failed", resourceType: action.startsWith("consent_") ? "client_consent" : "member_auth", resourceId: memberId,
+  private audit(tx: Prisma.TransactionClient, action: "registration_requested" | "registration_rate_limited" | "login" | "login_failed" | "login_rate_limited" | "logout" | "sessions_revoked" | "password_changed" | "password_change_failed" | "password_change_rate_limited" | "consent_changed" | "consent_withdrawn", memberId: string | undefined, correlationId?: string, path = "/api/client/auth/login") {
+    return tx.auditLog.create({ data: { module: "client-auth", action, status: ["registration_requested", "login", "logout", "sessions_revoked", "password_changed", "consent_changed", "consent_withdrawn"].includes(action) ? "success" : "failed", resourceType: action.startsWith("consent_") ? "client_consent" : "member_auth", resourceId: memberId,
       path, method: action.startsWith("consent_") ? "PATCH" : "POST", requestSummary: { correlationId: correlationId || "unavailable" } } });
   }
   // Atomic reservations bound concurrent guesses; no plaintext identity/IP in rate buckets.
@@ -52,6 +52,42 @@ export class ClientAuthService {
   }
   private passwordChangeKeys(memberId: string, ip: string): RateKey[] {
     return [{ scope: "password_change_identity", keyHash: this.hash("password_change_identity", memberId), limit: 5 }, { scope: "password_change_ip", keyHash: this.hash("password_change_ip", ip), limit: 30 }];
+  }
+  async register(dto: ClientRegisterDto, context: LoginContext) {
+    const email = dto.email.trim().toLowerCase(), nickname = dto.nickname.trim();
+    if (Buffer.byteLength(dto.password, "utf8") > 72) throw new BadRequestException("Invalid request");
+    await this.ensureDatabase();
+    try {
+      if (!(await this.reserveKeys([{ scope: "registration_ip", keyHash: this.hash("registration_ip", context.ip), limit: 30 }]))) {
+        await this.prisma.$transaction(tx => this.audit(tx, "registration_rate_limited", undefined, context.correlationId, "/api/client/auth/register"));
+        throw new HttpException("Too many registration attempts", 429);
+      }
+      const passwordHash = await bcrypt.hash(dto.password, 12), namespace = this.config.getOrThrow("namespace");
+      await this.prisma.$transaction(async tx => {
+        const identityLock = `${namespace}:registration:${this.hash("register_identity", email)}`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${identityLock}, 0))`;
+        const existing = await tx.memberUser.findFirst({ where: { email: { equals: email, mode: "insensitive" } }, select: { id: true } });
+        const member = existing ? undefined : await tx.memberUser.create({
+          data: { email, nickname, passwordHash, passwordChangedAt: new Date(), status: "pending_verification", emailVerifiedAt: null },
+          select: { id: true }
+        });
+        // Duplicate and new identities produce the same public response. The audit
+        // row records only the generic event and correlation ID, never the email/IP.
+        await this.audit(tx, "registration_requested", member?.id ?? existing?.id, context.correlationId, "/api/client/auth/register");
+      });
+      return { accepted: true };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        // The transaction-level identity lock handles normal concurrency; this
+        // fallback still keeps a unique-index race indistinguishable to callers.
+        try {
+          await this.prisma.$transaction(tx => this.audit(tx, "registration_requested", undefined, context.correlationId, "/api/client/auth/register"));
+          return { accepted: true };
+        } catch { throw new ServiceUnavailableException("Client registration unavailable"); }
+      }
+      throw new ServiceUnavailableException("Client registration unavailable");
+    }
   }
   async login(dto: ClientLoginDto, context: LoginContext) {
     if (Buffer.byteLength(dto.password, "utf8") > 72) throw new BadRequestException("Invalid request");
