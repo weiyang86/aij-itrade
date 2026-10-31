@@ -4303,3 +4303,48 @@ taskRegistry["AF-097"] = {
     effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-098"] = {
+  title: "Provider 缺失、超预算、队列失败和撤权后的失败闭合及恢复",
+  prerequisites: [{
+    id: "g16-assignment-dependencies-and-baseline",
+    command: [process.execPath, "scripts/verification/ai-failure-recovery.preflight.mjs"],
+    files: ["scripts/verification/ai-failure-recovery.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-095.md", "docs/execution/AF-096.md", "docs/execution/AF-097.md", ".artifacts/continuous/2026-11-01-to-G19/AF-098-baseline.json"],
+    verification: ["AF-098 is the unique G16-04 assignment; AF-095/096/097 are code-verified, committed and pushed; owner acceptance remains pending; the frozen G16-04 scope and captured dev baseline are consistent"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Read-only validation of the repository-owned test PostgreSQL identity at 127.0.0.1:55433 before creating only an AF-098-owned random acceptance database; no dev/source database or unrelated service is modified"],
+    effects: { ...artifactOnly, writes: [".artifacts/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433"], testDatabase: true }
+  }],
+  steps: [{
+    id: "api-build", kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-execution-trace.service.ts", "apps/api/src/plugins/aij-ai/ai-trace-query.controller.ts", "apps/api/src/async-runtime/job.service.ts", "apps/api/src/rbac/permissions.service.ts", "apps/api/src/plugin-runtime/plugin-runtime-access.service.ts"],
+    verification: ["Production Nest build compiles the existing AI failure classification, RuntimeJob, Trace/Cost, current RBAC and plugin lifecycle owners; no duplicate service is introduced"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "ai-failure-recovery-http-db",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ai-failure-recovery.test.mjs"],
+    testFiles: ["scripts/verification/ai-failure-recovery.test.mjs"],
+    files: ["scripts/verification/ai-failure-recovery.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-execution-trace.service.ts", "apps/api/src/plugins/aij-ai/ai-trace-query.controller.ts", "apps/api/src/plugins/aij-ai/ai-trace-query.service.ts", "apps/api/src/async-runtime/job.service.ts", "apps/api/src/rbac/permissions.service.ts", "apps/api/src/plugin-runtime/plugin-runtime-access.service.ts"],
+    verification: ["Real isolated PostgreSQL and loopback Nest HTTP: missing Provider returns503 before enqueue; pre-enqueue budget denial returns429 with no job/trace; synthetic Provider failure persists retry/provider_error and only safe lastError then same job recovers on attempt2 with reported Cost; conflicting idempotency replay returns409 without replacing the job; trace query is 401/403/authorized, immediate DB permission revocation denies the still-valid JWT and restoring the synthetic grant restores reads; audit and API projection are redacted; no external Provider or paid model"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "test-owned Nest host on OS-selected ephemeral loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "repository-lint", kind: "check", command: ["pnpm", "run", "lint"],
+    files: ["scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/ai-failure-recovery.preflight.mjs", "scripts/verification/ai-failure-recovery.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository ESLint checks the task fixture, database/auth allowlists and AF-098 registration with zero warnings"], effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-execution-trace.service.ts", "apps/api/src/plugins/aij-ai/ai-trace-query.controller.ts", "apps/api/src/async-runtime/job.service.ts"],
+    verification: ["API and Web TypeScript workspaces typecheck the consumed AI/Runtime/RBAC/plugin owners"], effects: artifactOnly
+  }, {
+    id: "card-diff-check", kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/ai-failure-recovery.preflight.mjs", "scripts/verification/ai-failure-recovery.test.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-098.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["Diff-check passes for AF-098 tracked edits; inherited ordinary Git index/worktree changes remain excluded from the isolated card commit"], effects: artifactOnly
+  }]
+};
