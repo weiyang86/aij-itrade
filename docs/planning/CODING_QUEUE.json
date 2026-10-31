@@ -673,21 +673,21 @@
   "nextAfterAuthorizedBatches": "Continue NEXT-12 through NEXT-19 in the authorized scope; stop after G19-00 and request owner inputs before any G19 implementation.",
   "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
   "activeRun": {
-    "batch": "NEXT-15A",
+    "batch": "NEXT-15B",
     "authorizedCards": [
-      "G15-01/AF-091",
-      "G15-02/AF-092"
+      "G15-03/AF-093",
+      "G15-04/AF-094"
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": null,
-    "startedAt": "2026-10-31T17:26:18.917Z",
+    "currentCard": "G15-04/AF-094",
+    "startedAt": "2026-11-01T02:48:23+08:00",
     "baseline": {
       "branch": "dev",
-      "head": "74216954022bf702834e37c497999367a3d14191",
-      "originDevTrackingRef": "74216954022bf702834e37c497999367a3d14191",
-      "liveRemoteCheck": "VERIFIED_BEFORE_CARD",
-      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-092-baseline.json"
+      "head": "62479b1e61a24d31e9c0d80194ffc0b13769f060",
+      "originDevTrackingRef": "62479b1e61a24d31e9c0d80194ffc0b13769f060",
+      "liveRemoteCheck": "VERIFIED_BEFORE_AF094",
+      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-094-baseline.json"
     },
     "writer": "Codex",
     "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
@@ -699,10 +699,10 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
-    "currentCardStartedAt": "2026-10-31T17:42:00Z",
-    "cardStatus": "BATCH_COMPLETE_HANDOFF_PENDING",
-    "lastCompletedCard": "G15-02/AF-092 CODE_VERIFIED, COMMITTED_AND_PUSHED",
-    "lastCompletedAt": "2026-10-31T18:09:41+00:00",
+    "currentCardStartedAt": "2026-11-01T02:48:23+08:00",
+    "cardStatus": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
+    "lastCompletedCard": "G15-03/AF-093 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+    "lastCompletedAt": "2026-11-01T02:43:20+08:00",
     "gitCloseoutPending": []
   },
   "workflowPolicyUpdate": {
@@ -2212,7 +2212,7 @@
         "G15-03",
         "G15-04"
       ],
-      "status": "AUTHORIZED_IN_PROGRESS",
+      "status": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
       "estimateHours": {
         "low": 6,
         "high": 8
@@ -2226,7 +2226,7 @@
       "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
       "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
       "dependencyStatus": "NEXT-15A G15-01/AF-091 and G15-02/AF-092 are CODE_VERIFIED and committed/pushed; owner acceptance remains pending and is not a dependency for this authorized queue.",
-      "currentCard": "G15-04/AF-094 pending baseline"
+      "currentCard": "G15-04/AF-094 git closeout"
     },
     {
       "id": "NEXT-16",
@@ -7894,6 +7894,93 @@
         "ordinaryGitIndexSha256": "90839a90ccc59f7da0d18d230445a0324dbae82c587ae0944c958bd780797224"
       },
       "completedAt": "2026-10-31T18:40:53.783Z"
+    },
+    {
+      "formalTaskId": "AF-094",
+      "alias": "G15-04",
+      "batch": "NEXT-15B",
+      "title": "AI 成功/失败/重试/预算拒绝和持久化回归",
+      "status": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
+      "authorization": {
+        "source": "Owner-authorized continuous queue through G19; G15-04 follows G15-03 after its code verification and push.",
+        "scope": [
+          "G15-04"
+        ],
+        "formalTaskId": "AF-094",
+        "prerequisites": [
+          "G15-03/AF-093 CODE_VERIFIED and COMMITTED_AND_PUSHED; owner acceptance remains pending and is not a dependency"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-094.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "AI trace and Provider-reported cost remain owned by apps/api/src/plugins/aij-ai; RuntimeJob/RuntimeIdempotency, attempt, retry and queue state remain owned by apps/api/src/async-runtime. This card adds cross-owner regression coverage only, not a second service or ledger.",
+      "startedAt": "2026-11-01T02:48:23+08:00",
+      "baseline": {
+        "branch": "dev",
+        "head": "62479b1e61a24d31e9c0d80194ffc0b13769f060",
+        "originDevTrackingRef": "62479b1e61a24d31e9c0d80194ffc0b13769f060",
+        "liveRemoteCheck": "PASS_BEFORE_WRITE",
+        "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-094-baseline.json",
+        "inheritedStatusCount": 481,
+        "inheritedStatusSha256": "08778ff77a59f66cda458e7aa32aec1dccaeec828ce6a71a252224c14499cb05",
+        "ordinaryGitIndexSha256": "90839a90ccc59f7da0d18d230445a0324dbae82c587ae0944c958bd780797224"
+      },
+      "implementation": "Add real PostgreSQL/Nest HTTP regression for provider failure then retry success across durable RuntimeJob attempts, immutable per-attempt Trace/Cost, budget denial, idempotent replay and recovery after Prisma reconnect; use only an offline synthetic Provider.",
+      "verification": {
+        "status": "PASS",
+        "command": "pnpm run verify:task -- AF-094",
+        "exitCode": 0,
+        "report": ".artifacts/verification/AF-094/run-jNDj5y/report.json",
+        "summary": {
+          "prerequisites": 2,
+          "steps": 10,
+          "providerContract": {
+            "passed": 12,
+            "failed": 0
+          },
+          "asyncRuntimePostgresHttp": {
+            "passed": 6,
+            "failed": 0
+          },
+          "traceCostPostgresHttp": {
+            "passed": 7,
+            "failed": 0
+          },
+          "retryBudgetPostgresHttp": {
+            "passed": 5,
+            "failed": 0
+          },
+          "otherSteps": [
+            "Prisma validate",
+            "Prisma generate",
+            "API build",
+            "lint",
+            "typecheck",
+            "git diff --check"
+          ],
+          "otherStepExitCode": 0
+        },
+        "attempts": [
+          {
+            "report": ".artifacts/verification/AF-094/run-zxXKpt/report.json",
+            "exitCode": 1,
+            "reason": "new test imported AiBudgetExceededException from the wrong compiled module; corrected import to ai-provider.js and the complete rerun passed"
+          },
+          {
+            "report": ".artifacts/verification/AF-094/run-yYoKP6/report.json",
+            "exitCode": 3,
+            "reason": "sandbox loopback returned EPERM during the registered test DB identity check before task steps; complete rerun with authorized local loopback access passed"
+          }
+        ]
+      },
+      "git": {
+        "status": "PENDING_CARD_COMMIT_AND_FAST_FORWARD_PUSH",
+        "title": "AI 成功/失败/重试/预算拒绝和持久化回归",
+        "branch": "dev",
+        "baselineHead": "62479b1e61a24d31e9c0d80194ffc0b13769f060",
+        "originDevBaseline": "62479b1e61a24d31e9c0d80194ffc0b13769f060"
+      },
+      "completedAt": "2026-11-01T02:54:57+08:00"
     }
   ],
   "nextCardCandidate": {
@@ -7901,13 +7988,13 @@
     "alias": "G15-04",
     "formalTaskId": "AF-094",
     "title": "AI 成功/失败/重试/预算拒绝和持久化回归",
-    "status": "READY_PENDING_BASELINE",
+    "status": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
     "dependency": "NEXT-15B/G15-03 AF-093 is CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance remains pending and is not a dependency.",
     "scope": "Use an offline synthetic Provider with the real isolated PostgreSQL/AsyncRuntime owner to verify success, provider failure, retry, budget denial, Trace/Cost idempotency and persisted recovery; do not invoke a paid model.",
-    "gitStatus": "AF-093 pushed; capture the fresh AF-094 baseline before implementation."
+    "gitStatus": "AF-094 registration passed; exact-title card commit and fast-forward push pending."
   },
-  "nextAuthorizedWork": "G15-04/AF-094 is assigned after a clear formal-ID scan. Capture and save the fresh dev/origin/worktree baseline before writing; then register real DB/queue success and refusal paths.",
+  "nextAuthorizedWork": "G15-04/AF-094 passed the registered verification and is in exact-title commit/fast-forward push closeout; after remote SHA readback, collision-scan and begin the next queue card in dependency order.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -8133,8 +8220,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-11-01T02:43:20+08:00",
-  "updatedAt": "2026-11-01T02:43:20+08:00",
+  "statusUpdatedAt": "2026-11-01T02:59:01+08:00",
+  "updatedAt": "2026-11-01T02:59:01+08:00",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -8152,8 +8239,8 @@
     "hardStop": "G19-00 completion or owner-input hard block",
     "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set.",
     "currentCard": "G15-04/AF-094",
-    "cardStatus": "READY_PENDING_BASELINE",
-    "currentCardStartedAt": null,
+    "cardStatus": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
+    "currentCardStartedAt": "2026-11-01T02:48:23+08:00",
     "lastCompletedCard": "G15-03/AF-093 CODE_VERIFIED, COMMITTED_AND_PUSHED",
     "lastCompletedAt": "2026-11-01T02:43:20+08:00"
   },

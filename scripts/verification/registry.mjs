@@ -4024,3 +4024,98 @@ taskRegistry["AF-093"] = {
     effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-094"] = {
+  title: "AI 成功/失败/重试/预算拒绝和持久化回归",
+  prerequisites: [{
+    id: "g15-ai-trace-retry-assignment-and-dependencies",
+    command: [process.execPath, "scripts/verification/ai-trace-retry.preflight.mjs"],
+    files: ["scripts/verification/ai-trace-retry.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-093.md", ".artifacts/continuous/2026-11-01-to-G19/AF-094-baseline.json"],
+    verification: ["AF-094 is the unique G15-04 assignment; AF-093 is code-verified and pushed; owner acceptance remains pending and is not inferred"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Before database writes, verify the repository-owned isolated test PostgreSQL identity at 127.0.0.1:55433; no dev/source database or service shutdown"],
+    effects: { writes: [".artifacts/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433"], testDatabase: true, uniqueWriter: false }
+  }],
+  steps: [{
+    id: "prisma-validate",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+    files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+    verification: ["Existing AF-093 trace schema remains valid for regression tests"],
+    effects: { ...artifactOnly, writes: ["apps/api/node_modules/.prisma/", "node_modules/.prisma/"] }
+  }, {
+    id: "prisma-generate",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+    files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+    verification: ["Generate the existing client used by the actual PostgreSQL regression"],
+    effects: { ...artifactOnly, writes: ["apps/api/node_modules/.prisma/", "node_modules/.prisma/"] }
+  }, {
+    id: "api-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-execution-trace.service.ts", "apps/api/src/async-runtime/job.service.ts"],
+    verification: ["Production API compiles the shared queue/trace owners used by this card"],
+    effects: { ...artifactOnly, writes: ["apps/api/dist/"] }
+  }, {
+    id: "ai-provider-contract-regression",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ai-provider-contract.test.mjs"],
+    testFiles: ["scripts/verification/ai-provider-contract.test.mjs"],
+    files: ["scripts/verification/ai-provider-contract.test.mjs", "apps/api/src/plugins/aij-ai/ai-provider.ts"],
+    verification: ["Offline provider contract keeps invalid receipts, capabilities, SecretRef and budget rejection fail-closed"],
+    effects: artifactOnly
+  }, {
+    id: "ai-async-runtime-regression",
+    kind: "node-test",
+    timeoutMs: 720000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ai-async-execution.test.mjs"],
+    testFiles: ["scripts/verification/ai-async-execution.test.mjs"],
+    files: ["scripts/verification/ai-async-execution.test.mjs", "scripts/verification/runtime-fixture.mjs", "apps/api/src/async-runtime/job.service.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts"],
+    verification: ["Real isolated PostgreSQL/Nest HTTP regression preserves RuntimeJob timeout retry and per-attempt trace/cost state"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "test-owned Nest loopback host"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "ai-trace-cost-regression",
+    kind: "node-test",
+    timeoutMs: 900000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ai-trace-cost.test.mjs"],
+    testFiles: ["scripts/verification/ai-trace-cost.test.mjs"],
+    files: ["scripts/verification/ai-trace-cost.test.mjs", "scripts/verification/runtime-fixture.mjs", "apps/api/prisma/schema.prisma", "apps/api/src/plugins/aij-ai/ai-execution-trace.service.ts"],
+    verification: ["Real test database keeps trace redaction, provider-reported cost truth and immutable replay behavior"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "test-owned Nest loopback host"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "ai-trace-retry-postgresql-http",
+    kind: "node-test",
+    timeoutMs: 900000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ai-trace-retry.test.mjs"],
+    testFiles: ["scripts/verification/ai-trace-retry.test.mjs"],
+    files: ["scripts/verification/ai-trace-retry.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "apps/api/src/async-runtime/job.service.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-execution-trace.service.ts"],
+    verification: ["Actual task-owned PostgreSQL and Nest HTTP exercise provider failure, durable retry to attempt 2, one trace per attempt, provider cost idempotency, restart/reconnect recovery, budget denial before Provider invocation and synthetic credential redaction; no paid provider call"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "test-owned Nest HTTP host on OS-selected loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "repository-lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: ["scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/ai-trace-retry.preflight.mjs", "scripts/verification/ai-trace-retry.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository lint checks the acceptance allowlists, preflight, integration test and task registry"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/async-runtime/job.service.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-execution-trace.service.ts"],
+    verification: ["API production/test TypeScript and Web workspace typecheck complete"],
+    effects: artifactOnly
+  }, {
+    id: "card-diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/ai-trace-retry.preflight.mjs", "scripts/verification/ai-trace-retry.test.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-094.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["Changed AF-094 files have no whitespace errors; inherited staged/worktree changes are excluded from the task commit"],
+    effects: artifactOnly
+  }]
+};
