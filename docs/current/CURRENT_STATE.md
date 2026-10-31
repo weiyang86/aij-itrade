@@ -1,8 +1,8 @@
-## 最新状态：AF-088/G6-06 代码校验通过，Git 收尾待执行
+## 最新状态：AF-088/G6-06 代码校验通过，已提交并推送
 
-NEXT-14/G6-06「客户详情/状态管理，只消费已有客户管理 API」正式编号 AF-088，基线为 dev@71d1da489c5775b745e87a8fe5683c9fb752919b，开工时 live origin/dev 同 SHA。AF-087/G6-05 已完成真实校验、提交并推送；统一负责人验收/接收仍待执行。
+NEXT-14/G6-06「客户详情/状态管理，只消费已有客户管理 API」正式编号 AF-088，基线为 dev@71d1da489c5775b745e87a8fe5683c9fb752919b，开工时 live origin/dev 同 SHA。AF-088 已提交 6e1bf63209fe6b78901857ee38e9e25cc9c9417b，由 parent 71d1da489c5775b745e87a8fe5683c9fb752919b 快进推送至 origin/dev；推送前后端到端 readback SHA=6e1bf63209fe6b78901857ee38e9e25cc9c9417b。
 
-AF-088 已通过 pnpm run verify:task -- AF-088（4/4 有效断言，真实 test PostgreSQL/Admin HTTP/Next route、API/Web build、lint/typecheck/diff-check 全通过）。实现为只读客户详情抽屉和状态筛选，未新建客户状态写 API；ClientAuth 仍是唯一身份状态写 owner。逐卡 commit/push 待执行；人工统一验收、AF-025-A 和其他既有接收状态保持原值。
+AF-088 已通过 pnpm run verify:task -- AF-088（4/4 有效断言，真实 test PostgreSQL/Admin HTTP/Next route、API/Web build、lint/typecheck/diff-check 全通过）。实现为只读客户详情抽屉和状态筛选，未新建客户状态写 API；ClientAuth 仍是唯一身份状态写 owner。负责人统一验收/接收、AF-025-A 和其他既有接收状态保持原值。下一候选 G6-07，正式编号尚未分配，须先做新一轮冲突扫描。
 
 ---
 # 当前执行状态（2026-10-31 NEXT-14 / G6-05）

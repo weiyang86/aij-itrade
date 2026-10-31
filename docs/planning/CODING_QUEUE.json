@@ -7448,10 +7448,19 @@
         ]
       },
       "git": {
-        "status": "PENDING_CARD_COMMIT_AND_PUSH",
+        "status": "COMMITTED_AND_PUSHED",
         "commitTitle": "客户详情/状态管理，只消费已有客户管理 API",
-        "commit": null,
-        "push": null
+        "commit": "6e1bf63209fe6b78901857ee38e9e25cc9c9417b",
+        "parent": "71d1da489c5775b745e87a8fe5683c9fb752919b",
+        "pushCommand": "git push origin dev:dev",
+        "pushExitCode": 0,
+        "remote": "origin/dev",
+        "remoteReadbackCommand": "git ls-remote origin refs/heads/dev",
+        "remoteReadbackExitCode": 0,
+        "remoteReadbackSha": "6e1bf63209fe6b78901857ee38e9e25cc9c9417b",
+        "forcePush": false,
+        "pushedAt": "2026-10-31T15:58:00Z",
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
       }
     }
   ],
@@ -7460,13 +7469,13 @@
     "alias": "G6-07",
     "formalTaskId": null,
     "title": "会话与同意查询、受控撤销、敏感操作重新认证和审计",
-    "status": "WAITING_FOR_G6_06_GIT_CLOSEOUT",
+    "status": "READY_PENDING_FORMAL_ID_SCAN",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
-    "dependency": "G6-05/AF-087 and G6-06/AF-088 CODE_VERIFIED; AF-088 must be committed and pushed",
+    "dependency": "G6-05/AF-087 and G6-06/AF-088 CODE_VERIFIED, COMMITTED_AND_PUSHED",
     "scope": "Admin session/consent query and scoped revocation; re-authentication and audit; ClientAuth remains state owner.",
-    "gitStatus": "Assign formal ID after G6-06 closeout and fresh collision scan."
+    "gitStatus": "AF-088 pushed; run a fresh formal ID collision scan, then baseline and owner check before assigning G6-07."
   },
-  "nextAuthorizedWork": "AF-088 is CODE_VERIFIED; complete the isolated card commit and fast-forward push, then collision-scan and baseline G6-07.",
+  "nextAuthorizedWork": "AF-088 is CODE_VERIFIED, committed as 6e1bf63209fe6b78901857ee38e9e25cc9c9417b and fast-forward pushed/read back at origin/dev. Next: collision-scan and baseline G6-07; formal ID not yet assigned.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -7644,8 +7653,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T15:54:48.458Z",
-  "updatedAt": "2026-10-31T15:54:48.458Z",
+  "statusUpdatedAt": "2026-10-31T15:58:00Z",
+  "updatedAt": "2026-10-31T15:58:00Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
