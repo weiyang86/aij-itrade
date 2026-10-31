@@ -1,22 +1,12 @@
 # 当前执行状态（2026-11-01 NEXT-16 / G16-03 / AF-097）
 
-## 最新状态：AF-097 代码校验通过，等待 Git 收尾
+## 最新状态：AF-097 已代码校验、提交并推送
 
-AF-096 已按队列标题提交并快进推送到 origin/dev 的 c5309dc941b9241cc97373d0992fc397d4b3c876。AF-097「角色拒绝、预算限制、插件关停和端到端组合回归」的 pnpm run verify:task -- AF-097 最终 exit 0，报告 .artifacts/verification/AF-097/run-A9xN2o/report.json：前置2/2、步骤5/5，真实 PostgreSQL/Nest HTTP 组合用例5/5；API build、lint、typecheck、diff-check 均 exit 0，无 skip/todo。首次沙箱目标连接 EPERM 和首次重复 RuntimeRegistry 注册失败均已记录并修复后完整重跑通过。
+AF-097「角色拒绝、预算限制、插件关停和端到端组合回归」的 pnpm run verify:task -- AF-097 最终 exit 0，报告 .artifacts/verification/AF-097/run-KUdsYN/report.json：前置 2/2、步骤 5/5，真实 PostgreSQL/Nest HTTP 组合用例 5/5；API build、lint、typecheck、diff-check 均 exit 0，无 skip/todo。首次沙箱目标连接 EPERM 和第一次重复 RuntimeRegistry 注册失败均有记录，并在修复后完整重跑通过。
 
-AF-097 复用 aij-ai、AsyncRuntime、PluginRuntime、RBAC、AiExecutionTrace/Cost 和 AuditLog 既有 owner；离线合成 Provider 验证成功成本、预算拒绝不调用 Provider、插件停用失败闭合、权限拒绝和脱敏审计。无 Schema/迁移、正式 API 或页面变更。本机隔离 test PostgreSQL 写入仅为本卡合成验收库；轻企源和数据库未访问，固定开发端口未启停，真实 Provider 未调用。
+AF-097 复用 aij-ai、AsyncRuntime、PluginRuntime、RBAC、AiExecutionTrace/Cost 和 AuditLog 既有 owner；离线合成 Provider 验证成功成本、预算拒绝不调用 Provider、插件停用失败闭合、权限拒绝和脱敏审计。无 Schema/迁移、生产 API 或页面变更。仅写本卡本地 test 合成验收库；轻企源/数据库未访问，固定开发端口未启停，没有真实 Provider 调用。
 
-AF-097 仍需按队列任务名完成本地卡片提交和 fast-forward 推送；负责人统一验收/接收仍为 PENDING_UNIFIED_OWNER_CHECK，不得从代码通过、提交或推送推断验收。基线与继承状态见 .artifacts/continuous/2026-11-01-to-G19/AF-097-baseline.json。下一卡 G16-04 需等 AF-097 Git 收尾完成后再开始。
-
-# 当前执行状态（2026-11-01 NEXT-16 / G16-03 / AF-097）
-
-## 最新状态：AF-097 代码校验通过，等待 Git 收尾
-
-AF-096 已按队列标题提交并快进推送到 origin/dev 的 c5309dc941b9241cc97373d0992fc397d4b3c876。AF-097「角色拒绝、预算限制、插件关停和端到端组合回归」的 pnpm run verify:task -- AF-097 最终 exit 0，报告 .artifacts/verification/AF-097/run-KUdsYN/report.json：前置2/2、步骤5/5，真实 PostgreSQL/Nest HTTP 组合用例5/5；API build、lint、typecheck、diff-check 均 exit 0，无 skip/todo。初次沙箱目标连接 EPERM 和第一次重复 RuntimeRegistry 注册失败均有记录，并在修复后完整重跑通过。
-
-AF-097 复用 aij-ai、AsyncRuntime、PluginRuntime、RBAC、AiExecutionTrace/Cost 和 AuditLog 既有 owner；离线合成 Provider 验证成功成本、预算拒绝不调用 Provider、插件停用失败闭合、权限拒绝和脱敏审计。无 Schema/迁移、正式 API 或页面变更。本机隔离 test PostgreSQL 写入仅为本卡合成验收库；轻企源和数据库未访问，固定开发端口未启停，真实 Provider 未调用。
-
-AF-097 仍需按队列任务名完成本地卡片提交和 fast-forward 推送；负责人统一验收/接收仍为 PENDING_UNIFIED_OWNER_CHECK，不得从代码通过、提交或推送推断验收。基线与继承状态见 .artifacts/continuous/2026-11-01-to-G19/AF-097-baseline.json。下一卡 G16-04 需等 AF-097 Git 收尾完成后再开始。
+本卡按队列标题提交 39eac77626717719751005a91e36e337ba726dbd（父提交 c5309dc941b9241cc97373d0992fc397d4b3c876），fast-forward 推送后 live origin/dev 回读同一 SHA；负责人统一验收/接收仍为 PENDING_UNIFIED_OWNER_CHECK。继承工作区与普通 Git index 保留。下一候选 G16-04「Provider 缺失、超预算、队列失败和撤权后的失败闭合及恢复」，正式 AF 编号待扫描。
 
 # 当前执行状态（2026-11-01 NEXT-16 / G16-02 / AF-096）
 
