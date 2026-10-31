@@ -18,6 +18,15 @@ export class ClientRegisterDto {
   @IsString() @Matches(/^(?=.*[A-Za-z])(?=.*\d)[^\s]{8,72}$/, { message: "password must be 8-72 characters and include letters and numbers" }) password!: string;
 }
 
+export class ClientEmailVerificationRequestDto {
+  @Transform(({ value }: { value: unknown }) => typeof value === "string" ? value.trim().toLowerCase() : value)
+  @IsEmail() @MaxLength(254) email!: string;
+}
+
+export class ClientEmailVerificationConfirmDto {
+  @IsString() @Matches(/^[A-Za-z0-9_-]{40,100}$/) token!: string;
+}
+
 const CLIENT_PASSWORD_POLICY = /^(?=.*[A-Za-z])(?=.*\d)[^\s]{8,72}$/;
 export class ClientPasswordChangeDto {
   @IsString() @Length(1, 72) currentPassword!: string;

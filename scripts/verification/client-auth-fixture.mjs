@@ -25,11 +25,19 @@ function localJson(id, name, create, task = clientTask) {
   return { file, value };
 }
 export function clientKeys(id, task = clientTask) {
-  return localJson(id, "client-keys.json", () => ({ CLIENT_JWT_SECRET: randomBytes(32).toString("hex"), CLIENT_AUTH_RATE_LIMIT_SECRET: randomBytes(32).toString("hex") }), task);
+  const keys = localJson(id, "client-keys.json", () => ({ CLIENT_JWT_SECRET: randomBytes(32).toString("hex"), CLIENT_AUTH_RATE_LIMIT_SECRET: randomBytes(32).toString("hex"), CLIENT_AUTH_TOKEN_SECRET: randomBytes(32).toString("hex") }), task);
+  // Existing ignored fixtures are augmented once; never rotate a previously
+  // written acceptance secret implicitly.
+  if (typeof keys.value.CLIENT_AUTH_TOKEN_SECRET !== "string" || keys.value.CLIENT_AUTH_TOKEN_SECRET.length < 32) {
+    keys.value.CLIENT_AUTH_TOKEN_SECRET = randomBytes(32).toString("hex");
+    writeFileSync(keys.file, JSON.stringify(keys.value, null, 2) + "\n", { mode: 0o600 });
+  }
+  return keys;
 }
 export function clientEnvironment(id, task = clientTask) {
   const keys = authKeys(id, task), client = clientKeys(id, task);
-  return { ...authEnvironment(id, keys.secret, task), CLIENT_AUTH_ENABLED: "true", CLIENT_JWT_SECRET: client.value.CLIENT_JWT_SECRET, CLIENT_AUTH_RATE_LIMIT_SECRET: client.value.CLIENT_AUTH_RATE_LIMIT_SECRET };
+  return { ...authEnvironment(id, keys.secret, task), CLIENT_AUTH_ENABLED: "true", CLIENT_JWT_SECRET: client.value.CLIENT_JWT_SECRET,
+    CLIENT_AUTH_RATE_LIMIT_SECRET: client.value.CLIENT_AUTH_RATE_LIMIT_SECRET, CLIENT_AUTH_TOKEN_SECRET: client.value.CLIENT_AUTH_TOKEN_SECRET };
 }
 export async function prepareClientFixture(id, task = clientTask, { fileManagement = false, menuManagement = false } = {}) {
   const lease = acceptanceRecord("test", id); assert.equal(lease.task, task);

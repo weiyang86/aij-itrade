@@ -675,16 +675,16 @@
   "activeRun": {
     "batch": "NEXT-13",
     "authorizedCards": [
-      "G5-01/AF-083"
+      "G5-02/AF-084"
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": null,
+    "currentCard": "G5-02/AF-084",
     "startedAt": "2026-10-31T00:53:15.577Z",
     "baseline": {
       "branch": "dev",
-      "head": "b51eb9874f667b6781a0679416ea1390465ea95c",
-      "evidence": ".artifacts/continuous/2026-10-31-to-G19/AF-083-baseline.json"
+      "head": "808d9a9e458a36d59b72d9fa1a45d3756b9b804a",
+      "evidence": ".artifacts/continuous/2026-10-31-to-G19/AF-084-baseline.json"
     },
     "writer": "Codex",
     "status": "IN_PROGRESS",
@@ -696,8 +696,8 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
-    "cardStatus": "GIT_CLOSEOUT_COMPLETE_OWNER_ACCEPTANCE_PENDING",
-    "currentCardStartedAt": "2026-10-31T10:47:51+08:00"
+    "cardStatus": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
+    "currentCardStartedAt": "2026-10-31T07:52:15.931Z"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -2089,24 +2089,27 @@
       "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
       "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
       "formalTaskIds": {
-        "G5-01": "AF-083"
+        "G5-01": "AF-083",
+        "G5-02": "AF-084"
       },
       "executionProgress": {
         "completed": [
           "G5-01/AF-083"
         ],
-        "current": null,
+        "current": "G5-02/AF-084",
         "remaining": [
-          "G5-02",
           "G5-03",
           "G5-04"
         ],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
         "codeVerified": [
-          "G5-01/AF-083"
+          "G5-01/AF-083",
+          "G5-02/AF-084"
         ],
-        "gitCloseoutPending": []
+        "gitCloseoutPending": [
+          "G5-02/AF-084"
+        ]
       }
     },
     {
@@ -6646,21 +6649,167 @@
         "fastForwardOnly": true,
         "forcePush": false
       }
+    },
+    {
+      "formalTaskId": "AF-084",
+      "alias": "G5-02",
+      "batch": "NEXT-13",
+      "title": "一次性验证令牌：用途、哈希、有效期、限流和账号枚举防护",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "负责人已批准按冻结队列持续推进至G19；本卡依赖G5-01/AF-083与NEXT-12 CODE_VERIFIED。",
+        "scope": [
+          "G5-02"
+        ],
+        "formalTaskId": "AF-084",
+        "prerequisites": [
+          "G5-01/AF-083 CODE_VERIFIED",
+          "NEXT-12 CODE_VERIFIED"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-084.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "apps/api/src/client-auth (single customer identity/token owner); existing ClientAuthOneTimeToken, ClientAuthRateBucket, AuditLog and notification test port",
+      "startedAt": "2026-10-31T07:52:15.931Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "808d9a9e458a36d59b72d9fa1a45d3756b9b804a",
+        "originDevTracking": "808d9a9e458a36d59b72d9fa1a45d3756b9b804a",
+        "evidence": ".artifacts/continuous/2026-10-31-to-G19/AF-084-baseline.json"
+      },
+      "verification": {
+        "status": "CODE_VERIFIED",
+        "checkedAt": "2026-10-31T08:11:58.397Z",
+        "command": "pnpm run verify:task -- AF-084",
+        "report": ".artifacts/verification/AF-084/run-YejTwi/report.json",
+        "exitCode": 0,
+        "prerequisites": [
+          {
+            "id": "verification-baseline-and-dependencies",
+            "exitCode": 0
+          },
+          {
+            "id": "test-database-target",
+            "exitCode": 0
+          }
+        ],
+        "steps": [
+          {
+            "id": "api-build",
+            "exitCode": 0
+          },
+          {
+            "id": "client-auth-token-configuration",
+            "exitCode": 0,
+            "tests": 3,
+            "passed": 3,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "client-registration-postgresql-http-regression",
+            "exitCode": 0,
+            "tests": 5,
+            "passed": 5,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "client-verification-postgresql-http",
+            "exitCode": 0,
+            "tests": 8,
+            "passed": 8,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "id": "repository-lint",
+            "exitCode": 0
+          },
+          {
+            "id": "workspace-typecheck",
+            "exitCode": 0
+          },
+          {
+            "id": "tracked-diff-check",
+            "exitCode": 0
+          }
+        ],
+        "effectiveTests": {
+          "tests": 16,
+          "passed": 16,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "qualityGates": {
+          "apiBuild": 0,
+          "lint": 0,
+          "typecheck": 0,
+          "diffCheck": 0
+        },
+        "failedAttemptsRepaired": [
+          {
+            "report": ".artifacts/verification/AF-084/run-ZDpizQ/report.json",
+            "exitCode": 2,
+            "result": "Runner correctly blocked because the required execution record did not yet exist; created it and reran."
+          },
+          {
+            "report": ".artifacts/verification/AF-084/run-7wr6w9/report.json",
+            "exitCode": 3,
+            "result": "Sandbox denied access to the repository-owned test database socket (EPERM); no target was changed. Re-ran through the authorized local isolated path."
+          },
+          {
+            "report": ".artifacts/verification/AF-084/run-7srH8a/report.json",
+            "exitCode": 1,
+            "result": "An unrelated registered regression attempted fixed port 3656 while an inherited listener occupied it; removed that unrelated fixed-port step and used OS-selected loopback ports for AF-084."
+          },
+          {
+            "report": ".artifacts/verification/AF-084/run-AOa2eL/report.json",
+            "exitCode": 1,
+            "result": "Corrected synthetic login credential lookup to read only the ignored local credential file and excluded the intentionally expired row from the active-token assertion."
+          }
+        ],
+        "summary": "Two prerequisites and seven registered steps passed. Real isolated PostgreSQL and Nest HTTP verification passed 16/16 tests; API build, lint, typecheck and diff check exited 0. No Prisma schema changed and no real email/message was sent.",
+        "keyAssertions": [
+          "Generic 202 response does not reveal unknown or verified account status",
+          "Purpose/namespace-bound HMAC token persists without raw token and expires in 30 minutes",
+          "Reissue revokes prior token; expired, replayed, malformed and wrong-project confirmation requests reject",
+          "Concurrent confirmation consumes token once; successful confirmation activates pending member",
+          "Request/confirm rate limits persist only HMAC identity keys",
+          "Audit and HTTP responses do not expose raw token, email or secret",
+          "Production refuses the in-memory test notification adapter; no external provider call"
+        ]
+      },
+      "inheritedPaths": [
+        "README.md",
+        "docs/current/CURRENT_STATE.md",
+        "docs/current/RELEASE_PROFILES.md",
+        "docs/execution/AF-081.md",
+        "docs/planning/AIJ_REMAINING_WORK_INDEX.md",
+        "docs/planning/CODING_QUEUE.json",
+        "docs/planning/REMAINING_WORKLOAD.md"
+      ],
+      "finishedAt": "2026-10-31T08:11:58.397Z",
+      "completedAt": "2026-10-31T08:11:58.397Z"
     }
   ],
   "nextCardCandidate": {
     "batch": "NEXT-13",
     "alias": "G5-02",
-    "formalTaskId": "ALLOCATE_AFTER_REGISTRY_CHECK",
+    "formalTaskId": "AF-084",
     "title": "一次性验证令牌：用途、哈希、有效期、限流和账号枚举防护",
-    "status": "AUTHORIZED_READY",
+    "status": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
-    "dependency": "G5-01/AF-083 CODE_VERIFIED; owner acceptance remains pending",
-    "scope": "ClientAuth-owned one-time verification token flow; continue with G5-02 scope only.",
-    "verification": "Real isolated PostgreSQL and HTTP success/rejection paths for valid, expired, replayed, wrong-purpose and rate-limited token flows.",
-    "gitStatus": "Allocate AF ID after a registry collision scan; commit/push this card after registered verification."
+    "dependency": "G5-01/AF-083 and NEXT-12 CODE_VERIFIED; owner acceptance remains pending",
+    "scope": "ClientAuth email-verification request/confirm; HMAC-only namespaced token, persisted rate limiting, generic enumeration-safe response; no password recovery or live provider.",
+    "verification": "Real isolated PostgreSQL and HTTP success/rejection for valid, expired, replayed, wrong-project, concurrent-consume, unknown-email and rate-limited flows.",
+    "gitStatus": "AF-084 registered verification passed; card-only commit and fast-forward push are pending."
   },
-  "nextAuthorizedWork": "G5-02: one-time verification token purpose/hash/expiry/rate limit and account-enumeration protection; allocate an unused formal AF ID after registry scan.",
+  "nextAuthorizedWork": "G5-02/AF-084: code verification passed; finish card-only commit/push, then continue G5-03 after checking its formal ID and dependencies.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -6670,9 +6819,10 @@
   "formalTaskIdAssignments": {
     "batch": "NEXT-13",
     "assignedAt": "2026-10-31T10:47:51+08:00",
-    "source": "负责人持续至G19授权；AF-083冲突扫描在开卡时为空。",
+    "source": "负责人持续至G19授权；AF-084编号冲突扫描为空，NEXT-13/G5-01与NEXT-12均CODE_VERIFIED。",
     "ids": {
-      "G5-01": "AF-083"
+      "G5-01": "AF-083",
+      "G5-02": "AF-084"
     }
   },
   "ownerAcceptanceRecords": [
@@ -6787,10 +6937,18 @@
       "ids": {
         "G5-01": "AF-083"
       }
+    },
+    {
+      "batch": "NEXT-13",
+      "assignedAt": "2026-10-31T07:52:15.931Z",
+      "source": "负责人持续至G19授权；AF-084编号冲突扫描为空，NEXT-13/G5-01与NEXT-12均CODE_VERIFIED。",
+      "ids": {
+        "G5-02": "AF-084"
+      }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T11:02:00+08:00",
-  "updatedAt": "2026-10-31T11:02:00+08:00",
+  "statusUpdatedAt": "2026-10-31T08:11:58.397Z",
+  "updatedAt": "2026-10-31T08:11:58.397Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",

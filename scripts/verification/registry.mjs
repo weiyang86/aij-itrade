@@ -3259,3 +3259,61 @@ taskRegistry["AF-083"] = {
     verification: ["AF-083 tracked patch has no whitespace errors; planning and prior acceptance diffs remain excluded from the card-only commit"], effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-084"] = {
+  title: "一次性验证令牌：用途、哈希、有效期、限流和账号枚举防护",
+  prerequisites: [{
+    id: "verification-baseline-and-dependencies",
+    command: [process.execPath, "scripts/verification/client-verification.preflight.mjs"],
+    files: ["scripts/verification/client-verification.preflight.mjs", "docs/planning/CODING_QUEUE.json", ".artifacts/continuous/2026-10-31-to-G19/queue-start.json", ".artifacts/continuous/2026-10-31-to-G19/AF-084-baseline.json", "docs/execution/AF-083.md"],
+    verification: ["Frozen queue scope and unique G5-02/AF-084 assignment match the saved dev baseline; G5-01/AF-083 and NEXT-12 dependencies are CODE_VERIFIED; owner acceptance remains pending"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Before isolated test database writes, validate repository-owned PostgreSQL identity at 127.0.0.1:55433; no dev/source database fallback or service stop"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433"], testDatabase: true, uniqueWriter: false }
+  }],
+  steps: [{
+    id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/client-auth/client-auth.controller.ts", "apps/api/src/client-auth/client-auth.service.ts", "apps/api/src/client-auth/client-auth-notification.adapter.ts", "apps/api/src/client-auth/client-auth.module.ts", "apps/api/src/client-auth/client-auth.security.ts", "apps/api/src/client-auth/dto.ts"],
+    verification: ["Nest builds the real anonymous email verification endpoints, service, HMAC/token utilities and fail-closed notification adapter before HTTP tests import apps/api/dist"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "client-auth-token-configuration", kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/client-auth-configuration.test.mjs"],
+    testFiles: ["scripts/verification/client-auth-configuration.test.mjs"],
+    files: ["scripts/verification/client-auth-configuration.test.mjs", "scripts/runtime-environment.cjs"],
+    verification: ["Client authentication requires three independent non-template JWT, rate-limit and one-time-token secrets; missing, weak, shared and cross-environment values reject; disabled capability does not require them"],
+    effects: artifactOnly
+  }, {
+    id: "client-registration-postgresql-http-regression", kind: "node-test", timeoutMs: 420000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/client-registration.test.mjs"],
+    testFiles: ["scripts/verification/client-registration.test.mjs"],
+    files: ["scripts/verification/client-registration.test.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/database/seed.mjs", "scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "apps/api/src/client-auth/client-auth.controller.ts", "apps/api/src/client-auth/client-auth.service.ts"],
+    verification: ["Real PostgreSQL/Nest HTTP registration regression still passes after the separate one-time-token secret becomes required; generated auth fixtures use independent synthetic secrets and pending identities still cannot log in; no live provider call"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433", "owned API hosts on OS-selected loopback ports"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "client-verification-postgresql-http", kind: "node-test", timeoutMs: 420000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/client-verification.test.mjs"],
+    testFiles: ["scripts/verification/client-verification.test.mjs"],
+    files: ["scripts/verification/client-verification.test.mjs", "scripts/verification/client-verification.preflight.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/database/seed.mjs", "scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "apps/api/prisma/schema.prisma", "apps/api/src/client-auth/client-auth.controller.ts", "apps/api/src/client-auth/client-auth.service.ts", "apps/api/src/client-auth/client-auth-notification.adapter.ts", "apps/api/src/client-auth/client-auth.security.ts", "apps/api/src/client-auth/dto.ts"],
+    verification: ["Real isolated PostgreSQL and Nest HTTP: disabled delivery creates no token; known/unknown requests share generic 202; HMAC-only namespace-purpose token expires in 30 minutes; reissue revokes old token; wrong-project/expired/replayed/malformed requests reject; concurrent consume succeeds once; request and confirmation limits persist only HMAC identities; verified member can log in; audit/HTTP contain no raw token or PII; test adapter is rejected in production; no real email is sent"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433", "owned AF-084 Nest HTTP hosts on OS-selected loopback ports"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "repository-lint", kind: "check", command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/client-auth/client-auth.controller.ts", "apps/api/src/client-auth/client-auth.service.ts", "apps/api/src/client-auth/client-auth-notification.adapter.ts", "apps/api/src/client-auth/client-auth.module.ts", "apps/api/src/client-auth/client-auth.security.ts", "apps/api/src/client-auth/dto.ts", "scripts/database/connection.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/client-auth-configuration.test.mjs", "scripts/verification/client-verification.preflight.mjs", "scripts/verification/client-verification.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository ESLint runs over the actual AF-084 API, database allowlist, runtime config, fixture and registered tests with zero warnings/errors"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/client-auth/client-auth.controller.ts", "apps/api/src/client-auth/client-auth.service.ts", "apps/api/src/client-auth/client-auth-notification.adapter.ts", "apps/api/src/client-auth/client-auth.module.ts", "apps/api/src/client-auth/client-auth.security.ts", "apps/api/src/client-auth/dto.ts"],
+    verification: ["API production/test TypeScript and Web workspace typecheck pass"], effects: artifactOnly
+  }, {
+    id: "tracked-diff-check", kind: "check", command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["apps/api/src/client-auth/client-auth.controller.ts", "apps/api/src/client-auth/client-auth.service.ts", "apps/api/src/client-auth/client-auth-notification.adapter.ts", "apps/api/src/client-auth/client-auth.module.ts", "apps/api/src/client-auth/client-auth.security.ts", "apps/api/src/client-auth/dto.ts", "scripts/database/connection.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/client-auth-configuration.test.mjs", "scripts/verification/client-verification.preflight.mjs", "scripts/verification/client-verification.test.mjs", "scripts/verification/registry.mjs", "docs/development/CLIENT_AUTHENTICATION.md", "docs/execution/AF-084.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["AF-084 tracked patch has no whitespace errors; inherited planning/current-state changes remain excluded from the card-only commit"],
+    effects: artifactOnly
+  }]
+};

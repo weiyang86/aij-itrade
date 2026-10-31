@@ -1,4 +1,14 @@
-# 当前执行状态（2026-10-31 NEXT-12 / AF-081）
+# 当前执行状态（2026-10-31 NEXT-13 / AF-084）
+
+## 最新状态：AF-084 一次性验证令牌已代码验证
+
+NEXT-13 / G5-02 / AF-084 已实现并通过注册校验。`pnpm run verify:task -- AF-084` 最终 exit 0，证据 `.artifacts/verification/AF-084/run-YejTwi/report.json`：16 个有效测试、0 failed/skipped/todo，覆盖实际隔离 PostgreSQL 与 Nest HTTP、用途/项目隔离、过期/重放/并发消费、限流、匿名账号枚举防护、去敏审计；API build、lint、typecheck、diff check 均 exit 0。无 Prisma schema/migration 变更；没有配置或调用真实邮件 Provider，真实投递未验收。详细执行和失败修复记录见 [AF-084](../execution/AF-084.md)。负责人统一验收/接收仍待执行；代码通过不代表接收。
+
+开卡基线为 `dev @ 808d9a9e458a36d59b72d9fa1a45d3756b9b804a`。继承的 README、RELEASE_PROFILES、AF-081、剩余工作索引、队列等差异已保留。3655/3656 有继承服务且未停止；AF-084 使用 OS 临时 loopback 端口。仅本库 test PostgreSQL 上创建隔离 AF-084 合成验收库；轻企仓库/数据库未连接。提交/推送状态以 AF-084 执行记录及队列为准。
+
+此处之后的既有正文为历史状态快照，保留供审计；其中旧的“当前卡”不覆盖本节。
+
+# 历史状态快照（2026-10-31 NEXT-12 / AF-081）
 
 ## 最新状态：AF-080/G14-01 已代码验证、提交并推送；AF-081 当前
 

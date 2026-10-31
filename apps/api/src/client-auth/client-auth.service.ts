@@ -7,8 +7,9 @@ import * as bcrypt from "bcryptjs";
 import { randomBytes, randomUUID } from "node:crypto";
 import { readApplicationEnvironment } from "../../../../scripts/runtime-environment.cjs";
 import { PrismaService } from "../prisma/prisma.service";
-import { ClientConsentUpdateDto, ClientLoginDto, ClientPasswordChangeDto, ClientRegisterDto } from "./dto";
-import { CLIENT_JWT_SERVICE, CLIENT_SESSION_SECONDS, ClientClaims, hashClientContext } from "./client-auth.security";
+import { ClientConsentUpdateDto, ClientEmailVerificationRequestDto, ClientLoginDto, ClientPasswordChangeDto, ClientRegisterDto } from "./dto";
+import { CLIENT_JWT_SERVICE, CLIENT_SESSION_SECONDS, ClientClaims, createClientOneTimeToken, hashClientContext, hashClientOneTimeToken } from "./client-auth.security";
+import { ClientAuthNotificationAdapter } from "./client-auth-notification.adapter";
 
 const safeMember = { id: true, email: true, nickname: true } as const;
 type LoginContext = { ip: string; userAgent: string; correlationId?: string };
@@ -17,15 +18,20 @@ type RateKey = { scope: string; keyHash: string; limit: number };
 export class ClientAuthService {
   private readonly dummyHash = bcrypt.hash(randomBytes(32).toString("hex"), 12);
   private readonly rateSecret: string;
-  constructor(private readonly prisma: PrismaService, @Inject(CLIENT_JWT_SERVICE) private readonly jwt: JwtService, private readonly config: ConfigService) {
-    const secret = readApplicationEnvironment().CLIENT_AUTH_RATE_LIMIT_SECRET;
-    if (!secret) throw new Error("CLIENT_AUTH_RATE_LIMIT_SECRET is required");
-    this.rateSecret = secret;
+  private readonly tokenSecret: string;
+  constructor(private readonly prisma: PrismaService, @Inject(CLIENT_JWT_SERVICE) private readonly jwt: JwtService, private readonly config: ConfigService,
+    private readonly notifications: ClientAuthNotificationAdapter) {
+    const environment = readApplicationEnvironment();
+    const rateSecret = environment.CLIENT_AUTH_RATE_LIMIT_SECRET, tokenSecret = environment.CLIENT_AUTH_TOKEN_SECRET;
+    if (!rateSecret) throw new Error("CLIENT_AUTH_RATE_LIMIT_SECRET is required");
+    if (!tokenSecret) throw new Error("CLIENT_AUTH_TOKEN_SECRET is required");
+    this.rateSecret = rateSecret;
+    this.tokenSecret = tokenSecret;
   }
   private hash(scope: string, value: string) { return hashClientContext(this.rateSecret, this.config.getOrThrow("namespace"), scope, value); }
   private async ensureDatabase() { if (!(await this.prisma.readiness()).ready) throw new ServiceUnavailableException("Client authentication unavailable"); }
-  private audit(tx: Prisma.TransactionClient, action: "registration_requested" | "registration_rate_limited" | "login" | "login_failed" | "login_rate_limited" | "logout" | "sessions_revoked" | "password_changed" | "password_change_failed" | "password_change_rate_limited" | "consent_changed" | "consent_withdrawn", memberId: string | undefined, correlationId?: string, path = "/api/client/auth/login") {
-    return tx.auditLog.create({ data: { module: "client-auth", action, status: ["registration_requested", "login", "logout", "sessions_revoked", "password_changed", "consent_changed", "consent_withdrawn"].includes(action) ? "success" : "failed", resourceType: action.startsWith("consent_") ? "client_consent" : "member_auth", resourceId: memberId,
+  private audit(tx: Prisma.TransactionClient, action: "registration_requested" | "registration_rate_limited" | "verification_requested" | "verification_rate_limited" | "verification_failed" | "email_verified" | "login" | "login_failed" | "login_rate_limited" | "logout" | "sessions_revoked" | "password_changed" | "password_change_failed" | "password_change_rate_limited" | "consent_changed" | "consent_withdrawn", memberId: string | undefined, correlationId?: string, path = "/api/client/auth/login") {
+    return tx.auditLog.create({ data: { module: "client-auth", action, status: ["registration_requested", "verification_requested", "email_verified", "login", "logout", "sessions_revoked", "password_changed", "consent_changed", "consent_withdrawn"].includes(action) ? "success" : "failed", resourceType: action.startsWith("consent_") ? "client_consent" : "member_auth", resourceId: memberId,
       path, method: action.startsWith("consent_") ? "PATCH" : "POST", requestSummary: { correlationId: correlationId || "unavailable" } } });
   }
   // Atomic reservations bound concurrent guesses; no plaintext identity/IP in rate buckets.
@@ -89,6 +95,113 @@ export class ClientAuthService {
       throw new ServiceUnavailableException("Client registration unavailable");
     }
   }
+
+  private emailVerificationPurpose(namespace: string) {
+    return `client-email-verification:${namespace}`;
+  }
+
+  async requestEmailVerification(dto: ClientEmailVerificationRequestDto, context: LoginContext) {
+    const email = dto.email.trim().toLowerCase();
+    await this.ensureDatabase();
+    try {
+      const namespace = this.config.getOrThrow("namespace");
+      const rateAllowed = await this.reserveKeys([
+        { scope: "verification_request_identity", keyHash: this.hash("verification_request_identity", email), limit: 5 },
+        { scope: "verification_request_ip", keyHash: this.hash("verification_request_ip", context.ip), limit: 30 }
+      ]);
+      if (!rateAllowed) {
+        await this.prisma.$transaction(tx => this.audit(tx, "verification_rate_limited", undefined, context.correlationId, "/api/client/auth/email/verification/request"));
+        throw new HttpException("Too many verification requests", 429);
+      }
+      const member = await this.prisma.memberUser.findFirst({
+        where: { email: { equals: email, mode: "insensitive" }, status: { in: ["pending_verification", "active"] }, emailVerifiedAt: null, deletedAt: null },
+        select: { id: true, email: true }
+      });
+      // Unknown, already-verified and unavailable-delivery accounts share the
+      // same response. No token row is created unless a trusted adapter exists.
+      if (!member || !member.email || !this.notifications.available) return { accepted: true };
+
+      const purpose = this.emailVerificationPurpose(namespace), token = createClientOneTimeToken();
+      const now = new Date(), expiresAt = new Date(now.getTime() + 30 * 60 * 1000);
+      const created = await this.prisma.$transaction(async tx => {
+        const lockKey = `${namespace}:email-verification:${member.id}`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
+        const current = await tx.memberUser.findFirst({ where: { id: member.id, status: { in: ["pending_verification", "active"] }, emailVerifiedAt: null, deletedAt: null }, select: { id: true } });
+        if (!current) return false;
+        await tx.clientAuthOneTimeToken.updateMany({
+          where: { memberId: member.id, purpose, consumedAt: null, revokedAt: null, deletedAt: null },
+          data: { revokedAt: now }
+        });
+        await tx.clientAuthOneTimeToken.create({
+          data: { memberId: member.id, purpose, tokenHash: hashClientOneTimeToken(this.tokenSecret, purpose, token), expiresAt }
+        });
+        await this.audit(tx, "verification_requested", member.id, context.correlationId, "/api/client/auth/email/verification/request");
+        return true;
+      });
+      if (!created) return { accepted: true };
+      try {
+        const delivered = await this.notifications.deliver({ memberId: member.id, email: member.email, token, expiresAt });
+        if (delivered === "accepted") return { accepted: true };
+      } catch {
+        // Do not expose delivery state or identity existence through this endpoint.
+      }
+      await this.prisma.clientAuthOneTimeToken.updateMany({
+        where: { memberId: member.id, purpose, tokenHash: hashClientOneTimeToken(this.tokenSecret, purpose, token), consumedAt: null, revokedAt: null, deletedAt: null },
+        data: { revokedAt: new Date() }
+      });
+      return { accepted: true };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException("Client verification unavailable");
+    }
+  }
+
+  async confirmEmailVerification(rawToken: string, context: Pick<LoginContext, "ip" | "correlationId">) {
+    if (typeof rawToken !== "string" || !/^[A-Za-z0-9_-]{40,100}$/.test(rawToken)) throw new BadRequestException("Invalid or expired verification token");
+    await this.ensureDatabase();
+    try {
+      const namespace = this.config.getOrThrow("namespace"), purpose = this.emailVerificationPurpose(namespace);
+      const tokenHash = hashClientOneTimeToken(this.tokenSecret, purpose, rawToken);
+      const allowed = await this.reserveKeys([
+        { scope: "verification_confirm_token", keyHash: this.hash("verification_confirm_token", tokenHash), limit: 5 },
+        { scope: "verification_confirm_ip", keyHash: this.hash("verification_confirm_ip", context.ip), limit: 30 }
+      ]);
+      if (!allowed) {
+        await this.prisma.$transaction(tx => this.audit(tx, "verification_rate_limited", undefined, context.correlationId, "/api/client/auth/email/verification/confirm"));
+        throw new HttpException("Too many verification attempts", 429);
+      }
+      const token = await this.prisma.clientAuthOneTimeToken.findUnique({ where: { tokenHash }, select: { id: true, memberId: true, purpose: true, expiresAt: true, consumedAt: true, revokedAt: true, deletedAt: true } });
+      const now = new Date();
+      if (!token || token.purpose !== purpose || token.deletedAt || token.revokedAt || token.consumedAt || token.expiresAt <= now) {
+        throw new BadRequestException("Invalid or expired verification token");
+      }
+      await this.prisma.$transaction(async tx => {
+        const claimed = await tx.clientAuthOneTimeToken.updateMany({
+          where: { id: token.id, memberId: token.memberId, purpose, consumedAt: null, revokedAt: null, deletedAt: null, expiresAt: { gt: now } },
+          data: { consumedAt: now }
+        });
+        if (claimed.count !== 1) throw new BadRequestException("Invalid or expired verification token");
+        const activated = await tx.memberUser.updateMany({
+          where: { id: token.memberId, status: { in: ["pending_verification", "active"] }, emailVerifiedAt: null, deletedAt: null },
+          data: { status: "active", emailVerifiedAt: now }
+        });
+        if (activated.count !== 1) throw new BadRequestException("Invalid or expired verification token");
+        await this.audit(tx, "email_verified", token.memberId, context.correlationId, "/api/client/auth/email/verification/confirm");
+      });
+      return { verified: true };
+    } catch (error) {
+      if (error instanceof BadRequestException) {
+        try {
+          await this.prisma.$transaction(tx => this.audit(tx, "verification_failed", undefined, context.correlationId, "/api/client/auth/email/verification/confirm"));
+        } catch {
+          throw new ServiceUnavailableException("Client verification unavailable");
+        }
+      }
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException("Client verification unavailable");
+    }
+  }
+
   async login(dto: ClientLoginDto, context: LoginContext) {
     if (Buffer.byteLength(dto.password, "utf8") > 72) throw new BadRequestException("Invalid request");
     await this.ensureDatabase();

@@ -11,6 +11,10 @@
 | `PATCH /api/client/auth/password` | 要求当前密码重认证；成功更新账号级密码与 tokenVersion，撤销该会员所有旧项目会话、清 Cookie，并按哈希键限流。 | ClientAuth + MemberUser + ClientAuthRateBucket；[AF-040](../execution/AF-040.md) |
 | `GET /api/client/auth/consents` | 只返回当前客户和当前服务端 namespace 的每类最新同意记录；匿名请求拒绝。 | ClientAuth + ClientConsentRecord；[AF-041](../execution/AF-041.md) |
 | `PATCH /api/client/auth/consents` | 当前客户同源写入。相同状态/版本/digest 幂等；新版本与撤回追加历史，source 和时间由服务端产生。 | ClientAuth + ClientConsentRecord + AuditLog；[AF-041](../execution/AF-041.md) |
+| `POST /api/client/auth/email/verification/request` | 匿名邮箱验证请求；未知账号、已验证账号和无法投递时均返回相同 `202 { accepted: true }`。只有显式配置可用通知适配器时才签发随机令牌。 | ClientAuth + ClientAuthOneTimeToken + ClientAuthRateBucket + AuditLog；[AF-084](../execution/AF-084.md) |
+| `POST /api/client/auth/email/verification/confirm` | 匿名确认；令牌绑定当前项目/环境用途，30 分钟过期、一次消费；无效/过期/撤销/重放返回通用 `400`，限流返回 `429`。成功设置 `emailVerifiedAt` 并激活待验证账号。 | ClientAuth + MemberUser + ClientAuthOneTimeToken + ClientAuthRateBucket + AuditLog；[AF-084](../execution/AF-084.md) |
+
+AF-084 复用既有 `ClientAuthOneTimeToken`，数据库只保存独立服务端 `CLIENT_AUTH_TOKEN_SECRET` 生成的 HMAC-SHA256 摘要；审计和 HTTP 响应不包含明文令牌。该密钥在 `CLIENT_AUTH_ENABLED=true` 时必填，需与客户 JWT 和限流密钥独立。通知适配器默认关闭；目前只有显式 `CLIENT_AUTH_NOTIFICATION_ADAPTER=test` 的内存验收适配器，生产环境拒绝该模式。真实邮件/短信适配器仍未接入，不能据此宣称已投递或人工验证闭环完成。
 
 同意接口当前只校验并记录客户端呈交的版本号与 digest，未匹配服务端权威文案目录。因此它记录版本化同意状态，但不能独立证明客户端展示了哪个具体文案或声称满足法律合规。业务项目在真实收集同意前必须提供已批准文案目录并由 UI 使用对应版本/digest。账号注册、密码找回、导出、注销和 Workspace 租户 API 仍未实现。
 
@@ -30,7 +34,7 @@
 | 客户Guard | `GET /api/client/auth/me`只接收本项目唯一合法Cookie；强制签名/HS256/issuer/audience/client用途/项目/环境/iat/exp/必填sessionId/tokenVersion；每次查DB成员和会话归属、状态、未撤销/未删除、签发/过期时间，返回当前安全member字段 |
 | Cookie | `COOKIE_PREFIX + _client_session`；host-only、不设Domain，HttpOnly、SameSite=Strict、Path=/api/client、Max-Age=604800；NODE_ENV=production增加Secure。JSON不返回Token，拒绝重复Cookie/旧产品Cookie/Bearer/query Token；没有localStorage消费 |
 | issuer / audience | 客户issuer=`JWT_ISSUER + :client`；audience=`urn:aij:<projectId>:<APP_ENV>:client`；与管理员issuer/audience分开，Token还绑定projectId/environment。没有默认/原产品issuer |
-| 凭据 | 独立服务端CLIENT_JWT_SECRET和CLIENT_AUTH_RATE_LIMIT_SECRET；启用时必须32+字符、非模板、与显式配置的管理员/其他用途及DB密码不同。未用单次令牌/通知key不要求配置；不得放进NEXT_PUBLIC |
+| 凭据 | 独立服务端CLIENT_JWT_SECRET、CLIENT_AUTH_RATE_LIMIT_SECRET和CLIENT_AUTH_TOKEN_SECRET；客户认证启用时三者均须32+字符、非模板且互不复用，不得放进NEXT_PUBLIC。 |
 | 持久化 | 复用本库唯一Prisma与AF-007五模型，不改Schema/两迁移；会话只存ID、归属、状态和时间，JWT不存数据库/日志。IP/设备保存namespace HMAC与固定摘要，不保存原始UA/IP；email只在Member和本人安全响应中使用 |
 | 登录限流 | 既有ClientAuthRateBucket，事务advisory lock预留次数；同identity每15分钟5次、同直连socket IP每15分钟30次，第6/31次429；成功仅清identity计数，IP总量仍限制。Bucket只存HMAC；代理/IP策略留部署任务 |
 | 审计 / 错误 | 既有AuditLog保存client-auth/login、login_failed、login_rate_limited、成员资源ID和关联ID，不存邮箱/凭据/完整Token。现有管理员审计投影只识别这些固定元数据，关联ID仍隐藏；安全错误与管理员共用唯一AuthErrorsModule，400/401/403/429/503及no-store不回显原错误 |

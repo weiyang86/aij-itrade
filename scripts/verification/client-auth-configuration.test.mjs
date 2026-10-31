@@ -5,9 +5,9 @@ import environment from "../runtime-environment.cjs";
 import { parseArguments, runTask } from "./runner.mjs";
 
 const base = () => ({ CLIENT_AUTH_ENABLED: "true", DATABASE_ENABLED: "true", APP_ENV: "test", NODE_ENV: "test",
-  CLIENT_JWT_SECRET: randomBytes(32).toString("hex"), CLIENT_AUTH_RATE_LIMIT_SECRET: randomBytes(32).toString("hex"),
+  CLIENT_JWT_SECRET: randomBytes(32).toString("hex"), CLIENT_AUTH_RATE_LIMIT_SECRET: randomBytes(32).toString("hex"), CLIENT_AUTH_TOKEN_SECRET: randomBytes(32).toString("hex"),
   TEST_DATABASE_URL: "postgresql://aij_foundation_test:" + randomBytes(32).toString("hex") + "@127.0.0.1:55433/aij_foundation_test" });
-test("client-only opt-in requires its two keys and protected DB, not unused administrator/reset keys", () => {
+test("client-only opt-in requires three independent auth/token keys and protected DB, not unused administrator keys", () => {
   const input = base(), config = environment.loadRuntimeEnvironment(input);
   assert.equal(config.capabilities.clientAuth, true); assert.equal(config.capabilities.auth, false);
   assert.equal(config.clientSessionCookie, "aij_foundation_test_client_session");
@@ -16,12 +16,14 @@ test("client-only opt-in requires its two keys and protected DB, not unused admi
   assert.throws(() => environment.loadRuntimeEnvironment({ ...input, CLIENT_AUTH_ENABLED: "yes" }), /CLIENT_AUTH_ENABLED/);
   assert.doesNotThrow(() => environment.loadRuntimeEnvironment({ CLIENT_AUTH_ENABLED: "false", CLIENT_JWT_SECRET: "template", CLIENT_AUTH_RATE_LIMIT_SECRET: "" }));
 });
-test("client keys reject missing/template/weak/shared keys and cross-environment identity", () => {
+test("client JWT, rate-limit and one-time-token keys reject missing/template/weak/shared keys and cross-environment identity", () => {
   const input = base();
-  for (const key of ["CLIENT_JWT_SECRET", "CLIENT_AUTH_RATE_LIMIT_SECRET"]) for (const value of [undefined, "", "dev-client-secret-change-me", "a".repeat(64)]) {
+  for (const key of ["CLIENT_JWT_SECRET", "CLIENT_AUTH_RATE_LIMIT_SECRET", "CLIENT_AUTH_TOKEN_SECRET"]) for (const value of [undefined, "", "dev-client-secret-change-me", "a".repeat(64)]) {
     assert.throws(() => environment.loadRuntimeEnvironment({ ...input, [key]: value }), e => e.message.includes(key) && (!value || !e.message.includes(value)));
   }
   assert.throws(() => environment.loadRuntimeEnvironment({ ...input, CLIENT_AUTH_RATE_LIMIT_SECRET: input.CLIENT_JWT_SECRET }), /reuse/);
+  assert.throws(() => environment.loadRuntimeEnvironment({ ...input, CLIENT_AUTH_TOKEN_SECRET: input.CLIENT_JWT_SECRET }), /reuse/);
+  assert.throws(() => environment.loadRuntimeEnvironment({ ...input, CLIENT_AUTH_TOKEN_SECRET: input.CLIENT_AUTH_RATE_LIMIT_SECRET }), /reuse/);
   assert.throws(() => environment.loadRuntimeEnvironment({ ...input, AUTH_ENABLED: "true", JWT_SECRET: input.CLIENT_JWT_SECRET }), /reuse/);
   for (const issuer of ["qingqi-api", "urn:aij:other:test:api", "urn:aij:aij-foundation:development:api"]) assert.throws(() => environment.loadRuntimeEnvironment({ ...input, JWT_ISSUER: issuer }));
   assert.throws(() => environment.loadRuntimeEnvironment({ ...input, TEST_DATABASE_URL: "", DATABASE_URL: input.TEST_DATABASE_URL }));

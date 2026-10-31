@@ -5,6 +5,7 @@ import { readApplicationEnvironment } from "../../../../scripts/runtime-environm
 import { AuthErrorsModule } from "../auth/auth-errors.module";
 import { ClientAuthController } from "./client-auth.controller";
 import { ClientAuthGuard } from "./client-auth.guard";
+import { ClientAuthNotificationAdapter } from "./client-auth-notification.adapter";
 import { ClientAuthService } from "./client-auth.service";
 import { CLIENT_JWT_SERVICE, CLIENT_SESSION_SECONDS, clientAudience, clientIssuer } from "./client-auth.security";
 
@@ -19,7 +20,7 @@ import { CLIENT_JWT_SERVICE, CLIENT_SESSION_SECONDS, clientAudience, clientIssue
       return new JwtService({ secret, signOptions: { algorithm: "HS256", expiresIn: CLIENT_SESSION_SECONDS, issuer, audience },
         verifyOptions: { algorithms: ["HS256"], issuer, audience } });
     } },
-    ClientAuthService, ClientAuthGuard
+    ClientAuthService, ClientAuthGuard, ClientAuthNotificationAdapter
   ],
   exports: [CLIENT_JWT_SERVICE, ClientAuthService, ClientAuthGuard]
 })
