@@ -1,14 +1,15 @@
 # 当前执行状态（2026-11-01 NEXT-17 / G17-02 / AF-100）
 
-## AF-100 已代码校验，Git 关闭进行中
+## AF-100 已代码校验、提交并推送
 
 AF-100「webhook 签名验证、时间窗、防重放和幂等入站记录」的 `pnpm run verify:task -- AF-100` 最终 exit 0，报告 `.artifacts/verification/AF-100/run-s4ceUr/report.json`：前置 2/2、步骤 9/9；签名单测、真实 PostgreSQL/Nest HTTP 与 AF-099 回归共 16/16 通过，失败/跳过/todo 均为 0；Prisma validate/generate、API build、lint、typecheck、diff-check 全 exit 0。失败尝试与修复见 [AF-100 执行记录](../execution/AF-100.md)。
 
 IntegrationCenter 负责唯一 webhook 入站账本，SecretCenter 负责 SecretRef 解析。新增原始 body HMAC-SHA256、五分钟时间窗、project/connector 上下文绑定、防重放幂等入账；只存 payload digest，不存请求 body、签名或密钥。新增 ConnectorInboundEvent schema/迁移，仅在本库隔离 test PostgreSQL 的随机验收库应用。没有页面变更或第三方 live 调用。
 
-AF-100 当前等待按队列标题提交及 origin/dev 快进推送。负责人统一验收/接收保持 `PENDING_UNIFIED_OWNER_CHECK`。本卡未触碰轻企仓库/数据库，未启动或停止 3655/3656，也未使用 reset/drop/down-v 或清卷。AF-099 及更早的负责人验收历史保持原样。
+AF-100 按队列标题提交 `a2b9bd20b1bf1fb8dde51eaba78a869e2e71a4d1`（父 `02ac4bc001834d4a60329f7b4c4dafb83bf0cc42`），`git push origin dev:dev` exit 0；推送后 origin/dev 回读相同 SHA。负责人统一验收/接收保持 `PENDING_UNIFIED_OWNER_CHECK`。G17-03 为下一卡，正式编号将在新一轮冲突扫描后分配。本卡未触碰轻企仓库/数据库，未启动或停止 3655/3656，也未使用 reset/drop/down-v 或清卷。AF-099 及更早的负责人验收历史保持原样。
 
 ---
+
 
 # 当前执行状态（2026-11-01 NEXT-17 / G17-01 / AF-099）
 
