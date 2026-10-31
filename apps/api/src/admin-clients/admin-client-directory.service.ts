@@ -1,11 +1,14 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
-import { CLIENT_DIRECTORY_READ_PERMISSION } from "../../../../scripts/client-directory-policy.cjs";
+import { CLIENT_DIRECTORY_READ_PERMISSION, CLIENT_SESSION_REVOKE_PERMISSION } from "../../../../scripts/client-directory-policy.cjs";
+import { AuthService } from "../auth/auth.service";
+import type { AdminSessionClaims } from "../auth/auth.types";
+import { ClientAuthService } from "../client-auth/client-auth.service";
 import { ManagementAccessService } from "../rbac/management-access.service";
 import { PermissionsService } from "../rbac/permissions.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { AdminClientDirectoryQueryDto } from "./admin-client-directory.dto";
+import { AdminClientDirectoryQueryDto, AdminClientHistoryQueryDto } from "./admin-client-directory.dto";
 
 type LatestConsent = { memberId: string; consentType: string; granted: boolean; textVersion: string; capturedAt: Date };
 const memberSelect = { id: true, email: true, nickname: true, status: true, emailVerifiedAt: true, createdAt: true, lastLoginAt: true } as const;
@@ -23,8 +26,20 @@ export class AdminClientDirectoryService {
     private readonly prisma: PrismaService,
     private readonly access: ManagementAccessService,
     private readonly permissions: PermissionsService,
-    private readonly config: ConfigService
+    private readonly config: ConfigService,
+    private readonly auth: AuthService,
+    private readonly clientAuth: ClientAuthService
   ) {}
+
+  private async ensureScopedMember(tx: Prisma.TransactionClient, memberId: string, namespace: string) {
+    const purposes = [`client-email-verification:${namespace}`, `client-password-reset:${namespace}`];
+    const member = await tx.memberUser.findFirst({ where: { id: memberId, deletedAt: null, OR: [
+      { authSessions: { some: { namespace, deletedAt: null } } },
+      { consentRecords: { some: { namespace, deletedAt: null } } },
+      { authTokens: { some: { purpose: { in: purposes }, deletedAt: null } } }
+    ] }, select: { id: true } });
+    if (!member) throw new NotFoundException("Client not found");
+  }
 
   list(query: AdminClientDirectoryQueryDto, operatorId: string) {
     const namespace = this.config.getOrThrow<string>("namespace");
@@ -94,5 +109,51 @@ export class AdminClientDirectoryService {
         pageSize
       };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 5000 }));
+  }
+
+  listSessions(memberId: string, query: AdminClientHistoryQueryDto, operatorId: string) {
+    const namespace = this.config.getOrThrow<string>("namespace"), page = query.page ?? 1, pageSize = query.pageSize ?? 20;
+    return this.access.database(() => this.prisma.$transaction(async tx => {
+      await this.permissions.authorizeInTransaction(tx, operatorId, [CLIENT_DIRECTORY_READ_PERMISSION]);
+      await this.ensureScopedMember(tx, memberId, namespace);
+      const where = { memberId, namespace, deletedAt: null };
+      const [rows, total] = await Promise.all([
+        tx.clientAuthSession.findMany({ where, orderBy: [{ issuedAt: "desc" }, { id: "desc" }], skip: (page - 1) * pageSize, take: pageSize,
+          select: { id: true, status: true, issuedAt: true, expiresAt: true, lastSeenAt: true, revokedAt: true, revokeReason: true } }),
+        tx.clientAuthSession.count({ where })
+      ]);
+      const now = new Date();
+      const safeReasons = new Set(["client_logout", "client_logout_all", "password_changed", "password_reset", "admin_revoked"]);
+      return { items: rows.map(row => ({ id: row.id,
+        status: row.revokedAt || row.status !== "active" ? "revoked" : row.expiresAt <= now ? "expired" : "active",
+        issuedAt: row.issuedAt, expiresAt: row.expiresAt, lastSeenAt: row.lastSeenAt, revokedAt: row.revokedAt,
+        revokeReason: row.revokeReason === null ? null : safeReasons.has(row.revokeReason) ? row.revokeReason : "other" })), total, page, pageSize };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 5000 }));
+  }
+
+  listConsents(memberId: string, query: AdminClientHistoryQueryDto, operatorId: string) {
+    const namespace = this.config.getOrThrow<string>("namespace"), page = query.page ?? 1, pageSize = query.pageSize ?? 20;
+    return this.access.database(() => this.prisma.$transaction(async tx => {
+      await this.permissions.authorizeInTransaction(tx, operatorId, [CLIENT_DIRECTORY_READ_PERMISSION]);
+      await this.ensureScopedMember(tx, memberId, namespace);
+      const where = { memberId, namespace, deletedAt: null };
+      const [rows, total] = await Promise.all([
+        tx.clientConsentRecord.findMany({ where, orderBy: [{ capturedAt: "desc" }, { id: "desc" }], skip: (page - 1) * pageSize, take: pageSize,
+          select: { id: true, consentType: true, granted: true, textVersion: true, source: true, capturedAt: true } }),
+        tx.clientConsentRecord.count({ where })
+      ]);
+      return { items: rows.map(row => ({ id: row.id, consentType: row.consentType, granted: row.granted, textVersion: row.textVersion,
+        source: row.source === "client_settings_api" ? row.source : "other", capturedAt: row.capturedAt })), total, page, pageSize };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 5000 }));
+  }
+
+  revokeSession(memberId: string, sessionId: string, operatorId: string, claims: AdminSessionClaims, currentPassword: string, correlationId?: string) {
+    return this.access.write(operatorId, [CLIENT_DIRECTORY_READ_PERMISSION, CLIENT_SESSION_REVOKE_PERMISSION], async (tx, actor) => {
+      const reauthenticated = await this.auth.reauthenticateClientSessionActionInTransaction(tx, claims, currentPassword, correlationId);
+      if (!reauthenticated) return { reauthenticated: false as const };
+      await this.ensureScopedMember(tx, memberId, this.config.getOrThrow<string>("namespace"));
+      const result = await this.clientAuth.revokeSessionByAdministratorInTransaction(tx, { memberId, sessionId, operatorId: actor.id, correlationId });
+      return { reauthenticated: true as const, ...result };
+    });
   }
 }

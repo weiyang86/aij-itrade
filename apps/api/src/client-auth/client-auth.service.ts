@@ -1,5 +1,5 @@
 // Source ClientAuth login/createSession/Guard/rate-bucket mechanisms, adapted to AIJ owner.
-import { BadRequestException, ConflictException, HttpException, Inject, Injectable, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ConflictException, HttpException, Inject, Injectable, NotFoundException, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import { Prisma } from "@prisma/client";
@@ -408,6 +408,19 @@ export class ClientAuthService {
       if (error instanceof UnauthorizedException) throw error;
       throw new ServiceUnavailableException("Client authentication unavailable");
     }
+  }
+
+  async revokeSessionByAdministratorInTransaction(tx: Prisma.TransactionClient, input: { memberId: string; sessionId: string; operatorId: string; correlationId?: string }) {
+    const namespace = this.config.getOrThrow<string>("namespace"), now = new Date();
+    const where = { id: input.sessionId, memberId: input.memberId, namespace, status: "active", revokedAt: null, deletedAt: null, expiresAt: { gt: now } };
+    const session = await tx.clientAuthSession.findFirst({ where, select: { id: true } });
+    if (!session) throw new NotFoundException("Client session not found");
+    const changed = await tx.clientAuthSession.updateMany({ where, data: { status: "revoked", revokedAt: now, revokeReason: "admin_revoked" } });
+    if (changed.count !== 1) throw new NotFoundException("Client session not found");
+    await tx.auditLog.create({ data: { module: "client-auth", action: "admin_session_revoked", status: "success", resourceType: "client_auth_session",
+      userId: input.operatorId, resourceId: session.id, path: "/api/admin/clients/sessions/revoke", method: "POST",
+      requestSummary: { correlationId: input.correlationId || "unavailable", fields: ["sessionId"] } } });
+    return { revoked: true, sessionId: session.id };
   }
 
   async changePassword(memberId: string, dto: ClientPasswordChangeDto, context: Pick<LoginContext, "ip" | "correlationId">) {

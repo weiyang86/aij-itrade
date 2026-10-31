@@ -71,6 +71,23 @@ export class AuthService {
     return tx.auditLog.create({ data: { module: "auth", action, status: action === "password_change_failed" ? "failed" : "success", resourceType: "admin-auth", userId, resourceId: userId,
       path, method: "POST", requestSummary: { correlationId: correlationId || "unavailable" } } });
   }
+  async reauthenticateClientSessionActionInTransaction(tx: Prisma.TransactionClient, claims: AdminSessionClaims, password: string, correlationId?: string) {
+    let valid = Buffer.byteLength(password, "utf8") <= 72;
+    if (valid) {
+      try {
+        await this.session(tx, claims);
+        const user = await tx.sysUser.findFirst({ where: { id: claims.sub, status: "active", deletedAt: null, tokenVersion: claims.tokenVersion }, select: { passwordHash: true } });
+        valid = Boolean(user && await bcrypt.compare(password, user.passwordHash));
+      } catch (error) {
+        if (error instanceof UnauthorizedException) valid = false;
+        else throw error;
+      }
+    }
+    await tx.auditLog.create({ data: { module: "auth", action: valid ? "admin_client_session_reauthenticated" : "admin_client_session_reauthentication_failed",
+      status: valid ? "success" : "failed", resourceType: "admin-auth", userId: claims.sub, resourceId: claims.sub,
+      path: "/api/admin/clients/sessions/revoke", method: "POST", requestSummary: { correlationId: correlationId || "unavailable" } } });
+    return valid;
+  }
   async logout(claims: AdminSessionClaims, correlationId?: string) {
     await this.ensureDatabase();
     try {

@@ -3617,3 +3617,95 @@ taskRegistry["AF-088"] = {
     effects: artifactOnly
   }]
 };
+
+const clientSessionConsentFiles = [
+  "apps/api/src/admin-clients/admin-client-directory.controller.ts",
+  "apps/api/src/admin-clients/admin-client-directory.dto.ts",
+  "apps/api/src/admin-clients/admin-client-directory.module.ts",
+  "apps/api/src/admin-clients/admin-client-directory.service.ts",
+  "apps/api/src/auth/auth.service.ts",
+  "apps/api/src/client-auth/client-auth.service.ts",
+  "apps/api/src/audit-log/audit-redaction.ts",
+  "scripts/client-directory-policy.cjs",
+  "scripts/client-directory-policy.d.cts",
+  "scripts/database/migration.mjs",
+  "scripts/database/seed.mjs",
+  "scripts/runtime-environment.cjs",
+  "scripts/verification/auth-support.mjs",
+  "scripts/verification/client-auth-fixture.mjs",
+  "scripts/verification/ui2-fixture.mjs",
+  "scripts/verification/seed-cli.test.mjs",
+  "scripts/verification/g6-session-consent.preflight.mjs",
+  "scripts/verification/g6-session-consent.test.mjs",
+  "scripts/verification/registry.mjs",
+  "docs/execution/AF-089.md",
+  "docs/planning/CODING_QUEUE.json"
+];
+const clientSessionConsentEffects = {
+  writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/"],
+  services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433", "owned AF-089 Nest HTTP host on OS-selected loopback port"],
+  testDatabase: true,
+  uniqueWriter: false
+};
+taskRegistry["AF-089"] = {
+  title: "会话与同意查询、受控撤销、敏感操作重新认证和审计",
+  prerequisites: [{
+    id: "af089-baseline-dependencies-and-owner-boundary",
+    command: [process.execPath, "scripts/verification/g6-session-consent.preflight.mjs"],
+    files: ["scripts/verification/g6-session-consent.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-087.md", "docs/execution/AF-088.md", "docs/execution/AF-089.md", ".artifacts/continuous/2026-10-31-to-G19/queue-start.json", ".artifacts/continuous/2026-10-31-to-G19/AF-089-baseline.json"],
+    verification: ["G6-07/AF-089 remains the assigned current card on dev; frozen snapshot SHA, owner baseline and AF-087/AF-088 CODE_VERIFIED pushed dependencies match; pending owner acceptance is preserved"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Before any writes, validate only this repository's isolated test PostgreSQL identity at 127.0.0.1:55433; no dev/source fallback or service stop"],
+    effects: { ...artifactOnly, writes: [".artifacts/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433"], testDatabase: true }
+  }],
+  steps: [{
+    id: "api-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: clientSessionConsentFiles.filter(file => file.startsWith("apps/api/") || file.startsWith("scripts/client-directory-policy")),
+    verification: ["Build the existing Nest modules and sole ClientAuth session writer before importing the real HTTP host; no Schema or second session owner is introduced"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "seed-cli-regression",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/seed-cli.test.mjs"],
+    testFiles: ["scripts/verification/seed-cli.test.mjs"],
+    files: ["scripts/verification/seed-cli.test.mjs", "scripts/database/seed.mjs"],
+    verification: ["The dedicated --client-session-management Seed capability parses once and rejects duplicate flags; this tests command parsing only, with DB setup separately exercised below"],
+    effects: artifactOnly
+  }, {
+    id: "real-postgresql-admin-client-http",
+    kind: "node-test",
+    timeoutMs: 720000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/g6-session-consent.test.mjs"],
+    testFiles: ["scripts/verification/g6-session-consent.test.mjs"],
+    files: clientSessionConsentFiles.filter(file => file !== "docs/execution/AF-089.md" && file !== "docs/planning/CODING_QUEUE.json"),
+    verification: ["Real isolated PostgreSQL and Nest HTTP on an OS-selected loopback port: anonymous 401; no-grant/read-only revoke 403; scoped paged sessions and consents with secret projection; invalid DTO 400; wrong-project lookup/revoke 404; current-password reauthentication failed/success audit; authorized single-session revoke immediately rejects its cookie while parallel and foreign-project sessions remain valid; persisted and queried audit excludes passwords, tokens, hashes and consent digest"],
+    effects: clientSessionConsentEffects
+  }, {
+    id: "repository-lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: clientSessionConsentFiles,
+    verification: ["Repository ESLint checks the AF-089 service/controller, policy, database guards, test fixtures, real integration test and registry without warnings"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: clientSessionConsentFiles.filter(file => /\.(?:ts|tsx|cts)$/.test(file)),
+    verification: ["API production/test TypeScript and Web workspace typecheck pass for the shared admin client module"],
+    effects: artifactOnly
+  }, {
+    id: "tracked-diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: clientSessionConsentFiles,
+    verification: ["AF-089 patch has no whitespace errors; inherited staged index changes are not staged or committed by this verification"],
+    effects: artifactOnly
+  }]
+};

@@ -11,6 +11,7 @@ import { authEnvironment, authKeys } from "./auth-support.mjs";
 
 export const clientTask = "AF-025-A";
 export const clientLifecycleTask = "AF-039";
+const clientFixtureTasks = [clientTask, clientLifecycleTask, "AF-089"];
 const require = createRequire(join(repositoryRoot, "apps/api/package.json")), bcrypt = require("bcryptjs");
 function localJson(id, name, create, task = clientTask) {
   const lease = acceptanceRecord("test", id); assert.equal(lease.task, task);
@@ -40,8 +41,9 @@ export function clientEnvironment(id, task = clientTask) {
     CLIENT_AUTH_RATE_LIMIT_SECRET: client.value.CLIENT_AUTH_RATE_LIMIT_SECRET, CLIENT_AUTH_TOKEN_SECRET: client.value.CLIENT_AUTH_TOKEN_SECRET };
 }
 export async function prepareClientFixture(id, task = clientTask, { fileManagement = false, menuManagement = false } = {}) {
-  const lease = acceptanceRecord("test", id); assert.equal(lease.task, task);
-  const seed = await seedDatabase({ mode: "test", acceptanceId: id, generateCredentials: true, auditLogs: true, fileManagement, menuManagement });
+  const lease = acceptanceRecord("test", id); assert.ok(clientFixtureTasks.includes(task)); assert.equal(lease.task, task);
+  const seed = await seedDatabase({ mode: "test", acceptanceId: id, generateCredentials: true, auditLogs: true, fileManagement, menuManagement,
+    ...(task === "AF-089" ? { clientManagement: true, clientSessionManagement: true } : {}) });
   const prefix = task.toLowerCase().replaceAll("-", "");
   const credential = localJson(id, "client-accounts.json", () => ({ accounts: ["member", "other"].map(name => ({ id: randomUUID(), email: prefix + "-" + name + "@example.test", username: prefix + "-" + name, password: "C9-" + randomBytes(24).toString("hex") })) }), task);
   assert.equal(credential.value.accounts.length, 2);

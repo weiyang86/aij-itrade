@@ -1,3 +1,14 @@
+# 当前执行状态（2026-11-01 NEXT-14 / G6-07）
+
+## 最新状态：AF-089 代码校验通过；正在完成逐卡提交与推送
+
+NEXT-14/G6-07「会话与同意查询、受控撤销、敏感操作重新认证和审计」正式编号 AF-089。开卡基线为 `dev@1dc111951bd3d656bcfd43d9643124bc63386d0d`，开工时 `origin/dev` 同 SHA；冻结队列快照 `.artifacts/continuous/2026-10-31-to-G19/queue-start.json` 的 SHA-256 为 `1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960`。
+
+最终 `pnpm run verify:task -- AF-089` exit 0，报告 `.artifacts/verification/AF-089/run-YxHYrR/report.json`：前置 2/2、Seed CLI 13/13、真实隔离 PostgreSQL + Admin Client HTTP 6/6；API build、lint、typecheck、diff-check 均 exit 0。实现增加按项目命名空间查询会话/同意和重新认证后单会话撤销；ClientAuthService 仍是唯一会话写 owner；无 Schema/migration、页面或共享/正式库变更。测试 listener 已关闭；固定 3655/3656 服务未停止；轻企仓库/数据库未连接。
+
+负责人统一验收/接收仍待执行；NEXT-02、NEXT-07、AF-025-A 等历史状态不因本卡变化。G6-08 仅在本卡提交/推送和编号冲突扫描通过后开始。
+
+---
 ## 最新状态：AF-088/G6-06 代码校验通过，已提交并推送
 
 NEXT-14/G6-06「客户详情/状态管理，只消费已有客户管理 API」正式编号 AF-088，基线为 dev@71d1da489c5775b745e87a8fe5683c9fb752919b，开工时 live origin/dev 同 SHA。AF-088 已提交 6e1bf63209fe6b78901857ee38e9e25cc9c9417b，由 parent 71d1da489c5775b745e87a8fe5683c9fb752919b 快进推送至 origin/dev；推送前后端到端 readback SHA=6e1bf63209fe6b78901857ee38e9e25cc9c9417b。

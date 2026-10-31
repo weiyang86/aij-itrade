@@ -682,7 +682,7 @@
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G6-06/AF-088",
+    "currentCard": "G6-07/AF-089",
     "startedAt": "2026-10-31T15:05:54.134Z",
     "baseline": {
       "branch": "dev",
@@ -700,10 +700,10 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
-    "currentCardStartedAt": "2026-10-31T15:48:02.229Z",
+    "currentCardStartedAt": "2026-10-31T16:05:01.352Z",
     "cardStatus": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
-    "lastCompletedCard": "G6-05/AF-087",
-    "lastCompletedAt": "2026-10-31T15:42:00Z"
+    "lastCompletedCard": "G6-06/AF-088",
+    "lastCompletedAt": "2026-10-31T15:58:00Z"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -711,7 +711,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "NEXT-14 remains in progress; G6-07 is next after G6-06 commit/push and a fresh formal task ID collision scan.",
+  "recommendedNextBatch": "NEXT-14 continues with G6-08 after AF-089 is committed/pushed and a fresh formal AF ID collision scan passes.",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -2401,10 +2401,9 @@
   },
   "currentBaseline": {
     "branch": "dev",
-    "head": "6fffbd78988c81f637952fddec1614f2e1db57c2",
-    "originDevAtRunStart": "6fffbd78988c81f637952fddec1614f2e1db57c2",
-    "worktreeInheritedChangesPreserved": true,
-    "evidence": ".artifacts/continuous/2026-10-31-to-G19/baseline.json"
+    "head": "1dc111951bd3d656bcfd43d9643124bc63386d0d",
+    "originDevLive": "1dc111951bd3d656bcfd43d9643124bc63386d0d",
+    "evidence": ".artifacts/continuous/2026-10-31-to-G19/AF-089-baseline.json"
   },
   "taskExecutions": [
     {
@@ -7462,20 +7461,97 @@
         "pushedAt": "2026-10-31T15:58:00Z",
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
       }
+    },
+    {
+      "formalTaskId": "AF-089",
+      "alias": "G6-07",
+      "batch": "NEXT-14",
+      "title": "会话与同意查询、受控撤销、敏感操作重新认证和审计",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "Owner authorized continuous queue execution through G19; this card is in frozen NEXT-14 snapshot.",
+        "scope": [
+          "G6-07"
+        ],
+        "formalTaskId": "AF-089",
+        "prerequisites": [
+          "G6-05/AF-087 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+          "G6-06/AF-088 CODE_VERIFIED, COMMITTED_AND_PUSHED"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-089.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "ClientAuthService remains the sole ClientAuthSession and ClientConsentRecord writer. AdminClientDirectory owns only the administrative read projection and authorization orchestration; AuthService owns administrator reauthentication; existing ManagementAccess/Permissions own permission enforcement and transaction access.",
+      "startedAt": "2026-10-31T16:05:01.352Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "1dc111951bd3d656bcfd43d9643124bc63386d0d",
+        "originDevLive": "1dc111951bd3d656bcfd43d9643124bc63386d0d",
+        "evidence": ".artifacts/continuous/2026-10-31-to-G19/AF-089-baseline.json"
+      },
+      "implementation": "Added namespace-scoped paged session/consent reads and a guarded single-session revoke API. Reauthentication uses the active administrator password; ClientAuthService remains the only client-session writer and writes revoke plus audit atomically. Responses/audit omit passwords, tokens, device/IP hashes and consent digests. No Schema/migration, browser page or global revoke was added.",
+      "verification": {
+        "status": "PASS",
+        "command": "pnpm run verify:task -- AF-089",
+        "report": ".artifacts/verification/AF-089/run-YxHYrR/report.json",
+        "exitCode": 0,
+        "assertions": {
+          "total": 19,
+          "passed": 19,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "prerequisites": {
+          "total": 2,
+          "passed": 2,
+          "exitCode": 0
+        },
+        "steps": {
+          "apiBuild": 0,
+          "seedCliRegression": {
+            "exitCode": 0,
+            "tests": 13,
+            "passed": 13,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "realPostgresqlAdminClientHttp": {
+            "exitCode": 0,
+            "tests": 6,
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "lint": 0,
+          "typecheck": 0,
+          "diffCheck": 0
+        },
+        "schemaChanged": false,
+        "prismaValidateGenerate": "Not applicable; no schema change"
+      },
+      "git": {
+        "status": "PENDING_CARD_COMMIT_AND_PUSH",
+        "commitTitle": "会话与同意查询、受控撤销、敏感操作重新认证和审计",
+        "commit": null,
+        "push": null
+      }
     }
   ],
   "nextCardCandidate": {
     "batch": "NEXT-14",
-    "alias": "G6-07",
+    "alias": "G6-08",
     "formalTaskId": null,
-    "title": "会话与同意查询、受控撤销、敏感操作重新认证和审计",
-    "status": "READY_PENDING_FORMAL_ID_SCAN",
+    "title": "权限矩阵、客户角色浏览器验收和信息去敏",
+    "status": "WAITING_FOR_G6_07_GIT_CLOSEOUT_AND_FORMAL_ID_SCAN",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
-    "dependency": "G6-05/AF-087 and G6-06/AF-088 CODE_VERIFIED, COMMITTED_AND_PUSHED",
-    "scope": "Admin session/consent query and scoped revocation; re-authentication and audit; ClientAuth remains state owner.",
-    "gitStatus": "AF-088 pushed; run a fresh formal ID collision scan, then baseline and owner check before assigning G6-07."
+    "dependency": "G6-05/AF-087 through G6-07/AF-089 CODE_VERIFIED, committed and pushed",
+    "scope": "Actual browser role matrix for customer management, sensitive data redaction, UI hiding plus API Guard; browser steps not executed remain pending.",
+    "gitStatus": "Run a fresh formal AF ID collision scan after AF-089 card push."
   },
-  "nextAuthorizedWork": "AF-088 is CODE_VERIFIED, committed as 6e1bf63209fe6b78901857ee38e9e25cc9c9417b and fast-forward pushed/read back at origin/dev. Next: collision-scan and baseline G6-07; formal ID not yet assigned.",
+  "nextAuthorizedWork": "G6-07/AF-089 is CODE_VERIFIED (19/19 assertions); complete its isolated card commit/fast-forward push, then collision-scan and start G6-08.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -7484,11 +7560,12 @@
   },
   "formalTaskIdAssignments": {
     "batch": "NEXT-14",
-    "assignedAt": "2026-10-31T15:48:02.229Z",
-    "source": "负责人持续开发至 G19 授权；AF-088 在队列、编号分配、执行记录、验证注册、文件名与 Git 历史全仓扫描无占用；G6-05/AF-087 已 CODE_VERIFIED、提交并推送。",
+    "assignedAt": "2026-10-31T16:05:01.352Z",
+    "source": "Owner authorized continuous execution through G19; AF-089 collision scan passed before G6-07 implementation.",
     "ids": {
       "G6-05": "AF-087",
-      "G6-06": "AF-088"
+      "G6-06": "AF-088",
+      "G6-07": "AF-089"
     }
   },
   "ownerAcceptanceRecords": [
@@ -7653,8 +7730,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T15:58:00Z",
-  "updatedAt": "2026-10-31T15:58:00Z",
+  "statusUpdatedAt": "2026-10-31T16:25:00Z",
+  "updatedAt": "2026-10-31T16:25:00Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
