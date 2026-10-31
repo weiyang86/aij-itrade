@@ -3024,3 +3024,45 @@ taskRegistry["AF-079"] = {
     effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-076"] = {
+  title: "新consumer安装、启动、readiness、升级与恢复端到端验收",
+  prerequisites: [{
+    id: "test-database-target",
+    command: [process.execPath, "scripts/verification/packed-consumer-e2e.preflight.mjs"],
+    files: ["scripts/verification/packed-consumer-e2e.preflight.mjs", ".artifacts/af-076/e2e-baseline.json", ".artifacts/continuous/CODING_QUEUE.snapshot.2026-10-31.json", "docs/planning/CODING_QUEUE.json", "apps/api/prisma/migrations/20261019000000_initial/migration.sql", "apps/api/prisma/migrations/20261019010000_dictionaries/migration.sql", "apps/api/prisma/migrations/20261027000000_admin_sessions/migration.sql", "apps/api/prisma/migrations/20261029000000_client_auth_session_namespace/migration.sql", "apps/api/prisma/migrations/20261029010000_client_consent_namespace/migration.sql", "apps/api/prisma/migrations/20261029020000_async_runtime/migration.sql", "apps/api/prisma/migrations/20261029030000_client_workspace/migration.sql", "apps/api/prisma/migrations/20261030140000_plugin_operation_rollback_retry/migration.sql", "apps/api/src/files/local-storage.adapter.ts", "apps/api/src/files/file-content.service.ts", "scripts/distribution/pack-aij-base.mjs"],
+    verification: ["验证冻结快照、AF-076原正式编号、AF-077/078/079均已代码通过/提交/推送、owner验收仍待负责人；确认当前dev/基线HEAD、迁移和文件owner、AF-076专属loopback端口空闲、PostgreSQL镜像已缓存；不连接或写入共享数据库"],
+    effects: { ...artifactOnly, services: ["temporary loopback probes:127.0.0.1:37265,37266,55444,55445"] }
+  }],
+  steps: [{
+    id: "single-packed-consumer-install-upgrade-recovery-and-host-readiness",
+    kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/packed-consumer-e2e.test.mjs"],
+    testFiles: ["scripts/verification/packed-consumer-e2e.test.mjs"],
+    timeoutMs: 900000,
+    files: ["scripts/verification/packed-consumer-e2e.test.mjs", "scripts/verification/packed-consumer-upgrade.test.mjs", "scripts/verification/packed-consumer-e2e.preflight.mjs", "scripts/distribution/pack-aij-base.mjs", "scripts/distribution/aij-base/package.json", "scripts/distribution/aij-base/bin/aij-base.cjs", "scripts/project/cli.mjs", "scripts/runtime-environment.cjs", "scripts/run-app.mjs", "scripts/prisma-schema.mjs", "scripts/build-workspace-package.mjs", "scripts/database/migration.mjs", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261019000000_initial/migration.sql", "apps/api/prisma/migrations/20261019010000_dictionaries/migration.sql", "apps/api/prisma/migrations/20261027000000_admin_sessions/migration.sql", "apps/api/prisma/migrations/20261029000000_client_auth_session_namespace/migration.sql", "apps/api/prisma/migrations/20261029010000_client_consent_namespace/migration.sql", "apps/api/prisma/migrations/20261029020000_async_runtime/migration.sql", "apps/api/prisma/migrations/20261029030000_client_workspace/migration.sql", "apps/api/prisma/migrations/20261030140000_plugin_operation_rollback_retry/migration.sql", "apps/api/src/health.controller.ts", "apps/api/src/ready.controller.ts", "apps/api/src/files/local-storage.adapter.ts", "apps/api/src/files/file-content.service.ts", "apps/web/next.config.mjs", "apps/web/app/page.tsx", "packages/contracts/package.json", "packages/core/package.json", "packages/runtime-contracts/package.json", "packages/sdk/package.json", "packages/ui/package.json", "package.json", "pnpm-lock.yaml"],
+    verification: ["在唯一checkout外private tarball consumer中离线安装并物化项目；真实生成配置、Prisma validate/generate、打包workspace及API build；从7迁移旧Schema写入PluginOperation/FileAsset合成记录和真实文件，实际pg_dump/tar备份并恢复到第二个独立数据库与文件根，真实部署第8迁移并status确认；实际拒绝checksum不符/未完成migration；同一恢复后的数据库和存储配置启动packed API，HTTP health200/readiness200、停/启仅AF-076自有同卷数据库期间health200/readiness503/恢复200，再执行packed Web build/HTTP200 SSR项目身份；检查PID/PPID/CWD/命令、labels、不同保留卷和端口释放；不reset/drop/down-v、不删除卷"],
+    effects: { writes: [".artifacts/af-076/", ".artifacts/af-079/", "/private/tmp/aij-af076-<random>/"], services: ["AF-076-owned prior PostgreSQL:127.0.0.1:55444 with unique retained volume", "AF-076-owned restore PostgreSQL:127.0.0.1:55445 with separate retained volume", "AF-076-owned packed API:127.0.0.1:37266", "AF-076-owned packed Web:127.0.0.1:37265"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "repository-lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: ["scripts/verification/packed-consumer-e2e.preflight.mjs", "scripts/verification/packed-consumer-e2e.test.mjs", "scripts/verification/packed-consumer-upgrade.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["ESLint实际检查AF-076注册、外部consumer端到端编排和进程/数据库保护逻辑，无warning"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: ["scripts/verification/packed-consumer-e2e.preflight.mjs", "scripts/verification/packed-consumer-e2e.test.mjs", "scripts/verification/packed-consumer-upgrade.test.mjs", "apps/api/prisma/schema.prisma", "apps/api/src/files/local-storage.adapter.ts", "apps/api/src/files/file-content.service.ts"],
+    verification: ["现有API/Web workspace typecheck；consumer中的Prisma generation、API/Web build由同一真实E2E运行"],
+    effects: artifactOnly
+  }, {
+    id: "tracked-diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["scripts/verification/packed-consumer-e2e.preflight.mjs", "scripts/verification/packed-consumer-e2e.test.mjs", "scripts/verification/packed-consumer-upgrade.test.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-076.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["AF-076受控跟踪差异无空白错误；排除继承README/CURRENT_STATE/RELEASE_PROFILES及其他非本卡差异"],
+    effects: artifactOnly
+  }]
+};

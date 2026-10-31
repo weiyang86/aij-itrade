@@ -654,8 +654,8 @@
     "PROPOSED_NOT_AUTHORIZED",
     "PARTIALLY_ACCEPTED"
   ],
-  "nextAfterAuthorizedBatches": "AF-079 G13-04C CODE_VERIFIED, exact-title committed and fast-forward pushed (ac934c49c753af220afb53c390ffabcc2d072a38); AF-076 original end-to-end acceptance remains required and incomplete.",
-  "status": "NEXT11B_AF079_COMMITTED_PUSHED_AF076_E2E_PENDING",
+  "nextAfterAuthorizedBatches": "Frozen snapshot development complete after AF-076 card Git; stop at unified owner check. NEXT-12 is outside the snapshot and not authorized.",
+  "status": "NEXT11B_AF076_CODE_VERIFIED_GIT_PENDING_OWNER_CHECK",
   "activeRun": {
     "batch": "NEXT-11B",
     "authorizedCards": [
@@ -672,26 +672,26 @@
       "NEXT-07 accepted state preserved",
       "NEXT-08/09B pending owner acceptance preserved"
     ],
-    "currentCard": "G13-04/AF-076 original end-to-end acceptance",
+    "currentCard": "G13-04/AF-076 original end-to-end acceptance — CODE_VERIFIED; card Git pending",
     "startedAt": "2026-10-30T23:30:01+08:00",
     "baseline": ".artifacts/af-079/baseline.json",
-    "writer": "Codex",
-    "status": "AF079_COMMITTED_PUSHED_AF076_E2E_PENDING",
+    "writer": "ACTIVE_SINGLE_WRITER",
+    "status": "CARD_CODE_VERIFIED_GIT_PENDING",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
     "nextBatchAuthorized": true,
     "authorizationPolicy": "next queue batch only when dependencies are CODE_VERIFIED; sequence order; no skip",
     "hardStop": null,
     "maxCards": 4,
     "maxEffectiveEngineeringHours": 12,
-    "effectiveHoursUsed": 1.8,
+    "effectiveHoursUsed": 2.1,
     "commit": "exact queue title after card verification",
     "push": "fast-forward only after live remote check",
     "automation": "NOT_CONFIRMED; no duplicate automation created",
     "currentCardStartedAt": "2026-10-31T07:16:00+08:00",
-    "currentCardVerification": ".artifacts/verification/AF-079/run-cTE2Ty/report.json",
+    "currentCardVerification": ".artifacts/verification/AF-076/run-Ryh30Y/report.json",
     "stoppedAt": null,
     "stopReason": null,
-    "currentCardCompletedAt": "2026-10-31T07:41:19+08:00"
+    "currentCardCompletedAt": "2026-10-31T08:06:00+08:00"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -1087,6 +1087,24 @@
       },
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "nextBatchAuthorized": true,
+      "writer": "ACTIVE_SINGLE_WRITER"
+    },
+    {
+      "batch": "NEXT-11B_G13-04_AF-076_ORIGINAL_E2E",
+      "cards": [
+        "G13-04/AF-076"
+      ],
+      "startedAt": "2026-10-31T07:52:41+08:00",
+      "completedAt": "2026-10-31T08:06:00+08:00",
+      "status": "CODE_VERIFIED_GIT_PENDING",
+      "baseline": ".artifacts/af-076/e2e-baseline.json",
+      "verification": ".artifacts/verification/AF-076/run-Ryh30Y/report.json",
+      "tests": 8,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "nextBatchAuthorized": false,
       "writer": "ACTIVE_SINGLE_WRITER"
     }
   ],
@@ -1948,7 +1966,7 @@
         "G13-03",
         "G13-04"
       ],
-      "status": "IN_PROGRESS",
+      "status": "CODE_VERIFIED_GIT_PENDING_OWNER_CHECK",
       "estimateHours": {
         "low": 8,
         "high": 8
@@ -1970,20 +1988,20 @@
       "currentCard": "G13-04/AF-076 original end-to-end acceptance",
       "executionProgress": {
         "completed": [
-          "G13-03/AF-075 CODE_VERIFIED; per-card commit/push pending",
-          "G13-04B/AF-078 CODE_VERIFIED, exact-title committed and fast-forward pushed; real packed-host build/start/readiness and database recovery passed",
-          "G13-04C/AF-079 CODE_VERIFIED, exact-title committed and fast-forward pushed to origin/dev (ac934c49c753af220afb53c390ffabcc2d072a38)"
+          "G13-03/AF-075 code-verified, exact-title committed and pushed",
+          "G13-04A/AF-077 code-verified, exact-title committed and pushed",
+          "G13-04B/AF-078 code-verified, exact-title committed and pushed",
+          "G13-04C/AF-079 code-verified, exact-title committed and pushed",
+          "G13-04/AF-076 original packed consumer E2E code-verified 8/8; Git pending"
         ],
-        "current": "AF-079 is committed and pushed; AF-076 original end-to-end integration acceptance remains required and incomplete.",
-        "remaining": [
-          "AF-076: original end-to-end integration acceptance after AF-077/078/079"
-        ],
+        "current": "All frozen-snapshot development cards are code-verified; AF-076 card Git pending.",
+        "remaining": [],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "hardStop": "2026-10-31T10:00:00+08:00",
         "maxEffectiveEngineeringHours": 12,
-        "effectiveHoursUsed": 1.8,
+        "effectiveHoursUsed": 2.1,
         "baseline": ".artifacts/next-11b/baseline.json",
-        "verification": ".artifacts/verification/AF-075/run-ZaqHup/report.json",
+        "verification": ".artifacts/verification/AF-076/run-Ryh30Y/report.json",
         "blockers": [],
         "requiredOwnerInput": "No new owner input identified for the authorized local-only private acceptance; license, public distribution, publishing, deployment and platform support remain out of scope and undecided."
       },
@@ -5648,7 +5666,7 @@
       "alias": "G13-04",
       "batch": "NEXT-11B",
       "title": "新consumer安装、启动、readiness、升级与恢复端到端验收",
-      "status": "IN_PROGRESS_DECOMPOSED",
+      "status": "CODE_VERIFIED",
       "authorization": {
         "source": "负责人本聊天批准按队列连续执行至硬截止/预算",
         "scope": [
@@ -5662,15 +5680,31 @@
       "executionRecord": "docs/execution/AF-076.md",
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "git": {
-        "status": "PENDING",
+        "status": "READY_FOR_CARD_COMMIT",
         "branch": "dev",
         "commitAuthorized": true,
         "pushAuthorized": true,
-        "pushPolicy": "fast-forward only"
+        "pushPolicy": "Fast-forward only after live origin/dev readback; only AF-076 delta and its execution/queue records."
       },
       "baseline": {
-        "after": "AF-075",
-        "evidence": ".artifacts/next-11b/AF-076-baseline.json"
+        "branch": "dev",
+        "head": "38da584f1b032f68bee13ee7dac1d8f6c21d5e48",
+        "originDevReadback": "38da584f1b032f68bee13ee7dac1d8f6c21d5e48",
+        "originDevReadbackExitCode": 0,
+        "trackedDiffClean": false,
+        "inheritedTracked": [
+          "README.md",
+          "docs/current/CURRENT_STATE.md",
+          "docs/current/RELEASE_PROFILES.md",
+          "docs/planning/CODING_QUEUE.json"
+        ],
+        "inheritedUntracked": [
+          "docs/execution/AF-076.md",
+          "docs/planning/REMAINING_WORKLOAD.md"
+        ],
+        "evidence": ".artifacts/af-076/e2e-baseline.json",
+        "queueSnapshotSha256": "c41e1aafb3a765713099ddc6a2f77ad034cb108c2cd7a3e1fd6f10911577bb3b",
+        "completedDependencyCommit": "38da584f1b032f68bee13ee7dac1d8f6c21d5e48"
       },
       "dataOwner": "scripts/project/cli.mjs + scripts/runtime-environment.cjs + PrismaService + LocalStorageAdapter",
       "subtaskAuthorization": {
@@ -5693,6 +5727,105 @@
         "commitSha": "ac934c49c753af220afb53c390ffabcc2d072a38",
         "pushReadbackSha": "ac934c49c753af220afb53c390ffabcc2d072a38",
         "originalParentEndToEndAcceptance": "PENDING"
+      },
+      "completedAt": "2026-10-31T08:06:00+08:00",
+      "verification": {
+        "status": "CODE_VERIFIED",
+        "checkedAt": "2026-10-31T08:06:00+08:00",
+        "priorBlockedAssessment": {},
+        "commands": [
+          {
+            "command": "pnpm run verify:task -- AF-076",
+            "exitCode": 0,
+            "report": ".artifacts/verification/AF-076/run-Ryh30Y/report.json",
+            "result": "Preflight 0; packed consumer real E2E exit 0, inner TAP 8/8; registered lint/typecheck/diff-check 0."
+          },
+          {
+            "command": "pnpm run lint",
+            "exitCode": 0,
+            "result": "Registered repository ESLint gate passed."
+          },
+          {
+            "command": "pnpm run typecheck",
+            "exitCode": 0,
+            "result": "Registered API/Web typecheck gate passed."
+          },
+          {
+            "command": "git --no-optional-locks diff --check",
+            "exitCode": 0,
+            "result": "Registered tracked diff check passed."
+          },
+          {
+            "command": "node --test scripts/verification/packed-consumer-upgrade.test.mjs",
+            "exitCode": 0,
+            "result": "Shared AF-079-mode real database/file restore suite regression: 7/7."
+          },
+          {
+            "command": "git --no-optional-locks ls-remote origin refs/heads/dev",
+            "exitCode": 0,
+            "result": "Live origin/dev readback before card Git: 38da584f1b032f68bee13ee7dac1d8f6c21d5e48."
+          }
+        ],
+        "taskFailuresRepaired": [
+          {
+            "command": "pnpm run lint && pnpm run typecheck",
+            "exitCode": 1,
+            "result": "Initial lint found three unused bindings; fixed and reran gates successfully."
+          },
+          {
+            "command": "pnpm run verify:task -- AF-076",
+            "exitCode": 1,
+            "result": "Default Docker pool exhausted before containers; retried on a selected task-owned non-overlapping /28."
+          },
+          {
+            "command": "pnpm run verify:task -- AF-076",
+            "exitCode": 1,
+            "result": "Sandbox loopback bind EPERM before service creation; authorized local elevated run passed."
+          },
+          {
+            "command": "pnpm run verify:task -- AF-079",
+            "exitCode": 1,
+            "result": "Historical preflight expects HEAD d525e8c584b9d65333da20cc090729d9729e9599, not current pushed HEAD 38da584f1b032f68bee13ee7dac1d8f6c21d5e48; preflight stopped. Direct shared test passed 7/7; AF-079 history unchanged."
+          }
+        ],
+        "assertions": [
+          "External private tarball install/materialization",
+          "Two independent DBs and retained volumes",
+          "Real 7-migration prior schema and synthetic plugin/file rows",
+          "Actual pg_dump and tar restore to fresh DB/file root",
+          "Actual migration to 8 and status current",
+          "Checksum mismatch and unfinished migration rejected transactionally",
+          "Packed Prisma generation/validation; packages/API/Web builds",
+          "HTTP health/readiness 200; DB outage health 200/readiness 503; same-volume recovery readiness 200",
+          "Web HTTP 200 with generated project identity",
+          "Owned containers stopped, volumes retained, ports released, zero cleanup errors"
+        ],
+        "evidence": {
+          "runner": ".artifacts/verification/AF-076/run-Ryh30Y/report.json",
+          "orchestration": ".artifacts/af-076/orchestration-run-0b80140e7e/report.json",
+          "packedConsumer": ".artifacts/af-076/e2e-run-0b80140e7e/report.json",
+          "baseline": ".artifacts/af-076/e2e-baseline.json"
+        },
+        "qualityGates": "lint/typecheck/diff-check all exit 0; first lint attempt failure was corrected and rerun.",
+        "scope": "Local private pack only; no public license/distribution/support-platform/publish/deployment claim."
+      },
+      "latestEndToEndAttempt": {
+        "status": "PASS",
+        "startedAt": "2026-10-31T08:04:43+08:00",
+        "completedAt": "2026-10-31T08:06:00+08:00",
+        "baselineHead": "38da584f1b032f68bee13ee7dac1d8f6c21d5e48",
+        "queueSnapshotSha256": "c41e1aafb3a765713099ddc6a2f77ad034cb108c2cd7a3e1fd6f10911577bb3b",
+        "verifyCommand": "pnpm run verify:task -- AF-076",
+        "report": ".artifacts/verification/AF-076/run-Ryh30Y/report.json",
+        "packedRunId": "0b80140e7e",
+        "innerTests": {
+          "tests": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "effectiveHoursForCard": 0.4
       }
     },
     {
@@ -6106,8 +6239,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T07:41:19+08:00",
-  "updatedAt": "2026-10-31T07:41:19+08:00",
+  "statusUpdatedAt": "2026-10-31T08:06:00+08:00",
+  "updatedAt": "2026-10-31T08:06:00+08:00",
   "continuousQueueRun": {
     "source": "负责人当前聊天：授权当前冻结队列快照中所有未完成卡按队列顺序持续开发",
     "snapshot": ".artifacts/continuous/CODING_QUEUE.snapshot.2026-10-31.json",
