@@ -1,12 +1,12 @@
 # 当前执行状态（2026-11-01 NEXT-14 / G6-07）
 
-## 最新状态：AF-089 代码校验通过；正在完成逐卡提交与推送
+## 最新状态：AF-089 代码校验通过，已提交并推送；G6-08 等待编号冲突扫描
 
-NEXT-14/G6-07「会话与同意查询、受控撤销、敏感操作重新认证和审计」正式编号 AF-089。开卡基线为 `dev@1dc111951bd3d656bcfd43d9643124bc63386d0d`，开工时 `origin/dev` 同 SHA；冻结队列快照 `.artifacts/continuous/2026-10-31-to-G19/queue-start.json` 的 SHA-256 为 `1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960`。
+NEXT-14/G6-07「会话与同意查询、受控撤销、敏感操作重新认证和审计」正式编号 AF-089。基线为 `dev@1dc111951bd3d656bcfd43d9643124bc63386d0d`，开工时 `origin/dev` 同 SHA；冻结快照 `.artifacts/continuous/2026-10-31-to-G19/queue-start.json` SHA-256 `1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960`。
 
-最终 `pnpm run verify:task -- AF-089` exit 0，报告 `.artifacts/verification/AF-089/run-YxHYrR/report.json`：前置 2/2、Seed CLI 13/13、真实隔离 PostgreSQL + Admin Client HTTP 6/6；API build、lint、typecheck、diff-check 均 exit 0。实现增加按项目命名空间查询会话/同意和重新认证后单会话撤销；ClientAuthService 仍是唯一会话写 owner；无 Schema/migration、页面或共享/正式库变更。测试 listener 已关闭；固定 3655/3656 服务未停止；轻企仓库/数据库未连接。
+最终注册校验 `pnpm run verify:task -- AF-089` exit 0，报告 `.artifacts/verification/AF-089/run-YxHYrR/report.json`：前置 2/2、Seed CLI 13/13、真实隔离 PostgreSQL + Admin Client HTTP 6/6；API build、lint、typecheck、diff-check 均 exit 0。实现按项目命名空间查询客户会话/同意，并在当前管理员密码重新认证后撤销单会话；ClientAuthService 保持唯一会话写 owner。无 Schema/migration、页面或共享/正式库变更。临时测试 listener 已关闭；固定 3655/3656 服务未停止；轻企来源/数据库未连接。
 
-负责人统一验收/接收仍待执行；NEXT-02、NEXT-07、AF-025-A 等历史状态不因本卡变化。G6-08 仅在本卡提交/推送和编号冲突扫描通过后开始。
+AF-089 按队列任务名提交 `ba7b07b6a1f182cc41f301d41dc6a6ee6623c676`（父 `1dc111951bd3d656bcfd43d9643124bc63386d0d`）；`git push origin dev:dev` exit 0，推送后 `origin/dev` 回读 SHA 为 `ba7b07b6a1f182cc41f301d41dc6a6ee6623c676`。提交使用隔离 index，未纳入继承差异。负责人统一验收/接收仍待执行；历史 NEXT-02、NEXT-07、AF-025-A 状态未改。下一卡 G6-08 已获持续队列授权，当前只待正式编号冲突扫描。
 
 ---
 ## 最新状态：AF-088/G6-06 代码校验通过，已提交并推送

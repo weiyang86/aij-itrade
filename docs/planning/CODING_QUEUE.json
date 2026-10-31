@@ -682,7 +682,7 @@
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G6-07/AF-089",
+    "currentCard": "G6-08 (formal id collision scan)",
     "startedAt": "2026-10-31T15:05:54.134Z",
     "baseline": {
       "branch": "dev",
@@ -701,9 +701,9 @@
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
     "currentCardStartedAt": "2026-10-31T16:05:01.352Z",
-    "cardStatus": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
-    "lastCompletedCard": "G6-06/AF-088",
-    "lastCompletedAt": "2026-10-31T15:58:00Z"
+    "cardStatus": "WAITING_FOR_FORMAL_ID_SCAN",
+    "lastCompletedCard": "G6-07/AF-089",
+    "lastCompletedAt": "2026-10-31T16:29:07Z"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -711,7 +711,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "NEXT-14 continues with G6-08 after AF-089 is committed/pushed and a fresh formal AF ID collision scan passes.",
+  "recommendedNextBatch": "NEXT-14 continues with G6-08 after a fresh formal AF ID collision scan.",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -7533,10 +7533,18 @@
         "prismaValidateGenerate": "Not applicable; no schema change"
       },
       "git": {
-        "status": "PENDING_CARD_COMMIT_AND_PUSH",
+        "status": "COMMITTED_AND_PUSHED",
         "commitTitle": "会话与同意查询、受控撤销、敏感操作重新认证和审计",
-        "commit": null,
-        "push": null
+        "commitSha": "ba7b07b6a1f182cc41f301d41dc6a6ee6623c676",
+        "parentSha": "1dc111951bd3d656bcfd43d9643124bc63386d0d",
+        "pushCommand": "git push origin dev:dev",
+        "pushExitCode": 0,
+        "remoteReadbackCommand": "git ls-remote origin refs/heads/dev",
+        "remoteReadbackExitCode": 0,
+        "remoteReadbackSha": "ba7b07b6a1f182cc41f301d41dc6a6ee6623c676",
+        "fastForwardOnly": true,
+        "forcePush": false,
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
       }
     }
   ],
@@ -7545,13 +7553,13 @@
     "alias": "G6-08",
     "formalTaskId": null,
     "title": "权限矩阵、客户角色浏览器验收和信息去敏",
-    "status": "WAITING_FOR_G6_07_GIT_CLOSEOUT_AND_FORMAL_ID_SCAN",
+    "status": "READY_PENDING_FORMAL_ID_SCAN",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
     "dependency": "G6-05/AF-087 through G6-07/AF-089 CODE_VERIFIED, committed and pushed",
     "scope": "Actual browser role matrix for customer management, sensitive data redaction, UI hiding plus API Guard; browser steps not executed remain pending.",
-    "gitStatus": "Run a fresh formal AF ID collision scan after AF-089 card push."
+    "gitStatus": "AF-089 is committed and pushed; run a fresh formal AF ID collision scan, then baseline and begin G6-08."
   },
-  "nextAuthorizedWork": "G6-07/AF-089 is CODE_VERIFIED (19/19 assertions); complete its isolated card commit/fast-forward push, then collision-scan and start G6-08.",
+  "nextAuthorizedWork": "AF-089 is committed and pushed as ba7b07b6a1f182cc41f301d41dc6a6ee6623c676; collision-scan a fresh formal ID, then start G6-08.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -7730,8 +7738,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T16:25:00Z",
-  "updatedAt": "2026-10-31T16:25:00Z",
+  "statusUpdatedAt": "2026-10-31T16:29:07Z",
+  "updatedAt": "2026-10-31T16:29:07Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
