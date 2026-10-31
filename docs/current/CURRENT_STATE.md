@@ -1,12 +1,14 @@
 # 当前执行状态（2026-11-01 NEXT-15A / G15-02 / AF-092）
 
-## 最新状态：AF-092 代码校验通过，卡片提交待执行
+## 最新状态：AF-092 代码校验、提交和推送完成
 
-AF-091/G15-01 已提交推送至 74216954022bf702834e37c497999367a3d14191；其负责人统一验收/接收仍待执行。AF-092/G15-02 的真实注册验证通过，报告 .artifacts/verification/AF-092/run-HU76si/report.json：Provider 合约 11/11，AI 异步 PostgreSQL/HTTP 队列 6/6，通知 Outbox 回归 6/6，API build、lint、typecheck 与 diff-check 均 exit 0。
+AF-091/G15-01 与 AF-092/G15-02 均已代码校验并推送；AF-092 commit 为 a6b051dc8be51c7a3a8458b11db5af94eb4b95c6，origin/dev 回读与本地 dev 一致。AF-092 最终注册报告 .artifacts/verification/AF-092/run-HU76si/report.json：Provider 合约 11/11，AI 异步 PostgreSQL/HTTP 队列 6/6，通知 Outbox 回归 6/6，API build、lint、typecheck、diff-check 全部 exit 0。
 
-AI 请求使用既有 AsyncRuntime/JobService/RuntimeJob/RuntimeIdempotency owner；真实数据库覆盖并发幂等、同键异参拒绝、受限取消、跨项目隔离、能力/预算拒绝、超时 abort/去敏重试/再次成功。未新增 Schema、公开 route 或页面；没有调用真实付费模型。最终合成数据库证据位于 .artifacts/af-092/integration/55c774c0f8588ef6/ai-async-execution.json，库名 aij_foundation_af092_test_55c774c0f8588ef6。
+AI 异步提交、项目作用域状态读取/取消、幂等、事务化能力/配置/预算准入，以及 RuntimeJob 超时 abort/去敏重试复用现有 owner；无 Schema、公开 route 或 UI 变更，无真实付费模型调用。证据 .artifacts/af-092/integration/55c774c0f8588ef6/ai-async-execution.json；合成库为 aij_foundation_af092_test_55c774c0f8588ef6。
 
-AF-092 当前为 CODE_VERIFIED；卡片专属提交/推送收尾待执行。开工基线是 dev@74216954022bf702834e37c497999367a3d14191，461 项继承状态和普通 Git index 均保留。负责人统一验收/接收继续待执行，未从代码通过推断接收。轻企来源/数据库未连接；测试使用本库新建随机验收库，没有 reset/drop/清卷或停止无关服务。
+NEXT-15A G15-01/02 代码与 Git 出口已完成；负责人统一验收/接收仍 PENDING_UNIFIED_OWNER_CHECK，不从代码、提交或推送推断验收。下一候选 NEXT-15B/G15-03「Trace 关联、输入输出脱敏、失败分类和成本真值 owner」，需先完成 AF 编号冲突扫描和新基线；本卡尚未实现 G15-03。
+
+开工基线 dev@74216954022bf702834e37c497999367a3d14191；461 项继承状态与普通 Git index SHA 均保留。提交仅含 AF-092 卡片文件，轻企来源/数据库未连接，没有 reset/drop/清卷或停止无关服务。
 
 详见 docs/execution/AF-092.md、队列和最终 verify 报告。
 
