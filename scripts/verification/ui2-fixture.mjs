@@ -7,11 +7,11 @@ import { join } from "node:path";
 import { acceptanceRecord, assertLocalPath, readDatabaseEnvironment, repositoryRoot, withDatabase } from "../database/connection.mjs";
 import { seedDatabase } from "../database/seed.mjs";
 
-export const UI2_TASKS = ["AF-030", "AF-031", "AF-032", "AF-033", "AF-035", "AF-036", "AF-037", "AF-038", "AF-043", "AF-087"];
+export const UI2_TASKS = ["AF-030", "AF-031", "AF-032", "AF-033", "AF-035", "AF-036", "AF-037", "AF-038", "AF-043", "AF-087", "AF-088"];
 const bcrypt = createRequire(join(repositoryRoot, "apps/api/package.json"))("bcryptjs");
 export async function prepareUi2Fixture(id, task) {
   assert.ok(UI2_TASKS.includes(task)); const lease = acceptanceRecord("test", id); assert.equal(lease.task, task);
-  const seed = await seedDatabase({ mode: "test", acceptanceId: id, generateCredentials: true, adminUsers: true, rbacManagement: true, menuManagement: true, ...(task === "AF-035" ? { dictionaries: true } : {}), ...(task === "AF-036" ? { configuration: true } : {}), ...(task === "AF-037" ? { secrets: true } : {}), ...(task === "AF-038" ? { auditLogs: true } : {}), ...(task === "AF-087" ? { clientManagement: true } : {}) });
+  const seed = await seedDatabase({ mode: "test", acceptanceId: id, generateCredentials: true, adminUsers: true, rbacManagement: true, menuManagement: true, ...(task === "AF-035" ? { dictionaries: true } : {}), ...(task === "AF-036" ? { configuration: true } : {}), ...(task === "AF-037" ? { secrets: true } : {}), ...(task === "AF-038" ? { auditLogs: true } : {}), ...(["AF-087", "AF-088"].includes(task) ? { clientManagement: true } : {}) });
   const file = join(repositoryRoot, ".local-data/seed/test", lease.database, "ui2-accounts.json"); assertLocalPath(file);
   execFileSync("git", ["--no-optional-locks", "check-ignore", "--quiet", file], { cwd: repositoryRoot });
   const definitions = [
@@ -23,7 +23,7 @@ export async function prepareUi2Fixture(id, task) {
     ...(task === "AF-036" ? [{ username: "ui2-configuration-manager", name: "配置管理员", permissions: ["admin.config.manage"] }] : []),
     ...(task === "AF-037" ? [{ username: "ui2-secret-manager", name: "密钥引用管理员", permissions: ["admin.secret.manage"] }] : []),
     ...(task === "AF-038" ? [{ username: "ui2-audit-manager", name: "审计日志管理员", permissions: ["admin.log.read"] }] : []),
-    ...(task === "AF-087" ? [{ username: "ui2-client-manager", name: "客户只读管理员", permissions: ["admin.client.read"] }] : [])
+    ...(["AF-087", "AF-088"].includes(task) ? [{ username: "ui2-client-manager", name: "客户只读管理员", permissions: ["admin.client.read"] }] : [])
   ];
   const saved = existsSync(file) ? JSON.parse(readFileSync(file)) : null;
   if (saved) { assert.equal(saved.task, task); assert.equal(saved.database, lease.database); assert.equal(saved.instanceId, lease.instanceId); }
@@ -50,7 +50,7 @@ export async function prepareUi2Fixture(id, task) {
       if (task === "AF-036") pages.push({ path: "/auth/configuration", title: "项目配置", code: "admin.config.manage" });
       if (task === "AF-037") pages.push({ path: "/auth/secrets", title: "密钥引用", code: "admin.secret.manage" });
       if (task === "AF-038") pages.push({ path: "/auth/audit-logs", title: "审计日志", code: "admin.log.read" });
-      if (task === "AF-087") pages.push({ path: "/auth/clients", title: "客户账号", code: "admin.client.read" });
+      if (["AF-087", "AF-088"].includes(task)) pages.push({ path: "/auth/clients", title: "客户账号", code: "admin.client.read" });
       for (const [index, page] of pages.entries()) {
         const route = page.path === "/admin" ? "apps/web/app/admin/page.tsx" : "apps/web/app" + page.path + "/page.tsx";
         assert.ok(existsSync(join(repositoryRoot, route)), "Only delivered real routes can be seeded");

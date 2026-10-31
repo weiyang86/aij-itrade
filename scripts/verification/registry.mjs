@@ -3529,3 +3529,91 @@ taskRegistry["AF-087"] = {
     effects: artifactOnly
   }]
 };
+
+const clientDetailFiles = [
+  ".gitignore",
+  "apps/web/app/components/admin-client-directory.tsx",
+  "apps/api/src/admin-clients/admin-client-directory.controller.ts",
+  "apps/api/src/admin-clients/admin-client-directory.dto.ts",
+  "apps/api/src/admin-clients/admin-client-directory.service.ts",
+  "scripts/database/migration.mjs",
+  "scripts/database/seed.mjs",
+  "scripts/runtime-environment.cjs",
+  "scripts/verification/auth-support.mjs",
+  "scripts/verification/ui2-fixture.mjs",
+  "scripts/verification/web-build-isolated.mjs",
+  "scripts/verification/client-detail.preflight.mjs",
+  "scripts/verification/g6-client-details.test.mjs",
+  "scripts/verification/registry.mjs",
+  "docs/current/CURRENT_STATE.md",
+  "docs/execution/AF-088.md",
+  "docs/planning/CODING_QUEUE.json"
+];
+const clientDetailEffects = {
+  writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/auth/test/", ".local-data/seed/test/", ".local-data/projects/", "apps/web/.next-af088/"],
+  services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433", "owned AF-088 API on OS-selected loopback port", "owned AF-088 Web on OS-selected loopback port"],
+  testDatabase: true,
+  uniqueWriter: false
+};
+taskRegistry["AF-088"] = {
+  title: "客户详情/状态管理，只消费已有客户管理 API",
+  prerequisites: [{
+    id: "af088-baseline-and-dependencies",
+    command: [process.execPath, "scripts/verification/client-detail.preflight.mjs"],
+    files: ["scripts/verification/client-detail.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-087.md", ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"],
+    verification: ["AF-087 is CODE_VERIFIED, committed and pushed while owner acceptance stays pending; AF-088 is uniquely assigned on dev; G6-06 consumes the existing read-only customer API"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Verify this repository's isolated test PostgreSQL identity before synthetic writes; no dev or source database fallback"],
+    effects: { ...artifactOnly, writes: [".artifacts/"], services: ["existing repository-owned test PostgreSQL:127.0.0.1:55433"], testDatabase: true }
+  }],
+  steps: [{
+    id: "api-build",
+    kind: "check",
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/admin-clients/admin-client-directory.controller.ts", "apps/api/src/admin-clients/admin-client-directory.dto.ts", "apps/api/src/admin-clients/admin-client-directory.service.ts"],
+    verification: ["The existing AdminClientDirectory remains the only read API owner; this card adds no MemberUser status writer"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "isolated-web-production-build",
+    kind: "check",
+    timeoutMs: 600000,
+    command: [process.execPath, "scripts/verification/web-build-isolated.mjs", "AF-088"],
+    files: ["scripts/verification/web-build-isolated.mjs", "apps/web/app/auth/clients/page.tsx", "apps/web/app/components/admin-client-directory.tsx"],
+    verification: ["Actual Web consumer production build includes the read-only detail drawer and status filter; writes only to the AF-088 isolated Next output directory"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/web/.next-af088/"] }
+  }, {
+    id: "real-client-details-postgresql-http-web",
+    kind: "node-test",
+    timeoutMs: 720000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/g6-client-details.test.mjs"],
+    testFiles: ["scripts/verification/g6-client-details.test.mjs"],
+    files: clientDetailFiles,
+    verification: ["Real isolated PostgreSQL/Admin HTTP verifies 401, 403, active/disabled filtering, masked detail projection, authorized empty search; actual Next route and production JS confirm the delivered detail/status consumer. No write endpoint or duplicate ClientAuth owner."],
+    effects: clientDetailEffects
+  }, {
+    id: "repository-lint",
+    kind: "check",
+    command: ["pnpm", "run", "lint"],
+    files: clientDetailFiles,
+    verification: ["Repository ESLint completes with zero warnings or errors"],
+    effects: artifactOnly
+  }, {
+    id: "workspace-typecheck",
+    kind: "check",
+    command: ["pnpm", "run", "typecheck"],
+    files: clientDetailFiles.filter(file => file.endsWith(".ts") || file.endsWith(".tsx") || file.endsWith(".mjs") || file.endsWith(".cjs")),
+    verification: ["API and Web typechecks pass for the existing customer API consumer"],
+    effects: artifactOnly
+  }, {
+    id: "tracked-diff-check",
+    kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: clientDetailFiles,
+    verification: ["No whitespace errors in AF-088 sources or records"],
+    effects: artifactOnly
+  }]
+};

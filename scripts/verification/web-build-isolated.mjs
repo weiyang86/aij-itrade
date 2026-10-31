@@ -3,8 +3,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const task = process.argv[2] ?? "AF-035";
-if (process.argv.length > 3 || !["AF-035", "AF-036", "AF-037", "AF-038", "AF-043", "AF-048", "AF-061", "AF-062", "AF-064", "AF-065", "AF-066", "AF-086", "AF-087"].includes(task)) {
-  process.stderr.write("Usage: web-build-isolated.mjs [AF-035|AF-036|AF-037|AF-038|AF-043|AF-048|AF-061|AF-062|AF-064|AF-065|AF-066|AF-086|AF-087]\n");
+if (process.argv.length > 3 || !["AF-035", "AF-036", "AF-037", "AF-038", "AF-043", "AF-048", "AF-061", "AF-062", "AF-064", "AF-065", "AF-066", "AF-086", "AF-087", "AF-088"].includes(task)) {
+  process.stderr.write("Usage: web-build-isolated.mjs [AF-035|AF-036|AF-037|AF-038|AF-043|AF-048|AF-061|AF-062|AF-064|AF-065|AF-066|AF-086|AF-087|AF-088]\n");
   process.exit(2);
 }
 const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => /^(PATH|HOME|TMPDIR|TMP|TEMP|SystemRoot|WINDIR|CI|LANG|LC_ALL|TZ)$/i.test(key)));

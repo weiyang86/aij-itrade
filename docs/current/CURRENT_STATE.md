@@ -1,3 +1,10 @@
+## 最新状态：AF-088/G6-06 代码校验通过，Git 收尾待执行
+
+NEXT-14/G6-06「客户详情/状态管理，只消费已有客户管理 API」正式编号 AF-088，基线为 dev@71d1da489c5775b745e87a8fe5683c9fb752919b，开工时 live origin/dev 同 SHA。AF-087/G6-05 已完成真实校验、提交并推送；统一负责人验收/接收仍待执行。
+
+AF-088 已通过 pnpm run verify:task -- AF-088（4/4 有效断言，真实 test PostgreSQL/Admin HTTP/Next route、API/Web build、lint/typecheck/diff-check 全通过）。实现为只读客户详情抽屉和状态筛选，未新建客户状态写 API；ClientAuth 仍是唯一身份状态写 owner。逐卡 commit/push 待执行；人工统一验收、AF-025-A 和其他既有接收状态保持原值。
+
+---
 # 当前执行状态（2026-10-31 NEXT-14 / G6-05）
 
 ## 最新状态：AF-087 代码校验通过，已提交并推送
