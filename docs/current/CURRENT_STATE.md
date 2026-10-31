@@ -1,10 +1,14 @@
 # 当前执行状态（2026-11-01 NEXT-16 / G16-01 / AF-095）
 
-## 最新状态：AF-095 代码验证完成，Git closeout 进行中
+## 最新状态：AF-095 代码校验、提交和推送完成
 
 AF-095「模型/Provider 配置与权限页面」`pnpm run verify:task -- AF-095` exit 0，报告 `.artifacts/verification/AF-095/run-T0ZKZt/report.json`：前置2/2，注册步骤7/7，真实独立 PostgreSQL/Nest HTTP断言23/23；API构建、共享配置回归、隔离Web生产构建、lint、typecheck、diff-check 均通过。无 Schema/migration变化、无真实 Provider 请求。实现由 aij-ai runtime adapter 消费项目级 Provider/model/SecretRef/capability；UI复用现有配置页和权限，公开响应不暴露私密配置。
 
-本卡开工基线为 `dev@54bc61943dc30c642ef34894a088800cae6d59b8`，origin/dev 当时同步；继承工作区和普通 Git index 改动保留，不纳入卡片提交。人工验收/负责人接收仍待执行。端口3656存在身份核验受EPERM限制的 PID 70658，本卡未停止该服务，使用 OS 选择的临时 loopback 完成HTTP校验；3655未由本卡启动。仅写本库独立测试数据库；轻企来源和数据库只读，无 reset/drop/down-v 或清卷。当前正在以独立index隔离本卡差异，之后仅在 origin/dev 可快进时推送。详见 [AF-095](../execution/AF-095.md)。
+AF-095 按队列标题提交 `64ab57863a94a782a0e31fae31fa8e0784ee707a`（父 `54bc61943dc30c642ef34894a088800cae6d59b8`）；`git push origin dev:dev` exit 0，推送后 live `origin/dev` 回读与本地 HEAD 一致。负责人统一验收/接收仍待执行。G16-02「Trace/Cost 查询页面、分页/脱敏/审计」为下一候选，正式编号分配前须完成冲突扫描。
+
+AF-095 开工时继承工作区487项；其差异未纳入提交，卡片提交使用独立 index，普通 index 未被改动。端口3656存在身份核验受EPERM限制的 PID 70658，本卡未停止该服务，使用 OS 选择的临时 loopback 完成HTTP校验；3655未由本卡启动。仅写本库独立测试数据库；轻企来源和数据库只读，无 reset/drop/down-v 或清卷。详见 [AF-095](../execution/AF-095.md)。
+
+---
 
 ---
 
