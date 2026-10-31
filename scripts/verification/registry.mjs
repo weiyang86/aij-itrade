@@ -4405,3 +4405,67 @@ taskRegistry["AF-099"] = {
     verification: ["AF-099 tracked edits have no whitespace errors; inherited ordinary index/worktree changes remain excluded from the isolated card commit"], effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-100"] = {
+  title: "webhook 签名验证、时间窗、防重放和幂等入站记录",
+  prerequisites: [{
+    id: "g17-assignment-dependencies-baseline-and-owner",
+    command: [process.execPath, "scripts/verification/connector-webhook.preflight.mjs"],
+    files: ["scripts/verification/connector-webhook.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-099.md", "docs/execution/AF-100.md", ".artifacts/continuous/2026-11-01-to-G19/AF-100-baseline.json", "apps/api/src/integration-center/integration-center.module.ts", "apps/api/src/secret-center/secret-ref.ts"],
+    verification: ["AF-100 is uniquely assigned to G17-02 after a collision scan; AF-099 is code-verified, committed and pushed; pending owner acceptance remains pending; IntegrationCenter and SecretCenter owner boundaries and the captured dev/inherited-worktree baseline are verified"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: ["pnpm", "run", "db:check", "--", "test"],
+    files: ["scripts/db-check.mjs", "scripts/database/connection.mjs", "scripts/database/managed.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Read-only identity verification of the repository-owned test PostgreSQL at 127.0.0.1:55433 before the test creates its own random AF-100 logical database; dev/source databases and unrelated services are not written or stopped"],
+    effects: { ...artifactOnly, writes: [".artifacts/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433"], testDatabase: true }
+  }],
+  steps: [{
+    id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101020000_connector_inbound_event/migration.sql", "scripts/prisma-schema.mjs"],
+    verification: ["Validate the composite connector-event FK, idempotency unique key, digest-only row and migration against the repository's single Prisma schema"], effects: artifactOnly
+  }, {
+    id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+    files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+    verification: ["Generate the repository-owned Prisma 6 client used by IntegrationCenter and the isolated PostgreSQL HTTP test"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] }
+  }, {
+    id: "api-build", kind: "check", command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/app.module.ts", "apps/api/src/integration-center/integration-center.module.ts", "apps/api/src/integration-center/connector-webhook.controller.ts", "apps/api/src/integration-center/connector-webhook.service.ts", "apps/api/src/integration-center/connector-webhook-signature.ts"],
+    verification: ["Build the real Nest AppModule/IntegrationCenter consumer with raw request-body capture and SecretCenter injection; no external endpoint is called"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "webhook-signature-unit",
+    kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/connector-webhook-signature.test.mjs"],
+    testFiles: ["scripts/verification/connector-webhook-signature.test.mjs"],
+    files: ["scripts/verification/connector-webhook-signature.test.mjs", "apps/api/src/integration-center/connector-webhook-signature.ts"],
+    verification: ["Real Node assertions cover route-bound exact raw-byte HMAC, project/connector replay binding, wrong key/body, malformed/missing headers, inclusive five-minute boundary, stale/future rejection and bounded nonempty body"], effects: artifactOnly
+  }, {
+    id: "webhook-http-postgresql",
+    kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/connector-webhook-http-db.test.mjs"],
+    testFiles: ["scripts/verification/connector-webhook-http-db.test.mjs"],
+    files: ["scripts/verification/connector-webhook-http-db.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "apps/api/src/integration-center/connector-webhook.controller.ts", "apps/api/src/integration-center/connector-webhook.service.ts", "apps/api/src/integration-center/connector-webhook-signature.ts", "apps/api/src/secret-center/secret-center.service.ts", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101020000_connector_inbound_event/migration.sql"],
+    verification: ["Real random AF-100 PostgreSQL acceptance DB plus OS-selected ephemeral loopback Nest HTTP: anonymous valid route-bound HMAC accepted; forged/tampered/cross-project-replayed/expired/future/malformed/content-type requests rejected without writes; duplicate key/same digest inserts once; same key/different digest conflicts; disabled/out-of-scope/unknown project fail closed; revoked SecretReference is rechecked in the persistence transaction; DB stores only digest and connector metadata; no real external calls"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "AF-100-owned Nest host on OS-selected ephemeral loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "integration-center-regression",
+    kind: "node-test", command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/integration-center.test.mjs"],
+    testFiles: ["scripts/verification/integration-center.test.mjs"],
+    files: ["scripts/verification/integration-center.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/auth-support.mjs", "apps/api/src/integration-center/integration-center.controller.ts", "apps/api/src/integration-center/integration-center.service.ts", "apps/api/src/integration-center/connector-webhook.controller.ts", "apps/api/src/integration-center/connector-webhook.service.ts"],
+    verification: ["Run the existing AF-099 real PostgreSQL/Nest HTTP suite to confirm connector configuration/RBAC/SecretRef behavior still works after adding the public signed endpoint"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "test-owned Nest host on OS-selected ephemeral loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "repository-lint", kind: "check", command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/integration-center/connector-webhook.controller.ts", "apps/api/src/integration-center/connector-webhook.service.ts", "apps/api/src/integration-center/connector-webhook-signature.ts", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/connector-webhook.preflight.mjs", "scripts/verification/connector-webhook-signature.test.mjs", "scripts/verification/connector-webhook-http-db.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Repository ESLint command exits 0 for AF-100 controller/service/signature, task test plumbing and registry; the repository emits its existing Next pages-directory discovery note"], effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/integration-center/connector-webhook.controller.ts", "apps/api/src/integration-center/connector-webhook.service.ts", "apps/api/src/integration-center/connector-webhook-signature.ts", "apps/api/prisma/schema.prisma"],
+    verification: ["API production/test and Web TypeScript workspaces typecheck against the generated Prisma client"], effects: artifactOnly
+  }, {
+    id: "card-diff-check", kind: "check", command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101020000_connector_inbound_event/migration.sql", "apps/api/src/integration-center/integration-center.module.ts", "apps/api/src/integration-center/connector-webhook.controller.ts", "apps/api/src/integration-center/connector-webhook.service.ts", "apps/api/src/integration-center/connector-webhook-signature.ts", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/connector-webhook.preflight.mjs", "scripts/verification/connector-webhook-signature.test.mjs", "scripts/verification/connector-webhook-http-db.test.mjs", "scripts/verification/registry.mjs", "docs/generated/PRISMA_MODEL_OWNERSHIP.csv", "docs/development/INTEGRATION_WEBHOOKS.md", "docs/execution/AF-100.md", "docs/current/CURRENT_STATE.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["Tracked AF-100 changes pass diff-check; inherited ordinary-index/worktree state stays outside the isolated card commit"], effects: artifactOnly
+  }]
+};

@@ -498,11 +498,31 @@ model ConnectorInstallation {
 
   project        ProjectProfile @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   secretReference SecretReference @relation(fields: [secretRef], references: [ref], onDelete: Restrict, onUpdate: Cascade)
+  inboundEvents  ConnectorInboundEvent[]
 
   @@unique([projectId, connectorCode], map: "connector_installation_project_connector_key")
   @@index([projectId, status], map: "connector_installation_project_status_idx")
   @@index([connectorCode, status], map: "connector_installation_connector_status_idx")
   @@map("connector_installation")
+}
+
+// G17-02: stores only an accepted webhook payload digest and idempotency metadata.
+model ConnectorInboundEvent {
+  id                  String   @id @default(cuid())
+  projectId           String   @map("project_id")
+  connectorCode       String   @map("connector_code")
+  idempotencyKey      String   @map("idempotency_key")
+  payloadSha256       String   @map("payload_sha256") @db.Char(64)
+  eventTimestamp      DateTime @map("event_timestamp")
+  installationVersion Int      @map("installation_version")
+  receivedAt          DateTime @default(now()) @map("received_at")
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  connectorInstallation ConnectorInstallation @relation(fields: [projectId, connectorCode], references: [projectId, connectorCode], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([projectId, connectorCode, idempotencyKey], map: "connector_inbound_event_idempotency_key")
+  @@index([projectId, connectorCode, receivedAt], map: "connector_inbound_event_received_idx")
+  @@map("connector_inbound_event")
 }
 
 model AuditLog {

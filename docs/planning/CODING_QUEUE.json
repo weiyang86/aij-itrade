@@ -681,7 +681,7 @@
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G17-02/FORMAL_ID_PENDING",
+    "currentCard": "G17-02/AF-100",
     "startedAt": "2026-10-31T20:51:25.814Z",
     "baseline": {
       "branch": "dev",
@@ -701,9 +701,9 @@
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
     "currentCardStartedAt": null,
-    "cardStatus": "READY_FOR_FORMAL_ID_ASSIGNMENT",
-    "lastCompletedCard": "G17-01/AF-099 CODE_VERIFIED, COMMITTED_AND_PUSHED",
-    "lastCompletedAt": "2026-11-01T05:04:13+08:00",
+    "cardStatus": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
+    "lastCompletedCard": "G17-02/AF-100 CODE_VERIFIED",
+    "lastCompletedAt": "2026-10-31T21:22:59.306Z",
     "gitCloseoutPending": [],
     "nextCardAuthorized": true
   },
@@ -1144,7 +1144,19 @@
         "title": "忘记密码/重设：单次令牌、重新认证边界、旧会话撤销、审计去敏"
       }
     },
-    null
+    null,
+    {
+      "card": "G17-02/AF-100",
+      "completedAt": "2026-10-31T21:22:59.306Z",
+      "status": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
+      "verification": ".artifacts/verification/AF-100/run-s4ceUr/report.json",
+      "tests": 16,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "git": "Pending isolated task-title commit and fast-forward push."
+    }
   ],
   "remainingBacklog": {
     "status": "PROPOSED_NOT_AUTHORIZED",
@@ -2285,17 +2297,17 @@
       "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
       "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
       "dependencyStatus": "NEXT-05 and NEXT-10B are CODE_VERIFIED; NEXT-16 G16-04/AF-098 is now CODE_VERIFIED, COMMITTED_AND_PUSHED. Owner acceptance pending is not a dependency.",
-      "currentCard": "G17-02/FORMAL_ID_PENDING",
+      "currentCard": "G17-02/AF-100",
       "executionProgress": {
-        "current": "G17-02/FORMAL_ID_PENDING",
+        "current": "G17-02/AF-100 CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
         "remaining": [
-          "G17-02",
           "G17-03"
         ],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
       },
       "formalTaskIds": {
-        "G17-01": "AF-099"
+        "G17-01": "AF-099",
+        "G17-02": "AF-100"
       }
     },
     {
@@ -8497,20 +8509,118 @@
         "ordinaryGitIndexSha256": "56d3468e5d0750b00170c69213edb42943765e0364331a5917498ef067ae7755"
       },
       "completedAt": "2026-11-01T05:04:13+08:00"
+    },
+    {
+      "formalTaskId": "AF-100",
+      "alias": "G17-02",
+      "batch": "NEXT-17",
+      "title": "webhook 签名验证、时间窗、防重放和幂等入站记录",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "Owner-authorized continuous AIJ queue through G19; G17-02 follows G17-01/AF-099 CODE_VERIFIED and COMMITTED_AND_PUSHED.",
+        "scope": [
+          "G17-02"
+        ],
+        "formalTaskId": "AF-100",
+        "prerequisites": [
+          "G17-01/AF-099 CODE_VERIFIED and COMMITTED_AND_PUSHED; owner acceptance pending is not a code dependency"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-100.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "apps/api/src/integration-center owns the webhook contract and inbound ledger; SecretCenter remains the only trusted SecretRef resolver; Prisma/PostgreSQL, ProjectProfile and IntegrationCenter remain the data/context owners.",
+      "startedAt": "2026-10-31T21:12:14.539Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "02ac4bc001834d4a60329f7b4c4dafb83bf0cc42",
+        "originDevTrackingRef": "02ac4bc001834d4a60329f7b4c4dafb83bf0cc42",
+        "liveRemoteCheck": "PASS before card closeout: origin/dev=02ac4bc001834d4a60329f7b4c4dafb83bf0cc42",
+        "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-100-baseline.json",
+        "inheritedStatusCount": 1288,
+        "inheritedStatusSha256": "8de36c6cf46063608d074b88d2e96e8a03be40c578ea1944370c9e8463ed8d5c",
+        "ordinaryGitIndexSha256": "56d3468e5d0750b00170c69213edb42943765e0364331a5917498ef067ae7755"
+      },
+      "implementation": "Complete: public route-bound raw-body HMAC-SHA256 with a five-minute timestamp window and SecretRef-only key resolution; the IntegrationCenter-owned PostgreSQL ledger stores only payload digests and idempotency metadata. Same key/digest is idempotent; different digest conflicts. Disabled/out-of-scope projects, invalid signatures, replays, revoked references and malformed requests fail closed.",
+      "verification": {
+        "status": "PASS",
+        "command": "pnpm run verify:task -- AF-100",
+        "exitCode": 0,
+        "report": ".artifacts/verification/AF-100/run-s4ceUr/report.json",
+        "completedAt": "2026-10-31T21:22:59.306Z",
+        "summary": {
+          "prerequisites": 2,
+          "prerequisitesPassed": 2,
+          "steps": 9,
+          "stepsPassed": 9,
+          "signatureUnit": {
+            "passed": 4,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "realPostgreSqlHttp": {
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "integrationRegression": {
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "totalTests": 16,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0,
+          "prismaValidate": 0,
+          "prismaGenerate": 0,
+          "apiBuild": 0,
+          "lint": 0,
+          "typecheck": 0,
+          "diffCheck": 0
+        },
+        "attempts": [
+          {
+            "report": ".artifacts/verification/AF-100/run-QNWQ65/report.json",
+            "exitCode": 3,
+            "reason": "Sandbox EPERM denied read-only connection to repository test PostgreSQL before any query; retried with authorized local loopback access."
+          },
+          {
+            "report": ".artifacts/verification/AF-100/run-e6HL6J/report.json",
+            "exitCode": 1,
+            "reason": "Unknown-project HTTP test omitted valid route-bound signature headers, so pre-project header validation correctly returned 400; test now sends a valid synthetic signature before asserting 404."
+          },
+          {
+            "report": ".artifacts/verification/AF-100/run-s4ceUr/report.json",
+            "exitCode": 0,
+            "reason": "Complete final registered verification after implementation/test corrections; all preconditions, real PostgreSQL/HTTP, regressions and quality gates passed."
+          }
+        ]
+      },
+      "git": {
+        "status": "PENDING_COMMIT_AND_PUSH",
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "title": "webhook 签名验证、时间窗、防重放和幂等入站记录",
+        "remote": "origin/dev",
+        "fastForwardOnly": true,
+        "forcePush": false,
+        "ordinaryGitIndexSha256": "56d3468e5d0750b00170c69213edb42943765e0364331a5917498ef067ae7755"
+      }
     }
   ],
   "nextCardCandidate": {
     "batch": "NEXT-17",
     "alias": "G17-02",
+    "formalTaskId": "AF-100",
     "title": "webhook 签名验证、时间窗、防重放和幂等入站记录",
-    "status": "READY_FOR_FORMAL_ID_ASSIGNMENT",
+    "status": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
     "dependency": "G17-01/AF-099 is CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance pending is not a code dependency.",
-    "scope": "通用 webhook 入站签名/时间窗/replay 防护及幂等记录；不联系外部 live URL，使用合成 HTTP 请求和本库 test DB。",
-    "formalTaskId": null,
-    "formalIdEvidence": null
+    "scope": "通用 webhook 入站签名/时间窗/replay 防护及幂等记录；不联系外部 live URL，使用合成 HTTP 请求和本库 test DB。"
   },
-  "nextAuthorizedWork": "G17-02 is next in the authorized NEXT-17 sequence. Perform a fresh formal AF identifier collision scan and record its baseline before implementation.",
+  "nextAuthorizedWork": "G17-02/AF-100 is CODE_VERIFIED; complete its isolated task-title commit and fast-forward push before assigning G17-03.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -8522,7 +8632,8 @@
     "assignedAt": "2026-10-31T20:51:25.813Z",
     "source": "Owner-authorized frozen queue through G19; NEXT-05 and NEXT-10B are code-verified and NEXT-16/AF-098 is committed and pushed; AF-099 collision scan and dev baseline are recorded in .artifacts/continuous/2026-11-01-to-G19/AF-099-baseline.json.",
     "ids": {
-      "G17-01": "AF-099"
+      "G17-01": "AF-099",
+      "G17-02": "AF-100"
     }
   },
   "ownerAcceptanceRecords": [
@@ -8771,10 +8882,18 @@
       "ids": {
         "G17-01": "AF-099"
       }
+    },
+    {
+      "batch": "NEXT-17",
+      "assignedAt": "2026-10-31T21:12:14.539Z",
+      "source": "Owner-authorized continuous queue through G19; G17-01/AF-099 is CODE_VERIFIED and COMMITTED_AND_PUSHED. AF-100 collision scan and baseline are recorded in .artifacts/continuous/2026-11-01-to-G19/AF-100-baseline.json.",
+      "ids": {
+        "G17-02": "AF-100"
+      }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T21:04:13Z",
-  "updatedAt": "2026-10-31T21:04:13Z",
+  "statusUpdatedAt": "2026-10-31T21:22:59.306Z",
+  "updatedAt": "2026-10-31T21:22:59.306Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -8791,9 +8910,9 @@
     "maxEffectiveEngineeringHoursPerCard": 4,
     "hardStop": "G19-00 completion or owner-input hard block",
     "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set.",
-    "currentCard": "G17-02/FORMAL_ID_PENDING",
-    "cardStatus": "READY_FOR_FORMAL_ID_ASSIGNMENT",
-    "currentCardStartedAt": null,
+    "currentCard": "G17-02/AF-100",
+    "cardStatus": "CODE_VERIFIED_PENDING_GIT_CLOSEOUT",
+    "currentCardStartedAt": "2026-10-31T21:12:14.539Z",
     "lastCompletedCard": "G17-01/AF-099 CODE_VERIFIED, COMMITTED_AND_PUSHED",
     "lastCompletedAt": "2026-11-01T05:04:13+08:00"
   },
