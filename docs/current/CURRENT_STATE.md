@@ -1,10 +1,10 @@
 # 当前执行状态（2026-11-01 NEXT-17B / G17-04 / AF-102）
 
-## AF-102 代码校验通过，提交推送待完成
+## AF-102 代码校验、提交并推送完成；负责人验收待执行
 
 G17-04「凭据引用轮换、connector 停用/恢复和 in-flight 事件处理」已分配 AF-102。正式编号冲突扫描和开工基线记录于 `.artifacts/continuous/2026-11-01-to-G19/AF-102-baseline.json`。基线为 `dev@3dae289ccb5d699f6ec78ca51ce333ebfb2eaa00`，远端 origin/dev 同 SHA。
 
-前置 AF-099、AF-100、AF-101 均已代码校验、提交并推送；负责人统一验收仍保持 `PENDING_UNIFIED_OWNER_CHECK`，没有改写为已接收。AF-102 注册校验已通过（真实 DB/HTTP 和回归 25/25，lint/typecheck、Prisma validate/generate、API build 均 exit 0），当前准备隔离提交并快进推送；仅使用本库合成 SecretRef，不连接轻企或第三方。
+前置 AF-099、AF-100、AF-101 均已代码校验、提交并推送；负责人统一验收仍保持 `PENDING_UNIFIED_OWNER_CHECK`，没有改写为已接收。AF-102 注册校验已通过（真实 DB/HTTP 和回归 25/25，lint/typecheck、Prisma validate/generate、API build 均 exit 0），已按队列标题作隔离提交 `6c14b78be7e418091906b54b677e7f04c15737c3` 并快进推送，origin/dev 回读同 SHA；负责人验收保持待执行。仅使用本库合成 SecretRef，不连接轻企或第三方。
 
 本卡继续沿用 IntegrationCenter、SecretCenter、RBAC、AuditLog 唯一 owner；仅本库 test 数据库可用于隔离 HTTP/DB 校验。执行结果、证据、提交和推送状态见 [AF-102 执行记录](../execution/AF-102.md)。
 

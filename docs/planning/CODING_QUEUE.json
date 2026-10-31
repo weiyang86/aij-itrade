@@ -702,9 +702,9 @@
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
     "currentCardStartedAt": "2026-10-31T22:06:29.985Z",
-    "cardStatus": "CODE_VERIFIED_PENDING_GIT",
-    "lastCompletedCard": "G17-03/AF-101 CODE_VERIFIED, COMMITTED_AND_PUSHED",
-    "lastCompletedAt": "2026-10-31T21:54:38Z",
+    "cardStatus": "COMMITTED_AND_PUSHED",
+    "lastCompletedCard": "G17-04/AF-102 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+    "lastCompletedAt": "2026-10-31T22:32:35Z",
     "gitCloseoutPending": [],
     "nextCardAuthorized": true
   },
@@ -2325,7 +2325,7 @@
       "taskAliases": [
         "G17-04"
       ],
-      "status": "CODE_VERIFIED_COMMIT_PENDING",
+      "status": "CODE_VERIFIED_PUSHED_OWNER_CHECK_PENDING",
       "estimateHours": {
         "low": 2,
         "high": 4
@@ -2338,9 +2338,9 @@
       "authorizedAt": "2026-10-31T00:53:15.577Z",
       "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
       "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
-      "currentCard": "G17-04/AF-102",
+      "currentCard": null,
       "executionProgress": {
-        "current": "G17-04/AF-102 CODE_VERIFIED; isolated card commit and push in progress",
+        "current": "G17-04/AF-102 CODE_VERIFIED, COMMITTED_AND_PUSHED",
         "remaining": [],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
       }
@@ -8986,12 +8986,22 @@
         ]
       },
       "git": {
-        "status": "PENDING_COMMIT_AND_PUSH",
+        "status": "COMMITTED_AND_PUSHED",
         "title": "凭据引用轮换、connector 停用/恢复和 in-flight 事件处理",
         "branch": "dev",
-        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "commitSha": "6c14b78be7e418091906b54b677e7f04c15737c3",
+        "parentSha": "c9bcdbb3281642e7e778c8c626cb235efdc332ea",
+        "commitExitCode": 0,
+        "pushCommand": "git push origin dev:dev",
+        "pushExitCode": 0,
+        "remote": "origin/dev",
+        "remoteReadbackCommand": "git ls-remote origin refs/heads/dev",
+        "remoteReadbackExitCode": 0,
+        "remoteReadbackSha": "6c14b78be7e418091906b54b677e7f04c15737c3",
         "fastForwardOnly": true,
-        "forcePush": false
+        "forcePush": false,
+        "ordinaryGitIndexSha256": "ad97b164c7573379d3f95b7926df3b7e9cd3b46715b00158f527f322c8835904",
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
       }
     }
   ],
@@ -9000,7 +9010,7 @@
     "alias": "G17-04",
     "formalTaskId": "AF-102",
     "title": "凭据引用轮换、connector 停用/恢复和 in-flight 事件处理",
-    "status": "CODE_VERIFIED_PENDING_GIT",
+    "status": "CODE_VERIFIED_COMMITTED_AND_PUSHED_OWNER_CHECK_PENDING",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
     "dependency": "NEXT-17 G17-01/AF-099, G17-02/AF-100, G17-03/AF-101 CODE_VERIFIED and COMMITTED_AND_PUSHED; owner acceptance pending is not a code dependency.",
     "scope": "仅合成 SecretRef：轮换后新引用生效，旧引用不用于新请求；Connector 停用对新请求 fail-closed；停用/轮换与校验并发时拒绝旧快照，已入账事件保持仅摘要且不可重放。无第三方 live。"
@@ -9292,8 +9302,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-10-31T22:28:00Z",
-  "updatedAt": "2026-10-31T22:28:00Z",
+  "statusUpdatedAt": "2026-10-31T22:32:35Z",
+  "updatedAt": "2026-10-31T22:32:35Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
