@@ -42,3 +42,9 @@ G18-01 建立 Provider/state contract；G18-02 新增 PaymentOrder/PaymentAttemp
 原始 body 只在内存中解析；payload 限于 `eventId/orderNo/providerReference/status/amountMinor/currency/occurredAt`，状态仅 pending/succeeded/failed，额外字段拒绝。event ID 与项目/Provider 组成数据库唯一键；有效签名的事件在单个 PostgreSQL 事务内取得 advisory lock、写入摘要收据、校验服务器保存的订单金额/币种、推进 Order/Attempt、写入审计；成功回调只追加 `PaymentTransaction(kind=charge)`。金额不符或状态冲突会留下 `rejected` 收据与去敏审计但不改变订单状态；相同事件重放返回 409 并审计拒绝，不重复交易。原始请求、签名、SecretRef 和解析后的凭据不进入日志、响应或交易事实。
 
 `PaymentAttempt.credentialRef` 只存服务端 payable source 给出的 SecretRef，回调每次由 SecretCenter 适配口重新解析；真实 resolver/Provider 未配置时失败闭合。当前 test 环境只使用本库合成 fixture 的无外部调用协议验证。交易事实唯一 owner 仍是 aij-payment；本卡只由可信成功回调追加 charge，退款/冲正交易类型为后续受控流程预留，不自动发生资金操作。真实收单/结算和生产 Provider 验签仍待负责人配置与人工验收。
+
+## G18-04 / AF-106 管理查询与人工退款申请
+
+`PaymentAdminService` 仍由 `aij-payment` 唯一持有支付订单查询和退款申请记录；Admin JWT/RBAC 在服务端检查 `admin.payment.read` 与独立的 `admin.payment.refund.request`。查询按当前项目过滤，返回分页、支付单详情、规范化交易/回调状态，不返回 Provider reference、SecretRef、原始回调 payload 或签名。菜单 `/auth/payments` 仅在 `aij-payment` 启用时提供，并要求读权限。
+
+退款申请只写 `PaymentRefundRequest(status=pending_manual_review)`。服务端锁定订单并依据唯一 charge、既有退款/冲正事实和待审申请计算剩余额度；幂等键仅保存哈希，审计记录保留操作者和必要金额/原因。相同 key/fingerprint 重放返回原申请，不同请求复用 key、超过余额、非成功订单或跨项目查询均拒绝。申请不会追加 `PaymentTransaction(kind=refund|reversal)`，不会调用 `PaymentProviderRegistry`、SecretCenter 或外部服务。真正退款及其资金事实需要后续授权流程与人工操作。

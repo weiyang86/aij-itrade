@@ -52,6 +52,10 @@ enum PaymentTransactionKind {
   reversal
 }
 
+enum PaymentRefundRequestStatus {
+  pending_manual_review
+}
+
 model SysUser {
   id           String        @id @default(cuid())
   username     String        @unique
@@ -68,6 +72,7 @@ model SysUser {
   userRoles    SysUserRole[]
   tokenVersion Int           @default(0) @map("token_version")
   sessions     AdminAuthSession[]
+  paymentRefundRequests PaymentRefundRequest[]
 
   @@map("sys_user")
 }
@@ -434,6 +439,7 @@ model ProjectProfile {
   connectorInstallations ConnectorInstallation[]
   paymentOrders PaymentOrder[]
   paymentCallbackEvents PaymentCallbackEvent[]
+  paymentRefundRequests PaymentRefundRequest[]
 
   @@index([organizationId, status])
   @@map("project_profile")
@@ -463,8 +469,10 @@ model PaymentOrder {
   attempts   PaymentAttempt[]
   callbackEvents PaymentCallbackEvent[]
   transactions PaymentTransaction[]
+  refundRequests PaymentRefundRequest[]
 
   @@unique([projectId, workspaceId, memberId, idempotencyKeyHash], map: "payment_order_scope_idempotency_key")
+  @@unique([id, projectId], map: "payment_order_id_project_key")
   @@index([projectId, workspaceId, memberId, createdAt], map: "payment_order_member_scope_created_idx")
   @@index([status, createdAt], map: "payment_order_status_created_idx")
   @@map("payment_order")
@@ -533,10 +541,40 @@ model PaymentTransaction {
   order         PaymentOrder        @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   attempt       PaymentAttempt      @relation(fields: [attemptId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   callbackEvent PaymentCallbackEvent @relation(fields: [callbackEventId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  refundRequests PaymentRefundRequest[]
 
   @@unique([providerCode, providerReference, kind], map: "payment_transaction_provider_reference_kind_key")
+  @@unique([id, orderId], map: "payment_transaction_id_order_key")
   @@index([orderId, recordedAt], map: "payment_transaction_order_recorded_idx")
   @@map("payment_transaction")
+}
+
+// G18-04 / AF-106: a refund request is a manual-review record only; it is never a provider command.
+model PaymentRefundRequest {
+  id                    String                       @id @default(cuid())
+  projectId             String                       @map("project_id")
+  paymentOrderId        String                       @map("payment_order_id")
+  chargeTransactionId   String                       @map("charge_transaction_id")
+  requestedByUserId     String                       @map("requested_by_user_id")
+  amountMinor           BigInt                       @map("amount_minor")
+  currency              String                       @db.Char(3)
+  currencyExponent      Int                          @map("currency_exponent")
+  reason                String                       @db.VarChar(500)
+  idempotencyKeyHash    String                       @map("idempotency_key_hash") @db.Char(64)
+  requestFingerprint    String                       @map("request_fingerprint") @db.Char(64)
+  status                PaymentRefundRequestStatus   @default(pending_manual_review)
+  createdAt             DateTime                     @default(now()) @map("created_at")
+  updatedAt             DateTime                     @updatedAt @map("updated_at")
+
+  project           ProjectProfile     @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  paymentOrder      PaymentOrder       @relation(fields: [paymentOrderId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: Cascade)
+  chargeTransaction PaymentTransaction @relation(fields: [chargeTransactionId, paymentOrderId], references: [id, orderId], onDelete: Restrict, onUpdate: Cascade)
+  requestedBy       SysUser            @relation(fields: [requestedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([projectId, requestedByUserId, idempotencyKeyHash], map: "payment_refund_request_scope_idempotency_key")
+  @@index([paymentOrderId, status, createdAt], map: "payment_refund_request_order_status_created_idx")
+  @@index([projectId, createdAt], map: "payment_refund_request_project_created_idx")
+  @@map("payment_refund_request")
 }
 
 model ScopedConfig {

@@ -1,3 +1,15 @@
+# 当前执行状态（2026-11-01 NEXT-18B / G18-04 / AF-106）
+
+## AF-106 代码校验通过，隔离 Git 收尾中；负责人验收待统一执行
+
+AF-106「管理查询/人工退款申请界面与离线协议 fixture；真实资金操作不自动执行」的最新注册验证 `pnpm run verify:task -- AF-106` exit 0，报告 `.artifacts/verification/AF-106/run-OkmHy4/report.json`。前置 2/2、步骤 13/13；注册测试共 41 项通过（UI 1、Provider contract 6、AF-106 真实 HTTP/PostgreSQL 6、AF-105 回调回归 8、AF-104 支付请求回归 7、Seed/RBAC 13），失败/跳过/todo 均为 0；Prisma validate/generate、API build、隔离 Web production build、lint、typecheck 与 diff-check 全通过。
+
+新增仅供人工审查的退款申请记录与管理员支付查询页面/API；记录状态只有 `pending_manual_review`。没有 Provider 退款接口、没有 refund/reversal 交易写入、自动验收 Provider 调用数为 0；不代表真实退款能力或生产 Provider 接入。API与数据唯一 owner 是 `aij-payment`，权限由既有 RBAC，审计复用既有管理访问服务。
+
+AF-106 代码验证已完成，当前卡差异已在以 HEAD 为基线的隔离索引中重建并核对：27 个路径、978 insertions / 60 deletions，隔离索引 diff-check exit 0。普通 `.git/index` 原始 SHA `ad97b164…` 无本机可用备份；Time Machine 未提供快照，事故 fsck 不能映射候选内容。13 个歧义路径逐项清单见 AF-104 index incident 记录。本轮状态查询后普通索引 SHA 为 `31f3785d…`，快照 `.artifacts/recovery/AF-106-resume-20261101/git-index.observed-after-status`；原始索引未恢复，普通索引不用于本卡提交。AF-106 的独立提交边界已重建，不等于恢复原索引或其完整暂存状态。负责人统一验收/接收保持 `PENDING_UNIFIED_OWNER_CHECK`。轻企来源未访问，dev PostgreSQL 未写入；测试只创建本库独立 test acceptance 数据库。Web/API 无常驻人工验收服务，3655/3656 本轮未启动或停止。
+
+---
+
 # 当前执行状态（2026-11-01 NEXT-18B / G18-03 / AF-105）
 
 ## AF-105 代码校验、提交和推送完成：支付回调验签、重放拒绝、状态机和对账审计

@@ -4784,3 +4784,92 @@ taskRegistry["AF-105"] = {
     verification: ["Check whitespace across every registered AF-105 source/document including untracked files and run git diff --check through the isolated inspection index"], effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-106"] = {
+  title: "管理查询/人工退款申请界面与离线协议 fixture；真实资金操作不自动执行",
+  prerequisites: [{
+    id: "payment-admin-assignment-baseline-and-owner",
+    command: [process.execPath, "scripts/verification/payment-admin.preflight.mjs"],
+    files: ["scripts/verification/payment-admin.preflight.mjs", "scripts/verification/registry.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-105.md", "docs/execution/AF-106.md", ".artifacts/continuous/2026-11-01-to-G19/AF-106-baseline.json", "apps/api/prisma/schema.prisma", "apps/api/src/plugins/aij-payment/payment-admin.service.ts"],
+    verification: ["确认AF-106唯一映射G18-04、冻结基线及AF-105依赖，真实支付账本/API owner为aij-payment，owner验收仍待负责人统一执行"], effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {preflight} from './scripts/database/managed.mjs';const result=await preflight(['test']);assert.equal(result.status,'TARGETS_VALID');console.log(JSON.stringify(result));"],
+    files: ["scripts/database/managed.mjs", "scripts/database/connection.mjs", "scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["核实仓库自有test PostgreSQL身份与55433目标；后续只创建新的随机AF-106合成验收库，不连接dev/轻企数据库，不reset/drop/清卷"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/acceptance/"], services: ["repository-owned PostgreSQL test:127.0.0.1:55433"], testDatabase: true, uniqueWriter: false }
+  }],
+  steps: [{
+    id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101100000_payment_refund_request/migration.sql", "scripts/prisma-schema.mjs"],
+    verification: ["实际Prisma validate检查人工退款申请、项目/订单/支付事实/请求人关联、唯一幂等键、金额/币种约束及Restrict删除策略"], effects: artifactOnly
+  }, {
+    id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+    files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+    verification: ["生成与API真实消费相同的Prisma客户端；不连接数据库，产物留在本库忽略目录"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] }
+  }, {
+    id: "payment-admin-api-build", kind: "check", timeoutMs: 300000, command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugins/aij-payment/payment-admin.controller.ts", "apps/api/src/plugins/aij-payment/payment-admin.service.ts", "apps/api/src/plugins/aij-payment/payment-admin.dto.ts", "apps/api/src/plugins/aij-payment/payment-runtime.module.ts", "apps/api/src/menus/menu-availability.service.ts", "scripts/payment-admin-policy.cjs", "scripts/payment-admin-policy.d.cts"],
+    verification: ["构建真实Nest消费宿主、RBAC controller/service 与 payment plugin composition；不产生Provider/退款调用"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "payment-admin-web-build", kind: "check", timeoutMs: 600000,
+    command: [process.execPath, "scripts/verification/web-build-isolated.mjs", "AF-106"],
+    files: ["apps/web/app/auth/payments/page.tsx", "apps/web/app/components/admin-payments.tsx", "apps/web/app/components/admin-shell.tsx", "apps/web/next.config.mjs", "scripts/verification/web-build-isolated.mjs"],
+    verification: ["使用AF-106独立Next构建目录构建实际管理页面与宿主；不启动常驻Web服务，不修改其它任务的构建目录"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/web/.next-af106/"] }
+  }, {
+    id: "payment-admin-ui-contract", kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/payment-admin-ui.test.mjs"],
+    testFiles: ["scripts/verification/payment-admin-ui.test.mjs"],
+    files: ["scripts/verification/payment-admin-ui.test.mjs", "apps/web/app/auth/payments/page.tsx", "apps/web/app/components/admin-payments.tsx"],
+    verification: ["验证路由读权限、独立退款权限、真实API消费、待人工处理状态、密钥/Provider引用不进入UI、无资金执行端点"], effects: artifactOnly
+  }, {
+    id: "payment-provider-contract-regression", kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/payment-provider-contract.test.mjs"],
+    testFiles: ["scripts/verification/payment-provider-contract.test.mjs"],
+    files: ["scripts/verification/payment-provider-contract.test.mjs", "apps/api/src/plugins/aij-payment/payment-provider.ts", "apps/api/src/plugins/aij-payment/payment-state.ts"],
+    verification: ["回归离线Provider契约、状态边界和不可变账本；离线fixture不证明真实Provider接入"], effects: artifactOnly
+  }, {
+    id: "payment-admin-http-postgresql", kind: "node-test", timeoutMs: 360000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/payment-admin-http-db.test.mjs"],
+    testFiles: ["scripts/verification/payment-admin-http-db.test.mjs"],
+    files: ["scripts/verification/payment-admin-http-db.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/runtime-environment.cjs", "scripts/database/migration.mjs", "apps/api/prisma/migrations/20261101100000_payment_refund_request/migration.sql", "apps/api/src/plugins/aij-payment/payment-admin.controller.ts", "apps/api/src/plugins/aij-payment/payment-admin.service.ts", "apps/api/src/plugins/aij-payment/payment-runtime.module.ts", "scripts/payment-admin-policy.cjs"],
+    verification: ["新AF-106隔离PostgreSQL库+真实回环Nest HTTP，覆盖401/403/400/404/409及合法分页/详情/申请；验证项目隔离、敏感字段脱敏、哈希幂等重放/冲突、退款额度及并发预留、审计落库、仅pending_manual_review且无refund/reversal交易、Provider调用数为0、插件停用拒绝"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned PostgreSQL test:127.0.0.1:55433", "AF-106 Nest API on OS-selected loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "payment-callback-http-regression", kind: "node-test", timeoutMs: 360000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/payment-callback-http-db.test.mjs"],
+    testFiles: ["scripts/verification/payment-callback-http-db.test.mjs"],
+    files: ["scripts/verification/payment-callback-http-db.test.mjs", "apps/api/src/plugins/aij-payment/payment-callback.service.ts", "apps/api/prisma/migrations/20261101050000_payment_callback/migration.sql"],
+    verification: ["AF-105 callback HMAC/重放/项目范围/真实账本回归；只使用synthetic provider与合成数据，不调用外部支付"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned PostgreSQL test:127.0.0.1:55433", "AF-105 regression Nest API on OS-selected loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "payment-request-http-regression", kind: "node-test", timeoutMs: 360000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/payment-request-http-db.test.mjs"],
+    testFiles: ["scripts/verification/payment-request-http-db.test.mjs"],
+    files: ["scripts/verification/payment-request-http-db.test.mjs", "apps/api/src/plugins/aij-payment/payment.service.ts", "apps/api/prisma/migrations/20261101040000_payment_request/migration.sql"],
+    verification: ["AF-104请求/幂等/权限/工作区隔离与真实HTTP/PostgreSQL回归；不调用真实资金服务"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned PostgreSQL test:127.0.0.1:55433", "AF-104 regression Nest API on OS-selected loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "seed-and-rbac-regression", kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/seed-cli.test.mjs"],
+    testFiles: ["scripts/verification/seed-cli.test.mjs"],
+    files: ["scripts/database/seed.mjs", "scripts/verification/seed-cli.test.mjs", "scripts/verification/rbac-fixture.mjs"],
+    verification: ["回归seed参数白名单、既有账号保护与RBAC注册逻辑；仅测试夹具/合成目标，不连接源库"], effects: artifactOnly
+  }, {
+    id: "repository-lint", kind: "check", timeoutMs: 300000, command: ["pnpm", "run", "lint"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/src/plugins/aij-payment/payment-admin.controller.ts", "apps/api/src/plugins/aij-payment/payment-admin.service.ts", "apps/api/src/plugins/aij-payment/payment-admin.dto.ts", "apps/api/src/plugins/aij-payment/payment-runtime.module.ts", "apps/api/src/menus/menu-availability.service.ts", "apps/web/app/auth/payments/page.tsx", "apps/web/app/components/admin-payments.tsx", "scripts/payment-admin-policy.cjs", "scripts/payment-admin-policy.d.cts", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/registry.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/payment-admin-http-db.test.mjs", "scripts/verification/payment-admin-ui.test.mjs", "scripts/verification/payment-admin.preflight.mjs", "scripts/verification/web-build-isolated.mjs"],
+    verification: ["运行真实仓库ESLint，0 warnings；避免将继承文件差异写入卡片提交"], effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", timeoutMs: 300000, command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/src/plugins/aij-payment/payment-admin.controller.ts", "apps/api/src/plugins/aij-payment/payment-admin.service.ts", "apps/api/src/plugins/aij-payment/payment-runtime.module.ts", "apps/web/app/components/admin-payments.tsx"],
+    verification: ["运行API和Web真实workspace类型检查，含Prisma生成类型与管理页面宿主消费"], effects: artifactOnly
+  }, {
+    id: "card-diff-check", kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check", "HEAD", "--", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101100000_payment_refund_request/migration.sql", "apps/api/src/menus/menu-availability.service.ts", "apps/api/src/plugins/aij-payment/payment-admin.controller.ts", "apps/api/src/plugins/aij-payment/payment-admin.dto.ts", "apps/api/src/plugins/aij-payment/payment-admin.service.ts", "apps/api/src/plugins/aij-payment/payment-runtime.module.ts", "apps/web/app/auth/payments/page.tsx", "apps/web/app/components/admin-payments.tsx", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/payment-admin-policy.cjs", "scripts/payment-admin-policy.d.cts", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/registry.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/web-build-isolated.mjs", "docs/generated/PRISMA_MODEL_OWNERSHIP.csv", "docs/development/PAYMENT_PROVIDER_CONTRACT.md", "docs/current/CURRENT_STATE.md", "docs/execution/AF-106.md", "docs/planning/CODING_QUEUE.json"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101100000_payment_refund_request/migration.sql", "apps/api/src/menus/menu-availability.service.ts", "apps/api/src/plugins/aij-payment/payment-admin.controller.ts", "apps/api/src/plugins/aij-payment/payment-admin.dto.ts", "apps/api/src/plugins/aij-payment/payment-admin.service.ts", "apps/api/src/plugins/aij-payment/payment-runtime.module.ts", "apps/web/app/auth/payments/page.tsx", "apps/web/app/components/admin-payments.tsx", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/payment-admin-policy.cjs", "scripts/payment-admin-policy.d.cts", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/registry.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/web-build-isolated.mjs", "docs/generated/PRISMA_MODEL_OWNERSHIP.csv", "docs/development/PAYMENT_PROVIDER_CONTRACT.md", "docs/current/CURRENT_STATE.md", "docs/execution/AF-106.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["对AF-106改动的已跟踪路径运行git diff --check HEAD；未跟踪文件由注册的测试/构建实际读取，不对普通索引写入"], effects: artifactOnly
+  }]
+};

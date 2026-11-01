@@ -4,11 +4,14 @@ import { ClientAuthModule } from "../../client-auth/client-auth.module";
 import { ClientWorkspacesModule } from "../../client-workspaces/client-workspaces.module";
 import { WorkspaceContextGuard } from "../../client-workspaces/workspace-context.guard";
 import { PluginRuntimeAccessModule } from "../../plugin-runtime/plugin-runtime-access.module";
+import { RbacModule } from "../../rbac/rbac.module";
 import { PaymentProviderRegistry } from "./payment-provider";
 import { PaymentCredentialResolver, PAYMENT_CREDENTIAL_RESOLVER, PAYMENT_PAYABLE_SOURCE, PaymentPayableSource, SyntheticTestPaymentPayableSource, UnavailablePaymentCredentialResolver, UnavailablePaymentPayableSource } from "./payment-payable-source";
 import { PaymentController } from "./payment.controller";
 import { PaymentCallbackController } from "./payment-callback.controller";
 import { PaymentCallbackService } from "./payment-callback.service";
+import { PaymentAdminController } from "./payment-admin.controller";
+import { PaymentAdminService } from "./payment-admin.service";
 import { PaymentService } from "./payment.service";
 import { SyntheticTestPaymentProvider } from "./synthetic-test-payment.provider";
 
@@ -17,8 +20,8 @@ function isTestRuntime(config: ConfigService): boolean {
 }
 
 @Module({
-  imports: [ClientAuthModule, ClientWorkspacesModule, PluginRuntimeAccessModule],
-  controllers: [PaymentController, PaymentCallbackController],
+  imports: [ClientAuthModule, ClientWorkspacesModule, PluginRuntimeAccessModule, RbacModule],
+  controllers: [PaymentController, PaymentCallbackController, PaymentAdminController],
   providers: [
     {
       provide: PAYMENT_PAYABLE_SOURCE,
@@ -39,7 +42,8 @@ function isTestRuntime(config: ConfigService): boolean {
     },
     WorkspaceContextGuard,
     PaymentService,
-    PaymentCallbackService
+    PaymentCallbackService,
+    PaymentAdminService
   ],
   exports: [PaymentService]
 })
