@@ -680,7 +680,7 @@
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G18-04/AF-106",
+    "currentCard": null,
     "startedAt": "2026-10-31T22:39:43.780Z",
     "baseline": {
       "branch": "dev",
@@ -701,12 +701,10 @@
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
     "currentCardStartedAt": "2026-11-01T09:38:31+0800",
-    "cardStatus": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
-    "lastCompletedCard": "G18-04/AF-106 CODE_VERIFIED; isolated Git closeout pending",
-    "lastCompletedAt": "2026-11-01T09:35:54+0800",
-    "gitCloseoutPending": [
-      "AF-106"
-    ],
+    "cardStatus": "CODE_VERIFIED_COMMITTED_AND_PUSHED",
+    "lastCompletedCard": "G18-04/AF-106 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+    "lastCompletedAt": "2026-11-01T10:25:49+0800",
+    "gitCloseoutPending": [],
     "nextCardAuthorized": true
   },
   "workflowPolicyUpdate": {
@@ -2395,7 +2393,7 @@
         "G18-03",
         "G18-04"
       ],
-      "status": "AUTHORIZED_IN_PROGRESS",
+      "status": "AUTHORIZED_COMPLETE_CODE_VERIFIED",
       "estimateHours": {
         "low": 6,
         "high": 8
@@ -2412,16 +2410,18 @@
         "G18-03": "AF-105",
         "G18-04": "AF-106"
       },
-      "currentCard": "G18-04/AF-106",
-      "dependencyStatus": "NEXT-18A G18-01/AF-103 and G18-02/AF-104 are CODE_VERIFIED, COMMITTED_AND_PUSHED; NEXT-18B G18-03/AF-105 is CODE_VERIFIED, COMMITTED_AND_PUSHED. Owner acceptance remains pending and is not a code dependency.",
+      "currentCard": null,
+      "dependencyStatus": "NEXT-18A G18-01/AF-103 and G18-02/AF-104 are CODE_VERIFIED, COMMITTED_AND_PUSHED; NEXT-18B G18-03/AF-105 and G18-04/AF-106 are CODE_VERIFIED, COMMITTED_AND_PUSHED. Owner acceptance remains pending and is not a code dependency.",
       "executionProgress": {
         "completed": [
-          "G18-03/AF-105"
+          "G18-03/AF-105",
+          "G18-04/AF-106"
         ],
         "codeVerified": [
-          "G18-03/AF-105 CODE_VERIFIED"
+          "G18-03/AF-105 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+          "G18-04/AF-106 CODE_VERIFIED, COMMITTED_AND_PUSHED"
         ],
-        "current": "G18-04/AF-106 IN_PROGRESS; AF-105 committed and pushed",
+        "current": null,
         "remaining": [],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "gitCloseoutPending": []
@@ -2433,7 +2433,7 @@
       "taskAliases": [
         "G18-05"
       ],
-      "status": "AUTHORIZED_WAITING_DEPENDENCY",
+      "status": "AUTHORIZED_READY",
       "estimateHours": {
         "low": 2,
         "high": 4
@@ -9506,7 +9506,7 @@
         ]
       },
       "git": {
-        "status": "STAGED_ISOLATED_AWAITING_COMMIT",
+        "status": "COMMITTED_AND_PUSHED",
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "title": "管理查询/人工退款申请界面与离线协议 fixture；真实资金操作不自动执行",
         "branch": "dev",
@@ -9515,15 +9515,21 @@
         "ordinaryGitIndexUsed": false,
         "fastForwardOnly": true,
         "forcePush": false,
-        "commit": "PENDING",
-        "push": "PENDING",
+        "commit": "d00f46c18638f161f170135e06e0a4573e9595ae",
+        "push": "FAST_FORWARD_PUSHED",
         "ordinaryGitIndexSha256AtBaseline": "b570af5b12959aad559d3b068cdb6824536856328c20361d130055cef964ca2f",
         "ordinaryGitIndexSha256LatestObserved": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
         "ordinaryGitIndexSnapshot": ".artifacts/recovery/AF-106-resume-20261101/git-index.observed-after-status",
         "originalIndexRecovered": false,
         "isolatedIndexPath": ".artifacts/continuous/2026-11-01-to-G19/AF-106-working.index",
         "isolatedStagedPathCount": 27,
-        "reconstruction": "Original ad97b164... index was not found in local backups; Time Machine had no accessible backup set. AF-104 incident record contains 13 ambiguous paths. AF-106 is being selectively reconstructed against current HEAD using the isolated index; this is not restoration of the original index."
+        "commitParent": "dcb93298eadf91dfde9d365ca7c9a64ea4f9d430",
+        "commitExitCode": 0,
+        "pushCommand": "git push origin dev:dev",
+        "pushExitCode": 0,
+        "remoteReadbackSha": "d00f46c18638f161f170135e06e0a4573e9595ae",
+        "remoteReadbackExitCode": 0,
+        "reconstruction": "Original ad97b164... index was not found in local backups; Time Machine had no accessible backup set. AF-104 incident record contains 13 ambiguous paths. AF-106 staged only its verified hunks in an isolated index; this is not restoration of the original index or its full staged boundary."
       },
       "startedAt": "2026-11-01T09:38:31+0800",
       "implementation": "Complete and CODE_VERIFIED: aij-payment admin query APIs/page plus project-scoped manual refund request persistence with pending_manual_review only; no Provider execution, refund/reversal ledger fact, or real funds operation. Full registered verification passed; owner acceptance remains pending."
@@ -9878,11 +9884,11 @@
     "maxEffectiveEngineeringHoursPerCard": 4,
     "hardStop": "G19-00 completion or owner-input hard block",
     "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set.",
-    "currentCard": "G18-04/AF-106",
-    "cardStatus": "IN_PROGRESS",
+    "currentCard": null,
+    "cardStatus": "CODE_VERIFIED_COMMITTED_AND_PUSHED",
     "currentCardStartedAt": "2026-11-01T09:38:31+0800",
-    "lastCompletedCard": "G18-03/AF-105 CODE_VERIFIED, COMMITTED_AND_PUSHED",
-    "lastCompletedAt": "2026-11-01T09:35:54+0800",
+    "lastCompletedCard": "G18-04/AF-106 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+    "lastCompletedAt": "2026-11-01T10:25:49+0800",
     "gitCloseoutPending": []
   },
   "recommendedNextBatchStatus": "AUTHORIZED_IN_PROGRESS"
