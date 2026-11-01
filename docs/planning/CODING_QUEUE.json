@@ -670,8 +670,8 @@
     "PROPOSED_NOT_AUTHORIZED",
     "PARTIALLY_ACCEPTED"
   ],
-  "nextAfterAuthorizedBatches": "Continue NEXT-12 through NEXT-19 in the authorized scope; stop after G19-00 and request owner inputs before any G19 implementation.",
-  "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
+  "nextAfterAuthorizedBatches": "G19-00 owner decisions captured. Stop here; any G19 implementation requires a separate bounded authorization and a field-level customer-data policy before live provider use.",
+  "status": "G19_IMPLEMENTATION_AUTHORIZATION_REQUIRED",
   "activeRun": {
     "batch": "NEXT-18C",
     "authorizedCards": [
@@ -690,7 +690,7 @@
       "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4"
     },
     "writer": "Codex",
-    "status": "PAUSED_OWNER_INPUT_REQUIRED",
+    "status": "G19_IMPLEMENTATION_AUTHORIZATION_REQUIRED",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
     "authorizationSource": "负责人授权的冻结队列持续执行至G19；每卡校验后提交并按快进规则推送。",
     "maxCards": 4,
@@ -700,12 +700,12 @@
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
     "currentCardStartedAt": "2026-11-01T02:45:39.004Z",
-    "cardStatus": "CODE_VERIFIED_COMMITTED_AND_PUSHED",
+    "cardStatus": "OWNER_INPUT_CAPTURED",
     "lastCompletedCard": "G18-05/AF-107 CODE_VERIFIED, COMMITTED_AND_PUSHED",
     "lastCompletedAt": "2026-11-01T03:52:18.318Z",
     "gitCloseoutPending": [],
     "nextCardAuthorized": false,
-    "pauseReason": "The authorized scope ends at G19-00. Owner input is required for scenario, data boundary, provider/model, cost and acceptance set; no G19 implementation started."
+    "pauseReason": "G19-00 decision input captured; await a separate bounded implementation batch."
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -713,7 +713,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "NEXT-18B",
+  "recommendedNextBatch": "NEXT-19 implementation planning after owner input",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -1182,6 +1182,15 @@
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "ordinaryGitIndexUsed": false,
       "stoppedAt": "G19-00 owner-input boundary"
+    },
+    {
+      "card": "G19-00",
+      "completedAt": "2026-11-01T13:38:40.258Z",
+      "status": "OWNER_INPUT_CAPTURED_IMPLEMENTATION_NOT_AUTHORIZED",
+      "executionRecord": "docs/execution/G19-00.md",
+      "formalTaskId": null,
+      "ownerAcceptance": "DECISION_INPUT_CAPTURED_NOT_CODE_ACCEPTANCE",
+      "implementation": "Recorded owner choices for enterprise knowledge Q&A, DeepSeek via SecretRef, 10 CNY provisional evaluation cap, synthetic evaluation criteria and aij-ai-standard inclusion; no code or live provider calls."
     }
   ],
   "remainingBacklog": {
@@ -2489,7 +2498,7 @@
       "taskAliases": [
         "G19-00"
       ],
-      "status": "AUTHORIZED_WAITING_DEPENDENCY",
+      "status": "OWNER_INPUT_CAPTURED_IMPLEMENTATION_NOT_AUTHORIZED",
       "estimateHours": {
         "low": 1,
         "high": 2
@@ -2501,7 +2510,40 @@
       "promptHeading": "NEXT-19",
       "authorizedAt": "2026-10-31T00:53:15.577Z",
       "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
-      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
+      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
+      "title": "高级 AI 场景决策与数据边界",
+      "ownerInputCapturedAt": "2026-11-01T13:38:40.258Z",
+      "decisionRecord": "docs/execution/G19-00.md",
+      "ownerDecisions": {
+        "scenario": "Enterprise knowledge Q&A",
+        "users": "Enterprise customers/end users",
+        "dataClass": "Business/customer data; workspace scoped; field allowlist pending",
+        "provider": "DeepSeek external model via SecretRef; live calls disabled during automated verification",
+        "budget": {
+          "amount": 10,
+          "currency": "CNY",
+          "period": "Not specified by owner; conservatively recorded as cumulative cap for the initial evaluation run"
+        },
+        "acceptance": {
+          "syntheticSamples": 20,
+          "answerScoreMinimumPercent": 90,
+          "unsupportedQuestionRefusalPercent": 100,
+          "crossWorkspaceIsolationPercent": 100
+        },
+        "humanConfirmation": "Informational answers with citations only; no write/action execution; users review before business decisions",
+        "aijAiStandard": true
+      },
+      "executionProgress": {
+        "completed": [
+          "G19-00 owner decision captured"
+        ],
+        "current": null,
+        "remaining": [
+          "G19 implementation batch requires separate authorization; field-level data policy and ongoing budget period must be fixed before live calls"
+        ],
+        "ownerInputStatus": "CAPTURED_WITH_LIVE_DATA_GATES",
+        "decisionRecord": "docs/execution/G19-00.md"
+      }
     },
     {
       "id": "NEXT-13",
@@ -2559,12 +2601,11 @@
   },
   "currentBaseline": {
     "branch": "dev",
-    "head": "09cdc6ab370f456db3310f976824e8bd9e883f2f",
-    "originDevTrackingRef": "09cdc6ab370f456db3310f976824e8bd9e883f2f",
-    "liveRemoteReadback": "PASS; origin/dev read back 09cdc6ab370f456db3310f976824e8bd9e883f2f",
+    "head": "bd28641a8e397ed786a4fa20f2dc3e1f72d47e56",
+    "originDevTrackingRef": "bd28641a8e397ed786a4fa20f2dc3e1f72d47e56",
+    "liveRemoteReadback": "PASS; origin/dev read back bd28641a8e397ed786a4fa20f2dc3e1f72d47e56",
     "worktreeInheritedChangesPreserved": true,
-    "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-107-baseline.json",
-    "completionEvidence": ".artifacts/verification/AF-107/run-R0KPxw/report.json",
+    "evidence": ".artifacts/continuous/2026-11-01-to-G19/G19-00-baseline-2026-11-01.json",
     "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
     "isolatedGitIndexUsed": true
   },
@@ -9655,14 +9696,14 @@
     "batch": "NEXT-19",
     "alias": "G19-00",
     "formalTaskId": null,
-    "title": "G19 owner input required before implementation",
-    "status": "OWNER_INPUT_REQUIRED",
-    "authorization": "No implementation authorized",
-    "dependency": "AF-107 CODE_VERIFIED, COMMITTED_AND_PUSHED",
-    "scope": "Await owner-provided scenario, data boundary, provider/model, cost and acceptance set.",
-    "dataOwner": "Owner to confirm before a G19 card is assigned."
+    "title": "高级 AI 场景决策与数据边界",
+    "status": "OWNER_INPUT_CAPTURED_IMPLEMENTATION_NOT_AUTHORIZED",
+    "authorization": "Owner decisions captured; this prior queue authorization ends at the G19 decision boundary.",
+    "dependency": "G19-00 decision recorded; a separate G19 implementation batch is not yet authorized.",
+    "scope": "Do not call live DeepSeek or transmit real customer data until field allowlist, privacy handling and budget period are specified and separately authorized.",
+    "dataOwner": "apps/api/src/plugins/aij-ai/** owns AI execution Trace and cost truth; AsyncRuntime owns durable jobs."
   },
-  "nextAuthorizedWork": "G19-00 is an owner-input boundary. Await owner-provided scenario, data boundary, provider/model, cost and acceptance set; do not start implementation.",
+  "nextAuthorizedWork": "G19-00 owner decisions are recorded. Await separate bounded implementation-batch authorization; resolve field-level customer-data rules and budget period before any live DeepSeek call.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -9991,8 +10032,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-11-01T03:52:18.318Z",
-  "updatedAt": "2026-11-01T03:52:18.318Z",
+  "statusUpdatedAt": "2026-11-01T13:38:40.258Z",
+  "updatedAt": "2026-11-01T13:38:40.258Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -10008,14 +10049,14 @@
     "maxEffectiveEngineeringHoursPerBatch": 12,
     "maxEffectiveEngineeringHoursPerCard": 4,
     "hardStop": "G19-00 completion or owner-input hard block",
-    "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set.",
+    "ownerInputBoundary": "High-level G19-00 inputs captured; no G19 implementation or live DeepSeek/customer-data transfer until a separate batch is authorized and field allowlist/privacy handling/budget period are defined.",
     "currentCard": null,
-    "cardStatus": "CODE_VERIFIED_COMMITTED_AND_PUSHED",
+    "cardStatus": "OWNER_INPUT_CAPTURED_IMPLEMENTATION_NOT_AUTHORIZED",
     "currentCardStartedAt": "2026-11-01T02:45:39.004Z",
     "lastCompletedCard": "G18-05/AF-107 CODE_VERIFIED, COMMITTED_AND_PUSHED",
     "lastCompletedAt": "2026-11-01T03:52:18.318Z",
     "gitCloseoutPending": [],
-    "pauseReason": "Stopped at G19-00 owner-input boundary; no G19 implementation authorization."
+    "pauseReason": "G19-00 decision input captured. The authorized snapshot ends here; no G19 implementation batch was authorized."
   },
-  "recommendedNextBatchStatus": "OWNER_INPUT_REQUIRED"
+  "recommendedNextBatchStatus": "G19_IMPLEMENTATION_AUTHORIZATION_REQUIRED"
 }
