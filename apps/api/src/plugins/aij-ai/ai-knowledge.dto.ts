@@ -1,0 +1,34 @@
+import { registerDecorator, IsInt, IsString, Matches, Max, MaxLength, Min } from "class-validator";
+import { Type } from "class-transformer";
+
+function IsNotSupplied() {
+  return (target: object, propertyName: string) => registerDecorator({
+    name: "isNotSupplied",
+    target: target.constructor,
+    propertyName,
+    validator: { validate: (value: unknown) => value === undefined }
+  });
+}
+
+export class CreateAiKnowledgeDocumentDto {
+  @IsString() @Matches(/^[a-z0-9][a-z0-9._-]{1,79}$/)
+  documentCode!: string;
+
+  @IsString() @MaxLength(160)
+  title!: string;
+
+  @IsString() @MaxLength(50000)
+  content!: string;
+
+  // Keep the tenant boundary server-owned even if a global pipe strips unknown fields.
+  @IsNotSupplied()
+  workspaceId?: never;
+}
+
+export class AiKnowledgeDocumentPageDto {
+  @Type(() => Number) @IsInt() @Min(1) @Max(10000)
+  page = 1;
+
+  @Type(() => Number) @IsInt() @Min(1) @Max(100)
+  pageSize = 20;
+}

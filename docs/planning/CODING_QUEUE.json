@@ -670,42 +670,38 @@
     "PROPOSED_NOT_AUTHORIZED",
     "PARTIALLY_ACCEPTED"
   ],
-  "nextAfterAuthorizedBatches": "G19-00 owner decisions captured. Stop here; any G19 implementation requires a separate bounded authorization and a field-level customer-data policy before live provider use.",
-  "status": "G19_IMPLEMENTATION_AUTHORIZATION_REQUIRED",
+  "nextAfterAuthorizedBatches": "Complete only NEXT-19A G19-01..G19-04; stop after G19-04. Any later G19 batch requires separate owner authorization and defined privacy/data controls before live provider use.",
+  "status": "G19_IMPLEMENTATION_BATCH_IN_PROGRESS",
   "activeRun": {
-    "batch": "NEXT-18C",
+    "batch": "NEXT-19A",
     "authorizedCards": [
-      "G18-05/AF-107"
+      "G19-01/AF-108",
+      "G19-02/AF-109",
+      "G19-03/AF-110",
+      "G19-04/AF-111"
     ],
-    "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
-    "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": null,
-    "startedAt": "2026-10-31T22:39:43.780Z",
+    "currentCard": "G19-01/AF-108",
+    "startedAt": "2026-11-01T18:14:20.847Z",
     "baseline": {
       "branch": "dev",
-      "head": "42022bc7e6de1100f607aebfa69ceae469d71e22",
-      "originDevTrackingRef": "42022bc7e6de1100f607aebfa69ceae469d71e22",
-      "liveRemoteCheck": "PASS; origin/dev read back 42022bc7e6de1100f607aebfa69ceae469d71e22",
-      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-107-baseline.json",
-      "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4"
+      "head": "8119ddd2b9d2409f88a9e1d3190bf0f559ab0d93",
+      "originDevTrackingRef": "8119ddd2b9d2409f88a9e1d3190bf0f559ab0d93",
+      "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
+      "ordinaryGitIndexUsed": false,
+      "isolatedGitIndex": ".artifacts/continuous/2026-11-01-to-G19/AF-107-working.index",
+      "evidence": ".artifacts/continuous/2026-11-02-to-G19/G19-B1-baseline-2026-11-02.json"
     },
     "writer": "Codex",
-    "status": "G19_IMPLEMENTATION_AUTHORIZATION_REQUIRED",
+    "status": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
-    "authorizationSource": "负责人授权的冻结队列持续执行至G19；每卡校验后提交并按快进规则推送。",
+    "authorizationSource": "负责人当前消息：批准启动 G19 第一批；仅限合成数据和离线验证，不调用真实 DeepSeek、不发送真实客户数据、不产生付费请求。",
     "maxCards": 4,
     "maxEffectiveEngineeringHoursPerBatch": 12,
     "maxEffectiveEngineeringHoursPerCard": 4,
     "commit": "Per card after registered verification and docs; exact task title",
-    "push": "Fast-forward only with remote readback; no force push",
-    "nextBatchAuthorized": true,
-    "currentCardStartedAt": "2026-11-01T02:45:39.004Z",
-    "cardStatus": "OWNER_INPUT_CAPTURED",
-    "lastCompletedCard": "G18-05/AF-107 CODE_VERIFIED, COMMITTED_AND_PUSHED",
-    "lastCompletedAt": "2026-11-01T03:52:18.318Z",
-    "gitCloseoutPending": [],
-    "nextCardAuthorized": false,
-    "pauseReason": "G19-00 decision input captured; await a separate bounded implementation batch."
+    "push": "Fast-forward only with live origin/dev readback; no force push",
+    "nextBatchAuthorized": false,
+    "scope": "Synthetic workspace-scoped knowledge Q&A, offline provider only; stop after G19-04 or hard blocker."
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -2575,6 +2571,55 @@
         ],
         "ownerInputStatus": "CAPTURED_WITH_LIVE_DATA_GATES",
         "decisionRecord": "docs/execution/G19-00.md"
+      }
+    },
+    {
+      "id": "NEXT-19A",
+      "taskAliases": [
+        "G19-01",
+        "G19-02",
+        "G19-03",
+        "G19-04"
+      ],
+      "status": "AUTHORIZED_IN_PROGRESS",
+      "estimateHours": {
+        "low": 10,
+        "high": 12
+      },
+      "dependsOn": [
+        "G19-00 owner decisions captured",
+        "NEXT-18C/G18-05/AF-107 CODE_VERIFIED, COMMITTED_AND_PUSHED"
+      ],
+      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+      "promptHeading": "G19 first synthetic-only implementation batch (owner authorization in current conversation)",
+      "authorizedAt": "2026-11-01T18:14:20.847Z",
+      "authorizationSource": "负责人当前消息：批准启动 G19 第一批；仅限合成数据和离线验证，不调用真实 DeepSeek、不发送真实客户数据、不产生付费请求。",
+      "formalTaskIds": {
+        "G19-01": "AF-108",
+        "G19-02": "AF-109",
+        "G19-03": "AF-110",
+        "G19-04": "AF-111"
+      },
+      "currentCard": "G19-01/AF-108 Git closeout",
+      "startedAt": "2026-11-01T18:14:20.847Z",
+      "dependencyStatus": "G19-00 decisions are recorded; AF-107 is committed/pushed at the frozen baseline. Owner acceptance remains pending and is not inferred.",
+      "executionProgress": {
+        "completed": [],
+        "codeVerified": [
+          "G19-01/AF-108"
+        ],
+        "current": "G19-01/AF-108 Git closeout",
+        "remaining": [
+          "G19-01/AF-108",
+          "G19-02/AF-109",
+          "G19-03/AF-110",
+          "G19-04/AF-111"
+        ],
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "liveDeepSeek": false,
+        "liveCustomerData": false,
+        "paidRequests": false,
+        "latestVerification": ".artifacts/verification/AF-108/run-8WibsB/report.json"
       }
     }
   ],
@@ -9710,20 +9755,246 @@
       },
       "startedAt": "2026-11-01T02:45:39.004Z",
       "implementation": "Implemented project-scoped synthetic reconciliation evidence and manual discrepancy disposition without changing verified payment ledger truth. Registered real HTTP/PostgreSQL checks passed; committed and fast-forward pushed. Stop at G19-00 owner-input boundary."
+    },
+    {
+      "formalTaskId": "AF-108",
+      "alias": "G19-01",
+      "batch": "NEXT-19A",
+      "title": "工作区隔离的知识文档Schema与合成知识管理API",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "负责人当前消息：批准启动 G19 第一批；仅限合成数据和离线验证，不调用真实 DeepSeek、不发送真实客户数据、不产生付费请求。",
+        "scope": [
+          "G19-01"
+        ],
+        "formalTaskId": "AF-108",
+        "prerequisites": [
+          "G19-00 owner decisions captured",
+          "G18-05/AF-107 CODE_VERIFIED, COMMITTED_AND_PUSHED"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-108.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "apps/api/src/plugins/aij-ai owns knowledge documents, retrieval, and question results; ClientWorkspace owns authenticated tenant membership and permission context; AsyncRuntime owns durable jobs/attempts; SecretRef and AiExecutionTraceService remain the only credential and trace/cost owners.",
+      "startedAt": "2026-11-01T18:14:20.847Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "8119ddd2b9d2409f88a9e1d3190bf0f559ab0d93",
+        "originDevTrackingRef": "8119ddd2b9d2409f88a9e1d3190bf0f559ab0d93",
+        "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
+        "ordinaryGitIndexUsed": false,
+        "isolatedGitIndex": ".artifacts/continuous/2026-11-01-to-G19/AF-107-working.index",
+        "evidence": ".artifacts/continuous/2026-11-02-to-G19/G19-B1-baseline-2026-11-02.json"
+      },
+      "implementation": "Added workspace-scoped AiKnowledgeDocument schema/migration, manage/query permission catalog, authenticated create and metadata-only paginated list API, transactional redacted audit, explicit rejection of caller-supplied workspaceId. Search, QA execution and live provider calls remain in later cards.",
+      "verification": {
+        "status": "PASS",
+        "command": "pnpm run verify:task -- AF-108",
+        "exitCode": 0,
+        "report": ".artifacts/verification/AF-108/run-8WibsB/report.json",
+        "completedAt": "2026-11-01T18:46:10.473Z",
+        "summary": {
+          "prerequisites": 2,
+          "prerequisitesPassed": 2,
+          "steps": 9,
+          "stepsPassed": 9,
+          "totalTests": 16,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0,
+          "knowledgeHttpPostgresql": {
+            "passed": 5,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "workspaceManagementRegression": {
+            "passed": 11,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "prismaValidate": 0,
+          "prismaGenerate": 0,
+          "apiBuild": 0,
+          "lint": 0,
+          "typecheck": 0,
+          "diffCheck": 0
+        },
+        "attempts": [
+          {
+            "report": ".artifacts/verification/AF-108/run-jbusqJ/report.json",
+            "exitCode": 1,
+            "reason": "Test PostgreSQL was not yet running; target connection refused before application writes."
+          },
+          {
+            "report": ".artifacts/verification/AF-108/run-Nc7wQQ/report.json",
+            "exitCode": 1,
+            "reason": "Synthetic acceptance seed was blocked by an incomplete task allowlist; allowlist was updated."
+          },
+          {
+            "report": ".artifacts/verification/AF-108/run-G0QpYC/report.json",
+            "exitCode": 1,
+            "reason": "Nest module DI exposed missing ClientAuthModule provider import; module wiring was corrected."
+          },
+          {
+            "report": ".artifacts/verification/AF-108/run-7GPnb0/report.json",
+            "exitCode": 1,
+            "reason": "HTTP fixture account passwords were not loaded from ignored local credential files; fixture was corrected."
+          },
+          {
+            "report": ".artifacts/verification/AF-108/run-doUFlv/report.json",
+            "exitCode": 1,
+            "reason": "Real HTTP/backfill exposed accepted-but-ignored workspaceId and unqualified permission backfill under altered search_path; DTO and SQL were corrected."
+          },
+          {
+            "report": ".artifacts/verification/AF-108/run-3hfb3B/report.json",
+            "exitCode": 1,
+            "reason": "AF-055 real regression fixture task id was missing from the test fixture allowlist; added the already-registered AF-055 id."
+          }
+        ],
+        "finalCheck": "Full registered runner rerun after fixes; all prerequisites and steps passed."
+      },
+      "estimateHours": 3,
+      "scope": "AI-owned workspace-scoped knowledge document schema and authenticated create/list endpoints; additive migration; permission-guarded real HTTP/PostgreSQL checks.",
+      "completedAt": "2026-11-01T18:44:42.026Z",
+      "actualEffectiveEngineeringHoursApprox": 0.5,
+      "git": {
+        "status": "PENDING_CARD_COMMIT_PUSH",
+        "title": "工作区隔离的知识文档Schema与合成知识管理API",
+        "branch": "dev",
+        "baselineHead": "8119ddd2b9d2409f88a9e1d3190bf0f559ab0d93",
+        "ordinaryGitIndexUsed": false,
+        "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
+        "isolatedIndexPath": ".artifacts/continuous/2026-11-01-to-G19/AF-107-working.index",
+        "isolatedIndexSha256AtStart": "50156f0f2af1991412854accce903fc3a23f83379754ad8e63b1635379ba131e",
+        "pushPolicy": "Fast-forward only; no force push"
+      }
+    },
+    {
+      "formalTaskId": "AF-109",
+      "alias": "G19-02",
+      "batch": "NEXT-19A",
+      "title": "工作区知识检索、证据阈值与来源引用",
+      "status": "AUTHORIZED_WAITING_DEPENDENCY",
+      "authorization": {
+        "source": "负责人当前消息：批准启动 G19 第一批；仅限合成数据和离线验证，不调用真实 DeepSeek、不发送真实客户数据、不产生付费请求。",
+        "scope": [
+          "G19-02"
+        ],
+        "formalTaskId": "AF-109",
+        "prerequisites": [
+          "G19-01/AF-108 CODE_VERIFIED, COMMITTED_AND_PUSHED"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-109.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "apps/api/src/plugins/aij-ai owns knowledge documents, retrieval, and question results; ClientWorkspace owns authenticated tenant membership and permission context; AsyncRuntime owns durable jobs/attempts; SecretRef and AiExecutionTraceService remain the only credential and trace/cost owners.",
+      "startedAt": null,
+      "baseline": {
+        "branch": "dev",
+        "head": "8119ddd2b9d2409f88a9e1d3190bf0f559ab0d93",
+        "originDevTrackingRef": "8119ddd2b9d2409f88a9e1d3190bf0f559ab0d93",
+        "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
+        "ordinaryGitIndexUsed": false,
+        "isolatedGitIndex": ".artifacts/continuous/2026-11-01-to-G19/AF-107-working.index",
+        "evidence": ".artifacts/continuous/2026-11-02-to-G19/G19-B1-baseline-2026-11-02.json"
+      },
+      "implementation": "Not yet executed.",
+      "verification": {
+        "status": "PENDING"
+      },
+      "estimateHours": 3,
+      "scope": "Deterministic workspace-filtered retrieval, evidence threshold, citation allowlist and fail-closed refusal; no external model call."
+    },
+    {
+      "formalTaskId": "AF-110",
+      "alias": "G19-03",
+      "batch": "NEXT-19A",
+      "title": "接入AsyncRuntime的离线知识问答执行闭环",
+      "status": "AUTHORIZED_WAITING_DEPENDENCY",
+      "authorization": {
+        "source": "负责人当前消息：批准启动 G19 第一批；仅限合成数据和离线验证，不调用真实 DeepSeek、不发送真实客户数据、不产生付费请求。",
+        "scope": [
+          "G19-03"
+        ],
+        "formalTaskId": "AF-110",
+        "prerequisites": [
+          "G19-01/AF-108 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+          "G19-02/AF-109 CODE_VERIFIED, COMMITTED_AND_PUSHED"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-110.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "apps/api/src/plugins/aij-ai owns knowledge documents, retrieval, and question results; ClientWorkspace owns authenticated tenant membership and permission context; AsyncRuntime owns durable jobs/attempts; SecretRef and AiExecutionTraceService remain the only credential and trace/cost owners.",
+      "startedAt": null,
+      "baseline": {
+        "branch": "dev",
+        "head": "8119ddd2b9d2409f88a9e1d3190bf0f559ab0d93",
+        "originDevTrackingRef": "8119ddd2b9d2409f88a9e1d3190bf0f559ab0d93",
+        "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
+        "ordinaryGitIndexUsed": false,
+        "isolatedGitIndex": ".artifacts/continuous/2026-11-01-to-G19/AF-107-working.index",
+        "evidence": ".artifacts/continuous/2026-11-02-to-G19/G19-B1-baseline-2026-11-02.json"
+      },
+      "implementation": "Not yet executed.",
+      "verification": {
+        "status": "PENDING"
+      },
+      "estimateHours": 4,
+      "scope": "Reuse existing AI execution, SecretRef, AsyncRuntime and trace/cost owner with an offline-only test provider; workspace-scoped response retrieval."
+    },
+    {
+      "formalTaskId": "AF-111",
+      "alias": "G19-04",
+      "batch": "NEXT-19A",
+      "title": "20例合成知识问答评测与跨工作区真实HTTP回归",
+      "status": "AUTHORIZED_WAITING_DEPENDENCY",
+      "authorization": {
+        "source": "负责人当前消息：批准启动 G19 第一批；仅限合成数据和离线验证，不调用真实 DeepSeek、不发送真实客户数据、不产生付费请求。",
+        "scope": [
+          "G19-04"
+        ],
+        "formalTaskId": "AF-111",
+        "prerequisites": [
+          "G19-01/AF-108 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+          "G19-02/AF-109 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+          "G19-03/AF-110 CODE_VERIFIED, COMMITTED_AND_PUSHED"
+        ]
+      },
+      "executionRecord": "docs/execution/AF-111.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "apps/api/src/plugins/aij-ai owns knowledge documents, retrieval, and question results; ClientWorkspace owns authenticated tenant membership and permission context; AsyncRuntime owns durable jobs/attempts; SecretRef and AiExecutionTraceService remain the only credential and trace/cost owners.",
+      "startedAt": null,
+      "baseline": {
+        "branch": "dev",
+        "head": "8119ddd2b9d2409f88a9e1d3190bf0f559ab0d93",
+        "originDevTrackingRef": "8119ddd2b9d2409f88a9e1d3190bf0f559ab0d93",
+        "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
+        "ordinaryGitIndexUsed": false,
+        "isolatedGitIndex": ".artifacts/continuous/2026-11-01-to-G19/AF-107-working.index",
+        "evidence": ".artifacts/continuous/2026-11-02-to-G19/G19-B1-baseline-2026-11-02.json"
+      },
+      "implementation": "Not yet executed.",
+      "verification": {
+        "status": "PENDING"
+      },
+      "estimateHours": 2,
+      "scope": "Run 20 synthetic cases against isolated PostgreSQL and real loopback HTTP; assert answer score >=90%, unsupported refusal 100%, cross-workspace isolation 100%."
     }
   ],
   "nextCardCandidate": {
-    "batch": "NEXT-19",
-    "alias": "G19-00",
-    "formalTaskId": null,
-    "title": "高级 AI 场景决策与数据边界",
-    "status": "OWNER_INPUT_CAPTURED_IMPLEMENTATION_NOT_AUTHORIZED",
-    "authorization": "Owner decisions captured; this prior queue authorization ends at the G19 decision boundary.",
-    "dependency": "G19-00 decision recorded; a separate G19 implementation batch is not yet authorized.",
-    "scope": "Do not call live DeepSeek or transmit real customer data until field allowlist, privacy handling and budget period are specified and separately authorized.",
-    "dataOwner": "apps/api/src/plugins/aij-ai/** owns AI execution Trace and cost truth; AsyncRuntime owns durable jobs."
+    "batch": "NEXT-19A",
+    "alias": "G19-01",
+    "formalTaskId": "AF-108",
+    "title": "工作区隔离的知识文档Schema与合成知识管理API",
+    "status": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
+    "authorization": "Owner authorized NEXT-19A only; synthetic/offline only.",
+    "dependency": "G19-00 decisions captured; AF-107 committed/pushed at frozen baseline.",
+    "scope": "G19-01 AF-108 is code verified; finish isolated card Git closeout before G19-02.",
+    "dataOwner": "apps/api/src/plugins/aij-ai owns knowledge documents, retrieval, and question results; ClientWorkspace owns authenticated tenant membership and permission context; AsyncRuntime owns durable jobs/attempts; SecretRef and AiExecutionTraceService remain the only credential and trace/cost owners."
   },
-  "nextAuthorizedWork": "G19-00 owner decisions are recorded. Await separate bounded implementation-batch authorization; resolve field-level customer-data rules and budget period before any live DeepSeek call.",
+  "nextAuthorizedWork": "Execute only NEXT-19A G19-01/AF-108 through G19-04/AF-111 in dependency order; synthetic data and offline provider only. Stop after this batch; do not infer owner acceptance.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -9731,13 +10002,14 @@
     "ownerExplicitNoCommitOverrides": true
   },
   "formalTaskIdAssignments": {
-    "batch": "NEXT-18C",
-    "assignedAt": "2026-11-01T02:45:39.004Z",
-    "source": "G18-05/AF-107 collision scan found no assignment in formalTaskIdAssignments/history, taskExecutions, docs/execution or verification registry and no AF-107 task-title commit; NEXT-18B/AF-106 is CODE_VERIFIED, COMMITTED_AND_PUSHED. Baseline: .artifacts/continuous/2026-11-01-to-G19/AF-107-baseline.json.",
+    "batch": "NEXT-19A",
+    "assignedAt": "2026-11-01T18:14:20.847Z",
+    "source": "G19-01..04 formal ID collision scan found AF-108..AF-111 unassigned. 负责人当前消息：批准启动 G19 第一批；仅限合成数据和离线验证，不调用真实 DeepSeek、不发送真实客户数据、不产生付费请求。",
     "ids": {
-      "G18-03": "AF-105",
-      "G18-04": "AF-106",
-      "G18-05": "AF-107"
+      "G19-01": "AF-108",
+      "G19-02": "AF-109",
+      "G19-03": "AF-110",
+      "G19-04": "AF-111"
     }
   },
   "ownerAcceptanceRecords": [
@@ -10050,10 +10322,21 @@
       "ids": {
         "G18-05": "AF-107"
       }
+    },
+    {
+      "batch": "NEXT-19A",
+      "assignedAt": "2026-11-01T18:14:20.847Z",
+      "source": "G19-01..04 formal ID collision scan: no matching assignment, execution record, verification registry entry or task-title commit; AF-107 is committed/pushed at HEAD 8119ddd. 负责人当前消息：批准启动 G19 第一批；仅限合成数据和离线验证，不调用真实 DeepSeek、不发送真实客户数据、不产生付费请求。",
+      "ids": {
+        "G19-01": "AF-108",
+        "G19-02": "AF-109",
+        "G19-03": "AF-110",
+        "G19-04": "AF-111"
+      }
     }
   ],
-  "statusUpdatedAt": "2026-11-01T14:57:21.682Z",
-  "updatedAt": "2026-11-01T14:57:21.682Z",
+  "statusUpdatedAt": "2026-11-01T18:47:38.956Z",
+  "updatedAt": "2026-11-01T18:47:38.956Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -10068,15 +10351,17 @@
     "maxCardsPerBatch": 4,
     "maxEffectiveEngineeringHoursPerBatch": 12,
     "maxEffectiveEngineeringHoursPerCard": 4,
-    "hardStop": "G19-00 completion or owner-input hard block",
-    "ownerInputBoundary": "High-level G19-00 inputs captured; no G19 implementation or live DeepSeek/customer-data transfer until a separate batch is authorized and field allowlist/privacy handling/budget period are defined.",
-    "currentCard": null,
-    "cardStatus": "OWNER_INPUT_CAPTURED_IMPLEMENTATION_NOT_AUTHORIZED",
-    "currentCardStartedAt": "2026-11-01T02:45:39.004Z",
+    "hardStop": "NEXT-19A G19-04 completion or hard blocker; no next batch authorized.",
+    "ownerInputBoundary": "G19-00 decisions captured. NEXT-19A is authorized only for synthetic/offline work; no live DeepSeek, customer data transfer or paid requests.",
+    "currentCard": "G19-01/AF-108",
+    "cardStatus": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
+    "currentCardStartedAt": "2026-11-01T18:14:20.847Z",
     "lastCompletedCard": "G18-05/AF-107 CODE_VERIFIED, COMMITTED_AND_PUSHED",
     "lastCompletedAt": "2026-11-01T03:52:18.318Z",
-    "gitCloseoutPending": [],
-    "pauseReason": "G19-00 decision input captured. The authorized snapshot ends here; no G19 implementation batch was authorized."
+    "gitCloseoutPending": [
+      "AF-108 commit/push; preserve the ordinary index and use the isolated sidecar."
+    ],
+    "pauseReason": "Stop after NEXT-19A; no later G19 batch is authorized."
   },
   "recommendedNextBatchStatus": "G19_IMPLEMENTATION_AUTHORIZATION_REQUIRED",
   "queueReconciliationHistory": [

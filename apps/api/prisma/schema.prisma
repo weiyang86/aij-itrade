@@ -227,6 +227,7 @@ model MemberUser {
   consentRecords ClientConsentRecord[]
   createdWorkspaces ClientWorkspace[] @relation("ClientWorkspaceCreator")
   workspaceMemberships ClientWorkspaceMembership[]
+  authoredAiKnowledgeDocuments AiKnowledgeDocument[] @relation("AiKnowledgeDocumentAuthor")
 
   @@index([status])
   @@map("member_user")
@@ -332,6 +333,7 @@ model ClientWorkspace {
   createdBy    MemberUser                 @relation("ClientWorkspaceCreator", fields: [createdByMemberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   roles        ClientWorkspaceRole[]
   memberships  ClientWorkspaceMembership[]
+  aiKnowledgeDocuments AiKnowledgeDocument[]
 
   @@unique([createdByMemberId, creationIdempotencyKey], map: "client_workspace_creator_idempotency_key")
   @@index([status, deletedAt], map: "client_workspace_status_deleted_idx")
@@ -897,6 +899,29 @@ model FileAsset {
   @@index([ownerType, ownerId])
   @@index([status])
   @@map("file_asset")
+}
+
+// G19: workspace-owned knowledge source content. aij-ai is the sole data owner;
+// ClientWorkspace remains the tenant boundary and its membership owns access.
+model AiKnowledgeDocument {
+  id                String    @id @default(cuid())
+  workspaceId       String    @map("workspace_id")
+  documentCode      String    @map("document_code")
+  title             String
+  content           String    @db.Text
+  status            String    @default("active")
+  createdByMemberId String    @map("created_by_member_id")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+
+  workspace ClientWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  author    MemberUser      @relation("AiKnowledgeDocumentAuthor", fields: [createdByMemberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([workspaceId, documentCode], map: "ai_knowledge_document_workspace_code_key")
+  @@index([workspaceId, status, deletedAt], map: "ai_knowledge_document_workspace_status_idx")
+  @@index([workspaceId, createdAt], map: "ai_knowledge_document_workspace_created_idx")
+  @@map("ai_knowledge_document")
 }
 
 enum PluginInstallationStatus {

@@ -115,7 +115,7 @@ test("AF-055 provides tenant-scoped Workspace and Membership operations with ser
       memberRole = roles.find(role => role.code === "MEMBER");
       const ownerPermissions = await prisma.clientWorkspaceRolePermission.count({ where: { roleId: ownerRole.id, deletedAt: null } });
       const memberPermissions = await prisma.clientWorkspaceRolePermission.count({ where: { roleId: memberRole.id, deletedAt: null } });
-      assert.equal(ownerPermissions, 5);
+      assert.equal(ownerPermissions, 9, "workspace owners receive the expanded core permission catalog, including knowledge management/query");
       assert.equal(memberPermissions, 1);
       const initialMembership = await prisma.clientWorkspaceMembership.findUniqueOrThrow({ where: { workspaceId_memberId: { workspaceId: alpha.id, memberId: ownerAccount.id } } });
       assert.equal(initialMembership.status, "active");

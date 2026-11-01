@@ -4933,3 +4933,65 @@ taskRegistry["AF-107"] = {
     verification: ["对本卡tracked改动运行git diff --check，并对新增测试/记录/迁移逐文件检查尾随空格与冲突标记；不使用普通Git index"], effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-108"] = {
+  title: "工作区隔离的知识文档Schema与合成知识管理API",
+  prerequisites: [{
+    id: "g19-authorization-baseline-owner",
+    command: [process.execPath, "scripts/verification/g19-knowledge.preflight.mjs"],
+    files: ["scripts/verification/g19-knowledge.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/G19-00.md", "docs/execution/AF-108.md", ".artifacts/continuous/2026-11-02-to-G19/G19-B1-baseline-2026-11-02.json", ".artifacts/continuous/2026-11-02-to-G19/G19-B1-plan.json", "apps/api/prisma/schema.prisma", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts"],
+    verification: ["当前dev/HEAD/origin匹配冻结G19基线；AF-107前置、AF-108编号唯一、单一aij-ai owner；G19-00决策与无真实DeepSeek/客户数据/付费请求边界保留；负责人接收状态不推断"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import {preflight} from './scripts/database/managed.mjs';const result=await preflight(['test']);console.log(JSON.stringify(result));if(result.status!=='TARGETS_VALID')process.exitCode=2;"],
+    files: ["scripts/database/managed.mjs", "scripts/database/connection.mjs", "scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["只核验本仓库自有test PostgreSQL 55433及本地目标；数据写入限定为新建AF-108随机合成验收库，不触碰dev/共享/轻企/正式数据库"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/"], services: ["repository-owned PostgreSQL test:127.0.0.1:55433"] }
+  }],
+  steps: [{
+    id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261102000000_ai_knowledge_document/migration.sql", "scripts/prisma-schema.mjs"],
+    verification: ["Prisma validate本库知识文档Schema及唯一Workspace/文档码关系，无业务客户/订单/诊断表"], effects: artifactOnly
+  }, {
+    id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+    files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+    verification: ["从本库Schema生成API消费的唯一Prisma Client；不访问远程Provider"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] }
+  }, {
+    id: "knowledge-migration-schema-diff", kind: "check", command: [process.execPath, "scripts/verification/g19-knowledge-schema.test.mjs"],
+    files: [".artifacts/continuous/2026-11-02-to-G19/G19-01-base-schema.prisma", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261102000000_ai_knowledge_document/migration.sql", "scripts/verification/g19-knowledge-schema.test.mjs"],
+    verification: ["Prisma只读diff精确匹配新增DDL；额外数据迁移只登记知识权限并幂等授予活动系统OWNER，不赋权普通成员、不改变成员关系"], effects: artifactOnly
+  }, {
+    id: "api-build", kind: "check", timeoutMs: 300000, command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugins/aij-ai/ai-knowledge.controller.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.dto.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/client-auth/client-auth.module.ts", "apps/api/src/client-workspaces/client-workspace-permissions.ts", "apps/api/prisma/schema.prisma"],
+    verification: ["编译Nest实际装配的客户端Workspace守卫、权限结果、知识Controller/Service和Prisma模型；本卡不调用AI Provider"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "knowledge-http-postgresql", kind: "node-test", timeoutMs: 360000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/g19-knowledge-http-db.test.mjs"],
+    testFiles: ["scripts/verification/g19-knowledge-http-db.test.mjs"],
+    files: ["scripts/verification/g19-knowledge-http-db.test.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/database/connection.mjs", "scripts/runtime-environment.cjs", "apps/api/prisma/migrations/20261102000000_ai_knowledge_document/migration.sql", "apps/api/src/plugins/aij-ai/ai-knowledge.controller.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.dto.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/client-auth/client-auth.module.ts", "apps/api/src/client-workspaces/client-workspace-permissions.ts", "apps/api/dist/bootstrap.js"],
+    verification: ["真实隔离PostgreSQL及loopback HTTP覆盖匿名401、跨Workspace/无权限403、伪造tenant字段400、重复码409、两Workspace同码独立、分页列表内容不泄露、DB持久化、审计、唯一索引/FK RESTRICT、旧OWNER权限回填幂等且不赋权MEMBER；仅合成数据"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned PostgreSQL test:127.0.0.1:55433", "AF-108 real Nest HTTP on OS-selected loopback port"], testDatabase: true }
+  }, {
+    id: "workspace-management-regression", kind: "node-test", timeoutMs: 360000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/workspace-management.test.mjs"],
+    testFiles: ["scripts/verification/workspace-management.test.mjs"],
+    files: ["scripts/verification/workspace-management.test.mjs", "scripts/verification/workspace-management-fixture.mjs", "apps/api/src/client-workspaces/client-workspace-permissions.ts", "apps/api/src/client-workspaces/client-workspace-management.service.ts", "apps/api/prisma/schema.prisma", "apps/api/dist/bootstrap.js"],
+    verification: ["真实PostgreSQL/HTTP回归现有Workspace管理与权限目录；OWNER新增知识权限、MEMBER仍只保留既有读取边界"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned PostgreSQL test:127.0.0.1:55433", "AF-055 real Nest HTTP on OS-selected loopback port"], testDatabase: true }
+  }, {
+    id: "repository-lint", kind: "check", timeoutMs: 300000, command: ["pnpm", "run", "lint"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261102000000_ai_knowledge_document/migration.sql", "apps/api/src/client-auth/client-auth.module.ts", "apps/api/src/client-workspaces/client-workspace-permissions.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.controller.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.dto.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/g19-knowledge.preflight.mjs", "scripts/verification/g19-knowledge-schema.test.mjs", "scripts/verification/g19-knowledge-http-db.test.mjs", "scripts/verification/g19-knowledge.diff-check.mjs", "scripts/verification/registry.mjs"],
+    verification: ["仓库ESLint完整门禁，零warning；如有继承文件错误则区分记录，不以跳过代替"], effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", timeoutMs: 300000, command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/src/client-workspaces/client-workspace-permissions.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.controller.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.dto.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts"],
+    verification: ["实际API与Web workspace TypeScript检查，包含知识模型、守卫与宿主装配"], effects: artifactOnly
+  }, {
+    id: "card-diff-check", kind: "check", command: [process.execPath, "scripts/verification/g19-knowledge.diff-check.mjs"],
+    files: ["scripts/verification/g19-knowledge.diff-check.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-108.md", "docs/development/AI_KNOWLEDGE_QA.md", "docs/generated/PRISMA_MODEL_OWNERSHIP.csv", "docs/planning/CODING_QUEUE.json", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261102000000_ai_knowledge_document/migration.sql", "apps/api/src/client-auth/client-auth.module.ts", "apps/api/src/client-workspaces/client-workspace-permissions.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.controller.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.dto.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/g19-knowledge.preflight.mjs", "scripts/verification/g19-knowledge-schema.test.mjs", "scripts/verification/g19-knowledge-http-db.test.mjs", "scripts/verification/workspace-management.test.mjs"],
+    verification: ["对注册路径执行空白/冲突检查及git diff --check；队列JSON解析；不读取或写入普通Git索引"], effects: artifactOnly
+  }]
+};

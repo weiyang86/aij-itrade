@@ -1,0 +1,23 @@
+# AIJ 企业知识问答能力契约（合成数据阶段）
+
+## Owner 与信任边界
+
+- `apps/api/src/plugins/aij-ai` 是知识文档、检索、问答结果及后续 AI 执行的唯一 owner。
+- `apps/api/src/client-workspaces` 继续验证客户会话、Workspace 成员关系、Workspace 状态和角色权限；服务端从认证会话及 `x-aij-workspace-id` 解析上下文，不信任请求体或答案自报的租户标识。
+- `apps/api/src/async-runtime` 继续拥有持久任务、尝试和重试；`SecretRefPort`/SecretCenter 继续拥有凭据解析；`AiExecutionTraceService` 继续拥有 AI trace/cost 真值。此契约不引入并行队列、SecretStore 或成本账本。
+- 自动验证仅可使用本库合成知识、隔离测试数据库及离线 Provider。不得提交真实客户内容、调用真实 DeepSeek 或产生付费请求。
+
+## AF-108 已建立的 API
+
+- `POST /api/client/ai/knowledge/documents`：必须有有效客户会话、活动 Workspace 成员身份、`workspace.knowledge.manage` 权限和同源写入请求。服务端从认证上下文取得成员与 Workspace。
+- `GET /api/client/ai/knowledge/documents`：同样按 `workspace.knowledge.manage` 授权，只返回分页元数据，不返回文档正文。
+- 文档码在同一 Workspace 唯一；跨 Workspace 使用相同文档码相互独立。数据库外键对 Workspace 和作者均使用 `RESTRICT`。
+- 创建审计只记录合成请求关联信息、文档 ID 和状态，不记录正文、密码或令牌。
+- 请求正文不能自报 `workspaceId`；额外字段由 DTO 白名单拒绝。匿名、非授权角色、无成员关系和跨 Workspace 请求均拒绝。
+
+## 后续卡的边界
+
+- AF-109 负责 workspace-scoped 检索、证据阈值、引用白名单和缺依据拒答；AF-108 不声称已经实现问答或检索。
+- AF-110 只通过现有 AI Runtime/AsyncRuntime/SecretRef/Trace-Cost owner 组合离线执行闭环；DeepSeek live 接入仍未获准。
+- AF-111 使用 20 个合成样例执行阈值回归。G19-00 的阈值为回答评分至少 90%、无依据问题拒答 100%、跨 Workspace 隔离 100%。
+- 真实客户字段清单、个人信息范围、脱敏、保留期、外部 Provider 数据处理授权与生产成本周期仍需负责人决策；不得由本契约推断。

@@ -3,6 +3,10 @@ import { AsyncRuntimeModule } from "../../async-runtime/async-runtime.module";
 import { PluginRuntimeAccessModule } from "../../plugin-runtime/plugin-runtime-access.module";
 import { SecretCenterModule } from "../../secret-center/secret-center.module";
 import { RbacModule } from "../../rbac/rbac.module";
+import { ClientAuthModule } from "../../client-auth/client-auth.module";
+import { ClientWorkspacesModule } from "../../client-workspaces/client-workspaces.module";
+import { AiKnowledgeController } from "./ai-knowledge.controller";
+import { AiKnowledgeService } from "./ai-knowledge.service";
 import { AiTraceQueryController } from "./ai-trace-query.controller";
 import { AiTraceQueryService } from "./ai-trace-query.service";
 import { AiModelExecutionService } from "./ai-execution.service";
@@ -17,10 +21,11 @@ import {
 } from "./ai-provider";
 
 @Module({
-  imports: [AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule, RbacModule],
-  controllers: [AiTraceQueryController],
+  imports: [AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule, RbacModule, ClientAuthModule, ClientWorkspacesModule],
+  controllers: [AiTraceQueryController, AiKnowledgeController],
   providers: [
     AiModelExecutionService,
+    AiKnowledgeService,
     AiExecutionTraceService,
     AiTraceQueryService,
     { provide: AiProviderRegistry, useFactory: () => new AiProviderRegistry([]) },
@@ -28,6 +33,6 @@ import {
     { provide: AiCapabilityPolicyPort, useClass: ScopedAiCapabilityPolicy },
     { provide: AiBudgetAdmissionPort, useClass: UnconfiguredAiBudgetAdmission }
   ],
-  exports: [AiModelExecutionService, AiProviderRegistry, AiProviderConfigurationPort, AiCapabilityPolicyPort, AiBudgetAdmissionPort]
+  exports: [AiModelExecutionService, AiKnowledgeService, AiProviderRegistry, AiProviderConfigurationPort, AiCapabilityPolicyPort, AiBudgetAdmissionPort]
 })
 export class AiRuntimeModule {}

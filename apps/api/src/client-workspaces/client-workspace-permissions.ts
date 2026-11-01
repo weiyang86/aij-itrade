@@ -5,7 +5,9 @@ export const CLIENT_WORKSPACE_PERMISSION = Object.freeze({
   memberManage: "workspace.member.manage",
   roleRead: "workspace.role.read",
   paymentCreate: "workspace.payment.create",
-  paymentRead: "workspace.payment.read"
+  paymentRead: "workspace.payment.read",
+  knowledgeManage: "workspace.knowledge.manage",
+  knowledgeQuery: "workspace.knowledge.query"
 } as const);
 
 export const CLIENT_WORKSPACE_PERMISSION_DEFINITIONS = Object.freeze([
@@ -15,5 +17,7 @@ export const CLIENT_WORKSPACE_PERMISSION_DEFINITIONS = Object.freeze([
   { code: CLIENT_WORKSPACE_PERMISSION.memberManage, name: "Workspace members manage" },
   { code: CLIENT_WORKSPACE_PERMISSION.roleRead, name: "Workspace roles read" },
   { code: CLIENT_WORKSPACE_PERMISSION.paymentCreate, name: "Workspace payment create" },
-  { code: CLIENT_WORKSPACE_PERMISSION.paymentRead, name: "Workspace payment read" }
+  { code: CLIENT_WORKSPACE_PERMISSION.paymentRead, name: "Workspace payment read" },
+  { code: CLIENT_WORKSPACE_PERMISSION.knowledgeManage, name: "Workspace knowledge manage" },
+  { code: CLIENT_WORKSPACE_PERMISSION.knowledgeQuery, name: "Workspace knowledge query" }
 ] as const);
