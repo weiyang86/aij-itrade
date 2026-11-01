@@ -2085,13 +2085,13 @@
       "currentCard": null,
       "executionProgress": {
         "completed": [
-          "G13-03/AF-075 code-verified, exact-title committed and pushed",
-          "G13-04A/AF-077 code-verified, exact-title committed and pushed",
-          "G13-04B/AF-078 code-verified, exact-title committed and pushed",
-          "G13-04C/AF-079 code-verified, exact-title committed and pushed",
-          "G13-04/AF-076 original packed consumer E2E code-verified 8/8; Git pending"
+          "G13-03/AF-075 code-verified, committed and pushed",
+          "G13-04A/AF-077 code-verified, committed and pushed",
+          "G13-04B/AF-078 code-verified, committed and pushed",
+          "G13-04C/AF-079 code-verified, committed and pushed",
+          "G13-04/AF-076 integrated packed consumer E2E code-verified 8/8, committed and pushed"
         ],
-        "current": "All NEXT-11B frozen-snapshot development cards are code-verified and card commits are pushed; waiting for unified owner check.",
+        "current": null,
         "remaining": [],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "hardStop": "2026-10-31T10:00:00+08:00",
@@ -2110,7 +2110,8 @@
           "to": "a6256e365ebdd1959021a850f9cfe704caed9aa5",
           "force": false,
           "remoteReadbackSha": "a6256e365ebdd1959021a850f9cfe704caed9aa5"
-        }
+        },
+        "reconciledAt": "2026-11-01T14:40:48.419Z"
       },
       "blockedAt": null
     },
@@ -2160,7 +2161,7 @@
         "G5-03",
         "G5-04"
       ],
-      "status": "AUTHORIZED_IN_PROGRESS",
+      "status": "CODE_VERIFIED_COMMITTED_PUSHED_OWNER_CHECK_PENDING",
       "estimateHours": {
         "low": 8,
         "high": 10
@@ -2176,26 +2177,45 @@
       "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
       "formalTaskIds": {
         "G5-01": "AF-083",
-        "G5-02": "AF-084"
+        "G5-02": "AF-084",
+        "G5-03": "AF-085",
+        "G5-04": "AF-086"
       },
       "executionProgress": {
         "completed": [
           "G5-01/AF-083",
-          "G5-02/AF-084"
+          "G5-02/AF-084",
+          "G5-03/AF-085",
+          "G5-04/AF-086"
         ],
         "current": null,
-        "remaining": [
-          "G5-03",
-          "G5-04"
-        ],
+        "remaining": [],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
         "codeVerified": [
           "G5-01/AF-083",
-          "G5-02/AF-084"
+          "G5-02/AF-084",
+          "G5-03/AF-085",
+          "G5-04/AF-086"
         ],
-        "gitCloseoutPending": []
-      }
+        "gitCloseoutPending": [],
+        "status": "CODE_VERIFIED_COMMITTED_PUSHED_OWNER_CHECK_PENDING",
+        "reconciledAt": "2026-11-01T14:40:48.419Z"
+      },
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "currentCard": null,
+      "completedAt": "2026-10-31T14:51:58.375Z",
+      "reconciledAt": "2026-11-01T14:40:48.419Z",
+      "reconciliationEvidence": [
+        "docs/execution/AF-083.md",
+        "docs/execution/AF-084.md",
+        "docs/execution/AF-085.md",
+        "docs/execution/AF-086.md",
+        ".artifacts/verification/AF-083/run-lKe4Ri/report.json",
+        ".artifacts/verification/AF-084/run-YejTwi/report.json",
+        ".artifacts/verification/AF-085/run-W2jDGT/report.json",
+        ".artifacts/verification/AF-086/run-mMMUZd/report.json"
+      ]
     },
     {
       "id": "NEXT-14",
@@ -2555,49 +2575,6 @@
         ],
         "ownerInputStatus": "CAPTURED_WITH_LIVE_DATA_GATES",
         "decisionRecord": "docs/execution/G19-00.md"
-      }
-    },
-    {
-      "id": "NEXT-13",
-      "taskAliases": [
-        "G5-01",
-        "G5-02",
-        "G5-03",
-        "G5-04"
-      ],
-      "status": "AUTHORIZED_IN_PROGRESS",
-      "estimateHours": {
-        "low": 8,
-        "high": 10
-      },
-      "dependsOn": [
-        "NEXT-03",
-        "NEXT-12"
-      ],
-      "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
-      "promptHeading": "NEXT-13",
-      "authorizedAt": "2026-10-31T00:53:15.577Z",
-      "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
-      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
-      "formalTaskIds": {
-        "G5-01": "AF-083"
-      },
-      "executionProgress": {
-        "completed": [],
-        "current": "G5-01/AF-083",
-        "remaining": [
-          "G5-02",
-          "G5-03",
-          "G5-04"
-        ],
-        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
-        "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
-        "codeVerified": [
-          "G5-01/AF-083"
-        ],
-        "gitCloseoutPending": [
-          "G5-01/AF-083"
-        ]
       }
     }
   ],
@@ -5991,11 +5968,21 @@
       "executionRecord": "docs/execution/AF-075.md",
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "git": {
-        "status": "READY_FOR_CARD_COMMIT",
+        "status": "COMMITTED_PUSHED",
         "branch": "dev",
         "commitAuthorized": true,
         "pushAuthorized": true,
-        "pushPolicy": "fast-forward only"
+        "pushPolicy": "fast-forward only",
+        "title": "从前一版迁移到当前Schema并验证迁移状态、兼容性和失败回滚策略",
+        "commitSha": "66c9328a185baca60e1f8a5380188e95edd6f75c",
+        "parent": "4f2945f27b1e3f28cde5b99e20dbc4c6b47e1ca6",
+        "commitExitCode": 0,
+        "pushEvidence": {
+          "source": "docs/execution/AF-076.md states AF-075 was pushed and origin/dev read back the same SHA before AF-076 began; AF-076 commit is a descendant and its push/readback is recorded below.",
+          "descendantCommit": "a6256e365ebdd1959021a850f9cfe704caed9aa5",
+          "descendantRemoteReadbackSha": "a6256e365ebdd1959021a850f9cfe704caed9aa5",
+          "force": false
+        }
       },
       "startedAt": "2026-10-30T23:30:01+08:00",
       "baseline": {
@@ -6111,16 +6098,15 @@
         },
         "endToEndAcceptanceRequired": true
       },
-      "blockers": [
-        "AF-077/078/079 child cards are code-verified and AF-079 is pushed; original AF-076 end-to-end acceptance still needs one integrated run."
-      ],
+      "blockers": [],
       "latestChildProgress": {
         "formalTaskId": "AF-079",
         "status": "CODE_VERIFIED_COMMITTED_PUSHED",
         "completedAt": "2026-10-31T07:41:19+08:00",
         "commitSha": "ac934c49c753af220afb53c390ffabcc2d072a38",
         "pushReadbackSha": "ac934c49c753af220afb53c390ffabcc2d072a38",
-        "originalParentEndToEndAcceptance": "PENDING"
+        "originalParentEndToEndAcceptance": "PASS",
+        "parentEndToEndEvidence": ".artifacts/verification/AF-076/run-Ryh30Y/report.json"
       },
       "completedAt": "2026-10-31T08:08:00+08:00",
       "verification": {
@@ -6220,7 +6206,17 @@
           "todo": 0
         },
         "effectiveHoursForCard": 0.4
-      }
+      },
+      "resolvedBlockers": [
+        {
+          "description": "AF-077/078/079 child cards are code-verified and AF-079 is pushed; original AF-076 end-to-end acceptance still needs one integrated run.",
+          "status": "RESOLVED",
+          "resolvedAt": "2026-10-31T08:06:00+08:00",
+          "resolution": "The later registered integrated AF-076 verify run passed 8/8; Git commit/push/readback is separately recorded in this task execution.",
+          "evidence": ".artifacts/verification/AF-076/run-Ryh30Y/report.json"
+        }
+      ],
+      "statusReconciledAt": "2026-11-01T14:40:48.419Z"
     },
     {
       "formalTaskId": "AF-077",
@@ -6889,7 +6885,8 @@
         "remoteReadbackExitCode": 0,
         "remoteReadbackSha": "656b7a5cb279899bff80fa9c972ab6e2873abc2c",
         "fastForwardOnly": true,
-        "forcePush": false
+        "forcePush": false,
+        "status": "COMMITTED_PUSHED"
       }
     },
     {
@@ -7048,7 +7045,8 @@
         "remoteReadbackSha": "f699deb5108c4a3d5e248f2ca84d8b1c23b055b4",
         "fastForwardOnly": true,
         "forcePush": false,
-        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "status": "COMMITTED_PUSHED"
       }
     },
     {
@@ -7201,6 +7199,15 @@
       "git": {
         "status": "PENDING_CARD_COMMIT_AND_PUSH",
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+      },
+      "historicalDisposition": {
+        "status": "SUPERSEDED_BY_FINAL_GIT_CLOSEOUT_RECORD",
+        "preservesRecordedGitStatus": "PENDING_CARD_COMMIT_AND_PUSH",
+        "supersededBy": {
+          "commit": "2ec77d22e8be324ca5ac88758d8a58779c5fe33b",
+          "report": ".artifacts/verification/AF-085/run-W2jDGT/report.json"
+        },
+        "note": "Preserved as an intermediate queue snapshot; it is not the final Git status."
       }
     },
     {
@@ -7363,7 +7370,8 @@
           "exitCode": 0,
           "sha": "2ec77d22e8be324ca5ac88758d8a58779c5fe33b"
         },
-        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK"
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "status": "COMMITTED_PUSHED"
       }
     },
     {
@@ -10044,8 +10052,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-11-01T13:49:56.880Z",
-  "updatedAt": "2026-11-01T13:49:56.880Z",
+  "statusUpdatedAt": "2026-11-01T14:40:48.419Z",
+  "updatedAt": "2026-11-01T14:40:48.419Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -10070,5 +10078,89 @@
     "gitCloseoutPending": [],
     "pauseReason": "G19-00 decision input captured. The authorized snapshot ends here; no G19 implementation batch was authorized."
   },
-  "recommendedNextBatchStatus": "G19_IMPLEMENTATION_AUTHORIZATION_REQUIRED"
+  "recommendedNextBatchStatus": "G19_IMPLEMENTATION_AUTHORIZATION_REQUIRED",
+  "queueReconciliationHistory": [
+    {
+      "reconciledAt": "2026-11-01T14:40:48.419Z",
+      "sourceHead": "dbbc500368742eb685a2090a475af5e6e43252c5",
+      "source": "Current HEAD queue compared with the referenced per-card execution records and local commit graph.",
+      "scope": [
+        "NEXT-13/AF-083..AF-086",
+        "NEXT-11B/AF-075..AF-079",
+        "AF-025-A",
+        "NEXT-01",
+        "NEXT-06",
+        "G19 implementation boundary"
+      ],
+      "actions": [
+        "Collapsed the stale duplicate NEXT-13 proposal into one canonical completed summary; the exact duplicate proposal is archived here.",
+        "Corrected NEXT-13 completion/Git summary from AF-083..AF-086 final records; preserved the earlier AF-085 pending-Git snapshot and marked it superseded by the later final row.",
+        "Corrected AF-075 Git status from READY_FOR_CARD_COMMIT using its exact-title commit and AF-076 documented descendant push/readback evidence.",
+        "Resolved the stale AF-076 integrated-E2E blocker using registered verify report run-Ryh30Y, which records 8/8; preserved it as resolved history.",
+        "Left ownerAcceptanceRecords byte-for-byte unchanged. AF-025-A remains accepted there; AF-043/AF-058 browser observations remain NOT_PERFORMED_OWNER_ACCEPTED.",
+        "NEXT-01/NEXT-06 and all other owner-acceptance decisions were not inferred from code verification or Git history."
+      ],
+      "archivedDuplicateNext13": {
+        "id": "NEXT-13",
+        "taskAliases": [
+          "G5-01",
+          "G5-02",
+          "G5-03",
+          "G5-04"
+        ],
+        "status": "AUTHORIZED_IN_PROGRESS",
+        "estimateHours": {
+          "low": 8,
+          "high": 10
+        },
+        "dependsOn": [
+          "NEXT-03",
+          "NEXT-12"
+        ],
+        "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+        "promptHeading": "NEXT-13",
+        "authorizedAt": "2026-10-31T00:53:15.577Z",
+        "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+        "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
+        "formalTaskIds": {
+          "G5-01": "AF-083"
+        },
+        "executionProgress": {
+          "completed": [],
+          "current": "G5-01/AF-083",
+          "remaining": [
+            "G5-02",
+            "G5-03",
+            "G5-04"
+          ],
+          "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+          "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
+          "codeVerified": [
+            "G5-01/AF-083"
+          ],
+          "gitCloseoutPending": [
+            "G5-01/AF-083"
+          ]
+        }
+      },
+      "sourceOwnerAcceptanceRecordsSha256": "3f212e89885646861ca9b62751f443be83e7c3066d1ec5401c721059dcc5949d",
+      "gitEvidence": {
+        "localHead": "dbbc500368742eb685a2090a475af5e6e43252c5",
+        "branch": "dev",
+        "liveRemoteReadback": "PASS_PRE_PUSH",
+        "liveRemoteReadbackError": "ssh: connect to host github.com port 22: Operation not permitted",
+        "ordinaryIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
+        "independentIndex": ".artifacts/continuous/2026-11-01-to-G19/AF-107-working.index",
+        "sandboxReadbackExitCode": 128,
+        "sandboxReadbackError": "ssh: connect to host github.com port 22: Operation not permitted",
+        "prePushLiveReadback": {
+          "command": "git --no-optional-locks ls-remote origin refs/heads/dev",
+          "exitCode": 0,
+          "sha": "dbbc500368742eb685a2090a475af5e6e43252c5",
+          "matchesHead": true
+        },
+        "postPushReadback": "PENDING_CLOSEOUT_RECEIPT"
+      }
+    }
+  ]
 }
