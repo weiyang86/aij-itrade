@@ -356,7 +356,8 @@ model ClientWorkspaceMembership {
 
   workspace ClientWorkspace     @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   member    MemberUser          @relation(fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  role      ClientWorkspaceRole @relation(fields: [workspaceId, roleId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+  role          ClientWorkspaceRole @relation(fields: [workspaceId, roleId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+  paymentOrders PaymentOrder[]
 
   @@unique([workspaceId, memberId], map: "client_workspace_membership_workspace_member_key")
   @@index([memberId, status, createdAt], map: "client_workspace_membership_member_status_idx")
@@ -401,10 +402,79 @@ model ProjectProfile {
   organization OrganizationProfile @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   aiExecutionTraces AiExecutionTrace[]
   connectorInstallations ConnectorInstallation[]
+  paymentOrders PaymentOrder[]
 
   @@index([organizationId, status])
   @@map("project_profile")
 }
+
+enum PaymentOrderStatus {
+  created
+  pending
+  succeeded
+  failed
+  closed
+}
+
+enum PaymentAttemptStatus {
+  created
+  submitting
+  pending
+  succeeded
+  failed
+  unknown
+  cancelled
+}
+
+// G18-02 / AF-104: payment ledger owns request/attempt state; payable ownership remains external.
+model PaymentOrder {
+  id                    String             @id @default(cuid())
+  projectId             String             @map("project_id")
+  workspaceId           String             @map("workspace_id")
+  memberId              String             @map("member_id")
+  orderNo               String             @unique @map("order_no")
+  payableOwner          String             @map("payable_owner")
+  payableReference      String             @map("payable_reference")
+  amountMinor           BigInt             @map("amount_minor")
+  currency              String             @db.Char(3)
+  currencyExponent      Int                @map("currency_exponent")
+  idempotencyKeyHash    String             @map("idempotency_key_hash") @db.Char(64)
+  requestFingerprint    String             @map("request_fingerprint") @db.Char(64)
+  status                PaymentOrderStatus @default(created)
+  createdAt             DateTime           @default(now()) @map("created_at")
+  updatedAt             DateTime           @updatedAt @map("updated_at")
+  deletedAt             DateTime?          @map("deleted_at")
+
+  project    ProjectProfile            @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  membership ClientWorkspaceMembership @relation(fields: [workspaceId, memberId], references: [workspaceId, memberId], onDelete: Restrict, onUpdate: Cascade)
+  attempts   PaymentAttempt[]
+
+  @@unique([projectId, workspaceId, memberId, idempotencyKeyHash], map: "payment_order_scope_idempotency_key")
+  @@index([projectId, workspaceId, memberId, createdAt], map: "payment_order_member_scope_created_idx")
+  @@index([status, createdAt], map: "payment_order_status_created_idx")
+  @@map("payment_order")
+}
+
+model PaymentAttempt {
+  id                String               @id @default(cuid())
+  orderId           String               @map("order_id")
+  attemptNumber     Int                  @map("attempt_number")
+  providerCode      String               @map("provider_code")
+  providerReference String?              @map("provider_reference")
+  status            PaymentAttemptStatus @default(created)
+  submittedAt       DateTime?            @map("submitted_at")
+  observedAt        DateTime?            @map("observed_at")
+  createdAt         DateTime             @default(now()) @map("created_at")
+  updatedAt         DateTime             @updatedAt @map("updated_at")
+
+  order PaymentOrder @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([orderId, attemptNumber], map: "payment_attempt_order_number_key")
+  @@unique([providerCode, providerReference], map: "payment_attempt_provider_reference_key")
+  @@index([status, createdAt], map: "payment_attempt_status_created_idx")
+  @@map("payment_attempt")
+}
+
 
 model ScopedConfig {
   id          String    @id @default(cuid())

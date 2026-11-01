@@ -135,6 +135,8 @@ packages：@aij/core / @aij/contracts / @aij/sdk / Runtime / Shared UI / System 
 
 G18-01/AF-103 补充支付边界：业务插件持有 payable 的身份、价格、币种与资格；aij-payment 持有订单/尝试状态和追加交易事实的唯一写入权；Provider 只能返回规范化观察结果。默认静态 Provider registry 为空。合同与状态跃迁见 [Payment Provider contract](../development/PAYMENT_PROVIDER_CONTRACT.md)；持久化/API 从 G18-02 起实现。
 
+G18-02/AF-104 补充支付边界：业务插件持有 payable 的身份、价格、币种与资格；aij-payment 的 PaymentService 是 PaymentOrder/PaymentAttempt、请求幂等和 scoped read 的唯一 owner；Provider 只能返回规范化观察结果，不能直接写账本。客户端只提供 payable reference 与幂等键，服务端生成金额、币种、项目/成员身份及 Provider 幂等值。生产 payable/SecretRef/Provider 适配器未配置时失败闭合；本地 test fixture 不代表 live 收单。PaymentTransaction、回调与对账仍属于后续 G18 卡。合同与状态跃迁见 [Payment Provider contract](../development/PAYMENT_PROVIDER_CONTRACT.md)。
+
 224 模型逐项处理见 [Prisma owner 清单](../generated/PRISMA_MODEL_OWNERSHIP.csv)，包括各字段引用的模型类型和跨 owner 关系。
 
 ## 4. 必须守住的工程边界

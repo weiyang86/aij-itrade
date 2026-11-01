@@ -11,7 +11,7 @@ import { authEnvironment, authKeys } from "./auth-support.mjs";
 
 export const clientTask = "AF-025-A";
 export const clientLifecycleTask = "AF-039";
-const clientFixtureTasks = [clientTask, clientLifecycleTask, "AF-089"];
+const clientFixtureTasks = [clientTask, clientLifecycleTask, "AF-089", "AF-104"];
 const require = createRequire(join(repositoryRoot, "apps/api/package.json")), bcrypt = require("bcryptjs");
 function localJson(id, name, create, task = clientTask) {
   const lease = acceptanceRecord("test", id); assert.equal(lease.task, task);

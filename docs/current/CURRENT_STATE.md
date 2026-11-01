@@ -1,4 +1,14 @@
-# 当前执行状态（2026-11-01 NEXT-18A / G18-01 / AF-103）
+# 当前执行状态（2026-11-01 NEXT-18A / G18-02 / AF-104）
+
+## AF-104 支付请求/查询 API 代码校验通过；采用独立临时索引收尾
+
+G18-02「创建支付请求/查询状态及幂等键；金额和币种由服务端决定」映射 AF-104。正式编号与实际基线见 `.artifacts/continuous/2026-11-01-to-G19/AF-104-baseline.json`；开工时 `dev` 与 `origin/dev` 为 `1600633be8c7bf505f05dae76af95d04993eb734`，继承状态清单和普通 Git index 保持原样。
+
+本卡新增 PaymentOrder/PaymentAttempt、客户 workspace 下单/查询、服务端 payable 快照、作用域幂等和去敏审计。最终注册校验 `pnpm run verify:task -- AF-104` exit 0，报告 `.artifacts/verification/AF-104/run-blwpJr/report.json`；前置 2/2、步骤 9/9、契约及真实 HTTP/PostgreSQL 测试 17/17，Prisma validate/generate、API build、lint、typecheck 和 diff-check 全通过。真实 Provider/SecretRef 与业务 payable source 生产接线保持 fail-closed；没有真实支付/退款。普通 `.git/index` 原暂存态未恢复，基线 SHA-256 `ad97b164c7573379d3f95b7926df3b7e9cd3b46715b00158f527f322c8835904`，当前 SHA-256 `b570af5b12959aad559d3b068cdb6824536856328c20361d130055cef964ca2f`；当前索引和完整工作树备份位于 `.artifacts/recovery/AF-104-preindex-20261101/`。按负责人授权，AF-104 与后续卡片使用从当前 HEAD 建立的独立临时索引，只提交各卡核验差异，普通索引不参与。AF-104 提交/推送待执行；负责人统一验收/接收保持 `PENDING_UNIFIED_OWNER_CHECK`。详见 [AF-104 执行记录](../execution/AF-104.md) 与 [支付 Provider 契约](../development/PAYMENT_PROVIDER_CONTRACT.md)。
+
+---
+
+# 历史状态快照（2026-11-01 NEXT-18A / G18-01 / AF-103）
 
 ## AF-103 代码校验、提交与推送完成；负责人验收待执行
 

@@ -9,6 +9,7 @@ import { WorkspaceContextService } from "./workspace-context.service";
 @Module({
   imports: [ClientAuthModule],
   controllers: [ClientWorkspaceContextController, ClientWorkspaceManagementController],
-  providers: [WorkspaceContextGuard, WorkspaceContextService, ClientWorkspaceManagementService]
+  providers: [WorkspaceContextGuard, WorkspaceContextService, ClientWorkspaceManagementService],
+  exports: [WorkspaceContextGuard, WorkspaceContextService]
 })
 export class ClientWorkspacesModule {}

@@ -4656,3 +4656,67 @@ taskRegistry["AF-103"] = {
     effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-104"] = {
+  title: "创建支付请求/查询状态及幂等键；金额和币种由服务端决定",
+  prerequisites: [{
+    id: "payment-request-assignment-dependency-and-baseline",
+    command: [process.execPath, "scripts/verification/payment-request.preflight.mjs"],
+    files: ["scripts/verification/payment-request.preflight.mjs", "scripts/verification/registry.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-103.md", "docs/execution/AF-104.md", ".artifacts/continuous/2026-11-01-to-G19/AF-103-baseline.json", ".artifacts/continuous/2026-11-01-to-G19/AF-104-baseline.json", "apps/api/prisma/schema.prisma", "apps/api/src/plugins/aij-payment/payment.service.ts"],
+    verification: ["AF-104 is uniquely assigned to G18-02 on dev; frozen HEAD/origin baseline and owner-check-pending state remain intact; AF-103 is CODE_VERIFIED and committed/pushed; actual order creation/query belongs to aij-payment while server payable snapshot belongs to the trusted source port"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {preflight} from './scripts/database/managed.mjs';const result=await preflight(['test']);assert.equal(result.status,'TARGETS_VALID');console.log(JSON.stringify(result));"],
+    files: ["scripts/database/managed.mjs", "scripts/database/connection.mjs", "scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Verify only the repository-owned test PostgreSQL identity before creating an AF-104-named synthetic acceptance database; do not fall back to dev, connect the source database, reset, drop, or clear a volume"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/acceptance/"], services: ["repository-owned PostgreSQL test instance:127.0.0.1:55433"], testDatabase: true, uniqueWriter: false }
+  }],
+  steps: [{
+    id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101040000_payment_request/migration.sql", "scripts/prisma-schema.mjs"],
+    verification: ["Validate the PaymentOrder/PaymentAttempt schema, order-scoped idempotency, membership/project ownership, indexes, checks, and restrictive delete behavior"], effects: artifactOnly
+  }, {
+    id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+    files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+    verification: ["Generate the Prisma client consumed by the payment API and real PostgreSQL test; no connection to dev or source databases"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] }
+  }, {
+    id: "payment-provider-contract-regression", kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/payment-provider-contract.test.mjs"],
+    testFiles: ["scripts/verification/payment-provider-contract.test.mjs"],
+    files: ["scripts/verification/payment-provider-contract.test.mjs", "apps/api/src/plugins/aij-payment/payment-provider.ts", "apps/api/src/plugins/aij-payment/payment-state.ts"],
+    verification: ["Re-run offline provider request/result validation, empty-by-default registry behavior, attempt/order transitions, and immutable transaction policy; this fixture does not establish live payment integration"], effects: artifactOnly
+  }, {
+    id: "payment-payable-source-contract", kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/payment-payable-source.test.mjs"],
+    testFiles: ["scripts/verification/payment-payable-source.test.mjs"],
+    files: ["scripts/verification/payment-payable-source.test.mjs", "apps/api/src/plugins/aij-payment/payment-payable-source.ts"],
+    verification: ["Test synthetic server-owned amount snapshots and reject unknown/malformed/client-shaped price identity; verify default production payable and credential adapters fail closed; this offline contract is not a live payable owner or Provider integration"], effects: artifactOnly
+  }, {
+    id: "api-build", kind: "check", timeoutMs: 300000, command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugins/aij-payment/payment.service.ts", "apps/api/src/plugins/aij-payment/payment.controller.ts", "apps/api/src/plugins/aij-payment/payment-runtime.module.ts", "apps/api/src/plugins/aij-payment/payment.dto.ts", "apps/api/src/plugins/aij-payment/payment-payable-source.ts", "apps/api/src/plugins/aij-payment/payment-provider.ts", "apps/api/src/plugins/aij-payment/payment-state.ts", "apps/api/src/plugins/aij-payment/payment-plugin.ts", "apps/api/src/plugins/aij-payment/synthetic-test-payment.provider.ts", "apps/api/src/client-workspaces/client-workspaces.module.ts", "apps/api/src/plugin-runtime/plugin-runtime.module.ts", "apps/api/src/plugin-runtime/plugin-management.module.ts"],
+    verification: ["Build the real Nest API consumer with client auth/workspace guards, persisted plugin lifecycle, payment controller and ledger service"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "payment-request-http-postgresql", kind: "node-test", timeoutMs: 300000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/payment-request-http-db.test.mjs"],
+    testFiles: ["scripts/verification/payment-request-http-db.test.mjs"],
+    files: ["scripts/verification/payment-request-http-db.test.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/connection.mjs", "scripts/runtime-environment.cjs", "apps/api/prisma/migrations/20261101040000_payment_request/migration.sql", "apps/api/src/plugins/aij-payment/payment.service.ts", "apps/api/src/plugins/aij-payment/payment.controller.ts", "apps/api/src/plugins/aij-payment/payment-runtime.module.ts", "apps/api/src/client-workspaces/workspace-context.guard.ts", "apps/api/src/client-workspaces/workspace-context.service.ts"],
+    verification: ["Real isolated PostgreSQL migration plus loopback Nest HTTP: anonymous/workspace/permission/cross-workspace/DTO/cross-site rejection; server-owned amount and currency; concurrent idempotency and one provider dispatch; status scope; same-key snapshot mismatch; unavailable payable; sanitized provider timeout with unknown attempt/pending order; plugin disable; audit and ledger omit raw idempotency/credential/error values"],
+    effects: { writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned PostgreSQL test instance:127.0.0.1:55433", "AF-104 Nest API on OS-selected ephemeral loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "repository-lint", kind: "check", timeoutMs: 300000, command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/plugins/aij-payment/payment.service.ts", "apps/api/src/plugins/aij-payment/payment.controller.ts", "apps/api/src/plugins/aij-payment/payment-runtime.module.ts", "apps/api/src/plugins/aij-payment/payment.dto.ts", "apps/api/src/plugins/aij-payment/payment-payable-source.ts", "apps/api/src/plugins/aij-payment/payment-provider.ts", "apps/api/src/plugins/aij-payment/payment-state.ts", "apps/api/src/plugins/aij-payment/payment-plugin.ts", "apps/api/src/plugins/aij-payment/synthetic-test-payment.provider.ts", "apps/api/src/client-workspaces/client-workspace-permissions.ts", "apps/api/src/client-workspaces/client-workspaces.module.ts", "scripts/verification/payment-request.preflight.mjs", "scripts/verification/payment-payable-source.test.mjs", "scripts/verification/payment-request-http-db.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Run repository ESLint with zero warnings over the AF-104 API, source contract and isolated integration tests, preflight, and task registry"], effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", timeoutMs: 300000, command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/plugins/aij-payment/payment.service.ts", "apps/api/src/plugins/aij-payment/payment.controller.ts", "apps/api/src/plugins/aij-payment/payment-runtime.module.ts", "apps/api/src/plugins/aij-payment/payment.dto.ts", "apps/api/src/plugins/aij-payment/payment-payable-source.ts", "apps/api/src/plugins/aij-payment/payment-provider.ts", "apps/api/src/plugins/aij-payment/payment-state.ts", "apps/api/src/plugins/aij-payment/payment-plugin.ts", "apps/api/src/plugins/aij-payment/synthetic-test-payment.provider.ts", "apps/api/src/client-workspaces/client-workspaces.module.ts", "apps/api/src/client-workspaces/client-workspace-permissions.ts"],
+    verification: ["Typecheck API and Web workspaces against the Prisma models and the existing workspace permission contract"], effects: artifactOnly
+  }, {
+    id: "card-diff-check", kind: "check",
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101040000_payment_request/migration.sql", "apps/api/src/client-workspaces/client-workspace-permissions.ts", "apps/api/src/client-workspaces/client-workspaces.module.ts", "apps/api/src/plugin-runtime/plugin-runtime.module.ts", "apps/api/src/plugin-runtime/plugin-management.module.ts", "apps/api/src/plugins/aij-payment/payment.service.ts", "apps/api/src/plugins/aij-payment/payment.controller.ts", "apps/api/src/plugins/aij-payment/payment-runtime.module.ts", "apps/api/src/plugins/aij-payment/payment.dto.ts", "apps/api/src/plugins/aij-payment/payment-payable-source.ts", "apps/api/src/plugins/aij-payment/payment-provider.ts", "apps/api/src/plugins/aij-payment/payment-state.ts", "apps/api/src/plugins/aij-payment/payment-plugin.ts", "apps/api/src/plugins/aij-payment/synthetic-test-payment.provider.ts", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/payment-request.preflight.mjs", "scripts/verification/payment-payable-source.test.mjs", "scripts/verification/payment-request-http-db.test.mjs", "scripts/verification/registry.mjs", "docs/generated/PRISMA_MODEL_OWNERSHIP.csv", "docs/development/PAYMENT_PROVIDER_CONTRACT.md", "docs/execution/AF-104.md", "docs/current/CURRENT_STATE.md", "docs/current/ARCHITECTURE.md", "docs/planning/CODING_QUEUE.json"],
+    command: ["git", "--no-optional-locks", "diff", "--check", "--", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101040000_payment_request/migration.sql", "apps/api/src/client-workspaces/client-workspace-permissions.ts", "apps/api/src/client-workspaces/client-workspaces.module.ts", "apps/api/src/plugin-runtime/plugin-runtime.module.ts", "apps/api/src/plugin-runtime/plugin-management.module.ts", "apps/api/src/plugins/aij-payment", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/payment-request.preflight.mjs", "scripts/verification/payment-request-http-db.test.mjs", "scripts/verification/registry.mjs", "docs/generated/PRISMA_MODEL_OWNERSHIP.csv", "docs/development/PAYMENT_PROVIDER_CONTRACT.md", "docs/execution/AF-104.md", "docs/current/CURRENT_STATE.md", "docs/current/ARCHITECTURE.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["Check changed AF-104 tracked paths for whitespace errors; the isolated commit is constructed from the unchanged ordinary-index baseline and excludes inherited cards"], effects: artifactOnly
+  }]
+};
