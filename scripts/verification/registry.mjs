@@ -4873,3 +4873,63 @@ taskRegistry["AF-106"] = {
     verification: ["对AF-106改动的已跟踪路径运行git diff --check HEAD；未跟踪文件由注册的测试/构建实际读取，不对普通索引写入"], effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-107"] = {
+  title: "合成支付轨迹对账、差异队列/人工处理审计；不能通过回调覆盖已核实的交易真值",
+  prerequisites: [{
+    id: "payment-reconciliation-assignment-baseline-and-owner",
+    command: [process.execPath, "scripts/verification/payment-reconciliation.preflight.mjs"],
+    files: ["scripts/verification/payment-reconciliation.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-105.md", "docs/execution/AF-106.md", ".artifacts/continuous/2026-11-01-to-G19/AF-107-baseline.json", ".artifacts/continuous/2026-10-31-to-G19/queue-start.json", "apps/api/prisma/schema.prisma", "apps/api/src/plugins/aij-payment/payment-reconciliation.service.ts"],
+    verification: ["确认G18-05唯一映射AF-107、冻结队列/HEAD/远端基线、AF-105和AF-106依赖、aij-payment唯一对账owner；负责人验收仍待执行"], effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {preflight} from './scripts/database/managed.mjs';const result=await preflight(['test']);assert.equal(result.status,'TARGETS_VALID');console.log(JSON.stringify(result));"],
+    files: ["scripts/database/managed.mjs", "scripts/database/connection.mjs", "scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["核实仓库自有test PostgreSQL 55433目标；测试仅创建新的AF-107合成验收库，不连接dev/轻企数据库，不reset/drop/清卷"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/acceptance/"], services: ["repository-owned PostgreSQL test:127.0.0.1:55433"], testDatabase: true, uniqueWriter: false }
+  }],
+  steps: [{
+    id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101110000_payment_reconciliation/migration.sql", "scripts/prisma-schema.mjs"],
+    verification: ["实际validate对账执行、差异、审阅枚举/模型、项目和原支付事实外键及唯一键"], effects: artifactOnly
+  }, {
+    id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+    files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+    verification: ["从本库Schema生成API真实消费的Prisma client，不连接数据库"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] }
+  }, {
+    id: "schema-migration-diff", kind: "check", command: [process.execPath, "scripts/verification/payment-reconciliation-schema.test.mjs"],
+    files: [".artifacts/continuous/2026-11-01-to-G19/AF-107-schema-before.prisma", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101110000_payment_reconciliation/migration.sql", "scripts/verification/payment-reconciliation-schema.test.mjs"],
+    verification: ["使用只读Prisma schema-to-schema diff重算本卡migration，仅规范化SQL尾部空行后逐字比较；确认仅支付对账模型/关系且FK删除策略为RESTRICT"], effects: artifactOnly
+  }, {
+    id: "api-build", kind: "check", timeoutMs: 300000, command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugins/aij-payment/payment-reconciliation.controller.ts", "apps/api/src/plugins/aij-payment/payment-reconciliation.dto.ts", "apps/api/src/plugins/aij-payment/payment-reconciliation.service.ts", "apps/api/src/plugins/aij-payment/payment-runtime.module.ts", "apps/api/prisma/schema.prisma"],
+    verification: ["编译Nest宿主实际装配的对账controller/service和Prisma类型；不调用Provider或资金执行"], effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "payment-reconciliation-http-postgresql", kind: "node-test", timeoutMs: 360000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/payment-reconciliation-http-db.test.mjs"],
+    testFiles: ["scripts/verification/payment-reconciliation-http-db.test.mjs"],
+    files: ["scripts/verification/payment-reconciliation-http-db.test.mjs", "scripts/verification/runtime-fixture.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "apps/api/prisma/migrations/20261101110000_payment_reconciliation/migration.sql", "apps/api/src/plugins/aij-payment/payment-reconciliation.controller.ts", "apps/api/src/plugins/aij-payment/payment-reconciliation.dto.ts", "apps/api/src/plugins/aij-payment/payment-reconciliation.service.ts", "apps/api/src/plugins/aij-payment/payment-runtime.module.ts", "scripts/payment-admin-policy.cjs", "scripts/payment-admin-policy.d.cts"],
+    verification: ["新隔离PostgreSQL库及OS分配回环Nest HTTP覆盖401/403/400/404/409、匹配/缺失/重复/订单金额币种状态差异、跨项目隔离、幂等、哈希去敏、审计和人工审阅；断言对账/审阅前后订单/尝试/交易真值逐项一致"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned PostgreSQL test:127.0.0.1:55433", "AF-107 Nest HTTP on OS-selected loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "payment-callback-truth-regression", kind: "node-test", timeoutMs: 360000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/payment-callback-http-db.test.mjs"],
+    testFiles: ["scripts/verification/payment-callback-http-db.test.mjs"],
+    files: ["scripts/verification/payment-callback-http-db.test.mjs", "apps/api/src/plugins/aij-payment/payment-callback.service.ts", "apps/api/src/plugins/aij-payment/payment-reconciliation.service.ts", "apps/api/prisma/migrations/20261101050000_payment_callback/migration.sql"],
+    verification: ["真实HTTP/PostgreSQL回归AF-105回调状态机、已核实交易真值和拒绝审计；只用synthetic provider"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned PostgreSQL test:127.0.0.1:55433", "AF-105 Nest HTTP on OS-selected loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "repository-lint", kind: "check", timeoutMs: 300000, command: ["pnpm", "run", "lint"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101110000_payment_reconciliation/migration.sql", "apps/api/src/plugins/aij-payment/payment-reconciliation.controller.ts", "apps/api/src/plugins/aij-payment/payment-reconciliation.dto.ts", "apps/api/src/plugins/aij-payment/payment-reconciliation.service.ts", "apps/api/src/plugins/aij-payment/payment-runtime.module.ts", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/payment-admin-policy.cjs", "scripts/payment-admin-policy.d.cts", "scripts/verification/payment-reconciliation.preflight.mjs", "scripts/verification/payment-reconciliation-schema.test.mjs", "scripts/verification/payment-reconciliation-http-db.test.mjs", "scripts/verification/registry.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/runtime-fixture.mjs"],
+    verification: ["运行仓库ESLint，零warning；只检查本卡实际改动路径"], effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", timeoutMs: 300000, command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/src/plugins/aij-payment/payment-reconciliation.controller.ts", "apps/api/src/plugins/aij-payment/payment-reconciliation.dto.ts", "apps/api/src/plugins/aij-payment/payment-reconciliation.service.ts", "apps/api/src/plugins/aij-payment/payment-runtime.module.ts", "scripts/payment-admin-policy.d.cts"],
+    verification: ["运行API和Web workspace类型检查，包含新Prisma模型、对账API和策略类型"], effects: artifactOnly
+  }, {
+    id: "card-diff-check", kind: "check", command: [process.execPath, "scripts/verification/payment-reconciliation.diff-check.mjs"],
+    files: ["scripts/verification/payment-reconciliation.diff-check.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-107.md", "docs/current/CURRENT_STATE.md", "docs/development/PAYMENT_PROVIDER_CONTRACT.md", "docs/generated/PRISMA_MODEL_OWNERSHIP.csv", "docs/planning/CODING_QUEUE.json", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101110000_payment_reconciliation/migration.sql", "apps/api/src/plugins/aij-payment/payment-reconciliation.controller.ts", "apps/api/src/plugins/aij-payment/payment-reconciliation.dto.ts", "apps/api/src/plugins/aij-payment/payment-reconciliation.service.ts", "apps/api/src/plugins/aij-payment/payment-runtime.module.ts", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/payment-admin-policy.cjs", "scripts/payment-admin-policy.d.cts", "scripts/verification/payment-reconciliation.preflight.mjs", "scripts/verification/payment-reconciliation-schema.test.mjs", "scripts/verification/payment-reconciliation-http-db.test.mjs", "scripts/verification/rbac-fixture.mjs", "scripts/verification/runtime-fixture.mjs"],
+    verification: ["对本卡tracked改动运行git diff --check，并对新增测试/记录/迁移逐文件检查尾随空格与冲突标记；不使用普通Git index"], effects: artifactOnly
+  }]
+};

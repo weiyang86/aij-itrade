@@ -673,25 +673,24 @@
   "nextAfterAuthorizedBatches": "Continue NEXT-12 through NEXT-19 in the authorized scope; stop after G19-00 and request owner inputs before any G19 implementation.",
   "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
   "activeRun": {
-    "batch": "NEXT-18B",
+    "batch": "NEXT-18C",
     "authorizedCards": [
-      "G18-03/AF-105",
-      "G18-04"
+      "G18-05/AF-107"
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": null,
+    "currentCard": "G18-05/AF-107",
     "startedAt": "2026-10-31T22:39:43.780Z",
     "baseline": {
       "branch": "dev",
-      "head": "dcb93298eadf91dfde9d365ca7c9a64ea4f9d430",
-      "originDevTrackingRef": "dcb93298eadf91dfde9d365ca7c9a64ea4f9d430",
-      "liveRemoteCheck": "PASS; origin/dev read back dcb93298eadf91dfde9d365ca7c9a64ea4f9d430",
-      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-106-baseline.json",
-      "ordinaryGitIndexSha256": "b570af5b12959aad559d3b068cdb6824536856328c20361d130055cef964ca2f"
+      "head": "42022bc7e6de1100f607aebfa69ceae469d71e22",
+      "originDevTrackingRef": "42022bc7e6de1100f607aebfa69ceae469d71e22",
+      "liveRemoteCheck": "PASS; origin/dev read back 42022bc7e6de1100f607aebfa69ceae469d71e22",
+      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-107-baseline.json",
+      "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4"
     },
     "writer": "Codex",
-    "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
+    "status": "GIT_CLOSEOUT_IN_PROGRESS",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
     "authorizationSource": "负责人授权的冻结队列持续执行至G19；每卡校验后提交并按快进规则推送。",
     "maxCards": 4,
@@ -700,12 +699,16 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
-    "currentCardStartedAt": "2026-11-01T09:38:31+0800",
-    "cardStatus": "CODE_VERIFIED_COMMITTED_AND_PUSHED",
+    "currentCardStartedAt": "2026-11-01T02:45:39.004Z",
+    "cardStatus": "CODE_VERIFIED_GIT_CLOSEOUT_IN_PROGRESS",
     "lastCompletedCard": "G18-04/AF-106 CODE_VERIFIED, COMMITTED_AND_PUSHED",
     "lastCompletedAt": "2026-11-01T10:25:49+0800",
-    "gitCloseoutPending": [],
-    "nextCardAuthorized": true
+    "gitCloseoutPending": [
+      "AF-107 isolated-index commit",
+      "Fast-forward push and remote SHA readback"
+    ],
+    "nextCardAuthorized": false,
+    "pauseReason": "Owner confirmed the per-card isolated index. Complete AF-107 commit/push, then stop at the G19 owner-input boundary."
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -2433,7 +2436,7 @@
       "taskAliases": [
         "G18-05"
       ],
-      "status": "AUTHORIZED_READY",
+      "status": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
       "estimateHours": {
         "low": 2,
         "high": 4
@@ -2445,7 +2448,28 @@
       "promptHeading": "NEXT-18C",
       "authorizedAt": "2026-10-31T00:53:15.577Z",
       "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
-      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
+      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
+      "formalTaskIds": {
+        "G18-05": "AF-107"
+      },
+      "currentCard": "G18-05/AF-107",
+      "startedAt": "2026-11-01T02:45:39.004Z",
+      "dependencyStatus": "NEXT-18B G18-03/AF-105 and G18-04/AF-106 are CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance remains pending and is not a code dependency.",
+      "executionProgress": {
+        "completed": [],
+        "codeVerified": [
+          "G18-05/AF-107"
+        ],
+        "current": "G18-05/AF-107 CODE_VERIFIED; isolated commit/push closeout in progress",
+        "remaining": [
+          "G18-05/AF-107 per-card Git closeout"
+        ],
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
+        "gitCloseoutPending": [
+          "AF-107 exact-title commit and fast-forward push"
+        ]
+      }
     },
     {
       "id": "NEXT-19",
@@ -9478,7 +9502,7 @@
           "diffCheck": 0
         },
         "attempts": [
-            {
+          {
             "report": ".artifacts/verification/AF-106/run-lDV7mV/report.json",
             "exitCode": 0,
             "reason": "Earlier complete PASS; reran after final registry files list and task documentation updates."
@@ -9533,20 +9557,91 @@
       },
       "startedAt": "2026-11-01T09:38:31+0800",
       "implementation": "Complete and CODE_VERIFIED: aij-payment admin query APIs/page plus project-scoped manual refund request persistence with pending_manual_review only; no Provider execution, refund/reversal ledger fact, or real funds operation. Full registered verification passed; owner acceptance remains pending."
+    },
+    {
+      "batch": "NEXT-18C",
+      "alias": "G18-05",
+      "formalTaskId": "AF-107",
+      "title": "合成支付轨迹对账、差异队列/人工处理审计；不能通过回调覆盖已核实的交易真值",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
+      "dependency": "NEXT-18B G18-03/AF-105 and G18-04/AF-106 CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance remains pending and is not a code dependency.",
+      "dataOwner": "apps/api/src/plugins/aij-payment owns reconciliation evidence and review state; payment ledger truth remains owned by existing payment orders, attempts, callbacks and transactions.",
+      "executionRecord": "docs/execution/AF-107.md",
+      "baseline": {
+        "branch": "dev",
+        "head": "42022bc7e6de1100f607aebfa69ceae469d71e22",
+        "originDevTrackingRef": "42022bc7e6de1100f607aebfa69ceae469d71e22",
+        "liveRemoteCheck": "PASS; origin/dev read back 42022bc7e6de1100f607aebfa69ceae469d71e22",
+        "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-107-baseline.json",
+        "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
+        "ordinaryGitIndexUsed": false,
+        "isolatedGitIndex": ".artifacts/continuous/2026-11-01-to-G19/AF-107-working.index"
+      },
+      "verification": {
+        "status": "PASS",
+        "command": "pnpm run verify:task -- AF-107",
+        "report": ".artifacts/verification/AF-107/run-R0KPxw/report.json",
+        "prerequisites": {
+          "passed": 2,
+          "total": 2
+        },
+        "steps": {
+          "passed": 9,
+          "total": 9
+        },
+        "tests": {
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "earlierFailure": {
+          "report": ".artifacts/verification/AF-107/run-Vz6i3z/report.json",
+          "exitCode": 1,
+          "reason": "Two ESLint unused-variable findings; corrected, then the entire registered verification was rerun successfully."
+        },
+        "latestPreflightRetry": {
+          "report": ".artifacts/verification/AF-107/run-6EeRYc/report.json",
+          "exitCode": 1,
+          "phase": "test-database-target",
+          "reason": "Default sandbox was denied Docker socket access; the same registered command was rerun with authorization for the repository-owned synthetic test DB and passed."
+        },
+        "formatNormalizationRetryFailure": {
+          "report": ".artifacts/verification/AF-107/run-NJYsj0/report.json",
+          "exitCode": 1,
+          "reason": "Migration comparison initially differed only in terminal blank lines after cleanup; the checker was narrowed to normalize only trailing SQL blank lines and the full registered run passed as run-R0KPxw."
+        },
+        "latestSuccessfulRun": ".artifacts/verification/AF-107/run-R0KPxw/report.json"
+      },
+      "git": {
+        "status": "COMMIT_PUSH_PENDING",
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "branch": "dev",
+        "baselineHead": "42022bc7e6de1100f607aebfa69ceae469d71e22",
+        "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
+        "ordinaryGitIndexUsed": false,
+        "originalIndexRecovered": false,
+        "isolatedIndexPath": ".artifacts/continuous/2026-11-01-to-G19/AF-107-working.index",
+        "closeoutPending": "Owner-approved isolated-index commit and fast-forward push; ordinary .git/index remains untouched."
+      },
+      "startedAt": "2026-11-01T02:45:39.004Z",
+      "implementation": "Code and registered verification complete. Owner approved the isolated per-card index; AF-107 commit/push closeout is in progress. Stop at the G19-00 owner-input boundary after Git closeout."
     }
   ],
   "nextCardCandidate": {
-    "batch": "NEXT-18B",
-    "alias": "G18-04",
-    "formalTaskId": "AF-106",
-    "title": "管理查询/人工退款申请界面与离线协议 fixture；真实资金操作不自动执行",
-    "status": "IN_PROGRESS",
+    "batch": "NEXT-18C",
+    "alias": "G18-05",
+    "formalTaskId": "AF-107",
+    "title": "合成支付轨迹对账、差异队列/人工处理审计；不能通过回调覆盖已核实的交易真值",
+    "status": "CODE_VERIFIED_GIT_CLOSEOUT_IN_PROGRESS",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
-    "dependency": "NEXT-18A and G18-03/AF-105 code verified and committed/pushed",
-    "scope": "Admin payment query and manual refund request UI; real funds/provider operations are never automatically executed.",
-    "dataOwner": "aij-payment owns payment data/API; RBAC guard owns authorization; web consumes API."
+    "dependency": "NEXT-18B G18-03/AF-105 and G18-04/AF-106 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+    "scope": "Synthetic payment trace reconciliation, project-scoped discrepancy queue, authorized manual disposition and sanitized audit; never alter verified payment truth.",
+    "dataOwner": "apps/api/src/plugins/aij-payment owns reconciliation evidence and review state; payment ledger truth remains owned by existing payment orders, attempts, callbacks and transactions."
   },
-  "nextAuthorizedWork": "Implement G18-04/AF-106 administrator payment query and manual refund request UI with offline protocol fixture; no automatic real payment/refund.",
+  "nextAuthorizedWork": "Complete AF-107 per-card isolated-index commit/push, then stop at G19-00 owner-input boundary.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -9554,12 +9649,13 @@
     "ownerExplicitNoCommitOverrides": true
   },
   "formalTaskIdAssignments": {
-    "batch": "NEXT-18B",
-    "assignedAt": "2026-11-01T09:38:31+0800",
-    "source": "G18-04/AF-106 collision scan before assignment: no match across hidden repository files excluding .git, node_modules, .next, dist; queue taskExecutions, formalTaskIdAssignments/history, docs/execution and verification registry had no AF-106. G18-03/AF-105 was CODE_VERIFIED, COMMITTED_AND_PUSHED.",
+    "batch": "NEXT-18C",
+    "assignedAt": "2026-11-01T02:45:39.004Z",
+    "source": "G18-05/AF-107 collision scan found no assignment in formalTaskIdAssignments/history, taskExecutions, docs/execution or verification registry and no AF-107 task-title commit; NEXT-18B/AF-106 is CODE_VERIFIED, COMMITTED_AND_PUSHED. Baseline: .artifacts/continuous/2026-11-01-to-G19/AF-107-baseline.json.",
     "ids": {
       "G18-03": "AF-105",
-      "G18-04": "AF-106"
+      "G18-04": "AF-106",
+      "G18-05": "AF-107"
     }
   },
   "ownerAcceptanceRecords": [
@@ -9864,10 +9960,18 @@
       "ids": {
         "G18-04": "AF-106"
       }
+    },
+    {
+      "batch": "NEXT-18C",
+      "assignedAt": "2026-11-01T02:45:39.004Z",
+      "source": "G18-05/AF-107 collision scan found no assignment in formalTaskIdAssignments/history, taskExecutions, docs/execution or verification registry and no AF-107 task-title commit; NEXT-18B/AF-106 is CODE_VERIFIED, COMMITTED_AND_PUSHED. Baseline: .artifacts/continuous/2026-11-01-to-G19/AF-107-baseline.json.",
+      "ids": {
+        "G18-05": "AF-107"
+      }
     }
   ],
-  "statusUpdatedAt": "2026-11-01T09:38:31+0800",
-  "updatedAt": "2026-11-01T09:38:31+0800",
+  "statusUpdatedAt": "2026-11-01T03:42:03.208Z",
+  "updatedAt": "2026-11-01T03:42:03.208Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -9884,12 +9988,14 @@
     "maxEffectiveEngineeringHoursPerCard": 4,
     "hardStop": "G19-00 completion or owner-input hard block",
     "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set.",
-    "currentCard": null,
-    "cardStatus": "CODE_VERIFIED_COMMITTED_AND_PUSHED",
-    "currentCardStartedAt": "2026-11-01T09:38:31+0800",
+    "currentCard": "G18-05/AF-107",
+    "cardStatus": "CODE_VERIFIED_GIT_CLOSEOUT_IN_PROGRESS",
+    "currentCardStartedAt": "2026-11-01T02:45:39.004Z",
     "lastCompletedCard": "G18-04/AF-106 CODE_VERIFIED, COMMITTED_AND_PUSHED",
     "lastCompletedAt": "2026-11-01T10:25:49+0800",
-    "gitCloseoutPending": []
+    "gitCloseoutPending": [
+      "AF-107 task commit/push and remote SHA readback"
+    ]
   },
-  "recommendedNextBatchStatus": "AUTHORIZED_IN_PROGRESS"
+  "recommendedNextBatchStatus": "GIT_CLOSEOUT_IN_PROGRESS"
 }

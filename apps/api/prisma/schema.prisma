@@ -56,6 +56,22 @@ enum PaymentRefundRequestStatus {
   pending_manual_review
 }
 
+enum PaymentReconciliationDiscrepancyType {
+  missing_local
+  missing_provider
+  duplicate_provider
+  order_mismatch
+  amount_mismatch
+  currency_mismatch
+  status_mismatch
+}
+
+enum PaymentReconciliationReviewState {
+  open
+  acknowledged
+  escalated
+}
+
 model SysUser {
   id           String        @id @default(cuid())
   username     String        @unique
@@ -73,6 +89,8 @@ model SysUser {
   tokenVersion Int           @default(0) @map("token_version")
   sessions     AdminAuthSession[]
   paymentRefundRequests PaymentRefundRequest[]
+  paymentReconciliationRuns PaymentReconciliationRun[]
+  paymentReconciliationReviews PaymentReconciliationDiscrepancy[] @relation("PaymentReconciliationReviewer")
 
   @@map("sys_user")
 }
@@ -440,6 +458,8 @@ model ProjectProfile {
   paymentOrders PaymentOrder[]
   paymentCallbackEvents PaymentCallbackEvent[]
   paymentRefundRequests PaymentRefundRequest[]
+  paymentReconciliationRuns PaymentReconciliationRun[]
+  paymentReconciliationDiscrepancies PaymentReconciliationDiscrepancy[]
 
   @@index([organizationId, status])
   @@map("project_profile")
@@ -470,6 +490,7 @@ model PaymentOrder {
   callbackEvents PaymentCallbackEvent[]
   transactions PaymentTransaction[]
   refundRequests PaymentRefundRequest[]
+  reconciliationDiscrepancies PaymentReconciliationDiscrepancy[]
 
   @@unique([projectId, workspaceId, memberId, idempotencyKeyHash], map: "payment_order_scope_idempotency_key")
   @@unique([id, projectId], map: "payment_order_id_project_key")
@@ -542,6 +563,7 @@ model PaymentTransaction {
   attempt       PaymentAttempt      @relation(fields: [attemptId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   callbackEvent PaymentCallbackEvent @relation(fields: [callbackEventId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   refundRequests PaymentRefundRequest[]
+  reconciliationDiscrepancies PaymentReconciliationDiscrepancy[]
 
   @@unique([providerCode, providerReference, kind], map: "payment_transaction_provider_reference_kind_key")
   @@unique([id, orderId], map: "payment_transaction_id_order_key")
@@ -575,6 +597,68 @@ model PaymentRefundRequest {
   @@index([paymentOrderId, status, createdAt], map: "payment_refund_request_order_status_created_idx")
   @@index([projectId, createdAt], map: "payment_refund_request_project_created_idx")
   @@map("payment_refund_request")
+}
+
+// G18-05 / AF-107: normalized reconciliation evidence and operator disposition only.
+// This owner never writes PaymentOrder, PaymentAttempt or PaymentTransaction facts.
+model PaymentReconciliationRun {
+  id                    String   @id @default(cuid())
+  projectId             String   @map("project_id")
+  providerCode          String   @map("provider_code") @db.VarChar(50)
+  windowStart           DateTime @map("window_start")
+  windowEnd             DateTime @map("window_end")
+  sourceRecordCount     Int      @map("source_record_count")
+  matchedCount          Int      @map("matched_count")
+  discrepancyCount      Int      @map("discrepancy_count")
+  idempotencyKeyHash    String   @map("idempotency_key_hash") @db.Char(64)
+  requestFingerprint    String   @map("request_fingerprint") @db.Char(64)
+  createdByUserId       String   @map("created_by_user_id")
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  project    ProjectProfile @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdBy  SysUser        @relation(fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  items      PaymentReconciliationDiscrepancy[]
+
+  @@unique([id, projectId], map: "payment_reconciliation_run_id_project_key")
+  @@unique([projectId, createdByUserId, idempotencyKeyHash], map: "payment_reconciliation_run_scope_idempotency_key")
+  @@index([projectId, createdAt], map: "payment_reconciliation_run_project_created_idx")
+  @@index([projectId, providerCode, windowStart, windowEnd], map: "payment_reconciliation_run_provider_window_idx")
+  @@map("payment_reconciliation_run")
+}
+
+model PaymentReconciliationDiscrepancy {
+  id                    String                              @id @default(cuid())
+  projectId             String                              @map("project_id")
+  runId                 String                              @map("run_id")
+  sequence              Int
+  type                  PaymentReconciliationDiscrepancyType
+  reviewState           PaymentReconciliationReviewState    @default(open) @map("review_state")
+  orderId               String?                             @map("order_id")
+  transactionId         String?                             @map("transaction_id")
+  observedOrderNo       String?                             @map("observed_order_no") @db.VarChar(100)
+  providerReferenceHash String?                             @map("provider_reference_hash") @db.Char(64)
+  sourceRecordHash      String                              @map("source_record_hash") @db.Char(64)
+  localAmountMinor      BigInt?                             @map("local_amount_minor")
+  observedAmountMinor   BigInt?                             @map("observed_amount_minor")
+  localCurrency         String?                             @map("local_currency") @db.Char(3)
+  observedCurrency      String?                             @map("observed_currency") @db.Char(3)
+  localStatus           String?                             @map("local_status") @db.VarChar(32)
+  observedStatus        String?                             @map("observed_status") @db.VarChar(32)
+  observedAt            DateTime?                           @map("observed_at")
+  reviewedByUserId      String?                             @map("reviewed_by_user_id")
+  reviewedAt            DateTime?                           @map("reviewed_at")
+  createdAt             DateTime                            @default(now()) @map("created_at")
+
+  project     ProjectProfile          @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  run         PaymentReconciliationRun @relation(fields: [runId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: Cascade)
+  order       PaymentOrder?           @relation(fields: [orderId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: Cascade)
+  transaction PaymentTransaction?     @relation(fields: [transactionId, orderId], references: [id, orderId], onDelete: Restrict, onUpdate: Cascade)
+  reviewedBy  SysUser?                @relation("PaymentReconciliationReviewer", fields: [reviewedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([runId, sequence], map: "payment_reconciliation_discrepancy_run_sequence_key")
+  @@index([projectId, reviewState, createdAt], map: "payment_reconciliation_discrepancy_project_review_idx")
+  @@index([runId, type, reviewState], map: "payment_reconciliation_discrepancy_run_type_idx")
+  @@map("payment_reconciliation_discrepancy")
 }
 
 model ScopedConfig {

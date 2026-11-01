@@ -48,3 +48,12 @@ G18-01 建立 Provider/state contract；G18-02 新增 PaymentOrder/PaymentAttemp
 `PaymentAdminService` 仍由 `aij-payment` 唯一持有支付订单查询和退款申请记录；Admin JWT/RBAC 在服务端检查 `admin.payment.read` 与独立的 `admin.payment.refund.request`。查询按当前项目过滤，返回分页、支付单详情、规范化交易/回调状态，不返回 Provider reference、SecretRef、原始回调 payload 或签名。菜单 `/auth/payments` 仅在 `aij-payment` 启用时提供，并要求读权限。
 
 退款申请只写 `PaymentRefundRequest(status=pending_manual_review)`。服务端锁定订单并依据唯一 charge、既有退款/冲正事实和待审申请计算剩余额度；幂等键仅保存哈希，审计记录保留操作者和必要金额/原因。相同 key/fingerprint 重放返回原申请，不同请求复用 key、超过余额、非成功订单或跨项目查询均拒绝。申请不会追加 `PaymentTransaction(kind=refund|reversal)`，不会调用 `PaymentProviderRegistry`、SecretCenter 或外部服务。真正退款及其资金事实需要后续授权流程与人工操作。
+
+
+## G18-05 / AF-107 合成轨迹对账与差异处置
+
+`PaymentReconciliationService` 是 aij-payment 内对账证据和人工处置状态的唯一 owner。管理员可通过 `POST /api/admin/payments/reconciliations` 提交经过严格 DTO 校验的规范化轨迹，使用分页列表/详情读取差异队列，并对单条差异执行一次性 `acknowledged` 或 `escalated` 人工处置。读取、创建、处置分别要求 `admin.payment.reconciliation.read`、`admin.payment.reconciliation.run`、`admin.payment.reconciliation.review`；服务端还按当前项目过滤查询和写入。
+
+输入窗口采用左闭右开 `[windowStart, windowEnd)`，每条记录的观察时间必须位于窗口内。匹配条件为项目、Provider code、Provider reference、订单号、最小货币单位、币种及规范状态；返回并持久化 missing-local、missing-provider、duplicate-provider、order/amount/currency/status mismatch。幂等键及规范化请求只存 SHA-256 摘要；Provider reference 仅作服务端比对，持久化前散列，响应及审计不返回原值或内部摘要。完整原始 Provider payload 不保存。
+
+对账和人工处置只新增 `PaymentReconciliationRun`、`PaymentReconciliationDiscrepancy` 证据及去敏审计，不更新 PaymentOrder、PaymentAttempt、PaymentCallbackEvent 或不可变 PaymentTransaction。成功回调仍由 AF-105 的 PaymentCallbackService 按验签状态机写入；对账结果不能回调或覆盖支付真值，也不调用 Provider、SecretCenter、扣款、退款或冲正操作。当前 AF-107 测试使用本库合成轨迹与隔离 PostgreSQL，未构成真实 Provider 对账接入证据。
