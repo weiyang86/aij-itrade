@@ -5111,3 +5111,57 @@ taskRegistry["AF-110"] = {
     verification: ["解析队列JSON，逐路径检查冲突标记/尾随空白并以批准sidecar执行git diff --check；真实测试注册且有有效断言"], effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-111"] = {
+  title: "20例合成知识问答评测与跨工作区真实HTTP回归",
+  prerequisites: [{
+    id: "g19-evaluation-preflight",
+    command: [process.execPath, "scripts/verification/g19-knowledge-evaluation.preflight.mjs"],
+    files: ["scripts/verification/g19-knowledge-evaluation.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-108.md", "docs/execution/AF-109.md", "docs/execution/AF-110.md", "docs/execution/AF-111.md", ".artifacts/continuous/2026-11-02-to-G19/AF-111-baseline.json"],
+    verification: ["核对G19-04/AF-111唯一编号、冻结dev/HEAD/origin和批准sidecar、AF-108/109/110代码与Git依赖、数据owner、owner验收pending及离线合成边界"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {preflight} from './scripts/database/managed.mjs';const result=await preflight(['test']);assert.equal(result.status,'TARGETS_VALID');console.log(JSON.stringify(result));"],
+    files: ["scripts/database/managed.mjs", "scripts/database/connection.mjs", "scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["真实核对本库受保护test PostgreSQL和独立验收库目标；仅新建AF-111合成库，不连接dev、共享、正式或轻企数据库"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/acceptance/"], services: ["repository-owned PostgreSQL test:127.0.0.1:55433"], testDatabase: true }
+  }],
+  steps: [{
+    id: "synthetic-case-contract", kind: "node-test", timeoutMs: 120000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/g19-knowledge-evaluation.cases.test.mjs"],
+    testFiles: ["scripts/verification/g19-knowledge-evaluation.cases.test.mjs"],
+    files: ["scripts/verification/g19-knowledge-evaluation.cases.mjs", "scripts/verification/g19-knowledge-evaluation.cases.test.mjs"],
+    verification: ["实际断言20条唯一合成样例、18条可回答/2条跨Workspace无依据样例、答案阈值和带预期来源的评分规则"],
+    effects: artifactOnly
+  }, {
+    id: "api-build", kind: "check", timeoutMs: 300000,
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugins/aij-ai/ai-knowledge.controller.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/async-runtime/job.service.ts"],
+    verification: ["构建真实Nest API、aij-ai问答与AsyncRuntime消费宿主；离线测试Provider不作为live DeepSeek证据"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "real-http-postgresql-evaluation", kind: "node-test", timeoutMs: 600000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/g19-knowledge-evaluation-http-db.test.mjs"],
+    testFiles: ["scripts/verification/g19-knowledge-evaluation-http-db.test.mjs"],
+    files: ["scripts/verification/g19-knowledge-evaluation-http-db.test.mjs", "scripts/verification/g19-knowledge-evaluation.cases.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/connection.mjs", "scripts/runtime-environment.cjs", "apps/api/src/plugins/aij-ai/ai-knowledge.controller.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/offline-test-ai-provider.ts"],
+    verification: ["随机隔离PostgreSQL+真实loopback HTTP逐条执行20例；断言18例答案标记和服务端来源引用评分>=90%，2例无依据拒答100%，跨Workspace引用/访问隔离100%，持久化20问题/18任务/18无计价离线Trace；明确记录真实DeepSeek/客户数据/付费请求均为false"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned PostgreSQL test:127.0.0.1:55433", "AF-111 Nest HTTP on OS-selected 127.0.0.1 port"], testDatabase: true }
+  }, {
+    id: "repository-lint", kind: "check", timeoutMs: 300000,
+    command: ["pnpm", "run", "lint"],
+    files: ["scripts/verification/g19-knowledge-evaluation.cases.mjs", "scripts/verification/g19-knowledge-evaluation.cases.test.mjs", "scripts/verification/g19-knowledge-evaluation-http-db.test.mjs", "scripts/verification/g19-knowledge-evaluation.preflight.mjs", "scripts/verification/g19-knowledge-evaluation.diff-check.mjs", "scripts/verification/registry.mjs"],
+    verification: ["实际全仓ESLint完成，零warning；不以此前任务结果代替本卡运行"], effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", timeoutMs: 300000,
+    command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/plugins/aij-ai/ai-knowledge.controller.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/api/src/plugins/aij-ai/ai-knowledge-retrieval.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts"],
+    verification: ["实际运行API与Web TypeScript workspace门禁"], effects: artifactOnly
+  }, {
+    id: "card-diff-check", kind: "check",
+    command: [process.execPath, "scripts/verification/g19-knowledge-evaluation.diff-check.mjs"],
+    files: ["scripts/verification/g19-knowledge-evaluation.diff-check.mjs", "scripts/verification/g19-knowledge-evaluation.preflight.mjs", "scripts/verification/g19-knowledge-evaluation.cases.mjs", "scripts/verification/g19-knowledge-evaluation.cases.test.mjs", "scripts/verification/g19-knowledge-evaluation-http-db.test.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-111.md", "docs/development/AI_KNOWLEDGE_QA.md", "docs/current/CURRENT_STATE.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["队列JSON解析、20例与真实HTTP/PostgreSQL测试真实注册、冲突标记/尾随空白检查、批准sidecar下git diff --check"],
+    effects: artifactOnly
+  }]
+};

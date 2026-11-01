@@ -1,4 +1,17 @@
-# 当前执行状态（2026-11-01 NEXT-18C / G18-05 / AF-107）
+# 当前执行状态（2026-11-02 NEXT-19A / G19-04 / AF-111）
+
+## AF-111 20例合成知识问答与跨工作区真实 HTTP 回归已代码校验通过
+
+`pnpm run verify:task -- AF-111` 注册验证通过；完整报告副本见 `.artifacts/verification/AF-111/AF-111-final.json`。真实本库隔离 PostgreSQL + loopback HTTP 20 例评测为：18/18 有依据回答并命中预期答案和服务端来源（100%，门槛≥90%）；2/2 跨工作区无依据问题拒答（100%）；引用跨 Workspace 泄露 0；另测匿名401、跨 Workspace 写入403、请求体伪造Workspace400和外区读取404。数据库实际保留20条合成问题、18个完成任务和18条 `offline-knowledge` Trace；没有离线计价记录。
+
+只使用受测试环境双重门控的离线 Provider 和合成数据；没有调用 DeepSeek、发送真实客户数据或产生付费请求。未修改Schema、迁移、生产API、页面或权限能力，复用 aij-ai、ClientWorkspace、AsyncRuntime、SecretRef、AiExecutionTraceService 各自既有 owner。代码已验证；负责人统一验收/接收仍为 `PENDING_UNIFIED_OWNER_CHECK`。本卡 Git 收尾只允许对精确隔离差异执行，之后停止在 G19 第一批边界，不启动 G19 后续批次。详细证据见 [AF-111 执行记录](../execution/AF-111.md) 与 [AI知识问答契约](../development/AI_KNOWLEDGE_QA.md)。
+
+
+---
+
+> 以下内容保留 AF-111 开始前 HEAD 的状态快照；其中“当前”只代表记录时点。
+
+# 历史状态快照（AF-111 开始前，2026-11-01）
 
 ## G19-00 决策输入已记录；实现仍需单独授权
 
