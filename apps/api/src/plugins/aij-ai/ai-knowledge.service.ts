@@ -3,7 +3,8 @@ import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { WorkspaceContextService } from "../../client-workspaces/workspace-context.service";
 import { CLIENT_WORKSPACE_PERMISSION } from "../../client-workspaces/client-workspace-permissions";
-import { AiKnowledgeDocumentPageDto, CreateAiKnowledgeDocumentDto } from "./ai-knowledge.dto";
+import { AiKnowledgeDocumentPageDto, CreateAiKnowledgeDocumentDto, QueryAiKnowledgeDto } from "./ai-knowledge.dto";
+import { AI_KNOWLEDGE_RETRIEVAL_POLICY, knowledgeTerms, retrieveKnowledgeEvidence } from "./ai-knowledge-retrieval";
 
 @Injectable()
 export class AiKnowledgeService {
@@ -69,6 +70,37 @@ export class AiKnowledgeService {
         })
       ]);
       return { page: query.page, pageSize: query.pageSize, total, items };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException("Knowledge service unavailable");
+    }
+  }
+
+  async queryDocuments(memberId: string, workspaceId: string, query: QueryAiKnowledgeDto) {
+    await this.assertMembership(memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery);
+    const terms = knowledgeTerms(query.query);
+    if (terms.length < AI_KNOWLEDGE_RETRIEVAL_POLICY.minimumMatchedTerms) {
+      return retrieveKnowledgeEvidence(query.query, []);
+    }
+    if (terms.length > AI_KNOWLEDGE_RETRIEVAL_POLICY.maximumQueryTerms) {
+      throw new BadRequestException("Knowledge query is too broad");
+    }
+    try {
+      const candidates = await this.prisma.aiKnowledgeDocument.findMany({
+        where: {
+          workspaceId,
+          status: "active",
+          deletedAt: null,
+          OR: terms.map(term => ({ content: { contains: term, mode: "insensitive" as const } }))
+        },
+        orderBy: [{ documentCode: "asc" }, { id: "asc" }],
+        take: AI_KNOWLEDGE_RETRIEVAL_POLICY.maximumCandidates + 1,
+        select: { id: true, documentCode: true, title: true, content: true }
+      });
+      if (candidates.length > AI_KNOWLEDGE_RETRIEVAL_POLICY.maximumCandidates) {
+        return { result: "REFUSED" as const, refusalCode: "INSUFFICIENT_EVIDENCE" as const, evidenceCoverage: 0, citations: [] };
+      }
+      return retrieveKnowledgeEvidence(query.query, candidates);
     } catch (error) {
       if (error instanceof HttpException) throw error;
       throw new ServiceUnavailableException("Knowledge service unavailable");

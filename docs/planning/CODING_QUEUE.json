@@ -2602,15 +2602,18 @@
         "G19-03": "AF-110",
         "G19-04": "AF-111"
       },
-      "currentCard": "G19-01/AF-108 Git closeout",
+      "currentCard": "G19-02/AF-109",
       "startedAt": "2026-11-01T18:14:20.847Z",
       "dependencyStatus": "G19-00 decisions are recorded; AF-107 is committed/pushed at the frozen baseline. Owner acceptance remains pending and is not inferred.",
       "executionProgress": {
-        "completed": [],
-        "codeVerified": [
-          "G19-01/AF-108"
+        "completed": [
+          "G19-02/AF-109"
         ],
-        "current": "G19-01/AF-108 Git closeout",
+        "codeVerified": [
+          "G19-01/AF-108",
+          "G19-02/AF-109"
+        ],
+        "current": "G19-02/AF-109 card commit/push closeout",
         "remaining": [
           "G19-01/AF-108",
           "G19-02/AF-109",
@@ -2621,7 +2624,7 @@
         "liveDeepSeek": false,
         "liveCustomerData": false,
         "paidRequests": false,
-        "latestVerification": ".artifacts/verification/AF-108/run-8WibsB/report.json"
+        "latestVerification": ".artifacts/verification/AF-109/run-RJcZzy/report.json"
       }
     }
   ],
@@ -9887,7 +9890,7 @@
       "alias": "G19-02",
       "batch": "NEXT-19A",
       "title": "工作区知识检索、证据阈值与来源引用",
-      "status": "AUTHORIZED_READY",
+      "status": "CODE_VERIFIED",
       "authorization": {
         "source": "负责人当前消息：批准启动 G19 第一批；仅限合成数据和离线验证，不调用真实 DeepSeek、不发送真实客户数据、不产生付费请求。",
         "scope": [
@@ -9911,14 +9914,74 @@
         "isolatedGitIndex": ".artifacts/continuous/2026-11-01-to-G19/AF-107-working.index",
         "evidence": ".artifacts/continuous/2026-11-02-to-G19/G19-B1-baseline-2026-11-02.json"
       },
-      "implementation": "Not yet executed.",
+      "implementation": "新增 POST /api/client/ai/knowledge/query：服务端 Workspace 上下文限定 active、未删除文档；确定性 NFKC/词项检索；每文档至少2个查询词命中且覆盖率≥50%，否则拒答；有限来源引用；不调用 Provider、不写问题历史/Trace/Cost。",
       "verification": {
-        "status": "PENDING"
+        "status": "PASS",
+        "command": "pnpm run verify:task -- AF-109",
+        "exitCode": 0,
+        "report": ".artifacts/verification/AF-109/run-RJcZzy/report.json",
+        "results": {
+          "realHttpPostgresql": {
+            "exitCode": 0,
+            "tests": 6,
+            "passed": 6,
+            "failed": 0,
+            "covers": [
+              "anonymous 401",
+              "cross-workspace 403",
+              "body workspace spoof 400",
+              "workspace-filtered citations",
+              "weak/no/inactive-only evidence refusal",
+              "query permission 403",
+              "bounded query rejection",
+              "private no-store",
+              "read-only query/no audit payload"
+            ]
+          },
+          "retrievalPolicy": {
+            "exitCode": 0,
+            "tests": 5,
+            "passed": 5
+          },
+          "apiBuild": {
+            "command": "pnpm --filter @aij/api build",
+            "exitCode": 0
+          },
+          "lint": {
+            "command": "pnpm run lint",
+            "exitCode": 0
+          },
+          "typecheck": {
+            "command": "pnpm run typecheck",
+            "exitCode": 0
+          },
+          "cardDiffCheck": {
+            "command": "node scripts/verification/g19-retrieval.diff-check.mjs",
+            "exitCode": 0
+          },
+          "prisma": "Not applicable: no schema change"
+        },
+        "repairedAttempt": {
+          "report": ".artifacts/verification/AF-109/run-LzscRj/report.json",
+          "exitCode": 1,
+          "cause": "HTTP POST defaulted to 201; explicit 200 added and the full registered command rerun successfully."
+        },
+        "sandboxAttempt": {
+          "report": ".artifacts/verification/AF-109/run-io6OeP/report.json",
+          "exitCode": 1,
+          "cause": "Docker socket access denied before database setup; authorized isolated rerun passed."
+        }
       },
       "estimateHours": 3,
       "scope": "Deterministic workspace-filtered retrieval, evidence threshold, citation allowlist and fail-closed refusal; no external model call.",
       "dependencyCompletedCommit": "01e6fe22ef7602b7b08a6605725d43f177b698b8",
-      "dependencyCompletedRemoteReadback": "01e6fe22ef7602b7b08a6605725d43f177b698b8"
+      "dependencyCompletedRemoteReadback": "01e6fe22ef7602b7b08a6605725d43f177b698b8",
+      "git": {
+        "status": "CARD_COMMIT_PENDING",
+        "title": "工作区知识检索、证据阈值与来源引用",
+        "ordinaryIndexUsed": false
+      },
+      "codeVerifiedAt": "2026-11-01T19:29:44.209Z"
     },
     {
       "formalTaskId": "AF-110",
@@ -10348,8 +10411,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-11-01T18:47:38.956Z",
-  "updatedAt": "2026-11-01T18:47:38.956Z",
+  "statusUpdatedAt": "2026-11-01T19:31:19.052Z",
+  "updatedAt": "2026-11-01T19:31:19.052Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",

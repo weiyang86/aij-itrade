@@ -32,3 +32,12 @@ export class AiKnowledgeDocumentPageDto {
   @Type(() => Number) @IsInt() @Min(1) @Max(100)
   pageSize = 20;
 }
+
+export class QueryAiKnowledgeDto {
+  @IsString() @MaxLength(500)
+  query!: string;
+
+  // Workspace identity is resolved from the authenticated server context.
+  @IsNotSupplied()
+  workspaceId?: never;
+}
