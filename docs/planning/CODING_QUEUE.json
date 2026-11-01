@@ -680,7 +680,7 @@
       "G19-03/AF-110",
       "G19-04/AF-111"
     ],
-    "currentCard": "G19-03/AF-110 CODE_VERIFIED_WAITING_CARD_GIT_CLOSEOUT",
+    "currentCard": "G19-04/AF-111 READY_TO_START",
     "startedAt": "2026-11-01T18:14:20.847Z",
     "baseline": {
       "branch": "dev",
@@ -693,7 +693,7 @@
       "evidence": ".artifacts/continuous/2026-11-02-to-G19/AF-110-resume.json"
     },
     "writer": "Codex",
-    "status": "G19-01_CODE_VERIFIED_COMMITTED_AND_PUSHED",
+    "status": "G19-03_CODE_VERIFIED_COMMITTED_AND_PUSHED",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
     "authorizationSource": "负责人当前消息：批准启动 G19 第一批；仅限合成数据和离线验证，不调用真实 DeepSeek、不发送真实客户数据、不产生付费请求。",
     "maxCards": 4,
@@ -2603,7 +2603,7 @@
         "G19-03": "AF-110",
         "G19-04": "AF-111"
       },
-      "currentCard": "G19-03/AF-110",
+      "currentCard": "G19-04/AF-111",
       "startedAt": "2026-11-01T18:14:20.847Z",
       "dependencyStatus": "G19-00 decisions are recorded; AF-107 is committed/pushed at the frozen baseline. Owner acceptance remains pending and is not inferred.",
       "executionProgress": {
@@ -2617,9 +2617,8 @@
           "G19-02/AF-109",
           "G19-03/AF-110"
         ],
-        "current": "G19-03/AF-110 CODE_VERIFIED_WAITING_CARD_GIT_CLOSEOUT",
+        "current": "G19-04/AF-111 READY_TO_START",
         "remaining": [
-          "G19-03/AF-110 card commit/push closeout",
           "G19-04/AF-111"
         ],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
@@ -10135,7 +10134,28 @@
       "scope": "Reuse existing AI execution, SecretRef, AsyncRuntime and trace/cost owner with an offline-only test provider; workspace-scoped response retrieval.",
       "actualEffectiveEngineeringHoursApprox": 1,
       "completedAt": "2026-11-01T20:10:24.882Z",
-      "codeVerifiedAt": "2026-11-01T20:10:24.882Z"
+      "codeVerifiedAt": "2026-11-01T20:10:24.882Z",
+      "git": {
+        "status": "COMMITTED_AND_PUSHED",
+        "title": "接入AsyncRuntime的离线知识问答执行闭环",
+        "branch": "dev",
+        "baselineHead": "e5f018e22dccc2bc0666eaf461f9b8cc79177cb9",
+        "ordinaryGitIndexUsed": false,
+        "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
+        "isolatedIndexPath": ".artifacts/continuous/2026-11-01-to-G19/AF-107-working.index",
+        "isolatedIndexSha256BeforeCommit": "52d4248767a7aecf65ce67fdff68093b7c20f0fc2e1590b1438420265317547f",
+        "commitSha": "0c200d58613056731e7e3be45e27333384398f56",
+        "commitParent": "e5f018e22dccc2bc0666eaf461f9b8cc79177cb9",
+        "commitFileCount": 18,
+        "pushCommand": "git --no-optional-locks push origin HEAD:refs/heads/dev",
+        "pushExitCode": 0,
+        "remoteReadbackCommand": "git --no-optional-locks ls-remote origin refs/heads/dev",
+        "remoteReadbackExitCode": 0,
+        "remoteBeforePushSha": "e5f018e22dccc2bc0666eaf461f9b8cc79177cb9",
+        "remoteReadbackSha": "0c200d58613056731e7e3be45e27333384398f56",
+        "closeoutPending": null,
+        "isolatedIndexSha256AfterCommit": "d74276f08aecfc4d56a2aa5611d042bd8914675f72f0b7595fa4786c2206f8fe"
+      }
     },
     {
       "formalTaskId": "AF-111",
@@ -10528,8 +10548,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-11-01T19:34:30.815Z",
-  "updatedAt": "2026-11-01T19:34:30.815Z",
+  "statusUpdatedAt": "2026-11-01T20:14:21.000Z",
+  "updatedAt": "2026-11-01T20:14:21.000Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
