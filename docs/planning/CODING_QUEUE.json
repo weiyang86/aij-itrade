@@ -680,7 +680,7 @@
       "G19-03/AF-110",
       "G19-04/AF-111"
     ],
-    "currentCard": "G19-01/AF-108",
+    "currentCard": "G19-02/AF-109 READY_TO_START",
     "startedAt": "2026-11-01T18:14:20.847Z",
     "baseline": {
       "branch": "dev",
@@ -692,7 +692,7 @@
       "evidence": ".artifacts/continuous/2026-11-02-to-G19/G19-B1-baseline-2026-11-02.json"
     },
     "writer": "Codex",
-    "status": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
+    "status": "G19-01_CODE_VERIFIED_COMMITTED_AND_PUSHED",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
     "authorizationSource": "负责人当前消息：批准启动 G19 第一批；仅限合成数据和离线验证，不调用真实 DeepSeek、不发送真实客户数据、不产生付费请求。",
     "maxCards": 4,
@@ -701,7 +701,9 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with live origin/dev readback; no force push",
     "nextBatchAuthorized": false,
-    "scope": "Synthetic workspace-scoped knowledge Q&A, offline provider only; stop after G19-04 or hard blocker."
+    "scope": "Synthetic workspace-scoped knowledge Q&A, offline provider only; stop after G19-04 or hard blocker.",
+    "lastCompletedCard": "G19-01/AF-108",
+    "lastCompletedCommit": "01e6fe22ef7602b7b08a6605725d43f177b698b8"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -2635,9 +2637,9 @@
   },
   "currentBaseline": {
     "branch": "dev",
-    "head": "bd28641a8e397ed786a4fa20f2dc3e1f72d47e56",
-    "originDevTrackingRef": "bd28641a8e397ed786a4fa20f2dc3e1f72d47e56",
-    "liveRemoteReadback": "PASS; origin/dev read back bd28641a8e397ed786a4fa20f2dc3e1f72d47e56",
+    "head": "01e6fe22ef7602b7b08a6605725d43f177b698b8",
+    "originDevTrackingRef": "01e6fe22ef7602b7b08a6605725d43f177b698b8",
+    "liveRemoteReadback": "PASS; origin/dev read back 01e6fe22ef7602b7b08a6605725d43f177b698b8",
     "worktreeInheritedChangesPreserved": true,
     "evidence": ".artifacts/continuous/2026-11-01-to-G19/G19-00-baseline-2026-11-01.json",
     "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
@@ -9860,7 +9862,7 @@
       "completedAt": "2026-11-01T18:44:42.026Z",
       "actualEffectiveEngineeringHoursApprox": 0.5,
       "git": {
-        "status": "PENDING_CARD_COMMIT_PUSH",
+        "status": "COMMITTED_AND_PUSHED",
         "title": "工作区隔离的知识文档Schema与合成知识管理API",
         "branch": "dev",
         "baselineHead": "8119ddd2b9d2409f88a9e1d3190bf0f559ab0d93",
@@ -9868,7 +9870,16 @@
         "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
         "isolatedIndexPath": ".artifacts/continuous/2026-11-01-to-G19/AF-107-working.index",
         "isolatedIndexSha256AtStart": "50156f0f2af1991412854accce903fc3a23f83379754ad8e63b1635379ba131e",
-        "pushPolicy": "Fast-forward only; no force push"
+        "pushPolicy": "Fast-forward only; no force push",
+        "commitSha": "01e6fe22ef7602b7b08a6605725d43f177b698b8",
+        "commitParent": "8119ddd2b9d2409f88a9e1d3190bf0f559ab0d93",
+        "commitTitle": "工作区隔离的知识文档Schema与合成知识管理API",
+        "commitFileCount": 22,
+        "pushExitCode": 0,
+        "remoteReadbackExitCode": 0,
+        "remoteReadbackSha": "01e6fe22ef7602b7b08a6605725d43f177b698b8",
+        "closeoutPending": null,
+        "isolatedIndexSha256AfterCommit": "87a4981d767172f4b912d4875a477d0e757822e4e499ed5a1ede66ba32bf25c7"
       }
     },
     {
@@ -9876,7 +9887,7 @@
       "alias": "G19-02",
       "batch": "NEXT-19A",
       "title": "工作区知识检索、证据阈值与来源引用",
-      "status": "AUTHORIZED_WAITING_DEPENDENCY",
+      "status": "AUTHORIZED_READY",
       "authorization": {
         "source": "负责人当前消息：批准启动 G19 第一批；仅限合成数据和离线验证，不调用真实 DeepSeek、不发送真实客户数据、不产生付费请求。",
         "scope": [
@@ -9905,7 +9916,9 @@
         "status": "PENDING"
       },
       "estimateHours": 3,
-      "scope": "Deterministic workspace-filtered retrieval, evidence threshold, citation allowlist and fail-closed refusal; no external model call."
+      "scope": "Deterministic workspace-filtered retrieval, evidence threshold, citation allowlist and fail-closed refusal; no external model call.",
+      "dependencyCompletedCommit": "01e6fe22ef7602b7b08a6605725d43f177b698b8",
+      "dependencyCompletedRemoteReadback": "01e6fe22ef7602b7b08a6605725d43f177b698b8"
     },
     {
       "formalTaskId": "AF-110",
