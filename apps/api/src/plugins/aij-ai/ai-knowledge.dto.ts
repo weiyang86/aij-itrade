@@ -41,3 +41,14 @@ export class QueryAiKnowledgeDto {
   @IsNotSupplied()
   workspaceId?: never;
 }
+
+export class CreateAiKnowledgeQuestionDto {
+  @IsString() @MaxLength(500) @Matches(/\S/)
+  query!: string;
+
+  @IsString() @Matches(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/)
+  idempotencyKey!: string;
+
+  @IsNotSupplied()
+  workspaceId?: never;
+}

@@ -680,16 +680,17 @@
       "G19-03/AF-110",
       "G19-04/AF-111"
     ],
-    "currentCard": "G19-02/AF-109 READY_TO_START",
+    "currentCard": "G19-03/AF-110 CODE_VERIFIED_WAITING_CARD_GIT_CLOSEOUT",
     "startedAt": "2026-11-01T18:14:20.847Z",
     "baseline": {
       "branch": "dev",
-      "head": "8119ddd2b9d2409f88a9e1d3190bf0f559ab0d93",
-      "originDevTrackingRef": "8119ddd2b9d2409f88a9e1d3190bf0f559ab0d93",
+      "head": "e5f018e22dccc2bc0666eaf461f9b8cc79177cb9",
+      "originDevTrackingRef": "e5f018e22dccc2bc0666eaf461f9b8cc79177cb9",
+      "liveOriginDevReadback": "e5f018e22dccc2bc0666eaf461f9b8cc79177cb9",
       "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
       "ordinaryGitIndexUsed": false,
       "isolatedGitIndex": ".artifacts/continuous/2026-11-01-to-G19/AF-107-working.index",
-      "evidence": ".artifacts/continuous/2026-11-02-to-G19/G19-B1-baseline-2026-11-02.json"
+      "evidence": ".artifacts/continuous/2026-11-02-to-G19/AF-110-resume.json"
     },
     "writer": "Codex",
     "status": "G19-01_CODE_VERIFIED_COMMITTED_AND_PUSHED",
@@ -2602,29 +2603,41 @@
         "G19-03": "AF-110",
         "G19-04": "AF-111"
       },
-      "currentCard": "G19-02/AF-109",
+      "currentCard": "G19-03/AF-110",
       "startedAt": "2026-11-01T18:14:20.847Z",
       "dependencyStatus": "G19-00 decisions are recorded; AF-107 is committed/pushed at the frozen baseline. Owner acceptance remains pending and is not inferred.",
       "executionProgress": {
         "completed": [
-          "G19-02/AF-109"
+          "G19-01/AF-108",
+          "G19-02/AF-109",
+          "G19-03/AF-110"
         ],
         "codeVerified": [
           "G19-01/AF-108",
-          "G19-02/AF-109"
-        ],
-        "current": "G19-02/AF-109 Git closeout record",
-        "remaining": [
-          "G19-01/AF-108",
           "G19-02/AF-109",
-          "G19-03/AF-110",
+          "G19-03/AF-110"
+        ],
+        "current": "G19-03/AF-110 CODE_VERIFIED_WAITING_CARD_GIT_CLOSEOUT",
+        "remaining": [
+          "G19-03/AF-110 card commit/push closeout",
           "G19-04/AF-111"
         ],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "liveDeepSeek": false,
         "liveCustomerData": false,
         "paidRequests": false,
-        "latestVerification": ".artifacts/verification/AF-109/run-RJcZzy/report.json"
+        "latestVerification": {
+          "formalTaskId": "AF-110",
+          "report": ".artifacts/verification/AF-110/run-0xws2o/report.json",
+          "exitCode": 0,
+          "prerequisitesPassed": 2,
+          "stepsPassed": 9,
+          "totalTests": 11,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0,
+          "completedAt": "2026-11-01T20:10:24.882Z"
+        }
       }
     }
   ],
@@ -9997,7 +10010,7 @@
       "alias": "G19-03",
       "batch": "NEXT-19A",
       "title": "接入AsyncRuntime的离线知识问答执行闭环",
-      "status": "AUTHORIZED_WAITING_DEPENDENCY",
+      "status": "CODE_VERIFIED",
       "authorization": {
         "source": "负责人当前消息：批准启动 G19 第一批；仅限合成数据和离线验证，不调用真实 DeepSeek、不发送真实客户数据、不产生付费请求。",
         "scope": [
@@ -10012,22 +10025,117 @@
       "executionRecord": "docs/execution/AF-110.md",
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "dataOwner": "apps/api/src/plugins/aij-ai owns knowledge documents, retrieval, and question results; ClientWorkspace owns authenticated tenant membership and permission context; AsyncRuntime owns durable jobs/attempts; SecretRef and AiExecutionTraceService remain the only credential and trace/cost owners.",
-      "startedAt": null,
+      "startedAt": "2026-11-01T19:37:27.968Z",
       "baseline": {
         "branch": "dev",
-        "head": "8119ddd2b9d2409f88a9e1d3190bf0f559ab0d93",
-        "originDevTrackingRef": "8119ddd2b9d2409f88a9e1d3190bf0f559ab0d93",
+        "head": "e5f018e22dccc2bc0666eaf461f9b8cc79177cb9",
+        "originDevTrackingRef": "e5f018e22dccc2bc0666eaf461f9b8cc79177cb9",
+        "liveOriginReadbackSha": "e5f018e22dccc2bc0666eaf461f9b8cc79177cb9",
+        "liveOriginReadbackExitCode": 0,
         "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
         "ordinaryGitIndexUsed": false,
         "isolatedGitIndex": ".artifacts/continuous/2026-11-01-to-G19/AF-107-working.index",
-        "evidence": ".artifacts/continuous/2026-11-02-to-G19/G19-B1-baseline-2026-11-02.json"
+        "isolatedGitIndexSha256AtStart": "9ae1d4c13972fdd3ae0c6362d358e3088352df608cda5cf92c3a06e47b537039",
+        "evidence": ".artifacts/continuous/2026-11-02-to-G19/AF-110-baseline.json",
+        "resumeEvidence": ".artifacts/continuous/2026-11-02-to-G19/AF-110-resume.json"
       },
-      "implementation": "Not yet executed.",
+      "implementation": "新增 aij-ai 问答记录与 additive migration；认证成员在服务端 Workspace 权限下提交/轮询；可靠证据不足时拒答，有证据时复用现有 SecretRef、AI执行/Trace-Cost 与 AsyncRuntime；离线 Provider 仅三重测试门控时注册。DeepSeek 不接入。",
       "verification": {
-        "status": "PENDING"
+        "status": "PASS",
+        "command": "pnpm run verify:task -- AF-110",
+        "exitCode": 0,
+        "report": ".artifacts/verification/AF-110/run-0xws2o/report.json",
+        "completedAt": "2026-11-01T20:10:24.882Z",
+        "prerequisitesPassed": 2,
+        "stepsPassed": 9,
+        "totalTests": 11,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "results": {
+          "prismaValidate": 0,
+          "prismaGenerate": 0,
+          "schemaDiff": {
+            "exitCode": 0,
+            "tests": 1,
+            "passed": 1
+          },
+          "offlineProviderPolicy": {
+            "exitCode": 0,
+            "tests": 3,
+            "passed": 3
+          },
+          "apiBuild": 0,
+          "realHttpPostgresql": {
+            "exitCode": 0,
+            "tests": 7,
+            "passed": 7,
+            "covers": [
+              "401 anonymous",
+              "403 cross-workspace",
+              "400 caller workspace spoof",
+              "async answer and server citations",
+              "idempotent replay and 409 conflict",
+              "durable unsupported refusal without job/trace",
+              "503 missing SecretRef with no persistence",
+              "provider failure redaction and failed trace",
+              "no fabricated cost",
+              "database unique/FK RESTRICT",
+              "pool closed"
+            ]
+          },
+          "lint": 0,
+          "typecheck": 0,
+          "diffCheck": 0
+        },
+        "attempts": [
+          {
+            "report": ".artifacts/verification/AF-110/run-jkcvbj/report.json",
+            "exitCode": 1,
+            "reason": "Preflight referenced the wrong baseline JSON field; corrected to ordinaryGitIndex.sha256."
+          },
+          {
+            "report": ".artifacts/verification/AF-110/run-9JHoFs/report.json",
+            "exitCode": 1,
+            "reason": "Docker Desktop permission denied in sandbox during target preflight; no database write. Re-run with approved local execution access."
+          },
+          {
+            "report": ".artifacts/verification/AF-110/run-ffUZiq/report.json",
+            "exitCode": 1,
+            "reason": "Schema assertion incorrectly matched valid ON UPDATE CASCADE as destructive DML; narrowed matcher."
+          },
+          {
+            "report": ".artifacts/verification/AF-110/run-oPVXoE/report.json",
+            "exitCode": 1,
+            "reason": "Schema assertion incorrectly excluded unrelated existing Order model from the full schema; scoped assertion to the AF-110 model/migration."
+          },
+          {
+            "report": ".artifacts/verification/AF-110/run-A5nSSG/report.json",
+            "exitCode": 1,
+            "reason": "HTTP setup had not seeded the synthetic project aij-ai enabled installation required by runtime access; added an explicit isolated synthetic enabled row."
+          },
+          {
+            "report": ".artifacts/verification/AF-110/run-qh0o26/report.json",
+            "exitCode": 1,
+            "reason": "Lint found two unused test imports and one unnecessary regex escape; removed/fixed them."
+          },
+          {
+            "report": ".artifacts/verification/AF-110/run-Jkrq1R/report.json",
+            "exitCode": 1,
+            "reason": "After the exact AF-110 staging set was prepared, the preflight still required the original sidecar SHA; preflight was tightened to accept only the baseline sidecar or the exact AF-110 whitelist. No verification steps ran."
+          },
+          {
+            "report": ".artifacts/verification/AF-110/run-B11rxo/report.json",
+            "exitCode": 1,
+            "reason": "Default sandbox denied Docker Desktop during test-database target preflight; no database write and no verification steps ran. Re-ran with authorized local Docker/loopback access."
+          }
+        ]
       },
       "estimateHours": 4,
-      "scope": "Reuse existing AI execution, SecretRef, AsyncRuntime and trace/cost owner with an offline-only test provider; workspace-scoped response retrieval."
+      "scope": "Reuse existing AI execution, SecretRef, AsyncRuntime and trace/cost owner with an offline-only test provider; workspace-scoped response retrieval.",
+      "actualEffectiveEngineeringHoursApprox": 1,
+      "completedAt": "2026-11-01T20:10:24.882Z",
+      "codeVerifiedAt": "2026-11-01T20:10:24.882Z"
     },
     {
       "formalTaskId": "AF-111",

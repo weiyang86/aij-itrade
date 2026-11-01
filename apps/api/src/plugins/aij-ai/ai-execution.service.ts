@@ -14,6 +14,7 @@ import { RuntimeRegistry } from "../../async-runtime/registry";
 import { SecretRefPort } from "../../secret-center/secret-ref";
 import { AiExecutionTraceContext, AiExecutionTraceService } from "./ai-execution-trace.service";
 import {
+  AiCapabilityCode,
   AI_PLUGIN_CODE,
   AiBudgetExceededException,
   AiBudgetAdmissionPort,
@@ -199,6 +200,11 @@ export class AiModelExecutionService {
       }
       throw error;
     }
+  }
+
+  /** Validates the existing project/provider/SecretRef/budget owners before AI-owned work is queued. */
+  async assertAvailable(capabilityCode: AiCapabilityCode): Promise<void> {
+    await this.prepare(capabilityCode);
   }
 
   private async prepare(capabilityCode: Parameters<AiCapabilityPolicyPort["assertEnabled"]>[2]) {

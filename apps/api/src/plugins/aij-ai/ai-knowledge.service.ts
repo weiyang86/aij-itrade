@@ -1,14 +1,35 @@
-import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, ServiceUnavailableException } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, NotFoundException, OnModuleInit, ServiceUnavailableException } from "@nestjs/common";
+import { AiKnowledgeQuestionStatus, Prisma, type AiKnowledgeQuestion } from "@prisma/client";
+import { createHash } from "node:crypto";
 import { PrismaService } from "../../prisma/prisma.service";
 import { WorkspaceContextService } from "../../client-workspaces/workspace-context.service";
 import { CLIENT_WORKSPACE_PERMISSION } from "../../client-workspaces/client-workspace-permissions";
-import { AiKnowledgeDocumentPageDto, CreateAiKnowledgeDocumentDto, QueryAiKnowledgeDto } from "./ai-knowledge.dto";
+import { JobService } from "../../async-runtime/job.service";
+import { RuntimeRegistry, type JobHandler } from "../../async-runtime/registry";
+import { PluginRuntimeAccessService } from "../../plugin-runtime/plugin-runtime-access.service";
+import { AiKnowledgeDocumentPageDto, CreateAiKnowledgeDocumentDto, CreateAiKnowledgeQuestionDto, QueryAiKnowledgeDto } from "./ai-knowledge.dto";
 import { AI_KNOWLEDGE_RETRIEVAL_POLICY, knowledgeTerms, retrieveKnowledgeEvidence } from "./ai-knowledge-retrieval";
+import { AiModelExecutionService } from "./ai-execution.service";
+import { AI_PLUGIN_CODE } from "./ai-provider";
+
+export const AI_KNOWLEDGE_ANSWER_JOB = "aij-ai.knowledge-answer";
+export const AI_KNOWLEDGE_ANSWER_JOB_VERSION = 1;
 
 @Injectable()
-export class AiKnowledgeService {
-  constructor(private readonly prisma: PrismaService, private readonly workspaceContext: WorkspaceContextService) {}
+export class AiKnowledgeService implements OnModuleInit {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly workspaceContext: WorkspaceContextService,
+    private readonly jobs: JobService,
+    private readonly runtimeRegistry: RuntimeRegistry,
+    private readonly pluginAccess: PluginRuntimeAccessService,
+    private readonly modelExecution: AiModelExecutionService
+  ) {}
+
+  onModuleInit() {
+    this.runtimeRegistry.registerOrchestratedJob(AI_KNOWLEDGE_ANSWER_JOB, AI_KNOWLEDGE_ANSWER_JOB_VERSION,
+      job => this.executeQuestion(job));
+  }
 
   private async assertMembership(memberId: string, workspaceId: string, permission: string) {
     await this.workspaceContext.resolve(memberId, workspaceId, [permission]);
@@ -104,6 +125,159 @@ export class AiKnowledgeService {
     } catch (error) {
       if (error instanceof HttpException) throw error;
       throw new ServiceUnavailableException("Knowledge service unavailable");
+    }
+  }
+
+  private questionFingerprint(value: string) {
+    return createHash("sha256").update(value).digest("hex");
+  }
+
+  private publicQuestion(row: AiKnowledgeQuestion, idempotentReplay = false) {
+    return {
+      id: row.id,
+      status: row.status,
+      answer: row.answer,
+      citations: row.citations ?? [],
+      refusalCode: row.refusalCode,
+      failureCode: row.failureCode,
+      idempotentReplay,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt
+    };
+  }
+
+  private assertSameRequest(row: AiKnowledgeQuestion, fingerprint: string) {
+    if (row.requestFingerprint !== fingerprint) throw new ConflictException("Knowledge question idempotency key conflicts with a different query");
+    return this.publicQuestion(row, true);
+  }
+
+  async submitQuestion(memberId: string, workspaceId: string, dto: CreateAiKnowledgeQuestionDto, correlationId?: string) {
+    await this.assertMembership(memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery);
+    const query = dto.query.trim().normalize("NFKC");
+    if (!query || Buffer.byteLength(query, "utf8") > 2000) throw new BadRequestException("Knowledge question is invalid");
+    const idempotencyKeyHash = this.questionFingerprint(workspaceId + "\0" + dto.idempotencyKey);
+    const requestFingerprint = this.questionFingerprint(query);
+    const existing = await this.prisma.aiKnowledgeQuestion.findUnique({ where: { workspaceId_idempotencyKeyHash: { workspaceId, idempotencyKeyHash } } });
+    if (existing) return this.assertSameRequest(existing, requestFingerprint);
+
+    const evidence = await this.queryDocuments(memberId, workspaceId, { query });
+    if (evidence.result === "EVIDENCE_FOUND") await this.modelExecution.assertAvailable("text.generate");
+    try {
+      return await this.prisma.$transaction(async tx => {
+        const previous = await tx.aiKnowledgeQuestion.findUnique({ where: { workspaceId_idempotencyKeyHash: { workspaceId, idempotencyKeyHash } } });
+        if (previous) return this.assertSameRequest(previous, requestFingerprint);
+        const question = await tx.aiKnowledgeQuestion.create({ data: {
+          workspaceId,
+          memberId,
+          idempotencyKeyHash,
+          requestFingerprint,
+          query,
+          status: evidence.result === "EVIDENCE_FOUND" ? AiKnowledgeQuestionStatus.queued : AiKnowledgeQuestionStatus.refused,
+          refusalCode: evidence.refusalCode,
+          ...(evidence.result === "REFUSED" ? { citations: [] as Prisma.InputJsonValue } : {})
+        } });
+        if (evidence.result === "REFUSED") return this.publicQuestion(question);
+        const projectId = await this.pluginAccess.projectId(tx);
+        const job = await this.jobs.enqueueIdempotentInTransaction(tx, {
+          type: AI_KNOWLEDGE_ANSWER_JOB,
+          version: AI_KNOWLEDGE_ANSWER_JOB_VERSION,
+          payload: { questionId: question.id },
+          scope: { type: "plugin", id: projectId, pluginCode: AI_PLUGIN_CODE },
+          workspaceId,
+          idempotencyKey: "knowledge-" + idempotencyKeyHash,
+          maxAttempts: 1,
+          timeoutMs: 30_000,
+          correlationId
+        });
+        const queued = await tx.aiKnowledgeQuestion.update({ where: { id: question.id }, data: { runtimeJobId: job.id } });
+        return this.publicQuestion(queued);
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 2000, timeout: 5000 });
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      if ((error as { code?: unknown })?.code === "P2002") {
+        const concurrent = await this.prisma.aiKnowledgeQuestion.findUnique({ where: { workspaceId_idempotencyKeyHash: { workspaceId, idempotencyKeyHash } } });
+        if (concurrent) return this.assertSameRequest(concurrent, requestFingerprint);
+        throw new ConflictException("Knowledge question could not be queued");
+      }
+      throw new ServiceUnavailableException("Knowledge question service unavailable");
+    }
+  }
+
+  async getQuestion(memberId: string, workspaceId: string, id: string) {
+    await this.assertMembership(memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery);
+    if (!/^[a-z0-9]{20,32}$/.test(id)) throw new BadRequestException("Knowledge question is invalid");
+    let row = await this.prisma.aiKnowledgeQuestion.findFirst({ where: { id, workspaceId, deletedAt: null }, include: { runtimeJob: true } });
+    if (!row) throw new NotFoundException("Knowledge question unavailable");
+    if ((row.status === AiKnowledgeQuestionStatus.queued || row.status === AiKnowledgeQuestionStatus.running) &&
+        row.runtimeJob && ["dead", "failed", "cancelled", "completed"].includes(row.runtimeJob.status)) {
+      await this.prisma.aiKnowledgeQuestion.updateMany({
+        where: { id: row.id, status: { in: [AiKnowledgeQuestionStatus.queued, AiKnowledgeQuestionStatus.running] } },
+        data: { status: AiKnowledgeQuestionStatus.failed, failureCode: "EXECUTION_RESULT_UNAVAILABLE" }
+      });
+      row = await this.prisma.aiKnowledgeQuestion.findFirstOrThrow({ where: { id, workspaceId, deletedAt: null }, include: { runtimeJob: true } });
+    }
+    return this.publicQuestion(row);
+  }
+
+  private async executeQuestion(job: Parameters<JobHandler>[0]) {
+    if (!job.payload || typeof job.payload !== "object" || Array.isArray(job.payload) ||
+        typeof (job.payload as Record<string, unknown>).questionId !== "string") throw new Error("AI_KNOWLEDGE_JOB_INVALID");
+    const questionId = (job.payload as Record<string, string>).questionId;
+    const row = await this.prisma.aiKnowledgeQuestion.findFirst({ where: { id: questionId, runtimeJobId: job.id, deletedAt: null } });
+    if (!row) throw new Error("AI_KNOWLEDGE_QUESTION_UNAVAILABLE");
+    if (row.status === AiKnowledgeQuestionStatus.answered || row.status === AiKnowledgeQuestionStatus.refused) {
+      return { resultReference: { questionId: row.id, answerStored: row.status === AiKnowledgeQuestionStatus.answered } };
+    }
+    const claimed = await this.prisma.aiKnowledgeQuestion.updateMany({
+      where: { id: row.id, status: { in: [AiKnowledgeQuestionStatus.queued, AiKnowledgeQuestionStatus.running] } },
+      data: { status: AiKnowledgeQuestionStatus.running, failureCode: null }
+    });
+    if (claimed.count !== 1) throw new Error("AI_KNOWLEDGE_QUESTION_STATE_CONFLICT");
+    try {
+      const evidence = await this.queryDocuments(row.memberId, row.workspaceId, { query: row.query });
+      if (evidence.result === "REFUSED") {
+        await this.prisma.aiKnowledgeQuestion.update({ where: { id: row.id }, data: {
+          status: AiKnowledgeQuestionStatus.refused,
+          answer: null,
+          citations: [],
+          refusalCode: evidence.refusalCode,
+          failureCode: null
+        } });
+        return { resultReference: { questionId: row.id, answerStored: false, refused: true } };
+      }
+      if (!Number.isSafeInteger(job.attempt) || (job.attempt ?? 0) < 1) throw new Error("AI_KNOWLEDGE_ATTEMPT_INVALID");
+      const outcome = await this.modelExecution.execute({ capabilityCode: "text.generate", payload: {
+        query: row.query,
+        evidence: evidence.citations.map(item => ({ documentId: item.documentId, title: item.title, excerpt: item.excerpt }))
+      } }, job.signal, {
+        jobId: job.id,
+        attempt: job.attempt as number,
+        correlationId: job.correlationId || job.id
+      });
+      const output = outcome.output;
+      if (!output || typeof output !== "object" || Array.isArray(output) ||
+          Object.keys(output).some(key => key !== "answer") || typeof (output as { answer?: unknown }).answer !== "string" ||
+          !(output as { answer: string }).answer.trim() || Buffer.byteLength((output as { answer: string }).answer, "utf8") > 8000) {
+        throw new Error("AI_KNOWLEDGE_ANSWER_INVALID");
+      }
+      const saved = await this.prisma.aiKnowledgeQuestion.updateMany({ where: { id: row.id, status: AiKnowledgeQuestionStatus.running }, data: {
+        status: AiKnowledgeQuestionStatus.answered,
+        answer: (output as { answer: string }).answer.trim(),
+        citations: evidence.citations as unknown as Prisma.InputJsonValue,
+        refusalCode: null,
+        failureCode: null,
+        traceId: outcome.traceId || null
+      } });
+      if (saved.count !== 1) throw new Error("AI_KNOWLEDGE_QUESTION_STATE_CONFLICT");
+      return { resultReference: { questionId: row.id, traceId: outcome.traceId, answerStored: true } };
+    } catch (error) {
+      await this.prisma.aiKnowledgeQuestion.updateMany({ where: { id: row.id, status: AiKnowledgeQuestionStatus.running }, data: {
+        status: AiKnowledgeQuestionStatus.failed,
+        answer: null,
+        citations: [],
+        failureCode: "EXECUTION_FAILED"
+      } });
+      throw error;
     }
   }
 }

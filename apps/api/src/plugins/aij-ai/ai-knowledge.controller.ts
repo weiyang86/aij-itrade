@@ -1,10 +1,10 @@
-import { Body, Controller, ForbiddenException, Get, Header, HttpCode, Post, Query, Req, UseGuards, ValidationPipe } from "@nestjs/common";
+import { Body, Controller, ForbiddenException, Get, Header, HttpCode, Param, Post, Query, Req, UseGuards, ValidationPipe } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { ClientRequest } from "../../client-auth/client-auth.security";
 import { RequireClientWorkspacePermissions } from "../../client-workspaces/client-workspace-permission.decorator";
 import { CLIENT_WORKSPACE_PERMISSION } from "../../client-workspaces/client-workspace-permissions";
 import { WorkspaceContextGuard } from "../../client-workspaces/workspace-context.guard";
-import { AiKnowledgeDocumentPageDto, CreateAiKnowledgeDocumentDto, QueryAiKnowledgeDto } from "./ai-knowledge.dto";
+import { AiKnowledgeDocumentPageDto, CreateAiKnowledgeDocumentDto, CreateAiKnowledgeQuestionDto, QueryAiKnowledgeDto } from "./ai-knowledge.dto";
 import { AiKnowledgeService } from "./ai-knowledge.service";
 
 @Controller("client/ai/knowledge")
@@ -58,5 +58,28 @@ export class AiKnowledgeController {
     this.assertSameOrigin(request);
     const context = this.context(request);
     return this.knowledge.queryDocuments(context.memberId, context.workspaceId, body);
+  }
+
+  @Post("questions")
+  @HttpCode(200)
+  @RequireClientWorkspacePermissions(CLIENT_WORKSPACE_PERMISSION.knowledgeQuery)
+  @UseGuards(WorkspaceContextGuard)
+  @Header("Cache-Control", "private, no-store")
+  submitQuestion(
+    @Body(new ValidationPipe({ expectedType: CreateAiKnowledgeQuestionDto, whitelist: true, forbidNonWhitelisted: true, transform: true })) body: CreateAiKnowledgeQuestionDto,
+    @Req() request: ClientRequest
+  ) {
+    this.assertSameOrigin(request);
+    const context = this.context(request);
+    return this.knowledge.submitQuestion(context.memberId, context.workspaceId, body, request.correlationId);
+  }
+
+  @Get("questions/:id")
+  @RequireClientWorkspacePermissions(CLIENT_WORKSPACE_PERMISSION.knowledgeQuery)
+  @UseGuards(WorkspaceContextGuard)
+  @Header("Cache-Control", "private, no-store")
+  getQuestion(@Param("id") id: string, @Req() request: ClientRequest) {
+    const context = this.context(request);
+    return this.knowledge.getQuestion(context.memberId, context.workspaceId, id);
   }
 }

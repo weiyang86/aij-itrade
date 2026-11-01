@@ -20,6 +20,8 @@
 - AF-109 提供 `POST /api/client/ai/knowledge/query` 的确定性检索结果，不调用 Provider 生成答案。只检索经 Workspace Guard 验证的当前活动 Workspace 文档；请求体不能自报 Workspace。检索候选严格限定 `workspaceId`、`status=active`、`deletedAt=null`，成员须有 `workspace.knowledge.query`。
 - 离线检索以 NFKC 小写词项匹配：汉字连续串拆相邻双字词项，其他文字按 Unicode 字母/数字词项。单份文档必须命中至少 2 个不同词项且覆盖问题词项至少 50%，否则结果为 `REFUSED / INSUFFICIENT_EVIDENCE` 且无引用。最多检索 500 个候选、返回最多 5 个引用；引用只含命中文档 ID/代码/标题和最多 400 字符的原文片段，不拼接模型答案。该阈值是本地合成评测的透明启发式，不代表 90% G19 端到端答案评分已经完成。
 - AF-109 不保存问题/查询历史，不写成本或模型 Trace。AsyncRuntime、SecretRef 和 AiExecutionTraceService 在本卡不触发；后续执行卡仍须复用各自唯一 owner。
-- AF-110 只通过现有 AI Runtime/AsyncRuntime/SecretRef/Trace-Cost owner 组合离线执行闭环；DeepSeek live 接入仍未获准。
+- AF-110 提供 `POST /api/client/ai/knowledge/questions` 与 `GET /api/client/ai/knowledge/questions/:id`。请求与轮询都要求当前认证成员的 `workspace.knowledge.query` 权限；Workspace 只从服务端守卫上下文取得，跨 Workspace 轮询返回不可用。提交使用 workspace 范围的幂等键，冲突查询返回 409。
+- 证据不足时，问答记录以 `refused / INSUFFICIENT_EVIDENCE` 持久化，不创建 AsyncRuntime 任务或 AI Trace。证据充分时，先验证现有插件、能力、配置、预算和 SecretRef，再以 question ID 为唯一任务 payload 交给 AsyncRuntime；工作进程重新读取该 Workspace 的活动知识并复核成员关系。答案仅保存在 aij-ai 问答记录，引用由服务端检索生成；Runtime 结果只存问答引用，Trace 继续使用既有形状化、去敏输入和成本来源。
+- 仅在 `NODE_ENV=test`、`APP_ENV=test` 且显式 `AIJ_TEST_AI_PROVIDER_MODE=offline-knowledge` 同时满足时注册合成离线 Provider 与零外部费用 admission。其余环境没有该 Provider，当前真实 DeepSeek Provider、许可、凭据和付费调用仍未接入/未授权。自动验证不得发送真实客户数据、调用真实 DeepSeek 或产生付费请求。
 - AF-111 使用 20 个合成样例执行阈值回归。G19-00 的阈值为回答评分至少 90%、无依据问题拒答 100%、跨 Workspace 隔离 100%。
 - 真实客户字段清单、个人信息范围、脱敏、保留期、外部 Provider 数据处理授权与生产成本周期仍需负责人决策；不得由本契约推断。

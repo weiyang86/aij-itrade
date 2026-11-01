@@ -228,6 +228,7 @@ model MemberUser {
   createdWorkspaces ClientWorkspace[] @relation("ClientWorkspaceCreator")
   workspaceMemberships ClientWorkspaceMembership[]
   authoredAiKnowledgeDocuments AiKnowledgeDocument[] @relation("AiKnowledgeDocumentAuthor")
+  aiKnowledgeQuestions AiKnowledgeQuestion[] @relation("AiKnowledgeQuestionMember")
 
   @@index([status])
   @@map("member_user")
@@ -334,6 +335,7 @@ model ClientWorkspace {
   roles        ClientWorkspaceRole[]
   memberships  ClientWorkspaceMembership[]
   aiKnowledgeDocuments AiKnowledgeDocument[]
+  aiKnowledgeQuestions AiKnowledgeQuestion[]
 
   @@unique([createdByMemberId, creationIdempotencyKey], map: "client_workspace_creator_idempotency_key")
   @@index([status, deletedAt], map: "client_workspace_status_deleted_idx")
@@ -924,6 +926,34 @@ model AiKnowledgeDocument {
   @@map("ai_knowledge_document")
 }
 
+// AF-110: aij-ai owns customer question/result state; workspace auth, AsyncRuntime and trace/cost remain separate owners.
+model AiKnowledgeQuestion {
+  id                 String                    @id @default(cuid())
+  workspaceId        String                    @map("workspace_id")
+  memberId           String                    @map("member_id")
+  idempotencyKeyHash String                    @map("idempotency_key_hash") @db.Char(64)
+  requestFingerprint String                    @map("request_fingerprint") @db.Char(64)
+  query              String                    @db.Text
+  status             AiKnowledgeQuestionStatus @default(queued)
+  answer             String?                   @db.Text
+  citations          Json?
+  refusalCode        String?                   @map("refusal_code")
+  failureCode        String?                   @map("failure_code")
+  runtimeJobId       String?                   @unique @map("runtime_job_id")
+  traceId            String?                   @map("trace_id")
+  createdAt          DateTime                  @default(now()) @map("created_at")
+  updatedAt          DateTime                  @updatedAt @map("updated_at")
+  deletedAt          DateTime?                 @map("deleted_at")
+
+  workspace  ClientWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  member     MemberUser      @relation("AiKnowledgeQuestionMember", fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  runtimeJob RuntimeJob?     @relation(fields: [runtimeJobId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([workspaceId, idempotencyKeyHash], map: "ai_knowledge_question_workspace_idempotency_key")
+  @@index([workspaceId, status, createdAt], map: "ai_knowledge_question_workspace_status_created_idx")
+  @@map("ai_knowledge_question")
+}
+
 enum PluginInstallationStatus {
   uninstalled
   installed
@@ -964,6 +994,14 @@ enum RuntimeIdempotencyStatus {
 enum AiExecutionTraceStatus {
   running
   succeeded
+  failed
+}
+
+enum AiKnowledgeQuestionStatus {
+  queued
+  running
+  answered
+  refused
   failed
 }
 
@@ -1136,6 +1174,7 @@ model RuntimeJob {
   updatedAt       DateTime        @updatedAt @map("updated_at")
   deletedAt       DateTime?       @map("deleted_at")
   aiExecutionTraces AiExecutionTrace[]
+  aiKnowledgeQuestion AiKnowledgeQuestion?
 
   @@unique([scope, scopeId, jobType, dedupeKey])
   @@unique([scope, scopeId, jobType, idempotencyKey])

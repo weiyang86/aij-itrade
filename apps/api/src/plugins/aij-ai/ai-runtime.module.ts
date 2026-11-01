@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { AsyncRuntimeModule } from "../../async-runtime/async-runtime.module";
 import { PluginRuntimeAccessModule } from "../../plugin-runtime/plugin-runtime-access.module";
 import { SecretCenterModule } from "../../secret-center/secret-center.module";
@@ -19,6 +20,7 @@ import {
   AiProviderRegistry,
   UnconfiguredAiBudgetAdmission
 } from "./ai-provider";
+import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offlineKnowledgeTestMode } from "./offline-test-ai-provider";
 
 @Module({
   imports: [AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule, RbacModule, ClientAuthModule, ClientWorkspacesModule],
@@ -28,10 +30,13 @@ import {
     AiKnowledgeService,
     AiExecutionTraceService,
     AiTraceQueryService,
-    { provide: AiProviderRegistry, useFactory: () => new AiProviderRegistry([]) },
+    { provide: AiProviderRegistry, useFactory: (config: ConfigService) => new AiProviderRegistry(
+      offlineKnowledgeTestMode(config) ? [new OfflineKnowledgeTestProvider()] : []
+    ), inject: [ConfigService] },
     { provide: AiProviderConfigurationPort, useClass: ScopedAiProviderConfiguration },
     { provide: AiCapabilityPolicyPort, useClass: ScopedAiCapabilityPolicy },
-    { provide: AiBudgetAdmissionPort, useClass: UnconfiguredAiBudgetAdmission }
+    { provide: AiBudgetAdmissionPort, useFactory: (config: ConfigService) => offlineKnowledgeTestMode(config)
+      ? new OfflineKnowledgeTestBudgetAdmission() : new UnconfiguredAiBudgetAdmission(), inject: [ConfigService] }
   ],
   exports: [AiModelExecutionService, AiKnowledgeService, AiProviderRegistry, AiProviderConfigurationPort, AiCapabilityPolicyPort, AiBudgetAdmissionPort]
 })

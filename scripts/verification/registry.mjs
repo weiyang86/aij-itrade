@@ -5042,3 +5042,72 @@ taskRegistry["AF-109"] = {
     verification: ["真实注册路径与Node test文件存在、断言非零、queue JSON parse、AF-109 owner/status断言、目标文件无尾随空白/冲突标记并git diff --check"], effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-110"] = {
+  title: "接入AsyncRuntime的离线知识问答执行闭环",
+  prerequisites: [{
+    id: "g19-async-question-preflight",
+    command: [process.execPath, "scripts/verification/g19-knowledge-question.preflight.mjs"],
+    files: ["scripts/verification/g19-knowledge-question.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-108.md", "docs/execution/AF-109.md", "docs/execution/AF-110.md", ".artifacts/continuous/2026-11-02-to-G19/AF-110-baseline.json", ".artifacts/continuous/2026-11-02-to-G19/AF-110-base-schema.prisma"],
+    verification: ["核对dev/冻结HEAD和origin跟踪引用、AF-108/109已代码验证并已推送、AF-110唯一正式编号、普通索引未改且只用批准的sidecar、合成及离线边界、数据owner与负责人验收pending"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {preflight} from './scripts/database/managed.mjs';const result=await preflight(['test']);assert.equal(result.status,'TARGETS_VALID');console.log(JSON.stringify(result));"],
+    files: ["scripts/database/managed.mjs", "scripts/database/connection.mjs", "scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["实际检查本库test PostgreSQL 127.0.0.1:55433及允许的迁移/凭据目标；后续仅创建AF-110随机合成验收库，不写dev/共享/轻企/正式数据库"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/acceptance/"], services: ["repository-owned PostgreSQL test:127.0.0.1:55433"], testDatabase: true }
+  }],
+  steps: [{
+    id: "prisma-validate", kind: "check", timeoutMs: 300000,
+    command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261102010000_ai_knowledge_question/migration.sql", "scripts/prisma-schema.mjs"],
+    verification: ["实际验证新增问题/回答状态模型及全Schema关系；不执行迁移到任何共享或正式库"], effects: artifactOnly
+  }, {
+    id: "prisma-generate", kind: "check", timeoutMs: 300000,
+    command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+    files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+    verification: ["以本库Schema生成唯一Prisma Client供Nest API消费"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] }
+  }, {
+    id: "question-schema-diff", kind: "node-test", timeoutMs: 180000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/g19-knowledge-question-schema.test.mjs"],
+    testFiles: ["scripts/verification/g19-knowledge-question-schema.test.mjs"],
+    files: [".artifacts/continuous/2026-11-02-to-G19/AF-110-base-schema.prisma", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261102010000_ai_knowledge_question/migration.sql", "scripts/verification/g19-knowledge-question-schema.test.mjs"],
+    verification: ["真实Prisma只读diff与migration精确相等；答案/引用/失败和幂等字段、唯一键、三条RESTRICT FK；禁止DROP/TRUNCATE/DELETE/非本卡表"], effects: artifactOnly
+  }, {
+    id: "offline-provider-policy", kind: "node-test", timeoutMs: 120000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/g19-knowledge-question-policy.test.mjs"],
+    testFiles: ["scripts/verification/g19-knowledge-question-policy.test.mjs"],
+    files: ["apps/api/src/plugins/aij-ai/offline-test-ai-provider.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/dist/plugins/aij-ai/offline-test-ai-provider.js", "scripts/verification/g19-knowledge-question-policy.test.mjs"],
+    verification: ["实际导入API编译产物；仅双test环境和显式开关启用，拒绝生产/缺开关；adapter仅回传服务端证据，无依据/错误/凭据失败且不造用量或费用"], effects: artifactOnly
+  }, {
+    id: "api-build", kind: "check", timeoutMs: 300000,
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugins/aij-ai/ai-knowledge.controller.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.dto.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/prisma/schema.prisma"],
+    verification: ["构建实际Nest API/AsyncRuntime/AI/Prisma装配，唯一执行与队列owner，无真实Provider调用"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "question-http-postgresql", kind: "node-test", timeoutMs: 600000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/g19-knowledge-question-http-db.test.mjs"],
+    testFiles: ["scripts/verification/g19-knowledge-question-http-db.test.mjs"],
+    files: ["scripts/verification/g19-knowledge-question-http-db.test.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/connection.mjs", "scripts/runtime-environment.cjs", "apps/api/prisma/migrations/20261102010000_ai_knowledge_question/migration.sql", "apps/api/src/plugins/aij-ai/ai-knowledge.controller.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.dto.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/plugins/aij-ai/offline-test-ai-provider.ts", "apps/api/dist/bootstrap.js"],
+    verification: ["真实随机隔离PostgreSQL+loopback HTTP覆盖匿名401、跨Workspace和伪造workspace拒绝、服务端证据引用与异步AsyncRuntime完成、幂等回放/冲突、无依据持久化拒答、SecretRef缺失和Provider失败去敏、Trace/Cost不造账、唯一键/FK RESTRICT、池关闭"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned PostgreSQL test:127.0.0.1:55433", "AF-110 Nest HTTP on OS-selected 127.0.0.1 port"], testDatabase: true }
+  }, {
+    id: "repository-lint", kind: "check", timeoutMs: 300000,
+    command: ["pnpm", "run", "lint"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261102010000_ai_knowledge_question/migration.sql", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.controller.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.dto.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/plugins/aij-ai/offline-test-ai-provider.ts", "scripts/verification/g19-knowledge-question.preflight.mjs", "scripts/verification/g19-knowledge-question-schema.test.mjs", "scripts/verification/g19-knowledge-question-policy.test.mjs", "scripts/verification/g19-knowledge-question-http-db.test.mjs", "scripts/verification/g19-knowledge-question.diff-check.mjs", "scripts/verification/registry.mjs"],
+    verification: ["实际运行仓库ESLint，零warning；不跳过本卡源码和脚本"], effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", timeoutMs: 300000,
+    command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.controller.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.dto.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/plugins/aij-ai/offline-test-ai-provider.ts"],
+    verification: ["运行API与Web workspace typecheck，检查新Prisma client与问答宿主装配"], effects: artifactOnly
+  }, {
+    id: "card-diff-check", kind: "check",
+    command: [process.execPath, "scripts/verification/g19-knowledge-question.diff-check.mjs"],
+    files: ["scripts/verification/g19-knowledge-question.diff-check.mjs", "scripts/verification/g19-knowledge-question.preflight.mjs", "scripts/verification/g19-knowledge-question-schema.test.mjs", "scripts/verification/g19-knowledge-question-policy.test.mjs", "scripts/verification/g19-knowledge-question-http-db.test.mjs", "scripts/verification/registry.mjs", "docs/execution/AF-110.md", "docs/development/AI_KNOWLEDGE_QA.md", "docs/generated/PRISMA_MODEL_OWNERSHIP.csv", "docs/planning/CODING_QUEUE.json", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261102010000_ai_knowledge_question/migration.sql", "apps/api/src/plugins/aij-ai/ai-execution.service.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.controller.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.dto.ts", "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/plugins/aij-ai/offline-test-ai-provider.ts"],
+    verification: ["解析队列JSON，逐路径检查冲突标记/尾随空白并以批准sidecar执行git diff --check；真实测试注册且有有效断言"], effects: artifactOnly
+  }]
+};
