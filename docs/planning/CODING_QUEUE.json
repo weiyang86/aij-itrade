@@ -2613,7 +2613,7 @@
           "G19-01/AF-108",
           "G19-02/AF-109"
         ],
-        "current": "G19-02/AF-109 card commit/push closeout",
+        "current": "G19-02/AF-109 Git closeout record",
         "remaining": [
           "G19-01/AF-108",
           "G19-02/AF-109",
@@ -9977,9 +9977,18 @@
       "dependencyCompletedCommit": "01e6fe22ef7602b7b08a6605725d43f177b698b8",
       "dependencyCompletedRemoteReadback": "01e6fe22ef7602b7b08a6605725d43f177b698b8",
       "git": {
-        "status": "CARD_COMMIT_PENDING",
+        "status": "COMMITTED_AND_PUSHED",
         "title": "工作区知识检索、证据阈值与来源引用",
-        "ordinaryIndexUsed": false
+        "commit": "6a87aabbe0bbe68b27d541b00a6f336e14e92bf5",
+        "parent": "2f7f9d80bd48bb8af85b5d779c9ce67307d0b3ed",
+        "pushCommand": "git push origin dev:dev",
+        "pushExitCode": 0,
+        "remoteReadbackCommand": "git ls-remote origin refs/heads/dev",
+        "remoteReadbackExitCode": 0,
+        "remoteReadbackSha": "6a87aabbe0bbe68b27d541b00a6f336e14e92bf5",
+        "ordinaryIndexUsed": false,
+        "sidecarIndex": ".artifacts/continuous/2026-11-01-to-G19/AF-107-working.index",
+        "cardOnlyPaths": 12
       },
       "codeVerifiedAt": "2026-11-01T19:29:44.209Z"
     },
@@ -10411,8 +10420,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-11-01T19:31:19.052Z",
-  "updatedAt": "2026-11-01T19:31:19.052Z",
+  "statusUpdatedAt": "2026-11-01T19:34:30.815Z",
+  "updatedAt": "2026-11-01T19:34:30.815Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
