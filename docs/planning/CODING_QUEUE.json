@@ -673,21 +673,21 @@
   "nextAfterAuthorizedBatches": "Continue NEXT-12 through NEXT-19 in the authorized scope; stop after G19-00 and request owner inputs before any G19 implementation.",
   "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
   "activeRun": {
-    "batch": "NEXT-18A",
+    "batch": "NEXT-18B",
     "authorizedCards": [
-      "G18-01/AF-103",
-      "G18-02/AF-104"
+      "G18-03/AF-105",
+      "G18-04"
     ],
     "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
     "scopeSnapshotSha256": "1813aca58714326adad067835b54cba70aeab5db8091e890ae642b1272f69960",
-    "currentCard": "G18-02/AF-104",
+    "currentCard": "G18-03/AF-105",
     "startedAt": "2026-10-31T22:39:43.780Z",
     "baseline": {
       "branch": "dev",
-      "head": "1600633be8c7bf505f05dae76af95d04993eb734",
-      "originDevTrackingRef": "1600633be8c7bf505f05dae76af95d04993eb734",
-      "liveRemoteCheck": "PASS; git ls-remote origin refs/heads/dev returned 1600633be8c7bf505f05dae76af95d04993eb734",
-      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-104-baseline.json",
+      "head": "3b8349941527a8dd83ac38bcd608739035842f03",
+      "originDevTrackingRef": "3b8349941527a8dd83ac38bcd608739035842f03",
+      "liveRemoteCheck": "PASS; git ls-remote origin refs/heads/dev returned 3b8349941527a8dd83ac38bcd608739035842f03",
+      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-103-baseline.json",
       "normalGitIndexSha256": "ad97b164c7573379d3f95b7926df3b7e9cd3b46715b00158f527f322c8835904"
     },
     "writer": "Codex",
@@ -700,13 +700,11 @@
     "commit": "Per card after registered verification and docs; exact task title",
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
-    "currentCardStartedAt": "2026-10-31T22:55:01.663Z",
-    "cardStatus": "CODE_VERIFIED_COMMIT_PENDING",
-    "lastCompletedCard": "G17-04/AF-102 CODE_VERIFIED, COMMITTED_AND_PUSHED",
-    "lastCompletedAt": "2026-10-31T22:32:35Z",
-    "gitCloseoutPending": [
-      "G18-02/AF-104"
-    ],
+    "currentCardStartedAt": "2026-10-31T22:06:29.985Z",
+    "cardStatus": "READY_FOR_BASELINE_CAPTURE",
+    "lastCompletedCard": "G18-02/AF-104 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+    "lastCompletedAt": "2026-11-01T08:45:32+0800",
+    "gitCloseoutPending": [],
     "nextCardAuthorized": true
   },
   "workflowPolicyUpdate": {
@@ -715,7 +713,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "NEXT-17B",
+  "recommendedNextBatch": "NEXT-18B",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -2352,7 +2350,7 @@
         "G18-01",
         "G18-02"
       ],
-      "status": "CODE_VERIFIED_COMMIT_PENDING",
+      "status": "COMMITTED_AND_PUSHED",
       "estimateHours": {
         "low": 6,
         "high": 8
@@ -2371,23 +2369,22 @@
         "G18-02": "AF-104"
       },
       "currentCard": "G18-02/AF-104",
-      "startedAt": "2026-10-31T22:39:43.780Z",
+      "startedAt": "2026-10-31T22:55:01.663Z",
       "dependencyStatus": "NEXT-05 and NEXT-10B are CODE_VERIFIED; NEXT-17B/AF-102 is COMMITTED_AND_PUSHED. Owner acceptance remains pending and is not a code dependency.",
       "executionProgress": {
         "completed": [
-          "G18-01/AF-103"
+          "G18-01/AF-103",
+          "G18-02/AF-104"
         ],
         "codeVerified": [
           "G18-01/AF-103",
           "G18-02/AF-104"
         ],
-        "current": "G18-02/AF-104 CODE_VERIFIED_COMMIT_PENDING",
+        "current": "NEXT-18A complete: G18-01/AF-103 and G18-02/AF-104 code verified and pushed",
         "remaining": [],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
-        "gitCloseoutPending": [
-          "G18-02/AF-104"
-        ]
+        "gitCloseoutPending": []
       }
     },
     {
@@ -2396,7 +2393,7 @@
         "G18-03",
         "G18-04"
       ],
-      "status": "AUTHORIZED_WAITING_DEPENDENCY",
+      "status": "AUTHORIZED_IN_PROGRESS",
       "estimateHours": {
         "low": 6,
         "high": 8
@@ -2408,7 +2405,22 @@
       "promptHeading": "NEXT-18B",
       "authorizedAt": "2026-10-31T00:53:15.577Z",
       "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
-      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json"
+      "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
+      "formalTaskIds": {
+        "G18-03": "AF-105"
+      },
+      "currentCard": "G18-03/AF-105",
+      "dependencyStatus": "NEXT-18A G18-01/AF-103 and G18-02/AF-104 are CODE_VERIFIED and COMMITTED_AND_PUSHED; owner acceptance remains pending and is not a code dependency.",
+      "executionProgress": {
+        "completed": [],
+        "codeVerified": [],
+        "current": "G18-03/AF-105 BASELINE_CAPTURE_PENDING",
+        "remaining": [
+          "G18-04"
+        ],
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "gitCloseoutPending": []
+      }
     },
     {
       "id": "NEXT-18C",
@@ -9121,20 +9133,14 @@
         ]
       },
       "git": {
-        "status": "COMMITTED_AND_PUSHED",
+        "status": "PENDING_ISOLATED_COMMIT",
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "title": "支付 Provider contract 与订单/尝试/交易状态 owner 明确",
         "branch": "dev",
         "baselineHead": "3b8349941527a8dd83ac38bcd608739035842f03",
         "ordinaryGitIndexSha256": "ad97b164c7573379d3f95b7926df3b7e9cd3b46715b00158f527f322c8835904",
         "fastForwardOnly": true,
-        "forcePush": false,
-        "commitSha": "365dbedf8543e49143ce72ac36239897b0782435",
-        "parentSha": "3b8349941527a8dd83ac38bcd608739035842f03",
-        "pushedAt": "2026-11-01T06:48:45+0800",
-        "pushExitCode": 0,
-        "liveRemoteReadback": "365dbedf8543e49143ce72ac36239897b0782435",
-        "remoteBranch": "origin/dev"
+        "forcePush": false
       }
     },
     {
@@ -9232,7 +9238,7 @@
         ]
       },
       "git": {
-        "status": "PENDING_ISOLATED_INDEX_COMMIT",
+        "status": "COMMITTED_AND_PUSHED",
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "title": "创建支付请求/查询状态及幂等键；金额和币种由服务端决定",
         "branch": "dev",
@@ -9256,25 +9262,37 @@
           }
         },
         "isolatedIndexPlan": {
-          "status": "AUTHORIZED",
-          "strategy": "Create a new temporary index from current HEAD; inject GIT_INDEX_FILE into every git subprocess; include only the frozen AF-104 file list.",
+          "status": "USED_SUCCESSFULLY",
+          "strategy": "Temporary index was initialized from parent HEAD; GIT_INDEX_FILE was exported to all git subprocesses; 28 verified AF-104 paths only.",
           "ordinaryIndexSha256": "b570af5b12959aad559d3b068cdb6824536856328c20361d130055cef964ca2f",
           "ordinaryIndexWillNotBeUsed": true
         },
         "commit": "PENDING",
-        "push": "PENDING"
+        "push": "PENDING",
+        "commitSha": "749d35a617995b2959f7866be9b4f0b25d469cdf",
+        "commitParent": "1600633be8c7bf505f05dae76af95d04993eb734",
+        "commitTitle": "创建支付请求/查询状态及幂等键；金额和币种由服务端决定",
+        "pushExitCode": 0,
+        "remoteReadbackSha": "749d35a617995b2959f7866be9b4f0b25d469cdf",
+        "pushRef": "origin/dev",
+        "ordinaryIndexRecovery": "PARTIAL_NOT_RESTORED",
+        "ordinaryIndexSha256AfterCloseout": "b570af5b12959aad559d3b068cdb6824536856328c20361d130055cef964ca2f",
+        "ordinaryIndexUsedForCommit": false
       }
     }
   ],
   "nextCardCandidate": {
-    "batch": "NEXT-18A",
-    "alias": "G18-02",
-    "formalTaskId": "AF-104",
-    "title": "创建支付请求/查询状态及幂等键；金额和币种由服务端决定",
-    "status": "CODE_VERIFIED_COMMIT_PENDING",
-    "dependency": "G18-01/AF-103 CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance remains pending and is not a code dependency."
+    "batch": "NEXT-18B",
+    "alias": "G18-03",
+    "formalTaskId": "AF-105",
+    "title": "回调验签、重放拒绝、状态机和对账审计",
+    "status": "READY_FOR_BASELINE_CAPTURE",
+    "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
+    "dependency": "NEXT-18A G18-01/AF-103 and G18-02/AF-104 CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance pending is not a code dependency.",
+    "scope": "Payment callback signature/time-window/replay refusal, state transition and sanitized reconciliation audit. No live payments/refunds or production Provider calls.",
+    "dataOwner": "apps/api/src/plugins/aij-payment owns payment callback verification, replay record and state transitions; SecretCenter only resolves configured references; no duplicate IntegrationCenter ledger."
   },
-  "nextAuthorizedWork": "Complete AF-104 isolated-index commit and fast-forward push, then begin G18-03 only after remote SHA readback.",
+  "nextAuthorizedWork": "Capture G18-03/AF-105 frozen baseline and begin its registered implementation; do not start G18-04 until G18-03 CODE_VERIFIED, committed and pushed.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -9283,11 +9301,12 @@
   },
   "formalTaskIdAssignments": {
     "batch": "NEXT-18A",
-    "assignedAt": "2026-10-31T22:39:43.780Z",
-    "source": "负责人授权的冻结队列持续执行至G19；G18-01 依赖 NEXT-05/NEXT-10B 已代码校验。AF-103 冲突扫描与 dev/remote 基线见 .artifacts/continuous/2026-11-01-to-G19/AF-103-baseline.json。; G18-02/AF-104 verified and queued from its frozen baseline.",
+    "assignedAt": "2026-10-31T22:55:01.663Z",
+    "source": "AF-104 formal ID collision scan was empty after G18-01/AF-103 CODE_VERIFIED, COMMITTED_AND_PUSHED; G18-02 baseline .artifacts/continuous/2026-11-01-to-G19/AF-104-baseline.json.; G18-03/AF-105 collision scan empty after AF-104 push; assigned from authorized NEXT-18B.",
     "ids": {
       "G18-01": "AF-103",
-      "G18-02": "AF-104"
+      "G18-02": "AF-104",
+      "G18-03": "AF-105"
     }
   },
   "ownerAcceptanceRecords": [
@@ -9576,10 +9595,18 @@
       "ids": {
         "G18-02": "AF-104"
       }
+    },
+    {
+      "batch": "NEXT-18B",
+      "assignedAt": "2026-11-01T08:45:32+0800",
+      "source": "AF-105 formal-ID scan after G18-02/AF-104 COMMITTED_AND_PUSHED: queue alias and formal ID unused; no AF-105 execution document, verification registry entry, or commit-title match.",
+      "ids": {
+        "G18-03": "AF-105"
+      }
     }
   ],
-  "statusUpdatedAt": "2026-11-01T07:16:00+08:00",
-  "updatedAt": "2026-11-01T07:16:00+08:00",
+  "statusUpdatedAt": "2026-11-01T08:45:32+0800",
+  "updatedAt": "2026-11-01T08:45:32+0800",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -9596,11 +9623,11 @@
     "maxEffectiveEngineeringHoursPerCard": 4,
     "hardStop": "G19-00 completion or owner-input hard block",
     "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set.",
-    "currentCard": "G18-02/AF-104",
-    "cardStatus": "CODE_VERIFIED_COMMIT_PENDING",
-    "currentCardStartedAt": null,
-    "lastCompletedCard": "G18-01/AF-103 CODE_VERIFIED, COMMITTED_AND_PUSHED",
-    "lastCompletedAt": "2026-11-01T06:48:45+0800"
+    "currentCard": "G18-03/AF-105",
+    "cardStatus": "READY_FOR_BASELINE_CAPTURE",
+    "currentCardStartedAt": "2026-10-31T22:39:43.780Z",
+    "lastCompletedCard": "G18-02/AF-104 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+    "lastCompletedAt": "2026-11-01T22:32:35Z"
   },
   "recommendedNextBatchStatus": "AUTHORIZED_IN_PROGRESS"
 }
