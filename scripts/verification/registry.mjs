@@ -4720,3 +4720,67 @@ taskRegistry["AF-104"] = {
     verification: ["Check changed AF-104 tracked paths for whitespace errors; the isolated commit is constructed from the unchanged ordinary-index baseline and excludes inherited cards"], effects: artifactOnly
   }]
 };
+
+taskRegistry["AF-105"] = {
+  title: "回调验签、重放拒绝、状态机和对账审计",
+  prerequisites: [{
+    id: "payment-callback-assignment-baseline-owner",
+    command: [process.execPath, "scripts/verification/payment-callback.preflight.mjs"],
+    files: ["scripts/verification/payment-callback.preflight.mjs", "scripts/verification/registry.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-103.md", "docs/execution/AF-104.md", "docs/execution/AF-105.md", ".artifacts/continuous/2026-11-01-to-G19/AF-105-baseline.json", "apps/api/prisma/schema.prisma", "apps/api/src/plugins/aij-payment/payment-callback.service.ts"],
+    verification: ["AF-105 uniquely maps to G18-03 on dev; AF-103/104 are code-verified and pushed; verify frozen baseline and pending owner acceptance, payment-only callback/replay owner, and actual HTTP/PostgreSQL test registration"], effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import {preflight} from './scripts/database/managed.mjs';const result=await preflight(['test']);if(result.status!=='TARGETS_VALID')process.exitCode=2;console.log(JSON.stringify(result));"],
+    files: ["scripts/database/managed.mjs", "scripts/database/connection.mjs", "scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["Verify the repository-owned test PostgreSQL identity before creating a fresh random AF-105 logical database; never use dev/source DB, reset, drop, or clear volumes"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/acceptance/"], services: ["repository-owned PostgreSQL test instance:127.0.0.1:55433"], testDatabase: true, uniqueWriter: false }
+  }],
+  steps: [{
+    id: "prisma-validate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261101050000_payment_callback/migration.sql", "scripts/prisma-schema.mjs"],
+    verification: ["Validate callback receipt, payment transaction, SecretRef field, enum, relation, and unique/owner constraints"], effects: artifactOnly
+  }, {
+    id: "prisma-generate", kind: "check", command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+    files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+    verification: ["Generate the Prisma client consumed by the callback service and real PostgreSQL HTTP test; this does not connect to a database"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] }
+  }, {
+    id: "api-build", kind: "check", timeoutMs: 300000, command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugins/aij-payment/payment.service.ts", "apps/api/src/plugins/aij-payment/payment-runtime.module.ts", "apps/api/src/plugins/aij-payment/payment-callback.controller.ts", "apps/api/src/plugins/aij-payment/payment-callback.service.ts", "apps/api/src/plugins/aij-payment/payment-callback.dto.ts", "apps/api/src/plugins/aij-payment/payment-callback-signature.ts", "apps/api/src/integration-center/connector-webhook-signature.ts", "apps/api/prisma/schema.prisma"],
+    verification: ["Build the real Nest API consumer and compiled callback controller/service against the generated Prisma client"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "payment-callback-contract", kind: "node-test",
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/payment-callback-contract.test.mjs"],
+    testFiles: ["scripts/verification/payment-callback-contract.test.mjs"],
+    files: ["scripts/verification/payment-callback-contract.test.mjs", "apps/api/src/plugins/aij-payment/payment-callback.dto.ts", "apps/api/src/plugins/aij-payment/payment-callback-signature.ts", "apps/api/src/integration-center/connector-webhook-signature.ts"],
+    verification: ["Exercise strict payload allowlist, malformed facts, exact raw-body HMAC, project/provider binding, tamper rejection and expiry; no live provider call"], effects: artifactOnly
+  }, {
+    id: "payment-callback-http-postgresql", kind: "node-test", timeoutMs: 360000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/payment-callback-http-db.test.mjs"],
+    testFiles: ["scripts/verification/payment-callback-http-db.test.mjs"],
+    files: ["scripts/verification/payment-callback-http-db.test.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "apps/api/prisma/migrations/20261101050000_payment_callback/migration.sql", "apps/api/src/plugins/aij-payment/payment-callback.controller.ts", "apps/api/src/plugins/aij-payment/payment-callback.service.ts", "apps/api/src/plugins/aij-payment/payment.service.ts"],
+    verification: ["Apply migrations to a new protected AF-105 PostgreSQL acceptance DB and run actual loopback Nest HTTP; assert valid charge, amount/currency/state refusal, duplicate replay, bad/expired signature, cross-project refusal, persisted receipt/transaction/audit and no secret/raw-payload disclosure; synthetic adapter only, no external payment"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "AF-105-owned Nest API on OS-selected ephemeral loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "payment-request-http-regression", kind: "node-test", timeoutMs: 360000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/payment-request-http-db.test.mjs"],
+    testFiles: ["scripts/verification/payment-request-http-db.test.mjs"],
+    files: ["scripts/verification/payment-request-http-db.test.mjs", "apps/api/src/plugins/aij-payment/payment.service.ts", "apps/api/prisma/migrations/20261101040000_payment_request/migration.sql"],
+    verification: ["Re-run AF-104 real payment request/HTTP/PostgreSQL coverage after adding callback SecretRef persistence and migration; no live funds"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned test PostgreSQL:127.0.0.1:55433", "AF-104 regression Nest API on OS-selected ephemeral loopback port"], testDatabase: true, uniqueWriter: false }
+  }, {
+    id: "repository-lint", kind: "check", timeoutMs: 300000, command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/plugins/aij-payment/payment.service.ts", "apps/api/src/plugins/aij-payment/payment-runtime.module.ts", "apps/api/src/plugins/aij-payment/payment-callback.controller.ts", "apps/api/src/plugins/aij-payment/payment-callback.service.ts", "apps/api/src/plugins/aij-payment/payment-callback.dto.ts", "apps/api/src/plugins/aij-payment/payment-callback-signature.ts", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/payment-callback.preflight.mjs", "scripts/verification/payment-callback.diff-check.mjs", "scripts/verification/payment-callback-contract.test.mjs", "scripts/verification/payment-callback-http-db.test.mjs", "scripts/verification/registry.mjs"],
+    verification: ["Run repository ESLint with zero warnings on the real implementation, test harness, registration and fixture allowlists"], effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", timeoutMs: 300000, command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/src/plugins/aij-payment/payment.service.ts", "apps/api/src/plugins/aij-payment/payment-runtime.module.ts", "apps/api/src/plugins/aij-payment/payment-callback.controller.ts", "apps/api/src/plugins/aij-payment/payment-callback.service.ts", "apps/api/src/plugins/aij-payment/payment-callback.dto.ts", "apps/api/src/plugins/aij-payment/payment-callback-signature.ts"],
+    verification: ["Typecheck API and Web against the updated Prisma client and callback module composition"], effects: artifactOnly
+  }, {
+    id: "card-diff-check", kind: "check",
+    command: [process.execPath, "scripts/verification/payment-callback.diff-check.mjs"],
+    files: ["scripts/verification/payment-callback.diff-check.mjs", "docs/execution/AF-105.md", "docs/planning/CODING_QUEUE.json"],
+    verification: ["Check whitespace across every registered AF-105 source/document including untracked files and run git diff --check through the isolated inspection index"], effects: artifactOnly
+  }]
+};

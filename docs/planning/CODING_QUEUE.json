@@ -684,11 +684,11 @@
     "startedAt": "2026-10-31T22:39:43.780Z",
     "baseline": {
       "branch": "dev",
-      "head": "3b8349941527a8dd83ac38bcd608739035842f03",
-      "originDevTrackingRef": "3b8349941527a8dd83ac38bcd608739035842f03",
-      "liveRemoteCheck": "PASS; git ls-remote origin refs/heads/dev returned 3b8349941527a8dd83ac38bcd608739035842f03",
-      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-103-baseline.json",
-      "normalGitIndexSha256": "ad97b164c7573379d3f95b7926df3b7e9cd3b46715b00158f527f322c8835904"
+      "head": "caf605b1ba5cbc93912830801d1b6348fa19b332",
+      "originDevTrackingRef": "caf605b1ba5cbc93912830801d1b6348fa19b332",
+      "liveRemoteCheck": "PASS via authorized read-only retry; origin/dev=caf605b1ba5cbc93912830801d1b6348fa19b332",
+      "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-105-baseline.json",
+      "ordinaryGitIndexSha256": "b570af5b12959aad559d3b068cdb6824536856328c20361d130055cef964ca2f"
     },
     "writer": "Codex",
     "status": "CONTINUOUS_TO_G19_IN_PROGRESS",
@@ -2413,13 +2413,17 @@
       "dependencyStatus": "NEXT-18A G18-01/AF-103 and G18-02/AF-104 are CODE_VERIFIED and COMMITTED_AND_PUSHED; owner acceptance remains pending and is not a code dependency.",
       "executionProgress": {
         "completed": [],
-        "codeVerified": [],
-        "current": "G18-03/AF-105 BASELINE_CAPTURE_PENDING",
+        "codeVerified": [
+          "G18-03/AF-105 CODE_VERIFIED"
+        ],
+        "current": "G18-03/AF-105 ISOLATED_GIT_CLOSEOUT_PENDING",
         "remaining": [
           "G18-04"
         ],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
-        "gitCloseoutPending": []
+        "gitCloseoutPending": [
+          "G18-03/AF-105"
+        ]
       }
     },
     {
@@ -9279,6 +9283,110 @@
         "ordinaryIndexSha256AfterCloseout": "b570af5b12959aad559d3b068cdb6824536856328c20361d130055cef964ca2f",
         "ordinaryIndexUsedForCommit": false
       }
+    },
+    {
+      "batch": "NEXT-18B",
+      "alias": "G18-03",
+      "formalTaskId": "AF-105",
+      "title": "回调验签、重放拒绝、状态机和对账审计",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dependency": "NEXT-18A G18-01/AF-103 and G18-02/AF-104 CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance remains pending and is not a code dependency.",
+      "dataOwner": "apps/api/src/plugins/aij-payment owns callback verification, replay receipt and state transitions; SecretCenter only resolves SecretRefs; no IntegrationCenter ledger duplication.",
+      "executionRecord": "docs/execution/AF-105.md",
+      "baseline": {
+        "branch": "dev",
+        "head": "caf605b1ba5cbc93912830801d1b6348fa19b332",
+        "originDevTrackingRef": "caf605b1ba5cbc93912830801d1b6348fa19b332",
+        "liveRemoteCheck": "PASS",
+        "evidence": ".artifacts/continuous/2026-11-01-to-G19/AF-105-baseline.json",
+        "ordinaryGitIndexSha256": "b570af5b12959aad559d3b068cdb6824536856328c20361d130055cef964ca2f"
+      },
+      "verification": {
+        "status": "PASS",
+        "command": "pnpm run verify:task -- AF-105",
+        "exitCode": 0,
+        "report": ".artifacts/verification/AF-105/run-kEmT0v/report.json",
+        "completedAt": "2026-11-01T01:18:20Z",
+        "summary": {
+          "prerequisites": 2,
+          "prerequisitesPassed": 2,
+          "steps": 9,
+          "stepsPassed": 9,
+          "callbackContract": {
+            "passed": 2,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "callbackHttpPostgres": {
+            "passed": 8,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "paymentRequestRegression": {
+            "passed": 7,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "totalTests": 17,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0,
+          "prismaValidate": 0,
+          "prismaGenerate": 0,
+          "apiBuild": 0,
+          "lint": 0,
+          "typecheck": 0,
+          "diffCheck": 0
+        },
+        "attempts": [
+          {
+            "report": ".artifacts/verification/AF-105/run-N2bMV2/report.json",
+            "exitCode": 1,
+            "reason": "Test acceptance identity allowlist omitted AF-105; added the task to runtime-environment.cjs and registered file lists. No migration was applied during this failed attempt."
+          },
+          {
+            "report": ".artifacts/verification/AF-105/run-pmyU2o/report.json",
+            "exitCode": 1,
+            "reason": "Real HTTP path reached database assertions; test JSON serialization failed on PostgreSQL BigInt. Added BigInt-safe assertion serialization."
+          },
+          {
+            "report": ".artifacts/verification/AF-105/run-eGFGJ8/report.json",
+            "exitCode": 0,
+            "reason": "Full registered task passed before adding the SecretRef rotation-race regression."
+          },
+          {
+            "report": ".artifacts/verification/AF-105/run-QkPul0/report.json",
+            "exitCode": 0,
+            "reason": "Final full registered rerun after recording authenticated in-flight SecretRef rotation as a durable state-conflict receipt and audit; all prerequisites, steps and tests passed."
+          },
+          {
+            "report": ".artifacts/verification/AF-105/run-kEmT0v/report.json",
+            "exitCode": 0,
+            "reason": "Final full registered rerun after updating AF-105 execution record and queue status; every prerequisite and registered step passed."
+          }
+        ]
+      },
+      "git": {
+        "status": "PENDING_ISOLATED_COMMIT",
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "title": "回调验签、重放拒绝、状态机和对账审计",
+        "branch": "dev",
+        "baselineHead": "caf605b1ba5cbc93912830801d1b6348fa19b332",
+        "ordinaryGitIndexSha256": "b570af5b12959aad559d3b068cdb6824536856328c20361d130055cef964ca2f",
+        "fastForwardOnly": true,
+        "forcePush": false,
+        "commit": "PENDING",
+        "push": "PENDING",
+        "ordinaryGitIndexUsed": false,
+        "ordinaryGitIndexRecovery": "PARTIAL_NOT_RESTORED",
+        "ordinaryGitIndexSha256AfterVerification": "b570af5b12959aad559d3b068cdb6824536856328c20361d130055cef964ca2f"
+      },
+      "startedAt": "2026-11-01T00:53:24.709Z",
+      "implementation": "Complete: aij-payment verifies raw-body callback HMAC/time window and project/provider/order/attempt scope, persists replay receipts and payment state transitions transactionally, appends success charge facts, and writes sanitized audit for authenticated rejection/acceptance. SecretCenter resolves only the attempt SecretRef; no IntegrationCenter ledger duplication or live payment/refund."
     }
   ],
   "nextCardCandidate": {
@@ -9286,13 +9394,13 @@
     "alias": "G18-03",
     "formalTaskId": "AF-105",
     "title": "回调验签、重放拒绝、状态机和对账审计",
-    "status": "READY_FOR_BASELINE_CAPTURE",
+    "status": "CODE_VERIFIED_ISOLATED_GIT_CLOSEOUT_PENDING",
     "authorization": "OWNER_AUTHORIZED_CONTINUOUS_TO_G19",
     "dependency": "NEXT-18A G18-01/AF-103 and G18-02/AF-104 CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance pending is not a code dependency.",
     "scope": "Payment callback signature/time-window/replay refusal, state transition and sanitized reconciliation audit. No live payments/refunds or production Provider calls.",
     "dataOwner": "apps/api/src/plugins/aij-payment owns payment callback verification, replay record and state transitions; SecretCenter only resolves configured references; no duplicate IntegrationCenter ledger."
   },
-  "nextAuthorizedWork": "Capture G18-03/AF-105 frozen baseline and begin its registered implementation; do not start G18-04 until G18-03 CODE_VERIFIED, committed and pushed.",
+  "nextAuthorizedWork": "Complete isolated AF-105 commit and fast-forward push; do not start G18-04 until AF-105 is safely committed and pushed.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -9605,8 +9713,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-11-01T08:45:32+0800",
-  "updatedAt": "2026-11-01T08:45:32+0800",
+  "statusUpdatedAt": "2026-11-01T01:18:20Z",
+  "updatedAt": "2026-11-01T01:18:20Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -9624,7 +9732,7 @@
     "hardStop": "G19-00 completion or owner-input hard block",
     "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set.",
     "currentCard": "G18-03/AF-105",
-    "cardStatus": "READY_FOR_BASELINE_CAPTURE",
+    "cardStatus": "CODE_VERIFIED_ISOLATED_GIT_CLOSEOUT_PENDING",
     "currentCardStartedAt": "2026-10-31T22:39:43.780Z",
     "lastCompletedCard": "G18-02/AF-104 CODE_VERIFIED, COMMITTED_AND_PUSHED",
     "lastCompletedAt": "2026-11-01T22:32:35Z"

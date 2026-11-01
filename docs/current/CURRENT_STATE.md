@@ -1,4 +1,10 @@
-# 当前执行状态（2026-11-01 NEXT-18A / G18-02 / AF-104）
+# 当前执行状态（2026-11-01 NEXT-18B / G18-03 / AF-105）
+
+## AF-105 代码校验完成：支付回调验签、重放拒绝、状态机和对账审计；Git 收尾待执行
+
+当前分支 `dev`，AF-105 开工 HEAD 与 `origin/dev` 回读均为 `caf605b1ba5cbc93912830801d1b6348fa19b332`。最终 `pnpm run verify:task -- AF-105` exit 0（报告 `.artifacts/verification/AF-105/run-kEmT0v/report.json`）：真实 HTTP/PostgreSQL 8/8、AF-104 回归 7/7、契约测试 2/2，Prisma validate/generate、API build、lint、typecheck、差异检查均通过。payment callback 仅保存摘要/引用并审计拒绝状态；没有真实 Provider 或资金调用。
+
+AF-105 当前 `CODE_VERIFIED`，隔离提交/推送待完成；负责人统一验收/接收仍为 `PENDING_UNIFIED_OWNER_CHECK`。普通 `.git/index` 原始暂存状态没有精确恢复，当前 SHA-256 与基线差异详见 [AF-105 执行记录](../execution/AF-105.md)；后续 Git 操作继续使用从开工 HEAD 建立的隔离索引，不修改普通索引。开工基线、继承差异清单和只读目标检查见 [.artifacts/continuous/2026-11-01-to-G19/AF-105-baseline.json](../.artifacts/continuous/2026-11-01-to-G19/AF-105-baseline.json)。AF-025-A 及既有负责人验收状态保持原样。
 
 ## AF-104 支付请求/查询 API 代码校验、提交和推送完成；负责人验收待执行
 

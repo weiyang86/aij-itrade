@@ -91,7 +91,8 @@ export class PaymentService {
         });
         assertPaymentAttemptTransition("created", "submitting");
         const attempt = await tx.paymentAttempt.create({ data: {
-          orderId: order.id, attemptNumber: 1, providerCode: snapshot.providerCode, status: PaymentAttemptStatus.submitting
+          orderId: order.id, attemptNumber: 1, providerCode: snapshot.providerCode, credentialRef: snapshot.credentialRef,
+          status: PaymentAttemptStatus.submitting
         } });
         await tx.auditLog.create({ data: {
           module: "aij-payment", action: "payment_order_requested", userId: actor.memberId, method: "POST",

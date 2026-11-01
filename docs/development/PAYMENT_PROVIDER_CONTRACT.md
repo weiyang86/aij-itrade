@@ -34,3 +34,11 @@ Provider `succeeded` 不能单独成为业务订单的付款凭据。G18-02 即�
 G18-01 建立 Provider/state contract；G18-02 新增 PaymentOrder/PaymentAttempt Schema 与迁移、workspace API、幂等和服务器价格边界。G18-02 不新增 PaymentTransaction、回调/对账、退款、商户或渠道管理 UI；G18-03/后续卡再明确这些 owner。生产 payable source、SecretRef credential resolver 与 Provider registry 仍未接线并失败闭合。没有 live Provider、付款、退款、商户凭据或外部网络调用；测试只使用本库固定合成 payable 和离线 Provider。
 
 许可证、发布渠道和支持平台仍以负责人决定为准；本地代码验证不等于 Provider 生产接入或发行授权。
+
+## G18-03 / AF-105 回调与交易事实
+
+`POST /api/payments/callbacks/:projectCode/:providerCode` 是服务端 Provider 回调入口，不依赖客户 Cookie；只有静态注册 Provider、当前项目下已存在且项目/订单/尝试/Provider 引用匹配的支付尝试可继续验签。请求必须是 JSON 且不超过 64 KiB。服务使用 Nest raw body 做 HMAC-SHA256，签名覆盖 `v1\n{projectCode}\n{providerCode}\n{timestamp}\n{eventId}\n` 和原始请求字节；时间戳窗口为 5 分钟，重复/多值头、格式错误、过期时间、无效签名和跨项目订单统一拒绝。支付 owner 复用 IntegrationCenter 已核验的纯 HMAC/timing-safe 原语，但不复用其 connector installation、入站账本或服务。
+
+原始 body 只在内存中解析；payload 限于 `eventId/orderNo/providerReference/status/amountMinor/currency/occurredAt`，状态仅 pending/succeeded/failed，额外字段拒绝。event ID 与项目/Provider 组成数据库唯一键；有效签名的事件在单个 PostgreSQL 事务内取得 advisory lock、写入摘要收据、校验服务器保存的订单金额/币种、推进 Order/Attempt、写入审计；成功回调只追加 `PaymentTransaction(kind=charge)`。金额不符或状态冲突会留下 `rejected` 收据与去敏审计但不改变订单状态；相同事件重放返回 409 并审计拒绝，不重复交易。原始请求、签名、SecretRef 和解析后的凭据不进入日志、响应或交易事实。
+
+`PaymentAttempt.credentialRef` 只存服务端 payable source 给出的 SecretRef，回调每次由 SecretCenter 适配口重新解析；真实 resolver/Provider 未配置时失败闭合。当前 test 环境只使用本库合成 fixture 的无外部调用协议验证。交易事实唯一 owner 仍是 aij-payment；本卡只由可信成功回调追加 charge，退款/冲正交易类型为后续受控流程预留，不自动发生资金操作。真实收单/结算和生产 Provider 验签仍待负责人配置与人工验收。

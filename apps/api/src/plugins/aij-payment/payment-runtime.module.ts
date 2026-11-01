@@ -7,6 +7,8 @@ import { PluginRuntimeAccessModule } from "../../plugin-runtime/plugin-runtime-a
 import { PaymentProviderRegistry } from "./payment-provider";
 import { PaymentCredentialResolver, PAYMENT_CREDENTIAL_RESOLVER, PAYMENT_PAYABLE_SOURCE, PaymentPayableSource, SyntheticTestPaymentPayableSource, UnavailablePaymentCredentialResolver, UnavailablePaymentPayableSource } from "./payment-payable-source";
 import { PaymentController } from "./payment.controller";
+import { PaymentCallbackController } from "./payment-callback.controller";
+import { PaymentCallbackService } from "./payment-callback.service";
 import { PaymentService } from "./payment.service";
 import { SyntheticTestPaymentProvider } from "./synthetic-test-payment.provider";
 
@@ -16,7 +18,7 @@ function isTestRuntime(config: ConfigService): boolean {
 
 @Module({
   imports: [ClientAuthModule, ClientWorkspacesModule, PluginRuntimeAccessModule],
-  controllers: [PaymentController],
+  controllers: [PaymentController, PaymentCallbackController],
   providers: [
     {
       provide: PAYMENT_PAYABLE_SOURCE,
@@ -36,7 +38,8 @@ function isTestRuntime(config: ConfigService): boolean {
       useFactory: (config: ConfigService) => new PaymentProviderRegistry(isTestRuntime(config) ? [new SyntheticTestPaymentProvider()] : [])
     },
     WorkspaceContextGuard,
-    PaymentService
+    PaymentService,
+    PaymentCallbackService
   ],
   exports: [PaymentService]
 })
