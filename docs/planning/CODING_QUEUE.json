@@ -10052,8 +10052,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-11-01T14:40:48.419Z",
-  "updatedAt": "2026-11-01T14:40:48.419Z",
+  "statusUpdatedAt": "2026-11-01T14:57:21.682Z",
+  "updatedAt": "2026-11-01T14:57:21.682Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -10160,6 +10160,94 @@
           "matchesHead": true
         },
         "postPushReadback": "PENDING_CLOSEOUT_RECEIPT"
+      }
+    },
+    {
+      "reconciledAt": "2026-11-01T14:40:48.419Z",
+      "sourceHead": "dbbc500368742eb685a2090a475af5e6e43252c5",
+      "source": "Current HEAD queue compared with the referenced per-card execution records and local commit graph.",
+      "scope": [
+        "NEXT-13/AF-083..AF-086",
+        "NEXT-11B/AF-075..AF-079",
+        "AF-025-A",
+        "NEXT-01",
+        "NEXT-06",
+        "G19 implementation boundary"
+      ],
+      "actions": [
+        "Collapsed the stale duplicate NEXT-13 proposal into one canonical completed summary; the exact duplicate proposal is archived here.",
+        "Corrected NEXT-13 completion/Git summary from AF-083..AF-086 final records; preserved the earlier AF-085 pending-Git snapshot and marked it superseded by the later final row.",
+        "Corrected AF-075 Git status from READY_FOR_CARD_COMMIT using its exact-title commit and AF-076 documented descendant push/readback evidence.",
+        "Resolved the stale AF-076 integrated-E2E blocker using registered verify report run-Ryh30Y, which records 8/8; preserved it as resolved history.",
+        "Left ownerAcceptanceRecords byte-for-byte unchanged. AF-025-A remains accepted there; AF-043/AF-058 browser observations remain NOT_PERFORMED_OWNER_ACCEPTED.",
+        "NEXT-01/NEXT-06 and all other owner-acceptance decisions were not inferred from code verification or Git history."
+      ],
+      "archivedDuplicateNext13": {
+        "id": "NEXT-13",
+        "taskAliases": [
+          "G5-01",
+          "G5-02",
+          "G5-03",
+          "G5-04"
+        ],
+        "status": "AUTHORIZED_IN_PROGRESS",
+        "estimateHours": {
+          "low": 8,
+          "high": 10
+        },
+        "dependsOn": [
+          "NEXT-03",
+          "NEXT-12"
+        ],
+        "promptFile": "docs/planning/REMAINING_TASK_PROMPTS.md",
+        "promptHeading": "NEXT-13",
+        "authorizedAt": "2026-10-31T00:53:15.577Z",
+        "authorizationSource": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
+        "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
+        "formalTaskIds": {
+          "G5-01": "AF-083"
+        },
+        "executionProgress": {
+          "completed": [],
+          "current": "G5-01/AF-083",
+          "remaining": [
+            "G5-02",
+            "G5-03",
+            "G5-04"
+          ],
+          "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+          "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
+          "codeVerified": [
+            "G5-01/AF-083"
+          ],
+          "gitCloseoutPending": [
+            "G5-01/AF-083"
+          ]
+        }
+      },
+      "sourceOwnerAcceptanceRecordsSha256": "3f212e89885646861ca9b62751f443be83e7c3066d1ec5401c721059dcc5949d",
+      "gitEvidence": {
+        "localHead": "dbbc500368742eb685a2090a475af5e6e43252c5",
+        "branch": "dev",
+        "liveRemoteReadback": "PASS_PRE_PUSH",
+        "liveRemoteReadbackError": "ssh: connect to host github.com port 22: Operation not permitted",
+        "ordinaryIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
+        "independentIndex": ".artifacts/continuous/2026-11-01-to-G19/AF-107-working.index",
+        "sandboxReadbackExitCode": 128,
+        "sandboxReadbackError": "ssh: connect to host github.com port 22: Operation not permitted",
+        "prePushLiveReadback": {
+          "command": "git --no-optional-locks ls-remote origin refs/heads/dev",
+          "exitCode": 0,
+          "sha": "dbbc500368742eb685a2090a475af5e6e43252c5",
+          "matchesHead": true
+        },
+        "postPushReadback": {
+          "command": "git --no-optional-locks ls-remote origin refs/heads/dev",
+          "exitCode": 0,
+          "sha": "bed7e5f91b1c3383c71314a1e599eb17fb9dd754"
+        },
+        "reconciliationCommitSha": "bed7e5f91b1c3383c71314a1e599eb17fb9dd754",
+        "postPushStatus": "PASS"
       }
     }
   ]
