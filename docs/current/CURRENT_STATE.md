@@ -1,12 +1,12 @@
 # 当前执行状态（2026-11-01 NEXT-18C / G18-05 / AF-107）
 
-## AF-107 代码校验通过；按负责人确认的隔离索引方案进行 Git 收尾
+## AF-107 代码校验、提交和推送完成；负责人验收待统一执行
 
 AF-107「合成支付轨迹对账、差异队列/人工处理审计；不能通过回调覆盖已核实的交易真值」的最终注册验证 `pnpm run verify:task -- AF-107` exit 0，报告 `.artifacts/verification/AF-107/run-R0KPxw/report.json`。前置 2/2、步骤 9/9；AF-107 真实 HTTP/PostgreSQL 6/6、AF-105 支付回调真值回归 8/8，合计 14 项通过，失败/跳过/todo 均为 0；Prisma validate/generate、迁移差异、API build、lint、typecheck 与卡片 diff-check 全通过。首次 lint 失败、普通沙箱数据库前置 EPERM、迁移末尾换行及严格比较问题均已记录，修复后完整复跑通过；失败报告不计为通过。
 
 本卡新增项目隔离的支付对账 run/差异记录、只读账本比对与管理员人工处置审计；没有覆盖 PaymentOrder、PaymentAttempt、PaymentCallbackEvent 或 PaymentTransaction 的既有真值。仅创建合成差异，不接 Provider、不扣款/退款/冲正、不保存或回显 Provider 原始凭据；无页面。
 
-AF-107 处于 `CODE_VERIFIED`，负责人统一验收仍待执行。当前 `dev` 与 `origin/dev` 的开工基线均为 `42022bc7e6de1100f607aebfa69ceae469d71e22`；负责人已确认使用逐卡隔离索引，本卡提交/推送正在收尾，结果会在执行记录补记。原 `.git/index` 精确 SHA `ad97b164…` 的备份未找到；普通索引当前 SHA 为 `31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4`。那 13 个歧义路径的旧暂存 blob 无法仅凭当前索引和已保存材料逐项证明，`git add -p` 不能恢复历史时点的原始边界。AF-107 使用从本卡基线 HEAD 初始化的隔离索引；普通索引保持不动。负责人已确认按该方案继续，AF-107 Git 收尾完成后停止于 G19 owner-input boundary。详情见 [AF-107 执行记录](../execution/AF-107.md) 与 [AF-104 索引事件记录](../../.artifacts/continuous/2026-11-01-to-G19/AF-104-index-incident.json)。
+AF-107 处于 `CODE_VERIFIED`；提交 `09cdc6ab370f456db3310f976824e8bd9e883f2f`，父提交为开工 HEAD `42022bc7e6de1100f607aebfa69ceae469d71e22`，已推送 `dev`，远端回读 SHA 与提交一致。负责人统一验收仍待执行。原 `.git/index` 精确 SHA `ad97b164…` 的备份未找到；普通索引 SHA 仍为 `31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4`，AF-107 提交全程使用独立索引，没有恢复历史暂存边界。那 13 个歧义路径的旧暂存 blob 仍无法证明。AF-107 完成后按冻结范围停止于 G19-00 owner-input boundary；G19 尚未启动，需负责人提供场景、数据边界、provider/model、成本与验收集。详情见 [AF-107 执行记录](../execution/AF-107.md) 与 [AF-104 索引事件记录](../../.artifacts/continuous/2026-11-01-to-G19/AF-104-index-incident.json)。
 
 AF-107 只使用本库隔离 test PostgreSQL 与合成数据；轻企仓库/数据库未访问，dev 数据库未写入，不清理/重置任何数据库，不停止 3655/3656 监听进程。负责人接收状态未改变。
 
