@@ -701,9 +701,9 @@
     "push": "Fast-forward only with remote readback; no force push",
     "nextBatchAuthorized": true,
     "currentCardStartedAt": "2026-10-31T22:06:29.985Z",
-    "cardStatus": "READY_FOR_BASELINE_CAPTURE",
-    "lastCompletedCard": "G18-02/AF-104 CODE_VERIFIED, COMMITTED_AND_PUSHED",
-    "lastCompletedAt": "2026-11-01T08:45:32+0800",
+    "cardStatus": "COMMITTED_AND_PUSHED",
+    "lastCompletedCard": "G18-03/AF-105 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+    "lastCompletedAt": "2026-11-01T09:35:54+0800",
     "gitCloseoutPending": [],
     "nextCardAuthorized": true
   },
@@ -2412,18 +2412,18 @@
       "currentCard": "G18-03/AF-105",
       "dependencyStatus": "NEXT-18A G18-01/AF-103 and G18-02/AF-104 are CODE_VERIFIED and COMMITTED_AND_PUSHED; owner acceptance remains pending and is not a code dependency.",
       "executionProgress": {
-        "completed": [],
+        "completed": [
+          "G18-03/AF-105"
+        ],
         "codeVerified": [
           "G18-03/AF-105 CODE_VERIFIED"
         ],
-        "current": "G18-03/AF-105 ISOLATED_GIT_CLOSEOUT_PENDING",
+        "current": "G18-03/AF-105 COMMITTED_AND_PUSHED; G18-04 next after formal ID and baseline checks",
         "remaining": [
           "G18-04"
         ],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
-        "gitCloseoutPending": [
-          "G18-03/AF-105"
-        ]
+        "gitCloseoutPending": []
       }
     },
     {
@@ -9289,7 +9289,7 @@
       "alias": "G18-03",
       "formalTaskId": "AF-105",
       "title": "回调验签、重放拒绝、状态机和对账审计",
-      "status": "CODE_VERIFIED",
+      "status": "COMMITTED_AND_PUSHED",
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "dependency": "NEXT-18A G18-01/AF-103 and G18-02/AF-104 CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance remains pending and is not a code dependency.",
       "dataOwner": "apps/api/src/plugins/aij-payment owns callback verification, replay receipt and state transitions; SecretCenter only resolves SecretRefs; no IntegrationCenter ledger duplication.",
@@ -9371,7 +9371,7 @@
         ]
       },
       "git": {
-        "status": "PENDING_ISOLATED_COMMIT",
+        "status": "COMMITTED_AND_PUSHED",
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "title": "回调验签、重放拒绝、状态机和对账审计",
         "branch": "dev",
@@ -9379,14 +9379,18 @@
         "ordinaryGitIndexSha256": "b570af5b12959aad559d3b068cdb6824536856328c20361d130055cef964ca2f",
         "fastForwardOnly": true,
         "forcePush": false,
-        "commit": "PENDING",
-        "push": "PENDING",
+        "commit": "128b2cb4dd6ff73ad289fef92c2f020b0edfd5d1",
+        "push": "FAST_FORWARD_PUSHED",
         "ordinaryGitIndexUsed": false,
         "ordinaryGitIndexRecovery": "PARTIAL_NOT_RESTORED",
-        "ordinaryGitIndexSha256AfterVerification": "b570af5b12959aad559d3b068cdb6824536856328c20361d130055cef964ca2f"
+        "ordinaryGitIndexSha256AfterVerification": "b570af5b12959aad559d3b068cdb6824536856328c20361d130055cef964ca2f",
+        "commitParent": "caf605b1ba5cbc93912830801d1b6348fa19b332",
+        "pushExitCode": 0,
+        "remoteReadbackSha": "128b2cb4dd6ff73ad289fef92c2f020b0edfd5d1"
       },
       "startedAt": "2026-11-01T00:53:24.709Z",
-      "implementation": "Complete: aij-payment verifies raw-body callback HMAC/time window and project/provider/order/attempt scope, persists replay receipts and payment state transitions transactionally, appends success charge facts, and writes sanitized audit for authenticated rejection/acceptance. SecretCenter resolves only the attempt SecretRef; no IntegrationCenter ledger duplication or live payment/refund."
+      "implementation": "Complete: aij-payment verifies raw-body callback HMAC/time window and project/provider/order/attempt scope, persists replay receipts and payment state transitions transactionally, appends success charge facts, and writes sanitized audit for authenticated rejection/acceptance. SecretCenter resolves only the attempt SecretRef; no IntegrationCenter ledger duplication or live payment/refund.",
+      "completedAt": "2026-11-01T01:35:54Z"
     }
   ],
   "nextCardCandidate": {
@@ -9400,7 +9404,7 @@
     "scope": "Payment callback signature/time-window/replay refusal, state transition and sanitized reconciliation audit. No live payments/refunds or production Provider calls.",
     "dataOwner": "apps/api/src/plugins/aij-payment owns payment callback verification, replay record and state transitions; SecretCenter only resolves configured references; no duplicate IntegrationCenter ledger."
   },
-  "nextAuthorizedWork": "Complete isolated AF-105 commit and fast-forward push; do not start G18-04 until AF-105 is safely committed and pushed.",
+  "nextAuthorizedWork": "Begin G18-04 after checking its formal AF ID, dependency, owner and new-card baseline.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -9713,8 +9717,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-11-01T01:18:20Z",
-  "updatedAt": "2026-11-01T01:18:20Z",
+  "statusUpdatedAt": "2026-11-01T09:35:54+0800",
+  "updatedAt": "2026-11-01T09:35:54+0800",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -9732,10 +9736,11 @@
     "hardStop": "G19-00 completion or owner-input hard block",
     "ownerInputBoundary": "No G19 implementation until owner provides scenario, data boundary, provider/model, cost and acceptance set.",
     "currentCard": "G18-03/AF-105",
-    "cardStatus": "CODE_VERIFIED_ISOLATED_GIT_CLOSEOUT_PENDING",
+    "cardStatus": "COMMITTED_AND_PUSHED",
     "currentCardStartedAt": "2026-10-31T22:39:43.780Z",
-    "lastCompletedCard": "G18-02/AF-104 CODE_VERIFIED, COMMITTED_AND_PUSHED",
-    "lastCompletedAt": "2026-11-01T22:32:35Z"
+    "lastCompletedCard": "G18-03/AF-105 CODE_VERIFIED, COMMITTED_AND_PUSHED",
+    "lastCompletedAt": "2026-11-01T09:35:54+0800",
+    "gitCloseoutPending": []
   },
   "recommendedNextBatchStatus": "AUTHORIZED_IN_PROGRESS"
 }
