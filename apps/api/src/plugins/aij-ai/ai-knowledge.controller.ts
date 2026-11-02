@@ -1,10 +1,10 @@
-import { Body, Controller, ForbiddenException, Get, Header, HttpCode, Param, Post, Query, Req, UseGuards, ValidationPipe } from "@nestjs/common";
+import { Body, Controller, ForbiddenException, Get, Header, HttpCode, Param, Patch, Post, Query, Req, UseGuards, ValidationPipe } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { ClientRequest } from "../../client-auth/client-auth.security";
 import { RequireClientWorkspacePermissions } from "../../client-workspaces/client-workspace-permission.decorator";
 import { CLIENT_WORKSPACE_PERMISSION } from "../../client-workspaces/client-workspace-permissions";
 import { WorkspaceContextGuard } from "../../client-workspaces/workspace-context.guard";
-import { AiKnowledgeDocumentPageDto, CreateAiKnowledgeDocumentDto, CreateAiKnowledgeQuestionDto, QueryAiKnowledgeDto } from "./ai-knowledge.dto";
+import { AiKnowledgeDocumentPageDto, CreateAiKnowledgeDocumentDto, CreateAiKnowledgeQuestionDto, QueryAiKnowledgeDto, UpdateAiKnowledgeDocumentDto } from "./ai-knowledge.dto";
 import { AiKnowledgeService } from "./ai-knowledge.service";
 
 @Controller("client/ai/knowledge")
@@ -44,6 +44,20 @@ export class AiKnowledgeController {
   ) {
     const context = this.context(request);
     return this.knowledge.listDocuments(context.memberId, context.workspaceId, query);
+  }
+
+  @Patch("documents/:id")
+  @RequireClientWorkspacePermissions(CLIENT_WORKSPACE_PERMISSION.knowledgeManage)
+  @UseGuards(WorkspaceContextGuard)
+  @Header("Cache-Control", "private, no-store")
+  updateDocument(
+    @Param("id") id: string,
+    @Body(new ValidationPipe({ expectedType: UpdateAiKnowledgeDocumentDto, whitelist: true, forbidNonWhitelisted: true, transform: true })) body: UpdateAiKnowledgeDocumentDto,
+    @Req() request: ClientRequest
+  ) {
+    this.assertSameOrigin(request);
+    const context = this.context(request);
+    return this.knowledge.updateDocument(context.memberId, context.workspaceId, id, body, request.correlationId);
   }
 
   @Post("query")

@@ -1,4 +1,4 @@
-import { registerDecorator, IsInt, IsString, Matches, Max, MaxLength, Min } from "class-validator";
+import { registerDecorator, IsDateString, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from "class-validator";
 import { Type } from "class-transformer";
 
 function IsNotSupplied() {
@@ -31,6 +31,26 @@ export class AiKnowledgeDocumentPageDto {
 
   @Type(() => Number) @IsInt() @Min(1) @Max(100)
   pageSize = 20;
+
+  @IsOptional() @IsIn(["active", "inactive", "all"])
+  status: "active" | "inactive" | "all" = "active";
+}
+
+export class UpdateAiKnowledgeDocumentDto {
+  @IsOptional() @IsString() @MaxLength(160)
+  title?: string;
+
+  @IsOptional() @IsString() @MaxLength(50000)
+  content?: string;
+
+  @IsOptional() @IsIn(["active", "inactive"])
+  status?: "active" | "inactive";
+
+  @IsDateString()
+  expectedUpdatedAt!: string;
+
+  @IsNotSupplied()
+  workspaceId?: never;
 }
 
 export class QueryAiKnowledgeDto {

@@ -7,7 +7,7 @@ import { CLIENT_WORKSPACE_PERMISSION } from "../../client-workspaces/client-work
 import { JobService } from "../../async-runtime/job.service";
 import { RuntimeRegistry, type JobHandler } from "../../async-runtime/registry";
 import { PluginRuntimeAccessService } from "../../plugin-runtime/plugin-runtime-access.service";
-import { AiKnowledgeDocumentPageDto, CreateAiKnowledgeDocumentDto, CreateAiKnowledgeQuestionDto, QueryAiKnowledgeDto } from "./ai-knowledge.dto";
+import { AiKnowledgeDocumentPageDto, CreateAiKnowledgeDocumentDto, CreateAiKnowledgeQuestionDto, QueryAiKnowledgeDto, UpdateAiKnowledgeDocumentDto } from "./ai-knowledge.dto";
 import { AI_KNOWLEDGE_RETRIEVAL_POLICY, knowledgeTerms, retrieveKnowledgeEvidence } from "./ai-knowledge-retrieval";
 import { AiModelExecutionService } from "./ai-execution.service";
 import { AI_PLUGIN_CODE } from "./ai-provider";
@@ -79,7 +79,11 @@ export class AiKnowledgeService implements OnModuleInit {
   async listDocuments(memberId: string, workspaceId: string, query: AiKnowledgeDocumentPageDto) {
     await this.assertMembership(memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeManage);
     try {
-      const where = { workspaceId, status: "active", deletedAt: null } as const;
+      const where = {
+        workspaceId,
+        deletedAt: null,
+        ...(query.status === "all" ? {} : { status: query.status })
+      } as const;
       const [total, items] = await this.prisma.$transaction([
         this.prisma.aiKnowledgeDocument.count({ where }),
         this.prisma.aiKnowledgeDocument.findMany({
@@ -87,13 +91,68 @@ export class AiKnowledgeService implements OnModuleInit {
           orderBy: [{ createdAt: "desc" }, { id: "asc" }],
           skip: (query.page - 1) * query.pageSize,
           take: query.pageSize,
-          select: { id: true, workspaceId: true, documentCode: true, title: true, status: true, createdAt: true, updatedAt: true }
+          select: { id: true, workspaceId: true, documentCode: true, title: true, content: true, status: true, createdAt: true, updatedAt: true }
         })
       ]);
       return { page: query.page, pageSize: query.pageSize, total, items };
     } catch (error) {
       if (error instanceof HttpException) throw error;
       throw new ServiceUnavailableException("Knowledge service unavailable");
+    }
+  }
+
+  async updateDocument(memberId: string, workspaceId: string, id: string, dto: UpdateAiKnowledgeDocumentDto, correlationId?: string) {
+    await this.assertMembership(memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeManage);
+    if (!/^[a-z0-9]{20,32}$/.test(id)) throw new BadRequestException("Knowledge document is invalid");
+    const hasTitle = dto.title !== undefined;
+    const hasContent = dto.content !== undefined;
+    const hasStatus = dto.status !== undefined;
+    if (!hasTitle && !hasContent && !hasStatus) throw new BadRequestException("Knowledge document update is empty");
+    if ((hasTitle && !dto.title?.trim()) || (hasContent && (!dto.content?.trim() || Buffer.byteLength(dto.content, "utf8") > 64 * 1024))) {
+      throw new BadRequestException("Knowledge document is invalid");
+    }
+    const expectedUpdatedAt = new Date(dto.expectedUpdatedAt);
+    if (!Number.isFinite(expectedUpdatedAt.getTime())) throw new BadRequestException("Knowledge document version is invalid");
+    try {
+      return await this.prisma.$transaction(async tx => {
+        const current = await tx.aiKnowledgeDocument.findFirst({
+          where: { id, workspaceId, deletedAt: null },
+          select: { id: true, workspaceId: true, status: true, updatedAt: true }
+        });
+        if (!current) throw new NotFoundException("Knowledge document unavailable");
+        if (current.updatedAt.getTime() !== expectedUpdatedAt.getTime()) throw new ConflictException("Knowledge document version conflict");
+        const updated = await tx.aiKnowledgeDocument.updateMany({
+          where: { id, workspaceId, deletedAt: null, updatedAt: current.updatedAt },
+          data: {
+            ...(hasTitle ? { title: dto.title!.trim() } : {}),
+            ...(hasContent ? { content: dto.content!.trim() } : {}),
+            ...(hasStatus ? { status: dto.status! } : {})
+          }
+        });
+        if (updated.count !== 1) throw new ConflictException("Knowledge document version conflict");
+        const document = await tx.aiKnowledgeDocument.findFirstOrThrow({
+          where: { id, workspaceId, deletedAt: null },
+          select: { id: true, workspaceId: true, documentCode: true, title: true, content: true, status: true, createdAt: true, updatedAt: true }
+        });
+        await tx.auditLog.create({ data: {
+          module: "aij-ai",
+          action: hasStatus ? "ai_knowledge_document_status_changed" : "ai_knowledge_document_updated",
+          userId: memberId,
+          method: "PATCH",
+          path: "/api/client/ai/knowledge/documents/:id",
+          requestSummary: { correlationId: correlationId || "unavailable" },
+          status: "success",
+          resourceType: "ai_knowledge_document",
+          resourceId: document.id,
+          beforeData: { documentId: current.id, status: current.status, updatedAt: current.updatedAt.toISOString() },
+          afterData: { documentId: document.id, status: document.status, updatedAt: document.updatedAt.toISOString() },
+          workspaceId
+        } });
+        return document;
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 2000, timeout: 5000 });
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException("Knowledge document update unavailable");
     }
   }
 

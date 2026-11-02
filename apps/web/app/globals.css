@@ -114,6 +114,12 @@ a { color: #315b3a; text-underline-offset: 4px; }
 .client-empty-state p { margin: 0; color: #657161; font-size: 13px; }
 .client-workspace-footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
 .client-workspace-main .ant-table-wrapper { overflow-x: auto; }
+.knowledge-answer { white-space: pre-wrap; line-height: 1.8; padding: 18px; background: #f8faf7; border-left: 3px solid #315b3a; border-radius: 4px; }
+.knowledge-citations { margin-top: 24px; }
+.knowledge-citations h3 { font-size: 14px; margin-bottom: 12px; }
+.knowledge-citation { display: grid; gap: 7px; padding: 14px 16px; margin: 10px 0; background: #fff; border: 1px solid #e2e7df; border-radius: 8px; }
+.knowledge-citation code { color: #657161; font-size: 12px; }
+.knowledge-citation p { margin: 0; color: #4e574c; line-height: 1.7; }
 .client-workspace-frame a:focus-visible, .client-workspace-frame button:focus-visible { outline: 3px solid #315b3a; outline-offset: 3px; }
 @media (max-width: 720px) {
   .client-workspace-topbar { min-height: 64px; padding: 10px 16px; }

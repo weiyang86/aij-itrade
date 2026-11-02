@@ -10,7 +10,10 @@
 ## AF-108 已建立的 API
 
 - `POST /api/client/ai/knowledge/documents`：必须有有效客户会话、活动 Workspace 成员身份、`workspace.knowledge.manage` 权限和同源写入请求。服务端从认证上下文取得成员与 Workspace。
-- `GET /api/client/ai/knowledge/documents`：同样按 `workspace.knowledge.manage` 授权，只返回分页元数据，不返回文档正文。
+- `GET /api/client/ai/knowledge/documents`：按 `workspace.knowledge.manage` 授权，支持 `page`、`pageSize` 和 `status=active|inactive|all`（默认 active）。这是受管理权限保护的管理 API，返回该 Workspace 的文档正文以供编辑；普通知识查询权限不包含此读取能力。
+- `PATCH /api/client/ai/knowledge/documents/:id`：按 `workspace.knowledge.manage` 授权，允许更新标题/正文、将状态切换为 `inactive` 停用或 `active` 恢复；请求必须携带服务端上一版本返回的 `expectedUpdatedAt`。版本不匹配返回统一的 409 冲突，不覆盖新版本；正文或标题不能单独用于枚举其他 Workspace 资源。
+- 更新成功和状态变化与 AuditLog 同事务落库。审计记录只包含 Workspace、操作者、文档 ID、状态和更新时间版本，不含标题、正文、密码、Token 或 SecretRef。
+- 检索与问答只查询 `status=active` 且未删除的文档；停用后新检索不再返回其引用，证据不足的后续问题拒答。恢复后可重新检索。历史已完成问答及其快照不被本卡回写。
 - 文档码在同一 Workspace 唯一；跨 Workspace 使用相同文档码相互独立。数据库外键对 Workspace 和作者均使用 `RESTRICT`。
 - 创建审计只记录合成请求关联信息、文档 ID 和状态，不记录正文、密码或令牌。
 - 请求正文不能自报 `workspaceId`；额外字段由 DTO 白名单拒绝。匿名、非授权角色、无成员关系和跨 Workspace 请求均拒绝。
@@ -26,3 +29,9 @@
 - AF-111 使用 20 个合成样例执行阈值回归。G19-00 的阈值为回答评分至少 90%、无依据问题拒答 100%、跨 Workspace 隔离 100%。
 - AF-111 的当前离线回归采用 18 个有答案标记/唯一来源的可回答样例和 2 个仅存在于另一 Workspace 的不可回答问题。每个样例都经实际客户端认证、知识 API、AsyncRuntime 与独立 test PostgreSQL；答案计分要求同时匹配预设答案标记和预期服务端引用。测试同时断言匿名 401、跨 Workspace 写入 403、正文伪造 workspace 400、跨 Workspace 轮询 404。实际结果为 18/18 回答通过（100%）、2/2 无依据拒答（100%）、20 例引用无跨 Workspace 泄露，20 条问答/18 条完成任务/18 条离线 Trace 持久化；离线 Trace 不产生费用记录。该结果只证明本地合成 Provider 契约与 workspace 边界，不证明 DeepSeek 已接入。
 - 真实客户字段清单、个人信息范围、脱敏、保留期、外部 Provider 数据处理授权与生产成本周期仍需负责人决策；不得由本契约推断。
+
+## 客户 Web 页面（AF-113 / AF-114）
+
+- AF-113 的 `/client/knowledge` 通过唯一的 `client-knowledge-api.ts` 消费现有文档管理 API，提供纯文本新增、分页、编辑、停用和恢复；没有文件导入。管理入口按 `workspace.knowledge.manage` 显示，但后端仍负责每次请求的认证、成员关系和权限校验。
+- AF-114 的 `/client/knowledge/questions` 通过唯一问答适配层提交问题并轮询既有异步问答端点。页面展示等待/运行、答案和服务端引用、依据不足拒答及通用失败提示；不显示内部 failure code，不把 `workspaceId` 放进请求体。Workspace 选择仅来自该客户账号的成员列表，服务端仍以认证会话、成员关系和 `workspace.knowledge.query` 重验请求上下文。
+- AF-114 的自动验证只使用 test PostgreSQL、合成 Workspace/文档和仅在 test 环境启用的 `offline-knowledge` Provider；不调用真实 DeepSeek、不发送客户数据、不产生付费请求。浏览器人工验收不由 Web 构建或 API consumer 测试替代。

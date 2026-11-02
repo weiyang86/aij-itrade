@@ -40,7 +40,9 @@ const permission = {
   workspaceManage: "workspace.manage",
   memberRead: "workspace.member.read",
   memberManage: "workspace.member.manage",
-  roleRead: "workspace.role.read"
+  roleRead: "workspace.role.read",
+  knowledgeManage: "workspace.knowledge.manage",
+  knowledgeQuery: "workspace.knowledge.query"
 };
 const clientTheme = { token: { ...adminTheme.token, colorPrimary: "#315b3a" } };
 
@@ -405,7 +407,7 @@ export function ClientWorkspaceHome() {
         {!workspaces.length && <section className="client-empty-state"><h2>还没有可访问的 Workspace</h2><p>当前账号尚未加入有效空间。请联系 Workspace 管理员获得邀请。</p></section>}
         {!!workspaces.length && !context && !error && <div role="status" className="auth-loading"><Spin /><span>正在验证所选 Workspace 权限…</span></div>}
         {context && <>
-          <section className="client-context-card"><div><p className="auth-kicker">当前空间</p><h2>{context.workspaceName}</h2><p>{principal?.email} · {context.roleCode}</p></div><Tag color="green">服务端已确认</Tag></section>
+          <section className="client-context-card"><div><p className="auth-kicker">当前空间</p><h2>{context.workspaceName}</h2><p>{principal?.email} · {context.roleCode}</p></div><div className="client-context-actions"><Tag color="green">服务端已确认</Tag>{can(permission.knowledgeManage) && <Button onClick={() => router.push(`/client/knowledge?workspaceId=${encodeURIComponent(selectedId)}`)}>管理知识库</Button>}{can(permission.knowledgeQuery) && <Button onClick={() => router.push(`/client/knowledge/questions?workspaceId=${encodeURIComponent(selectedId)}`)}>知识问答</Button>}</div></section>
           {can(permission.workspaceManage) && <section className="admin-overview-section"><div className="overview-section-heading"><h2>Workspace 设置</h2><span>需要 workspace.manage</span></div>
             <Form form={workspaceForm} layout="inline" onFinish={updateWorkspace}><Form.Item name="name" rules={[{ required: true, min: 2, max: 120 }]}><Input aria-label="Workspace 名称" maxLength={120} /></Form.Item><Button type="primary" htmlType="submit" loading={busy}>保存名称</Button></Form>
           </section>}

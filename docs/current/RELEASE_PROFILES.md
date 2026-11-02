@@ -1,6 +1,6 @@
 # 正式底座发行配置与验收边界
 
-2026-10-31 G13-01 至 G13-04A：AF-073/074/075 和 AF-077 已 `CODE_VERIFIED`；AF-075 与 AF-077 均已按标题提交并快进推送。AF-077 只验证本地 private `@aij/base` tarball 的离线安装、exports、ESM/CJS 与类型解析，不代表完整 API/Web host 可独立启动。AF-078 承担 packed consumer 的 host build/start/readiness；AF-079 承担升级及数据库/文件合成恢复；原 AF-076 端到端验收仍未完成。许可、公开分发渠道和支持平台未定，负责人统一验收待执行。详见 [AF-076](../execution/AF-076.md)、[AF-077](../execution/AF-077.md) 和队列。
+2026-10-31 G13-01 至 G13-04A 进展：AF-073 本地项目模板 CLI、AF-074 两合成项目的真实数据库/文件/API 隔离、AF-075 前一版 Schema 升级与失败事务回滚均 `CODE_VERIFIED`；AF-075 已提交并推送。AF-077 已代码验证本地 private `@aij/base` pack/tarball 安装、导入和类型入口，按标题提交并快进推送至 `c5ae1cebfff08814fb605c679b3550552d3f9597`。完整 host build/start/readiness 由下一个已授权、依赖满足的 AF-078 执行；升级及数据库/文件恢复仍待 AF-079 和 AF-076 原端到端验收。AF-076 尚未完成。许可、公开分发渠道、支持平台仍待负责人决定；负责人统一验收待执行。详见 [AF-076](../execution/AF-076.md)、[AF-077](../execution/AF-077.md) 和队列。
 
 2026-10-27 UI-1本批交付：负责人明确批准UI1-01–04，本地映射AF-026–029；四卡代码与自动门禁通过，**Trea待复核、人工待验**。AF-025-A保留待验，UI-2及AF-025-B未授权、未接续。管理员持久会话/失效、Cookie/CSRF和真实Web登录/退出已接入；当前入口与合成凭据获取见[浏览器指南](../development/ADMIN_BROWSER_AUTHENTICATION.md)，实际基线/差异/逐命令/服务见[AF-029](../execution/AF-029.md)。每30分钟续跑首卡后启用，批次结束已暂停。下文旧范围、无监听、未实现及PID均按日期保留历史。 此次不是aij-base正式完成；新项目安装、插件生命周期、升级恢复和许可/发布门禁不变。
 

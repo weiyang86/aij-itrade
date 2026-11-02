@@ -1,24 +1,26 @@
+# 当前执行状态（2026-11-02 NEXT-19B 完成 / AF-112..AF-114）
+
+## NEXT-19B 三张获批卡均已 CODE_VERIFIED；统一负责人验收待执行
+
+NEXT-19B 的 G19-05/AF-112「知识文档更新、停用与审计 API」、G19-06/AF-113「客户 Workspace 知识库管理页」、G19-07/AF-114「客户 Workspace 知识问答页」均已按各自注册任务完成代码校验。AF-112、AF-113 最终报告分别见 `.artifacts/verification/AF-112/AF-112-final.json`、`.artifacts/verification/AF-113/AF-113-final.json`；AF-114 最终 `pnpm run verify:task -- AF-114` exit 0，报告见 `.artifacts/verification/AF-114/AF-114-final.json`，完整逐命令日志见 `.artifacts/verification/AF-114/run-4zXSse/`。AF-114 的真实 PostgreSQL/loopback HTTP、测试专用 offline Provider consumer 测试为 6/6，失败/跳过/todo 为 0；API/Web build、typecheck、lint 和卡片 diff-check 均 exit 0。已记录普通沙箱 Docker socket 前置失败及一次 lint 失败，修复后整套任务通过。
+
+AF-114 页面位于 `/client/knowledge/questions`，复用 aij-ai 问答 API、ClientWorkspace、AsyncRuntime、SecretRef 与 AiExecutionTrace 现有 owners；请求体不携带 workspaceId。仅使用合成知识、隔离 test PostgreSQL（`aij_foundation_af114_test_9ea995d9469adf79`）、临时 loopback HTTP `http://127.0.0.1:65477` 和 test-only `offline-knowledge` Provider；没有 Schema/migration 变化、文件导入、真实 DeepSeek 调用、客户数据、付费请求或常驻验收服务。Web 浏览器人工观察仍待负责人统一验收时执行。
+
+NEXT-19A 与 NEXT-19B 负责人统一验收/接收均保持 `PENDING_UNIFIED_OWNER_CHECK`；代码校验不代表验收或接收。NEXT-19B 已完成后停止，当前没有获批的后续 G19 卡。分支仍为 `dev@d78cc404e78ad0dd90ebc8eebfc0bd2d502bea70`；普通 `.git/index` SHA-256 保持 `31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4`。混合继承差异与本批改动重叠，无法安全隔离卡片提交，因此未提交、未推送；轻企来源和数据库未触碰，测试 API 已退出，未停止无关服务。详情见 [AF-112](../execution/AF-112.md)、[AF-113](../execution/AF-113.md)、[AF-114](../execution/AF-114.md) 与 [AI 知识问答契约](../development/AI_KNOWLEDGE_QA.md)。
+
+---
+
 # 当前执行状态（2026-11-02 NEXT-19A / G19-04 / AF-111）
 
 ## AF-111 20例合成知识问答与跨工作区真实 HTTP 回归已代码校验通过
 
 `pnpm run verify:task -- AF-111` 注册验证通过；完整报告副本见 `.artifacts/verification/AF-111/AF-111-final.json`。真实本库隔离 PostgreSQL + loopback HTTP 20 例评测为：18/18 有依据回答并命中预期答案和服务端来源（100%，门槛≥90%）；2/2 跨工作区无依据问题拒答（100%）；引用跨 Workspace 泄露 0；另测匿名401、跨 Workspace 写入403、请求体伪造Workspace400和外区读取404。数据库实际保留20条合成问题、18个完成任务和18条 `offline-knowledge` Trace；没有离线计价记录。
 
-只使用受测试环境双重门控的离线 Provider 和合成数据；没有调用 DeepSeek、发送真实客户数据或产生付费请求。未修改Schema、迁移、生产API、页面或权限能力，复用 aij-ai、ClientWorkspace、AsyncRuntime、SecretRef、AiExecutionTraceService 各自既有 owner。代码已验证；负责人统一验收/接收仍为 `PENDING_UNIFIED_OWNER_CHECK`。本卡已按队列标题提交 eec70c62a49c82724e245259d1169ee24019f521 并快进推送；远端回读 SHA 一致。负责人统一验收/接收仍待执行。当前授权止于 G19 第一批，未启动后续 G19 批次。详细证据见 [AF-111 执行记录](../execution/AF-111.md) 与 [AI知识问答契约](../development/AI_KNOWLEDGE_QA.md)。
-
+只使用受测试环境双重门控的离线 Provider 和合成数据；没有调用 DeepSeek、发送真实客户数据或产生付费请求。未修改Schema、迁移、生产API、页面或权限能力，复用 aij-ai、ClientWorkspace、AsyncRuntime、SecretRef、AiExecutionTraceService 各自既有 owner。代码已验证；负责人统一验收/接收仍为 `PENDING_UNIFIED_OWNER_CHECK`。本卡 Git 收尾只允许对精确隔离差异执行，之后停止在 G19 第一批边界，不启动 G19 后续批次。详细证据见 [AF-111 执行记录](../execution/AF-111.md) 与 [AI知识问答契约](../development/AI_KNOWLEDGE_QA.md)。
 
 ---
 
-> 以下内容保留 AF-111 开始前 HEAD 的状态快照；其中“当前”只代表记录时点。
-
-# 历史状态快照（AF-111 开始前，2026-11-01）
-
-## G19-00 决策输入已记录；实现仍需单独授权
-
-负责人选择企业知识问答，面向企业客户/终端用户，数据类别为业务/客户数据，外部 Provider 为 DeepSeek，纳入 aij-ai-standard。自动验收先用 20 个合成样例，答案评分至少 90%、无依据问题拒答 100%、跨工作区隔离 100%。10 元预算暂按首次评测累计上限处理，因为未指定周期。执行记录见 [G19-00](../execution/G19-00.md)。
-
-G19-00 仅记录决策，不实现 AI 业务。字段 allowlist、个人/敏感信息处理、脱敏、保留期限和真实客户数据对外发送批准尚未明确；因此后续可先做合成数据/离线协议实现，不能发送真实客户数据或调用真实 DeepSeek。G19 实现批次需单独授权；当前状态停在实现授权边界。普通索引不再恢复；继续使用独立索引，保留全部继承工作区差异。
-
+# 当前执行状态（2026-11-01 NEXT-18C / G18-05 / AF-107）
 
 ## AF-107 代码校验、提交和推送完成；负责人验收待统一执行
 

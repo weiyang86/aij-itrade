@@ -413,7 +413,7 @@ model ClientWorkspaceMembership {
 
   workspace ClientWorkspace     @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   member    MemberUser          @relation(fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  role          ClientWorkspaceRole @relation(fields: [workspaceId, roleId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
+  role      ClientWorkspaceRole @relation(fields: [workspaceId, roleId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
   paymentOrders PaymentOrder[]
 
   @@unique([workspaceId, memberId], map: "client_workspace_membership_workspace_member_key")
