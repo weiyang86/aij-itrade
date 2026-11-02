@@ -693,14 +693,15 @@
     "maxCards": 3,
     "maxEffectiveEngineeringHoursPerBatch": 12,
     "maxEffectiveEngineeringHoursPerCard": 4,
-    "commit": "Per card only if safely isolatable; exact queue title; no push unless separately authorized.",
-    "push": "Not authorized by current instruction; no push.",
+    "commit": "Workspace aggregate snapshot 82d93552e55d17b4eaee8576452fa13606eb9f77; not per-card isolated commits.",
+    "push": "Fast-forward pushed to origin/dev; remote readback 82d93552e55d17b4eaee8576452fa13606eb9f77.",
     "nextBatchAuthorized": false,
     "scope": "NEXT-19B G19-05..07 only; synthetic knowledge; isolated test PostgreSQL; loopback HTTP; test-only offline Provider; no DeepSeek/customer data/paid requests/file import.",
     "lastCompletedCard": "G19-07/AF-114 CODE_VERIFIED",
     "previousBatchOwnerAcceptance": "NEXT-19A PENDING_UNIFIED_OWNER_CHECK",
     "lastCompletedAt": "2026-11-02T01:36:52.595Z",
-    "completion": "NEXT-19B all three authorized cards CODE_VERIFIED; stop; no next G19 work authorized."
+    "completion": "NEXT-19B all three authorized cards CODE_VERIFIED; stop; no next G19 work authorized.",
+    "gitCloseout": "DONE_WORKSPACE_AGGREGATE"
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -1275,8 +1276,19 @@
         ]
       },
       "git": {
-        "commit": "NOT_PERFORMED_INHERITED_DIFFS_NOT_SAFELY_SEPARABLE",
-        "push": "NOT_PERFORMED"
+        "commit": "82d93552e55d17b4eaee8576452fa13606eb9f77",
+        "commitTitle": "整理 AIJ 工作区混合差异并同步",
+        "commitMode": "OWNER_AUTHORIZED_WORKSPACE_AGGREGATE_SNAPSHOT",
+        "filesChanged": 47,
+        "insertions": 3286,
+        "deletions": 731,
+        "push": "FAST_FORWARD_PUSHED",
+        "pushExitCode": 0,
+        "remoteReadbackSha": "82d93552e55d17b4eaee8576452fa13606eb9f77",
+        "ordinaryIndexBeforeSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
+        "originalIndexRestored": false,
+        "rebuiltFromPushedHead": true,
+        "note": "Aggregate workspace closeout requested after per-card isolation proved unsafe. This is not three separate card commits. Ignored .next-af* build outputs were excluded. Owner acceptance remains pending."
       },
       "stopReason": "All three authorized NEXT-19B cards CODE_VERIFIED; stop before any further G19 work."
     }
@@ -10554,12 +10566,18 @@
       "estimateHours": 4,
       "scope": "Real PostgreSQL and loopback HTTP lifecycle/permission/audit checks for synthetic workspace documents; existing schema only.",
       "git": {
-        "status": "NOT_COMMITTED_INHERITED_DIFFS_NOT_SAFELY_SEPARABLE",
+        "status": "INCLUDED_IN_WORKSPACE_AGGREGATE_COMMIT",
         "branch": "dev",
-        "ordinaryGitIndexUsed": false,
-        "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
-        "isolatedIndexPath": ".artifacts/continuous/2026-11-02-to-G19B/AF-112-working.index",
-        "note": "Existing staged deletion/untracked restoration and broad inherited changes overlap files required by this card (aij-ai source, registry, queue, docs and database fixtures); only the isolated working index was used for diff checks. No broad commit and no push."
+        "isolatedCardCommit": false,
+        "aggregateCommit": "82d93552e55d17b4eaee8576452fa13606eb9f77",
+        "aggregateCommitTitle": "整理 AIJ 工作区混合差异并同步",
+        "pushStatus": "FAST_FORWARD_PUSHED",
+        "remoteReadbackSha": "82d93552e55d17b4eaee8576452fa13606eb9f77",
+        "previousCommitCloseout": "At card closeout this card had no isolated commit; later workspace reconciliation was explicitly requested by the owner.",
+        "ordinaryGitIndexUsedForCard": false,
+        "originalIndexSha256Archived": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
+        "originalIndexRestored": false,
+        "note": "The requested mixed-workspace reconciliation committed the current verified worktree snapshot as one aggregate. This records Git synchronization only and does not imply owner acceptance."
       },
       "codeVerifiedAt": "2026-11-02T01:10:30.655Z",
       "completedAt": "2026-11-02T01:10:30.655Z",
@@ -10673,12 +10691,18 @@
       "estimateHours": 4,
       "scope": "Authenticated client Workspace page to create/list/edit/deactivate/reactivate synthetic knowledge documents through existing API; no file import or duplicated backend logic.",
       "git": {
-        "status": "NOT_COMMITTED_INHERITED_DIFFS_NOT_SAFELY_SEPARABLE",
+        "status": "INCLUDED_IN_WORKSPACE_AGGREGATE_COMMIT",
         "branch": "dev",
-        "ordinaryGitIndexUsed": false,
-        "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
-        "isolatedIndexPath": ".artifacts/continuous/2026-11-02-to-G19B/AF-112-working.index",
-        "note": "Inherited mixed staged deletions/untracked restorations and broad diffs overlap the web host, shared API adapter, registry, fixtures, queue and docs touched here. No safe card-only commit boundary; ordinary index was not touched."
+        "isolatedCardCommit": false,
+        "aggregateCommit": "82d93552e55d17b4eaee8576452fa13606eb9f77",
+        "aggregateCommitTitle": "整理 AIJ 工作区混合差异并同步",
+        "pushStatus": "FAST_FORWARD_PUSHED",
+        "remoteReadbackSha": "82d93552e55d17b4eaee8576452fa13606eb9f77",
+        "previousCommitCloseout": "At card closeout this card had no isolated commit; later workspace reconciliation was explicitly requested by the owner.",
+        "ordinaryGitIndexUsedForCard": false,
+        "originalIndexSha256Archived": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
+        "originalIndexRestored": false,
+        "note": "The requested mixed-workspace reconciliation committed the current verified worktree snapshot as one aggregate. This records Git synchronization only and does not imply owner acceptance."
       },
       "completedAt": "2026-11-02T01:23:58.481Z",
       "codeVerifiedAt": "2026-11-02T01:23:58.481Z"
@@ -10805,12 +10829,18 @@
       "estimateHours": 4,
       "scope": "Authenticated customer Workspace question page over existing asynchronous questions APIs; render queued/running, answer+citations, insufficient-evidence refusal and failure; real loopback HTTP + isolated synthetic test PostgreSQL + test-only offline Provider; no live DeepSeek/customer data/paid requests/file import.",
       "git": {
-        "status": "NOT_COMMITTED_INHERITED_DIFFS_NOT_SAFELY_SEPARABLE",
+        "status": "INCLUDED_IN_WORKSPACE_AGGREGATE_COMMIT",
         "branch": "dev",
-        "ordinaryGitIndexUsed": false,
-        "ordinaryGitIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
-        "isolatedIndexPath": ".artifacts/continuous/2026-11-02-to-G19B/AF-112-working.index",
-        "note": "The worktree contains mixed inherited differences overlapping the touched shared API/fixture/registry/UI/queue/docs paths. No safe card-only commit boundary; no commit and no push."
+        "isolatedCardCommit": false,
+        "aggregateCommit": "82d93552e55d17b4eaee8576452fa13606eb9f77",
+        "aggregateCommitTitle": "整理 AIJ 工作区混合差异并同步",
+        "pushStatus": "FAST_FORWARD_PUSHED",
+        "remoteReadbackSha": "82d93552e55d17b4eaee8576452fa13606eb9f77",
+        "previousCommitCloseout": "At card closeout this card had no isolated commit; later workspace reconciliation was explicitly requested by the owner.",
+        "ordinaryGitIndexUsedForCard": false,
+        "originalIndexSha256Archived": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
+        "originalIndexRestored": false,
+        "note": "The requested mixed-workspace reconciliation committed the current verified worktree snapshot as one aggregate. This records Git synchronization only and does not imply owner acceptance."
       },
       "completedAt": "2026-11-02T01:36:52.595Z",
       "codeVerifiedAt": "2026-11-02T01:36:52.595Z"
@@ -11168,8 +11198,8 @@
       }
     }
   ],
-  "statusUpdatedAt": "2026-11-02T09:36:52.595+08:00",
-  "updatedAt": "2026-11-02T09:36:52.595+08:00",
+  "statusUpdatedAt": "2026-11-02T10:17:55+08:00",
+  "updatedAt": "2026-11-02T10:17:55+08:00",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -11327,6 +11357,34 @@
         "worktreeStatusEntries": 1914
       },
       "writeScope": "Planning documents and queue only; no code, service, database, commit, or push."
+    },
+    {
+      "reconciledAt": "2026-11-02T10:17:55+08:00",
+      "source": "Owner request to resolve the mixed worktree and commit/push; actual commit and remote readback verified.",
+      "scope": [
+        "NEXT-19B/G19-05/AF-112",
+        "NEXT-19B/G19-06/AF-113",
+        "NEXT-19B/G19-07/AF-114",
+        "current verified worktree snapshot"
+      ],
+      "actions": [
+        "Recorded aggregate workspace commit/push in the three task git records and NEXT-19B run history without claiming isolated per-card commits.",
+        "Preserved NEXT-19A and NEXT-19B owner acceptance as PENDING_UNIFIED_OWNER_CHECK.",
+        "Recorded that the original ordinary index was archived, not restored, and that a replacement index was rebuilt from the pushed HEAD."
+      ],
+      "git": {
+        "branch": "dev",
+        "parent": "d78cc404e78ad0dd90ebc8eebfc0bd2d502bea70",
+        "commit": "82d93552e55d17b4eaee8576452fa13606eb9f77",
+        "liveOriginDevReadback": "82d93552e55d17b4eaee8576452fa13606eb9f77",
+        "pushMode": "fast-forward",
+        "filesChanged": 47,
+        "insertions": 3286,
+        "deletions": 731,
+        "originalIndexSha256": "31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4",
+        "originalIndexRestored": false
+      },
+      "ownerAcceptanceRecordsChanged": false
     }
   ]
 }

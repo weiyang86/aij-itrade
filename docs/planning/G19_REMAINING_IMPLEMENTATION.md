@@ -2,12 +2,12 @@
 
 更新时间：2026-11-02（Asia/Shanghai）
 
-规划基线：`dev` / `HEAD=origin/dev=d78cc404e78ad0dd90ebc8eebfc0bd2d502bea70`。本文件最初记录 NEXT-19B 候选范围；该批次后来获负责人明确授权并已完成代码校验。当前状态与未授权范围以本文件开头的执行对账、CODING_QUEUE.json 和各卡执行记录为准。
+规划基线：`dev` / `HEAD=origin/dev=d78cc404e78ad0dd90ebc8eebfc0bd2d502bea70` 是 NEXT-19B 开工时的历史基线。本文件最初记录候选范围；该批次后来获负责人授权并完成代码校验。工作区后续汇总提交/推送状态见下方执行对账和各卡执行记录。
 
 ## 当前执行对账（2026-11-02）
 
 - NEXT-19B G19-05/AF-112、G19-06/AF-113、G19-07/AF-114 均为 `CODE_VERIFIED`；批次 `OWNER_CHECK_PENDING`。NEXT-19A 与 NEXT-19B 的统一负责人验收/接收均保持 `PENDING_UNIFIED_OWNER_CHECK`。
-- AF-114 最终注册校验报告：`.artifacts/verification/AF-114/AF-114-final.json`；真实 DB/HTTP/离线 Provider 6/6，API/Web build、typecheck、lint、卡片 diff-check 均 exit 0。未做浏览器人工观察；未提交/推送。
+- AF-114 最终注册校验报告：`.artifacts/verification/AF-114/AF-114-final.json`；真实 DB/HTTP/离线 Provider 6/6，API/Web build、typecheck、lint、卡片 diff-check 均 exit 0。未做浏览器人工观察。后续工作区汇总提交 `82d93552e55d17b4eaee8576452fa13606eb9f77` 已推送并回读一致；不是三张卡的独立提交。
 - 当前停止在 NEXT-19B；没有获批的后续 G19 卡。
 
 ## 已完成与当前状态
@@ -37,7 +37,7 @@
 | 2 | **G19-06 / AF-113：客户 Workspace 知识库管理页（CODE_VERIFIED）** | 3–4h | Web 页面 owner：`apps/web/app/client/**`；只消费 AF-112 及 AF-108 API。依赖 AF-112 `CODE_VERIFIED`。 | 提供合成知识的创建/列表/编辑/停用/恢复操作；保持现有登录和 Workspace 选择语义。验证有效表单、加载/空状态、401/403、校验冲突与 API 失败反馈；运行受影响 Web 构建和真实 API 消费验证。页面不上传文件，不缓存跨 Workspace 内容。 |
 | 3 | **G19-07 / AF-114：客户 Workspace 知识问答页（CODE_VERIFIED）** | 3–4h | Web 页面 owner：`apps/web/app/client/**`；问答能力继续归 `aij-ai`，认证继续归 ClientWorkspace。依赖 AF-110/111 `CODE_VERIFIED`；同一候选批按顺序执行。 | 使用真实 POST 提交与 GET 轮询；展示处理中、带引用答案、证据不足拒答、失败和重试提示。测试匿名/无权限拒绝、跨 Workspace 结果不可读、不得用请求体指定 Workspace；至少一个真实 HTTP/API consumer 路径，运行 Web build。只用测试专用离线 Provider 和合成知识。 |
 
-**原估算：9–12 有效工程小时；每卡 3–4 小时。** NEXT-19B 已完成，三张卡均有真实注册校验和执行记录。工作区包含混合继承差异，卡片差异无法安全隔离，因此本批未提交、未推送。
+**原估算：9–12 有效工程小时；每卡 3–4 小时。** NEXT-19B 已完成，三张卡均有真实注册校验和执行记录。卡片收尾时未作单卡提交；负责人随后授权汇总处理混合工作区，因此当前快照以一次汇总提交 `82d93552e55d17b4eaee8576452fa13606eb9f77` 推送。它不替代单卡提交，也不改变负责人验收状态。
 
 ## 未进入 NEXT-19B 的待决范围
 

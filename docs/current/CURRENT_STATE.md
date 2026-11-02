@@ -6,7 +6,9 @@ NEXT-19B 的 G19-05/AF-112「知识文档更新、停用与审计 API」、G19-0
 
 AF-114 页面位于 `/client/knowledge/questions`，复用 aij-ai 问答 API、ClientWorkspace、AsyncRuntime、SecretRef 与 AiExecutionTrace 现有 owners；请求体不携带 workspaceId。仅使用合成知识、隔离 test PostgreSQL（`aij_foundation_af114_test_9ea995d9469adf79`）、临时 loopback HTTP `http://127.0.0.1:65477` 和 test-only `offline-knowledge` Provider；没有 Schema/migration 变化、文件导入、真实 DeepSeek 调用、客户数据、付费请求或常驻验收服务。Web 浏览器人工观察仍待负责人统一验收时执行。
 
-NEXT-19A 与 NEXT-19B 负责人统一验收/接收均保持 `PENDING_UNIFIED_OWNER_CHECK`；代码校验不代表验收或接收。NEXT-19B 已完成后停止，当前没有获批的后续 G19 卡。分支仍为 `dev@d78cc404e78ad0dd90ebc8eebfc0bd2d502bea70`；普通 `.git/index` SHA-256 保持 `31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4`。混合继承差异与本批改动重叠，无法安全隔离卡片提交，因此未提交、未推送；轻企来源和数据库未触碰，测试 API 已退出，未停止无关服务。详情见 [AF-112](../execution/AF-112.md)、[AF-113](../execution/AF-113.md)、[AF-114](../execution/AF-114.md) 与 [AI 知识问答契约](../development/AI_KNOWLEDGE_QA.md)。
+NEXT-19A 与 NEXT-19B 负责人统一验收/接收均保持 `PENDING_UNIFIED_OWNER_CHECK`；代码校验、提交和推送均不代表验收或接收。2026-11-02，按负责人要求收敛混合工作区，当前工作树快照已在 `dev` 汇总提交 `82d93552e55d17b4eaee8576452fa13606eb9f77`（标题“整理 AIJ 工作区混合差异并同步”），覆盖 47 个已跟踪路径差异，统计为 3,286 insertions / 731 deletions；被忽略的 `.next-af*` 构建输出未纳入提交。该提交快进推送至 `origin/dev`，推送后远端回读 SHA 与该提交一致。这是一次工作区汇总提交，不是 AF-112/113/114 三张卡分别独立提交；负责人验收记录未更改。
+
+普通 `.git/index` 原 SHA-256 `31f3785d31ec6ff81c0b4785af2e8d33cc37a76880dc2f754419cb2a99caedb4` 已备份到本机 `.artifacts/recovery/commit-resolution-20261102/ordinary-index-before.bin`，并保存原暂存补丁；原索引没有恢复。汇总提交后使用新 HEAD 重建普通索引。恢复材料和快照清单保留在 `.artifacts/recovery/commit-resolution-20261102/`。轻企来源及其数据库未修改，测试 API 已退出，未停止无关服务。详情见 [AF-112](../execution/AF-112.md)、[AF-113](../execution/AF-113.md)、[AF-114](../execution/AF-114.md) 与 [AI 知识问答契约](../development/AI_KNOWLEDGE_QA.md)。
 
 ---
 
