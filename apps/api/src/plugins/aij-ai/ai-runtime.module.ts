@@ -19,6 +19,7 @@ import {
   AiProviderConfigurationPort,
   AiProviderRegistry
 } from "./ai-provider";
+import { AiEvaluationService } from "./ai-evaluation.service";
 import { AiEvaluationBudgetService } from "./ai-evaluation-budget.service";
 import { DeepSeekProvider, deepSeekLiveEnabled } from "./deepseek-provider";
 import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offlineKnowledgeTestMode } from "./offline-test-ai-provider";
@@ -29,6 +30,7 @@ import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offl
   providers: [
     AiModelExecutionService,
     AiEvaluationBudgetService,
+    AiEvaluationService,
     AiKnowledgeService,
     AiExecutionTraceService,
     AiTraceQueryService,

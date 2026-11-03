@@ -42,3 +42,7 @@
 - AF-113 的 `/client/knowledge` 通过唯一的 `client-knowledge-api.ts` 消费现有文档管理 API，提供纯文本新增、分页、编辑、停用和恢复；没有文件导入。管理入口按 `workspace.knowledge.manage` 显示，但后端仍负责每次请求的认证、成员关系和权限校验。
 - AF-114 的 `/client/knowledge/questions` 通过唯一问答适配层提交问题并轮询既有异步问答端点。页面展示等待/运行、答案和服务端引用、依据不足拒答及通用失败提示；不显示内部 failure code，不把 `workspaceId` 放进请求体。Workspace 选择仅来自该客户账号的成员列表，服务端仍以认证会话、成员关系和 `workspace.knowledge.query` 重验请求上下文。
 - AF-114 的自动验证只使用 test PostgreSQL、合成 Workspace/文档和仅在 test 环境启用的 `offline-knowledge` Provider；不调用真实 DeepSeek、不发送客户数据、不产生付费请求。浏览器人工验收不由 Web 构建或 API consumer 测试替代。
+
+## 独立评测记录（AF-118）
+
+管理权限可 POST `/api/client/ai/knowledge/evaluations`，参数仅 `questionId/runKey/caseKey`；服务端从当前 Workspace 的真实终态问答生成脱敏快照，禁止客户端声明答案/成绩。GET `/evaluations/:id` 需同空间知识管理权限。七天起点沿用源问题 createdAt；清理失败仍返回通用410。`aij-ai.evaluation-expiry-cleanup` 每小时经既有 AsyncRuntime 清理正文并保留元数据；不改变 Trace/Provider Cost 的留存。

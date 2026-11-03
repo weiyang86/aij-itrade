@@ -5,11 +5,13 @@ import { RequireClientWorkspacePermissions } from "../../client-workspaces/clien
 import { CLIENT_WORKSPACE_PERMISSION } from "../../client-workspaces/client-workspace-permissions";
 import { WorkspaceContextGuard } from "../../client-workspaces/workspace-context.guard";
 import { AiKnowledgeDocumentPageDto, CreateAiKnowledgeDocumentDto, CreateAiKnowledgeQuestionDto, QueryAiKnowledgeDto, UpdateAiKnowledgeDocumentDto } from "./ai-knowledge.dto";
+import { AiEvaluationService } from "./ai-evaluation.service";
+import { CaptureAiEvaluationDto } from "./ai-knowledge.dto";
 import { AiKnowledgeService } from "./ai-knowledge.service";
 
 @Controller("client/ai/knowledge")
 export class AiKnowledgeController {
-  constructor(private readonly knowledge: AiKnowledgeService, private readonly config: ConfigService) {}
+  constructor(private readonly knowledge: AiKnowledgeService, private readonly config: ConfigService, private readonly evaluations: AiEvaluationService) {}
 
   private context(request: ClientRequest) {
     if (!request.client?.id || !request.workspaceContext?.workspaceId) throw new ForbiddenException("Workspace access denied");
@@ -96,4 +98,24 @@ export class AiKnowledgeController {
     const context = this.context(request);
     return this.knowledge.getQuestion(context.memberId, context.workspaceId, id);
   }
+  @Post("evaluations")
+  @HttpCode(200)
+  @RequireClientWorkspacePermissions(CLIENT_WORKSPACE_PERMISSION.knowledgeManage)
+  @UseGuards(WorkspaceContextGuard)
+  @Header("Cache-Control", "private, no-store")
+  captureEvaluation(@Body(new ValidationPipe({ expectedType: CaptureAiEvaluationDto, whitelist: true, forbidNonWhitelisted: true, transform: true })) body: CaptureAiEvaluationDto, @Req() request: ClientRequest) {
+    this.assertSameOrigin(request);
+    const context = this.context(request);
+    return this.evaluations.capture(context.memberId, context.workspaceId, body);
+  }
+
+  @Get("evaluations/:id")
+  @RequireClientWorkspacePermissions(CLIENT_WORKSPACE_PERMISSION.knowledgeManage)
+  @UseGuards(WorkspaceContextGuard)
+  @Header("Cache-Control", "private, no-store")
+  readEvaluation(@Param("id") id: string, @Req() request: ClientRequest) {
+    const context = this.context(request);
+    return this.evaluations.read(context.memberId, context.workspaceId, id);
+  }
+
 }

@@ -950,6 +950,8 @@ model AiKnowledgeQuestion {
   member     MemberUser      @relation("AiKnowledgeQuestionMember", fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   runtimeJob RuntimeJob?     @relation(fields: [runtimeJobId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
+  evaluations AiEvaluationRecord[]
+  @@unique([id, workspaceId], map: "ai_knowledge_question_id_workspace_key")
   @@unique([workspaceId, idempotencyKeyHash], map: "ai_knowledge_question_workspace_idempotency_key")
   @@index([workspaceId, status, createdAt], map: "ai_knowledge_question_workspace_status_created_idx")
   @@index([createdAt], map: "ai_knowledge_question_created_at_idx")
@@ -1283,4 +1285,23 @@ model AiEvaluationBudgetReservation {
   run           AiEvaluationBudgetRun @relation(fields: [runId], references: [id], onDelete: Restrict)
   @@index([runId, status])
   @@map("ai_evaluation_budget_reservation")
+}
+
+// Content snapshots for evaluations have an independent purge marker, never a second Cost owner.
+model AiEvaluationRecord {
+  id              String   @id @default(cuid())
+  projectId       String   @map("project_id")
+  workspaceId     String   @map("workspace_id")
+  questionId      String   @map("question_id")
+  runKey          String   @map("run_key")
+  caseKey         String   @map("case_key")
+  status          String
+  inputText       String?  @map("input_text") @db.Text
+  outputText      String?  @map("output_text") @db.Text
+  contentPurgedAt DateTime? @map("content_purged_at")
+  createdAt       DateTime @default(now()) @map("created_at")
+  question        AiKnowledgeQuestion @relation(fields: [questionId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+  @@unique([workspaceId, runKey, caseKey])
+  @@index([createdAt, contentPurgedAt])
+  @@map("ai_evaluation_record")
 }

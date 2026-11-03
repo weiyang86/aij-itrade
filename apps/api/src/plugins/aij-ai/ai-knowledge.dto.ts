@@ -72,3 +72,14 @@ export class CreateAiKnowledgeQuestionDto {
   @IsNotSupplied()
   workspaceId?: never;
 }
+
+export class CaptureAiEvaluationDto {
+  @IsString() @Matches(/^[a-z0-9]{20,32}$/)
+  questionId!: string;
+  @IsString() @Matches(/^[A-Za-z0-9_-]{1,80}$/)
+  runKey!: string;
+  @IsString() @Matches(/^[A-Za-z0-9_-]{1,80}$/)
+  caseKey!: string;
+  @IsNotSupplied()
+  workspaceId?: never;
+}

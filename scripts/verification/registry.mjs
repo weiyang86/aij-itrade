@@ -5415,3 +5415,19 @@ taskRegistry["AF-117"] = {
     ...taskRegistry["AF-116"].steps.filter(x => ["repository-lint", "workspace-typecheck", "diff-check"].includes(x.id))
   ]
 };
+
+taskRegistry["AF-118"] = {
+  title: "独立 AI 评测内容七天到期与清理",
+  prerequisites: taskRegistry["AF-116"].prerequisites,
+  steps: [
+    ...taskRegistry["AF-116"].steps.filter(x => ["prisma-validate", "prisma-generate", "api-build"].includes(x.id)),
+    { id: "evaluation-retention-http-db", kind: "node-test", timeoutMs: 600000,
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ai-evaluation-retention.test.mjs"],
+      testFiles: ["scripts/verification/ai-evaluation-retention.test.mjs"],
+      files: ["apps/api/src/plugins/aij-ai/ai-evaluation.service.ts", "scripts/verification/ai-evaluation-retention.test.mjs", "scripts/verification/remaining-client-fixture.mjs"],
+      verification: ["Real PostgreSQL/HTTP captures actual terminal question, redacts, isolates tenants, exact seven-day 410, scheduled idempotent content purge with metadata preserved"],
+      effects: { ...databaseEffects, services: ["owned PostgreSQL test:55433", "owned loopback API:port0"] }
+    },
+    ...taskRegistry["AF-116"].steps.filter(x => ["repository-lint", "workspace-typecheck", "diff-check"].includes(x.id))
+  ]
+};
