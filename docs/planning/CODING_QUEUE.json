@@ -11065,9 +11065,19 @@
       "ownerAcceptanceRecordsSha256AtStart": "3f212e89885646861ca9b62751f443be83e7c3066d1ec5401c721059dcc5949d",
       "completedAt": "2026-11-02T15:12:48.176Z",
       "codeVerifiedAt": "2026-11-02T15:12:48.176Z"
+    },
+    {
+      "formalTaskId": "AF-116",
+      "alias": "AF-116",
+      "title": "AI 评测持久化预算预留与硬上限",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "baselineHead": "b391e9443ae802810706e6f6ba2c6d3260ae9739",
+      "report": ".artifacts/verification/AF-116/run-WjeNMK/report.json",
+      "gitCloseout": "COMMIT_AND_PUSH_AFTER_VERIFICATION"
     }
   ],
-  "nextCardCandidate": "AF-116",
+  "nextCardCandidate": "AF-117",
   "nextAuthorizedWork": "remainingDeliveryRun: AF-116 through AF-120, sequential, per-node verify/commit/fast-forward push; final unified owner review.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
@@ -11425,10 +11435,17 @@
         "G19-08": "AF-115"
       },
       "source": "2026-11-02 collision scan found AF-115/G19-08 unused in baseline/current formal assignment maps/history, taskExecutions, docs/execution, verification registry, searchable worktree task-title references, and Git history; assigned only after checks. Current owner authorization is for this one card."
+    },
+    {
+      "batch": "REMAINING-20261104",
+      "assignedAt": "2026-11-03T16:45:02.568279+00:00",
+      "ids": {
+        "AF-116": "AF-116"
+      }
     }
   ],
   "statusUpdatedAt": "2026-11-02T15:12:48.176Z",
-  "updatedAt": "2026-11-03T16:42:40.168658+00:00",
+  "updatedAt": "2026-11-03T16:46:15.157491+00:00",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -11697,8 +11714,9 @@
       {
         "taskId": "AF-116",
         "title": "AI 评测持久化预算预留与硬上限",
-        "status": "AUTHORIZED",
-        "dependsOn": []
+        "status": "CODE_VERIFIED",
+        "dependsOn": [],
+        "report": ".artifacts/verification/AF-116/run-WjeNMK/report.json"
       },
       {
         "taskId": "AF-117",

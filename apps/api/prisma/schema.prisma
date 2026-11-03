@@ -1258,3 +1258,29 @@ model RuntimeIdempotency {
   @@index([status, expiresAt])
   @@map("runtime_idempotency")
 }
+
+// Internal budget estimates only; authoritative Provider Cost remains AiExecutionTrace.
+model AiEvaluationBudgetRun {
+  id           String   @id @default(cuid())
+  projectId    String   @map("project_id")
+  runKey       String   @map("run_key")
+  policyHash   String   @map("policy_hash") @db.Char(64)
+  usedNanos    BigInt   @default(0) @map("used_nanos")
+  createdAt    DateTime @default(now()) @map("created_at")
+  reservations AiEvaluationBudgetReservation[]
+  @@unique([projectId, runKey])
+  @@map("ai_evaluation_budget_run")
+}
+
+model AiEvaluationBudgetReservation {
+  id            String   @id
+  runId         String   @map("run_id")
+  reservedNanos BigInt   @map("reserved_nanos")
+  chargedNanos  BigInt   @map("charged_nanos")
+  status        String   @default("reserved")
+  createdAt     DateTime @default(now()) @map("created_at")
+  settledAt     DateTime? @map("settled_at")
+  run           AiEvaluationBudgetRun @relation(fields: [runId], references: [id], onDelete: Restrict)
+  @@index([runId, status])
+  @@map("ai_evaluation_budget_reservation")
+}

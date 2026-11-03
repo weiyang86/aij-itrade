@@ -5381,3 +5381,20 @@ taskRegistry["AF-114"] = {
     verification: ["队列JSON解析、测试注册与真实文件路径、无冲突标记/尾随空白，并在已批准sidecar index下运行git diff --check"], effects: artifactOnly
   }]
 };
+
+// Remaining delivery nodes use current baselines instead of historical frozen preflights.
+taskRegistry["AF-116"] = {
+  title: "AI 评测持久化预算预留与硬上限",
+  prerequisites: taskRegistry["AF-115"].prerequisites.filter(x => x.id === "test-database-target"),
+  steps: [
+    ...taskRegistry["AF-115"].steps.filter(x => ["prisma-validate", "prisma-generate", "api-build"].includes(x.id)),
+    { id: "evaluation-budget", kind: "node-test", timeoutMs: 600000,
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ai-evaluation-budget.test.mjs"],
+      testFiles: ["scripts/verification/ai-evaluation-budget.test.mjs"],
+      files: ["scripts/verification/ai-evaluation-budget.test.mjs", "apps/api/src/plugins/aij-ai/ai-evaluation-budget.service.ts", "apps/api/prisma/migrations/20261104010000_ai_evaluation_budget/migration.sql"],
+      verification: ["Real isolated PostgreSQL concurrent reservations, CNY10 cap, restart persistence, idempotent settlement and rejection; no external request"],
+      effects: { ...databaseEffects, services: ["owned test PostgreSQL:55433", "owned loopback API:port0"] }
+    },
+    ...taskRegistry["AF-115"].steps.filter(x => ["repository-lint", "workspace-typecheck", "diff-check"].includes(x.id))
+  ]
+};
