@@ -11075,9 +11075,19 @@
       "baselineHead": "b391e9443ae802810706e6f6ba2c6d3260ae9739",
       "report": ".artifacts/verification/AF-116/run-WjeNMK/report.json",
       "gitCloseout": "COMMIT_AND_PUSH_AFTER_VERIFICATION"
+    },
+    {
+      "formalTaskId": "AF-117",
+      "alias": "AF-117",
+      "title": "DeepSeek 服务端适配与默认关闭的真实调用门禁",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "baselineHead": "4d9dbc15ee522250f221bc996d5c20e1a55a4bf0",
+      "report": ".artifacts/verification/AF-117/run-nk3GOF/report.json",
+      "gitCloseout": "COMMIT_AND_PUSH_AFTER_VERIFICATION"
     }
   ],
-  "nextCardCandidate": "AF-117",
+  "nextCardCandidate": "AF-118",
   "nextAuthorizedWork": "remainingDeliveryRun: AF-116 through AF-120, sequential, per-node verify/commit/fast-forward push; final unified owner review.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
@@ -11442,10 +11452,17 @@
       "ids": {
         "AF-116": "AF-116"
       }
+    },
+    {
+      "batch": "REMAINING-20261104",
+      "assignedAt": "2026-11-03T16:48:11.633842+00:00",
+      "ids": {
+        "AF-117": "AF-117"
+      }
     }
   ],
   "statusUpdatedAt": "2026-11-02T15:12:48.176Z",
-  "updatedAt": "2026-11-03T16:46:15.157491+00:00",
+  "updatedAt": "2026-11-03T16:48:49.112661+00:00",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -11721,10 +11738,11 @@
       {
         "taskId": "AF-117",
         "title": "DeepSeek 服务端适配与默认关闭的真实调用门禁",
-        "status": "AUTHORIZED",
+        "status": "CODE_VERIFIED",
         "dependsOn": [
           "AF-116"
-        ]
+        ],
+        "report": ".artifacts/verification/AF-117/run-nk3GOF/report.json"
       },
       {
         "taskId": "AF-118",

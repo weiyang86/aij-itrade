@@ -168,6 +168,7 @@ export class AiModelExecutionService {
       }
 
       const providerRequest: AiProviderRequest = Object.freeze({
+        projectId: prepared.projectId,
         modelCode: prepared.configuration.modelCode,
         capabilityCode: request.capabilityCode,
         payload: request.payload,
@@ -242,7 +243,7 @@ export class AiModelExecutionService {
       modelCode: configuration.modelCode,
       capabilityCode
     });
-    return { configuration, provider };
+    return { projectId, configuration, provider };
   }
 }
 

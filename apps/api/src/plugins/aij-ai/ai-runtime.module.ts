@@ -17,9 +17,10 @@ import {
   AiBudgetAdmissionPort,
   AiCapabilityPolicyPort,
   AiProviderConfigurationPort,
-  AiProviderRegistry,
-  UnconfiguredAiBudgetAdmission
+  AiProviderRegistry
 } from "./ai-provider";
+import { AiEvaluationBudgetService } from "./ai-evaluation-budget.service";
+import { DeepSeekProvider, deepSeekLiveEnabled } from "./deepseek-provider";
 import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offlineKnowledgeTestMode } from "./offline-test-ai-provider";
 
 @Module({
@@ -27,16 +28,17 @@ import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offl
   controllers: [AiTraceQueryController, AiKnowledgeController],
   providers: [
     AiModelExecutionService,
+    AiEvaluationBudgetService,
     AiKnowledgeService,
     AiExecutionTraceService,
     AiTraceQueryService,
-    { provide: AiProviderRegistry, useFactory: (config: ConfigService) => new AiProviderRegistry(
-      offlineKnowledgeTestMode(config) ? [new OfflineKnowledgeTestProvider()] : []
-    ), inject: [ConfigService] },
+    { provide: AiProviderRegistry, useFactory: (config: ConfigService, budget: AiEvaluationBudgetService) => new AiProviderRegistry(
+      offlineKnowledgeTestMode(config) ? [new OfflineKnowledgeTestProvider()] : deepSeekLiveEnabled(config) ? [new DeepSeekProvider(config, budget)] : []
+    ), inject: [ConfigService, AiEvaluationBudgetService] },
     { provide: AiProviderConfigurationPort, useClass: ScopedAiProviderConfiguration },
     { provide: AiCapabilityPolicyPort, useClass: ScopedAiCapabilityPolicy },
-    { provide: AiBudgetAdmissionPort, useFactory: (config: ConfigService) => offlineKnowledgeTestMode(config)
-      ? new OfflineKnowledgeTestBudgetAdmission() : new UnconfiguredAiBudgetAdmission(), inject: [ConfigService] }
+    { provide: AiBudgetAdmissionPort, useFactory: (config: ConfigService, budget: AiEvaluationBudgetService) => offlineKnowledgeTestMode(config)
+      ? new OfflineKnowledgeTestBudgetAdmission() : budget, inject: [ConfigService, AiEvaluationBudgetService] }
   ],
   exports: [AiModelExecutionService, AiKnowledgeService, AiProviderRegistry, AiProviderConfigurationPort, AiCapabilityPolicyPort, AiBudgetAdmissionPort]
 })

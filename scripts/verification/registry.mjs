@@ -5398,3 +5398,20 @@ taskRegistry["AF-116"] = {
     ...taskRegistry["AF-115"].steps.filter(x => ["repository-lint", "workspace-typecheck", "diff-check"].includes(x.id))
   ]
 };
+
+taskRegistry["AF-117"] = {
+  title: "DeepSeek 服务端适配与默认关闭的真实调用门禁",
+  prerequisites: taskRegistry["AF-116"].prerequisites,
+  steps: [
+    ...taskRegistry["AF-116"].steps.filter(x => ["api-build"].includes(x.id)),
+    { id: "deepseek-offline-http", kind: "node-test", timeoutMs: 120000,
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/deepseek-provider.test.mjs"],
+      testFiles: ["scripts/verification/deepseek-provider.test.mjs"],
+      files: ["apps/api/src/plugins/aij-ai/deepseek-provider.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "scripts/verification/deepseek-provider.test.mjs"],
+      verification: ["Real loopback HTTP: gated and masked payload, fixed endpoint, token receipts, errors/redirects/truncation/abort; no real provider call"],
+      effects: { ...artifactOnly, services: ["owned loopback HTTP fixture:port0"] }
+    },
+    taskRegistry["AF-116"].steps.find(x => x.id === "evaluation-budget"),
+    ...taskRegistry["AF-116"].steps.filter(x => ["repository-lint", "workspace-typecheck", "diff-check"].includes(x.id))
+  ]
+};

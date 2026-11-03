@@ -15,6 +15,7 @@ export type AiProviderRequest = Readonly<{
   modelCode: string;
   capabilityCode: AiCapabilityCode;
   payload: Readonly<Record<string, unknown>>;
+  projectId?: string;
   traceId?: string;
   correlationId?: string;
   signal?: AbortSignal;
