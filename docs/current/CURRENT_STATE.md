@@ -1,3 +1,9 @@
+## 2026-11-04 最新交付入口
+
+AF-116～AF-120 五节点已完成代码验证，按节点提交推送，等待负责人一次性统一 review。[统一汇报材料](../review/REMAINING_DELIVERY_REVIEW_20261104.md)包含成果、验证、提交索引和外部待决项。预算门禁、DeepSeek适配、独立评测留存、文本文件导入和集成收尾已实现；真实DeepSeek调用未执行，仍保持先前上游确认及本机配置门禁。下方历史HEAD、未提交记录和估时不代表当前状态。
+
+---
+
 # 当前执行状态（2026-11-02 G19-08 / AF-115）
 
 ## G19 客户问答 7 天到期与内容清理已代码校验通过；负责人验收待执行
@@ -66,7 +72,7 @@ AF-106 代码验证已完成，当前卡差异已在以 HEAD 为基线的隔离�
 
 当前分支 `dev`，AF-105 开工 HEAD 与 `origin/dev` 回读均为 `caf605b1ba5cbc93912830801d1b6348fa19b332`。最终 `pnpm run verify:task -- AF-105` exit 0（报告 `.artifacts/verification/AF-105/run-kEmT0v/report.json`）：真实 HTTP/PostgreSQL 8/8、AF-104 回归 7/7、契约测试 2/2，Prisma validate/generate、API build、lint、typecheck、差异检查均通过。payment callback 仅保存摘要/引用并审计拒绝状态；没有真实 Provider 或资金调用。
 
-AF-105 已以隔离索引提交并推送至 `128b2cb4dd6ff73ad289fef92c2f020b0edfd5d1`；远端回读一致。负责人统一验收/接收仍为 `PENDING_UNIFIED_OWNER_CHECK`。普通 `.git/index` 原始暂存状态没有精确恢复，SHA-256 仍为 `b570af5b12959aad559d3b068cdb6824536856328c20361d130055cef964ca2f`；后续 Git 操作继续使用独立临时索引，不修改普通索引。开工基线和继承差异清单见 [.artifacts/continuous/2026-11-01-to-G19/AF-105-baseline.json](../.artifacts/continuous/2026-11-01-to-G19/AF-105-baseline.json)。AF-025-A 及既有负责人验收状态保持原样。下一张冻结队列卡为 G18-04，正式编号、owner 和依赖须在开工前核验。
+AF-105 已以隔离索引提交并推送至 `128b2cb4dd6ff73ad289fef92c2f020b0edfd5d1`；远端回读一致。负责人统一验收/接收仍为 `PENDING_UNIFIED_OWNER_CHECK`。普通 `.git/index` 原始暂存状态没有精确恢复，SHA-256 仍为 `b570af5b12959aad559d3b068cdb6824536856328c20361d130055cef964ca2f`；后续 Git 操作继续使用独立临时索引，不修改普通索引。开工基线和继承差异清单见 [.artifacts/continuous/2026-11-01-to-G19/AF-105-baseline.json](../../.artifacts/continuous/2026-11-01-to-G19/AF-105-baseline.json)。AF-025-A 及既有负责人验收状态保持原样。下一张冻结队列卡为 G18-04，正式编号、owner 和依赖须在开工前核验。
 
 ## AF-104 支付请求/查询 API 代码校验、提交和推送完成；负责人验收待执行
 

@@ -5449,3 +5449,28 @@ taskRegistry["AF-119"] = {
     ...taskRegistry["AF-116"].steps.filter(x => ["repository-lint", "workspace-typecheck", "diff-check"].includes(x.id))
   ]
 };
+
+taskRegistry["AF-120"] = {
+  title: "剩余能力集成验证与统一 Review 材料",
+  prerequisites: taskRegistry["AF-116"].prerequisites,
+  steps: [
+    ...taskRegistry["AF-116"].steps.filter(x => ["prisma-validate", "prisma-generate", "api-build"].includes(x.id)),
+    { id: "repository-default-tests", kind: "check", timeoutMs: 600000, command: ["pnpm", "test"], files: ["scripts/test/runtime-environment.test.mjs", "apps/api/test/assembly.test.ts", "scripts/run-app.mjs", "scripts/plugin-launch-policy.mjs"], verification: ["Current default tests and real Nest assembly, registered plugin launch allowlist replaces stale F01 blanket denial"], effects: { ...artifactOnly, services: ["owned process health API:port0"] } },
+    ...["ai-evaluation-budget", "deepseek-provider", "ai-evaluation-retention", "ai-knowledge-import", "remaining-delivery.integration", "g19-question-retention-http-db", "g19-knowledge-evaluation-http-db"].map(name => ({
+      id: "regression-" + name.replaceAll(".", "-"), kind: "node-test", timeoutMs: 900000,
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/" + name + ".test.mjs"],
+      testFiles: ["scripts/verification/" + name + ".test.mjs"],
+      files: ["scripts/verification/" + name + ".test.mjs", "scripts/verification/remaining-client-fixture.mjs", "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/api/src/plugins/aij-ai/ai-runtime.module.ts", "apps/api/src/plugins/aij-ai/ai-evaluation-budget.service.ts", "apps/api/src/plugins/aij-ai/deepseek-provider.ts", "apps/api/src/plugins/aij-ai/ai-evaluation.service.ts"],
+      verification: ["Sequential registered regression: real isolated PostgreSQL/HTTP/runtime; new nodes and existing seven-day question/20-case evaluation; no paid call"],
+      effects: { ...databaseEffects, services: ["owned isolated PostgreSQL test:55433", "owned loopback API/provider:port0"] }
+    })),
+    { id: "base-source-pack-consumer", kind: "node-test", timeoutMs: 600000,
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/base-consumer-pack.test.mjs"],
+      testFiles: ["scripts/verification/base-consumer-pack.test.mjs"], files: ["scripts/distribution/pack-aij-base.mjs", "scripts/plugin-launch-policy.mjs", "scripts/verification/base-consumer-pack.test.mjs"],
+      verification: ["Current private @aij/base source tarball, offline install and materialized source; no publish"], effects: { ...artifactOnly, writes: [".artifacts/"] }
+    },
+    { id: "packed-sdk-consumer", kind: "node-test", timeoutMs: 600000, command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/package-pack-smoke.test.mjs"], testFiles: ["scripts/verification/package-pack-smoke.test.mjs"], files: ["packages/sdk/src/index.ts", "scripts/verification/package-pack-smoke.test.mjs"], verification: ["Actual private tarball packs and offline install; ESM/CJS/declaration consumers including rebuilt SDK"], effects: { ...artifactOnly, writes: [".artifacts/", "packages/sdk/dist/"] } },
+    { id: "web-build", kind: "check", timeoutMs: 600000, command: [process.execPath, "scripts/verification/web-build-isolated.mjs", "AF-120"], files: ["apps/web/app/components/client-knowledge-manager.tsx", "scripts/verification/web-build-isolated.mjs"], verification: ["Final production Web build"], effects: { ...artifactOnly, writes: ["apps/web/.next-af120/"] } },
+    ...taskRegistry["AF-116"].steps.filter(x => ["repository-lint", "workspace-typecheck", "diff-check"].includes(x.id))
+  ]
+};

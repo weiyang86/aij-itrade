@@ -56,11 +56,11 @@ test("environment root is fixed to the new workspace independently of app cwd", 
   assert.equal(child.stdout, environment.repositoryRoot);
 });
 
-test("nonempty plugin settings reject the real launcher before it binds a port", () => {
+test("unknown plugin settings reject the real launcher before it binds a port", () => {
   const child = spawnSync(process.execPath, ["scripts/run-app.mjs", "api", "start"], {
     cwd: environment.repositoryRoot,
-    env: { ...process.env, ENABLED_PLUGINS: "aij-ai" }, encoding: "utf8"
+    env: { ...process.env, ENABLED_PLUGINS: "unknown-plugin" }, encoding: "utf8"
   });
   assert.notEqual(child.status, 0);
-  assert.match(child.stderr, /No plugins have been migrated in F01/);
+  assert.match(child.stderr, /not in the registered launch allowlist/);
 });

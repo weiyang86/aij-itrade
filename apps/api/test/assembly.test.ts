@@ -4,10 +4,11 @@ import type { AddressInfo } from "node:net";
 import { createApplication } from "../src/bootstrap";
 import { resolvePluginModules } from "../src/plugin-runtime/plugin-runtime.module";
 
-test("the compile-time plugin allowlist is empty and rejects unmigrated modules", () => {
+test("plugins are opt-in, migrated modules resolve and unknown modules reject", () => {
   assert.deepEqual(resolvePluginModules([]), []);
-  for (const code of ["aij-ai", "aij-payment", "qingqi-app", "company-ops", "unknown-plugin"]) {
-    assert.throws(() => resolvePluginModules([code]), /not in the migrated backend allowlist/);
+  for (const code of ["aij-ai", "aij-notification", "aij-payment"]) assert.equal(resolvePluginModules([code]).length, 1);
+  for (const code of ["qingqi-app", "company-ops", "unknown-plugin"]) {
+    assert.throws(() => resolvePluginModules([code]), /not in the registered backend allowlist/);
   }
 });
 

@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import environment from "./runtime-environment.cjs";
+import { assertLaunchPlugins } from "./plugin-launch-policy.mjs";
 import { assertPortAvailable } from "./port-availability.mjs";
 
 const [application, command] = process.argv.slice(2);
@@ -11,9 +12,7 @@ if (!["api", "web"].includes(application) || !["dev", "start", "build"].includes
 const values = environment.readApplicationEnvironment();
 const runtime = environment.resolveRuntimeEnvironment(values);
 environment.assertRuntimeCapabilities(runtime);
-if (runtime.enabledPlugins.length) {
-  throw new Error("No plugins have been migrated in F01; ENABLED_PLUGINS must be empty");
-}
+assertLaunchPlugins(runtime.enabledPlugins);
 // The source checkout owns the application code; a generated project root owns
 // its storage and local configuration. Keep those two roots independent.
 const workingDirectory = resolve(environment.repositoryRoot, "apps", application);

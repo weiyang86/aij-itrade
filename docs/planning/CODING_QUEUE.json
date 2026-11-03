@@ -688,28 +688,28 @@
     "PARTIALLY_ACCEPTED"
   ],
   "nextAfterAuthorizedBatches": "G19-08/AF-115 is the only currently authorized card; NEXT-19A/B owner checks remain pending. Stop after this card; no subsequent G19 work authorized.",
-  "status": "NEXT_19C_CODE_VERIFIED_OWNER_CHECK_PENDING",
+  "status": "REMAINING_DELIVERY_CODE_VERIFIED_OWNER_REVIEW_PENDING",
   "activeRun": {
-    "batch": "NEXT-19C",
+    "batch": "REMAINING-20261104",
     "authorizedCards": [
-      "G19-08/AF-115"
+      "AF-116",
+      "AF-117",
+      "AF-118",
+      "AF-119",
+      "AF-120"
     ],
     "currentCard": null,
-    "startedAt": "2026-11-02T14:47:01.314Z",
-    "writer": "Codex",
-    "status": "OWNER_CHECK_PENDING",
-    "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
-    "authorizationSource": "负责人当前消息：批准仅执行候选卡 G19 客户问答 7 天到期与内容清理；NEXT-19A/B 负责人验收继续待执行；全部 query/answer/citations 按 createdAt+7 days 清理；过期 API 通用410，保留无正文状态记录；DeepSeek 上游 3B 确认前无真实 Provider 请求；本卡完全离线，不接续预算门禁或 Provider 卡。",
-    "maxCards": 1,
-    "maxEffectiveEngineeringHoursPerBatch": 4,
-    "maxEffectiveEngineeringHoursPerCard": 4,
-    "scope": "One authorized retention and cleanup card only; no budget gate/provider/file import.",
     "completed": [
-      "G19-08/AF-115 CODE_VERIFIED"
+      "AF-116",
+      "AF-117",
+      "AF-118",
+      "AF-119",
+      "AF-120"
     ],
-    "completion": "NEXT-19C G19-08/AF-115 code verification completed; stop. No budget gate or Provider work authorized.",
-    "gitCloseout": "NOT_COMMITTED_SAFE_ISOLATION_FAILED",
-    "gitCloseoutReason": "Inherited modifications already existed in CODING_QUEUE.json, G19_REMAINING_IMPLEMENTATION.md and REMAINING_TASK_PROMPTS.md. AF-115-only patch application to HEAD failed context checks for the queue and G19 plan; three-way candidates had 3 and 2 conflicts. No complete card commit could be isolated without inheriting those changes."
+    "status": "OWNER_CHECK_PENDING",
+    "writer": "Codex",
+    "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+    "completion": "All five nodes code verified; final node containing commit/push is the delivery boundary; no new background executor."
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -717,7 +717,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": "REMAINING-20261104",
+  "recommendedNextBatch": null,
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -1299,6 +1299,32 @@
         "note": "Aggregate workspace closeout requested after per-card isolation proved unsafe. This is not three separate card commits. Ignored .next-af* build outputs were excluded. Owner acceptance remains pending."
       },
       "stopReason": "All three authorized NEXT-19B cards CODE_VERIFIED; stop before any further G19 work."
+    },
+    {
+      "archivedAt": "2026-11-04",
+      "source": "remaining delivery replaces stale activeRun, original snapshot retained",
+      "activeRun": {
+        "batch": "NEXT-19C",
+        "authorizedCards": [
+          "G19-08/AF-115"
+        ],
+        "currentCard": null,
+        "startedAt": "2026-11-02T14:47:01.314Z",
+        "writer": "Codex",
+        "status": "OWNER_CHECK_PENDING",
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "authorizationSource": "负责人当前消息：批准仅执行候选卡 G19 客户问答 7 天到期与内容清理；NEXT-19A/B 负责人验收继续待执行；全部 query/answer/citations 按 createdAt+7 days 清理；过期 API 通用410，保留无正文状态记录；DeepSeek 上游 3B 确认前无真实 Provider 请求；本卡完全离线，不接续预算门禁或 Provider 卡。",
+        "maxCards": 1,
+        "maxEffectiveEngineeringHoursPerBatch": 4,
+        "maxEffectiveEngineeringHoursPerCard": 4,
+        "scope": "One authorized retention and cleanup card only; no budget gate/provider/file import.",
+        "completed": [
+          "G19-08/AF-115 CODE_VERIFIED"
+        ],
+        "completion": "NEXT-19C G19-08/AF-115 code verification completed; stop. No budget gate or Provider work authorized.",
+        "gitCloseout": "NOT_COMMITTED_SAFE_ISOLATION_FAILED",
+        "gitCloseoutReason": "Inherited modifications already existed in CODING_QUEUE.json, G19_REMAINING_IMPLEMENTATION.md and REMAINING_TASK_PROMPTS.md. AF-115-only patch application to HEAD failed context checks for the queue and G19 plan; three-way candidates had 3 and 2 conflicts. No complete card commit could be isolated without inheriting those changes."
+      }
     }
   ],
   "remainingBacklog": {
@@ -11074,7 +11100,8 @@
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "baselineHead": "b391e9443ae802810706e6f6ba2c6d3260ae9739",
       "report": ".artifacts/verification/AF-116/run-WjeNMK/report.json",
-      "gitCloseout": "COMMIT_AND_PUSH_AFTER_VERIFICATION"
+      "gitCloseout": "COMMITTED_AND_PUSHED_REMOTE_READBACK_MATCHED",
+      "commit": "4d9dbc15ee522250f221bc996d5c20e1a55a4bf0"
     },
     {
       "formalTaskId": "AF-117",
@@ -11084,7 +11111,8 @@
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "baselineHead": "4d9dbc15ee522250f221bc996d5c20e1a55a4bf0",
       "report": ".artifacts/verification/AF-117/run-nk3GOF/report.json",
-      "gitCloseout": "COMMIT_AND_PUSH_AFTER_VERIFICATION"
+      "gitCloseout": "COMMITTED_AND_PUSHED_REMOTE_READBACK_MATCHED",
+      "commit": "f863c2d8bfeac59217636f56ab6a1259924b3521"
     },
     {
       "formalTaskId": "AF-118",
@@ -11094,7 +11122,8 @@
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "baselineHead": "f863c2d8bfeac59217636f56ab6a1259924b3521",
       "report": ".artifacts/verification/AF-118/run-YHQgqR/report.json",
-      "gitCloseout": "COMMIT_AND_PUSH_AFTER_VERIFICATION"
+      "gitCloseout": "COMMITTED_AND_PUSHED_REMOTE_READBACK_MATCHED",
+      "commit": "08aa14e596c99b84d71eeda93f4945f7053ab216"
     },
     {
       "formalTaskId": "AF-119",
@@ -11104,11 +11133,22 @@
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
       "baselineHead": "08aa14e596c99b84d71eeda93f4945f7053ab216",
       "report": ".artifacts/verification/AF-119/run-coa2Cz/report.json",
-      "gitCloseout": "COMMIT_AND_PUSH_AFTER_VERIFICATION"
+      "gitCloseout": "COMMITTED_AND_PUSHED_REMOTE_READBACK_MATCHED",
+      "commit": "b1e0ad877537cf2a09e9046452299f6d51209b68"
+    },
+    {
+      "formalTaskId": "AF-120",
+      "alias": "AF-120",
+      "title": "剩余能力集成验证与统一 Review 材料",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "baselineHead": "b1e0ad877537cf2a09e9046452299f6d51209b68",
+      "report": ".artifacts/verification/AF-120/run-WOnxza/report.json",
+      "gitCloseout": "CONTAINING_DELIVERY_COMMIT; REMOTE_READBACK_RECEIPT_IS_LOCAL_ARTIFACT"
     }
   ],
-  "nextCardCandidate": "AF-120",
-  "nextAuthorizedWork": "remainingDeliveryRun: AF-116 through AF-120, sequential, per-node verify/commit/fast-forward push; final unified owner review.",
+  "nextCardCandidate": null,
+  "nextAuthorizedWork": "Review docs/review/REMAINING_DELIVERY_REVIEW_20261104.md. No automatic paid Provider call, production deployment or public publication.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -11493,10 +11533,17 @@
       "ids": {
         "AF-119": "AF-119"
       }
+    },
+    {
+      "batch": "REMAINING-20261104",
+      "assignedAt": "2026-11-03T17:08:52.326687+00:00",
+      "ids": {
+        "AF-120": "AF-120"
+      }
     }
   ],
   "statusUpdatedAt": "2026-11-02T15:12:48.176Z",
-  "updatedAt": "2026-11-03T16:59:11.124252+00:00",
+  "updatedAt": "2026-11-03T17:15:34.818082+00:00",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -11521,7 +11568,7 @@
     "gitCloseoutPending": [],
     "currentAuthorization": "负责人当前消息仅授权 NEXT-19B 的 G19-05..07/AF-112..114；全部代码校验后停止。无下一批授权。"
   },
-  "recommendedNextBatchStatus": "OWNER_CHECK_PENDING_NO_NEXT_G19_CARD_AUTHORIZED",
+  "recommendedNextBatchStatus": "UNIFIED_OWNER_REVIEW_PENDING_EXTERNAL_LIVE_GATED",
   "queueReconciliationHistory": [
     {
       "reconciledAt": "2026-11-01T14:40:48.419Z",
@@ -11767,7 +11814,9 @@
         "title": "AI 评测持久化预算预留与硬上限",
         "status": "CODE_VERIFIED",
         "dependsOn": [],
-        "report": ".artifacts/verification/AF-116/run-WjeNMK/report.json"
+        "report": ".artifacts/verification/AF-116/run-WjeNMK/report.json",
+        "commit": "4d9dbc15ee522250f221bc996d5c20e1a55a4bf0",
+        "gitCloseout": "COMMITTED_AND_PUSHED_REMOTE_READBACK_MATCHED"
       },
       {
         "taskId": "AF-117",
@@ -11776,7 +11825,9 @@
         "dependsOn": [
           "AF-116"
         ],
-        "report": ".artifacts/verification/AF-117/run-nk3GOF/report.json"
+        "report": ".artifacts/verification/AF-117/run-nk3GOF/report.json",
+        "commit": "f863c2d8bfeac59217636f56ab6a1259924b3521",
+        "gitCloseout": "COMMITTED_AND_PUSHED_REMOTE_READBACK_MATCHED"
       },
       {
         "taskId": "AF-118",
@@ -11785,7 +11836,9 @@
         "dependsOn": [
           "AF-117"
         ],
-        "report": ".artifacts/verification/AF-118/run-YHQgqR/report.json"
+        "report": ".artifacts/verification/AF-118/run-YHQgqR/report.json",
+        "commit": "08aa14e596c99b84d71eeda93f4945f7053ab216",
+        "gitCloseout": "COMMITTED_AND_PUSHED_REMOTE_READBACK_MATCHED"
       },
       {
         "taskId": "AF-119",
@@ -11794,17 +11847,26 @@
         "dependsOn": [
           "AF-118"
         ],
-        "report": ".artifacts/verification/AF-119/run-coa2Cz/report.json"
+        "report": ".artifacts/verification/AF-119/run-coa2Cz/report.json",
+        "commit": "b1e0ad877537cf2a09e9046452299f6d51209b68",
+        "gitCloseout": "COMMITTED_AND_PUSHED_REMOTE_READBACK_MATCHED"
       },
       {
         "taskId": "AF-120",
         "title": "剩余能力集成验证与统一 Review 材料",
-        "status": "AUTHORIZED",
+        "status": "CODE_VERIFIED",
         "dependsOn": [
           "AF-119"
-        ]
+        ],
+        "report": ".artifacts/verification/AF-120/run-WOnxza/report.json"
       }
     ],
-    "release": "Private source delivery only; license/public publication/production deployment require owner decisions"
+    "release": "Private source delivery only; license/public publication/production deployment require owner decisions",
+    "status": "CODE_VERIFIED_OWNER_REVIEW_PENDING",
+    "finalReview": "docs/review/REMAINING_DELIVERY_REVIEW_20261104.md",
+    "evidenceSummary": "docs/review/REMAINING_DELIVERY_VERIFICATION_20261104.json",
+    "ownerAcceptanceRecordsUnchanged": true,
+    "externalCallsPerformed": false,
+    "publicReleasePerformed": false
   }
 }

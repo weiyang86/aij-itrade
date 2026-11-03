@@ -169,6 +169,8 @@ test("rejects mismatched registration keys and duplicate module owners", () => {
 test("production API runtime defaults to no plugins and rejects unknown configured codes", () => {
   assert.deepEqual(resolvePluginModules([]), []);
   assert.deepEqual(PluginRuntimeModule.forRoot([]).imports, []);
-  assert.throws(() => resolvePluginModules(["aij-ai"]), /not in the registered backend allowlist/);
-  assert.throws(() => PluginRuntimeModule.forRoot(["aij-ai"]), /not in the registered backend allowlist/);
+  assert.equal(resolvePluginModules(["aij-ai"]).length, 1);
+  assert.throws(() => resolvePluginModules(["unknown-plugin"]), /not in the registered backend allowlist/);
+  assert.equal(PluginRuntimeModule.forRoot(["aij-ai"]).imports.length, 1);
+  assert.throws(() => PluginRuntimeModule.forRoot(["unknown-plugin"]), /not in the registered backend allowlist/);
 });

@@ -1,3 +1,9 @@
+## 2026-11-04 最新交付入口
+
+AF-116～AF-120 五节点已完成代码验证，按节点提交推送，等待负责人一次性统一 review。[统一汇报材料](docs/review/REMAINING_DELIVERY_REVIEW_20261104.md)包含成果、验证、提交索引和外部待决项。预算门禁、DeepSeek适配、独立评测留存、文本文件导入和集成收尾已实现；真实DeepSeek调用未执行，仍保持先前上游确认及本机配置门禁。下方历史HEAD、未提交记录和估时不代表当前状态。
+
+---
+
 # AIJ Foundation
 
 2026-11-01 NEXT-18A：G18-01/AF-103「支付 Provider contract 与订单/尝试/交易状态 owner 明确」已代码校验通过，按队列标题提交/快进推送后由执行记录回填 SHA。aij-payment 默认无 Provider；本卡只增加离线可测 contract/state policy，不加支付 API、Schema/迁移或商户配置，不执行任何真实支付。业务方继续持有应付身份、价格和币种，aij-payment 是支付 ledger 唯一状态 owner，Provider 不写状态；负责人验收仍待统一执行。下一卡 G18-02 需依赖本卡代码校验和 Git closeout。详见[CURRENT_STATE](docs/current/CURRENT_STATE.md)、[AF-103](docs/execution/AF-103.md)、[Payment Provider contract](docs/development/PAYMENT_PROVIDER_CONTRACT.md)及[队列](docs/planning/CODING_QUEUE.json)。
