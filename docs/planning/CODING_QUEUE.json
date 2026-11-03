@@ -11884,12 +11884,14 @@
         "status": "CODE_VERIFIED",
         "dependsOn": [],
         "estimateHours": 3,
-        "report": ".artifacts/verification/AF-121/run-KBECjI/report.json"
+        "report": ".artifacts/verification/AF-121/run-KBECjI/report.json",
+        "commit": "641c721426a9b23b0e11cc6de8a0edd875268ed3",
+        "gitCloseout": "PUSHED_REMOTE_READBACK_MATCHED"
       },
       {
         "taskId": "AF-122",
         "title": "通用 AI 厂商模型与 Agent Skill 配置中心",
-        "status": "PLANNED",
+        "status": "IN_PROGRESS",
         "dependsOn": [
           "AF-121"
         ],

@@ -5490,3 +5490,13 @@ taskRegistry['AF-121'] = {
   ...taskRegistry['AF-116'].steps.filter(x=>['repository-lint','workspace-typecheck','diff-check'].includes(x.id))
  ]
 };
+
+taskRegistry['AF-122'] = {
+ title:'通用 AI 厂商模型与 Agent Skill 配置中心', prerequisites:taskRegistry['AF-116'].prerequisites,
+ steps:[
+  {id:'contracts-build',kind:'check',command:['pnpm','--filter','@aij/contracts','build'],files:['packages/contracts/src/index.ts'],verification:['Build shared general AI contracts'],effects:artifactOnly},
+  ...taskRegistry['AF-121'].steps.filter(x=>x.id==='api-build'),
+  {id:'ai-center-config',kind:'node-test',timeoutMs:600000,command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/verification/ai-center-configuration.test.mjs'],testFiles:['scripts/verification/ai-center-configuration.test.mjs'],files:['scripts/verification/ai-center-configuration.test.mjs','apps/api/src/plugins/aij-ai/ai-center-policy.ts','apps/api/src/plugins/aij-ai/ai-center-configuration.service.ts'],verification:['Real isolated PostgreSQL/HTTP: two providers/models, Skill binding and revisions, missing links, forbidden endpoint/ref, disabled dependencies, anonymous denial and audit redaction'],effects:{...databaseEffects,services:['owned PostgreSQL:55433','owned loopback API:port0']}},
+  ...taskRegistry['AF-121'].steps.filter(x=>['repository-lint','workspace-typecheck','diff-check'].includes(x.id))
+ ]
+};

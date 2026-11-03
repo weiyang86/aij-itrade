@@ -5,11 +5,11 @@ import { join } from "node:path";
 import { createAcceptance, migrate } from "../database/migration.mjs";
 import { clientEnvironment, prepareClientFixture } from "./client-auth-fixture.mjs";
 const require=createRequire(join(process.cwd(),'apps/api/package.json'));
-export async function createRemainingClientFixture(task) {
+export async function createRemainingClientFixture(task, options = {}) {
   const lease=await createAcceptance('test',task);
   assert.equal((await migrate({mode:'test',action:'deploy',acceptanceId:lease.id})).exitCode,0);
   assert.equal((await migrate({mode:'test',action:'status',acceptanceId:lease.id})).exitCode,0);
-  const fixture=await prepareClientFixture(lease.id,task);
+  const fixture=await prepareClientFixture(lease.id,task,options);
   const secrets=JSON.parse(await readFile(fixture.accounts[0].initialPasswordFile,'utf8'));
   const previous={...process.env};for(const key of Object.keys(process.env))delete process.env[key];
   Object.assign(process.env,clientEnvironment(lease.id,task),{ASYNC_RUNTIME_ENABLED:'false',ENABLED_PLUGINS:'aij-ai',AIJ_TEST_AI_PROVIDER_MODE:'offline-knowledge'});
@@ -17,8 +17,8 @@ export async function createRemainingClientFixture(task) {
   const {PrismaService}=require('../../apps/api/dist/prisma/prisma.service.js');
   const app=await createApplication();await app.listen(0,'127.0.0.1');
   const baseUrl=`http://127.0.0.1:${app.getHttpServer().address().port}/api`;
-  const request=async(method,path,{cookie,workspaceId,body,form,status=200,origin=process.env.WEB_URL}={})=>{
-    const response=await fetch(baseUrl+'/'+path,{method,headers:{connection:'close',...(cookie?{cookie}:{}),...(workspaceId?{'x-aij-workspace-id':workspaceId}:{}),...(origin?{origin}:{}),...(body===undefined?{}:{'content-type':'application/json'})},body:form??(body===undefined?undefined:JSON.stringify(body)),signal:AbortSignal.timeout(15000)});
+  const request=async(method,path,{token,cookie,workspaceId,body,form,status=200,origin=process.env.WEB_URL}={})=>{
+    const response=await fetch(baseUrl+'/'+path,{method,headers:{connection:'close',...(token?{authorization:'Bearer '+token}:{}),...(cookie?{cookie}:{}),...(workspaceId?{'x-aij-workspace-id':workspaceId}:{}),...(origin?{origin}:{}),...(body===undefined?{}:{'content-type':'application/json'})},body:form??(body===undefined?undefined:JSON.stringify(body)),signal:AbortSignal.timeout(15000)});
     const text=await response.text();assert.equal(response.status,status,`${method} ${path}: ${text}`);return{text,response,data:text?JSON.parse(text).data:null};
   };
   const cookies=[];const workspaces=[];
@@ -29,5 +29,5 @@ export async function createRemainingClientFixture(task) {
   }
   const prisma=app.get(PrismaService);const project=await prisma.projectProfile.findFirstOrThrow();
   await prisma.pluginInstallation.upsert({where:{projectId_pluginCode:{projectId:project.id,pluginCode:'aij-ai'}},create:{projectId:project.id,pluginCode:'aij-ai',version:'0.1.0',owner:'@aij/api',status:'enabled',installedAt:new Date(),enabledAt:new Date()},update:{status:'enabled'}});
-  return{app,prisma,project,lease,accounts:fixture.accounts,cookies,workspaces,request,baseUrl,requireApi:file=>require(join(process.cwd(),'apps/api/dist',file)),close:async()=>{await app.close();for(const key of Object.keys(process.env))delete process.env[key];Object.assign(process.env,previous);}};
+  return{app,prisma,project,lease,seed:fixture.seed,accounts:fixture.accounts,cookies,workspaces,request,baseUrl,requireApi:file=>require(join(process.cwd(),'apps/api/dist',file)),close:async()=>{await app.close();for(const key of Object.keys(process.env))delete process.env[key];Object.assign(process.env,previous);}};
 }

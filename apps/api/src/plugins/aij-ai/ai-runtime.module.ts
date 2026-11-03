@@ -1,3 +1,5 @@
+import { AiCenterAdminController } from "./ai-center-admin.controller";
+import { AiCenterConfigurationService } from "./ai-center-configuration.service";
 import { Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AsyncRuntimeModule } from "../../async-runtime/async-runtime.module";
@@ -26,8 +28,9 @@ import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offl
 
 @Module({
   imports: [AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule, RbacModule, ClientAuthModule, ClientWorkspacesModule],
-  controllers: [AiTraceQueryController, AiKnowledgeController],
+  controllers: [AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
   providers: [
+    AiCenterConfigurationService,
     AiModelExecutionService,
     AiEvaluationBudgetService,
     AiEvaluationService,
