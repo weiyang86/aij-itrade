@@ -1,3 +1,15 @@
+# 当前执行状态（2026-11-02 G19-08 / AF-115）
+
+## G19 客户问答 7 天到期与内容清理已代码校验通过；负责人验收待执行
+
+G19-08/AF-115 已完成注册校验：`pnpm run verify:task -- AF-115` exit 0，报告 `.artifacts/verification/AF-115/run-EEhbKJ/report.json`。真实隔离 PostgreSQL `aij_foundation_af115_test_78812b3d440f1177`（test host `127.0.0.1:55433`）和临时本机 HTTP `http://127.0.0.1:59190` 覆盖期限内读取、精确七日边界/历史过期和幂等重放的通用 410、匿名/跨 Workspace 拒绝、清理失败 fail-closed、AsyncRuntime 调度与执行、重复清理无副作用、状态及 RuntimeJob 关联保留。集成测试 6/6；Prisma validate/generate、API build、lint、typecheck 和 diff-check 通过。测试服务已退出；本卡未启停固定宿主 3655/3656。
+
+所有现有及新建 `AiKnowledgeQuestion.query/answer/citations` 按 `createdAt + 7 days` 到期。读取不依赖异步清理成功；清理只移除正文、保留状态和运行时关联。API 的通用 410 经共享认证异常过滤器映射为 `Resource expired`，不回显问答正文或内部异常。Schema 新增 `content_purged_at` 和过期扫描索引；只对本卡新建的隔离 test 验收库执行迁移。未调用 DeepSeek 或其他 Provider；没有真实客户数据、文件导入或付费请求。
+
+AF-115 负责人验收/接收为 `PENDING_UNIFIED_OWNER_CHECK`。NEXT-19A、NEXT-19B 状态保持待验，未从本卡代码校验推断验收或接收；G19 预算门禁和 Provider 卡未授权、不启动。AF-115 执行细节和失败修复轨迹见 [执行记录](../execution/AF-115.md)；契约见 [AI 知识问答](../development/AI_KNOWLEDGE_QA.md)。本卡未提交/未推送：队列和 G19 规划文件在基线已含继承差异，隔离索引应用 AF-115-only patch 检查冲突，无法安全组成完整卡片提交。普通 `.git/index` 全程未使用，SHA 未改变。
+
+---
+
 # 当前执行状态（2026-11-02 NEXT-19B 完成 / AF-112..AF-114）
 
 ## NEXT-19B 三张获批卡均已 CODE_VERIFIED；统一负责人验收待执行

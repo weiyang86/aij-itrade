@@ -28,7 +28,14 @@
 - 仅在 `NODE_ENV=test`、`APP_ENV=test` 且显式 `AIJ_TEST_AI_PROVIDER_MODE=offline-knowledge` 同时满足时注册合成离线 Provider 与零外部费用 admission。其余环境没有该 Provider，当前真实 DeepSeek Provider、许可、凭据和付费调用仍未接入/未授权。自动验证不得发送真实客户数据、调用真实 DeepSeek 或产生付费请求。
 - AF-111 使用 20 个合成样例执行阈值回归。G19-00 的阈值为回答评分至少 90%、无依据问题拒答 100%、跨 Workspace 隔离 100%。
 - AF-111 的当前离线回归采用 18 个有答案标记/唯一来源的可回答样例和 2 个仅存在于另一 Workspace 的不可回答问题。每个样例都经实际客户端认证、知识 API、AsyncRuntime 与独立 test PostgreSQL；答案计分要求同时匹配预设答案标记和预期服务端引用。测试同时断言匿名 401、跨 Workspace 写入 403、正文伪造 workspace 400、跨 Workspace 轮询 404。实际结果为 18/18 回答通过（100%）、2/2 无依据拒答（100%）、20 例引用无跨 Workspace 泄露，20 条问答/18 条完成任务/18 条离线 Trace 持久化；离线 Trace 不产生费用记录。该结果只证明本地合成 Provider 契约与 workspace 边界，不证明 DeepSeek 已接入。
-- 真实客户字段清单、个人信息范围、脱敏、保留期、外部 Provider 数据处理授权与生产成本周期仍需负责人决策；不得由本契约推断。
+- 真实客户字段清单、未来外部 Provider 可发送字段及其脱敏、外部数据处理授权与生产成本周期仍需负责人决策；不得由本契约推断。下文的 7 天期限仅为 AiKnowledgeQuestion 决策，不推导其他记录的保留期。
+
+## AF-115 问答正文保留与清理
+
+- 每条 `AiKnowledgeQuestion` 的 `query`、`answer`、`citations` 均按 `createdAt + 7 days` 到期，包括本卡之前已存在的记录；在到期时刻（`now >= createdAt + 7 days`）问答读取及相同幂等键重放返回通用 HTTP 410，不返回问答正文。Workspace 鉴权先于记录读取，匿名访问仍返回 401，其他 Workspace 仍无法枚举问答。
+- aij-ai 读取时独立按 `createdAt` 判定时限；AsyncRuntime 每小时调度清理任务。清理将 query 置为空字符串、answer/citations 清空，并写 `contentPurgedAt`；question 状态、workspace/member、幂等哈希、traceId、runtimeJob 关联及创建时间保留。createdAt 索引供历史记录扫描，任务可安全重试。
+- 定时器/清理任务不可用或失败不会延长可读取期限；读取层不依赖清理成功。已经过期但尚未清理的历史记录照样返回 410。仅本卡隔离测试库使用合成数据及本机 HTTP，清理验证不配置任何 Provider，不调用 DeepSeek 或其他外部服务。
+- 本策略只约束 AiKnowledgeQuestion 的问答正文，不修改单独 owner 管理的知识文档、审计、RuntimeJob 或 AiExecutionTrace 保留期。
 
 ## 客户 Web 页面（AF-113 / AF-114）
 

@@ -175,7 +175,8 @@
         "low": 8,
         "high": 10
       },
-      "status": "PROPOSED"
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "statusNote": "G5-01..04/AF-083..086 are CODE_VERIFIED and committed/pushed; NEXT-13 unified owner check remains pending."
     },
     {
       "id": "G6",
@@ -184,7 +185,8 @@
         "low": 16,
         "high": 20
       },
-      "status": "PROPOSED"
+      "status": "CODE_VERIFIED_CARDS_BATCH_AUTHORIZATION_OR_OWNER_CHECK_PENDING",
+      "statusNote": "Mapped G6 cards are code verified. NEXT-01 remains PROPOSED_NOT_AUTHORIZED; NEXT-14 remains owner-check pending. Do not infer batch acceptance."
     },
     {
       "id": "G7",
@@ -203,7 +205,8 @@
         "low": 10,
         "high": 12
       },
-      "status": "PROPOSED"
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "statusNote": "NEXT-04 G8-01..04/AF-045..048 are code verified; unified owner check pending."
     },
     {
       "id": "G9",
@@ -212,7 +215,8 @@
         "low": 12,
         "high": 12
       },
-      "status": "PROPOSED"
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "statusNote": "NEXT-05 G9-01..04/AF-049..052 are code verified; unified owner check pending."
     },
     {
       "id": "G10",
@@ -231,7 +235,8 @@
         "low": 16,
         "high": 20
       },
-      "status": "PROPOSED"
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "statusNote": "NEXT-10/10B G11-01..06/AF-067..072 are code verified and Git closeout recorded; unified owner check pending."
     },
     {
       "id": "G12",
@@ -240,7 +245,8 @@
         "low": 20,
         "high": 28
       },
-      "status": "IN_PROGRESS"
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "statusNote": "NEXT-08/09/09B G12-01..08/AF-059..066 are code verified and Git closeout recorded; unified owner check pending."
     },
     {
       "id": "G13",
@@ -249,7 +255,8 @@
         "low": 16,
         "high": 16
       },
-      "status": "PROPOSED"
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "statusNote": "NEXT-11A/11B G13-01..04C/AF-073..079 are code verified and Git closeout recorded; unified owner check pending."
     },
     {
       "id": "G14",
@@ -258,7 +265,8 @@
         "low": 8,
         "high": 10
       },
-      "status": "PROPOSED"
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "statusNote": "NEXT-12 G14-01..03/AF-080..082 are code verified and pushed; unified owner check pending."
     },
     {
       "id": "G15",
@@ -267,7 +275,8 @@
         "low": 12,
         "high": 16
       },
-      "status": "PROPOSED"
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "statusNote": "NEXT-15A/15B G15-01..04/AF-091..094 are code verified and pushed; unified owner check pending."
     },
     {
       "id": "G16",
@@ -276,7 +285,8 @@
         "low": 10,
         "high": 12
       },
-      "status": "PROPOSED"
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "statusNote": "NEXT-16 G16-01..04/AF-095..098 are code verified and pushed; unified owner check pending."
     },
     {
       "id": "G17",
@@ -285,7 +295,8 @@
         "low": 12,
         "high": 16
       },
-      "status": "IN_PROGRESS"
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "statusNote": "NEXT-17/17B G17-01..04/AF-099..102 are code verified and pushed; unified owner check pending."
     },
     {
       "id": "G18",
@@ -294,7 +305,8 @@
         "low": 14,
         "high": 20
       },
-      "status": "PROPOSED"
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "statusNote": "NEXT-18A/18B/18C G18-01..05/AF-103..107 are code verified and committed/pushed; unified owner check pending."
     },
     {
       "id": "G19",
@@ -303,7 +315,7 @@
         "low": 28,
         "high": 44
       },
-      "status": "NEXT-19A_AND_NEXT-19B_OWNER_CHECK_PENDING; LIVE_PROVIDER_SCOPE_NOT_AUTHORIZED",
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING; LIVE_PROVIDER_AND_FILE_IMPORT_NOT_AUTHORIZED",
       "decisionEstimateHours": {
         "low": 1,
         "high": 2
@@ -313,7 +325,7 @@
         "low": 9,
         "high": 12
       },
-      "statusNote": "NEXT-19A AF-108..111 and NEXT-19B AF-112..114 are CODE_VERIFIED; unified owner acceptance remains pending. Live DeepSeek/customer-data integration remains outside this authorization and requires separate owner decisions."
+      "statusNote": "NEXT-19A/B G19-01..07/AF-108..114 and NEXT-19C G19-08/AF-115 are code verified; NEXT-19A/B/C owner checks remain pending. Live DeepSeek/provider integration and Workspace file import are outside AF-115 and remain gated by owner decisions."
     }
   ],
   "milestones": [
@@ -675,33 +687,29 @@
     "PROPOSED_NOT_AUTHORIZED",
     "PARTIALLY_ACCEPTED"
   ],
-  "nextAfterAuthorizedBatches": "NEXT-19B G19-05..07/AF-112..114 is CODE_VERIFIED; NEXT-19A and NEXT-19B owner checks remain PENDING_UNIFIED_OWNER_CHECK. Stop here; no additional G19 work is authorized by this run.",
-  "status": "NEXT_19B_OWNER_CHECK_PENDING",
+  "nextAfterAuthorizedBatches": "G19-08/AF-115 is the only currently authorized card; NEXT-19A/B owner checks remain pending. Stop after this card; no subsequent G19 work authorized.",
+  "status": "NEXT_19C_CODE_VERIFIED_OWNER_CHECK_PENDING",
   "activeRun": {
-    "batch": "NEXT-19B",
+    "batch": "NEXT-19C",
     "authorizedCards": [
-      "G19-05/AF-112",
-      "G19-06/AF-113",
-      "G19-07/AF-114"
+      "G19-08/AF-115"
     ],
     "currentCard": null,
-    "startedAt": "2026-11-02T00:58:50.409Z",
+    "startedAt": "2026-11-02T14:47:01.314Z",
     "writer": "Codex",
     "status": "OWNER_CHECK_PENDING",
     "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
-    "authorizationSource": "负责人当前消息：批准启动 NEXT-19B，仅执行 G19-05/AF-112、G19-06/AF-113、G19-07/AF-114，按依赖顺序逐卡执行；NEXT-19A 负责人验收继续待执行、不标为已验收或已接收；仅合成数据、隔离测试数据库、真实本地 HTTP 与测试专用离线 Provider；不调用真实 DeepSeek、不发送客户数据、不产生付费请求、不做文件导入；每卡注册真实校验和适用门禁，单卡不超过4小时、本批不超过12小时，完成后停止。",
-    "maxCards": 3,
-    "maxEffectiveEngineeringHoursPerBatch": 12,
+    "authorizationSource": "负责人当前消息：批准仅执行候选卡 G19 客户问答 7 天到期与内容清理；NEXT-19A/B 负责人验收继续待执行；全部 query/answer/citations 按 createdAt+7 days 清理；过期 API 通用410，保留无正文状态记录；DeepSeek 上游 3B 确认前无真实 Provider 请求；本卡完全离线，不接续预算门禁或 Provider 卡。",
+    "maxCards": 1,
+    "maxEffectiveEngineeringHoursPerBatch": 4,
     "maxEffectiveEngineeringHoursPerCard": 4,
-    "commit": "Workspace aggregate snapshot 82d93552e55d17b4eaee8576452fa13606eb9f77; not per-card isolated commits.",
-    "push": "Fast-forward pushed to origin/dev; remote readback 82d93552e55d17b4eaee8576452fa13606eb9f77.",
-    "nextBatchAuthorized": false,
-    "scope": "NEXT-19B G19-05..07 only; synthetic knowledge; isolated test PostgreSQL; loopback HTTP; test-only offline Provider; no DeepSeek/customer data/paid requests/file import.",
-    "lastCompletedCard": "G19-07/AF-114 CODE_VERIFIED",
-    "previousBatchOwnerAcceptance": "NEXT-19A PENDING_UNIFIED_OWNER_CHECK",
-    "lastCompletedAt": "2026-11-02T01:36:52.595Z",
-    "completion": "NEXT-19B all three authorized cards CODE_VERIFIED; stop; no next G19 work authorized.",
-    "gitCloseout": "DONE_WORKSPACE_AGGREGATE"
+    "scope": "One authorized retention and cleanup card only; no budget gate/provider/file import.",
+    "completed": [
+      "G19-08/AF-115 CODE_VERIFIED"
+    ],
+    "completion": "NEXT-19C G19-08/AF-115 code verification completed; stop. No budget gate or Provider work authorized.",
+    "gitCloseout": "NOT_COMMITTED_SAFE_ISOLATION_FAILED",
+    "gitCloseoutReason": "Inherited modifications already existed in CODING_QUEUE.json, G19_REMAINING_IMPLEMENTATION.md and REMAINING_TASK_PROMPTS.md. AF-115-only patch application to HEAD failed context checks for the queue and G19 plan; three-way candidates had 3 and 2 conflicts. No complete card commit could be isolated without inheriting those changes."
   },
   "workflowPolicyUpdate": {
     "date": "2026-10-27",
@@ -1294,7 +1302,7 @@
     }
   ],
   "remainingBacklog": {
-    "status": "PROPOSED_NOT_AUTHORIZED",
+    "status": "HISTORICAL_PLANNING_SNAPSHOT_NOT_CURRENT",
     "source": "docs/planning/REMAINING_TASK_PROMPTS.md",
     "baselineHead": "91b7d3dfe8942ed4f4bb81b5fa90147d3f4ddf9f",
     "workPackages": [
@@ -1317,7 +1325,7 @@
     ],
     "batchCount": 26,
     "promptCount": 26,
-    "recommendedFirstBatch": "NEXT-01",
+    "recommendedFirstBatch": null,
     "executorInstalled": false,
     "note": "批次和Prompt只是计划，不自动运行；NEXT-19只做G19场景决策，不生成未知业务实现。",
     "cardCount": 71,
@@ -1340,7 +1348,9 @@
       },
       "unit": "effective engineering hours",
       "note": "含G19决策1–2h与其暂估实现28–44h；实现估时须在负责人选择场景后重估。"
-    }
+    },
+    "historicalSnapshotHead": "91b7d3dfe8942ed4f4bb81b5fa90147d3f4ddf9f",
+    "historicalSnapshotNote": "The legacy batch/card counts and 210–272h estimate include completed work and are not current remaining-work totals. Use proposedBatches and taskExecutions; current nextCardCandidate and recommendedNextBatch are null. No new implementation batch is authorized."
   },
   "proposedBatches": [
     {
@@ -2578,7 +2588,7 @@
       "taskAliases": [
         "G18-05"
       ],
-      "status": "CODE_VERIFIED_GIT_CLOSEOUT_PENDING",
+      "status": "CODE_VERIFIED_COMMITTED_PUSHED_OWNER_CHECK_PENDING",
       "estimateHours": {
         "low": 2,
         "high": 4
@@ -2594,24 +2604,24 @@
       "formalTaskIds": {
         "G18-05": "AF-107"
       },
-      "currentCard": "G18-05/AF-107",
+      "currentCard": null,
       "startedAt": "2026-11-01T02:45:39.004Z",
       "dependencyStatus": "NEXT-18B G18-03/AF-105 and G18-04/AF-106 are CODE_VERIFIED, COMMITTED_AND_PUSHED; owner acceptance remains pending and is not a code dependency.",
       "executionProgress": {
-        "completed": [],
-        "codeVerified": [
+        "completed": [
           "G18-05/AF-107"
         ],
-        "current": "G18-05/AF-107 CODE_VERIFIED; Git closeout paused pending index policy",
-        "remaining": [
-          "G18-05/AF-107 per-card Git closeout"
+        "codeVerified": [
+          "G18-05/AF-107 CODE_VERIFIED",
+          "G18-05/AF-107 COMMITTED_AND_PUSHED"
         ],
+        "current": null,
+        "remaining": [],
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "scopeSnapshot": ".artifacts/continuous/2026-10-31-to-G19/queue-start.json",
-        "gitCloseoutPending": [
-          "AF-107 isolated commit and push are paused; original index SHA ad97b164… unavailable."
-        ]
-      }
+        "gitCloseoutPending": []
+      },
+      "gitCloseoutPending": []
     },
     {
       "id": "NEXT-19",
@@ -2809,6 +2819,70 @@
         "completedAt": "2026-11-02T01:36:52.595Z"
       },
       "completedAt": "2026-11-02T01:36:52.595Z"
+    },
+    {
+      "id": "NEXT-19C",
+      "taskAliases": [
+        "G19-08"
+      ],
+      "status": "OWNER_CHECK_PENDING",
+      "estimateHours": {
+        "low": 2,
+        "high": 4
+      },
+      "dependsOn": [
+        "G19-01..07 / AF-108..114 全部 CODE_VERIFIED；NEXT-19A/B 统一负责人验收保持待执行且不推断。"
+      ],
+      "promptFile": "docs/planning/G19_REMAINING_IMPLEMENTATION.md",
+      "promptHeading": "G19 客户问答 7 天到期与内容清理",
+      "formalTaskIds": {
+        "G19-08": "AF-115"
+      },
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK; NEXT-19A/B remain PENDING_UNIFIED_OWNER_CHECK.",
+      "authorizationSource": "负责人当前消息：批准仅执行候选卡 G19 客户问答 7 天到期与内容清理；NEXT-19A/B 负责人验收继续待执行；全部 query/answer/citations 按 createdAt+7 days 清理；过期 API 通用410，保留无正文状态记录；DeepSeek 上游 3B 确认前无真实 Provider 请求；本卡完全离线，不接续预算门禁或 Provider 卡。",
+      "scope": "Only seven-day expiry and content cleanup for all AiKnowledgeQuestion rows. No budget gate, DeepSeek/provider, customer data, or file import.",
+      "candidateCards": [
+        {
+          "alias": "G19-08",
+          "formalTaskId": "AF-115",
+          "title": "G19 客户问答 7 天到期与内容清理",
+          "estimateHours": {
+            "low": 2,
+            "high": 4
+          },
+          "dataOwner": "apps/api/src/plugins/aij-ai/** owns question/result content; AsyncRuntime owns scheduling; ClientWorkspace retains membership/workspace authorization.",
+          "dependsOn": [
+            "AF-108..AF-114 CODE_VERIFIED; owner acceptance remains pending."
+          ],
+          "acceptance": [
+            "Within seven days, authorized same-workspace member can read; anonymous and foreign workspace remain rejected.",
+            "At exactly createdAt+7 days, GET and idempotent replay return generic 410 without query/answer/citations.",
+            "AsyncRuntime cleanup scrubs historical and newly expired query/answer/citations, is retryable/idempotent, and retains non-content status/runtime association.",
+            "When cleanup scheduling/job fails, read API independently refuses expired content."
+          ],
+          "status": "CODE_VERIFIED"
+        }
+      ],
+      "startedAt": "2026-11-02T14:47:01.314Z",
+      "executionProgress": {
+        "currentCard": null,
+        "completed": [
+          "G19-08/AF-115"
+        ],
+        "codeVerified": [
+          "G19-08/AF-115"
+        ],
+        "remaining": [],
+        "liveDeepSeek": false,
+        "liveCustomerData": false,
+        "paidRequests": false,
+        "fileImport": false,
+        "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+        "lastCompletedCard": "G19-08/AF-115 CODE_VERIFIED",
+        "completedAt": "2026-11-02T15:12:48.176Z"
+      },
+      "executionRecord": "docs/execution/AF-115.md",
+      "completedAt": "2026-11-02T15:12:48.176Z"
     }
   ],
   "automationState": {
@@ -9473,14 +9547,20 @@
         ]
       },
       "git": {
-        "status": "PENDING_ISOLATED_COMMIT",
+        "status": "COMMITTED_AND_PUSHED",
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "title": "支付 Provider contract 与订单/尝试/交易状态 owner 明确",
         "branch": "dev",
         "baselineHead": "3b8349941527a8dd83ac38bcd608739035842f03",
         "ordinaryGitIndexSha256": "ad97b164c7573379d3f95b7926df3b7e9cd3b46715b00158f527f322c8835904",
         "fastForwardOnly": true,
-        "forcePush": false
+        "forcePush": false,
+        "commit": "365dbedf8543e49143ce72ac36239897b0782435",
+        "commitTitle": "支付 Provider contract 与订单/尝试/交易状态 owner 明确",
+        "pushStatus": "PUSHED_WITH_NEXT18A",
+        "ancestorOfCurrentDev": true,
+        "previousCloseoutStatus": "PENDING_ISOLATED_COMMIT",
+        "reconciliationNote": "Queue batch NEXT-18A is COMMITTED_AND_PUSHED; AF-104 execution record confirms this commit was pushed before AF-104. Verified commit exists and is an ancestor of current dev. Owner acceptance remains pending."
       }
     },
     {
@@ -9586,11 +9666,11 @@
         "ordinaryGitIndexSha256": "ad97b164c7573379d3f95b7926df3b7e9cd3b46715b00158f527f322c8835904",
         "fastForwardOnly": true,
         "forcePush": false,
-        "blocker": {
-          "reason": "普通 Git index 在临时索引准备时被误写；未执行 commit/push。",
+        "historicalIndexIncident": {
+          "reasonAtIncidentTime": "普通 Git index 在临时索引准备时被误写；当时尚未执行 commit/push。",
           "baselineSha256": "ad97b164c7573379d3f95b7926df3b7e9cd3b46715b00158f527f322c8835904",
           "observedSha256": "b570af5b12959aad559d3b068cdb6824536856328c20361d130055cef964ca2f",
-          "nextAction": "原暂存状态未完整恢复。已恢复12个基线新增文件为未暂存、3个基线仅工作区修改路径为HEAD暂存态；其余旧暂存差异保持现状。负责人需根据各卡补丁逐路径重建，或另提供精确原索引备份。",
+          "nextActionAtIncidentTime": "原暂存状态未完整恢复。已恢复12个基线新增文件为未暂存、3个基线仅工作区修改路径为HEAD暂存态；其余旧暂存差异保持现状。负责人需根据各卡补丁逐路径重建，或另提供精确原索引备份。",
           "recoveryEvidence": ".artifacts/recovery/AF-104-preindex-20261101/",
           "fsck": {
             "exitCode": 8,
@@ -9599,7 +9679,8 @@
             "unreachableCommits": 10,
             "reason": "AppleDouble ._* invalid refs; unreachable blobs were not path-mapped, so not used to guess stage entries.",
             "evidence": ".artifacts/recovery/AF-104-preindex-20261101/git-fsck-unreachable.txt"
-          }
+          },
+          "resolution": "The original ordinary index was not restored. AF-104 was later committed through the isolated index as 749d35a617995b2959f7866be9b4f0b25d469cdf and fast-forward pushed; remote readback matches. No active AF-104 commit/push blocker remains."
         },
         "isolatedIndexPlan": {
           "status": "USED_SUCCESSFULLY",
@@ -9607,8 +9688,8 @@
           "ordinaryIndexSha256": "b570af5b12959aad559d3b068cdb6824536856328c20361d130055cef964ca2f",
           "ordinaryIndexWillNotBeUsed": true
         },
-        "commit": "PENDING",
-        "push": "PENDING",
+        "commit": "749d35a617995b2959f7866be9b4f0b25d469cdf",
+        "push": "FAST_FORWARD_PUSHED",
         "commitSha": "749d35a617995b2959f7866be9b4f0b25d469cdf",
         "commitParent": "1600633be8c7bf505f05dae76af95d04993eb734",
         "commitTitle": "创建支付请求/查询状态及幂等键；金额和币种由服务端决定",
@@ -9617,7 +9698,8 @@
         "pushRef": "origin/dev",
         "ordinaryIndexRecovery": "PARTIAL_NOT_RESTORED",
         "ordinaryIndexSha256AfterCloseout": "b570af5b12959aad559d3b068cdb6824536856328c20361d130055cef964ca2f",
-        "ordinaryIndexUsedForCommit": false
+        "ordinaryIndexUsedForCommit": false,
+        "previousCloseoutBlocker": "The original ordinary index was not restored; the isolated AF-104 commit and push did succeed."
       }
     },
     {
@@ -9919,7 +10001,7 @@
         }
       },
       "git": {
-        "status": "PAUSED_INDEX_RECOVERY",
+        "status": "COMMITTED_AND_PUSHED",
         "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
         "branch": "dev",
         "baselineHead": "42022bc7e6de1100f607aebfa69ceae469d71e22",
@@ -9927,7 +10009,15 @@
         "ordinaryGitIndexUsed": false,
         "originalIndexRecovered": false,
         "isolatedIndexPath": ".artifacts/continuous/2026-11-01-to-G19/AF-107-working.index",
-        "closeoutPending": "No commit, push, or next card until owner confirms recovery/reconstruction policy; preserve ordinary index."
+        "closeoutPending": false,
+        "commit": "09cdc6ab370f456db3310f976824e8bd9e883f2f",
+        "commitTitle": "合成支付轨迹对账、差异队列/人工处理审计；不能通过回调覆盖已核实的交易真值",
+        "commitParent": "42022bc7e6de1100f607aebfa69ceae469d71e22",
+        "pushStatus": "FAST_FORWARD_PUSHED",
+        "ancestorOfCurrentDev": true,
+        "previousCloseoutStatus": "PAUSED_INDEX_RECOVERY",
+        "previousCloseoutNote": "No commit, push, or next card until owner confirms recovery/reconstruction policy; preserve ordinary index.",
+        "reconciliationNote": "AF-107 execution record contains successful push and readback; commit exists and is an ancestor of current dev. The previous PAUSED_INDEX_RECOVERY queue value was stale."
       },
       "startedAt": "2026-11-01T02:45:39.004Z",
       "implementation": "Code and registered verification complete: project-scoped synthetic reconciliation evidence and manual discrepancy disposition remain separate from immutable payment ledger truth. Git closeout is paused because the original index/staging boundary cannot be proven from available backups."
@@ -10844,10 +10934,141 @@
       },
       "completedAt": "2026-11-02T01:36:52.595Z",
       "codeVerifiedAt": "2026-11-02T01:36:52.595Z"
+    },
+    {
+      "formalTaskId": "AF-115",
+      "alias": "G19-08",
+      "batch": "NEXT-19C",
+      "title": "G19 客户问答 7 天到期与内容清理",
+      "status": "CODE_VERIFIED",
+      "authorization": {
+        "source": "负责人当前消息：批准仅执行候选卡 G19 客户问答 7 天到期与内容清理；NEXT-19A/B 负责人验收继续待执行；全部 query/answer/citations 按 createdAt+7 days 清理；过期 API 通用410，保留无正文状态记录；DeepSeek 上游 3B 确认前无真实 Provider 请求；本卡完全离线，不接续预算门禁或 Provider 卡。",
+        "scope": [
+          "G19-08/AF-115"
+        ],
+        "formalTaskId": "AF-115",
+        "prerequisites": [
+          "AF-108..AF-114 CODE_VERIFIED; NEXT-19A/B owner checks remain pending."
+        ]
+      },
+      "executionRecord": "docs/execution/AF-115.md",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "dataOwner": "apps/api/src/plugins/aij-ai/** owns AiKnowledgeQuestion content and API expiry checks; AsyncRuntime RuntimeRegistry/SchedulerService/JobService owns cleanup scheduling and execution; ClientWorkspace continues owning authentication and workspace authorization.",
+      "startedAt": "2026-11-02T14:47:01.314Z",
+      "baseline": {
+        "branch": "dev",
+        "head": "5ec1204673a404f0c22a3be8ac30c36dcf802f99",
+        "originDevTrackingRef": "5ec1204673a404f0c22a3be8ac30c36dcf802f99",
+        "ordinaryGitIndexSha256": "28f4f5c764ddcdc793d108a5ddc571ae257a42cb1866116cbc988634356f58f0",
+        "ordinaryGitIndexUsed": false,
+        "evidence": ".artifacts/af-115/baseline.json"
+      },
+      "implementation": "Implemented createdAt+7d read-time expiry and idempotent AsyncRuntime content cleanup for AiKnowledgeQuestion; expired GET/idempotency replay returns generic 410; the cleanup marker/index migration is applied only to a new isolated acceptance DB.",
+      "verification": {
+        "status": "PASS",
+        "command": "pnpm run verify:task -- AF-115",
+        "exitCode": 0,
+        "report": ".artifacts/verification/AF-115/run-EEhbKJ/report.json",
+        "detailedRun": ".artifacts/verification/AF-115/run-EEhbKJ/report.json",
+        "completedAt": "2026-11-02T15:12:48.176Z",
+        "prerequisites": {
+          "total": 2,
+          "passed": 2,
+          "failed": 0
+        },
+        "steps": {
+          "total": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "totalTests": 6,
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "results": {
+          "testDatabaseTarget": {
+            "status": "TARGETS_VALID",
+            "host": "127.0.0.1",
+            "port": 55433
+          },
+          "prismaValidate": {
+            "command": "pnpm --filter @aij/api prisma:validate",
+            "exitCode": 0
+          },
+          "prismaGenerate": {
+            "command": "pnpm --filter @aij/api prisma:generate",
+            "exitCode": 0
+          },
+          "apiBuild": {
+            "command": "pnpm --filter @aij/api build",
+            "exitCode": 0
+          },
+          "realHttpPostgresqlAsyncRuntime": {
+            "exitCode": 0,
+            "tests": 6,
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0,
+            "url": "http://127.0.0.1:59190",
+            "database": "aij_foundation_af115_test_78812b3d440f1177",
+            "scope": [
+              "same-workspace in-window read",
+              "exact seven-day boundary/history/idempotency replay generic 410 without content",
+              "anonymous 401 and foreign-workspace 404",
+              "cleanup failure leaves content unreadable",
+              "AsyncRuntime scheduled cleanup preserves status/runtime association and is idempotent"
+            ],
+            "externalProviderCalls": 0,
+            "liveCustomerData": false,
+            "paidRequests": false
+          },
+          "lint": {
+            "command": "pnpm run lint",
+            "exitCode": 0
+          },
+          "typecheck": {
+            "command": "pnpm run typecheck",
+            "exitCode": 0
+          },
+          "cardDiffCheck": {
+            "command": "git --no-optional-locks diff --check",
+            "exitCode": 0
+          },
+          "newFileWhitespace": {
+            "exitCode": 0,
+            "files": 4
+          }
+        },
+        "priorFailuresFixed": [
+          "First fixture ownership preflight rejected AF-115; added only this authorized task to local acceptance/seed/auth fixture allowlists and reran.",
+          "First complete real HTTP run found the shared safe exception filter mapped 410 to 503; added a generic 410 mapping without exposing exception detail.",
+          "Next run passed 410 and privacy assertions but exposed a nested test variable-scope error; corrected the test and reran the entire registered task."
+        ]
+      },
+      "estimateHours": 4,
+      "scope": "One authorized retention and cleanup card only; no budget gate/provider/file import.",
+      "git": {
+        "status": "NOT_COMMITTED_SAFE_ISOLATION_FAILED",
+        "branch": "dev",
+        "ordinaryGitIndexUsed": false,
+        "ordinaryGitIndexSha256": "28f4f5c764ddcdc793d108a5ddc571ae257a42cb1866116cbc988634356f58f0",
+        "independentIndex": ".artifacts/af-115/AF-115-working.index",
+        "independentlyStagedTaskOwnedPaths": 15,
+        "commit": null,
+        "pushStatus": "NOT_AUTHORIZED",
+        "reason": "Inherited modifications already existed in CODING_QUEUE.json, G19_REMAINING_IMPLEMENTATION.md and REMAINING_TASK_PROMPTS.md. AF-115-only patch checks on the sidecar index failed for queue and G19 plan (git apply --cached --check exit 1 for each); three-way merge candidates exited 3 and 2 with 3 and 2 conflicts. Default sandbox git add exited 1 on .git object write; elevated sidecar staging of 15 non-overlapping AF-115 paths exited 0. The complete card commit was not attempted because queue/planning hunks could not be safely separated; no push."
+      },
+      "ownerAcceptanceRecordsSha256AtStart": "3f212e89885646861ca9b62751f443be83e7c3066d1ec5401c721059dcc5949d",
+      "completedAt": "2026-11-02T15:12:48.176Z",
+      "codeVerifiedAt": "2026-11-02T15:12:48.176Z"
     }
   ],
   "nextCardCandidate": null,
-  "nextAuthorizedWork": "NEXT-19B G19-05/AF-112 through G19-07/AF-114 complete and CODE_VERIFIED. Stop for unified owner check; no further G19 card is authorized.",
+  "nextAuthorizedWork": "No additional G19 card is authorized. NEXT-19C/G19-08/AF-115 is CODE_VERIFIED and awaits owner check; budget gate, DeepSeek Provider and file import are not authorized by this card.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -11196,10 +11417,18 @@
         "G19-06": "AF-113",
         "G19-07": "AF-114"
       }
+    },
+    {
+      "batch": "NEXT-19C",
+      "assignedAt": "2026-11-02T14:47:01.314Z",
+      "ids": {
+        "G19-08": "AF-115"
+      },
+      "source": "2026-11-02 collision scan found AF-115/G19-08 unused in baseline/current formal assignment maps/history, taskExecutions, docs/execution, verification registry, searchable worktree task-title references, and Git history; assigned only after checks. Current owner authorization is for this one card."
     }
   ],
-  "statusUpdatedAt": "2026-11-02T10:17:55+08:00",
-  "updatedAt": "2026-11-02T10:17:55+08:00",
+  "statusUpdatedAt": "2026-11-02T15:12:48.176Z",
+  "updatedAt": "2026-11-02T15:12:48.176Z",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -11224,7 +11453,7 @@
     "gitCloseoutPending": [],
     "currentAuthorization": "负责人当前消息仅授权 NEXT-19B 的 G19-05..07/AF-112..114；全部代码校验后停止。无下一批授权。"
   },
-  "recommendedNextBatchStatus": "OWNER_CHECK_PENDING_NO_NEXT_BATCH_AUTHORIZED",
+  "recommendedNextBatchStatus": "OWNER_CHECK_PENDING_NO_NEXT_G19_CARD_AUTHORIZED",
   "queueReconciliationHistory": [
     {
       "reconciledAt": "2026-11-01T14:40:48.419Z",
@@ -11385,6 +11614,76 @@
         "originalIndexRestored": false
       },
       "ownerAcceptanceRecordsChanged": false
+    },
+    {
+      "reconciledAt": "2026-11-02T14:22:28+08:00",
+      "source": "Read-only review of current dev queue, AF-103/104/107 execution records and commit ancestry; G19 status confirmed from AF-108..114 records and prior aggregate closeout.",
+      "scope": [
+        "NEXT-18A/AF-103..104 Git closeout",
+        "NEXT-18C/G18-05/AF-107 Git closeout",
+        "workPackages G5..G19",
+        "legacy remainingBacklog snapshot",
+        "NEXT-19A/B planning status"
+      ],
+      "actions": [
+        "Corrected AF-103/AF-104/AF-107 queue Git fields to match execution records and verified commit ancestry; kept all owner acceptance values unchanged.",
+        "Corrected NEXT-18C from stale Git-closeout-pending to code-verified, committed/pushed, owner-check-pending.",
+        "Corrected completed G5..G19 package summaries; retained NEXT-01 as not authorized and NEXT-06 owner-check ambiguity without inferring acceptance.",
+        "Marked remainingBacklog counts and aggregate hours as a historical planning snapshot and cleared its stale recommendedFirstBatch pointer.",
+        "Confirmed NEXT-19A/B owner acceptance pending and no next authorized implementation candidate; did not assign formal AF IDs."
+      ],
+      "git": {
+        "branch": "dev",
+        "head": "5ec1204673a404f0c22a3be8ac30c36dcf802f99",
+        "worktreeWasCleanAtPlanningStart": true,
+        "ordinaryIndexSha256": "28f4f5c764ddcdc793d108a5ddc571ae257a42cb1866116cbc988634356f58f0"
+      },
+      "ownerAcceptanceRecordsChanged": false,
+      "formalTaskIdsAssigned": false,
+      "implementationCodeChanged": false,
+      "serviceOrDatabaseTouched": false
+    },
+    {
+      "reconciledAt": "2026-11-02T15:12:48.176Z",
+      "source": "Owner authorization for G19-08/AF-115; final registered report run-EEhbKJ; execution record docs/execution/AF-115.md.",
+      "scope": [
+        "NEXT-19C/G19-08/AF-115"
+      ],
+      "actions": [
+        "Recorded AF-115 as CODE_VERIFIED only after all registered prerequisites and eight steps passed, including real isolated PostgreSQL and loopback HTTP tests.",
+        "Updated NEXT-19C to OWNER_CHECK_PENDING and cleared the active/candidate card pointers; no subsequent G19 card is authorized.",
+        "Preserved NEXT-19A and NEXT-19B owner acceptance as PENDING_UNIFIED_OWNER_CHECK; did not change ownerAcceptanceRecords."
+      ],
+      "finalVerification": {
+        "report": ".artifacts/verification/AF-115/run-EEhbKJ/report.json",
+        "exitCode": 0,
+        "prerequisitesPassed": 2,
+        "stepsPassed": 8,
+        "testsPassed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "ownerAcceptanceRecordsChanged": false,
+      "formalTaskIdsAssigned": true,
+      "git": {
+        "branch": "dev",
+        "head": "5ec1204673a404f0c22a3be8ac30c36dcf802f99",
+        "originDevTrackingRef": "5ec1204673a404f0c22a3be8ac30c36dcf802f99",
+        "ordinaryIndexUsed": false
+      },
+      "writeScope": "AF-115 implementation, execution record, queue status and directly affected G19/current-state contracts only; no other G19 card started.",
+      "gitCloseout": {
+        "status": "NOT_COMMITTED_SAFE_ISOLATION_FAILED",
+        "branch": "dev",
+        "ordinaryGitIndexUsed": false,
+        "ordinaryGitIndexSha256": "28f4f5c764ddcdc793d108a5ddc571ae257a42cb1866116cbc988634356f58f0",
+        "independentIndex": ".artifacts/af-115/AF-115-working.index",
+        "independentlyStagedTaskOwnedPaths": 15,
+        "commit": null,
+        "pushStatus": "NOT_AUTHORIZED",
+        "reason": "Inherited modifications already existed in CODING_QUEUE.json, G19_REMAINING_IMPLEMENTATION.md and REMAINING_TASK_PROMPTS.md. AF-115-only patch checks on the sidecar index failed for queue and G19 plan (git apply --cached --check exit 1 for each); three-way merge candidates exited 3 and 2 with 3 and 2 conflicts. Default sandbox git add exited 1 on .git object write; elevated sidecar staging of 15 non-overlapping AF-115 paths exited 0. The complete card commit was not attempted because queue/planning hunks could not be safely separated; no push."
+      }
     }
   ]
 }

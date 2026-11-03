@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, NotFoundException, OnModuleInit, ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, GoneException, HttpException, Injectable, NotFoundException, OnModuleInit, ServiceUnavailableException } from "@nestjs/common";
 import { AiKnowledgeQuestionStatus, Prisma, type AiKnowledgeQuestion } from "@prisma/client";
 import { createHash } from "node:crypto";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -14,6 +14,11 @@ import { AI_PLUGIN_CODE } from "./ai-provider";
 
 export const AI_KNOWLEDGE_ANSWER_JOB = "aij-ai.knowledge-answer";
 export const AI_KNOWLEDGE_ANSWER_JOB_VERSION = 1;
+export const AI_KNOWLEDGE_EXPIRY_JOB = "aij-ai.knowledge-expiry-cleanup";
+export const AI_KNOWLEDGE_EXPIRY_JOB_VERSION = 1;
+export const AI_KNOWLEDGE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+export const AI_KNOWLEDGE_EXPIRY_SCHEDULE = "aij-ai.knowledge-expiry-cleanup";
+export const AI_KNOWLEDGE_EXPIRY_INTERVAL_MS = 60 * 60 * 1000;
 
 @Injectable()
 export class AiKnowledgeService implements OnModuleInit {
@@ -29,6 +34,69 @@ export class AiKnowledgeService implements OnModuleInit {
   onModuleInit() {
     this.runtimeRegistry.registerOrchestratedJob(AI_KNOWLEDGE_ANSWER_JOB, AI_KNOWLEDGE_ANSWER_JOB_VERSION,
       job => this.executeQuestion(job));
+    this.runtimeRegistry.registerOrchestratedJob(AI_KNOWLEDGE_EXPIRY_JOB, AI_KNOWLEDGE_EXPIRY_JOB_VERSION,
+      job => this.runExpiryCleanup(job));
+    this.runtimeRegistry.registerSchedule({
+      code: AI_KNOWLEDGE_EXPIRY_SCHEDULE,
+      intervalMs: AI_KNOWLEDGE_EXPIRY_INTERVAL_MS,
+      job: now => ({
+        type: AI_KNOWLEDGE_EXPIRY_JOB,
+        version: AI_KNOWLEDGE_EXPIRY_JOB_VERSION,
+        payload: { scheduledAt: now.toISOString() },
+        scope: { type: "global", id: AI_PLUGIN_CODE },
+        idempotencyKey: `knowledge-expiry:${now.toISOString()}`,
+        correlationId: `knowledge-expiry:${now.toISOString()}`,
+        maxAttempts: 5,
+        timeoutMs: 30_000
+      })
+    });
+  }
+
+  private questionExpiresAt(createdAt: Date) {
+    return new Date(createdAt.getTime() + AI_KNOWLEDGE_RETENTION_MS);
+  }
+
+  private isQuestionExpired(createdAt: Date, now = new Date()) {
+    return now.getTime() >= this.questionExpiresAt(createdAt).getTime();
+  }
+
+  private assertQuestionNotExpired(row: AiKnowledgeQuestion, now = new Date()) {
+    if (this.isQuestionExpired(row.createdAt, now)) throw new GoneException("Knowledge question expired");
+  }
+
+  private async scrubExpiredQuestion(id: string, now = new Date()) {
+    const cutoff = new Date(now.getTime() - AI_KNOWLEDGE_RETENTION_MS);
+    return this.prisma.aiKnowledgeQuestion.updateMany({
+      where: { id, contentPurgedAt: null, createdAt: { lte: cutoff } },
+      data: { query: "", answer: null, citations: Prisma.DbNull, contentPurgedAt: now }
+    });
+  }
+
+  private async cleanExpiredQuestions(now = new Date()) {
+    const cutoff = new Date(now.getTime() - AI_KNOWLEDGE_RETENTION_MS);
+    return this.prisma.aiKnowledgeQuestion.updateMany({
+      where: { contentPurgedAt: null, createdAt: { lte: cutoff } },
+      data: { query: "", answer: null, citations: Prisma.DbNull, contentPurgedAt: now }
+    });
+  }
+
+  private async expireRunningQuestion(id: string, now = new Date()) {
+    await this.scrubExpiredQuestion(id, now);
+    await this.prisma.aiKnowledgeQuestion.updateMany({
+      where: { id, status: { in: [AiKnowledgeQuestionStatus.queued, AiKnowledgeQuestionStatus.running] } },
+      data: { status: AiKnowledgeQuestionStatus.failed, failureCode: "RETENTION_EXPIRED" }
+    });
+  }
+
+  private async runExpiryCleanup(job: Parameters<JobHandler>[0]) {
+    const payload = job.payload;
+    if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+        Object.keys(payload).length !== 1 || typeof (payload as Record<string, unknown>).scheduledAt !== "string" ||
+        !Number.isFinite(Date.parse((payload as Record<string, string>).scheduledAt))) {
+      throw new Error("AI_KNOWLEDGE_EXPIRY_JOB_INVALID");
+    }
+    const result = await this.cleanExpiredQuestions(new Date());
+    return { resultReference: { cleanedCount: result.count } };
   }
 
   private async assertMembership(memberId: string, workspaceId: string, permission: string) {
@@ -192,6 +260,7 @@ export class AiKnowledgeService implements OnModuleInit {
   }
 
   private publicQuestion(row: AiKnowledgeQuestion, idempotentReplay = false) {
+    this.assertQuestionNotExpired(row);
     return {
       id: row.id,
       status: row.status,
@@ -267,6 +336,7 @@ export class AiKnowledgeService implements OnModuleInit {
     if (!/^[a-z0-9]{20,32}$/.test(id)) throw new BadRequestException("Knowledge question is invalid");
     let row = await this.prisma.aiKnowledgeQuestion.findFirst({ where: { id, workspaceId, deletedAt: null }, include: { runtimeJob: true } });
     if (!row) throw new NotFoundException("Knowledge question unavailable");
+    this.assertQuestionNotExpired(row);
     if ((row.status === AiKnowledgeQuestionStatus.queued || row.status === AiKnowledgeQuestionStatus.running) &&
         row.runtimeJob && ["dead", "failed", "cancelled", "completed"].includes(row.runtimeJob.status)) {
       await this.prisma.aiKnowledgeQuestion.updateMany({
@@ -284,6 +354,10 @@ export class AiKnowledgeService implements OnModuleInit {
     const questionId = (job.payload as Record<string, string>).questionId;
     const row = await this.prisma.aiKnowledgeQuestion.findFirst({ where: { id: questionId, runtimeJobId: job.id, deletedAt: null } });
     if (!row) throw new Error("AI_KNOWLEDGE_QUESTION_UNAVAILABLE");
+    if (this.isQuestionExpired(row.createdAt)) {
+      await this.expireRunningQuestion(row.id);
+      return { resultReference: { questionId: row.id, expired: true, contentPurged: true } };
+    }
     if (row.status === AiKnowledgeQuestionStatus.answered || row.status === AiKnowledgeQuestionStatus.refused) {
       return { resultReference: { questionId: row.id, answerStored: row.status === AiKnowledgeQuestionStatus.answered } };
     }
@@ -293,6 +367,10 @@ export class AiKnowledgeService implements OnModuleInit {
     });
     if (claimed.count !== 1) throw new Error("AI_KNOWLEDGE_QUESTION_STATE_CONFLICT");
     try {
+      if (this.isQuestionExpired(row.createdAt)) {
+        await this.expireRunningQuestion(row.id);
+        return { resultReference: { questionId: row.id, expired: true, contentPurged: true } };
+      }
       const evidence = await this.queryDocuments(row.memberId, row.workspaceId, { query: row.query });
       if (evidence.result === "REFUSED") {
         await this.prisma.aiKnowledgeQuestion.update({ where: { id: row.id }, data: {
@@ -305,6 +383,10 @@ export class AiKnowledgeService implements OnModuleInit {
         return { resultReference: { questionId: row.id, answerStored: false, refused: true } };
       }
       if (!Number.isSafeInteger(job.attempt) || (job.attempt ?? 0) < 1) throw new Error("AI_KNOWLEDGE_ATTEMPT_INVALID");
+      if (this.isQuestionExpired(row.createdAt)) {
+        await this.expireRunningQuestion(row.id);
+        return { resultReference: { questionId: row.id, expired: true, contentPurged: true } };
+      }
       const outcome = await this.modelExecution.execute({ capabilityCode: "text.generate", payload: {
         query: row.query,
         evidence: evidence.citations.map(item => ({ documentId: item.documentId, title: item.title, excerpt: item.excerpt }))
@@ -318,6 +400,10 @@ export class AiKnowledgeService implements OnModuleInit {
           Object.keys(output).some(key => key !== "answer") || typeof (output as { answer?: unknown }).answer !== "string" ||
           !(output as { answer: string }).answer.trim() || Buffer.byteLength((output as { answer: string }).answer, "utf8") > 8000) {
         throw new Error("AI_KNOWLEDGE_ANSWER_INVALID");
+      }
+      if (this.isQuestionExpired(row.createdAt)) {
+        await this.expireRunningQuestion(row.id);
+        return { resultReference: { questionId: row.id, expired: true, contentPurged: true } };
       }
       const saved = await this.prisma.aiKnowledgeQuestion.updateMany({ where: { id: row.id, status: AiKnowledgeQuestionStatus.running }, data: {
         status: AiKnowledgeQuestionStatus.answered,

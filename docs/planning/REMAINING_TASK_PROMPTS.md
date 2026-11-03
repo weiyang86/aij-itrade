@@ -2,6 +2,11 @@
 
 更新时间：2026-10-29。本文是剩余任务范围与可复制启动指令的规划底稿；写入本文不代表批准或启动任何下一批。机器可读状态见 [CODING_QUEUE.json](CODING_QUEUE.json)，批内执行规则见 [BATCH_WORKFLOW.md](BATCH_WORKFLOW.md)。
 
+
+## 当前入口状态（2026-11-02）
+
+NEXT-19A 与 NEXT-19B 已完成代码校验；NEXT-19B 的工作区汇总快照及状态对账已推送。NEXT-19C/G19-08/AF-115 现已完成代码校验，负责人统一验收/接收仍待执行；NEXT-19A/B 的待验状态未改变。当前没有获批的下一张 G19 实现卡；本文件下方批次 Prompt 是历史规划，不能直接启动。最新剩余事项与候选建议见 [AIJ 剩余工作状态总览](AIJ_REMAINING_WORK_STATUS.md) 和 [AIJ 剩余工作卡索引](AIJ_REMAINING_WORK_INDEX.md)。
+
 ## 当前交接状态
 
 - UI-2（AF-030–AF-033）已由负责人确认接收；提交在 `dev`，HEAD 为 `91b7d3dfe8942ed4f4bb81b5fa90147d3f4ddf9f`。人工验收仍待负责人操作，30 分钟续跑保持暂停。
@@ -393,15 +398,18 @@ NEXT-02 已完成，不要重复执行以上历史启动指令。当前队列状
 批准启动 NEXT-18C，仅执行 REMAINING_TASK_PROMPTS.md 中 G18-05，依赖 NEXT-18B CODE_VERIFIED。只用合成 Provider 记录验证匹配、缺失、重复和金额状态不一致；对账结果有唯一 owner，差异需授权人工处理并留审计，不自动扣款/退款。测试真实 DB 写入和越权拒绝后停止；真实资金 live 仍待负责人。
 ```
 
-### NEXT-19：G19 高级 AI 场景决策已完成；后续实现提案
+### G19 当前状态：NEXT-19A/B 代码完成，后续实现待负责人输入
 
-`G19-00` 决策见 [执行记录](../execution/G19-00.md)；`NEXT-19A` 的 G19-01…04 / AF-108…111 均已代码校验、提交并推送，统一负责人验收仍待执行。离线评测只使用合成数据，不证明真实 DeepSeek 已接入。
+`G19-00` 决策见 [执行记录](../execution/G19-00.md)。NEXT-19A 的 G19-01…04/AF-108…111、NEXT-19B 的 G19-05…07/AF-112…114 均已 `CODE_VERIFIED`；NEXT-19B 代码工作区汇总提交及规划状态对账已推送，详见 [G19 后续实现规划](G19_REMAINING_IMPLEMENTATION.md) 和各执行记录。NEXT-19A 与 NEXT-19B 统一负责人验收/接收仍待执行。
 
-当前最多三张候选实现卡已拆为 **NEXT-19B（G19-05/AF-112、G19-06/AF-113、G19-07/AF-114）**，合计估时 9–12 小时；编号经冲突扫描后登记，但批次仍为 `PROPOSED_NOT_AUTHORIZED`。不得把规划或编号登记当作开工授权。范围、owner、验收、边界和完整可复制 Prompt 见 [G19 后续实现规划](G19_REMAINING_IMPLEMENTATION.md)。
+当前队列 `nextCardCandidate` 和 `recommendedNextBatch` 均为空；没有 NEXT-20 或 G19-08 注册，也没有后续实现授权。不得复用下方历史 Prompt、猜测卡片范围或分配正式 AF 编号来启动编码。
 
-自动实现仍仅限合成数据和测试专用离线 Provider。真实客户字段/敏感信息范围、脱敏及 Trace 保留、DeepSeek 数据处理授权、SecretRef 配置、10 元预算周期/超额动作和 live 调用授权尚未确定；Workspace 文件导入也需要先定 FileAsset 的 Workspace owner 契约。因此这些范围不在 NEXT-19B 内、不分配 AF 编号、不执行 live 请求。
+待负责人决定的后续边界：
+- DeepSeek live：输入/输出 allowlist、个人/敏感数据范围、脱敏与 Trace 规则、保留期、数据处理授权、SecretRef 配置、10 元预算周期/超额动作及 live 调用授权。
+- Workspace 文件导入：FileAsset/Workspace/知识文档唯一 owner、权限继承、删除/恢复语义、格式与大小限制。
+- 发行：许可、分发渠道、支持平台、公开分发或部署授权。
 
-**批次启动 Prompt：**复制 [G19 后续实现规划](G19_REMAINING_IMPLEMENTATION.md) 中的“NEXT-19B 可复制 Prompt”后，明确批准启动；本文件或 JSON 队列本身不会自动启动代码工作。
+在这些输入明确前，只能使用既有合成数据和离线 Provider；它不证明真实 DeepSeek 接入。以上条目是决策门，不是已登记的 AF 实现卡。
 
 ## 发行前决策，不是编码默认值
 
@@ -410,6 +418,6 @@ AF-001 留下的许可、发行渠道和支持平台字段仍需负责人确认�
 ## Prompt 生成状态
 
 - 已给 G4–G18 拟定逐卡验收范围和 25 组可复制批次 Prompt（G10、G12、G13、G15、G17、G18按依赖/预算拆批），另有 G19-00 决策 Prompt；它们是规划指令，不是当前批准。
-- G19-00 决策与 NEXT-19A 首批代码校验已完成；NEXT-19B 目前只有经编号冲突扫描登记的规划候选，`PROPOSED_NOT_AUTHORIZED`。完整边界与启动 Prompt 在 `G19_REMAINING_IMPLEMENTATION.md`。
+- G19-00 决策与 NEXT-19A/B 的 G19-01…07/AF-108…114 均已代码校验；两批负责人统一验收仍待执行。没有下一批授权；G19 live Provider、Workspace 文件导入和发行范围等待负责人输入。
 - 正式 AF 号须先经冲突扫描再登记；候选卡编号登记不代表批次获准实现，别名 `Gx-xx` 本身不占用 AF 编号。
 - 机器队列仍明确 `executorInstalled=false`。Prompt 与 JSON 是给 Writer/自动化聊天读取的计划，不是能自行改代码的后台执行器，也不会自动恢复 30 分钟续跑。

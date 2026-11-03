@@ -767,6 +767,67 @@ taskRegistry["AF-027"] = {
   }]
 };
 
+taskRegistry["AF-115"] = {
+  title: "G19 客户问答 7 天到期与内容清理",
+  prerequisites: [{
+    id: "g19-question-retention-preflight",
+    command: [process.execPath, "scripts/verification/g19-question-retention.preflight.mjs"],
+    files: ["scripts/verification/g19-question-retention.preflight.mjs", "docs/planning/CODING_QUEUE.json", "docs/execution/AF-115.md", ".artifacts/af-115/baseline.json", ".artifacts/af-115/inherited-snapshots/CODING_QUEUE.json"],
+    verification: ["核验唯一AF映射、AF-108..114依赖、NEXT-19A/B待验状态、dev/origin/普通索引及负责人接收记录未改"],
+    effects: artifactOnly
+  }, {
+    id: "test-database-target",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import {preflight} from './scripts/database/managed.mjs';const result=await preflight(['test']);assert.equal(result.status,'TARGETS_VALID');console.log(JSON.stringify(result));"],
+    files: ["scripts/database/managed.mjs", "scripts/database/connection.mjs", "scripts/database/migration.mjs", "scripts/runtime-environment.cjs", "ops/compose.test.yml"],
+    verification: ["核验本库test PostgreSQL仅127.0.0.1:55433及本库实例/卷；后续仅新建AF-115隔离验收库，不迁移或清理既有数据库"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/acceptance/"], services: ["repository-owned PostgreSQL test:127.0.0.1:55433"], testDatabase: true }
+  }],
+  steps: [{
+    id: "prisma-validate", kind: "check", timeoutMs: 120000,
+    command: ["pnpm", "--filter", "@aij/api", "prisma:validate"],
+    files: ["apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261102020000_ai_knowledge_question_retention/migration.sql", "scripts/prisma-schema.mjs"],
+    verification: ["Prisma validates the content-purge marker and indexed createdAt retention query"], effects: artifactOnly
+  }, {
+    id: "prisma-generate", kind: "check", timeoutMs: 120000,
+    command: ["pnpm", "--filter", "@aij/api", "prisma:generate"],
+    files: ["apps/api/prisma/schema.prisma", "scripts/prisma-schema.mjs"],
+    verification: ["generate the actual local Prisma client from the changed schema"],
+    effects: { ...artifactOnly, writes: [".artifacts/", "node_modules/.prisma/", "node_modules/@prisma/client/"] }
+  }, {
+    id: "api-build", kind: "check", timeoutMs: 300000,
+    command: ["pnpm", "--filter", "@aij/api", "build"],
+    files: ["apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/api/src/auth/auth-exception.filter.ts", "apps/api/prisma/schema.prisma"],
+    verification: ["build the actual Nest API after Prisma generation"], effects: { ...artifactOnly, writes: [".artifacts/", "apps/api/dist/"] }
+  }, {
+    id: "real-http-postgresql-async-runtime-retention", kind: "node-test", timeoutMs: 600000,
+    command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/g19-question-retention-http-db.test.mjs"],
+    testFiles: ["scripts/verification/g19-question-retention-http-db.test.mjs"],
+    files: ["scripts/verification/g19-question-retention-http-db.test.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/auth-support.mjs", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/api/src/auth/auth-exception.filter.ts", "apps/api/src/async-runtime/registry.ts", "apps/api/src/async-runtime/scheduler.service.ts", "apps/api/src/async-runtime/job.service.ts", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261102020000_ai_knowledge_question_retention/migration.sql"],
+    verification: ["真实随机隔离PostgreSQL+loopback HTTP：期限内可读、精确七日边界/历史/幂等重放410且不泄露、匿名401/跨Workspace404；AsyncRuntime真实调度与工作执行清理、失败作业下读取仍410、重复清理幂等、问答状态及RuntimeJob关联保留；不配置或调用任何外部Provider"],
+    effects: { ...artifactOnly, writes: [".artifacts/", ".local-data/postgres/acceptance/", ".local-data/seed/test/", ".local-data/auth/test/"], services: ["repository-owned PostgreSQL test:127.0.0.1:55433", "AF-115 Nest HTTP on OS-selected 127.0.0.1 port"], testDatabase: true }
+  }, {
+    id: "repository-lint", kind: "check", timeoutMs: 300000,
+    command: ["pnpm", "run", "lint"],
+    files: ["apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/api/src/auth/auth-exception.filter.ts", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261102020000_ai_knowledge_question_retention/migration.sql", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/g19-question-retention-http-db.test.mjs", "scripts/verification/g19-question-retention.preflight.mjs", "scripts/verification/registry.mjs"],
+    verification: ["root ESLint --max-warnings=0 passes on the actual repository"], effects: artifactOnly
+  }, {
+    id: "workspace-typecheck", kind: "check", timeoutMs: 300000,
+    command: ["pnpm", "run", "typecheck"],
+    files: ["apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/api/src/auth/auth-exception.filter.ts", "apps/api/prisma/schema.prisma"],
+    verification: ["API and Web workspace TypeScript typecheck completes"], effects: artifactOnly
+  }, {
+    id: "diff-check", kind: "check",
+    command: ["git", "--no-optional-locks", "diff", "--check"],
+    files: ["docs/execution/AF-115.md", "docs/current/CURRENT_STATE.md", "docs/planning/CODING_QUEUE.json", "docs/planning/G19_REMAINING_IMPLEMENTATION.md", "docs/planning/REMAINING_TASK_PROMPTS.md", "docs/development/AI_KNOWLEDGE_QA.md", "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/api/src/auth/auth-exception.filter.ts", "apps/api/prisma/schema.prisma", "apps/api/prisma/migrations/20261102020000_ai_knowledge_question_retention/migration.sql", "scripts/database/migration.mjs", "scripts/database/seed.mjs", "scripts/runtime-environment.cjs", "scripts/verification/auth-support.mjs", "scripts/verification/client-auth-fixture.mjs", "scripts/verification/g19-question-retention-http-db.test.mjs", "scripts/verification/g19-question-retention.preflight.mjs", "scripts/verification/registry.mjs"],
+    verification: ["check whitespace in worktree changes without staging or changing ordinary Git index"], effects: artifactOnly
+  }, {
+    id: "new-file-whitespace", kind: "check",
+    command: [process.execPath, "--input-type=module", "--eval", "import assert from 'node:assert/strict';import fs from 'node:fs';const files=['docs/execution/AF-115.md','apps/api/prisma/migrations/20261102020000_ai_knowledge_question_retention/migration.sql','scripts/verification/g19-question-retention-http-db.test.mjs','scripts/verification/g19-question-retention.preflight.mjs'];for(const file of files){const lines=fs.readFileSync(file,'utf8').split(/\\r?\\n/);assert.ok(!lines.some(line=>/[\\t ]+$/.test(line)),file+' has trailing whitespace')}console.log(JSON.stringify({checked:files}))"],
+    files: ["docs/execution/AF-115.md", "apps/api/prisma/migrations/20261102020000_ai_knowledge_question_retention/migration.sql", "scripts/verification/g19-question-retention-http-db.test.mjs", "scripts/verification/g19-question-retention.preflight.mjs"],
+    verification: ["check trailing whitespace in new files not covered by git diff --check"], effects: artifactOnly
+  }]
+};
+
 const ui1WebFiles = ["apps/web/app/components/admin-auth.tsx", "apps/web/app/login/page.tsx", "apps/web/app/admin/page.tsx", "scripts/verification/ui1-manual.mjs", "scripts/verification/ui1-web-host.mjs"];
 const ui1WebEffects = { ...ui1DatabaseEffects, services: [...ui1DatabaseEffects.services, "owned production Next Web:127.0.0.1:3655"] };
 taskRegistry["AF-028"] = {
