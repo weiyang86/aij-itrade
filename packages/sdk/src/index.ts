@@ -18,7 +18,7 @@ export function createClientApi(resolveBaseUrl: () => string | undefined): Clien
     const base = resolveBaseUrl();
     if (!base) throw new ClientRequestFailure(503);
     const headers = new Headers(options.headers);
-    if (options.body !== undefined && !headers.has("content-type")) headers.set("content-type", "application/json");
+    if (options.body !== undefined && !(options.body instanceof FormData) && !headers.has("content-type")) headers.set("content-type", "application/json");
     if (options.workspaceId) headers.set("x-aij-workspace-id", options.workspaceId);
     const response = await fetch(base + path, {
       ...options,

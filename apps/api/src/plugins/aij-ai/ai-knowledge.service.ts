@@ -1,6 +1,8 @@
 import { BadRequestException, ConflictException, ForbiddenException, GoneException, HttpException, Injectable, NotFoundException, OnModuleInit, ServiceUnavailableException } from "@nestjs/common";
 import { AiKnowledgeQuestionStatus, Prisma, type AiKnowledgeQuestion } from "@prisma/client";
 import { createHash } from "node:crypto";
+import type { ImportAiKnowledgeDocumentDto } from "./ai-knowledge.dto";
+import type { ClientUploadFile } from "../../files/client-files.dto";
 import { PrismaService } from "../../prisma/prisma.service";
 import { WorkspaceContextService } from "../../client-workspaces/workspace-context.service";
 import { CLIENT_WORKSPACE_PERMISSION } from "../../client-workspaces/client-workspace-permissions";
@@ -103,7 +105,7 @@ export class AiKnowledgeService implements OnModuleInit {
     await this.workspaceContext.resolve(memberId, workspaceId, [permission]);
   }
 
-  async createDocument(memberId: string, workspaceId: string, dto: CreateAiKnowledgeDocumentDto, correlationId?: string) {
+  async createDocument(memberId: string, workspaceId: string, dto: CreateAiKnowledgeDocumentDto, correlationId?: string, source?: { filename: string; checksum: string }) {
     await this.assertMembership(memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeManage);
     if (!dto.documentCode.trim() || !dto.title.trim() || !dto.content.trim() || Buffer.byteLength(dto.content, "utf8") > 64 * 1024) {
       throw new BadRequestException("Knowledge document is invalid");
@@ -118,13 +120,14 @@ export class AiKnowledgeService implements OnModuleInit {
             documentCode: dto.documentCode.trim(),
             title: dto.title.trim(),
             content: dto.content.trim(),
+            ...(source ? { sourceFilename: source.filename, sourceChecksum: source.checksum } : {}),
             createdByMemberId: memberId
           },
           select: { id: true, workspaceId: true, documentCode: true, title: true, status: true, createdAt: true, updatedAt: true }
         });
         await tx.auditLog.create({ data: {
           module: "aij-ai",
-          action: "ai_knowledge_document_created",
+          action: source ? "ai_knowledge_document_imported" : "ai_knowledge_document_created",
           userId: memberId,
           method: "POST",
           path: "/api/client/ai/knowledge/documents",
@@ -132,7 +135,7 @@ export class AiKnowledgeService implements OnModuleInit {
           status: "success",
           resourceType: "ai_knowledge_document",
           resourceId: document.id,
-          afterData: { documentId: document.id, status: document.status },
+          afterData: { documentId: document.id, status: document.status, ...(source ? { sourceChecksum: source.checksum } : {}) },
           workspaceId
         } });
         return document;
@@ -142,6 +145,24 @@ export class AiKnowledgeService implements OnModuleInit {
       if ((error as { code?: unknown })?.code === "P2002") throw new ConflictException("Knowledge document code already exists in this workspace");
       throw new ServiceUnavailableException("Knowledge service unavailable");
     }
+  }
+
+  async importDocument(memberId: string, workspaceId: string, dto: ImportAiKnowledgeDocumentDto, file: ClientUploadFile | undefined, correlationId?: string) {
+    await this.assertMembership(memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeManage);
+    if (!file || !Buffer.isBuffer(file.buffer) || file.size !== file.buffer.length || !file.size || file.size > 50 * 1024 ||
+        typeof file.originalname !== "string" || !["text/plain", "text/markdown", "application/octet-stream", ""].includes(file.mimetype)) throw new BadRequestException("A UTF-8 text file up to 50KB is required");
+    // Only a display filename is retained, never a client filesystem path or raw file object.
+    const leaf = file.originalname.replaceAll("\\", "/").split("/").at(-1) || "";
+    // eslint-disable-next-line no-control-regex
+    const filename = leaf.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+    if (!/\.(txt|md)$/i.test(filename) || filename.length > 160) throw new BadRequestException("Only .txt and .md knowledge files are supported");
+    let content: string;
+    try { content = new TextDecoder("utf-8", { fatal: true }).decode(file.buffer); }
+    catch { throw new BadRequestException("Knowledge file must use valid UTF-8"); }
+    // eslint-disable-next-line no-control-regex
+    if (!content.trim() || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(content)) throw new BadRequestException("Knowledge file contains invalid text");
+    return this.createDocument(memberId, workspaceId, { ...dto, content }, correlationId,
+      { filename, checksum: createHash("sha256").update(file.buffer).digest("hex") });
   }
 
   async listDocuments(memberId: string, workspaceId: string, query: AiKnowledgeDocumentPageDto) {
@@ -159,7 +180,7 @@ export class AiKnowledgeService implements OnModuleInit {
           orderBy: [{ createdAt: "desc" }, { id: "asc" }],
           skip: (query.page - 1) * query.pageSize,
           take: query.pageSize,
-          select: { id: true, workspaceId: true, documentCode: true, title: true, content: true, status: true, createdAt: true, updatedAt: true }
+          select: { id: true, workspaceId: true, documentCode: true, title: true, content: true, status: true, sourceFilename: true, sourceChecksum: true, createdAt: true, updatedAt: true }
         })
       ]);
       return { page: query.page, pageSize: query.pageSize, total, items };
@@ -200,7 +221,7 @@ export class AiKnowledgeService implements OnModuleInit {
         if (updated.count !== 1) throw new ConflictException("Knowledge document version conflict");
         const document = await tx.aiKnowledgeDocument.findFirstOrThrow({
           where: { id, workspaceId, deletedAt: null },
-          select: { id: true, workspaceId: true, documentCode: true, title: true, content: true, status: true, createdAt: true, updatedAt: true }
+          select: { id: true, workspaceId: true, documentCode: true, title: true, content: true, status: true, sourceFilename: true, sourceChecksum: true, createdAt: true, updatedAt: true }
         });
         await tx.auditLog.create({ data: {
           module: "aij-ai",

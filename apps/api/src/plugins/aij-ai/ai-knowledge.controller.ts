@@ -1,4 +1,7 @@
-import { Body, Controller, ForbiddenException, Get, Header, HttpCode, Param, Patch, Post, Query, Req, UseGuards, ValidationPipe } from "@nestjs/common";
+import { Body, Controller, ForbiddenException, Get, Header, HttpCode, Param, Patch, Post, Query, Req, UseGuards, UploadedFile, UseInterceptors, ValidationPipe } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
+import type { ClientUploadFile } from "../../files/client-files.dto";
+import { ImportAiKnowledgeDocumentDto } from "./ai-knowledge.dto";
 import { ConfigService } from "@nestjs/config";
 import type { ClientRequest } from "../../client-auth/client-auth.security";
 import { RequireClientWorkspacePermissions } from "../../client-workspaces/client-workspace-permission.decorator";
@@ -116,6 +119,18 @@ export class AiKnowledgeController {
   readEvaluation(@Param("id") id: string, @Req() request: ClientRequest) {
     const context = this.context(request);
     return this.evaluations.read(context.memberId, context.workspaceId, id);
+  }
+
+  @Post("documents/import")
+  @RequireClientWorkspacePermissions(CLIENT_WORKSPACE_PERMISSION.knowledgeManage)
+  @UseGuards(WorkspaceContextGuard)
+  @UseInterceptors(FileInterceptor("file", { limits: { fileSize: 50 * 1024, files: 1, fields: 2, fieldSize: 1024 } }))
+  @Header("Cache-Control", "private, no-store")
+  importDocument(@Body(new ValidationPipe({ expectedType: ImportAiKnowledgeDocumentDto, whitelist: true, forbidNonWhitelisted: true, transform: true })) body: ImportAiKnowledgeDocumentDto,
+    @UploadedFile() file: ClientUploadFile | undefined, @Req() request: ClientRequest) {
+    this.assertSameOrigin(request);
+    const context = this.context(request);
+    return this.knowledge.importDocument(context.memberId, context.workspaceId, body, file, request.correlationId);
   }
 
 }

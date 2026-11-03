@@ -46,3 +46,7 @@
 ## 独立评测记录（AF-118）
 
 管理权限可 POST `/api/client/ai/knowledge/evaluations`，参数仅 `questionId/runKey/caseKey`；服务端从当前 Workspace 的真实终态问答生成脱敏快照，禁止客户端声明答案/成绩。GET `/evaluations/:id` 需同空间知识管理权限。七天起点沿用源问题 createdAt；清理失败仍返回通用410。`aij-ai.evaluation-expiry-cleanup` 每小时经既有 AsyncRuntime 清理正文并保留元数据；不改变 Trace/Provider Cost 的留存。
+
+## 文件导入（AF-119）
+
+知识库页面可导入 UTF-8 `.txt/.md`，最大50KB。multipart `/documents/import` 只接受 file/documentCode/title，Workspace 从认证上下文取值。原文件不落盘，保存为 Workspace 知识快照及来源显示名/SHA256；不改变成员私有 FileAsset。快照通过既有编辑、停用/恢复管理；停用排除新检索，恢复重新参与，源文件没有服务端删除联动。PDF/DOCX/OCR 不在首期支持范围。

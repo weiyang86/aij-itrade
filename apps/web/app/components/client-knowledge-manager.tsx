@@ -37,6 +37,7 @@ export function ClientKnowledgeManager() {
   const [createForm] = Form.useForm<KnowledgeDocumentInput>();
   const [editForm] = Form.useForm<KnowledgeDocumentPatch>();
   const requestVersion = useRef(0);
+  const importInput = useRef<HTMLInputElement>(null);
 
   const loadWorkspace = useCallback(async (id: string, pageNumber = 1, statusFilter: "active" | "inactive" | "all" = "all") => {
     const version = ++requestVersion.current;
@@ -99,6 +100,23 @@ export function ClientKnowledgeManager() {
     finally { setBusy(false); }
   }
 
+  async function importFile(file: File | undefined) {
+    if (!file) return;
+    if (file.size === 0 || file.size > 50 * 1024 || !/\.(txt|md)$/i.test(file.name)) {
+      setError("请选择不超过 50KB 的 UTF-8 .txt 或 .md 文件。"); return;
+    }
+    const version = requestVersion.current;
+    const target = workspaceId;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await api.importFile(target, file);
+      if (version !== requestVersion.current) return;
+      await loadWorkspace(target, 1, status);
+      setNotice("文件已导入为本空间的知识文档，可编辑、停用或恢复。");
+    } catch (failure) { if (version === requestVersion.current) setError(knowledgeRequestMessage(failure)); }
+    finally { if (version === requestVersion.current) setBusy(false); if (importInput.current) importInput.current.value = ""; }
+  }
+
   function openEditor(document: KnowledgeDocument) {
     setEditing(document);
     editForm.setFieldsValue({ title: document.title, content: document.content });
@@ -138,6 +156,7 @@ export function ClientKnowledgeManager() {
   const columns: ColumnsType<KnowledgeDocument> = [
     { title: "文档编号", dataIndex: "documentCode", width: 190, render: value => <code>{value}</code> },
     { title: "标题", dataIndex: "title", render: value => <strong>{value}</strong> },
+    { title: "来源", dataIndex: "sourceFilename", width: 180, render: value => value || "手动创建" },
     { title: "状态", dataIndex: "status", width: 110, render: value => <Tag color={value === "active" ? "green" : "default"}>{documentStatus[value as keyof typeof documentStatus] ?? value}</Tag> },
     { title: "最近更新", dataIndex: "updatedAt", width: 190, render: value => new Date(value).toLocaleString() },
     { title: "操作", key: "actions", width: 190, render: (_, document) => <div className="client-knowledge-actions"><Button type="link" disabled={busy} onClick={() => openEditor(document)}>编辑</Button><Button type="link" disabled={busy} onClick={() => void toggleStatus(document)}>{document.status === "active" ? "停用" : "恢复"}</Button></div> }
@@ -159,7 +178,8 @@ export function ClientKnowledgeManager() {
           <Select id="knowledge-workspace-select" aria-label="选择 Workspace" value={workspaces.some(item => item.workspace.id === workspaceId) ? workspaceId : undefined} placeholder="选择 Workspace" options={workspaces.map(item => ({ value: item.workspace.id, label: `${item.workspace.name} · ${item.role.name}` }))} onChange={id => void loadWorkspace(id, 1, status)} />
         </section>
         {context && <section className="admin-overview-section">
-          <div className="overview-section-heading"><div><h2>文档</h2><span>{page.total} 条 · 停用文档不会进入新检索</span></div><div className="client-knowledge-toolbar"><Select aria-label="文档状态筛选" value={status} options={[{ value: "all", label: "全部状态" }, { value: "active", label: "仅有效" }, { value: "inactive", label: "仅停用" }]} onChange={value => { setStatus(value); void loadWorkspace(workspaceId, 1, value); }} /><Button onClick={() => void refresh()} loading={busy}>刷新</Button><Button type="primary" onClick={() => { createForm.resetFields(); setCreateOpen(true); }} disabled={busy}>新增文档</Button></div></div>
+          <div className="overview-section-heading"><div><h2>文档</h2><span>{page.total} 条 · 停用文档不会进入新检索</span></div><div className="client-knowledge-toolbar"><Select aria-label="文档状态筛选" value={status} options={[{ value: "all", label: "全部状态" }, { value: "active", label: "仅有效" }, { value: "inactive", label: "仅停用" }]} onChange={value => { setStatus(value); void loadWorkspace(workspaceId, 1, value); }} /><Button onClick={() => void refresh()} loading={busy}>刷新</Button><input ref={importInput} type="file" accept=".txt,.md,text/plain,text/markdown" aria-label="导入知识文件" hidden onChange={event => void importFile(event.target.files?.[0])} /><Button disabled={busy} onClick={() => importInput.current?.click()}>导入文件</Button><Button type="primary" onClick={() => { createForm.resetFields(); setCreateOpen(true); }} disabled={busy}>新增文档</Button></div></div>
+          <p className="workspace-secondary">支持 UTF-8 的 .txt / .md，最大 50KB。导入后保存为本空间的知识文档，原始文件不落盘。</p>
           <Table<KnowledgeDocument> rowKey="id" columns={columns} dataSource={page.items} loading={busy} pagination={{ current: page.page, pageSize: page.pageSize, total: page.total, showSizeChanger: false, onChange: pageNumber => void loadWorkspace(workspaceId, pageNumber, status) }} scroll={{ x: 760 }} locale={{ emptyText: <Empty description={status === "all" ? "还没有知识文档" : "此状态下没有文档"} /> }} />
         </section>}
       </>}

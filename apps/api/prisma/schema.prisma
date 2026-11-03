@@ -909,6 +909,8 @@ model AiKnowledgeDocument {
   id                String    @id @default(cuid())
   workspaceId       String    @map("workspace_id")
   documentCode      String    @map("document_code")
+  sourceFilename    String?   @map("source_filename")
+  sourceChecksum    String?   @map("source_checksum") @db.Char(64)
   title             String
   content           String    @db.Text
   status            String    @default("active")

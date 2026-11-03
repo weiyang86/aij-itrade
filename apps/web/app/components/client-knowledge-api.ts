@@ -11,6 +11,8 @@ export type KnowledgeDocument = {
   title: string;
   content: string;
   status: "active" | "inactive";
+  sourceFilename?: string | null;
+  sourceChecksum?: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -29,6 +31,13 @@ export function createKnowledgeDocumentsApi(request: ClientApi = clientApi) {
       return request<KnowledgeDocumentMetadata>(DOCUMENTS_PATH, {
         method: "POST", workspaceId, body: JSON.stringify(values)
       });
+    },
+    importFile(workspaceId: string, file: File) {
+      const form = new FormData();
+      form.append("documentCode", "import-" + crypto.randomUUID());
+      form.append("title", file.name.slice(0, 160));
+      form.append("file", file, file.name);
+      return request<KnowledgeDocumentMetadata>(DOCUMENTS_PATH + "/import", { method: "POST", workspaceId, body: form });
     },
     update(workspaceId: string, documentId: string, expectedUpdatedAt: string, values: KnowledgeDocumentPatch) {
       return request<KnowledgeDocument>(`${DOCUMENTS_PATH}/${encodeURIComponent(documentId)}`, {
@@ -49,6 +58,7 @@ export function knowledgePageMode({ loading = false, error = "", hasWorkspace = 
 
 export function knowledgeRequestMessage(error: unknown): string {
   const status = error instanceof ClientRequestFailure ? error.status : 503;
+  if (status === 413) return "文件超过 50KB，请缩小后重试。";
   if (status === 400) return "请检查文档标题、编号和正文后重试。";
   if (status === 401) return "登录已失效，请重新登录。";
   if (status === 403) return "当前账号没有管理此 Workspace 知识库的权限。";

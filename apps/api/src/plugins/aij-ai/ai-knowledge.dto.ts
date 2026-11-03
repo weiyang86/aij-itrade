@@ -83,3 +83,12 @@ export class CaptureAiEvaluationDto {
   @IsNotSupplied()
   workspaceId?: never;
 }
+
+export class ImportAiKnowledgeDocumentDto {
+  @IsString() @Matches(/^[a-z0-9][a-z0-9._-]{1,79}$/)
+  documentCode!: string;
+  @IsString() @MaxLength(160) @Matches(/\S/)
+  title!: string;
+  @IsNotSupplied()
+  workspaceId?: never;
+}

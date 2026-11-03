@@ -5431,3 +5431,21 @@ taskRegistry["AF-118"] = {
     ...taskRegistry["AF-116"].steps.filter(x => ["repository-lint", "workspace-typecheck", "diff-check"].includes(x.id))
   ]
 };
+
+taskRegistry["AF-119"] = {
+  title: "Workspace 文本知识文件导入与权限闭环",
+  prerequisites: taskRegistry["AF-116"].prerequisites,
+  steps: [
+    ...taskRegistry["AF-116"].steps.filter(x => ["prisma-validate", "prisma-generate", "api-build"].includes(x.id)),
+    { id: "sdk-build", kind: "check", command: ["pnpm", "--filter", "@aij/sdk", "build"], files: ["packages/sdk/src/index.ts"], verification: ["Build actual ESM/CJS/type SDK with multipart handling"], effects: { ...artifactOnly, writes: ["packages/sdk/dist/"] } },
+    { id: "knowledge-import-http-db", kind: "node-test", timeoutMs: 600000,
+      command: [process.execPath, "--test", "--test-reporter=" + reporterPath, "scripts/verification/ai-knowledge-import.test.mjs"],
+      testFiles: ["scripts/verification/ai-knowledge-import.test.mjs"],
+      files: ["scripts/verification/ai-knowledge-import.test.mjs", "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", "apps/web/app/components/client-knowledge-api.ts", "apps/web/app/components/client-knowledge-manager.tsx", "packages/sdk/src/index.ts"],
+      verification: ["Real multipart HTTP/PostgreSQL and Web API consumer: UTF8 txt/md, 50KB cap, rejects invalid bytes/types/forged tenant, origin, anonymous/nonmember; source checksum, no raw file, retrieval stop/restore"],
+      effects: { ...databaseEffects, services: ["owned test PostgreSQL:55433", "owned loopback HTTP API:port0"] }
+    },
+    { id: "web-build", kind: "check", timeoutMs: 600000, command: [process.execPath, "scripts/verification/web-build-isolated.mjs", "AF-119"], files: ["apps/web/app/components/client-knowledge-manager.tsx", "scripts/verification/web-build-isolated.mjs"], verification: ["Production Next build including import control and knowledge pages"], effects: { ...artifactOnly, writes: ["apps/web/.next-af119/"] } },
+    ...taskRegistry["AF-116"].steps.filter(x => ["repository-lint", "workspace-typecheck", "diff-check"].includes(x.id))
+  ]
+};
