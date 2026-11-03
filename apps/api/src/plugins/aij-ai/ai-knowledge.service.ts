@@ -103,6 +103,7 @@ export class AiKnowledgeService implements OnModuleInit {
 
   private async assertMembership(memberId: string, workspaceId: string, permission: string) {
     await this.workspaceContext.resolve(memberId, workspaceId, [permission]);
+    await this.pluginAccess.assertEnabled(AI_PLUGIN_CODE);
   }
 
   async createDocument(memberId: string, workspaceId: string, dto: CreateAiKnowledgeDocumentDto, correlationId?: string, source?: { filename: string; checksum: string }) {
@@ -112,10 +113,8 @@ export class AiKnowledgeService implements OnModuleInit {
     }
     try {
       return await this.prisma.$transaction(async tx => {
-        if (source) {
-          const projectId = await this.pluginAccess.projectId(tx);
-          await this.pluginAccess.assertEnabledInTransaction(tx, projectId, AI_PLUGIN_CODE);
-        }
+        const projectId = await this.pluginAccess.projectId(tx);
+        await this.pluginAccess.assertEnabledInTransaction(tx, projectId, AI_PLUGIN_CODE);
         const workspace = await tx.clientWorkspace.findFirst({ where: { id: workspaceId, status: "active", deletedAt: null }, select: { id: true } });
         if (!workspace) throw new ForbiddenException("Workspace access denied");
         const document = await tx.aiKnowledgeDocument.create({

@@ -11868,5 +11868,51 @@
     "ownerAcceptanceRecordsUnchanged": true,
     "externalCallsPerformed": false,
     "publicReleasePerformed": false
+  },
+  "mbtiAiDeliveryRun": {
+    "authorizedAt": "2026-11-04",
+    "source": "负责人要求快速优化通用 AI 中心并在 dev 开发；此前逐节点提交推送、统一 review 指令继续适用",
+    "writer": "Codex",
+    "baseline": "d8847d2fa6a7f87f657387b497891f5103914dc8",
+    "status": "IN_PROGRESS",
+    "ownerAcceptance": "PENDING",
+    "externalCallsPerformed": false,
+    "nodes": [
+      {
+        "taskId": "AF-121",
+        "title": "异步任务租约围栏与 AI 插件生命周期修复",
+        "status": "CODE_VERIFIED",
+        "dependsOn": [],
+        "estimateHours": 3,
+        "report": ".artifacts/verification/AF-121/run-KBECjI/report.json"
+      },
+      {
+        "taskId": "AF-122",
+        "title": "通用 AI 厂商模型与 Agent Skill 配置中心",
+        "status": "PLANNED",
+        "dependsOn": [
+          "AF-121"
+        ],
+        "estimateHours": 3
+      },
+      {
+        "taskId": "AF-123",
+        "title": "通用 Agent 文本生图执行与预算计量",
+        "status": "PLANNED",
+        "dependsOn": [
+          "AF-122"
+        ],
+        "estimateHours": 3
+      },
+      {
+        "taskId": "AF-124",
+        "title": "AI 中心后台与 MBTI 接入统一交付",
+        "status": "PLANNED",
+        "dependsOn": [
+          "AF-123"
+        ],
+        "estimateHours": 3
+      }
+    ]
   }
 }

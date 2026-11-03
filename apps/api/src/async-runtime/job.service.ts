@@ -204,7 +204,7 @@ export class JobService implements QueueAdapter {
     try {
       if (row.plugin_code && !(await this.pluginAccess.isEnabled(row.plugin_code))) {
         await this.prisma.runtimeJob.updateMany({
-          where: { id: row.id, status: "running", leaseOwner: row.lease_owner },
+          where: { id: row.id, status: "running", leaseOwner: row.lease_owner, attempts: row.attempts },
           data: { status: "retry", runAt: backoffAt(row.attempts), lastError: "PLUGIN_DISABLED", leaseOwner: null, leaseExpiresAt: null }
         });
         return;
@@ -218,6 +218,7 @@ export class JobService implements QueueAdapter {
         timeout.unref();
         await this.prisma.$transaction(
           async (tx) => {
+            if (!(await this.admitLease(tx, row))) return;
             if (row.plugin_code) {
               const projectId = await this.pluginAccess.projectId(tx);
               await this.pluginAccess.assertEnabledInTransaction(tx, projectId, row.plugin_code);
@@ -266,7 +267,7 @@ export class JobService implements QueueAdapter {
     } catch (error) {
       const dead = !runtimeErrorIsRetryable(error) || row.attempts >= row.max_attempts;
       const changed = await this.prisma.runtimeJob.updateMany({
-        where: { id: row.id, status: "running", leaseOwner: row.lease_owner },
+        where: { id: row.id, status: "running", leaseOwner: row.lease_owner, attempts: row.attempts },
         data: {
           status: dead ? "dead" : "retry",
           runAt: backoffAt(row.attempts),
@@ -299,28 +300,36 @@ export class JobService implements QueueAdapter {
       owner: `${row.job_type}@${row.job_version}`,
       idempotencyKey: row.idempotency_key
     };
-    const replay = await this.prisma.$transaction(async (tx) => {
+    const admitted = await this.prisma.$transaction(async (tx) => {
+      if (!(await this.admitLease(tx, row))) return false;
+      if (row.plugin_code) {
+        const projectId = await this.pluginAccess.projectId(tx);
+        await this.pluginAccess.assertEnabledInTransaction(tx, projectId, row.plugin_code);
+      }
       const existing = await tx.runtimeIdempotency.findUnique({
         where: { requestScope_scope_scopeId_pluginCode_owner_idempotencyKey: identity }
       });
       if (existing?.status === "completed") {
         await tx.runtimeJob.updateMany({
-          where: { id: row.id, status: "running", leaseOwner: row.lease_owner },
-          data: {
-            status: "completed",
-            completedAt: new Date(),
-            resultReference: safeRuntimePayload(existing.resultReference || { idempotentReplay: true }) as Prisma.InputJsonValue,
-            leaseOwner: null,
-            leaseExpiresAt: null,
-            lastError: null
-          }
+          where: { id: row.id, status: "running", leaseOwner: row.lease_owner, attempts: row.attempts },
+          data: { status: "completed", completedAt: new Date(),
+            resultReference: existing.resultReference ?? { idempotentReplay: true },
+            leaseOwner: null, leaseExpiresAt: null, lastError: null }
         });
-        return true;
+        return false;
       }
-      if (!existing) await tx.runtimeIdempotency.create({ data: { ...identity, expiresAt: new Date(Date.now() + 30 * 86400_000) } });
-      return false;
+      const admission = { jobId: row.id, leaseOwner: row.lease_owner, attempt: row.attempts };
+      // Row lock serializes duplicate calls even across processes. A newer valid lease may recover
+      // a crashed attempt; external providers still need their own idempotency/ambiguity policy.
+      if (existing && isDeepStrictEqual(existing.resultReference, admission)) return false;
+      await tx.runtimeIdempotency.upsert({
+        where: { requestScope_scope_scopeId_pluginCode_owner_idempotencyKey: identity },
+        create: { ...identity, resultReference: admission, expiresAt: new Date(Date.now() + 30 * 86400_000) },
+        update: { resultReference: admission }
+      });
+      return true;
     });
-    if (replay) return;
+    if (!admitted) return;
 
     const controller = new AbortController();
     let timeout: NodeJS.Timeout | undefined;
@@ -337,12 +346,13 @@ export class JobService implements QueueAdapter {
     finally { if (timeout) clearTimeout(timeout); }
     const resultReference = result && "resultReference" in result ? result.resultReference : undefined;
     await this.prisma.$transaction(async (tx) => {
+      if (!(await this.admitLease(tx, row))) throw new Error("job lease ownership changed before completion");
       await tx.runtimeIdempotency.update({
         where: { requestScope_scope_scopeId_pluginCode_owner_idempotencyKey: identity },
         data: { status: "completed", resultReference: safeRuntimePayload(resultReference || { jobId: row.id }) as Prisma.InputJsonValue }
       });
       const completed = await tx.runtimeJob.updateMany({
-        where: { id: row.id, status: "running", leaseOwner: row.lease_owner },
+        where: { id: row.id, status: "running", leaseOwner: row.lease_owner, attempts: row.attempts },
         data: {
           status: "completed",
           completedAt: new Date(),
@@ -354,6 +364,18 @@ export class JobService implements QueueAdapter {
       });
       if (completed.count !== 1) throw new Error("job lease ownership changed before completion");
     });
+  }
+
+  private async admitLease(tx: Prisma.TransactionClient, row: ClaimedJob) {
+    const current = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM runtime_job WHERE id = ${row.id} AND status = 'running'
+      AND lease_owner = ${row.lease_owner} AND attempts = ${row.attempts}
+      AND lease_expires_at > NOW() AND deleted_at IS NULL FOR UPDATE`;
+    if (!current.length) return false;
+    await tx.runtimeJob.update({ where: { id: row.id }, data: {
+      leaseExpiresAt: new Date(Date.now() + row.timeout_ms + 5000)
+    } });
+    return true;
   }
 
   list(status?: RuntimeJobStatus, take = 100) {

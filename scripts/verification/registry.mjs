@@ -5474,3 +5474,19 @@ taskRegistry["AF-120"] = {
     ...taskRegistry["AF-116"].steps.filter(x => ["repository-lint", "workspace-typecheck", "diff-check"].includes(x.id))
   ]
 };
+
+// MBTI-enabling general AI delivery. Each DB file is a separate sequential step.
+taskRegistry['AF-121'] = {
+ title: '异步任务租约围栏与 AI 插件生命周期修复',
+ prerequisites: taskRegistry['AF-116'].prerequisites,
+ steps: [
+  ...taskRegistry['AF-116'].steps.filter(x=>['api-build'].includes(x.id)),
+  {id:'runtime-fencing',kind:'node-test',timeoutMs:600000,
+   command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/verification/ai-runtime-fencing.test.mjs'],
+   testFiles:['scripts/verification/ai-runtime-fencing.test.mjs'],
+   files:['scripts/verification/ai-runtime-fencing.test.mjs','apps/api/src/async-runtime/job.service.ts','apps/api/src/plugin-runtime/trusted-plugins.ts'],
+   verification:['Real isolated PostgreSQL/HTTP: stale and duplicate claims, recovery, heartbeat and persisted AI disable/restore'],
+   effects:{...databaseEffects,services:['owned test PostgreSQL:55433','owned API loopback:port0']}},
+  ...taskRegistry['AF-116'].steps.filter(x=>['repository-lint','workspace-typecheck','diff-check'].includes(x.id))
+ ]
+};

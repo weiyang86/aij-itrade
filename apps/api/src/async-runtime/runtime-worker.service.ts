@@ -41,6 +41,7 @@ export class RuntimeWorkerService implements OnModuleInit, OnModuleDestroy {
 
   async poll() {
     if (this.stopping || !this.config.get<boolean>("asyncRuntimeEnabled")) return;
+    this.health.worker.lastPollAt = new Date();
     if (this.activePoll) return this.activePoll;
     this.activePoll = this.runPoll().finally(() => { this.activePoll = undefined; });
     return this.activePoll;
@@ -49,8 +50,9 @@ export class RuntimeWorkerService implements OnModuleInit, OnModuleDestroy {
   private async runPoll() {
     this.health.worker.lastPollAt = new Date();
     try {
-      const [events, jobs] = await Promise.all([this.outbox.claim(this.instanceId), this.jobs.claim(this.instanceId)]);
+      const events = await this.outbox.claim(this.instanceId, 1);
       for (const event of events) await this.outbox.deliver(event);
+      const jobs = await this.jobs.claim(this.instanceId, 1);
       for (const job of jobs) await this.jobs.execute(job);
       this.health.worker.lastError = null;
     } catch (error) {
