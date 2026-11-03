@@ -11891,11 +11891,12 @@
       {
         "taskId": "AF-122",
         "title": "通用 AI 厂商模型与 Agent Skill 配置中心",
-        "status": "IN_PROGRESS",
+        "status": "CODE_VERIFIED",
         "dependsOn": [
           "AF-121"
         ],
-        "estimateHours": 3
+        "estimateHours": 3,
+        "report": ".artifacts/verification/AF-122/run-zaQW2R/report.json"
       },
       {
         "taskId": "AF-123",
