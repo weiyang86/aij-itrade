@@ -717,7 +717,7 @@
     "doesNotAuthorizeNewBatch": true,
     "doesNotAcceptExistingDeliveries": true
   },
-  "recommendedNextBatch": null,
+  "recommendedNextBatch": "REMAINING-20261104",
   "legacyReviewStates": [
     "REVIEW_PENDING"
   ],
@@ -11067,8 +11067,8 @@
       "codeVerifiedAt": "2026-11-02T15:12:48.176Z"
     }
   ],
-  "nextCardCandidate": null,
-  "nextAuthorizedWork": "No additional G19 card is authorized. NEXT-19C/G19-08/AF-115 is CODE_VERIFIED and awaits owner check; budget gate, DeepSeek Provider and file import are not authorized by this card.",
+  "nextCardCandidate": "AF-116",
+  "nextAuthorizedWork": "remainingDeliveryRun: AF-116 through AF-120, sequential, per-node verify/commit/fast-forward push; final unified owner review.",
   "perCardCommitPolicy": {
     "effectiveDate": "2026-10-30",
     "source": "Owner authorization for NEXT-08 in the current chat",
@@ -11428,7 +11428,7 @@
     }
   ],
   "statusUpdatedAt": "2026-11-02T15:12:48.176Z",
-  "updatedAt": "2026-11-02T15:12:48.176Z",
+  "updatedAt": "2026-11-03T16:42:40.168658+00:00",
   "continuousQueueRun": {
     "source": "负责人当前消息：批准按索引持续开发，依赖顺序执行NEXT-12至NEXT-19，直到G19；每卡校验后提交并按之前已明确的逐卡快进push规则处理。",
     "scope": "Current queue snapshot from .artifacts/continuous/2026-10-31-to-G19/queue-start.json, NEXT-12 through NEXT-19, stop at G19-00 decision/input boundary; no post-G19 implementation.",
@@ -11685,5 +11685,54 @@
         "reason": "Inherited modifications already existed in CODING_QUEUE.json, G19_REMAINING_IMPLEMENTATION.md and REMAINING_TASK_PROMPTS.md. AF-115-only patch checks on the sidecar index failed for queue and G19 plan (git apply --cached --check exit 1 for each); three-way merge candidates exited 3 and 2 with 3 and 2 conflicts. Default sandbox git add exited 1 on .git object write; elevated sidecar staging of 15 non-overlapping AF-115 paths exited 0. The complete card commit was not attempted because queue/planning hunks could not be safely separated; no push."
       }
     }
-  ]
+  ],
+  "remainingDeliveryRun": {
+    "authorizedAt": "2026-11-04",
+    "source": "用户要求安排全部剩余任务，每节点开发提交推送，最后统一 review",
+    "writer": "Codex",
+    "perNodeCommitAndPush": true,
+    "finalOwnerReview": "PENDING",
+    "upstreamLiveGate": "Prior DeepSeek 3B condition preserved until explicit confirmation",
+    "nodes": [
+      {
+        "taskId": "AF-116",
+        "title": "AI 评测持久化预算预留与硬上限",
+        "status": "AUTHORIZED",
+        "dependsOn": []
+      },
+      {
+        "taskId": "AF-117",
+        "title": "DeepSeek 服务端适配与默认关闭的真实调用门禁",
+        "status": "AUTHORIZED",
+        "dependsOn": [
+          "AF-116"
+        ]
+      },
+      {
+        "taskId": "AF-118",
+        "title": "独立 AI 评测内容七天到期与清理",
+        "status": "AUTHORIZED",
+        "dependsOn": [
+          "AF-117"
+        ]
+      },
+      {
+        "taskId": "AF-119",
+        "title": "Workspace 文本知识文件导入与权限闭环",
+        "status": "AUTHORIZED",
+        "dependsOn": [
+          "AF-118"
+        ]
+      },
+      {
+        "taskId": "AF-120",
+        "title": "剩余能力集成验证与统一 Review 材料",
+        "status": "AUTHORIZED",
+        "dependsOn": [
+          "AF-119"
+        ]
+      }
+    ],
+    "release": "Private source delivery only; license/public publication/production deployment require owner decisions"
+  }
 }
