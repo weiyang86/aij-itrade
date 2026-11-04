@@ -11,8 +11,8 @@
   "readOnlyPlannerTaskId": "task_a089c244e54c",
   "readOnlyPlannerSpec": "docs/planning/auto-ai-program-20261105/PLAN-NEXT.md",
   "limits": {
-    "codeWorkers": 3,
-    "readOnlyWorkers": 1,
+    "codeWorkers": 4,
+    "readOnlyWorkers": 0,
     "dbWriters": 1,
     "heavyBuilds": 1,
     "maxCardsPerWave": 4,
@@ -23,7 +23,7 @@
   "wave1": {
     "id": "W01",
     "budgetHours": 12,
-    "estimatedHours": 11,
+    "estimatedHours": 12,
     "governanceCard": "AF-136",
     "cards": [
       {
@@ -49,20 +49,26 @@
       {
         "id": "AF-138",
         "title": "补齐知识写入的插件与成员事务围栏",
-        "hours": 3,
+        "hours": 4,
         "requirements": [
           "REQ-010",
           "REQ-021"
         ],
         "allowPaths": [
           "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts",
+          "apps/api/src/client-workspaces/workspace-context.service.ts",
           "scripts/verification/knowledge-lifecycle-fence.test.mjs",
-          "docs/execution/AF-138-candidate.md"
+          "scripts/verification/knowledge-lifecycle-live.test.mjs",
+          "docs/execution/AF-138-candidate.md",
+          "docs/execution/AF-138-revision-candidate.md"
         ],
         "scopeBaseVerifiedEqual": true,
         "spec": "docs/planning/auto-ai-program-20261105/AF-138.md",
         "candidateTaskId": "task_e3c1660d739f",
-        "integrationTaskId": "task_34f986fd3442"
+        "integrationTaskId": "task_34f986fd3442",
+        "revisionTaskId": "task_671e565d7087",
+        "revisionDispatchId": "ctx_432be0f1b747",
+        "status": "REVISION_IN_PROGRESS"
       },
       {
         "id": "AF-139",
@@ -548,5 +554,77 @@
     "必要历史接收门禁由负责人真实确认；本次允许新范围技术实现叠加，绝不改旧记录"
   ],
   "readOnlyPlannerOutcome": "FAILED_BUDGET_EXCEEDED_OUTPUT_RETAINED",
-  "readOnlyPlannerReport": "/Users/lei/orca/workspaces/aij-foundation/AIJ-W01-PLAN/.artifacts/auto-ai-program-20261105/plan/REPORT.md"
+  "readOnlyPlannerReport": "/Users/lei/orca/workspaces/aij-foundation/AIJ-W01-PLAN/.artifacts/auto-ai-program-20261105/plan/REPORT.md",
+  "nextWaves": [
+    {
+      "id": "W02",
+      "budgetHours": 12,
+      "estimatedHours": 12,
+      "governanceCard": "AF-140",
+      "governanceTaskId": "task_7e0c2bd0535f",
+      "cards": [
+        {
+          "id": "AF-141",
+          "title": "支持客户端用户名密码登录并保留邮箱兼容",
+          "hours": 3,
+          "requirements": [
+            "REQ-005"
+          ],
+          "allowPaths": [
+            "apps/api/src/client-auth/dto.ts",
+            "apps/api/src/client-auth/client-auth.service.ts",
+            "apps/web/app/components/client-workspaces.tsx",
+            "scripts/verification/client-username-login.test.mjs",
+            "docs/execution/AF-141-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "spec": "docs/planning/auto-ai-program-20261105/AF-141.md",
+          "candidateTaskId": "task_09c06030a1f8",
+          "integrationTaskId": "task_1b295fa771b6"
+        },
+        {
+          "id": "AF-142",
+          "title": "提供个人用户通用AI任务工作台",
+          "hours": 3.5,
+          "requirements": [
+            "REQ-003",
+            "REQ-021"
+          ],
+          "allowPaths": [
+            "apps/web/app/client/page.tsx",
+            "apps/web/app/client/ai/page.tsx",
+            "apps/web/app/components/client-ai-workbench.tsx",
+            "apps/web/app/components/client-ai-workbench-state.mjs",
+            "apps/web/app/components/client-ai-workbench-state.d.mts",
+            "scripts/verification/client-ai-workbench.test.mjs",
+            "docs/execution/AF-142-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "spec": "docs/planning/auto-ai-program-20261105/AF-142.md",
+          "candidateTaskId": "task_59fe192bc0c4",
+          "integrationTaskId": "task_0649f7dbff73"
+        },
+        {
+          "id": "AF-143",
+          "title": "通过统一存储读取端口校验附件内容",
+          "hours": 2.5,
+          "requirements": [
+            "REQ-008"
+          ],
+          "allowPaths": [
+            "apps/api/src/files/file-content.service.ts",
+            "apps/api/src/files/files.module.ts",
+            "apps/api/src/files/storage-reader.port.ts",
+            "scripts/verification/file-storage-reader.test.mjs",
+            "docs/execution/AF-143-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "spec": "docs/planning/auto-ai-program-20261105/AF-143.md",
+          "candidateTaskId": "task_54d96be08a70",
+          "integrationTaskId": "task_9b880cb5227c"
+        }
+      ],
+      "status": "REGISTERED"
+    }
+  ]
 }

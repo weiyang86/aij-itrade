@@ -32,11 +32,17 @@ for (const evidence of baseline.evidence) {
 assert.equal(manifest.limits.dbWriters, 1);
 assert.equal(manifest.limits.heavyBuilds, 1);
 assert.equal(manifest.limits.automaticNextWave, true);
-assert.equal(manifest.wave1.cards.length + 1, 4);
-assert.ok(manifest.wave1.estimatedHours <= manifest.limits.maxEffectiveHoursPerWave);
 const tasks = new Set([manifest.governanceTaskId, manifest.readOnlyPlannerTaskId]);
-const paths = new Set();
-for (const card of manifest.wave1.cards) {
+const activePaths = new Set();
+const waves = [manifest.wave1, ...(manifest.nextWaves ?? [])];
+for (const wave of waves) {
+ assert.ok(wave.cards.length + 1 <= manifest.limits.maxCardsPerWave);
+ assert.ok(wave.estimatedHours <= manifest.limits.maxEffectiveHoursPerWave);
+ if (wave.governanceTaskId) {
+  assert.ok(!tasks.has(wave.governanceTaskId)); tasks.add(wave.governanceTaskId);
+ }
+ const paths = new Set();
+ for (const card of wave.cards) {
   assert.ok(card.hours <= manifest.limits.maxHoursPerCard);
   assert.ok(card.scopeBaseVerifiedEqual);
   assert.ok(readFileSync(card.spec, 'utf8').includes(card.title));
@@ -44,11 +50,19 @@ for (const card of manifest.wave1.cards) {
   assert.ok(!tasks.has(card.integrationTaskId)); tasks.add(card.integrationTaskId);
   for (const path of card.allowPaths) {
     assert.ok(!paths.has(path), 'concurrent writer overlap: ' + path); paths.add(path);
+    if (card.status !== 'CODE_VERIFIED') {
+      assert.ok(!activePaths.has(path), 'active waves overlap: ' + path); activePaths.add(path);
+    }
     assert.doesNotMatch(path, /(?:^|\/)(?:AGENTS\.md|CODING_QUEUE\.json|registry\.mjs|schema\.prisma|package\.json|pnpm-lock\.yaml)$/);
   }
   const row = queue.taskExecutions.find(r => r.formalTaskId === card.id);
   assert.equal(row.title, card.title); assert.equal(row.runId, manifest.runId);
   assert.equal(row.candidateTaskId, card.candidateTaskId); assert.equal(row.integrationTaskId, card.integrationTaskId);
+  if (card.revisionTaskId) {
+    assert.ok(!tasks.has(card.revisionTaskId)); tasks.add(card.revisionTaskId);
+    assert.equal(row.revisionTaskId, card.revisionTaskId);
+  }
+ }
 }
 const historicalQueue = JSON.parse(execFileSync('git', ['show', `${manifest.baselineFreezeCommit}:docs/planning/CODING_QUEUE.json`], { encoding: 'utf8' }));
 assert.deepEqual(queue.ownerAcceptanceRecords, historicalQueue.ownerAcceptanceRecords, 'historical owner acceptance changed');
@@ -57,4 +71,4 @@ assert.deepEqual(queue.taskExecutions.filter(t => historicalIds.has(t.formalTask
 assert.equal(manifest.gitPolicy.mergeMain, false);
 assert.equal(manifest.gitPolicy.pushCurrentLocalCommits, false);
 assert.equal(queue.aiPlatformContinuousProgram.runId, manifest.runId);
-console.log(JSON.stringify({ status: 'PASS', kind: 'governance-static-check-not-product-acceptance', requirements: 40, phases: 8, codeCards: 3, sourceAnchors: baseline.evidence.length, overlappingPaths: 0, historicalOwnerAcceptanceUnchanged: true }));
+console.log(JSON.stringify({ status: 'PASS', kind: 'governance-static-check-not-product-acceptance', requirements: 40, phases: 8, waves: waves.length, codeCards: waves.reduce((n, wave) => n + wave.cards.length, 0), sourceAnchors: baseline.evidence.length, overlappingPaths: 0, historicalOwnerAcceptanceUnchanged: true }));

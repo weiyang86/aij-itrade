@@ -5672,3 +5672,13 @@ taskRegistry['AF-139'] = {
   {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-139.md','docs/execution/AF-139-candidate.md'],verification:['No whitespace errors'],effects:artifactOnly}
  ]
 };
+
+taskRegistry['AF-140'] = {
+ title:'登记第二波功能开发与验证资源',
+ prerequisites:[{id:'w01-integrated-slices',command:[process.execPath,'--input-type=module','--eval',"import a from 'node:assert/strict';import{execFileSync as x}from'node:child_process';import{readFileSync as r}from'node:fs';x('git',['merge-base','--is-ancestor','2dffff5f5b953ec9015720f3ce8f26307a39f4a3','HEAD']);const q=JSON.parse(r('docs/planning/CODING_QUEUE.json'));for(const id of ['AF-137','AF-139'])a.equal(q.taskExecutions.find(c=>c.formalTaskId===id).status,'CODE_VERIFIED');a.equal(q.taskExecutions.find(c=>c.formalTaskId==='AF-138').revisionTaskId,'task_671e565d7087');"],files:['docs/planning/auto-ai-program-20261105/WAVE-02.md','docs/execution/AF-137.md','docs/execution/AF-139.md'],verification:['Verified integration ancestors, explicit AF138 revision owner and real followup Task, historical owner acceptance and planner failure preserved'],effects:artifactOnly}],
+ steps:[
+  {id:'waves-scope-resources-and-history',kind:'check',command:[process.execPath,'scripts/verification/auto-ai-program.mjs'],files:['scripts/verification/auto-ai-program.mjs','docs/planning/auto-ai-program-20261105/program.json','docs/planning/CODING_QUEUE.json'],verification:['40 target requirements/8 phases retained, 2 bounded waves and real task mappings, active writer paths disjoint, original owner/execution snapshots and frozen source anchors unchanged'],effects:artifactOnly},
+  {id:'governance-lint',kind:'check',command:['pnpm','exec','eslint','scripts/verification/auto-ai-program.mjs','scripts/verification/registry.mjs','--max-warnings=0'],files:['scripts/verification/auto-ai-program.mjs','scripts/verification/registry.mjs'],verification:['Lint updated governance validator and registry'],effects:artifactOnly},
+  {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-140.md','docs/planning/auto-ai-program-20261105/WAVE-02.md'],verification:['No whitespace errors'],effects:artifactOnly}
+ ]
+};

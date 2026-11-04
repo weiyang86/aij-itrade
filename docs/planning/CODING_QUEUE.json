@@ -11487,14 +11487,17 @@
     {
       "formalTaskId": "AF-138",
       "title": "补齐知识写入的插件与成员事务围栏",
-      "status": "READY",
+      "status": "REVISION_IN_PROGRESS",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_e3c1660d739f",
       "integrationTaskId": "task_34f986fd3442",
-      "hoursLimit": 3,
+      "hoursLimit": 4,
       "spec": "docs/planning/auto-ai-program-20261105/AF-138.md",
-      "writer": "single registered Orca candidate writer; coordinator after explicit handoff"
+      "writer": "single registered Orca candidate writer; coordinator after explicit handoff",
+      "revisionTaskId": "task_671e565d7087",
+      "revisionDispatchId": "ctx_432be0f1b747",
+      "revisionReason": "公共租户鉴权owner及真实DB脚本补齐；原候选未集成"
     },
     {
       "formalTaskId": "AF-139",
@@ -11520,6 +11523,53 @@
         "liveLeafCases": 4
       },
       "localCommitLocator": "containing commit of docs/execution/AF-139.md"
+    },
+    {
+      "formalTaskId": "AF-140",
+      "title": "登记第二波功能开发与验证资源",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": null,
+      "integrationTaskId": "task_7e0c2bd0535f",
+      "hoursLimit": 1,
+      "spec": "docs/planning/auto-ai-program-20261105/WAVE-02.md",
+      "report": ".artifacts/verification/AF-140/run-1y35B2/report.json",
+      "execution": "docs/execution/AF-140.md",
+      "localCommitLocator": "containing commit of docs/execution/AF-140.md"
+    },
+    {
+      "formalTaskId": "AF-141",
+      "title": "支持客户端用户名密码登录并保留邮箱兼容",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_09c06030a1f8",
+      "integrationTaskId": "task_1b295fa771b6",
+      "hoursLimit": 3,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-141.md"
+    },
+    {
+      "formalTaskId": "AF-142",
+      "title": "提供个人用户通用AI任务工作台",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_59fe192bc0c4",
+      "integrationTaskId": "task_0649f7dbff73",
+      "hoursLimit": 3.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-142.md"
+    },
+    {
+      "formalTaskId": "AF-143",
+      "title": "通过统一存储读取端口校验附件内容",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_54d96be08a70",
+      "integrationTaskId": "task_9b880cb5227c",
+      "hoursLimit": 2.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-143.md"
     }
   ],
   "nextCardCandidate": null,
@@ -12960,9 +13010,10 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W01_REGISTERED",
+    "status": "W01_AF138_REVISION_AND_W02_REGISTERED",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
-    "historicalAcceptanceUnchanged": true
+    "historicalAcceptanceUnchanged": true,
+    "runtimeReceipt": ".artifacts/auto-ai-program-20261105/runtime.json"
   }
 }
