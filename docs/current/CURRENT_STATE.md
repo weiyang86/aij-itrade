@@ -1,3 +1,13 @@
+## 2026-11-05 通用 AI 需求基线与源码差距已整理
+
+本轮文档规划项REQ-20261105将负责人多轮确认整理为 [40条正式需求](../planning/ai-platform-baseline-20261105/REQUIREMENTS_BASELINE.md)，在dev@b8eb9c2核对237个源文件路径并引用48个锚点，形成 [源码复用与缺口](../planning/ai-platform-baseline-20261105/SOURCE_GAP_ANALYSIS.md) 和 [8阶段与40个验收场景](../planning/ai-platform-baseline-20261105/DELIVERY_AND_ACCEPTANCE.md)。文件版审阅OWNER_REVIEW_PENDING；需求目标已确认不等于实现/历史卡已接收。
+
+现有Auth/RBAC/Workspace、FileAsset、AsyncRuntime、AI目录/Run/Trace/预算、插件生命周期、支付/通知owner、私有pack及合成备份场景继续复用；脚本Skill、自主工具、多Agent/流程/记忆、完整用户工作台、真实厂商和商户、市场和组织恢复需要升级或新建。生成器只有配置、目录中Skill为提示词、枚举渠道未配真实Provider等边界已逐源码记录。
+
+M1至M8均PROPOSED_NOT_AUTHORIZED；未分配AF号、改队列/registry或历史接收，未启动开发/服务/DB/真实收费联调。本轮仅文档和静态核验，不声称新的运行地址或功能测试通过。AF-130/134/135原CODE_VERIFIED且待接收、AF-131必要前置仍待接收的状态保持。详见 [执行交接](../execution/REQ-20261105.md)。
+
+---
+
 ## 2026-11-05 AF-130 Base 账号、只读与审计闭环已实测
 
 AF-130已完成代码验证：管理员通过实际页面建普通账号、创建并分配字典read角色；普通账号默认/admin正常工作台，仅一个字典入口，分类/条目可读、写按钮禁用，刷新/退出重登通过。同一有效Cookie、实际CSRF/正确Origin下六类字典写和两类提权请求403，每次后数据与授权不变；管理员按目标用户/角色查到建号identity、分配roleIds和授予permissionIds的审计安全详情。没有给普通账号bootstrap/manage/super。

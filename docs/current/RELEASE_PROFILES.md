@@ -1,3 +1,13 @@
+## 2026-11-05 新需求下的装配目标
+
+[正式需求基线](../planning/ai-platform-baseline-20261105/REQUIREMENTS_BASELINE.md)将未来新项目默认值定为完整AI标准版，创建时还可选择基础后台或自定义组合。标准版应提供基础管理、用户、附件、模型、Agent、Skill、知识、编排和插件入口；待配置仅表示实现已交付而配置缺失，未实现不能伪装待配置。
+
+实际b8eb9c2仍由project/editions默认base、仅两种固定组合，create只生成四个配置文件，普通seed受host限制。上述新默认、自定义组合及完整AI产品均待实现与实测；本轮没有改运行配置或放开插件白名单。私有pack/合成升级恢复应复用，公开SDK/第三方市场的许可与发布仍须单独核定。
+
+完整源码边界及最终发行矩阵见 [源码差距](../planning/ai-platform-baseline-20261105/SOURCE_GAP_ANALYSIS.md) 和 [阶段验收](../planning/ai-platform-baseline-20261105/DELIVERY_AND_ACCEPTANCE.md)。以下旧表按原阶段保留；各历史卡CODE_VERIFIED与负责人接收状态不改。
+
+---
+
 # 正式底座发行配置与验收边界
 
 2026-10-31 G13-01 至 G13-04A 进展：AF-073 本地项目模板 CLI、AF-074 两合成项目的真实数据库/文件/API 隔离、AF-075 前一版 Schema 升级与失败事务回滚均 `CODE_VERIFIED`；AF-075 已提交并推送。AF-077 已代码验证本地 private `@aij/base` pack/tarball 安装、导入和类型入口，按标题提交并快进推送至 `c5ae1cebfff08814fb605c679b3550552d3f9597`。完整 host build/start/readiness 由下一个已授权、依赖满足的 AF-078 执行；升级及数据库/文件恢复仍待 AF-079 和 AF-076 原端到端验收。AF-076 尚未完成。许可、公开分发渠道、支持平台仍待负责人决定；负责人统一验收待执行。详见 [AF-076](../execution/AF-076.md)、[AF-077](../execution/AF-077.md) 和队列。

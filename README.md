@@ -1,3 +1,11 @@
+## 2026-11-05 通用 AI 底座需求基线
+
+本轮多轮需求确认已整理为 [正式需求基线](docs/planning/ai-platform-baseline-20261105/REQUIREMENTS_BASELINE.md)、[源码复用与缺口](docs/planning/ai-platform-baseline-20261105/SOURCE_GAP_ANALYSIS.md) 和 [交付阶段与验收](docs/planning/ai-platform-baseline-20261105/DELIVERY_AND_ACCEPTANCE.md)。目标为独立部署的通用AI平台，含工作台/API、模型/Agent/Skill/知识/编排、插件市场及商业与恢复能力。
+
+40条需求、48个源码锚点和8个建议阶段均可追溯；本轮只形成文档规划，现有代码仍为Alpha，阶段不自动成为已授权开发卡。新目标与历史实现按 [CURRENT_STATE](docs/current/CURRENT_STATE.md) 区分，历史验收记录保持。
+
+---
+
 ## 2026-11-04 MBTI 通用 AI 中心
 
 [本批统一 Review](docs/review/MBTI_AI_FOUNDATION_REVIEW_20261104.md) · [AI 配置与 MBTI 接入](docs/development/AI_CENTER_MBTI_INTEGRATION.md)。多厂商/模型、Agent/Skill、文本/生图、用量预算与 AntD 后台已纳入本批 dev 交付。真实商户支付、业务订单/权益及目标模型上线验收仍待完成。

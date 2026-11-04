@@ -1,3 +1,13 @@
+## 2026-11-05 新目标与复用约束
+
+[当前需求基线](../planning/ai-platform-baseline-20261105/REQUIREMENTS_BASELINE.md)确认独立部署的通用AI平台；[源码差距](../planning/ai-platform-baseline-20261105/SOURCE_GAP_ANALYSIS.md)固定b8eb9c2的实际实现边界。下方按日期保留的“未迁入/当前”仅代表对应历史阶段，不能覆盖本次源码对照。
+
+继续采用现有模块化单体、宿主组合及唯一owner：Auth/RBAC/Workspace/SecretRef/FileAsset、AsyncRuntime、aij-ai执行与Trace、aij-payment支付真值、aij-notification投递真值。图引擎、沙箱、厂商和存储适配通过这些owner扩展；个人/组织AI资产、自定义工具与对客计量需设计边界，不能复制第二队列、成本或支付账本。OrganizationProfile/ProjectProfile仍是项目归属，客户租户使用ClientWorkspace/Membership；行业订单、门店、论文规则等留业务插件。
+
+[阶段与验收](../planning/ai-platform-baseline-20261105/DELIVERY_AND_ACCEPTANCE.md)为提案，不代表新模块/包已经实现；不顺带升级技术栈、不改原轻企业务、不推定公开许可或发布授权。
+
+---
+
 # 当前架构与工程边界
 
 2026-10-29 NEXT-05 / AF-049–AF-052 当前增量：唯一异步运行时 owner 为 `apps/api/src/async-runtime`，Job/Outbox/调度锁/幂等账本有本库迁移；服务只在认证、数据库已装配且显式启用时启动。实际 readiness/监控投影与受控重试/取消入口由管理 RBAC 保护，队列载荷、幂等键和原始错误不返回；真实 PostgreSQL lease、退避、幂等、副作用、HTTP 拒绝/恢复和关闭池校验已通过。外部 exactly-once、provider 接入和人工统一验收没有被本批证明。接口与配置边界见[异步运行时指南](../development/ASYNC_RUNTIME.md)及[AF-049–AF-052](../execution/AF-052.md)。以下旧状态按各自历史时间保留。

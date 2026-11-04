@@ -1,3 +1,11 @@
+## 2026-11-05 通用 AI 升级路线
+
+当前升级依据为 [正式需求基线](../planning/ai-platform-baseline-20261105/REQUIREMENTS_BASELINE.md)，复用边界见 [源码差距](../planning/ai-platform-baseline-20261105/SOURCE_GAP_ANALYSIS.md)。建议阶段：M1可靠性及独立项目骨架→M2真实AI/知识/文件闭环→M3自服务Agent/隔离Skill/记忆→M4编排与多Agent→M5文档图表→M6独立插件开发升级→M7交易授权和市场→M8分层恢复与最终验收。真实依赖和可并行工作流以 [阶段计划](../planning/ai-platform-baseline-20261105/DELIVERY_AND_ACCEPTANCE.md) 为准。
+
+阶段全为PROPOSED_NOT_AUTHORIZED，不分配正式AF、不接收旧卡。后续按获准小卡/唯一Writer实施，每卡≤4有效工程小时、必要时拆卡；先关闭AF-126真实差量并核对独立消费相关接收门禁，不重建已有owner或拿旧PASS冒充新目标。下方历史路线保留来源，不作为本轮自动执行入口。
+
+---
+
 # 下一阶段任务拆分
 
 2026-10-27 UI-1本批交付：负责人明确批准UI1-01–04，本地映射AF-026–029；四卡代码与自动门禁通过，**Trea待复核、人工待验**。AF-025-A保留待验，UI-2及AF-025-B未授权、未接续。管理员持久会话/失效、Cookie/CSRF和真实Web登录/退出已接入；当前入口与合成凭据获取见[浏览器指南](../development/ADMIN_BROWSER_AUTHENTICATION.md)，实际基线/差异/逐命令/服务见[AF-029](../execution/AF-029.md)。每30分钟续跑首卡后启用，批次结束已暂停。下文旧范围、无监听、未实现及PID均按日期保留历史。

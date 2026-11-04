@@ -1,3 +1,13 @@
+## 2026-11-05 当前产品范围
+
+AIJ的当前完整目标以 [正式需求基线](docs/planning/ai-platform-baseline-20261105/REQUIREMENTS_BASELINE.md) 为准：各产品独立部署，默认完整AI标准版且可选基础/自定义组合，交付管理后台、通用用户工作台和API/SDK；以系统、通用工具及业务插件扩展行业能力。个人/多组织、脚本Skill、多Agent、长期记忆、可视化编排、两层市场和三层恢复均纳入目标。
+
+首批Linux单机、DeepSeek与阿里云模型平台、本地/七牛存储；实际账号、模型、商户与发布许可按基线待定项逐卡核定。代码复用与8阶段规划见 [源码差距](docs/planning/ai-platform-baseline-20261105/SOURCE_GAP_ANALYSIS.md) 和 [阶段验收](docs/planning/ai-platform-baseline-20261105/DELIVERY_AND_ACCEPTANCE.md)。本轮仅文档交付，旧卡及发布状态不从需求确认推断接收。
+
+以下F00内容保留其历史阶段；两个独立产品、轻企只读来源和业务owner边界继续有效。
+
+---
+
 # AIJ 独立底座产品范围
 
 日期：2026-10-12（Asia/Shanghai）。任务：F00。Writer：Codex；交付后停止写入，交由 Trea 和负责人检查。
