@@ -43,22 +43,30 @@
       "dependsOnIntegration": [
         "task_02198480a518"
       ],
-      "status": "BLOCKED_UNACCEPTED_PREREQUISITE",
+      "status": "CODE_VERIFIED",
       "requiredGates": [
         "AF-129 verified exact-title local commit",
         "UI-1/AF-026..029 owner acceptance for browser login/session dependency",
         "other necessary core owner acceptances checked precisely",
         "attachment reviewed before implementing any expanded attachment requirements"
       ],
-      "dispatchId": null,
-      "writer": null,
-      "blockedBy": [
-        {
-          "id": "UI-1 / AF-026..AF-029",
-          "status": "OWNER_CHECK_PENDING",
-          "evidence": "docs/planning/CODING_QUEUE.json: workPackages G1/G2/G3, batches UI-1; runHistory UI-1 manualAcceptance PENDING"
-        }
-      ]
+      "dispatchId": "ctx_455adcc583b2",
+      "writer": "Codex AF-130 worker; stopped and handed to coordinator",
+      "blockedBy": [],
+      "report": ".artifacts/verification/AF-130/AF-130-final.json",
+      "execution": "docs/execution/AF-130.md",
+      "browserObservation": "PASS_AUTOMATED_NOT_OWNER_ACCEPTANCE",
+      "browserReport": ".artifacts/orca-b02/AF-130/resume-20261105/browser-observations.json",
+      "candidateStopped": true,
+      "gitCloseout": "EXACT_TITLE_LOCAL_COMMIT_ONLY",
+      "localCommitLocator": "containing commit of docs/execution/AF-130.md",
+      "localCommitReceipt": ".artifacts/orca-b02/AF-130/local-closeout.json",
+      "tests": {
+        "pure": 12,
+        "liveIntegration": 1
+      },
+      "currentBlocker": null,
+      "openDownstreamGap": null
     },
     {
       "formalTaskId": "AF-131",
@@ -69,7 +77,7 @@
       "dependsOnIntegration": [
         "task_f351efee8cb6"
       ],
-      "status": "BLOCKED_UPSTREAM_AND_UNACCEPTED_PREREQUISITE",
+      "status": "BLOCKED_UNACCEPTED_PREREQUISITE",
       "requiredGates": [
         "AF-130 local integration complete",
         "AF-127 and required distribution subscopes owner accepted",
@@ -78,17 +86,16 @@
       "dispatchId": null,
       "writer": null,
       "blockedBy": [
-        "AF-130 not implemented",
-        "AF-127 configuration scope still OWNER_CHECK_PENDING",
-        "required AF-077..080 distribution subscopes must be checked, not inferred accepted"
+        "AF-127 configuration contract owner acceptance pending",
+        "AF-077..080 necessary distribution subscopes owner acceptance pending"
       ]
     }
   ],
-  "status": "OWNER_CHECK_PENDING_UI1_PREPARED_AF130_BLOCKED",
+  "status": "OWNER_CHECK_PENDING",
   "ownerReview": "OWNER_CHECK_PENDING",
-  "nextCard": "AF-130",
+  "nextCard": null,
   "effectiveEngineeringHoursEstimated": 0.85,
-  "stopReason": "UI-1 login environment is now prepared with current full verification; owner has not explicitly accepted UI-1 or answered whether AF-130 may proceed while pending. Preserve ORCA-B01 pending, no bulk acceptance.",
+  "stopReason": "AF-134/135/130 authorized three-card Base batch code verified; AF-131 necessary AF-127/077..080 owner acceptance remains pending; no inferred acceptance or external project readiness",
   "repairBatch": {
     "id": "B02-UI1-REPAIR",
     "source": "Owner current instruction: 解决以上发现的问题",
@@ -168,5 +175,148 @@
     "ownerReview": "docs/review/B02_UI1_REPAIR_REVIEW_20261104.md",
     "nextRequiredOwnerAction": "Complete finite UI-1 AF-026..029 checks and explicitly decide acceptance; AF-130/131 have not started"
   },
-  "latestOwnerReview": "docs/review/B02_UI1_REPAIR_REVIEW_20261104.md"
+  "latestOwnerReview": "docs/review/ORCA_B02_REVIEW_20261104.md",
+  "latestDelivery": {
+    "date": "2026-11-05",
+    "task": "AF-130",
+    "execution": "docs/execution/AF-130.md",
+    "review": "docs/review/ORCA_B02_REVIEW_20261104.md",
+    "status": "OWNER_CHECK_PENDING"
+  },
+  "af130ImplementationBatch": {
+    "source": "Owner explicitly verified UI-1 and authorized independent persistent Base AF-130 implementation/self-test without further continue; no AF131",
+    "maxCards": 3,
+    "cards": [
+      {
+        "formalTaskId": "AF-134",
+        "alias": "AF130-BASE-INIT",
+        "title": "正式初始化并启动持续可用的 Base 开发后台",
+        "parentFormalTaskId": "AF-130",
+        "status": "CODE_VERIFIED",
+        "ownerAcceptance": "PENDING",
+        "baselineHead": "a19995a446abbce49101a091ecdce46973c544aa",
+        "runId": "run_d4eae5ba3a3b",
+        "candidateTaskId": "task_fc8f25244b67",
+        "integrationTaskId": "task_860aa66579d5",
+        "hoursLimit": 4,
+        "spec": "docs/planning/orca-product-goal-20261104/AF-134.md",
+        "dispatchId": "ctx_471e6d87dc3e",
+        "terminal": "term_3dbf7f78-8360-4287-a47a-295e396fc5a9",
+        "writer": "Codex AF-134 worker",
+        "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation",
+        "defaultModelConfiguration": true,
+        "turnStartObserved": true,
+        "observedMessageId": "msg_64c0c3c02fdd",
+        "candidateStopped": true,
+        "report": ".artifacts/verification/AF-134/run-c1Q1Zx/report.json",
+        "tests": {
+          "pure": 118,
+          "liveIntegration": 5
+        },
+        "webUrl": "http://127.0.0.1:3855/login",
+        "guide": "docs/development/BASE_DEVELOPMENT.md",
+        "execution": "docs/execution/AF-134.md",
+        "gitCloseout": "EXACT_TITLE_LOCAL_COMMIT_ONLY",
+        "localCommitLocator": "containing commit of docs/execution/AF-134.md",
+        "localCommitReceipt": ".artifacts/orca-b02/AF-134/local-closeout.json"
+      },
+      {
+        "formalTaskId": "AF-135",
+        "status": "CODE_VERIFIED",
+        "title": "字典只读授权与服务端写入拒绝",
+        "hoursLimit": 4,
+        "parentFormalTaskId": "AF-130",
+        "ownerAcceptance": "PENDING",
+        "baselineHead": "e5447680360c1bb569a411fe0c1dee3dbf31a250",
+        "runId": "run_d4eae5ba3a3b",
+        "candidateTaskId": "task_42e072720d90",
+        "integrationTaskId": "task_640043a5132e",
+        "spec": "docs/planning/orca-product-goal-20261104/AF-135.md",
+        "dependencies": [
+          "task_860aa66579d5"
+        ],
+        "pushAuthorized": false,
+        "defaultModelConfiguration": true,
+        "dispatchId": "ctx_a03f2913bfd4",
+        "terminal": "term_c63da606-51e3-4e0d-b051-723fa4e58ddf",
+        "writer": "Codex AF-135 worker",
+        "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation",
+        "integrationGateForParent": "gate_ad2837388025",
+        "candidateStopped": true,
+        "report": ".artifacts/verification/AF-135/run-WDjoeb/report.json",
+        "tests": {
+          "pure": 126,
+          "dictionaryHttp": 7,
+          "baseRegression": 5
+        },
+        "execution": "docs/execution/AF-135.md",
+        "browserReadonly": "PASSED",
+        "openDownstreamGap": "AF130: generic /admin overview wrongly requires aij.bootstrap.admin; fix authenticated landing without granting marker",
+        "gitCloseout": "EXACT_TITLE_LOCAL_COMMIT_ONLY",
+        "localCommitLocator": "containing commit of docs/execution/AF-135.md",
+        "localCommitReceipt": ".artifacts/orca-b02/AF-135/local-closeout.json"
+      },
+      {
+        "formalTaskId": "AF-130",
+        "status": "CODE_VERIFIED",
+        "candidateTaskId": "task_766e5e9f3411",
+        "integrationTaskId": "task_f351efee8cb6",
+        "title": "打通 base 普通账号只读角色与审计闭环",
+        "hoursLimit": 4,
+        "baselineHead": "580cba1f8363cf63ab637e070b20d9e8d7ce49e0",
+        "requiredChildIntegrationTaskIds": [
+          "task_860aa66579d5",
+          "task_640043a5132e"
+        ],
+        "requiredChildIntegrationsVerified": true,
+        "technicalGate": "gate_ad2837388025",
+        "technicalGateStatus": "RESOLVED",
+        "currentBlocker": null,
+        "spec": "docs/planning/orca-product-goal-20261104/AF-130.md",
+        "ownerAcceptance": "PENDING",
+        "dispatchId": "ctx_455adcc583b2",
+        "terminal": "term_11f81f42-9d1c-456e-a2b0-94a2531c32ab",
+        "writer": "Codex AF-130 worker",
+        "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation",
+        "defaultModelConfiguration": true,
+        "report": ".artifacts/verification/AF-130/AF-130-final.json",
+        "execution": "docs/execution/AF-130.md",
+        "browserObservation": "PASS_AUTOMATED_NOT_OWNER_ACCEPTANCE",
+        "browserReport": ".artifacts/orca-b02/AF-130/resume-20261105/browser-observations.json",
+        "candidateStopped": true,
+        "gitCloseout": "EXACT_TITLE_LOCAL_COMMIT_ONLY",
+        "localCommitLocator": "containing commit of docs/execution/AF-130.md",
+        "localCommitReceipt": ".artifacts/orca-b02/AF-130/local-closeout.json",
+        "tests": {
+          "pure": 12,
+          "liveIntegration": 1
+        },
+        "openDownstreamGap": null
+      }
+    ],
+    "base": {
+      "projectId": "aij-base-dev",
+      "environment": "development",
+      "webPort": 3855,
+      "apiPort": 3856,
+      "databasePort": 55434,
+      "stateRoot": ".local-data/base-development/"
+    },
+    "af029Preserve": true,
+    "af131Authorized": false,
+    "pushAuthorized": false,
+    "currentCard": null,
+    "status": "OWNER_CHECK_PENDING",
+    "completed": [
+      "AF-134",
+      "AF-135",
+      "AF-130"
+    ],
+    "ownerAcceptance": "PENDING",
+    "centralReview": "docs/review/ORCA_B02_REVIEW_20261104.md",
+    "resumeSource": "Owner 2026-11-05: 请继续完成未完成的任务; finish existing candidate integration, preserve acceptance records and batch boundary",
+    "coordinatorResumeTerminal": "term_a1b633bc-6ace-4602-868a-dc2c12c5849e",
+    "candidateHandoffMessageId": "msg_0006bfbb64f3",
+    "af130EffectiveEngineeringHoursEstimated": 1.4
+  }
 }

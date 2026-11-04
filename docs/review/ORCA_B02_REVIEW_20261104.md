@@ -1,4 +1,27 @@
-# ORCA-B02 集中验收：菜单归因完成，停止于base闭环前置
+# ORCA-B02 当前集中验收：Base 账号、只读与审计闭环
+
+更新2026-11-05。AF-134/135/130三卡已完成代码验证，批次出口 **OWNER_CHECK_PENDING**；自动验证、本地提交和浏览器自动操作不代替负责人接收。AF-130承接原候选且Writer已明确停写，真实Run/Task未重复创建。
+
+当前入口 <http://127.0.0.1:3855/login>，管理员aij-admin，密码只在 `.local-data/base-development/initial-admin.json`；正式复用只读账号username/password在 `.local-data/base-development/af130-reader.json`。本机启动/停止及一页点击步骤见[Base说明](../development/BASE_DEVELOPMENT.md)。本次保持服务运行，不将下方旧13655地址作为当前入口。
+
+| 卡片 | 当前结果 | 正式证据 |
+| --- | --- | --- |
+| AF-134 持续Base初始化/启动 | CODE_VERIFIED，本地e544768，负责人PENDING | 123项检查、四入口、幂等与重启，见AF-134执行记录 |
+| AF-135 字典read/manage分离 | CODE_VERIFIED，本地580cba1，负责人PENDING | 138项检查、有效会话六类403/数据不变/撤权，见AF-135执行记录 |
+| AF-130 普通账号只读角色与审计 | CODE_VERIFIED，包含本Review的原标题本地提交，负责人PENDING | `.artifacts/verification/AF-130/AF-130-final.json`，12纯+1真实HTTP、lint/typecheck/diff；隔离API/Next构建及实际浏览器闭环 |
+| AF-131 仓库外消费 | 未启动，必要前置仍待负责人接收 | AF-127配置契约与AF-077..080必要分发子范围仍PENDING，未给外部项目地址 |
+
+负责人可按顺序检查：管理员新建普通账号→仅授字典read角色→普通账号登录默认工作台→字典分类及条目可查、写按钮禁用→刷新退出重登→管理员以目标用户/角色资源ID查建号和授权安全详情。真实服务端合法CSRF拒写证据、资源ID、失败保留与提交回执见[AF-130执行记录](../execution/AF-130.md)。正式脚本重复prepare保留凭据/账号/角色/菜单/字典，无改密、重置或接管。
+
+本卡产品差异仅通用工作台移除bootstrap页面门槛；原AdminShell会话及资源权限继续生效。新增严格目标与私有记录绑定的API准备/验证脚本、正式注册和文档。无Schema/migration、依赖、API或Guard更改；只在专属Base55434写合成身份、角色、字典、会话与现有审计。AF-029历史/构建/凭据和负责人手册2553文件摘要保持；ownerAcceptanceRecords不改。初次Docker未启动及证据目录路径拒绝均保留，修正后正式复验；未关闭未知进程或使用SQL补数据。
+
+本卡提交后才完成原集成 `task_f351efee8cb6`；SHA回读见 `.artifacts/orca-b02/AF-130/local-closeout.json`。不push、不启AF-131、不跨三卡批次；本次“继续”用于接续未完成集成，不推定已接收AF-127/077..080或ORCA-B01。完整1.0、仓库外A/B、业务插件和备份恢复仍未完成。
+
+---
+
+## 以下为2026-11-04 AF-129出口历史（不代表当前状态）
+
+### 当时：菜单归因完成，停止于base闭环前置
 
 2026-11-04。授权首批最多3卡，预计8h；本次实施AF129约0.85有效工程小时，因必要前置未接收而停止，没有继续AF130/131。代码验收/本地提交不等于负责人接收。附件《AIJ Foundation：产品目标与 Orca 开发任务书》尚未取得可读正文；本次只依据负责人消息中明确范围，不冒称读过附件。
 

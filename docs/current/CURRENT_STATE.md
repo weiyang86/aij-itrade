@@ -1,3 +1,15 @@
+## 2026-11-05 AF-130 Base 账号、只读与审计闭环已实测
+
+AF-130已完成代码验证：管理员通过实际页面建普通账号、创建并分配字典read角色；普通账号默认/admin正常工作台，仅一个字典入口，分类/条目可读、写按钮禁用，刷新/退出重登通过。同一有效Cookie、实际CSRF/正确Origin下六类字典写和两类提权请求403，每次后数据与授权不变；管理员按目标用户/角色查到建号identity、分配roleIds和授予permissionIds的审计安全详情。没有给普通账号bootstrap/manage/super。
+
+正式 `pnpm run verify:task -- AF-130` PASS（12纯检查+1真实持久Base HTTP全流程，lint/typecheck/diff均通过），最终报告 `.artifacts/verification/AF-130/AF-130-final.json`；隔离API/Next构建和实际浏览器证据见[执行记录](../execution/AF-130.md)。首次证据保存相对路径被保护拒绝的失败保留，修正后复验通过。仅本地原标题卡片提交，不push，负责人接收仍PENDING。
+
+持续地址 **http://127.0.0.1:3855/login**，管理员凭据 `.local-data/base-development/initial-admin.json`，可复用只读凭据 `.local-data/base-development/af130-reader.json`；下次 `pnpm base:dev start`。点击步骤见[本机说明](../development/BASE_DEVELOPMENT.md)，本批集中验收见[ORCA-B02](../review/ORCA_B02_REVIEW_20261104.md)。原AF-029与负责人手册保持。
+
+AF-134/135/130三卡批次出口 **OWNER_CHECK_PENDING**。AF-131尚未启动；AF-127及AF-077..080必要子范围仍需明确接收，不从本次“继续”代签。完整仓库外产品、双项目RC、业务扩展和恢复仍未交付；下方均为当时历史状态，不能以旧“AF130未实施”覆盖本节。
+
+---
+
 ## 2026-11-04 AF-135 字典只读权限已实测
 
 持续 Base 已加载 AF-135：两个字典GET要求read，六类写仍要求manage。正式138项纯/真实集成及lint/typecheck通过；浏览器只读账号可查分类/条目，同会话正确CSRF直接写403且数据不变，撤权下一请求拒绝；旧manage角色保留读写。报告 `.artifacts/verification/AF-135/run-WDjoeb/report.json`，详见 [AF-135](../execution/AF-135.md)。本地原标题提交、未push，负责人接收PENDING。

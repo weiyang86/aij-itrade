@@ -5621,3 +5621,14 @@ taskRegistry['AF-135'] = {
   ...taskRegistry['AF-134'].steps.filter(x=>['repository-lint','workspace-typecheck','diff-check'].includes(x.id))
  ]
 };
+
+taskRegistry['AF-130'] = {
+ title:'打通 base 普通账号只读角色与审计闭环',
+ prerequisites:taskRegistry['AF-134'].prerequisites,
+ steps:[
+  {id:'base-admin-journal-and-authorization',kind:'node-test',command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/verification/product-readiness/base-admin.unit.test.mjs','scripts/verification/dictionary-read.test.mjs'],testFiles:['scripts/verification/product-readiness/base-admin.unit.test.mjs','scripts/verification/dictionary-read.test.mjs'],files:['scripts/verification/product-readiness/base-admin.mjs','scripts/dictionary-policy.cjs','apps/web/app/admin/page.tsx'],verification:['Twelve substantive current-source checks: private owner-bound reusable reader journal, CLI/foreign identity/partial stage/symlink/permission/drift refusals, global AND/default-deny and dictionary-only read authority'],effects:artifactOnly},
+  {id:'base-admin-real-account-role-readonly-and-audit',kind:'node-test',timeoutMs:300000,command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/verification/product-readiness/base-admin.test.mjs'],testFiles:['scripts/verification/product-readiness/base-admin.test.mjs'],files:['scripts/verification/product-readiness/base-admin.mjs','scripts/verification/base-development-support.mjs'],verification:['Real persistent Base formal API user creation without roles, explicit read role grant and separate user assignment, repeat preparation preserving credentials/account/role/menu/data, four administrator business APIs200, reader exact grants/menu and dictionary reads, six writes and two privilege changes403 using valid Cookie/actual CSRF/Origin with unchanged data after each attempt, logout/relogin, targeted created/roleIds/permissionIds audit and rejection audit; reusable private credentials retained and service remains running'],effects:{writes:['.artifacts/orca-b02/AF-130/','.local-data/base-development/af130-reader.json','.local-data/base-development/af130-reader.lock'],services:['owned persistent Base API/Web:127.0.0.1:3856/3855','owned persistent Base PostgreSQL:127.0.0.1:55434'],testDatabase:true,uniqueWriter:false}},
+  ...taskRegistry['AF-134'].steps.filter(x=>['repository-lint','workspace-typecheck'].includes(x.id)),
+  {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-130.md','docs/development/BASE_DEVELOPMENT.md','apps/web/app/admin/page.tsx'],verification:['No whitespace errors in AF-130 implementation, execution and reusable Base handover; inherited owner playbook is preserved outside this card commit'],effects:artifactOnly}
+ ]
+};
