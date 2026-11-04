@@ -11289,6 +11289,45 @@
       ]
     },
     {
+      "formalTaskId": "AF-132",
+      "alias": "AF-132",
+      "title": "修复 UI-1 验收实例续建与入口归属",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "baselineHead": "b13a3468c08c2021fed06e9aa289192dd68ca829",
+      "runId": "run_d4eae5ba3a3b",
+      "candidateTaskId": "task_3e78e81ef791",
+      "integrationTaskId": "task_82ddd8126e84",
+      "spec": "docs/planning/orca-product-goal-20261104/AF-132.md",
+      "hoursLimit": 3,
+      "pushAuthorized": false,
+      "dispatchId": "ctx_7354934da18c",
+      "writer": "Codex AF-132 worker",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation",
+      "candidateStopped": true,
+      "report": ".artifacts/verification/AF-132/run-ZUg6uV/report.json",
+      "fullAf029FailureReport": ".artifacts/verification/AF-029/run-AzFp1v/report.json",
+      "additionalRequiredCandidateTaskIds": [
+        "task_513ff54d23ec"
+      ],
+      "repairDispatchId": "ctx_7c0680378f0f",
+      "repairWriter": "Codex original AF-132 Writer follow-up",
+      "integrationGate": "Both candidate Tasks settled successfully, explicit handoff, full AF-029+prepare/browser and exact-title local commit; no push or acceptance",
+      "repairCandidateStopped": true,
+      "requiredIntegrationTaskId": "task_421e7ef2c551",
+      "additionalFullAf029FailureReport": ".artifacts/verification/AF-029/run-ZzV97a/report.json",
+      "fullAf029Report": ".artifacts/verification/AF-029/run-Pfon1z/report.json",
+      "manualPreparation": "PREPARED",
+      "manualReport": ".artifacts/verification/AF-029/run-2eVdFW/report.json",
+      "browserReport": ".artifacts/orca-b02/AF-132/browser-observations.json",
+      "browserObservation": "AUTOMATED_SIX_PATHS_PASS_NOT_OWNER_ACCEPTANCE",
+      "requiredPredecessorCommit": "16949e4be368c0318526bda43fa97c85544de18f",
+      "gitCloseout": "EXACT_TITLE_LOCAL_COMMIT_ONLY",
+      "localCommitLocator": "containing commit of docs/execution/AF-132.md",
+      "localCommitReceipt": ".artifacts/orca-b02/AF-132/local-closeout.json",
+      "ownerReview": "docs/review/B02_UI1_REPAIR_REVIEW_20261104.md"
+    },
+    {
       "formalTaskId": "AF-133",
       "alias": "AF-133",
       "title": "修复管理员宿主对客户认证的隐式依赖",
@@ -12418,7 +12457,7 @@
     "priorRunId": "run_ffaba3dac618",
     "baselineHead": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
     "source": "Owner current message; attachment not yet readable",
-    "attachmentStatus": "MISSING_PATH_REQUESTED",
+    "attachmentStatus": "NOT_READ_NOT_REQUIRED_FOR_CURRENT_REPAIR_SCOPE",
     "maxCards": 3,
     "estimatedHours": 8,
     "mode": "SEQUENTIAL_CURRENT_WORKSPACE_LOCAL_COMMITS_ONLY",
@@ -12498,14 +12537,14 @@
         ]
       }
     ],
-    "status": "STOPPED_AT_AF130_UNACCEPTED_PREREQUISITE",
+    "status": "OWNER_CHECK_PENDING_UI1_PREPARED_AF130_BLOCKED",
     "authorizationSource": "Current owner instruction: at most three small cards, actual tests+Git review+exact card local commit then next; no push, stop for unaccepted necessary prerequisites or persistent failure",
     "preservePriorOwnerAcceptance": true,
     "planningDocument": "docs/planning/AIJ_FOUNDATION_PRODUCT_GOAL_ORCA_B02_20261104.md",
     "ownerReview": "OWNER_CHECK_PENDING",
     "nextCard": "AF-130",
     "effectiveEngineeringHoursEstimated": 0.85,
-    "stopReason": "Owner explicitly required stopping on an unaccepted necessary predecessor; UI-1/AF-026..029 browser login/session chain remains OWNER_CHECK_PENDING. Attachment still not readable.",
+    "stopReason": "UI-1 login environment is now prepared with current full verification; owner has not explicitly accepted UI-1 or answered whether AF-130 may proceed while pending. Preserve ORCA-B01 pending, no bulk acceptance.",
     "centralReview": "docs/review/ORCA_B02_REVIEW_20261104.md",
     "localCommitOnly": true,
     "repairBatch": {
@@ -12513,6 +12552,45 @@
       "source": "Owner current instruction: 解决以上发现的问题",
       "maxCards": 3,
       "cards": [
+        {
+          "formalTaskId": "AF-132",
+          "alias": "AF-132",
+          "title": "修复 UI-1 验收实例续建与入口归属",
+          "status": "CODE_VERIFIED",
+          "ownerAcceptance": "PENDING",
+          "baselineHead": "b13a3468c08c2021fed06e9aa289192dd68ca829",
+          "runId": "run_d4eae5ba3a3b",
+          "candidateTaskId": "task_3e78e81ef791",
+          "integrationTaskId": "task_82ddd8126e84",
+          "spec": "docs/planning/orca-product-goal-20261104/AF-132.md",
+          "hoursLimit": 3,
+          "pushAuthorized": false,
+          "dispatchId": "ctx_7354934da18c",
+          "writer": "Codex AF-132 worker",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation",
+          "candidateStopped": true,
+          "report": ".artifacts/verification/AF-132/run-ZUg6uV/report.json",
+          "fullAf029FailureReport": ".artifacts/verification/AF-029/run-AzFp1v/report.json",
+          "additionalRequiredCandidateTaskIds": [
+            "task_513ff54d23ec"
+          ],
+          "repairDispatchId": "ctx_7c0680378f0f",
+          "repairWriter": "Codex original AF-132 Writer follow-up",
+          "integrationGate": "Both candidate Tasks settled successfully, explicit handoff, full AF-029+prepare/browser and exact-title local commit; no push or acceptance",
+          "repairCandidateStopped": true,
+          "requiredIntegrationTaskId": "task_421e7ef2c551",
+          "additionalFullAf029FailureReport": ".artifacts/verification/AF-029/run-ZzV97a/report.json",
+          "fullAf029Report": ".artifacts/verification/AF-029/run-Pfon1z/report.json",
+          "manualPreparation": "PREPARED",
+          "manualReport": ".artifacts/verification/AF-029/run-2eVdFW/report.json",
+          "browserReport": ".artifacts/orca-b02/AF-132/browser-observations.json",
+          "browserObservation": "AUTOMATED_SIX_PATHS_PASS_NOT_OWNER_ACCEPTANCE",
+          "requiredPredecessorCommit": "16949e4be368c0318526bda43fa97c85544de18f",
+          "gitCloseout": "EXACT_TITLE_LOCAL_COMMIT_ONLY",
+          "localCommitLocator": "containing commit of docs/execution/AF-132.md",
+          "localCommitReceipt": ".artifacts/orca-b02/AF-132/local-closeout.json",
+          "ownerReview": "docs/review/B02_UI1_REPAIR_REVIEW_20261104.md"
+        },
         {
           "formalTaskId": "AF-133",
           "alias": "AF-133",
@@ -12540,9 +12618,13 @@
           "localCommitReceipt": ".artifacts/orca-b02/AF-133/local-closeout.json"
         }
       ],
-      "af130Gate": "AWAITING_CLARIFICATION_NOT_OWNER_ACCEPTANCE",
+      "af130Gate": "PENDING_UI1_OWNER_ACCEPTANCE_OR_EXPLICIT_OVERRIDE_REPLY",
       "priorAcceptanceRecordsSha256": "3f212e89885646861ca9b62751f443be83e7c3066d1ec5401c721059dcc5949d",
-      "originalBatchPreserved": true
+      "originalBatchPreserved": true,
+      "status": "OWNER_CHECK_PENDING",
+      "currentLoginUrl": "http://localhost:3655/login",
+      "ownerReview": "docs/review/B02_UI1_REPAIR_REVIEW_20261104.md",
+      "nextRequiredOwnerAction": "Complete finite UI-1 AF-026..029 checks and explicitly decide acceptance; AF-130/131 have not started"
     }
   }
 }

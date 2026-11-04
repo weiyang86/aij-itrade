@@ -5572,6 +5572,16 @@ taskRegistry['AF-129'] = {
  ]
 };
 
+taskRegistry['AF-132'] = {
+ title: '修复 UI-1 验收实例续建与入口归属',
+ prerequisites: taskRegistry['AF-029'].prerequisites,
+ steps: [
+  {id:'ui1-renewal-regression',kind:'node-test',command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/verification/ui1-renew.test.mjs'],testFiles:['scripts/verification/ui1-renew.test.mjs'],files:['scripts/verification/ui1-renew.mjs','docs/planning/orca-product-goal-20261104/AF-132.md'],verification:['Explicit stale AF-029 state archival; ownership, current snapshot, dead processes, free ports and locks; byte-identical history, unchanged credentials and failure recovery. Temporary-file tests do not substitute real AF-029 runtime verification.'],effects:artifactOnly},
+  {id:'renewal-lint',kind:'check',command:['pnpm','exec','eslint','scripts/verification/ui1-renew.mjs','scripts/verification/ui1-renew.test.mjs','scripts/verification/client-workspace-permission-baseline.mjs','scripts/verification/auth-http.test.mjs','scripts/verification/rbac-http.test.mjs','scripts/verification/admin-users.test.mjs','scripts/verification/registry.mjs','--max-warnings=0'],files:['scripts/verification/ui1-renew.mjs','scripts/verification/ui1-renew.test.mjs','scripts/verification/client-workspace-permission-baseline.mjs','scripts/verification/auth-http.test.mjs','scripts/verification/rbac-http.test.mjs','scripts/verification/admin-users.test.mjs','scripts/verification/registry.mjs'],verification:['Lint renewal implementation and exact four-row migrated permission catalog checks, preserving other empty-table/security assertions and formal registration'],effects:artifactOnly},
+  {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-132.md','docs/execution/AF-132-candidate.md'],verification:['No whitespace errors in task changes; only this card is staged after real AF-029 verification and manual preparation'],effects:artifactOnly}
+ ]
+};
+
 taskRegistry['AF-133'] = {
  title: '修复管理员宿主对客户认证的隐式依赖',
  prerequisites: taskRegistry['AF-029'].prerequisites,

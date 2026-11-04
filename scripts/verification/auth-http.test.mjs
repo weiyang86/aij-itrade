@@ -10,6 +10,7 @@ import { profile, readDatabaseEnvironment, repositoryRoot, withDatabase } from "
 import { assertPortAvailable } from "../port-availability.mjs";
 import { applicationSessions, setTaskDatabaseConnections } from "./readiness-support.mjs";
 import { authEnvironment, authKeys } from "./auth-support.mjs";
+import { assertClientWorkspacePermissionBaseline, clientWorkspacePermissionBaselineSql } from "./client-workspace-permission-baseline.mjs";
 
 test("real seeded administrator login, scoped JWT guard, safe audit and shutdown", { timeout: 55000 }, async t => {
   await assertPortAvailable(3656);
@@ -104,7 +105,13 @@ test("real seeded administrator login, scoped JWT guard, safe audit and shutdown
       const rows = await prisma.auditLog.findMany(); assert.ok(rows.some(r => r.action === "login" && r.status === "success")); assert.ok(rows.some(r => r.action === "login_failed" && r.status === "failed"));
       const text = JSON.stringify(rows); for (const value of secrets) assert.ok(!text.includes(value), "No credential/JWT in audit records"); assert.ok(!/\$2[aby]\$\d\d\$/.test(text));
       assert.ok(rows.every(r => r.requestSummary.correlationId === "af013-real-http-check"));
-      const { Prisma } = require("@prisma/client"); await query(async client => { for (const m of Prisma.dmmf.datamodel.models) if (!["SysUser", "SysRole", "SysPermission", "SysUserRole", "SysRolePermission", "ProjectProfile", "OrganizationProfile", "AuditLog", "AdminAuthSession"].includes(m.name)) assert.equal((await client.query('SELECT count(*)::int AS count FROM public."' + m.dbName + '"')).rows[0].count, 0); });
+      const { Prisma } = require("@prisma/client"); await query(async client => {
+        assertClientWorkspacePermissionBaseline((await client.query(clientWorkspacePermissionBaselineSql)).rows);
+        for (const m of Prisma.dmmf.datamodel.models) {
+          if (m.name === "ClientWorkspacePermission") continue; // Exact catalog assertion above; all other business tables stay empty.
+          if (!["SysUser", "SysRole", "SysPermission", "SysUserRole", "SysRolePermission", "ProjectProfile", "OrganizationProfile", "AuditLog", "AdminAuthSession"].includes(m.name)) assert.equal((await client.query('SELECT count(*)::int AS count FROM public."' + m.dbName + '"')).rows[0].count, 0, m.name + " must remain empty");
+        }
+      });
       save("audit", { rows: rows.length, successAndFailure: true, correlationChecked: true, sensitiveValuesAbsent: true });
     });
     await t.test("app.close disconnects pool; new empty DB cannot authenticate without migrations", async () => {

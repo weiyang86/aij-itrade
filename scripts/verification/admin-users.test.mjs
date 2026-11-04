@@ -12,6 +12,7 @@ import { assertPortAvailable } from "../port-availability.mjs";
 import { applicationSessions, setTaskDatabaseConnections } from "./readiness-support.mjs";
 import { authEnvironment, authKeys } from "./auth-support.mjs";
 import { prepareRbacFixture } from "./rbac-fixture.mjs";
+import { assertClientWorkspacePermissionBaseline, clientWorkspacePermissionBaselineSql } from "./client-workspace-permission-baseline.mjs";
 
 test("real administrator CRUD uses JWT/RBAC, atomic writes and non-escalating account policy", { timeout: 55000 }, async t => {
   await assertPortAvailable(3656);
@@ -194,7 +195,11 @@ test("real administrator CRUD uses JWT/RBAC, atomic writes and non-escalating ac
       for (const action of ["created", "updated", "enabled", "disabled", "password_reset", "deleted"]) assert.ok(actions.has(action));
       assert.ok(rows.every(row => row.status === "success" && row.requestSummary.correlationId === "af015-real-http-check"));
       const text = JSON.stringify(rows); for (const secret of secrets) assert.ok(!text.includes(secret)); assert.ok(!/\$2[aby]\$\d\d\$/.test(text)); assert.ok(!text.includes("af015@example.invalid"));
-      for (const model of Prisma.dmmf.datamodel.models) if (!["SysUser", "SysRole", "SysPermission", "SysUserRole", "SysRolePermission", "ProjectProfile", "OrganizationProfile", "AuditLog", "AdminAuthSession"].includes(model.name)) assert.equal((await prisma.$queryRawUnsafe('SELECT count(*)::int AS count FROM public."' + model.dbName + '"'))[0].count, 0);
+      assertClientWorkspacePermissionBaseline(await prisma.$queryRawUnsafe(clientWorkspacePermissionBaselineSql));
+      for (const model of Prisma.dmmf.datamodel.models) {
+        if (model.name === "ClientWorkspacePermission") continue; // Exact catalog assertion above; all other business tables stay empty.
+        if (!["SysUser", "SysRole", "SysPermission", "SysUserRole", "SysRolePermission", "ProjectProfile", "OrganizationProfile", "AuditLog", "AdminAuthSession"].includes(model.name)) assert.equal((await prisma.$queryRawUnsafe('SELECT count(*)::int AS count FROM public."' + model.dbName + '"'))[0].count, 0, model.name + " must remain empty");
+      }
       save("audit", { rows: rows.length, actions: [...actions].sort(), atomicSuccessAuditsPresent: true, noSecretsOrProfileValues: true, unrelatedTablesEmpty: true });
     });
     await t.test("shutdown closes the pool and Auth disabled leaves all administrator routes unavailable", async () => {
