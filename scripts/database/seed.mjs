@@ -171,7 +171,7 @@ async function seedTransaction(client, checkedTarget, identity, { mode, target, 
       const capability = adminUsers ? await registerDefinition(client, { code: adminPolicy.ADMIN_USERS_PERMISSION, name: "AIJ 管理员基础管理", action: "manage-admin-users", path: "/api/admin/users" }) : undefined;
       const rbac = []; if (rbacManagement) for (const definition of rbacPolicy.RBAC_DEFINITIONS) rbac.push(await registerDefinition(client, definition));
       const menu = menuManagement ? await registerDefinition(client, menuPolicy.MENU_DEFINITION) : undefined;
-      if (baseDevelopment) await registerDefinition(client, dictionaryPolicy.DICTIONARY_READ_DEFINITION);
+      if (baseDevelopment || dictionaries) await registerDefinition(client, dictionaryPolicy.DICTIONARY_READ_DEFINITION);
       const dictionary = dictionaries ? await registerDefinition(client, dictionaryPolicy.DICTIONARY_DEFINITION) : undefined;
       // Configuration secret-ref writes explicitly depend on the secret-management catalog definition.
       const secret = secrets || configuration ? await registerDefinition(client, secretPolicy.SECRET_DEFINITION) : undefined;

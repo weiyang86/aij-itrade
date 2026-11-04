@@ -1,3 +1,11 @@
+## 2026-11-04 AF-135 字典只读权限已实测
+
+持续 Base 已加载 AF-135：两个字典GET要求read，六类写仍要求manage。正式138项纯/真实集成及lint/typecheck通过；浏览器只读账号可查分类/条目，同会话正确CSRF直接写403且数据不变，撤权下一请求拒绝；旧manage角色保留读写。报告 `.artifacts/verification/AF-135/run-WDjoeb/report.json`，详见 [AF-135](../execution/AF-135.md)。本地原标题提交、未push，负责人接收PENDING。
+
+Base保持 **http://127.0.0.1:3855/login**，AF-029不变。另发现普通账号登录后的通用工作台仍要求bootstrap标记，此落点缺口交原AF-130最终建号/授权/审计卡修复，不补授bootstrap/manage/super。AF-130须在AF-135真实集成完成后接续；AF-131未启动。
+
+---
+
 ## 2026-11-04 AF-134 持续 Base 后台已运行
 
 负责人明确表示 UI-1 已验证，并授权独立 Base 实施/自测。此授权解除 AF-130 实施等待，不批量接收 B01；下方历史等待记录保留。AF-134 四入口已正式初始化，实际地址 **http://127.0.0.1:3855/login**，管理员 `aij-admin`，初始密码仅在 `.local-data/base-development/initial-admin.json`。下次在本仓根目录执行 `pnpm base:dev start`，已实测停止后重启。AF-029 环境保留原样。

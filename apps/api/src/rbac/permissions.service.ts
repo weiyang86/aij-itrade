@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, ServiceUnavailableException, Unauthoriz
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { validPermissionCodes } from "../common/decorators/permissions.decorator";
+import { dictionaryEffectivePermissions } from "../../../../scripts/dictionary-policy.cjs";
 
 @Injectable()
 export class PermissionsService {
@@ -20,18 +21,14 @@ export class PermissionsService {
       userRoles: { where: { role: { status: "active", deletedAt: null } }, select: { role: { select: { roleCode: true,
         permissions: { where: { permission: { status: "active" } }, select: { permission: { select: { permissionCode: true } } } } } } } } } });
     if (!user) throw new UnauthorizedException("Invalid administrator");
-    return { id: user.id, isSuperAdmin: user.isSuperAdmin, roles: [...new Set(user.userRoles.map(link => link.role.roleCode))].sort(),
-      permissions: [...new Set(user.userRoles.flatMap(link => link.role.permissions.map(grant => grant.permission.permissionCode)))].sort() };
+    const permissions = [...new Set(user.userRoles.flatMap(link => link.role.permissions.map(grant => grant.permission.permissionCode)))].sort();
+    const activeCodes = (await client.sysPermission.findMany({ where: { status: "active" }, select: { permissionCode: true }, orderBy: { permissionCode: "asc" } })).map(permission => permission.permissionCode);
+    // Raw role grants remain separate from the effective result used by every access surface.
+    const effectivePermissions = user.isSuperAdmin ? activeCodes : dictionaryEffectivePermissions(permissions, activeCodes);
+    return { id: user.id, isSuperAdmin: user.isSuperAdmin, roles: [...new Set(user.userRoles.map(link => link.role.roleCode))].sort(), permissions, effectivePermissions };
   }
   current(id: string) {
-    return this.database(() => this.prisma.$transaction(async client => {
-      const user = await this.resolveInTransaction(client, id);
-      // Additive presentation result; the guard remains the sole API authority.
-      const effectivePermissions = user.isSuperAdmin
-        ? (await client.sysPermission.findMany({ where: { status: "active" }, select: { permissionCode: true }, orderBy: { permissionCode: "asc" } })).map(permission => permission.permissionCode)
-        : user.permissions;
-      return { ...user, effectivePermissions };
-    },
+    return this.database(() => this.prisma.$transaction(client => this.resolveInTransaction(client, id),
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 2000 }));
   }
 
@@ -39,9 +36,7 @@ export class PermissionsService {
   async authorizeInTransaction(client: Prisma.TransactionClient, id: string, required: string[]) {
     if (!validPermissionCodes(required)) throw new ForbiddenException("Permission denied");
     const user = await this.resolveInTransaction(client, id);
-    const active = await client.sysPermission.findMany({ where: { permissionCode: { in: required }, status: "active" }, select: { permissionCode: true } });
-    if (!required.every(code => active.some(permission => permission.permissionCode === code)) ||
-        (!user.isSuperAdmin && !required.every(code => user.permissions.includes(code)))) throw new ForbiddenException("Permission denied");
+    if (!required.every(code => user.effectivePermissions.includes(code))) throw new ForbiddenException("Permission denied");
     return user;
   }
 

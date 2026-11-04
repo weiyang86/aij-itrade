@@ -2,25 +2,24 @@ import { Body, Controller, Delete, Get, Header, Param, Patch, Post, Query, Req, 
 import type { AdminRequest } from "../auth/auth.types";
 import { AdminIdDto, AdminListDto } from "../admin/dto";
 import { Permissions } from "../common/decorators/permissions.decorator";
-import { DICTIONARY_PERMISSION } from "../../../../scripts/dictionary-policy.cjs";
+import { DICTIONARY_PERMISSION, DICTIONARY_READ_PERMISSION } from "../../../../scripts/dictionary-policy.cjs";
 import { DictionariesService } from "./dictionaries.service";
 import { CreateDictionaryDto, CreateDictionaryItemDto, PublicDictionaryCodeDto, PublicDictionaryPageDto, UpdateDictionaryDto, UpdateDictionaryItemDto } from "./dto";
 const strict = (expectedType: Type<object>) => new ValidationPipe({ expectedType, whitelist: true, forbidNonWhitelisted: true, transform: true });
 @Controller("admin/dicts")
-@Permissions(DICTIONARY_PERMISSION)
 export class DictionariesController {
   constructor(private readonly dictionaries: DictionariesService) {}
-  @Get() @Header("Cache-Control", "no-store")
+  @Get() @Permissions(DICTIONARY_READ_PERMISSION) @Header("Cache-Control", "no-store")
   list(@Query(strict(AdminListDto)) query: object) { return this.dictionaries.list(query as AdminListDto); }
-  @Post() @Header("Cache-Control", "no-store")
+  @Post() @Permissions(DICTIONARY_PERMISSION) @Header("Cache-Control", "no-store")
   create(@Body(strict(CreateDictionaryDto)) d: object, @Req() r: AdminRequest) { return this.dictionaries.create(d as CreateDictionaryDto, r.user!.id, r.correlationId); }
-  @Patch(":id") @Header("Cache-Control", "no-store")
+  @Patch(":id") @Permissions(DICTIONARY_PERMISSION) @Header("Cache-Control", "no-store")
   update(@Param() p: AdminIdDto, @Body(strict(UpdateDictionaryDto)) d: object, @Req() r: AdminRequest) { return this.dictionaries.update(p.id, d as UpdateDictionaryDto, r.user!.id, r.correlationId); }
-  @Delete(":id") @Header("Cache-Control", "no-store")
+  @Delete(":id") @Permissions(DICTIONARY_PERMISSION) @Header("Cache-Control", "no-store")
   remove(@Param() p: AdminIdDto, @Req() r: AdminRequest) { return this.dictionaries.remove(p.id, r.user!.id, r.correlationId); }
-  @Get(":id/items") @Header("Cache-Control", "no-store")
+  @Get(":id/items") @Permissions(DICTIONARY_READ_PERMISSION) @Header("Cache-Control", "no-store")
   items(@Param() p: AdminIdDto, @Query(strict(AdminListDto)) query: object) { return this.dictionaries.items(p.id, query as AdminListDto); }
-  @Post(":id/items") @Header("Cache-Control", "no-store")
+  @Post(":id/items") @Permissions(DICTIONARY_PERMISSION) @Header("Cache-Control", "no-store")
   createItem(@Param() p: AdminIdDto, @Body(strict(CreateDictionaryItemDto)) d: object, @Req() r: AdminRequest) { return this.dictionaries.createItem(p.id, d as CreateDictionaryItemDto, r.user!.id, r.correlationId); }
 }
 @Controller("admin/dict-items")

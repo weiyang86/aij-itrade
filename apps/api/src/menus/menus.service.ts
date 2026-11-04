@@ -31,14 +31,12 @@ export class MenusService {
   mine(userId: string) {
     return this.access.database(() => this.prisma.$transaction(async tx => {
       const user = await this.permissions.resolveInTransaction(tx, userId);
-      const activeCodes = new Set((await tx.sysPermission.findMany({ where: { status: "active" }, select: { permissionCode: true } })).map(p => p.permissionCode));
-      const granted = new Set(user.permissions);
+      const granted = new Set(user.effectivePermissions);
       const project = await tx.projectProfile.findFirst({ where: { code: this.config.getOrThrow<string>("projectId") + "-" + this.config.getOrThrow<string>("environment"), status: "active", deletedAt: null }, select: { id: true } });
       const enabledPlugins = new Set(project ? (await tx.pluginInstallation.findMany({ where: { status: "enabled", projectId: project.id }, select: { pluginCode: true } })).map(p => p.pluginCode) : []);
       const rows = await tx.sysMenu.findMany({ where: { deletedAt: null }, orderBy: order });
       return this.tree(rows, row => row.status === "active" && row.visible && this.availability.pluginEnabled(row.pluginCode) && (!row.pluginCode || enabledPlugins.has(row.pluginCode)) &&
-        (row.type === "directory" ? row.permissionCode === null : !!row.permissionCode && activeCodes.has(row.permissionCode) &&
-          (user.isSuperAdmin || granted.has(row.permissionCode)) && this.availability.pageAvailable(row.path, row.pluginCode)));
+        (row.type === "directory" ? row.permissionCode === null : !!row.permissionCode && granted.has(row.permissionCode) && this.availability.pageAvailable(row.path, row.pluginCode)));
     }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 2000 }));
   }
   list() {

@@ -70,7 +70,7 @@ export function AdminDictionaries() {
     { title: "公开读取", dataIndex: "isPublic", key: "isPublic", render: (value: boolean) => value ? "是" : "否" },
     { title: "归属", key: "owner", render: (_: unknown, row: Dictionary) => row.pluginCode ? <Tag>{row.pluginCode}</Tag> : <Tag color="blue">底座自定义</Tag> },
     { title: "操作", key: "actions", render: (_: unknown, row: Dictionary) => <Space wrap>
-      <Button size="small" onClick={() => setSelected(row)}>管理条目</Button>
+      <Button size="small" onClick={() => setSelected(row)}>{can("admin.dict.manage") ? "管理条目" : "查看条目"}</Button>
       <Button size="small" disabled={!writable(row)} onClick={() => openEditor("edit", row)}>编辑</Button>
       <Popconfirm title={row.status === "active" ? "停用后公开读取会隐藏此分类和条目。" : "重新启用此分类？"} onConfirm={() => void toggle(row)}><Button size="small" disabled={!writable(row)} loading={busy}>{row.status === "active" ? "停用" : "启用"}</Button></Popconfirm>
       <Popconfirm title="分类仍有未删除条目时不能删除。" onConfirm={() => void remove(row)}><Button size="small" danger disabled={!writable(row)} loading={busy}>删除</Button></Popconfirm>
@@ -79,7 +79,7 @@ export function AdminDictionaries() {
 
   if (selected) return <DictionaryItems dictionary={selected} onBack={() => setSelected(null)} />;
   return <>
-    <PageHeading eyebrow="系统管理 · 通用字典" title="字典分类" description="管理底座自定义分类与条目。业务分类由对应插件注册。" actions={<Button type="primary" disabled={!can("admin.dict.manage")} onClick={() => openEditor("create")}>新建分类</Button>} />
+    <PageHeading eyebrow="系统管理 · 通用字典" title="字典分类" description={can("admin.dict.manage") ? "管理底座自定义分类与条目。业务分类由对应插件注册。" : "当前为只读权限，可查看分类与条目。"} actions={<Button type="primary" disabled={!can("admin.dict.manage")} onClick={() => openEditor("create")}>新建分类</Button>} />
     <ManagementAlert error={error || list.error} success={success} />
     <div className="admin-table-panel"><ListTools placeholder="搜索分类编码或名称" onSearch={list.search} status={list.status} onStatus={list.filter} reload={list.reload} />
       <Table<Dictionary> rowKey="id" dataSource={list.data.items} columns={columns} loading={list.loading} pagination={{ current: list.page, pageSize: list.pageSize, total: list.data.total, showSizeChanger: true, onChange: list.paginate }} scroll={{ x: 1000 }} />

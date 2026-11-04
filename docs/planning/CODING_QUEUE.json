@@ -11256,8 +11256,10 @@
       "blockedBy": [],
       "authorizationSource": "Current owner explicit authorization",
       "requiredChildIntegrationTaskIds": [
-        "task_860aa66579d5"
-      ]
+        "task_860aa66579d5",
+        "task_640043a5132e"
+      ],
+      "currentBlocker": "AF-135 integration has not completed; UI-1 implementation authorization already provided"
     },
     {
       "formalTaskId": "AF-131",
@@ -11383,6 +11385,42 @@
       "gitCloseout": "EXACT_TITLE_LOCAL_COMMIT_ONLY",
       "localCommitLocator": "containing commit of docs/execution/AF-134.md",
       "localCommitReceipt": ".artifacts/orca-b02/AF-134/local-closeout.json"
+    },
+    {
+      "formalTaskId": "AF-135",
+      "title": "字典只读授权与服务端写入拒绝",
+      "parentFormalTaskId": "AF-130",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "baselineHead": "e5447680360c1bb569a411fe0c1dee3dbf31a250",
+      "runId": "run_d4eae5ba3a3b",
+      "candidateTaskId": "task_42e072720d90",
+      "integrationTaskId": "task_640043a5132e",
+      "hoursLimit": 4,
+      "spec": "docs/planning/orca-product-goal-20261104/AF-135.md",
+      "dependencies": [
+        "task_860aa66579d5"
+      ],
+      "pushAuthorized": false,
+      "defaultModelConfiguration": true,
+      "dispatchId": "ctx_a03f2913bfd4",
+      "terminal": "term_c63da606-51e3-4e0d-b051-723fa4e58ddf",
+      "writer": "Codex AF-135 worker",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation",
+      "integrationGateForParent": "gate_ad2837388025",
+      "candidateStopped": true,
+      "report": ".artifacts/verification/AF-135/run-WDjoeb/report.json",
+      "tests": {
+        "pure": 126,
+        "dictionaryHttp": 7,
+        "baseRegression": 5
+      },
+      "execution": "docs/execution/AF-135.md",
+      "browserReadonly": "PASSED",
+      "openDownstreamGap": "AF130: generic /admin overview wrongly requires aij.bootstrap.admin; fix authenticated landing without granting marker",
+      "gitCloseout": "EXACT_TITLE_LOCAL_COMMIT_ONLY",
+      "localCommitLocator": "containing commit of docs/execution/AF-135.md",
+      "localCommitReceipt": ".artifacts/orca-b02/AF-135/local-closeout.json"
     }
   ],
   "nextCardCandidate": null,
@@ -12694,9 +12732,39 @@
         },
         {
           "formalTaskId": "AF-135",
-          "status": "NOT_DISPATCHED_WAIT_AF134_INTEGRATION",
+          "status": "CODE_VERIFIED",
           "title": "字典只读授权与服务端写入拒绝",
-          "hoursLimit": 4
+          "hoursLimit": 4,
+          "parentFormalTaskId": "AF-130",
+          "ownerAcceptance": "PENDING",
+          "baselineHead": "e5447680360c1bb569a411fe0c1dee3dbf31a250",
+          "runId": "run_d4eae5ba3a3b",
+          "candidateTaskId": "task_42e072720d90",
+          "integrationTaskId": "task_640043a5132e",
+          "spec": "docs/planning/orca-product-goal-20261104/AF-135.md",
+          "dependencies": [
+            "task_860aa66579d5"
+          ],
+          "pushAuthorized": false,
+          "defaultModelConfiguration": true,
+          "dispatchId": "ctx_a03f2913bfd4",
+          "terminal": "term_c63da606-51e3-4e0d-b051-723fa4e58ddf",
+          "writer": "Codex AF-135 worker",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation",
+          "integrationGateForParent": "gate_ad2837388025",
+          "candidateStopped": true,
+          "report": ".artifacts/verification/AF-135/run-WDjoeb/report.json",
+          "tests": {
+            "pure": 126,
+            "dictionaryHttp": 7,
+            "baseRegression": 5
+          },
+          "execution": "docs/execution/AF-135.md",
+          "browserReadonly": "PASSED",
+          "openDownstreamGap": "AF130: generic /admin overview wrongly requires aij.bootstrap.admin; fix authenticated landing without granting marker",
+          "gitCloseout": "EXACT_TITLE_LOCAL_COMMIT_ONLY",
+          "localCommitLocator": "containing commit of docs/execution/AF-135.md",
+          "localCommitReceipt": ".artifacts/orca-b02/AF-135/local-closeout.json"
         },
         {
           "formalTaskId": "AF-130",
@@ -12718,7 +12786,7 @@
       "af029Preserve": true,
       "af131Authorized": false,
       "pushAuthorized": false,
-      "currentCard": "AF-134"
+      "currentCard": "AF-135"
     },
     "af130Authorization": {
       "source": "Current owner message",

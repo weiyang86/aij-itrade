@@ -5609,3 +5609,15 @@ taskRegistry['AF-134'] = {
   {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-134-candidate.md'],verification:['No whitespace errors; only this card is staged, preserving the owner playbook'],effects:artifactOnly}
  ]
 };
+
+taskRegistry['AF-135'] = {
+ title:'字典只读授权与服务端写入拒绝',
+ prerequisites:taskRegistry['AF-134'].prerequisites,
+ steps:[
+  taskRegistry['AF-134'].steps.find(x=>x.id==='base-target-seed-and-runtime-regression'),
+  {id:'dictionary-read-source-authorization',kind:'node-test',command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/verification/dictionary-read.test.mjs'],testFiles:['scripts/verification/dictionary-read.test.mjs'],files:['scripts/dictionary-policy.cjs','apps/api/src/rbac/permissions.service.ts','apps/api/src/menus/menus.service.ts','apps/api/src/dictionaries/dictionaries.controller.ts'],verification:['Eight substantive checks execute current source authorization, metadata, services and menus: active dictionary-only manage-to-read implication, unchanged raw grants/global AND/default-deny, six direct service/Guard write rejections, revocation and owner protections'],effects:artifactOnly},
+  {id:'dictionary-read-real-http',kind:'node-test',timeoutMs:300000,command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/verification/dictionary-read.integration.test.mjs'],testFiles:['scripts/verification/dictionary-read.integration.test.mjs'],files:['scripts/verification/base-development-support.mjs','scripts/verification/dictionary-read.integration.test.mjs'],verification:['Real persistent Base formal API-created read/manage/empty non-super identities: read menu/categories/items, same valid Cookie and verified correct CSRF/Origin six writes403 and data unchanged after every attempt, legacy manage CRUD, anonymous/empty/unrelated authority refusals, owner namespace rejection, next-request disable/unbind/revoke and sanitized denial audit'],effects:{writes:['.artifacts/orca-b02/AF-135/'],services:['owned persistent Base API/Web:127.0.0.1:3856/3855','owned persistent Base PostgreSQL:127.0.0.1:55434'],testDatabase:true,uniqueWriter:false}},
+  taskRegistry['AF-134'].steps.find(x=>x.id==='persistent-base-real-http-and-reinitialization'),
+  ...taskRegistry['AF-134'].steps.filter(x=>['repository-lint','workspace-typecheck','diff-check'].includes(x.id))
+ ]
+};
