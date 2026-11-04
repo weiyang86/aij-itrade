@@ -80,7 +80,10 @@
         "scopeBaseVerifiedEqual": true,
         "spec": "docs/planning/auto-ai-program-20261105/AF-139.md",
         "candidateTaskId": "task_62c94c7fcbaa",
-        "integrationTaskId": "task_e894788a52ee"
+        "integrationTaskId": "task_e894788a52ee",
+        "status": "CODE_VERIFIED",
+        "report": ".artifacts/verification/AF-139/run-lHPWqf/report.json",
+        "candidateCommit": "960c8b6a0005164c23fb76f94d2f2a091c21a788"
       }
     ]
   },
@@ -406,6 +409,11 @@
           "card": "AF-137",
           "scope": "poll重入不刷新卡住任务心跳",
           "report": ".artifacts/verification/AF-137/run-ixzxnS/report.json"
+        },
+        {
+          "card": "AF-139",
+          "scope": "有界readiness诊断与真实启动断库恢复验收",
+          "report": ".artifacts/verification/AF-139/run-lHPWqf/report.json"
         }
       ]
     },
@@ -538,5 +546,7 @@
     "商户资质、支付凭据与真实小额金额",
     "未获发布权的第三方制品",
     "必要历史接收门禁由负责人真实确认；本次允许新范围技术实现叠加，绝不改旧记录"
-  ]
+  ],
+  "readOnlyPlannerOutcome": "FAILED_BUDGET_EXCEEDED_OUTPUT_RETAINED",
+  "readOnlyPlannerReport": "/Users/lei/orca/workspaces/aij-foundation/AIJ-W01-PLAN/.artifacts/auto-ai-program-20261105/plan/REPORT.md"
 }

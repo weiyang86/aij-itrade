@@ -5658,3 +5658,17 @@ taskRegistry['AF-137'] = {
   {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-137.md','docs/execution/AF-137-candidate.md'],verification:['Exact candidate scope and coordinator-owned registration/audit regression have no whitespace errors'],effects:artifactOnly}
  ]
 };
+
+taskRegistry['AF-139'] = {
+ title:'明确运行时就绪诊断与启动恢复验收契约',
+ prerequisites:[
+  {id:'integrated-heartbeat-baseline',command:[process.execPath,'--input-type=module','--eval',"import a from 'node:assert/strict';import{execFileSync as x}from'node:child_process';import{readFileSync as r}from'node:fs';x('git',['merge-base','--is-ancestor','142dbad5a36b5d12adb34f02f498062f93344bcb','HEAD']);const q=JSON.parse(r('docs/planning/CODING_QUEUE.json'));a.equal(q.taskExecutions.find(c=>c.formalTaskId==='AF-137').status,'CODE_VERIFIED');a.equal(JSON.parse(r('.artifacts/verification/AF-137/run-ixzxnS/report.json')).status,'PASS');"],files:['docs/execution/AF-139-candidate.md','docs/execution/AF-137.md','apps/api/dist/async-runtime/runtime-worker.service.js'],verification:['AF137 source fix and actual API type/build verified, unchanged product source reused; only diagnostics/test scripts change'],effects:artifactOnly},
+  g9TargetPrerequisite
+ ],
+ steps:[
+  {id:'readiness-diagnostics-behavior',kind:'node-test',command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/verification/runtime-readiness-diagnostics.test.mjs'],testFiles:['scripts/verification/runtime-readiness-diagnostics.test.mjs'],files:['scripts/verification/runtime-readiness-diagnostics.mjs','apps/api/src/async-runtime/runtime-health.service.ts','apps/api/src/async-runtime/runtime-admin.controller.ts'],verification:['45 nodes/40 leaf cases: startup503 to200, fresh/stale/error/disabled/DB failure, strict JSON and status contract, auth refusal, request/body timeout, bounded attempts and sanitized observations, both recovery heartbeats after barrier'],effects:artifactOnly},
+  {...taskRegistry['AF-052'].steps.find(s=>s.id==='runtime-http-database'),id:'readiness-real-startup-outage-recovery',verification:['New AF052-owned logical test DB with actual Nest HTTP: natural startup observation, controlled starting503 then real timers200; 401/403, queue payload redaction and cancellation audit; real logical DB outage503 while liveness200, recovery only after both heartbeats advance, original rows preserved, final pool0']},
+  {id:'readiness-target-lint',kind:'check',command:['pnpm','exec','eslint','scripts/verification/runtime-readiness.test.mjs','scripts/verification/runtime-readiness-diagnostics.mjs','scripts/verification/runtime-readiness-diagnostics.test.mjs','scripts/verification/registry.mjs','--max-warnings=0'],files:['scripts/verification/runtime-readiness.test.mjs','scripts/verification/runtime-readiness-diagnostics.mjs','scripts/verification/runtime-readiness-diagnostics.test.mjs'],verification:['Changed JavaScript and registration lint without warnings; no new API/UI build needed for scripts-only change'],effects:artifactOnly},
+  {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-139.md','docs/execution/AF-139-candidate.md'],verification:['No whitespace errors'],effects:artifactOnly}
+ ]
+};

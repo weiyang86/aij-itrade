@@ -11499,14 +11499,27 @@
     {
       "formalTaskId": "AF-139",
       "title": "明确运行时就绪诊断与启动恢复验收契约",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_62c94c7fcbaa",
       "integrationTaskId": "task_e894788a52ee",
       "hoursLimit": 2,
       "spec": "docs/planning/auto-ai-program-20261105/AF-139.md",
-      "writer": "single registered Orca candidate writer; coordinator after explicit handoff"
+      "writer": "single registered Orca candidate writer; coordinator after explicit handoff",
+      "candidateStopped": true,
+      "candidateCommit": "960c8b6a0005164c23fb76f94d2f2a091c21a788",
+      "dispatchId": "ctx_7351715e61ae",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W01-AF139",
+      "execution": "docs/execution/AF-139.md",
+      "report": ".artifacts/verification/AF-139/run-lHPWqf/report.json",
+      "tests": {
+        "pureNodes": 45,
+        "pureLeafCases": 40,
+        "liveNodes": 5,
+        "liveLeafCases": 4
+      },
+      "localCommitLocator": "containing commit of docs/execution/AF-139.md"
     }
   ],
   "nextCardCandidate": null,
