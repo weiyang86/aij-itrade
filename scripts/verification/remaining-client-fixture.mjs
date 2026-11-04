@@ -12,7 +12,7 @@ export async function createRemainingClientFixture(task, options = {}) {
   const fixture=await prepareClientFixture(lease.id,task,options);
   const secrets=JSON.parse(await readFile(fixture.accounts[0].initialPasswordFile,'utf8'));
   const previous={...process.env};for(const key of Object.keys(process.env))delete process.env[key];
-  Object.assign(process.env,clientEnvironment(lease.id,task),{ASYNC_RUNTIME_ENABLED:'false',ENABLED_PLUGINS:'aij-ai',AIJ_TEST_AI_PROVIDER_MODE:'offline-knowledge'});
+  Object.assign(process.env,clientEnvironment(lease.id,task),{ASYNC_RUNTIME_ENABLED:'false',ENABLED_PLUGINS:'aij-ai',AIJ_TEST_AI_PROVIDER_MODE:'offline-knowledge',...(options.storageEnabled?{STORAGE_ENABLED:'true'}:{})});
   const {createApplication}=require('../../apps/api/dist/bootstrap.js');
   const {PrismaService}=require('../../apps/api/dist/prisma/prisma.service.js');
   const app=await createApplication();await app.listen(0,'127.0.0.1');

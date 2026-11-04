@@ -11896,16 +11896,19 @@
           "AF-121"
         ],
         "estimateHours": 3,
-        "report": ".artifacts/verification/AF-122/run-zaQW2R/report.json"
+        "report": ".artifacts/verification/AF-122/run-zaQW2R/report.json",
+        "commit": "2c1af7ead2459e51a6fd019ab377c66d253a2da0",
+        "gitCloseout": "PUSHED_REMOTE_READBACK_MATCHED"
       },
       {
         "taskId": "AF-123",
         "title": "通用 Agent 文本生图执行与预算计量",
-        "status": "PLANNED",
+        "status": "CODE_VERIFIED",
         "dependsOn": [
           "AF-122"
         ],
-        "estimateHours": 3
+        "estimateHours": 3,
+        "report": ".artifacts/verification/AF-123/run-3Zt9FO/report.json"
       },
       {
         "taskId": "AF-124",

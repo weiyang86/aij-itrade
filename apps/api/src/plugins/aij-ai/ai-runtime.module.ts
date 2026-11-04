@@ -1,3 +1,10 @@
+import { AiCenterUsageService } from "./ai-center-usage.service";
+import { AiCenterUsageController } from "./ai-center-usage.controller";
+import { FilesModule } from "../../files/files.module";
+import { AiCenterBudgetService } from "./ai-center-budget.service";
+import { AiCenterHttpTransport, AiCenterProviderService } from "./ai-center-provider";
+import { AiCenterRunService } from "./ai-center-run.service";
+import { AiCenterClientController } from "./ai-center-client.controller";
 import { AiCenterAdminController } from "./ai-center-admin.controller";
 import { AiCenterConfigurationService } from "./ai-center-configuration.service";
 import { Module } from "@nestjs/common";
@@ -27,10 +34,10 @@ import { DeepSeekProvider, deepSeekLiveEnabled } from "./deepseek-provider";
 import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offlineKnowledgeTestMode } from "./offline-test-ai-provider";
 
 @Module({
-  imports: [AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule, RbacModule, ClientAuthModule, ClientWorkspacesModule],
-  controllers: [AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
+  imports: [FilesModule, AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule, RbacModule, ClientAuthModule, ClientWorkspacesModule],
+  controllers: [AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
   providers: [
-    AiCenterConfigurationService,
+    AiCenterConfigurationService, AiCenterUsageService, AiCenterBudgetService, AiCenterHttpTransport, AiCenterProviderService, AiCenterRunService,
     AiModelExecutionService,
     AiEvaluationBudgetService,
     AiEvaluationService,

@@ -55,7 +55,8 @@ export class AiExecutionTraceService {
     if (result.count !== 1) throw new Error("AI trace is not writable");
   }
 
-  async succeed(traceId: string, result: AiProviderResult) {
+  async succeed(traceId: string, result: AiProviderResult, tx?: Prisma.TransactionClient) {
+    const store = tx ?? this.prisma;
     const usage = result.usage;
     const data = {
       status: AiExecutionTraceStatus.succeeded,
@@ -64,36 +65,38 @@ export class AiExecutionTraceService {
       promptTokens: usage?.promptTokens ?? null,
       completionTokens: usage?.completionTokens ?? null,
       cachedTokens: usage?.cachedTokens ?? null,
+      imageCount: usage?.imageCount ?? null,
       costAmountNanos: usage?.costAmountNanos === undefined ? null : BigInt(usage.costAmountNanos),
       costCurrency: usage?.costCurrency ?? null,
       costSource: usage?.costAmountNanos === undefined ? AiTraceCostSource.unreported : AiTraceCostSource.provider_reported,
       completedAt: new Date()
     } as const;
-    const changed = await this.prisma.aiExecutionTrace.updateMany({
+    const changed = await store.aiExecutionTrace.updateMany({
       where: { id: traceId, status: AiExecutionTraceStatus.running },
       data
     });
     if (changed.count === 1) return;
-    const existing = await this.prisma.aiExecutionTrace.findUnique({ where: { id: traceId }, select: {
-      status: true, outputShape: true, promptTokens: true, completionTokens: true, cachedTokens: true,
+    const existing = await store.aiExecutionTrace.findUnique({ where: { id: traceId }, select: {
+      status: true, outputShape: true, promptTokens: true, completionTokens: true, cachedTokens: true, imageCount: true,
       costAmountNanos: true, costCurrency: true, costSource: true
     } });
     if (!existing || existing.status !== AiExecutionTraceStatus.succeeded ||
         !isDeepStrictEqual(existing.outputShape, data.outputShape) ||
         existing.promptTokens !== data.promptTokens || existing.completionTokens !== data.completionTokens ||
-        existing.cachedTokens !== data.cachedTokens || existing.costAmountNanos !== data.costAmountNanos ||
+        existing.cachedTokens !== data.cachedTokens || existing.imageCount !== data.imageCount || existing.costAmountNanos !== data.costAmountNanos ||
         existing.costCurrency !== data.costCurrency || existing.costSource !== data.costSource) {
       throw new Error("AI trace completion conflicts with its recorded attempt");
     }
   }
 
-  async fail(traceId: string, failureCategory: AiExecutionFailureCategory) {
-    const changed = await this.prisma.aiExecutionTrace.updateMany({
+  async fail(traceId: string, failureCategory: AiExecutionFailureCategory, tx?: Prisma.TransactionClient) {
+    const store = tx ?? this.prisma;
+    const changed = await store.aiExecutionTrace.updateMany({
       where: { id: traceId, status: AiExecutionTraceStatus.running },
       data: { status: AiExecutionTraceStatus.failed, failureCategory, completedAt: new Date() }
     });
     if (changed.count === 1) return;
-    const existing = await this.prisma.aiExecutionTrace.findUnique({ where: { id: traceId }, select: { status: true, failureCategory: true } });
+    const existing = await store.aiExecutionTrace.findUnique({ where: { id: traceId }, select: { status: true, failureCategory: true } });
     if (existing?.status === AiExecutionTraceStatus.failed && existing.failureCategory === failureCategory) return;
     if (existing?.status === AiExecutionTraceStatus.succeeded) return;
     throw new Error("AI trace failure could not be recorded");

@@ -5500,3 +5500,13 @@ taskRegistry['AF-122'] = {
   ...taskRegistry['AF-121'].steps.filter(x=>['repository-lint','workspace-typecheck','diff-check'].includes(x.id))
  ]
 };
+
+taskRegistry['AF-123']={
+ title:'通用 Agent 文本生图执行与预算计量',prerequisites:taskRegistry['AF-116'].prerequisites,
+ steps:[
+  ...taskRegistry['AF-116'].steps.filter(x=>['prisma-validate','prisma-generate','api-build'].includes(x.id)),
+  {id:'agent-runtime',kind:'node-test',timeoutMs:600000,command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/verification/ai-center-runs.test.mjs'],testFiles:['scripts/verification/ai-center-runs.test.mjs'],files:['scripts/verification/ai-center-runs.test.mjs','apps/api/src/plugins/aij-ai/ai-center-run.service.ts','apps/api/src/plugins/aij-ai/ai-center-budget.service.ts','apps/api/src/plugins/aij-ai/ai-center-provider.ts','apps/api/prisma/migrations/20261104020000_general_ai_runs/migration.sql'],verification:['Real isolated DB, client HTTP and loopback upstream: text/image, Agent/Skill snapshots, usage, private FileAsset, same-member access, idempotency, concurrent cap, uncertain costs, denied config change and retention'],effects:{...databaseEffects,services:['owned PostgreSQL:55433','owned API/upstream:loopback port0']}},
+  taskRegistry['AF-116'].steps.find(x=>x.id==='evaluation-budget'),
+  ...taskRegistry['AF-121'].steps.filter(x=>['repository-lint','workspace-typecheck','diff-check'].includes(x.id))
+ ]
+};

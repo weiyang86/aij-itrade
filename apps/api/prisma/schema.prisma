@@ -229,6 +229,7 @@ model MemberUser {
   workspaceMemberships ClientWorkspaceMembership[]
   authoredAiKnowledgeDocuments AiKnowledgeDocument[] @relation("AiKnowledgeDocumentAuthor")
   aiKnowledgeQuestions AiKnowledgeQuestion[] @relation("AiKnowledgeQuestionMember")
+  aiAgentRuns AiAgentRun[]
 
   @@index([status])
   @@map("member_user")
@@ -334,6 +335,7 @@ model ClientWorkspace {
   createdBy    MemberUser                 @relation("ClientWorkspaceCreator", fields: [createdByMemberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   roles        ClientWorkspaceRole[]
   memberships  ClientWorkspaceMembership[]
+  aiAgentRuns AiAgentRun[]
   aiKnowledgeDocuments AiKnowledgeDocument[]
   aiKnowledgeQuestions AiKnowledgeQuestion[]
 
@@ -894,6 +896,8 @@ model FileAsset {
   updatedAt    DateTime  @updatedAt @map("updated_at")
   deletedAt    DateTime? @map("deleted_at")
 
+  aiAgentRuns AiAgentRun[]
+
   @@unique([id, workspaceId], map: "file_asset_id_workspace_key")
   @@index([uploaderId])
   @@index([projectId, pluginCode])
@@ -1181,6 +1185,7 @@ model RuntimeJob {
   deletedAt       DateTime?       @map("deleted_at")
   aiExecutionTraces AiExecutionTrace[]
   aiKnowledgeQuestion AiKnowledgeQuestion?
+  aiAgentRun AiAgentRun?
 
   @@unique([scope, scopeId, jobType, dedupeKey])
   @@unique([scope, scopeId, jobType, idempotencyKey])
@@ -1208,6 +1213,7 @@ model AiExecutionTrace {
   promptTokens       Int?                         @map("prompt_tokens")
   completionTokens   Int?                         @map("completion_tokens")
   cachedTokens       Int?                         @map("cached_tokens")
+  imageCount         Int?                         @map("image_count")
   costAmountNanos    BigInt?                      @map("cost_amount_nanos")
   costCurrency       String?                      @map("cost_currency") @db.Char(3)
   costSource         AiTraceCostSource            @default(unreported) @map("cost_source")
@@ -1270,6 +1276,8 @@ model AiEvaluationBudgetRun {
   runKey       String   @map("run_key")
   policyHash   String   @map("policy_hash") @db.Char(64)
   usedNanos    BigInt   @default(0) @map("used_nanos")
+  limitNanos   BigInt   @default(10000000000) @map("limit_nanos")
+  kind         String   @default("evaluation")
   createdAt    DateTime @default(now()) @map("created_at")
   reservations AiEvaluationBudgetReservation[]
   @@unique([projectId, runKey])
@@ -1306,4 +1314,41 @@ model AiEvaluationRecord {
   @@unique([workspaceId, runKey, caseKey])
   @@index([createdAt, contentPurgedAt])
   @@map("ai_evaluation_record")
+}
+
+// General AI application run; RuntimeJob owns scheduling, Trace owns provider usage/cost.
+model AiAgentRun {
+  id                 String   @id
+  projectId          String   @map("project_id")
+  workspaceId        String   @map("workspace_id")
+  memberId           String   @map("member_id")
+  agentCode          String   @map("agent_code")
+  agentRevision      Int      @map("agent_revision")
+  catalogVersion     Int      @map("catalog_version")
+  jobId              String   @unique @map("job_id")
+  idempotencyKey     String   @map("idempotency_key")
+  requestHash        String   @map("request_hash") @db.Char(64)
+  status             String   @default("queued")
+  snapshot           Json?
+  input              Json?
+  output             Json?
+  estimatedCostNanos BigInt   @map("estimated_cost_nanos")
+  budgetStatus       String   @default("reserved") @map("budget_status")
+  imageAssetId       String?  @map("image_asset_id")
+  failureCode        String?  @map("failure_code")
+  attemptedAt        DateTime? @map("attempted_at")
+  completedAt        DateTime? @map("completed_at")
+  expiresAt          DateTime @map("expires_at")
+  contentPurgedAt    DateTime? @map("content_purged_at")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+  job RuntimeJob @relation(fields: [jobId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  workspace ClientWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  member MemberUser @relation(fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  imageAsset FileAsset? @relation(fields: [imageAssetId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@unique([projectId, workspaceId, memberId, idempotencyKey])
+  @@index([projectId, createdAt])
+  @@index([projectId, workspaceId, createdAt])
+  @@index([expiresAt, contentPurgedAt])
+  @@map("ai_agent_run")
 }

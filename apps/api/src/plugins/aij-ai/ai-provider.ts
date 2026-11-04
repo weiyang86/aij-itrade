@@ -25,6 +25,7 @@ export type AiProviderUsage = Readonly<{
   promptTokens?: number;
   completionTokens?: number;
   cachedTokens?: number;
+  imageCount?: number;
   /** Only an authoritative provider receipt may populate this amount; token-price estimates are not accepted here. */
   costAmountNanos?: string;
   costCurrency?: string;
@@ -195,9 +196,9 @@ export function validateAiProviderResult(input: unknown): AiProviderResult {
   let usage: AiProviderUsage | undefined;
   if (input.usage !== undefined) {
     if (!isRecord(input.usage) || Object.keys(input.usage).some(key => ![
-      "promptTokens", "completionTokens", "cachedTokens", "costAmountNanos", "costCurrency"
+      "promptTokens", "completionTokens", "cachedTokens", "imageCount", "costAmountNanos", "costCurrency"
     ].includes(key))) throw new ServiceUnavailableException("AI provider usage is invalid");
-    for (const key of ["promptTokens", "completionTokens", "cachedTokens"] as const) {
+    for (const key of ["promptTokens", "completionTokens", "cachedTokens", "imageCount"] as const) {
       const value = input.usage[key];
       if (value !== undefined && (!Number.isSafeInteger(value) || (value as number) < 0 || (value as number) > 2_147_483_647)) {
         throw new ServiceUnavailableException("AI provider usage is invalid");
@@ -215,6 +216,7 @@ export function validateAiProviderResult(input: unknown): AiProviderResult {
       ...(input.usage.promptTokens === undefined ? {} : { promptTokens: input.usage.promptTokens as number }),
       ...(input.usage.completionTokens === undefined ? {} : { completionTokens: input.usage.completionTokens as number }),
       ...(input.usage.cachedTokens === undefined ? {} : { cachedTokens: input.usage.cachedTokens as number }),
+      ...(input.usage.imageCount === undefined ? {} : { imageCount: input.usage.imageCount as number }),
       ...(amount === undefined ? {} : { costAmountNanos: amount as string, costCurrency: currency as string })
     });
   }
