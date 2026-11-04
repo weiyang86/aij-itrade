@@ -5557,3 +5557,17 @@ taskRegistry['AF-126'] = {
 };
 
 taskRegistry['AF-128'] = af128Registration;
+
+taskRegistry['AF-129'] = {
+ title: '核验 AI 菜单来源并给出基础版入口',
+ prerequisites: [
+  {id:'audit-node-and-plan',command:[process.execPath,'--input-type=module','--eval',"import a from 'node:assert/strict';import{readFileSync as r}from'node:fs';import{execFileSync as x}from'node:child_process';a.equal(process.versions.node.split('.')[0],'24');a.equal(x('git',['branch','--show-current'],{encoding:'utf8'}).trim(),'dev');const q=JSON.parse(r('docs/planning/CODING_QUEUE.json'));a.equal(q.taskExecutions.find(c=>c.formalTaskId==='AF-129').title,'核验 AI 菜单来源并给出基础版入口');"],files:['docs/planning/orca-product-goal-20261104/AF-129.md','docs/planning/orca-product-goal-20261104/runtime.json','docs/execution/AF-129-candidate.md'],verification:['Node24, dev and registered exact-title audit card; no new functionality acceptance inferred'],effects:artifactOnly},
+  ...taskRegistry['AF-116'].prerequisites
+ ],
+ steps:[
+  {id:'collect-current-menu-origin',kind:'check',timeoutMs:180000,command:[process.execPath,'scripts/verification/product-readiness/menu-origin.mjs'],files:['scripts/verification/product-readiness/menu-origin.mjs','scripts/database/connection.mjs','scripts/database/seed.mjs','apps/api/src/menus/menus.service.ts','apps/web/app/components/admin-shell.tsx'],verification:['Actual 13655/3656 runtime/PID attribution, protected AF124 existing synthetic DB read-only before/after snapshots, 16 HTTP observations, no authorization/menu/plugin repair; only normal login/logout session and audit effects'],effects:{writes:['.artifacts/orca-b02/AF-129/'],services:['existing owned synthetic AF124 PostgreSQL test database:127.0.0.1:55433','existing owned API:127.0.0.1:3656 and Next review host:127.0.0.1:13655'],testDatabase:true,uniqueWriter:false}},
+  {id:'menu-evidence-regression',kind:'node-test',command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/verification/product-readiness/menu-origin.test.mjs'],testFiles:['scripts/verification/product-readiness/menu-origin.test.mjs'],files:['scripts/verification/product-readiness/menu-origin.mjs','scripts/verification/product-readiness/menu-origin.test.mjs'],verification:['Seven substantive evidence checks reject missing HTTP/target/version evidence, changed grants/menu/plugin state, invented base readiness and secret leakage; account for permitted login/logout effects'],effects:artifactOnly},
+  {id:'audit-lint',kind:'check',command:['pnpm','exec','eslint','scripts/verification/product-readiness/menu-origin.mjs','scripts/verification/product-readiness/menu-origin.test.mjs','scripts/verification/registry.mjs','--max-warnings=0'],files:['scripts/verification/registry.mjs'],verification:['ESLint on new audit implementation/tests and exact registration'],effects:artifactOnly},
+  {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-129-candidate.md'],verification:['No whitespace errors in tracked card differences; new files additionally checked before exact staging'],effects:artifactOnly}
+ ]
+};
