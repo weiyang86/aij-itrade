@@ -5632,3 +5632,13 @@ taskRegistry['AF-130'] = {
   {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-130.md','docs/development/BASE_DEVELOPMENT.md','apps/web/app/admin/page.tsx'],verification:['No whitespace errors in AF-130 implementation, execution and reusable Base handover; inherited owner playbook is preserved outside this card commit'],effects:artifactOnly}
  ]
 };
+
+taskRegistry['AF-136'] = {
+ title: '登记通用AI底座自动并行交付计划',
+ prerequisites: [{id:'program-registration',command:[process.execPath,'--input-type=module','--eval',"import a from 'node:assert/strict';import{readFileSync as r}from'node:fs';a.equal(process.versions.node.split('.')[0],'24');const q=JSON.parse(r('docs/planning/CODING_QUEUE.json'));a.equal(q.taskExecutions.find(c=>c.formalTaskId==='AF-136').title,'登记通用AI底座自动并行交付计划');"],files:['docs/planning/auto-ai-program-20261105/PROGRAM.md','docs/planning/auto-ai-program-20261105/program.json'],verification:['Current owner continuous implementation authorization; no historical acceptance or product completion inferred'],effects:artifactOnly}],
+ steps:[
+  {id:'program-scope-and-historical-integrity',kind:'check',command:[process.execPath,'scripts/verification/auto-ai-program.mjs'],files:['scripts/verification/auto-ai-program.mjs','docs/planning/auto-ai-program-20261105/program.json','docs/planning/CODING_QUEUE.json'],verification:['40 requirements, 8 acyclic phases, frozen source anchors, exact task mapping, disjoint writer paths, bounded resources and unchanged historical owner/task records; static governance only'],effects:artifactOnly},
+  {id:'program-lint',kind:'check',command:['pnpm','exec','eslint','scripts/verification/auto-ai-program.mjs','scripts/verification/registry.mjs','--max-warnings=0'],files:['scripts/verification/auto-ai-program.mjs','scripts/verification/registry.mjs'],verification:['Lint governance validator and registry'],effects:artifactOnly},
+  {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-136.md'],verification:['No whitespace errors'],effects:artifactOnly}
+ ]
+};

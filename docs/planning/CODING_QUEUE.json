@@ -11442,6 +11442,58 @@
       "gitCloseout": "EXACT_TITLE_LOCAL_COMMIT_ONLY",
       "localCommitLocator": "containing commit of docs/execution/AF-135.md",
       "localCommitReceipt": ".artifacts/orca-b02/AF-135/local-closeout.json"
+    },
+    {
+      "formalTaskId": "AF-136",
+      "title": "登记通用AI底座自动并行交付计划",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": null,
+      "integrationTaskId": "task_796f20a39c23",
+      "hoursLimit": 1,
+      "spec": "docs/planning/auto-ai-program-20261105/PROGRAM.md",
+      "writer": "main coordinator",
+      "report": ".artifacts/verification/AF-136/run-Lo83yw/report.json",
+      "execution": "docs/execution/AF-136.md",
+      "verificationKind": "STATIC_GOVERNANCE_NOT_PRODUCT_ACCEPTANCE",
+      "localCommitLocator": "containing commit of docs/execution/AF-136.md"
+    },
+    {
+      "formalTaskId": "AF-137",
+      "title": "修复异步轮询重入导致的虚假健康心跳",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_fd662c50af12",
+      "integrationTaskId": "task_cd3c87021b71",
+      "hoursLimit": 2.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-137.md",
+      "writer": "single registered Orca candidate writer; coordinator after explicit handoff"
+    },
+    {
+      "formalTaskId": "AF-138",
+      "title": "补齐知识写入的插件与成员事务围栏",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_e3c1660d739f",
+      "integrationTaskId": "task_34f986fd3442",
+      "hoursLimit": 3,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-138.md",
+      "writer": "single registered Orca candidate writer; coordinator after explicit handoff"
+    },
+    {
+      "formalTaskId": "AF-139",
+      "title": "明确运行时就绪诊断与启动恢复验收契约",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_62c94c7fcbaa",
+      "integrationTaskId": "task_e894788a52ee",
+      "hoursLimit": 2,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-139.md",
+      "writer": "single registered Orca candidate writer; coordinator after explicit handoff"
     }
   ],
   "nextCardCandidate": null,
@@ -12877,5 +12929,14 @@
       "review": "docs/review/ORCA_B02_REVIEW_20261104.md",
       "status": "OWNER_CHECK_PENDING"
     }
+  },
+  "aiPlatformContinuousProgram": {
+    "programId": "AIJ-AUTO-20261105",
+    "runId": "run_72ed314cead8",
+    "manifest": "docs/planning/auto-ai-program-20261105/program.json",
+    "status": "W01_REGISTERED",
+    "automaticNextWave": true,
+    "ownerAcceptance": "PENDING",
+    "historicalAcceptanceUnchanged": true
   }
 }

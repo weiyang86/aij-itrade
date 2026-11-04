@@ -1,0 +1,532 @@
+{
+  "schemaVersion": 1,
+  "programId": "AIJ-AUTO-20261105",
+  "runId": "run_72ed314cead8",
+  "authorization": "OWNER_CONTINUOUS_IMPLEMENTATION_20261105",
+  "sourceQuote": "开始自动开展直到完成所有需求；尽可能多agent同时开始工作；主agent代码汇总和PR审核，最后给我review",
+  "baselineId": "AIJ-REQ-20261105-R1",
+  "baselineFreezeCommit": "1f6549fd192b9ababe8c9d911ae19df3abd510ff",
+  "workerBase": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+  "governanceTaskId": "task_796f20a39c23",
+  "readOnlyPlannerTaskId": "task_a089c244e54c",
+  "readOnlyPlannerSpec": "docs/planning/auto-ai-program-20261105/PLAN-NEXT.md",
+  "limits": {
+    "codeWorkers": 3,
+    "readOnlyWorkers": 1,
+    "dbWriters": 1,
+    "heavyBuilds": 1,
+    "maxCardsPerWave": 4,
+    "maxHoursPerCard": 4,
+    "maxEffectiveHoursPerWave": 12,
+    "automaticNextWave": true
+  },
+  "wave1": {
+    "id": "W01",
+    "budgetHours": 12,
+    "estimatedHours": 11,
+    "governanceCard": "AF-136",
+    "cards": [
+      {
+        "id": "AF-137",
+        "title": "修复异步轮询重入导致的虚假健康心跳",
+        "hours": 2.5,
+        "requirements": [
+          "REQ-021"
+        ],
+        "allowPaths": [
+          "apps/api/src/async-runtime/runtime-worker.service.ts",
+          "scripts/verification/runtime-worker-reentry.test.mjs",
+          "docs/execution/AF-137-candidate.md"
+        ],
+        "scopeBaseVerifiedEqual": true,
+        "spec": "docs/planning/auto-ai-program-20261105/AF-137.md",
+        "candidateTaskId": "task_fd662c50af12",
+        "integrationTaskId": "task_cd3c87021b71"
+      },
+      {
+        "id": "AF-138",
+        "title": "补齐知识写入的插件与成员事务围栏",
+        "hours": 3,
+        "requirements": [
+          "REQ-010",
+          "REQ-021"
+        ],
+        "allowPaths": [
+          "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts",
+          "scripts/verification/knowledge-lifecycle-fence.test.mjs",
+          "docs/execution/AF-138-candidate.md"
+        ],
+        "scopeBaseVerifiedEqual": true,
+        "spec": "docs/planning/auto-ai-program-20261105/AF-138.md",
+        "candidateTaskId": "task_e3c1660d739f",
+        "integrationTaskId": "task_34f986fd3442"
+      },
+      {
+        "id": "AF-139",
+        "title": "明确运行时就绪诊断与启动恢复验收契约",
+        "hours": 2,
+        "requirements": [
+          "REQ-021"
+        ],
+        "allowPaths": [
+          "scripts/verification/runtime-readiness.test.mjs",
+          "scripts/verification/runtime-readiness-diagnostics.mjs",
+          "scripts/verification/runtime-readiness-diagnostics.test.mjs",
+          "docs/execution/AF-139-candidate.md"
+        ],
+        "scopeBaseVerifiedEqual": true,
+        "spec": "docs/planning/auto-ai-program-20261105/AF-139.md",
+        "candidateTaskId": "task_62c94c7fcbaa",
+        "integrationTaskId": "task_e894788a52ee"
+      }
+    ]
+  },
+  "historicalOwnerRecordsSha256": "58c526b594b3a32b418e2d736ac6c70cbf8c0813dc1f7e9aedb64f67f76137aa",
+  "historicalTaskExecutionsSha256": {
+    "AF-035": "7f5cfc31c544f64ebb303560c1fec51b92234ad250fc817d35c31cffe6fb8e46",
+    "AF-036": "621f9667306f060f6fc6b8aa522625a332ad198ef59dde70b75bd6ceb53457a9",
+    "AF-037": "2ed94f82ae0f6ee76bc153130d30311f4faff62ffbca8780aa97073e61e6e635",
+    "AF-038": "077f9f1db146ef57f16bc847aaed5df2e7907d28720fab1436e959bf8bed9db3",
+    "AF-039": "41419cb984d4c0f5b7b67e8a1e51025304bd4f084e1cc7a8c2c3a9f34cc3a51c",
+    "AF-040": "fe4fdafef281df6fbe04c07fbc18e285090bb549077c33aa40c3d823ef9b0f4e",
+    "AF-041": "17661624a14f40b7e4d424d35b0d6ee3af0ca8557e73727c676825b0d66f6ec1",
+    "AF-042": "73777f12c207563db2aed7e05361437f84fde7b9a3854580725f3df5255383df",
+    "AF-043": "12691103b7dfe2c0d1faa93000111eeb73e29e296e8cbee099870e105b3c24da",
+    "AF-044": "0ef8e9d4f1bde729a9de67aad8ffc0facbe464857ec5faca7ca8865715fc3775",
+    "AF-045": "7ebf904d5e51c54bdf8200e27cc218a2a0df8456e417d093477415515be7f0e3",
+    "AF-046": "26727fc274ea167a59e7637d0371bd733266c8a635250c447af5099b2939e889",
+    "AF-047": "633b517d1039e2cb27bad9c388da8d931e57476b1e0061cf415d3824176516c0",
+    "AF-048": "554ee3e48a64354aaa4da035c6a0934ab087b17949aeff4bef5a672880eabd53",
+    "AF-049": "3cec8abb64c468fcca81b16457357f6cb03dec09f49bfee94a31b397bcc33486",
+    "AF-050": "c6ac46c1bebddbecedb69c1a7b57ebabb4d6755c2b075f5594d5d169de938b20",
+    "AF-051": "6a8bbcc6c1f0660ccec33c8773c79bed35756005ff0070a745dfd045cbfe63ed",
+    "AF-052": "ff6123264f1525ba00b461722c60d4b36c86ba62421ea67cc89b75a7db983fac",
+    "AF-053": "ca58743dc3c298f016f95c84ea64493d6b37de58ed3ccdf55871c3bc05891eb4",
+    "AF-054": "5435e11edb783d53772b1dd7ea760e13e4014e11eafcc3bdebaddd435df3fc7e",
+    "AF-055": "5c4e785f35da420f33352fb80d8bddfa1bdab465f45e342a6e696e28b5036cac",
+    "AF-056": "e8676d97f78824332dd505a6c7f666e2f6b1a0c6e20f435f8f1bccf07916a725",
+    "AF-057": "fc9e1fa73653ca9b4c3e151a89b95e631d057f2b5f24bfd30e221387089bc8bb",
+    "AF-058": "76229dbebda354c3332864c841ee2200bed456c93cdd434f30fe343924e74941",
+    "AF-059": "fbf18b33b1de5eb266a85d77b3f393807241112b28d3423ca03ec0a673b773bb",
+    "AF-060": "c093ae49770a888ad016c8b3b782bab7a1ec32acfd8ef7f3e58fe387d9e4705f",
+    "AF-061": "08469ce4fddd276c0ac73ab8f577d602febdd181e468327f01ab61fac86163bd",
+    "AF-062": "3e613338cdfe25bc760ea8a15bcd54c71fc6ee182230a3ec8b11b6046177f932",
+    "AF-063": "441c02d876fd3fd9db27819db3cc3c95c4be0ac508ae4a63e6f2ac91449e106d",
+    "AF-064": "ef0ad720425401b88e4746887847b83f5429414f8300c59df3c6242134d3ce05",
+    "AF-065": "505516805497641481d5cb19806b212caf9b190521050b036d6f98d287ae37ef",
+    "AF-066": "3bea2c370ee130c15659629e9d22387cbb4411c4c4cccdf8b9a1b7c2fd142a4e",
+    "AF-067": "4eac93c875c0ef3995b5b1f2551c013dc75c53b6b8bc44b0aba78877f97ed0b3",
+    "AF-068": "ce6a00c72b25dd3d84100ceb74d2a10ba26051e4facb8de810ede082b3d72bd1",
+    "AF-069": "bf65d75a9f905e5918515a4629ffa8f8cabe1e1336a4d2a5c8543834cbfa9769",
+    "AF-070": "ed2166820757d7444f86c530560c3507a8d4fc6cb60d0d0f3decc4b9487d0b19",
+    "AF-071": "24f3193348904bac70a54223836c84fad406c296d7d6a645def5b5b03556b3ca",
+    "AF-072": "cd01d9ecc3e28d6e4377260e497109acafdc016e0ed771d9d1c4283a4cb73d59",
+    "AF-073": "5d688024384690193f827e6e7f0689fa5008f94ccbdd3b08d6943c597895aed9",
+    "AF-074": "bab2f10de0baa5935f1998477f10d886a8eb0c98d5a8ade0db38b20a61b20ffc",
+    "AF-075": "e538c4059def4747aef5a4894b79c315d6331c2d782dc2d431812eebb2802423",
+    "AF-076": "18c75ca28911e169296549b69e54c42a6a4adc518c7989dfbb68bd0aaecaf116",
+    "AF-077": "2a0af69f72559e45b9f78af222cad6d6cef6cf0d1271ba91f0e7b262a73ce170",
+    "AF-078": "9a456f419b97e8a56b8742d95fee39bc43e0bb8fab11f8cd7228dd2d83402d4b",
+    "AF-079": "cbfb19d6d866384d23b8a9140f117208e0d61244b070c2ada71765f72289b796",
+    "AF-080": "f552f7bf275f5486ac7384fc728a65fdf80a235c2e26696006b4bcd2bcca9f64",
+    "AF-081": "614a9d78c91d943f8fa756cca78fa6ebda6d9073bbb42d2cdc09e8b4d4a7299b",
+    "AF-082": "512c52d6e3fa16f3fbf7537ce753581925f4b74a7c914381f1bf86cb7d5f40d9",
+    "AF-083": "69d7356a79e5641aaadab2f51046ed57842f41f9e1c6ef2a27c2e8dfb80aaa6f",
+    "AF-084": "55ae7fc1c76cefe01e8f8c42ec8358036978a623c0ec4440807ac6da8e18fce7",
+    "AF-085": "6199404ee2f25adf6f71098e9aabd6bf908b0aee3f80dcfdd742d96a5dc4dd8b",
+    "AF-086": "49d5c2130e55919ce5812b34b07b52a02ded3c701c256f4493c5fc0303ddbc1c",
+    "AF-087": "0ee89c19a23788edb4a92ab79cf858cf01579ea52075f6cac982c6b9fd98de5a",
+    "AF-088": "645877d5b12503be447a5f7472438d41eb6515ea201cf3a9dce8d9d97fd235ab",
+    "AF-089": "252a877a4f6a60f7c619aa75bf19df59b0cf697219098910ae5a33fff1ccdaa8",
+    "AF-090": "2a2e8275f12b0a50e36773062f4f07e9e49d43d72f5907a080ce85af708b5076",
+    "AF-091": "3d7310b81a565b8c48d65841599b087d0ff53981da1133aac7b93fd451ad4c25",
+    "AF-092": "1a15c56622fb0d0ee0fe2561f47ef009d87f0877a7c079a414b72d2990d2e4e6",
+    "AF-093": "d42f7fa86e61ce2e8247c538ada5443c4142bd9443b5b9d1ce2e44d999f45a3e",
+    "AF-094": "2c0444e0b434b2da4d6444de2f5eaf910baa8c45ae3ce9baa77fd5b6387fb930",
+    "AF-095": "016a6f4e55b141aa9c5a82b2beaac2f27344d044dedf428c0f4b9d803e4376ed",
+    "AF-096": "923ffc5618a18aff429e0325ccba11aa489fcb07f67dca54d4e149c901ed9afc",
+    "AF-097": "194f82349b7a9750338b520bdde555f63f98a07058b567e6c4f826b8b0cfee32",
+    "AF-098": "22117c27b9a2d4089388f03c4a061a4cb161c80eca443a1dfa5beb25a0b8663f",
+    "AF-099": "11c5f15ca77758d621ff7ab235dc84de46b31112b149f2b09fd8edca48ccf173",
+    "AF-100": "41fb51c0241bf33db34f8cd8bee5d3cc14a8d2d99e8f5216054b4c3bfc6d624d",
+    "AF-101": "13eb5f9f875282b45d086adfd1d863b14c6d0db24e04a77f8c03e9123ee63121",
+    "AF-102": "70dea72ec675a5249ef49110c77f700f63fc1517314c0673ea90d565c7599d6e",
+    "AF-103": "cfe395b7bb1aef9c4103494d860884a415a1fcd26ffb9bf4f16410e3ae8fef7f",
+    "AF-104": "9560905fb7d78a028f1c5cac65d116ca528281a8fb5ba70b8f32f8c08441da67",
+    "AF-105": "c20fe850a24b3aeabd042b58c56fde3517ef84e9edec4973e0e38ed2a6818abf",
+    "AF-106": "4c91c3852a7b684c67152e5ea8d928a2572f086f7bdb6c86dfebc138f0f825c3",
+    "AF-107": "8486000cb268eb0240ffc9c803be12eaa3670400cefbb2bcc2ed5b390446269a",
+    "AF-108": "c570b374bed0d7fb97925dbd30ea723976b471ff95dabc3d4c852529be43f674",
+    "AF-109": "56ef8eecf251bb7bf88ce3ada9acbd9decf18218893a7f06549e96a5b2ad1dfe",
+    "AF-110": "d31cb3b21107346b932ce41fc42836d48678a8052923c7f7ca1a7290929077cb",
+    "AF-111": "cd4a0bb57cd660ccdfa6484facd355214e0f9f97987e29593b70bab73da7d89a",
+    "AF-112": "eeb7c8a1cf564f92162914d3772419ec589d14849f0d5cc6ff28845a4f22f09b",
+    "AF-113": "7b6c24c35a13c02743796fa8f351017febba9818d4bab6a21213115eb7dcd69c",
+    "AF-114": "4913f4df87bc1875ebd0282dea28c7bceef36643ed998094c60194a2ae8b3b84",
+    "AF-115": "8f375bc8106fe2b598dc04b763f8ae86315f78879cd159a6c41b9e60b4deae29",
+    "AF-116": "7d742ad5956c56a9dd30f428aec5a59642ef59309a7c88e139606c70d2b56d48",
+    "AF-117": "daeaa4c96e45e1094ccdb6d0808aebf82687b60095de5a4c9a4b89a025055775",
+    "AF-118": "9f6923e017f0feb9d70dc65be4066881520d4048f0720b2cc21e1cb741cc60aa",
+    "AF-119": "64a13eed9f3a76fc9b98cc4116c45c935b873b016f363163b0aed1a4228f1bb5",
+    "AF-120": "a7dc21289f3d41b74002597b3c6fa35076d5507ab440b2168b404deff7904ecc",
+    "AF-125": "da2bf2d0b4ff947885d811b69e98daf430f25a1bb1dd73081df2e73c6cd7d0d2",
+    "AF-126": "bae65c997540eaf6fd34f48f0aa9f40ec68236b47184797ead5d3363d41fd036",
+    "AF-127": "21db21299256b55932b77a2081de9bcdfe86ab3e51cd97c9809690c5410cfbbc",
+    "AF-128": "12dc4c166c34a36b0c2e7433adc5bbe287dd4c4e8a302aab309806b309cc40f0",
+    "AF-129": "cfd61c7d40e2a854037dd9e3b573823942eed698b401f6f4ef5e55118825f2ab",
+    "AF-130": "de214fcb9da34bec4498a0b12085d4963cf53333ac28ab01dcfed7a7267a4795",
+    "AF-131": "8151de322ee7af131e4f7cbb48bebf3924565ea6d3a4ecf59c8f9047c3b4fd33",
+    "AF-132": "87a79a7bd6fbef7ce7934dcc02f48bc6a5751ea8ce5322c4306811a325b2f542",
+    "AF-133": "657707cf1b4546dab14c976664e5ba650f53af986b2dbe9d9288f551de68ebb0",
+    "AF-134": "8f13b939b06da93074128882d9a5d3069381d2ceb455f8e74e3b26ae0089deba",
+    "AF-135": "de5bf4ec13b7c48443d35ff2cec4a35aa2f5093c8c7bd022b4ca368dd7fe420b"
+  },
+  "phases": [
+    {
+      "id": "M1",
+      "title": "现有可靠性与独立项目骨架",
+      "dependsOn": [],
+      "scope": "修复DELTA已知竞争/健康问题；复用私有pack与项目隔离，补通用初始化、基本身份治理和完整状态语义。先交外部可运行开发候选。",
+      "gate": "不称完整AI标准版；独立消费前核对AF127及AF077..080必要接收门禁。",
+      "status": "AUTHORIZED_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "M2",
+      "title": "首条真实AI与知识文件闭环",
+      "dependsOn": [
+        "M1"
+      ],
+      "scope": "DeepSeek/阿里云按能力分卡接入；七牛、文件解析、向量/重排与用户工作台；通知按渠道分卡逐个实测。",
+      "gate": "每个厂商/格式/渠道独立小卡；真实付费、收件人、预算另核验后执行。",
+      "status": "AUTHORIZED_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "M3",
+      "title": "自服务Agent与隔离Skill",
+      "dependsOn": [
+        "M1",
+        "M2"
+      ],
+      "scope": "个人/组织Agent资产、BYOK授权、工具策略、脚本沙箱和包校验、可管理记忆。",
+      "gate": "先隔离与资源限制，再开放普通用户脚本；不修改现有unknown保护来凑自动重试。",
+      "status": "AUTHORIZED_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "M4",
+      "title": "流程与多Agent执行",
+      "dependsOn": [
+        "M3"
+      ],
+      "scope": "可视化编辑和版本，分支/并行/循环/人工审核/子流程、多Agent及五入口统一触发，扩展任务中心。",
+      "gate": "复用RuntimeJob，不新建第二队列；外部副作用需幂等及结果未知处理。",
+      "status": "AUTHORIZED_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "M5",
+      "title": "通用文档图表工具",
+      "dependsOn": [
+        "M2",
+        "M3"
+      ],
+      "scope": "文档编辑、章节再生成与Word/PDF；可编辑数据图表和示意图、PNG/SVG及源码配置。",
+      "gate": "页面编辑器、格式解析、每种导出分别验收；业务论文规则留行业插件。",
+      "status": "AUTHORIZED_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "M6",
+      "title": "独立插件开发与局部升级",
+      "dependsOn": [
+        "M1",
+        "M3"
+      ],
+      "scope": "完整插件SDK/模板/调试及可信包入口，迁移依赖校验，插件A维护时B持续可用。",
+      "gate": "内部受信样例先跑通；第三方公开制品须先解决许可证和发布权。",
+      "status": "AUTHORIZED_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "M7",
+      "title": "交易授权与两层市场",
+      "dependsOn": [
+        "M2",
+        "M3",
+        "M6"
+      ],
+      "scope": "真实支付渠道、对客计费退款、订阅/券/分账/结算，AIJ市场与产品市场及四种授权。",
+      "gate": "先交易唯一真值和授权，再上架收费；各渠道能力及商户准入分别确认。",
+      "status": "AUTHORIZED_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "M8",
+      "title": "分层恢复与最终产品验收",
+      "dependsOn": [
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ],
+      "scope": "UI/CLI升级、整实例灾备、组织选择恢复与资源版本，保留周期和最终Linux制品全矩阵。",
+      "gate": "M1起持续建设基础备份；M8关闭组织/资源恢复及全产品出口，不把备份推迟到上线后。",
+      "status": "AUTHORIZED_NOT_IMPLEMENTED"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "phase": "M1",
+      "acceptanceId": "AC-001",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-002",
+      "phase": "M1",
+      "acceptanceId": "AC-002",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-003",
+      "phase": "M2",
+      "acceptanceId": "AC-003",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-004",
+      "phase": "M1",
+      "acceptanceId": "AC-004",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-005",
+      "phase": "M1",
+      "acceptanceId": "AC-005",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-006",
+      "phase": "M1",
+      "acceptanceId": "AC-006",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-007",
+      "phase": "M3",
+      "acceptanceId": "AC-007",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-008",
+      "phase": "M2",
+      "acceptanceId": "AC-008",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-009",
+      "phase": "M2",
+      "acceptanceId": "AC-009",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-010",
+      "phase": "M2",
+      "acceptanceId": "AC-010",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-011",
+      "phase": "M2",
+      "acceptanceId": "AC-011",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-012",
+      "phase": "M3",
+      "acceptanceId": "AC-012",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-013",
+      "phase": "M3",
+      "acceptanceId": "AC-013",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-014",
+      "phase": "M7",
+      "acceptanceId": "AC-014",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-015",
+      "phase": "M3",
+      "acceptanceId": "AC-015",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-016",
+      "phase": "M3",
+      "acceptanceId": "AC-016",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-017",
+      "phase": "M4",
+      "acceptanceId": "AC-017",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-018",
+      "phase": "M3",
+      "acceptanceId": "AC-018",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-019",
+      "phase": "M4",
+      "acceptanceId": "AC-019",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-020",
+      "phase": "M4",
+      "acceptanceId": "AC-020",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-021",
+      "phase": "M1",
+      "acceptanceId": "AC-021",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-022",
+      "phase": "M5",
+      "acceptanceId": "AC-022",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-023",
+      "phase": "M5",
+      "acceptanceId": "AC-023",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-024",
+      "phase": "M6",
+      "acceptanceId": "AC-024",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-025",
+      "phase": "M6",
+      "acceptanceId": "AC-025",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-026",
+      "phase": "M7",
+      "acceptanceId": "AC-026",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-027",
+      "phase": "M7",
+      "acceptanceId": "AC-027",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-028",
+      "phase": "M7",
+      "acceptanceId": "AC-028",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-029",
+      "phase": "M7",
+      "acceptanceId": "AC-029",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-030",
+      "phase": "M7",
+      "acceptanceId": "AC-030",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-031",
+      "phase": "M7",
+      "acceptanceId": "AC-031",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-032",
+      "phase": "M7",
+      "acceptanceId": "AC-032",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-033",
+      "phase": "M2",
+      "acceptanceId": "AC-033",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-034",
+      "phase": "M8",
+      "acceptanceId": "AC-034",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-035",
+      "phase": "M8",
+      "acceptanceId": "AC-035",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-036",
+      "phase": "M8",
+      "acceptanceId": "AC-036",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-037",
+      "phase": "M8",
+      "acceptanceId": "AC-037",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-038",
+      "phase": "M8",
+      "acceptanceId": "AC-038",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-039",
+      "phase": "M1",
+      "acceptanceId": "AC-039",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    },
+    {
+      "id": "REQ-040",
+      "phase": "M1",
+      "acceptanceId": "AC-040",
+      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+    }
+  ],
+  "gitPolicy": {
+    "localCardCommits": true,
+    "pushCurrentLocalCommits": false,
+    "mergeMain": false,
+    "deploy": false,
+    "publish": false,
+    "finalReview": "OWNER_CHECK_PENDING"
+  },
+  "externalGates": [
+    "真实厂商调用及明确用量预算",
+    "真实通知目标及测试收件人",
+    "商户资质、支付凭据与真实小额金额",
+    "未获发布权的第三方制品",
+    "必要历史接收门禁由负责人真实确认；本次允许新范围技术实现叠加，绝不改旧记录"
+  ]
+}
