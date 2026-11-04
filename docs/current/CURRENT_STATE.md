@@ -1,3 +1,11 @@
+## 2026-11-04 AF-134 持续 Base 后台已运行
+
+负责人明确表示 UI-1 已验证，并授权独立 Base 实施/自测。此授权解除 AF-130 实施等待，不批量接收 B01；下方历史等待记录保留。AF-134 四入口已正式初始化，实际地址 **http://127.0.0.1:3855/login**，管理员 `aij-admin`，初始密码仅在 `.local-data/base-development/initial-admin.json`。下次在本仓根目录执行 `pnpm base:dev start`，已实测停止后重启。AF-029 环境保留原样。
+
+正式 AF-134 验证 PASS：118 纯回归、5 真实 Base 集成，lint/typecheck/diff通过；浏览器四菜单均可点击，业务API200，重复 init 不改菜单ID/密码/授权/字典，持久数据库/凭据保留。见 [执行记录](../execution/AF-134.md) 与 [本机启动说明](../development/BASE_DEVELOPMENT.md)。仅本地原标题卡片提交，不 push，负责人验收 PENDING。下一卡 AF-135 字典只读权限，然后原 AF-130 建号/授权/拒写/审计闭环；AF-131 不启动。
+
+---
+
 ## 2026-11-04 AF-132 UI-1 有限验收入口已准备
 
 当前真实 UI-1 登录入口为 **http://localhost:3655/login**，合成管理员 `aij-admin`，密码文件 `.local-data/seed/test/aij_foundation_af029_test_e2db669860548aec/initial-admin.json`。完整 AF-029 `run-Pfon1z` PASS（271 结构化及两个既有装配），`run-2eVdFW` PREPARED；浏览器六路径自动观察通过，见 [集中验收单](../review/B02_UI1_REPAIR_REVIEW_20261104.md)。UI-1/ORCA-B01 负责人待验状态保持。

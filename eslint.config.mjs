@@ -10,7 +10,7 @@ const scopedNextVitals = nextVitals.map((config) => config.ignores ? config : {
 });
 
 export default tseslint.config(
-  { ignores: ["**/node_modules/**", "**/.next/**", "apps/web/.next-*/**", "**/.next-af035/**", "**/.next-af036/**", "**/.next-af037/**", "**/.next-af038/**", "**/.next-af043/**", "**/.next-af048/**", "**/.next-af057/**", "**/.next-af058/**", "**/.next-af061/**", "**/.next-af062/**", "**/dist/**", "**/coverage/**", "**/._*", "**/next-env.d.ts", ".local-data/**", ".artifacts/**"] },
+  { ignores: ["**/node_modules/**", "**/.next/**", "apps/web/.next-*/**", "**/.next-af035/**", "**/.next-af036/**", "**/.next-af037/**", "**/.next-af038/**", "**/.next-af043/**", "**/.next-af048/**", "**/.next-af057/**", "**/.next-af058/**", "**/.next-af061/**", "**/.next-af062/**", "**/dist/**", "apps/api/.base-dev-dist/**", "**/coverage/**", "**/._*", "**/next-env.d.ts", ".local-data/**", ".artifacts/**"] },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   ...scopedNextVitals,

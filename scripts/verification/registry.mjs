@@ -5593,3 +5593,19 @@ taskRegistry['AF-133'] = {
   {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-133.md','docs/execution/AF-133-candidate.md'],verification:['Whitespace check; inherited AF-132 differences must remain unstaged during this card closeout'],effects:artifactOnly}
  ]
 };
+
+taskRegistry['AF-134'] = {
+ title: '正式初始化并启动持续可用的 Base 开发后台',
+ prerequisites: [{
+  id:'test-database-target',command:[process.execPath,'--input-type=module','--eval',"import a from 'node:assert/strict';import{basePreflight}from'./scripts/verification/base-development-support.mjs';a.equal(process.versions.node.split('.')[0],'24');console.log(JSON.stringify(await basePreflight()));"],
+  files:['scripts/verification/base-development-support.mjs','scripts/base-development/config.mjs','scripts/base-development/docker.mjs','ops/compose.base-development.yml'],
+  verification:['Exact owned persistent Base development target on 55434, initialized owner, Docker labels/mounts/image, authenticated database identity and isolated ready builds; never host dev/test or AF-029'],effects:artifactOnly
+ }],
+ steps:[
+  {id:'base-target-seed-and-runtime-regression',kind:'node-test',command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/verification/base-development.test.mjs','scripts/verification/seed-cli.test.mjs','scripts/test/runtime-environment.test.mjs','scripts/test/database-target.test.mjs','scripts/test/project-configuration.test.mjs'],testFiles:['scripts/verification/base-development.test.mjs','scripts/verification/seed-cli.test.mjs','scripts/test/runtime-environment.test.mjs','scripts/test/database-target.test.mjs','scripts/test/project-configuration.test.mjs'],files:['scripts/base-development/cli.mjs','scripts/database/seed.mjs','scripts/base-policy.cjs'],verification:['118 pure checks of CLI/configuration, target/owner/container/volume/process rejections, isolated builds, host protections and non-destructive seed registration'],effects:artifactOnly},
+  {id:'persistent-base-real-http-and-reinitialization',kind:'node-test',timeoutMs:300000,command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/verification/base-development.integration.test.mjs'],testFiles:['scripts/verification/base-development.integration.test.mjs'],files:['scripts/verification/base-development-support.mjs','scripts/base-development/cli.mjs','scripts/database/seed.mjs'],verification:['Real persistent Base administrator cookie/CSRF login, four backend menus, four actual pages and business APIs, anonymous401, formal API-created custom grant/data retained across real init, unchanged password/credentials/IDs and original valid session, repeated owned start without resetting/rebuilding; service remains running'],effects:{writes:['.artifacts/orca-b02/AF-134/','.local-data/base-development/'],services:['owned persistent Base API/Web:127.0.0.1:3856/3855','owned persistent Base PostgreSQL:127.0.0.1:55434'],testDatabase:true,uniqueWriter:false}},
+  {id:'repository-lint',kind:'check',timeoutMs:600000,command:['pnpm','run','lint'],files:['scripts/verification/registry.mjs','scripts/verification/base-development.integration.test.mjs'],verification:['Repository ESLint including the initializer, lifecycle and substantive integration checks'],effects:artifactOnly},
+  {id:'workspace-typecheck',kind:'check',timeoutMs:600000,command:['pnpm','run','typecheck'],files:['scripts/base-policy.d.cts','scripts/dictionary-policy.d.cts'],verification:['Actual workspace TypeScript checks; isolated API/Web builds were executed by the Base lifecycle without replacing AF-029 outputs'],effects:artifactOnly},
+  {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-134-candidate.md'],verification:['No whitespace errors; only this card is staged, preserving the owner playbook'],effects:artifactOnly}
+ ]
+};

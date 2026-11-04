@@ -20,6 +20,10 @@ import pluginPolicy from "../plugin-policy.cjs";
 import clientDirectoryPolicy from "../client-directory-policy.cjs";
 import integrationPolicy from "../integration-policy.cjs";
 import paymentAdminPolicy from "../payment-admin-policy.cjs";
+import basePolicy from "../base-policy.cjs";
+import { paths as basePaths, profile as baseProfile, readLocalState, assertPath } from "../base-development/config.mjs";
+import { localDocker, inspectResources } from "../base-development/docker.mjs";
+import { migrateBase, withBaseDatabase } from "../base-development/database.mjs";
 
 const require = createRequire(join(repositoryRoot, "apps/api/package.json"));
 const bcrypt = require("bcryptjs");
@@ -69,10 +73,16 @@ function credentialPath(mode, target) {
   catch { reject("CREDENTIAL_PATH", "Initial credential file must be Git-ignored"); }
   return path;
 }
-function credentials(mode, target, input, generate) {
-  const path = credentialPath(mode, target);
-  assertLocalPath(profile(mode).stateFile);
-  const owner = JSON.parse(readFileSync(profile(mode).stateFile, "utf8"));
+function credentials(mode, target, input, generate, projectScope) {
+  const path = projectScope?.path || credentialPath(mode, target);
+  assertLocalPath(path);
+  if (projectScope) {
+    assertPath(path, { restricted: true });
+    try { execFileSync("git", ["--no-optional-locks", "check-ignore", "--quiet", path], { cwd: repositoryRoot, stdio: "ignore" }); }
+    catch { reject("CREDENTIAL_PATH", "Initial credential file must be Git-ignored"); }
+  }
+  if (!projectScope) assertLocalPath(profile(mode).stateFile);
+  const owner = projectScope?.owner || JSON.parse(readFileSync(profile(mode).stateFile, "utf8"));
   if (Object.hasOwn(input, "AIJ_INITIAL_ADMIN_PASSWORD")) {
     if (generate) reject("CREDENTIAL_INPUT_CONFLICT", "Choose an explicit initial secret or local generation");
     return { password: validateInitialPassword(input.AIJ_INITIAL_ADMIN_PASSWORD), source: "dedicated-variable", path: null };
@@ -98,12 +108,17 @@ function saveGenerated(request, mode, target) {
   writeFileSync(request.path, JSON.stringify(record, null, 2) + "\n", { flag: "wx", mode: 0o600 });
   request.password = password;
 }
-async function createProject(client, mode) {
-  const suffix = mode === "dev" ? "development" : "test";
-  const orgCode = "aij-foundation-" + suffix + "-org", projectCode = "aij-foundation-" + suffix;
-  const inserted = await client.query("INSERT INTO public.organization_profile (id,code,name,updated_at) VALUES ($1,$2,$3,CURRENT_TIMESTAMP) ON CONFLICT (code) DO NOTHING RETURNING id", [randomUUID(), orgCode, "AIJ 合成组织"]);
+async function createProject(client, mode, baseDevelopment = false) {
+  const suffix = baseDevelopment || mode === "dev" ? "development" : "test";
+  const orgCode = baseDevelopment ? "aij-base-dev-" + suffix + "-org" : "aij-foundation-" + suffix + "-org";
+  const projectCode = baseDevelopment ? baseProfile.project + "-" + suffix : "aij-foundation-" + suffix;
+  const inserted = await client.query("INSERT INTO public.organization_profile (id,code,name,updated_at) VALUES ($1,$2,$3,CURRENT_TIMESTAMP) ON CONFLICT (code) DO NOTHING RETURNING id", [randomUUID(), orgCode, baseDevelopment ? "AIJ Base 开发组织" : "AIJ 合成组织"]);
   const organizationId = inserted.rows[0]?.id || (await client.query("SELECT id FROM public.organization_profile WHERE code=$1", [orgCode])).rows[0].id;
-  const project = await client.query("INSERT INTO public.project_profile (id,organization_id,code,name,environment,updated_at) VALUES ($1,$2,$3,$4,$5,CURRENT_TIMESTAMP) ON CONFLICT (code) DO NOTHING RETURNING id", [randomUUID(), organizationId, projectCode, "AIJ 合成项目", suffix]);
+  const project = await client.query("INSERT INTO public.project_profile (id,organization_id,code,name,environment,updated_at) VALUES ($1,$2,$3,$4,$5,CURRENT_TIMESTAMP) ON CONFLICT (code) DO NOTHING RETURNING id", [randomUUID(), organizationId, projectCode, baseDevelopment ? "AIJ Base 开发项目" : "AIJ 合成项目", suffix]);
+  if (baseDevelopment) {
+    const current = (await client.query("SELECT organization_id,environment FROM public.project_profile WHERE code=$1", [projectCode])).rows[0];
+    if (current.organization_id !== organizationId || current.environment !== suffix) reject("PROJECT_NAMESPACE_OCCUPIED", "Base project namespace occupied; no overwrite");
+  }
   return { organizationCode: orgCode, projectCode, organizationCreated: inserted.rowCount === 1, projectCreated: project.rowCount === 1 };
 }
 async function createAdmin(client, request, mode, target) {
@@ -143,13 +158,20 @@ export async function seedDatabase({ mode, acceptanceId, generateCredentials = f
   const request = credentials(mode, target, values, generateCredentials); // Missing/template inputs fail before any connection.
   await migrate({ mode, action: "status", acceptanceId }, input); // Includes managed preflight, actual identity/checksum/pending checks. No deploy.
   return withDatabase(mode, values, async (client, checkedTarget, identity) => {
+    return seedTransaction(client, checkedTarget, identity, { mode, target, request, adminUsers, rbacManagement, menuManagement, dictionaries, configuration, secrets, auditLogs, fileManagement, runtimeManagement, pluginManagement, integrationManagement, clientManagement, clientSessionManagement, paymentManagement, aiCenter });
+  }, { acceptanceId });
+}
+
+// Shared initializer owner: project tools only supply an authenticated, validated target.
+async function seedTransaction(client, checkedTarget, identity, { mode, target, request, adminUsers, rbacManagement, menuManagement, dictionaries, configuration, secrets, auditLogs, fileManagement, runtimeManagement, pluginManagement, integrationManagement, clientManagement, clientSessionManagement, paymentManagement, aiCenter, baseDevelopment = false }) {
     await client.query("BEGIN");
     try {
       await client.query("SELECT pg_advisory_xact_lock(hashtext('aij-foundation-seed'),hashtext(current_database()))");
-      const project = await createProject(client, mode);
+      const project = await createProject(client, mode, baseDevelopment);
       const capability = adminUsers ? await registerDefinition(client, { code: adminPolicy.ADMIN_USERS_PERMISSION, name: "AIJ 管理员基础管理", action: "manage-admin-users", path: "/api/admin/users" }) : undefined;
       const rbac = []; if (rbacManagement) for (const definition of rbacPolicy.RBAC_DEFINITIONS) rbac.push(await registerDefinition(client, definition));
       const menu = menuManagement ? await registerDefinition(client, menuPolicy.MENU_DEFINITION) : undefined;
+      if (baseDevelopment) await registerDefinition(client, dictionaryPolicy.DICTIONARY_READ_DEFINITION);
       const dictionary = dictionaries ? await registerDefinition(client, dictionaryPolicy.DICTIONARY_DEFINITION) : undefined;
       // Configuration secret-ref writes explicitly depend on the secret-management catalog definition.
       const secret = secrets || configuration ? await registerDefinition(client, secretPolicy.SECRET_DEFINITION) : undefined;
@@ -162,6 +184,7 @@ export async function seedDatabase({ mode, acceptanceId, generateCredentials = f
       const clientSessions = clientSessionManagement ? await registerDefinition(client, clientDirectoryPolicy.CLIENT_SESSION_REVOKE_DEFINITION) : undefined;
       const paymentAdmin = paymentManagement ? await Promise.all(paymentAdminPolicy.PAYMENT_ADMIN_DEFINITIONS.map(definition => registerDefinition(client, definition))) : undefined;
       const config = configuration ? await registerDefinition(client, configurationPolicy.CONFIGURATION_DEFINITION) : undefined;
+      const baseMenus = baseDevelopment ? await registerBaseMenus(client) : [];
       const aiMenus = [];
       if (aiCenter) for (const [path, title, permission, order] of [
         ["/auth/ai/center", "AI 中心", configurationPolicy.CONFIGURATION_PERMISSION, 60],
@@ -176,7 +199,30 @@ export async function seedDatabase({ mode, acceptanceId, generateCredentials = f
       await client.query("COMMIT");
       return { status: "SEEDED", target: checkedTarget, identity, ...project, username: seedIdentity.username, admin,
         credentials: { source: request.source, file: request.path, scope: "initial-only; existing passwords and role assignments are preserved" },
-        menusCreated: aiMenus.filter(m => m.created).length, ...(aiCenter ? { aiCenter: { menus: aiMenus, grantsReconciled: false, pluginEnabled: false } } : {}), permission: "bootstrap marker; route authorization requires explicit server declarations", ...(capability ? { adminUsers: capability } : {}), ...(rbacManagement ? { rbacManagement: rbac } : {}), ...(menu ? { menuManagement: menu } : {}), ...(dictionaries ? { dictionaries: dictionary } : {}), ...(config ? { configuration: config } : {}), ...(secret ? { secrets: secret } : {}), ...(audit ? { auditLogs: audit } : {}), ...(files ? { files } : {}), ...(runtime ? { runtime } : {}), ...(plugins ? { pluginManagement: plugins } : {}), ...(integrations ? { integrationManagement: integrations } : {}), ...(clientDirectory ? { clientDirectory } : {}), ...(clientSessions ? { clientSessions } : {}), ...(paymentAdmin ? { paymentManagement: paymentAdmin } : {}) };
+        menusCreated: [...aiMenus, ...baseMenus].filter(m => m.created).length, ...(baseDevelopment ? { baseDevelopment: { menus: baseMenus, grantsReconciled: false } } : {}), ...(aiCenter ? { aiCenter: { menus: aiMenus, grantsReconciled: false, pluginEnabled: false } } : {}), permission: "bootstrap marker; route authorization requires explicit server declarations", ...(capability ? { adminUsers: capability } : {}), ...(rbacManagement ? { rbacManagement: rbac } : {}), ...(menu ? { menuManagement: menu } : {}), ...(dictionaries ? { dictionaries: dictionary } : {}), ...(config ? { configuration: config } : {}), ...(secret ? { secrets: secret } : {}), ...(audit ? { auditLogs: audit } : {}), ...(files ? { files } : {}), ...(runtime ? { runtime } : {}), ...(plugins ? { pluginManagement: plugins } : {}), ...(integrations ? { integrationManagement: integrations } : {}), ...(clientDirectory ? { clientDirectory } : {}), ...(clientSessions ? { clientSessions } : {}), ...(paymentAdmin ? { paymentManagement: paymentAdmin } : {}) };
     } catch (error) { await client.query("ROLLBACK"); throw error; }
-  }, { acceptanceId });
+
+}
+
+export async function registerBaseMenus(client) {
+  const menus = [];
+  for (const definition of basePolicy.BASE_DEVELOPMENT_MENUS) {
+    const { path, title, permission, order } = definition;
+    const inserted = await client.query("INSERT INTO public.sys_menu (id,title,path,type,permission_code,sort_order,updated_at) VALUES ($1,$2,$3,'menu',$4,$5,CURRENT_TIMESTAMP) ON CONFLICT (path) DO NOTHING RETURNING id", [randomUUID(), title, path, permission, order]);
+    const existing = (await client.query("SELECT type,plugin_code,permission_code FROM public.sys_menu WHERE path=$1", [path])).rows[0];
+    if (!existing || existing.type !== "menu" || existing.plugin_code !== null || existing.permission_code !== permission) reject("MENU_NAMESPACE_OCCUPIED", "Base menu namespace occupied; existing record preserved");
+    menus.push({ path, created: inserted.rowCount === 1 });
+  }
+  return menus;
+}
+
+export async function seedBaseDevelopment() {
+  const { owner, values, runtime } = readLocalState();
+  if (!inspectResources(localDocker(owner), owner)?.State.Running) reject("PROJECT_DATABASE", "Owned Base database must be running before initialization");
+  const target = runtime.databaseTarget;
+  const request = credentials("base-development", target, values, true, { path: basePaths.credentials, owner });
+  await migrateBase(values, "status");
+  return withBaseDatabase(values, (client, checkedTarget, identity) => seedTransaction(client, checkedTarget, identity, {
+    mode: "base-development", target, request, baseDevelopment: true, adminUsers: true, rbacManagement: true, dictionaries: true, auditLogs: true
+  }));
 }

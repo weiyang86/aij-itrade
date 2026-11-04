@@ -44,6 +44,8 @@ next-env.d.ts
 # Independent workspace dependencies and generated output
 **/node_modules/
 **/dist/
+apps/api/.base-dev-dist/
+apps/web/.next-base-dev/
 **/build/
 **/.next/
 apps/web/.next-af035/

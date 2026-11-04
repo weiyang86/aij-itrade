@@ -27,7 +27,8 @@
     "db:restart": "node scripts/database/cli.mjs restart",
     "db:cleanup": "node scripts/database/cli.mjs cleanup",
     "aij:project": "node scripts/project/cli.mjs",
-    "verify:product": "node scripts/verification/product/runner.mjs"
+    "verify:product": "node scripts/verification/product/runner.mjs",
+    "base:dev": "node scripts/base-development/cli.mjs"
   },
   "devDependencies": {
     "@eslint/js": "9.39.2",
