@@ -1,3 +1,11 @@
+## 2026-11-04 ORCA-B01 首批编排交付
+
+AF-125～AF-128完成授权子范围，出口OWNER_CHECK_PENDING：治理与真实Orca图、base/ai-standard配置契约、可靠性差量审计、独立产品验证入口。CI有限纯检查98/98、真实DB/HTTP14/14；DELTA产品缺口和旧runtime健康/文档回归失败仍未关闭。完整AI独立项目/干净clone矩阵、原28项工作包和负责人接收均未完成。
+
+[统一Review](../review/ORCA_B01_REVIEW_20261104.md) · [机读证据](../review/ORCA_B01_VERIFICATION_20261104.json) · [实际Orca映射](../planning/orca-optimization-20261104/ORCA-B01-runtime.json)。首批边界停止，不自动续批；下方历史阶段记录保留。
+
+---
+
 ## 2026-11-04 MBTI 通用 AI 支撑交付
 
 本批 AF-121..124 增加多厂商/模型、Agent 与提示词 Skill 绑定、通用文本/生图 Run、用量与月预算、后台配置及 SDK。当前仍为模块化单体 Alpha，可开展 MBTI 开发与隔离联调；真实厂商模型、商户支付和 MBTI 订单/权益尚需接入。直接客户 AI 执行默认关闭，付费项目应在业务服务检查权益后调用导出的通用服务。

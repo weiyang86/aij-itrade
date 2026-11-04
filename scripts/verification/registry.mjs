@@ -1,3 +1,4 @@
+import { af128Registration } from './product/af128-registration.mjs';
 import { fileURLToPath } from "node:url";
 
 export const repositoryRoot = fileURLToPath(new URL("../../", import.meta.url));
@@ -5554,3 +5555,5 @@ taskRegistry['AF-126'] = {
   {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/optimization-delta/AF-126.md'],verification:['No whitespace errors'],effects:artifactOnly}
  ]
 };
+
+taskRegistry['AF-128'] = af128Registration;

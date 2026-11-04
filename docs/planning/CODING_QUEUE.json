@@ -688,7 +688,7 @@
     "PARTIALLY_ACCEPTED"
   ],
   "nextAfterAuthorizedBatches": "G19-08/AF-115 is the only currently authorized card; NEXT-19A/B owner checks remain pending. Stop after this card; no subsequent G19 work authorized.",
-  "status": "ORCA_B01_IN_PROGRESS_OWNER_CHECK_PENDING",
+  "status": "ORCA_B01_CODE_VERIFIED_OWNER_CHECK_PENDING",
   "activeRun": {
     "batch": "REMAINING-20261104",
     "authorizedCards": [
@@ -11170,7 +11170,8 @@
       "scope": "AUDIT_ONLY_PRODUCT_PARTIAL_NOT_CLOSED",
       "report": ".artifacts/verification/AF-126/run-Tj1GOI/report.json",
       "failedProductRun": ".artifacts/verification/AF-126/run-tOtWNz/report.json",
-      "gitCloseout": "CARD_COMMIT_AND_REMOTE_READBACK_REQUIRED"
+      "gitCloseout": "PUSHED_REMOTE_READBACK_MATCHED",
+      "commit": "70a0f8254a93ab2ef1451e03bdfa2bb8c11b2c2a"
     },
     {
       "formalTaskId": "AF-127",
@@ -11191,10 +11192,17 @@
       "formalTaskId": "AF-128",
       "alias": "ORCH-CI-01",
       "title": "建立不依赖历史报告的产品验证入口",
-      "status": "DISPATCHED",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
-      "baselineHead": "5430947b583e07d419f17c098a68f842f47ead40",
-      "batch": "ORCA-B01"
+      "baselineHead": "70a0f8254a93ab2ef1451e03bdfa2bb8c11b2c2a",
+      "batch": "ORCA-B01",
+      "failureReport": ".artifacts/verification/AF-128/run-1vuH4c/report.json",
+      "databaseFailureReport": ".artifacts/product-verification/run-0KVaqe/report.json",
+      "report": ".artifacts/verification/AF-128/run-Mlo2jn/report.json",
+      "databaseReport": ".artifacts/product-verification/run-oXXK90/report.json",
+      "scope": "PRODUCT_ENTRY_AND_FINITE_GROUPS_ONLY",
+      "gitCloseout": "CONTAINING_CARD_COMMIT_REMOTE_RECEIPT",
+      "gitCloseoutReceipt": ".artifacts/orca-b01/AF-128-git-closeout.json"
     }
   ],
   "nextCardCandidate": null,
@@ -12000,7 +12008,8 @@
         "baselineSha": "8546cbc3ff44e91aeb020d0566cd972759c3cbf3",
         "candidateSha": null,
         "devSha": "5430947b583e07d419f17c098a68f842f47ead40",
-        "report": ".artifacts/verification/AF-125/run-ASKbjU/report.json"
+        "report": ".artifacts/verification/AF-125/run-ASKbjU/report.json",
+        "effectiveEngineeringHoursEstimated": 0.27
       },
       {
         "alias": "ORCH-DELTA-01",
@@ -12013,12 +12022,12 @@
           "task_04c12ee99f6d"
         ],
         "writer": "worker-R",
-        "status": "CODE_VERIFIED_AUDIT_ONLY",
+        "status": "DEV_INTEGRATED_AUDIT_ONLY",
         "dispatchId": "ctx_b3d57f1880a7",
         "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/orca-b01-delta",
         "baselineSha": "5430947b583e07d419f17c098a68f842f47ead40",
         "candidateSha": "d57b89d9422189578fce6f1aebe6b92a8460b9b0",
-        "devSha": null,
+        "devSha": "70a0f8254a93ab2ef1451e03bdfa2bb8c11b2c2a",
         "startedAt": "2026-11-04T02:13:33.709Z",
         "environmentPrepared": true,
         "environmentEvidence": {
@@ -12034,7 +12043,8 @@
         "repairTaskId": "task_3263e52a893f",
         "repairDispatchId": "ctx_0d6dbb2b6a86",
         "workerEffectiveHours": 0.35,
-        "coordinatorEffectiveHours": 0.2
+        "coordinatorEffectiveHours": 0.2,
+        "effectiveEngineeringHoursEstimated": 0.55
       },
       {
         "alias": "ORCH-GEN-01",
@@ -12067,7 +12077,8 @@
         "repairDispatchId": "ctx_dacf3baf8ae7",
         "report": ".artifacts/verification/AF-127/run-dJc2nm/report.json",
         "workerEffectiveHours": 0.23,
-        "coordinatorEffectiveHours": 0.14
+        "coordinatorEffectiveHours": 0.14,
+        "effectiveEngineeringHoursEstimated": 0.37
       },
       {
         "alias": "ORCH-CI-01",
@@ -12080,11 +12091,11 @@
           "task_04c12ee99f6d"
         ],
         "writer": "worker-Q",
-        "status": "CANDIDATE_HANDED_OFF",
+        "status": "CODE_VERIFIED",
         "dispatchId": "ctx_34932ddcfea9",
         "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/orca-b01-ci",
         "baselineSha": "5430947b583e07d419f17c098a68f842f47ead40",
-        "candidateSha": "484e1f47c17a94a4ebcf23f3a4c9ebc4251084cb",
+        "candidateSha": "f23f7c5311e679478aeed54a7d774a40a5e7eb85",
         "devSha": null,
         "startedAt": "2026-11-04T02:13:34.075Z",
         "environmentPrepared": true,
@@ -12094,10 +12105,36 @@
           "reportedBy": "ctx_34932ddcfea9",
           "messageId": "msg_bbbd99b73142"
         },
-        "branch": "weiyang86/orca-b01-ci"
+        "branch": "weiyang86/orca-b01-ci",
+        "repairTaskId": "task_621d04b1f953",
+        "repairDispatchId": "ctx_d09a21d4f0bc",
+        "failureReport": ".artifacts/verification/AF-128/run-1vuH4c/report.json",
+        "databaseFailureReport": ".artifacts/product-verification/run-0KVaqe/report.json",
+        "report": ".artifacts/verification/AF-128/run-Mlo2jn/report.json",
+        "databaseReport": ".artifacts/product-verification/run-oXXK90/report.json",
+        "checksReport": ".artifacts/product-verification/run-XLKwBU/report.json",
+        "failedDatabaseRuns": [
+          ".artifacts/product-verification/run-0KVaqe/report.json",
+          ".artifacts/product-verification/run-JdMH6K/report.json"
+        ],
+        "followups": [
+          {
+            "taskId": "task_621d04b1f953",
+            "dispatchId": "ctx_d09a21d4f0bc"
+          },
+          {
+            "taskId": "task_ac4dd422e81e",
+            "dispatchId": "ctx_a433b4723fb4"
+          }
+        ],
+        "workerEffectiveHours": 0.45,
+        "coordinatorEffectiveHoursEstimated": 0.56,
+        "devShaReceipt": ".artifacts/orca-b01/AF-128-git-closeout.json",
+        "devCommitLocator": "containing commit of docs/execution/AF-128.md; exact SHA in closeout receipt",
+        "effectiveEngineeringHoursEstimated": 1.01
       }
     ],
-    "status": "IN_PROGRESS",
+    "status": "OWNER_CHECK_PENDING",
     "authorizationSource": "负责人2026-11-04明确批准 ORCA-B01 四卡/12有效工程小时、GOV后并行、逐卡正式验证提交推送dev、统一Review；默认模型。",
     "ownerAcceptanceRecordsUnchanged": true,
     "resources": {
@@ -12125,7 +12162,8 @@
         "dependsOn": [],
         "report": ".artifacts/verification/AF-125/run-ASKbjU/report.json",
         "gitCloseout": "CARD_COMMIT_AND_REMOTE_READBACK_REQUIRED",
-        "effectiveEngineeringHours": 0.27
+        "effectiveEngineeringHours": 0.27,
+        "effectiveEngineeringHoursEstimated": 0.27
       },
       {
         "alias": "ORCH-DELTA-01",
@@ -12138,12 +12176,12 @@
           "task_04c12ee99f6d"
         ],
         "writer": "worker-R",
-        "status": "CODE_VERIFIED_AUDIT_ONLY",
+        "status": "DEV_INTEGRATED_AUDIT_ONLY",
         "dispatchId": "ctx_b3d57f1880a7",
         "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/orca-b01-delta",
         "baselineSha": "5430947b583e07d419f17c098a68f842f47ead40",
         "candidateSha": "d57b89d9422189578fce6f1aebe6b92a8460b9b0",
-        "devSha": null,
+        "devSha": "70a0f8254a93ab2ef1451e03bdfa2bb8c11b2c2a",
         "dependsOn": [
           "AF-125"
         ],
@@ -12162,7 +12200,8 @@
         "repairTaskId": "task_3263e52a893f",
         "repairDispatchId": "ctx_0d6dbb2b6a86",
         "workerEffectiveHours": 0.35,
-        "coordinatorEffectiveHours": 0.2
+        "coordinatorEffectiveHours": 0.2,
+        "effectiveEngineeringHoursEstimated": 0.55
       },
       {
         "alias": "ORCH-GEN-01",
@@ -12198,7 +12237,8 @@
         "repairDispatchId": "ctx_dacf3baf8ae7",
         "report": ".artifacts/verification/AF-127/run-dJc2nm/report.json",
         "workerEffectiveHours": 0.23,
-        "coordinatorEffectiveHours": 0.14
+        "coordinatorEffectiveHours": 0.14,
+        "effectiveEngineeringHoursEstimated": 0.37
       },
       {
         "alias": "ORCH-CI-01",
@@ -12211,11 +12251,11 @@
           "task_04c12ee99f6d"
         ],
         "writer": "worker-Q",
-        "status": "CANDIDATE_HANDED_OFF",
+        "status": "CODE_VERIFIED",
         "dispatchId": "ctx_34932ddcfea9",
         "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/orca-b01-ci",
         "baselineSha": "5430947b583e07d419f17c098a68f842f47ead40",
-        "candidateSha": "484e1f47c17a94a4ebcf23f3a4c9ebc4251084cb",
+        "candidateSha": "f23f7c5311e679478aeed54a7d774a40a5e7eb85",
         "devSha": null,
         "dependsOn": [
           "AF-125"
@@ -12228,8 +12268,38 @@
           "reportedBy": "ctx_34932ddcfea9",
           "messageId": "msg_bbbd99b73142"
         },
-        "branch": "weiyang86/orca-b01-ci"
+        "branch": "weiyang86/orca-b01-ci",
+        "repairTaskId": "task_621d04b1f953",
+        "repairDispatchId": "ctx_d09a21d4f0bc",
+        "failureReport": ".artifacts/verification/AF-128/run-1vuH4c/report.json",
+        "databaseFailureReport": ".artifacts/product-verification/run-0KVaqe/report.json",
+        "report": ".artifacts/verification/AF-128/run-Mlo2jn/report.json",
+        "databaseReport": ".artifacts/product-verification/run-oXXK90/report.json",
+        "checksReport": ".artifacts/product-verification/run-XLKwBU/report.json",
+        "failedDatabaseRuns": [
+          ".artifacts/product-verification/run-0KVaqe/report.json",
+          ".artifacts/product-verification/run-JdMH6K/report.json"
+        ],
+        "followups": [
+          {
+            "taskId": "task_621d04b1f953",
+            "dispatchId": "ctx_d09a21d4f0bc"
+          },
+          {
+            "taskId": "task_ac4dd422e81e",
+            "dispatchId": "ctx_a433b4723fb4"
+          }
+        ],
+        "workerEffectiveHours": 0.45,
+        "coordinatorEffectiveHoursEstimated": 0.56,
+        "devShaReceipt": ".artifacts/orca-b01/AF-128-git-closeout.json",
+        "devCommitLocator": "containing commit of docs/execution/AF-128.md; exact SHA in closeout receipt",
+        "effectiveEngineeringHoursEstimated": 1.01
       }
-    ]
+    ],
+    "effectiveEngineeringHoursEstimated": 2.2,
+    "finalReview": "docs/review/ORCA_B01_REVIEW_20261104.md",
+    "finalGitReceipt": ".artifacts/orca-b01/AF-128-git-closeout.json",
+    "continuedNextBatch": false
   }
 }
