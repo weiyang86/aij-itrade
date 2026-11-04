@@ -5533,3 +5533,13 @@ taskRegistry['AF-125'] = {
   { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['AGENTS.md'], verification: ['No whitespace errors in card differences'], effects: artifactOnly }
  ]
 };
+
+taskRegistry['AF-127'] = {
+ title: '新增 base 与 ai-standard 配置契约',
+ prerequisites: [{id:'verified-gov-baseline',command:[process.execPath,'--input-type=module','--eval',"import a from 'node:assert/strict';import{execFileSync as x}from'node:child_process';a.equal(process.versions.node.split('.')[0],'24');x('git',['merge-base','--is-ancestor','5430947b583e07d419f17c098a68f842f47ead40','HEAD']);"],files:['docs/execution/AF-125.md','scripts/project/editions.mjs','pnpm-lock.yaml'],verification:['Node24 and integrated GOV ancestor; root workspace dependencies already installed'],effects:artifactOnly}],
+ steps:[
+  {id:'project-editions-offline',kind:'node-test',command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/test/runtime-environment.test.mjs','scripts/test/project-configuration.test.mjs','scripts/verification/project-generator.test.mjs'],testFiles:['scripts/test/runtime-environment.test.mjs','scripts/test/project-configuration.test.mjs','scripts/verification/project-generator.test.mjs'],files:['scripts/project/cli.mjs','scripts/project/editions.mjs','scripts/runtime-environment.cjs','scripts/plugin-launch-policy.mjs'],verification:['Actual CLI/filesystem success and rejection paths for base/ai-standard, identity, plugin/forwarding allowlist and no credential inheritance; no DB/service/upstream'],effects:{...artifactOnly,writes:['.artifacts/af-003/config-tests/','.artifacts/af-127/config-tests/','.artifacts/next-11a/project-generator-tests/']}},
+  {id:'repository-lint',kind:'check',timeoutMs:600000,command:['pnpm','run','lint'],files:['scripts/project/cli.mjs','scripts/project/editions.mjs','scripts/test/project-configuration.test.mjs'],verification:['Repository ESLint without warnings after configuration integration'],effects:artifactOnly},
+  {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/development/PROJECT_EDITIONS.md'],verification:['Card differences have no whitespace errors'],effects:artifactOnly}
+ ]
+};

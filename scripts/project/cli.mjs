@@ -1,11 +1,13 @@
 import { spawn } from "node:child_process";
-import { parseEnv } from "node:util";
+import { isDeepStrictEqual, parseEnv } from "node:util";
+import { fileURLToPath } from "node:url";
 import {
   existsSync, lstatSync, mkdirSync, readFileSync, realpathSync,
   rmdirSync, unlinkSync, writeFileSync
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import environment from "../runtime-environment.cjs";
+import { assertEditionPlugins, projectEditionContract, resolveEdition, validateEditionConfiguration } from "./editions.mjs";
 
 const manifestName = "aij.project.json";
 const templateSchema = "aij.project-template/v1";
@@ -48,7 +50,7 @@ function required(values, key) {
   return value;
 }
 
-function projectInput(projectId, appEnv, webPort, apiPort) {
+function projectInput(projectId, appEnv, webPort, apiPort, edition) {
   const cookieId = projectId.replaceAll("-", "_");
   return {
     projectId,
@@ -60,7 +62,7 @@ function projectInput(projectId, appEnv, webPort, apiPort) {
     issuer: "urn:aij:" + projectId + ":" + appEnv + ":api",
     cookiePrefix: cookieId + "_" + appEnv,
     storageRoot: ".local-data/" + projectId + "/" + appEnv + "/storage",
-    enabledPlugins: [],
+    enabledPlugins: [...edition.enabledPlugins],
     capabilities: { ...baseCapabilities }
   };
 }
@@ -77,11 +79,11 @@ function publicConfiguration(config) {
     cookiePrefix: config.cookiePrefix,
     storageRoot: config.storageRoot,
     capabilities: { ...config.capabilities },
-    enabledPlugins: []
+    enabledPlugins: [...config.enabledPlugins]
   };
 }
 
-function projectEnvironment(configuration, projectRoot) {
+function projectEnvironment(configuration, projectRoot, contract) {
   return {
     RUNTIME_PROFILE: "project",
     AIJ_PROJECT_ROOT: projectRoot,
@@ -99,13 +101,15 @@ function projectEnvironment(configuration, projectRoot) {
     DATABASE_ENABLED: "false",
     STORAGE_ENABLED: "false",
     ASYNC_RUNTIME_ENABLED: "false",
-    ENABLED_PLUGINS: ""
+    ENABLED_PLUGINS: configuration.enabledPlugins.join(","),
+    ...contract.forwardedConfiguration
   };
 }
 
-function envExample(configuration) {
-  const values = projectEnvironment(configuration, ".");
-  return Object.entries(values).map(([key, value]) => key + "=" + value).join("\n") + "\n";
+function envExample(configuration, contract) {
+  const values = projectEnvironment(configuration, ".", contract);
+  return Object.entries(values).map(([key, value]) => key + "=" + value).join("\n") + "\n" +
+    contract.secretRefVariables.map(key => "# Provision locally for env://" + key + "; no value is generated.\n# " + key + "=\n").join("");
 }
 
 function noCredentialKeys(value, file = manifestName) {
@@ -138,10 +142,26 @@ function manifestPathFromPeer(value) {
 function readManifest(manifestPath) {
   const stat = lstatSync(manifestPath);
   if (!stat.isFile() || stat.isSymbolicLink()) throw new Error("Project manifest must be a regular file");
-  const document = JSON.parse(readFileSync(manifestPath, "utf8"));
-  noCredentialKeys(document);
-  if (document.schema !== templateSchema || document.profile !== "aij-base" || !document.configuration) {
+  let document;
+  try { document = JSON.parse(readFileSync(manifestPath, "utf8")); }
+  catch { throw new Error("Project manifest must be valid JSON"); }
+  if (!document || typeof document !== "object" || Array.isArray(document)) throw new Error("Unsupported generated project manifest");
+  // The only secret-related manifest field is an exact derived list of variable names.
+  const { editionContract, ...withoutContract } = document;
+  noCredentialKeys(withoutContract);
+  const edition = resolveEdition(document.edition);
+  if (document.schema !== templateSchema || document.profile !== edition.profile || !document.configuration) {
     throw new Error("Unsupported generated project manifest");
+  }
+  const allowed = ["schema", "profile", "edition", "configuration", "editionContract", "decisions"];
+  if (Object.keys(document).some(key => !allowed.includes(key))) throw new Error("Unsupported project manifest field");
+  const fields = ["projectId", "environment", "webPort", "apiPort", "origin", "apiUrl", "issuer", "cookiePrefix", "storageRoot", "capabilities", "enabledPlugins"];
+  if (Object.keys(document.configuration).some(key => !fields.includes(key))) throw new Error("Unsupported project configuration field");
+  assertEditionPlugins(edition, document.configuration.enabledPlugins);
+  const expected = projectEditionContract(edition, document.configuration.projectId, document.configuration.environment);
+  // Base v1 stays credential-field-free; AI editions require the exact derived contract.
+  if (!(edition.code === "base" && editionContract === undefined) && !isDeepStrictEqual(editionContract, expected)) {
+    throw new Error("Project edition contract must match the trusted declaration and project identity");
   }
   return document;
 }
@@ -154,12 +174,13 @@ function validatePeer(value) {
 }
 
 function validateNewConfiguration(values, outputRoot) {
+  const edition = resolveEdition(values.get("edition"));
   const projectId = required(values, "project-id");
   const appEnv = required(values, "environment");
   const webPort = required(values, "web-port");
   const apiPort = required(values, "api-port");
   const peers = (values.get("peer") || []).map(validatePeer);
-  const input = projectInput(projectId, appEnv, webPort, apiPort);
+  const input = projectInput(projectId, appEnv, webPort, apiPort, edition);
   const config = environment.resolveProjectConfiguration(input, { projectRoot: outputRoot, peers: peers.map(peer => peer.config) });
   return publicConfiguration(config);
 }
@@ -182,18 +203,23 @@ function createProject(values) {
   const created = [];
   try {
     const configuration = validateNewConfiguration(values, root);
+    const edition = resolveEdition(values.get("edition"));
+    const contract = projectEditionContract(edition, configuration.projectId, configuration.environment);
     const document = {
       schema: templateSchema,
-      profile: "aij-base",
+      profile: edition.profile,
+      edition: edition.code,
       configuration,
+      ...(edition.code === "base" ? {} : { editionContract: contract }),
       decisions: { license: "PENDING_OWNER_DECISION", distributionChannel: "PENDING_OWNER_DECISION", supportedPlatforms: "PENDING_OWNER_DECISION" }
     };
-    const readme = `# ${configuration.projectId}\n\nGenerated from the local AIJ Foundation project template. This directory contains project-scoped configuration only; it does not claim that package installation, license, distribution channel, supported platforms, or release authorization are complete.\n\n- Profile: aij-base\n- Plugins: none enabled by default\n- Runtime roots: project-local; see aij.project.json\n- Local secrets: use this project's ignored .env file. Never copy a host or another project's credentials.\n\nFrom the AIJ Foundation checkout, inspect configuration with:\n\n\`\`\`sh\npnpm run aij:project -- show --dir <project-directory>\n\`\`\`\n\nTo run a local API from the checkout, use \`pnpm run aij:project -- run --dir <project-directory> --app api --mode dev\`. The source checkout provides the host code in this development template; a standalone installable distribution remains a separate release gate.\n`;
+    const editionNote = edition.code === "base" ? "No plugin dependencies are declared." : "AI requirements and allowed configuration: see editionContract in aij.project.json; all live gates default off.";
+    const readme = `# ${configuration.projectId}\n\nGenerated from the local AIJ Foundation project template. This directory contains project-scoped configuration only; it does not claim that package installation, license, distribution channel, supported platforms, or release authorization are complete.\n\n- Edition: ${edition.code}\n- Profile: ${edition.profile}\n- Declared plugins: ${edition.enabledPlugins.join(", ") || "none"}; this does not install or enable a persistent plugin installation\n- Runtime roots: project-local; see aij.project.json\n- Local secrets: provision this project's ignored .env independently. Never copy a host or another project's credentials.\n- ${editionNote}\n- Independent project Seed and runnable AI consumption remain GEN-02/03 work\n\nFrom the AIJ Foundation checkout, inspect configuration with:\n\n\`\`\`sh\npnpm run aij:project -- show --dir <project-directory>\n\`\`\`\n\nTo run a local API from the checkout, use \`pnpm run aij:project -- run --dir <project-directory> --app api --mode dev\`. The source checkout provides the host code in this development template; a standalone installable distribution remains a separate release gate.\n`;
     writeOwnedFile(root, manifestName, JSON.stringify(document, null, 2) + "\n", 0o644, created);
-    writeOwnedFile(root, ".env.example", envExample(configuration), 0o644, created);
+    writeOwnedFile(root, ".env.example", envExample(configuration, contract), 0o644, created);
     writeOwnedFile(root, ".gitignore", ".env\n.local-data/\n*.log\n", 0o644, created);
     writeOwnedFile(root, "README.md", readme, 0o644, created);
-    return { status: "CREATED", projectId: configuration.projectId, directory: root, environment: configuration.environment, webPort: configuration.webPort, apiPort: configuration.apiPort };
+    return { status: "CREATED", edition: edition.code, projectId: configuration.projectId, directory: root, environment: configuration.environment, webPort: configuration.webPort, apiPort: configuration.apiPort };
   } catch (error) {
     for (const path of created.reverse()) {
       try { unlinkSync(path); } catch { /* preserve evidence if an owned file could not be removed */ }
@@ -207,18 +233,20 @@ function loadProject(directory) {
   const root = realpathSync(resolve(directory));
   const manifestPath = join(root, manifestName);
   const manifest = readManifest(manifestPath);
+  const edition = resolveEdition(manifest.edition);
+  const contract = projectEditionContract(edition, manifest.configuration.projectId, manifest.configuration.environment);
   const config = environment.resolveProjectConfiguration(manifest.configuration, { projectRoot: root });
-  return { root, manifest, configuration: publicConfiguration(config) };
+  return { root, manifest, edition, contract, configuration: publicConfiguration(config) };
 }
 
-function validateProjectEnvironment(project) {
-  const envFile = join(project.root, existsSync(join(project.root, ".env")) ? ".env" : ".env.example");
+function readLocalEnvironment(envFile) {
   const stat = lstatSync(envFile);
   if (!stat.isFile() || stat.isSymbolicLink()) throw new Error("Project environment must be a regular local file");
-  let local;
-  try { local = parseEnv(readFileSync(envFile, "utf8")); }
+  try { return parseEnv(readFileSync(envFile, "utf8")); }
   catch { throw new Error("Project local environment file could not be parsed"); }
-  const defaults = projectEnvironment(project.configuration, project.root);
+}
+
+function assertLocalIdentity(project, local, defaults) {
   for (const key of immutableEnv) {
     if (key === "AIJ_PROJECT_ROOT" && local[key] !== undefined) {
       let localRoot;
@@ -228,8 +256,21 @@ function validateProjectEnvironment(project) {
       throw new Error("Project identity is immutable; regenerate with the required identity instead of overriding " + key);
     }
   }
-  if ((local.ENABLED_PLUGINS || "").trim()) throw new Error("Generated aij-base project has no enabled plugins in this profile");
-  const localOverrides = Object.fromEntries(Object.entries(local).filter(([key]) => allowedLocalEnv.has(key)));
+  if (local.ENABLED_PLUGINS !== undefined) {
+    const plugins = local.ENABLED_PLUGINS.split(",").map(code => code.trim()).filter(Boolean);
+    assertEditionPlugins(project.edition, plugins);
+  }
+}
+
+function validateProjectEnvironment(project) {
+  const defaults = projectEnvironment(project.configuration, project.root, project.contract);
+  const example = readLocalEnvironment(join(project.root, ".env.example"));
+  assertLocalIdentity(project, example, defaults);
+  const local = lstatSync(join(project.root, ".env"), { throwIfNoEntry: false }) ? readLocalEnvironment(join(project.root, ".env")) : example;
+  assertLocalIdentity(project, local, defaults);
+  validateEditionConfiguration(project.contract, local);
+  const allowed = new Set([...allowedLocalEnv, ...Object.keys(project.contract.forwardedConfiguration), ...project.contract.secretRefVariables]);
+  const localOverrides = Object.fromEntries(Object.entries(local).filter(([key]) => allowed.has(key)));
   const childEnvironment = {
     PATH: process.env.PATH,
     HOME: process.env.HOME,
@@ -246,11 +287,18 @@ function validateProjectEnvironment(project) {
   return { runtime, childEnvironment };
 }
 
+// Pure configuration boundary for offline verification; this never starts an application.
+export function resolveGeneratedProjectEnvironment(directory) {
+  const project = loadProject(directory);
+  return { ...project, ...validateProjectEnvironment(project) };
+}
+
 function showProject(values) {
-  const project = loadProject(required(values, "dir"));
-  const { runtime } = validateProjectEnvironment(project);
+  const { runtime, edition, contract } = resolveGeneratedProjectEnvironment(required(values, "dir"));
   return {
     status: "VALID",
+    edition: edition.code,
+    editionContract: contract,
     projectId: runtime.projectId,
     namespace: runtime.namespace,
     environment: runtime.environment,
@@ -266,13 +314,12 @@ function showProject(values) {
 }
 
 function runProject(values) {
-  const project = loadProject(required(values, "dir"));
   const application = required(values, "app");
   const mode = required(values, "mode");
   if (!["api", "web"].includes(application) || !["dev", "start", "build"].includes(mode)) {
     throw new Error("Application must be api/web and mode must be dev/start/build");
   }
-  const { childEnvironment } = validateProjectEnvironment(project);
+  const { childEnvironment } = resolveGeneratedProjectEnvironment(required(values, "dir"));
   const runApp = resolve(environment.repositoryRoot, "scripts/run-app.mjs");
   const child = spawn(process.execPath, [runApp, application, mode], { cwd: environment.repositoryRoot, env: childEnvironment, stdio: "inherit" });
   let stopping = false;
@@ -294,7 +341,7 @@ function runProject(values) {
 }
 
 function usage() {
-  return "Usage: aij:project create --project-id <id> --environment <development|test|production> --dir <new-directory> --web-port <port> --api-port <port> [--peer <project-manifest>]... | show --dir <directory> | run --dir <directory> --app <api|web> --mode <dev|start|build>";
+  return "Usage: aij:project create --project-id <id> --environment <development|test|production> --dir <new-directory> --web-port <port> --api-port <port> [--edition <base|ai-standard>] [--peer <project-manifest>]... | show --dir <directory> | run --dir <directory> --app <api|web> --mode <dev|start|build>";
 }
 
 async function main(argv) {
@@ -305,6 +352,12 @@ async function main(argv) {
     return;
   }
   const values = parseFlags(args, new Set(["peer"]));
+  const options = {
+    create: ["edition", "project-id", "environment", "dir", "web-port", "api-port", "peer"],
+    show: ["dir"], run: ["dir", "app", "mode"]
+  }[command];
+  if (!options) throw new Error("Unknown project command");
+  if ([...values.keys()].some(key => !options.includes(key))) throw new Error("Unsupported option for project command");
   let result;
   if (command === "create") result = createProject(values);
   else if (command === "show") result = showProject(values);
@@ -313,9 +366,11 @@ async function main(argv) {
   console.log(JSON.stringify(result));
 }
 
-try {
-  await main(process.argv.slice(2));
-} catch (error) {
-  console.error(JSON.stringify({ status: "REJECTED", message: error instanceof Error ? error.message : "Project configuration rejected" }));
-  process.exitCode = 2;
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    await main(process.argv.slice(2));
+  } catch (error) {
+    console.error(JSON.stringify({ status: "REJECTED", message: error instanceof Error ? error.message : "Project configuration rejected" }));
+    process.exitCode = 2;
+  }
 }

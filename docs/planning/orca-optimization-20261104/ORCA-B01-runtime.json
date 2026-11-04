@@ -15,12 +15,13 @@
       "integrationTaskId": "task_04c12ee99f6d",
       "integrationDeps": [],
       "writer": "coordinator",
-      "status": "REGISTERED",
+      "status": "DEV_INTEGRATED",
       "dispatchId": null,
       "worktree": null,
       "baselineSha": "8546cbc3ff44e91aeb020d0566cd972759c3cbf3",
       "candidateSha": null,
-      "devSha": null
+      "devSha": "5430947b583e07d419f17c098a68f842f47ead40",
+      "report": ".artifacts/verification/AF-125/run-ASKbjU/report.json"
     },
     {
       "alias": "ORCH-DELTA-01",
@@ -33,12 +34,21 @@
         "task_04c12ee99f6d"
       ],
       "writer": "worker-R",
-      "status": "REGISTERED",
-      "dispatchId": null,
-      "worktree": null,
-      "baselineSha": null,
-      "candidateSha": null,
-      "devSha": null
+      "status": "CANDIDATE_HANDED_OFF",
+      "dispatchId": "ctx_b3d57f1880a7",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/orca-b01-delta",
+      "baselineSha": "5430947b583e07d419f17c098a68f842f47ead40",
+      "candidateSha": "cc014087b291ed8ccd22641190fa96061da9f4d6",
+      "devSha": null,
+      "startedAt": "2026-11-04T02:13:33.709Z",
+      "environmentPrepared": true,
+      "environmentEvidence": {
+        "command": "pnpm install --frozen-lockfile",
+        "exitCode": 0,
+        "reportedBy": "ctx_b3d57f1880a7",
+        "messageId": "msg_808613312421"
+      },
+      "branch": "weiyang86/orca-b01-delta"
     },
     {
       "alias": "ORCH-GEN-01",
@@ -51,12 +61,27 @@
         "task_04c12ee99f6d"
       ],
       "writer": "worker-P",
-      "status": "REGISTERED",
-      "dispatchId": null,
-      "worktree": null,
-      "baselineSha": null,
-      "candidateSha": null,
-      "devSha": null
+      "status": "CODE_VERIFIED",
+      "dispatchId": "ctx_80233e3150eb",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/orca-b01-gen",
+      "baselineSha": "5430947b583e07d419f17c098a68f842f47ead40",
+      "candidateSha": "ecad455dfc924510e38e27ec6b861412cf1968e1",
+      "devSha": null,
+      "startedAt": "2026-11-04T02:13:33.942Z",
+      "environmentPrepared": true,
+      "environmentEvidence": {
+        "command": "pnpm install --frozen-lockfile",
+        "exitCode": 0,
+        "reportedBy": "ctx_80233e3150eb",
+        "messageId": "msg_f1f03af0c153"
+      },
+      "branch": "weiyang86/orca-b01-gen",
+      "failureReport": ".artifacts/verification/AF-127/run-hRLLeT/report.json",
+      "repairTaskId": "task_6318a6146cd9",
+      "repairDispatchId": "ctx_dacf3baf8ae7",
+      "report": ".artifacts/verification/AF-127/run-dJc2nm/report.json",
+      "workerEffectiveHours": 0.23,
+      "coordinatorEffectiveHours": 0.14
     },
     {
       "alias": "ORCH-CI-01",
@@ -69,12 +94,21 @@
         "task_04c12ee99f6d"
       ],
       "writer": "worker-Q",
-      "status": "REGISTERED",
-      "dispatchId": null,
-      "worktree": null,
-      "baselineSha": null,
-      "candidateSha": null,
-      "devSha": null
+      "status": "CANDIDATE_HANDED_OFF",
+      "dispatchId": "ctx_34932ddcfea9",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/orca-b01-ci",
+      "baselineSha": "5430947b583e07d419f17c098a68f842f47ead40",
+      "candidateSha": "484e1f47c17a94a4ebcf23f3a4c9ebc4251084cb",
+      "devSha": null,
+      "startedAt": "2026-11-04T02:13:34.075Z",
+      "environmentPrepared": true,
+      "environmentEvidence": {
+        "command": "pnpm install --frozen-lockfile",
+        "exitCode": 0,
+        "reportedBy": "ctx_34932ddcfea9",
+        "messageId": "msg_bbbd99b73142"
+      },
+      "branch": "weiyang86/orca-b01-ci"
     }
   ]
 }
