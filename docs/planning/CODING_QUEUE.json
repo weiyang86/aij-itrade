@@ -11462,14 +11462,27 @@
     {
       "formalTaskId": "AF-137",
       "title": "修复异步轮询重入导致的虚假健康心跳",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_fd662c50af12",
       "integrationTaskId": "task_cd3c87021b71",
       "hoursLimit": 2.5,
       "spec": "docs/planning/auto-ai-program-20261105/AF-137.md",
-      "writer": "single registered Orca candidate writer; coordinator after explicit handoff"
+      "writer": "main coordinator after explicit msg_62993587ece3 handoff",
+      "candidateStopped": true,
+      "candidateCommit": "5c9c104a01b5a46e404eea5fca389ebcd2ce0b0f",
+      "dispatchId": "ctx_3582f70fb070",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W01-AF137",
+      "execution": "docs/execution/AF-137.md",
+      "report": ".artifacts/verification/AF-137/run-ixzxnS/report.json",
+      "tests": {
+        "newSourceBehavior": 13,
+        "deltaAudit": 10,
+        "realDatabaseIncludingParent": 6
+      },
+      "localCommitLocator": "containing commit of docs/execution/AF-137.md",
+      "effectiveEngineeringHoursEstimated": 0.8
     },
     {
       "formalTaskId": "AF-138",

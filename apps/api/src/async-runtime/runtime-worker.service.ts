@@ -41,7 +41,7 @@ export class RuntimeWorkerService implements OnModuleInit, OnModuleDestroy {
 
   async poll() {
     if (this.stopping || !this.config.get<boolean>("asyncRuntimeEnabled")) return;
-    this.health.worker.lastPollAt = new Date();
+    // Only a new runPoll advances the heartbeat; reentry is not worker progress.
     if (this.activePoll) return this.activePoll;
     this.activePoll = this.runPoll().finally(() => { this.activePoll = undefined; });
     return this.activePoll;

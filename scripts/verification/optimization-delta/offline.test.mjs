@@ -52,7 +52,7 @@ test('actual health source distinguishes DB unavailable, disabled and startup fr
   assert.equal((await f.health.snapshot()).database.ready, false);
 });
 
-test('DELTA-R1 reproduction: a stalled active poll gets fresh heartbeat and remains ready', async () => {
+test('DELTA-R1 regression after AF-137: reentry cannot refresh a stalled poll heartbeat', async () => {
   const f = healthFixture(); f.green();
   const { RuntimeWorkerService } = loadSource('apps/api/src/async-runtime/runtime-worker.service.ts', {
     '@nestjs/common': nest, 'node:crypto': { randomUUID: () => 'offline' },
@@ -69,8 +69,11 @@ test('DELTA-R1 reproduction: a stalled active poll gets fresh heartbeat and rema
     assert.equal((await f.health.snapshot()).ready, false);
     const reentrant = worker.poll();
     assert.equal(claims, 1, 'no second poll progressed');
-    assert.equal((await f.health.snapshot()).ready, true, 'observed defect, not acceptance PASS');
+    assert.equal((await f.health.snapshot()).ready, false, 'reentry is not worker progress');
     release([]); await Promise.all([first, reentrant]);
+    assert.equal((await f.health.snapshot()).ready, false, 'completion alone is not a new poll');
+    await worker.poll();
+    assert.equal((await f.health.snapshot()).ready, true, 'a new round restores a fresh heartbeat');
   } finally { release([]); await first; }
 });
 

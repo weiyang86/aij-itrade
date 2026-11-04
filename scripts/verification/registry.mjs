@@ -5642,3 +5642,19 @@ taskRegistry['AF-136'] = {
   {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-136.md'],verification:['No whitespace errors'],effects:artifactOnly}
  ]
 };
+
+taskRegistry['AF-137'] = {
+ title: '修复异步轮询重入导致的虚假健康心跳',
+ prerequisites: [
+  {id:'integrated-program-and-single-writer',command:[process.execPath,'--input-type=module','--eval',"import a from 'node:assert/strict';import{execFileSync as x}from'node:child_process';import{readFileSync as r}from'node:fs';a.equal(process.versions.node.split('.')[0],'24');x('git',['merge-base','--is-ancestor','5767bb6c3320d353ca92e086073e2244021e1b59','HEAD']);a.equal(JSON.parse(r('docs/planning/CODING_QUEUE.json')).taskExecutions.find(c=>c.formalTaskId==='AF-137').title,'修复异步轮询重入导致的虚假健康心跳');"],files:['docs/planning/auto-ai-program-20261105/AF-137.md','docs/execution/AF-137-candidate.md'],verification:['Verified governance ancestor; explicit candidate stop handoff; coordinator owns formal integration only'],effects:artifactOnly},
+  g9TargetPrerequisite
+ ],
+ steps:[
+  {id:'worker-reentry-and-current-delta-regression',kind:'node-test',command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/verification/runtime-worker-reentry.test.mjs','scripts/verification/optimization-delta/offline.test.mjs'],testFiles:['scripts/verification/runtime-worker-reentry.test.mjs','scripts/verification/optimization-delta/offline.test.mjs'],files:['apps/api/src/async-runtime/runtime-worker.service.ts','apps/api/src/async-runtime/runtime-health.service.ts','scripts/verification/optimization-delta/source-loader.mjs'],verification:['13 actual-source behavioral regressions: stalled claim/delivery/execution, 30s boundary, reentry no progress or duplication, errors/disable/stop/recovery; full audit runs with DELTA-R1 corrected and other open reproductions explicitly retained'],effects:artifactOnly},
+  {id:'api-typecheck',kind:'check',timeoutMs:300000,command:['pnpm','--filter','@aij/api','typecheck'],files:['apps/api/src/async-runtime/runtime-worker.service.ts','apps/api/tsconfig.json','apps/api/tsconfig.test.json'],verification:['Semantic API and API test typechecks with actual workspace declarations'],effects:artifactOnly},
+  {...taskRegistry['AF-050'].steps.find(s=>s.id==='api-build')},
+  {...taskRegistry['AF-050'].steps.find(s=>s.id==='runtime-http-database'),id:'runtime-lease-drain-live-regression',verification:['Existing AF-050 fixture creates a new owned logical test DB on verified 55433, deploys local migrations and runs real independent-pool SKIP LOCKED, lease expiry/exhaustion, scheduler exclusion and graceful drain; no prior DB reset or host port takeover']},
+  {id:'repository-lint',kind:'check',timeoutMs:300000,command:['pnpm','run','lint'],files:['apps/api/src/async-runtime/runtime-worker.service.ts','scripts/verification/runtime-worker-reentry.test.mjs','scripts/verification/optimization-delta/offline.test.mjs','scripts/verification/registry.mjs'],verification:['Repository ESLint with zero warnings'],effects:artifactOnly},
+  {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-137.md','docs/execution/AF-137-candidate.md'],verification:['Exact candidate scope and coordinator-owned registration/audit regression have no whitespace errors'],effects:artifactOnly}
+ ]
+};

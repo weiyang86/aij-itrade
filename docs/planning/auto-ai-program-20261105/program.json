@@ -41,7 +41,10 @@
         "scopeBaseVerifiedEqual": true,
         "spec": "docs/planning/auto-ai-program-20261105/AF-137.md",
         "candidateTaskId": "task_fd662c50af12",
-        "integrationTaskId": "task_cd3c87021b71"
+        "integrationTaskId": "task_cd3c87021b71",
+        "status": "CODE_VERIFIED",
+        "report": ".artifacts/verification/AF-137/run-ixzxnS/report.json",
+        "candidateCommit": "5c9c104a01b5a46e404eea5fca389ebcd2ce0b0f"
       },
       {
         "id": "AF-138",
@@ -397,7 +400,14 @@
       "id": "REQ-021",
       "phase": "M1",
       "acceptanceId": "AC-021",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "verifiedSlices": [
+        {
+          "card": "AF-137",
+          "scope": "poll重入不刷新卡住任务心跳",
+          "report": ".artifacts/verification/AF-137/run-ixzxnS/report.json"
+        }
+      ]
     },
     {
       "id": "REQ-022",
