@@ -34,11 +34,11 @@
         "task_04c12ee99f6d"
       ],
       "writer": "worker-R",
-      "status": "CANDIDATE_HANDED_OFF",
+      "status": "CODE_VERIFIED_AUDIT_ONLY",
       "dispatchId": "ctx_b3d57f1880a7",
       "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/orca-b01-delta",
       "baselineSha": "5430947b583e07d419f17c098a68f842f47ead40",
-      "candidateSha": "cc014087b291ed8ccd22641190fa96061da9f4d6",
+      "candidateSha": "d57b89d9422189578fce6f1aebe6b92a8460b9b0",
       "devSha": null,
       "startedAt": "2026-11-04T02:13:33.709Z",
       "environmentPrepared": true,
@@ -48,7 +48,14 @@
         "reportedBy": "ctx_b3d57f1880a7",
         "messageId": "msg_808613312421"
       },
-      "branch": "weiyang86/orca-b01-delta"
+      "branch": "weiyang86/orca-b01-delta",
+      "report": ".artifacts/verification/AF-126/run-Tj1GOI/report.json",
+      "productAcceptance": "PARTIAL_NOT_CLOSED",
+      "failedProductRun": ".artifacts/verification/AF-126/run-tOtWNz/report.json",
+      "repairTaskId": "task_3263e52a893f",
+      "repairDispatchId": "ctx_0d6dbb2b6a86",
+      "workerEffectiveHours": 0.35,
+      "coordinatorEffectiveHours": 0.2
     },
     {
       "alias": "ORCH-GEN-01",
@@ -61,12 +68,12 @@
         "task_04c12ee99f6d"
       ],
       "writer": "worker-P",
-      "status": "CODE_VERIFIED",
+      "status": "DEV_INTEGRATED",
       "dispatchId": "ctx_80233e3150eb",
       "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/orca-b01-gen",
       "baselineSha": "5430947b583e07d419f17c098a68f842f47ead40",
       "candidateSha": "ecad455dfc924510e38e27ec6b861412cf1968e1",
-      "devSha": null,
+      "devSha": "17b4f17b7bdd0d18882e58dfc7eee31d61aad453",
       "startedAt": "2026-11-04T02:13:33.942Z",
       "environmentPrepared": true,
       "environmentEvidence": {

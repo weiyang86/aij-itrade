@@ -5543,3 +5543,14 @@ taskRegistry['AF-127'] = {
   {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/development/PROJECT_EDITIONS.md'],verification:['Card differences have no whitespace errors'],effects:artifactOnly}
  ]
 };
+
+taskRegistry['AF-126'] = {
+ title:'复核既有可靠性修复与剩余差量',
+ prerequisites:[{id:'audit-plan-and-node',command:[process.execPath,'--input-type=module','--eval',"import a from 'node:assert/strict';import{readFileSync as r}from'node:fs';a.equal(process.versions.node.split('.')[0],'24');JSON.parse(r('docs/execution/optimization-delta/acceptance-matrix.json'));"],files:['docs/execution/optimization-delta/acceptance-matrix.json','docs/execution/optimization-delta/AF-126.md'],verification:['Audit-only deliverable; parse mapping and retain separately captured product regression failures without closing OPT packages'],effects:artifactOnly}],
+ steps:[
+  {id:'optimization-delta-offline',kind:'node-test',command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/verification/optimization-delta/offline.test.mjs'],testFiles:['scripts/verification/optimization-delta/offline.test.mjs'],files:['scripts/verification/optimization-delta/source-loader.mjs','scripts/verification/optimization-delta/source-audit.mjs','docs/execution/optimization-delta/acceptance-matrix.json'],verification:['Ten actual-source offline audit experiments; known defects remain open; not a DB/HTTP product pass'],effects:artifactOnly},
+  {id:'optimization-delta-source',kind:'check',command:[process.execPath,'scripts/verification/optimization-delta/source-audit.mjs'],files:['apps/api/src/async-runtime/runtime-worker.service.ts','apps/api/src/plugins/aij-ai/ai-knowledge.service.ts','scripts/plugin-launch-policy.mjs'],verification:['Enumerate nine routes, three catalogs, lease predicates and source hashes'],effects:artifactOnly},
+  {id:'audit-lint',kind:'check',command:['pnpm','exec','eslint','scripts/verification/optimization-delta','scripts/verification/registry.mjs','--max-warnings=0'],files:['scripts/verification/optimization-delta/offline.test.mjs'],verification:['Lint audit code and exact coordinator registration'],effects:artifactOnly},
+  {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/optimization-delta/AF-126.md'],verification:['No whitespace errors'],effects:artifactOnly}
+ ]
+};
