@@ -11287,6 +11287,32 @@
         "AF-127 configuration scope still OWNER_CHECK_PENDING",
         "required AF-077..080 distribution subscopes must be checked, not inferred accepted"
       ]
+    },
+    {
+      "formalTaskId": "AF-133",
+      "alias": "AF-133",
+      "title": "修复管理员宿主对客户认证的隐式依赖",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "baselineHead": "b13a3468c08c2021fed06e9aa289192dd68ca829",
+      "runId": "run_d4eae5ba3a3b",
+      "candidateTaskId": "task_edce47e6dbb2",
+      "integrationTaskId": "task_421e7ef2c551",
+      "spec": "docs/planning/orca-product-goal-20261104/AF-133.md",
+      "hoursLimit": 2,
+      "pushAuthorized": false,
+      "dispatchId": "ctx_974fafaadb4f",
+      "writer": "Codex AF-133 worker",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation",
+      "candidateStopped": true,
+      "report": ".artifacts/verification/AF-133/run-e9vpPd/report.json",
+      "tests": {
+        "http": 17,
+        "configuration": 3
+      },
+      "gitCloseout": "EXACT_TITLE_LOCAL_COMMIT_ONLY",
+      "localCommitLocator": "containing commit of docs/execution/AF-133.md",
+      "localCommitReceipt": ".artifacts/orca-b02/AF-133/local-closeout.json"
     }
   ],
   "nextCardCandidate": null,
@@ -12481,6 +12507,42 @@
     "effectiveEngineeringHoursEstimated": 0.85,
     "stopReason": "Owner explicitly required stopping on an unaccepted necessary predecessor; UI-1/AF-026..029 browser login/session chain remains OWNER_CHECK_PENDING. Attachment still not readable.",
     "centralReview": "docs/review/ORCA_B02_REVIEW_20261104.md",
-    "localCommitOnly": true
+    "localCommitOnly": true,
+    "repairBatch": {
+      "id": "B02-UI1-REPAIR",
+      "source": "Owner current instruction: 解决以上发现的问题",
+      "maxCards": 3,
+      "cards": [
+        {
+          "formalTaskId": "AF-133",
+          "alias": "AF-133",
+          "title": "修复管理员宿主对客户认证的隐式依赖",
+          "status": "CODE_VERIFIED",
+          "ownerAcceptance": "PENDING",
+          "baselineHead": "b13a3468c08c2021fed06e9aa289192dd68ca829",
+          "runId": "run_d4eae5ba3a3b",
+          "candidateTaskId": "task_edce47e6dbb2",
+          "integrationTaskId": "task_421e7ef2c551",
+          "spec": "docs/planning/orca-product-goal-20261104/AF-133.md",
+          "hoursLimit": 2,
+          "pushAuthorized": false,
+          "dispatchId": "ctx_974fafaadb4f",
+          "writer": "Codex AF-133 worker",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation",
+          "candidateStopped": true,
+          "report": ".artifacts/verification/AF-133/run-e9vpPd/report.json",
+          "tests": {
+            "http": 17,
+            "configuration": 3
+          },
+          "gitCloseout": "EXACT_TITLE_LOCAL_COMMIT_ONLY",
+          "localCommitLocator": "containing commit of docs/execution/AF-133.md",
+          "localCommitReceipt": ".artifacts/orca-b02/AF-133/local-closeout.json"
+        }
+      ],
+      "af130Gate": "AWAITING_CLARIFICATION_NOT_OWNER_ACCEPTANCE",
+      "priorAcceptanceRecordsSha256": "3f212e89885646861ca9b62751f443be83e7c3066d1ec5401c721059dcc5949d",
+      "originalBatchPreserved": true
+    }
   }
 }

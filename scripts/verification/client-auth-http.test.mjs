@@ -9,6 +9,7 @@ import { readDatabaseEnvironment, repositoryRoot, withDatabase } from "../databa
 import { assertPortAvailable } from "../port-availability.mjs";
 import { applicationSessions, setTaskDatabaseConnections } from "./readiness-support.mjs";
 import { clientEnvironment, clientKeys, clientTask, prepareClientFixture } from "./client-auth-fixture.mjs";
+import environment from "../runtime-environment.cjs";
 
 test("real customer login, persisted sessions, project isolation and fail-closed authentication", { timeout: 55000 }, async t => {
   await assertPortAvailable(3656);
@@ -162,11 +163,34 @@ test("real customer login, persisted sessions, project isolation and fail-closed
       assert.equal((await me(200, header.split(";")[0])).data.data.id, account.id); await close();
       save("namespace", { oldCookieRejected: true, renamedOldTokenRejected: true, newScopedLogin: 200, productionSecureHeader: true, productionDeploymentOrBrowserTls: false });
     });
-    await t.test("client-only host needs no admin key and safely rejects invalid requests; disabled client has no endpoints", async () => {
+    await t.test("client-only host needs no admin key and safely rejects invalid requests", async () => {
       await start({ ...values, AUTH_ENABLED: "false", JWT_SECRET: "" });
       const response = await login(); await me(200, response.response.headers.get("set-cookie").split(";")[0]); await request("auth/me", 404); await login(401, "other-missing@example.test"); await close();
-      await start({ ...values, CLIENT_AUTH_ENABLED: "false", CLIENT_JWT_SECRET: "", CLIENT_AUTH_RATE_LIMIT_SECRET: "" });
-      await request("client/auth/me", 404); await request("client/auth/login", 404, { method: "POST", body: {} }); await request("health", 200); await close();
+    });
+    await t.test("admin-only host needs no client keys, preserves admin login/me and omits client authentication and directory routes", async () => {
+      const adminPassword = JSON.parse(readFileSync(fixture.seed.credentials.file)).password; secrets.push(adminPassword);
+      for (const secretValue of [undefined, ""]) {
+        const adminOnly = { ...values, AUTH_ENABLED: "true", CLIENT_AUTH_ENABLED: "false" };
+        const clientSecretNames = ["CLIENT_JWT_SECRET", "CLIENT_AUTH_RATE_LIMIT_SECRET", "CLIENT_AUTH_TOKEN_SECRET"];
+        for (const key of clientSecretNames) {
+          if (secretValue === undefined) delete adminOnly[key]; else adminOnly[key] = secretValue;
+        }
+        const effective = environment.readApplicationEnvironment(adminOnly);
+        for (const key of clientSecretNames) assert.ok(effective[key] === secretValue, key + " must remain absent/empty without environment-file fallback");
+        await start(adminOnly);
+        const admin = await request("auth/login", 200, { method: "POST", body: { username: "aij-admin", password: adminPassword } });
+        const adminToken = admin.data.data.accessToken; assert.ok(typeof adminToken === "string" && adminToken.length > 0); secrets.push(adminToken);
+        const headers = { authorization: "Bearer " + adminToken };
+        assert.deepEqual((await request("auth/me", 200, { headers })).data.data, admin.data.data.user);
+        await request("client/auth/me", 404); await request("client/auth/login", 404, { method: "POST", body: {} });
+        await request("admin/clients", 404, { headers });
+        await request("admin/clients/" + account.id + "/sessions", 404, { headers });
+        await request("admin/clients/" + account.id + "/consents", 404, { headers });
+        await request("admin/clients/" + account.id + "/sessions/" + claims.sessionId + "/revoke", 404, { method: "POST", body: { currentPassword: adminPassword }, headers });
+        await request("ready", 200); await request("health", 200); await close();
+        assert.deepEqual(await applicationSessions(lease.id, clientTask), []);
+      }
+      save("admin-only", { clientKeysMissingAndEmpty: true, adminLogin: 200, adminMe: 200, clientLogin: 404, clientMe: 404, adminClientDirectory: 404, poolsClosed: true });
     });
     await t.test("missing migrations fail readiness/login/me without fallback and closing leaves zero pools", async () => {
       empty = await createAcceptance("test", clientTask); await start(clientEnvironment(empty.id));

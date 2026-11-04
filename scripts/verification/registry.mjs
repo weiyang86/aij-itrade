@@ -5571,3 +5571,15 @@ taskRegistry['AF-129'] = {
   {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-129-candidate.md'],verification:['No whitespace errors in tracked card differences; new files additionally checked before exact staging'],effects:artifactOnly}
  ]
 };
+
+taskRegistry['AF-133'] = {
+ title: '修复管理员宿主对客户认证的隐式依赖',
+ prerequisites: taskRegistry['AF-029'].prerequisites,
+ steps: [
+  {...taskRegistry['AF-029'].steps.find(x=>x.id==='api-build'),files:['apps/api/src/app.module.ts','apps/api/src/admin-clients/admin-client-directory.module.ts','apps/api/src/client-auth/client-auth.module.ts'],verification:['Build the actual host composition; administrator directory requires both authentication capabilities, without default client secrets']},
+  {...taskRegistry['AF-029'].steps.find(x=>x.id==='client-auth-http'),files:['apps/api/src/app.module.ts','scripts/verification/client-auth-http.test.mjs','scripts/verification/client-auth-fixture.mjs'],verification:['Real protected fresh AF-025-A regression databases: admin-only with all three client keys absent and empty starts; admin login/me and readiness succeed; client endpoints and four admin-client routes return 404. Keep client-only, enabled, isolation, rejection, audit, transaction and shutdown paths.']},
+  taskRegistry['AF-029'].steps.find(x=>x.id==='client-configuration-regression'),
+  {id:'assembly-lint',kind:'check',command:['pnpm','exec','eslint','apps/api/src/app.module.ts','scripts/verification/client-auth-http.test.mjs','scripts/verification/registry.mjs','--max-warnings=0'],files:['apps/api/src/app.module.ts','scripts/verification/client-auth-http.test.mjs','scripts/verification/registry.mjs'],verification:['Lint only the composition fix, substantive HTTP regression and registration'],effects:artifactOnly},
+  {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-133.md','docs/execution/AF-133-candidate.md'],verification:['Whitespace check; inherited AF-132 differences must remain unstaged during this card closeout'],effects:artifactOnly}
+ ]
+};
