@@ -20,10 +20,11 @@ test('general Agents text/image, existing Trace/budget/files and own-member isol
    await f.request('GET','client/ai/agents',{workspaceId:opt.workspaceId,status:401});
    const body={idempotencyKey:'origin-denied',input:{selfType:'ENFP',buddyType:'INTJ'}};
    await f.request('POST','client/ai/agents/buddy-advice/runs',{...opt,body,origin:'https://foreign.invalid',status:403});
+   process.env.AI_CENTER_CLIENT_EXECUTION_ENABLED='true';
    await submit('invalid-input','buddy-advice',{selfType:'ENFP',buddyType:'INTJ',provider:'forged'},400);
    assert.equal((await f.request('GET','client/ai/agents',opt)).data.length,2);
   });
-  process.env.AI_CENTER_LIVE_ENABLED='true';catalog=structuredClone(catalog);for(const p of catalog.providers)p.liveEnabled=true;version=(await ai.save(catalog,version)).data.version;
+  process.env.AI_CENTER_LIVE_ENABLED='true';process.env.AI_CENTER_CLIENT_EXECUTION_ENABLED='true';catalog=structuredClone(catalog);for(const p of catalog.providers)p.liveEnabled=true;version=(await ai.save(catalog,version)).data.version;
   server=createServer(async(req,res)=>{
    calls++;assert.equal(req.headers.authorization,'Bearer '+ai.credential);let raw='';for await(const b of req)raw+=b;const body=JSON.parse(raw);
    res.setHeader('content-type','application/json');

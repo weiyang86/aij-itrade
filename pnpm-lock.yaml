@@ -93,6 +93,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@aij/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@aij/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk

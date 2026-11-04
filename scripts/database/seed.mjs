@@ -32,7 +32,7 @@ const reject = (code, message) => { throw new SeedError(code, message); };
 export function seedArguments(args) {
   if (args.filter(a => a === "--").length > 1) reject("ARGUMENTS", "Only one optional -- separator is allowed");
   const [mode, ...flags] = args.filter(a => a !== "--"); profile(mode);
-  let acceptanceId, generateCredentials = false, adminUsers = false, rbacManagement = false, menuManagement = false, dictionaries = false, configuration = false, secrets = false, auditLogs = false, fileManagement = false, runtimeManagement = false, pluginManagement = false, integrationManagement = false, clientManagement = false, clientSessionManagement = false, paymentManagement = false;
+  let acceptanceId, generateCredentials = false, adminUsers = false, rbacManagement = false, menuManagement = false, dictionaries = false, configuration = false, secrets = false, auditLogs = false, fileManagement = false, runtimeManagement = false, pluginManagement = false, integrationManagement = false, clientManagement = false, clientSessionManagement = false, paymentManagement = false, aiCenter = false;
   for (let i = 0; i < flags.length; i++) {
     if (flags[i] === "--acceptance" && acceptanceId === undefined && /^[a-f0-9]{16}$/.test(flags[i + 1] || "")) acceptanceId = flags[++i];
     else if (flags[i] === "--generate-credentials" && !generateCredentials) generateCredentials = true;
@@ -42,6 +42,7 @@ export function seedArguments(args) {
     else if (flags[i] === "--dictionaries" && !dictionaries) dictionaries = true;
     else if (flags[i] === "--audit-logs" && !auditLogs) auditLogs = true;
     else if (flags[i] === "--files" && !fileManagement) fileManagement = true;
+    else if (flags[i] === "--ai-center" && !aiCenter) aiCenter = true;
     else if (flags[i] === "--runtime" && !runtimeManagement) runtimeManagement = true;
     else if (flags[i] === "--plugin-management" && !pluginManagement) pluginManagement = true;
     else if (flags[i] === "--integration-management" && !integrationManagement) integrationManagement = true;
@@ -50,9 +51,9 @@ export function seedArguments(args) {
     else if (flags[i] === "--payment-management" && !paymentManagement) paymentManagement = true;
     else if (flags[i] === "--secrets" && !secrets) secrets = true;
     else if (flags[i] === "--configuration" && !configuration) configuration = true;
-    else reject("ARGUMENTS", "Usage: db:seed -- dev|test [--acceptance ID] [--generate-credentials] [--admin-users] [--rbac-management] [--menus] [--dictionaries] [--configuration] [--secrets] [--audit-logs] [--files] [--runtime] [--plugin-management] [--integration-management] [--client-management] [--client-session-management] [--payment-management]");
+    else reject("ARGUMENTS", "Usage: db:seed -- dev|test [--acceptance ID] [--generate-credentials] [--admin-users] [--rbac-management] [--menus] [--dictionaries] [--configuration] [--secrets] [--audit-logs] [--files] [--runtime] [--plugin-management] [--integration-management] [--client-management] [--client-session-management] [--payment-management] [--ai-center]");
   }
-  return { mode, acceptanceId, generateCredentials, ...(adminUsers ? { adminUsers: true } : {}), ...(rbacManagement ? { rbacManagement: true } : {}), ...(menuManagement ? { menuManagement: true } : {}), ...(dictionaries ? { dictionaries: true } : {}), ...(configuration ? { configuration: true } : {}), ...(secrets ? { secrets: true } : {}), ...(auditLogs ? { auditLogs: true } : {}), ...(fileManagement ? { fileManagement: true } : {}), ...(runtimeManagement ? { runtimeManagement: true } : {}), ...(pluginManagement ? { pluginManagement: true } : {}), ...(integrationManagement ? { integrationManagement: true } : {}), ...(clientManagement ? { clientManagement: true } : {}), ...(clientSessionManagement ? { clientSessionManagement: true } : {}), ...(paymentManagement ? { paymentManagement: true } : {}) };
+  return { mode, acceptanceId, generateCredentials, ...(aiCenter ? { aiCenter: true } : {}), ...(adminUsers ? { adminUsers: true } : {}), ...(rbacManagement ? { rbacManagement: true } : {}), ...(menuManagement ? { menuManagement: true } : {}), ...(dictionaries ? { dictionaries: true } : {}), ...(configuration ? { configuration: true } : {}), ...(secrets ? { secrets: true } : {}), ...(auditLogs ? { auditLogs: true } : {}), ...(fileManagement ? { fileManagement: true } : {}), ...(runtimeManagement ? { runtimeManagement: true } : {}), ...(pluginManagement ? { pluginManagement: true } : {}), ...(integrationManagement ? { integrationManagement: true } : {}), ...(clientManagement ? { clientManagement: true } : {}), ...(clientSessionManagement ? { clientSessionManagement: true } : {}), ...(paymentManagement ? { paymentManagement: true } : {}) };
 }
 
 export function validateInitialPassword(value) {
@@ -132,7 +133,8 @@ async function registerDefinition(client, definition) {
   if (current.resource_type !== "api" || current.module !== "core" || current.action !== definition.action || current.api_path !== definition.path) reject("PERMISSION_NAMESPACE_OCCUPIED", "Management permission namespace is occupied; no overwrite");
   return { code: definition.code, created: inserted.rowCount === 1, grantsReconciled: false };
 }
-export async function seedDatabase({ mode, acceptanceId, generateCredentials = false, adminUsers = false, rbacManagement = false, menuManagement = false, dictionaries = false, configuration = false, secrets = false, auditLogs = false, fileManagement = false, runtimeManagement = false, pluginManagement = false, integrationManagement = false, clientManagement = false, clientSessionManagement = false, paymentManagement = false }, input = process.env) {
+export async function seedDatabase({ mode, acceptanceId, generateCredentials = false, adminUsers = false, rbacManagement = false, menuManagement = false, dictionaries = false, configuration = false, secrets = false, auditLogs = false, fileManagement = false, runtimeManagement = false, pluginManagement = false, integrationManagement = false, clientManagement = false, clientSessionManagement = false, paymentManagement = false, aiCenter = false }, input = process.env) {
+  if (aiCenter) { configuration = true; secrets = true; runtimeManagement = true; }
   profile(mode);
   const values = readDatabaseEnvironment(mode, input, acceptanceId);
   const target = resolveDatabaseTarget(mode, values, acceptanceId);
@@ -160,11 +162,21 @@ export async function seedDatabase({ mode, acceptanceId, generateCredentials = f
       const clientSessions = clientSessionManagement ? await registerDefinition(client, clientDirectoryPolicy.CLIENT_SESSION_REVOKE_DEFINITION) : undefined;
       const paymentAdmin = paymentManagement ? await Promise.all(paymentAdminPolicy.PAYMENT_ADMIN_DEFINITIONS.map(definition => registerDefinition(client, definition))) : undefined;
       const config = configuration ? await registerDefinition(client, configurationPolicy.CONFIGURATION_DEFINITION) : undefined;
+      const aiMenus = [];
+      if (aiCenter) for (const [path, title, permission, order] of [
+        ["/auth/ai/center", "AI 中心", configurationPolicy.CONFIGURATION_PERMISSION, 60],
+        ["/auth/ai/usage", "AI 用量与预算", runtimePolicy.RUNTIME_READ_PERMISSION, 61]
+      ]) {
+        const existing = (await client.query("SELECT plugin_code,permission_code FROM public.sys_menu WHERE path=$1", [path])).rows[0];
+        if (existing && (existing.plugin_code !== "aij-ai" || existing.permission_code !== permission)) reject("MENU_NAMESPACE_OCCUPIED", "AI center menu namespace occupied; no overwrite");
+        const inserted = await client.query("INSERT INTO public.sys_menu (id,title,path,type,permission_code,plugin_code,sort_order,updated_at) VALUES ($1,$2,$3,'menu',$4,'aij-ai',$5,CURRENT_TIMESTAMP) ON CONFLICT (path) DO NOTHING RETURNING id", [randomUUID(),title,path,permission,order]);
+        aiMenus.push({path,created:inserted.rowCount===1});
+      }
       const admin = await createAdmin(client, request, mode, target);
       await client.query("COMMIT");
       return { status: "SEEDED", target: checkedTarget, identity, ...project, username: seedIdentity.username, admin,
         credentials: { source: request.source, file: request.path, scope: "initial-only; existing passwords and role assignments are preserved" },
-        menusCreated: 0, permission: "bootstrap marker; route authorization requires explicit server declarations", ...(capability ? { adminUsers: capability } : {}), ...(rbacManagement ? { rbacManagement: rbac } : {}), ...(menu ? { menuManagement: menu } : {}), ...(dictionaries ? { dictionaries: dictionary } : {}), ...(config ? { configuration: config } : {}), ...(secret ? { secrets: secret } : {}), ...(audit ? { auditLogs: audit } : {}), ...(files ? { files } : {}), ...(runtime ? { runtime } : {}), ...(plugins ? { pluginManagement: plugins } : {}), ...(integrations ? { integrationManagement: integrations } : {}), ...(clientDirectory ? { clientDirectory } : {}), ...(clientSessions ? { clientSessions } : {}), ...(paymentAdmin ? { paymentManagement: paymentAdmin } : {}) };
+        menusCreated: aiMenus.filter(m => m.created).length, ...(aiCenter ? { aiCenter: { menus: aiMenus, grantsReconciled: false, pluginEnabled: false } } : {}), permission: "bootstrap marker; route authorization requires explicit server declarations", ...(capability ? { adminUsers: capability } : {}), ...(rbacManagement ? { rbacManagement: rbac } : {}), ...(menu ? { menuManagement: menu } : {}), ...(dictionaries ? { dictionaries: dictionary } : {}), ...(config ? { configuration: config } : {}), ...(secret ? { secrets: secret } : {}), ...(audit ? { auditLogs: audit } : {}), ...(files ? { files } : {}), ...(runtime ? { runtime } : {}), ...(plugins ? { pluginManagement: plugins } : {}), ...(integrations ? { integrationManagement: integrations } : {}), ...(clientDirectory ? { clientDirectory } : {}), ...(clientSessions ? { clientSessions } : {}), ...(paymentAdmin ? { paymentManagement: paymentAdmin } : {}) };
     } catch (error) { await client.query("ROLLBACK"); throw error; }
   }, { acceptanceId });
 }

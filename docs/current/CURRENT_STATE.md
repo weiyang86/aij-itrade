@@ -1,3 +1,11 @@
+## 2026-11-04 MBTI 通用 AI 支撑交付
+
+本批 AF-121..124 增加多厂商/模型、Agent 与提示词 Skill 绑定、通用文本/生图 Run、用量与月预算、后台配置及 SDK。当前仍为模块化单体 Alpha，可开展 MBTI 开发与隔离联调；真实厂商模型、商户支付和 MBTI 订单/权益尚需接入。直接客户 AI 执行默认关闭，付费项目应在业务服务检查权益后调用导出的通用服务。
+
+[统一 Review](../review/MBTI_AI_FOUNDATION_REVIEW_20261104.md) · [接入与能力边界](../development/AI_CENTER_MBTI_INTEGRATION.md) · [本批计划](../planning/MBTI_AI_DELIVERY_20261104.md)。当前代码验证/页面检查以 AF-124 执行记录为准；下方历史阶段快照保留，不代表本批现状。
+
+---
+
 ## 2026-11-04 最新交付入口
 
 AF-116～AF-120 五节点已完成代码验证，按节点提交推送，等待负责人一次性统一 review。[统一汇报材料](../review/REMAINING_DELIVERY_REVIEW_20261104.md)包含成果、验证、提交索引和外部待决项。预算门禁、DeepSeek适配、独立评测留存、文本文件导入和集成收尾已实现；真实DeepSeek调用未执行，仍保持先前上游确认及本机配置门禁。下方历史HEAD、未提交记录和估时不代表当前状态。

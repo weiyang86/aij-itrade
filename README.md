@@ -1,6 +1,12 @@
+## 2026-11-04 MBTI 通用 AI 中心
+
+[本批统一 Review](docs/review/MBTI_AI_FOUNDATION_REVIEW_20261104.md) · [AI 配置与 MBTI 接入](docs/development/AI_CENTER_MBTI_INTEGRATION.md)。多厂商/模型、Agent/Skill、文本/生图、用量预算与 AntD 后台已纳入本批 dev 交付。真实商户支付、业务订单/权益及目标模型上线验收仍待完成。
+
+---
+
 ## 2026-11-04 架构阶段评估
 
-[全仓架构与阶段分析](docs/review/AIJ_FOUNDATION_ARCHITECTURE_ASSESSMENT_20261104.md) · [优化任务清单](docs/planning/AIJ_FOUNDATION_OPTIMIZATION_BACKLOG_20261104.md)。当前建议定位为模块化单体 Alpha / 可运行参考实现；优化提案未启动，详见报告的实测问题与阶段路线。
+[全仓架构与阶段分析](docs/review/AIJ_FOUNDATION_ARCHITECTURE_ASSESSMENT_20261104.md) · [优化任务清单](docs/planning/AIJ_FOUNDATION_OPTIMIZATION_BACKLOG_20261104.md)。当前建议定位为模块化单体 Alpha / 可运行参考实现；该评估对应 d8847d2 基线；MBTI 通用 AI 首批优化见上方最新交付，其余提案仍为计划。
 
 ---
 

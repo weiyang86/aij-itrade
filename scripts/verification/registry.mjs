@@ -5510,3 +5510,16 @@ taskRegistry['AF-123']={
   ...taskRegistry['AF-121'].steps.filter(x=>['repository-lint','workspace-typecheck','diff-check'].includes(x.id))
  ]
 };
+
+taskRegistry['AF-124']={
+ title:'AI 中心后台与 MBTI 接入统一交付',prerequisites:taskRegistry['AF-116'].prerequisites,
+ steps:[
+  ...taskRegistry['AF-123'].steps.filter(x=>['prisma-validate','prisma-generate','api-build'].includes(x.id)),
+  {id:'sdk-build',kind:'check',command:['pnpm','--filter','@aij/sdk','build'],files:['packages/sdk/src/index.ts','packages/contracts/src/index.ts'],verification:['Build typed Agent list/submit/read SDK consumed below'],effects:artifactOnly},
+  taskRegistry['AF-120'].steps.find(x=>x.id==='repository-default-tests'),
+  ...['ai-runtime-fencing','ai-center-configuration','ai-center-runs','ai-center-delivery','remaining-delivery.integration','g19-question-retention-http-db'].map(name=>({id:'regression-'+name.replaceAll('.','-'),kind:'node-test',timeoutMs:600000,command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/verification/'+name+'.test.mjs'],testFiles:['scripts/verification/'+name+'.test.mjs'],files:['scripts/verification/'+name+'.test.mjs','apps/api/src/plugins/aij-ai/ai-runtime.module.ts'],verification:['Sequential isolated PostgreSQL/HTTP regression: generic AI and prior knowledge/retention; SDK/menu/privacy and default-deny paid path'],effects:{...databaseEffects,services:['owned PostgreSQL:55433','owned loopback API/upstream:port0']}})),
+  taskRegistry['AF-120'].steps.find(x=>x.id==='packed-sdk-consumer'),
+  {id:'web-build',kind:'check',timeoutMs:600000,command:[process.execPath,'scripts/verification/web-build-isolated.mjs','AF-124'],files:['apps/web/app/components/admin-ai-center.tsx','apps/web/app/components/admin-ai-usage.tsx','apps/web/app/auth/ai/center/page.tsx','apps/web/app/auth/ai/usage/page.tsx'],verification:['Production Next build for AI configuration and usage pages, same-origin isolated acceptance API'],effects:{...artifactOnly,writes:['apps/web/.next-af124/']}},
+  ...taskRegistry['AF-121'].steps.filter(x=>['repository-lint','workspace-typecheck','diff-check'].includes(x.id))
+ ]
+};

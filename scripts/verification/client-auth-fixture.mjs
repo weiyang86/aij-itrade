@@ -40,9 +40,9 @@ export function clientEnvironment(id, task = clientTask) {
   return { ...authEnvironment(id, keys.secret, task), CLIENT_AUTH_ENABLED: "true", CLIENT_JWT_SECRET: client.value.CLIENT_JWT_SECRET,
     CLIENT_AUTH_RATE_LIMIT_SECRET: client.value.CLIENT_AUTH_RATE_LIMIT_SECRET, CLIENT_AUTH_TOKEN_SECRET: client.value.CLIENT_AUTH_TOKEN_SECRET };
 }
-export async function prepareClientFixture(id, task = clientTask, { fileManagement = false, menuManagement = false, configuration = false, secrets = false, runtimeManagement = false } = {}) {
+export async function prepareClientFixture(id, task = clientTask, { fileManagement = false, menuManagement = false, configuration = false, secrets = false, runtimeManagement = false, aiCenter = false } = {}) {
   const lease = acceptanceRecord("test", id); assert.ok(clientFixtureTasks.includes(task)); assert.equal(lease.task, task);
-  const seed = await seedDatabase({ mode: "test", acceptanceId: id, generateCredentials: true, auditLogs: true, fileManagement, menuManagement, configuration, secrets, runtimeManagement,
+  const seed = await seedDatabase({ mode: "test", acceptanceId: id, generateCredentials: true, auditLogs: true, fileManagement, menuManagement, configuration, secrets, runtimeManagement, aiCenter,
     ...(task === "AF-089" ? { clientManagement: true, clientSessionManagement: true } : {}) });
   const prefix = task.toLowerCase().replaceAll("-", "");
   const credential = localJson(id, "client-accounts.json", () => ({ accounts: ["member", "other"].map(name => ({ id: randomUUID(), email: prefix + "-" + name + "@example.test", username: prefix + "-" + name, password: "C9-" + randomBytes(24).toString("hex") })) }), task);

@@ -1,4 +1,4 @@
-import { Body, Controller, ForbiddenException, Get, Header, HttpCode, Param, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Header, HttpCode, Param, Post, Req, Res, ServiceUnavailableException, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { ServerResponse } from 'node:http';
 import type { ClientRequest } from '../../client-auth/client-auth.security';
@@ -29,7 +29,7 @@ export class AiCenterClientController {
     body: unknown, 
     @Req()
     r: ClientRequest) { if (r.headers.origin !== this.config.getOrThrow('webUrl') || r.headers['sec-fetch-site'] === 'cross-site')
-        throw new ForbiddenException('Invalid request origin'); const c = this.context(r); return this.runs.submit(c.memberId, c.workspaceId, code, body, r.correlationId); }
+        throw new ForbiddenException('Invalid request origin'); if (this.config.get<string>("AI_CENTER_CLIENT_EXECUTION_ENABLED") !== "true") throw new ServiceUnavailableException("Direct client AI execution is disabled"); const c = this.context(r); return this.runs.submit(c.memberId, c.workspaceId, code, body, r.correlationId); }
     @Get('runs/:id')
     @RequireClientWorkspacePermissions(P.aiRead)
     @Header('Cache-Control', 'private, no-store')

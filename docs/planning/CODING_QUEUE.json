@@ -11874,7 +11874,7 @@
     "source": "负责人要求快速优化通用 AI 中心并在 dev 开发；此前逐节点提交推送、统一 review 指令继续适用",
     "writer": "Codex",
     "baseline": "d8847d2fa6a7f87f657387b497891f5103914dc8",
-    "status": "IN_PROGRESS",
+    "status": "CODE_VERIFIED_OWNER_REVIEW_PENDING",
     "ownerAcceptance": "PENDING",
     "externalCallsPerformed": false,
     "nodes": [
@@ -11908,17 +11908,23 @@
           "AF-122"
         ],
         "estimateHours": 3,
-        "report": ".artifacts/verification/AF-123/run-3Zt9FO/report.json"
+        "report": ".artifacts/verification/AF-123/run-3Zt9FO/report.json",
+        "commit": "24826458eb582ef551cdbd4ad5d18296178edd2a",
+        "gitCloseout": "PUSHED_REMOTE_READBACK_MATCHED"
       },
       {
         "taskId": "AF-124",
         "title": "AI 中心后台与 MBTI 接入统一交付",
-        "status": "PLANNED",
+        "status": "CODE_VERIFIED",
         "dependsOn": [
           "AF-123"
         ],
-        "estimateHours": 3
+        "estimateHours": 3,
+        "report": ".artifacts/verification/AF-124/run-Iz7Mfi/report.json",
+        "gitCloseoutEvidence": ".artifacts/mbti-ai-20261104/git-closeout.json"
       }
-    ]
+    ],
+    "finalReview": "docs/review/MBTI_AI_FOUNDATION_REVIEW_20261104.md",
+    "ownerAcceptanceRecordsUnchanged": true
   }
 }

@@ -135,6 +135,9 @@ test("AF-115 enforces seven-day expiry through real HTTP and idempotent AsyncRun
     baseUrl = `http://127.0.0.1:${address.port}`;
     t.diagnostic(`AF-115 real API loopback=${baseUrl}`);
     prisma = app.get(PrismaService);
+    // Route reads now require the real persisted installation, not only startup loading.
+    const aiProject = await prisma.projectProfile.findFirstOrThrow({where:{code:'aij-foundation-test'}});
+    await prisma.pluginInstallation.upsert({where:{projectId_pluginCode:{projectId:aiProject.id,pluginCode:'aij-ai'}},create:{projectId:aiProject.id,pluginCode:'aij-ai',version:'0.1.0',owner:'@aij/api',status:'enabled',installedAt:new Date(),enabledAt:new Date()},update:{status:'enabled'}});
     alphaCookie = await login(accounts[0]);
     betaCookie = await login(accounts[1]);
     alpha = await createWorkspace(alphaCookie, "af115-alpha-workspace", "AF-115 Synthetic Alpha");

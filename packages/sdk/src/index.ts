@@ -48,3 +48,13 @@ export function clientRequestMessage(error: unknown): string {
   if (status === 409) return "操作与当前成员或角色状态冲突，请刷新后重试。";
   return "暂时无法连接服务，请稍后重试。";
 }
+
+export type AiAgentSummary = { code: string; name: string; revision: number; inputFields: string[]; outputFormat: 'text' | 'json'; capability: 'text' | 'image'; maximumEstimatedCostNanos: string };
+export function createAiClient(api: ClientApi) {
+  return {
+    listAgents: (workspaceId: string) => api<AiAgentSummary[]>('/client/ai/agents', { workspaceId }),
+    submit: (workspaceId: string, agentCode: string, input: Record<string, string>, idempotencyKey: string) => api<import('@aij/contracts').AiAgentRunResult>('/client/ai/agents/' + encodeURIComponent(agentCode) + '/runs', { method: 'POST', workspaceId, body: JSON.stringify({ input, idempotencyKey }) }),
+    read: (workspaceId: string, id: string) => api<import('@aij/contracts').AiAgentRunResult>('/client/ai/runs/' + encodeURIComponent(id), { workspaceId }),
+    imagePath: (id: string) => '/client/ai/runs/' + encodeURIComponent(id) + '/image'
+  };
+}

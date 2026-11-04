@@ -52,6 +52,6 @@ import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offl
     { provide: AiBudgetAdmissionPort, useFactory: (config: ConfigService, budget: AiEvaluationBudgetService) => offlineKnowledgeTestMode(config)
       ? new OfflineKnowledgeTestBudgetAdmission() : budget, inject: [ConfigService, AiEvaluationBudgetService] }
   ],
-  exports: [AiModelExecutionService, AiKnowledgeService, AiProviderRegistry, AiProviderConfigurationPort, AiCapabilityPolicyPort, AiBudgetAdmissionPort]
+  exports: [AiCenterRunService, AiModelExecutionService, AiKnowledgeService, AiProviderRegistry, AiProviderConfigurationPort, AiCapabilityPolicyPort, AiBudgetAdmissionPort]
 })
 export class AiRuntimeModule {}
