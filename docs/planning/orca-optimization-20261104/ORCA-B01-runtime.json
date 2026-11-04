@@ -1,0 +1,80 @@
+{
+  "batch": "ORCA-B01",
+  "runId": "run_ffaba3dac618",
+  "startedAt": "2026-11-04T02:10:27.307940+00:00",
+  "baseline": "8546cbc3ff44e91aeb020d0566cd972759c3cbf3",
+  "budgetHours": 12,
+  "ownerAcceptance": "PENDING",
+  "cards": [
+    {
+      "alias": "ORCH-GOV-01",
+      "formalTaskId": "AF-125",
+      "title": "建立 Orca 并行写入与单点集成约束",
+      "hours": 2,
+      "candidateTaskId": "task_058aefe2be31",
+      "integrationTaskId": "task_04c12ee99f6d",
+      "integrationDeps": [],
+      "writer": "coordinator",
+      "status": "REGISTERED",
+      "dispatchId": null,
+      "worktree": null,
+      "baselineSha": "8546cbc3ff44e91aeb020d0566cd972759c3cbf3",
+      "candidateSha": null,
+      "devSha": null
+    },
+    {
+      "alias": "ORCH-DELTA-01",
+      "formalTaskId": "AF-126",
+      "title": "复核既有可靠性修复与剩余差量",
+      "hours": 3,
+      "candidateTaskId": "task_618edafa8803",
+      "integrationTaskId": "task_bf3de27a4a10",
+      "integrationDeps": [
+        "task_04c12ee99f6d"
+      ],
+      "writer": "worker-R",
+      "status": "REGISTERED",
+      "dispatchId": null,
+      "worktree": null,
+      "baselineSha": null,
+      "candidateSha": null,
+      "devSha": null
+    },
+    {
+      "alias": "ORCH-GEN-01",
+      "formalTaskId": "AF-127",
+      "title": "新增 base 与 ai-standard 配置契约",
+      "hours": 4,
+      "candidateTaskId": "task_ab35ea51e26c",
+      "integrationTaskId": "task_fd7c0ba30304",
+      "integrationDeps": [
+        "task_04c12ee99f6d"
+      ],
+      "writer": "worker-P",
+      "status": "REGISTERED",
+      "dispatchId": null,
+      "worktree": null,
+      "baselineSha": null,
+      "candidateSha": null,
+      "devSha": null
+    },
+    {
+      "alias": "ORCH-CI-01",
+      "formalTaskId": "AF-128",
+      "title": "建立不依赖历史报告的产品验证入口",
+      "hours": 3,
+      "candidateTaskId": "task_7d01d561524b",
+      "integrationTaskId": "task_ed6efc3c4580",
+      "integrationDeps": [
+        "task_04c12ee99f6d"
+      ],
+      "writer": "worker-Q",
+      "status": "REGISTERED",
+      "dispatchId": null,
+      "worktree": null,
+      "baselineSha": null,
+      "candidateSha": null,
+      "devSha": null
+    }
+  ]
+}

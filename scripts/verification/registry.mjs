@@ -5523,3 +5523,13 @@ taskRegistry['AF-124']={
   ...taskRegistry['AF-121'].steps.filter(x=>['repository-lint','workspace-typecheck','diff-check'].includes(x.id))
  ]
 };
+
+taskRegistry['AF-125'] = {
+ title: '建立 Orca 并行写入与单点集成约束',
+ prerequisites: [{ id: 'registered-plan-and-runtime', command: [process.execPath, '--check', 'scripts/verification/orca-governance.check.mjs'], files: ['AGENTS.md', 'docs/planning/AIJ_FOUNDATION_ORCA_ORCHESTRATION_20261104.json', 'docs/planning/orca-optimization-20261104/ORCA-B01-runtime.json'], verification: ['Governance-only card; real Run/Task IDs and approved plan exist'], effects: artifactOnly }],
+ steps: [
+  { id: 'governance-contract', kind: 'check', command: [process.execPath, 'scripts/verification/orca-governance.check.mjs'], files: ['scripts/verification/orca-governance.check.mjs', 'docs/planning/orca-optimization-20261104/coordination-policy.md', 'docs/planning/CODING_QUEUE.json'], verification: ['Validate titles, budget, integration dependencies, registered worktree authorization and resource limits without product claims'], effects: artifactOnly },
+  { id: 'governance-lint', kind: 'check', command: ['pnpm', 'exec', 'eslint', 'scripts/verification/orca-governance.check.mjs', 'scripts/verification/registry.mjs', '--max-warnings=0'], files: ['scripts/verification/registry.mjs'], verification: ['Lint coordinator governance checker and registry'], effects: artifactOnly },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['AGENTS.md'], verification: ['No whitespace errors in card differences'], effects: artifactOnly }
+ ]
+};

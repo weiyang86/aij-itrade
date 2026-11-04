@@ -688,7 +688,7 @@
     "PARTIALLY_ACCEPTED"
   ],
   "nextAfterAuthorizedBatches": "G19-08/AF-115 is the only currently authorized card; NEXT-19A/B owner checks remain pending. Stop after this card; no subsequent G19 work authorized.",
-  "status": "REMAINING_DELIVERY_CODE_VERIFIED_OWNER_REVIEW_PENDING",
+  "status": "ORCA_B01_IN_PROGRESS_OWNER_CHECK_PENDING",
   "activeRun": {
     "batch": "REMAINING-20261104",
     "authorizedCards": [
@@ -11145,6 +11145,45 @@
       "baselineHead": "b1e0ad877537cf2a09e9046452299f6d51209b68",
       "report": ".artifacts/verification/AF-120/run-WOnxza/report.json",
       "gitCloseout": "CONTAINING_DELIVERY_COMMIT; REMOTE_READBACK_RECEIPT_IS_LOCAL_ARTIFACT"
+    },
+    {
+      "formalTaskId": "AF-125",
+      "alias": "ORCH-GOV-01",
+      "title": "建立 Orca 并行写入与单点集成约束",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "baselineHead": "8546cbc3ff44e91aeb020d0566cd972759c3cbf3",
+      "batch": "ORCA-B01",
+      "report": ".artifacts/verification/AF-125/run-ASKbjU/report.json",
+      "gitCloseout": "CARD_COMMIT_AND_REMOTE_READBACK_REQUIRED",
+      "effectiveEngineeringHours": 0.27
+    },
+    {
+      "formalTaskId": "AF-126",
+      "alias": "ORCH-DELTA-01",
+      "title": "复核既有可靠性修复与剩余差量",
+      "status": "REGISTERED",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "baselineHead": null,
+      "batch": "ORCA-B01"
+    },
+    {
+      "formalTaskId": "AF-127",
+      "alias": "ORCH-GEN-01",
+      "title": "新增 base 与 ai-standard 配置契约",
+      "status": "REGISTERED",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "baselineHead": null,
+      "batch": "ORCA-B01"
+    },
+    {
+      "formalTaskId": "AF-128",
+      "alias": "ORCH-CI-01",
+      "title": "建立不依赖历史报告的产品验证入口",
+      "status": "REGISTERED",
+      "ownerAcceptance": "PENDING_UNIFIED_OWNER_CHECK",
+      "baselineHead": null,
+      "batch": "ORCA-B01"
     }
   ],
   "nextCardCandidate": null,
@@ -11926,5 +11965,179 @@
     ],
     "finalReview": "docs/review/MBTI_AI_FOUNDATION_REVIEW_20261104.md",
     "ownerAcceptanceRecordsUnchanged": true
+  },
+  "orcaBatchRun": {
+    "batch": "ORCA-B01",
+    "runId": "run_ffaba3dac618",
+    "startedAt": "2026-11-04T02:10:27.307940+00:00",
+    "baseline": "8546cbc3ff44e91aeb020d0566cd972759c3cbf3",
+    "budgetHours": 12,
+    "ownerAcceptance": "PENDING",
+    "cards": [
+      {
+        "alias": "ORCH-GOV-01",
+        "formalTaskId": "AF-125",
+        "title": "建立 Orca 并行写入与单点集成约束",
+        "hours": 2,
+        "candidateTaskId": "task_058aefe2be31",
+        "integrationTaskId": "task_04c12ee99f6d",
+        "integrationDeps": [],
+        "writer": "coordinator",
+        "status": "REGISTERED",
+        "dispatchId": null,
+        "worktree": null,
+        "baselineSha": "8546cbc3ff44e91aeb020d0566cd972759c3cbf3",
+        "candidateSha": null,
+        "devSha": null
+      },
+      {
+        "alias": "ORCH-DELTA-01",
+        "formalTaskId": "AF-126",
+        "title": "复核既有可靠性修复与剩余差量",
+        "hours": 3,
+        "candidateTaskId": "task_618edafa8803",
+        "integrationTaskId": "task_bf3de27a4a10",
+        "integrationDeps": [
+          "task_04c12ee99f6d"
+        ],
+        "writer": "worker-R",
+        "status": "REGISTERED",
+        "dispatchId": null,
+        "worktree": null,
+        "baselineSha": null,
+        "candidateSha": null,
+        "devSha": null
+      },
+      {
+        "alias": "ORCH-GEN-01",
+        "formalTaskId": "AF-127",
+        "title": "新增 base 与 ai-standard 配置契约",
+        "hours": 4,
+        "candidateTaskId": "task_ab35ea51e26c",
+        "integrationTaskId": "task_fd7c0ba30304",
+        "integrationDeps": [
+          "task_04c12ee99f6d"
+        ],
+        "writer": "worker-P",
+        "status": "REGISTERED",
+        "dispatchId": null,
+        "worktree": null,
+        "baselineSha": null,
+        "candidateSha": null,
+        "devSha": null
+      },
+      {
+        "alias": "ORCH-CI-01",
+        "formalTaskId": "AF-128",
+        "title": "建立不依赖历史报告的产品验证入口",
+        "hours": 3,
+        "candidateTaskId": "task_7d01d561524b",
+        "integrationTaskId": "task_ed6efc3c4580",
+        "integrationDeps": [
+          "task_04c12ee99f6d"
+        ],
+        "writer": "worker-Q",
+        "status": "REGISTERED",
+        "dispatchId": null,
+        "worktree": null,
+        "baselineSha": null,
+        "candidateSha": null,
+        "devSha": null
+      }
+    ],
+    "status": "IN_PROGRESS",
+    "authorizationSource": "负责人2026-11-04明确批准 ORCA-B01 四卡/12有效工程小时、GOV后并行、逐卡正式验证提交推送dev、统一Review；默认模型。",
+    "ownerAcceptanceRecordsUnchanged": true,
+    "resources": {
+      "devWriter": "coordinator-only",
+      "sharedMetadataWriter": "coordinator-only",
+      "databaseAcceptanceConcurrency": 1,
+      "heavyBuildConcurrency": 1
+    },
+    "nodes": [
+      {
+        "alias": "ORCH-GOV-01",
+        "formalTaskId": "AF-125",
+        "title": "建立 Orca 并行写入与单点集成约束",
+        "hours": 2,
+        "candidateTaskId": "task_058aefe2be31",
+        "integrationTaskId": "task_04c12ee99f6d",
+        "integrationDeps": [],
+        "writer": "coordinator",
+        "status": "CODE_VERIFIED",
+        "dispatchId": null,
+        "worktree": null,
+        "baselineSha": "8546cbc3ff44e91aeb020d0566cd972759c3cbf3",
+        "candidateSha": null,
+        "devSha": null,
+        "dependsOn": [],
+        "report": ".artifacts/verification/AF-125/run-ASKbjU/report.json",
+        "gitCloseout": "CARD_COMMIT_AND_REMOTE_READBACK_REQUIRED",
+        "effectiveEngineeringHours": 0.27
+      },
+      {
+        "alias": "ORCH-DELTA-01",
+        "formalTaskId": "AF-126",
+        "title": "复核既有可靠性修复与剩余差量",
+        "hours": 3,
+        "candidateTaskId": "task_618edafa8803",
+        "integrationTaskId": "task_bf3de27a4a10",
+        "integrationDeps": [
+          "task_04c12ee99f6d"
+        ],
+        "writer": "worker-R",
+        "status": "REGISTERED",
+        "dispatchId": null,
+        "worktree": null,
+        "baselineSha": null,
+        "candidateSha": null,
+        "devSha": null,
+        "dependsOn": [
+          "AF-125"
+        ]
+      },
+      {
+        "alias": "ORCH-GEN-01",
+        "formalTaskId": "AF-127",
+        "title": "新增 base 与 ai-standard 配置契约",
+        "hours": 4,
+        "candidateTaskId": "task_ab35ea51e26c",
+        "integrationTaskId": "task_fd7c0ba30304",
+        "integrationDeps": [
+          "task_04c12ee99f6d"
+        ],
+        "writer": "worker-P",
+        "status": "REGISTERED",
+        "dispatchId": null,
+        "worktree": null,
+        "baselineSha": null,
+        "candidateSha": null,
+        "devSha": null,
+        "dependsOn": [
+          "AF-125"
+        ]
+      },
+      {
+        "alias": "ORCH-CI-01",
+        "formalTaskId": "AF-128",
+        "title": "建立不依赖历史报告的产品验证入口",
+        "hours": 3,
+        "candidateTaskId": "task_7d01d561524b",
+        "integrationTaskId": "task_ed6efc3c4580",
+        "integrationDeps": [
+          "task_04c12ee99f6d"
+        ],
+        "writer": "worker-Q",
+        "status": "REGISTERED",
+        "dispatchId": null,
+        "worktree": null,
+        "baselineSha": null,
+        "candidateSha": null,
+        "devSha": null,
+        "dependsOn": [
+          "AF-125"
+        ]
+      }
+    ]
   }
 }
