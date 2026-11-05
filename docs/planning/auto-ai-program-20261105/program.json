@@ -356,6 +356,11 @@
           "card": "AF-165",
           "scope": "Private Agent readonly safe preflight/model budget upper bound and actual configuration metadata, zero domain writes/secret resolution/upstream; API/packedSDK/PG revocation fences, no user-price or admission promise/UI",
           "report": ".artifacts/verification/AF-165/run-Gh05eu/report.json"
+        },
+        {
+          "card": "AF-170",
+          "scope": "Actual private workflow DRAFT/version API and bounded structured graph validation with immutable owned Agent pins, PG concurrency/quota/rollback/locks and installed packedSDK full CRUD/history; no visual editor/publish/execute/approval authority/trigger/restore yet",
+          "report": ".artifacts/verification/AF-170/run-6K9jBh/report.json"
         }
       ]
     },
@@ -571,6 +576,11 @@
           "card": "AF-167",
           "scope": "Explicit current owned Agent-granted personal memory in existing TEXT/JSON runtime, RAM-only body/opaque durable refs, exact revocation and after-IO checks, real PG expiry/nonce/erasure/concurrency; no automatic capture/orgsharing/new ledger",
           "report": ".artifacts/verification/AF-167/run-WMScB5/report.json"
+        },
+        {
+          "card": "AF-170",
+          "scope": "Actual private workflow DRAFT/version API and bounded structured graph validation with immutable owned Agent pins, PG concurrency/quota/rollback/locks and installed packedSDK full CRUD/history; no visual editor/publish/execute/approval authority/trigger/restore yet",
+          "report": ".artifacts/verification/AF-170/run-6K9jBh/report.json"
         }
       ]
     },
@@ -640,13 +650,27 @@
       "id": "REQ-019",
       "phase": "M4",
       "acceptanceId": "AC-019",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "verifiedSlices": [
+        {
+          "card": "AF-170",
+          "scope": "Actual private workflow DRAFT/version API and bounded structured graph validation with immutable owned Agent pins, PG concurrency/quota/rollback/locks and installed packedSDK full CRUD/history; no visual editor/publish/execute/approval authority/trigger/restore yet",
+          "report": ".artifacts/verification/AF-170/run-6K9jBh/report.json"
+        }
+      ]
     },
     {
       "id": "REQ-020",
       "phase": "M4",
       "acceptanceId": "AC-020",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "verifiedSlices": [
+        {
+          "card": "AF-170",
+          "scope": "Actual private workflow DRAFT/version API and bounded structured graph validation with immutable owned Agent pins, PG concurrency/quota/rollback/locks and installed packedSDK full CRUD/history; no visual editor/publish/execute/approval authority/trigger/restore yet",
+          "report": ".artifacts/verification/AF-170/run-6K9jBh/report.json"
+        }
+      ]
     },
     {
       "id": "REQ-021",
@@ -823,6 +847,11 @@
           "card": "AF-159",
           "scope": "Private Agent configuration API/SDK with scoped immutable Skill-version pins, CAS/quota and actual DB/compiled consumers; execution/knowledge/tools/UI/restore still pending",
           "report": ".artifacts/verification/AF-159/run-zNjJOa/report.json"
+        },
+        {
+          "card": "AF-170",
+          "scope": "Actual private workflow DRAFT/version API and bounded structured graph validation with immutable owned Agent pins, PG concurrency/quota/rollback/locks and installed packedSDK full CRUD/history; no visual editor/publish/execute/approval authority/trigger/restore yet",
+          "report": ".artifacts/verification/AF-170/run-6K9jBh/report.json"
         }
       ]
     },
@@ -2752,7 +2781,14 @@
           ],
           "spec": "docs/planning/auto-ai-program-20261105/AF-170.md",
           "candidateTaskId": "task_1cad861c45f2",
-          "integrationTaskId": "task_5943982f67fa"
+          "integrationTaskId": "task_5943982f67fa",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "e2a281b30f33990ef86e5812f66e897d16a7ffc0",
+          "bootstrapCommit": "3140596eb1f8f887dc40fc23bc3fcdd12a4facf9",
+          "dispatchId": "ctx_3488de976b9c",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W09-AF170",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "report": ".artifacts/verification/AF-170/run-6K9jBh/report.json"
         },
         {
           "id": "AF-171",

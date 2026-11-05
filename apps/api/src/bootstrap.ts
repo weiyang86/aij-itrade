@@ -1,3 +1,5 @@
+import type { ExpressAdapter } from "@nestjs/platform-express";
+import { personalWorkflowPrivateMiddleware, personalWorkflowJsonVerify } from "./plugins/aij-ai/ai-personal-workflows.controller";
 import { personalAgentRunPreviewNoStore } from "./plugins/aij-ai/ai-personal-agent-run-previews.controller";
 import { personalMemoryNoStore } from "./plugins/aij-ai/ai-personal-memories.controller";
 import "reflect-metadata";
@@ -33,10 +35,19 @@ export async function createApplication(options: { testBrowserOrigin?: string; p
   const app = await NestFactory.create(AppModule.forRoot(runtime, options.pluginCatalog), { rawBody: true });
   app.use(personalAgentRunPreviewNoStore);
   app.use("/api/client/ai/personal-memories", personalMemoryNoStore);
+  app.use(personalWorkflowPrivateMiddleware);
   if (runtime.trustProxyHops > 0) app.getHttpAdapter().getInstance().set("trust proxy", runtime.trustProxyHops);
   app.setGlobalPrefix("api");
   app.enableCors({ origin, credentials: true });
   app.use((request: IncomingMessage & { correlationId?: string }, response: ServerResponse, next: () => void) => { correlateRequest(request, response); next(); });
+  // Same JSON limit/raw-body contract as the host; verify duplicate workflow keys before parsing.
+  // Nest's rawBody option replaces a verify hook, so explicitly preserve the buffer here.
+  const workflowParserOptions = { limit: "100kb", verify(request: IncomingMessage & { rawBody?: Buffer }, response: ServerResponse, buffer: Buffer) {
+    request.rawBody = buffer;
+    personalWorkflowJsonVerify(request, response, buffer);
+  } };
+  const httpAdapter = app.getHttpAdapter() as ExpressAdapter;
+  httpAdapter.useBodyParser("json", false, workflowParserOptions);
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.useGlobalInterceptors(new TransformInterceptor());
   app.enableShutdownHooks();

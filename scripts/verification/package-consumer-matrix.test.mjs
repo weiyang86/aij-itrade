@@ -58,7 +58,7 @@ function consumerSource(kind, expectedEntries) {
   if (kind === "esm") return `import assert from "node:assert/strict";
 import { resolveCorrelationId } from "@aij/core";
 import { createSuccessEnvelope, isSuccessEnvelope } from "@aij/contracts";
-import { createClientApi, createAiRunRecoveryClient, createPersonalSkillsClient, createPersonalAgentsClient, createPersonalAgentRunsClient, createPersonalMemoriesClient, createPersonalAgentRunPreviewsClient } from "@aij/sdk";
+import { createClientApi, createAiRunRecoveryClient, createPersonalSkillsClient, createPersonalAgentsClient, createPersonalAgentRunsClient, createPersonalMemoriesClient, createPersonalAgentRunPreviewsClient, createPersonalWorkflowsClient } from "@aij/sdk";
 import { LocalStorageError } from "@aij/runtime-contracts";
 import { PageHeading } from "@aij/ui";
 import React from "react";
@@ -76,6 +76,9 @@ assert.equal(typeof createPersonalAgentsClient, "function");
 assert.equal(typeof createPersonalAgentRunsClient, "function");
 assert.equal(typeof createPersonalMemoriesClient, "function");
 assert.equal(typeof createPersonalAgentRunPreviewsClient,"function");
+assert.equal(typeof createPersonalWorkflowsClient,"function");
+const workflows = createPersonalWorkflowsClient(async (path, options) => {assert.equal(path,"/client/ai/personal-workflows?limit=1");assert.equal(options.method,"GET");assert.equal(options.workspaceId,"space-123");return {items:[],nextCursor:null};});
+workflows.list("space-123",{limit:1}).then(value=>assert.deepEqual(value.items,[])).catch(error=>{console.error(error);process.exitCode=1;});
 const previews = createPersonalAgentRunPreviewsClient(async (path, options) => {assert.equal(path,"/client/ai/personal-agents/7ac902e2-d7fa-44f0-82bd-2a4c27f7c009/run-preview?expectedRevision=1");assert.equal(options.method,"GET");assert.equal(options.workspaceId,"space-123");assert.equal(options.body,undefined);return {maximumEstimatedCostNanos:"123",modelExecutionConfigured:false};});
 previews.preview("space-123","7ac902e2-d7fa-44f0-82bd-2a4c27f7c009",1).then(value=>assert.equal(value.maximumEstimatedCostNanos,"123")).catch(error=>{console.error(error);process.exitCode=1;});
 
@@ -96,7 +99,7 @@ assert.ok(renderToStaticMarkup(React.createElement(PageHeading, { eyebrow: "Matr
   if (kind === "cjs") return `const assert = require("node:assert/strict");
 const { resolveCorrelationId } = require("@aij/core");
 const { createSuccessEnvelope, isSuccessEnvelope } = require("@aij/contracts");
-const { createClientApi, createAiRunRecoveryClient, createPersonalSkillsClient, createPersonalAgentsClient, createPersonalAgentRunsClient, createPersonalMemoriesClient, createPersonalAgentRunPreviewsClient } = require("@aij/sdk");
+const { createClientApi, createAiRunRecoveryClient, createPersonalSkillsClient, createPersonalAgentsClient, createPersonalAgentRunsClient, createPersonalMemoriesClient, createPersonalAgentRunPreviewsClient, createPersonalWorkflowsClient } = require("@aij/sdk");
 const { LocalStorageError } = require("@aij/runtime-contracts");
 const { PageHeading } = require("@aij/ui");
 const React = require("react");
@@ -111,6 +114,9 @@ assert.equal(typeof createPersonalAgentsClient, "function");
 assert.equal(typeof createPersonalAgentRunsClient, "function");
 assert.equal(typeof createPersonalMemoriesClient, "function");
 assert.equal(typeof createPersonalAgentRunPreviewsClient,"function");
+assert.equal(typeof createPersonalWorkflowsClient,"function");
+const workflows = createPersonalWorkflowsClient(async (path, options) => {assert.equal(path,"/client/ai/personal-workflows?limit=1");assert.equal(options.method,"GET");assert.equal(options.workspaceId,"space-123");return {items:[],nextCursor:null};});
+workflows.list("space-123",{limit:1}).then(value=>assert.deepEqual(value.items,[])).catch(error=>{console.error(error);process.exitCode=1;});
 const previews = createPersonalAgentRunPreviewsClient(async (path, options) => {assert.equal(path,"/client/ai/personal-agents/7ac902e2-d7fa-44f0-82bd-2a4c27f7c009/run-preview?expectedRevision=1");assert.equal(options.method,"GET");assert.equal(options.workspaceId,"space-123");assert.equal(options.body,undefined);return {maximumEstimatedCostNanos:"123",modelExecutionConfigured:false};});
 previews.preview("space-123","7ac902e2-d7fa-44f0-82bd-2a4c27f7c009",1).then(value=>assert.equal(value.maximumEstimatedCostNanos,"123")).catch(error=>{console.error(error);process.exitCode=1;});
 
@@ -131,7 +137,7 @@ assert.ok(renderToStaticMarkup(React.createElement(PageHeading, { eyebrow: "Matr
   .catch(error => { console.error(error); process.exitCode = 1; });
 `;
   if (kind === "esm-types") return `import { createSuccessEnvelope, type SuccessEnvelope } from "@aij/contracts";
-import { createClientApi, createAiRunRecoveryClient, createPersonalSkillsClient, createPersonalAgentsClient, createPersonalAgentRunsClient, createPersonalMemoriesClient, createPersonalAgentRunPreviewsClient, type AiRunRecoveryReference, type ClientApi } from "@aij/sdk";
+import { createClientApi, createAiRunRecoveryClient, createPersonalSkillsClient, createPersonalAgentsClient, createPersonalAgentRunsClient, createPersonalMemoriesClient, createPersonalAgentRunPreviewsClient, createPersonalWorkflowsClient, type AiRunRecoveryReference, type ClientApi } from "@aij/sdk";
 import { resolveCorrelationId } from "@aij/core";
 import { LocalStorageError, type RuntimeScope, type StorageAdapter } from "@aij/runtime-contracts";
 import { PageHeading, type PageHeadingProps } from "@aij/ui";
@@ -143,7 +149,8 @@ const privateAgent: Promise<import("@aij/sdk").PersonalAgent> = createPersonalAg
 const submitted: Promise<import("@aij/contracts").AiAgentRunResult> = createPersonalAgentRunsClient(client).submit("space","agent",{input:{question:"Synthetic"},idempotencyKey:"opaque-key-123",expectedRevision:1});
 const memory: Promise<import("@aij/sdk").PersonalMemory> = createPersonalMemoriesClient(client).create("space",{code:"explicit-memory",title:"Title",content:"Synthetic",kind:"confirmed_fact"});
 const preview:Promise<import("@aij/sdk").PersonalAgentRunPreview> = createPersonalAgentRunPreviewsClient(client).preview("space","7ac902e2-d7fa-44f0-82bd-2a4c27f7c009",1);
-void [recovered,privateSkill,privateAgent,submitted,memory,preview];
+const workflow:Promise<import("@aij/sdk").PersonalWorkflowPage<import("@aij/sdk").PersonalWorkflowSummary>>=createPersonalWorkflowsClient(client).list("space",{limit:1});
+void [recovered,privateSkill,privateAgent,submitted,memory,preview,workflow];
 const scope: RuntimeScope = { type: "global", id: "synthetic" };
 const storage: StorageAdapter = { relativePath: key => key, write: async () => ({ path: "x", size: 1 }), read: async () => new Uint8Array(), remove: async () => {}, exists: async () => true };
 const heading: PageHeadingProps = { eyebrow: "Matrix", title: "Consumer" };
@@ -162,7 +169,8 @@ const privateAgent: Promise<sdk.PersonalAgentPage<sdk.PersonalAgentVersion, numb
 const submitted: Promise<contracts.AiAgentRunResult> = sdk.createPersonalAgentRunsClient(client).submit("space","agent",{input:{question:"Synthetic"},idempotencyKey:"opaque-key-123",expectedRevision:1});
 const memory: Promise<sdk.PersonalMemoryPage> = sdk.createPersonalMemoriesClient(client).list("space",{limit:1});
 const preview:Promise<sdk.PersonalAgentRunPreview> = sdk.createPersonalAgentRunPreviewsClient(client).preview("space","7ac902e2-d7fa-44f0-82bd-2a4c27f7c009",1);
-void [recovered,privateSkill,privateAgent,submitted,memory,preview];
+const workflow:Promise<sdk.PersonalWorkflowPage<sdk.PersonalWorkflowSummary>>=sdk.createPersonalWorkflowsClient(client).list("space",{limit:1});
+void [recovered,privateSkill,privateAgent,submitted,memory,preview,workflow];
 const scope: runtime.RuntimeScope = { type: "global", id: "synthetic" };
 const heading: ui.PageHeadingProps = { eyebrow: "Matrix", title: "Consumer" };
 void [envelope, client, scope, heading, ui.PageHeading, core.resolveCorrelationId("matrix-id-123"), new runtime.LocalStorageError("OBJECT_MISSING")];

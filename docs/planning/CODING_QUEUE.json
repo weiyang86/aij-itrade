@@ -12298,13 +12298,32 @@
     {
       "formalTaskId": "AF-170",
       "title": "提供个人工作流草稿与图结构校验接口",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_1cad861c45f2",
       "integrationTaskId": "task_5943982f67fa",
       "hoursLimit": 4,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-170.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-170.md",
+      "candidateStopped": true,
+      "candidateCommit": "e2a281b30f33990ef86e5812f66e897d16a7ffc0",
+      "bootstrapCommit": "3140596eb1f8f887dc40fc23bc3fcdd12a4facf9",
+      "dispatchId": "ctx_3488de976b9c",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W09-AF170",
+      "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "writer": "root after msg_b39a8229ee04 explicit STOP ALL WRITING",
+      "report": ".artifacts/verification/AF-170/run-6K9jBh/report.json",
+      "execution": "docs/execution/AF-170.md",
+      "effectiveEngineeringHoursEstimated": 2.4,
+      "tests": {
+        "source": 84,
+        "targetProtection": 66,
+        "consumerMatrix": 4,
+        "realWorkflow": 10,
+        "originalMemoryExecution": 10,
+        "originalMemoryCrud": 12
+      },
+      "localCommitLocator": "containing commit of docs/execution/AF-170.md"
     },
     {
       "formalTaskId": "AF-171",
