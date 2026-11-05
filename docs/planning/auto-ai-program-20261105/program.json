@@ -457,6 +457,16 @@
           "scope": "Explicit current owned Agent-granted personal memory in existing TEXT/JSON runtime, RAM-only body/opaque durable refs, exact revocation and after-IO checks, real PG expiry/nonce/erasure/concurrency; no automatic capture/orgsharing/new ledger",
           "report": ".artifacts/verification/AF-167/run-WMScB5/report.json"
         }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-186",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-186/run-RA6Js0/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M3_M4_TARGET_AUDIT.json"
+        }
       ]
     },
     {
@@ -585,13 +595,33 @@
       "id": "REQ-012",
       "phase": "M3",
       "acceptanceId": "AC-012",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-186",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-186/run-RA6Js0/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M3_M4_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-013",
       "phase": "M3",
       "acceptanceId": "AC-013",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-186",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "MISSING",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-186/run-RA6Js0/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M3_M4_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-014",
@@ -657,6 +687,16 @@
           "scope": "Lossless canonical linear workflow visual pointer/keyboard editing using original graph PATCH/CAS and immutable pinned Agent versions; actual PG/browser order/history/noop/revocation/privacy. Complex graphs preserved readonly/name only; no arbitrary canvas/publish/execution",
           "report": ".artifacts/verification/AF-178/run-YSPZBs/report.json"
         }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-186",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-186/run-RA6Js0/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M3_M4_TARGET_AUDIT.json"
+        }
       ]
     },
     {
@@ -695,13 +735,33 @@
           "scope": "Defaultoff actual pinnedPython Docker adapter stdin scripts/JSON, bounded private outputs, real native container policy/resources/no-net/readonly/abort/owned-ID cleanup plus precise Docker missing-output compatibility fix; no userupload/Skill/Agent/Runtime/ledger/artifact API yet",
           "report": ".artifacts/verification/AF-175/run-mTMIXe/report.json"
         }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-186",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-186/run-RA6Js0/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M3_M4_TARGET_AUDIT.json"
+        }
       ]
     },
     {
       "id": "REQ-017",
       "phase": "M4",
       "acceptanceId": "AC-017",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-186",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "MISSING",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-186/run-RA6Js0/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M3_M4_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-018",
@@ -728,6 +788,16 @@
           "card": "AF-169",
           "scope": "Actual personal Agent run/recovery production page using safe preview and existing Run/Job/Trace/budget/explicitMemory, real HTTP/PG and native desktop/mobile, admitted reply loss original GET, permission/space/expiry/unknown privacy; no script/workflow/multiAgent execution",
           "report": ".artifacts/verification/AF-169/run-MMOLnu/report.json"
+        }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-186",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-186/run-RA6Js0/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M3_M4_TARGET_AUDIT.json"
         }
       ]
     },
@@ -757,6 +827,16 @@
           "scope": "Lossless canonical linear workflow visual pointer/keyboard editing using original graph PATCH/CAS and immutable pinned Agent versions; actual PG/browser order/history/noop/revocation/privacy. Complex graphs preserved readonly/name only; no arbitrary canvas/publish/execution",
           "report": ".artifacts/verification/AF-178/run-YSPZBs/report.json"
         }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-186",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-186/run-RA6Js0/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M3_M4_TARGET_AUDIT.json"
+        }
       ]
     },
     {
@@ -769,6 +849,16 @@
           "card": "AF-170",
           "scope": "Actual private workflow DRAFT/version API and bounded structured graph validation with immutable owned Agent pins, PG concurrency/quota/rollback/locks and installed packedSDK full CRUD/history; no visual editor/publish/execute/approval authority/trigger/restore yet",
           "report": ".artifacts/verification/AF-170/run-6K9jBh/report.json"
+        }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-186",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-186/run-RA6Js0/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M3_M4_TARGET_AUDIT.json"
         }
       ]
     },
@@ -3979,7 +4069,7 @@
         }
       ],
       "status": "OWNER_CHECK_PENDING",
-      "effectiveEngineeringHoursEstimated": 8.0,
+      "effectiveEngineeringHoursEstimated": 8,
       "technicalExit": "All4 formal PASS/exact-title local commits/readbacks/actual I tasks completed; owner/full40/release pending",
       "exitEvidence": [
         {
@@ -4087,7 +4177,20 @@
           "spec": "docs/planning/auto-ai-program-20261105/AF-186.md",
           "candidateTaskId": "task_64971b0d1523",
           "integrationTaskId": "task_9562a6616728",
-          "status": "REGISTERED"
+          "status": "CODE_VERIFIED",
+          "dispatchId": "ctx_bbb953ef868f",
+          "workerTerminal": "term_cff1f2d3-2b86-44cc-bedc-2b5b8beb48e1",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W13-AF186",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerBaseEvidence": "Orca --base-branch origin/dev; Worker verifies actual initial SHA before writes",
+          "candidateCommit": "74cbc2214f07006d1e152c4706217206b8ad30d1",
+          "candidateStopped": true,
+          "candidateReceipt": "msg_1333210584d4",
+          "workerEngineeringHours": 0.65,
+          "writer": "root after explicit STOP ALL WRITING msg_1333210584d4; docs-only source48e evidence review",
+          "report": ".artifacts/verification/AF-186/run-RA6Js0/report.json",
+          "verificationKind": "READ_ONLY_AUDIT_DOCUMENT_INTEGRITY_NOT_PRODUCT_OR_TARGET_ACCEPTANCE",
+          "effectiveEngineeringHoursEstimated": 1.15
         },
         {
           "id": "AF-187",
