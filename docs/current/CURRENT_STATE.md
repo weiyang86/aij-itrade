@@ -1,3 +1,5 @@
+> W07 governance AF160 CODE_VERIFIED (static only); registered AF161 private Agent execution, AF162 private Agent configuration UI, AF163 manual private memory/Agent permissions. 11.75h including root, real I dependencies and exact current source bootstraps. W06 owner pending/full40 incomplete. No remote publication or real external calls.
+
 > W06 technical exit: AF156/157/158/159 CODE_VERIFIED, OWNER_CHECK_PENDING. Private Skill UI production browser and private Agent API/immutable version pins real HTTP/PG/SDK PASS; Aliyun selection/save fixed with real regression, no vendor execution. Own services closed/pools0. Full40 incomplete, next bounded wave continues under current authorization.
 
 > W06 AF158 CODE_VERIFIED: private prompt Skill UI, actual HTTP/PG and production desktop/mobile browser, CAS conflict/history/scope/readonly/disabled/network paths; local commit/owner PENDING. Owned services closed/pools0. AF159 stopped Agent API candidate awaits root integration. Full40 incomplete.

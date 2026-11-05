@@ -12064,6 +12064,53 @@
       },
       "liveEvidence": ".artifacts/auto-ai-program-20261105/AF-159/live-d1047e61c1088ac6.json",
       "localCommitLocator": "containing commit of docs/execution/AF-159.md"
+    },
+    {
+      "formalTaskId": "AF-160",
+      "title": "登记第七波个人Agent执行与长期记忆开发",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "integrationTaskId": "task_7ae4dd29bc29",
+      "hoursLimit": 0.75,
+      "spec": "docs/planning/auto-ai-program-20261105/WAVE-07.md",
+      "report": ".artifacts/verification/AF-160/run-dJSK7g/report.json",
+      "execution": "docs/execution/AF-160.md",
+      "effectiveEngineeringHoursEstimated": 0.35,
+      "localCommitLocator": "containing commit of docs/execution/AF-160.md"
+    },
+    {
+      "formalTaskId": "AF-161",
+      "title": "执行用户私有Agent并复用统一任务账本",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_be969bf156ad",
+      "integrationTaskId": "task_5731129d1d35",
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-161.md"
+    },
+    {
+      "formalTaskId": "AF-162",
+      "title": "提供用户私有Agent配置页面",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_a1553f1b52fe",
+      "integrationTaskId": "task_51b45b290b1a",
+      "hoursLimit": 3,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-162.md"
+    },
+    {
+      "formalTaskId": "AF-163",
+      "title": "提供个人长期记忆与Agent授权接口",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_372c9f0819a5",
+      "integrationTaskId": "task_f597249cbeb2",
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-163.md"
     }
   ],
   "nextCardCandidate": null,
@@ -13504,7 +13551,7 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W06_OWNER_CHECK_PENDING",
+    "status": "W07_REGISTERED_GOVERNANCE_VERIFIED",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,

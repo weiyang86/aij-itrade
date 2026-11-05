@@ -1,3 +1,5 @@
+> W07 registered: private Agent execution reuses existing owners with lease fencing, configuration UI, manual personal memory+explicitAgent grants. 11.75h incl root, exact bootstraps/realI dependencies in WAVE-07 and specs. W06 technical owner pending; full40 incomplete.
+
 > W06 registered: core per-claim lease identity repair, private Skill UI and private Agent/version-binding API. [WAVE-06](WAVE-06.md). W05 AF153/154 verified; AF155 held on real same-worker retry failure with exact checkpoint, no false acceptance.
 
 > W05 registered: trusted cloud read profiles, private prompt Skill/API/version assets, controlled Webhook notifications. Exact scopes/bootstraps/budgets [WAVE-05](WAVE-05.md); W04 technical exit owner pending, full40 incomplete.
