@@ -18,6 +18,7 @@ import { AiCenterProviderService, compileAgent, type AiAgentSnapshot } from './a
 import { AiCenterBudgetService } from './ai-center-budget.service';
 import { AiExecutionTraceService } from './ai-execution-trace.service';
 import { AiPersonalAgentSnapshotsService } from './ai-personal-agent-snapshots.service';
+import { AiPersonalAgentMemoryContextService, type PersonalAgentMemoryContext } from './ai-personal-agent-memory-context.service';
 import { AI_CENTER_CONFIG_KEY } from './ai-center-policy';
 import { personalAgentId, personalAgentObject, personalAgentRevision } from './ai-personal-agents.dto';
 import { redactAiExternalText } from './deepseek-provider';
@@ -30,7 +31,7 @@ const hash = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).dige
 export type AiRunRecoveryReference = Pick<AiAgentRun, 'id' | 'agentCode' | 'status' | 'budgetStatus' | 'createdAt' | 'expiresAt'> & { contentAvailable: boolean };
 @Injectable()
 export class AiCenterRunService implements OnModuleInit {
-    constructor(private readonly prisma: PrismaService, private readonly workspaces: WorkspaceContextService, private readonly plugins: PluginRuntimeAccessService, private readonly configuration: AiCenterConfigurationService, private readonly provider: AiCenterProviderService, private readonly budget: AiCenterBudgetService, private readonly secrets: SecretRefPort, private readonly jobs: JobService, private readonly registry: RuntimeRegistry, private readonly traces: AiExecutionTraceService, private readonly storage: LocalStorageAdapter, private readonly content: FileContentService, private readonly config: ConfigService, @Optional() private readonly personalSnapshots?: AiPersonalAgentSnapshotsService) { }
+    constructor(private readonly prisma: PrismaService, private readonly workspaces: WorkspaceContextService, private readonly plugins: PluginRuntimeAccessService, private readonly configuration: AiCenterConfigurationService, private readonly provider: AiCenterProviderService, private readonly budget: AiCenterBudgetService, private readonly secrets: SecretRefPort, private readonly jobs: JobService, private readonly registry: RuntimeRegistry, private readonly traces: AiExecutionTraceService, private readonly storage: LocalStorageAdapter, private readonly content: FileContentService, private readonly config: ConfigService, @Optional() private readonly personalSnapshots?: AiPersonalAgentSnapshotsService, @Optional() private readonly personalMemories?: AiPersonalAgentMemoryContextService) { }
     onModuleInit() {
         this.registry.registerOrchestratedJob(AI_AGENT_JOB, 1, job => this.execute(job));
         this.registry.registerOrchestratedJob(CLEANUP, 1, async () => ({ resultReference: { cleaned: await this.cleanup() } }));
@@ -95,11 +96,17 @@ export class AiCenterRunService implements OnModuleInit {
                 if (previous.requestHash !== requestHash) throw new ConflictException('AI idempotency key conflicts');
                 return this.publicRun(previous);
             }
-            if (revision !== undefined && !this.personalSnapshots) throw new ServiceUnavailableException('Personal Agent execution unavailable');
+            if (revision !== undefined && (!this.personalSnapshots || !this.personalMemories)) throw new ServiceUnavailableException('Personal Agent execution unavailable');
+            // Memory -> grants -> Agent, matching AF163 CRUD; bodies stay in this TX's RAM.
+            const memory = revision === undefined ? undefined : await this.personalMemories!.select(tx, memberId, workspaceId, sourceId);
             const s = revision === undefined ? this.snapshot(c.catalog, sourceId) : await this.personalSnapshots!.resolve(tx, c, memberId, workspaceId, sourceId, revision);
+            if (memory?.refs.length) {
+                if (!s.source) throw new ServiceUnavailableException('Personal Agent execution unavailable');
+                s.source = { ...s.source, memoryRefs: memory.refs };
+            }
             if (!isDeepStrictEqual(Object.keys(body.input).sort(), [...s.agent.inputFields].sort())) throw new BadRequestException('Agent input fields do not match');
             const input = Object.fromEntries(Object.entries(body.input).map(([k, v]) => [k, redactAiExternalText(v)]));
-            compileAgent(s, input);
+            compileAgent(s, input, memory?.context);
             this.provider.assertLive(s, this.configuration.approvedBases());
             if (!await this.secrets.configuredTrusted(tx, s.provider.credentialRef)) throw new ServiceUnavailableException('AI credentials unavailable');
             const id = randomUUID(), jobId = randomUUID();
@@ -173,6 +180,23 @@ export class AiCenterRunService implements OnModuleInit {
             await this.failLocked(tx, run, attempted, code);
         });
     }
+    /** Called only inside authorized TXs, after Job -> Run and before any Agent lock. */
+    private async validateSnapshot(tx: Prisma.TransactionClient, current: { version: number; catalog: AiCenterCatalog }, run: AiAgentRun, s: AiAgentSnapshot): Promise<PersonalAgentMemoryContext | undefined> {
+        if (!s.source) {
+            if (!isDeepStrictEqual(this.snapshot(current.catalog, run.agentCode), s)) throw new Error('AI_CONFIGURATION_CHANGED');
+            return undefined;
+        }
+        if (!this.personalSnapshots || s.source.type !== 'personal' || s.source.revision !== run.agentRevision || run.agentCode !== 'personal:' + s.source.agentId)
+            throw new Error('AI_CONFIGURATION_CHANGED');
+        if (s.source.memoryRefs !== undefined && !this.personalMemories) throw new Error('AI_CONFIGURATION_CHANGED');
+        const memory = this.personalMemories ? await this.personalMemories.revalidate(tx, run.memberId, run.workspaceId, s.source.agentId, s.source.memoryRefs) : undefined;
+        const actual = await this.personalSnapshots.resolve(tx, current, run.memberId, run.workspaceId, s.source.agentId, s.source.revision);
+        // Remove ONLY this known extension. All other Agent/Skill/provenance data must match exactly.
+        const base = { ...s, source: { ...s.source } };
+        delete base.source.memoryRefs;
+        if (!isDeepStrictEqual(actual, base)) throw new Error('AI_CONFIGURATION_CHANGED');
+        return memory;
+    }
     private async execute(job: AgentJob) {
         if (!job.payload || typeof job.payload !== 'object' || Array.isArray(job.payload) || Object.keys(job.payload).join() !== 'runId' || typeof (job.payload as Record<string, unknown>).runId !== 'string') throw new Error('AI_AGENT_JOB_INVALID');
         const id = (job.payload as { runId: string }).runId;
@@ -189,14 +213,11 @@ export class AiCenterRunService implements OnModuleInit {
                 }
                 if (current.projectId !== run.projectId || run.expiresAt.getTime() <= Date.now() || !run.input || !run.snapshot) throw new Error('AI_CONFIGURATION_CHANGED');
                 const s = run.snapshot as unknown as AiAgentSnapshot;
-                let actual: AiAgentSnapshot;
-                if (s.source) {
-                    if (!this.personalSnapshots || s.source.type !== 'personal' || s.source.revision !== run.agentRevision || run.agentCode !== 'personal:' + s.source.agentId) throw new Error('AI_CONFIGURATION_CHANGED');
-                    actual = await this.personalSnapshots.resolve(tx, current, run.memberId, run.workspaceId, s.source.agentId, s.source.revision);
-                } else actual = this.snapshot(current.catalog, run.agentCode);
-                if (!isDeepStrictEqual(actual, s)) throw new Error('AI_CONFIGURATION_CHANGED');
-                compileAgent(s, run.input as Record<string, string>);
+                const memory = await this.validateSnapshot(tx, current, run, s);
+                compileAgent(s, run.input as Record<string, string>, memory);
                 this.provider.assertLive(s, this.configuration.approvedBases());
+                // The same already-held Job/Run locks are rechecked after potentially waiting on Memory/Agent.
+                await this.lockRun(tx, id, job);
                 await tx.aiAgentRun.update({ where: { id }, data: { status: 'running' } });
                 // Adapt the SAME Trace owner to this fenced transaction, so start/provider writes
                 // cannot escape the Job lock (the generic Core Trace API remains unchanged).
@@ -210,19 +231,22 @@ export class AiCenterRunService implements OnModuleInit {
             const credential = await this.secrets.resolveTrusted(s.provider.credentialRef);
             const signal = AbortSignal.any([job.signal, AbortSignal.timeout(170000)]);
             signal.throwIfAborted();
-            await this.prisma.$transaction(async tx => {
+            const memory = await this.prisma.$transaction(async tx => {
                 // Recheck dependencies after credential IO, immediately before entering transport.
                 const current = await this.admissionContext(tx, run.memberId, run.workspaceId, !!s.source);
-                const actual = s.source ? await this.personalSnapshots!.resolve(tx, current, run.memberId, run.workspaceId, s.source.agentId, s.source.revision) : this.snapshot(current.catalog, run.agentCode);
-                if (current.projectId !== run.projectId || !isDeepStrictEqual(actual, s)) throw new Error('AI_CONFIGURATION_CHANGED');
-                this.provider.assertLive(s, this.configuration.approvedBases());
                 const { run: r } = await this.lockRun(tx, id, job);
                 if (r.status !== 'running' || r.attemptedAt || r.expiresAt.getTime() <= Date.now()) throw new Error('AI_RUN_NO_LONGER_WRITABLE');
+                if (current.projectId !== run.projectId || !isDeepStrictEqual(r.snapshot, s)) throw new Error('AI_CONFIGURATION_CHANGED');
+                const context = await this.validateSnapshot(tx, current, r, s);
+                compileAgent(s, r.input as Record<string, string>, context);
+                this.provider.assertLive(s, this.configuration.approvedBases());
+                await this.lockRun(tx, id, job);
                 signal.throwIfAborted();
                 await tx.aiAgentRun.update({ where: { id }, data: { attemptedAt: new Date() } });
+                return context;
             });
             attempted = true;
-            const result = await this.provider.invoke(s, run.input as Record<string, string>, credential, signal);
+            const result = await this.provider.invoke(s, run.input as Record<string, string>, credential, signal, memory);
             signal.throwIfAborted();
             let asset: Prisma.FileAssetUncheckedCreateInput | undefined;
             if (result.bytes) {

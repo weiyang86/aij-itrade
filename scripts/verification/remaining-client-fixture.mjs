@@ -32,12 +32,12 @@ export async function createRemainingClientFixture(task, options = {}) {
   }
   const prisma=app.get(PrismaService);const project=await prisma.projectProfile.findFirstOrThrow();
   if (options.realPluginLifecycle === true) {
-    assert.equal(task, 'AF-161');
+    assert.ok(['AF-161', 'AF-167'].includes(task));
     const {PluginCatalog}=require('../../apps/api/dist/plugin-runtime/plugin-catalog.js');
     const {PluginLifecycleService}=require('../../apps/api/dist/plugin-runtime/plugin-lifecycle.service.js');
     const admin=await prisma.sysUser.findUniqueOrThrow({where:{username:'aij-admin'}}),catalog=app.get(PluginCatalog),lifecycle=app.get(PluginLifecycleService);
-    await lifecycle.install('aij-ai',catalog.manifest('aij-ai').version,admin.id,'af161-fixture-install');
-    await lifecycle.enable('aij-ai',admin.id,'af161-fixture-enable');
+    await lifecycle.install('aij-ai',catalog.manifest('aij-ai').version,admin.id,task.toLowerCase()+'-fixture-install');
+    await lifecycle.enable('aij-ai',admin.id,task.toLowerCase()+'-fixture-enable');
   } else {
   await prisma.pluginInstallation.upsert({where:{projectId_pluginCode:{projectId:project.id,pluginCode:'aij-ai'}},create:{projectId:project.id,pluginCode:'aij-ai',version:'0.1.0',owner:'@aij/api',status:'enabled',installedAt:new Date(),enabledAt:new Date()},update:{status:'enabled'}});
   }

@@ -12243,13 +12243,32 @@
     {
       "formalTaskId": "AF-167",
       "title": "在私有Agent执行中应用显式授权记忆",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_254517e4068c",
       "integrationTaskId": "task_1f4378dc5dcd",
       "hoursLimit": 4,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-167.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-167.md",
+      "candidateStopped": true,
+      "candidateCommit": "facb1208e0e6cbdb92e1bfda05945de32e40234e",
+      "bootstrapCommit": "8b1551c37854846a1d2634063b422ecfae75c9ef",
+      "dispatchId": "ctx_f299d46f34ab",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W08-AF167",
+      "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "writer": "root after msg_c82045473594 explicit STOP ALL WRITING",
+      "report": ".artifacts/verification/AF-167/run-WMScB5/report.json",
+      "execution": "docs/execution/AF-167.md",
+      "effectiveEngineeringHoursEstimated": 2.0,
+      "tests": {
+        "source": 52,
+        "targetProtection": 66,
+        "consumerMatrix": 4,
+        "realMemoryExecution": 10,
+        "originalRuntime": 12,
+        "originalMemoryCrud": 12
+      },
+      "localCommitLocator": "containing commit of docs/execution/AF-167.md"
     }
   ],
   "nextCardCandidate": null,
@@ -13690,7 +13709,7 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W08_IMPLEMENTING_OWNER_PENDING",
+    "status": "W08_OWNER_CHECK_PENDING",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,

@@ -74,7 +74,7 @@ function fixture() {
   const jobs = { enqueueInTransaction: async (_tx, input) => { state.jobs++; state.job = input; } };
   const traces = { fail: async () => { state.writes++; state.traces[0].status = 'failed'; }, succeed: async () => { state.writes++; state.traces[0].status = 'succeeded'; } };
   const snapshots = new AiPersonalAgentSnapshotsService();
-  const runs = new AiCenterRunService(prisma, workspaces, plugins, configuration, provider, budget, secrets, jobs, {}, traces, {}, {}, config, snapshots);
+  const runs = new AiCenterRunService(prisma, workspaces, plugins, configuration, provider, budget, secrets, jobs, {}, traces, {}, {}, config, snapshots, { select: async () => ({ refs: [], context: [] }), revalidate: async () => [] });
   const submit = (body = {}) => runs.submitPersonal('owner', 'space', agentId, { input: { text: 'hello' }, idempotencyKey: 'personal-key', expectedRevision: 2, ...body });
   const job = () => ({ id: state.runs[0].jobId, payload: { runId: state.runs[0].id }, leaseOwner: 'same-worker', leaseNonce: nonce, attempt: 1, signal: new AbortController().signal });
   return { state, tx, runs, snapshots, submit, job, config, configuration };

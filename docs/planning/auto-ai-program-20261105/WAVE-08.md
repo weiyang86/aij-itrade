@@ -9,3 +9,5 @@ AF164治理.75h、AF165私有Agent只读预检/模型预算上限3h、AF166个�
 每卡适用真实成功/拒绝/PG/SDK/浏览器门禁、记录队列及精确标题localcommit/SHAreadback后才完成I；预算超限保留并拆卡。当前持续授权允许下一波，不逐波等继续；旧owner记录不变，不push/远端PR/main/部署/发布/真实付费调用。
 
 治理AF164正式静态门禁run-PDaAey PASS，工程估计.35h；精确标题localcommit/readback后才完成真实治理I并派工。产品三卡保持READY/未CODE_VERIFIED，ownerPENDING。
+
+技术出口：AF164/165/166/167全部CODE_VERIFIED；真实报告run-PDaAey/run-Gh05eu/run-kMnpm1/run-WMScB5，均有精确标题localcommit/SHAreadback及实际I记录。负责人OWNER_CHECK_PENDING，保守5.05h含root/调度低于10.75h；所有自有服务关闭/pools0，完整40目标未完成，按当前持续授权接续下一有限波，不代签历史接收。

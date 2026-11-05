@@ -426,6 +426,11 @@
           "card": "AF-165",
           "scope": "Private Agent readonly safe preflight/model budget upper bound and actual configuration metadata, zero domain writes/secret resolution/upstream; API/packedSDK/PG revocation fences, no user-price or admission promise/UI",
           "report": ".artifacts/verification/AF-165/run-Gh05eu/report.json"
+        },
+        {
+          "card": "AF-167",
+          "scope": "Explicit current owned Agent-granted personal memory in existing TEXT/JSON runtime, RAM-only body/opaque durable refs, exact revocation and after-IO checks, real PG expiry/nonce/erasure/concurrency; no automatic capture/orgsharing/new ledger",
+          "report": ".artifacts/verification/AF-167/run-WMScB5/report.json"
         }
       ]
     },
@@ -551,6 +556,11 @@
           "card": "AF-165",
           "scope": "Private Agent readonly safe preflight/model budget upper bound and actual configuration metadata, zero domain writes/secret resolution/upstream; API/packedSDK/PG revocation fences, no user-price or admission promise/UI",
           "report": ".artifacts/verification/AF-165/run-Gh05eu/report.json"
+        },
+        {
+          "card": "AF-167",
+          "scope": "Explicit current owned Agent-granted personal memory in existing TEXT/JSON runtime, RAM-only body/opaque durable refs, exact revocation and after-IO checks, real PG expiry/nonce/erasure/concurrency; no automatic capture/orgsharing/new ledger",
+          "report": ".artifacts/verification/AF-167/run-WMScB5/report.json"
         }
       ]
     },
@@ -608,6 +618,11 @@
           "card": "AF-166",
           "scope": "Manual personal memory page, explicit named Agent grants/defaultoff/revoke/CAS/delete/readonly/scope and real desktop/mobile browser; no automatic learning or runtime injection",
           "report": ".artifacts/verification/AF-166/run-kMnpm1/report.json"
+        },
+        {
+          "card": "AF-167",
+          "scope": "Explicit current owned Agent-granted personal memory in existing TEXT/JSON runtime, RAM-only body/opaque durable refs, exact revocation and after-IO checks, real PG expiry/nonce/erasure/concurrency; no automatic capture/orgsharing/new ledger",
+          "report": ".artifacts/verification/AF-167/run-WMScB5/report.json"
         }
       ]
     },
@@ -673,6 +688,11 @@
           "card": "AF-165",
           "scope": "Private Agent readonly safe preflight/model budget upper bound and actual configuration metadata, zero domain writes/secret resolution/upstream; API/packedSDK/PG revocation fences, no user-price or admission promise/UI",
           "report": ".artifacts/verification/AF-165/run-Gh05eu/report.json"
+        },
+        {
+          "card": "AF-167",
+          "scope": "Explicit current owned Agent-granted personal memory in existing TEXT/JSON runtime, RAM-only body/opaque durable refs, exact revocation and after-IO checks, real PG expiry/nonce/erasure/concurrency; no automatic capture/orgsharing/new ledger",
+          "report": ".artifacts/verification/AF-167/run-WMScB5/report.json"
         }
       ]
     },
@@ -817,6 +837,11 @@
           "card": "AF-161",
           "scope": "Private prompt Agent TEXT/JSON runtime using existing Run/Job/Trace/budget, real PG and owned synthetic upstream, pinned Skill versions and lease fencing; full orchestration/tools/BYOK/memory/real vendor acceptance pending",
           "report": ".artifacts/verification/AF-161/run-sAMufh/report.json"
+        },
+        {
+          "card": "AF-167",
+          "scope": "Explicit current owned Agent-granted personal memory in existing TEXT/JSON runtime, RAM-only body/opaque durable refs, exact revocation and after-IO checks, real PG expiry/nonce/erasure/concurrency; no automatic capture/orgsharing/new ledger",
+          "report": ".artifacts/verification/AF-167/run-WMScB5/report.json"
         }
       ]
     },
@@ -2455,10 +2480,18 @@
           "sourceBootstrapFrom": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
           "spec": "docs/planning/auto-ai-program-20261105/AF-167.md",
           "candidateTaskId": "task_254517e4068c",
-          "integrationTaskId": "task_1f4378dc5dcd"
+          "integrationTaskId": "task_1f4378dc5dcd",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "facb1208e0e6cbdb92e1bfda05945de32e40234e",
+          "bootstrapCommit": "8b1551c37854846a1d2634063b422ecfae75c9ef",
+          "dispatchId": "ctx_f299d46f34ab",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W08-AF167",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "report": ".artifacts/verification/AF-167/run-WMScB5/report.json"
         }
       ],
-      "status": "IN_PROGRESS"
+      "status": "OWNER_CHECK_PENDING",
+      "effectiveEngineeringHoursEstimated": 5.05
     }
   ]
 }

@@ -1,3 +1,5 @@
+> W08 technical exit OWNER_CHECK_PENDING: 4cards CODE_VERIFIED, estimated4.8h+coordination.25=5.05h <=10.75h. Real memory page/preflight/context and failures/fixes retained, all own servicesclosed/pools0; full40 incomplete, continuous next bounded wave authorized.
+
 > AF164 governance formal PASS; W08 ready for three independent real Orca writers after local title commit/SHA readback. Static validation does not accept product candidates or owner review.
 
 > W08 registered: private run readonly preflight, personal memory UI, explicit-granted memory in existing runtime (RAM-only body/opaque persistent refs). 4cards10.75h inclroot, realI deps/exactsource bootstraps; W07 ownerpending/full40 incomplete.
