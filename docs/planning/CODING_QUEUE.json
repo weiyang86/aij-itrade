@@ -11737,6 +11737,54 @@
         "independentHashVectors": 5
       },
       "localCommitLocator": "containing commit of docs/execution/AF-147.md"
+    },
+    {
+      "formalTaskId": "AF-148",
+      "title": "登记第四波任务恢复与云能力开发",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": null,
+      "integrationTaskId": "task_3082dc425b17",
+      "hoursLimit": 0.75,
+      "spec": "docs/planning/auto-ai-program-20261105/WAVE-04.md",
+      "report": ".artifacts/verification/AF-148/run-MnxjqM/report.json",
+      "execution": "docs/execution/AF-148.md",
+      "localCommitLocator": "containing commit of docs/execution/AF-148.md",
+      "effectiveEngineeringHoursEstimated": 0.5
+    },
+    {
+      "formalTaskId": "AF-149",
+      "title": "接入AI工作台的原任务查回与恢复",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_7389d92e8945",
+      "integrationTaskId": "task_99d2fef42591",
+      "hoursLimit": 3.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-149.md"
+    },
+    {
+      "formalTaskId": "AF-150",
+      "title": "支持DeepSeek与阿里云的文本模型连接",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_6e2843755a1b",
+      "integrationTaskId": "task_bb2bf1841ea9",
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-150.md"
+    },
+    {
+      "formalTaskId": "AF-151",
+      "title": "按附件存储类型安全路由读取内容",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_7274db19e830",
+      "integrationTaskId": "task_940e84b0aa8a",
+      "hoursLimit": 3.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-151.md"
     }
   ],
   "nextCardCandidate": null,
@@ -13177,7 +13225,7 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W02_OWNER_PENDING_W03_REGISTERED",
+    "status": "W03_OWNER_PENDING_W04_REGISTERED",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,

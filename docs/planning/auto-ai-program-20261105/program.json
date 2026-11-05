@@ -834,6 +834,188 @@
       "governanceStatus": "CODE_VERIFIED",
       "governanceReport": ".artifacts/verification/AF-144/run-jYueXj/report.json",
       "exit": "OWNER_CHECK_PENDING"
+    },
+    {
+      "id": "W04",
+      "budgetHours": 12,
+      "estimatedHours": 11.75,
+      "governanceCard": "AF-148",
+      "governanceTaskId": "task_3082dc425b17",
+      "cards": [
+        {
+          "id": "AF-149",
+          "title": "接入AI工作台的原任务查回与恢复",
+          "hours": 3.5,
+          "requirements": [
+            "REQ-003",
+            "REQ-021"
+          ],
+          "codeDeps": [
+            "task_0649f7dbff73",
+            "task_634f404155e8"
+          ],
+          "allowPaths": [
+            "apps/web/app/components/client-ai-workbench-state.mjs",
+            "apps/web/app/components/client-ai-workbench-state.d.mts",
+            "apps/web/app/components/client-ai-workbench.tsx",
+            "scripts/verification/client-ai-workbench.test.mjs",
+            "scripts/verification/workbench-request-recovery.test.mjs",
+            "scripts/verification/workbench-request-recovery-live.test.mjs",
+            "docs/execution/AF-149-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [
+            {
+              "path": "apps/web/app/components/client-ai-workbench-state.mjs",
+              "commit": "a065f43457e0fd77f688f99dabbc99a03133062a",
+              "sha256": "4b6f4b350882e88ad5573c3a7cab99f925800930e3a80c4712e858fce2b1dbf6",
+              "integrationTaskId": "task_0649f7dbff73"
+            },
+            {
+              "path": "apps/web/app/components/client-ai-workbench-state.d.mts",
+              "commit": "a065f43457e0fd77f688f99dabbc99a03133062a",
+              "sha256": "f17624598265136865cb0a42acdbdbc4007e672f35101468a6bb5d1cf903490b",
+              "integrationTaskId": "task_0649f7dbff73"
+            },
+            {
+              "path": "apps/web/app/components/client-ai-workbench.tsx",
+              "commit": "a065f43457e0fd77f688f99dabbc99a03133062a",
+              "sha256": "690113c3d5109c29a3caf742b8d5e310867158f6d2ff3e54ba2856dafb5dab0f",
+              "integrationTaskId": "task_0649f7dbff73"
+            },
+            {
+              "path": "scripts/verification/client-ai-workbench.test.mjs",
+              "commit": "a065f43457e0fd77f688f99dabbc99a03133062a",
+              "sha256": "bd847360b336ad607846f9644f4d8aa327ff06d26df7e4456cfb3abd3bb67905",
+              "integrationTaskId": "task_0649f7dbff73"
+            },
+            {
+              "path": "packages/sdk/src/index.ts",
+              "commit": "06928768a0e0b1529ad6d9c5bc10fa4e0c15f938",
+              "sha256": "e466bc1bc33dedfcb57d0a1fce48933071a6e972e480142e2d77da24dbbd0cfa",
+              "integrationTaskId": "task_634f404155e8"
+            },
+            {
+              "path": "packages/sdk/src/ai-run-recovery.ts",
+              "commit": "06928768a0e0b1529ad6d9c5bc10fa4e0c15f938",
+              "sha256": "50442f5852da685ed5d353bc8186590cf006adda617e69948620fe4458216b2c",
+              "integrationTaskId": "task_634f404155e8"
+            },
+            {
+              "path": "scripts/build-workspace-package.mjs",
+              "commit": "06928768a0e0b1529ad6d9c5bc10fa4e0c15f938",
+              "sha256": "5dde66fd6520f6cc06af91ee064163fac3accef3fa50cd17f8890d463da1f1c0",
+              "integrationTaskId": "task_634f404155e8"
+            }
+          ],
+          "sourceBootstrapFrom": "d23d096bbbe3a424608e800099642b57e4817725",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-149.md",
+          "candidateTaskId": "task_7389d92e8945",
+          "integrationTaskId": "task_99d2fef42591"
+        },
+        {
+          "id": "AF-150",
+          "title": "支持DeepSeek与阿里云的文本模型连接",
+          "hours": 4,
+          "requirements": [
+            "REQ-011"
+          ],
+          "codeDeps": [
+            "task_634f404155e8"
+          ],
+          "allowPaths": [
+            "apps/api/src/plugins/aij-ai/ai-vendor-profiles.ts",
+            "apps/api/src/plugins/aij-ai/ai-center-policy.ts",
+            "apps/api/src/plugins/aij-ai/ai-center-provider.ts",
+            "packages/contracts/src/index.ts",
+            "apps/web/app/components/admin-ai-center.tsx",
+            "scripts/verification/ai-vendor-text.test.mjs",
+            "scripts/verification/ai-vendor-text-live.test.mjs",
+            "docs/execution/AF-150-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "sourceBootstrapFrom": "d23d096bbbe3a424608e800099642b57e4817725",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-150.md",
+          "candidateTaskId": "task_6e2843755a1b",
+          "integrationTaskId": "task_bb2bf1841ea9"
+        },
+        {
+          "id": "AF-151",
+          "title": "按附件存储类型安全路由读取内容",
+          "hours": 3.5,
+          "requirements": [
+            "REQ-008"
+          ],
+          "codeDeps": [
+            "task_9b880cb5227c",
+            "task_57b3d6b46f0e"
+          ],
+          "allowPaths": [
+            "apps/api/src/files/storage-reader-router.ts",
+            "apps/api/src/files/file-content.service.ts",
+            "apps/api/src/files/files.module.ts",
+            "apps/api/src/files/client-files.service.ts",
+            "scripts/verification/file-storage-reader.test.mjs",
+            "scripts/verification/qiniu-storage-assembly.test.mjs",
+            "scripts/verification/storage-reader-routing.test.mjs",
+            "scripts/verification/storage-reader-routing-live.test.mjs",
+            "docs/execution/AF-151-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [
+            {
+              "path": "apps/api/src/files/qiniu-storage.adapter.ts",
+              "commit": "d23d096bbbe3a424608e800099642b57e4817725",
+              "sha256": "04dce045abe28acfc3ca252813052917d81742714156bfd74fb4b5b61ed7dd58",
+              "integrationTaskId": "task_57b3d6b46f0e"
+            },
+            {
+              "path": "apps/api/src/files/qiniu-storage-policy.ts",
+              "commit": "d23d096bbbe3a424608e800099642b57e4817725",
+              "sha256": "ab22fcbcbed71097a813b80bb2b3a965a2a69c5be68865fa78cffe9bbef8c289",
+              "integrationTaskId": "task_57b3d6b46f0e"
+            },
+            {
+              "path": "scripts/verification/qiniu-storage-assembly.test.mjs",
+              "commit": "d23d096bbbe3a424608e800099642b57e4817725",
+              "sha256": "64bb3406e1ef7b8626a6b747068f0cd5141b6b9bde7e6f4b278e793cef322f5f",
+              "integrationTaskId": "task_57b3d6b46f0e"
+            },
+            {
+              "path": "apps/api/src/files/storage-reader.port.ts",
+              "commit": "818ce54b989ce27ed6bd853ac8200c885b17a75a",
+              "sha256": "45230a9228af497bacf9b41bd5942d24432353d7d52691db52767bfbdcb2fe12",
+              "integrationTaskId": "task_9b880cb5227c"
+            },
+            {
+              "path": "apps/api/src/files/file-content.service.ts",
+              "commit": "818ce54b989ce27ed6bd853ac8200c885b17a75a",
+              "sha256": "3d2ff4cd499f4563d8496d1b7917ddbc471ee00bed856d27e4a941a3362a65c2",
+              "integrationTaskId": "task_9b880cb5227c"
+            },
+            {
+              "path": "apps/api/src/files/files.module.ts",
+              "commit": "818ce54b989ce27ed6bd853ac8200c885b17a75a",
+              "sha256": "2da53d36fb7e73835ccca558196541223e163eb4415276eaefc15fe1cf42b60e",
+              "integrationTaskId": "task_9b880cb5227c"
+            },
+            {
+              "path": "scripts/verification/file-storage-reader.test.mjs",
+              "commit": "818ce54b989ce27ed6bd853ac8200c885b17a75a",
+              "sha256": "10e848a978101567cd95610681ff3b34cf6658dcb24f587cda9cec21c07894fb",
+              "integrationTaskId": "task_9b880cb5227c"
+            }
+          ],
+          "sourceBootstrapFrom": "d23d096bbbe3a424608e800099642b57e4817725",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-151.md",
+          "candidateTaskId": "task_7274db19e830",
+          "integrationTaskId": "task_940e84b0aa8a"
+        }
+      ],
+      "status": "REGISTERED",
+      "governanceStatus": "CODE_VERIFIED",
+      "governanceReport": ".artifacts/verification/AF-148/run-MnxjqM/report.json"
     }
   ]
 }

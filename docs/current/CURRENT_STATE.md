@@ -1,3 +1,5 @@
+> W04 registered: AF-148 governance CODE_VERIFIED. Three independent Orca candidates AF-149/150/151 will run under exact bootstrap and file ownership; full targets incomplete, owner PENDING.
+
 > W03 technical exit: AF144/145/146/147 CODE_VERIFIED and local card commits, OWNER_CHECK_PENDING. Qiniu is callable protocol only; FileAsset routing/config/vendor acceptance pending. Full40 targets continue under current authorization.
 
 > W03 AF-146 CSV import CODE_VERIFIED with actual multipart/DB and production-browser checks; owner PENDING. AF147 callable Qiniu candidate and stopped independent review await formal integration. Full40 incomplete.
