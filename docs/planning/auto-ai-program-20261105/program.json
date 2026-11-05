@@ -1049,6 +1049,184 @@
       "status": "OWNER_CHECK_PENDING",
       "governanceStatus": "CODE_VERIFIED",
       "governanceReport": ".artifacts/verification/AF-148/run-MnxjqM/report.json"
+    },
+    {
+      "id": "W05",
+      "budgetHours": 12,
+      "estimatedHours": 11.75,
+      "governanceCard": "AF-152",
+      "governanceTaskId": "task_0e57087093cd",
+      "cards": [
+        {
+          "id": "AF-153",
+          "title": "接入受信任七牛附件读取配置",
+          "hours": 3.5,
+          "requirements": [
+            "REQ-008"
+          ],
+          "codeDeps": [
+            "task_940e84b0aa8a",
+            "task_57b3d6b46f0e"
+          ],
+          "allowPaths": [
+            "apps/api/src/files/storage-read-profiles.ts",
+            "apps/api/src/files/storage-read-profile.service.ts",
+            "apps/api/src/files/files.module.ts",
+            "scripts/verification/storage-read-profiles.test.mjs",
+            "scripts/verification/storage-read-profiles-live.test.mjs",
+            "scripts/verification/qiniu-storage-assembly.test.mjs",
+            "docs/development/QINIU_READ_PROFILES.md",
+            "docs/execution/AF-153-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [
+            {
+              "path": "apps/api/src/files/qiniu-storage.adapter.ts",
+              "commit": "d23d096bbbe3a424608e800099642b57e4817725",
+              "sha256": "04dce045abe28acfc3ca252813052917d81742714156bfd74fb4b5b61ed7dd58",
+              "integrationTaskId": "task_57b3d6b46f0e"
+            },
+            {
+              "path": "apps/api/src/files/qiniu-storage-policy.ts",
+              "commit": "d23d096bbbe3a424608e800099642b57e4817725",
+              "sha256": "ab22fcbcbed71097a813b80bb2b3a965a2a69c5be68865fa78cffe9bbef8c289",
+              "integrationTaskId": "task_57b3d6b46f0e"
+            },
+            {
+              "path": "apps/api/src/files/files.module.ts",
+              "commit": "0c4828e4a4269c0c6ed67c4547569556a85952ae",
+              "sha256": "b8fa63186fca8a4096bc3b5f39f14fce4f0140baaa96a4e5085dc2d42fcd0122",
+              "integrationTaskId": "task_940e84b0aa8a"
+            },
+            {
+              "path": "apps/api/src/files/storage-reader-router.ts",
+              "commit": "0c4828e4a4269c0c6ed67c4547569556a85952ae",
+              "sha256": "a043fec325c5fde9d2993f7c4e6954d3deea3bf146def70f2f687899a5ce35e0",
+              "integrationTaskId": "task_940e84b0aa8a"
+            },
+            {
+              "path": "apps/api/src/files/file-content.service.ts",
+              "commit": "0c4828e4a4269c0c6ed67c4547569556a85952ae",
+              "sha256": "17eaed8c111fef19f54c8b06359918cd69ea96c27bc0720b52d47cc0733393ae",
+              "integrationTaskId": "task_940e84b0aa8a"
+            },
+            {
+              "path": "apps/api/src/files/client-files.service.ts",
+              "commit": "0c4828e4a4269c0c6ed67c4547569556a85952ae",
+              "sha256": "6eabf5008132cc7e396cbee428ce805eef4e4137c754d376ba0c432f66cfea9b",
+              "integrationTaskId": "task_940e84b0aa8a"
+            },
+            {
+              "path": "scripts/verification/qiniu-storage-assembly.test.mjs",
+              "commit": "0c4828e4a4269c0c6ed67c4547569556a85952ae",
+              "sha256": "49f9069b9268c6f0f3e394e1d4c580af3bba3a13f85d0ef2e2b1c98631e20ad4",
+              "integrationTaskId": "task_940e84b0aa8a"
+            },
+            {
+              "path": "apps/api/src/files/storage-reader.port.ts",
+              "commit": "818ce54b989ce27ed6bd853ac8200c885b17a75a",
+              "sha256": "45230a9228af497bacf9b41bd5942d24432353d7d52691db52767bfbdcb2fe12",
+              "integrationTaskId": "task_9b880cb5227c"
+            }
+          ],
+          "sourceBootstrapFrom": "076fcfb1f863782c39eddce19c547777283879df",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-153.md",
+          "candidateTaskId": "task_533e825b6985",
+          "integrationTaskId": "task_1aa717db1928"
+        },
+        {
+          "id": "AF-154",
+          "title": "提供用户私有Skill与不可变历史版本接口",
+          "hours": 4,
+          "requirements": [
+            "REQ-003",
+            "REQ-006",
+            "REQ-016",
+            "REQ-037"
+          ],
+          "codeDeps": [
+            "task_34f986fd3442",
+            "task_634f404155e8"
+          ],
+          "allowPaths": [
+            "apps/api/src/plugins/aij-ai/ai-personal-skills.dto.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-skills.service.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-skills.controller.ts",
+            "apps/api/src/plugins/aij-ai/ai-runtime.module.ts",
+            "apps/api/src/client-workspaces/client-workspace-permissions.ts",
+            "apps/api/prisma/migrations/20261105010000_ai_personal_skills/migration.sql",
+            "packages/sdk/src/personal-skills.ts",
+            "packages/sdk/src/index.ts",
+            "scripts/verification/personal-skills.test.mjs",
+            "scripts/verification/personal-skills-live.test.mjs",
+            "docs/development/PERSONAL_SKILLS_API.md",
+            "docs/execution/AF-154-schema.prisma",
+            "docs/execution/AF-154-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [
+            {
+              "path": "apps/api/src/client-workspaces/workspace-context.service.ts",
+              "commit": "fd3b420e95bd6f0577ae1b297ee2c619d5a048f4",
+              "sha256": "8acb86c7108fbc7adead9528515f8dc3ebc4e9884785b9b1c6b0ed2861844467",
+              "integrationTaskId": "task_34f986fd3442"
+            },
+            {
+              "path": "packages/sdk/src/index.ts",
+              "commit": "06928768a0e0b1529ad6d9c5bc10fa4e0c15f938",
+              "sha256": "e466bc1bc33dedfcb57d0a1fce48933071a6e972e480142e2d77da24dbbd0cfa",
+              "integrationTaskId": "task_634f404155e8"
+            },
+            {
+              "path": "packages/sdk/src/ai-run-recovery.ts",
+              "commit": "06928768a0e0b1529ad6d9c5bc10fa4e0c15f938",
+              "sha256": "50442f5852da685ed5d353bc8186590cf006adda617e69948620fe4458216b2c",
+              "integrationTaskId": "task_634f404155e8"
+            },
+            {
+              "path": "scripts/build-workspace-package.mjs",
+              "commit": "06928768a0e0b1529ad6d9c5bc10fa4e0c15f938",
+              "sha256": "5dde66fd6520f6cc06af91ee064163fac3accef3fa50cd17f8890d463da1f1c0",
+              "integrationTaskId": "task_634f404155e8"
+            }
+          ],
+          "sourceBootstrapFrom": "076fcfb1f863782c39eddce19c547777283879df",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-154.md",
+          "candidateTaskId": "task_9afa245801a8",
+          "integrationTaskId": "task_623c04531bae"
+        },
+        {
+          "id": "AF-155",
+          "title": "接入受控Webhook通知投递",
+          "hours": 3.5,
+          "requirements": [
+            "REQ-033",
+            "REQ-039"
+          ],
+          "codeDeps": [
+            "task_bb2bf1841ea9"
+          ],
+          "allowPaths": [
+            "apps/api/src/plugins/aij-notification/webhook-notification-policy.ts",
+            "apps/api/src/plugins/aij-notification/webhook-notification-provider.ts",
+            "apps/api/src/plugins/aij-notification/notification-runtime.module.ts",
+            "apps/api/src/plugins/aij-notification/notification-delivery.service.ts",
+            "scripts/verification/webhook-notification.test.mjs",
+            "scripts/verification/webhook-notification-live.test.mjs",
+            "docs/development/WEBHOOK_NOTIFICATION_PROTOCOL.md",
+            "docs/execution/AF-155-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "sourceBootstrapFrom": "076fcfb1f863782c39eddce19c547777283879df",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-155.md",
+          "candidateTaskId": "task_ec79a5c87a1f",
+          "integrationTaskId": "task_3fe524a10250"
+        }
+      ],
+      "status": "REGISTERED",
+      "governanceStatus": "CODE_VERIFIED",
+      "governanceReport": ".artifacts/verification/AF-152/run-Btfrsg/report.json"
     }
   ]
 }

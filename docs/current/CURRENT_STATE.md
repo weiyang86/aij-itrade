@@ -1,3 +1,5 @@
+> W05 registered: AF152 governance CODE_VERIFIED; independent candidates AF153 trusted Qiniu read profiles, AF154 private prompt Skill/revision API+SDK, AF155 controlled Webhook. W04 technical exit owner PENDING; full40 incomplete.
+
 > W04 technical exit: AF148/149/150/151 CODE_VERIFIED and local card commits, OWNER_CHECK_PENDING. Vendor text protocol and admin UI verified synthetically; actual vendor acceptance pending. Full40 incomplete, next wave continues.
 
 > W04 AF149 CODE_VERIFIED with real admitted-response-loss browser recovery and local commit. AF150 stopped vendor-text candidate awaits formal gates; AF151 already verified. Full40 incomplete/owner PENDING.

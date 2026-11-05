@@ -11836,6 +11836,54 @@
       },
       "liveEvidence": ".artifacts/verification/AF-151/91c1c8a039ad34c8/result.json",
       "localCommitLocator": "containing commit of docs/execution/AF-151.md"
+    },
+    {
+      "formalTaskId": "AF-152",
+      "title": "登记第五波云附件与个人能力开发",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": null,
+      "integrationTaskId": "task_0e57087093cd",
+      "hoursLimit": 0.75,
+      "spec": "docs/planning/auto-ai-program-20261105/WAVE-05.md",
+      "report": ".artifacts/verification/AF-152/run-Btfrsg/report.json",
+      "execution": "docs/execution/AF-152.md",
+      "effectiveEngineeringHoursEstimated": 0.4,
+      "localCommitLocator": "containing commit of docs/execution/AF-152.md"
+    },
+    {
+      "formalTaskId": "AF-153",
+      "title": "接入受信任七牛附件读取配置",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_533e825b6985",
+      "integrationTaskId": "task_1aa717db1928",
+      "hoursLimit": 3.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-153.md"
+    },
+    {
+      "formalTaskId": "AF-154",
+      "title": "提供用户私有Skill与不可变历史版本接口",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_9afa245801a8",
+      "integrationTaskId": "task_623c04531bae",
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-154.md"
+    },
+    {
+      "formalTaskId": "AF-155",
+      "title": "接入受控Webhook通知投递",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_ec79a5c87a1f",
+      "integrationTaskId": "task_3fe524a10250",
+      "hoursLimit": 3.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-155.md"
     }
   ],
   "nextCardCandidate": null,
@@ -13276,7 +13324,7 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W04_OWNER_CHECK_PENDING",
+    "status": "W04_OWNER_PENDING_W05_REGISTERED",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,
