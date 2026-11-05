@@ -11585,13 +11585,32 @@
     {
       "formalTaskId": "AF-142",
       "title": "提供个人用户通用AI任务工作台",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_59fe192bc0c4",
       "integrationTaskId": "task_0649f7dbff73",
       "hoursLimit": 3.5,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-142.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-142.md",
+      "candidateStopped": true,
+      "candidateCommit": "ebc7c9315f5e488efc28bb55ca9f6bf4c99ea22e",
+      "revisionTaskId": "task_593831b2f392",
+      "revisionDispatchId": "ctx_945e17119075",
+      "harnessTaskId": "task_5410ffea25b6",
+      "harnessDispatchId": "ctx_cf6463bb57cd",
+      "writer": "main coordinator after msg_e0ae56bb4813 explicit stop handoff",
+      "report": ".artifacts/verification/AF-142/run-02kTpE/report.json",
+      "execution": "docs/execution/AF-142.md",
+      "tests": {
+        "stateNodes": 42,
+        "stateTopLevel": 39,
+        "targetProtection": 66,
+        "realHttpNodes": 8,
+        "realHttpScenarios": 7
+      },
+      "browserObservation": ".artifacts/auto-ai-program-20261105/AF-142/browser-observations.json",
+      "effectiveEngineeringHoursEstimated": 3.0,
+      "localCommitLocator": "containing commit of docs/execution/AF-142.md"
     },
     {
       "formalTaskId": "AF-143",

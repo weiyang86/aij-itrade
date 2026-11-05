@@ -305,7 +305,14 @@
       "id": "REQ-003",
       "phase": "M2",
       "acceptanceId": "AC-003",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "verifiedSlices": [
+        {
+          "card": "AF-142",
+          "scope": "Personal client workbench using existing authorized Agent runs; no autonomous orchestration completeness claim",
+          "report": ".artifacts/verification/AF-142/run-02kTpE/report.json"
+        }
+      ]
     },
     {
       "id": "REQ-004",
@@ -450,6 +457,11 @@
           "card": "AF-138",
           "scope": "公共事务授权及知识写入生命周期围栏",
           "report": ".artifacts/verification/AF-138/run-v2GC3z/report.json"
+        },
+        {
+          "card": "AF-142",
+          "scope": "Personal client workbench using existing authorized Agent runs; no autonomous orchestration completeness claim",
+          "report": ".artifacts/verification/AF-142/run-02kTpE/report.json"
         }
       ]
     },
@@ -629,18 +641,27 @@
             "REQ-021"
           ],
           "allowPaths": [
-            "apps/web/app/client/page.tsx",
             "apps/web/app/client/ai/page.tsx",
-            "apps/web/app/components/client-ai-workbench.tsx",
-            "apps/web/app/components/client-ai-workbench-state.mjs",
+            "apps/web/app/client/page.tsx",
             "apps/web/app/components/client-ai-workbench-state.d.mts",
-            "scripts/verification/client-ai-workbench.test.mjs",
-            "docs/execution/AF-142-candidate.md"
+            "apps/web/app/components/client-ai-workbench-state.mjs",
+            "apps/web/app/components/client-ai-workbench.tsx",
+            "docs/execution/AF-142-candidate.md",
+            "docs/execution/AF-142-live-candidate.md",
+            "docs/execution/AF-142-review-fix-candidate.md",
+            "scripts/verification/client-ai-workbench-live.mjs",
+            "scripts/verification/client-ai-workbench-live.test.mjs",
+            "scripts/verification/client-ai-workbench.test.mjs"
           ],
           "scopeBaseVerifiedEqual": true,
           "spec": "docs/planning/auto-ai-program-20261105/AF-142.md",
           "candidateTaskId": "task_59fe192bc0c4",
-          "integrationTaskId": "task_0649f7dbff73"
+          "integrationTaskId": "task_0649f7dbff73",
+          "status": "CODE_VERIFIED",
+          "revisionTaskId": "task_593831b2f392",
+          "revisionDispatchId": "ctx_945e17119075",
+          "candidateCommit": "ebc7c9315f5e488efc28bb55ca9f6bf4c99ea22e",
+          "report": ".artifacts/verification/AF-142/run-02kTpE/report.json"
         },
         {
           "id": "AF-143",
@@ -665,7 +686,8 @@
           "candidateCommit": "15b3b435ead3493c2ba0f280cc0995af96b37516"
         }
       ],
-      "status": "REGISTERED"
+      "status": "REGISTERED",
+      "exit": "OWNER_CHECK_PENDING"
     }
   ]
 }

@@ -1,3 +1,5 @@
+> W02 technical exit: AF-140/141/142/143 CODE_VERIFIED and local card commits; owner acceptance PENDING. AF142 real HTTP/DB and production-browser checks passed. Full 40 targets remain incomplete; next wave continues under the current authorization.
+
 > W02更新：AF-141用户名/邮箱登录已完成正式HTTP/DB/并发及真实Orca浏览器验证并本地提交；AF-142最终修订待正式验收。完整40目标未完成，owner PENDING。
 
 > W02进度：AF-143统一附件读取端口已正式验证并本地提交；AF-141/142候选已交回，尚待真实登录/浏览器验收。完整40目标仍未完成，负责人接收PENDING。
