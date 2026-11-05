@@ -9,3 +9,5 @@ AF168治理.75h、AF169个人Agent运行与结果恢复UI4h、AF170私有Workflo
 沿用已知工程发现：Prisma生产单连接不适合同进程等待并发HTTP证明PG锁；根用两个实际host或独立PG观察真实blocking。Core admission会heartbeat，租约过期故障在真实入场后注入；Memory检查后重验实际nonce/clock。所有失败保留，超预算停止拆卡。当前持续授权允许分波继续，旧owner记录不变；无push/远端PR/main/部署/发布/真实付费调用。
 
 AF168治理正式静态run-6TOFKL PASS，估计.35h；精确标题本地提交/readback后完成真实治理I才派工。三产品候选仍READY/未CODE_VERIFIED，owner PENDING。
+
+技术出口OWNER_CHECK_PENDING：AF168/169/170/171均CODE_VERIFIED；各真实报告、本地原标题提交与I记录见program/queue/执行记录。实际估计7.2h含root/协调<=11.75h。浏览器运行恢复/unknown、PG工作流草稿/版本/锁/配额及SDK、默认DNS/TLS/受限网页reader分别验证，不把草稿、reader适配器算作工作流执行/知识发布。所有owned服务/pool0；外置盘sidecar使完整fsck仍FAIL、原BasePIDguard拒绝只读status仍保留，未操作未知进程。完整40未完成，持续授权进入下一有限并行波，无push/远端PR/main/部署/发布。

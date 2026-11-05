@@ -32,7 +32,7 @@ export async function createRemainingClientFixture(task, options = {}) {
   }
   const prisma=app.get(PrismaService);const project=await prisma.projectProfile.findFirstOrThrow();
   if (options.realPluginLifecycle === true) {
-    assert.ok(['AF-161', 'AF-167'].includes(task));
+    assert.ok(['AF-161', 'AF-167', 'AF-169'].includes(task));
     const {PluginCatalog}=require('../../apps/api/dist/plugin-runtime/plugin-catalog.js');
     const {PluginLifecycleService}=require('../../apps/api/dist/plugin-runtime/plugin-lifecycle.service.js');
     const admin=await prisma.sysUser.findUniqueOrThrow({where:{username:'aij-admin'}}),catalog=app.get(PluginCatalog),lifecycle=app.get(PluginLifecycleService);

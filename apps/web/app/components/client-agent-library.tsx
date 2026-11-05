@@ -47,7 +47,7 @@ export function ClientAgentLibrary() {
     { title: "编号", dataIndex: "code" }, { title: "名称", dataIndex: "name" },
     { title: "版本", dataIndex: "revision", render: v => `v${v}` },
     { title: "配置启用", dataIndex: "enabled", render: v => v ? "是" : "否" },
-    { title: "操作", key: "actions", render: (_, a) => <Button type="link" disabled={state.busy} onClick={() => void store.openDetail(a.id)}>查看</Button> }
+    { title: "操作", key: "actions", render: (_, a) => <Space wrap><Button type="link" disabled={state.busy} onClick={() => void store.openDetail(a.id)}>查看</Button>{canRead && state.context?.permissions.includes("workspace.ai.execute") && a.enabled && <Link href={`/client/agents/${encodeURIComponent(a.id)}/run?workspaceId=${encodeURIComponent(state.workspaceId)}`}>运行</Link>}</Space> }
   ];
   const historyColumns: ColumnsType<PersonalAgentVersion> = [
     { title: "历史版本", dataIndex: "revision", render: v => `v${v}` },

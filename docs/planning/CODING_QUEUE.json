@@ -12287,13 +12287,32 @@
     {
       "formalTaskId": "AF-169",
       "title": "提供个人Agent运行与结果恢复页面",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_a0eaa8be4d20",
       "integrationTaskId": "task_c488ac264036",
       "hoursLimit": 4,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-169.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-169.md",
+      "candidateStopped": true,
+      "candidateCommit": "b3e8d02dee736419fc8b71414e6ddd5caf288c82",
+      "bootstrapCommit": "f86ed547ac3365cc3985a6a3341f017d11b4a756",
+      "dispatchId": "ctx_078d97ac5035",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W09-AF169",
+      "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "writer": "root after msg_ec8d5260054f explicit STOP ALL WRITING",
+      "report": ".artifacts/verification/AF-169/run-MMOLnu/report.json",
+      "execution": "docs/execution/AF-169.md",
+      "effectiveEngineeringHoursEstimated": 3.2,
+      "tests": {
+        "source": 24,
+        "oldStates": 203,
+        "targetProtection": 66,
+        "realHttpPgGroups": 6,
+        "productionWeb": true,
+        "realOrcaBrowser": true
+      },
+      "localCommitLocator": "containing commit of docs/execution/AF-169.md"
     },
     {
       "formalTaskId": "AF-170",
