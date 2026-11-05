@@ -12731,6 +12731,56 @@
         "originalTextSource": 22,
         "realOriginalTextJobPg": 7
       }
+    },
+    {
+      "formalTaskId": "AF-184",
+      "title": "登记全目标覆盖复核与后续实现批次",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "integrationTaskId": "task_5b648ed188dd",
+      "hoursLimit": 0.75,
+      "spec": "docs/planning/auto-ai-program-20261105/WAVE-13.md",
+      "report": ".artifacts/verification/AF-184/run-nqUMDe/report.json",
+      "execution": "docs/execution/AF-184.md",
+      "effectiveEngineeringHoursEstimated": 0.65,
+      "localCommitLocator": "containing commit of docs/execution/AF-184.md"
+    },
+    {
+      "formalTaskId": "AF-185",
+      "title": "复核基础管理与AI知识目标覆盖",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_7ac33d80ec3e",
+      "integrationTaskId": "task_ee341015357c",
+      "hoursLimit": 3,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-185.md",
+      "readOnlyAudit": true
+    },
+    {
+      "formalTaskId": "AF-186",
+      "title": "复核个人智能体与编排目标覆盖",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_64971b0d1523",
+      "integrationTaskId": "task_9562a6616728",
+      "hoursLimit": 3,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-186.md",
+      "readOnlyAudit": true
+    },
+    {
+      "formalTaskId": "AF-187",
+      "title": "复核文档插件交易与灾备目标覆盖",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_d0b50985c3c5",
+      "integrationTaskId": "task_258f3783ca2b",
+      "hoursLimit": 3,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-187.md",
+      "readOnlyAudit": true
     }
   ],
   "nextCardCandidate": null,
@@ -14171,7 +14221,7 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W12_GOVERNANCE_VERIFIED_WORKERS_READY",
+    "status": "W13_GOVERNANCE_VERIFIED_AUDIT_WORKERS_READY",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,

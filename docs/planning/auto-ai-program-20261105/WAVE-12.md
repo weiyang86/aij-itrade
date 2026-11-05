@@ -11,3 +11,6 @@ W11真实失败及修复、历史owner未接收、Lexar sidecar fsckFAIL/BasePID
 AF180正式静态run-Yib4Ec PASS，估计.5h，仅治理；原标题本地提交/readback/I完成后派出三候选，full40/安全/owner PENDING。
 
 AF181 coordination msg_76d615d44101: maintainer fix for deepmerge HIGH begins8.0.0 and current Prisma6 patch still pins7.1.5. Root permits only isolated scratch compatibility investigation/conditional exact @prisma/config-only8.0.0 proposal under unchanged budget and six paths; no installed dependency changes/framework-major exception or waived high0 gate. Specific later instruction inAF181 spec supersedes its earlier same-major proposal restriction only for this dependency; failure remains blocked/split, never falseCODE_VERIFIED. Other two candidates continue independently; integration still waits realI181.
+
+
+W12技术出口：四卡formal PASS、精确原名本地提交/SHA回读和实际I完成，OWNER_CHECK_PENDING；保守估计有效8.0h（治理.5+AF1813.6+AF1822.4+AF1831.5）<=11.75h。AF1817da28fe/run-iIimMi全生产审计各级0及实际PG/API/SDK/nativebrowser通过；AF182318f7ea/run-18ksmf含原Writer中文路径/焦点修正、真实网页来源与原CSV、unknown回复/明确核对、角色账号和清理；AF18348e8d26/run-k8z7Ix实际wholeAPI+原传输与原TEXT/Job-PG通过但configuredfalse、无semanticRAG host/secret/admission/ledger接线。临时服务均关闭，OS选择/真实hidden序列和fetch压缩尾部边界保留原记录。全40/owner/发布仍待后续；持续授权进入W13目标覆盖复核并形成下一实现批次，无push/远端PR/部署。

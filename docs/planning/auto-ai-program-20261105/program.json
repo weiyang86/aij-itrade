@@ -3978,7 +3978,171 @@
           "localCommitLocator": "containing commit of docs/execution/AF-183.md"
         }
       ],
-      "status": "REGISTERED"
+      "status": "OWNER_CHECK_PENDING",
+      "effectiveEngineeringHoursEstimated": 8.0,
+      "technicalExit": "All4 formal PASS/exact-title local commits/readbacks/actual I tasks completed; owner/full40/release pending",
+      "exitEvidence": [
+        {
+          "card": "AF-180",
+          "integrationTaskId": "task_754e56f7798d",
+          "report": ".artifacts/verification/AF-180/run-Yib4Ec/report.json"
+        },
+        {
+          "card": "AF-181",
+          "integrationTaskId": "task_f52c621165c7",
+          "report": ".artifacts/verification/AF-181/run-iIimMi/report.json"
+        },
+        {
+          "card": "AF-182",
+          "integrationTaskId": "task_accf9151274c",
+          "report": ".artifacts/verification/AF-182/run-18ksmf/report.json"
+        },
+        {
+          "card": "AF-183",
+          "integrationTaskId": "task_7a5cf1c362cc",
+          "report": ".artifacts/verification/AF-183/run-k8z7Ix/report.json"
+        }
+      ]
+    },
+    {
+      "id": "W13",
+      "budgetHours": 12,
+      "estimatedHours": 9.75,
+      "governanceCard": "AF-184",
+      "governanceTaskId": "task_5b648ed188dd",
+      "purpose": "All40 target convergence audit and bounded next implementation cards, not product capability delivery",
+      "cards": [
+        {
+          "id": "AF-185",
+          "title": "复核基础管理与AI知识目标覆盖",
+          "hours": 3,
+          "requirements": [
+            "REQ-001",
+            "REQ-002",
+            "REQ-003",
+            "REQ-004",
+            "REQ-005",
+            "REQ-006",
+            "REQ-008",
+            "REQ-009",
+            "REQ-010",
+            "REQ-011",
+            "REQ-021",
+            "REQ-033",
+            "REQ-039",
+            "REQ-040"
+          ],
+          "phases": [
+            "M1",
+            "M2"
+          ],
+          "readOnlyAudit": true,
+          "readSourceCommit": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "bootstrap": [],
+          "scopeBaseVerifiedEqual": true,
+          "codeDeps": [
+            "task_7a5cf1c362cc"
+          ],
+          "allowPaths": [
+            "docs/planning/auto-ai-program-20261105/W13/M1_M2_TARGET_AUDIT.md",
+            "docs/planning/auto-ai-program-20261105/W13/M1_M2_TARGET_AUDIT.json",
+            "docs/execution/AF-185-candidate.md"
+          ],
+          "spec": "docs/planning/auto-ai-program-20261105/AF-185.md",
+          "candidateTaskId": "task_7ac33d80ec3e",
+          "integrationTaskId": "task_ee341015357c",
+          "status": "REGISTERED"
+        },
+        {
+          "id": "AF-186",
+          "title": "复核个人智能体与编排目标覆盖",
+          "hours": 3,
+          "requirements": [
+            "REQ-007",
+            "REQ-012",
+            "REQ-013",
+            "REQ-015",
+            "REQ-016",
+            "REQ-017",
+            "REQ-018",
+            "REQ-019",
+            "REQ-020"
+          ],
+          "phases": [
+            "M3",
+            "M4"
+          ],
+          "readOnlyAudit": true,
+          "readSourceCommit": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "bootstrap": [],
+          "scopeBaseVerifiedEqual": true,
+          "codeDeps": [
+            "task_7a5cf1c362cc"
+          ],
+          "allowPaths": [
+            "docs/planning/auto-ai-program-20261105/W13/M3_M4_TARGET_AUDIT.md",
+            "docs/planning/auto-ai-program-20261105/W13/M3_M4_TARGET_AUDIT.json",
+            "docs/execution/AF-186-candidate.md"
+          ],
+          "spec": "docs/planning/auto-ai-program-20261105/AF-186.md",
+          "candidateTaskId": "task_64971b0d1523",
+          "integrationTaskId": "task_9562a6616728",
+          "status": "REGISTERED"
+        },
+        {
+          "id": "AF-187",
+          "title": "复核文档插件交易与灾备目标覆盖",
+          "hours": 3,
+          "requirements": [
+            "REQ-014",
+            "REQ-022",
+            "REQ-023",
+            "REQ-024",
+            "REQ-025",
+            "REQ-026",
+            "REQ-027",
+            "REQ-028",
+            "REQ-029",
+            "REQ-030",
+            "REQ-031",
+            "REQ-032",
+            "REQ-034",
+            "REQ-035",
+            "REQ-036",
+            "REQ-037",
+            "REQ-038"
+          ],
+          "phases": [
+            "M5",
+            "M6",
+            "M7",
+            "M8"
+          ],
+          "readOnlyAudit": true,
+          "readSourceCommit": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "bootstrap": [],
+          "scopeBaseVerifiedEqual": true,
+          "codeDeps": [
+            "task_7a5cf1c362cc"
+          ],
+          "allowPaths": [
+            "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.md",
+            "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.json",
+            "docs/execution/AF-187-candidate.md"
+          ],
+          "spec": "docs/planning/auto-ai-program-20261105/AF-187.md",
+          "candidateTaskId": "task_d0b50985c3c5",
+          "integrationTaskId": "task_258f3783ca2b",
+          "status": "REGISTERED"
+        }
+      ],
+      "status": "REGISTERED",
+      "workerLimits": {
+        "readOnlyAuditWorkers": 3,
+        "productCodeWorkers": 0,
+        "maxActiveWorkersIncludingRoot": 4,
+        "authority": "Explicit bounded W13 overrides older default readOnlyWorkers2 only for these docs-only Writers under existing owner maximum parallelism/4active total; no apps/build/DB resources"
+      }
     }
   ]
 }
