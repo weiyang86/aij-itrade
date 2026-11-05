@@ -12115,13 +12115,29 @@
     {
       "formalTaskId": "AF-162",
       "title": "提供用户私有Agent配置页面",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_a1553f1b52fe",
       "integrationTaskId": "task_51b45b290b1a",
       "hoursLimit": 3,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-162.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-162.md",
+      "candidateStopped": true,
+      "candidateCommit": "116b5a995700cd6a9163f853065bdb94df5ce40d",
+      "bootstrapCommit": "efc86bd0872737c892b7a6f281b538ea83843f7c",
+      "dispatchId": "ctx_4a3e7a919b5f",
+      "writer": "root after msg_86cb74208a5c explicit STOP ALL WRITING",
+      "report": ".artifacts/verification/AF-162/run-IdyfUz/report.json",
+      "execution": "docs/execution/AF-162.md",
+      "effectiveEngineeringHoursEstimated": 2.2,
+      "tests": {
+        "stateAndSDK": 35,
+        "originalSkillWorkbenchRecovery": 116,
+        "targetProtection": 66,
+        "realHttpNodes": 6
+      },
+      "browserEvidence": ".artifacts/auto-ai-program-20261105/AF-162/browser-runtime.json",
+      "localCommitLocator": "containing commit of docs/execution/AF-162.md"
     },
     {
       "formalTaskId": "AF-163",

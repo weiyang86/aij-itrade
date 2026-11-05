@@ -341,6 +341,11 @@
           "card": "AF-161",
           "scope": "Private prompt Agent TEXT/JSON runtime using existing Run/Job/Trace/budget, real PG and owned synthetic upstream, pinned Skill versions and lease fencing; full orchestration/tools/BYOK/memory/real vendor acceptance pending",
           "report": ".artifacts/verification/AF-161/run-sAMufh/report.json"
+        },
+        {
+          "card": "AF-162",
+          "scope": "Private Agent configuration page, actual model/ordered Skill version selections, history/CAS/catalog reselect/readonly/scope and production desktop/mobile browser; no run/workflow/script UI yet",
+          "report": ".artifacts/verification/AF-162/run-IdyfUz/report.json"
         }
       ]
     },
@@ -499,6 +504,11 @@
           "card": "AF-161",
           "scope": "Private prompt Agent TEXT/JSON runtime using existing Run/Job/Trace/budget, real PG and owned synthetic upstream, pinned Skill versions and lease fencing; full orchestration/tools/BYOK/memory/real vendor acceptance pending",
           "report": ".artifacts/verification/AF-161/run-sAMufh/report.json"
+        },
+        {
+          "card": "AF-162",
+          "scope": "Private Agent configuration page, actual model/ordered Skill version selections, history/CAS/catalog reselect/readonly/scope and production desktop/mobile browser; no run/workflow/script UI yet",
+          "report": ".artifacts/verification/AF-162/run-IdyfUz/report.json"
         }
       ]
     },
@@ -527,6 +537,11 @@
           "card": "AF-161",
           "scope": "Private prompt Agent TEXT/JSON runtime using existing Run/Job/Trace/budget, real PG and owned synthetic upstream, pinned Skill versions and lease fencing; full orchestration/tools/BYOK/memory/real vendor acceptance pending",
           "report": ".artifacts/verification/AF-161/run-sAMufh/report.json"
+        },
+        {
+          "card": "AF-162",
+          "scope": "Private Agent configuration page, actual model/ordered Skill version selections, history/CAS/catalog reselect/readonly/scope and production desktop/mobile browser; no run/workflow/script UI yet",
+          "report": ".artifacts/verification/AF-162/run-IdyfUz/report.json"
         }
       ]
     },
@@ -1838,7 +1853,11 @@
           "sourceBootstrapFrom": "16cfeabbd248a9faff0efd77ad946b033d18e526",
           "spec": "docs/planning/auto-ai-program-20261105/AF-162.md",
           "candidateTaskId": "task_a1553f1b52fe",
-          "integrationTaskId": "task_51b45b290b1a"
+          "integrationTaskId": "task_51b45b290b1a",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "116b5a995700cd6a9163f853065bdb94df5ce40d",
+          "bootstrapCommit": "efc86bd0872737c892b7a6f281b538ea83843f7c",
+          "report": ".artifacts/verification/AF-162/run-IdyfUz/report.json"
         },
         {
           "id": "AF-163",

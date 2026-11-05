@@ -56,7 +56,7 @@ export function ClientSkillLibrary() {
     <main className="client-workspace-main">
       <PageHeading eyebrow="客户工作台" title="我的 Skill" description="创建私有提示词指令，按空间保存并查看历史版本。"
         actions={<Button loading={state.phase === "loading"} onClick={() => void store.refresh()}>重新验证访问</Button>} />
-      <nav aria-label="Skill 导航"><Space wrap><Link href={`/client/ai?${workspaceQuery}`}>AI 工作台</Link><Link href="/client/workspaces">管理空间</Link></Space></nav>
+      <nav aria-label="Skill 导航"><Space wrap><Link href={`/client/ai?${workspaceQuery}`}>AI 工作台</Link>{canRead && <Link href={`/client/agents?${workspaceQuery}`}>我的 Agent</Link>}<Link href="/client/workspaces">管理空间</Link></Space></nav>
       <section className="client-workspace-picker" aria-labelledby="skill-workspace-title">
         <div><label id="skill-workspace-title" htmlFor="skill-workspace-select">当前空间</label><p>只显示当前账号在此空间的 Skill；空间管理员也不能通过本页读取其他人的私有内容。</p></div>
         <Select id="skill-workspace-select" aria-label="选择 Skill 空间" placeholder="选择空间" value={state.workspaceId || undefined} loading={state.phase === "loading"}

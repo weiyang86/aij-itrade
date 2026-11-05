@@ -74,7 +74,7 @@ export function ClientAiWorkbench() {
       <PageHeading eyebrow="客户工作台" title="AI 任务" description="选择空间与 Agent，填写目标和参数，查看任务进度与结果。"
         actions={<Button onClick={() => void store.start()} disabled={state.submitting || state.submissionUnconfirmed} loading={state.phase === "loading"}>重新验证访问</Button>} />
       <nav aria-label="工作台导航"><Space wrap><Link href="/client/ai">AI 工作台</Link><Link href="/client/workspaces">管理空间</Link>
-        {state.context?.permissions.includes("workspace.ai.assets.read") && <Link href={`/client/skills?${workspaceQuery}`}>我的 Skill</Link>}
+        {state.context?.permissions.includes("workspace.ai.assets.read") && <><Link href={`/client/skills?${workspaceQuery}`}>我的 Skill</Link><Link href={`/client/agents?${workspaceQuery}`}>我的 Agent</Link></>}
         {state.context?.permissions.includes("workspace.knowledge.manage") && <Link href={`/client/knowledge?${workspaceQuery}`}>知识库</Link>}
         {state.context?.permissions.includes("workspace.knowledge.query") && <Link href={`/client/knowledge/questions?${workspaceQuery}`}>知识问答</Link>}
       </Space></nav>
