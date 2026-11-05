@@ -415,3 +415,8 @@ The source states `Copyright (c) weiyang86. All rights reserved.` The target ada
 7个新锁package包含两条entities版本：Parser自身7.0.1，dom-serializer传递4.5.0；没有用旧版覆盖或隐去实际依赖链。完整integrity见pnpm-lock.yaml，安装许可证据在本卡ignored runtime-dependencies.json。首次许可枚举误读dist/commonjs/package.json模块类型stub，无name，被发现后改为向上查找真实有name的package再哈希；初次结果单独保留，不作许可证证据。
 
 本卡执行pnpm audit --prod --json的exit1报告37条（critical5/high18/moderate12/low2），均涉及本次保持原锁版本的其他依赖；新增7包对应advisory0。不能宣称整个产品安全扫描通过，已有依赖风险需独立安全修复卡核验处理，正式发布安全验收仍待完成；未在本卡顺带升级栈、忽略或抹除发现。报告和具体advisory链接保留于ignored production-audit.json及执行记录。
+
+
+## AF-175 专用Python镜像验收来源（2026-11-06）
+
+源代码是本库注册Worker实现，无轻企/第三方源码拷贝或新npm依赖。根现有Dockerdaemon从官方docker.io/library/python:3.13-slim-bookworm拉取，仅固定OCIindex sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72用于实际linux/arm64验收，image identity/RepoDigests/descriptor回读于本卡ignored image-receipt.json；生产配置默认关闭，不能由用户选择镜像/挂载/参数。参考[官方Dockerfile](https://github.com/docker-library/python/blob/master/3.13/slim-bookworm/Dockerfile)与[Docker隔离/权限说明](https://docs.docker.com/engine/containers/run/)。镜像包含Python及基础发行版各自组件，未以“官方镜像”推定统一许可或本库再分发权，正式分发仍须单独清单与授权核验；本次仅本机测试、未发布镜像。12专用容器完成后确认全部删除，固定镜像缓存保留，其他项目资源未动。

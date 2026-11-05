@@ -12426,13 +12426,31 @@
     {
       "formalTaskId": "AF-175",
       "title": "实现受限Python脚本容器执行适配器",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_48063a87e12c",
       "integrationTaskId": "task_9435b82f4964",
       "hoursLimit": 4,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-175.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-175.md",
+      "dispatchId": "ctx_8172c661a3dd",
+      "workerTerminal": "term_e0cdf5d8-1a33-4d4d-8f7a-ae79c701cc30",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W10-AF175",
+      "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "workerBaseEvidence": "Orca --base-branch origin/dev; Worker verifies actual initial SHA before writes",
+      "candidateStopped": true,
+      "candidateCommit": "ab09f8e7cb76ac30207c75ec177eda9b837409a8",
+      "bootstrapCommit": null,
+      "writer": "root after msg_63b63ae8c68f explicitSTOPPED",
+      "report": ".artifacts/verification/AF-175/run-mTMIXe/report.json",
+      "execution": "docs/execution/AF-175.md",
+      "effectiveEngineeringHoursEstimated": 2.2,
+      "tests": {
+        "offlineProcess": 41,
+        "realDocker": 8,
+        "realContainers": 12
+      },
+      "localCommitLocator": "containing commit of docs/execution/AF-175.md"
     }
   ],
   "nextCardCandidate": null,
