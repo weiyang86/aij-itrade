@@ -9,3 +9,5 @@ AF180治理.75h、AF181剩余生产HIGH安全修复4h、AF182网页导入与来�
 W11真实失败及修复、历史owner未接收、Lexar sidecar fsckFAIL/BasePID归属拒绝均保留，不操作未知进程/metadata。不push/远端IssuePR/main/merge/tag/部署/公开包；本波自查不冒充独立Review或owner接收。持续授权自动续波，不逐卡问确认或等待Trea。
 
 AF180正式静态run-Yib4Ec PASS，估计.5h，仅治理；原标题本地提交/readback/I完成后派出三候选，full40/安全/owner PENDING。
+
+AF181 coordination msg_76d615d44101: maintainer fix for deepmerge HIGH begins8.0.0 and current Prisma6 patch still pins7.1.5. Root permits only isolated scratch compatibility investigation/conditional exact @prisma/config-only8.0.0 proposal under unchanged budget and six paths; no installed dependency changes/framework-major exception or waived high0 gate. Specific later instruction inAF181 spec supersedes its earlier same-major proposal restriction only for this dependency; failure remains blocked/split, never falseCODE_VERIFIED. Other two candidates continue independently; integration still waits realI181.

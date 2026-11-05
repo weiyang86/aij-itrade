@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import { assertGeneratedSchema, assertOwnerExtensions, assertRetainedBusinessAbsent, ownerExtensions } from "./prisma-schema-assertions.mjs";
 import { apiRoot, repositoryRoot, schemaInvocation } from "../prisma-schema.mjs";
 
 const require = createRequire(resolve(apiRoot, "package.json"));
@@ -21,35 +22,34 @@ const field = (name, key) => { const f = model(name).fields.find((f) => f.name =
 const block = (name) => { const b = schema.match(new RegExp("^model " + name + " \\{([\\s\\S]*?)^\\}", "m"))?.[1]; assert.ok(b, name); return b; };
 
 test("actual generated client matches current schema and its seven core plus five identity definitions", () => {
-  assert.equal(Prisma.prismaVersion.client, "6.19.0");
-  assert.equal(readFileSync(require.resolve(".prisma/client/schema.prisma"), "utf8"), schema);
+  assert.equal(Prisma.prismaVersion.client, "6.19.3");
+  assertGeneratedSchema(readFileSync(require.resolve(".prisma/client/schema.prisma"), "utf8"), schema);
   assert.deepEqual(identityAndCoreModels.map((m) => m.name), [...coreNames, ...identityNames]);
   assert.deepEqual(identityNames.map((name) => model(name).dbName), tables);
   assert.deepEqual(Prisma.dmmf.datamodel.enums.filter((e) => ["UserStatus", "ResourceType"].includes(e.name)).map((e) => e.name), ["UserStatus", "ResourceType"]);
 });
 
-test("five identity owners match F00 without a workspace, business or lifecycle dependency", () => {
+test("five identity owners match F00, with explicit later generic reverse links and separate admin identity", () => {
   const rows = readFileSync(resolve(repositoryRoot, "docs/generated/PRISMA_MODEL_OWNERSHIP.csv"), "utf8").split(/\r?\n/);
   for (const name of identityNames) {
     const row = rows.find((line) => line.startsWith(name + ",")); assert.ok(row, name);
     assert.deepEqual(row.split(",").slice(0, 5), [name, "qingqi-app/client-auth", "AIJ identity", name, "apps/api/prisma/schema.prisma"]);
     assert.equal(row.split(",").at(-1), "cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb");
   }
-  for (const m of models) {
-    assert.doesNotMatch(m.name, /Qingqi|Workspace|Company|Diagnos|Order|Entitlement|Fde|Site|Lifecycle/);
-  }
+  assertRetainedBusinessAbsent(models);
+  assertOwnerExtensions(models, [...coreNames, ...identityNames]);
   for (const m of identityAndCoreModels) {
-    for (const f of m.fields.filter((f) => f.kind === "object")) {
+    for (const f of m.fields.filter((f) => f.kind === "object" && [...coreNames, ...identityNames].includes(f.type))) {
       assert.ok([...coreNames, ...identityNames].includes(f.type), m.name + "." + f.name);
       assert.ok((coreNames.includes(m.name) ? coreNames : identityNames).includes(f.type), "admin/client relation crosses identity owners");
     }
   }
-  assert.deepEqual(model("MemberUser").fields.filter((f) => f.kind === "object").map((f) => f.name), ["authSessions", "authTokens", "consentRecords"]);
+  assert.deepEqual(model("MemberUser").fields.filter((f) => f.kind === "object" && identityNames.includes(f.type)).map((f) => f.name), ["authSessions", "authTokens", "consentRecords"]);
   assert.deepEqual(model("ClientAuthRateBucket").fields.filter((f) => f.kind === "object"), []);
 });
 
 test("MemberUser preserves credential/version fields and remains separate from required admin hash and privileges", () => {
-  assert.deepEqual(model("MemberUser").fields.map((f) => f.name), [
+  assert.deepEqual(model("MemberUser").fields.filter((f) => !ownerExtensions.MemberUser.some(([name]) => name === f.name)).map((f) => f.name), [
     "id", "username", "mobile", "email", "nickname", "avatar", "passwordHash", "tokenVersion", "lastLoginAt", "passwordChangedAt", "emailVerifiedAt", "status", "remark", "createdAt", "updatedAt", "deletedAt", "authSessions", "authTokens", "consentRecords"
   ]);
   assert.equal(field("MemberUser", "passwordHash").dbName, "password_hash");
@@ -138,9 +138,9 @@ for (const name of ["ClientAuthSession", "ClientAuthOneTimeToken", "ClientConsen
 
 const indexDeclarations = {
   MemberUser: ['@@index([status])'],
-  ClientAuthSession: ['@@index([memberId,status,lastSeenAt],map:"client_auth_session_member_status_seen_idx")', '@@index([expiresAt],map:"client_auth_session_expires_idx")'],
+  ClientAuthSession: ['@@index([namespace,memberId,status,lastSeenAt],map:"client_auth_session_namespace_member_status_seen_idx")', '@@index([expiresAt],map:"client_auth_session_expires_idx")'],
   ClientAuthOneTimeToken: ['@@index([memberId,purpose,createdAt],map:"client_auth_token_member_purpose_created_idx")', '@@index([purpose,expiresAt],map:"client_auth_token_purpose_expires_idx")'],
-  ClientConsentRecord: ['@@index([memberId,consentType,capturedAt],map:"client_consent_member_type_captured_idx")'],
+  ClientConsentRecord: ['@@index([namespace,memberId,consentType,capturedAt],map:"client_consent_namespace_member_type_captured_idx")'],
   ClientAuthRateBucket: ['@@index([scope,blockedUntil])', '@@index([windowStartedAt])']
 };
 for (const [name, declarations] of Object.entries(indexDeclarations)) {

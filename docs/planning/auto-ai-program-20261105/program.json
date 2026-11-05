@@ -832,6 +832,11 @@
           "card": "AF-179",
           "scope": "Actual restricted HTTPS/defaultParser Workspace-owned initial web knowledge import inactive with atomic source/ID audit and restricted metadata, core auth-owner final namespace/time/token fence; real PG/TLS13 revocations/rollback/SDK/oldCSV+locks+cleanup. No UI/update/knowledge version/embedding/publicnetwork or fulltarget acceptance",
           "report": ".artifacts/verification/AF-179/run-BROWuA/report.json"
+        },
+        {
+          "card": "AF-181",
+          "scope": "Actual production security-only dependency closure, pinned Prisma6 client/config/nativeengine and protectedPG/API/SDK/Next/nativebrowser compatibility, official13tarballs/licenses; fresh fullproduction audit critical0/high0/moderate0/low0/info0. Product/securityrelease/distribution/owner acceptance pending.",
+          "report": ".artifacts/verification/AF-181/run-iIimMi/report.json"
         }
       ]
     },
@@ -924,6 +929,11 @@
           "card": "AF-177",
           "scope": "Paired exact Next/config16.4.1 production security update, all critical5 to0 actual full audit with remaining10 noncritical explicit; real native Sharp/API-PG-SDK/patched productionWeb/native browser and cleanup. Full security/release/owner acceptance pending",
           "report": ".artifacts/verification/AF-177/run-DrYmac/report.json"
+        },
+        {
+          "card": "AF-181",
+          "scope": "Actual production security-only dependency closure, pinned Prisma6 client/config/nativeengine and protectedPG/API/SDK/Next/nativebrowser compatibility, official13tarballs/licenses; fresh fullproduction audit critical0/high0/moderate0/low0/info0. Product/securityrelease/distribution/owner acceptance pending.",
+          "report": ".artifacts/verification/AF-181/run-iIimMi/report.json"
         }
       ]
     },
@@ -1026,6 +1036,11 @@
           "card": "AF-177",
           "scope": "Paired exact Next/config16.4.1 production security update, all critical5 to0 actual full audit with remaining10 noncritical explicit; real native Sharp/API-PG-SDK/patched productionWeb/native browser and cleanup. Full security/release/owner acceptance pending",
           "report": ".artifacts/verification/AF-177/run-DrYmac/report.json"
+        },
+        {
+          "card": "AF-181",
+          "scope": "Actual production security-only dependency closure, pinned Prisma6 client/config/nativeengine and protectedPG/API/SDK/Next/nativebrowser compatibility, official13tarballs/licenses; fresh fullproduction audit critical0/high0/moderate0/low0/info0. Product/securityrelease/distribution/owner acceptance pending.",
+          "report": ".artifacts/verification/AF-181/run-iIimMi/report.json"
         }
       ]
     }
@@ -1045,7 +1060,8 @@
     "未获发布权的第三方制品",
     "必要历史接收门禁由负责人真实确认；本次允许新范围技术实现叠加，绝不改旧记录",
     "AF174 pnpm production audit 37 findings including5critical in unchanged existing dependencies; newparserchain0. Separate security remediation/verification required before release, not waived by feature CODE_VERIFIED",
-    "AF177 supersedes AF174 critical finding: actual final audit critical0/high7/moderate2/low1 (10 remain), no suppression; remaining dependency security and formal distribution license verification required before release. Historical AF174 audit retained."
+    "AF177 supersedes AF174 critical finding: actual final audit critical0/high7/moderate2/low1 (10 remain), no suppression; remaining dependency security and formal distribution license verification required before release. Historical AF174 audit retained.",
+    "AF181 supersedes remaining AF177 dependency findings: actual fresh all-production official audit all levels0, no suppression; narrowly scoped deepmerge8 compatibility limited to current Prisma6 schema-only config. Historical reports preserved. Full product security, unchanged dependency distribution licenses and owner release acceptance still required."
   ],
   "readOnlyPlannerOutcome": "FAILED_BUDGET_EXCEEDED_OUTPUT_RETAINED",
   "readOnlyPlannerReport": "/Users/lei/orca/workspaces/aij-foundation/AIJ-W01-PLAN/.artifacts/auto-ai-program-20261105/plan/REPORT.md",
@@ -3655,7 +3671,26 @@
           ],
           "spec": "docs/planning/auto-ai-program-20261105/AF-181.md",
           "candidateTaskId": "task_f5367f62fcca",
-          "integrationTaskId": "task_f52c621165c7"
+          "integrationTaskId": "task_f52c621165c7",
+          "dispatchId": "ctx_eb7aac159ba8",
+          "workerTerminal": "term_43756642-47ff-4ec2-8bb2-ec63cf9c87f0",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W12-AF181",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerBaseEvidence": "Orca --base-branch origin/dev; Worker verifies actual initial SHA before writes",
+          "status": "CODE_VERIFIED",
+          "scopeAmendments": [
+            {
+              "message": "msg_76d615d44101",
+              "scope": "Conditional proposal and isolated scratch compatibility investigation ONLY for narrowly scoped deepmerge-ts8.0.0 under Prisma6; no installed dependency changes, unchanged high0 gate/budget/allowPaths",
+              "source": "Maintainer GHSA-ggr8-5vv4-36mx and v8 release; registry @prisma/config6.19.3 pins7.1.5",
+              "authority": "Root within existing full-requirements authorization; explicit standalone proposal exception, not a framework-major or release approval"
+            }
+          ],
+          "candidateCommit": "2e719c38f2c822ac78d5e00d2e19b77a4862e852",
+          "bootstrapCommit": "173f81d2e77f917bde48aaf5bac21afab38a9c1c",
+          "report": ".artifacts/verification/AF-181/run-iIimMi/report.json",
+          "candidateStopped": true,
+          "effectiveEngineeringHoursEstimated": 3.6
         },
         {
           "id": "AF-182",

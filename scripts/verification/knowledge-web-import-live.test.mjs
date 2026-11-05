@@ -68,7 +68,9 @@ async function ownedHttps(Reader) {
   };
 }
 
-test("AF179 fresh real HTTP/PluginLifecycle/PG and compiled reader/parser/SDK", { timeout: 300000 }, async t => {
+const expectedTask = process.env.AIJ_KNOWLEDGE_WEB_LIVE_TASK ?? "AF-179";
+assert.ok(["AF-179", "AF-181"].includes(expectedTask));
+test(expectedTask + " fresh real HTTP/PluginLifecycle/PG and compiled reader/parser/SDK", { timeout: 300000 }, async t => {
   const adapterPath = process.env.AIJ_AF179_LIVE_ADAPTER;
   assert.ok(adapterPath, "ROOT ONLY: set AIJ_AF179_LIVE_ADAPTER to the registered fresh AF179 fixture adapter; absence is failure, never skip/pass");
   const adapter = realpathSync(resolve(adapterPath));
@@ -84,7 +86,7 @@ test("AF179 fresh real HTTP/PluginLifecycle/PG and compiled reader/parser/SDK", 
     // Adapter must register AF179 with fixture/DB guards, build a fresh isolated database,
     // and inject this token BEFORE creating the actual application (no service monkey patch).
     f = await createFixture({ transport, transportToken: KNOWLEDGE_WEB_IMPORT_TRANSPORT });
-    assert.equal(f.lease.task, "AF-179"); assert.equal(f.app.get(KNOWLEDGE_WEB_IMPORT_TRANSPORT), transport);
+    assert.equal(f.lease.task, expectedTask); assert.equal(f.app.get(KNOWLEDGE_WEB_IMPORT_TRANSPORT), transport);
     assert.equal(new URL(f.baseUrl).hostname, "127.0.0.1");
     const lifecycle = f.app.get(PluginLifecycleService);
     assert.ok(lifecycle instanceof PluginLifecycleService); assert.ok(f.operatorId);

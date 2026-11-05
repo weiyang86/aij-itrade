@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import { assertGeneratedSchema, assertRetainedBusinessAbsent } from "./prisma-schema-assertions.mjs";
 import { apiRoot, repositoryRoot, schemaInvocation } from "../prisma-schema.mjs";
 
 const require = createRequire(resolve(apiRoot, "package.json"));
@@ -20,10 +21,11 @@ const field = (name, key) => { const f = model(name).fields.find((f) => f.name =
 const block = (name) => { const b = schema.match(new RegExp("^model " + name + " \\{([\\s\\S]*?)^\\}", "m"))?.[1]; assert.ok(b, name); return b; };
 
 test("current generated client has the accepted core models plus three file/plugin models and four enums", () => {
-  assert.equal(Prisma.prismaVersion.client, "6.19.0");
-  assert.deepEqual(models.map((m) => m.name), currentNames);
+  assert.equal(Prisma.prismaVersion.client, "6.19.3");
+  assertGeneratedSchema(readFileSync(require.resolve(".prisma/client/schema.prisma"), "utf8"), schema);
+  assert.deepEqual(models.filter((m) => currentNames.includes(m.name)).map((m) => m.name), currentNames);
   assert.deepEqual(names.map((n) => model(n).dbName), ["file_asset", "plugin_installation", "plugin_operation"]);
-  assert.deepEqual(Prisma.dmmf.datamodel.enums.map((e) => [e.name, e.values.map((v) => v.name)]), [
+  assert.deepEqual(Prisma.dmmf.datamodel.enums.filter((e) => ["UserStatus", "ResourceType", "PluginInstallationStatus", "PluginOperationStatus"].includes(e.name)).map((e) => [e.name, e.values.map((v) => v.name)]), [
     ["UserStatus", ["active", "disabled"]], ["ResourceType", ["menu", "button", "api", "data"]],
     ["PluginInstallationStatus", ["uninstalled", "installed", "enabled", "failed"]],
     ["PluginOperationStatus", ["pending", "running", "succeeded", "failed"]]
@@ -40,18 +42,17 @@ test("F00 core owners are reused through explicit FileAsset/Plugin/PluginInstall
   }
 });
 
-test("all relations have a local owner and only the two plugin history links are added", () => {
-  for (const m of models) {
-    assert.doesNotMatch(m.name, /Company|Workspace|Diagnos|Order|Payment|^Ai|RuntimeJob|Site|PluginMenu|PluginPermission/);
-    for (const f of m.fields.filter((f) => f.kind === "object")) assert.ok(currentNames.includes(f.type), m.name + "." + f.name);
-  }
+test("all relations have a local owner and the two original history links plus explicit plugin retry links are retained", () => {
+  assertRetainedBusinessAbsent(models);
   assert.deepEqual(names.flatMap((n) => model(n).fields.filter((f) => f.kind === "object").map((f) => [n, f.name, f.type])), [
-    ["PluginInstallation", "operations", "PluginOperation"], ["PluginOperation", "installation", "PluginInstallation"]
+    ["FileAsset", "aiAgentRuns", "AiAgentRun"],
+    ["PluginInstallation", "operations", "PluginOperation"], ["PluginOperation", "installation", "PluginInstallation"],
+    ["PluginOperation", "retryOfOperation", "PluginOperation"], ["PluginOperation", "retryAttempt", "PluginOperation"]
   ]);
 });
 
 test("file metadata preserves only twenty source scalars without business association columns or file bytes", () => {
-  assert.deepEqual(model("FileAsset").fields.map((f) => f.name), ["id", "originalName", "filename", "mimeType", "size", "path", "url", "storageType", "objectKey", "checksum", "projectId", "workspaceId", "pluginCode", "ownerType", "ownerId", "uploaderId", "status", "createdAt", "updatedAt", "deletedAt"]);
+  assert.deepEqual(model("FileAsset").fields.filter((f) => f.kind !== "object").map((f) => f.name), ["id", "originalName", "filename", "mimeType", "size", "path", "url", "storageType", "objectKey", "checksum", "projectId", "workspaceId", "pluginCode", "ownerType", "ownerId", "uploaderId", "status", "createdAt", "updatedAt", "deletedAt"]);
   for (const key of ["originalName", "filename", "mimeType", "size", "path", "url"]) {
     assert.equal(field("FileAsset", key).isRequired, true); assert.equal(field("FileAsset", key).hasDefaultValue, false);
   }
@@ -92,7 +93,10 @@ test("installation lifecycle timestamps are optional snapshots with no automatic
 });
 
 test("operation captures required action/version/owner and defaults pending without running a plugin", () => {
-  assert.deepEqual(model("PluginOperation").fields.map((f) => f.name), ["id", "installationId", "action", "version", "owner", "status", "failureReason", "operatorId", "startedAt", "finishedAt", "createdAt", "installation"]);
+  assert.deepEqual(model("PluginOperation").fields.map((f) => f.name), ["id", "installationId", "action", "version", "previousVersion", "owner", "status", "failureReason", "operatorId", "retryOfOperationId", "startedAt", "finishedAt", "createdAt", "installation", "retryOfOperation", "retryAttempt"]);
+  assert.equal(field("PluginOperation", "previousVersion").type, "String");
+  assert.equal(field("PluginOperation", "previousVersion").isRequired, false);
+  assert.equal(field("PluginOperation", "previousVersion").hasDefaultValue, false);
   for (const key of ["action", "version", "owner"]) {
     assert.equal(field("PluginOperation", key).type, "String"); assert.equal(field("PluginOperation", key).isRequired, true);
     assert.equal(field("PluginOperation", key).hasDefaultValue, false);
@@ -112,6 +116,10 @@ test("operation has a required stable installation FK with Restrict/Cascade to r
   assert.equal(f.relationOnDelete, "Restrict"); assert.equal(f.relationOnUpdate, "Cascade");
   assert.equal(field("PluginOperation", "installationId").isRequired, true);
   assert.equal(field("PluginOperation", "operatorId").kind, "scalar");
+  assert.equal(field("PluginOperation", "retryOfOperationId").isUnique, true);
+  assert.equal(field("PluginOperation", "retryOfOperationId").isRequired, false);
+  assert.equal(field("PluginOperation", "retryOfOperation").relationOnDelete, "Restrict");
+  assert.deepEqual(field("PluginOperation", "retryOfOperation").relationFromFields, ["retryOfOperationId"]);
 });
 
 test("both plugin records can capture failure reasons without default payloads or credentials", () => {

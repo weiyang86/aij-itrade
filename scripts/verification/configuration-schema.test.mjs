@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import { assertGeneratedSchema, assertOwnerExtensions, assertRetainedBusinessAbsent } from "./prisma-schema-assertions.mjs";
 import { apiRoot, repositoryRoot, schemaInvocation } from "../prisma-schema.mjs";
 
 const require = createRequire(resolve(apiRoot, "package.json"));
@@ -18,8 +19,8 @@ const field = (name, key) => { const f = model(name).fields.find((f) => f.name =
 const block = (name) => { const b = schema.match(new RegExp("^model " + name + " \\{([\\s\\S]*?)^\\}", "m"))?.[1]; assert.ok(b, name); return b; };
 
 test("real generated schema is current and retains the eighteen configuration/identity/core owner definitions", () => {
-  assert.equal(Prisma.prismaVersion.client, "6.19.0");
-  assert.equal(readFileSync(require.resolve(".prisma/client/schema.prisma"), "utf8"), schema);
+  assert.equal(Prisma.prismaVersion.client, "6.19.3");
+  assertGeneratedSchema(readFileSync(require.resolve(".prisma/client/schema.prisma"), "utf8"), schema);
   assert.deepEqual(models.filter((m) => [...previousNames, ...names].includes(m.name)).map((m) => m.name), [...previousNames, ...names]);
   assert.deepEqual(names.map((n) => model(n).dbName), ["organization_profile", "project_profile", "scoped_config", "configuration_change", "secret_reference", "audit_log"]);
   assert.deepEqual(Prisma.dmmf.datamodel.enums.filter((e) => ["UserStatus", "ResourceType"].includes(e.name)).map((e) => e.name), ["UserStatus", "ResourceType"]);
@@ -35,17 +36,15 @@ test("six source models retain their F00 configuration, secret-center and core d
   }
 });
 
-test("project ownership has only its six declared links and cannot supply customer membership or permissions", () => {
-  const links = names.flatMap((n) => model(n).fields.filter((f) => f.kind === "object").map((f) => [n, f.name, f.type]));
+test("configuration ownership retains its six original links and explicit later project extensions and cannot supply customer membership or permissions", () => {
+  const links = names.flatMap((n) => model(n).fields.filter((f) => f.kind === "object" && names.includes(f.type)).map((f) => [n, f.name, f.type]));
   assert.deepEqual(links, [
     ["OrganizationProfile", "projects", "ProjectProfile"], ["ProjectProfile", "organization", "OrganizationProfile"],
     ["ScopedConfig", "changes", "ConfigurationChange"], ["ConfigurationChange", "config", "ScopedConfig"],
     ["ConfigurationChange", "auditLog", "AuditLog"], ["AuditLog", "configurationChanges", "ConfigurationChange"]
   ]);
-  for (const m of models) {
-    assert.doesNotMatch(m.name, /Qingqi|Workspace|CompanyProfile|Diagnos|Order|Entitlement|Fde|Site|Lifecycle/);
-    if ([...previousNames, ...names].includes(m.name)) for (const f of m.fields.filter((f) => f.kind === "object")) assert.ok([...previousNames, ...names].includes(f.type), m.name + "." + f.name);
-  }
+  assertRetainedBusinessAbsent(models);
+  assertOwnerExtensions(models, [...previousNames, ...names]);
   for (const n of ["OrganizationProfile", "ProjectProfile"]) {
     for (const f of model(n).fields) assert.ok(!/member|workspace|permission|roleId|tenantId/i.test(f.name), n + "." + f.name);
   }
@@ -116,7 +115,7 @@ test("audit retains actor/resource/snapshot fields and the configuration reverse
 });
 
 test("SecretReference can store reference metadata but has no secret-value or merchant-credential column", () => {
-  assert.deepEqual(model("SecretReference").fields.map((f) => f.name), ["id", "ref", "provider", "description", "status", "lastCheckedAt", "lastCheckStatus", "createdAt", "updatedAt", "deletedAt"]);
+  assert.deepEqual(model("SecretReference").fields.map((f) => f.name), ["id", "ref", "provider", "description", "status", "lastCheckedAt", "lastCheckStatus", "createdAt", "updatedAt", "deletedAt", "connectorInstallations"]);
   assert.equal(field("SecretReference", "ref").isUnique, true);
   assert.equal(field("SecretReference", "ref").hasDefaultValue, false);
   assert.equal(field("SecretReference", "provider").hasDefaultValue, false);

@@ -460,3 +460,10 @@ The source states `Copyright (c) weiyang86. All rights reserved.` The target ada
 ## AF-179 来源元数据与网页导入接线（2026-11-06）
 
 同仓库注册Worker源码及root能力组合，无轻企/第三方源码复制、无新依赖、AF177安全锁保持字节相同。复用AF171 reader与AF174 parser，不把自有合成HTML fixture当外站授权文本；TLS证书为临时自签名仅测试并已删除。SDK本地tarball/四消费者是私有验收，不是包发布授权。四nullable字段/SQL与auth-owner只读会话复检为本库新实现，旧Owner来源记录保持。无网页自动更新/发布/第三方制品分发承诺；真实公网/厂商及分发许可/剩余依赖安全仍待验。
+
+
+## AF-181 生产高危依赖修复来源（2026-11-06）
+
+注册 Worker 候选 2e719c38f2c822ac78d5e00d2e19b77a4862e852 的六文件定向差异由总控集成，不包含只读 bootstrap；未复制轻企源码。根工作区保留 Prisma 6，仅 CLI/client 成对升级 6.19.3，两个限定依赖边覆盖 deepmerge-ts 8.0.0 和 multer 2.5.0；Express 现有范围内更新 body-parser/qs。13 个实际新增锁包均从官方 registry 重取元数据、下载 tarball 核对 SHA512/SRI，并核对实际安装版本、许可证声明和独立 LICENSE 文件 SHA256，全部通过，记录见 [AF-181 依赖来源收据](../execution/AF-181-dependency-provenance.json)。没有新增包缺少独立 LICENSE 文件。原有未变更包的许可证和发布限制仍按历史记录处理。
+
+Prisma 官方 6.19.3 闭包中的内部 @prisma/engines-version 版本为 7.1.1-3.c2990dca591cba766e3b7ef5d9e8a84796e47ab7，未伪称所有内部包都是 6.19.3；API/client/CLI 保持 6.19.3，实际生成 client 的 engine hash 另与该官方依赖核对。deepmerge 8 的 Map/循环行为变化保留在条件方案中，只在本库现有 schema-only Prisma 配置边界完成兼容验证；增加配置输入或更换 config/c12 时须重新检查。许可证声明与下载校验不是公开发布、再分发或负责人接收授权。原失败记录和 AF-177 剩余高危历史均保留，最终实测以 AF-181 执行记录为准。

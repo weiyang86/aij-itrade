@@ -14,7 +14,7 @@ export function schemaInvocation(args, environment = process.env) {
     throw new Error("Usage: prisma-schema.mjs [--] <validate|generate>; no database operations");
   }
   for (const name of ["prisma", "@prisma/client"]) {
-    if (require(name + "/package.json").version !== "6.19.0") throw new Error("Expected " + name + " 6.19.0");
+    if (require(name + "/package.json").version !== "6.19.3") throw new Error("Expected " + name + " 6.19.3");
   }
   // Compilation only: never load .env or inherit credentials, engine overrides or NODE_OPTIONS.
   // Port 1 is deliberately not a database endpoint. These two Prisma commands do not query it.

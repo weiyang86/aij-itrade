@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-export async function createFixture({ transport, transportToken }) {
+export async function createFixture({ transport, transportToken, task = "AF-179" }) {
+  assert.ok(["AF-179", "AF-181"].includes(task));
   const root = "/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation";
   assert.equal(resolve(process.cwd()), root);
   const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
@@ -14,13 +15,13 @@ export async function createFixture({ transport, transportToken }) {
   const { checkDatabase, readDatabaseEnvironment, withDatabase } = await import("../database/connection.mjs");
   await checkDatabase("test");
   const { createRemainingClientFixture } = await import("./remaining-client-fixture.mjs");
-  const f = await createRemainingClientFixture("AF-179", { aiCenter: true, pluginManagement: true, realPluginLifecycle: true, testKnowledgeWebImportTransport: transport });
+  const f = await createRemainingClientFixture(task, { aiCenter: true, pluginManagement: true, realPluginLifecycle: true, testKnowledgeWebImportTransport: transport });
   let closed = false;
   const values = readDatabaseEnvironment("test", process.env, f.lease.id);
   const database = action => withDatabase("test", values, action, { acceptanceId: f.lease.id });
-  const directory = resolve(".artifacts/verification/AF-179");
+  const directory = resolve(".artifacts/verification/" + task);
   mkdirSync(directory, { recursive: true });
-  const proof = { task: "AF-179", acceptanceId: f.lease.id, database: f.lease.database, status: "INCOMPLETE" };
+  const proof = { task, acceptanceId: f.lease.id, database: f.lease.database, status: "INCOMPLETE" };
   const save = () => writeFileSync(resolve(directory, "live-" + f.lease.id + ".json"), JSON.stringify(proof, null, 2) + "\n");
   const sockets = new Set(), server = f.app.getHttpServer();
   server.on("connection", socket => { sockets.add(socket); socket.once("close", () => sockets.delete(socket)); });

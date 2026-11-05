@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import { assertGeneratedSchema, assertOwnerExtensions, assertRetainedBusinessAbsent, ownerExtensions } from "./prisma-schema-assertions.mjs";
 import { apiRoot, repositoryRoot, schemaInvocation } from "../prisma-schema.mjs";
 
 const require = createRequire(resolve(apiRoot, "package.json"));
@@ -31,16 +32,16 @@ function record(name, invocation) {
   return result;
 }
 
-test("generated client is 6.19.0 and was generated from the exact current schema", () => {
-  assert.equal(require("prisma/package.json").version, "6.19.0");
-  assert.equal(Prisma.prismaVersion.client, "6.19.0");
-  assert.equal(readFileSync(require.resolve(".prisma/client/schema.prisma"), "utf8"), schema);
+test("generated client is 6.19.3 and was generated from every token of the current schema", () => {
+  assert.equal(require("prisma/package.json").version, "6.19.3");
+  assert.equal(Prisma.prismaVersion.client, "6.19.3");
+  assertGeneratedSchema(readFileSync(require.resolve(".prisma/client/schema.prisma"), "utf8"), schema);
   assert.deepEqual(models.map((m) => m.name), names);
   assert.deepEqual(models.map((m) => m.dbName), tables);
   assert.deepEqual(Prisma.dmmf.datamodel.types, []);
 });
 
-test("all seven owners match the accepted F00 core rows and every relation closes locally", () => {
+test("all seven owners match the accepted F00 core rows and core relations close locally with explicit later generic extensions", () => {
   const rows = readFileSync(resolve(repositoryRoot, "docs/generated/PRISMA_MODEL_OWNERSHIP.csv"), "utf8").split(/\r?\n/);
   for (const name of names) {
     const row = rows.find((line) => line.startsWith(name + ","));
@@ -48,21 +49,21 @@ test("all seven owners match the accepted F00 core rows and every relation close
     assert.deepEqual(row.split(",").slice(0, 5), [name, "platform/core", "AIJ core", name, "apps/api/prisma/schema.prisma"]);
     assert.equal(row.split(",").at(-1), "cd8d006ffd3f2830dd0bdb4e62d0288e059dd9eb");
   }
-  const relations = models.flatMap((m) => m.fields.filter((f) => f.kind === "object"));
+  assertRetainedBusinessAbsent(Prisma.dmmf.datamodel.models);
+  assertOwnerExtensions(Prisma.dmmf.datamodel.models, names);
+  const relations = models.flatMap((m) => m.fields.filter((f) => f.kind === "object" && names.includes(f.type)));
   assert.equal(relations.length, 12);
   for (const relation of relations) assert.ok(names.includes(relation.type), relation.type);
-  assert.deepEqual(model("SysUser").fields.filter((f) => f.kind === "object").map((f) => f.name), ["userRoles"]);
+  assert.deepEqual(model("SysUser").fields.filter((f) => f.kind === "object" && names.includes(f.type)).map((f) => f.name), ["userRoles"]);
 });
 
-test("business models, reverse relations and business enums are absent from generated metadata", () => {
+test("retained business models and enums are absent; admin extensions remain explicit from generated metadata", () => {
   assert.deepEqual(Prisma.dmmf.datamodel.enums.filter((e) => ["UserStatus", "ResourceType"].includes(e.name)).map((e) => [e.name, e.values.map((v) => v.name)]), [
     ["UserStatus", ["active", "disabled"]], ["ResourceType", ["menu", "button", "api", "data"]]
   ]);
-  for (const name of Prisma.dmmf.datamodel.models.flatMap((m) => [m.name, ...m.fields.filter((f) => f.kind === "object").map((f) => f.type)])) {
-    assert.doesNotMatch(name, /CompanyProfile|Diagnos|Order|Entitlement|Fde|SiteCase|SiteGeneration|Workspace/);
-  }
+  assertRetainedBusinessAbsent(Prisma.dmmf.datamodel.models);
   assert.deepEqual(model("SysUser").fields.map((f) => f.name), [
-    "id", "username", "passwordHash", "realName", "phone", "email", "status", "isSuperAdmin", "lastLoginAt", "createdAt", "updatedAt", "deletedAt", "userRoles"
+    "id", "username", "passwordHash", "realName", "phone", "email", "status", "isSuperAdmin", "lastLoginAt", "createdAt", "updatedAt", "deletedAt", "userRoles", "tokenVersion", ...ownerExtensions.SysUser.map(([name]) => name)
   ]);
 });
 
@@ -102,6 +103,8 @@ test("core IDs, hash storage, defaults and source menu scalar references retain 
     assert.equal(field(name, "id").isId, true);
     assert.equal(field(name, "id").default.name, "cuid");
   }
+  assert.equal(field("SysUser", "tokenVersion").type, "Int");
+  assert.equal(field("SysUser", "tokenVersion").default, 0);
   assert.equal(field("SysUser", "passwordHash").dbName, "password_hash");
   assert.equal(field("SysUser", "passwordHash").isRequired, true);
   assert.equal(field("SysUser", "passwordHash").hasDefaultValue, false);
