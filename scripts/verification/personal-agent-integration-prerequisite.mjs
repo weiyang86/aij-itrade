@@ -7,7 +7,7 @@ const q=JSON.parse(read('docs/planning/CODING_QUEUE.json')),c=q.taskExecutions.f
 assert.equal(c.candidateStopped,true);assert.equal(c.candidateCommit,'ba249ef273f72255cfd311a5156c27eda8ec0459');assert.equal(c.bootstrapCommit,'57b9c39936955fcaf1a1b33970d7573b375cb032');
 for(const id of ['AF-154','AF-150','AF-158']){const prior=q.taskExecutions.find(c=>c.formalTaskId===id);assert.equal(prior.status,'CODE_VERIFIED');assert.equal(JSON.parse(read(prior.report)).status,'PASS');}
 const schema=read('apps/api/prisma/schema.prisma'),proposal=read('docs/execution/AF-159-schema.prisma');
-assert.ok(schema.endsWith(proposal.slice(proposal.indexOf('model AiPersonalAgent {'))));
+const memoryStart=schema.indexOf('model AiPersonalMemory {');const agentPart=schema.slice(schema.indexOf('model AiPersonalAgent {'),memoryStart<0?undefined:memoryStart).split('\n').filter(l=>l.trim()!=='personalMemoryGrants AiPersonalMemoryAgentGrant[]').join('\n');assert.equal(agentPart.trim(),proposal.slice(proposal.indexOf('model AiPersonalAgent {')).trim());
 const model=name=>schema.match(new RegExp('model '+name+' \\{([\\s\\S]*?)\\n\\}'))?.[1];
 for(const name of ['MemberUser','ClientWorkspace']){assert.ok(model(name)?.includes('personalAiAgents AiPersonalAgent[]'));assert.ok(model(name)?.includes('personalAiAgentVersions AiPersonalAgentVersion[]'));}
 assert.ok(model('AiPersonalSkillVersion')?.includes('personalAgentBindings AiPersonalAgentSkillBinding[]'));

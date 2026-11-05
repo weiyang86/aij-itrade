@@ -191,7 +191,7 @@ test('actual ClientApi transport supplies workspace/cookie policy and preserves 
   const personal=loadSource('packages/sdk/src/personal-skills.ts',{}, {URLSearchParams,TextEncoder});
   const requests=[];let responseStatus=200;
   const contracts=loadSource('packages/contracts/src/index.ts');
-  const sdk=loadSource('packages/sdk/src/index.ts',{'@aij/contracts':contracts,'./personal-agent-runs.js':loadSource('packages/sdk/src/personal-agent-runs.ts'),'./personal-skills.js':personal,'./ai-run-recovery.js':{},'./personal-agents.js':loadSource('packages/sdk/src/personal-agents.ts',{}, {URLSearchParams,TextEncoder})}, {
+  const sdk=loadSource('packages/sdk/src/index.ts',{'@aij/contracts':contracts,'./personal-memories.js':loadSource('packages/sdk/src/personal-memories.ts',{}, {Object,TextEncoder,TextDecoder}),'./personal-agent-runs.js':loadSource('packages/sdk/src/personal-agent-runs.ts'),'./personal-skills.js':personal,'./ai-run-recovery.js':{},'./personal-agents.js':loadSource('packages/sdk/src/personal-agents.ts',{}, {URLSearchParams,TextEncoder})}, {
     Headers, FormData, AbortSignal,
     fetch:async(url,options)=>{requests.push({url,options});return {ok:responseStatus===200,status:responseStatus,json:async()=>({success:true,message:'ok',data:{id:'result'}})};}
   });

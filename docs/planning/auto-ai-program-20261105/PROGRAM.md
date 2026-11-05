@@ -1,3 +1,5 @@
+> W07 technical exit OWNER_CHECK_PENDING: private Agent runtime API, configuration UI with real desktop/mobile/browser repair, manual memory/Agent-grant API with actual erasure/PG/SDK. Full40/owner review incomplete; next bounded wave continues.
+
 > W07 registered: private Agent execution reuses existing owners with lease fencing, configuration UI, manual personal memory+explicitAgent grants. 11.75h incl root, exact bootstraps/realI dependencies in WAVE-07 and specs. W06 technical owner pending; full40 incomplete.
 
 > W06 registered: core per-claim lease identity repair, private Skill UI and private Agent/version-binding API. [WAVE-06](WAVE-06.md). W05 AF153/154 verified; AF155 held on real same-worker retry failure with exact checkpoint, no false acceptance.

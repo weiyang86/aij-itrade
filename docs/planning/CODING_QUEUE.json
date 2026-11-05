@@ -12142,13 +12142,31 @@
     {
       "formalTaskId": "AF-163",
       "title": "提供个人长期记忆与Agent授权接口",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_372c9f0819a5",
       "integrationTaskId": "task_f597249cbeb2",
       "hoursLimit": 4,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-163.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-163.md",
+      "candidateStopped": true,
+      "candidateCommit": "6854e67c0e01c2ff727c26cb3a5992150e6df1fd",
+      "bootstrapCommit": "c045c239a750fbeead83a3efa41b2af535908294",
+      "dispatchId": "ctx_50f2a733452e",
+      "writer": "root after msg_6a50a38597c9 explicit STOP ALL WRITING",
+      "report": ".artifacts/verification/AF-163/run-ERIfmB/report.json",
+      "execution": "docs/execution/AF-163.md",
+      "effectiveEngineeringHoursEstimated": 1.3,
+      "tests": {
+        "source": 45,
+        "targetProtection": 66,
+        "packedConsumers": 4,
+        "realMemoryNodes": 12,
+        "originalAgentNodes": 12,
+        "originalRuntimeNodes": 12
+      },
+      "liveEvidence": ".artifacts/auto-ai-program-20261105/AF-163/live-7ebe8af9d6452e0c.json",
+      "localCommitLocator": "containing commit of docs/execution/AF-163.md"
     }
   ],
   "nextCardCandidate": null,
@@ -13589,7 +13607,7 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W07_IN_PROGRESS",
+    "status": "W07_OWNER_CHECK_PENDING",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,

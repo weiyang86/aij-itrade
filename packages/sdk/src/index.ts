@@ -66,3 +66,5 @@ export { createPersonalSkillsClient, type PersonalSkillSummary, type PersonalSki
 export * from "./personal-agents.js";
 
 export * from "./personal-agent-runs.js";
+
+export * from "./personal-memories.js";

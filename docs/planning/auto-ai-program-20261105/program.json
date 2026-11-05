@@ -383,6 +383,11 @@
           "card": "AF-159",
           "scope": "Private Agent configuration API/SDK with scoped immutable Skill-version pins, CAS/quota and actual DB/compiled consumers; execution/knowledge/tools/UI/restore still pending",
           "report": ".artifacts/verification/AF-159/run-zNjJOa/report.json"
+        },
+        {
+          "card": "AF-163",
+          "scope": "Manually managed private memory API/SDK, explicit same-owner Agent grants, current opt-in/CAS/quota and actual PG/erasure/packed HTTP; no runtime injection/UI/organization-shared memory yet",
+          "report": ".artifacts/verification/AF-163/run-ERIfmB/report.json"
         }
       ]
     },
@@ -396,6 +401,11 @@
           "card": "AF-161",
           "scope": "Private prompt Agent TEXT/JSON runtime using existing Run/Job/Trace/budget, real PG and owned synthetic upstream, pinned Skill versions and lease fencing; full orchestration/tools/BYOK/memory/real vendor acceptance pending",
           "report": ".artifacts/verification/AF-161/run-sAMufh/report.json"
+        },
+        {
+          "card": "AF-163",
+          "scope": "Manually managed private memory API/SDK, explicit same-owner Agent grants, current opt-in/CAS/quota and actual PG/erasure/packed HTTP; no runtime injection/UI/organization-shared memory yet",
+          "report": ".artifacts/verification/AF-163/run-ERIfmB/report.json"
         }
       ]
     },
@@ -555,7 +565,14 @@
       "id": "REQ-018",
       "phase": "M3",
       "acceptanceId": "AC-018",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "verifiedSlices": [
+        {
+          "card": "AF-163",
+          "scope": "Manually managed private memory API/SDK, explicit same-owner Agent grants, current opt-in/CAS/quota and actual PG/erasure/packed HTTP; no runtime injection/UI/organization-shared memory yet",
+          "report": ".artifacts/verification/AF-163/run-ERIfmB/report.json"
+        }
+      ]
     },
     {
       "id": "REQ-019",
@@ -1951,12 +1968,17 @@
           "sourceBootstrapFrom": "16cfeabbd248a9faff0efd77ad946b033d18e526",
           "spec": "docs/planning/auto-ai-program-20261105/AF-163.md",
           "candidateTaskId": "task_372c9f0819a5",
-          "integrationTaskId": "task_f597249cbeb2"
+          "integrationTaskId": "task_f597249cbeb2",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "6854e67c0e01c2ff727c26cb3a5992150e6df1fd",
+          "bootstrapCommit": "c045c239a750fbeead83a3efa41b2af535908294",
+          "report": ".artifacts/verification/AF-163/run-ERIfmB/report.json"
         }
       ],
-      "status": "REGISTERED",
+      "status": "OWNER_CHECK_PENDING",
       "governanceStatus": "CODE_VERIFIED",
-      "governanceReport": ".artifacts/verification/AF-160/run-dJSK7g/report.json"
+      "governanceReport": ".artifacts/verification/AF-160/run-dJSK7g/report.json",
+      "effectiveEngineeringHoursEstimated": 5.15
     }
   ]
 }
