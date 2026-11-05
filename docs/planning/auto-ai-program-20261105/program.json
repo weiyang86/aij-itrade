@@ -376,6 +376,11 @@
           "card": "AF-178",
           "scope": "Lossless canonical linear workflow visual pointer/keyboard editing using original graph PATCH/CAS and immutable pinned Agent versions; actual PG/browser order/history/noop/revocation/privacy. Complex graphs preserved readonly/name only; no arbitrary canvas/publish/execution",
           "report": ".artifacts/verification/AF-178/run-YSPZBs/report.json"
+        },
+        {
+          "card": "AF-182",
+          "scope": "Actual personal Workspace knowledge webpage initial import/source review UI over existing API/SDK; onePOST/inactive/no replay and manual unknown-result acknowledgement, plaintext source mismatch/mobile390, corrected Chinese-path+native modal focus and explicit role/account revalidation. No refresh/version/automatic activation/semantic retrieval, OS picker/hidden visibility sequence not proven.",
+          "report": ".artifacts/verification/AF-182/run-18ksmf/report.json"
         }
       ]
     },
@@ -507,6 +512,11 @@
           "card": "AF-179",
           "scope": "Actual restricted HTTPS/defaultParser Workspace-owned initial web knowledge import inactive with atomic source/ID audit and restricted metadata, core auth-owner final namespace/time/token fence; real PG/TLS13 revocations/rollback/SDK/oldCSV+locks+cleanup. No UI/update/knowledge version/embedding/publicnetwork or fulltarget acceptance",
           "report": ".artifacts/verification/AF-179/run-BROWuA/report.json"
+        },
+        {
+          "card": "AF-182",
+          "scope": "Actual personal Workspace knowledge webpage initial import/source review UI over existing API/SDK; onePOST/inactive/no replay and manual unknown-result acknowledgement, plaintext source mismatch/mobile390, corrected Chinese-path+native modal focus and explicit role/account revalidation. No refresh/version/automatic activation/semantic retrieval, OS picker/hidden visibility sequence not proven.",
+          "report": ".artifacts/verification/AF-182/run-18ksmf/report.json"
         }
       ]
     },
@@ -540,6 +550,11 @@
           "card": "AF-179",
           "scope": "Actual restricted HTTPS/defaultParser Workspace-owned initial web knowledge import inactive with atomic source/ID audit and restricted metadata, core auth-owner final namespace/time/token fence; real PG/TLS13 revocations/rollback/SDK/oldCSV+locks+cleanup. No UI/update/knowledge version/embedding/publicnetwork or fulltarget acceptance",
           "report": ".artifacts/verification/AF-179/run-BROWuA/report.json"
+        },
+        {
+          "card": "AF-182",
+          "scope": "Actual personal Workspace knowledge webpage initial import/source review UI over existing API/SDK; onePOST/inactive/no replay and manual unknown-result acknowledgement, plaintext source mismatch/mobile390, corrected Chinese-path+native modal focus and explicit role/account revalidation. No refresh/version/automatic activation/semantic retrieval, OS picker/hidden visibility sequence not proven.",
+          "report": ".artifacts/verification/AF-182/run-18ksmf/report.json"
         }
       ]
     },
@@ -1018,6 +1033,11 @@
           "card": "AF-175",
           "scope": "Defaultoff actual pinnedPython Docker adapter stdin scripts/JSON, bounded private outputs, real native container policy/resources/no-net/readonly/abort/owned-ID cleanup plus precise Docker missing-output compatibility fix; no userupload/Skill/Agent/Runtime/ledger/artifact API yet",
           "report": ".artifacts/verification/AF-175/run-mTMIXe/report.json"
+        },
+        {
+          "card": "AF-182",
+          "scope": "Actual personal Workspace knowledge webpage initial import/source review UI over existing API/SDK; onePOST/inactive/no replay and manual unknown-result acknowledgement, plaintext source mismatch/mobile390, corrected Chinese-path+native modal focus and explicit role/account revalidation. No refresh/version/automatic activation/semantic retrieval, OS picker/hidden visibility sequence not proven.",
+          "report": ".artifacts/verification/AF-182/run-18ksmf/report.json"
         }
       ]
     },
@@ -1041,6 +1061,11 @@
           "card": "AF-181",
           "scope": "Actual production security-only dependency closure, pinned Prisma6 client/config/nativeengine and protectedPG/API/SDK/Next/nativebrowser compatibility, official13tarballs/licenses; fresh fullproduction audit critical0/high0/moderate0/low0/info0. Product/securityrelease/distribution/owner acceptance pending.",
           "report": ".artifacts/verification/AF-181/run-iIimMi/report.json"
+        },
+        {
+          "card": "AF-182",
+          "scope": "Actual personal Workspace knowledge webpage initial import/source review UI over existing API/SDK; onePOST/inactive/no replay and manual unknown-result acknowledgement, plaintext source mismatch/mobile390, corrected Chinese-path+native modal focus and explicit role/account revalidation. No refresh/version/automatic activation/semantic retrieval, OS picker/hidden visibility sequence not proven.",
+          "report": ".artifacts/verification/AF-182/run-18ksmf/report.json"
         }
       ]
     }
@@ -3852,7 +3877,35 @@
           "integrationTaskId": "task_accf9151274c",
           "integrationDeps": [
             "task_f52c621165c7"
-          ]
+          ],
+          "dispatchId": "ctx_9c9c2bd2d0ff",
+          "workerTerminal": "term_30992151-a645-4185-9e2b-390191ec4fc7",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W12-AF182",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerBaseEvidence": "Orca --base-branch origin/dev; Worker verifies actual initial SHA before writes",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "d2b7a3c1909430e32f2d8ded59e4ec02c981dfad",
+          "bootstrapCommit": "c067669fb7aa941ac1c23d766232869fc3d182d8",
+          "writer": "root after follow-up STOPPED task_08c6ecba75ef / ctx_071ee948a782",
+          "candidateStopped": true,
+          "reviewTaskId": "task_08c6ecba75ef",
+          "reviewDispatchId": "ctx_071ee948a782",
+          "reviewStatus": "Both root review defects fixed by original follow-up Writer; actual current-Chinese-path29 and native production form/confirm/source focus, explicit role revalidation/different account/PG cleanup passed. OS picker and native hidden visibility sequence limitations retained.",
+          "priorCandidates": [
+            {
+              "commit": "8fbe8fb7522412eb1b8a1a877cd305448e3664b7",
+              "stopped": true,
+              "receipt": "msg_3903df029daa",
+              "review": "CHANGES_REQUESTED"
+            }
+          ],
+          "candidateReceipt": "msg_141355f864af",
+          "workerEngineeringHours": 0.55,
+          "report": ".artifacts/verification/AF-182/run-18ksmf/report.json",
+          "execution": "docs/execution/AF-182.md",
+          "effectiveEngineeringHoursEstimated": 2.4,
+          "rootEngineeringHoursEstimated": 1.85,
+          "localCommitLocator": "containing commit of docs/execution/AF-182.md"
         },
         {
           "id": "AF-183",

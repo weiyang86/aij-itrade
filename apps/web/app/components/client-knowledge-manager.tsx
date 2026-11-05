@@ -5,10 +5,12 @@ import { Alert, Button, ConfigProvider, Empty, Form, Input, Modal, Select, Spin,
 import type { ColumnsType } from "antd/es/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { clientApi, ClientRequestFailure } from "./client-api.mjs";
-import { createKnowledgeDocumentsApi, knowledgePageMode, knowledgeRequestMessage } from "./client-knowledge-api";
+import { createKnowledgeDocumentsApi, createKnowledgeWebImportApi, knowledgePageMode, knowledgeRequestMessage } from "./client-knowledge-api";
 import type { KnowledgeDocument, KnowledgeDocumentInput, KnowledgeDocumentPage, KnowledgeDocumentPatch } from "./client-knowledge-api";
+import { ClientKnowledgeWebImport } from "./client-knowledge-web-import";
+import { createKnowledgeWebImportState, isKnowledgeWebRow } from "./client-knowledge-web-import-state.mjs";
 import { adminTheme } from "./admin-api";
 
 type ClientPrincipal = { id: string; email: string | null; nickname: string };
@@ -36,30 +38,56 @@ export function ClientKnowledgeManager() {
   const [editing, setEditing] = useState<KnowledgeDocument | null>(null);
   const [createForm] = Form.useForm<KnowledgeDocumentInput>();
   const [editForm] = Form.useForm<KnowledgeDocumentPatch>();
+  const [webImport] = useState(() => createKnowledgeWebImportState(createKnowledgeWebImportApi()));
+  const webSnapshot = useSyncExternalStore(webImport.subscribe, webImport.getSnapshot, webImport.getSnapshot);
   const requestVersion = useRef(0);
+  const [privacyEpoch, setPrivacyEpoch] = useState(0);
+  const sourceFocus = useRef<HTMLElement | null>(null);
   const importInput = useRef<HTMLInputElement>(null);
 
-  const loadWorkspace = useCallback(async (id: string, pageNumber = 1, statusFilter: "active" | "inactive" | "all" = "all") => {
-    const version = ++requestVersion.current;
+  const clearPrivate = useCallback(() => {
+    requestVersion.current += 1;
+    setPrivacyEpoch(value => value + 1);
+    webImport.invalidate();
+    sourceFocus.current = null;
+    setContext(null); setPage(initialPage); setCreateOpen(false); setEditing(null);
+    createForm.resetFields(); editForm.resetFields();
+    if (importInput.current) importInput.current.value = "";
+  }, [webImport, createForm, editForm]);
+
+  const loadWorkspace = useCallback(async (id: string, pageNumber = 1, statusFilter: "active" | "inactive" | "all" = "all", deliberateRead = false) => {
+    clearPrivate();
+    const version = requestVersion.current;
     setWorkspaceId(id); setContext(null); setPage(initialPage); setBusy(true); setError(""); setNotice("");
     if (!id) { setBusy(false); return; }
     try {
+      const session = await clientApi("/client/auth/me") as ClientPrincipal;
+      if (version !== requestVersion.current) return;
+      setPrincipal(session);
+      const memberships = await clientApi("/client/workspaces?page=1&pageSize=100") as WorkspacePage;
+      if (version !== requestVersion.current) return;
+      setWorkspaces(memberships.items);
       const nextContext = await clientApi("/client/workspaces/context", { workspaceId: id }) as WorkspaceContext;
       if (version !== requestVersion.current) return;
+      if (nextContext.workspaceId !== id) throw new Error("Workspace context mismatch");
       setContext(nextContext);
       if (!nextContext.permissions.includes("workspace.knowledge.manage")) {
         setPage(initialPage);
         return;
       }
       const result = await api.list(id, { page: pageNumber, pageSize: 20, status: statusFilter });
-      if (version === requestVersion.current) setPage(result);
+      if (version === requestVersion.current) {
+        setPage(result);
+        webImport.setScope({ principalId: session.id, workspaceId: id, canManage: true });
+        if (deliberateRead) webImport.markListRead();
+      }
     } catch (failure) {
       if (version !== requestVersion.current) return;
       if (failure instanceof ClientRequestFailure && failure.status === 401) router.replace("/client/login");
       else setError(knowledgeRequestMessage(failure));
       setContext(null); setPage(initialPage);
     } finally { if (version === requestVersion.current) setBusy(false); }
-  }, [router]);
+  }, [router, clearPrivate, webImport]);
 
   const refresh = useCallback(() => loadWorkspace(workspaceId, page.page, status), [loadWorkspace, workspaceId, page.page, status]);
 
@@ -81,10 +109,27 @@ export function ClientKnowledgeManager() {
         else if (active) setError(knowledgeRequestMessage(failure));
       } finally { if (active) setChecking(false); }
     })();
-    return () => { active = false; requestVersion.current += 1; };
-  }, [loadWorkspace, router]);
+    return () => { active = false; requestVersion.current += 1; webImport.invalidate(); };
+  }, [loadWorkspace, router, webImport]);
+
+  useEffect(() => {
+    const hide = () => { clearPrivate(); setBusy(false); setNotice(""); setError(""); };
+    const revalidate = () => { if (document.visibilityState !== "hidden") void loadWorkspace(workspaceId, page.page, status); };
+    const visibility = () => { if (document.visibilityState === "hidden") hide(); else revalidate(); };
+    window.addEventListener("blur", hide);
+    window.addEventListener("focus", revalidate);
+    window.addEventListener("pagehide", hide);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      window.removeEventListener("blur", hide);
+      window.removeEventListener("focus", revalidate);
+      window.removeEventListener("pagehide", hide);
+      document.removeEventListener("visibilitychange", visibility);
+    };
+  }, [clearPrivate, loadWorkspace, workspaceId, page.page, status]);
 
   async function signOut() {
+    clearPrivate();
     setBusy(true); setError("");
     try { await clientApi("/client/auth/logout", { method: "POST" }); router.replace("/client/login"); }
     catch (failure) { if (failure instanceof ClientRequestFailure && failure.status === 401) router.replace("/client/login"); else setError(knowledgeRequestMessage(failure)); }
@@ -92,12 +137,16 @@ export function ClientKnowledgeManager() {
   }
 
   async function createDocument(values: KnowledgeDocumentInput) {
+    const version = requestVersion.current;
+    const target = workspaceId;
+    if (!context?.permissions.includes("workspace.knowledge.manage")) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      await api.create(workspaceId, values);
+      await api.create(target, values);
+      if (version !== requestVersion.current) return;
       createForm.resetFields(); setCreateOpen(false); setNotice("知识文档已创建。"); await loadWorkspace(workspaceId, 1, status);
-    } catch (failure) { setError(knowledgeRequestMessage(failure)); }
-    finally { setBusy(false); }
+    } catch (failure) { if (version === requestVersion.current) setError(knowledgeRequestMessage(failure)); }
+    finally { if (version === requestVersion.current) setBusy(false); }
   }
 
   async function importFile(file: File | undefined) {
@@ -124,33 +173,43 @@ export function ClientKnowledgeManager() {
   }
 
   async function updateDocument(values: KnowledgeDocumentPatch) {
+    const version = requestVersion.current;
+    const target = workspaceId;
+    if (!context?.permissions.includes("workspace.knowledge.manage")) return;
     if (!editing) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      await api.update(workspaceId, editing.id, editing.updatedAt, values);
+      await api.update(target, editing.id, editing.updatedAt, values);
+      if (version !== requestVersion.current) return;
       setEditing(null); setNotice("知识文档已保存。"); await loadWorkspace(workspaceId, page.page, status);
     } catch (failure) {
+      if (version !== requestVersion.current) return;
       setError(knowledgeRequestMessage(failure));
       if (failure instanceof ClientRequestFailure && failure.status === 409) {
         await loadWorkspace(workspaceId, page.page, status);
         setError(knowledgeRequestMessage(failure));
       }
-    } finally { setBusy(false); }
+    } finally { if (version === requestVersion.current) setBusy(false); }
   }
 
   async function toggleStatus(document: KnowledgeDocument) {
+    const version = requestVersion.current;
+    const target = workspaceId;
+    if (!context?.permissions.includes("workspace.knowledge.manage")) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      await api.update(workspaceId, document.id, document.updatedAt, { status: document.status === "active" ? "inactive" : "active" });
+      await api.update(target, document.id, document.updatedAt, { status: document.status === "active" ? "inactive" : "active" });
+      if (version !== requestVersion.current) return;
       setNotice(document.status === "active" ? "文档已停用，新问题不会再检索它。" : "文档已恢复，可重新参与检索。");
       await loadWorkspace(workspaceId, page.page, status);
     } catch (failure) {
+      if (version !== requestVersion.current) return;
       setError(knowledgeRequestMessage(failure));
       if (failure instanceof ClientRequestFailure && failure.status === 409) {
         await loadWorkspace(workspaceId, page.page, status);
         setError(knowledgeRequestMessage(failure));
       }
-    } finally { setBusy(false); }
+    } finally { if (version === requestVersion.current) setBusy(false); }
   }
 
   const columns: ColumnsType<KnowledgeDocument> = [
@@ -159,7 +218,7 @@ export function ClientKnowledgeManager() {
     { title: "来源", dataIndex: "sourceFilename", width: 180, render: value => value || "手动创建" },
     { title: "状态", dataIndex: "status", width: 110, render: value => <Tag color={value === "active" ? "green" : "default"}>{documentStatus[value as keyof typeof documentStatus] ?? value}</Tag> },
     { title: "最近更新", dataIndex: "updatedAt", width: 190, render: value => new Date(value).toLocaleString() },
-    { title: "操作", key: "actions", width: 190, render: (_, document) => <div className="client-knowledge-actions"><Button type="link" disabled={busy} onClick={() => openEditor(document)}>编辑</Button><Button type="link" disabled={busy} onClick={() => void toggleStatus(document)}>{document.status === "active" ? "停用" : "恢复"}</Button></div> }
+    { title: "操作", key: "actions", width: 190, render: (_, document) => <div className="client-knowledge-actions"><Button type="link" disabled={busy} onClick={() => openEditor(document)}>编辑</Button><Button type="link" disabled={busy} onClick={() => void toggleStatus(document)}>{document.status === "active" ? "停用" : "恢复"}</Button>{isKnowledgeWebRow(document, workspaceId) && <Button type="link" disabled={busy} onClick={event => { sourceFocus.current = event.currentTarget; void webImport.readSource(document, webSnapshot.revision); }} aria-label={`核对来源：${document.title}`}>核对来源</Button>}</div> }
   ];
 
   const viewMode = knowledgePageMode({ loading: checking || (busy && !context), error, hasWorkspace: workspaces.length > 0 && Boolean(workspaceId), canManage: Boolean(context?.permissions.includes("workspace.knowledge.manage")), total: page.total });
@@ -177,27 +236,27 @@ export function ClientKnowledgeManager() {
           <div><label id="knowledge-workspace-title" htmlFor="knowledge-workspace-select">当前 Workspace</label><p>选择器只用于导航；每次读写仍由服务端验证成员身份和权限。</p></div>
           <Select id="knowledge-workspace-select" aria-label="选择 Workspace" value={workspaces.some(item => item.workspace.id === workspaceId) ? workspaceId : undefined} placeholder="选择 Workspace" options={workspaces.map(item => ({ value: item.workspace.id, label: `${item.workspace.name} · ${item.role.name}` }))} onChange={id => void loadWorkspace(id, 1, status)} />
         </section>
-        {context && <section className="admin-overview-section">
-          <div className="overview-section-heading"><div><h2>文档</h2><span>{page.total} 条 · 停用文档不会进入新检索</span></div><div className="client-knowledge-toolbar"><Select aria-label="文档状态筛选" value={status} options={[{ value: "all", label: "全部状态" }, { value: "active", label: "仅有效" }, { value: "inactive", label: "仅停用" }]} onChange={value => { setStatus(value); void loadWorkspace(workspaceId, 1, value); }} /><Button onClick={() => void refresh()} loading={busy}>刷新</Button><input ref={importInput} type="file" accept=".txt,.md,.csv,text/plain,text/markdown,text/csv" aria-label="导入知识文件" hidden onChange={event => void importFile(event.target.files?.[0])} /><Button disabled={busy} onClick={() => importInput.current?.click()}>导入文件</Button><Button type="primary" onClick={() => { createForm.resetFields(); setCreateOpen(true); }} disabled={busy}>新增文档</Button></div></div>
+        {context && <section className="admin-overview-section" style={{ minWidth: 0, maxWidth: "100%" }}>
+          <div className="overview-section-heading"><div><h2>文档</h2><span>{page.total} 条 · 停用文档不会进入新检索</span></div><div className="client-knowledge-toolbar" style={{ display: "flex", flexWrap: "wrap", gap: 8, minWidth: 0, maxWidth: "100%" }}><Select aria-label="文档状态筛选" value={status} options={[{ value: "all", label: "全部状态" }, { value: "active", label: "仅有效" }, { value: "inactive", label: "仅停用" }]} onChange={value => { setStatus(value); void loadWorkspace(workspaceId, 1, value); }} /><Button onClick={() => void refresh()} loading={busy}>刷新</Button><input ref={importInput} type="file" accept=".txt,.md,.csv,text/plain,text/markdown,text/csv" aria-label="导入知识文件" hidden onChange={event => void importFile(event.target.files?.[0])} /><Button disabled={busy} onClick={() => importInput.current?.click()}>导入文件</Button><ClientKnowledgeWebImport key={privacyEpoch} controller={webImport} sourceTrigger={sourceFocus} disabled={busy} refresh={() => { setStatus("all"); void loadWorkspace(workspaceId, 1, "all", true); }} /><Button type="primary" onClick={() => { createForm.resetFields(); setCreateOpen(true); }} disabled={busy}>新增文档</Button></div></div>
           <p className="workspace-secondary">支持 UTF-8 的 .txt / .md / .csv，最大 50KiB。CSV 使用逗号分隔，首行为去空白后非空且不重复的表头，每行列数须一致；最多 200 条数据、32 列、每格 2000 字符、表头 100 字符，转换后最多 50000 字符，并受知识正文 64KiB 上限约束。支持带引号的逗号、双引号及换行，公式仅作为文本；不支持 XLSX、GBK 或自动识别分隔符。导入后保存为本空间的知识文档，原始文件不落盘。</p>
           <Table<KnowledgeDocument> rowKey="id" columns={columns} dataSource={page.items} loading={busy} pagination={{ current: page.page, pageSize: page.pageSize, total: page.total, showSizeChanger: false, onChange: pageNumber => void loadWorkspace(workspaceId, pageNumber, status) }} scroll={{ x: 760 }} locale={{ emptyText: <Empty description={status === "all" ? "还没有知识文档" : "此状态下没有文档"} /> }} />
         </section>}
       </>}
     </main>
-    <Modal title="新增知识文档" open={createOpen} onCancel={() => setCreateOpen(false)} onOk={() => void createForm.submit()} confirmLoading={busy} destroyOnHidden>
+    {createOpen && <Modal title="新增知识文档" open={createOpen} onCancel={() => setCreateOpen(false)} onOk={() => void createForm.submit()} confirmLoading={busy} destroyOnHidden>
       <Form form={createForm} layout="vertical" onFinish={createDocument} requiredMark={false}>
         <Form.Item label="文档编号" name="documentCode" rules={[{ required: true, pattern: /^[a-z0-9][a-z0-9._-]{1,79}$/, message: "使用 2–80 位小写字母、数字、点、短横线或下划线" }]}><Input maxLength={80} autoComplete="off" /></Form.Item>
         <Form.Item label="标题" name="title" rules={[{ required: true, whitespace: true, max: 160 }]}><Input maxLength={160} /></Form.Item>
         <Form.Item label="正文" name="content" rules={[{ required: true, whitespace: true, max: 50000 }]}><Input.TextArea rows={7} maxLength={50000} showCount /></Form.Item>
       </Form>
-    </Modal>
-    <Modal title="编辑知识文档" open={Boolean(editing)} onCancel={() => setEditing(null)} onOk={() => void editForm.submit()} confirmLoading={busy} destroyOnHidden>
+    </Modal>}
+    {editing && <Modal title="编辑知识文档" open={Boolean(editing)} onCancel={() => setEditing(null)} onOk={() => void editForm.submit()} confirmLoading={busy} destroyOnHidden>
       <Form form={editForm} layout="vertical" onFinish={updateDocument} requiredMark={false}>
         <Form.Item label="文档编号"><Input value={editing?.documentCode ?? ""} disabled /></Form.Item>
         <Form.Item label="标题" name="title" rules={[{ required: true, whitespace: true, max: 160 }]}><Input maxLength={160} /></Form.Item>
         <Form.Item label="正文" name="content" rules={[{ required: true, whitespace: true, max: 50000 }]}><Input.TextArea rows={7} maxLength={50000} showCount /></Form.Item>
       </Form>
-      {editing && <p className="workspace-secondary">保存会携带当前版本；若另一位成员已修改，系统会拒绝覆盖并刷新列表。</p>}
-    </Modal>
+      {editing && <p className="workspace-secondary">手动编辑正文可能与导入时的网页来源不同。保存会携带当前版本；若另一位成员已修改，系统会拒绝覆盖并刷新列表。</p>}
+    </Modal>}
   </div></ConfigProvider>;
 }

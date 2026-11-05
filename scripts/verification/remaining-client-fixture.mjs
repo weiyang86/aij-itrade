@@ -18,7 +18,7 @@ export async function createRemainingClientFixture(task, options = {}) {
   Object.assign(process.env,applicationEnvironment,{ASYNC_RUNTIME_ENABLED:'false',ENABLED_PLUGINS:'aij-ai',AIJ_TEST_AI_PROVIDER_MODE:'offline-knowledge',...(options.storageEnabled?{STORAGE_ENABLED:'true'}:{})});
   const {createApplication}=require('../../apps/api/dist/bootstrap.js');
   const {PrismaService}=require('../../apps/api/dist/prisma/prisma.service.js');
-  if (options.testKnowledgeWebImportTransport !== undefined) assert.ok(['AF-179', 'AF-181'].includes(task));
+  if (options.testKnowledgeWebImportTransport !== undefined) assert.ok(['AF-179', 'AF-181', 'AF-182'].includes(task));
   const app=await createApplication({testKnowledgeWebImportTransport:options.testKnowledgeWebImportTransport});await app.listen(0,'127.0.0.1');
   const baseUrl=`http://127.0.0.1:${app.getHttpServer().address().port}/api`;
   const request=async(method,path,{token,cookie,workspaceId,body,form,status=200,origin=process.env.WEB_URL}={})=>{
@@ -33,7 +33,7 @@ export async function createRemainingClientFixture(task, options = {}) {
   }
   const prisma=app.get(PrismaService);const project=await prisma.projectProfile.findFirstOrThrow();
   if (options.realPluginLifecycle === true) {
-    assert.ok(['AF-161', 'AF-167', 'AF-169', 'AF-179', 'AF-181'].includes(task));
+    assert.ok(['AF-161', 'AF-167', 'AF-169', 'AF-179', 'AF-181', 'AF-182'].includes(task));
     const {PluginCatalog}=require('../../apps/api/dist/plugin-runtime/plugin-catalog.js');
     const {PluginLifecycleService}=require('../../apps/api/dist/plugin-runtime/plugin-lifecycle.service.js');
     const admin=await prisma.sysUser.findUniqueOrThrow({where:{username:'aij-admin'}}),catalog=app.get(PluginCatalog),lifecycle=app.get(PluginLifecycleService);

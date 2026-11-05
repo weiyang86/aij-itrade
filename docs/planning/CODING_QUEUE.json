@@ -12644,13 +12644,49 @@
     {
       "formalTaskId": "AF-182",
       "title": "提供知识网页导入与来源核对页面",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_46e6d8626bdf",
       "integrationTaskId": "task_accf9151274c",
       "hoursLimit": 4,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-182.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-182.md",
+      "dispatchId": "ctx_9c9c2bd2d0ff",
+      "workerTerminal": "term_30992151-a645-4185-9e2b-390191ec4fc7",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W12-AF182",
+      "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "workerBaseEvidence": "Orca --base-branch origin/dev; Worker verifies actual initial SHA before writes",
+      "candidateCommit": "d2b7a3c1909430e32f2d8ded59e4ec02c981dfad",
+      "bootstrapCommit": "c067669fb7aa941ac1c23d766232869fc3d182d8",
+      "candidateStopped": true,
+      "candidateReceipt": "msg_141355f864af",
+      "reviewStatus": "Both root review defects fixed by original follow-up Writer; actual current-Chinese-path29 and native production form/confirm/source focus, explicit role revalidation/different account/PG cleanup passed. OS picker and native hidden visibility sequence limitations retained.",
+      "writer": "root after follow-up STOPPED task_08c6ecba75ef / ctx_071ee948a782",
+      "reviewTaskId": "task_08c6ecba75ef",
+      "reviewDispatchId": "ctx_071ee948a782",
+      "priorCandidates": [
+        {
+          "commit": "8fbe8fb7522412eb1b8a1a877cd305448e3664b7",
+          "stopped": true,
+          "receipt": "msg_3903df029daa",
+          "review": "CHANGES_REQUESTED"
+        }
+      ],
+      "workerEngineeringHours": 0.55,
+      "report": ".artifacts/verification/AF-182/run-18ksmf/report.json",
+      "execution": "docs/execution/AF-182.md",
+      "effectiveEngineeringHoursEstimated": 2.4,
+      "rootEngineeringHoursEstimated": 1.85,
+      "localCommitLocator": "containing commit of docs/execution/AF-182.md",
+      "tests": {
+        "sourceAndLifecycle": 29,
+        "originalCsvSource": 92,
+        "protection": 66,
+        "packedConsumers": 4,
+        "realHttpPgTlsSdk": 9,
+        "heldRevocationModes": 13,
+        "realCsv": 31
+      }
     },
     {
       "formalTaskId": "AF-183",

@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 export async function createFixture({ transport, transportToken, task = "AF-179" }) {
-  assert.ok(["AF-179", "AF-181"].includes(task));
+  assert.ok(["AF-179", "AF-181", "AF-182"].includes(task));
   const root = "/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation";
   assert.equal(resolve(process.cwd()), root);
   const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();

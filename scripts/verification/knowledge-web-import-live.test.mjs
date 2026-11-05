@@ -69,7 +69,7 @@ async function ownedHttps(Reader) {
 }
 
 const expectedTask = process.env.AIJ_KNOWLEDGE_WEB_LIVE_TASK ?? "AF-179";
-assert.ok(["AF-179", "AF-181"].includes(expectedTask));
+assert.ok(["AF-179", "AF-181", "AF-182"].includes(expectedTask));
 test(expectedTask + " fresh real HTTP/PluginLifecycle/PG and compiled reader/parser/SDK", { timeout: 300000 }, async t => {
   const adapterPath = process.env.AIJ_AF179_LIVE_ADAPTER;
   assert.ok(adapterPath, "ROOT ONLY: set AIJ_AF179_LIVE_ADAPTER to the registered fresh AF179 fixture adapter; absence is failure, never skip/pass");

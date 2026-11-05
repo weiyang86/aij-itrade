@@ -1,4 +1,4 @@
-import { ClientRequestFailure } from "@aij/sdk";
+import { ClientRequestFailure, createKnowledgeWebImportsClient } from "@aij/sdk";
 import type { ClientApi } from "@aij/sdk";
 import { clientApi } from "./client-api.mjs";
 
@@ -65,4 +65,9 @@ export function knowledgeRequestMessage(error: unknown): string {
   if (status === 404) return "文档已不存在；请刷新列表后重试。";
   if (status === 409) return "文档已被更新；请刷新后重新编辑，未提交内容不会覆盖新版本。";
   return "知识库暂时不可用，请稍后重试。";
+}
+
+/** Actual public AF179 SDK; authentication and Workspace headers share the existing client. */
+export function createKnowledgeWebImportApi(request: ClientApi = clientApi) {
+  return createKnowledgeWebImportsClient(request);
 }

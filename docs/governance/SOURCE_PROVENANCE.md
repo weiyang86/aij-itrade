@@ -467,3 +467,8 @@ The source states `Copyright (c) weiyang86. All rights reserved.` The target ada
 注册 Worker 候选 2e719c38f2c822ac78d5e00d2e19b77a4862e852 的六文件定向差异由总控集成，不包含只读 bootstrap；未复制轻企源码。根工作区保留 Prisma 6，仅 CLI/client 成对升级 6.19.3，两个限定依赖边覆盖 deepmerge-ts 8.0.0 和 multer 2.5.0；Express 现有范围内更新 body-parser/qs。13 个实际新增锁包均从官方 registry 重取元数据、下载 tarball 核对 SHA512/SRI，并核对实际安装版本、许可证声明和独立 LICENSE 文件 SHA256，全部通过，记录见 [AF-181 依赖来源收据](../execution/AF-181-dependency-provenance.json)。没有新增包缺少独立 LICENSE 文件。原有未变更包的许可证和发布限制仍按历史记录处理。
 
 Prisma 官方 6.19.3 闭包中的内部 @prisma/engines-version 版本为 7.1.1-3.c2990dca591cba766e3b7ef5d9e8a84796e47ab7，未伪称所有内部包都是 6.19.3；API/client/CLI 保持 6.19.3，实际生成 client 的 engine hash 另与该官方依赖核对。deepmerge 8 的 Map/循环行为变化保留在条件方案中，只在本库现有 schema-only Prisma 配置边界完成兼容验证；增加配置输入或更换 config/c12 时须重新检查。许可证声明与下载校验不是公开发布、再分发或负责人接收授权。原失败记录和 AF-177 剩余高危历史均保留，最终实测以 AF-181 执行记录为准。
+
+
+## AF-182 网页导入与来源页面（2026-11-06）
+
+本仓库注册Worker九路径候选及七路径同卡修正，source-only bootstrap未作为产品差异集成；没有轻企代码或第三方源码迁入、没有新依赖/锁变化。公共SDK复用AF179当前实包，界面保留现有AntD主题。组件验证使用实际已安装ReactDOM/rc焦点锁和本卡自有最小DOM host，明确不是完整浏览器。真实合成HTTPS临时密钥/证书在root验收结束已删除；合成URL和导入正文是自有fixture，未访问公共付费厂商。来源/许可证和安全发布历史仍保留，CODE_VERIFIED不是分发授权。
