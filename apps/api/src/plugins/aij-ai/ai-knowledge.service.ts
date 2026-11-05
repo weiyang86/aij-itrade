@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, GoneException, HttpException, Injectable, NotFoundException, OnModuleInit, ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, ConflictException, GoneException, HttpException, Inject, Injectable, NotFoundException, OnModuleInit, Optional, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
 import { AiKnowledgeQuestionStatus, Prisma, type AiKnowledgeQuestion } from "@prisma/client";
 import { createHash } from "node:crypto";
 import type { ImportAiKnowledgeDocumentDto } from "./ai-knowledge.dto";
@@ -14,6 +14,10 @@ import { AI_KNOWLEDGE_RETRIEVAL_POLICY, knowledgeTerms, retrieveKnowledgeEvidenc
 import { AiModelExecutionService } from "./ai-execution.service";
 import { AI_PLUGIN_CODE } from "./ai-provider";
 import { KnowledgeCsvError, parseKnowledgeCsv } from "./knowledge-csv-parser";
+import { KnowledgeWebImportBodyPipe, type ImportKnowledgeWebDto } from "./ai-knowledge-web-import.dto";
+import type { ClientClaims } from "../../client-auth/client-auth.security";
+import { ClientAuthService } from "../../client-auth/client-auth.service";
+import { assertKnowledgeWebSource, isKnowledgeWebSource, KNOWLEDGE_WEB_IMPORT_TRANSPORT, KNOWLEDGE_WEB_SOURCE_FILENAME, KnowledgeWebImportTransport, knowledgeWebTextChecksum, type KnowledgeDocumentSource } from "./knowledge-web-import";
 
 export const AI_KNOWLEDGE_ANSWER_JOB = "aij-ai.knowledge-answer";
 export const AI_KNOWLEDGE_ANSWER_JOB_VERSION = 1;
@@ -31,7 +35,10 @@ export class AiKnowledgeService implements OnModuleInit {
     private readonly jobs: JobService,
     private readonly runtimeRegistry: RuntimeRegistry,
     private readonly pluginAccess: PluginRuntimeAccessService,
-    private readonly modelExecution: AiModelExecutionService
+    private readonly modelExecution: AiModelExecutionService,
+    @Optional() @Inject(KNOWLEDGE_WEB_IMPORT_TRANSPORT)
+    private readonly webImport: KnowledgeWebImportTransport = new KnowledgeWebImportTransport(),
+    @Optional() private readonly clientAuth?: ClientAuthService
   ) {}
 
   onModuleInit() {
@@ -116,21 +123,86 @@ export class AiKnowledgeService implements OnModuleInit {
     return projectId;
   }
 
-  async createDocument(memberId: string, workspaceId: string, dto: CreateAiKnowledgeDocumentDto, correlationId?: string, source?: { filename: string; checksum: string }) {
+  /** Web-only preflight and final fence; no transaction spans DNS, HTTPS or parsing. */
+  private async assertWebAccessInTransaction(tx: Prisma.TransactionClient, memberId: string, workspaceId: string, claims?: ClientClaims) {
+    if (!claims || claims.sub !== memberId) throw new UnauthorizedException("WEB_IMPORT_REJECTED");
+    const projectId = await this.assertWriteAccessInTransaction(tx, memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeManage);
+    if (!this.clientAuth) throw new ServiceUnavailableException("WEB_IMPORT_UNAVAILABLE");
+    await this.clientAuth.assertActiveSessionInTransaction(tx, claims);
+    const project = await tx.$queryRaw<{ id: string }[]>`
+      SELECT p.id FROM public.project_profile p
+      JOIN public.organization_profile o ON o.id = p.organization_id
+      WHERE p.id = ${projectId} AND p.status = 'active' AND p.deleted_at IS NULL
+        AND o.status = 'active' AND o.deleted_at IS NULL
+      FOR SHARE OF p, o`;
+    if (!project.length) throw new ServiceUnavailableException("WEB_IMPORT_UNAVAILABLE");
+  }
+
+  async importWebDocument(memberId: string, workspaceId: string, raw: ImportKnowledgeWebDto, correlationId?: string, claims?: ClientClaims) {
+    const dto = new KnowledgeWebImportBodyPipe().transform(raw);
+    // Includes actual member identity, role/grant, workspace, lifecycle, project and organization.
+    try {
+      await this.prisma.$transaction(tx => this.assertWebAccessInTransaction(tx, memberId, workspaceId, claims),
+        { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 2000, timeout: 5000 });
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException("WEB_IMPORT_UNAVAILABLE");
+    }
+    const extracted = await this.webImport.extract(dto.url);
+    return this.createDocument(memberId, workspaceId,
+      { documentCode: dto.documentCode, title: dto.title, content: extracted.content }, correlationId, extracted.source, claims);
+  }
+
+  async getWebSource(memberId: string, workspaceId: string, id: string, claims?: ClientClaims) {
+    if (!/^[a-z0-9]{20,32}$/.test(id)) throw new BadRequestException("WEB_IMPORT_INVALID");
+    try {
+      return await this.prisma.$transaction(async tx => {
+        await this.assertWebAccessInTransaction(tx, memberId, workspaceId, claims);
+        // Fence deletion/update until the scoped metadata projection has been materialized.
+        const locked = await tx.$queryRaw<{ id: string }[]>`
+          SELECT id FROM public.ai_knowledge_document
+          WHERE id = ${id} AND workspace_id = ${workspaceId} AND deleted_at IS NULL FOR SHARE`;
+        if (!locked.length) throw new NotFoundException("WEB_SOURCE_UNAVAILABLE");
+        const row = await tx.aiKnowledgeDocument.findFirst({
+          where: { id, workspaceId, deletedAt: null },
+          select: { id: true, content: true, sourceFilename: true, sourceChecksum: true,
+            sourceUrl: true, sourceFinalUrl: true, sourceTextChecksum: true, sourceExtractionVersion: true }
+        });
+        if (!row || row.sourceFilename !== KNOWLEDGE_WEB_SOURCE_FILENAME || !row.sourceChecksum
+          || !row.sourceUrl || !row.sourceFinalUrl || !row.sourceTextChecksum || !row.sourceExtractionVersion) {
+          throw new NotFoundException("WEB_SOURCE_UNAVAILABLE");
+        }
+        return { documentId: row.id, sourceFilename: row.sourceFilename, sourceChecksum: row.sourceChecksum,
+          sourceUrl: row.sourceUrl, sourceFinalUrl: row.sourceFinalUrl, sourceTextChecksum: row.sourceTextChecksum,
+          sourceExtractionVersion: row.sourceExtractionVersion,
+          contentMatchesSource: knowledgeWebTextChecksum(row.content) === row.sourceTextChecksum };
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 2000, timeout: 5000 });
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException("WEB_SOURCE_UNAVAILABLE");
+    }
+  }
+
+  async createDocument(memberId: string, workspaceId: string, dto: CreateAiKnowledgeDocumentDto, correlationId?: string, source?: KnowledgeDocumentSource, claims?: ClientClaims) {
     await this.assertMembership(memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeManage);
+    const webSource = source && isKnowledgeWebSource(source) ? source : undefined;
+    if (webSource) assertKnowledgeWebSource(webSource, dto.content);
     if (!dto.documentCode.trim() || !dto.title.trim() || !dto.content.trim() || Buffer.byteLength(dto.content, "utf8") > 64 * 1024) {
       throw new BadRequestException("Knowledge document is invalid");
     }
     try {
       return await this.prisma.$transaction(async tx => {
-        await this.assertWriteAccessInTransaction(tx, memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeManage);
+        if (webSource) await this.assertWebAccessInTransaction(tx, memberId, workspaceId, claims);
+        else await this.assertWriteAccessInTransaction(tx, memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeManage);
         const document = await tx.aiKnowledgeDocument.create({
           data: {
             workspaceId,
             documentCode: dto.documentCode.trim(),
             title: dto.title.trim(),
-            content: dto.content.trim(),
+            content: webSource ? dto.content : dto.content.trim(),
             ...(source ? { sourceFilename: source.filename, sourceChecksum: source.checksum } : {}),
+            ...(webSource ? { status: "inactive", sourceUrl: webSource.sourceUrl, sourceFinalUrl: webSource.sourceFinalUrl,
+              sourceTextChecksum: webSource.sourceTextChecksum, sourceExtractionVersion: webSource.sourceExtractionVersion } : {}),
             createdByMemberId: memberId
           },
           select: { id: true, workspaceId: true, documentCode: true, title: true, status: true, createdAt: true, updatedAt: true }
@@ -140,12 +212,12 @@ export class AiKnowledgeService implements OnModuleInit {
           action: source ? "ai_knowledge_document_imported" : "ai_knowledge_document_created",
           userId: memberId,
           method: "POST",
-          path: "/api/client/ai/knowledge/documents",
+          path: webSource ? "/api/client/ai/knowledge/documents/import-web" : "/api/client/ai/knowledge/documents",
           requestSummary: { correlationId: correlationId || "unavailable" },
           status: "success",
           resourceType: "ai_knowledge_document",
           resourceId: document.id,
-          afterData: { documentId: document.id, status: document.status, ...(source ? { sourceChecksum: source.checksum } : {}) },
+          afterData: { documentId: document.id, status: document.status, ...(source && !webSource ? { sourceChecksum: source.checksum } : {}) },
           workspaceId
         } });
         return document;

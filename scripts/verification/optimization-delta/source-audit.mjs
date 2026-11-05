@@ -53,7 +53,7 @@ export function sourceAudit() {
     leaseSourceChecks: {
       currentIdentity: ['id = ${row.id}', "status = 'running'", 'lease_owner = ${row.lease_owner}', 'attempts = ${row.attempts}', 'lease_expires_at > NOW()', 'deleted_at IS NULL', 'FOR UPDATE'].every(token => lease.includes(token)),
       duplicateAdmissionTuple: jobSource.includes('isDeepStrictEqual(existing.resultReference, admission)'),
-      admissionOwnerAndAttempt: jobSource.includes('const admission = { jobId: row.id, leaseOwner: row.lease_owner, attempt: row.attempts }'),
+      admissionOwnerAndAttempt: jobSource.includes('const admission = { jobId: row.id, leaseOwner: row.lease_owner, attempt: row.attempts, leaseNonce: row.lease_nonce }'),
       caveat: 'Source predicates only; no independent DB connection or process was exercised'
     },
     knowledgeRoutes: routes,

@@ -39,11 +39,14 @@ export class HttpException extends Error {}
 export class NotFoundException extends HttpException {}
 export const nest = {
   Injectable: () => target => target,
+  Inject: () => () => {}, Optional: () => () => {}, Catch: () => target => target,
   HttpException, NotFoundException,
   BadRequestException: class extends HttpException {},
   ConflictException: class extends HttpException {},
   ForbiddenException: class extends HttpException {},
   GoneException: class extends HttpException {},
+  UnauthorizedException: class extends HttpException {},
+  PayloadTooLargeException: class extends HttpException {},
   ServiceUnavailableException: class extends HttpException {}
 };
 

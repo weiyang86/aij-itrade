@@ -922,6 +922,10 @@ model FileAsset {
 // G19: workspace-owned knowledge source content. aij-ai is the sole data owner;
 // ClientWorkspace remains the tenant boundary and its membership owns access.
 model AiKnowledgeDocument {
+sourceUrl               String? @map("source_url") @db.VarChar(2048)
+sourceFinalUrl          String? @map("source_final_url") @db.VarChar(2048)
+sourceTextChecksum      String? @map("source_text_checksum") @db.Char(64)
+sourceExtractionVersion String? @map("source_extraction_version") @db.VarChar(64)
   id                String    @id @default(cuid())
   workspaceId       String    @map("workspace_id")
   documentCode      String    @map("document_code")

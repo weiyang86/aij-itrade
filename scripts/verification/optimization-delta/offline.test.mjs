@@ -1,3 +1,4 @@
+import { loadKnowledgeWebImports } from "../knowledge-legacy-source-imports.mjs";
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
@@ -17,12 +18,16 @@ function healthFixture() {
   return { clock, prisma, health, green };
 }
 
-test('source inventory covers all nine knowledge routes and the current three plugin catalogs', () => {
+test('source inventory covers all eleven knowledge routes and the current three plugin catalogs', () => {
   const audit = sourceAudit();
   assert.deepEqual(audit.catalog.trusted, ['aij-ai', 'aij-notification', 'aij-payment']);
   assert.deepEqual(audit.catalog.startup, audit.catalog.trusted);
   assert.equal(audit.catalog.runtimeAndManagementShareTrustedCatalog, true);
-  assert.equal(audit.knowledgeRoutes.length, 9);
+  assert.equal(audit.knowledgeRoutes.length, 11);
+  for (const suffix of ['documents/import-web', 'documents/:id/web-source']) {
+    const route = audit.knowledgeRoutes.find(r => r.path === '/api/client/ai/knowledge/' + suffix);
+    assert.equal(route.permission, 'CLIENT_WORKSPACE_PERMISSION.knowledgeManage');
+  }
   assert.ok(audit.knowledgeRoutes.every(route => route.workspaceGuard && route.permission && route.service));
   assert.equal(audit.leaseSourceChecks.currentIdentity, true);
   assert.equal(audit.leaseSourceChecks.duplicateAdmissionTuple, true);
@@ -89,6 +94,7 @@ function knowledgeFixture() {
   const clock = controlledClock();
   const permissions = { knowledgeManage: 'knowledge.manage', knowledgeQuery: 'knowledge.query' };
   const { AiKnowledgeService } = loadSource('apps/api/src/plugins/aij-ai/ai-knowledge.service.ts', {
+    ...loadKnowledgeWebImports(),
     '@nestjs/common': nest,
     '@prisma/client': { Prisma: { TransactionIsolationLevel: { ReadCommitted: 'ReadCommitted' } },
       AiKnowledgeQuestionStatus: { queued: 'queued', running: 'running', refused: 'refused' } },

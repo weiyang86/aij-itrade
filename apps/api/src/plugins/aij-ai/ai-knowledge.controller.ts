@@ -1,4 +1,4 @@
-import { Body, Controller, ForbiddenException, Get, Header, HttpCode, Param, Patch, Post, Query, Req, UseGuards, UploadedFile, UseInterceptors, ValidationPipe } from "@nestjs/common";
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Header, HttpCode, Param, Patch, Post, Query, Req, UseFilters, UseGuards, UploadedFile, UseInterceptors, ValidationPipe } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import type { ClientUploadFile } from "../../files/client-files.dto";
 import { ImportAiKnowledgeDocumentDto } from "./ai-knowledge.dto";
@@ -11,6 +11,7 @@ import { AiKnowledgeDocumentPageDto, CreateAiKnowledgeDocumentDto, CreateAiKnowl
 import { AiEvaluationService } from "./ai-evaluation.service";
 import { CaptureAiEvaluationDto } from "./ai-knowledge.dto";
 import { AiKnowledgeService } from "./ai-knowledge.service";
+import { KnowledgeWebEmptyPipe, KnowledgeWebImportBodyPipe, KnowledgeWebImportExceptionFilter } from "./ai-knowledge-web-import.dto";
 
 @Controller("client/ai/knowledge")
 export class AiKnowledgeController {
@@ -25,6 +26,40 @@ export class AiKnowledgeController {
     if (request.headers.origin !== this.config.getOrThrow("webUrl") || request.headers["sec-fetch-site"] === "cross-site") {
       throw new ForbiddenException("Invalid request origin");
     }
+  }
+
+  @Post("documents/import-web")
+  @RequireClientWorkspacePermissions(CLIENT_WORKSPACE_PERMISSION.knowledgeManage)
+  @UseGuards(WorkspaceContextGuard)
+  @UseFilters(KnowledgeWebImportExceptionFilter)
+  @Header("Cache-Control", "private, no-store")
+  importWebDocument(
+    @Body(new KnowledgeWebImportBodyPipe()) body: unknown,
+    @Query(new KnowledgeWebEmptyPipe()) _query: unknown,
+    @Req() request: ClientRequest
+  ) {
+    this.assertSameOrigin(request);
+    const context = this.context(request);
+    return this.knowledge.importWebDocument(context.memberId, context.workspaceId,
+      new KnowledgeWebImportBodyPipe().transform(body), request.correlationId, request.clientClaims);
+  }
+
+  @Get("documents/:id/web-source")
+  @RequireClientWorkspacePermissions(CLIENT_WORKSPACE_PERMISSION.knowledgeManage)
+  @UseGuards(WorkspaceContextGuard)
+  @UseFilters(KnowledgeWebImportExceptionFilter)
+  @Header("Cache-Control", "private, no-store")
+  getWebSource(
+    @Param("id") id: string,
+    @Query(new KnowledgeWebEmptyPipe()) _query: unknown,
+    @Body(new KnowledgeWebEmptyPipe()) _body: unknown,
+    @Req() request: ClientRequest
+  ) {
+    if (request.headers["transfer-encoding"] !== undefined || Number(request.headers["content-length"] ?? 0) !== 0) {
+      throw new BadRequestException("WEB_IMPORT_INVALID");
+    }
+    const context = this.context(request);
+    return this.knowledge.getWebSource(context.memberId, context.workspaceId, id, request.clientClaims);
   }
 
   @Post("documents")

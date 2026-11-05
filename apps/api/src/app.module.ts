@@ -21,18 +21,24 @@ import { AsyncRuntimeModule } from "./async-runtime/async-runtime.module";
 import { PluginCatalog } from "./plugin-runtime/plugin-catalog";
 import { PluginManagementModule } from "./plugin-runtime/plugin-management.module";
 import { IntegrationCenterModule } from "./integration-center/integration-center.module";
+import { KnowledgeWebImportModule } from "./plugins/aij-ai/knowledge-web-import.module";
+import type { KnowledgeWebImportTransport } from "./plugins/aij-ai/knowledge-web-import";
 
 @Module({})
 export class AppModule {
-  static forRoot(runtimeOverride?: ReturnType<typeof loadRuntimeEnvironment>, pluginCatalogOverride?: PluginCatalog): DynamicModule {
+  static forRoot(runtimeOverride?: ReturnType<typeof loadRuntimeEnvironment>, pluginCatalogOverride?: PluginCatalog, testKnowledgeWebImportTransport?: KnowledgeWebImportTransport): DynamicModule {
     const runtime = runtimeOverride ?? loadRuntimeEnvironment();
     if (pluginCatalogOverride && (runtime.nodeEnv !== "test" || runtime.environment !== "test")) {
       throw new Error("Plugin catalog overrides are available only to isolated test applications");
+    }
+    if (testKnowledgeWebImportTransport !== undefined && (!runtime.enabledPlugins.includes("aij-ai") || runtime.nodeEnv !== "test" || runtime.environment !== "test")) {
+      throw new Error("Knowledge web transport overrides require an isolated test AI application");
     }
     return {
       module: AppModule,
       imports: [
         ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, load: [() => runtime] }),
+        ...(runtime.enabledPlugins.includes("aij-ai") ? [KnowledgeWebImportModule.forRoot(runtime, testKnowledgeWebImportTransport)] : []),
         PluginRuntimeModule.forRoot(runtime.enabledPlugins), PrismaModule,
         ...(runtime.capabilities.auth ? [AdminUsersModule, MenusModule, DictionariesModule, ConfigurationModule, AuditQueryModule, ...(runtime.capabilities.storage ? [AdminFilesModule] : [])] : []),
         ...(runtime.capabilities.auth && runtime.capabilities.clientAuth ? [AdminClientDirectoryModule] : []),

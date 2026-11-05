@@ -1,3 +1,4 @@
+import { loadKnowledgeWebImports } from "./knowledge-legacy-source-imports.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -28,7 +29,11 @@ const copy = value => structuredClone(value);
 test("shared WorkspaceContext owns write authorization; AI delegates after its lifecycle gate", () => {
   const source = readFileSync(new URL("../../apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", import.meta.url), "utf8");
   assert.ok(source.includes("this.workspaceContext.assertWritePermissionInTransaction(tx, memberId, workspaceId, permission)"));
-  assert.doesNotMatch(source, /client_workspace_membership|FOR SHARE|pg_advisory/);
+  assert.doesNotMatch(source, /client_workspace_membership|pg_advisory/);
+  const delegate = source.slice(source.indexOf("private async assertWriteAccessInTransaction"), source.indexOf("/** Web-only"));
+  assert.doesNotMatch(delegate, /FOR SHARE|SELECT/);
+  assert.ok(source.includes("this.clientAuth.assertActiveSessionInTransaction(tx, claims)"));
+  assert.doesNotMatch(source, /public\.client_auth_session/);
 });
 
 test("public workspace write gate validates inputs before acquiring a lock or reading data", async () => {
@@ -58,6 +63,7 @@ test("public workspace write gate uses caller transaction, returns void, and san
 function fixture({ evidence = false, beforeWrite = async () => {} } = {}) {
   const clock = controlledClock();
   const { AiKnowledgeService } = loadSource("apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", {
+    ...loadKnowledgeWebImports(),
     "@nestjs/common": nest, "@prisma/client": prismaModule, "node:crypto": { createHash },
     "../../client-workspaces/client-workspace-permissions": { CLIENT_WORKSPACE_PERMISSION: permissions },
     "./ai-knowledge-retrieval": loadSource("apps/api/src/plugins/aij-ai/ai-knowledge-retrieval.ts"),

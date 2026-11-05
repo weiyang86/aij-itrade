@@ -1,3 +1,4 @@
+import { loadKnowledgeWebImports } from "./knowledge-legacy-source-imports.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -12,6 +13,7 @@ const prismaModule = { Prisma: { TransactionIsolationLevel: { ReadCommitted: "Re
 const { WorkspaceContextService } = loadSource("apps/api/src/client-workspaces/workspace-context.service.ts", { "@nestjs/common": nest });
 const { PluginRuntimeAccessService } = loadSource("apps/api/src/plugin-runtime/plugin-runtime-access.service.ts", { "@nestjs/common": nest, "@prisma/client": prismaModule });
 const { AiKnowledgeService } = loadSource("apps/api/src/plugins/aij-ai/ai-knowledge.service.ts", {
+    ...loadKnowledgeWebImports(),
   "@nestjs/common": nest, "@prisma/client": prismaModule, "node:crypto": { createHash },
   "../../client-workspaces/client-workspace-permissions": { CLIENT_WORKSPACE_PERMISSION: permissions },
   "./ai-knowledge-retrieval": loadSource("apps/api/src/plugins/aij-ai/ai-knowledge-retrieval.ts"),

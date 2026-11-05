@@ -383,6 +383,27 @@ export class ClientAuthService {
       throw new ServiceUnavailableException("Client authentication unavailable");
     }
   }
+  /** Read-only final fence for an already authenticated operation after external IO. */
+  async assertActiveSessionInTransaction(tx: Prisma.TransactionClient, claims: ClientClaims): Promise<void> {
+    if (!claims || typeof claims.sub !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(claims.sub)
+      || typeof claims.sessionId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(claims.sessionId)
+      || !Number.isSafeInteger(claims.tokenVersion) || claims.tokenVersion < 0) throw new UnauthorizedException("Invalid client session");
+    try {
+      const rows = await tx.$queryRaw<{ id: string }[]>`
+        SELECT s.id FROM public.client_auth_session s JOIN public.member_user u ON u.id = s.member_id
+        WHERE s.id = ${claims.sessionId} AND s.member_id = ${claims.sub}
+          AND s.namespace = ${this.config.getOrThrow<string>("namespace")}
+          AND s.status = 'active' AND s.revoked_at IS NULL AND s.deleted_at IS NULL
+          AND s.issued_at <= CURRENT_TIMESTAMP AND s.expires_at > CURRENT_TIMESTAMP
+          AND u.status = 'active' AND u.deleted_at IS NULL AND u.token_version = ${claims.tokenVersion}
+        FOR SHARE OF s, u`;
+      if (!rows.length) throw new UnauthorizedException("Invalid client session");
+    } catch (error) {
+      if (error instanceof UnauthorizedException) throw error;
+      throw new ServiceUnavailableException("Client authentication unavailable");
+    }
+  }
+
   async authenticate(claims: ClientClaims) {
     await this.ensureDatabase();
     try {

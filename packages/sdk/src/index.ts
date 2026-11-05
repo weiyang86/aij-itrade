@@ -72,3 +72,5 @@ export * from "./personal-memories.js";
 export * from "./personal-agent-run-previews.js";
 
 export * from "./personal-workflows.js";
+
+export * from "./knowledge-web-imports.js";

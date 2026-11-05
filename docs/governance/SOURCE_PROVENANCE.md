@@ -455,3 +455,8 @@ The source states `Copyright (c) weiyang86. All rights reserved.` The target ada
 | typescript-eslint@8.72.1 | MIT | LICENSE SHA256 2eb5c7a0bba9deb77a98c81bf6b9d3fb1c67118eebf968b6b1a787b3f8928ee0 |
 
 最终真实audit critical0而仍有10项非critical，完整产品安全与发布验收仍待完成；AF174历史37项不删改。实际构建/API/SDK/PG/native浏览器和清理见AF177执行记录。
+
+
+## AF-179 来源元数据与网页导入接线（2026-11-06）
+
+同仓库注册Worker源码及root能力组合，无轻企/第三方源码复制、无新依赖、AF177安全锁保持字节相同。复用AF171 reader与AF174 parser，不把自有合成HTML fixture当外站授权文本；TLS证书为临时自签名仅测试并已删除。SDK本地tarball/四消费者是私有验收，不是包发布授权。四nullable字段/SQL与auth-owner只读会话复检为本库新实现，旧Owner来源记录保持。无网页自动更新/发布/第三方制品分发承诺；真实公网/厂商及分发许可/剩余依赖安全仍待验。

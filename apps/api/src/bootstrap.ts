@@ -1,4 +1,6 @@
 import type { ExpressAdapter } from "@nestjs/platform-express";
+import { knowledgeWebImportPrivateMiddleware, knowledgeWebImportParserErrorMiddleware } from "./plugins/aij-ai/ai-knowledge-web-import.dto";
+import type { KnowledgeWebImportTransport } from "./plugins/aij-ai/knowledge-web-import";
 import { personalWorkflowPrivateMiddleware, personalWorkflowJsonVerify } from "./plugins/aij-ai/ai-personal-workflows.controller";
 import { personalAgentRunPreviewNoStore } from "./plugins/aij-ai/ai-personal-agent-run-previews.controller";
 import { personalMemoryNoStore } from "./plugins/aij-ai/ai-personal-memories.controller";
@@ -28,11 +30,12 @@ function testBrowserOrigin(runtime: ReturnType<typeof loadRuntimeEnvironment>, v
   return url.origin;
 }
 
-export async function createApplication(options: { testBrowserOrigin?: string; pluginCatalog?: PluginCatalog } = {}) {
+export async function createApplication(options: { testBrowserOrigin?: string; pluginCatalog?: PluginCatalog; testKnowledgeWebImportTransport?: KnowledgeWebImportTransport } = {}) {
   const loadedRuntime = loadRuntimeEnvironment();
   const origin = testBrowserOrigin(loadedRuntime, options.testBrowserOrigin);
   const runtime = origin === loadedRuntime.webUrl ? loadedRuntime : Object.freeze({ ...loadedRuntime, webUrl: origin });
-  const app = await NestFactory.create(AppModule.forRoot(runtime, options.pluginCatalog), { rawBody: true });
+  const app = await NestFactory.create(AppModule.forRoot(runtime, options.pluginCatalog, options.testKnowledgeWebImportTransport), { rawBody: true });
+  app.use(knowledgeWebImportPrivateMiddleware);
   app.use(personalAgentRunPreviewNoStore);
   app.use("/api/client/ai/personal-memories", personalMemoryNoStore);
   app.use(personalWorkflowPrivateMiddleware);
@@ -48,6 +51,7 @@ export async function createApplication(options: { testBrowserOrigin?: string; p
   } };
   const httpAdapter = app.getHttpAdapter() as ExpressAdapter;
   httpAdapter.useBodyParser("json", false, workflowParserOptions);
+  app.use(knowledgeWebImportParserErrorMiddleware);
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.useGlobalInterceptors(new TransformInterceptor());
   app.enableShutdownHooks();
