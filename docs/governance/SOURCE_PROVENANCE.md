@@ -394,3 +394,24 @@ Date: 2026-10-30. The source checkout remains read-only at `dev@cd8d006ffd3f2830
 | `packages/plugin-sdk/LICENSE` | `85368c5dfbcb900ac1dd770883a82873865ee1bc02de1070dbf6ff03d079fb28` | Exact notice retained at `apps/api/src/plugin-runtime/PLUGIN_SDK_LICENSE.txt` |
 
 The source states `Copyright (c) weiyang86. All rights reserved.` The target adaptation is private in-repository work with preserved attribution; it does not infer permission to publish, redistribute or release a package. No plugin package was created because the existing API runtime is the real consumer and remains the single implementation owner. The adaptation validates declaration shape, supported SemVer ranges, plugin-scoped permission metadata, path/config/lifecycle/migration declarations, and a static Nest module allowlist. It deliberately does not resolve dependency graphs (G11-05), persist lifecycle state, execute migrations or hooks, expose management routes, or start a plugin. See [PLUGIN_MANIFEST](../development/PLUGIN_MANIFEST.md) and [AF-067](../execution/AF-067.md).
+
+
+## AF-174 新增网页正文提取运行时依赖（2026-11-06）
+
+本卡源码由本库注册Worker编写，未复制轻企源码、网页站点正文或第三方parser源码。根在明确STOPPED后唯一新增API runtime依赖htmlparser2精确10.1.0并由pnpm生成integrity锁；原全部importers/包版本/snapshots不变，仅该依赖及7个新锁包。不是整体技术栈升级，也不改变本库UNLICENSED/原来源权利或公开发布授权。
+
+官方来源：[htmlparser2 v10.1.0 package](https://raw.githubusercontent.com/fb55/htmlparser2/v10.1.0/package.json)、[release](https://github.com/fb55/htmlparser2/releases/tag/v10.1.0)。实际installed package的CJS/ESM exports和LICENSE文件已回读；选此精确版兼容现有CommonJS API，Worker scratch证据与正式runtime编译验收分别记录。MIT/BSD声明仅适用于对应依赖，实际安装原LICENSE保留在其包内，无vendor或改写声明。
+
+| 实际运行时包 | package声明许可 | 原许可证文件与哈希 |
+| --- | --- | --- |
+| htmlparser2@10.1.0 | MIT | LICENSE SHA256 204cfa747341660e4da64cd23e8c876c6b20279d247f48564993d3fc4a2eab47 |
+| domelementtype@2.3.0 | BSD-2-Clause | LICENSE SHA256 cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164 |
+| domhandler@5.0.3 | BSD-2-Clause | LICENSE SHA256 cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164 |
+| domutils@3.2.2 | BSD-2-Clause | LICENSE SHA256 cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164 |
+| dom-serializer@2.0.0 | MIT | LICENSE SHA256 94cfe87de9b178e8fee313a19178e625129e2ce559db32e772e7bd95114ee6ff |
+| entities@4.5.0 | BSD-2-Clause | LICENSE SHA256 cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164 |
+| entities@7.0.1 | BSD-2-Clause | LICENSE SHA256 cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164 |
+
+7个新锁package包含两条entities版本：Parser自身7.0.1，dom-serializer传递4.5.0；没有用旧版覆盖或隐去实际依赖链。完整integrity见pnpm-lock.yaml，安装许可证据在本卡ignored runtime-dependencies.json。首次许可枚举误读dist/commonjs/package.json模块类型stub，无name，被发现后改为向上查找真实有name的package再哈希；初次结果单独保留，不作许可证证据。
+
+本卡执行pnpm audit --prod --json的exit1报告37条（critical5/high18/moderate12/low2），均涉及本次保持原锁版本的其他依赖；新增7包对应advisory0。不能宣称整个产品安全扫描通过，已有依赖风险需独立安全修复卡核验处理，正式发布安全验收仍待完成；未在本卡顺带升级栈、忽略或抹除发现。报告和具体advisory链接保留于ignored production-audit.json及执行记录。

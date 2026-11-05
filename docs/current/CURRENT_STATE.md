@@ -1,3 +1,5 @@
+> W10 AF174 CODE_VERIFIED：真实正式Parser依赖和编译API有界HTML/plain正文提取，run-dGH7nu/types/build/compiled9/ownedHTTPS4/lint PASS，socket0/证书清理，无Knowledge URL导入发布承诺。依赖扫描37条含5critical在既有未变更链、新链0，独立安全修复/发布验收待完成。AF173/175仅STOPPED候选；全40/owner review未完成，无push/部署。
+
 > W10治理AF172 CODE_VERIFIED/staticrun-UUiIpu；三条真实并行卡已登记，工作流草稿界面/网页正文提取/受限Python容器适配器均尚待候选与root真实验收。W09出口OWNER_CHECK_PENDING，全40未完成；无push/部署/公开脚本入口。
 
 > W09 technical exit OWNER_CHECK_PENDING: all4cards CODE_VERIFIED, estimated7.2h inclroot/coordination<=11.75h. PersonalAgent production run/recovery page, actual privateWorkflow DRAFT/version/strictgraph API and restrictedHTTPS knowledge reader verified; ownservicesclosed/pools0. Full40/ownerreview incomplete; next bounded parallel wave authorized. No push/remotePR/main/deploy.

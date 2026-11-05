@@ -487,6 +487,11 @@
           "card": "AF-171",
           "scope": "Actual restricted DNS-pinned HTTPS knowledge reader, bounded text bytes/redirect/cache/cancel with compiled owned DNS/socket/TLS proof; no URL import API/knowledge publication or default public-network-success claim",
           "report": ".artifacts/verification/AF-171/run-FwNVAo/report.json"
+        },
+        {
+          "card": "AF-174",
+          "scope": "Actual compiled default pinnedParser bounded pure HTML/plain extraction, strict bytes/checksums/Unicode/hidden/limits/cancel plus real ownedHTTPS reader interoperability and cleanup; no Knowledge URL API/publication/embedding",
+          "report": ".artifacts/verification/AF-174/run-dGH7nu/report.json"
         }
       ]
     },
@@ -510,6 +515,11 @@
           "card": "AF-171",
           "scope": "Actual restricted DNS-pinned HTTPS knowledge reader, bounded text bytes/redirect/cache/cancel with compiled owned DNS/socket/TLS proof; no URL import API/knowledge publication or default public-network-success claim",
           "report": ".artifacts/verification/AF-171/run-FwNVAo/report.json"
+        },
+        {
+          "card": "AF-174",
+          "scope": "Actual compiled default pinnedParser bounded pure HTML/plain extraction, strict bytes/checksums/Unicode/hidden/limits/cancel plus real ownedHTTPS reader interoperability and cleanup; no Knowledge URL API/publication/embedding",
+          "report": ".artifacts/verification/AF-174/run-dGH7nu/report.json"
         }
       ]
     },
@@ -752,6 +762,11 @@
           "card": "AF-169",
           "scope": "Actual personal Agent run/recovery production page using safe preview and existing Run/Job/Trace/budget/explicitMemory, real HTTP/PG and native desktop/mobile, admitted reply loss original GET, permission/space/expiry/unknown privacy; no script/workflow/multiAgent execution",
           "report": ".artifacts/verification/AF-169/run-MMOLnu/report.json"
+        },
+        {
+          "card": "AF-174",
+          "scope": "Actual compiled default pinnedParser bounded pure HTML/plain extraction, strict bytes/checksums/Unicode/hidden/limits/cancel plus real ownedHTTPS reader interoperability and cleanup; no Knowledge URL API/publication/embedding",
+          "report": ".artifacts/verification/AF-174/run-dGH7nu/report.json"
         }
       ]
     },
@@ -936,7 +951,8 @@
     "真实通知目标及测试收件人",
     "商户资质、支付凭据与真实小额金额",
     "未获发布权的第三方制品",
-    "必要历史接收门禁由负责人真实确认；本次允许新范围技术实现叠加，绝不改旧记录"
+    "必要历史接收门禁由负责人真实确认；本次允许新范围技术实现叠加，绝不改旧记录",
+    "AF174 pnpm production audit 37 findings including5critical in unchanged existing dependencies; newparserchain0. Separate security remediation/verification required before release, not waived by feature CODE_VERIFIED"
   ],
   "readOnlyPlannerOutcome": "FAILED_BUDGET_EXCEEDED_OUTPUT_RETAINED",
   "readOnlyPlannerReport": "/Users/lei/orca/workspaces/aij-foundation/AIJ-W01-PLAN/.artifacts/auto-ai-program-20261105/plan/REPORT.md",
@@ -3022,7 +3038,16 @@
           ],
           "spec": "docs/planning/auto-ai-program-20261105/AF-174.md",
           "candidateTaskId": "task_56258479cdcd",
-          "integrationTaskId": "task_e21e033a4698"
+          "integrationTaskId": "task_e21e033a4698",
+          "dispatchId": "ctx_64b0e50c5e85",
+          "workerTerminal": "term_f9598e80-dcd4-4dcf-9ab2-ae68b53e893f",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W10-AF174",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerBaseEvidence": "Orca --base-branch origin/dev; Worker verifies actual initial SHA before writes",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "11bb23b5000e846393ef3aebf77c3cca7b6641a3",
+          "bootstrapCommit": "db525c74c7f9faea0f44d762a788dfc1b8eb59a4",
+          "report": ".artifacts/verification/AF-174/run-dGH7nu/report.json"
         },
         {
           "id": "AF-175",
@@ -3052,7 +3077,7 @@
           "integrationTaskId": "task_9435b82f4964"
         }
       ],
-      "status": "REGISTERED"
+      "status": "IN_PROGRESS"
     }
   ]
 }
