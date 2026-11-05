@@ -11711,13 +11711,32 @@
     {
       "formalTaskId": "AF-147",
       "title": "实现七牛云私有对象存储适配器",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_c08076a9afdb",
       "integrationTaskId": "task_57b3d6b46f0e",
       "hoursLimit": 4,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-147.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-147.md",
+      "candidateStopped": true,
+      "candidateCommit": "69b47ad2304a1ac8e26d8bfc094d830fc00678b2",
+      "dispatchId": "ctx_ee79258f05ca",
+      "reviewTaskId": "task_c44bc41eda3d",
+      "reviewDispatchId": "ctx_bd73a9f6670d",
+      "reviewReport": ".artifacts/auto-ai-program-20261105/AF-147/review/REPORT.md",
+      "writer": "root after msg_021562120996 explicit stopped handoff",
+      "report": ".artifacts/verification/AF-147/run-RWlHYj/report.json",
+      "execution": "docs/execution/AF-147.md",
+      "effectiveEngineeringHoursEstimated": 0.95,
+      "tests": {
+        "logic": 31,
+        "syntheticHttps": 18,
+        "localStorageRegression": 7,
+        "compiledNestAssembly": 2,
+        "independentIpv4Cases": 149,
+        "independentHashVectors": 5
+      },
+      "localCommitLocator": "containing commit of docs/execution/AF-147.md"
     }
   ],
   "nextCardCandidate": null,

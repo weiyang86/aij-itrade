@@ -360,6 +360,11 @@
           "card": "AF-143",
           "scope": "统一读取端口/默认本地绑定/完整性及既有附件真实回归",
           "report": ".artifacts/verification/AF-143/run-XKUsfb/report.json"
+        },
+        {
+          "card": "AF-147",
+          "scope": "Callable private Qiniu protocol adapter with pinned HTTPS and unknown-safe behavior; resource routing/config/vendor acceptance pending",
+          "report": ".artifacts/verification/AF-147/run-RWlHYj/report.json"
         }
       ]
     },
@@ -817,12 +822,18 @@
           "sourceBootstrapFrom": "a065f43457e0fd77f688f99dabbc99a03133062a",
           "spec": "docs/planning/auto-ai-program-20261105/AF-147.md",
           "candidateTaskId": "task_c08076a9afdb",
-          "integrationTaskId": "task_57b3d6b46f0e"
+          "integrationTaskId": "task_57b3d6b46f0e",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "69b47ad2304a1ac8e26d8bfc094d830fc00678b2",
+          "reviewTaskId": "task_c44bc41eda3d",
+          "reviewDispatchId": "ctx_bd73a9f6670d",
+          "report": ".artifacts/verification/AF-147/run-RWlHYj/report.json"
         }
       ],
       "status": "REGISTERED",
       "governanceStatus": "CODE_VERIFIED",
-      "governanceReport": ".artifacts/verification/AF-144/run-jYueXj/report.json"
+      "governanceReport": ".artifacts/verification/AF-144/run-jYueXj/report.json",
+      "exit": "OWNER_CHECK_PENDING"
     }
   ]
 }
