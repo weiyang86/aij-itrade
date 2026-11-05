@@ -11855,13 +11855,31 @@
     {
       "formalTaskId": "AF-153",
       "title": "接入受信任七牛附件读取配置",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_533e825b6985",
       "integrationTaskId": "task_1aa717db1928",
       "hoursLimit": 3.5,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-153.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-153.md",
+      "candidateStopped": true,
+      "candidateCommit": "4c8244da3289d6d441a1f763613c72739c8afd8c",
+      "bootstrapCommit": "f5113588cb45e5a8e58c86f37a34bba10ae3f48a",
+      "dispatchId": "ctx_02b5092d4541",
+      "writer": "root after msg_d3311120ce0d explicit STOP ALL WRITING",
+      "report": ".artifacts/verification/AF-153/run-RK5GIk/report.json",
+      "execution": "docs/execution/AF-153.md",
+      "effectiveEngineeringHoursEstimated": 0.8,
+      "tests": {
+        "compiledProfile": 12,
+        "originalReaderRouting": 72,
+        "qiniuProtocol": 49,
+        "targetProtection": 66,
+        "realProfileHttpNodes": 10,
+        "oldRoutingHttpNodes": 1
+      },
+      "liveEvidence": ".artifacts/af153/live/1603c20dd94c7851/result.json",
+      "localCommitLocator": "containing commit of docs/execution/AF-153.md"
     },
     {
       "formalTaskId": "AF-154",

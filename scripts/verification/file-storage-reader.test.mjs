@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import test from "node:test";
@@ -39,7 +39,13 @@ function loadSource(path) {
   assert.deepEqual(compiled.diagnostics?.filter(d => d.category === ts.DiagnosticCategory.Error), []);
   const module = { exports: {} };
   loaded.set(path, module);
-  const requireSource = specifier => sources.has(specifier) ? loadSource(sources.get(specifier)) : requireApi(specifier);
+  const requireFile = createRequire(filename);
+  const requireSource = specifier => {
+    if (sources.has(specifier)) return loadSource(sources.get(specifier));
+    const sourcePath = resolve(dirname(filename), specifier + ".ts");
+    if (specifier.startsWith(".") && existsSync(sourcePath)) return loadSource(sourcePath);
+    return requireFile(specifier);
+  };
   const execute = new Script(`(function(require, module, exports, __filename, __dirname) {\n${compiled.outputText}\n})`, { filename }).runInThisContext();
   execute(requireSource, module, module.exports, filename, dirname(filename));
   return module.exports;
@@ -76,12 +82,12 @@ function safeError(expected, original) {
 
 function configModule() {
   const values = {
-    projectId: "aij-af143", environment: "test", repositoryRoot: root,
+    projectId: "aij-af143", environment: "test", namespace: "aij_af143_test", repositoryRoot: root, AIJ_STORAGE_READ_PROFILES: "[]",
     storageRoot: resolve(root, ".artifacts/af-143/aij-af143/test/storage")
   };
   class ConfigFixtureModule {}
   Global()(ConfigFixtureModule);
-  Module({ providers: [{ provide: ConfigService, useValue: { getOrThrow: key => values[key] } }], exports: [ConfigService] })(ConfigFixtureModule);
+  Module({ providers: [{ provide: ConfigService, useValue: { getOrThrow: key => values[key], get: key => values[key] } }], exports: [ConfigService] })(ConfigFixtureModule);
   return ConfigFixtureModule;
 }
 

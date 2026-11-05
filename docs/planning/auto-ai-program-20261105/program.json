@@ -375,6 +375,11 @@
           "card": "AF-151",
           "scope": "Immutable server-owned storageType read routing and nonlocal-delete denial; default local only, cloud configuration/write integration pending",
           "report": ".artifacts/verification/AF-151/run-VLEVYM/report.json"
+        },
+        {
+          "card": "AF-153",
+          "scope": "Trusted immutable private Qiniu read profiles wired into actual FilesModule/SecretRef; real synthetic HTTP/DB, no cloud write or actual vendor acceptance",
+          "report": ".artifacts/verification/AF-153/run-RK5GIk/report.json"
         }
       ]
     },
@@ -1132,7 +1137,11 @@
           "sourceBootstrapFrom": "076fcfb1f863782c39eddce19c547777283879df",
           "spec": "docs/planning/auto-ai-program-20261105/AF-153.md",
           "candidateTaskId": "task_533e825b6985",
-          "integrationTaskId": "task_1aa717db1928"
+          "integrationTaskId": "task_1aa717db1928",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "4c8244da3289d6d441a1f763613c72739c8afd8c",
+          "bootstrapCommit": "f5113588cb45e5a8e58c86f37a34bba10ae3f48a",
+          "report": ".artifacts/verification/AF-153/run-RK5GIk/report.json"
         },
         {
           "id": "AF-154",

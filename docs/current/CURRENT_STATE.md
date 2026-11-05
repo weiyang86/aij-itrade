@@ -1,3 +1,5 @@
+> W05 AF153 CODE_VERIFIED: trusted immutable Qiniu read profiles through actual FilesModule/SecretRef, fresh HTTP/DB and local commit. AF154/155 stopped candidates await serial root gates. Full40 incomplete/owner PENDING.
+
 > W05 registered: AF152 governance CODE_VERIFIED; independent candidates AF153 trusted Qiniu read profiles, AF154 private prompt Skill/revision API+SDK, AF155 controlled Webhook. W04 technical exit owner PENDING; full40 incomplete.
 
 > W04 technical exit: AF148/149/150/151 CODE_VERIFIED and local card commits, OWNER_CHECK_PENDING. Vendor text protocol and admin UI verified synthetically; actual vendor acceptance pending. Full40 incomplete, next wave continues.
