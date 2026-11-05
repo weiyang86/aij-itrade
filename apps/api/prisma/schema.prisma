@@ -1160,6 +1160,7 @@ model RuntimeOutbox {
 
 // AF-049: generic scheduled/background work. Business handlers register against this contract.
 model RuntimeJob {
+  leaseNonce String? @map("lease_nonce") @db.Uuid
   id              String          @id @default(cuid())
   jobType         String          @map("job_type")
   jobVersion      Int             @default(1) @map("job_version")

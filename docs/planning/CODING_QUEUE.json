@@ -11956,13 +11956,45 @@
     {
       "formalTaskId": "AF-157",
       "title": "修复手工重试后的任务租约身份冲突",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_b02791c489dc",
       "integrationTaskId": "task_062c43c051bb",
       "hoursLimit": 4,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-157.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-157.md",
+      "candidateStopped": true,
+      "candidateCommit": "ecee686ebbc689910d7e3ec176a4673be30054af",
+      "bootstrapCommit": "d174e85d7c70b8100c800e816d029ce1fcae5e0f",
+      "dispatchId": "ctx_7a48699169e4",
+      "writer": "root after msg_7b591682c75c explicit STOP ALL WRITING",
+      "candidateDeltaPaths": [
+        "apps/api/prisma/migrations/20261105020000_runtime_job_lease_nonce/migration.sql",
+        "apps/api/src/async-runtime/job.service.ts",
+        "apps/api/src/async-runtime/registry.ts",
+        "apps/api/src/async-runtime/runtime-admin.service.ts",
+        "docs/development/RUNTIME_LEASE_NONCE.md",
+        "docs/execution/AF-157-candidate.md",
+        "docs/execution/AF-157-schema.prisma",
+        "scripts/verification/job-lease-nonce-live.test.mjs",
+        "scripts/verification/job-lease-nonce.test.mjs"
+      ],
+      "report": ".artifacts/verification/AF-157/run-3B4GX0/report.json",
+      "execution": "docs/execution/AF-157.md",
+      "effectiveEngineeringHoursEstimated": 0.9,
+      "tests": {
+        "actualSourceAndPoll": 31,
+        "targetProtection": 66,
+        "realNonceNodes": 8,
+        "oldWorkerNodes": 6,
+        "oldRetryNodes": 6,
+        "oldAiFencingNodes": 1
+      },
+      "liveEvidence": ".artifacts/af-157/integration/3be5d705196b4b80/job-lease-nonce-live.json",
+      "failedRunsRetained": [
+        "run-PzxhWs"
+      ],
+      "localCommitLocator": "containing commit of docs/execution/AF-157.md"
     },
     {
       "formalTaskId": "AF-158",

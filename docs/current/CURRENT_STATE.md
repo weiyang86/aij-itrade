@@ -1,3 +1,5 @@
+> W06 AF157 CODE_VERIFIED: per-claim nonce resolves same-worker retry collision; actual independent PG stale success/failure/heartbeat, original runtime regressions and local commit. AF155 remains held until its own exact retry/TLS gates; AF158 stopped page candidate waits root. Full40/owner acceptance incomplete.
+
 > W06 registered: AF156 governance CODE_VERIFIED; AF157 per-claim lease nonce fix, AF158 private Skill UI, AF159 private Agent/Skill version-binding API. W05 AF153/154 verified; AF155 held on real same-worker retry collision (no second external send), complete own checkpoint preserved, NOT CODE_VERIFIED. Full40/owner acceptance incomplete.
 
 > W05 AF154 CODE_VERIFIED: private prompt Skill API/SDK and immutable revisions, actual Schema/migration/Cookie/PG concurrency, packed consumers and old workspace regressions; local commit, owner PENDING. AF155 stopped Webhook candidate awaits root gates. Full40 incomplete.

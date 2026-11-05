@@ -40,7 +40,7 @@ export class RuntimeAdminService {
       const current = await tx.runtimeJob.findFirst({ where: { id, deletedAt: null }, select: { id: true, status: true } });
       if (!current) throw new NotFoundException("Runtime job not found");
       if (!["dead", "failed", "cancelled"].includes(current.status)) throw new ConflictException("Runtime job cannot be retried in its current state");
-      const updated = await tx.runtimeJob.updateMany({ where: { id, status: current.status }, data: { status: "retry", attempts: 0, runAt: new Date(), lastError: null, cancelledAt: null, leaseOwner: null, leaseExpiresAt: null } });
+      const updated = await tx.runtimeJob.updateMany({ where: { id, status: current.status }, data: { status: "retry", attempts: 0, runAt: new Date(), lastError: null, cancelledAt: null, leaseOwner: null, leaseNonce: null, leaseExpiresAt: null } });
       if (updated.count !== 1) throw new ConflictException("Runtime state conflict");
       await this.access.audit(tx, operatorId, id, "job_retried", "runtime", "runtime_job", correlationId, ["status"]);
       return { id, status: "retry" };
@@ -52,7 +52,7 @@ export class RuntimeAdminService {
       const current = await tx.runtimeJob.findFirst({ where: { id, deletedAt: null }, select: { id: true, status: true } });
       if (!current) throw new NotFoundException("Runtime job not found");
       if (!["pending", "retry"].includes(current.status)) throw new ConflictException("Runtime job cannot be cancelled in its current state");
-      const updated = await tx.runtimeJob.updateMany({ where: { id, status: current.status }, data: { status: "cancelled", cancelledAt: new Date(), leaseOwner: null, leaseExpiresAt: null } });
+      const updated = await tx.runtimeJob.updateMany({ where: { id, status: current.status }, data: { status: "cancelled", cancelledAt: new Date(), leaseOwner: null, leaseNonce: null, leaseExpiresAt: null } });
       if (updated.count !== 1) throw new ConflictException("Runtime state conflict");
       await this.access.audit(tx, operatorId, id, "job_cancelled", "runtime", "runtime_job", correlationId, ["status"]);
       return { id, status: "cancelled" };

@@ -3,7 +3,7 @@ import type { RuntimeEvent, RuntimeJobInput } from "@aij/runtime-contracts";
 
 export type EventHandler = (event: RuntimeEvent, tx: unknown) => Promise<void>;
 export type JobHandler = (
-  job: { id: string; payload: unknown; correlationId?: string; idempotencyKey: string; attempt?: number; maxAttempts?: number; leaseOwner?: string; signal: AbortSignal },
+  job: { id: string; payload: unknown; correlationId?: string; idempotencyKey: string; attempt?: number; maxAttempts?: number; leaseOwner?: string; leaseNonce?: string; signal: AbortSignal },
   tx: unknown
 ) => Promise<{ resultReference?: unknown } | void>;
 export type JobRegistration = {

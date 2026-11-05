@@ -28,8 +28,9 @@ export async function createRuntimeFixture(task, { workerEnabled = false, enable
   const roleFixture = rbacFixture ? await prepareRbacFixture(lease.id, task) : undefined;
   const key = authKeys(lease.id, task);
   const previousEnv = { ...process.env };
+  const environment = authEnvironment(lease.id, key.secret, task);
   for (const name of Object.keys(process.env)) delete process.env[name];
-  Object.assign(process.env, authEnvironment(lease.id, key.secret, task), {
+  Object.assign(process.env, environment, {
     ASYNC_RUNTIME_ENABLED: workerEnabled ? "true" : "false", ENABLED_PLUGINS: enabledPlugins.join(",")
   });
   const { createApplication } = require(join(repositoryRoot, "apps/api/dist/bootstrap.js"));
