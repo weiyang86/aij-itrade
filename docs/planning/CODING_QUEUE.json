@@ -12473,6 +12473,53 @@
         "realContainers": 12
       },
       "localCommitLocator": "containing commit of docs/execution/AF-175.md"
+    },
+    {
+      "formalTaskId": "AF-176",
+      "title": "登记第十一波安全修复与工作流网页导入开发",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "integrationTaskId": "task_7df7019f7639",
+      "hoursLimit": 0.75,
+      "spec": "docs/planning/auto-ai-program-20261105/WAVE-11.md",
+      "report": ".artifacts/verification/AF-176/run-yez7nN/report.json",
+      "execution": "docs/execution/AF-176.md",
+      "effectiveEngineeringHoursEstimated": 0.5,
+      "localCommitLocator": "containing commit of docs/execution/AF-176.md"
+    },
+    {
+      "formalTaskId": "AF-177",
+      "title": "修复生产依赖严重漏洞并建立核验门禁",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_50eeecfc6aaa",
+      "integrationTaskId": "task_5e77aca82404",
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-177.md"
+    },
+    {
+      "formalTaskId": "AF-178",
+      "title": "提供线性工作流可视化编辑与版本保存",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_f64c9a0e5a86",
+      "integrationTaskId": "task_f43c05b7e146",
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-178.md"
+    },
+    {
+      "formalTaskId": "AF-179",
+      "title": "接入知识网页导入与来源元数据接口",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_51abecfc89f7",
+      "integrationTaskId": "task_64bbf46af804",
+      "hoursLimit": 3,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-179.md"
     }
   ],
   "nextCardCandidate": null,
@@ -13913,7 +13960,7 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W10_OWNER_CHECK_PENDING",
+    "status": "W11_GOVERNANCE_VERIFIED_WORKERS_READY",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,
