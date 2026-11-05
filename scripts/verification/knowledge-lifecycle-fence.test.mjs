@@ -61,6 +61,7 @@ function fixture({ evidence = false, beforeWrite = async () => {} } = {}) {
     "@nestjs/common": nest, "@prisma/client": prismaModule, "node:crypto": { createHash },
     "../../client-workspaces/client-workspace-permissions": { CLIENT_WORKSPACE_PERMISSION: permissions },
     "./ai-knowledge-retrieval": loadSource("apps/api/src/plugins/aij-ai/ai-knowledge-retrieval.ts"),
+    "./knowledge-csv-parser": loadSource("apps/api/src/plugins/aij-ai/knowledge-csv-parser.ts"),
     "./ai-provider": { AI_PLUGIN_CODE: "aij-ai" }
   }, { Date: clock.Date });
   const active = () => ({ status: "active", deletedAt: null });

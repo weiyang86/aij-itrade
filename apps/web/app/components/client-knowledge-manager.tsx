@@ -102,8 +102,8 @@ export function ClientKnowledgeManager() {
 
   async function importFile(file: File | undefined) {
     if (!file) return;
-    if (file.size === 0 || file.size > 50 * 1024 || !/\.(txt|md)$/i.test(file.name)) {
-      setError("请选择不超过 50KB 的 UTF-8 .txt 或 .md 文件。"); return;
+    if (file.size === 0 || file.size > 50 * 1024 || !/\.(txt|md|csv)$/i.test(file.name)) {
+      setError("请选择不超过 50KiB 的 UTF-8 .txt、.md 或 .csv 文件。"); return;
     }
     const version = requestVersion.current;
     const target = workspaceId;
@@ -178,8 +178,8 @@ export function ClientKnowledgeManager() {
           <Select id="knowledge-workspace-select" aria-label="选择 Workspace" value={workspaces.some(item => item.workspace.id === workspaceId) ? workspaceId : undefined} placeholder="选择 Workspace" options={workspaces.map(item => ({ value: item.workspace.id, label: `${item.workspace.name} · ${item.role.name}` }))} onChange={id => void loadWorkspace(id, 1, status)} />
         </section>
         {context && <section className="admin-overview-section">
-          <div className="overview-section-heading"><div><h2>文档</h2><span>{page.total} 条 · 停用文档不会进入新检索</span></div><div className="client-knowledge-toolbar"><Select aria-label="文档状态筛选" value={status} options={[{ value: "all", label: "全部状态" }, { value: "active", label: "仅有效" }, { value: "inactive", label: "仅停用" }]} onChange={value => { setStatus(value); void loadWorkspace(workspaceId, 1, value); }} /><Button onClick={() => void refresh()} loading={busy}>刷新</Button><input ref={importInput} type="file" accept=".txt,.md,text/plain,text/markdown" aria-label="导入知识文件" hidden onChange={event => void importFile(event.target.files?.[0])} /><Button disabled={busy} onClick={() => importInput.current?.click()}>导入文件</Button><Button type="primary" onClick={() => { createForm.resetFields(); setCreateOpen(true); }} disabled={busy}>新增文档</Button></div></div>
-          <p className="workspace-secondary">支持 UTF-8 的 .txt / .md，最大 50KB。导入后保存为本空间的知识文档，原始文件不落盘。</p>
+          <div className="overview-section-heading"><div><h2>文档</h2><span>{page.total} 条 · 停用文档不会进入新检索</span></div><div className="client-knowledge-toolbar"><Select aria-label="文档状态筛选" value={status} options={[{ value: "all", label: "全部状态" }, { value: "active", label: "仅有效" }, { value: "inactive", label: "仅停用" }]} onChange={value => { setStatus(value); void loadWorkspace(workspaceId, 1, value); }} /><Button onClick={() => void refresh()} loading={busy}>刷新</Button><input ref={importInput} type="file" accept=".txt,.md,.csv,text/plain,text/markdown,text/csv" aria-label="导入知识文件" hidden onChange={event => void importFile(event.target.files?.[0])} /><Button disabled={busy} onClick={() => importInput.current?.click()}>导入文件</Button><Button type="primary" onClick={() => { createForm.resetFields(); setCreateOpen(true); }} disabled={busy}>新增文档</Button></div></div>
+          <p className="workspace-secondary">支持 UTF-8 的 .txt / .md / .csv，最大 50KiB。CSV 使用逗号分隔，首行为去空白后非空且不重复的表头，每行列数须一致；最多 200 条数据、32 列、每格 2000 字符、表头 100 字符，转换后最多 50000 字符，并受知识正文 64KiB 上限约束。支持带引号的逗号、双引号及换行，公式仅作为文本；不支持 XLSX、GBK 或自动识别分隔符。导入后保存为本空间的知识文档，原始文件不落盘。</p>
           <Table<KnowledgeDocument> rowKey="id" columns={columns} dataSource={page.items} loading={busy} pagination={{ current: page.page, pageSize: page.pageSize, total: page.total, showSizeChanger: false, onChange: pageNumber => void loadWorkspace(workspaceId, pageNumber, status) }} scroll={{ x: 760 }} locale={{ emptyText: <Empty description={status === "all" ? "还没有知识文档" : "此状态下没有文档"} /> }} />
         </section>}
       </>}

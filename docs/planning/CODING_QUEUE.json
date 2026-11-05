@@ -11683,13 +11683,30 @@
     {
       "formalTaskId": "AF-146",
       "title": "支持有界CSV知识文件导入",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_22b33115a931",
       "integrationTaskId": "task_bd06a8d22a1e",
       "hoursLimit": 3.5,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-146.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-146.md",
+      "candidateStopped": true,
+      "candidateCommit": "d1723f2c5759e35bab1146ebbf4f27d4f412044e",
+      "bootstrapCommit": "2a71fe21536e8544240ee84d529fcc7dc976c5d6",
+      "dispatchId": "ctx_0c1cfe596fdc",
+      "writer": "root after msg_69b28b511945 explicit stopped handoff",
+      "report": ".artifacts/verification/AF-146/run-AISxB7/report.json",
+      "execution": "docs/execution/AF-146.md",
+      "browserObservation": ".artifacts/auto-ai-program-20261105/AF-146/browser-observations.json",
+      "effectiveEngineeringHoursEstimated": 0.9,
+      "tests": {
+        "csvActualSource": 92,
+        "sharedFenceAndAudit": 51,
+        "targetProtection": 66,
+        "realHttpNodes": 31,
+        "realHttpScenarios": 30
+      },
+      "localCommitLocator": "containing commit of docs/execution/AF-146.md"
     },
     {
       "formalTaskId": "AF-147",

@@ -367,7 +367,14 @@
       "id": "REQ-009",
       "phase": "M2",
       "acceptanceId": "AC-009",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "verifiedSlices": [
+        {
+          "card": "AF-146",
+          "scope": "Bounded CSV knowledge import through existing authorization/audit owner; other formats and retrieval upgrade pending",
+          "report": ".artifacts/verification/AF-146/run-AISxB7/report.json"
+        }
+      ]
     },
     {
       "id": "REQ-010",
@@ -379,6 +386,11 @@
           "card": "AF-138",
           "scope": "公共事务授权及知识写入生命周期围栏",
           "report": ".artifacts/verification/AF-138/run-v2GC3z/report.json"
+        },
+        {
+          "card": "AF-146",
+          "scope": "Bounded CSV knowledge import through existing authorization/audit owner; other formats and retrieval upgrade pending",
+          "report": ".artifacts/verification/AF-146/run-AISxB7/report.json"
         }
       ]
     },
@@ -777,7 +789,11 @@
           "sourceBootstrapFrom": "a065f43457e0fd77f688f99dabbc99a03133062a",
           "spec": "docs/planning/auto-ai-program-20261105/AF-146.md",
           "candidateTaskId": "task_22b33115a931",
-          "integrationTaskId": "task_bd06a8d22a1e"
+          "integrationTaskId": "task_bd06a8d22a1e",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "d1723f2c5759e35bab1146ebbf4f27d4f412044e",
+          "bootstrapCommit": "2a71fe21536e8544240ee84d529fcc7dc976c5d6",
+          "report": ".artifacts/verification/AF-146/run-AISxB7/report.json"
         },
         {
           "id": "AF-147",

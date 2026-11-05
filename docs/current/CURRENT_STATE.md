@@ -1,3 +1,5 @@
+> W03 AF-146 CSV import CODE_VERIFIED with actual multipart/DB and production-browser checks; owner PENDING. AF147 callable Qiniu candidate and stopped independent review await formal integration. Full40 incomplete.
+
 > W03 AF-145 original-key recovery and real packed SDK CODE_VERIFIED; owner PENDING. AF146/147 stopped candidates wait for root serial integration. Full40 targets incomplete.
 
 > W03 registered: AF-144 governance CODE_VERIFIED. Three independent Orca candidates AF-145/146/147 will run under exact bootstrap and file ownership; full targets incomplete, owner PENDING.

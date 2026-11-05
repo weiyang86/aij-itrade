@@ -13,6 +13,7 @@ import { AiKnowledgeDocumentPageDto, CreateAiKnowledgeDocumentDto, CreateAiKnowl
 import { AI_KNOWLEDGE_RETRIEVAL_POLICY, knowledgeTerms, retrieveKnowledgeEvidence } from "./ai-knowledge-retrieval";
 import { AiModelExecutionService } from "./ai-execution.service";
 import { AI_PLUGIN_CODE } from "./ai-provider";
+import { KnowledgeCsvError, parseKnowledgeCsv } from "./knowledge-csv-parser";
 
 export const AI_KNOWLEDGE_ANSWER_JOB = "aij-ai.knowledge-answer";
 export const AI_KNOWLEDGE_ANSWER_JOB_VERSION = 1;
@@ -159,17 +160,27 @@ export class AiKnowledgeService implements OnModuleInit {
   async importDocument(memberId: string, workspaceId: string, dto: ImportAiKnowledgeDocumentDto, file: ClientUploadFile | undefined, correlationId?: string) {
     await this.assertMembership(memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeManage);
     if (!file || !Buffer.isBuffer(file.buffer) || file.size !== file.buffer.length || !file.size || file.size > 50 * 1024 ||
-        typeof file.originalname !== "string" || !["text/plain", "text/markdown", "application/octet-stream", ""].includes(file.mimetype)) throw new BadRequestException("A UTF-8 text file up to 50KB is required");
+        typeof file.originalname !== "string") throw new BadRequestException("A UTF-8 knowledge file up to 50KiB is required");
     // Only a display filename is retained, never a client filesystem path or raw file object.
     const leaf = file.originalname.replaceAll("\\", "/").split("/").at(-1) || "";
     // eslint-disable-next-line no-control-regex
     const filename = leaf.replace(/[\u0000-\u001f\u007f]/g, "").trim();
-    if (!/\.(txt|md)$/i.test(filename) || filename.length > 160) throw new BadRequestException("Only .txt and .md knowledge files are supported");
+    if (!/\.(txt|md|csv)$/i.test(filename) || filename.length > 160) throw new BadRequestException("Only .txt, .md and .csv knowledge files are supported");
+    const csv = /\.csv$/i.test(filename);
+    const allowedMime = csv ? ["text/csv", "application/octet-stream", ""] : ["text/plain", "text/markdown", "application/octet-stream", ""];
+    if (!allowedMime.includes(file.mimetype)) throw new BadRequestException("Knowledge file MIME type is not supported");
     let content: string;
     try { content = new TextDecoder("utf-8", { fatal: true }).decode(file.buffer); }
     catch { throw new BadRequestException("Knowledge file must use valid UTF-8"); }
     // eslint-disable-next-line no-control-regex
     if (!content.trim() || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(content)) throw new BadRequestException("Knowledge file contains invalid text");
+    if (csv) {
+      try { content = parseKnowledgeCsv(content); }
+      catch (error) {
+        if (error instanceof KnowledgeCsvError) throw new BadRequestException(error.message);
+        throw error;
+      }
+    }
     return this.createDocument(memberId, workspaceId, { ...dto, content }, correlationId,
       { filename, checksum: createHash("sha256").update(file.buffer).digest("hex") });
   }
