@@ -331,6 +331,11 @@
           "card": "AF-158",
           "scope": "Private prompt Skill page, actual SDK/HTTP/CAS/history/scope/readonly and production desktop/mobile browser; no scripts/sharing/execution yet",
           "report": ".artifacts/verification/AF-158/run-0XVTsj/report.json"
+        },
+        {
+          "card": "AF-159",
+          "scope": "Private Agent configuration API/SDK with scoped immutable Skill-version pins, CAS/quota and actual DB/compiled consumers; execution/knowledge/tools/UI/restore still pending",
+          "report": ".artifacts/verification/AF-159/run-zNjJOa/report.json"
         }
       ]
     },
@@ -363,6 +368,11 @@
           "card": "AF-154",
           "scope": "Private member/workspace prompt Skill CRUD+immutable revisions/API/SDK, actual PostgreSQL concurrency/fence/audit; full executable package, Agent binding, UI and retention/restore pending",
           "report": ".artifacts/verification/AF-154/run-QAFujH/report.json"
+        },
+        {
+          "card": "AF-159",
+          "scope": "Private Agent configuration API/SDK with scoped immutable Skill-version pins, CAS/quota and actual DB/compiled consumers; execution/knowledge/tools/UI/restore still pending",
+          "report": ".artifacts/verification/AF-159/run-zNjJOa/report.json"
         }
       ]
     },
@@ -466,7 +476,14 @@
       "id": "REQ-015",
       "phase": "M3",
       "acceptanceId": "AC-015",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "verifiedSlices": [
+        {
+          "card": "AF-159",
+          "scope": "Private Agent configuration API/SDK with scoped immutable Skill-version pins, CAS/quota and actual DB/compiled consumers; execution/knowledge/tools/UI/restore still pending",
+          "report": ".artifacts/verification/AF-159/run-zNjJOa/report.json"
+        }
+      ]
     },
     {
       "id": "REQ-016",
@@ -483,6 +500,11 @@
           "card": "AF-158",
           "scope": "Private prompt Skill page, actual SDK/HTTP/CAS/history/scope/readonly and production desktop/mobile browser; no scripts/sharing/execution yet",
           "report": ".artifacts/verification/AF-158/run-0XVTsj/report.json"
+        },
+        {
+          "card": "AF-159",
+          "scope": "Private Agent configuration API/SDK with scoped immutable Skill-version pins, CAS/quota and actual DB/compiled consumers; execution/knowledge/tools/UI/restore still pending",
+          "report": ".artifacts/verification/AF-159/run-zNjJOa/report.json"
         }
       ]
     },
@@ -660,6 +682,11 @@
           "card": "AF-154",
           "scope": "Private member/workspace prompt Skill CRUD+immutable revisions/API/SDK, actual PostgreSQL concurrency/fence/audit; full executable package, Agent binding, UI and retention/restore pending",
           "report": ".artifacts/verification/AF-154/run-QAFujH/report.json"
+        },
+        {
+          "card": "AF-159",
+          "scope": "Private Agent configuration API/SDK with scoped immutable Skill-version pins, CAS/quota and actual DB/compiled consumers; execution/knowledge/tools/UI/restore still pending",
+          "report": ".artifacts/verification/AF-159/run-zNjJOa/report.json"
         }
       ]
     },
@@ -1512,12 +1539,17 @@
           "sourceBootstrapFrom": "a0b18bfa6a9bd091332cdff0135edcee0aedda85",
           "spec": "docs/planning/auto-ai-program-20261105/AF-159.md",
           "candidateTaskId": "task_a0d5881aa60e",
-          "integrationTaskId": "task_8225f38866ac"
+          "integrationTaskId": "task_8225f38866ac",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "ba249ef273f72255cfd311a5156c27eda8ec0459",
+          "bootstrapCommit": "57b9c39936955fcaf1a1b33970d7573b375cb032",
+          "report": ".artifacts/verification/AF-159/run-zNjJOa/report.json"
         }
       ],
-      "status": "REGISTERED",
+      "status": "OWNER_CHECK_PENDING",
       "governanceStatus": "CODE_VERIFIED",
-      "governanceReport": ".artifacts/verification/AF-156/run-nmU8Q3/report.json"
+      "governanceReport": ".artifacts/verification/AF-156/run-nmU8Q3/report.json",
+      "effectiveEngineeringHoursEstimated": 4.75
     }
   ]
 }

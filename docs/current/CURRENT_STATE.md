@@ -1,3 +1,5 @@
+> W06 technical exit: AF156/157/158/159 CODE_VERIFIED, OWNER_CHECK_PENDING. Private Skill UI production browser and private Agent API/immutable version pins real HTTP/PG/SDK PASS; Aliyun selection/save fixed with real regression, no vendor execution. Own services closed/pools0. Full40 incomplete, next bounded wave continues under current authorization.
+
 > W06 AF158 CODE_VERIFIED: private prompt Skill UI, actual HTTP/PG and production desktop/mobile browser, CAS conflict/history/scope/readonly/disabled/network paths; local commit/owner PENDING. Owned services closed/pools0. AF159 stopped Agent API candidate awaits root integration. Full40 incomplete.
 
 > W05 technical exit: AF152/153/154/155 CODE_VERIFIED and local commits, OWNER_CHECK_PENDING. AF155 exact same-worker unknown test now passes after verified I157 nonce fix; owned HTTPS fixture only/no real notifications. W06 AF158/159 stopped candidates await root gates; full40 incomplete.

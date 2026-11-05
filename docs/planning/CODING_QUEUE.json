@@ -12039,13 +12039,31 @@
     {
       "formalTaskId": "AF-159",
       "title": "提供用户私有Agent与Skill版本绑定接口",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_a0d5881aa60e",
       "integrationTaskId": "task_8225f38866ac",
       "hoursLimit": 4,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-159.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-159.md",
+      "candidateStopped": true,
+      "candidateCommit": "ba249ef273f72255cfd311a5156c27eda8ec0459",
+      "bootstrapCommit": "57b9c39936955fcaf1a1b33970d7573b375cb032",
+      "dispatchId": "ctx_150196a68bfc",
+      "writer": "root after msg_740b775d161d explicit STOP ALL WRITING",
+      "report": ".artifacts/verification/AF-159/run-zNjJOa/report.json",
+      "execution": "docs/execution/AF-159.md",
+      "effectiveEngineeringHoursEstimated": 1.5,
+      "tests": {
+        "agentSource": 11,
+        "originalSkillSource": 11,
+        "targetProtection": 66,
+        "packedConsumers": 4,
+        "realAgentNodes": 12,
+        "originalSkillNodes": 10
+      },
+      "liveEvidence": ".artifacts/auto-ai-program-20261105/AF-159/live-d1047e61c1088ac6.json",
+      "localCommitLocator": "containing commit of docs/execution/AF-159.md"
     }
   ],
   "nextCardCandidate": null,
@@ -13486,7 +13504,7 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W05_OWNER_PENDING_W06_IN_PROGRESS",
+    "status": "W06_OWNER_CHECK_PENDING",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,
