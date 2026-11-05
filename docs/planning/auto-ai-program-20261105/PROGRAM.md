@@ -1,3 +1,5 @@
+> W06 registered: core per-claim lease identity repair, private Skill UI and private Agent/version-binding API. [WAVE-06](WAVE-06.md). W05 AF153/154 verified; AF155 held on real same-worker retry failure with exact checkpoint, no false acceptance.
+
 > W05 registered: trusted cloud read profiles, private prompt Skill/API/version assets, controlled Webhook notifications. Exact scopes/bootstraps/budgets [WAVE-05](WAVE-05.md); W04 technical exit owner pending, full40 incomplete.
 
 > W04 registered: workbench original-request recovery, first-party DeepSeek/Alibaba TEXT, immutable attachment read routing. Exact paths/bootstrap/budgets [WAVE-04](WAVE-04.md); W03 technical exit owner pending, full40 incomplete.

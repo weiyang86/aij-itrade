@@ -1243,7 +1243,8 @@
             "REQ-039"
           ],
           "codeDeps": [
-            "task_bb2bf1841ea9"
+            "task_bb2bf1841ea9",
+            "task_062c43c051bb"
           ],
           "allowPaths": [
             "apps/api/src/plugins/aij-notification/webhook-notification-policy.ts",
@@ -1260,12 +1261,202 @@
           "sourceBootstrapFrom": "076fcfb1f863782c39eddce19c547777283879df",
           "spec": "docs/planning/auto-ai-program-20261105/AF-155.md",
           "candidateTaskId": "task_ec79a5c87a1f",
-          "integrationTaskId": "task_3fe524a10250"
+          "integrationTaskId": "task_1604748f2a1c",
+          "status": "WAITING_CORE_LEASE_FIX",
+          "candidateCommit": "08ba2bf1b31f891ac8dc71c5e7036cddce52168f",
+          "checkpoint": ".artifacts/auto-ai-program-20261105/AF-155/held-before-core-fix/checkpoint.json",
+          "priorIntegrationTaskId": "task_3fe524a10250",
+          "resumeAfter": "task_062c43c051bb"
+        }
+      ],
+      "status": "PARTIAL_WAITING_CORE_LEASE_FIX",
+      "governanceStatus": "CODE_VERIFIED",
+      "governanceReport": ".artifacts/verification/AF-152/run-Btfrsg/report.json"
+    },
+    {
+      "id": "W06",
+      "budgetHours": 12,
+      "estimatedHours": 11.75,
+      "governanceCard": "AF-156",
+      "governanceTaskId": "task_c8a483113b24",
+      "cards": [
+        {
+          "id": "AF-157",
+          "title": "修复手工重试后的任务租约身份冲突",
+          "hours": 4,
+          "requirements": [
+            "REQ-021",
+            "REQ-039",
+            "REQ-040"
+          ],
+          "codeDeps": [
+            "task_cd3c87021b71",
+            "task_623c04531bae"
+          ],
+          "allowPaths": [
+            "apps/api/src/async-runtime/job.service.ts",
+            "apps/api/src/async-runtime/registry.ts",
+            "apps/api/src/async-runtime/runtime-worker.service.ts",
+            "apps/api/src/async-runtime/runtime-admin.service.ts",
+            "apps/api/prisma/migrations/20261105020000_runtime_job_lease_nonce/migration.sql",
+            "scripts/verification/job-lease-nonce.test.mjs",
+            "scripts/verification/job-lease-nonce-live.test.mjs",
+            "scripts/verification/runtime-retry.test.mjs",
+            "scripts/verification/runtime-worker.test.mjs",
+            "scripts/verification/ai-runtime-fencing.test.mjs",
+            "docs/execution/AF-157-schema.prisma",
+            "docs/development/RUNTIME_LEASE_NONCE.md",
+            "docs/execution/AF-157-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [
+            {
+              "path": "apps/api/src/async-runtime/runtime-worker.service.ts",
+              "commit": "a0b18bfa6a9bd091332cdff0135edcee0aedda85",
+              "sha256": "40cf966db25d347a36213f6c41015b617a5ec40d3973518b24e3e4b511d8fc1c",
+              "integrationTaskId": "task_cd3c87021b71"
+            },
+            {
+              "path": "scripts/verification/runtime-worker-reentry.test.mjs",
+              "commit": "a0b18bfa6a9bd091332cdff0135edcee0aedda85",
+              "sha256": "92c685b27e526f2d14bd06a1bb8597476447cbad96d653de02b775561c70ba64",
+              "integrationTaskId": "task_cd3c87021b71"
+            }
+          ],
+          "sourceBootstrapFrom": "a0b18bfa6a9bd091332cdff0135edcee0aedda85",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-157.md",
+          "candidateTaskId": "task_b02791c489dc",
+          "integrationTaskId": "task_062c43c051bb"
+        },
+        {
+          "id": "AF-158",
+          "title": "提供用户私有Skill管理页面",
+          "hours": 3,
+          "requirements": [
+            "REQ-003",
+            "REQ-016"
+          ],
+          "codeDeps": [
+            "task_623c04531bae",
+            "task_99d2fef42591"
+          ],
+          "allowPaths": [
+            "apps/web/app/client/skills/page.tsx",
+            "apps/web/app/components/client-skill-library.tsx",
+            "apps/web/app/components/client-skill-library-state.mjs",
+            "apps/web/app/components/client-skill-library-state.d.mts",
+            "apps/web/app/components/client-ai-workbench.tsx",
+            "scripts/verification/client-skill-library.test.mjs",
+            "scripts/verification/client-skill-library-live.test.mjs",
+            "docs/execution/AF-158-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [
+            {
+              "path": "apps/web/app/components/client-ai-workbench.tsx",
+              "commit": "a0b18bfa6a9bd091332cdff0135edcee0aedda85",
+              "sha256": "13389c887bbbe12e637b17f6242e51ef6d29b3e32444de540834b504ce9d9175",
+              "integrationTaskId": "task_99d2fef42591"
+            },
+            {
+              "path": "apps/web/app/components/client-ai-workbench-state.mjs",
+              "commit": "a0b18bfa6a9bd091332cdff0135edcee0aedda85",
+              "sha256": "04b159fb4f960974679f8ef0f6edf8213860973ac6ecbc1919003a65c211a991",
+              "integrationTaskId": "task_99d2fef42591"
+            },
+            {
+              "path": "apps/web/app/components/client-ai-workbench-state.d.mts",
+              "commit": "a0b18bfa6a9bd091332cdff0135edcee0aedda85",
+              "sha256": "277eba98b99d72451c5a383ea4b27474ae70cf57172597ce521d53c74878bce1",
+              "integrationTaskId": "task_99d2fef42591"
+            },
+            {
+              "path": "packages/sdk/src/index.ts",
+              "commit": "a0b18bfa6a9bd091332cdff0135edcee0aedda85",
+              "sha256": "e2e3d483f68272146653754779395f93a029011cd8171f829ef773f33de43669",
+              "integrationTaskId": "task_623c04531bae"
+            },
+            {
+              "path": "packages/sdk/src/personal-skills.ts",
+              "commit": "a0b18bfa6a9bd091332cdff0135edcee0aedda85",
+              "sha256": "099f9e79ac8bb8994a36adb6fc7810d2f4278531e221a521d29be99c75066b9e",
+              "integrationTaskId": "task_623c04531bae"
+            },
+            {
+              "path": "packages/sdk/src/ai-run-recovery.ts",
+              "commit": "a0b18bfa6a9bd091332cdff0135edcee0aedda85",
+              "sha256": "50442f5852da685ed5d353bc8186590cf006adda617e69948620fe4458216b2c",
+              "integrationTaskId": "task_623c04531bae"
+            },
+            {
+              "path": "scripts/build-workspace-package.mjs",
+              "commit": "a0b18bfa6a9bd091332cdff0135edcee0aedda85",
+              "sha256": "5dde66fd6520f6cc06af91ee064163fac3accef3fa50cd17f8890d463da1f1c0",
+              "integrationTaskId": "task_623c04531bae"
+            }
+          ],
+          "sourceBootstrapFrom": "a0b18bfa6a9bd091332cdff0135edcee0aedda85",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-158.md",
+          "candidateTaskId": "task_9ea4996f4da6",
+          "integrationTaskId": "task_aeb0b614c4ca"
+        },
+        {
+          "id": "AF-159",
+          "title": "提供用户私有Agent与Skill版本绑定接口",
+          "hours": 4,
+          "requirements": [
+            "REQ-003",
+            "REQ-006",
+            "REQ-015",
+            "REQ-016",
+            "REQ-037"
+          ],
+          "codeDeps": [
+            "task_623c04531bae",
+            "task_bb2bf1841ea9"
+          ],
+          "allowPaths": [
+            "apps/api/src/plugins/aij-ai/ai-personal-agents.dto.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-agents.service.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-agents.controller.ts",
+            "apps/api/prisma/migrations/20261105030000_ai_personal_agents/migration.sql",
+            "packages/sdk/src/personal-agents.ts",
+            "scripts/verification/personal-agents.test.mjs",
+            "scripts/verification/personal-agents-live.test.mjs",
+            "docs/execution/AF-159-schema.prisma",
+            "docs/development/PERSONAL_AGENTS_API.md",
+            "docs/execution/AF-159-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [
+            {
+              "path": "apps/api/src/client-workspaces/workspace-context.service.ts",
+              "commit": "a0b18bfa6a9bd091332cdff0135edcee0aedda85",
+              "sha256": "8acb86c7108fbc7adead9528515f8dc3ebc4e9884785b9b1c6b0ed2861844467",
+              "integrationTaskId": "task_34f986fd3442"
+            },
+            {
+              "path": "apps/api/src/client-workspaces/client-workspace-permissions.ts",
+              "commit": "a0b18bfa6a9bd091332cdff0135edcee0aedda85",
+              "sha256": "a690442b2754bf6eb6629cca008ef025331d630aeb07cd8ebb2f32058968ca00",
+              "integrationTaskId": "task_623c04531bae"
+            },
+            {
+              "path": "packages/sdk/src/personal-skills.ts",
+              "commit": "a0b18bfa6a9bd091332cdff0135edcee0aedda85",
+              "sha256": "099f9e79ac8bb8994a36adb6fc7810d2f4278531e221a521d29be99c75066b9e",
+              "integrationTaskId": "task_623c04531bae"
+            }
+          ],
+          "sourceBootstrapFrom": "a0b18bfa6a9bd091332cdff0135edcee0aedda85",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-159.md",
+          "candidateTaskId": "task_a0d5881aa60e",
+          "integrationTaskId": "task_8225f38866ac"
         }
       ],
       "status": "REGISTERED",
       "governanceStatus": "CODE_VERIFIED",
-      "governanceReport": ".artifacts/verification/AF-152/run-Btfrsg/report.json"
+      "governanceReport": ".artifacts/verification/AF-156/run-nmU8Q3/report.json"
     }
   ]
 }
