@@ -472,3 +472,8 @@ Prisma 官方 6.19.3 闭包中的内部 @prisma/engines-version 版本为 7.1.1-
 ## AF-182 网页导入与来源页面（2026-11-06）
 
 本仓库注册Worker九路径候选及七路径同卡修正，source-only bootstrap未作为产品差异集成；没有轻企代码或第三方源码迁入、没有新依赖/锁变化。公共SDK复用AF179当前实包，界面保留现有AntD主题。组件验证使用实际已安装ReactDOM/rc焦点锁和本卡自有最小DOM host，明确不是完整浏览器。真实合成HTTPS临时密钥/证书在root验收结束已删除；合成URL和导入正文是自有fixture，未访问公共付费厂商。来源/许可证和安全发布历史仍保留，CODE_VERIFIED不是分发授权。
+
+
+## AF-183 原生检索协议（2026-11-06）
+
+同仓库注册Orca Worker五个新路径，无bootstrap或轻企源码复制。只使用Node内建类型/stream/fetch原传输，无新依赖、锁变化、网络owner或制品发布；协议模型/端点依据候选记录中的阿里云官方原生API文档。Root真实HTTP仅自有合成loopback，不是官方厂商成功调用。保留Node/Undici压缩尾部宽容的真实保证边界，不提供独立CRC证明；本库后续更换原传输须重验。

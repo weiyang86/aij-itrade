@@ -12691,13 +12691,46 @@
     {
       "formalTaskId": "AF-183",
       "title": "实现阿里云向量化与重排协议适配器",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_b5f660221aef",
       "integrationTaskId": "task_7a5cf1c362cc",
       "hoursLimit": 3,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-183.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-183.md",
+      "dispatchId": "ctx_cd8c541c8e54",
+      "workerTerminal": "term_fd9fbe04-109b-4dbc-bd51-e94ebde8a3af",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W12-AF183",
+      "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "workerBaseEvidence": "Orca --base-branch origin/dev; Worker verifies actual initial SHA before writes",
+      "candidateCommit": "4f85f2e2fe5a829f50265fac1384844e85c5b44a",
+      "bootstrapCommit": null,
+      "candidateStopped": true,
+      "candidateReceipt": "msg_c9b3d7fcf14f",
+      "reviewStatus": "Original Writer formatting/compression corrections verified against actual whole API and original AiCenterHttpTransport, actual TEXT/Job/PG regression passed; configured=false, host/secret/admission/ledger/catalog/paidvendor remain pending.",
+      "priorCandidates": [
+        {
+          "commit": "6fd335f763f2047e1cdfb768de24576680df7f69",
+          "stopped": true,
+          "receipt": "msg_d250b92a0979",
+          "review": "CHANGES_REQUESTED"
+        }
+      ],
+      "reviewTaskId": "task_718beb708cce",
+      "reviewDispatchId": "ctx_7650eb9bf5b3",
+      "workerEngineeringHours": 0.45,
+      "writer": "root after latest original Writer STOPPED msg_c9b3d7fcf14f / review task_718beb708cce",
+      "report": ".artifacts/verification/AF-183/run-k8z7Ix/report.json",
+      "execution": "docs/execution/AF-183.md",
+      "effectiveEngineeringHoursEstimated": 1.5,
+      "rootEngineeringHoursEstimated": 1.05,
+      "localCommitLocator": "containing commit of docs/execution/AF-183.md",
+      "tests": {
+        "actualWholeApiProtocol": 15,
+        "actualOriginalTransportWire": 9,
+        "originalTextSource": 22,
+        "realOriginalTextJobPg": 7
+      }
     }
   ],
   "nextCardCandidate": null,

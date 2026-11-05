@@ -555,6 +555,11 @@
           "card": "AF-182",
           "scope": "Actual personal Workspace knowledge webpage initial import/source review UI over existing API/SDK; onePOST/inactive/no replay and manual unknown-result acknowledgement, plaintext source mismatch/mobile390, corrected Chinese-path+native modal focus and explicit role/account revalidation. No refresh/version/automatic activation/semantic retrieval, OS picker/hidden visibility sequence not proven.",
           "report": ".artifacts/verification/AF-182/run-18ksmf/report.json"
+        },
+        {
+          "card": "AF-183",
+          "scope": "Actual native Aliyun bounded embedding1024/rerank protocol over original transport, wholeAPI+ownedHTTP including formatting/gzip/limits/cancel/usage/index/secret-safe errors; configuredfalse, no catalog/host/admission/secret/ledger/semantic retrieval or billed vendor acceptance. Fetch gzip trailer tolerance explicitly retained.",
+          "report": ".artifacts/verification/AF-183/run-k8z7Ix/report.json"
         }
       ]
     },
@@ -568,6 +573,11 @@
           "card": "AF-150",
           "scope": "DeepSeek/Ali mainland nonstream text/JSON profile with real synthetic HTTP/Job/budget/browser; full models/multimodal and real-vendor acceptance pending",
           "report": ".artifacts/verification/AF-150/run-gcNILC/report.json"
+        },
+        {
+          "card": "AF-183",
+          "scope": "Actual native Aliyun bounded embedding1024/rerank protocol over original transport, wholeAPI+ownedHTTP including formatting/gzip/limits/cancel/usage/index/secret-safe errors; configuredfalse, no catalog/host/admission/secret/ledger/semantic retrieval or billed vendor acceptance. Fetch gzip trailer tolerance explicitly retained.",
+          "report": ".artifacts/verification/AF-183/run-k8z7Ix/report.json"
         }
       ]
     },
@@ -1038,6 +1048,11 @@
           "card": "AF-182",
           "scope": "Actual personal Workspace knowledge webpage initial import/source review UI over existing API/SDK; onePOST/inactive/no replay and manual unknown-result acknowledgement, plaintext source mismatch/mobile390, corrected Chinese-path+native modal focus and explicit role/account revalidation. No refresh/version/automatic activation/semantic retrieval, OS picker/hidden visibility sequence not proven.",
           "report": ".artifacts/verification/AF-182/run-18ksmf/report.json"
+        },
+        {
+          "card": "AF-183",
+          "scope": "Actual native Aliyun bounded embedding1024/rerank protocol over original transport, wholeAPI+ownedHTTP including formatting/gzip/limits/cancel/usage/index/secret-safe errors; configuredfalse, no catalog/host/admission/secret/ledger/semantic retrieval or billed vendor acceptance. Fetch gzip trailer tolerance explicitly retained.",
+          "report": ".artifacts/verification/AF-183/run-k8z7Ix/report.json"
         }
       ]
     },
@@ -1066,6 +1081,11 @@
           "card": "AF-182",
           "scope": "Actual personal Workspace knowledge webpage initial import/source review UI over existing API/SDK; onePOST/inactive/no replay and manual unknown-result acknowledgement, plaintext source mismatch/mobile390, corrected Chinese-path+native modal focus and explicit role/account revalidation. No refresh/version/automatic activation/semantic retrieval, OS picker/hidden visibility sequence not proven.",
           "report": ".artifacts/verification/AF-182/run-18ksmf/report.json"
+        },
+        {
+          "card": "AF-183",
+          "scope": "Actual native Aliyun bounded embedding1024/rerank protocol over original transport, wholeAPI+ownedHTTP including formatting/gzip/limits/cancel/usage/index/secret-safe errors; configuredfalse, no catalog/host/admission/secret/ledger/semantic retrieval or billed vendor acceptance. Fetch gzip trailer tolerance explicitly retained.",
+          "report": ".artifacts/verification/AF-183/run-k8z7Ix/report.json"
         }
       ]
     }
@@ -3935,7 +3955,27 @@
           "integrationTaskId": "task_7a5cf1c362cc",
           "integrationDeps": [
             "task_f52c621165c7"
-          ]
+          ],
+          "dispatchId": "ctx_cd8c541c8e54",
+          "workerTerminal": "term_fd9fbe04-109b-4dbc-bd51-e94ebde8a3af",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W12-AF183",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerBaseEvidence": "Orca --base-branch origin/dev; Worker verifies actual initial SHA before writes",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "4f85f2e2fe5a829f50265fac1384844e85c5b44a",
+          "bootstrapCommit": null,
+          "reviewTaskId": "task_718beb708cce",
+          "reviewDispatchId": "ctx_7650eb9bf5b3",
+          "candidateStopped": true,
+          "candidateReceipt": "msg_c9b3d7fcf14f",
+          "reviewStatus": "Original Writer formatting/compression corrections verified against actual whole API and original AiCenterHttpTransport, actual TEXT/Job/PG regression passed; configured=false, host/secret/admission/ledger/catalog/paidvendor remain pending.",
+          "workerEngineeringHours": 0.45,
+          "writer": "root after latest original Writer STOPPED msg_c9b3d7fcf14f / review task_718beb708cce",
+          "report": ".artifacts/verification/AF-183/run-k8z7Ix/report.json",
+          "execution": "docs/execution/AF-183.md",
+          "effectiveEngineeringHoursEstimated": 1.5,
+          "rootEngineeringHoursEstimated": 1.05,
+          "localCommitLocator": "containing commit of docs/execution/AF-183.md"
         }
       ],
       "status": "REGISTERED"
