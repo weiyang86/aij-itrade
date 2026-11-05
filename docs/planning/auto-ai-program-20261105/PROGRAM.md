@@ -1,3 +1,5 @@
+> W12 registered: remaining production HIGH remediation first, actual private knowledge web/source UI, bounded Alibaba embedding/rerank protocol. Three independent candidates, downstream I depend realI181, root globals/DB/heavybuild each1; exact557 bootstrap/origin94/11.75h inclroot. W11 ownerpending/full40 incomplete/no push.
+
 > W11 technical exit OWNER_CHECK_PENDING：四卡CODE_VERIFIED，估计7.45h含root/协调<=11.75h。critical5→0但仍10项非critical；真实线性pointer/键盘/版本与inactive知识网页导入/原子来源/13撤权通过，owned服务/TLS/pools0。全40/完整安全/最终owner Review未完成，持续授权继续下一有限波；无push/远端PR/main/部署/发布。
 
 > AF176 formal static run-yez7nN PASS; W11 parallel candidates ready after exacttitle localcommit/readback/Icomplete. Actual criticalfix first through realI177, no security waiver or product acceptance from governance/full40 incomplete.
@@ -53,3 +55,5 @@
 ## 真实任务与证据
 
 机器可读[program.json](program.json)保存全40需求/8阶段/单卡允许路径和真实Task IDs；首波卡见[AF137](AF-137.md)、[AF138](AF-138.md)、[AF139](AF-139.md)，只读[后续拆卡](PLAN-NEXT.md)。自动推进依赖集成Task，不依赖候选Task当正式完成。每次唤醒处理Orca消息、收明确交接、串行验证集成并启动后续就绪卡。Orca消息唤醒，禁止轮询/等待脚本代替消息。
+
+AF180正式静态run-Yib4Ec PASS，估计.5h，仅治理；原标题本地提交/readback/I完成后派出三候选，full40/安全/owner PENDING。

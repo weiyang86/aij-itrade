@@ -3584,6 +3584,273 @@
       ],
       "status": "OWNER_CHECK_PENDING",
       "effectiveEngineeringHoursEstimated": 7.45
+    },
+    {
+      "id": "W12",
+      "budgetHours": 12,
+      "estimatedHours": 11.75,
+      "governanceCard": "AF-180",
+      "governanceTaskId": "task_754e56f7798d",
+      "cards": [
+        {
+          "id": "AF-181",
+          "title": "修复剩余生产高危依赖并核验兼容性",
+          "hours": 4,
+          "requirements": [
+            "REQ-021",
+            "REQ-034",
+            "REQ-040"
+          ],
+          "codeDeps": [
+            "task_5e77aca82404",
+            "task_64bbf46af804"
+          ],
+          "allowPaths": [
+            "scripts/verification/production-dependency-remediation.mjs",
+            "scripts/verification/production-dependency-remediation.test.mjs",
+            "scripts/verification/production-high-dependencies-live.test.mjs",
+            "docs/execution/AF-181-package-updates.json",
+            "docs/development/DEPENDENCY_HIGH_REMEDIATION.md",
+            "docs/execution/AF-181-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "sourceBootstrapFrom": "55719998d8d6aafe18260c87d5c230352a16522b",
+          "bootstrap": [
+            {
+              "path": "package.json",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "832c05330b2db494d475506c7cba061579ff7684d6b8d2e13796032417a0a542",
+              "integrationTaskId": "task_5e77aca82404"
+            },
+            {
+              "path": "apps/api/package.json",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "5e85effa347be48770becfb1329637e523b06f022236de220232f4571a1a0791",
+              "integrationTaskId": "task_5e77aca82404"
+            },
+            {
+              "path": "apps/web/package.json",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "263465196218e0035b74697983474b9344eaece2325109a36b9fb4f3e1db646c",
+              "integrationTaskId": "task_5e77aca82404"
+            },
+            {
+              "path": "pnpm-lock.yaml",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "51177cd10250a39b04bc7c35f2d876512dd6da09be0955f7ac67c943ec10f0b2",
+              "integrationTaskId": "task_5e77aca82404"
+            },
+            {
+              "path": "eslint.config.mjs",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "916c90b2d2a44f2eb249f9d5f9f580d46d71a7d3087dcbb155e63ae2f866bcb5",
+              "integrationTaskId": "task_5e77aca82404"
+            },
+            {
+              "path": "scripts/verification/production-dependency-security.mjs",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "e19ea2c8f8d8f76bf91ed243d3c1404f7360b3df14e974afacced26ad74dff70",
+              "integrationTaskId": "task_5e77aca82404"
+            }
+          ],
+          "spec": "docs/planning/auto-ai-program-20261105/AF-181.md",
+          "candidateTaskId": "task_f5367f62fcca",
+          "integrationTaskId": "task_f52c621165c7"
+        },
+        {
+          "id": "AF-182",
+          "title": "提供知识网页导入与来源核对页面",
+          "hours": 4,
+          "requirements": [
+            "REQ-003",
+            "REQ-009",
+            "REQ-010",
+            "REQ-039",
+            "REQ-040"
+          ],
+          "codeDeps": [
+            "task_64bbf46af804"
+          ],
+          "allowPaths": [
+            "apps/web/app/components/client-knowledge-manager.tsx",
+            "apps/web/app/components/client-knowledge-api.ts",
+            "apps/web/app/components/client-knowledge-web-import.tsx",
+            "apps/web/app/components/client-knowledge-web-import-state.mjs",
+            "apps/web/app/components/client-knowledge-web-import-state.d.mts",
+            "scripts/verification/client-knowledge-web-import.test.mjs",
+            "scripts/verification/client-knowledge-web-import-live.test.mjs",
+            "docs/development/KNOWLEDGE_WEB_IMPORT_UI.md",
+            "docs/execution/AF-182-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "sourceBootstrapFrom": "55719998d8d6aafe18260c87d5c230352a16522b",
+          "bootstrap": [
+            {
+              "path": "package.json",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "832c05330b2db494d475506c7cba061579ff7684d6b8d2e13796032417a0a542",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "apps/api/package.json",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "5e85effa347be48770becfb1329637e523b06f022236de220232f4571a1a0791",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "apps/web/package.json",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "263465196218e0035b74697983474b9344eaece2325109a36b9fb4f3e1db646c",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "pnpm-lock.yaml",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "51177cd10250a39b04bc7c35f2d876512dd6da09be0955f7ac67c943ec10f0b2",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "eslint.config.mjs",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "916c90b2d2a44f2eb249f9d5f9f580d46d71a7d3087dcbb155e63ae2f866bcb5",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "packages/contracts/src/index.ts",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "d6c18befc81d6bc7c011365d011afc7b20e97f6c9915925779f73a24ffdce4b6",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "packages/sdk/src/ai-run-recovery.ts",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "50442f5852da685ed5d353bc8186590cf006adda617e69948620fe4458216b2c",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "packages/sdk/src/index.ts",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "8da3478a810972d8d4f7fbfa27046666749705f35e6e2df3b012905e0873d141",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "packages/sdk/src/knowledge-web-imports.ts",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "a8ace5a4c544b7e592f6e7a72999148067c083a07d815086680b20fc8af55808",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "packages/sdk/src/personal-agent-run-previews.ts",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "d944945efac43bb9026b78cd66e0c15519172c0234170c768bdb423f90e2f77c",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "packages/sdk/src/personal-agent-runs.ts",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "e4993f878b2d9a620797dcb9b29c6abf466ea8d230aabc7060807da13097c5a0",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "packages/sdk/src/personal-agents.ts",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "2554f86f4e074955d1d754a287662de1d2e812fd06899905719f11546b7f1ed1",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "packages/sdk/src/personal-memories.ts",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "0748a96c2ba1785b7f6e8b3c1743634b9b4239ccacefdd63a69bca29efc5d45d",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "packages/sdk/src/personal-skills.ts",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "099f9e79ac8bb8994a36adb6fc7810d2f4278531e221a521d29be99c75066b9e",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "packages/sdk/src/personal-workflows.ts",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "a7a2023a3a4acff2a4b40c2fc5120d53fe485304f337991cffbc34c49e804ab8",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "scripts/build-workspace-package.mjs",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "5dde66fd6520f6cc06af91ee064163fac3accef3fa50cd17f8890d463da1f1c0",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "apps/web/app/components/client-knowledge-manager.tsx",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "515250adebd8fd048cccadde7f57fac0106ac8e4a8a7bef2b53a2305a540910f",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "apps/web/app/components/client-knowledge-api.ts",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "cae5403414307808133d16dcf1a32a47871c237f2142ec2f75efb8c29e1de538",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "apps/web/app/client/knowledge/page.tsx",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "5df31b2e4a879ced60b16b5588861f8ce56ee331f30af1654687e0c7cfd07953",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "apps/web/app/components/client-api.mjs",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "85d796b553182a2f71b3b676b9b1b41cc962a817e22b0669d1d061af2cf24739",
+              "integrationTaskId": "task_64bbf46af804"
+            },
+            {
+              "path": "apps/web/app/components/client-api.d.mts",
+              "commit": "55719998d8d6aafe18260c87d5c230352a16522b",
+              "sha256": "dbc7cbc37eb3d45c07251f4dc24f797c6a6c1cb0b72a0adaa0aae00aa15c6f23",
+              "integrationTaskId": "task_64bbf46af804"
+            }
+          ],
+          "spec": "docs/planning/auto-ai-program-20261105/AF-182.md",
+          "candidateTaskId": "task_46e6d8626bdf",
+          "integrationTaskId": "task_accf9151274c",
+          "integrationDeps": [
+            "task_f52c621165c7"
+          ]
+        },
+        {
+          "id": "AF-183",
+          "title": "实现阿里云向量化与重排协议适配器",
+          "hours": 3,
+          "requirements": [
+            "REQ-010",
+            "REQ-011",
+            "REQ-039",
+            "REQ-040"
+          ],
+          "codeDeps": [
+            "task_bb2bf1841ea9"
+          ],
+          "allowPaths": [
+            "apps/api/src/plugins/aij-ai/aliyun-retrieval-protocol.ts",
+            "scripts/verification/aliyun-retrieval-protocol.test.mjs",
+            "scripts/verification/aliyun-retrieval-protocol-live.test.mjs",
+            "docs/development/ALIYUN_RETRIEVAL_PROTOCOL.md",
+            "docs/execution/AF-183-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "sourceBootstrapFrom": "55719998d8d6aafe18260c87d5c230352a16522b",
+          "bootstrap": [],
+          "spec": "docs/planning/auto-ai-program-20261105/AF-183.md",
+          "candidateTaskId": "task_b5f660221aef",
+          "integrationTaskId": "task_7a5cf1c362cc",
+          "integrationDeps": [
+            "task_f52c621165c7"
+          ]
+        }
+      ],
+      "status": "REGISTERED"
     }
   ]
 }

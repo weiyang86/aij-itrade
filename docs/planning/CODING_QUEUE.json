@@ -12584,6 +12584,53 @@
         "realKnowledgeLocks": 23
       },
       "localCommitLocator": "containing commit of docs/execution/AF-179.md"
+    },
+    {
+      "formalTaskId": "AF-180",
+      "title": "登记第十二波安全收敛与知识向量能力开发",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "integrationTaskId": "task_754e56f7798d",
+      "hoursLimit": 0.75,
+      "spec": "docs/planning/auto-ai-program-20261105/WAVE-12.md",
+      "report": ".artifacts/verification/AF-180/run-Yib4Ec/report.json",
+      "execution": "docs/execution/AF-180.md",
+      "effectiveEngineeringHoursEstimated": 0.5,
+      "localCommitLocator": "containing commit of docs/execution/AF-180.md"
+    },
+    {
+      "formalTaskId": "AF-181",
+      "title": "修复剩余生产高危依赖并核验兼容性",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_f5367f62fcca",
+      "integrationTaskId": "task_f52c621165c7",
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-181.md"
+    },
+    {
+      "formalTaskId": "AF-182",
+      "title": "提供知识网页导入与来源核对页面",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_46e6d8626bdf",
+      "integrationTaskId": "task_accf9151274c",
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-182.md"
+    },
+    {
+      "formalTaskId": "AF-183",
+      "title": "实现阿里云向量化与重排协议适配器",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_b5f660221aef",
+      "integrationTaskId": "task_7a5cf1c362cc",
+      "hoursLimit": 3,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-183.md"
     }
   ],
   "nextCardCandidate": null,
@@ -14024,7 +14071,7 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W11_OWNER_CHECK_PENDING",
+    "status": "W12_GOVERNANCE_VERIFIED_WORKERS_READY",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,
