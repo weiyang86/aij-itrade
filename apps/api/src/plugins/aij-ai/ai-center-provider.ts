@@ -5,11 +5,14 @@ import { approvedAiBaseUrl } from './ai-center-policy';
 import { redactAiExternalText } from './deepseek-provider';
 import type { AiProviderUsage } from './ai-provider';
 import { aiVendorTextFields, validateAiVendorModel } from './ai-vendor-profiles';
+import type { PersonalAgentProvenance } from './ai-personal-agent-snapshots.service';
 export type AiAgentSnapshot = {
     provider: AiCenterProvider;
     model: AiCenterModel;
     agent: AiCenterAgent;
     skills: AiCenterSkill[];
+    /** Trusted server provenance; absent for pre-existing catalog snapshots. */
+    source?: PersonalAgentProvenance;
 };
 export function compileAgent(snapshot: AiAgentSnapshot, input: Record<string, string>) {
     const system = [snapshot.agent.instructions, ...snapshot.skills.map(s => s.instructions), ...(snapshot.agent.outputFormat === 'json' ? [`Return only a JSON object with these string fields: ${snapshot.agent.outputFields.join(', ')}. No extra fields.`] : [])].join('\n\n');

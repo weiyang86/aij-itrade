@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, GoneException, Injectable, NotFoundException, OnModuleInit, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, GoneException, Injectable, NotFoundException, OnModuleInit, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma, type AiAgentRun } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
@@ -17,8 +17,12 @@ import { AiCenterConfigurationService } from './ai-center-configuration.service'
 import { AiCenterProviderService, compileAgent, type AiAgentSnapshot } from './ai-center-provider';
 import { AiCenterBudgetService } from './ai-center-budget.service';
 import { AiExecutionTraceService } from './ai-execution-trace.service';
+import { AiPersonalAgentSnapshotsService } from './ai-personal-agent-snapshots.service';
+import { AI_CENTER_CONFIG_KEY } from './ai-center-policy';
+import { personalAgentId, personalAgentObject, personalAgentRevision } from './ai-personal-agents.dto';
 import { redactAiExternalText } from './deepseek-provider';
 export const AI_AGENT_JOB = 'aij-ai.agent-execute';
+type AgentJob = Parameters<JobHandler>[0];
 const CLEANUP = 'aij-ai.agent-retention';
 const RETENTION = 7 * 86400000;
 const json = (v: unknown) => v as Prisma.InputJsonValue;
@@ -26,7 +30,7 @@ const hash = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).dige
 export type AiRunRecoveryReference = Pick<AiAgentRun, 'id' | 'agentCode' | 'status' | 'budgetStatus' | 'createdAt' | 'expiresAt'> & { contentAvailable: boolean };
 @Injectable()
 export class AiCenterRunService implements OnModuleInit {
-    constructor(private readonly prisma: PrismaService, private readonly workspaces: WorkspaceContextService, private readonly plugins: PluginRuntimeAccessService, private readonly configuration: AiCenterConfigurationService, private readonly provider: AiCenterProviderService, private readonly budget: AiCenterBudgetService, private readonly secrets: SecretRefPort, private readonly jobs: JobService, private readonly registry: RuntimeRegistry, private readonly traces: AiExecutionTraceService, private readonly storage: LocalStorageAdapter, private readonly content: FileContentService, private readonly config: ConfigService) { }
+    constructor(private readonly prisma: PrismaService, private readonly workspaces: WorkspaceContextService, private readonly plugins: PluginRuntimeAccessService, private readonly configuration: AiCenterConfigurationService, private readonly provider: AiCenterProviderService, private readonly budget: AiCenterBudgetService, private readonly secrets: SecretRefPort, private readonly jobs: JobService, private readonly registry: RuntimeRegistry, private readonly traces: AiExecutionTraceService, private readonly storage: LocalStorageAdapter, private readonly content: FileContentService, private readonly config: ConfigService, @Optional() private readonly personalSnapshots?: AiPersonalAgentSnapshotsService) { }
     onModuleInit() {
         this.registry.registerOrchestratedJob(AI_AGENT_JOB, 1, job => this.execute(job));
         this.registry.registerOrchestratedJob(CLEANUP, 1, async () => ({ resultReference: { cleaned: await this.cleanup() } }));
@@ -47,38 +51,61 @@ export class AiCenterRunService implements OnModuleInit {
         return { agent, model, provider, skills: skills as AiAgentSnapshot['skills'] };
     }
     async agents(memberId: string, workspaceId: string) { await this.context(memberId, workspaceId, P.aiExecute); return this.prisma.$transaction(async (tx) => { const c = await this.configuration.current(tx); return c.catalog.agents.filter(a => a.enabled && a.published).map(a => { const s = this.snapshot(c.catalog, a.code); return { code: a.code, name: a.name, revision: a.revision, inputFields: a.inputFields, outputFormat: a.outputFormat, capability: s.model.capability, maximumEstimatedCostNanos: this.budget.estimate(s.model).toString() }; }); }); }
-    async submit(memberId: string, workspaceId: string, agentCode: string, raw: unknown, correlationId?: string) {
-        await this.context(memberId, workspaceId, P.aiExecute);
-        if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).sort().join() !== 'idempotencyKey,input')
-            throw new BadRequestException('Invalid Agent request');
-        const body = raw as {
-            idempotencyKey: string;
-            input: Record<string, string>;
-        };
-        if (typeof body.idempotencyKey !== 'string' || !/^[a-zA-Z0-9_-]{8,128}$/.test(body.idempotencyKey) || !body.input || typeof body.input !== 'object' || Array.isArray(body.input) || Object.keys(body.input).length > 20 || Object.values(body.input).some(v => typeof v !== 'string' || !v.trim() || v.length > 2000))
-            throw new BadRequestException('Invalid Agent input');
-        const requestHash = hash([agentCode, Object.entries(body.input).sort(([a], [b]) => a.localeCompare(b))]);
-        return this.prisma.$transaction(async (tx) => {
-            const c = await this.configuration.current(tx);
-            await tx.$executeRaw `SELECT pg_advisory_xact_lock(hashtext(${'ai-agent-submit:' + c.projectId + ':' + workspaceId + ':' + memberId + ':' + body.idempotencyKey}))`;
+    /** Lifecycle, identity and grant locks live in the SAME admission/dispatch transaction. */
+    private async admissionContext(tx: Prisma.TransactionClient, member: string, workspace: string, personal: boolean) {
+        const project = await this.plugins.projectId(tx);
+        await this.plugins.assertEnabledInTransaction(tx, project, 'aij-ai');
+        const projects = await tx.$queryRaw<{ id: string }[]>`SELECT p.id FROM public.project_profile p
+          JOIN public.organization_profile o ON o.id=p.organization_id WHERE p.id=${project}
+          AND p.status='active' AND p.deleted_at IS NULL AND o.status='active' AND o.deleted_at IS NULL FOR SHARE OF p,o`;
+        const installations = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM public.plugin_installation
+          WHERE project_id=${project} AND plugin_code='aij-ai' AND status='enabled' FOR SHARE`;
+        if (!projects.length || !installations.length) throw new NotFoundException('Plugin capability unavailable');
+        await this.workspaces.assertWritePermissionInTransaction(tx, member, workspace, P.aiExecute);
+        if (personal) await this.workspaces.assertWritePermissionInTransaction(tx, member, workspace, P.aiAssetsRead);
+        await tx.$queryRaw`SELECT id FROM public.scoped_config WHERE scope='project' AND scope_id=${project}
+          AND plugin_code='aij-ai' AND config_key=${AI_CENTER_CONFIG_KEY} FOR SHARE`;
+        const c = await this.configuration.current(tx);
+        if (c.projectId !== project) throw new ConflictException('AI project changed');
+        return c;
+    }
+    submit(memberId: string, workspaceId: string, agentCode: string, raw: unknown, correlationId?: string) {
+        return this.submitSource(memberId, workspaceId, agentCode, raw, correlationId);
+    }
+    submitPersonal(memberId: string, workspaceId: string, id: string, raw: unknown, correlationId?: string) {
+        personalAgentId(id);
+        const b = personalAgentObject(raw, ['input', 'idempotencyKey', 'expectedRevision'], ['input', 'idempotencyKey', 'expectedRevision']);
+        return this.submitSource(memberId, workspaceId, id, { input: b.input, idempotencyKey: b.idempotencyKey }, correlationId, personalAgentRevision(b.expectedRevision));
+    }
+    private async submitSource(memberId: string, workspaceId: string, sourceId: string, raw: unknown, correlationId?: string, revision?: number) {
+        const b = personalAgentObject(raw, ['input', 'idempotencyKey'], ['input', 'idempotencyKey']);
+        if (typeof b.idempotencyKey !== 'string' || !/^[a-zA-Z0-9_-]{8,128}$/.test(b.idempotencyKey)) throw new BadRequestException('Invalid Agent request');
+        const inputObject = personalAgentObject(b.input, Object.keys((b.input && typeof b.input === 'object') ? b.input : {}));
+        if (Object.keys(inputObject).length > 20 || Object.entries(inputObject).some(([k, v]) => !/^[A-Za-z][A-Za-z0-9_]{0,47}$/.test(k) ||
+            ['__proto__', 'constructor', 'prototype'].includes(k) || typeof v !== 'string' || !v.trim() || v.length > 2000)) throw new BadRequestException('Invalid Agent input');
+        const body = { idempotencyKey: b.idempotencyKey, input: inputObject as Record<string, string> };
+        // Keep legacy catalog hashes unchanged. Personal source + revision can never alias them.
+        const canonical = Object.entries(body.input).sort(([a], [b]) => a.localeCompare(b));
+        const requestHash = hash(revision === undefined ? [sourceId, canonical] : ['personal-agent-v1', sourceId, revision, canonical]);
+        return this.prisma.$transaction(async tx => {
+            const c = await this.admissionContext(tx, memberId, workspaceId, revision !== undefined);
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'ai-agent-submit:' + c.projectId + ':' + workspaceId + ':' + memberId + ':' + body.idempotencyKey}))`;
             const previous = await tx.aiAgentRun.findUnique({ where: { projectId_workspaceId_memberId_idempotencyKey: { projectId: c.projectId, workspaceId, memberId, idempotencyKey: body.idempotencyKey } } });
             if (previous) {
-                if (previous.requestHash !== requestHash)
-                    throw new ConflictException('AI idempotency key conflicts');
+                if (previous.requestHash !== requestHash) throw new ConflictException('AI idempotency key conflicts');
                 return this.publicRun(previous);
             }
-            const s = this.snapshot(c.catalog, agentCode);
-            if (Object.keys(body.input).sort().join() !== [...s.agent.inputFields].sort().join())
-                throw new BadRequestException('Agent input fields do not match');
+            if (revision !== undefined && !this.personalSnapshots) throw new ServiceUnavailableException('Personal Agent execution unavailable');
+            const s = revision === undefined ? this.snapshot(c.catalog, sourceId) : await this.personalSnapshots!.resolve(tx, c, memberId, workspaceId, sourceId, revision);
+            if (!isDeepStrictEqual(Object.keys(body.input).sort(), [...s.agent.inputFields].sort())) throw new BadRequestException('Agent input fields do not match');
             const input = Object.fromEntries(Object.entries(body.input).map(([k, v]) => [k, redactAiExternalText(v)]));
             compileAgent(s, input);
             this.provider.assertLive(s, this.configuration.approvedBases());
-            if (!await this.secrets.configuredTrusted(tx, s.provider.credentialRef))
-                throw new ServiceUnavailableException('AI credentials unavailable');
+            if (!await this.secrets.configuredTrusted(tx, s.provider.credentialRef)) throw new ServiceUnavailableException('AI credentials unavailable');
             const id = randomUUID(), jobId = randomUUID();
             const amount = await this.budget.reserve(tx, c.projectId, workspaceId, id, c.catalog, s.model);
             await this.jobs.enqueueInTransaction(tx, { id: jobId, type: AI_AGENT_JOB, version: 1, payload: { runId: id }, scope: { type: 'plugin', id: c.projectId, pluginCode: 'aij-ai' }, workspaceId, idempotencyKey: 'agent:' + id, maxAttempts: 1, timeoutMs: 180000, correlationId });
-            const run = await tx.aiAgentRun.create({ data: { id, projectId: c.projectId, workspaceId, memberId, agentCode, agentRevision: s.agent.revision, catalogVersion: c.version, jobId, idempotencyKey: body.idempotencyKey, requestHash, snapshot: json(s), input: json(input), estimatedCostNanos: amount, expiresAt: new Date(Date.now() + RETENTION) } });
+            const run = await tx.aiAgentRun.create({ data: { id, projectId: c.projectId, workspaceId, memberId, agentCode: s.agent.code, agentRevision: s.agent.revision, catalogVersion: c.version, jobId, idempotencyKey: body.idempotencyKey, requestHash, snapshot: json(s), input: json(input), estimatedCostNanos: amount, expiresAt: new Date(Date.now() + RETENTION) } });
             return this.publicRun(run);
         }, { maxWait: 5000, timeout: 10000 });
     }
@@ -109,63 +136,91 @@ export class AiCenterRunService implements OnModuleInit {
         return this.publicRun(row);
     }
     private async reconcile(row: AiAgentRun) {
-        if (!['queued', 'running'].includes(row.status))
-            return;
-        const job = await this.prisma.runtimeJob.findUnique({ where: { id: row.jobId } });
-        if (job && ['dead', 'failed', 'cancelled'].includes(job.status))
-            await this.finishFailure(row.id, !!row.attemptedAt, 'RUNTIME_TERMINATED');
+        if (['queued', 'running'].includes(row.status)) await this.finishFailure(row.id, false, 'RUNTIME_TERMINATED');
     }
-    private async finishFailure(id: string, attempted: boolean, code: string) {
-        await this.prisma.$transaction(async (tx) => {
-            await tx.$queryRaw `SELECT id FROM ai_agent_run WHERE id=${id} FOR UPDATE`;
-            const row = await tx.aiAgentRun.findUniqueOrThrow({ where: { id } });
-            if (!['queued', 'running'].includes(row.status))
-                return;
-            // Once a request may have reached the upstream, an error is not evidence of zero cost.
-            const uncertain = attempted || !!row.attemptedAt;
-            if (!uncertain)
-                await this.budget.settle(tx, id, 0n);
-            const traces = await tx.aiExecutionTrace.findMany({ where: { jobId: row.jobId, status: 'running' }, select: { id: true } });
-            for (const trace of traces) await this.traces.fail(trace.id, 'execution_error', tx);
-            await tx.aiAgentRun.update({ where: { id }, data: { status: uncertain ? 'unknown' : 'failed', failureCode: code, completedAt: new Date(), ...(uncertain ? {} : { estimatedCostNanos: 0n, budgetStatus: 'released' }) } });
+    /** Lock order is always Job -> Run -> settlement. No DB lock spans credential/HTTP/storage IO. */
+    private async lockRun(tx: Prisma.TransactionClient, id: string, job?: AgentJob) {
+        const reference = await tx.aiAgentRun.findUniqueOrThrow({ where: { id }, select: { jobId: true } });
+        if (job && (reference.jobId !== job.id || typeof job.leaseOwner !== 'string' || !/^[A-Za-z0-9._:-]{1,128}$/.test(job.leaseOwner) ||
+            !Number.isSafeInteger(job.attempt) || job.attempt! < 1 || typeof job.leaseNonce !== 'string' ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(job.leaseNonce))) throw new Error('AI_LEASE_INVALID');
+        const rows = job ? await tx.$queryRaw<{ id: string; status: string; scope_id: string; workspace_id: string }[]>`
+          SELECT id,status,scope_id,workspace_id FROM public.runtime_job WHERE id=${job.id} AND status='running'
+          AND job_type=${AI_AGENT_JOB} AND job_version=1 AND scope='plugin' AND plugin_code='aij-ai'
+          AND lease_owner=${job.leaseOwner!} AND attempts=${job.attempt!} AND lease_nonce=${job.leaseNonce!}::uuid
+          AND lease_expires_at > clock_timestamp() AND deleted_at IS NULL FOR UPDATE` :
+          await tx.$queryRaw<{ id: string; status: string; scope_id: string; workspace_id: string }[]>`
+          SELECT id,status,scope_id,workspace_id FROM public.runtime_job WHERE id=${reference.jobId} FOR UPDATE`;
+        if (!rows[0]) throw new Error('AI_LEASE_LOST');
+        await tx.$queryRaw`SELECT id FROM public.ai_agent_run WHERE id=${id} FOR UPDATE`;
+        const run = await tx.aiAgentRun.findUniqueOrThrow({ where: { id } });
+        if (job && (run.jobId !== job.id || rows[0].scope_id !== run.projectId || rows[0].workspace_id !== run.workspaceId)) throw new Error('AI_JOB_SCOPE_INVALID');
+        return { run, jobStatus: rows[0].status };
+    }
+    private async failLocked(tx: Prisma.TransactionClient, row: AiAgentRun, attempted: boolean, code: string) {
+        if (!['queued', 'running'].includes(row.status)) return;
+        const uncertain = attempted || !!row.attemptedAt;
+        if (!uncertain) await this.budget.settle(tx, row.id, 0n);
+        const traces = await tx.aiExecutionTrace.findMany({ where: { jobId: row.jobId, status: 'running' }, select: { id: true } });
+        for (const trace of traces) await this.traces.fail(trace.id, 'execution_error', tx);
+        await tx.aiAgentRun.update({ where: { id: row.id }, data: { status: uncertain ? 'unknown' : 'failed', failureCode: code, completedAt: new Date(), ...(uncertain ? {} : { estimatedCostNanos: 0n, budgetStatus: 'released' }) } });
+    }
+    private async finishFailure(id: string, attempted: boolean, code: string, job?: AgentJob) {
+        await this.prisma.$transaction(async tx => {
+            const { run, jobStatus } = await this.lockRun(tx, id, job);
+            // Read reconciliation may only settle terminal runtime jobs; retention may expire content.
+            if (!job && !['dead', 'failed', 'cancelled'].includes(jobStatus) && run.expiresAt.getTime() > Date.now()) return;
+            await this.failLocked(tx, run, attempted, code);
         });
     }
-    private async execute(job: Parameters<JobHandler>[0]) {
-        if (!job.payload || typeof job.payload !== 'object' || Array.isArray(job.payload) || Object.keys(job.payload).join() !== 'runId' || typeof (job.payload as Record<string, unknown>).runId !== 'string')
-            throw new Error('AI_AGENT_JOB_INVALID');
-        const id = (job.payload as {
-            runId: string;
-        }).runId;
+    private async execute(job: AgentJob) {
+        if (!job.payload || typeof job.payload !== 'object' || Array.isArray(job.payload) || Object.keys(job.payload).join() !== 'runId' || typeof (job.payload as Record<string, unknown>).runId !== 'string') throw new Error('AI_AGENT_JOB_INVALID');
+        const id = (job.payload as { runId: string }).runId;
         let attempted = false, objectKey: string | undefined, assetCommitted = false;
         try {
-            const run = await this.prisma.aiAgentRun.findUniqueOrThrow({ where: { id } });
-            if (run.jobId !== job.id)
-                throw new Error('AI_JOB_SCOPE_INVALID');
-            if (['succeeded', 'failed', 'unknown'].includes(run.status))
-                return { resultReference: { runId: id, status: run.status } };
-            if (run.status === 'running') {
-                await this.finishFailure(id, !!run.attemptedAt, 'PREVIOUS_ATTEMPT_UNCERTAIN');
-                return { resultReference: { runId: id } };
-            }
-            await this.context(run.memberId, run.workspaceId, P.aiExecute);
-            const current = await this.prisma.$transaction(tx => this.configuration.current(tx));
-            if (current.projectId !== run.projectId || run.expiresAt.getTime() <= Date.now() || !run.input || !run.snapshot)
-                throw new Error('AI_CONFIGURATION_CHANGED');
-            const s = run.snapshot as unknown as AiAgentSnapshot;
-            if (!isDeepStrictEqual(this.snapshot(current.catalog, run.agentCode), s))
-                throw new Error('AI_CONFIGURATION_CHANGED');
-            this.provider.assertLive(s, this.configuration.approvedBases());
+            const reference = await this.prisma.aiAgentRun.findUniqueOrThrow({ where: { id } });
+            const started = await this.prisma.$transaction(async tx => {
+                const current = await this.admissionContext(tx, reference.memberId, reference.workspaceId, !!(reference.snapshot as unknown as AiAgentSnapshot | null)?.source);
+                const { run } = await this.lockRun(tx, id, job);
+                if (['succeeded', 'failed', 'unknown'].includes(run.status)) return null;
+                if (run.status === 'running') {
+                    await this.failLocked(tx, run, !!run.attemptedAt, 'PREVIOUS_ATTEMPT_UNCERTAIN');
+                    return null;
+                }
+                if (current.projectId !== run.projectId || run.expiresAt.getTime() <= Date.now() || !run.input || !run.snapshot) throw new Error('AI_CONFIGURATION_CHANGED');
+                const s = run.snapshot as unknown as AiAgentSnapshot;
+                let actual: AiAgentSnapshot;
+                if (s.source) {
+                    if (!this.personalSnapshots || s.source.type !== 'personal' || s.source.revision !== run.agentRevision || run.agentCode !== 'personal:' + s.source.agentId) throw new Error('AI_CONFIGURATION_CHANGED');
+                    actual = await this.personalSnapshots.resolve(tx, current, run.memberId, run.workspaceId, s.source.agentId, s.source.revision);
+                } else actual = this.snapshot(current.catalog, run.agentCode);
+                if (!isDeepStrictEqual(actual, s)) throw new Error('AI_CONFIGURATION_CHANGED');
+                compileAgent(s, run.input as Record<string, string>);
+                this.provider.assertLive(s, this.configuration.approvedBases());
+                await tx.aiAgentRun.update({ where: { id }, data: { status: 'running' } });
+                // Adapt the SAME Trace owner to this fenced transaction, so start/provider writes
+                // cannot escape the Job lock (the generic Core Trace API remains unchanged).
+                const traceOwner = new AiExecutionTraceService(tx as PrismaService);
+                const trace = await traceOwner.start({ jobId: job.id, attempt: job.attempt!, correlationId: job.correlationId || job.id, projectId: run.projectId, capabilityCode: s.model.capability === 'image' ? 'image.generate' : 'text.generate', input: run.input });
+                await traceOwner.setProvider(trace.id, s.provider.code, s.model.code);
+                return { run, s, trace };
+            }, { maxWait: 5000, timeout: 10000 });
+            if (!started) return { resultReference: { runId: id } };
+            const { run, s, trace } = started;
             const credential = await this.secrets.resolveTrusted(s.provider.credentialRef);
-            const changed = await this.prisma.aiAgentRun.updateMany({ where: { id, status: 'queued' }, data: { status: 'running' } });
-            if (changed.count !== 1)
-                return { resultReference: { runId: id } };
-            const trace = await this.traces.start({ jobId: job.id, attempt: job.attempt ?? 1, correlationId: job.correlationId || job.id, projectId: run.projectId, capabilityCode: s.model.capability === 'image' ? 'image.generate' : 'text.generate', input: run.input });
-            await this.traces.setProvider(trace.id, s.provider.code, s.model.code);
             const signal = AbortSignal.any([job.signal, AbortSignal.timeout(170000)]);
             signal.throwIfAborted();
-            const entering = await this.prisma.aiAgentRun.updateMany({ where: { id, status: 'running', expiresAt: { gt: new Date() } }, data: { attemptedAt: new Date() } });
-            if (entering.count !== 1)
-                throw new Error('AI_RUN_EXPIRED');
+            await this.prisma.$transaction(async tx => {
+                // Recheck dependencies after credential IO, immediately before entering transport.
+                const current = await this.admissionContext(tx, run.memberId, run.workspaceId, !!s.source);
+                const actual = s.source ? await this.personalSnapshots!.resolve(tx, current, run.memberId, run.workspaceId, s.source.agentId, s.source.revision) : this.snapshot(current.catalog, run.agentCode);
+                if (current.projectId !== run.projectId || !isDeepStrictEqual(actual, s)) throw new Error('AI_CONFIGURATION_CHANGED');
+                this.provider.assertLive(s, this.configuration.approvedBases());
+                const { run: r } = await this.lockRun(tx, id, job);
+                if (r.status !== 'running' || r.attemptedAt || r.expiresAt.getTime() <= Date.now()) throw new Error('AI_RUN_NO_LONGER_WRITABLE');
+                signal.throwIfAborted();
+                await tx.aiAgentRun.update({ where: { id }, data: { attemptedAt: new Date() } });
+            });
             attempted = true;
             const result = await this.provider.invoke(s, run.input as Record<string, string>, credential, signal);
             signal.throwIfAborted();
@@ -176,24 +231,20 @@ export class AiCenterRunService implements OnModuleInit {
                 asset = { id: assetId, originalName: 'generated-avatar.png', filename: objectKey + '.png', mimeType: 'image/png', size: stored.size, path: stored.path, url: '/api/client/ai/runs/' + id + '/image', storageType: 'local', objectKey, checksum: createHash('sha256').update(result.bytes).digest('hex'), projectId: run.projectId, workspaceId: run.workspaceId, pluginCode: 'aij-ai', ownerType: 'ai-run', ownerId: id, uploaderId: run.memberId, status: 'active' };
             }
             const amount = this.budget.estimate(s.model, result.usage);
-            await this.prisma.$transaction(async (tx) => {
-                await tx.$queryRaw `SELECT id FROM ai_agent_run WHERE id=${id} FOR UPDATE`;
-                const r = await tx.aiAgentRun.findUniqueOrThrow({ where: { id } });
-                if (r.status !== 'running' || r.expiresAt.getTime() <= Date.now())
-                    throw new Error('AI_RUN_NO_LONGER_WRITABLE');
-                if (asset)
-                    await tx.fileAsset.create({ data: asset });
+            await this.prisma.$transaction(async tx => {
+                const { run: r } = await this.lockRun(tx, id, job);
+                if (r.status !== 'running' || r.expiresAt.getTime() <= Date.now()) throw new Error('AI_RUN_NO_LONGER_WRITABLE');
+                if (asset) await tx.fileAsset.create({ data: asset });
                 await this.budget.settle(tx, id, amount);
                 await this.traces.succeed(trace.id, { output: result.output, usage: result.usage }, tx);
                 await tx.aiAgentRun.update({ where: { id }, data: { status: 'succeeded', output: json(result.output), estimatedCostNanos: amount, budgetStatus: 'settled', imageAssetId: asset?.id ?? null, completedAt: new Date() } });
             });
             assetCommitted = true;
             return { resultReference: { runId: id, status: 'succeeded' } };
-        }
-        catch {
-            if (objectKey && !assetCommitted)
-                await this.storage.remove(objectKey).catch(() => undefined);
-            await this.finishFailure(id, attempted, attempted ? 'UPSTREAM_RESULT_UNCERTAIN' : 'AI_EXECUTION_DENIED');
+        } catch {
+            if (objectKey && !assetCommitted) await this.storage.remove(objectKey).catch(() => undefined);
+            // A stale/malformed/missing lease cannot mutate even failure or budget state.
+            await this.finishFailure(id, attempted, attempted ? 'UPSTREAM_RESULT_UNCERTAIN' : 'AI_EXECUTION_DENIED', job);
             return { resultReference: { runId: id, status: attempted ? 'unknown' : 'failed' } };
         }
     }

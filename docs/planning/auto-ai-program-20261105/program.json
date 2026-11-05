@@ -336,6 +336,11 @@
           "card": "AF-159",
           "scope": "Private Agent configuration API/SDK with scoped immutable Skill-version pins, CAS/quota and actual DB/compiled consumers; execution/knowledge/tools/UI/restore still pending",
           "report": ".artifacts/verification/AF-159/run-zNjJOa/report.json"
+        },
+        {
+          "card": "AF-161",
+          "scope": "Private prompt Agent TEXT/JSON runtime using existing Run/Job/Trace/budget, real PG and owned synthetic upstream, pinned Skill versions and lease fencing; full orchestration/tools/BYOK/memory/real vendor acceptance pending",
+          "report": ".artifacts/verification/AF-161/run-sAMufh/report.json"
         }
       ]
     },
@@ -380,7 +385,14 @@
       "id": "REQ-007",
       "phase": "M3",
       "acceptanceId": "AC-007",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "verifiedSlices": [
+        {
+          "card": "AF-161",
+          "scope": "Private prompt Agent TEXT/JSON runtime using existing Run/Job/Trace/budget, real PG and owned synthetic upstream, pinned Skill versions and lease fencing; full orchestration/tools/BYOK/memory/real vendor acceptance pending",
+          "report": ".artifacts/verification/AF-161/run-sAMufh/report.json"
+        }
+      ]
     },
     {
       "id": "REQ-008",
@@ -482,6 +494,11 @@
           "card": "AF-159",
           "scope": "Private Agent configuration API/SDK with scoped immutable Skill-version pins, CAS/quota and actual DB/compiled consumers; execution/knowledge/tools/UI/restore still pending",
           "report": ".artifacts/verification/AF-159/run-zNjJOa/report.json"
+        },
+        {
+          "card": "AF-161",
+          "scope": "Private prompt Agent TEXT/JSON runtime using existing Run/Job/Trace/budget, real PG and owned synthetic upstream, pinned Skill versions and lease fencing; full orchestration/tools/BYOK/memory/real vendor acceptance pending",
+          "report": ".artifacts/verification/AF-161/run-sAMufh/report.json"
         }
       ]
     },
@@ -505,6 +522,11 @@
           "card": "AF-159",
           "scope": "Private Agent configuration API/SDK with scoped immutable Skill-version pins, CAS/quota and actual DB/compiled consumers; execution/knowledge/tools/UI/restore still pending",
           "report": ".artifacts/verification/AF-159/run-zNjJOa/report.json"
+        },
+        {
+          "card": "AF-161",
+          "scope": "Private prompt Agent TEXT/JSON runtime using existing Run/Job/Trace/budget, real PG and owned synthetic upstream, pinned Skill versions and lease fencing; full orchestration/tools/BYOK/memory/real vendor acceptance pending",
+          "report": ".artifacts/verification/AF-161/run-sAMufh/report.json"
         }
       ]
     },
@@ -572,6 +594,11 @@
           "card": "AF-157",
           "scope": "Fresh per-claim nonce fences same-worker/manual-reset attempt collision, stale callback/heartbeat with independent PG proof; external exactly-once not claimed",
           "report": ".artifacts/verification/AF-157/run-3B4GX0/report.json"
+        },
+        {
+          "card": "AF-161",
+          "scope": "Private prompt Agent TEXT/JSON runtime using existing Run/Job/Trace/budget, real PG and owned synthetic upstream, pinned Skill versions and lease fencing; full orchestration/tools/BYOK/memory/real vendor acceptance pending",
+          "report": ".artifacts/verification/AF-161/run-sAMufh/report.json"
         }
       ]
     },
@@ -711,6 +738,11 @@
           "card": "AF-155",
           "scope": "Default-off exact HTTPS Webhook, actual Outbox/Job/TLS and same-worker nonce retry blocked by permanent dispatch fence; full channels/real external receipt acceptance pending",
           "report": ".artifacts/verification/AF-155/run-D0PLoP/report.json"
+        },
+        {
+          "card": "AF-161",
+          "scope": "Private prompt Agent TEXT/JSON runtime using existing Run/Job/Trace/budget, real PG and owned synthetic upstream, pinned Skill versions and lease fencing; full orchestration/tools/BYOK/memory/real vendor acceptance pending",
+          "report": ".artifacts/verification/AF-161/run-sAMufh/report.json"
         }
       ]
     },
@@ -1690,7 +1722,13 @@
           "sourceBootstrapFrom": "16cfeabbd248a9faff0efd77ad946b033d18e526",
           "spec": "docs/planning/auto-ai-program-20261105/AF-161.md",
           "candidateTaskId": "task_be969bf156ad",
-          "integrationTaskId": "task_5731129d1d35"
+          "integrationTaskId": "task_5731129d1d35",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "18acdb45c1e1f5520dfd7bd0a7e70097c3279d66",
+          "firstCandidateCommit": "67bd29448e66852a1283ea1382db1f756cca222f",
+          "bootstrapCommit": "38fdae15d424090c5bb62dd2a934df61a5fbef95",
+          "revisionTaskId": "task_286aaa168126",
+          "report": ".artifacts/verification/AF-161/run-sAMufh/report.json"
         },
         {
           "id": "AF-162",

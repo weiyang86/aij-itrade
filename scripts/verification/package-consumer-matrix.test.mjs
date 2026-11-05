@@ -58,7 +58,7 @@ function consumerSource(kind, expectedEntries) {
   if (kind === "esm") return `import assert from "node:assert/strict";
 import { resolveCorrelationId } from "@aij/core";
 import { createSuccessEnvelope, isSuccessEnvelope } from "@aij/contracts";
-import { createClientApi, createAiRunRecoveryClient, createPersonalSkillsClient, createPersonalAgentsClient } from "@aij/sdk";
+import { createClientApi, createAiRunRecoveryClient, createPersonalSkillsClient, createPersonalAgentsClient, createPersonalAgentRunsClient } from "@aij/sdk";
 import { LocalStorageError } from "@aij/runtime-contracts";
 import { PageHeading } from "@aij/ui";
 import React from "react";
@@ -73,6 +73,9 @@ assert.deepEqual(await createClientApi(() => "http://matrix.invalid")("/probe"),
 assert.equal(typeof createAiRunRecoveryClient, "function");
 assert.equal(typeof createPersonalSkillsClient, "function");
 assert.equal(typeof createPersonalAgentsClient, "function");
+assert.equal(typeof createPersonalAgentRunsClient, "function");
+const personalRuns = createPersonalAgentRunsClient(async (path, options) => { assert.equal(path, "/client/ai/personal-agents/agent-123/runs"); assert.equal(options.workspaceId, "space-123"); assert.equal(options.method, "POST"); assert.deepEqual(JSON.parse(options.body), {input:{question:"Synthetic"},idempotencyKey:"opaque-key-123",expectedRevision:1}); return {id:"opaque-run"}; });
+personalRuns.submit("space-123","agent-123",{input:{question:"Synthetic"},idempotencyKey:"opaque-key-123",expectedRevision:1}).then(value=>assert.equal(value.id,"opaque-run")).catch(error=>{console.error(error);process.exitCode=1;});
 const agents = createPersonalAgentsClient(async (path, options) => { assert.equal(path, "/client/ai/personal-agents/model-options"); assert.equal(options.workspaceId, "space-123"); assert.equal(options.method, "GET"); return { catalogVersion: 1, items: [] }; });
 agents.modelOptions("space-123").then(value => assert.equal(value.catalogVersion, 1)).catch(error => { console.error(error); process.exitCode = 1; });
 const skills = createPersonalSkillsClient(async (path, options) => { assert.equal(path, "/client/ai/skills/skill-123/versions?limit=2"); assert.equal(options.workspaceId, "space-123"); assert.equal(options.method, "GET"); return { items: [], nextCursor: null }; });
@@ -86,7 +89,7 @@ assert.ok(renderToStaticMarkup(React.createElement(PageHeading, { eyebrow: "Matr
   if (kind === "cjs") return `const assert = require("node:assert/strict");
 const { resolveCorrelationId } = require("@aij/core");
 const { createSuccessEnvelope, isSuccessEnvelope } = require("@aij/contracts");
-const { createClientApi, createAiRunRecoveryClient, createPersonalSkillsClient, createPersonalAgentsClient } = require("@aij/sdk");
+const { createClientApi, createAiRunRecoveryClient, createPersonalSkillsClient, createPersonalAgentsClient, createPersonalAgentRunsClient } = require("@aij/sdk");
 const { LocalStorageError } = require("@aij/runtime-contracts");
 const { PageHeading } = require("@aij/ui");
 const React = require("react");
@@ -98,6 +101,9 @@ global.fetch = async () => new Response(JSON.stringify(envelope), { status: 200 
 assert.equal(typeof createAiRunRecoveryClient, "function");
 assert.equal(typeof createPersonalSkillsClient, "function");
 assert.equal(typeof createPersonalAgentsClient, "function");
+assert.equal(typeof createPersonalAgentRunsClient, "function");
+const personalRuns = createPersonalAgentRunsClient(async (path, options) => { assert.equal(path, "/client/ai/personal-agents/agent-123/runs"); assert.equal(options.workspaceId, "space-123"); assert.equal(options.method, "POST"); assert.deepEqual(JSON.parse(options.body), {input:{question:"Synthetic"},idempotencyKey:"opaque-key-123",expectedRevision:1}); return {id:"opaque-run"}; });
+personalRuns.submit("space-123","agent-123",{input:{question:"Synthetic"},idempotencyKey:"opaque-key-123",expectedRevision:1}).then(value=>assert.equal(value.id,"opaque-run")).catch(error=>{console.error(error);process.exitCode=1;});
 const agents = createPersonalAgentsClient(async (path, options) => { assert.equal(path, "/client/ai/personal-agents/model-options"); assert.equal(options.workspaceId, "space-123"); assert.equal(options.method, "GET"); return { catalogVersion: 1, items: [] }; });
 agents.modelOptions("space-123").then(value => assert.equal(value.catalogVersion, 1)).catch(error => { console.error(error); process.exitCode = 1; });
 const skills = createPersonalSkillsClient(async (path, options) => { assert.equal(path, "/client/ai/skills/skill-123/versions?limit=2"); assert.equal(options.workspaceId, "space-123"); assert.equal(options.method, "GET"); return { items: [], nextCursor: null }; });
@@ -111,7 +117,7 @@ assert.ok(renderToStaticMarkup(React.createElement(PageHeading, { eyebrow: "Matr
   .catch(error => { console.error(error); process.exitCode = 1; });
 `;
   if (kind === "esm-types") return `import { createSuccessEnvelope, type SuccessEnvelope } from "@aij/contracts";
-import { createClientApi, createAiRunRecoveryClient, createPersonalSkillsClient, createPersonalAgentsClient, type AiRunRecoveryReference, type ClientApi } from "@aij/sdk";
+import { createClientApi, createAiRunRecoveryClient, createPersonalSkillsClient, createPersonalAgentsClient, createPersonalAgentRunsClient, type AiRunRecoveryReference, type ClientApi } from "@aij/sdk";
 import { resolveCorrelationId } from "@aij/core";
 import { LocalStorageError, type RuntimeScope, type StorageAdapter } from "@aij/runtime-contracts";
 import { PageHeading, type PageHeadingProps } from "@aij/ui";
@@ -120,7 +126,8 @@ const client: ClientApi = createClientApi(() => "http://matrix.invalid");
 const recovered: Promise<AiRunRecoveryReference> = createAiRunRecoveryClient(client).recoverRequest("space", "opaque-key-123");
 const privateSkill: Promise<import("@aij/sdk").PersonalSkill> = createPersonalSkillsClient(client).create("space", {code:"my-skill",name:"Skill",instructions:"Prompt data"});
 const privateAgent: Promise<import("@aij/sdk").PersonalAgent> = createPersonalAgentsClient(client).create("space", {code:"my-agent",name:"Agent",instructions:"Prompt",modelCode:"text-model",modelRevision:1,catalogVersion:1,inputFields:["question"],outputFormat:"text",outputFields:[],skillBindings:[{skillId:"skill",revision:1}]});
-void [recovered,privateSkill,privateAgent];
+const submitted: Promise<import("@aij/contracts").AiAgentRunResult> = createPersonalAgentRunsClient(client).submit("space","agent",{input:{question:"Synthetic"},idempotencyKey:"opaque-key-123",expectedRevision:1});
+void [recovered,privateSkill,privateAgent,submitted];
 const scope: RuntimeScope = { type: "global", id: "synthetic" };
 const storage: StorageAdapter = { relativePath: key => key, write: async () => ({ path: "x", size: 1 }), read: async () => new Uint8Array(), remove: async () => {}, exists: async () => true };
 const heading: PageHeadingProps = { eyebrow: "Matrix", title: "Consumer" };
@@ -136,7 +143,8 @@ const client: sdk.ClientApi = sdk.createClientApi(() => "http://matrix.invalid")
 const recovered: Promise<sdk.AiRunRecoveryReference> = sdk.createAiRunRecoveryClient(client).recoverRequest("space", "opaque-key-123");
 const privateSkill: Promise<sdk.PersonalSkillPage<sdk.PersonalSkillVersion, number>> = sdk.createPersonalSkillsClient(client).versions("space","skill",{limit:2});
 const privateAgent: Promise<sdk.PersonalAgentPage<sdk.PersonalAgentVersion, number>> = sdk.createPersonalAgentsClient(client).versions("space","agent",{limit:1});
-void [recovered,privateSkill,privateAgent];
+const submitted: Promise<contracts.AiAgentRunResult> = sdk.createPersonalAgentRunsClient(client).submit("space","agent",{input:{question:"Synthetic"},idempotencyKey:"opaque-key-123",expectedRevision:1});
+void [recovered,privateSkill,privateAgent,submitted];
 const scope: runtime.RuntimeScope = { type: "global", id: "synthetic" };
 const heading: ui.PageHeadingProps = { eyebrow: "Matrix", title: "Consumer" };
 void [envelope, client, scope, heading, ui.PageHeading, core.resolveCorrelationId("matrix-id-123"), new runtime.LocalStorageError("OBJECT_MISSING")];
