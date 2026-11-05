@@ -58,3 +58,5 @@ export function createAiClient(api: ClientApi) {
     imagePath: (id: string) => '/client/ai/runs/' + encodeURIComponent(id) + '/image'
   };
 }
+
+export { createAiRunRecoveryClient, type AiRunRecoveryReference } from "./ai-run-recovery.js";

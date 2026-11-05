@@ -23,6 +23,7 @@ const CLEANUP = 'aij-ai.agent-retention';
 const RETENTION = 7 * 86400000;
 const json = (v: unknown) => v as Prisma.InputJsonValue;
 const hash = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
+export type AiRunRecoveryReference = Pick<AiAgentRun, 'id' | 'agentCode' | 'status' | 'budgetStatus' | 'createdAt' | 'expiresAt'> & { contentAvailable: boolean };
 @Injectable()
 export class AiCenterRunService implements OnModuleInit {
     constructor(private readonly prisma: PrismaService, private readonly workspaces: WorkspaceContextService, private readonly plugins: PluginRuntimeAccessService, private readonly configuration: AiCenterConfigurationService, private readonly provider: AiCenterProviderService, private readonly budget: AiCenterBudgetService, private readonly secrets: SecretRefPort, private readonly jobs: JobService, private readonly registry: RuntimeRegistry, private readonly traces: AiExecutionTraceService, private readonly storage: LocalStorageAdapter, private readonly content: FileContentService, private readonly config: ConfigService) { }
@@ -82,6 +83,19 @@ export class AiCenterRunService implements OnModuleInit {
         }, { maxWait: 5000, timeout: 10000 });
     }
     private publicRun(r: AiAgentRun) { return { id: r.id, agentCode: r.agentCode, status: r.status, output: r.output, failureCode: r.failureCode, estimatedCostNanos: r.estimatedCostNanos.toString(), budgetStatus: r.budgetStatus, imageAssetId: r.imageAssetId, createdAt: r.createdAt, expiresAt: r.expiresAt }; }
+    /** Observe the original request without reconciling or admitting any execution. */
+    async recoverRequest(memberId: string, workspaceId: string, key: unknown): Promise<AiRunRecoveryReference> {
+        await this.context(memberId, workspaceId, P.aiRead);
+        if (typeof key !== 'string' || !/^[a-zA-Z0-9_-]{8,128}$/.test(key))
+            throw new BadRequestException('Invalid AI request key');
+        const projectId = await this.prisma.$transaction(tx => this.plugins.projectId(tx));
+        const row = await this.prisma.aiAgentRun.findUnique({
+            where: { projectId_workspaceId_memberId_idempotencyKey: { projectId, workspaceId, memberId, idempotencyKey: key } },
+            select: { id: true, agentCode: true, status: true, budgetStatus: true, createdAt: true, expiresAt: true, contentPurgedAt: true }
+        });
+        if (!row) throw new NotFoundException('AI run unavailable');
+        return { id: row.id, agentCode: row.agentCode, status: row.status, budgetStatus: row.budgetStatus, createdAt: row.createdAt, expiresAt: row.expiresAt, contentAvailable: row.contentPurgedAt === null && row.expiresAt.getTime() > Date.now() };
+    }
     async read(memberId: string, workspaceId: string, id: string) {
         await this.context(memberId, workspaceId, P.aiRead);
         const projectId = await this.prisma.$transaction(tx => this.plugins.projectId(tx));

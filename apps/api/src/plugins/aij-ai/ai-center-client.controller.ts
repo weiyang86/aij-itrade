@@ -30,6 +30,13 @@ export class AiCenterClientController {
     @Req()
     r: ClientRequest) { if (r.headers.origin !== this.config.getOrThrow('webUrl') || r.headers['sec-fetch-site'] === 'cross-site')
         throw new ForbiddenException('Invalid request origin'); if (this.config.get<string>("AI_CENTER_CLIENT_EXECUTION_ENABLED") !== "true") throw new ServiceUnavailableException("Direct client AI execution is disabled"); const c = this.context(r); return this.runs.submit(c.memberId, c.workspaceId, code, body, r.correlationId); }
+    @Get('run-requests/:key')
+    @RequireClientWorkspacePermissions(P.aiRead)
+    @Header('Cache-Control', 'private, no-store')
+    recoverRequest(@Param('key') key: string, @Req() r: ClientRequest) {
+        const c = this.context(r);
+        return this.runs.recoverRequest(c.memberId, c.workspaceId, key);
+    }
     @Get('runs/:id')
     @RequireClientWorkspacePermissions(P.aiRead)
     @Header('Cache-Control', 'private, no-store')

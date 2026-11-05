@@ -311,6 +311,11 @@
           "card": "AF-142",
           "scope": "Personal client workbench using existing authorized Agent runs; no autonomous orchestration completeness claim",
           "report": ".artifacts/verification/AF-142/run-02kTpE/report.json"
+        },
+        {
+          "card": "AF-145",
+          "scope": "Read-only original-key recovery metadata and actual multi-module SDK; UI recovery still pending",
+          "report": ".artifacts/verification/AF-145/run-JJJxO2/report.json"
         }
       ]
     },
@@ -462,6 +467,11 @@
           "card": "AF-142",
           "scope": "Personal client workbench using existing authorized Agent runs; no autonomous orchestration completeness claim",
           "report": ".artifacts/verification/AF-142/run-02kTpE/report.json"
+        },
+        {
+          "card": "AF-145",
+          "scope": "Read-only original-key recovery metadata and actual multi-module SDK; UI recovery still pending",
+          "report": ".artifacts/verification/AF-145/run-JJJxO2/report.json"
         }
       ]
     },
@@ -720,7 +730,15 @@
           "sourceBootstrapFrom": "a065f43457e0fd77f688f99dabbc99a03133062a",
           "spec": "docs/planning/auto-ai-program-20261105/AF-145.md",
           "candidateTaskId": "task_13a862777c2f",
-          "integrationTaskId": "task_634f404155e8"
+          "integrationTaskId": "task_634f404155e8",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "c1a53c5f86f67bfe0f68e6cde1ec7399d6951646",
+          "rootIntegrationPaths": [
+            "packages/sdk/src/index.ts",
+            "scripts/build-workspace-package.mjs",
+            "scripts/verification/package-consumer-matrix.test.mjs"
+          ],
+          "report": ".artifacts/verification/AF-145/run-JJJxO2/report.json"
         },
         {
           "id": "AF-146",

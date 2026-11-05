@@ -1,3 +1,5 @@
+> W03 AF-145 original-key recovery and real packed SDK CODE_VERIFIED; owner PENDING. AF146/147 stopped candidates wait for root serial integration. Full40 targets incomplete.
+
 > W03 registered: AF-144 governance CODE_VERIFIED. Three independent Orca candidates AF-145/146/147 will run under exact bootstrap and file ownership; full targets incomplete, owner PENDING.
 
 > W02 technical exit: AF-140/141/142/143 CODE_VERIFIED and local card commits; owner acceptance PENDING. AF142 real HTTP/DB and production-browser checks passed. Full 40 targets remain incomplete; next wave continues under the current authorization.
