@@ -11778,13 +11778,31 @@
     {
       "formalTaskId": "AF-151",
       "title": "按附件存储类型安全路由读取内容",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_7274db19e830",
       "integrationTaskId": "task_940e84b0aa8a",
       "hoursLimit": 3.5,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-151.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-151.md",
+      "candidateStopped": true,
+      "candidateCommit": "75706968d7c8b60a9cefb3b30b44573f66faeb83",
+      "bootstrapCommit": "7e3caaa483a83ae1c926cfd622153df1fcffe627",
+      "dispatchId": "ctx_8ba80b8239a9",
+      "writer": "root after msg_14856596a3fe explicit stop",
+      "report": ".artifacts/verification/AF-151/run-VLEVYM/report.json",
+      "execution": "docs/execution/AF-151.md",
+      "effectiveEngineeringHoursEstimated": 0.7,
+      "tests": {
+        "actualSource": 72,
+        "targetProtection": 66,
+        "compiledNest": 2,
+        "realRoutingMatrixNodes": 1,
+        "fileViewNodes": 11,
+        "fileAccessNodes": 8
+      },
+      "liveEvidence": ".artifacts/verification/AF-151/91c1c8a039ad34c8/result.json",
+      "localCommitLocator": "containing commit of docs/execution/AF-151.md"
     }
   ],
   "nextCardCandidate": null,

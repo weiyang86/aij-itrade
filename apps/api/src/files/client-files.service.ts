@@ -140,6 +140,9 @@ export class ClientFilesService {
     const scope = this.scope(id, member);
     const asset = await this.ownedActiveFile(id, member);
     if (!asset || !asset.objectKey) throw new NotFoundException("File not found");
+    // This operation's claim and compensation are local-only. Never touch local
+    // bytes or change metadata for cloud/unknown storage, even on failure.
+    if (asset.storageType !== "local") throw new ServiceUnavailableException("File deletion could not be completed");
     let originalBytes: Buffer;
     try { originalBytes = await this.storage.read(asset.objectKey); }
     catch (error) {

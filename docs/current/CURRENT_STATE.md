@@ -1,3 +1,5 @@
+> W04 AF151 CODE_VERIFIED: immutable read routing/nonlocal-delete refusal, real HTTP/DB/FS regression and local commit. AF149/150 stopped candidates await root gates. Owner PENDING/full40 incomplete.
+
 > W04 registered: AF-148 governance CODE_VERIFIED. Three independent Orca candidates AF-149/150/151 will run under exact bootstrap and file ownership; full targets incomplete, owner PENDING.
 
 > W03 technical exit: AF144/145/146/147 CODE_VERIFIED and local card commits, OWNER_CHECK_PENDING. Qiniu is callable protocol only; FileAsset routing/config/vendor acceptance pending. Full40 targets continue under current authorization.

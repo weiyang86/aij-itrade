@@ -489,7 +489,8 @@ test(taskId + " packed consumer restores, upgrades and runs against an earlier s
         await client.query("INSERT INTO public.file_asset (id,original_name,filename,mime_type,size,path,url,storage_type,object_key,checksum,project_id,workspace_id,plugin_code,owner_type,owner_id,uploader_id,status,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,'local',$8,$9,$10,NULL,NULL,'user',$11,$11,'active',now(),now())", [assetId, "synthetic-note.txt", objectKey + ".txt", "text/plain", stored.size, stored.path, "/api/client/files/" + assetId, objectKey, checksum, projectId, taskSlug + "-owner-" + runId]);
       });
       const { FileContentService } = require("./dist/files/file-content.service.js");
-      assert.deepEqual(await new FileContentService(storage).read({ objectKey, size: bytes.length, checksum }), bytes);
+      const { StorageReaderRouter } = require("./dist/files/storage-reader-router.js");
+      assert.deepEqual(await new FileContentService(new StorageReaderRouter([["local", storage]])).read({ storageType: "local", objectKey, size: bytes.length, checksum }), bytes);
       appendEvent("prior-schema-fixture", { appliedMigrations: 7, pendingMigration: "20261030140000_plugin_operation_rollback_retry", syntheticPluginOperationId: taskSlug + "-op-" + runId, syntheticFileAssetId: assetId, objectKey, fileBytes: bytes.length, fileSha256: checksum, storagePath: stored.path });
       syntheticFixture = { bytes, objectKey, assetId, checksum, storagePath: stored.path, fileBytes: bytes.length };
     });
@@ -517,8 +518,8 @@ test(taskId + " packed consumer restores, upgrades and runs against an earlier s
       assert.equal(restoredPriorLedger.length, 7); assert.ok(restoredPriorLedger.every((row) => row.finished_at && !row.rolled_back_at));
       const restoredOldOperation = await withClient(restoreUrl, async (client) => (await client.query("SELECT id,version,status FROM public.plugin_operation WHERE id=$1", [taskSlug + "-op-" + runId])).rows[0]);
       assert.deepEqual(restoredOldOperation, { id: taskSlug + "-op-" + runId, version: "0.1.0", status: "succeeded" });
-      const restoredAsset = await withClient(restoreUrl, async (client) => (await client.query("SELECT id,project_id,object_key,size,checksum,path,status FROM public.file_asset WHERE id=$1", [synthetic.assetId])).rows[0]);
-      assert.deepEqual(restoredAsset, { id: synthetic.assetId, project_id: projectId, object_key: synthetic.objectKey, size: synthetic.fileBytes, checksum: synthetic.checksum, path: synthetic.storagePath, status: "active" });
+      const restoredAsset = await withClient(restoreUrl, async (client) => (await client.query("SELECT storage_type,id,project_id,object_key,size,checksum,path,status FROM public.file_asset WHERE id=$1", [synthetic.assetId])).rows[0]);
+      assert.deepEqual(restoredAsset, { storage_type: "local", id: synthetic.assetId, project_id: projectId, object_key: synthetic.objectKey, size: synthetic.fileBytes, checksum: synthetic.checksum, path: synthetic.storagePath, status: "active" });
 
       mkdirSync(restoreStorageRoot, { recursive: true, mode: 0o700 });
       command("tar", ["-xf", fileBackupPath, "-C", restoreStorageRoot], { timeout: 30000, label: "restore actual file archive to a new " + taskId + " project storage root" });
@@ -526,8 +527,9 @@ test(taskId + " packed consumer restores, upgrades and runs against an earlier s
       const { ConfigService } = require("@nestjs/config");
       const { LocalStorageAdapter } = require("./dist/files/local-storage.adapter.js");
       const { FileContentService } = require("./dist/files/file-content.service.js");
+      const { StorageReaderRouter } = require("./dist/files/storage-reader-router.js");
       const restoredStorage = new LocalStorageAdapter(new ConfigService({ projectId, environment: "test", repositoryRoot: sourceRoot, storageRoot: restoreStorageRoot }));
-      const content = await new FileContentService(restoredStorage).read({ objectKey: restoredAsset.object_key, size: restoredAsset.size, checksum: restoredAsset.checksum });
+      const content = await new FileContentService(new StorageReaderRouter([["local", restoredStorage]])).read({ storageType: restoredAsset.storage_type, objectKey: restoredAsset.object_key, size: restoredAsset.size, checksum: restoredAsset.checksum });
       assert.deepEqual(content, synthetic.bytes);
       assert.equal(await restoredStorage.exists(synthetic.objectKey), true);
       appendEvent("backup-restored", { databaseBackupBytes: readFileSync(dbBackupPath).length, databaseBackupSha256: manifest.databaseDump.sha256, fileArchiveBytes: readFileSync(fileBackupPath).length, fileArchiveSha256: manifest.fileArchive.sha256, restoredDatabasePort: restorePort, restoredFileRoot: restoreStorageRoot, priorMigrationCount: restoredPriorLedger.length, syntheticFileSha256: sha256(content), rowChecks: ["PluginOperation", "FileAsset"] });

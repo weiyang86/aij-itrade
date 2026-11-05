@@ -365,6 +365,11 @@
           "card": "AF-147",
           "scope": "Callable private Qiniu protocol adapter with pinned HTTPS and unknown-safe behavior; resource routing/config/vendor acceptance pending",
           "report": ".artifacts/verification/AF-147/run-RWlHYj/report.json"
+        },
+        {
+          "card": "AF-151",
+          "scope": "Immutable server-owned storageType read routing and nonlocal-delete denial; default local only, cloud configuration/write integration pending",
+          "report": ".artifacts/verification/AF-151/run-VLEVYM/report.json"
         }
       ]
     },
@@ -1010,7 +1015,11 @@
           "sourceBootstrapFrom": "d23d096bbbe3a424608e800099642b57e4817725",
           "spec": "docs/planning/auto-ai-program-20261105/AF-151.md",
           "candidateTaskId": "task_7274db19e830",
-          "integrationTaskId": "task_940e84b0aa8a"
+          "integrationTaskId": "task_940e84b0aa8a",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "75706968d7c8b60a9cefb3b30b44573f66faeb83",
+          "bootstrapCommit": "7e3caaa483a83ae1c926cfd622153df1fcffe627",
+          "report": ".artifacts/verification/AF-151/run-VLEVYM/report.json"
         }
       ],
       "status": "REGISTERED",
