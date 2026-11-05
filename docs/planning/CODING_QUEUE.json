@@ -12012,13 +12012,29 @@
     {
       "formalTaskId": "AF-158",
       "title": "提供用户私有Skill管理页面",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_9ea4996f4da6",
       "integrationTaskId": "task_aeb0b614c4ca",
       "hoursLimit": 3,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-158.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-158.md",
+      "candidateStopped": true,
+      "candidateCommit": "ee48d5c591b3c2cefce764fcef141850a2dd47de",
+      "bootstrapCommit": "1a394798b8d51b23c50b1e5b510bb7d2eada4655",
+      "dispatchId": "ctx_5be2a5afc236",
+      "writer": "root after msg_6bb97127149b explicit STOP ALL WRITING",
+      "report": ".artifacts/verification/AF-158/run-0XVTsj/report.json",
+      "execution": "docs/execution/AF-158.md",
+      "effectiveEngineeringHoursEstimated": 1.6,
+      "tests": {
+        "stateAndSDK": 31,
+        "workbenchRecovery": 85,
+        "targetProtection": 66,
+        "realHttpNodes": 6
+      },
+      "browserEvidence": ".artifacts/auto-ai-program-20261105/AF-158/browser-runtime.json",
+      "localCommitLocator": "containing commit of docs/execution/AF-158.md"
     },
     {
       "formalTaskId": "AF-159",

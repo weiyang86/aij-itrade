@@ -326,6 +326,11 @@
           "card": "AF-154",
           "scope": "Private member/workspace prompt Skill CRUD+immutable revisions/API/SDK, actual PostgreSQL concurrency/fence/audit; full executable package, Agent binding, UI and retention/restore pending",
           "report": ".artifacts/verification/AF-154/run-QAFujH/report.json"
+        },
+        {
+          "card": "AF-158",
+          "scope": "Private prompt Skill page, actual SDK/HTTP/CAS/history/scope/readonly and production desktop/mobile browser; no scripts/sharing/execution yet",
+          "report": ".artifacts/verification/AF-158/run-0XVTsj/report.json"
         }
       ]
     },
@@ -473,6 +478,11 @@
           "card": "AF-154",
           "scope": "Private member/workspace prompt Skill CRUD+immutable revisions/API/SDK, actual PostgreSQL concurrency/fence/audit; full executable package, Agent binding, UI and retention/restore pending",
           "report": ".artifacts/verification/AF-154/run-QAFujH/report.json"
+        },
+        {
+          "card": "AF-158",
+          "scope": "Private prompt Skill page, actual SDK/HTTP/CAS/history/scope/readonly and production desktop/mobile browser; no scripts/sharing/execution yet",
+          "report": ".artifacts/verification/AF-158/run-0XVTsj/report.json"
         }
       ]
     },
@@ -1445,7 +1455,11 @@
           "sourceBootstrapFrom": "a0b18bfa6a9bd091332cdff0135edcee0aedda85",
           "spec": "docs/planning/auto-ai-program-20261105/AF-158.md",
           "candidateTaskId": "task_9ea4996f4da6",
-          "integrationTaskId": "task_aeb0b614c4ca"
+          "integrationTaskId": "task_aeb0b614c4ca",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "ee48d5c591b3c2cefce764fcef141850a2dd47de",
+          "bootstrapCommit": "1a394798b8d51b23c50b1e5b510bb7d2eada4655",
+          "report": ".artifacts/verification/AF-158/run-0XVTsj/report.json"
         },
         {
           "id": "AF-159",

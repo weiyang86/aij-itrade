@@ -1,3 +1,5 @@
+> W06 AF158 CODE_VERIFIED: private prompt Skill UI, actual HTTP/PG and production desktop/mobile browser, CAS conflict/history/scope/readonly/disabled/network paths; local commit/owner PENDING. Owned services closed/pools0. AF159 stopped Agent API candidate awaits root integration. Full40 incomplete.
+
 > W05 technical exit: AF152/153/154/155 CODE_VERIFIED and local commits, OWNER_CHECK_PENDING. AF155 exact same-worker unknown test now passes after verified I157 nonce fix; owned HTTPS fixture only/no real notifications. W06 AF158/159 stopped candidates await root gates; full40 incomplete.
 
 > W06 AF157 CODE_VERIFIED: per-claim nonce resolves same-worker retry collision; actual independent PG stale success/failure/heartbeat, original runtime regressions and local commit. AF155 remains held until its own exact retry/TLS gates; AF158 stopped page candidate waits root. Full40/owner acceptance incomplete.
