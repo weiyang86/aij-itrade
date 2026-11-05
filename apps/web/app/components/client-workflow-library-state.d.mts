@@ -1,0 +1,43 @@
+import type { ClientApi, PersonalWorkflow, PersonalWorkflowVersion, PersonalWorkflowSummary, PersonalWorkflowVersionSummary, PersonalAgentSummary, WorkflowGraph } from "@aij/sdk";
+export type WorkflowStep = { agentId: string; revision: number; versionId: string; name: string; kind: "current" | "historical" };
+export type AgentVersionOption = { id: string; agentId: string; code: string; name: string; revision: number; createdAt: string; enabled: boolean };
+export type WorkflowState = {
+  phase: "loading" | "ready"; busy: boolean; principal: { id: string; email: string | null; nickname: string } | null;
+  workspaces: { workspace: { id: string; name: string }; role: { name: string } }[];
+  workspaceId: string; context: { workspaceId: string; workspaceName: string; permissions: string[] } | null;
+  items: PersonalWorkflowSummary[]; nextCursor: string | null; detail: PersonalWorkflow | null;
+  versions: PersonalWorkflowVersionSummary[]; versionCursor: number | null; historical: PersonalWorkflowVersion | null;
+  editor: "create" | "rename" | null; draft: { code: string; name: string; inputKeys: string; steps: WorkflowStep[] };
+  confirmation: { kind: "create" | "update" | "delete"; id?: string; revision?: number } | null;
+  agents: PersonalAgentSummary[]; selectedAgent: PersonalAgentSummary | null; agentVersions: AgentVersionOption[]; agentVersionCursor: number | null;
+  replay: boolean; blocked: boolean; issue: { status: number; message: string } | null; notice: string;
+};
+export declare function buildLinearWorkflow(keys: string[], steps: { agentId: string; revision: number }[]): WorkflowGraph;
+export declare function parseWorkflowPage(raw: unknown, options?: { afterId?: string; parent?: PersonalWorkflow; beforeRevision?: number }): { items: (PersonalWorkflowSummary | PersonalWorkflowVersionSummary)[]; nextCursor: string | number | null };
+export declare function parseWorkflow(raw: unknown, options?: { expectedId?: string; parent?: PersonalWorkflow; version?: PersonalWorkflowVersionSummary }): Promise<PersonalWorkflow | PersonalWorkflowVersion>;
+// Match existing ambient declarations so the repository Babel/ESLint parser and TypeScript share signatures.
+declare function workflowConfigured(): boolean;
+declare function workflowSnapshot(): WorkflowState;
+declare function workflowSubscribe(listener: VoidFunction): VoidFunction;
+declare function workflowStart(workspaceId?: string): Promise<void>;
+declare function workflowScope(workspaceId: string): Promise<void>;
+declare function workflowAsync(): Promise<void>;
+declare function workflowDetail(id: string): Promise<void>;
+declare function workflowPage(next?: boolean): Promise<void>;
+declare function workflowVersion(revision: number): Promise<void>;
+declare function workflowDraft(field: "code" | "name" | "inputKeys", value: string): void;
+declare function workflowAgent(id: string, next?: boolean): Promise<void>;
+declare function workflowAdd(revision: number): void;
+declare function workflowMove(index: number, delta: number): void;
+declare function workflowRemove(index: number): void;
+type WorkflowLibraryStore = {
+  getSnapshot: typeof workflowSnapshot; subscribe: typeof workflowSubscribe;
+  start: typeof workflowStart; refresh: typeof workflowAsync; selectWorkspace: typeof workflowScope;
+  nextPage: typeof workflowAsync; openDetail: typeof workflowDetail; loadVersions: typeof workflowPage; previewVersion: typeof workflowVersion;
+  openCreate: typeof workflowAsync; openEdit: VoidFunction; setDraft: typeof workflowDraft;
+  selectAgent: typeof workflowAgent; addStep: typeof workflowAdd; moveStep: typeof workflowMove; removeStep: typeof workflowRemove;
+  readyToSave: typeof workflowConfigured; requestSave: VoidFunction; requestDelete: VoidFunction;
+  confirmMutation: typeof workflowAsync; replayCreate: typeof workflowAsync;
+  closeDetail: VoidFunction; cancelConfirmation: VoidFunction; dispose: VoidFunction; signOut: typeof workflowAsync;
+};
+export declare function createWorkflowLibrary(options: { request: ClientApi; configured?: typeof workflowConfigured; onUnauthorized?: VoidFunction; timeoutMs?: number }): WorkflowLibraryStore;

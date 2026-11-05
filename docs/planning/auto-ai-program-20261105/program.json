@@ -366,6 +366,11 @@
           "card": "AF-169",
           "scope": "Actual personal Agent run/recovery production page using safe preview and existing Run/Job/Trace/budget/explicitMemory, real HTTP/PG and native desktop/mobile, admitted reply loss original GET, permission/space/expiry/unknown privacy; no script/workflow/multiAgent execution",
           "report": ".artifacts/verification/AF-169/run-MMOLnu/report.json"
+        },
+        {
+          "card": "AF-173",
+          "scope": "Actual private workflow draft UI ordered owned historicalAgentpins/create/rename/CAS/delete/history/complexreadonlygraph, builtSDK/realPG and native desktop390 with deliberate exact replay/privacy/keyboard, no dragcanvas/publish/execution/restore",
+          "report": ".artifacts/verification/AF-173/run-f389HZ/report.json"
         }
       ]
     },
@@ -601,6 +606,11 @@
           "card": "AF-169",
           "scope": "Actual personal Agent run/recovery production page using safe preview and existing Run/Job/Trace/budget/explicitMemory, real HTTP/PG and native desktop/mobile, admitted reply loss original GET, permission/space/expiry/unknown privacy; no script/workflow/multiAgent execution",
           "report": ".artifacts/verification/AF-169/run-MMOLnu/report.json"
+        },
+        {
+          "card": "AF-173",
+          "scope": "Actual private workflow draft UI ordered owned historicalAgentpins/create/rename/CAS/delete/history/complexreadonlygraph, builtSDK/realPG and native desktop390 with deliberate exact replay/privacy/keyboard, no dragcanvas/publish/execution/restore",
+          "report": ".artifacts/verification/AF-173/run-f389HZ/report.json"
         }
       ]
     },
@@ -691,6 +701,11 @@
           "card": "AF-175",
           "scope": "Defaultoff actual pinnedPython Docker adapter stdin scripts/JSON, bounded private outputs, real native container policy/resources/no-net/readonly/abort/owned-ID cleanup plus precise Docker missing-output compatibility fix; no userupload/Skill/Agent/Runtime/ledger/artifact API yet",
           "report": ".artifacts/verification/AF-175/run-mTMIXe/report.json"
+        },
+        {
+          "card": "AF-173",
+          "scope": "Actual private workflow draft UI ordered owned historicalAgentpins/create/rename/CAS/delete/history/complexreadonlygraph, builtSDK/realPG and native desktop390 with deliberate exact replay/privacy/keyboard, no dragcanvas/publish/execution/restore",
+          "report": ".artifacts/verification/AF-173/run-f389HZ/report.json"
         }
       ]
     },
@@ -902,6 +917,11 @@
           "card": "AF-170",
           "scope": "Actual private workflow DRAFT/version API and bounded structured graph validation with immutable owned Agent pins, PG concurrency/quota/rollback/locks and installed packedSDK full CRUD/history; no visual editor/publish/execute/approval authority/trigger/restore yet",
           "report": ".artifacts/verification/AF-170/run-6K9jBh/report.json"
+        },
+        {
+          "card": "AF-173",
+          "scope": "Actual private workflow draft UI ordered owned historicalAgentpins/create/rename/CAS/delete/history/complexreadonlygraph, builtSDK/realPG and native desktop390 with deliberate exact replay/privacy/keyboard, no dragcanvas/publish/execution/restore",
+          "report": ".artifacts/verification/AF-173/run-f389HZ/report.json"
         }
       ]
     },
@@ -3025,7 +3045,16 @@
           ],
           "spec": "docs/planning/auto-ai-program-20261105/AF-173.md",
           "candidateTaskId": "task_117c4b5fc41b",
-          "integrationTaskId": "task_f1c8b18f7c85"
+          "integrationTaskId": "task_f1c8b18f7c85",
+          "dispatchId": "ctx_f34c9b63a361",
+          "workerTerminal": "term_3d39595c-be43-4bfd-bf25-47ea9eb4f3dd",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W10-AF173",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerBaseEvidence": "Orca --base-branch origin/dev; Worker verifies actual initial SHA before writes",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "49d37e088f3aff0a9f9260a167d8d07acc96c5ba",
+          "bootstrapCommit": "b0ffa1ea48a55c114f4ad1cf01c036fc2d09d736",
+          "report": ".artifacts/verification/AF-173/run-f389HZ/report.json"
         },
         {
           "id": "AF-174",
@@ -3106,7 +3135,8 @@
           "report": ".artifacts/verification/AF-175/run-mTMIXe/report.json"
         }
       ],
-      "status": "IN_PROGRESS"
+      "status": "OWNER_CHECK_PENDING",
+      "effectiveEngineeringHoursEstimated": 7.55
     }
   ]
 }

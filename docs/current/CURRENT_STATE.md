@@ -1,3 +1,5 @@
+> W10 technical exit OWNER_CHECK_PENDING：四卡CODE_VERIFIED，估计7.55h含root/协调<=11.75h。真实工作流草稿UI/PG/桌面390、网页提取actualParser+HTTPS、固定PythonDocker资源/断网/清理通过，所有owned服务/pools/容器已关闭或确认删除。完整40/最终Review未完成；既有依赖audit37含5critical仍须独立修复，下一有限波优先处理。无push/远端PR/main/部署/发布。
+
 > W10 AF175 CODE_VERIFIED：实际固定Python镜像内部Docker适配器，run-mTMIXe/types/build/offline41/realDocker8 PASS；12专用容器资源/断网/只读/取消和最终ID/name不存在均实测。真实CLI缺失输出换行误判已精确修复、失败保留。默认关闭/无用户脚本入口或文件产物；AF173仍待PG/生产浏览器，既有依赖安全门禁/全40/ownerreview未完成，无push/部署。
 
 > W10 AF174 CODE_VERIFIED：真实正式Parser依赖和编译API有界HTML/plain正文提取，run-dGH7nu/types/build/compiled9/ownedHTTPS4/lint PASS，socket0/证书清理，无Knowledge URL导入发布承诺。依赖扫描37条含5critical在既有未变更链、新链0，独立安全修复/发布验收待完成。AF173/175仅STOPPED候选；全40/owner review未完成，无push/部署。
