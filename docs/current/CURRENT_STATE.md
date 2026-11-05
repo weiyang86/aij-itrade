@@ -1,3 +1,5 @@
+> W05 technical exit: AF152/153/154/155 CODE_VERIFIED and local commits, OWNER_CHECK_PENDING. AF155 exact same-worker unknown test now passes after verified I157 nonce fix; owned HTTPS fixture only/no real notifications. W06 AF158/159 stopped candidates await root gates; full40 incomplete.
+
 > W06 AF157 CODE_VERIFIED: per-claim nonce resolves same-worker retry collision; actual independent PG stale success/failure/heartbeat, original runtime regressions and local commit. AF155 remains held until its own exact retry/TLS gates; AF158 stopped page candidate waits root. Full40/owner acceptance incomplete.
 
 > W06 registered: AF156 governance CODE_VERIFIED; AF157 per-claim lease nonce fix, AF158 private Skill UI, AF159 private Agent/Skill version-binding API. W05 AF153/154 verified; AF155 held on real same-worker retry collision (no second external send), complete own checkpoint preserved, NOT CODE_VERIFIED. Full40/owner acceptance incomplete.

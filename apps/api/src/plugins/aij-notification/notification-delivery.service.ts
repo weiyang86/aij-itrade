@@ -8,6 +8,8 @@ import { RuntimeRegistry } from "../../async-runtime/registry";
 import { createRuntimeEvent } from "../../async-runtime/runtime-contracts";
 import type { RuntimeEvent } from "../../async-runtime/runtime-contracts";
 import { PluginRuntimeAccessService } from "../../plugin-runtime/plugin-runtime-access.service";
+import type { WebhookNotificationProvider } from "./webhook-notification-provider";
+import { WEBHOOK_UNKNOWN, WEBHOOK_DENIED, webhookError } from "./webhook-notification-policy";
 import { NotificationProviderRegistry } from "./notification-provider";
 import type { NotificationChannelType, NotificationDeliveryContext } from "./notification-provider";
 
@@ -103,12 +105,35 @@ export class NotificationDeliveryService {
       type: NOTIFICATION_DELIVERY_JOB, version: JOB_VERSION, payload: request,
       scope: { type: "plugin", id: request.projectId, pluginCode: NOTIFICATION_PLUGIN_CODE },
       idempotencyKey: `notification:${event.id}`, dedupeKey: `notification:${event.id}`,
-      correlationId: event.correlationId, maxAttempts: 5, timeoutMs: 30_000
+      correlationId: event.correlationId, maxAttempts: request.channelType === "webhook" ? 1 : 5, timeoutMs: 30_000
     });
   }
 
   private async deliver(job: Parameters<ReturnType<RuntimeRegistry["job"]>>[0]) {
     const request = validatePersistedRequest(job.payload);
+    if (request.channelType === "webhook") {
+      const leaseNonce = job.leaseNonce;
+      const validNonce = typeof leaseNonce === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(leaseNonce);
+      try {
+        if (!validNonce) throw webhookError(WEBHOOK_UNKNOWN);
+        if (job.attempt !== 1) throw webhookError(WEBHOOK_UNKNOWN);
+        if (job.signal?.aborted) throw webhookError(WEBHOOK_UNKNOWN);
+        const provider = this.providers.get("webhook") as WebhookNotificationProvider;
+        const receipt = await provider.deliver({ ...request, attemptNo: job.attempt,
+          idempotencyKey: job.idempotencyKey, correlationId: job.correlationId }, job.signal);
+        return { resultReference: { providerMessageId: receipt.providerMessageId } };
+      } catch (error) {
+        const code = error instanceof Error && error.message === WEBHOOK_UNKNOWN ? WEBHOOK_UNKNOWN : WEBHOOK_DENIED;
+        // Generic RuntimeJob sanitization intentionally discards arbitrary error strings. Persist only
+        // our fixed safe terminal code under the admitted lease; its catch cannot overwrite this row.
+        if (validNonce) await this.prisma.runtimeJob.updateMany({
+          where: { id: job.id, status: "running", leaseOwner: job.leaseOwner ?? "invalid-webhook-lease", attempts: job.attempt ?? 0,
+            leaseNonce, deletedAt: null, leaseExpiresAt: { gt: new Date() } },
+          data: { status: "dead", lastError: code, leaseOwner: null, leaseNonce: null, leaseExpiresAt: null }
+        });
+        throw webhookError(code);
+      }
+    }
     const projectId = await this.prisma.$transaction(tx => this.pluginAccess.projectId(tx));
     if (request.projectId !== projectId) throw terminalError("NOTIFICATION_JOB_SCOPE_INVALID");
     await this.pluginAccess.assertEnabled(NOTIFICATION_PLUGIN_CODE);

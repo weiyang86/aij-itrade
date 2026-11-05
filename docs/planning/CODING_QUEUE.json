@@ -11919,7 +11919,7 @@
     {
       "formalTaskId": "AF-155",
       "title": "接入受控Webhook通知投递",
-      "status": "WAITING_CORE_LEASE_FIX",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_ec79a5c87a1f",
@@ -11929,14 +11929,27 @@
       "candidateStopped": true,
       "candidateCommit": "08ba2bf1b31f891ac8dc71c5e7036cddce52168f",
       "dispatchId": "ctx_c6f19616b50f",
-      "writer": "root STOPPED integration, checkpointed own changes; waiting new Core nonce card",
+      "writer": "root resumed after verified/local-committed I157 b6a3d0e",
       "checkpoint": ".artifacts/auto-ai-program-20261105/AF-155/held-before-core-fix/checkpoint.json",
       "failedRunsRetained": [
         "run-Pq2LUO",
         "run-5XVqFB"
       ],
       "priorIntegrationTaskId": "task_3fe524a10250",
-      "resumeAfter": "task_062c43c051bb"
+      "resumeAfter": "task_062c43c051bb",
+      "restoredFromCheckpoint": ".artifacts/auto-ai-program-20261105/AF-155/held-before-core-fix/checkpoint.json",
+      "report": ".artifacts/verification/AF-155/run-D0PLoP/report.json",
+      "execution": "docs/execution/AF-155.md",
+      "effectiveEngineeringHoursEstimated": 1.7,
+      "tests": {
+        "sourceAndOwnedTls": 14,
+        "targetProtection": 66,
+        "realWebhookNodes": 8,
+        "oldOutboxNodes": 6,
+        "oldConfigNodes": 6
+      },
+      "liveEvidence": ".artifacts/af-155/integration/7057a7b11392683b/webhook-notification-live.json",
+      "localCommitLocator": "containing commit of docs/execution/AF-155.md"
     },
     {
       "formalTaskId": "AF-156",
@@ -13457,7 +13470,7 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W05_AF155_HELD_W06_REGISTERED",
+    "status": "W05_OWNER_PENDING_W06_IN_PROGRESS",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,

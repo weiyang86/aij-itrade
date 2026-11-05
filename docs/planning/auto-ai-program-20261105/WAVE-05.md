@@ -9,3 +9,5 @@ AF153 configures read-only private cloud profiles, no cloud upload/admin UI/vend
 User authorization permits subsequent waves without per-wave confirmation. Historical owner acceptance/failed evidence preserved; no automatic push/main/PR/deploy/release. Formal root gates/execution+queue/title commit/SHA readback required before I tasks complete.
 
 2026-11-05 technical hold: AF153/154 verified/local committed; AF155 real run-5XVqFB same-worker reset-attempt admission collision remains NOT CODE_VERIFIED, own source checkpointed/reversed safely. W06 Core I-task_062c43c051bb precedes explicit AF155 resume I-task_1604748f2a1c; original I-task_3fe524a10250 remains blocked. No failed card submitted as verified.
+
+Technical exit after AF157: AF155 final run-D0PLoP passed EXACT same-worker reset-attempt unknown/TLS case with new nonce and permanent provider fence; all W05 cards CODE_VERIFIED, owner PENDING. Failure/checkpoint history above retained; local-only/no real external notification.

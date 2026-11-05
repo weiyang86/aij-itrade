@@ -613,7 +613,14 @@
       "id": "REQ-033",
       "phase": "M2",
       "acceptanceId": "AC-033",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "verifiedSlices": [
+        {
+          "card": "AF-155",
+          "scope": "Default-off exact HTTPS Webhook, actual Outbox/Job/TLS and same-worker nonce retry blocked by permanent dispatch fence; full channels/real external receipt acceptance pending",
+          "report": ".artifacts/verification/AF-155/run-D0PLoP/report.json"
+        }
+      ]
     },
     {
       "id": "REQ-034",
@@ -662,6 +669,11 @@
           "card": "AF-157",
           "scope": "Fresh per-claim nonce fences same-worker/manual-reset attempt collision, stale callback/heartbeat with independent PG proof; external exactly-once not claimed",
           "report": ".artifacts/verification/AF-157/run-3B4GX0/report.json"
+        },
+        {
+          "card": "AF-155",
+          "scope": "Default-off exact HTTPS Webhook, actual Outbox/Job/TLS and same-worker nonce retry blocked by permanent dispatch fence; full channels/real external receipt acceptance pending",
+          "report": ".artifacts/verification/AF-155/run-D0PLoP/report.json"
         }
       ]
     },
@@ -1281,14 +1293,15 @@
           "spec": "docs/planning/auto-ai-program-20261105/AF-155.md",
           "candidateTaskId": "task_ec79a5c87a1f",
           "integrationTaskId": "task_1604748f2a1c",
-          "status": "WAITING_CORE_LEASE_FIX",
+          "status": "CODE_VERIFIED",
           "candidateCommit": "08ba2bf1b31f891ac8dc71c5e7036cddce52168f",
           "checkpoint": ".artifacts/auto-ai-program-20261105/AF-155/held-before-core-fix/checkpoint.json",
           "priorIntegrationTaskId": "task_3fe524a10250",
-          "resumeAfter": "task_062c43c051bb"
+          "resumeAfter": "task_062c43c051bb",
+          "report": ".artifacts/verification/AF-155/run-D0PLoP/report.json"
         }
       ],
-      "status": "PARTIAL_WAITING_CORE_LEASE_FIX",
+      "status": "OWNER_CHECK_PENDING",
       "governanceStatus": "CODE_VERIFIED",
       "governanceReport": ".artifacts/verification/AF-152/run-Btfrsg/report.json"
     },
