@@ -420,3 +420,38 @@ The source states `Copyright (c) weiyang86. All rights reserved.` The target ada
 ## AF-175 专用Python镜像验收来源（2026-11-06）
 
 源代码是本库注册Worker实现，无轻企/第三方源码拷贝或新npm依赖。根现有Dockerdaemon从官方docker.io/library/python:3.13-slim-bookworm拉取，仅固定OCIindex sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72用于实际linux/arm64验收，image identity/RepoDigests/descriptor回读于本卡ignored image-receipt.json；生产配置默认关闭，不能由用户选择镜像/挂载/参数。参考[官方Dockerfile](https://github.com/docker-library/python/blob/master/3.13/slim-bookworm/Dockerfile)与[Docker隔离/权限说明](https://docs.docker.com/engine/containers/run/)。镜像包含Python及基础发行版各自组件，未以“官方镜像”推定统一许可或本库再分发权，正式分发仍须单独清单与授权核验；本次仅本机测试、未发布镜像。12专用容器完成后确认全部删除，固定镜像缓存保留，其他项目资源未动。
+
+
+## AF-177 配对安全依赖升级（2026-11-06）
+
+只更新Next/eslint-config-next16.2.6→16.4.1及其实际传递闭包，无第三方源码vendor/轻企复制。官方[Next发布](https://github.com/vercel/next.js/releases/tag/v16.4.1)、[Next registry](https://registry.npmjs.org/next/16.4.1)、[配置registry](https://registry.npmjs.org/eslint-config-next/16.4.1)的tarball/SRI、engine/peer已回读。54新锁包/2importer变化均属配对闭包，原共有包integrity未变；23个本机实际安装，31个不适用平台仅锁定，未冒充Linux目标实测。第一次枚举误按isolated布局得到0，已按本库hoisted实际路径递归读取package定位，最终证据runtime-dependencies.json；不把首次枚举当许可证明。
+
+下列哈希来自实际安装原许可证文件，未修改/另行复制许可证声明。5个包未附独立LICENSE文件，只有package声明（Next原主包license.md存在）；不虚构许可证文件或以MIT统一覆盖依赖。libvips明确LGPL-3.0-or-later且包含基础库，其组件/再分发义务仍需正式发布前清单与许可核验，不能以本次本机测试代替。本库UNLICENSED和原代码来源限制不变、无包/镜像/制品发布。
+
+| 实际安装包 | package许可声明 | 原文件证据 |
+| --- | --- | --- |
+| @eslint-community/eslint-utils@4.9.1 | MIT | LICENSE SHA256 fcf6eabf68ca96988a6b506b4fdc6cc32535d80eb2e11c79724af5ac6f50262b |
+| @img/sharp-darwin-arm64@0.35.5 | Apache-2.0 | LICENSE SHA256 73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68 |
+| @img/sharp-libvips-darwin-arm64@1.3.4 | LGPL-3.0-or-later | 未附独立许可证文件，仅记录package声明 |
+| @next/env@16.4.1 | MIT | 未附独立许可证文件，仅记录package声明 |
+| @next/eslint-plugin-next@16.4.1 | MIT | 未附独立许可证文件，仅记录package声明 |
+| @next/swc-darwin-arm64@16.4.1 | MIT | 未附独立许可证文件，仅记录package声明 |
+| @swc/helpers@0.5.23 | Apache-2.0 | LICENSE SHA256 d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91 |
+| @typescript-eslint/eslint-plugin@8.72.1 | MIT | LICENSE SHA256 2eb5c7a0bba9deb77a98c81bf6b9d3fb1c67118eebf968b6b1a787b3f8928ee0 |
+| @typescript-eslint/parser@8.72.1 | MIT | LICENSE SHA256 2eb5c7a0bba9deb77a98c81bf6b9d3fb1c67118eebf968b6b1a787b3f8928ee0 |
+| @typescript-eslint/project-service@8.72.1 | MIT | LICENSE SHA256 053a75a14b7508a897466b65e12797201a06b0e9b5066d1223da72cac99601b5 |
+| @typescript-eslint/scope-manager@8.72.1 | MIT | LICENSE SHA256 2eb5c7a0bba9deb77a98c81bf6b9d3fb1c67118eebf968b6b1a787b3f8928ee0 |
+| @typescript-eslint/tsconfig-utils@8.72.1 | MIT | LICENSE SHA256 053a75a14b7508a897466b65e12797201a06b0e9b5066d1223da72cac99601b5 |
+| @typescript-eslint/type-utils@8.72.1 | MIT | LICENSE SHA256 f3c51ace7f159b21566d72535e84ff354505ae7ffdca835dac81fcdafbf9e879 |
+| @typescript-eslint/types@8.72.1 | MIT | LICENSE SHA256 2eb5c7a0bba9deb77a98c81bf6b9d3fb1c67118eebf968b6b1a787b3f8928ee0 |
+| @typescript-eslint/typescript-estree@8.72.1 | MIT | LICENSE SHA256 2eb5c7a0bba9deb77a98c81bf6b9d3fb1c67118eebf968b6b1a787b3f8928ee0 |
+| @typescript-eslint/utils@8.72.1 | MIT | LICENSE SHA256 2eb5c7a0bba9deb77a98c81bf6b9d3fb1c67118eebf968b6b1a787b3f8928ee0 |
+| @typescript-eslint/visitor-keys@8.72.1 | MIT | LICENSE SHA256 2eb5c7a0bba9deb77a98c81bf6b9d3fb1c67118eebf968b6b1a787b3f8928ee0 |
+| eslint-config-next@16.4.1 | MIT | 未附独立许可证文件，仅记录package声明 |
+| eslint-visitor-keys@5.0.1 | Apache-2.0 | LICENSE SHA256 d8bf34ff6d190640a01e7704ad78253fc181bc128949d71273fbbaa12f33c0b4 |
+| next@16.4.1 | MIT | license.md SHA256 ee765244e2d59f5234d474f62e0766fa0c8b99af967fdd4c0cb8dcb0c76ea224 |
+| postcss@8.5.23 | MIT | LICENSE SHA256 5be1f3465bba68a626777f984878814aaf35e7ef8e9fd314d469bcf887050fb8 |
+| sharp@0.35.5 | Apache-2.0 | LICENSE SHA256 73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68 |
+| typescript-eslint@8.72.1 | MIT | LICENSE SHA256 2eb5c7a0bba9deb77a98c81bf6b9d3fb1c67118eebf968b6b1a787b3f8928ee0 |
+
+最终真实audit critical0而仍有10项非critical，完整产品安全与发布验收仍待完成；AF174历史37项不删改。实际构建/API/SDK/PG/native浏览器和清理见AF177执行记录。

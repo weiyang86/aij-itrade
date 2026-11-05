@@ -12491,13 +12491,33 @@
     {
       "formalTaskId": "AF-177",
       "title": "修复生产依赖严重漏洞并建立核验门禁",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_50eeecfc6aaa",
       "integrationTaskId": "task_5e77aca82404",
       "hoursLimit": 4,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-177.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-177.md",
+      "dispatchId": "ctx_bbf620032c1d",
+      "workerTerminal": "term_3e4029e6-41a1-46c0-8b9e-7cf52402a7dc",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W11-AF177",
+      "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "workerBaseEvidence": "Orca --base-branch origin/dev; Worker verifies actual initial SHA before writes",
+      "candidateStopped": true,
+      "candidateCommit": "13195a5992b9d07fc7f5ddd182353ea544416d73",
+      "bootstrapCommit": "e71ed87c4fe59f5a352309bff3f116b1f5261b68",
+      "writer": "root after msg_70d018da5e0c explicitSTOPPED",
+      "report": ".artifacts/verification/AF-177/run-DrYmac/report.json",
+      "execution": "docs/execution/AF-177.md",
+      "effectiveEngineeringHoursEstimated": 2.1,
+      "tests": {
+        "helperAndNative": 16,
+        "originalWorkflowPage": 48,
+        "protection": 66,
+        "realHttpPgSdk": 8,
+        "actualProductionAudit": 1
+      },
+      "localCommitLocator": "containing commit of docs/execution/AF-177.md"
     },
     {
       "formalTaskId": "AF-178",
