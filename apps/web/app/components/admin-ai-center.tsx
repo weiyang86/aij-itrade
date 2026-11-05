@@ -21,7 +21,10 @@ const enabled = (v:boolean) => <Tag color={v?"green":"default"}>{v?"启用":"停
 export function AdminAiCenter() {
  const {request,can}=useAdmin();const writable=can(AI_CENTER_CONFIGURATION_PERMISSION)&&can(AI_CENTER_SECRET_PERMISSION);
  const [config,setConfig]=useState<AiCenterConfiguration>({version:0,catalog:EMPTY}),[tab,setTab]=useState<Kind>("providers"),[revision,setRevision]=useState(0),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[editor,setEditor]=useState<{kind:Kind;entry?:Entry}|null>(null),[formError,setFormError]=useState("");
- const [form]=Form.useForm(),[budgetForm]=Form.useForm();const capability=Form.useWatch("capability",form),outputFormat=Form.useWatch("outputFormat",form);
+ const [form]=Form.useForm(),[budgetForm]=Form.useForm();const capability=Form.useWatch("capability",form),outputFormat=Form.useWatch("outputFormat",form),providerCode=Form.useWatch("providerCode",form);
+ const selectedProvider=config.catalog.providers.find(p=>p.code===providerCode);
+ const aliyunText=selectedProvider?.vendor==="aliyun"||selectedProvider?.baseUrl==="https://dashscope.aliyuncs.com/compatible-mode/v1";
+ const deepseekText=selectedProvider?.vendor==="deepseek"||selectedProvider?.baseUrl==="https://api.deepseek.com/v1";
  const load=useEffectEvent(async()=>{setLoading(true);try{const next=await request<AiCenterConfiguration>("/admin/ai/center/configuration");setConfig(next);budgetForm.setFieldsValue({monthly:money(next.catalog.monthlyBudgetNanos),workspace:money(next.catalog.workspaceMonthlyBudgetNanos)});setError("");}catch(e){setError(requestMessage(e));}finally{setLoading(false);}});
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>clearTimeout(timer);},[revision]);
  async function persist(catalog:AiCenterCatalog){
@@ -63,17 +66,17 @@ export function AdminAiCenter() {
     <Form.Item label="编号" name="code" rules={[...required,{pattern:/^[a-z][a-z0-9-]{1,62}$/,message:"使用2–63位小写字母、数字或连字符，以字母开头"}]}><Input disabled={!!editor?.entry}/></Form.Item>
     <Form.Item label="名称" name="name" rules={required}><Input maxLength={100}/></Form.Item>
     {editor?.kind==="providers"&&<>
-     <Form.Item label="协议 / 厂商" name="vendor" rules={required}><Select options={[{value:"openai",label:"OpenAI"},{value:"deepseek",label:"DeepSeek"},{value:"compatible",label:"OpenAI 兼容接口"}]} onChange={v=>{if(v!=="compatible")form.setFieldValue("baseUrl",v==="openai"?"https://api.openai.com/v1":"https://api.deepseek.com/v1");}}/></Form.Item>
+     <Form.Item label="协议 / 厂商" name="vendor" rules={required}><Select options={[{value:"openai",label:"OpenAI"},{value:"deepseek",label:"DeepSeek"},{value:"aliyun",label:"阿里云百炼（中国大陆文本）"},{value:"compatible",label:"OpenAI 兼容接口"}]} onChange={v=>{if(v!=="compatible")form.setFieldValue("baseUrl",v==="openai"?"https://api.openai.com/v1":v==="aliyun"?"https://dashscope.aliyuncs.com/compatible-mode/v1":"https://api.deepseek.com/v1");}}/></Form.Item>
      <Form.Item label="接口基础地址" name="baseUrl" rules={required} extra="兼容厂商需由部署配置批准精确 HTTPS 地址；不自动探测或下载模型。"><Input maxLength={300}/></Form.Item>
      <Form.Item label="密钥引用" name="credentialRef" rules={required} extra="填写已配置的 env:// 或 local:// 引用；不要粘贴真实 API Key。"><Input autoComplete="off"/></Form.Item>
      <Form.Item name="liveEnabled" valuePropName="checked"><Checkbox>开启此连接的调用开关</Checkbox></Form.Item><Typography.Paragraph type="secondary">实际调用还受服务端总开关、插件状态和预算控制。DeepSeek 继续要求上游确认。</Typography.Paragraph>
     </>}
     {editor?.kind==="models"&&<>
-     <Form.Item label="厂商连接" name="providerCode" rules={required}><Select options={nameOptions("providers")}/></Form.Item>
-     <Form.Item label="厂商模型 ID" name="upstreamModel" rules={required}><Input maxLength={128} placeholder="填写厂商提供的模型 ID"/></Form.Item>
-     <Form.Item label="能力" name="capability" rules={required}><Select options={[{value:"text",label:"文本生成"},{value:"image",label:"图片生成（单张PNG）"}]}/></Form.Item>
+     <Form.Item label="厂商连接" name="providerCode" rules={required}><Select options={nameOptions("providers")} onChange={code=>{const p=config.catalog.providers.find(p=>p.code===code);if(p?.vendor==="aliyun"||p?.baseUrl==="https://dashscope.aliyuncs.com/compatible-mode/v1")form.setFieldsValue({capability:"text",upstreamModel:"qwen3.8-max",tokenParameter:"max_completion_tokens"});else if(p?.vendor==="deepseek"||p?.baseUrl==="https://api.deepseek.com/v1")form.setFieldsValue({capability:"text",tokenParameter:"max_tokens"});}}/></Form.Item>
+     <Form.Item label="厂商模型 ID" name="upstreamModel" rules={required} extra={aliyunText?"本期支持 qwen3.8-max 的非流式文本与 JSON 最终回答；不启用工具、嵌入或重排。":undefined}><Input maxLength={128} placeholder="填写厂商提供的模型 ID"/></Form.Item>
+     <Form.Item label="能力" name="capability" rules={required}><Select options={[{value:"text",label:"文本生成"},{value:"image",label:"图片生成（单张PNG）",disabled:aliyunText||deepseekText}]}/></Form.Item>
      <Form.Item label="上下文 Token 上限" name="contextTokens" rules={required}><InputNumber min={2048} max={2000000}/></Form.Item><Form.Item label="最大输出 Token" name="maxOutputTokens" rules={required}><InputNumber min={1} max={32768}/></Form.Item>
-     <Form.Item label="输出限制参数" name="tokenParameter" rules={required}><Select options={[{value:"max_tokens",label:"max_tokens"},{value:"max_completion_tokens",label:"max_completion_tokens"}]}/></Form.Item>
+     <Form.Item label="输出限制参数" name="tokenParameter" rules={required}><Select options={[{value:"max_tokens",label:"max_tokens",disabled:aliyunText},{value:"max_completion_tokens",label:"max_completion_tokens",disabled:deepseekText}]}/></Form.Item>
      <Space wrap><Form.Item label="输入元 / 百万Token" name="inputPrice" rules={required}><Input inputMode="decimal"/></Form.Item><Form.Item label="输出元 / 百万Token" name="outputPrice" rules={required}><Input inputMode="decimal"/></Form.Item><Form.Item label="生图元 / 张" name="imagePrice" rules={required}><Input inputMode="decimal"/></Form.Item></Space>
      <div hidden={capability!=="image"}><Form.Item label="图片尺寸" name="imageSize" rules={required}><Select options={["1024x1024","1024x1536","1536x1024"].map(value=>({value,label:value}))}/></Form.Item><Form.Item label="图片质量" name="imageQuality" rules={required}><Select options={["auto","low","medium","high"].map(value=>({value,label:value}))}/></Form.Item><Form.Item name="imageBase64Format" valuePropName="checked"><Checkbox>兼容接口要求显式 response_format=b64_json</Checkbox></Form.Item></div>
     </>}

@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import type { AiCenterCatalog } from '@aij/contracts';
 import { parseSecretRef } from '../../secret-center/secret-ref';
+import { AI_VENDOR_BASES, aiTextProfile, validateAiVendorModel } from './ai-vendor-profiles';
 export const AI_CENTER_CONFIG_KEY = 'ai.center.catalog';
 export const EMPTY_AI_CATALOG: AiCenterCatalog = { providers: [], models: [], skills: [], agents: [], monthlyBudgetNanos: '10000000000', workspaceMonthlyBudgetNanos: '1000000000' };
 const code = /^[a-z][a-z0-9-]{1,62}$/;
@@ -36,7 +37,7 @@ const list = (v: unknown, keys: string[]) => {
 };
 /** URLs must match a server-owned exact HTTPS base URL, never a user-controlled endpoint. */
 export function approvedAiBaseUrl(raw: string, extra: readonly string[] = []) {
-    const allow = ['https://api.openai.com/v1', 'https://api.deepseek.com/v1', ...extra];
+    const allow = [...Object.values(AI_VENDOR_BASES), ...extra];
     let u: URL;
     try {
         u = new URL(raw);
@@ -57,16 +58,13 @@ export function validateAiCatalog(value: unknown, approvedBases: readonly string
         reject();
     const providers = list(c.providers, ['code', 'name', 'vendor', 'baseUrl', 'credentialRef', 'enabled', 'liveEnabled', 'revision']);
     for (const p of providers) {
-        if (!['openai', 'deepseek', 'compatible'].includes(p.vendor as string))
+        if (!['openai', 'deepseek', 'aliyun', 'compatible'].includes(p.vendor as string))
             reject();
         string(p.baseUrl, 300);
         approvedAiBaseUrl(p.baseUrl as string, approvedBases);
         parseSecretRef(p.credentialRef as string);
         bool(p.liveEnabled);
-        if (p.vendor === 'openai' && p.baseUrl !== 'https://api.openai.com/v1')
-            reject();
-        if (p.vendor === 'deepseek' && p.baseUrl !== 'https://api.deepseek.com/v1')
-            reject();
+        aiTextProfile(p as unknown as AiCenterCatalog['providers'][number]);
     }
     const models = list(c.models, ['code', 'name', 'providerCode', 'upstreamModel', 'capability', 'enabled', 'contextTokens', 'maxOutputTokens', 'tokenParameter', 'inputNanosPerMillion', 'outputNanosPerMillion', 'imageNanos', 'imageSize', 'imageQuality', 'imageBase64Format', 'revision']);
     for (const m of models) {
@@ -87,8 +85,7 @@ export function validateAiCatalog(value: unknown, approvedBases: readonly string
         if (!['1024x1024', '1024x1536', '1536x1024'].includes(m.imageSize as string) || !['auto', 'low', 'medium', 'high'].includes(m.imageQuality as string))
             reject();
         bool(m.imageBase64Format);
-        if (m.capability === 'image' && (p.vendor === 'deepseek' || new URL(p.baseUrl as string).hostname === 'api.deepseek.com'))
-            reject();
+        validateAiVendorModel(p as unknown as AiCenterCatalog['providers'][number], m as unknown as AiCenterCatalog['models'][number]);
     }
     const skills = list(c.skills, ['code', 'name', 'instructions', 'enabled', 'revision']);
     for (const s of skills)

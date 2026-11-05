@@ -1,3 +1,5 @@
+> W04 technical exit: AF148/149/150/151 CODE_VERIFIED and local card commits, OWNER_CHECK_PENDING. Vendor text protocol and admin UI verified synthetically; actual vendor acceptance pending. Full40 incomplete, next wave continues.
+
 > W04 AF149 CODE_VERIFIED with real admitted-response-loss browser recovery and local commit. AF150 stopped vendor-text candidate awaits formal gates; AF151 already verified. Full40 incomplete/owner PENDING.
 
 > W04 AF151 CODE_VERIFIED: immutable read routing/nonlocal-delete refusal, real HTTP/DB/FS regression and local commit. AF149/150 stopped candidates await root gates. Owner PENDING/full40 incomplete.

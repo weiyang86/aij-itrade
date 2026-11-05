@@ -11783,13 +11783,30 @@
     {
       "formalTaskId": "AF-150",
       "title": "支持DeepSeek与阿里云的文本模型连接",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_6e2843755a1b",
       "integrationTaskId": "task_bb2bf1841ea9",
       "hoursLimit": 4,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-150.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-150.md",
+      "candidateStopped": true,
+      "candidateCommit": "eca33fe1b74d1c0af438cb335a28a2a9eb63df83",
+      "dispatchId": "ctx_4f83bf1b53fe",
+      "writer": "root after msg_7b8389814ae2 explicit stopped handoff",
+      "report": ".artifacts/verification/AF-150/run-gcNILC/report.json",
+      "execution": "docs/execution/AF-150.md",
+      "browserObservation": ".artifacts/auto-ai-program-20261105/AF-150/browser-observations.json",
+      "effectiveEngineeringHoursEstimated": 1.2,
+      "tests": {
+        "actualSource": 22,
+        "targetProtection": 66,
+        "realVendorNodes": 7,
+        "oldConfigurationNodes": 1,
+        "oldRunNodes": 11,
+        "oldDeliveryNodes": 1
+      },
+      "localCommitLocator": "containing commit of docs/execution/AF-150.md"
     },
     {
       "formalTaskId": "AF-151",
@@ -13259,7 +13276,7 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W03_OWNER_PENDING_W04_REGISTERED",
+    "status": "W04_OWNER_CHECK_PENDING",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,

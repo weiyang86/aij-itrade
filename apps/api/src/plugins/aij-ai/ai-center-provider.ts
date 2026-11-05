@@ -4,6 +4,7 @@ import type { AiCenterAgent, AiCenterModel, AiCenterProvider, AiCenterSkill } fr
 import { approvedAiBaseUrl } from './ai-center-policy';
 import { redactAiExternalText } from './deepseek-provider';
 import type { AiProviderUsage } from './ai-provider';
+import { aiVendorTextFields, validateAiVendorModel } from './ai-vendor-profiles';
 export type AiAgentSnapshot = {
     provider: AiCenterProvider;
     model: AiCenterModel;
@@ -28,7 +29,11 @@ export class AiCenterProviderService {
     constructor(private readonly config: ConfigService, private readonly transport: AiCenterHttpTransport) { }
     assertLive(s: AiAgentSnapshot, approvedBases: readonly string[]) {
         approvedAiBaseUrl(s.provider.baseUrl, approvedBases);
-        if (this.config.get<string>('AI_CENTER_LIVE_ENABLED') !== 'true' || !s.provider.liveEnabled)
+        validateAiVendorModel(s.provider, s.model);
+        this.assertEnabled(s);
+    }
+    private assertEnabled(s: AiAgentSnapshot) {
+        if (this.config.get<string>('AI_CENTER_LIVE_ENABLED') !== 'true' || !s.provider.liveEnabled || !s.provider.enabled || !s.model.enabled || !s.agent.enabled || !s.agent.published)
             throw new ServiceUnavailableException('AI live calls are disabled');
         if ((s.provider.vendor === 'deepseek' || new URL(s.provider.baseUrl).hostname === 'api.deepseek.com') && (this.config.get<string>('AI_DEEPSEEK_UPSTREAM_CONFIRMED') !== 'true' || this.config.get<string>('AI_DEEPSEEK_LIVE_ENABLED') !== 'true' || this.config.get<string>('AI_DEEPSEEK_DATA_CLASS') !== 'synthetic-or-deidentified'))
             throw new ServiceUnavailableException('DeepSeek upstream confirmation is required');
@@ -38,8 +43,11 @@ export class AiCenterProviderService {
             throw new ServiceUnavailableException('AI image storage is unavailable');
     }
     async invoke(s: AiAgentSnapshot, input: Record<string, string>, credential: string, signal: AbortSignal) {
+        const profile = validateAiVendorModel(s.provider, s.model);
+        this.assertEnabled(s);
+        signal.throwIfAborted();
         const messages = compileAgent(s, input), image = s.model.capability === 'image';
-        const body = image ? { model: s.model.upstreamModel, prompt: messages.map(m => m.content).join('\n\n'), n: 1, size: s.model.imageSize, quality: s.model.imageQuality, ...(s.model.imageBase64Format ? { response_format: 'b64_json' } : { output_format: 'png' }) } : { model: s.model.upstreamModel, messages, [s.model.tokenParameter]: s.model.maxOutputTokens, stream: false };
+        const body = image ? { model: s.model.upstreamModel, prompt: messages.map(m => m.content).join('\n\n'), n: 1, size: s.model.imageSize, quality: s.model.imageQuality, ...(s.model.imageBase64Format ? { response_format: 'b64_json' } : { output_format: 'png' }) } : { model: s.model.upstreamModel, messages, [s.model.tokenParameter]: s.model.maxOutputTokens, stream: false, ...aiVendorTextFields(s.provider, s.model, s.agent.outputFormat) };
         const response = await this.transport.request(s.provider.baseUrl + (image ? '/images/generations' : '/chat/completions'), { method: 'POST', redirect: 'error', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + credential }, body: JSON.stringify(body), signal });
         if (!response.ok || response.redirected || !response.headers.get('content-type')?.includes('application/json')) {
             await response.body?.cancel();
@@ -66,6 +74,8 @@ export class AiCenterProviderService {
             throw e;
         }
         const data = JSON.parse(new TextDecoder('utf8', { fatal: true }).decode(Buffer.concat(parts)));
+        if (!data || typeof data !== 'object' || Array.isArray(data) || data.error || (profile && data.model !== s.model.upstreamModel))
+            throw new Error('AI_RESPONSE_INVALID');
         if (image) {
             if (!Array.isArray(data.data) || data.data.length !== 1 || typeof data.data[0]?.b64_json !== 'string')
                 throw new Error('AI_IMAGE_INVALID');
@@ -78,7 +88,7 @@ export class AiCenterProviderService {
             return { output: { imageCount: 1 }, bytes, usage: { ...this.usage(data.usage, true), imageCount: 1 }, imageCount: 1 };
         }
         const choice = data.choices?.[0];
-        if (!Array.isArray(data.choices) || data.choices.length !== 1 || choice.finish_reason !== 'stop' || choice.message?.tool_calls || typeof choice.message?.content !== 'string' || !choice.message.content.trim() || Buffer.byteLength(choice.message.content) > 64000)
+        if (!Array.isArray(data.choices) || data.choices.length !== 1 || choice?.finish_reason !== 'stop' || choice.message?.tool_calls || choice.message?.function_call || choice.message?.refusal || (choice.message?.role !== undefined && choice.message.role !== 'assistant') || typeof choice.message?.content !== 'string' || !choice.message.content.trim() || Buffer.byteLength(choice.message.content) > 64000)
             throw new Error('AI_TEXT_INVALID');
         let output: unknown = redactAiExternalText(choice.message.content);
         if (s.agent.outputFormat === 'json') {
@@ -87,22 +97,31 @@ export class AiCenterProviderService {
                 throw new Error('AI_OUTPUT_SCHEMA_INVALID');
             output = Object.fromEntries(Object.entries(output).map(([k, v]) => [k, redactAiExternalText(v as string)]));
         }
-        const usage = this.usage(data.usage, false);
+        const usage = this.usage(data.usage, false, !!profile);
         if (usage.promptTokens! > s.model.contextTokens || usage.completionTokens! > s.model.maxOutputTokens)
             throw new Error('AI_USAGE_EXCEEDS_BOUNDS');
         return { output, usage, imageCount: 0 };
     }
-    private usage(raw: unknown, optional: boolean): AiProviderUsage {
+    private usage(raw: unknown, optional: boolean, firstParty = false): AiProviderUsage {
         if (raw === undefined && optional)
             return {};
-        if (!raw || typeof raw !== 'object')
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw))
             throw new Error('AI_USAGE_MISSING');
         const u = raw as Record<string, unknown>;
+        if (firstParty && ![u.prompt_tokens, u.completion_tokens, u.total_tokens].every(v => Number.isSafeInteger(v) && (v as number) >= 0))
+            throw new Error('AI_USAGE_INVALID');
         const input = u.prompt_tokens ?? u.input_tokens, output = u.completion_tokens ?? u.output_tokens;
         if (![input, output].every(v => Number.isSafeInteger(v) && (v as number) >= 0 && (v as number) <= 2147483647))
             throw new Error('AI_USAGE_INVALID');
-        const cached = (u.prompt_tokens_details as Record<string, unknown> | undefined)?.cached_tokens ?? u.prompt_cache_hit_tokens ?? 0;
+        const details = u.prompt_tokens_details;
+        if (details != null && (typeof details !== 'object' || Array.isArray(details)))
+            throw new Error('AI_USAGE_INVALID');
+        const cached = (details as Record<string, unknown> | undefined)?.cached_tokens ?? u.prompt_cache_hit_tokens ?? 0;
         if (!Number.isSafeInteger(cached) || (cached as number) < 0 || (cached as number) > (input as number))
+            throw new Error('AI_USAGE_INVALID');
+        if ((u.total_tokens !== undefined && u.total_tokens !== (input as number) + (output as number)) ||
+            (u.prompt_cache_hit_tokens !== undefined && u.prompt_cache_hit_tokens !== cached) ||
+            (u.prompt_cache_miss_tokens !== undefined && (!Number.isSafeInteger(u.prompt_cache_miss_tokens) || u.prompt_cache_miss_tokens !== (input as number) - (cached as number))))
             throw new Error('AI_USAGE_INVALID');
         return { promptTokens: input as number, completionTokens: output as number, cachedTokens: cached as number };
     }

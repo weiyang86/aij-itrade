@@ -7,3 +7,5 @@ Latest verified origin/dev 94b0236f775fa40a07944c5e0545ac6ce0e123f3, verified ro
 AF149 does not clear unknown from404 or expired metadata. AF150 TEXT protocol only, no silent regional fallback or guessed live pricing. AF151 read routing/default local and nonlocal-delete denial only; cloud upload/profile administration/unknown persistence/vendor acceptance remain later cards. Current production is not automatically switched.
 
 Current owner authorization permits continuous later waves; historical acceptance/failed evidence unchanged, no automatic push/remote PR/main/deploy/public release. Actual source/runtime Task/Dispatch/start SHA/bootstrap SHAs recorded by Workers; root accepts only explicit stopped candidates and completes I nodes after formal gates+local commits.
+
+Technical exit 2026-11-05: all four cards CODE_VERIFIED; reports AF148 run-MnxjqM, AF149 run-PtfoNo, AF150 run-gcNILC, AF151 run-VLEVYM. Owner PENDING. No real vendor acceptance/push/main/deploy; continuous next wave remains authorized.

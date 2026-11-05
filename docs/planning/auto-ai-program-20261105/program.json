@@ -413,7 +413,14 @@
       "id": "REQ-011",
       "phase": "M2",
       "acceptanceId": "AC-011",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "verifiedSlices": [
+        {
+          "card": "AF-150",
+          "scope": "DeepSeek/Ali mainland nonstream text/JSON profile with real synthetic HTTP/Job/budget/browser; full models/multimodal and real-vendor acceptance pending",
+          "report": ".artifacts/verification/AF-150/run-gcNILC/report.json"
+        }
+      ]
     },
     {
       "id": "REQ-012",
@@ -957,7 +964,10 @@
           "sourceBootstrapFrom": "d23d096bbbe3a424608e800099642b57e4817725",
           "spec": "docs/planning/auto-ai-program-20261105/AF-150.md",
           "candidateTaskId": "task_6e2843755a1b",
-          "integrationTaskId": "task_bb2bf1841ea9"
+          "integrationTaskId": "task_bb2bf1841ea9",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "eca33fe1b74d1c0af438cb335a28a2a9eb63df83",
+          "report": ".artifacts/verification/AF-150/run-gcNILC/report.json"
         },
         {
           "id": "AF-151",
@@ -1036,7 +1046,7 @@
           "report": ".artifacts/verification/AF-151/run-VLEVYM/report.json"
         }
       ],
-      "status": "REGISTERED",
+      "status": "OWNER_CHECK_PENDING",
       "governanceStatus": "CODE_VERIFIED",
       "governanceReport": ".artifacts/verification/AF-148/run-MnxjqM/report.json"
     }

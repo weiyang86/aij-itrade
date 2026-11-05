@@ -3,14 +3,14 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const task = process.argv[2] ?? "AF-035";
-if (process.argv.length > 3 || !["AF-035", "AF-036", "AF-037", "AF-038", "AF-043", "AF-048", "AF-061", "AF-062", "AF-064", "AF-065", "AF-066", "AF-086", "AF-087", "AF-088", "AF-090", "AF-095", "AF-096", "AF-101", "AF-106", "AF-119", "AF-120", "AF-124", "AF-141", "AF-142", "AF-146", "AF-149"].includes(task)) {
+if (process.argv.length > 3 || !["AF-035", "AF-036", "AF-037", "AF-038", "AF-043", "AF-048", "AF-061", "AF-062", "AF-064", "AF-065", "AF-066", "AF-086", "AF-087", "AF-088", "AF-090", "AF-095", "AF-096", "AF-101", "AF-106", "AF-119", "AF-120", "AF-124", "AF-141", "AF-142", "AF-146", "AF-149", "AF-150"].includes(task)) {
   process.stderr.write("Usage: web-build-isolated.mjs [AF-035|AF-036|AF-037|AF-038|AF-043|AF-048|AF-061|AF-062|AF-064|AF-065|AF-066|AF-086|AF-087|AF-088|AF-090|AF-095|AF-096|AF-101|AF-106]\n");
   process.exit(2);
 }
 const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => /^(PATH|HOME|TMPDIR|TMP|TEMP|SystemRoot|WINDIR|CI|LANG|LC_ALL|TZ)$/i.test(key)));
 environment.AIJ_NEXT_DIST_DIR = ".next-" + task.toLowerCase().replaceAll("-", "");
 environment.NEXT_TELEMETRY_DISABLED = "1";
-if (["AF-090", "AF-124", "AF-141", "AF-142", "AF-146", "AF-149"].includes(task)) {
+if (["AF-090", "AF-124", "AF-141", "AF-142", "AF-146", "AF-149", "AF-150"].includes(task)) {
   environment.APP_ENV = "test";
   environment.RUNTIME_PROFILE = "host";
   environment.PROJECT_ID = "aij-foundation";
