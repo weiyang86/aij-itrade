@@ -12309,13 +12309,28 @@
     {
       "formalTaskId": "AF-171",
       "title": "实现受限知识网页抓取适配器",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_9a05d8b342ec",
       "integrationTaskId": "task_57147e888d52",
       "hoursLimit": 3,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-171.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-171.md",
+      "candidateStopped": true,
+      "candidateCommit": "36d029f41dffbb477af5210e7adf76f8548e1ad4",
+      "bootstrapCommit": null,
+      "dispatchId": "ctx_1314b1c8328e",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W09-AF171",
+      "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "writer": "root after msg_fc04b5ded9bc explicit STOP ALL WRITING",
+      "report": ".artifacts/verification/AF-171/run-FwNVAo/report.json",
+      "execution": "docs/execution/AF-171.md",
+      "effectiveEngineeringHoursEstimated": 1.0,
+      "tests": {
+        "source": 12,
+        "compiledAndOwnedProtocol": 19
+      },
+      "localCommitLocator": "containing commit of docs/execution/AF-171.md"
     }
   ],
   "nextCardCandidate": null,
@@ -13756,7 +13771,7 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W09_READY_FOR_DISPATCH_W08_OWNER_PENDING",
+    "status": "W09_IMPLEMENTING_OWNER_PENDING",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,

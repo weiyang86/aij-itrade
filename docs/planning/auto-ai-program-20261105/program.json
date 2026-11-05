@@ -472,6 +472,11 @@
           "card": "AF-146",
           "scope": "Bounded CSV knowledge import through existing authorization/audit owner; other formats and retrieval upgrade pending",
           "report": ".artifacts/verification/AF-146/run-AISxB7/report.json"
+        },
+        {
+          "card": "AF-171",
+          "scope": "Actual restricted DNS-pinned HTTPS knowledge reader, bounded text bytes/redirect/cache/cancel with compiled owned DNS/socket/TLS proof; no URL import API/knowledge publication or default public-network-success claim",
+          "report": ".artifacts/verification/AF-171/run-FwNVAo/report.json"
         }
       ]
     },
@@ -490,6 +495,11 @@
           "card": "AF-146",
           "scope": "Bounded CSV knowledge import through existing authorization/audit owner; other formats and retrieval upgrade pending",
           "report": ".artifacts/verification/AF-146/run-AISxB7/report.json"
+        },
+        {
+          "card": "AF-171",
+          "scope": "Actual restricted DNS-pinned HTTPS knowledge reader, bounded text bytes/redirect/cache/cancel with compiled owned DNS/socket/TLS proof; no URL import API/knowledge publication or default public-network-success claim",
+          "report": ".artifacts/verification/AF-171/run-FwNVAo/report.json"
         }
       ]
     },
@@ -693,6 +703,11 @@
           "card": "AF-167",
           "scope": "Explicit current owned Agent-granted personal memory in existing TEXT/JSON runtime, RAM-only body/opaque durable refs, exact revocation and after-IO checks, real PG expiry/nonce/erasure/concurrency; no automatic capture/orgsharing/new ledger",
           "report": ".artifacts/verification/AF-167/run-WMScB5/report.json"
+        },
+        {
+          "card": "AF-171",
+          "scope": "Actual restricted DNS-pinned HTTPS knowledge reader, bounded text bytes/redirect/cache/cancel with compiled owned DNS/socket/TLS proof; no URL import API/knowledge publication or default public-network-success claim",
+          "report": ".artifacts/verification/AF-171/run-FwNVAo/report.json"
         }
       ]
     },
@@ -2763,10 +2778,17 @@
           "bootstrap": [],
           "spec": "docs/planning/auto-ai-program-20261105/AF-171.md",
           "candidateTaskId": "task_9a05d8b342ec",
-          "integrationTaskId": "task_57147e888d52"
+          "integrationTaskId": "task_57147e888d52",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "36d029f41dffbb477af5210e7adf76f8548e1ad4",
+          "bootstrapCommit": null,
+          "dispatchId": "ctx_1314b1c8328e",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W09-AF171",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "report": ".artifacts/verification/AF-171/run-FwNVAo/report.json"
         }
       ],
-      "status": "READY_FOR_DISPATCH"
+      "status": "IN_PROGRESS"
     }
   ]
 }
