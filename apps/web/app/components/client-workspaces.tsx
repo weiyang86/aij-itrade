@@ -58,6 +58,7 @@ function AuthFrame({ children }: { children: React.ReactNode }) {
 export function ClientLogin() {
   const router = useRouter();
   const [form] = Form.useForm();
+  const [identityType, setIdentityType] = useState<"email" | "username">("email");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -81,13 +82,13 @@ export function ClientLogin() {
     } catch (failure) { setError(clientRequestMessage(failure)); }
     finally { setBusy(false); }
   }
-  async function login(values: { email: string; password: string }) {
+  async function login(values: { identity: string; password: string }) {
     setBusy(true); setError("");
     try {
-      const client = await clientApi("/client/auth/login", { method: "POST", body: JSON.stringify(values) }) as ClientPrincipal;
+      const client = await clientApi("/client/auth/login", { method: "POST", body: JSON.stringify({ [identityType]: values.identity.trim(), password: values.password }) }) as ClientPrincipal;
       form.resetFields(["password"]); setPrincipal(client); setNotice(""); router.replace("/client/workspaces");
     } catch (failure) {
-      setError(failure instanceof ClientRequestFailure && failure.status === 401 ? "邮箱或密码不正确，请重新输入。" : clientRequestMessage(failure));
+      setError(failure instanceof ClientRequestFailure && failure.status === 401 ? "用户名、邮箱或密码不正确，请重新输入。" : clientRequestMessage(failure));
     } finally { setBusy(false); }
   }
   return <AuthFrame><div className="auth-card">
@@ -103,7 +104,12 @@ export function ClientLogin() {
       {error && <Alert role="alert" className="auth-alert" type="error" showIcon title={error} />}
       {notice && <Alert className="auth-alert" type="success" showIcon title={notice} />}
       <Form form={form} name="client-login" layout="vertical" onFinish={login} requiredMark={false} autoComplete="on">
-        <Form.Item label="邮箱" name="email" rules={[{ required: true, message: "请输入邮箱" }, { type: "email", message: "请输入有效邮箱" }]}><Input autoComplete="username" autoFocus maxLength={254} disabled={busy} /></Form.Item>
+        <Form.Item label="登录方式"><Select aria-label="登录方式" value={identityType} disabled={busy} options={[{ value: "email", label: "邮箱登录" }, { value: "username", label: "用户名登录" }]}
+          onChange={value => { setIdentityType(value); form.resetFields(["identity", "password"]); setError(""); }} /></Form.Item>
+        <Form.Item key={identityType} label={identityType === "email" ? "邮箱" : "用户名"} name="identity" rules={identityType === "email"
+          ? [{ required: true, whitespace: true, message: "请输入邮箱" }, { type: "email", transform: (value: string) => value.trim(), message: "请输入有效邮箱" }]
+          : [{ required: true, whitespace: true, message: "请输入用户名" }]}><Input type={identityType === "email" ? "email" : "text"} autoComplete="username" autoFocus maxLength={254} disabled={busy} /></Form.Item>
+        {identityType === "username" && <p className="auth-help">用户名不区分大小写，首尾空格会忽略。请使用已有用户名；注册仍使用邮箱。</p>}
         <Form.Item label="密码" name="password" rules={[{ required: true, message: "请输入密码" }]}><Input.Password autoComplete="current-password" maxLength={72} disabled={busy} /></Form.Item>
         <Button type="primary" htmlType="submit" block loading={busy}>登录</Button>
       </Form>

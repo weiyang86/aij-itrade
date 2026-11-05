@@ -14,6 +14,7 @@ import { ClientAuthNotificationAdapter } from "./client-auth-notification.adapte
 const safeMember = { id: true, email: true, nickname: true } as const;
 type LoginContext = { ip: string; userAgent: string; correlationId?: string };
 type RateKey = { scope: string; keyHash: string; limit: number };
+type LoginMember = Pick<Prisma.MemberUserGetPayload<Record<string, never>>, "id" | "email" | "nickname" | "passwordHash" | "tokenVersion" | "status" | "deletedAt">;
 @Injectable()
 export class ClientAuthService {
   private readonly dummyHash = bcrypt.hash(randomBytes(32).toString("hex"), 12);
@@ -53,8 +54,8 @@ export class ClientAuthService {
       return true;
     });
   }
-  private reserveLogin(email: string, ip: string) {
-    return this.reserveKeys([{ scope: "login_identity", keyHash: this.hash("login_identity", email), limit: 5 }, { scope: "login_ip", keyHash: this.hash("login_ip", ip), limit: 30 }]);
+  private reserveLogin(identity: string, ip: string) {
+    return this.reserveKeys([{ scope: "login_identity", keyHash: this.hash("login_identity", identity), limit: 5 }, { scope: "login_ip", keyHash: this.hash("login_ip", ip), limit: 30 }]);
   }
   private passwordChangeKeys(memberId: string, ip: string): RateKey[] {
     return [{ scope: "password_change_identity", keyHash: this.hash("password_change_identity", memberId), limit: 5 }, { scope: "password_change_ip", keyHash: this.hash("password_change_ip", ip), limit: 30 }];
@@ -327,14 +328,34 @@ export class ClientAuthService {
   }
 
   async login(dto: ClientLoginDto, context: LoginContext) {
+    // Keep direct service callers on the same exclusive-identity boundary as the DTO.
+    const useEmail = dto.email !== undefined, rawIdentity = useEmail ? dto.email : dto.username;
+    if (useEmail === (dto.username !== undefined) || typeof rawIdentity !== "string" || !rawIdentity.trim() || rawIdentity.trim().length > 254) {
+      throw new BadRequestException("Invalid request");
+    }
+    const identity = rawIdentity.trim().toLowerCase();
     if (Buffer.byteLength(dto.password, "utf8") > 72) throw new BadRequestException("Invalid request");
     await this.ensureDatabase();
     try {
-      if (!(await this.reserveLogin(dto.email, context.ip))) {
+      if (!(await this.reserveLogin(identity, context.ip))) {
         await this.prisma.$transaction(tx => this.audit(tx, "login_rate_limited", undefined, context.correlationId));
         throw new HttpException("Too many login attempts", 429);
       }
-      const member = await this.prisma.memberUser.findFirst({ where: { email: { equals: dto.email, mode: "insensitive" }, status: "active", deletedAt: null }, select: { ...safeMember, passwordHash: true, tokenVersion: true } });
+      // Prisma insensitive equals uses ILIKE in this connector. Identity values
+      // are literals, including %, _ and backslash; only these static SQL columns vary.
+      // Keep inactive/deleted variants in the bounded ambiguity check.
+      const column = useEmail ? Prisma.sql`email` : Prisma.sql`username`;
+      const matches = await this.prisma.$queryRaw<LoginMember[]>(Prisma.sql`
+        SELECT id, email, nickname, password_hash AS "passwordHash", token_version AS "tokenVersion", status, deleted_at AS "deletedAt"
+        FROM public.member_user WHERE lower(${column}) = lower(${identity}) LIMIT 2`);
+      const candidate = matches.length === 1 ? matches[0] : undefined;
+      // The existing identity/IP buckets protect unknown identities. This extra
+      // member bucket shares the same five-attempt window across email and username.
+      if (candidate && !(await this.reserveKeys([{ scope: "login_account", keyHash: this.hash("login_account", candidate.id), limit: 5 }]))) {
+        await this.prisma.$transaction(tx => this.audit(tx, "login_rate_limited", undefined, context.correlationId));
+        throw new HttpException("Too many login attempts", 429);
+      }
+      const member = candidate?.status === "active" && !candidate.deletedAt ? candidate : undefined;
       if (!member?.passwordHash || !(await bcrypt.compare(dto.password, member.passwordHash || await this.dummyHash))) {
         // Always run a comparison for identities without a usable password.
         if (!member?.passwordHash) await bcrypt.compare(dto.password, await this.dummyHash);
@@ -351,7 +372,10 @@ export class ClientAuthService {
         const token = await this.jwt.signAsync({ sub: member.id, tokenKind: "client", projectId: this.config.getOrThrow("projectId"), environment: this.config.getOrThrow("environment"),
           tokenVersion: member.tokenVersion, sessionId: session.id }, { jwtid: randomUUID() });
         await this.audit(tx, "login", member.id, context.correlationId);
-        await tx.clientAuthRateBucket.updateMany({ where: { scope: "login_identity", keyHash: this.hash("login_identity", dto.email) }, data: { attemptCount: 0, blockedUntil: null, windowStartedAt: now } });
+        await tx.clientAuthRateBucket.updateMany({ where: { OR: [
+          { scope: "login_identity", keyHash: this.hash("login_identity", identity) },
+          { scope: "login_account", keyHash: this.hash("login_account", member.id) }
+        ] }, data: { attemptCount: 0, blockedUntil: null, windowStartedAt: now } });
         return { token, member: { id: member.id, email: member.email, nickname: member.nickname } };
       });
     } catch (error) {
@@ -398,6 +422,9 @@ export class ClientAuthService {
     await this.ensureDatabase();
     try {
       return await this.prisma.$transaction(async tx => {
+        // Serialize with login's member UPDATE before taking the session snapshot.
+        // A login already issuing a session commits before this namespace revocation.
+        await tx.$queryRaw`SELECT id FROM public.member_user WHERE id=${memberId} FOR UPDATE`;
         const now = new Date();
         const result = await tx.clientAuthSession.updateMany({ where: { memberId, namespace: this.config.getOrThrow("namespace"), status: "active", revokedAt: null, deletedAt: null },
           data: { status: "revoked", revokedAt: now, revokeReason: "client_logout_all" } });

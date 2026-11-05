@@ -1,10 +1,22 @@
 import { Transform } from "class-transformer";
-import { IsBoolean, IsEmail, IsIn, IsString, Length, Matches, MaxLength } from "class-validator";
+import { IsBoolean, IsEmail, IsIn, IsString, Length, Matches, MaxLength, ValidateBy, ValidateIf } from "class-validator";
 
-// Source ClientLoginDto only; no registration/reset/consent endpoints in AF-025-A.
+// Login accepts exactly one identity. Input edges are trimmed and case is ignored;
+// no Unicode compatibility folding or username-as-email inference is performed.
 export class ClientLoginDto {
   @Transform(({ value }: { value: unknown }) => typeof value === "string" ? value.trim().toLowerCase() : value)
-  @IsEmail() @MaxLength(254) email!: string;
+  @ValidateIf((dto: ClientLoginDto) => dto.email !== undefined || dto.username === undefined)
+  @IsEmail() @MaxLength(254) email?: string;
+  @Transform(({ value }: { value: unknown }) => typeof value === "string" ? value.trim().toLowerCase() : value)
+  @ValidateIf((dto: ClientLoginDto) => dto.username !== undefined || dto.email === undefined)
+  @IsString() @Length(1, 254) username?: string;
+  @ValidateBy({ name: "exclusiveLoginIdentity", validator: {
+    validate: (_value, args) => {
+      const dto = args?.object as ClientLoginDto;
+      return (dto.email !== undefined) !== (dto.username !== undefined);
+    },
+    defaultMessage: () => "Exactly one of email or username is required"
+  } })
   @IsString() @Length(1, 72) password!: string;
 }
 

@@ -317,7 +317,14 @@
       "id": "REQ-005",
       "phase": "M1",
       "acceptanceId": "AC-005",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "verifiedSlices": [
+        {
+          "card": "AF-141",
+          "scope": "已有用户名/邮箱登录、精确身份及当前namespace注销并发",
+          "report": ".artifacts/verification/AF-141/run-SXyCj3/report.json"
+        }
+      ]
     },
     {
       "id": "REQ-006",
@@ -589,7 +596,7 @@
         {
           "id": "AF-141",
           "title": "支持客户端用户名密码登录并保留邮箱兼容",
-          "hours": 3,
+          "hours": 4,
           "requirements": [
             "REQ-005"
           ],
@@ -598,12 +605,20 @@
             "apps/api/src/client-auth/client-auth.service.ts",
             "apps/web/app/components/client-workspaces.tsx",
             "scripts/verification/client-username-login.test.mjs",
-            "docs/execution/AF-141-candidate.md"
+            "docs/execution/AF-141-candidate.md",
+            "scripts/verification/client-username-login-live.test.mjs",
+            "docs/execution/AF-141-live-candidate.md",
+            "docs/execution/AF-141-review-fix-candidate.md"
           ],
           "scopeBaseVerifiedEqual": true,
           "spec": "docs/planning/auto-ai-program-20261105/AF-141.md",
           "candidateTaskId": "task_09c06030a1f8",
-          "integrationTaskId": "task_1b295fa771b6"
+          "integrationTaskId": "task_1b295fa771b6",
+          "status": "CODE_VERIFIED",
+          "revisionTaskId": "task_375b0c529964",
+          "revisionDispatchId": "ctx_6cb2bebc413d",
+          "report": ".artifacts/verification/AF-141/run-SXyCj3/report.json",
+          "candidateCommit": "d7fdadd51a0ee5bbf544f8152fd51d2d79fbdc8d"
         },
         {
           "id": "AF-142",

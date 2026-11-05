@@ -11,8 +11,11 @@ export async function createRemainingClientFixture(task, options = {}) {
   assert.equal((await migrate({mode:'test',action:'status',acceptanceId:lease.id})).exitCode,0);
   const fixture=await prepareClientFixture(lease.id,task,options);
   const secrets=JSON.parse(await readFile(fixture.accounts[0].initialPasswordFile,'utf8'));
+  // Resolve the allowlisted environment before clearing the caller's PATH/HOME.
+  // clientEnvironment also checks owned key files through a git subprocess.
+  const applicationEnvironment=clientEnvironment(lease.id,task);
   const previous={...process.env};for(const key of Object.keys(process.env))delete process.env[key];
-  Object.assign(process.env,clientEnvironment(lease.id,task),{ASYNC_RUNTIME_ENABLED:'false',ENABLED_PLUGINS:'aij-ai',AIJ_TEST_AI_PROVIDER_MODE:'offline-knowledge',...(options.storageEnabled?{STORAGE_ENABLED:'true'}:{})});
+  Object.assign(process.env,applicationEnvironment,{ASYNC_RUNTIME_ENABLED:'false',ENABLED_PLUGINS:'aij-ai',AIJ_TEST_AI_PROVIDER_MODE:'offline-knowledge',...(options.storageEnabled?{STORAGE_ENABLED:'true'}:{})});
   const {createApplication}=require('../../apps/api/dist/bootstrap.js');
   const {PrismaService}=require('../../apps/api/dist/prisma/prisma.service.js');
   const app=await createApplication();await app.listen(0,'127.0.0.1');

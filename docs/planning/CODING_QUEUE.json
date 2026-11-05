@@ -11554,13 +11554,33 @@
     {
       "formalTaskId": "AF-141",
       "title": "支持客户端用户名密码登录并保留邮箱兼容",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_09c06030a1f8",
       "integrationTaskId": "task_1b295fa771b6",
-      "hoursLimit": 3,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-141.md"
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-141.md",
+      "harnessTaskId": "task_bb1f948d6e8b",
+      "harnessDispatchId": "ctx_3ec0d81725b7",
+      "revisionTaskId": "task_375b0c529964",
+      "revisionDispatchId": "ctx_6cb2bebc413d",
+      "candidateStopped": true,
+      "candidateCommit": "d7fdadd51a0ee5bbf544f8152fd51d2d79fbdc8d",
+      "writer": "main coordinator after msg_0ff0cf1f6dd1 stop handoff",
+      "reviewFinding": "literal-insensitive matching defect confirmed by root PostgreSQL probe; revoke-all transaction boundary to validate",
+      "execution": "docs/execution/AF-141.md",
+      "report": ".artifacts/verification/AF-141/run-SXyCj3/report.json",
+      "tests": {
+        "sourceNodes": 53,
+        "sourceLeafCases": 39,
+        "targetProtection": 66,
+        "realHttpNodes": 17,
+        "realHttpCases": 16
+      },
+      "browserObservation": ".artifacts/auto-ai-program-20261105/AF-141/browser-observations.json",
+      "localCommitLocator": "containing commit of docs/execution/AF-141.md",
+      "effectiveEngineeringHoursEstimated": 3.4
     },
     {
       "formalTaskId": "AF-142",
