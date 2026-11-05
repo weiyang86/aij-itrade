@@ -346,6 +346,11 @@
           "card": "AF-162",
           "scope": "Private Agent configuration page, actual model/ordered Skill version selections, history/CAS/catalog reselect/readonly/scope and production desktop/mobile browser; no run/workflow/script UI yet",
           "report": ".artifacts/verification/AF-162/run-IdyfUz/report.json"
+        },
+        {
+          "card": "AF-166",
+          "scope": "Manual personal memory page, explicit named Agent grants/defaultoff/revoke/CAS/delete/readonly/scope and real desktop/mobile browser; no automatic learning or runtime injection",
+          "report": ".artifacts/verification/AF-166/run-kMnpm1/report.json"
         }
       ]
     },
@@ -406,6 +411,11 @@
           "card": "AF-163",
           "scope": "Manually managed private memory API/SDK, explicit same-owner Agent grants, current opt-in/CAS/quota and actual PG/erasure/packed HTTP; no runtime injection/UI/organization-shared memory yet",
           "report": ".artifacts/verification/AF-163/run-ERIfmB/report.json"
+        },
+        {
+          "card": "AF-166",
+          "scope": "Manual personal memory page, explicit named Agent grants/defaultoff/revoke/CAS/delete/readonly/scope and real desktop/mobile browser; no automatic learning or runtime injection",
+          "report": ".artifacts/verification/AF-166/run-kMnpm1/report.json"
         }
       ]
     },
@@ -571,6 +581,11 @@
           "card": "AF-163",
           "scope": "Manually managed private memory API/SDK, explicit same-owner Agent grants, current opt-in/CAS/quota and actual PG/erasure/packed HTTP; no runtime injection/UI/organization-shared memory yet",
           "report": ".artifacts/verification/AF-163/run-ERIfmB/report.json"
+        },
+        {
+          "card": "AF-166",
+          "scope": "Manual personal memory page, explicit named Agent grants/defaultoff/revoke/CAS/delete/readonly/scope and real desktop/mobile browser; no automatic learning or runtime injection",
+          "report": ".artifacts/verification/AF-166/run-kMnpm1/report.json"
         }
       ]
     },
@@ -2237,7 +2252,14 @@
           "sourceBootstrapFrom": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
           "spec": "docs/planning/auto-ai-program-20261105/AF-166.md",
           "candidateTaskId": "task_d4f691e0983e",
-          "integrationTaskId": "task_37f759959fed"
+          "integrationTaskId": "task_37f759959fed",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "d18f700b30ec908dc9527c5649dacee79e28c0db",
+          "bootstrapCommit": "839abf11f8b7e75ca2f2c7ddd907a3d83950fcd8",
+          "dispatchId": "ctx_f33d052e32ff",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W08-AF166",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "report": ".artifacts/verification/AF-166/run-kMnpm1/report.json"
         },
         {
           "id": "AF-167",
@@ -2402,7 +2424,7 @@
           "integrationTaskId": "task_1f4378dc5dcd"
         }
       ],
-      "status": "READY_FOR_DISPATCH"
+      "status": "IN_PROGRESS"
     }
   ]
 }
