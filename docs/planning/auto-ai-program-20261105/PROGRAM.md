@@ -1,3 +1,7 @@
+> AF164 governance formal PASS; W08 ready for three independent real Orca writers after local title commit/SHA readback. Static validation does not accept product candidates or owner review.
+
+> W08 registered: private run readonly preflight, personal memory UI, explicit-granted memory in existing runtime (RAM-only body/opaque persistent refs). 4cards10.75h inclroot, realI deps/exactsource bootstraps; W07 ownerpending/full40 incomplete.
+
 > W07 technical exit OWNER_CHECK_PENDING: private Agent runtime API, configuration UI with real desktop/mobile/browser repair, manual memory/Agent-grant API with actual erasure/PG/SDK. Full40/owner review incomplete; next bounded wave continues.
 
 > W07 registered: private Agent execution reuses existing owners with lease fencing, configuration UI, manual personal memory+explicitAgent grants. 11.75h incl root, exact bootstraps/realI dependencies in WAVE-07 and specs. W06 technical owner pending; full40 incomplete.

@@ -1,3 +1,5 @@
+> W08 governance AF164 CODE_VERIFIED (static only): private Agent readonly preflight, personal memory UI, explicit-granted memory in existing runtime registered for three independent Orca children. 4cards10.75h including root, exact verified589 source bootstraps and real I dependencies. W07 ownerpending/full40 incomplete; no paid calls/push/deploy.
+
 > W07 technical exit: AF160/161/162/163 CODE_VERIFIED, OWNER_CHECK_PENDING, total estimated5.15h including root. Manual memory/grants actual erasure/PG/packedSDK PASS and original Agent/runtime regressions PASS; no automatic memory injection/UI yet. All owned services closed/pools0; full40 incomplete, next bounded wave continues, no real vendor/push/deploy.
 
 > W07 AF162 CODE_VERIFIED: actual private Agent config page and desktop/mobile browser, ordered old Skill pins/history/CAS/catalog reselect/read-only/scope; stale confirmation portal fixed by conditional unmount and new production rebuild/browser rerun. Finalrun-IdyfUz/local commit/ownerpending, own services CLOSED/pools0/AI rows0. AF163 stopped memory candidate still waits root; full40 incomplete.

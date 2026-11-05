@@ -1979,6 +1979,430 @@
       "governanceStatus": "CODE_VERIFIED",
       "governanceReport": ".artifacts/verification/AF-160/run-dJSK7g/report.json",
       "effectiveEngineeringHoursEstimated": 5.15
+    },
+    {
+      "id": "W08",
+      "budgetHours": 12,
+      "estimatedHours": 10.75,
+      "governanceCard": "AF-164",
+      "governanceTaskId": "task_6ad2cad7cc38",
+      "cards": [
+        {
+          "id": "AF-165",
+          "title": "提供私有Agent运行预检与费用上限接口",
+          "hours": 3,
+          "requirements": [
+            "REQ-003",
+            "REQ-007",
+            "REQ-014",
+            "REQ-015",
+            "REQ-021"
+          ],
+          "codeDeps": [
+            "task_5731129d1d35",
+            "task_8225f38866ac",
+            "task_f597249cbeb2"
+          ],
+          "allowPaths": [
+            "apps/api/src/plugins/aij-ai/ai-personal-agent-run-previews.dto.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-agent-run-previews.service.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-agent-run-previews.controller.ts",
+            "packages/sdk/src/personal-agent-run-previews.ts",
+            "scripts/verification/personal-agent-run-previews.test.mjs",
+            "scripts/verification/personal-agent-run-previews-live.test.mjs",
+            "docs/development/PERSONAL_AGENT_RUN_PREVIEWS.md",
+            "docs/execution/AF-165-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [
+            {
+              "path": "packages/contracts/src/index.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "d6c18befc81d6bc7c011365d011afc7b20e97f6c9915925779f73a24ffdce4b6",
+              "integrationTaskId": "task_bb2bf1841ea9"
+            },
+            {
+              "path": "packages/sdk/src/index.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "823f36b527a7d96a554edb710bfd6bb2c0fffc26ea802f3357908d57ce6dea07",
+              "integrationTaskId": "task_f597249cbeb2"
+            },
+            {
+              "path": "packages/sdk/src/personal-skills.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "099f9e79ac8bb8994a36adb6fc7810d2f4278531e221a521d29be99c75066b9e",
+              "integrationTaskId": "task_623c04531bae"
+            },
+            {
+              "path": "packages/sdk/src/personal-agents.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "2554f86f4e074955d1d754a287662de1d2e812fd06899905719f11546b7f1ed1",
+              "integrationTaskId": "task_8225f38866ac"
+            },
+            {
+              "path": "packages/sdk/src/personal-agent-runs.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "e4993f878b2d9a620797dcb9b29c6abf466ea8d230aabc7060807da13097c5a0",
+              "integrationTaskId": "task_5731129d1d35"
+            },
+            {
+              "path": "packages/sdk/src/personal-memories.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "0748a96c2ba1785b7f6e8b3c1743634b9b4239ccacefdd63a69bca29efc5d45d",
+              "integrationTaskId": "task_f597249cbeb2"
+            },
+            {
+              "path": "packages/sdk/src/ai-run-recovery.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "50442f5852da685ed5d353bc8186590cf006adda617e69948620fe4458216b2c",
+              "integrationTaskId": "task_634f404155e8"
+            },
+            {
+              "path": "scripts/build-workspace-package.mjs",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "5dde66fd6520f6cc06af91ee064163fac3accef3fa50cd17f8890d463da1f1c0",
+              "integrationTaskId": "task_634f404155e8"
+            },
+            {
+              "path": "apps/api/src/client-workspaces/workspace-context.service.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "8acb86c7108fbc7adead9528515f8dc3ebc4e9884785b9b1c6b0ed2861844467",
+              "integrationTaskId": "task_34f986fd3442"
+            },
+            {
+              "path": "apps/api/src/client-workspaces/client-workspace-permissions.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "a690442b2754bf6eb6629cca008ef025331d630aeb07cd8ebb2f32058968ca00",
+              "integrationTaskId": "task_623c04531bae"
+            },
+            {
+              "path": "apps/api/prisma/schema.prisma",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "d52f3bbcc47adcb9cae17f571906f2c7bd88b55b19f0464ab47370d95a84b026",
+              "integrationTaskId": "task_f597249cbeb2"
+            },
+            {
+              "path": "apps/api/src/plugins/aij-ai/ai-personal-agents.dto.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "7dd8f38e4a1a32a0c49a4b4d6cd2b6cb19f599bb04e87b5c3a5f6c32c9ecd781",
+              "integrationTaskId": "task_8225f38866ac"
+            },
+            {
+              "path": "apps/api/src/plugins/aij-ai/ai-personal-agent-snapshots.service.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "727f511720647cfa788fce39a09fea8314f5c8a653e52bb141e09f3379433380",
+              "integrationTaskId": "task_5731129d1d35"
+            },
+            {
+              "path": "apps/api/src/plugins/aij-ai/ai-center-provider.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "a76afb64beec2ba578e1ae17d6ce4c85fb89d13313b45d8a5ce9570c3ba6c66d",
+              "integrationTaskId": "task_5731129d1d35"
+            },
+            {
+              "path": "apps/api/src/plugins/aij-ai/ai-center-policy.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "dd256e3ce0ff636f7538136261606caf200cf5001b2b7cffcf9add33b7d911cb",
+              "integrationTaskId": "task_bb2bf1841ea9"
+            },
+            {
+              "path": "apps/api/src/plugins/aij-ai/ai-vendor-profiles.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "595d7bb03934ae13ea99b934ff0ae7e9668ff058e6722b63a8e20026e2f493fb",
+              "integrationTaskId": "task_bb2bf1841ea9"
+            }
+          ],
+          "sourceBootstrapFrom": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-165.md",
+          "candidateTaskId": "task_1dee79ba4dff",
+          "integrationTaskId": "task_716ae25e1295"
+        },
+        {
+          "id": "AF-166",
+          "title": "提供个人长期记忆管理页面",
+          "hours": 3,
+          "requirements": [
+            "REQ-003",
+            "REQ-007",
+            "REQ-018"
+          ],
+          "codeDeps": [
+            "task_f597249cbeb2",
+            "task_51b45b290b1a"
+          ],
+          "allowPaths": [
+            "apps/web/app/client/memories/page.tsx",
+            "apps/web/app/components/client-memory-library.tsx",
+            "apps/web/app/components/client-memory-library-state.mjs",
+            "apps/web/app/components/client-memory-library-state.d.mts",
+            "apps/web/app/components/client-ai-workbench.tsx",
+            "apps/web/app/components/client-agent-library.tsx",
+            "scripts/verification/client-memory-library.test.mjs",
+            "scripts/verification/client-memory-library-live.test.mjs",
+            "docs/execution/AF-166-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [
+            {
+              "path": "packages/contracts/src/index.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "d6c18befc81d6bc7c011365d011afc7b20e97f6c9915925779f73a24ffdce4b6",
+              "integrationTaskId": "task_bb2bf1841ea9"
+            },
+            {
+              "path": "packages/sdk/src/index.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "823f36b527a7d96a554edb710bfd6bb2c0fffc26ea802f3357908d57ce6dea07",
+              "integrationTaskId": "task_f597249cbeb2"
+            },
+            {
+              "path": "packages/sdk/src/personal-skills.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "099f9e79ac8bb8994a36adb6fc7810d2f4278531e221a521d29be99c75066b9e",
+              "integrationTaskId": "task_623c04531bae"
+            },
+            {
+              "path": "packages/sdk/src/personal-agents.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "2554f86f4e074955d1d754a287662de1d2e812fd06899905719f11546b7f1ed1",
+              "integrationTaskId": "task_8225f38866ac"
+            },
+            {
+              "path": "packages/sdk/src/personal-agent-runs.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "e4993f878b2d9a620797dcb9b29c6abf466ea8d230aabc7060807da13097c5a0",
+              "integrationTaskId": "task_5731129d1d35"
+            },
+            {
+              "path": "packages/sdk/src/personal-memories.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "0748a96c2ba1785b7f6e8b3c1743634b9b4239ccacefdd63a69bca29efc5d45d",
+              "integrationTaskId": "task_f597249cbeb2"
+            },
+            {
+              "path": "packages/sdk/src/ai-run-recovery.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "50442f5852da685ed5d353bc8186590cf006adda617e69948620fe4458216b2c",
+              "integrationTaskId": "task_634f404155e8"
+            },
+            {
+              "path": "scripts/build-workspace-package.mjs",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "5dde66fd6520f6cc06af91ee064163fac3accef3fa50cd17f8890d463da1f1c0",
+              "integrationTaskId": "task_634f404155e8"
+            },
+            {
+              "path": "apps/web/app/components/client-ai-workbench.tsx",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "2ec8f0cee7f9711f9e5596aa2eee8014846364ff0ccd2c943f0823acd6ec1f30",
+              "integrationTaskId": "task_51b45b290b1a"
+            },
+            {
+              "path": "apps/web/app/components/client-agent-library.tsx",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "821a184fb3b474fd53af6a56cca0ecc8c2b3bd0e8c0e3a219a8eef834617e1a8",
+              "integrationTaskId": "task_51b45b290b1a"
+            },
+            {
+              "path": "apps/web/app/components/client-agent-library-state.mjs",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "5b427039b6e7817b5a855225e1ed1f190574e145235a2f9445f0d2ced3213e5b",
+              "integrationTaskId": "task_51b45b290b1a"
+            },
+            {
+              "path": "apps/web/app/components/client-agent-library-state.d.mts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "6e3391b236a597180bf19cd4585a53436071320fb17dbc20db58763b35df177f",
+              "integrationTaskId": "task_51b45b290b1a"
+            },
+            {
+              "path": "apps/web/app/client/agents/page.tsx",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "3d1b862c8e947bbc325c8a9cb2afe6a2f3c6247107d86f132386507018084d0a",
+              "integrationTaskId": "task_51b45b290b1a"
+            },
+            {
+              "path": "apps/web/app/components/client-ai-workbench-state.mjs",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "04b159fb4f960974679f8ef0f6edf8213860973ac6ecbc1919003a65c211a991",
+              "integrationTaskId": "task_99d2fef42591"
+            },
+            {
+              "path": "apps/web/app/components/client-ai-workbench-state.d.mts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "277eba98b99d72451c5a383ea4b27474ae70cf57172597ce521d53c74878bce1",
+              "integrationTaskId": "task_99d2fef42591"
+            }
+          ],
+          "sourceBootstrapFrom": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-166.md",
+          "candidateTaskId": "task_d4f691e0983e",
+          "integrationTaskId": "task_37f759959fed"
+        },
+        {
+          "id": "AF-167",
+          "title": "在私有Agent执行中应用显式授权记忆",
+          "hours": 4,
+          "requirements": [
+            "REQ-007",
+            "REQ-015",
+            "REQ-018",
+            "REQ-021",
+            "REQ-039"
+          ],
+          "codeDeps": [
+            "task_f597249cbeb2",
+            "task_5731129d1d35",
+            "task_062c43c051bb",
+            "task_bb2bf1841ea9"
+          ],
+          "allowPaths": [
+            "apps/api/src/plugins/aij-ai/ai-center-run.service.ts",
+            "apps/api/src/plugins/aij-ai/ai-center-provider.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-agent-snapshots.service.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-agent-memory-context.service.ts",
+            "scripts/verification/personal-agent-memory.test.mjs",
+            "scripts/verification/personal-agent-memory-live.test.mjs",
+            "scripts/verification/personal-agent-runs.test.mjs",
+            "docs/development/PERSONAL_AGENT_MEMORY.md",
+            "docs/execution/AF-167-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [
+            {
+              "path": "packages/contracts/src/index.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "d6c18befc81d6bc7c011365d011afc7b20e97f6c9915925779f73a24ffdce4b6",
+              "integrationTaskId": "task_bb2bf1841ea9"
+            },
+            {
+              "path": "packages/sdk/src/index.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "823f36b527a7d96a554edb710bfd6bb2c0fffc26ea802f3357908d57ce6dea07",
+              "integrationTaskId": "task_f597249cbeb2"
+            },
+            {
+              "path": "packages/sdk/src/personal-skills.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "099f9e79ac8bb8994a36adb6fc7810d2f4278531e221a521d29be99c75066b9e",
+              "integrationTaskId": "task_623c04531bae"
+            },
+            {
+              "path": "packages/sdk/src/personal-agents.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "2554f86f4e074955d1d754a287662de1d2e812fd06899905719f11546b7f1ed1",
+              "integrationTaskId": "task_8225f38866ac"
+            },
+            {
+              "path": "packages/sdk/src/personal-agent-runs.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "e4993f878b2d9a620797dcb9b29c6abf466ea8d230aabc7060807da13097c5a0",
+              "integrationTaskId": "task_5731129d1d35"
+            },
+            {
+              "path": "packages/sdk/src/personal-memories.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "0748a96c2ba1785b7f6e8b3c1743634b9b4239ccacefdd63a69bca29efc5d45d",
+              "integrationTaskId": "task_f597249cbeb2"
+            },
+            {
+              "path": "packages/sdk/src/ai-run-recovery.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "50442f5852da685ed5d353bc8186590cf006adda617e69948620fe4458216b2c",
+              "integrationTaskId": "task_634f404155e8"
+            },
+            {
+              "path": "scripts/build-workspace-package.mjs",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "5dde66fd6520f6cc06af91ee064163fac3accef3fa50cd17f8890d463da1f1c0",
+              "integrationTaskId": "task_634f404155e8"
+            },
+            {
+              "path": "apps/api/src/client-workspaces/workspace-context.service.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "8acb86c7108fbc7adead9528515f8dc3ebc4e9884785b9b1c6b0ed2861844467",
+              "integrationTaskId": "task_34f986fd3442"
+            },
+            {
+              "path": "apps/api/src/client-workspaces/client-workspace-permissions.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "a690442b2754bf6eb6629cca008ef025331d630aeb07cd8ebb2f32058968ca00",
+              "integrationTaskId": "task_623c04531bae"
+            },
+            {
+              "path": "apps/api/prisma/schema.prisma",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "d52f3bbcc47adcb9cae17f571906f2c7bd88b55b19f0464ab47370d95a84b026",
+              "integrationTaskId": "task_f597249cbeb2"
+            },
+            {
+              "path": "apps/api/src/plugins/aij-ai/ai-personal-agents.dto.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "7dd8f38e4a1a32a0c49a4b4d6cd2b6cb19f599bb04e87b5c3a5f6c32c9ecd781",
+              "integrationTaskId": "task_8225f38866ac"
+            },
+            {
+              "path": "apps/api/src/plugins/aij-ai/ai-personal-agent-snapshots.service.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "727f511720647cfa788fce39a09fea8314f5c8a653e52bb141e09f3379433380",
+              "integrationTaskId": "task_5731129d1d35"
+            },
+            {
+              "path": "apps/api/src/plugins/aij-ai/ai-center-provider.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "a76afb64beec2ba578e1ae17d6ce4c85fb89d13313b45d8a5ce9570c3ba6c66d",
+              "integrationTaskId": "task_5731129d1d35"
+            },
+            {
+              "path": "apps/api/src/plugins/aij-ai/ai-center-policy.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "dd256e3ce0ff636f7538136261606caf200cf5001b2b7cffcf9add33b7d911cb",
+              "integrationTaskId": "task_bb2bf1841ea9"
+            },
+            {
+              "path": "apps/api/src/plugins/aij-ai/ai-vendor-profiles.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "595d7bb03934ae13ea99b934ff0ae7e9668ff058e6722b63a8e20026e2f493fb",
+              "integrationTaskId": "task_bb2bf1841ea9"
+            },
+            {
+              "path": "apps/api/src/async-runtime/job.service.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "26e97b836c2bf9838c78a2f3cae35f5c3e968dac312a62ae902c25ed9d4b0473",
+              "integrationTaskId": "task_062c43c051bb"
+            },
+            {
+              "path": "apps/api/src/async-runtime/registry.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "4f7e1b4bb76e895de528e71ddd39e253c953bac476c460143e21f5ba0e108142",
+              "integrationTaskId": "task_062c43c051bb"
+            },
+            {
+              "path": "apps/api/src/plugins/aij-ai/ai-center-run.service.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "23c4a453d84b4b920c6b592e07c176193d41d18f391bc35c08c39eca18172cd6",
+              "integrationTaskId": "task_5731129d1d35"
+            },
+            {
+              "path": "apps/api/src/plugins/aij-ai/ai-personal-memories.dto.ts",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "491797828fde8fdab47a51d2910a6b0b1652ec812cb8c8972439b71662661970",
+              "integrationTaskId": "task_f597249cbeb2"
+            },
+            {
+              "path": "scripts/verification/personal-agent-runs.test.mjs",
+              "commit": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+              "sha256": "34328757026549d206342d8839b3a3f5d4c258d70a5156ac0e88ee23ca3e7d07",
+              "integrationTaskId": "task_5731129d1d35"
+            }
+          ],
+          "sourceBootstrapFrom": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-167.md",
+          "candidateTaskId": "task_254517e4068c",
+          "integrationTaskId": "task_1f4378dc5dcd"
+        }
+      ],
+      "status": "READY_FOR_DISPATCH"
     }
   ]
 }
