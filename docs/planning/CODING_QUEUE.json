@@ -12369,6 +12369,53 @@
         "compiledAndOwnedProtocol": 19
       },
       "localCommitLocator": "containing commit of docs/execution/AF-171.md"
+    },
+    {
+      "formalTaskId": "AF-172",
+      "title": "登记第十波工作流界面与知识脚本适配器开发",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "integrationTaskId": "task_691191de96a6",
+      "hoursLimit": 0.75,
+      "spec": "docs/planning/auto-ai-program-20261105/WAVE-10.md",
+      "report": ".artifacts/verification/AF-172/run-UUiIpu/report.json",
+      "execution": "docs/execution/AF-172.md",
+      "effectiveEngineeringHoursEstimated": 0.5,
+      "localCommitLocator": "containing commit of docs/execution/AF-172.md"
+    },
+    {
+      "formalTaskId": "AF-173",
+      "title": "提供个人工作流草稿管理与流程预览页面",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_117c4b5fc41b",
+      "integrationTaskId": "task_f1c8b18f7c85",
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-173.md"
+    },
+    {
+      "formalTaskId": "AF-174",
+      "title": "实现知识网页正文提取与规范化适配器",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_56258479cdcd",
+      "integrationTaskId": "task_e21e033a4698",
+      "hoursLimit": 3,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-174.md"
+    },
+    {
+      "formalTaskId": "AF-175",
+      "title": "实现受限Python脚本容器执行适配器",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_48063a87e12c",
+      "integrationTaskId": "task_9435b82f4964",
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-175.md"
     }
   ],
   "nextCardCandidate": null,
@@ -13809,7 +13856,7 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W09_IMPLEMENTING_OWNER_PENDING",
+    "status": "W10_GOVERNANCE_VERIFIED_WORKERS_READY",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,

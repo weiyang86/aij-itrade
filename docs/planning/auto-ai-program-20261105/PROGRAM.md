@@ -1,3 +1,7 @@
+> AF172 formal static run-UUiIpu PASS; W10 three independent Workers ready after local exacttitle commit/readback/Icomplete. No product/Docker/DB acceptance from governance; full40 incomplete/ownerpending.
+
+> W10 registered: actual privateWorkflow draft management/graphpreview, bounded HTML/plain extraction, restricted Docker Pythonrunner adapter. 4cards11.75h inclroot, disjoint8eb exactbootstraps/realI deps; rootalone actualdependencylock/Docker/DB/heavybuild. Full dragcanvas/URLpublication/publicscript admission remain separate; W09ownerpending/full40 incomplete/no push.
+
 > W09 technical exit OWNER_CHECK_PENDING: all4cards CODE_VERIFIED, estimated7.2h inclroot/coordination<=11.75h. PersonalAgent production run/recovery page, actual privateWorkflow DRAFT/version/strictgraph API and restrictedHTTPS knowledge reader verified; ownservicesclosed/pools0. Full40/ownerreview incomplete; next bounded parallel wave authorized. No push/remotePR/main/deploy.
 
 > AF168 formal static PASS; W09 ready for three real independent Writers after exacttitle localcommit/readback. Product candidates and owner acceptance remain unverified.
