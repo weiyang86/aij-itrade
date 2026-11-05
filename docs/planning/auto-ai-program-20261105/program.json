@@ -734,6 +734,16 @@
           "scope": "Private Agent readonly safe preflight/model budget upper bound and actual configuration metadata, zero domain writes/secret resolution/upstream; API/packedSDK/PG revocation fences, no user-price or admission promise/UI",
           "report": ".artifacts/verification/AF-165/run-Gh05eu/report.json"
         }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-187",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.json"
+        }
       ]
     },
     {
@@ -1069,67 +1079,177 @@
       "id": "REQ-022",
       "phase": "M5",
       "acceptanceId": "AC-022",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-187",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "MISSING",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-023",
       "phase": "M5",
       "acceptanceId": "AC-023",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-187",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "MISSING",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-024",
       "phase": "M6",
       "acceptanceId": "AC-024",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-187",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-025",
       "phase": "M6",
       "acceptanceId": "AC-025",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-187",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-026",
       "phase": "M7",
       "acceptanceId": "AC-026",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-187",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "MISSING",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-027",
       "phase": "M7",
       "acceptanceId": "AC-027",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-187",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "MISSING",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-028",
       "phase": "M7",
       "acceptanceId": "AC-028",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-187",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-029",
       "phase": "M7",
       "acceptanceId": "AC-029",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-187",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "MISSING",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-030",
       "phase": "M7",
       "acceptanceId": "AC-030",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-187",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "MISSING",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-031",
       "phase": "M7",
       "acceptanceId": "AC-031",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-187",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "MISSING",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-032",
       "phase": "M7",
       "acceptanceId": "AC-032",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-187",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-033",
@@ -1170,19 +1290,49 @@
           "scope": "Actual production security-only dependency closure, pinned Prisma6 client/config/nativeengine and protectedPG/API/SDK/Next/nativebrowser compatibility, official13tarballs/licenses; fresh fullproduction audit critical0/high0/moderate0/low0/info0. Product/securityrelease/distribution/owner acceptance pending.",
           "report": ".artifacts/verification/AF-181/run-iIimMi/report.json"
         }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-187",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.json"
+        }
       ]
     },
     {
       "id": "REQ-035",
       "phase": "M8",
       "acceptanceId": "AC-035",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-187",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-036",
       "phase": "M8",
       "acceptanceId": "AC-036",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-187",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "MISSING",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-037",
@@ -1215,13 +1365,33 @@
           "scope": "Lossless canonical linear workflow visual pointer/keyboard editing using original graph PATCH/CAS and immutable pinned Agent versions; actual PG/browser order/history/noop/revocation/privacy. Complex graphs preserved readonly/name only; no arbitrary canvas/publish/execution",
           "report": ".artifacts/verification/AF-178/run-YSPZBs/report.json"
         }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-187",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.json"
+        }
       ]
     },
     {
       "id": "REQ-038",
       "phase": "M8",
       "acceptanceId": "AC-038",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-187",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "MISSING",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-039",
@@ -4389,7 +4559,20 @@
           "spec": "docs/planning/auto-ai-program-20261105/AF-187.md",
           "candidateTaskId": "task_d0b50985c3c5",
           "integrationTaskId": "task_258f3783ca2b",
-          "status": "REGISTERED"
+          "status": "CODE_VERIFIED",
+          "dispatchId": "ctx_be1a739f75f5",
+          "workerTerminal": "term_62c8ce96-fcc2-411f-91b1-2b6924a1fb6e",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W13-AF187",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerBaseEvidence": "Orca --base-branch origin/dev; Worker verifies actual initial SHA before writes",
+          "candidateCommit": "6feda1d599e81512c76d14555acb0b6d03f2f682",
+          "candidateStopped": true,
+          "candidateReceipt": "msg_03a81b910806",
+          "workerEngineeringHours": 0.3,
+          "writer": "root after explicit STOPPED msg_03a81b910806; docs-only source48e review",
+          "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
+          "verificationKind": "READ_ONLY_AUDIT_DOCUMENT_INTEGRITY_NOT_PRODUCT_OR_TARGET_ACCEPTANCE",
+          "effectiveEngineeringHoursEstimated": 0.7
         }
       ],
       "status": "REGISTERED",

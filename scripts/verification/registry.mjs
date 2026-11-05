@@ -6223,3 +6223,4 @@ function targetAuditRegistration(task, title, stem) {
  return {title,prerequisites:[{...base.prerequisites[0],command:[process.execPath,'scripts/verification/target-audit-review.mjs',task],files:['scripts/verification/target-audit-review.mjs','docs/planning/auto-ai-program-20261105/W13/'+stem+'_TARGET_AUDIT.md','docs/planning/auto-ai-program-20261105/W13/'+stem+'_TARGET_AUDIT.json','docs/execution/'+task+'-candidate.md'],verification:['Explicit STOPPED/exact3newdocs/no bootstrap; fixed48e source full hashes/shortlines/frozen assignedREQ+AC, approved realPASS report hashes/steps and limits, actual I dependencies/acyclic <=4h proposed cards. Document integrity only, no product/target acceptance']}],steps:base.steps.map(s=>s.id==='diff-check'?{...s,files:['docs/execution/'+task+'.md']}:s)};
 }
 taskRegistry['AF-185']=targetAuditRegistration('AF-185','复核基础管理与AI知识目标覆盖','M1_M2');
+taskRegistry['AF-187']=targetAuditRegistration('AF-187','复核文档插件交易与灾备目标覆盖','M5_M8');
