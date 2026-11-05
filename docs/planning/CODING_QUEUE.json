@@ -12269,6 +12269,53 @@
         "originalMemoryCrud": 12
       },
       "localCommitLocator": "containing commit of docs/execution/AF-167.md"
+    },
+    {
+      "formalTaskId": "AF-168",
+      "title": "登记第九波个人执行页面与工作流知识开发",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "integrationTaskId": "task_4ff056a1cdf4",
+      "hoursLimit": 0.75,
+      "spec": "docs/planning/auto-ai-program-20261105/WAVE-09.md",
+      "report": ".artifacts/verification/AF-168/run-6TOFKL/report.json",
+      "execution": "docs/execution/AF-168.md",
+      "effectiveEngineeringHoursEstimated": 0.35,
+      "localCommitLocator": "containing commit of docs/execution/AF-168.md"
+    },
+    {
+      "formalTaskId": "AF-169",
+      "title": "提供个人Agent运行与结果恢复页面",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_a0eaa8be4d20",
+      "integrationTaskId": "task_c488ac264036",
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-169.md"
+    },
+    {
+      "formalTaskId": "AF-170",
+      "title": "提供个人工作流草稿与图结构校验接口",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_1cad861c45f2",
+      "integrationTaskId": "task_5943982f67fa",
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-170.md"
+    },
+    {
+      "formalTaskId": "AF-171",
+      "title": "实现受限知识网页抓取适配器",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_9a05d8b342ec",
+      "integrationTaskId": "task_57147e888d52",
+      "hoursLimit": 3,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-171.md"
     }
   ],
   "nextCardCandidate": null,
@@ -13709,7 +13756,7 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W08_OWNER_CHECK_PENDING",
+    "status": "W09_READY_FOR_DISPATCH_W08_OWNER_PENDING",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,

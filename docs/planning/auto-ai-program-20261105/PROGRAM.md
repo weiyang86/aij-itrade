@@ -1,3 +1,7 @@
+> AF168 formal static PASS; W09 ready for three real independent Writers after exacttitle localcommit/readback. Product candidates and owner acceptance remain unverified.
+
+> W09 registered: personal Agent run/recovery UI, actual private workflow draft/version graph API, and real restricted HTTPS knowledge reader. 4cards11.75h inclroot, disjoint writers/exact179 bootstrap/I deps. W08 ownerpending/full40 incomplete; no workflow execution or URL publication promise from these drafts/adapters.
+
 > W08 technical exit OWNER_CHECK_PENDING: 4cards CODE_VERIFIED, estimated4.8h+coordination.25=5.05h <=10.75h. Real memory page/preflight/context and failures/fixes retained, all own servicesclosed/pools0; full40 incomplete, continuous next bounded wave authorized.
 
 > AF164 governance formal PASS; W08 ready for three independent real Orca writers after local title commit/SHA readback. Static validation does not accept product candidates or owner review.
