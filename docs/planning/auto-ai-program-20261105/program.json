@@ -321,6 +321,11 @@
           "card": "AF-149",
           "scope": "Original-key UI recovery after admitted response loss, real browser one POST/one execution; full autonomous/workflow target pending",
           "report": ".artifacts/verification/AF-149/run-PtfoNo/report.json"
+        },
+        {
+          "card": "AF-154",
+          "scope": "Private member/workspace prompt Skill CRUD+immutable revisions/API/SDK, actual PostgreSQL concurrency/fence/audit; full executable package, Agent binding, UI and retention/restore pending",
+          "report": ".artifacts/verification/AF-154/run-QAFujH/report.json"
         }
       ]
     },
@@ -347,7 +352,14 @@
       "id": "REQ-006",
       "phase": "M1",
       "acceptanceId": "AC-006",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "verifiedSlices": [
+        {
+          "card": "AF-154",
+          "scope": "Private member/workspace prompt Skill CRUD+immutable revisions/API/SDK, actual PostgreSQL concurrency/fence/audit; full executable package, Agent binding, UI and retention/restore pending",
+          "report": ".artifacts/verification/AF-154/run-QAFujH/report.json"
+        }
+      ]
     },
     {
       "id": "REQ-007",
@@ -455,7 +467,14 @@
       "id": "REQ-016",
       "phase": "M3",
       "acceptanceId": "AC-016",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "verifiedSlices": [
+        {
+          "card": "AF-154",
+          "scope": "Private member/workspace prompt Skill CRUD+immutable revisions/API/SDK, actual PostgreSQL concurrency/fence/audit; full executable package, Agent binding, UI and retention/restore pending",
+          "report": ".artifacts/verification/AF-154/run-QAFujH/report.json"
+        }
+      ]
     },
     {
       "id": "REQ-017",
@@ -613,7 +632,14 @@
       "id": "REQ-037",
       "phase": "M8",
       "acceptanceId": "AC-037",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "verifiedSlices": [
+        {
+          "card": "AF-154",
+          "scope": "Private member/workspace prompt Skill CRUD+immutable revisions/API/SDK, actual PostgreSQL concurrency/fence/audit; full executable package, Agent binding, UI and retention/restore pending",
+          "report": ".artifacts/verification/AF-154/run-QAFujH/report.json"
+        }
+      ]
     },
     {
       "id": "REQ-038",
@@ -1202,7 +1228,11 @@
           "sourceBootstrapFrom": "076fcfb1f863782c39eddce19c547777283879df",
           "spec": "docs/planning/auto-ai-program-20261105/AF-154.md",
           "candidateTaskId": "task_9afa245801a8",
-          "integrationTaskId": "task_623c04531bae"
+          "integrationTaskId": "task_623c04531bae",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "8cff0155b9639417468bd4df542ec109ac9b8c95",
+          "bootstrapCommit": "76d4504f65eaf69ea36c5eaa59321a200ad47a6e",
+          "report": ".artifacts/verification/AF-154/run-QAFujH/report.json"
         },
         {
           "id": "AF-155",

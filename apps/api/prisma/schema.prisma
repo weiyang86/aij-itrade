@@ -205,6 +205,8 @@ model SysRoleMenu {
 
 // AF-007: five AIJ identity models from the same verified source; provenance section 7.
 model MemberUser {
+  personalAiSkills        AiPersonalSkill[]
+  personalAiSkillVersions AiPersonalSkillVersion[]
   id                String    @id @default(cuid())
   username          String?   @unique
   mobile            String?   @unique
@@ -320,6 +322,8 @@ model ClientAuthRateBucket {
 // AF-053 / NEXT-06: customer tenancy is separate from ProjectProfile and SysRole.
 // Invitations and business/product relations are intentionally outside this base schema.
 model ClientWorkspace {
+  personalAiSkills        AiPersonalSkill[]
+  personalAiSkillVersions AiPersonalSkillVersion[]
   id                     String    @id @default(cuid())
   code                   String    @unique
   name                   String
@@ -1351,4 +1355,48 @@ model AiAgentRun {
   @@index([projectId, workspaceId, createdAt])
   @@index([expiresAt, contentPurgedAt])
   @@map("ai_agent_run")
+}
+
+model AiPersonalSkill {
+  id           String    @id @default(cuid())
+  workspaceId  String    @map("workspace_id")
+  memberId     String    @map("member_id")
+  code         String    @db.VarChar(63)
+  name         String    @db.VarChar(100)
+  instructions String
+  revision     Int       @default(1)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  workspace ClientWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member    MemberUser      @relation(fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  versions  AiPersonalSkillVersion[]
+
+  @@unique([workspaceId, memberId, code], map: "ai_personal_skill_owner_code_key")
+  @@unique([id, workspaceId, memberId], map: "ai_personal_skill_id_scope_key")
+  @@index([workspaceId, memberId, deletedAt, id], map: "ai_personal_skill_owner_page_idx")
+  @@index([memberId], map: "ai_personal_skill_member_idx")
+  @@map("ai_personal_skill")
+}
+
+model AiPersonalSkillVersion {
+  id           String   @id @default(cuid())
+  skillId      String   @map("skill_id")
+  workspaceId  String   @map("workspace_id")
+  memberId     String   @map("member_id")
+  code         String   @db.VarChar(63)
+  name         String   @db.VarChar(100)
+  instructions String
+  revision     Int
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  skill     AiPersonalSkill @relation(fields: [skillId, workspaceId, memberId], references: [id, workspaceId, memberId], onDelete: Restrict, onUpdate: Restrict, map: "ai_personal_skill_version_skill_scope_fkey")
+  workspace ClientWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member    MemberUser      @relation(fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([skillId, revision], map: "ai_personal_skill_version_revision_key")
+  @@index([workspaceId, memberId, skillId, revision], map: "ai_personal_skill_version_owner_idx")
+  @@index([memberId], map: "ai_personal_skill_version_member_idx")
+  @@map("ai_personal_skill_version")
 }

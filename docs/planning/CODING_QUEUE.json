@@ -11884,13 +11884,37 @@
     {
       "formalTaskId": "AF-154",
       "title": "提供用户私有Skill与不可变历史版本接口",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_9afa245801a8",
       "integrationTaskId": "task_623c04531bae",
       "hoursLimit": 4,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-154.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-154.md",
+      "candidateStopped": true,
+      "candidateCommit": "8cff0155b9639417468bd4df542ec109ac9b8c95",
+      "bootstrapCommit": "76d4504f65eaf69ea36c5eaa59321a200ad47a6e",
+      "dispatchId": "ctx_ec2a01a49135",
+      "writer": "root after msg_5908cdae71e4 explicit STOPPED",
+      "report": ".artifacts/verification/AF-154/run-QAFujH/report.json",
+      "execution": "docs/execution/AF-154.md",
+      "effectiveEngineeringHoursEstimated": 1.9,
+      "tests": {
+        "actualSource": 11,
+        "targetProtection": 66,
+        "packedConsumerNodes": 4,
+        "realSkillNodes": 10,
+        "oldWorkspaceContextNodes": 9,
+        "oldWorkspaceManagementNodes": 11
+      },
+      "liveEvidence": ".artifacts/auto-ai-program-20261105/AF-154/live-07d0bf53f48d90f1.json",
+      "failedRunsRetained": [
+        "run-DYcPlw",
+        "run-UNXwF5",
+        "run-iGafvz",
+        "run-Yoig5c"
+      ],
+      "localCommitLocator": "containing commit of docs/execution/AF-154.md"
     },
     {
       "formalTaskId": "AF-155",

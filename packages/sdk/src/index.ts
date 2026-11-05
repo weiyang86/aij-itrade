@@ -60,3 +60,5 @@ export function createAiClient(api: ClientApi) {
 }
 
 export { createAiRunRecoveryClient, type AiRunRecoveryReference } from "./ai-run-recovery.js";
+
+export { createPersonalSkillsClient, type PersonalSkillSummary, type PersonalSkill, type PersonalSkillVersion, type CreatePersonalSkill, type UpdatePersonalSkill, type DeletePersonalSkillResult, type PersonalSkillPage, type PersonalSkillListOptions, type PersonalSkillVersionOptions } from "./personal-skills.js";

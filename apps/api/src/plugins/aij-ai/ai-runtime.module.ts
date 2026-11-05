@@ -1,3 +1,5 @@
+import { AiPersonalSkillsService } from "./ai-personal-skills.service";
+import { AiPersonalSkillsController } from "./ai-personal-skills.controller";
 import { AiCenterUsageService } from "./ai-center-usage.service";
 import { AiCenterUsageController } from "./ai-center-usage.controller";
 import { FilesModule } from "../../files/files.module";
@@ -35,8 +37,9 @@ import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offl
 
 @Module({
   imports: [FilesModule, AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule, RbacModule, ClientAuthModule, ClientWorkspacesModule],
-  controllers: [AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
+  controllers: [AiPersonalSkillsController, AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
   providers: [
+    AiPersonalSkillsService,
     AiCenterConfigurationService, AiCenterUsageService, AiCenterBudgetService, AiCenterHttpTransport, AiCenterProviderService, AiCenterRunService,
     AiModelExecutionService,
     AiEvaluationBudgetService,
