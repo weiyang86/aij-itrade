@@ -371,6 +371,11 @@
           "card": "AF-173",
           "scope": "Actual private workflow draft UI ordered owned historicalAgentpins/create/rename/CAS/delete/history/complexreadonlygraph, builtSDK/realPG and native desktop390 with deliberate exact replay/privacy/keyboard, no dragcanvas/publish/execution/restore",
           "report": ".artifacts/verification/AF-173/run-f389HZ/report.json"
+        },
+        {
+          "card": "AF-178",
+          "scope": "Lossless canonical linear workflow visual pointer/keyboard editing using original graph PATCH/CAS and immutable pinned Agent versions; actual PG/browser order/history/noop/revocation/privacy. Complex graphs preserved readonly/name only; no arbitrary canvas/publish/execution",
+          "report": ".artifacts/verification/AF-178/run-YSPZBs/report.json"
         }
       ]
     },
@@ -611,6 +616,11 @@
           "card": "AF-173",
           "scope": "Actual private workflow draft UI ordered owned historicalAgentpins/create/rename/CAS/delete/history/complexreadonlygraph, builtSDK/realPG and native desktop390 with deliberate exact replay/privacy/keyboard, no dragcanvas/publish/execution/restore",
           "report": ".artifacts/verification/AF-173/run-f389HZ/report.json"
+        },
+        {
+          "card": "AF-178",
+          "scope": "Lossless canonical linear workflow visual pointer/keyboard editing using original graph PATCH/CAS and immutable pinned Agent versions; actual PG/browser order/history/noop/revocation/privacy. Complex graphs preserved readonly/name only; no arbitrary canvas/publish/execution",
+          "report": ".artifacts/verification/AF-178/run-YSPZBs/report.json"
         }
       ]
     },
@@ -706,6 +716,11 @@
           "card": "AF-173",
           "scope": "Actual private workflow draft UI ordered owned historicalAgentpins/create/rename/CAS/delete/history/complexreadonlygraph, builtSDK/realPG and native desktop390 with deliberate exact replay/privacy/keyboard, no dragcanvas/publish/execution/restore",
           "report": ".artifacts/verification/AF-173/run-f389HZ/report.json"
+        },
+        {
+          "card": "AF-178",
+          "scope": "Lossless canonical linear workflow visual pointer/keyboard editing using original graph PATCH/CAS and immutable pinned Agent versions; actual PG/browser order/history/noop/revocation/privacy. Complex graphs preserved readonly/name only; no arbitrary canvas/publish/execution",
+          "report": ".artifacts/verification/AF-178/run-YSPZBs/report.json"
         }
       ]
     },
@@ -934,6 +949,11 @@
           "card": "AF-173",
           "scope": "Actual private workflow draft UI ordered owned historicalAgentpins/create/rename/CAS/delete/history/complexreadonlygraph, builtSDK/realPG and native desktop390 with deliberate exact replay/privacy/keyboard, no dragcanvas/publish/execution/restore",
           "report": ".artifacts/verification/AF-173/run-f389HZ/report.json"
+        },
+        {
+          "card": "AF-178",
+          "scope": "Lossless canonical linear workflow visual pointer/keyboard editing using original graph PATCH/CAS and immutable pinned Agent versions; actual PG/browser order/history/noop/revocation/privacy. Complex graphs preserved readonly/name only; no arbitrary canvas/publish/execution",
+          "report": ".artifacts/verification/AF-178/run-YSPZBs/report.json"
         }
       ]
     },
@@ -3367,7 +3387,16 @@
           "integrationTaskId": "task_f43c05b7e146",
           "integrationDeps": [
             "task_5e77aca82404"
-          ]
+          ],
+          "dispatchId": "ctx_2db4b827801b",
+          "workerTerminal": "term_9d641c6d-4063-40b6-b084-f86c2e3863c3",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W11-AF178",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerBaseEvidence": "Orca --base-branch origin/dev; Worker verifies actual initial SHA before writes",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "f1b638ac0fdb5ab71942d21d3cba721ab00a81a9",
+          "bootstrapCommit": "a3f89bb0bf523f63c1971a2fbe5480805591e87a",
+          "report": ".artifacts/verification/AF-178/run-YSPZBs/report.json"
         },
         {
           "id": "AF-179",

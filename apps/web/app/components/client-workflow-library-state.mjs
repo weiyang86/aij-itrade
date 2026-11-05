@@ -85,15 +85,54 @@ export function buildLinearWorkflow(inputKeys, steps) {
   const nodes = [{ id: "start", type: "start" }, ...steps.map((p,i) => ({ id: `step${i+1}`, type: "agent", agentId: p.agentId, revision: p.revision })), { id: "end", type: "end" }];
   return validatePersonalWorkflowDraft({ schemaVersion: 1, inputKeys, nodes, edges: nodes.slice(0,-1).map((n,i) => ({ from: n.id, port: "next", to: nodes[i+1].id, input: "in" })) }).graph;
 }
+// Compare the COMPLETE canonical graph, including labels/ports/IDs. A graph
+// that merely looks linear must never be converted by this editor.
+export function classifyLinearWorkflow(graph) {
+  try {
+    const validated = validatePersonalWorkflowDraft(graph);
+    const count = validated.graph.nodes.length - 2;
+    if (count < 1 || count > 62) return null;
+    const steps = Array.from({ length: count }, (_,i) => {
+      const n = validated.graph.nodes.find(n => n.id === `step${i+1}`);
+      check(n?.type === "agent"); return { agentId: n.agentId, revision: n.revision };
+    });
+    const rebuilt = buildLinearWorkflow(validated.graph.inputKeys, steps);
+    check(validatePersonalWorkflowDraft(rebuilt).canonical === validated.canonical);
+    return { inputKeys: [...rebuilt.inputKeys], steps };
+  } catch { return null; }
+}
+const freeze = value => { if (value && typeof value === "object") { Object.values(value).forEach(freeze); Object.freeze(value); } return value; };
+const digestGraph = async graph => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(validatePersonalWorkflowDraft(graph).canonical)))].map(b => b.toString(16).padStart(2,"0")).join("");
+
+// Pointer state contains only bounded indices and coordinates. UI measures real
+// cards; drop invokes the SAME semantic reorder used by keyboard/buttons.
+export function createLinearDragController({ token, count, reorder }) {
+  let drag = null;
+  const validIndex = n => Number.isInteger(n) && n >= 0 && n < count && count <= 62;
+  return {
+    start(pointerId, index) { drag = Number.isInteger(pointerId) && validIndex(index) ? { pointerId, index, target: index } : null; return Boolean(drag); },
+    move(pointerId, x, y, bounds) {
+      if (!drag || drag.pointerId !== pointerId) return null;
+      drag.target = null;
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Array.isArray(bounds) || bounds.length !== count) return null;
+      const valid = bounds.every(b => b && [b.left,b.right,b.top,b.bottom].every(Number.isFinite) && b.right > b.left && b.bottom > b.top);
+      if (!valid || bounds.some((b,i) => i && b.top < bounds[i-1].bottom)) return null;
+      const target = bounds.findIndex(b => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom);
+      drag.target = validIndex(target) ? target : null; return drag.target;
+    },
+    end(pointerId) { if (!drag || drag.pointerId !== pointerId) return; const d = drag; drag = null; if (validIndex(d.target) && d.index !== d.target) reorder(d.index, d.target, token); },
+    cancel() { drag = null; }
+  };
+}
 const draft = () => ({ code: "", name: "", inputKeys: "", steps: [] });
-const privateState = () => ({ items: [], nextCursor: null, detail: null, versions: [], versionCursor: null, historical: null, editor: null, draft: draft(), confirmation: null, agents: [], agentCursor: null, selectedAgent: null, agentVersions: [], agentVersionCursor: null, replay: false, blocked: false, issue: null, notice: "" });
+const privateState = () => ({ items: [], nextCursor: null, detail: null, versions: [], versionCursor: null, historical: null, editor: null, editorBaseline: null, editorToken: 0, draft: draft(), confirmation: null, agents: [], agentCursor: null, selectedAgent: null, agentVersions: [], agentVersionCursor: null, replay: false, blocked: false, issue: null, notice: "" });
 const initial = () => ({ ...privateState(), phase: "ready", busy: false, principal: null, workspaces: [], workspaceId: "", context: null });
 const issue = e => ({ status: Number.isInteger(e?.status) ? e.status : 0, message: e instanceof StaleDependency ? "Agent 当前版本已变化，原摘要已过期；请重新读取后明确选择固定版本。" : e instanceof InvalidResponse ? "响应结构或流程摘要不一致，已清除私有内容，请重新验证访问。" : ({ 400: "输入不符合要求，请检查字段与固定版本。", 401: "登录已失效，私有内容已清除。", 403: "空间或权限不可用，私有内容已清除。", 404: "流程、Agent 固定版本或插件不可用，请重新读取并核对。", 409: "版本、编号或依赖冲突：请明确重新读取并检查，不会自动合并或重试。", 503: "服务暂不可用，请重新验证访问。" }[e?.status] ?? "网络或超时导致结果未确认；不会自动重试写入。请重新读取核对。") });
 
 export function createWorkflowLibrary({ request, configured = () => true, onUnauthorized = () => {}, timeoutMs = 8000 }) {
-  let state = initial(), epoch = 0, controller = new AbortController(), disposed = false, preferred = "", attempt = null;
+  let state = initial(), epoch = 0, editorGeneration = 0, confirmationGeneration = 0, controller = new AbortController(), disposed = false, preferred = "", attempt = null;
   const listeners = new Set();
-  const publish = patch => { state = { ...state, ...patch }; listeners.forEach(fn => fn()); };
+  const publish = patch => { state = { ...state, ...patch }; if (state.editorBaseline) freeze(state.editorBaseline); listeners.forEach(fn => fn()); };
   const canRead = () => Boolean(!disposed && state.phase === "ready" && state.context?.workspaceId === state.workspaceId && state.context.permissions.includes(READ));
   const canManage = () => canRead() && state.context.permissions.includes(MANAGE) && !state.blocked;
   function transport(signal) {
@@ -122,8 +161,9 @@ export function createWorkflowLibrary({ request, configured = () => true, onUnau
       publish({ ...initial(), issue: error }); if (error.status === 401) onUnauthorized();
     } else {
       const unknownWrite = op !== "read" && ![400,404,409].includes(error.status);
-      publish({ issue: error, blocked: error.status === 409 || error.status === 404 || error.status === 503 || unknownWrite,
-        replay: op === "create" && unknownWrite && Boolean(attempt), confirmation: null });
+      publish({ issue: error, blocked: error.status === 0 || error.status === 409 || error.status === 404 || error.status === 503 || unknownWrite,
+        replay: op === "create" && unknownWrite && Boolean(attempt), confirmation: null,
+        ...(["linear","rename"].includes(state.editor) ? { editor: null, editorBaseline: null, editorToken: ++editorGeneration, draft: draft(), selectedAgent: null, agentVersions: [], agentVersionCursor: null, historical: null, versions: [] } : {}) });
     }
   }
   const finish = t => { if (t.current()) publish({ busy: false }); };
@@ -195,57 +235,75 @@ export function createWorkflowLibrary({ request, configured = () => true, onUnau
   }
   async function openCreate() {
     if (!canManage() || state.busy) return;
-    attempt = null; const t = begin({ ...privateState(), items: state.items, nextCursor: state.nextCursor, editor: "create" });
+    attempt = null; const t = begin({ ...privateState(), items: state.items, nextCursor: state.nextCursor, editor: "create", editorToken: ++editorGeneration });
     try { const agents = await allAgents(t); if (t.current() && agents) publish({ agents }); } catch(e) { fail(e,t); } finally { finish(t); }
   }
-  const editable = () => canManage() && !state.busy && state.editor && !state.confirmation && !state.replay;
-  function openEdit() { if (canManage() && !state.busy && state.detail) { attempt = null; publish({ editor: "rename", historical: null, versions: [], versionCursor: null, draft: { ...draft(), code: state.detail.code, name: state.detail.name } }); } }
-  function setDraft(field, value) {
-    if (!editable() || !["name", ...(state.editor === "create" ? ["code", "inputKeys"] : [])].includes(field) || typeof value !== "string") return;
+  const editable = (token = state.editorToken) => token === state.editorToken && canManage() && !state.busy && state.editor && !state.confirmation && !state.replay;
+  const graphEditable = token => editable(token) && ["create","linear"].includes(state.editor);
+  function openEdit(token = state.editorToken) { if (token === state.editorToken && canManage() && !state.busy && state.detail) { attempt = null; publish({ editor: "rename", editorBaseline: structuredClone(state.detail), editorToken: ++editorGeneration, historical: null, versions: [], versionCursor: null, draft: { ...draft(), code: state.detail.code, name: state.detail.name } }); } }
+  function openLinearEdit(token = state.editorToken) {
+    if (token !== state.editorToken || !canManage() || state.busy || !state.detail) return;
+    const linear = classifyLinearWorkflow(state.detail.graph); if (!linear) return;
+    const steps = linear.steps.map((p,i) => {
+      const a = state.agents.find(a => a.id === p.agentId), pin = state.detail.agentBindings.find(b => b.nodeId === `step${i+1}`);
+      check(pin && pin.agentId === p.agentId && pin.revision === p.revision);
+      return { ...p, versionId: pin.agentVersionId, name: a?.name || "当前不可用的 Agent", code: a?.code || "", kind: a?.revision === p.revision ? "current" : "historical" };
+    });
+    attempt = null; publish({ editor: "linear", editorBaseline: structuredClone(state.detail), editorToken: ++editorGeneration, historical: null, versions: [], versionCursor: null, selectedAgent: null, agentVersions: [], agentVersionCursor: null, draft: { code: state.detail.code, name: state.detail.name, inputKeys: linear.inputKeys.join(", "), steps } });
+  }
+  function cancelEdit(token = state.editorToken) { if (!disposed && !state.busy && token === state.editorToken) publish({ editor: null, editorBaseline: null, editorToken: ++editorGeneration, draft: draft(), confirmation: null, selectedAgent: null, agentVersions: [], agentVersionCursor: null }); }
+  function setDraft(field, value, token) {
+    if (!editable(token) || !["name", ...(graphEditable(token) ? ["inputKeys"] : []), ...(state.editor === "create" ? ["code"] : [])].includes(field) || typeof value !== "string") return;
     if (value.length > (field === "name" ? 100 : field === "code" ? 63 : 1000)) return;
     publish({ draft: { ...state.draft, [field]: value } });
   }
-  async function selectAgent(agentId, next = false) {
-    if (!editable() || state.editor !== "create") return;
+  async function selectAgent(agentId, next = false, token) {
+    if (!graphEditable(token)) return;
     const agent = state.agents.find(a => a.id === agentId); if (!agent) return;
     const beforeRevision = next && state.selectedAgent?.id === agentId ? state.agentVersionCursor : undefined; if (next && !beforeRevision) return;
-    const t = begin({ selectedAgent: agent, agentVersions: [], agentVersionCursor: null });
+    const t = begin({ selectedAgent: agent, agentVersions: [], agentVersionCursor: null, editorToken: ++editorGeneration });
     try { const raw = await t.agents.versions(t.workspaceId, agentId, { limit: 20, ...(beforeRevision ? { beforeRevision } : {}) }); if (t.current()) { const v = agentVersions(raw, agent, beforeRevision); publish({ agentVersions: v.items, agentVersionCursor: v.nextCursor }); } } catch(e) { fail(e,t); } finally { finish(t); }
   }
-  function addStep(revision) {
-    if (!editable() || state.editor !== "create" || state.draft.steps.length >= 62 || !state.selectedAgent?.enabled) return;
+  function addStep(revision, token) {
+    if (!graphEditable(token) || state.draft.steps.length >= 62 || !state.selectedAgent?.enabled) return;
     const v = state.agentVersions.find(x => x.revision === revision); if (!v) return;
-    publish({ draft: { ...state.draft, steps: [...state.draft.steps, { agentId: v.agentId, revision: v.revision, versionId: v.id, name: v.name, kind: v.revision === state.selectedAgent.revision ? "current" : "historical" }] } });
+    publish({ draft: { ...state.draft, steps: [...state.draft.steps, { agentId: v.agentId, revision: v.revision, versionId: v.id, name: v.name, code: v.code, kind: v.revision === state.selectedAgent.revision ? "current" : "historical" }] } });
   }
-  function moveStep(index, delta) {
-    if (!editable() || state.editor !== "create" || ![-1,1].includes(delta)) return;
-    const steps = [...state.draft.steps], to = index + delta; if (!steps[index] || !steps[to]) return;
-    [steps[index],steps[to]] = [steps[to],steps[index]]; publish({ draft: { ...state.draft, steps } });
+  function reorderStep(index, to, token) {
+    if (!graphEditable(token) || !Number.isInteger(index) || !Number.isInteger(to) || index === to) return;
+    const steps = [...state.draft.steps]; if (index < 0 || to < 0 || !steps[index] || !steps[to]) return;
+    const [step] = steps.splice(index,1); steps.splice(to,0,step); publish({ draft: { ...state.draft, steps } });
   }
-  function removeStep(index) { if (editable() && state.editor === "create") publish({ draft: { ...state.draft, steps: state.draft.steps.filter((_,i) => i !== index) } }); }
+  function moveStep(index, delta, token) { if ([-1,1].includes(delta)) reorderStep(index,index+delta,token); }
+  function removeStep(index, token) { if (graphEditable(token) && Number.isInteger(index) && index >= 0 && index < state.draft.steps.length) publish({ draft: { ...state.draft, steps: state.draft.steps.filter((_,i) => i !== index) } }); }
   function payload() {
     if (!text(state.draft.name)) throw new InvalidResponse();
-    if (state.editor === "rename") { check(state.detail); return { name: state.draft.name, graph: structuredClone(state.detail.graph), expectedRevision: state.detail.revision }; }
+    if (state.editor === "rename") { check(state.editorBaseline); return { name: state.draft.name, graph: structuredClone(state.editorBaseline.graph), expectedRevision: state.editorBaseline.revision }; }
+    if (state.editor === "linear") { check(state.editorBaseline && classifyLinearWorkflow(state.editorBaseline.graph)); return { name: state.draft.name, graph: buildLinearWorkflow(state.draft.inputKeys.trim() ? state.draft.inputKeys.split(",").map(k => k.trim()) : [], state.draft.steps), expectedRevision: state.editorBaseline.revision }; }
     check(code(state.draft.code));
     return { code: state.draft.code, name: state.draft.name, graph: buildLinearWorkflow(state.draft.inputKeys.trim() ? state.draft.inputKeys.split(",").map(k => k.trim()) : [], state.draft.steps) };
   }
   const readyToSave = () => { try { payload(); return editable(); } catch { return false; } };
-  function requestSave() { if (readyToSave()) publish({ confirmation: { kind: state.editor === "create" ? "create" : "update", id: state.detail?.id, revision: state.detail?.revision } }); }
-  function requestDelete() { if (canManage() && !state.busy && state.detail) { attempt = null; publish({ editor: null, draft: draft(), historical: null, versions: [], confirmation: { kind: "delete", id: state.detail.id, revision: state.detail.revision } }); } }
+  function requestSave(token) { if (editable(token) && readyToSave()) publish({ confirmation: { token: ++confirmationGeneration, kind: state.editor === "create" ? "create" : "update", id: state.detail?.id, revision: state.editorBaseline?.revision ?? state.detail?.revision } }); }
+  function requestDelete(token = state.editorToken) { if (token === state.editorToken && canManage() && !state.busy && state.detail) { attempt = null; publish({ editor: null, editorBaseline: null, editorToken: ++editorGeneration, draft: draft(), historical: null, versions: [], confirmation: { token: ++confirmationGeneration, kind: "delete", id: state.detail.id, revision: state.detail.revision } }); } }
   async function checkDependencies(t, steps) {
     const agents = await allAgents(t); if (!t.current() || !agents) return false;
     publish({ agents });
+    const checked = new Set();
     for (const p of steps) {
       const a = agents.find(a => a.id === p.agentId);
-      if (!a?.enabled || p.kind === "current" && a.revision !== p.revision) { publish({ blocked: true, issue: { status: 409, message: "Agent 已缺失、停用或当前版本已变化；请重新创建草稿并明确选择版本。" } }); return false; }
+      if (!a?.enabled || p.kind === "current" && a.revision !== p.revision) { publish({ blocked: true, issue: { status: 409, message: "Agent 已缺失、停用或当前版本已变化；请重新读取当前草稿并明确选择版本。" } }); return false; }
+      const key = JSON.stringify([p.agentId,p.revision,p.versionId]); if (checked.has(key)) continue;
       const v = agentVersions(await t.agents.versions(t.workspaceId, a.id, { limit: 1, ...(p.revision < 2147483647 ? { beforeRevision: p.revision+1 } : {}) }), a, p.revision < 2147483647 ? p.revision+1 : undefined, 1); if (!t.current()) return false;
       if (!v.items.some(v => v.revision === p.revision && v.id === p.versionId)) { publish({ blocked: true, issue: { status: 409, message: "固定的 Agent 历史版本不可用，请重新读取并选择。" } }); return false; }
+      checked.add(key);
     }
     return true;
   }
-  async function mutate(replay = false) {
+  async function mutate(replay = false, confirmationToken) {
     if (disposed || state.busy || !canRead()) return;
     const confirmation = state.confirmation;
+    if (!replay && confirmationToken !== undefined && confirmationToken !== confirmation?.token) return;
     if (replay ? !state.replay || !attempt : !canManage() || !confirmation) return;
     const op = replay ? "create" : confirmation.kind, parent = state.detail;
     if (op !== "create" && (!parent || confirmation.id !== parent.id || confirmation.revision !== parent.revision)) return;
@@ -253,7 +311,7 @@ export function createWorkflowLibrary({ request, configured = () => true, onUnau
     const steps = replay ? attempt.steps : structuredClone(state.draft.steps);
     const t = begin({ replay: false });
     try {
-      if (op === "create" && !replay && !await checkDependencies(t, steps)) return;
+      if ((op === "create" && !replay || op === "update" && state.editor === "linear") && !await checkDependencies(t, steps)) return;
       if (!t.current()) return;
       if (op === "create" && !attempt) attempt = { body: structuredClone(body), steps };
       const raw = op === "create" ? await t.workflows.create(t.workspaceId, body) : op === "update" ? await t.workflows.update(t.workspaceId, parent.id, body) : await t.workflows.delete(t.workspaceId, parent.id, parent.revision);
@@ -263,7 +321,13 @@ export function createWorkflowLibrary({ request, configured = () => true, onUnau
       else {
         saved = await parseWorkflow(raw, { expectedId: op === "update" ? parent.id : undefined }); if (!t.current()) return;
         check(saved.code === (op === "create" ? body.code : parent.code));
-        if (op === "update") check(saved.name === body.name && saved.revision === parent.revision + (body.name === parent.name ? 0 : 1) && saved.graphDigest === parent.graphDigest && JSON.stringify(saved.agentBindings) === JSON.stringify(parent.agentBindings));
+        if (op === "update") {
+          const intendedDigest = await digestGraph(body.graph); if (!t.current()) return;
+          const changed = body.name !== parent.name || intendedDigest !== parent.graphDigest;
+          const intendedPins = state.editor === "linear" ? steps.map((p,i) => ({ nodeId: `step${i+1}`, agentId: p.agentId, revision: p.revision, agentVersionId: p.versionId })) : parent.agentBindings;
+          const pins = value => [...value].sort((a,b) => a.nodeId.localeCompare(b.nodeId)).map(p => [p.nodeId,p.agentId,p.revision,p.agentVersionId]);
+          check(saved.name === body.name && saved.revision === parent.revision + (changed ? 1 : 0) && saved.graphDigest === intendedDigest && validatePersonalWorkflowDraft(saved.graph).canonical === validatePersonalWorkflowDraft(body.graph).canonical && JSON.stringify(pins(saved.agentBindings)) === JSON.stringify(pins(intendedPins)));
+        }
         // Exact initial create replay intentionally returns CURRENT server state.
       }
       attempt = null; publish({ ...privateState(), detail: saved, notice: op === "delete" ? "服务端已确认删除并保留编号墓碑；不能复用该编号。" : "服务端已确认草稿。相同创建请求可能返回当前版本，请核对详情；结构有效不表示可执行。" });
@@ -277,7 +341,7 @@ export function createWorkflowLibrary({ request, configured = () => true, onUnau
     try { const v = await t.request("/client/auth/logout", { method: "POST" }); if (!t.current()) return; exact(v, ["signedOut"]); check(v.signedOut === true); onUnauthorized(); } catch(e) { fail(e,t); } finally { finish(t); }
   }
   return { getSnapshot: () => state, subscribe: fn => { listeners.add(fn); return () => listeners.delete(fn); }, start, refresh: () => start(preferred), selectWorkspace: start,
-    nextPage, openDetail, loadVersions, previewVersion, openCreate, openEdit, setDraft, selectAgent, addStep, moveStep, removeStep, readyToSave, requestSave, requestDelete,
-    confirmMutation: () => mutate(), replayCreate: () => mutate(true), closeDetail, dispose, signOut,
-    cancelConfirmation: () => { if (!disposed && !state.busy) publish({ confirmation: null }); } };
+    nextPage, openDetail, loadVersions, previewVersion, openCreate, openEdit, openLinearEdit, cancelEdit, setDraft, selectAgent, addStep, moveStep, reorderStep, removeStep, readyToSave, requestSave, requestDelete,
+    confirmMutation: token => mutate(false, token), replayCreate: () => mutate(true), closeDetail, dispose, signOut,
+    cancelConfirmation: token => { if (!disposed && !state.busy && (token === undefined || token === state.confirmation?.token)) publish({ confirmation: null }); } };
 }

@@ -1,3 +1,5 @@
+> W11 AF178 CODE_VERIFIED：规范线性工作流真实pointer/键盘/按钮编辑与immutable版本保存，run-YSPZBs/87+203+24+66+真实PG12/生产Web/lint与原生390px通过；protectedPG证实v1..4顺序/历史Agent pins、noop/撤权无v5，owned服务CLOSED/pools0。复杂图无损只读/名称编辑保留，非完整画布/执行；AF179待集成，全40/安全发布/owner Review未完成，无push/部署。
+
 > W11 AF177 CODE_VERIFIED：Next/config16.4.1配对安全更新，正式run-DrYmac/真实API-PG-SDK/生产Web/原生390px浏览器通过；critical5→0，仍7high/2moderate/1low需后续安全卡。真实lint插件冲突已精确scope修正、原推荐规则保留，owned服务CLOSED/pools0。AF178/179候选STOPPED待串行集成；完整40/安全发布/owner Review未完成，无push/部署。
 
 > W11治理AF176 CODE_VERIFIED/staticrun-yez7nN；三路候选已登记，先集成critical依赖修复，再验收线性流程可视化编辑与inactive网页Knowledge导入/来源。W10 OWNER_CHECK_PENDING，全40/安全发布/最终Review未完成；无push/部署。

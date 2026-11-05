@@ -12522,13 +12522,33 @@
     {
       "formalTaskId": "AF-178",
       "title": "提供线性工作流可视化编辑与版本保存",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_f64c9a0e5a86",
       "integrationTaskId": "task_f43c05b7e146",
       "hoursLimit": 4,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-178.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-178.md",
+      "dispatchId": "ctx_2db4b827801b",
+      "workerTerminal": "term_9d641c6d-4063-40b6-b084-f86c2e3863c3",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W11-AF178",
+      "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "workerBaseEvidence": "Orca --base-branch origin/dev; Worker verifies actual initial SHA before writes",
+      "candidateStopped": true,
+      "candidateCommit": "f1b638ac0fdb5ab71942d21d3cba721ab00a81a9",
+      "bootstrapCommit": "a3f89bb0bf523f63c1971a2fbe5480805591e87a",
+      "writer": "root after msg_8beeb8de6b7e explicitSTOPPED",
+      "report": ".artifacts/verification/AF-178/run-YSPZBs/report.json",
+      "execution": "docs/execution/AF-178.md",
+      "effectiveEngineeringHoursEstimated": 1.9,
+      "tests": {
+        "originalAndEditor": 87,
+        "existingPrivatePages": 203,
+        "originalRunClientApi": 24,
+        "protection": 66,
+        "realHttpPgSdk": 12
+      },
+      "localCommitLocator": "containing commit of docs/execution/AF-178.md"
     },
     {
       "formalTaskId": "AF-179",

@@ -9,8 +9,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { adminTheme } from "./admin-api";
 import { clientApi } from "./client-api.mjs";
-import { createWorkflowLibrary } from "./client-workflow-library-state.mjs";
+import { createWorkflowLibrary, classifyLinearWorkflow } from "./client-workflow-library-state.mjs";
 import { ClientWorkflowGraphPreview } from "./client-workflow-graph-preview";
+
+import { ClientWorkflowLinearEditor } from "./client-workflow-linear-editor";
 
 const bounded = { minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" } as const;
 export function ClientWorkflowLibrary() {
@@ -28,8 +30,9 @@ export function ClientWorkflowLibrary() {
   const canRead = Boolean(state.context?.permissions.includes("workspace.ai.assets.read"));
   const canManage = canRead && Boolean(state.context?.permissions.includes("workspace.ai.assets.manage"));
   const locked = state.busy || state.blocked || Boolean(state.confirmation) || !canManage || state.replay;
-  const confirm = (action: () => void) => { trigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; action(); };
-  const cancel = () => { store.cancelConfirmation(); const element = trigger.current; trigger.current = null; queueMicrotask(() => { if (element?.isConnected) element.focus(); }); };
+  const confirm = (action: VoidFunction) => { trigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; action(); };
+  const cancel = () => { store.cancelConfirmation(state.confirmation?.token); const element = trigger.current; trigger.current = null; queueMicrotask(() => { if (element?.isConnected) element.focus(); }); };
+  const token = state.editorToken;
   const query = state.workspaceId ? `?workspaceId=${encodeURIComponent(state.workspaceId)}` : "";
   const columns: ColumnsType<PersonalWorkflowSummary> = [
     { title: "名称 / 编号", key: "name", render: (_,v) => <span style={bounded}>{v.name}<br /><Typography.Text type="secondary">{v.code}</Typography.Text></span> },
@@ -62,20 +65,20 @@ export function ClientWorkflowLibrary() {
       </section>}
       {(state.detail || state.editor === "create") && <section className="admin-overview-section" style={bounded} aria-labelledby="workflow-detail-title" aria-busy={state.busy}>
         <div className="overview-section-heading" style={{ flexWrap: "wrap", gap: 12 }}><h2 id="workflow-detail-title">{state.editor === "create" ? "新建线性草稿" : `当前草稿 · v${state.detail?.revision}`}</h2><Button onClick={() => store.closeDetail()}>关闭并清除编辑</Button></div>
-        {state.detail && <><p>{state.detail.name} · {state.detail.code} · 当前 v{state.detail.revision}</p><Space wrap>{canManage && <Button disabled={locked} onClick={() => store.openEdit()}>仅修改名称</Button>}<Button disabled={state.busy} onClick={() => void store.loadVersions()}>读取历史列表</Button>{canManage && <Button danger disabled={locked} onClick={() => confirm(store.requestDelete)}>删除草稿</Button>}{reload}</Space></>}
-        {state.editor && canManage && <Form layout="vertical" autoComplete="off" onFinish={() => confirm(store.requestSave)} style={{ marginBlock: 24 }}>
-          {state.editor === "create" && <Form.Item label="草稿编号" required extra="2–63 位小写字母、数字与短横线，以字母开头。保存后不可改；删除后不可复用。"><Input aria-label="工作流编号" autoComplete="off" maxLength={63} value={state.draft.code} disabled={locked} onChange={e => store.setDraft("code", e.target.value)} /></Form.Item>}
-          <Form.Item label="名称" required extra="最多 100 字，首尾不留空格。"><Input aria-label="工作流名称" autoComplete="off" maxLength={100} value={state.draft.name} disabled={locked} onChange={e => store.setDraft("name", e.target.value)} /></Form.Item>
-          {state.editor === "rename" ? <Alert type="info" showIcon title="只修改名称，保留完整图和所有固定绑定" description="已有草稿的条件、并行、汇合、循环和人工审批结构只读。图编辑需后续独立编辑器。" /> : <>
-            <Form.Item label="输入键" extra="英文逗号分隔，最多 20 个，不重复；字母开头，可含字母、数字、下划线、短横线，每个最多 48 位。"><Input aria-label="工作流输入键" autoComplete="off" maxLength={1000} value={state.draft.inputKeys} disabled={locked} onChange={e => store.setDraft("inputKeys", e.target.value)} /></Form.Item>
+        {state.detail && <><p>{state.detail.name} · {state.detail.code} · 当前 v{state.detail.revision}</p><Space wrap>{canManage && <><Button disabled={locked} onClick={() => store.openEdit(token)}>仅修改名称</Button>{classifyLinearWorkflow(state.detail.graph) && <Button type="primary" disabled={locked} onClick={() => store.openLinearEdit(token)}>编辑线性流程</Button>}</>}<Button disabled={state.busy} onClick={() => void store.loadVersions()}>读取历史列表</Button>{canManage && <Button danger disabled={locked} onClick={() => confirm(() => store.requestDelete(token))}>删除草稿</Button>}{reload}</Space></>}
+        {state.editor && canManage && <Form layout="vertical" autoComplete="off" onFinish={() => confirm(() => store.requestSave(token))} style={{ marginBlock: 24 }}>
+          {state.editor === "create" && <Form.Item label="草稿编号" required extra="2–63 位小写字母、数字与短横线，以字母开头。保存后不可改；删除后不可复用。"><Input aria-label="工作流编号" autoComplete="off" maxLength={63} value={state.draft.code} disabled={locked} onChange={e => store.setDraft("code", e.target.value, token)} /></Form.Item>}
+          <Form.Item label="名称" required extra="最多 100 字，首尾不留空格。"><Input aria-label="工作流名称" autoComplete="off" maxLength={100} value={state.draft.name} disabled={locked} onChange={e => store.setDraft("name", e.target.value, token)} /></Form.Item>
+          {state.editor === "rename" ? <Alert type="info" showIcon title="只修改名称，保留完整图和所有固定绑定" description="条件、并行、汇合、循环、审批、标签或自定义结构保留只读。符合简单构建器的线性图可从“编辑线性流程”入口编辑。" /> : <>
+            <Form.Item label="输入键" extra="英文逗号分隔，最多 20 个，不重复；字母开头，可含字母、数字、下划线、短横线，每个最多 48 位。"><Input aria-label="工作流输入键" autoComplete="off" maxLength={1000} value={state.draft.inputKeys} disabled={locked} onChange={e => store.setDraft("inputKeys", e.target.value, token)} /></Form.Item>
             <h3>按顺序添加自己的 Agent 步骤</h3><p>至少一个步骤，最多 62 个。每次都须明确选择一个当前或历史版本；不会自动选择最新版本。</p>
-            <Form.Item label="自己的 Agent"><Select aria-label="选择自己的 Agent" placeholder="选择 Agent 并读取版本" value={state.selectedAgent?.id} disabled={locked} style={{ width: "100%" }} options={state.agents.map(a => ({ value: a.id, disabled: !a.enabled, label: `${a.name} · ${a.code} · 当前 v${a.revision}${a.enabled ? "" : " · 已停用"}` }))} onChange={v => void store.selectAgent(v)} /></Form.Item>
+            <Form.Item label="自己的 Agent"><Select aria-label="选择自己的 Agent" placeholder="选择 Agent 并读取版本" value={state.selectedAgent?.id} disabled={locked} style={{ width: "100%" }} options={state.agents.map(a => ({ value: a.id, disabled: !a.enabled, label: `${a.name} · ${a.code} · 当前 v${a.revision}${a.enabled ? "" : " · 已停用"}` }))} onChange={v => void store.selectAgent(v, false, token)} /></Form.Item>
             {!state.agents.some(a => a.enabled) && !state.busy && <Alert type="info" title="没有可用的自有 Agent" description="请先在“我的 Agent”创建并启用配置，再重新创建草稿。" />}
-            {state.selectedAgent && <section aria-label="可选 Agent 固定版本"><h4>{state.selectedAgent.name} · 显式选择版本</h4><ul>{state.agentVersions.map(v => <li key={v.id} style={{ marginBlock: 12 }}><Space wrap><span>{v.name} · v{v.revision} · {v.revision === state.selectedAgent?.revision ? "当前版本" : "拥有的历史版本"}</span><Button disabled={locked || !state.selectedAgent?.enabled || state.draft.steps.length >= 62} onClick={() => store.addStep(v.revision)}>添加 v{v.revision} 为下一步</Button></Space></li>)}</ul><Button disabled={locked || !state.agentVersionCursor} onClick={() => void store.selectAgent(state.selectedAgent!.id, true)}>更早 Agent 版本</Button></section>}
-            <ol aria-label="草稿步骤顺序">{state.draft.steps.map((p,i) => { const a = state.agents.find(a => a.id === p.agentId); return <li key={i} style={{ marginBlock: 16 }}><p>{p.name} · 固定 v{p.revision} · {p.kind === "current" ? "明确选择的当前版本" : "明确选择的历史版本"}</p>{(!a?.enabled || p.kind === "current" && a.revision !== p.revision) && <Alert type="warning" title="Agent 缺失、停用或当前版本已变更；请重新读取并明确选择" />}<Space wrap><Button aria-label={`上移步骤 ${i+1}`} disabled={locked || i === 0} onClick={() => store.moveStep(i,-1)}>上移</Button><Button aria-label={`下移步骤 ${i+1}`} disabled={locked || i === state.draft.steps.length-1} onClick={() => store.moveStep(i,1)}>下移</Button><Button danger aria-label={`移除步骤 ${i+1}`} disabled={locked} onClick={() => store.removeStep(i)}>移除</Button></Space></li>; })}</ol>
-            <p>保存结构：开始 → 上述步骤（按顺序）→ 结束。只创建 DRAFT；不生成任务、不执行 Agent。</p>
+            {state.selectedAgent && <section aria-label="可选 Agent 固定版本"><h4>{state.selectedAgent.name} · 显式选择版本</h4><ul>{state.agentVersions.map(v => <li key={v.id} style={{ marginBlock: 12 }}><Space wrap><span>{v.name} · v{v.revision} · {v.revision === state.selectedAgent?.revision ? "当前版本" : "拥有的历史版本"}</span><Button disabled={locked || !state.selectedAgent?.enabled || state.draft.steps.length >= 62} onClick={() => store.addStep(v.revision, token)}>添加 v{v.revision} 为下一步</Button></Space></li>)}</ul><Button disabled={locked || !state.agentVersionCursor} onClick={() => void store.selectAgent(state.selectedAgent!.id, true, token)}>更早 Agent 版本</Button></section>}
+            <div aria-label="草稿步骤顺序"><ClientWorkflowLinearEditor key={token} state={state} store={store} locked={locked} /></div>
+            <p>保存结构：开始 → 上述步骤（按顺序）→ 结束。保存为 DRAFT；更改图或名称生成新版本，内容相同保持原版本。</p>
           </>}
-          <Space wrap style={{ marginTop: 16 }}><Button type="primary" htmlType="submit" disabled={locked || !store.readyToSave()}>检查并确认保存</Button><Button onClick={() => store.closeDetail()}>取消并清除编辑</Button></Space>
+          <Space wrap style={{ marginTop: 16 }}><Button type="primary" htmlType="submit" disabled={locked || !store.readyToSave()}>检查并确认保存</Button><Button disabled={state.busy} onClick={() => store.cancelEdit(token)}>取消并清除编辑</Button></Space>
         </Form>}
         {state.detail && <ClientWorkflowGraphPreview graph={state.detail.graph} bindings={state.detail.agentBindings} agents={state.agents} />}
         {state.versions.length > 0 && <section style={bounded} aria-label="不可变历史版本列表"><h3>不可变历史 · 只读</h3><Table<PersonalWorkflowVersionSummary> rowKey="id" columns={historyColumns} dataSource={state.versions} pagination={false} scroll={{ x: 440 }} /><Button disabled={state.busy || !state.versionCursor} onClick={() => void store.loadVersions(true)}>更早工作流版本</Button></section>}
@@ -83,9 +86,9 @@ export function ClientWorkflowLibrary() {
       </section>}
       <Typography.Paragraph type="secondary">切换空间、账号、重新验证、切回页面或离开时清除编辑、对话框、详情与历史。私有数据不写入浏览器存储。已发送请求的最终结果由服务端决定，未知结果请主动重新读取核对。</Typography.Paragraph>
     </main>
-    {state.confirmation && <Modal title={state.confirmation.kind === "delete" ? "确认删除工作流草稿" : "确认保存工作流草稿"} open keyboard cancelText="返回检查" okText={state.confirmation.kind === "delete" ? "确认删除" : "确认保存"} okButtonProps={{ danger: state.confirmation.kind === "delete" }} onCancel={cancel} onOk={() => { trigger.current = null; void store.confirmMutation(); }} destroyOnHidden>
+    {state.confirmation && <Modal title={state.confirmation.kind === "delete" ? "确认删除工作流草稿" : "确认保存工作流草稿"} open keyboard cancelText="返回检查" okText={state.confirmation.kind === "delete" ? "确认删除" : "确认保存"} okButtonProps={{ danger: state.confirmation.kind === "delete" }} onCancel={cancel} onOk={() => { trigger.current = null; void store.confirmMutation(state.confirmation?.token); }} destroyOnHidden>
       <p>当前空间：{state.context?.workspaceName}</p><p>编号：{state.confirmation.kind === "create" ? state.draft.code : state.detail?.code}</p>
-      {state.confirmation.kind === "delete" ? <p>仅删除当前空间中自己的草稿；确认使用当前 v{state.confirmation.revision} 校验，编号将保留墓碑，不能复用。</p> : <p>{state.confirmation.kind === "update" ? `使用当前 v${state.confirmation.revision} 校验，只改名称，完整图与固定版本保持原样。` : "保存开始、按顺序固定的 Agent 步骤与结束节点；结构有效不代表可以执行。"}</p>}
+      {state.confirmation.kind === "delete" ? <p>仅删除当前空间中自己的草稿；确认使用当前 v{state.confirmation.revision} 校验，编号将保留墓碑，不能复用。</p> : <p>{state.confirmation.kind === "update" ? `使用当前 v${state.confirmation.revision} 校验，${state.editor === "linear" ? "保存名称、输入键、步骤顺序和明确选择的固定版本；有变化时生成不可变新版本" : "只改名称，完整图与固定版本保持原样"}。` : "保存开始、按顺序固定的 Agent 步骤与结束节点；结构有效不代表可以执行。"}</p>}
     </Modal>}
   </div></ConfigProvider>;
 }
