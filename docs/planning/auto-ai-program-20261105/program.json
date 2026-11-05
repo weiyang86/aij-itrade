@@ -68,7 +68,9 @@
         "integrationTaskId": "task_34f986fd3442",
         "revisionTaskId": "task_671e565d7087",
         "revisionDispatchId": "ctx_432be0f1b747",
-        "status": "REVISION_IN_PROGRESS"
+        "status": "CODE_VERIFIED",
+        "report": ".artifacts/verification/AF-138/run-v2GC3z/report.json",
+        "candidateCommit": "db7ca301b7503580130202d5ec6b445b99fa0a38"
       },
       {
         "id": "AF-139",
@@ -91,7 +93,8 @@
         "report": ".artifacts/verification/AF-139/run-lHPWqf/report.json",
         "candidateCommit": "960c8b6a0005164c23fb76f94d2f2a091c21a788"
       }
-    ]
+    ],
+    "status": "OWNER_CHECK_PENDING"
   },
   "historicalOwnerRecordsSha256": "58c526b594b3a32b418e2d736ac6c70cbf8c0813dc1f7e9aedb64f67f76137aa",
   "historicalTaskExecutionsSha256": {
@@ -200,7 +203,7 @@
       "dependsOn": [],
       "scope": "修复DELTA已知竞争/健康问题；复用私有pack与项目隔离，补通用初始化、基本身份治理和完整状态语义。先交外部可运行开发候选。",
       "gate": "不称完整AI标准版；独立消费前核对AF127及AF077..080必要接收门禁。",
-      "status": "AUTHORIZED_NOT_IMPLEMENTED"
+      "status": "PARTIAL_CODE_VERIFIED_NOT_TARGET_ACCEPTED"
     },
     {
       "id": "M2",
@@ -343,7 +346,14 @@
       "id": "REQ-010",
       "phase": "M2",
       "acceptanceId": "AC-010",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "verifiedSlices": [
+        {
+          "card": "AF-138",
+          "scope": "公共事务授权及知识写入生命周期围栏",
+          "report": ".artifacts/verification/AF-138/run-v2GC3z/report.json"
+        }
+      ]
     },
     {
       "id": "REQ-011",
@@ -420,6 +430,11 @@
           "card": "AF-139",
           "scope": "有界readiness诊断与真实启动断库恢复验收",
           "report": ".artifacts/verification/AF-139/run-lHPWqf/report.json"
+        },
+        {
+          "card": "AF-138",
+          "scope": "公共事务授权及知识写入生命周期围栏",
+          "report": ".artifacts/verification/AF-138/run-v2GC3z/report.json"
         }
       ]
     },

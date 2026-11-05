@@ -148,11 +148,11 @@ test('disabled evaluation capture/read reject via actual transaction gate (two m
   await assert.rejects(service.read('member', 'workspace', 'c123456789012345678901234'), NotFoundException);
 });
 
-test('DELTA-R2 reproduction: disable after entry check does not fence document update', async () => {
+test('DELTA-R2 regression after AF-138: disable after entry fences document update', async () => {
   const f = knowledgeFixture();
-  await f.service.updateDocument('member', 'workspace', f.row.id, { title: 'synthetic', expectedUpdatedAt: f.row.updatedAt.toISOString() });
-  assert.equal(f.stats().writes, 1, 'observed post-disable write in controlled interleaving');
-  assert.equal(f.stats().locked, 0);
+  await assert.rejects(f.service.updateDocument('member', 'workspace', f.row.id, { title: 'synthetic', expectedUpdatedAt: f.row.updatedAt.toISOString() }), NotFoundException);
+  assert.equal(f.stats().writes, 0, 'disabled lifecycle cannot write');
+  assert.equal(f.stats().locked, 1);
 });
 
 test('createDocument rechecks transaction gate after the same controlled disable', async () => {
@@ -161,10 +161,9 @@ test('createDocument rechecks transaction gate after the same controlled disable
   assert.equal(f.stats().writes, 0); assert.equal(f.stats().locked, 1);
 });
 
-test('DELTA-R3 reproduction: refused question persists after disable without enqueue fence', async () => {
+test('DELTA-R3 regression after AF-138: refusal is fenced even without a queued job', async () => {
   const f = knowledgeFixture();
-  const result = await f.service.submitQuestion('member', 'workspace', { query: 'missing synthetic evidence', idempotencyKey: 'synthetic' });
-  assert.equal(result.status, 'refused');
-  assert.equal(f.stats().writes, 1, 'observed refusal branch write, no provider or job was invoked');
-  assert.equal(f.stats().locked, 0);
+  await assert.rejects(f.service.submitQuestion('member', 'workspace', { query: 'missing synthetic evidence', idempotencyKey: 'synthetic' }), NotFoundException);
+  assert.equal(f.stats().writes, 0, 'refused branch cannot persist after disable');
+  assert.equal(f.stats().locked, 1);
 });

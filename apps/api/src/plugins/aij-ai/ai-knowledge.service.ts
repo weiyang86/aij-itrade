@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, GoneException, HttpException, Injectable, NotFoundException, OnModuleInit, ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, ConflictException, GoneException, HttpException, Injectable, NotFoundException, OnModuleInit, ServiceUnavailableException } from "@nestjs/common";
 import { AiKnowledgeQuestionStatus, Prisma, type AiKnowledgeQuestion } from "@prisma/client";
 import { createHash } from "node:crypto";
 import type { ImportAiKnowledgeDocumentDto } from "./ai-knowledge.dto";
@@ -106,6 +106,15 @@ export class AiKnowledgeService implements OnModuleInit {
     await this.pluginAccess.assertEnabled(AI_PLUGIN_CODE);
   }
 
+  private async assertWriteAccessInTransaction(tx: Prisma.TransactionClient, memberId: string, workspaceId: string, permission: string) {
+    const projectId = await this.pluginAccess.projectId(tx);
+    // Document/submission transactions take the lifecycle lock before membership.
+    // Enqueue may reacquire the same lifecycle lock in this transaction.
+    await this.pluginAccess.assertEnabledInTransaction(tx, projectId, AI_PLUGIN_CODE);
+    await this.workspaceContext.assertWritePermissionInTransaction(tx, memberId, workspaceId, permission);
+    return projectId;
+  }
+
   async createDocument(memberId: string, workspaceId: string, dto: CreateAiKnowledgeDocumentDto, correlationId?: string, source?: { filename: string; checksum: string }) {
     await this.assertMembership(memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeManage);
     if (!dto.documentCode.trim() || !dto.title.trim() || !dto.content.trim() || Buffer.byteLength(dto.content, "utf8") > 64 * 1024) {
@@ -113,10 +122,7 @@ export class AiKnowledgeService implements OnModuleInit {
     }
     try {
       return await this.prisma.$transaction(async tx => {
-        const projectId = await this.pluginAccess.projectId(tx);
-        await this.pluginAccess.assertEnabledInTransaction(tx, projectId, AI_PLUGIN_CODE);
-        const workspace = await tx.clientWorkspace.findFirst({ where: { id: workspaceId, status: "active", deletedAt: null }, select: { id: true } });
-        if (!workspace) throw new ForbiddenException("Workspace access denied");
+        await this.assertWriteAccessInTransaction(tx, memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeManage);
         const document = await tx.aiKnowledgeDocument.create({
           data: {
             workspaceId,
@@ -207,6 +213,7 @@ export class AiKnowledgeService implements OnModuleInit {
     if (!Number.isFinite(expectedUpdatedAt.getTime())) throw new BadRequestException("Knowledge document version is invalid");
     try {
       return await this.prisma.$transaction(async tx => {
+        await this.assertWriteAccessInTransaction(tx, memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeManage);
         const current = await tx.aiKnowledgeDocument.findFirst({
           where: { id, workspaceId, deletedAt: null },
           select: { id: true, workspaceId: true, status: true, updatedAt: true }
@@ -316,6 +323,7 @@ export class AiKnowledgeService implements OnModuleInit {
     if (evidence.result === "EVIDENCE_FOUND") await this.modelExecution.assertAvailable("text.generate");
     try {
       return await this.prisma.$transaction(async tx => {
+        const projectId = await this.assertWriteAccessInTransaction(tx, memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery);
         const previous = await tx.aiKnowledgeQuestion.findUnique({ where: { workspaceId_idempotencyKeyHash: { workspaceId, idempotencyKeyHash } } });
         if (previous) return this.assertSameRequest(previous, requestFingerprint);
         const question = await tx.aiKnowledgeQuestion.create({ data: {
@@ -329,7 +337,6 @@ export class AiKnowledgeService implements OnModuleInit {
           ...(evidence.result === "REFUSED" ? { citations: [] as Prisma.InputJsonValue } : {})
         } });
         if (evidence.result === "REFUSED") return this.publicQuestion(question);
-        const projectId = await this.pluginAccess.projectId(tx);
         const job = await this.jobs.enqueueIdempotentInTransaction(tx, {
           type: AI_KNOWLEDGE_ANSWER_JOB,
           version: AI_KNOWLEDGE_ANSWER_JOB_VERSION,
