@@ -4575,13 +4575,175 @@
           "effectiveEngineeringHoursEstimated": 0.7
         }
       ],
-      "status": "REGISTERED",
+      "status": "OWNER_CHECK_PENDING",
       "workerLimits": {
         "readOnlyAuditWorkers": 3,
         "productCodeWorkers": 0,
         "maxActiveWorkersIncludingRoot": 4,
         "authority": "Explicit bounded W13 overrides older default readOnlyWorkers2 only for these docs-only Writers under existing owner maximum parallelism/4active total; no apps/build/DB resources"
-      }
+      },
+      "effectiveEngineeringHoursEstimated": 3.25,
+      "exitEvidence": [
+        {
+          "card": "AF-184",
+          "integrationTaskId": "task_5b648ed188dd",
+          "report": ".artifacts/verification/AF-184/run-nqUMDe/report.json",
+          "commit": "ff349ea713e9a2c03e39eb2b34f6c9aaae6ce7b2"
+        },
+        {
+          "card": "AF-185",
+          "integrationTaskId": "task_ee341015357c",
+          "report": ".artifacts/verification/AF-185/run-PcjzIP/report.json",
+          "commit": "fa9219eb3a99cce66ebf88a01366fbfa190e5b82"
+        },
+        {
+          "card": "AF-186",
+          "integrationTaskId": "task_9562a6616728",
+          "report": ".artifacts/verification/AF-186/run-RA6Js0/report.json",
+          "commit": "b69708040eefff665850864bb5add82574681d2b"
+        },
+        {
+          "card": "AF-187",
+          "integrationTaskId": "task_258f3783ca2b",
+          "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
+          "commit": "b434da8ba34f03b07b83f03be19b20061bb92fa9"
+        }
+      ],
+      "technicalExit": "Four actual formal PASS/exact-title local commits/readbacks/I tasks complete; docs-only audit is not product or target acceptance"
+    },
+    {
+      "id": "W14",
+      "budgetHours": 12,
+      "estimatedHours": 11.25,
+      "governanceCard": "AF-188",
+      "governanceTaskId": "task_cb93c5e03a1c",
+      "purpose": "Real privateAgent publication and personaldocument vertical plus full frozenAC003 workbench/independent installedSDK acceptance; no protocol-only progress inflation",
+      "workerLimits": {
+        "productCodeWorkers": 3,
+        "maxActiveWorkersIncludingRoot": 4,
+        "dbWriters": 1,
+        "heavyBuilds": 1
+      },
+      "sourceHead": "b434da8ba34f03b07b83f03be19b20061bb92fa9",
+      "originDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "cards": [
+        {
+          "id": "AF-189",
+          "title": "提供私有Agent发布与版本调试入口",
+          "hours": 3.5,
+          "workerHoursLimit": 1.5,
+          "requirements": [
+            "REQ-015",
+            "REQ-019"
+          ],
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W14/SOURCE_BOOTSTRAP.json",
+            "sha256": "995f2af4cbfb2fa8ca60ebcb7e66d03f4f5466190edee57ad646e6e32d4138d3",
+            "sourceCommit": "b434da8ba34f03b07b83f03be19b20061bb92fa9"
+          },
+          "scopeBaseVerifiedEqual": true,
+          "codeDeps": [
+            "task_8225f38866ac",
+            "task_5731129d1d35",
+            "task_716ae25e1295",
+            "task_1f4378dc5dcd",
+            "task_c488ac264036"
+          ],
+          "allowPaths": [
+            "apps/api/src/plugins/aij-ai/ai-personal-agent-publications.controller.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-agent-publications.service.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-agent-publications.dto.ts",
+            "packages/sdk/src/personal-agent-publications.ts",
+            "apps/web/app/components/client-agent-publication.tsx",
+            "scripts/verification/personal-agent-publications.test.mjs",
+            "scripts/verification/personal-agent-publications-live.test.mjs",
+            "docs/development/PERSONAL_AGENT_PUBLICATIONS.md",
+            "docs/planning/auto-ai-program-20261105/W14/AF-189-ROOT_WIRING.md",
+            "docs/execution/AF-189-candidate.md"
+          ],
+          "spec": "docs/planning/auto-ai-program-20261105/AF-189.md",
+          "candidateTaskId": "task_f0b0db63303c",
+          "integrationTaskId": "task_47a05b50c759",
+          "status": "REGISTERED"
+        },
+        {
+          "id": "AF-190",
+          "title": "交付个人纯文本文档编辑与不可变历史",
+          "hours": 4,
+          "workerHoursLimit": 1.5,
+          "requirements": [
+            "REQ-022",
+            "REQ-037",
+            "REQ-038"
+          ],
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W14/SOURCE_BOOTSTRAP.json",
+            "sha256": "995f2af4cbfb2fa8ca60ebcb7e66d03f4f5466190edee57ad646e6e32d4138d3",
+            "sourceCommit": "b434da8ba34f03b07b83f03be19b20061bb92fa9"
+          },
+          "scopeBaseVerifiedEqual": true,
+          "codeDeps": [
+            "task_34f986fd3442",
+            "task_623c04531bae"
+          ],
+          "allowPaths": [
+            "apps/api/src/documents/personal-documents.module.ts",
+            "apps/api/src/documents/personal-documents.controller.ts",
+            "apps/api/src/documents/personal-documents.service.ts",
+            "apps/api/src/documents/personal-documents.dto.ts",
+            "packages/sdk/src/personal-documents.ts",
+            "apps/web/app/components/client-document-manager.tsx",
+            "scripts/verification/personal-documents.test.mjs",
+            "scripts/verification/personal-documents-live.test.mjs",
+            "docs/development/PERSONAL_DOCUMENTS.md",
+            "docs/planning/auto-ai-program-20261105/W14/AF-190-ROOT_WIRING.md",
+            "docs/execution/AF-190-candidate.md"
+          ],
+          "spec": "docs/planning/auto-ai-program-20261105/AF-190.md",
+          "candidateTaskId": "task_9873cb3a1e9b",
+          "integrationTaskId": "task_b477e786e0e7",
+          "status": "REGISTERED"
+        },
+        {
+          "id": "AF-191",
+          "title": "完成当前工作台与独立SDK前端的任务目标验收",
+          "hours": 3,
+          "workerHoursLimit": 1.25,
+          "requirements": [
+            "REQ-003"
+          ],
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W14/SOURCE_BOOTSTRAP.json",
+            "sha256": "995f2af4cbfb2fa8ca60ebcb7e66d03f4f5466190edee57ad646e6e32d4138d3",
+            "sourceCommit": "b434da8ba34f03b07b83f03be19b20061bb92fa9"
+          },
+          "scopeBaseVerifiedEqual": true,
+          "codeDeps": [
+            "task_0649f7dbff73",
+            "task_634f404155e8",
+            "task_99d2fef42591"
+          ],
+          "allowPaths": [
+            "scripts/verification/workbench-sdk-target-consumer.mjs",
+            "scripts/verification/workbench-sdk-target.test.mjs",
+            "scripts/verification/workbench-sdk-target-live.test.mjs",
+            "scripts/verification/workbench-sdk-target-proof.mjs",
+            "docs/development/WORKBENCH_SDK_TARGET_ACCEPTANCE.md",
+            "docs/planning/auto-ai-program-20261105/W14/AF-191-ROOT_WIRING.md",
+            "docs/execution/AF-191-candidate.md"
+          ],
+          "spec": "docs/planning/auto-ai-program-20261105/AF-191.md",
+          "candidateTaskId": "task_2d6e6640b4d0",
+          "integrationTaskId": "task_1f770e22492a",
+          "status": "REGISTERED"
+        }
+      ],
+      "status": "REGISTERED",
+      "governanceReport": ".artifacts/verification/AF-188/run-6rf0mC/report.json",
+      "governanceStatus": "CODE_VERIFIED"
     }
   ]
 }

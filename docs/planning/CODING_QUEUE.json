@@ -12832,6 +12832,54 @@
       "effectiveEngineeringHoursEstimated": 0.7,
       "rootEngineeringHoursEstimated": 0.4,
       "localCommitLocator": "containing commit of docs/execution/AF-187.md"
+    },
+    {
+      "formalTaskId": "AF-188",
+      "title": "登记智能体发布文档编辑与工作台验收开发",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "integrationTaskId": "task_cb93c5e03a1c",
+      "hoursLimit": 0.75,
+      "spec": "docs/planning/auto-ai-program-20261105/WAVE-14.md",
+      "report": ".artifacts/verification/AF-188/run-6rf0mC/report.json",
+      "verificationKind": "STATIC_GOVERNANCE_ONLY_NOT_PRODUCT_OR_TARGET_ACCEPTANCE",
+      "effectiveEngineeringHoursEstimated": 0.65,
+      "rootEngineeringHoursEstimated": 0.65,
+      "localCommitLocator": "containing commit of docs/execution/AF-188.md"
+    },
+    {
+      "formalTaskId": "AF-189",
+      "title": "提供私有Agent发布与版本调试入口",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_f0b0db63303c",
+      "integrationTaskId": "task_47a05b50c759",
+      "hoursLimit": 3.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-189.md"
+    },
+    {
+      "formalTaskId": "AF-190",
+      "title": "交付个人纯文本文档编辑与不可变历史",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_9873cb3a1e9b",
+      "integrationTaskId": "task_b477e786e0e7",
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-190.md"
+    },
+    {
+      "formalTaskId": "AF-191",
+      "title": "完成当前工作台与独立SDK前端的任务目标验收",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_2d6e6640b4d0",
+      "integrationTaskId": "task_1f770e22492a",
+      "hoursLimit": 3,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-191.md"
     }
   ],
   "nextCardCandidate": null,
@@ -14272,7 +14320,7 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W13_GOVERNANCE_VERIFIED_AUDIT_WORKERS_READY",
+    "status": "W14_GOVERNANCE_VERIFIED_IMPLEMENTATION_WORKERS_READY",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,

@@ -6224,3 +6224,13 @@ function targetAuditRegistration(task, title, stem) {
 }
 taskRegistry['AF-185']=targetAuditRegistration('AF-185','复核基础管理与AI知识目标覆盖','M1_M2');
 taskRegistry['AF-187']=targetAuditRegistration('AF-187','复核文档插件交易与灾备目标覆盖','M5_M8');
+
+taskRegistry['AF-188'] = {
+ title: '登记智能体发布文档编辑与工作台验收开发',
+ prerequisites: [{ id: 'actual-audit-exit-bounded-source-bootstrap-vertical-scopes', command: [process.execPath, 'scripts/verification/product-vertical-wave-governance.mjs'], files: ['scripts/verification/product-vertical-wave-governance.mjs', 'docs/planning/auto-ai-program-20261105/W14/SOURCE_BOOTSTRAP.json', 'docs/planning/auto-ai-program-20261105/W14/TARGET_COVERAGE.json', 'docs/planning/auto-ai-program-20261105/WAVE-14.md'], verification: ['W13 four formal PASS/exact local commits/readbacks/real I complete, ownerpending; forty audit coverage1ready28partial11missing not completion; immutable b434 exact source-only bootstrap, no credentials/deps/data/migrations; three independent bounded candidates/root-only shared wiring, DB/heavybuild1, explicit unimplemented scope. Governance only, not product/target acceptance'], effects: artifactOnly }],
+ steps: [
+  { ...taskRegistry['AF-160'].steps.find(s => s.id === 'program-governance'), files: ['docs/planning/auto-ai-program-20261105/program.json', 'docs/planning/CODING_QUEUE.json', 'docs/planning/auto-ai-program-20261105/AF-189.md', 'docs/planning/auto-ai-program-20261105/AF-190.md', 'docs/planning/auto-ai-program-20261105/AF-191.md'], verification: ['Frozen40/8phases/48anchors and historical owner records preserved; fourteen bounded waves and distinct real Task/I pairs, code dependencies refer actual CODE_VERIFIED integrations, no parallel writer overlap or target success inference'] },
+  { id: 'targeted-governance-lint', kind: 'check', command: ['pnpm', 'exec', 'eslint', 'scripts/verification/product-vertical-wave-governance.mjs', 'scripts/verification/registry.mjs', '--max-warnings=0'], files: ['scripts/verification/product-vertical-wave-governance.mjs', 'scripts/verification/registry.mjs'], verification: ['New governance checker and registration use existing lint rules without suppression'], effects: artifactOnly },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-188.md', 'docs/current/CURRENT_STATE.md'], verification: ['No product mutation/acceptance claim from governance; user playbook preserved, no push/remote PR/main/deploy'], effects: artifactOnly }
+ ]
+};
