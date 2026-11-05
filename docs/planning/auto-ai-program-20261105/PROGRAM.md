@@ -1,3 +1,5 @@
+> W03: AF145 safe request recovery, AF146 bounded CSV, AF147 Qiniu protocol adapter; exact paths/bootstrap/budgets in [WAVE-03](WAVE-03.md) and program.json. W02 all CODE_VERIFIED, owner PENDING, no full target completion.
+
 > W02调度更新：已完成AF137/139正式集成；AF138退回同Writer修订，产品路径不与root并写。当前最多4代码Worker，详见[第二波](WAVE-02.md)与program.json，覆盖下文初始3代码+1只读的配置。规划Task真实FAILED不改写。
 
 # 通用AI底座自动开发计划

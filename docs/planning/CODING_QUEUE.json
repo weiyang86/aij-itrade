@@ -11573,10 +11573,10 @@
       "report": ".artifacts/verification/AF-141/run-SXyCj3/report.json",
       "tests": {
         "sourceNodes": 53,
-        "sourceLeafCases": 39,
         "targetProtection": 66,
         "realHttpNodes": 17,
-        "realHttpCases": 16
+        "realHttpCases": 16,
+        "sourceSubcases": 39
       },
       "browserObservation": ".artifacts/auto-ai-program-20261105/AF-141/browser-observations.json",
       "localCommitLocator": "containing commit of docs/execution/AF-141.md",
@@ -11637,6 +11637,54 @@
       },
       "localCommitLocator": "containing commit of docs/execution/AF-143.md",
       "effectiveEngineeringHoursEstimated": 0.8
+    },
+    {
+      "formalTaskId": "AF-144",
+      "title": "登记第三波知识导入与云存储开发任务",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": null,
+      "integrationTaskId": "task_02227da639c1",
+      "hoursLimit": 0.75,
+      "spec": "docs/planning/auto-ai-program-20261105/WAVE-03.md",
+      "report": ".artifacts/verification/AF-144/run-jYueXj/report.json",
+      "execution": "docs/execution/AF-144.md",
+      "localCommitLocator": "containing commit of docs/execution/AF-144.md",
+      "effectiveEngineeringHoursEstimated": 0.5
+    },
+    {
+      "formalTaskId": "AF-145",
+      "title": "支持按原请求标识安全查回AI任务",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_13a862777c2f",
+      "integrationTaskId": "task_634f404155e8",
+      "hoursLimit": 3,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-145.md"
+    },
+    {
+      "formalTaskId": "AF-146",
+      "title": "支持有界CSV知识文件导入",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_22b33115a931",
+      "integrationTaskId": "task_bd06a8d22a1e",
+      "hoursLimit": 3.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-146.md"
+    },
+    {
+      "formalTaskId": "AF-147",
+      "title": "实现七牛云私有对象存储适配器",
+      "status": "READY",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_c08076a9afdb",
+      "integrationTaskId": "task_57b3d6b46f0e",
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-147.md"
     }
   ],
   "nextCardCandidate": null,
@@ -13077,7 +13125,7 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W01_CODE_VERIFIED_W02_IN_PROGRESS_OWNER_PENDING",
+    "status": "W02_OWNER_PENDING_W03_REGISTERED",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,

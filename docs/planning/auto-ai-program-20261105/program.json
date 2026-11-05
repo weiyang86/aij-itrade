@@ -688,6 +688,107 @@
       ],
       "status": "REGISTERED",
       "exit": "OWNER_CHECK_PENDING"
+    },
+    {
+      "id": "W03",
+      "budgetHours": 12,
+      "estimatedHours": 11.25,
+      "governanceCard": "AF-144",
+      "governanceTaskId": "task_02227da639c1",
+      "cards": [
+        {
+          "id": "AF-145",
+          "title": "支持按原请求标识安全查回AI任务",
+          "hours": 3,
+          "requirements": [
+            "REQ-003",
+            "REQ-021"
+          ],
+          "codeDeps": [
+            "task_0649f7dbff73"
+          ],
+          "allowPaths": [
+            "apps/api/src/plugins/aij-ai/ai-center-run.service.ts",
+            "apps/api/src/plugins/aij-ai/ai-center-client.controller.ts",
+            "packages/sdk/src/ai-run-recovery.ts",
+            "scripts/verification/ai-run-recovery.test.mjs",
+            "scripts/verification/ai-run-recovery-live.test.mjs",
+            "docs/execution/AF-145-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "sourceBootstrapFrom": "a065f43457e0fd77f688f99dabbc99a03133062a",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-145.md",
+          "candidateTaskId": "task_13a862777c2f",
+          "integrationTaskId": "task_634f404155e8"
+        },
+        {
+          "id": "AF-146",
+          "title": "支持有界CSV知识文件导入",
+          "hours": 3.5,
+          "requirements": [
+            "REQ-009",
+            "REQ-010"
+          ],
+          "codeDeps": [
+            "task_34f986fd3442"
+          ],
+          "allowPaths": [
+            "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts",
+            "apps/api/src/plugins/aij-ai/knowledge-csv-parser.ts",
+            "apps/web/app/components/client-knowledge-manager.tsx",
+            "scripts/verification/knowledge-csv-import.test.mjs",
+            "scripts/verification/knowledge-csv-import-live.test.mjs",
+            "docs/execution/AF-146-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [
+            {
+              "path": "apps/api/src/plugins/aij-ai/ai-knowledge.service.ts",
+              "commit": "fd3b420e95bd6f0577ae1b297ee2c619d5a048f4",
+              "sha256": "923e0a3004da3b9da14530f49faa8f04d3074244aa79dfdaab40d6809d99941d",
+              "integrationTaskId": "task_34f986fd3442"
+            },
+            {
+              "path": "apps/api/src/client-workspaces/workspace-context.service.ts",
+              "commit": "fd3b420e95bd6f0577ae1b297ee2c619d5a048f4",
+              "sha256": "8acb86c7108fbc7adead9528515f8dc3ebc4e9884785b9b1c6b0ed2861844467",
+              "integrationTaskId": "task_34f986fd3442"
+            }
+          ],
+          "sourceBootstrapFrom": "a065f43457e0fd77f688f99dabbc99a03133062a",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-146.md",
+          "candidateTaskId": "task_22b33115a931",
+          "integrationTaskId": "task_bd06a8d22a1e"
+        },
+        {
+          "id": "AF-147",
+          "title": "实现七牛云私有对象存储适配器",
+          "hours": 4,
+          "requirements": [
+            "REQ-008"
+          ],
+          "codeDeps": [
+            "task_9b880cb5227c"
+          ],
+          "allowPaths": [
+            "apps/api/src/files/qiniu-storage.adapter.ts",
+            "apps/api/src/files/qiniu-storage-policy.ts",
+            "scripts/verification/qiniu-storage.test.mjs",
+            "scripts/verification/qiniu-storage-protocol.test.mjs",
+            "docs/execution/AF-147-candidate.md"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "sourceBootstrapFrom": "a065f43457e0fd77f688f99dabbc99a03133062a",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-147.md",
+          "candidateTaskId": "task_c08076a9afdb",
+          "integrationTaskId": "task_57b3d6b46f0e"
+        }
+      ],
+      "status": "REGISTERED",
+      "governanceStatus": "CODE_VERIFIED",
+      "governanceReport": ".artifacts/verification/AF-144/run-jYueXj/report.json"
     }
   ]
 }
