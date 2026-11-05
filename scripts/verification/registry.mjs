@@ -5699,3 +5699,21 @@ taskRegistry['AF-138'] = {
   {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-138.md','docs/execution/AF-138-revision-candidate.md'],verification:['Candidate and coordinator-owned registration/current regressions have no whitespace errors'],effects:artifactOnly}
  ]
 };
+
+taskRegistry['AF-143'] = {
+ title:'通过统一存储读取端口校验附件内容',
+ prerequisites:[
+  {id:'candidate-scope-and-current-core',command:[process.execPath,'--input-type=module','--eval',"import a from 'node:assert/strict';import{execFileSync as x}from'node:child_process';import{readFileSync as r}from'node:fs';x('git',['merge-base','--is-ancestor','fd3b420e95bd6f0577ae1b297ee2c619d5a048f4','HEAD']);const q=JSON.parse(r('docs/planning/CODING_QUEUE.json'));a.equal(q.taskExecutions.find(c=>c.formalTaskId==='AF-143').candidateCommit,'15b3b435ead3493c2ba0f280cc0995af96b37516');"],files:['docs/execution/AF-143-candidate.md','docs/planning/auto-ai-program-20261105/AF-143.md','scripts/verification/client-auth-fixture.mjs'],verification:['Explicit five-path candidate stop handoff; current shared core ancestor; restore only AF047/048 existing protected fixture task entries for actual regression'],effects:artifactOnly},
+  g9TargetPrerequisite
+ ],
+ steps:[
+  {id:'actual-storage-reader-and-nest-bindings',kind:'node-test',command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/verification/file-storage-reader.test.mjs'],testFiles:['scripts/verification/file-storage-reader.test.mjs'],files:['apps/api/src/files/storage-reader.port.ts','apps/api/src/files/file-content.service.ts','apps/api/src/files/files.module.ts','apps/api/src/files/local-storage.adapter.ts','packages/runtime-contracts/src/index.ts'],verification:['36 actual-source/Nest cases for useExisting one-owner default and override DI, byte-view copy, size/SHA256, missing/corrupt/unavailable and failure/recovery redaction'],effects:artifactOnly},
+  {id:'api-typecheck',kind:'check',timeoutMs:300000,command:['pnpm','--filter','@aij/api','typecheck'],files:['apps/api/src/files/storage-reader.port.ts','apps/api/src/files/file-content.service.ts','apps/api/src/files/files.module.ts'],verification:['Semantic API and API test types for public storage port and default host binding'],effects:artifactOnly},
+  {...taskRegistry['AF-048'].steps.find(s=>s.id==='api-build')},
+  {id:'compiled-storage-assembly',kind:'node-test',command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/verification/file-storage-module.test.mjs'],testFiles:['scripts/verification/file-storage-module.test.mjs'],files:['apps/api/src/files/files.module.ts','apps/api/src/app.module.ts'],verification:['Current compiled real Nest storage-enabled assembly has one local adapter, opens no port and creates no directory during construction'],effects:artifactOnly},
+  {...taskRegistry['AF-048'].steps.find(s=>s.id==='file-view-http-db-filesystem')},
+  {...taskRegistry['AF-048'].steps.find(s=>s.id==='file-access-http-db-regression')},
+  {id:'repository-lint',kind:'check',timeoutMs:300000,command:['pnpm','run','lint'],files:['apps/api/src/files/file-content.service.ts','apps/api/src/files/files.module.ts','apps/api/src/files/storage-reader.port.ts','scripts/verification/file-storage-reader.test.mjs','scripts/verification/client-auth-fixture.mjs','scripts/verification/registry.mjs'],verification:['Repository ESLint without warnings'],effects:artifactOnly},
+  {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-143.md','docs/execution/AF-143-candidate.md'],verification:['No whitespace errors'],effects:artifactOnly}
+ ]
+};

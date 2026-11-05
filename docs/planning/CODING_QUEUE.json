@@ -11576,13 +11576,28 @@
     {
       "formalTaskId": "AF-143",
       "title": "通过统一存储读取端口校验附件内容",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_54d96be08a70",
       "integrationTaskId": "task_9b880cb5227c",
       "hoursLimit": 2.5,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-143.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-143.md",
+      "candidateStopped": true,
+      "candidateCommit": "15b3b435ead3493c2ba0f280cc0995af96b37516",
+      "dispatchId": "ctx_a40d7adcae71",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W02-AF143",
+      "writer": "main coordinator after msg_4d4ddfbf9227 handoff",
+      "execution": "docs/execution/AF-143.md",
+      "report": ".artifacts/verification/AF-143/run-XKUsfb/report.json",
+      "tests": {
+        "pureBehavior": 36,
+        "compiledAssembly": 1,
+        "realViewNodes": 11,
+        "realAccessNodes": 8
+      },
+      "localCommitLocator": "containing commit of docs/execution/AF-143.md",
+      "effectiveEngineeringHoursEstimated": 0.8
     }
   ],
   "nextCardCandidate": null,

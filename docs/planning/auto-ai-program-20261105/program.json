@@ -12,13 +12,14 @@
   "readOnlyPlannerSpec": "docs/planning/auto-ai-program-20261105/PLAN-NEXT.md",
   "limits": {
     "codeWorkers": 4,
-    "readOnlyWorkers": 0,
+    "readOnlyWorkers": 2,
     "dbWriters": 1,
     "heavyBuilds": 1,
     "maxCardsPerWave": 4,
     "maxHoursPerCard": 4,
     "maxEffectiveHoursPerWave": 12,
-    "automaticNextWave": true
+    "automaticNextWave": true,
+    "maxActiveWorkers": 4
   },
   "wave1": {
     "id": "W01",
@@ -334,7 +335,14 @@
       "id": "REQ-008",
       "phase": "M2",
       "acceptanceId": "AC-008",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "verifiedSlices": [
+        {
+          "card": "AF-143",
+          "scope": "统一读取端口/默认本地绑定/完整性及既有附件真实回归",
+          "report": ".artifacts/verification/AF-143/run-XKUsfb/report.json"
+        }
+      ]
     },
     {
       "id": "REQ-009",
@@ -636,7 +644,10 @@
           "scopeBaseVerifiedEqual": true,
           "spec": "docs/planning/auto-ai-program-20261105/AF-143.md",
           "candidateTaskId": "task_54d96be08a70",
-          "integrationTaskId": "task_9b880cb5227c"
+          "integrationTaskId": "task_9b880cb5227c",
+          "status": "CODE_VERIFIED",
+          "report": ".artifacts/verification/AF-143/run-XKUsfb/report.json",
+          "candidateCommit": "15b3b435ead3493c2ba0f280cc0995af96b37516"
         }
       ],
       "status": "REGISTERED"
