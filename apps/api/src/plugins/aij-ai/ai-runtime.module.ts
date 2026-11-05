@@ -1,3 +1,5 @@
+import { AiPersonalAgentRunPreviewsController, PersonalAgentRunPreviewNoStoreGuard } from "./ai-personal-agent-run-previews.controller";
+import { AiPersonalAgentRunPreviewsService } from "./ai-personal-agent-run-previews.service";
 import { AiPersonalMemoriesController, PersonalMemoryNoStoreGuard } from "./ai-personal-memories.controller";
 import { AiPersonalMemoriesService } from "./ai-personal-memories.service";
 import { AiPersonalAgentRunsController, PersonalAgentRunNoStoreGuard } from "./ai-personal-agent-runs.controller";
@@ -44,9 +46,9 @@ import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offl
 
 @Module({
   imports: [FilesModule, AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule, RbacModule, ClientAuthModule, ClientWorkspacesModule],
-  controllers: [AiPersonalMemoriesController, AiPersonalAgentRunsController, AiPersonalAgentsController, AiPersonalSkillsController, AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
+  controllers: [AiPersonalAgentRunPreviewsController, AiPersonalMemoriesController, AiPersonalAgentRunsController, AiPersonalAgentsController, AiPersonalSkillsController, AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
   providers: [
-    AiPersonalMemoriesService, PersonalMemoryNoStoreGuard, AiPersonalAgentRunsService, PersonalAgentRunNoStoreGuard, AiPersonalAgentSnapshotsService, AiPersonalAgentsService, PersonalAgentNoStoreGuard, AiPersonalSkillsService,
+    AiPersonalAgentRunPreviewsService, PersonalAgentRunPreviewNoStoreGuard, AiPersonalMemoriesService, PersonalMemoryNoStoreGuard, AiPersonalAgentRunsService, PersonalAgentRunNoStoreGuard, AiPersonalAgentSnapshotsService, AiPersonalAgentsService, PersonalAgentNoStoreGuard, AiPersonalSkillsService,
     AiCenterConfigurationService, AiCenterUsageService, AiCenterBudgetService, AiCenterHttpTransport, AiCenterProviderService, AiCenterRunService,
     AiModelExecutionService,
     AiEvaluationBudgetService,

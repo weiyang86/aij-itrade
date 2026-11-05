@@ -1,3 +1,4 @@
+import { personalAgentRunPreviewNoStore } from "./plugins/aij-ai/ai-personal-agent-run-previews.controller";
 import { personalMemoryNoStore } from "./plugins/aij-ai/ai-personal-memories.controller";
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
@@ -30,6 +31,7 @@ export async function createApplication(options: { testBrowserOrigin?: string; p
   const origin = testBrowserOrigin(loadedRuntime, options.testBrowserOrigin);
   const runtime = origin === loadedRuntime.webUrl ? loadedRuntime : Object.freeze({ ...loadedRuntime, webUrl: origin });
   const app = await NestFactory.create(AppModule.forRoot(runtime, options.pluginCatalog), { rawBody: true });
+  app.use(personalAgentRunPreviewNoStore);
   app.use("/api/client/ai/personal-memories", personalMemoryNoStore);
   if (runtime.trustProxyHops > 0) app.getHttpAdapter().getInstance().set("trust proxy", runtime.trustProxyHops);
   app.setGlobalPrefix("api");

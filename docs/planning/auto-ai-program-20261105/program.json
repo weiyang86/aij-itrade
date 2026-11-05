@@ -351,6 +351,11 @@
           "card": "AF-166",
           "scope": "Manual personal memory page, explicit named Agent grants/defaultoff/revoke/CAS/delete/readonly/scope and real desktop/mobile browser; no automatic learning or runtime injection",
           "report": ".artifacts/verification/AF-166/run-kMnpm1/report.json"
+        },
+        {
+          "card": "AF-165",
+          "scope": "Private Agent readonly safe preflight/model budget upper bound and actual configuration metadata, zero domain writes/secret resolution/upstream; API/packedSDK/PG revocation fences, no user-price or admission promise/UI",
+          "report": ".artifacts/verification/AF-165/run-Gh05eu/report.json"
         }
       ]
     },
@@ -416,6 +421,11 @@
           "card": "AF-166",
           "scope": "Manual personal memory page, explicit named Agent grants/defaultoff/revoke/CAS/delete/readonly/scope and real desktop/mobile browser; no automatic learning or runtime injection",
           "report": ".artifacts/verification/AF-166/run-kMnpm1/report.json"
+        },
+        {
+          "card": "AF-165",
+          "scope": "Private Agent readonly safe preflight/model budget upper bound and actual configuration metadata, zero domain writes/secret resolution/upstream; API/packedSDK/PG revocation fences, no user-price or admission promise/UI",
+          "report": ".artifacts/verification/AF-165/run-Gh05eu/report.json"
         }
       ]
     },
@@ -507,7 +517,14 @@
       "id": "REQ-014",
       "phase": "M7",
       "acceptanceId": "AC-014",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "verifiedSlices": [
+        {
+          "card": "AF-165",
+          "scope": "Private Agent readonly safe preflight/model budget upper bound and actual configuration metadata, zero domain writes/secret resolution/upstream; API/packedSDK/PG revocation fences, no user-price or admission promise/UI",
+          "report": ".artifacts/verification/AF-165/run-Gh05eu/report.json"
+        }
+      ]
     },
     {
       "id": "REQ-015",
@@ -529,6 +546,11 @@
           "card": "AF-162",
           "scope": "Private Agent configuration page, actual model/ordered Skill version selections, history/CAS/catalog reselect/readonly/scope and production desktop/mobile browser; no run/workflow/script UI yet",
           "report": ".artifacts/verification/AF-162/run-IdyfUz/report.json"
+        },
+        {
+          "card": "AF-165",
+          "scope": "Private Agent readonly safe preflight/model budget upper bound and actual configuration metadata, zero domain writes/secret resolution/upstream; API/packedSDK/PG revocation fences, no user-price or admission promise/UI",
+          "report": ".artifacts/verification/AF-165/run-Gh05eu/report.json"
         }
       ]
     },
@@ -646,6 +668,11 @@
           "card": "AF-161",
           "scope": "Private prompt Agent TEXT/JSON runtime using existing Run/Job/Trace/budget, real PG and owned synthetic upstream, pinned Skill versions and lease fencing; full orchestration/tools/BYOK/memory/real vendor acceptance pending",
           "report": ".artifacts/verification/AF-161/run-sAMufh/report.json"
+        },
+        {
+          "card": "AF-165",
+          "scope": "Private Agent readonly safe preflight/model budget upper bound and actual configuration metadata, zero domain writes/secret resolution/upstream; API/packedSDK/PG revocation fences, no user-price or admission promise/UI",
+          "report": ".artifacts/verification/AF-165/run-Gh05eu/report.json"
         }
       ]
     },
@@ -2130,7 +2157,14 @@
           "sourceBootstrapFrom": "589d587ba1bd9da782fc6d35245430bfe147c4a3",
           "spec": "docs/planning/auto-ai-program-20261105/AF-165.md",
           "candidateTaskId": "task_1dee79ba4dff",
-          "integrationTaskId": "task_716ae25e1295"
+          "integrationTaskId": "task_716ae25e1295",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "7b170daa6a3cc3836e80f346a9ca331fb90e4f35",
+          "bootstrapCommit": "f10db31b8a9e0b0229c088c5c2224f8491a7c2f1",
+          "dispatchId": "ctx_8c67db45a395",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W08-AF165",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "report": ".artifacts/verification/AF-165/run-Gh05eu/report.json"
         },
         {
           "id": "AF-166",
