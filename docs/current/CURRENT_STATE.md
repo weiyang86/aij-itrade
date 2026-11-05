@@ -1,5 +1,7 @@
 # AIJ Foundation 当前状态
 
+> W13 AF185只读审计 CODE_VERIFIED：正式run-PcjzIP，14项/64源码锚点/27批准报告37引用；REQ004仅可排目标验收、其余13项PARTIAL，目标AC仍未执行。AF186已接收文档，AF187待校核；全40/owner/发布未完成，下一批产品实现待三路汇总。
+
 > W13 AF186只读覆盖审计 CODE_VERIFIED：正式run-RA6Js0核对9项/56源码锚点/11批准报告与建议依赖；7 PARTIAL、2 MISSING，不是9AC通过或新增产品。AF185/187已STOPPED待串行校核，三路后汇总下一实现批次。全40/owner/发布未完成。
 
 > W12治理AF180 CODE_VERIFIED/staticrun-Yib4Ec；三路候选登记为剩余HIGH依赖修复、网页导入与来源UI、阿里云向量/重排协议。root先实际I181再接下游，4卡11.75h含root；W11技术出口ownerpending，全40/安全发布/最终Review未完成，无push/部署。

@@ -293,13 +293,33 @@
       "id": "REQ-001",
       "phase": "M1",
       "acceptanceId": "AC-001",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-185",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-185/run-PcjzIP/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M1_M2_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-002",
       "phase": "M1",
       "acceptanceId": "AC-002",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-185",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-185/run-PcjzIP/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M1_M2_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-003",
@@ -382,13 +402,33 @@
           "scope": "Actual personal Workspace knowledge webpage initial import/source review UI over existing API/SDK; onePOST/inactive/no replay and manual unknown-result acknowledgement, plaintext source mismatch/mobile390, corrected Chinese-path+native modal focus and explicit role/account revalidation. No refresh/version/automatic activation/semantic retrieval, OS picker/hidden visibility sequence not proven.",
           "report": ".artifacts/verification/AF-182/run-18ksmf/report.json"
         }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-185",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-185/run-PcjzIP/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M1_M2_TARGET_AUDIT.json"
+        }
       ]
     },
     {
       "id": "REQ-004",
       "phase": "M1",
       "acceptanceId": "AC-004",
-      "status": "NOT_RUN_TARGET_ACCEPTANCE"
+      "status": "NOT_RUN_TARGET_ACCEPTANCE",
+      "coverageAudits": [
+        {
+          "card": "AF-185",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "READY_FOR_TARGET_ACCEPTANCE",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-185/run-PcjzIP/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M1_M2_TARGET_AUDIT.json"
+        }
+      ]
     },
     {
       "id": "REQ-005",
@@ -400,6 +440,16 @@
           "card": "AF-141",
           "scope": "已有用户名/邮箱登录、精确身份及当前namespace注销并发",
           "report": ".artifacts/verification/AF-141/run-SXyCj3/report.json"
+        }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-185",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-185/run-PcjzIP/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M1_M2_TARGET_AUDIT.json"
         }
       ]
     },
@@ -423,6 +473,16 @@
           "card": "AF-163",
           "scope": "Manually managed private memory API/SDK, explicit same-owner Agent grants, current opt-in/CAS/quota and actual PG/erasure/packed HTTP; no runtime injection/UI/organization-shared memory yet",
           "report": ".artifacts/verification/AF-163/run-ERIfmB/report.json"
+        }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-185",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-185/run-PcjzIP/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M1_M2_TARGET_AUDIT.json"
         }
       ]
     },
@@ -495,6 +555,16 @@
           "scope": "Trusted immutable private Qiniu read profiles wired into actual FilesModule/SecretRef; real synthetic HTTP/DB, no cloud write or actual vendor acceptance",
           "report": ".artifacts/verification/AF-153/run-RK5GIk/report.json"
         }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-185",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-185/run-PcjzIP/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M1_M2_TARGET_AUDIT.json"
+        }
       ]
     },
     {
@@ -527,6 +597,16 @@
           "card": "AF-182",
           "scope": "Actual personal Workspace knowledge webpage initial import/source review UI over existing API/SDK; onePOST/inactive/no replay and manual unknown-result acknowledgement, plaintext source mismatch/mobile390, corrected Chinese-path+native modal focus and explicit role/account revalidation. No refresh/version/automatic activation/semantic retrieval, OS picker/hidden visibility sequence not proven.",
           "report": ".artifacts/verification/AF-182/run-18ksmf/report.json"
+        }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-185",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-185/run-PcjzIP/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M1_M2_TARGET_AUDIT.json"
         }
       ]
     },
@@ -571,6 +651,16 @@
           "scope": "Actual native Aliyun bounded embedding1024/rerank protocol over original transport, wholeAPI+ownedHTTP including formatting/gzip/limits/cancel/usage/index/secret-safe errors; configuredfalse, no catalog/host/admission/secret/ledger/semantic retrieval or billed vendor acceptance. Fetch gzip trailer tolerance explicitly retained.",
           "report": ".artifacts/verification/AF-183/run-k8z7Ix/report.json"
         }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-185",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-185/run-PcjzIP/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M1_M2_TARGET_AUDIT.json"
+        }
       ]
     },
     {
@@ -588,6 +678,16 @@
           "card": "AF-183",
           "scope": "Actual native Aliyun bounded embedding1024/rerank protocol over original transport, wholeAPI+ownedHTTP including formatting/gzip/limits/cancel/usage/index/secret-safe errors; configuredfalse, no catalog/host/admission/secret/ledger/semantic retrieval or billed vendor acceptance. Fetch gzip trailer tolerance explicitly retained.",
           "report": ".artifacts/verification/AF-183/run-k8z7Ix/report.json"
+        }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-185",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-185/run-PcjzIP/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M1_M2_TARGET_AUDIT.json"
         }
       ]
     },
@@ -953,6 +1053,16 @@
           "scope": "Actual production security-only dependency closure, pinned Prisma6 client/config/nativeengine and protectedPG/API/SDK/Next/nativebrowser compatibility, official13tarballs/licenses; fresh fullproduction audit critical0/high0/moderate0/low0/info0. Product/securityrelease/distribution/owner acceptance pending.",
           "report": ".artifacts/verification/AF-181/run-iIimMi/report.json"
         }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-185",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-185/run-PcjzIP/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M1_M2_TARGET_AUDIT.json"
+        }
       ]
     },
     {
@@ -1031,6 +1141,16 @@
           "card": "AF-155",
           "scope": "Default-off exact HTTPS Webhook, actual Outbox/Job/TLS and same-worker nonce retry blocked by permanent dispatch fence; full channels/real external receipt acceptance pending",
           "report": ".artifacts/verification/AF-155/run-D0PLoP/report.json"
+        }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-185",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-185/run-PcjzIP/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M1_M2_TARGET_AUDIT.json"
         }
       ]
     },
@@ -1144,6 +1264,16 @@
           "scope": "Actual native Aliyun bounded embedding1024/rerank protocol over original transport, wholeAPI+ownedHTTP including formatting/gzip/limits/cancel/usage/index/secret-safe errors; configuredfalse, no catalog/host/admission/secret/ledger/semantic retrieval or billed vendor acceptance. Fetch gzip trailer tolerance explicitly retained.",
           "report": ".artifacts/verification/AF-183/run-k8z7Ix/report.json"
         }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-185",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-185/run-PcjzIP/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M1_M2_TARGET_AUDIT.json"
+        }
       ]
     },
     {
@@ -1176,6 +1306,16 @@
           "card": "AF-183",
           "scope": "Actual native Aliyun bounded embedding1024/rerank protocol over original transport, wholeAPI+ownedHTTP including formatting/gzip/limits/cancel/usage/index/secret-safe errors; configuredfalse, no catalog/host/admission/secret/ledger/semantic retrieval or billed vendor acceptance. Fetch gzip trailer tolerance explicitly retained.",
           "report": ".artifacts/verification/AF-183/run-k8z7Ix/report.json"
+        }
+      ],
+      "coverageAudits": [
+        {
+          "card": "AF-185",
+          "sourceHead": "48e8d26ea1dcd67df65d316a0edfdec4bcb2d502",
+          "coverage": "PARTIAL",
+          "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
+          "report": ".artifacts/verification/AF-185/run-PcjzIP/report.json",
+          "audit": "docs/planning/auto-ai-program-20261105/W13/M1_M2_TARGET_AUDIT.json"
         }
       ]
     }
@@ -4141,7 +4281,20 @@
           "spec": "docs/planning/auto-ai-program-20261105/AF-185.md",
           "candidateTaskId": "task_7ac33d80ec3e",
           "integrationTaskId": "task_ee341015357c",
-          "status": "REGISTERED"
+          "status": "CODE_VERIFIED",
+          "dispatchId": "ctx_fe4f1b53fe28",
+          "workerTerminal": "term_5da60ede-5977-4253-8e31-1c6a00f19b12",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W13-AF185",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerBaseEvidence": "Orca --base-branch origin/dev; Worker verifies actual initial SHA before writes",
+          "candidateCommit": "7c748ff26d35cee7e9f0960e595f935e638cee06",
+          "candidateStopped": true,
+          "candidateReceipt": "msg_7d6d66764ec4",
+          "workerEngineeringHours": 0.35,
+          "writer": "root after explicit STOPPED msg_7d6d66764ec4; docs-only source48e review",
+          "report": ".artifacts/verification/AF-185/run-PcjzIP/report.json",
+          "verificationKind": "READ_ONLY_AUDIT_DOCUMENT_INTEGRITY_NOT_PRODUCT_OR_TARGET_ACCEPTANCE",
+          "effectiveEngineeringHoursEstimated": 0.75
         },
         {
           "id": "AF-186",
