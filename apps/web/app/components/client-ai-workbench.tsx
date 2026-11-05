@@ -1,6 +1,6 @@
 "use client";
 
-import { createAiClient } from "@aij/sdk";
+import { createAiClient, createAiRunRecoveryClient } from "@aij/sdk";
 import { PageHeading } from "@aij/ui";
 import { Alert, Button, ConfigProvider, Descriptions, Empty, Form, Input, Select, Space, Spin, Tag, Typography } from "antd";
 import Link from "next/link";
@@ -36,7 +36,7 @@ function ImageResult({ blob }: { blob: Blob }) {
 
 export function ClientAiWorkbench() {
   const router = useRouter();
-  const [store] = useState(() => createWorkbench({ request: clientApi, aiClientFactory: createAiClient, requestImage,
+  const [store] = useState(() => createWorkbench({ request: clientApi, aiClientFactory: createAiClient, aiRecoveryClientFactory: createAiRunRecoveryClient, requestImage,
     journalStorage: () => window.localStorage,
     withRecoveryLock: (name, fn) => {
       if (!navigator.locks) return Promise.reject(new Error("Recovery lock unavailable"));
@@ -59,7 +59,9 @@ export function ClientAiWorkbench() {
   const canRead = state.context?.permissions.includes("workspace.ai.read") ?? false;
   const agent = state.agents.find(item => item.code === state.agentCode);
   const display = state.run ? describeRun(state.run) : null;
-  const locked = state.submitting || (state.submissionUnconfirmed && !state.recoveryNeedsInput) || Boolean(state.run) || Boolean(state.recovery?.runId) || state.recoveryBlocked;
+  const locked = state.submitting || state.reading || (state.submissionUnconfirmed && !state.recoveryNeedsInput) || Boolean(state.run) || Boolean(state.recoveryReference) || Boolean(state.recovery?.runId) || state.recoveryBlocked;
+  const reference = state.recoveryReference;
+  const referenceDisplay = reference ? describeRun(reference) : null;
   const inputValid = agent && agent.inputFields.every(field => Boolean(state.input[field]?.trim()));
   const workspaceQuery = `workspaceId=${encodeURIComponent(state.workspaceId)}`;
 
@@ -77,8 +79,12 @@ export function ClientAiWorkbench() {
       </Space></nav>
       {state.issue && <Alert role="alert" className="admin-error" showIcon type={state.issue.kind === "service-unavailable" ? "warning" : "error"} title={state.issue.message} />}
       {state.context && state.recovery && <Alert showIcon type="warning" title={state.recovery.status === "unknown" ? "原任务结果未知，不能重新执行" : "此空间有待核对的原任务"}
-        description={state.recovery.runId ? <Space wrap><Typography.Text copyable>{state.recovery.runId}</Typography.Text><Button disabled={!canRead || state.reading} onClick={() => void store.readRun(state.recovery!.runId!)}>读取原任务</Button></Space> :
-          state.recoveryNeedsInput ? "原输入未保存在浏览器。请重新填写完全相同的原参数，通过摘要校验后才会用原请求标识确认；无法恢复时需管理员核对，不能新建标识。" : "确认提交会沿用原请求标识和参数。切换空间、重新验证或离开页面不会解除原任务的保护。"} />}
+        description={<Space orientation="vertical">
+          {state.recovery.runId ? <Space wrap><Typography.Text copyable>{state.recovery.runId}</Typography.Text><Button disabled={!canRead || state.reading || state.submitting || reference?.contentAvailable === false} onClick={() => void store.readRun(state.recovery!.runId!)}>读取原任务</Button></Space> :
+            <span>{state.recoveryNeedsInput ? "查回任务状态不需要原输入。也可重新填写完全相同的原参数，通过摘要校验后用原请求标识确认提交；不能新建标识。" : "确认提交会沿用原请求标识和参数。切换空间、重新验证或离开页面不会解除原任务的保护。"}</span>}
+          {state.recovery.key && <Button disabled={!canRead || state.reading || state.submitting || state.imageLoading} loading={state.reading} onClick={() => void store.recoverRequest()}>查回原提交状态</Button>}
+          <span>未查到不代表原提交未受理。结果未知或预算预留中时，即使内容已过期也不能开始新任务。</span>
+        </Space>} />}
       <section className="client-workspace-picker" aria-labelledby="ai-workspace-title">
         <div><label id="ai-workspace-title" htmlFor="ai-workspace-select">当前空间</label><p>选择已加入的空间。每次操作仍由服务端验证成员关系和权限。</p></div>
         <Select id="ai-workspace-select" aria-label="选择 AI 任务空间" value={state.workspaceId || undefined} placeholder="选择空间" loading={state.phase === "loading"}
@@ -101,12 +107,26 @@ export function ClientAiWorkbench() {
                 <Input.TextArea aria-label={`${index === 0 ? "任务目标" : "参数"} ${field}`} value={state.input[field] ?? ""} disabled={locked} maxLength={2000} showCount rows={index === 0 ? 4 : 2}
                   onChange={event => store.setInput(field, event.target.value)} placeholder={index === 0 ? "描述你希望此 Agent 完成的目标" : `请输入 ${field}`} />
               </Form.Item>)}
-              {!state.run && <Button type="primary" htmlType="submit" loading={state.submitting} disabled={!inputValid || state.reading || Boolean(state.recovery?.runId) || state.recoveryBlocked || state.issue?.kind === "conflict"}>
+              {!state.run && !reference && <Button type="primary" htmlType="submit" loading={state.submitting} disabled={!inputValid || state.reading || Boolean(state.recovery?.runId) || state.recoveryBlocked || state.issue?.kind === "conflict"}>
                 {state.submissionUnconfirmed ? "用原请求标识确认提交" : "提交任务"}
               </Button>}
               {state.submissionUnconfirmed && <p role="status">提交尚未确认，参数已锁定；确认提交会复用相同请求标识。切换空间或离开页面只会停止本地等待。</p>}
             </Form>}
           {!canRead && <Typography.Paragraph type="secondary">当前角色没有读取权限。提交响应可见，后续进度和结果需要 workspace.ai.read 权限。</Typography.Paragraph>}
+        </section>}
+        {reference && referenceDisplay && <section className="admin-overview-section" aria-labelledby="ai-reference-title" aria-live="polite">
+          <h2 id="ai-reference-title">原任务状态</h2>
+          <Alert showIcon type={referenceDisplay.tone} title={referenceDisplay.label} description="这是原任务的状态记录，未包含生成结果。" />
+          <Descriptions column={1} size="small" items={[
+            { key: "id", label: "任务编号", children: <Typography.Text copyable>{reference.id}</Typography.Text> },
+            { key: "agent", label: "Agent", children: reference.agentCode },
+            { key: "budget", label: "预算状态", children: ({ reserved: "预留中", settled: "已结算估价", released: "已释放" } as Record<string, string>)[reference.budgetStatus] },
+            { key: "expires", label: "内容保留至", children: new Date(reference.expiresAt).toLocaleString("zh-CN") }
+          ]} />
+          {reference.contentAvailable ? <Button onClick={() => void store.readRun(reference.id)} disabled={!canRead} loading={state.reading}>读取原任务结果</Button> :
+            <p role="status">任务内容当前不可读，缓存已清除。状态记录不会恢复已过期或清理的内容。</p>}
+          {["succeeded", "failed"].includes(reference.status) && !state.recovery && !state.recoveryBlocked && canExecute &&
+            <Button disabled={state.reading} onClick={() => store.newTask()}>开始新任务</Button>}
         </section>}
         {canRead && !state.submissionUnconfirmed && <section className="admin-overview-section" aria-labelledby="ai-lookup-title">
           <h2 id="ai-lookup-title">读取已有任务</h2><p>仅能读取自己在当前空间提交的任务。任务编号可在结果区域复制保存。</p>

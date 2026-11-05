@@ -12,13 +12,16 @@ import { prepareAiCenter } from "./ai-center-fixture.mjs";
 
 export const liveTask = "AF-142";
 const require = createRequire(join(repositoryRoot, "apps/api/package.json"));
-const outputDirectory = join(repositoryRoot, ".artifacts/auto-ai-program-20261105/AF-142");
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfP8AAAAASUVORK5CYII=", "base64");
 const fail = code => { throw new Error(code); };
 let occupied = false;
 
-function rootOnly() {
-  if (process.env.AIJ_AF142_ROOT_ACCEPTANCE !== "true") fail("AF142_ROOT_ACCEPTANCE_NOT_ENABLED");
+function rootOnly(task) {
+  if (!["AF-142", "AF-149"].includes(task)) fail("WORKBENCH_TASK_NOT_REGISTERED");
+  const code = task.replace("-", "");
+  if (process.env["AIJ_" + code + "_ROOT_ACCEPTANCE"] !== "true") fail(code + "_ROOT_ACCEPTANCE_NOT_ENABLED");
+  if (process.cwd() !== repositoryRoot) fail(code + "_MAIN_WORKTREE_REQUIRED");
+  if (execFileSync("git", ["branch", "--show-current"], { cwd: repositoryRoot, encoding: "utf8" }).trim() !== "dev") fail(code + "_MAIN_WORKTREE_REQUIRED");
   const gitPath = flag => resolve(repositoryRoot, execFileSync("git", ["rev-parse", flag], { cwd: repositoryRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim());
   if (gitPath("--git-dir") !== gitPath("--git-common-dir")) fail("AF142_MAIN_WORKTREE_REQUIRED");
   if (occupied) fail("AF142_FIXTURE_ALREADY_ACTIVE");
@@ -55,8 +58,10 @@ const closeServer = async server => {
  * browserOrigin must be the exact loopback origin of root's real Web process.
  * Returns credential FILE REFERENCES; passwords/cookies/admin token stay private.
  */
-export async function prepareClientAiWorkbenchLive({ browserOrigin = "http://127.0.0.1:41783" } = {}) {
-  rootOnly(); occupied = true;
+export async function prepareClientAiWorkbenchLive({ task = "AF-142", browserOrigin = "http://127.0.0.1:41783" } = {}) {
+  rootOnly(task); occupied = true;
+  const liveTask = task;
+  const outputDirectory = join(repositoryRoot, ".artifacts/auto-ai-program-20261105", task);
   const previousEnvironment = { ...process.env };
   let stage = "ACCEPTANCE", lease, fixture, app, prisma, server, transport, originalTransport, transportDescriptor;
   let Logger, loggerState, storageRoot, closed = false, closing = false, activePump;
@@ -125,7 +130,7 @@ export async function prepareClientAiWorkbenchLive({ browserOrigin = "http://127
     stage = "CLIENT_FIXTURE";
     fixture = await prepareClientFixture(lease.id, liveTask, { configuration: true, secrets: true, runtimeManagement: true });
     ignored(lease.ownershipFile); ignored(fixture.accounts[0].initialPasswordFile); ignored(fixture.seed.credentials.file);
-    storageRoot = join(repositoryRoot, ".local-data/af142", lease.id, "aij-foundation/test/storage");
+    storageRoot = join(repositoryRoot, ".local-data/" + task.toLowerCase().replace("-", ""), lease.id, "aij-foundation/test/storage");
     await privateDirectory(storageRoot);
     const values = clientEnvironment(lease.id, liveTask);
     // This fixture process only. Worker timers stay off: root explicitly pumps jobs.

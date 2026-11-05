@@ -6,6 +6,10 @@ const record = value => value !== null && typeof value === "object" && !Array.is
 const strings = value => Array.isArray(value) && value.every(v => typeof v === "string");
 const money = value => typeof value === "string" && /^\d{1,30}$/.test(value);
 const date = value => typeof value === "string" && Number.isFinite(Date.parse(value));
+const safeTerminal = run => run?.status === "succeeded" && run.budgetStatus === "settled" || run?.status === "failed" && run.budgetStatus === "released";
+const consistent = run => safeTerminal(run) || ["queued", "running", "unknown"].includes(run.status) && run.budgetStatus === "reserved";
+const journalFields = ["memberId", "workspaceId", "agentCode", "key", "digest", "runId", "status"];
+const sameEntry = (a, b) => a && b ? journalFields.every(key => a[key] === b[key]) : !a && !b;
 class ResponseError extends Error {}
 class RecoveryError extends Error {}
 const invalid = () => { throw new ResponseError("Invalid workbench response"); };
@@ -23,10 +27,20 @@ export function parseRun(value, expected = {}) {
   if (!record(value) || !id(value.id) || !code(value.agentCode) ||
     !["queued", "running", "succeeded", "failed", "unknown"].includes(value.status) ||
     !(value.failureCode === null || typeof value.failureCode === "string") || !money(value.estimatedCostNanos) ||
-    !["reserved", "settled", "released"].includes(value.budgetStatus) ||
+    !consistent(value) ||
     !(value.imageAssetId === null || id(value.imageAssetId)) || !date(value.createdAt) || !date(value.expiresAt) ||
     !("output" in value) || (value.status === "succeeded" && value.output === null) ||
     (expected.id && value.id !== expected.id) || (expected.agentCode && value.agentCode !== expected.agentCode)) invalid();
+  return value;
+}
+
+/** AF145 returns a narrow reference, never an AiAgentRunResult or output. */
+export function parseRecoveryReference(value, expected = {}) {
+  if (!record(value) || Object.keys(value).sort().join() !== "agentCode,budgetStatus,contentAvailable,createdAt,expiresAt,id,status" ||
+    !id(value.id) || !code(value.agentCode) || !consistent(value) || typeof value.contentAvailable !== "boolean" ||
+    ![value.createdAt, value.expiresAt].every(v => date(v) && new Date(v).toISOString() === v) ||
+    Date.parse(value.expiresAt) <= Date.parse(value.createdAt) ||
+    (expected.runId && value.id !== expected.runId) || (expected.agentCode && value.agentCode !== expected.agentCode)) invalid();
   return value;
 }
 
@@ -63,17 +77,16 @@ export function requestIssue(error, operation = "load") {
 const initial = () => ({ phase: "loading", principal: null, workspaces: [], workspaceId: "", context: null,
   agents: [], agentCode: "", input: {}, run: null, issue: null, submitting: false, reading: false,
   submissionUnconfirmed: false, polling: false, pollPaused: false, imageBlob: null, imageLoading: false,
-  recovery: null, recoveryNeedsInput: false, recoveryBlocked: false, contentUnavailable: false });
+  recovery: null, recoveryReference: null, recoveryNeedsInput: false, recoveryBlocked: false, contentUnavailable: false });
 
 /** The SDK factory is injected so every SDK request uses this scope's abort signal. */
-export function createWorkbench({ request, aiClientFactory, requestImage, onUnauthorized = () => {},
+export function createWorkbench({ request, aiClientFactory, aiRecoveryClientFactory, requestImage, onUnauthorized = () => {},
   journalStorage, withRecoveryLock = (_name, fn) => fn(),
   makeKey = () => globalThis.crypto.randomUUID(), schedule = (fn, ms) => setTimeout(fn, ms),
   unschedule = timer => clearTimeout(timer), pollInterval = 1500, maxPolls = 120 }) {
   let state = initial(), generation = 0, abort = new AbortController(), disposed = false;
   let timer = null, attempt = null, pollCount = 0;
-  // Only opaque metadata is persisted. Original input may survive scope changes
-  // in this instance's memory, and is discarded on pagehide/unmount/auth denial.
+  // Only opaque metadata is persisted. Private inputs are discarded on scope changes.
   const pending = new Map(), volatileInputs = new Map();
   const scopeKey = (memberId, workspaceId) => JSON.stringify([memberId, workspaceId]);
   const bucketKey = memberId => `aij.client.ai.pending.v1:${memberId}`;
@@ -91,10 +104,12 @@ export function createWorkbench({ request, aiClientFactory, requestImage, onUnau
         !(e.runId === null || id(e.runId)) || (e.status === "unconfirmed" ? e.runId !== null : !e.runId) ||
         !((e.key === null && e.digest === null && e.runId) || (typeof e.key === "string" && /^[A-Za-z0-9_-]{8,128}$/.test(e.key) && typeof e.digest === "string" && /^[a-f0-9]{64}$/.test(e.digest))))) throw new Error();
       if (new Set(stored.map(e => e.workspaceId)).size !== stored.length) throw new Error();
-      const merged = new Map([...pending.values()].filter(e => e.memberId === memberId).map(e => [e.workspaceId, e]));
-      for (const e of stored) merged.set(e.workspaceId, e);
-      for (const e of merged.values()) pending.set(scopeKey(memberId, e.workspaceId), e);
-      return [...merged.values()];
+      // Persistent storage is authoritative: a removed entry must never be
+      // resurrected from another page's stale in-memory cache.
+      if (!journalStorage) return [...pending.values()].filter(e => e.memberId === memberId);
+      for (const [key, e] of pending) if (e.memberId === memberId) pending.delete(key);
+      for (const e of stored) pending.set(scopeKey(memberId, e.workspaceId), e);
+      return stored;
     } catch { return recoveryFailure(); }
   }
   function putPending(memberId, workspaceId, entry) {
@@ -122,18 +137,19 @@ export function createWorkbench({ request, aiClientFactory, requestImage, onUnau
       return recoveryFailure();
     }
   }
-  async function recordRun(run, version, submittedKey = null) {
+  async function recordRun(run, version, expectedEntry) {
     const memberId = state.principal.id, workspaceId = state.workspaceId;
-    await locked(memberId, version, () => {
+    const applied = await locked(memberId, version, () => {
       const entry = entries(memberId).find(e => e.workspaceId === workspaceId);
-      // GET cannot bind an arbitrary ID to a lost submission. A late response
-      // also cannot clear a newer key created by another mounted page.
-      if (entry && (submittedKey ? entry.key !== submittedKey : entry.runId !== run.id)) return;
+      // Compare AND update inside the same Web Lock, including absent entries.
+      if (!sameEntry(entry, expectedEntry) || entry && entry.runId !== run.id && entry.status !== "unconfirmed") return false;
       const active = ["queued", "running", "unknown"].includes(run.status);
       putPending(memberId, workspaceId, active ? { ...(entry ?? { memberId, workspaceId, key: null, digest: null }),
         agentCode: run.agentCode, runId: run.id, status: run.status } : null);
+      return true;
     });
     if (current(version)) restorePending();
+    return applied;
   }
   const listeners = new Set();
   const publish = patch => { state = { ...state, ...patch }; for (const listener of listeners) listener(); };
@@ -158,7 +174,7 @@ export function createWorkbench({ request, aiClientFactory, requestImage, onUnau
     if ([401, 403].includes(issue.status)) {
       volatileInputs.clear();
       scope(); attempt = null;
-      publish({ context: null, agents: [], agentCode: "", input: {}, run: null, issue,
+      publish({ context: null, agents: [], agentCode: "", input: {}, run: null, recovery: null, recoveryReference: null, issue,
         submitting: false, reading: false, submissionUnconfirmed: false, polling: false, imageBlob: null, imageLoading: false, contentUnavailable: true, phase: "ready" });
       if (issue.status === 401) { publish({ principal: null, workspaces: [], workspaceId: "" }); onUnauthorized(); }
     } else publish({ issue, ...(operation === "read" && [404, 410].includes(issue.status) ? {
@@ -179,10 +195,10 @@ export function createWorkbench({ request, aiClientFactory, requestImage, onUnau
     }, pollInterval);
   }
   async function selectWorkspace(workspaceId) {
-    const version = scope(); attempt = null;
+    const version = scope(); attempt = null; volatileInputs.clear();
     publish({ workspaceId: "", context: null, agents: [], agentCode: "", input: {}, run: null, issue: null,
       phase: "loading", submitting: false, reading: false, submissionUnconfirmed: false, polling: false, pollPaused: false, imageBlob: null, imageLoading: false,
-      recovery: null, recoveryNeedsInput: false, recoveryBlocked: false, contentUnavailable: false });
+      recovery: null, recoveryReference: null, recoveryNeedsInput: false, recoveryBlocked: false, contentUnavailable: false });
     if (!workspaceId) { publish({ phase: "ready" }); return; }
     // URL/Select values never grant authority, even before the server check.
     if (!state.workspaces.some(item => item.workspace.id === workspaceId)) {
@@ -206,7 +222,7 @@ export function createWorkbench({ request, aiClientFactory, requestImage, onUnau
   }
   async function start(preferredId = state.workspaceId) {
     disposed = false;
-    const version = scope(); attempt = null; publish(initial());
+    const version = scope(); attempt = null; volatileInputs.clear(); publish(initial());
     try {
       const api = scopedRequest(version);
       const principal = await api("/client/auth/me");
@@ -228,17 +244,17 @@ export function createWorkbench({ request, aiClientFactory, requestImage, onUnau
     } catch (error) { fail(error, version, "load"); if (current(version)) publish({ phase: "ready" }); }
   }
   function selectAgent(agentCode) {
-    if (state.submitting || state.recovery || state.recoveryBlocked || state.run || !state.agents.some(a => a.code === agentCode)) return;
+    if (state.submitting || state.reading || state.recovery || state.recoveryReference || state.recoveryBlocked || state.run || !state.agents.some(a => a.code === agentCode)) return;
     scope(); attempt = null;
     publish({ agentCode, input: {}, run: null, issue: null, reading: false, polling: false, pollPaused: false, imageBlob: null, imageLoading: false });
   }
   function setInput(field, value) {
     const agent = state.agents.find(a => a.code === state.agentCode);
-    if (state.submitting || (state.submissionUnconfirmed && !state.recoveryNeedsInput) || state.recovery?.runId || state.run || !agent?.inputFields.includes(field)) return;
+    if (state.submitting || state.reading || (state.submissionUnconfirmed && !state.recoveryNeedsInput) || state.recovery?.runId || state.run || state.recoveryReference || !agent?.inputFields.includes(field)) return;
     attempt = null; publish({ input: { ...state.input, [field]: value }, issue: null });
   }
   async function submit() {
-    if (state.submitting || state.run || state.recovery?.runId || state.recoveryBlocked || !can(EXECUTE) || state.phase !== "ready") return;
+    if (state.submitting || state.reading || state.run || state.recoveryReference || state.recovery?.runId || state.recoveryBlocked || !can(EXECUTE) || state.phase !== "ready") return;
     const agent = state.agents.find(a => a.code === state.agentCode);
     if (!agent) return;
     const input = Object.fromEntries(agent.inputFields.map(field => [field, state.input[field]?.trim() ?? ""]));
@@ -266,8 +282,9 @@ export function createWorkbench({ request, aiClientFactory, requestImage, onUnau
       publish({ recovery: { ...pending.get(scopeKey(memberId, workspaceId)) }, submissionUnconfirmed: true, recoveryNeedsInput: false });
       const run = parseRun(await aiClientFactory(scopedRequest(version)).submit(workspaceId, submitted.agentCode, submitted.input, submitted.key), { agentCode: submitted.agentCode });
       if (!current(version)) return;
-      await recordRun(run, version, submitted.key);
+      const applied = await recordRun(run, version, submitted);
       if (!current(version)) return;
+      if (!applied) return;
       publish({ run, submissionUnconfirmed: false, contentUnavailable: false }); enqueuePoll();
     } catch (error) {
       if (!current(version)) return;
@@ -285,19 +302,59 @@ export function createWorkbench({ request, aiClientFactory, requestImage, onUnau
       fail(error, version, "submit");
     } finally { if (current(version)) publish({ submitting: false }); }
   }
+  async function recoverRequest() {
+    if (!aiRecoveryClientFactory || !can(READ) || state.reading || state.submitting || state.imageLoading) return;
+    stopPolling();
+    const version = generation, memberId = state.principal.id, workspaceId = state.workspaceId;
+    publish({ reading: true, issue: null, polling: false });
+    try {
+      const entry = await locked(memberId, version, () => {
+        restorePending();
+        const found = entries(memberId).find(e => e.workspaceId === workspaceId);
+        return found ? { ...found } : null;
+      });
+      if (!current(version) || !entry?.key) return;
+      const reference = parseRecoveryReference(await aiRecoveryClientFactory(scopedRequest(version)).recoverRequest(workspaceId, entry.key), entry);
+      if (!current(version)) return;
+      const applied = await locked(memberId, version, () => {
+        const latest = entries(memberId).find(e => e.workspaceId === workspaceId);
+        if (!sameEntry(latest, entry)) return false;
+        putPending(memberId, workspaceId, safeTerminal(reference) ? null : { ...entry, runId: reference.id, status: reference.status });
+        return true;
+      });
+      if (!current(version)) return;
+      restorePending();
+      // Binding metadata always discards cached output; it is never promoted to
+      // a synthetic successful run. Only the normal authorized read loads output.
+      publish({ run: null, imageBlob: null, input: {}, recoveryReference: applied ? reference : null,
+        contentUnavailable: !applied || !reference.contentAvailable });
+      volatileInputs.delete(scopeKey(memberId, workspaceId)); attempt = null;
+    } catch (error) {
+      fail(error, version, "recover");
+      if (current(version) && error?.status === 404) publish({ issue: { kind: "unavailable", status: 404,
+        message: "暂未查到原任务，原提交可能仍在处理中。请稍后再次查回，或填写完全相同的原参数，用原请求标识确认；不能创建新标识。" } });
+    } finally { if (current(version)) publish({ reading: false }); }
+  }
   async function readRun(runId = state.run?.id ?? state.recovery?.runId, automatic = false) {
-    if (state.reading || state.imageLoading || !can(READ) || !id(runId) || state.submitting) return;
+    runId ??= state.recoveryReference?.id;
+    if (state.reading || state.imageLoading || !can(READ) || !id(runId) || state.submitting ||
+      state.recoveryReference?.id === runId && !state.recoveryReference.contentAvailable) return;
     stopPolling();
     const version = generation, expected = { id: runId, ...(state.recovery?.runId === runId ? { agentCode: state.recovery.agentCode }
-      : state.run?.id === runId ? { agentCode: state.run.agentCode } : {}) };
+      : state.run?.id === runId ? { agentCode: state.run.agentCode } : state.recoveryReference?.id === runId ? { agentCode: state.recoveryReference.agentCode } : {}) };
+    const expectedEntry = state.recovery ? { ...state.recovery } : null;
     if (!automatic) pollCount = 0;
     publish({ reading: true, issue: null, polling: false, pollPaused: false });
     try {
       const run = parseRun(await aiClientFactory(scopedRequest(version)).read(state.workspaceId, runId), expected);
       if (!current(version)) return;
-      await recordRun(run, version);
+      // An arbitrary normal GET cannot resolve a lost POST with no known run ID.
+      const applied = expectedEntry && expectedEntry.runId !== runId ? false : await recordRun(run, version, expectedEntry);
       if (!current(version)) return;
-      publish({ run, contentUnavailable: false, ...(state.run?.id !== run.id ? { imageBlob: null } : {}) });
+      if (!applied && (!expectedEntry || expectedEntry.runId === runId)) {
+        publish({ run: null, recoveryReference: null, imageBlob: null, contentUnavailable: true }); return;
+      }
+      publish({ run, recoveryReference: null, contentUnavailable: false, ...(state.run?.id !== run.id ? { imageBlob: null } : {}) });
     } catch (error) { fail(error, version, "read"); }
     finally {
       if (current(version)) { publish({ reading: false }); enqueuePoll(); }
@@ -318,14 +375,14 @@ export function createWorkbench({ request, aiClientFactory, requestImage, onUnau
     finally { if (current(version)) publish({ imageLoading: false }); }
   }
   function newTask() {
-    if (!state.run || state.recovery || state.recoveryBlocked || !["succeeded", "failed"].includes(state.run.status) || state.submitting) return;
+    if (!safeTerminal(state.run ?? state.recoveryReference) || state.recovery || state.recoveryBlocked || state.submitting || state.reading) return;
     scope(); attempt = null;
-    publish({ run: null, issue: null, submissionUnconfirmed: false, reading: false, polling: false, pollPaused: false, imageBlob: null, imageLoading: false });
+    publish({ run: null, recoveryReference: null, contentUnavailable: false, issue: null, submissionUnconfirmed: false, reading: false, polling: false, pollPaused: false, imageBlob: null, imageLoading: false });
   }
   return {
     getSnapshot: () => state,
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
-    start, selectWorkspace, selectAgent, setInput, submit, readRun, readImage, newTask,
-    dispose() { disposed = true; volatileInputs.clear(); scope(); }
+    start, selectWorkspace, selectAgent, setInput, submit, recoverRequest, readRun, readImage, newTask,
+    dispose() { disposed = true; volatileInputs.clear(); attempt = null; scope(); publish(initial()); }
   };
 }

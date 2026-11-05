@@ -1,17 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
-import ts from "typescript";
+import * as sdk from "../../packages/sdk/dist/index.mjs";
 import { createWorkbench, describeRun, parseAgents, parseRun } from "../../apps/web/app/components/client-ai-workbench-state.mjs";
 
-// Execute the real SDK without generating dist or borrowing another worktree's
-// dependencies. Only its package import is resolved to the real contracts source.
-const moduleUrl = source => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
-const transpile = file => ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), {
-  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 }
-}).outputText;
-const contractsUrl = moduleUrl(transpile("../../packages/contracts/src/index.ts"));
-const sdk = await import(moduleUrl(transpile("../../packages/sdk/src/index.ts").replace('"@aij/contracts"', JSON.stringify(contractsUrl))));
 const EXECUTE = "workspace.ai.execute", READ = "workspace.ai.read";
 const permissions = [EXECUTE, READ];
 const agent = { code: "general-task", name: "通用任务", revision: 1, inputFields: ["Goal", "context"], outputFormat: "text", capability: "text", maximumEstimatedCostNanos: "1000" };
@@ -43,7 +34,7 @@ function harness(t, { route, grants = permissions, agents = [agent], maxPolls = 
     if (data instanceof Response) return data;
     return new Response(JSON.stringify({ success: true, data, message: "ok" }), { status: options.method === "POST" ? 202 : 200, headers: { "content-type": "application/json" } });
   });
-  const store = createWorkbench({ request: sdk.createClientApi(() => "http://test.invalid/api"), aiClientFactory: sdk.createAiClient,
+  const store = createWorkbench({ request: sdk.createClientApi(() => "http://test.invalid/api"), aiClientFactory: sdk.createAiClient, aiRecoveryClientFactory: sdk.createAiRunRecoveryClient,
     requestImage, maxPolls, journalStorage, withRecoveryLock, onUnauthorized: () => { unauthorized += 1; }, makeKey: () => `request-${++keys}`,
     schedule(fn) { const timer = ++nextTimer; timers.set(timer, fn); return timer; }, unschedule(timer) { timers.delete(timer); } });
   t.after(() => store.dispose());
@@ -334,8 +325,10 @@ test("F1 regression: lost submit response survives A to B to A and confirms exac
   await h.store.selectWorkspace("ws-a");
   assert.equal(h.store.getSnapshot().recovery.key, "request-1");
   assert.equal(h.store.getSnapshot().submissionUnconfirmed, true);
-  h.store.setInput("Goal", "different"); // Original retained input stays locked.
-  await h.store.submit();
+  assert.deepEqual(h.store.getSnapshot().input, {}); // Scope changes discard private input.
+  h.store.setInput("Goal", "different"); h.store.setInput("context", "different");
+  await h.store.submit(); assert.equal(posts(h).length, 1); // Wrong digest is blocked.
+  fill(h.store); await h.store.submit();
   assert.deepEqual(JSON.parse(posts(h)[0].options.body), JSON.parse(posts(h)[1].options.body));
   assert.equal(h.keys(), 1);
 });

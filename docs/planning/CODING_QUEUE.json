@@ -11756,13 +11756,29 @@
     {
       "formalTaskId": "AF-149",
       "title": "接入AI工作台的原任务查回与恢复",
-      "status": "READY",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_7389d92e8945",
       "integrationTaskId": "task_99d2fef42591",
       "hoursLimit": 3.5,
-      "spec": "docs/planning/auto-ai-program-20261105/AF-149.md"
+      "spec": "docs/planning/auto-ai-program-20261105/AF-149.md",
+      "candidateStopped": true,
+      "candidateCommit": "da534d31fcfb79373df3f10399b22f0da67e8163",
+      "bootstrapCommit": "488e03dd08a6e356187d5505b7ed13b8a718f234",
+      "dispatchId": "ctx_13bb585597fc",
+      "writer": "root after msg_cd33a1553ddd explicit stopped handoff",
+      "report": ".artifacts/verification/AF-149/run-PtfoNo/report.json",
+      "execution": "docs/execution/AF-149.md",
+      "browserObservation": ".artifacts/auto-ai-program-20261105/AF-149/browser-observations.json",
+      "effectiveEngineeringHoursEstimated": 1.0,
+      "tests": {
+        "actualStateSdkNodes": 85,
+        "targetProtection": 66,
+        "realRecoveryNodes": 5,
+        "defaultHelperRegressionNodes": 8
+      },
+      "localCommitLocator": "containing commit of docs/execution/AF-149.md"
     },
     {
       "formalTaskId": "AF-150",

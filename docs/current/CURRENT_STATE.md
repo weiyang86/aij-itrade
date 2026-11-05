@@ -1,3 +1,5 @@
+> W04 AF149 CODE_VERIFIED with real admitted-response-loss browser recovery and local commit. AF150 stopped vendor-text candidate awaits formal gates; AF151 already verified. Full40 incomplete/owner PENDING.
+
 > W04 AF151 CODE_VERIFIED: immutable read routing/nonlocal-delete refusal, real HTTP/DB/FS regression and local commit. AF149/150 stopped candidates await root gates. Owner PENDING/full40 incomplete.
 
 > W04 registered: AF-148 governance CODE_VERIFIED. Three independent Orca candidates AF-149/150/151 will run under exact bootstrap and file ownership; full targets incomplete, owner PENDING.

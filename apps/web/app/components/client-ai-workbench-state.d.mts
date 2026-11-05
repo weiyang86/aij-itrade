@@ -2,7 +2,7 @@
 // Also lint this declaration with @typescript-eslint/parser --no-inline-config;
 // the source import-graph noEmit check validates every signature and its usage.
 /* eslint @typescript-eslint/no-unused-vars: "off" */
-import type { AiAgentSummary, ClientApi, createAiClient } from "@aij/sdk";
+import type { AiAgentSummary, ClientApi, createAiClient, createAiRunRecoveryClient, AiRunRecoveryReference } from "@aij/sdk";
 import type { AiAgentRunResult } from "@aij/contracts";
 
 export type WorkbenchIssue = { kind: string; status: number; message: string };
@@ -27,16 +27,19 @@ export type WorkbenchState = {
   imageLoading: boolean;
   recovery: { memberId: string; workspaceId: string; agentCode: string; key: string | null; digest: string | null; runId: string | null; status: string } | null;
   recoveryNeedsInput: boolean;
+  recoveryReference: AiRunRecoveryReference | null;
   recoveryBlocked: boolean;
   contentUnavailable: boolean;
 };
 export declare function parseAgents(value: unknown): AiAgentSummary[];
 export declare function parseRun(value: unknown, expected?: { id?: string; agentCode?: string }): AiAgentRunResult;
-export declare function describeRun(run: AiAgentRunResult): { label: string; message: string; tone: "info" | "success" | "error" | "warning"; active: boolean };
+export declare function parseRecoveryReference(value: unknown, expected?: { runId?: string | null; agentCode?: string }): AiRunRecoveryReference;
+export declare function describeRun(run: Pick<AiRunRecoveryReference, "status">): { label: string; message: string; tone: "info" | "success" | "error" | "warning"; active: boolean };
 export declare function requestIssue(error: unknown, operation?: string): WorkbenchIssue;
 export declare function createWorkbench(options: {
   request: ClientApi;
   aiClientFactory: typeof createAiClient;
+  aiRecoveryClientFactory?: typeof createAiRunRecoveryClient;
   requestImage?: (path: string, options: { workspaceId: string; signal: AbortSignal }) => Promise<Blob>;
   onUnauthorized?: () => void;
   journalStorage?: () => Pick<Storage, "getItem" | "setItem">;
@@ -54,6 +57,7 @@ export declare function createWorkbench(options: {
   selectAgent(agentCode: string): void;
   setInput(field: string, value: string): void;
   submit(): Promise<void>;
+  recoverRequest(): Promise<void>;
   readRun(runId?: string, automatic?: boolean): Promise<void>;
   readImage(): Promise<void>;
   newTask(): void;

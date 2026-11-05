@@ -316,6 +316,11 @@
           "card": "AF-145",
           "scope": "Read-only original-key recovery metadata and actual multi-module SDK; UI recovery still pending",
           "report": ".artifacts/verification/AF-145/run-JJJxO2/report.json"
+        },
+        {
+          "card": "AF-149",
+          "scope": "Original-key UI recovery after admitted response loss, real browser one POST/one execution; full autonomous/workflow target pending",
+          "report": ".artifacts/verification/AF-149/run-PtfoNo/report.json"
         }
       ]
     },
@@ -494,6 +499,11 @@
           "card": "AF-145",
           "scope": "Read-only original-key recovery metadata and actual multi-module SDK; UI recovery still pending",
           "report": ".artifacts/verification/AF-145/run-JJJxO2/report.json"
+        },
+        {
+          "card": "AF-149",
+          "scope": "Original-key UI recovery after admitted response loss, real browser one POST/one execution; full autonomous/workflow target pending",
+          "report": ".artifacts/verification/AF-149/run-PtfoNo/report.json"
         }
       ]
     },
@@ -916,7 +926,11 @@
           "sourceBootstrapFrom": "d23d096bbbe3a424608e800099642b57e4817725",
           "spec": "docs/planning/auto-ai-program-20261105/AF-149.md",
           "candidateTaskId": "task_7389d92e8945",
-          "integrationTaskId": "task_99d2fef42591"
+          "integrationTaskId": "task_99d2fef42591",
+          "status": "CODE_VERIFIED",
+          "candidateCommit": "da534d31fcfb79373df3f10399b22f0da67e8163",
+          "bootstrapCommit": "488e03dd08a6e356187d5505b7ed13b8a718f234",
+          "report": ".artifacts/verification/AF-149/run-PtfoNo/report.json"
         },
         {
           "id": "AF-150",
