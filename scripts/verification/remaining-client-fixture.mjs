@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { createAcceptance, migrate } from "../database/migration.mjs";
 import { clientEnvironment, prepareClientFixture } from "./client-auth-fixture.mjs";
 const require=createRequire(join(process.cwd(),'apps/api/package.json'));
-export async function createRemainingClientFixture(task, options = {}) {
+async function createLegacyRemainingClientFixture(task, options = {}) {
   const lease=await createAcceptance('test',task);
   assert.equal((await migrate({mode:'test',action:'deploy',acceptanceId:lease.id})).exitCode,0);
   assert.equal((await migrate({mode:'test',action:'status',acceptanceId:lease.id})).exitCode,0);
@@ -44,4 +44,16 @@ export async function createRemainingClientFixture(task, options = {}) {
   await prisma.pluginInstallation.upsert({where:{projectId_pluginCode:{projectId:project.id,pluginCode:'aij-ai'}},create:{projectId:project.id,pluginCode:'aij-ai',version:'0.1.0',owner:'@aij/api',status:'enabled',installedAt:new Date(),enabledAt:new Date()},update:{status:'enabled'}});
   }
   return{app,prisma,project,lease,seed:fixture.seed,accounts:fixture.accounts,cookies,workspaces,request,baseUrl,requireApi:file=>require(join(process.cwd(),'apps/api/dist',file)),close:async()=>{await app.close();for(const key of Object.keys(process.env))delete process.env[key];Object.assign(process.env,previous);}};
+}
+
+// Root-only opt-in: existing callers keep their original behavior.
+export const workbenchTargetSafetyVersion = 1;
+export async function createRemainingClientFixture(task, options = {}) {
+  if (options.workbenchTargetSafety !== undefined) {
+    assert.equal(options.workbenchTargetSafety, true);
+    assert.ok(["AF-198", "AF-191"].includes(task));
+    const { createSafeWorkbenchRuntimeFixture } = await import("./workbench-runtime-safe-fixture.mjs");
+    return createSafeWorkbenchRuntimeFixture(task, options);
+  }
+  return createLegacyRemainingClientFixture(task, options);
 }

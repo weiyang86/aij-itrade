@@ -406,6 +406,11 @@
           "card": "AF-189",
           "scope": "Explicit private Agent publish/unpublish/current revision debugging over original runtime, publication epoch ABA fencing and postIO current-rights settlement validation; actual PG/twoAPI/packedSDK/native desktop390/unknown readack/role-session privacy and existing owner regressions. Organization/admin-private sharing, workflow execution and complete REQ015 remain pending.",
           "report": ".artifacts/verification/AF-189/run-S2kzKV/report.json"
+        },
+        {
+          "card": "AF-198",
+          "scope": "Root-only fresh same-task fixture over original App/Run/Job/Trace and real transport HTTP: one submit/execution, current401403404/space/role/session fences; four actual isolated startup failures restore owned sockets/pools/environment/logger/factory and DB state. Not native14, independent frontend, vendor or full target closure.",
+          "report": ".artifacts/verification/AF-198/run-fercpH/report.json"
         }
       ],
       "coverageAudits": [
@@ -1528,6 +1533,11 @@
           "card": "AF-183",
           "scope": "Actual native Aliyun bounded embedding1024/rerank protocol over original transport, wholeAPI+ownedHTTP including formatting/gzip/limits/cancel/usage/index/secret-safe errors; configuredfalse, no catalog/host/admission/secret/ledger/semantic retrieval or billed vendor acceptance. Fetch gzip trailer tolerance explicitly retained.",
           "report": ".artifacts/verification/AF-183/run-k8z7Ix/report.json"
+        },
+        {
+          "card": "AF-198",
+          "scope": "Root-only fresh same-task fixture over original App/Run/Job/Trace and real transport HTTP: one submit/execution, current401403404/space/role/session fences; four actual isolated startup failures restore owned sockets/pools/environment/logger/factory and DB state. Not native14, independent frontend, vendor or full target closure.",
+          "report": ".artifacts/verification/AF-198/run-fercpH/report.json"
         }
       ],
       "coverageAudits": [
@@ -1581,6 +1591,11 @@
           "card": "AF-194",
           "scope": "Actual administrator configuration form over public SDK/current cookie-CSRF owner: blank defaults, manual unknown-save reread/confirm, CAS retained draft, stale unmount fence, current403 erase, production desktop390 keyboard subset. No runtime activation, vendor, true OS-hidden/full keyboard or full target acceptance.",
           "report": ".artifacts/verification/AF-194/run-kTlPd3/report.json"
+        },
+        {
+          "card": "AF-198",
+          "scope": "Root-only fresh same-task fixture over original App/Run/Job/Trace and real transport HTTP: one submit/execution, current401403404/space/role/session fences; four actual isolated startup failures restore owned sockets/pools/environment/logger/factory and DB state. Not native14, independent frontend, vendor or full target closure.",
+          "report": ".artifacts/verification/AF-198/run-fercpH/report.json"
         }
       ],
       "coverageAudits": [
@@ -5205,14 +5220,33 @@
             "task_b477e786e0e7",
             "task_d0ed9a67e98f"
           ],
-          "status": "REGISTERED",
+          "status": "CODE_VERIFIED",
           "spec": "docs/planning/auto-ai-program-20261105/AF-198.md",
           "candidateTaskId": "task_b428371bd438",
           "integrationTaskId": "task_753e493b8c33",
           "integrationDeps": [
             "task_13e0324e932e",
             "task_b428371bd438"
-          ]
+          ],
+          "dispatchId": "ctx_adb718215c84",
+          "workerTerminal": "term_bc8c6214-6e8a-4e90-9b31-c1a8725eddba",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W16-AF198",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "observedHeadAtReceipt": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerBranch": "weiyang86/AIJ-W16-AF198",
+          "workerRemote": "git@github.com:weiyang86/aij-foundation.git",
+          "candidateCommit": "540a09ca0bc3dea06b9ffb8b22458f804b4792e5",
+          "bootstrapCommit": "cf66ecfb1596b06b8e7452f90496bf6230d3a794",
+          "candidateReceipt": "msg_9687449fe09b",
+          "candidateStopped": true,
+          "workerEngineeringHours": 0.13,
+          "writer": "root after explicit STOP ALL WRITING msg_9687449fe09b",
+          "report": ".artifacts/verification/AF-198/run-fercpH/report.json",
+          "verificationKind": "REAL_OWNER_APP_HTTP_PG_LOOPBACK_TRANSPORT_AND_START_FAILURE_CLEANUP",
+          "effectiveEngineeringHoursEstimated": 2,
+          "rootEngineeringHoursEstimated": 1.87,
+          "ownerAcceptance": "PENDING",
+          "localCommitLocator": "containing commit of docs/execution/AF-198.md"
         },
         {
           "id": "AF-199",

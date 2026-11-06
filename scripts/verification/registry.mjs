@@ -6371,3 +6371,23 @@ taskRegistry['AF-196'] = {
   { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-196.md'], verification: ['Exact governance changes only; inherited AF191 and user work preserved, no dependency install/product success/push/deploy'], effects: artifactOnly }
  ]
 };
+
+
+taskRegistry['AF-198'] = {
+ title: '建立工作台同任务真实运行验收底座',
+ prerequisites: [
+  { id: 'stopped-runtime-candidate-and-original-owners', command: [process.execPath, 'scripts/verification/workbench-sdk-target-runtime-prerequisite.mjs'], files: ['scripts/verification/workbench-sdk-target-runtime-prerequisite.mjs', 'docs/planning/auto-ai-program-20261105/W16/AF-198-ROOT_SOURCES.json', 'docs/execution/AF-198-candidate.md'], verification: ['Explicit STOP/exact5candidate/843bootstrap, actual prior localPASS/I dependencies, declared root-only helper modifications and unchanged production transport/owners/manifests/schema; inheritedAF191/playbook unchanged. No native14/target/vendor acceptance'], effects: artifactOnly },
+  { ...taskRegistry['AF-173'].prerequisites.find(p => p.id === 'test-database-target') }
+ ],
+ steps: [
+  { id: 'pure-root-option-and-url-fences', kind: 'node-test', command: [process.execPath, '--test', '--test-reporter=' + reporterPath, 'scripts/verification/workbench-sdk-target-runtime.test.mjs'], testFiles: ['scripts/verification/workbench-sdk-target-runtime.test.mjs'], files: ['scripts/verification/workbench-sdk-target-runtime.mjs'], verification: ['Exact root optin before imports, same-task fresh lease options, exact URL and actor cookie destination fences'], effects: artifactOnly },
+  { id: 'api-types', kind: 'check', command: ['pnpm', '--filter', '@aij/api', 'typecheck'], files: ['apps/api/src/bootstrap.ts', 'apps/api/src/async-runtime/job.service.ts'], verification: ['Current actual production API unchanged and compiler compatible'], effects: artifactOnly },
+  publicationRegressionStep('AF-167', 'api-build'),
+  { id: 'actual-original-http-pg-and-start-failure-cleanup', kind: 'check', timeoutMs: 900000, command: [process.execPath, 'scripts/verification/workbench-sdk-target-runtime-acceptance.mjs', '--root-af198'], files: ['scripts/verification/workbench-sdk-target-runtime-acceptance.mjs', 'scripts/verification/workbench-sdk-target-runtime-live.test.mjs', 'scripts/verification/workbench-runtime-safe-fixture.mjs', 'scripts/verification/workbench-runtime-failure-live.test.mjs'], verification: ['Fresh protectedAF198 App/current original transport with actual fetch to ownedHTTP, onePOST/Run/Job/Trace/upstream, current401/403/404/space/role/session checks, realJob lease once and secondpump empty. Four separate fresh leases for real app-return/listen/login/database unavailability, actual zero pool/socket and env/logger/factory/DB-state restoration. No skipped cases/native/vendor claim'], effects: { writes: ['.artifacts/', '.local-data/postgres/acceptance/', '.local-data/seed/test/', '.local-data/auth/test/'], services: ['protected freshAF198 databases127.0.0.1:55433 only; own logicaldb temporaryALLOW_CONNECTIONS false restoredtrue for failure proof', 'owned ephemeral API/loopback HTTP/listen-failure probe'], testDatabase: true, uniqueWriter: true } },
+  { id: 'exact-target-and-task-guards', kind: 'node-test', command: [process.execPath, '--test', '--test-reporter=' + reporterPath, 'scripts/test/runtime-environment.test.mjs', 'scripts/test/database-target.test.mjs', 'scripts/verification/migration-cli.test.mjs'], testFiles: ['scripts/test/runtime-environment.test.mjs', 'scripts/test/database-target.test.mjs', 'scripts/verification/migration-cli.test.mjs'], files: ['scripts/runtime-environment.cjs', 'scripts/database/migration.mjs'], verification: ['Exact task extension does not admit unknown task, differentrepository/database/namespace or reusedlease'], effects: artifactOnly },
+  publicationRegressionStep('AF-167', 'real-personal-agent-runtime-pg-upstream'),
+  { ...taskRegistry['AF-160'].steps.find(s => s.id === 'program-governance'), files: ['docs/planning/auto-ai-program-20261105/program.json', 'docs/planning/CODING_QUEUE.json'], verification: ['Frozen40/history/active scopes/budgets remain; no AF191 or target acceptance from fixture'] },
+  { id: 'repository-lint', kind: 'check', timeoutMs: 300000, command: ['pnpm', 'run', 'lint'], files: ['scripts/verification/registry.mjs'], verification: ['Original repository rules, no suppressions'], effects: artifactOnly },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-198.md'], verification: ['Only current card/root integration, preserve inheritedAF191 and user work; no push/deploy'], effects: artifactOnly }
+ ]
+};
