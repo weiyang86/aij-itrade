@@ -25,7 +25,7 @@ const nonce = '5b6a584e-7ada-4610-8019-8afbc58c21fa';
 function fixture() {
   const catalog = syntheticAiCatalog('env://AIJ_SECRET_AIJ_FOUNDATION_TEST_AI_CENTER_KEY');
   catalog.providers.forEach(p => { p.liveEnabled = true; p.vendor = 'compatible'; });
-  const a = { id: agentId, code: 'private-test', name: 'Private', instructions: 'PRIVATE_AGENT', enabled: true,
+  const a = { id: agentId, code: 'private-test', name: 'Private', instructions: 'PRIVATE_AGENT', enabled: true, published_revision: 2, publication_version: 1,
     model_code: 'advice-text', model_revision: 1, catalog_version: 4, input_fields: ['text'], output_format: 'text', output_fields: [], revision: 2 };
   const v = { ...a, id: 'version-2', skill_binding_count: 1 };
   const skill = { id: 'skill-version-1', skill_id: skillId, name: 'Pinned', instructions: 'PINNED_V1', revision: 1, position: 0 };

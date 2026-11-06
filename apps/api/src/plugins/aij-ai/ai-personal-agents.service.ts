@@ -14,7 +14,7 @@ import { createPersonalAgentDto, updatePersonalAgentDto, deletePersonalAgentDto,
 type ContentRow = { id: string; workspace_id: string; member_id: string; code: string; name: string;
   instructions: string; enabled: boolean; model_code: string; model_revision: number; catalog_version: number;
   input_fields: string[]; output_format: "text" | "json"; output_fields: string[]; revision: number; created_at: Date };
-type AgentRow = ContentRow & { updated_at: Date; deleted_at: Date | null };
+type AgentRow = ContentRow & { updated_at: Date; deleted_at: Date | null; publication_version: number };
 type VersionRow = ContentRow & { agent_id: string };
 type Binding = { skillId: string; skillVersionId: string; revision: number };
 const summary = (r: AgentRow) => ({ id: r.id, code: r.code, name: r.name, enabled: r.enabled, revision: r.revision,
@@ -45,6 +45,9 @@ export class AiPersonalAgentsService {
         if (!projects.length || !installations.length) throw new NotFoundException("Plugin capability unavailable");
         await this.workspaces.assertWritePermissionInTransaction(tx, member, workspace, permission);
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"ai-personal-agents:" + workspace + ":" + member},0))`;
+        // Consistent with publication and runtime: catalog before owned Agent.
+        await tx.$queryRaw`SELECT id FROM public.scoped_config WHERE scope='project' AND scope_id=${project}
+          AND plugin_code='aij-ai' AND config_key=${AI_CENTER_CONFIG_KEY} FOR SHARE`;
         return operation(tx, project);
       }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 5000, timeout: 10000 });
     } catch (error) {
@@ -187,10 +190,11 @@ export class AiPersonalAgentsService {
       const requested = { ...dto };
       Reflect.deleteProperty(requested, "expectedRevision");
       if (isDeepStrictEqual(content(previous, (await this.version(tx, previous)).bindings), { ...requested, skillBindings: bindings })) return publicAgent(previous, bindings);
-      if (previous.revision === 2147483647) throw new ConflictException("Personal Agent revision limit reached");
+      if (previous.revision === 2147483647 || previous.publication_version === 2147483647) throw new ConflictException("Personal Agent revision limit reached");
       const rows = await tx.$queryRaw<AgentRow[]>`UPDATE public.ai_personal_agent SET name=${dto.name},instructions=${dto.instructions},enabled=${dto.enabled},
         model_code=${dto.modelCode},model_revision=${dto.modelRevision},catalog_version=${dto.catalogVersion},input_fields=${JSON.stringify(dto.inputFields)}::jsonb,
-        output_format=${dto.outputFormat},output_fields=${JSON.stringify(dto.outputFields)}::jsonb,revision=revision+1,updated_at=CURRENT_TIMESTAMP
+        output_format=${dto.outputFormat},output_fields=${JSON.stringify(dto.outputFields)}::jsonb,revision=revision+1,
+        published_revision=NULL,publication_version=publication_version+1,updated_at=CURRENT_TIMESTAMP
         WHERE id=${id} AND workspace_id=${workspace} AND member_id=${member} AND revision=${dto.expectedRevision} AND deleted_at IS NULL RETURNING *`;
       if (!rows[0]) throw new ConflictException("Personal Agent revision conflict");
       await this.snapshot(tx, rows[0], bindings); await this.audit(tx, rows[0], "personal_agent_updated", correlationId);
@@ -203,7 +207,9 @@ export class AiPersonalAgentsService {
       const row = await this.owned(tx, member, workspace, id, true);
       if (row.deleted_at) return { id, revision: row.revision, deleted: true as const };
       if (row.revision !== dto.expectedRevision) throw new ConflictException("Personal Agent revision conflict");
-      const rows = await tx.$queryRaw<AgentRow[]>`UPDATE public.ai_personal_agent SET deleted_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP
+      if (row.publication_version === 2147483647) throw new ConflictException("Personal Agent publication limit reached");
+      const rows = await tx.$queryRaw<AgentRow[]>`UPDATE public.ai_personal_agent SET deleted_at=CURRENT_TIMESTAMP,
+        published_revision=NULL,publication_version=publication_version+1,updated_at=CURRENT_TIMESTAMP
         WHERE id=${id} AND workspace_id=${workspace} AND member_id=${member} AND revision=${dto.expectedRevision} AND deleted_at IS NULL RETURNING *`;
       if (!rows[0]) throw new ConflictException("Personal Agent revision conflict");
       await this.audit(tx, rows[0], "personal_agent_deleted", correlationId);

@@ -8,6 +8,7 @@ import { randomUUID, createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
+import { publishPersonalAgentFixture } from './personal-agent-publication-fixture.mjs';
 import { createPersonalAgentRun, personalJournalKey, parsePersonalJournal } from "../../apps/web/app/components/client-personal-agent-run-state.mjs";
 import { createClientApi, createAiClient, createAiRunRecoveryClient, createPersonalAgentRunPreviewsClient, createPersonalAgentRunsClient, createPersonalAgentsClient } from "../../packages/sdk/dist/index.mjs";
 
@@ -44,8 +45,10 @@ test("AF-169 fresh actual HTTP/PG/JobService/compiled SDK+state with explicit Me
   const owner = api(0), foreign = api(1), workspaceId = f.workspaces[0].id;
   const createAgent = async (request = owner, workspace = workspaceId, format = "text") => {
     const sdk = createPersonalAgentsClient(request), models = await sdk.modelOptions(workspace), model = models.items.find(m => m.code === "advice-text"); assert.ok(model);
-    return sdk.create(workspace, { code: "af169-" + randomUUID(), name: "Synthetic AF169 Agent", instructions: "AF169_PRIVATE_INSTRUCTIONS", enabled: true,
+    const created = await sdk.create(workspace, { code: "af169-" + randomUUID(), name: "Synthetic AF169 Agent", instructions: "AF169_PRIVATE_INSTRUCTIONS", enabled: true,
       modelCode: model.code, modelRevision: model.revision, catalogVersion: models.catalogVersion, inputFields: ["text"], outputFormat: format, outputFields: format === "json" ? ["answer"] : [], skillBindings: [] });
+    return publishPersonalAgentFixture(async (method, path, options) => request('/' + path, { method, workspaceId: workspace,
+      ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }) }), created);
   };
   const makeStore = (agent, request = owner, journalStorage = storage(), extra = {}) => {
     const store = createPersonalAgentRun({ agentId: agent.id, request, journalStorage: () => journalStorage, withRecoveryLock: lock,

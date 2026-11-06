@@ -10,6 +10,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { request as httpRequest } from 'node:http';
 import ts from 'typescript';
+import { publishPersonalAgentFixture } from './personal-agent-publication-fixture.mjs';
 import { createAcceptance, migrate } from '../database/migration.mjs';
 import { seedDatabase } from '../database/seed.mjs';
 import { clientEnvironment } from './client-auth-fixture.mjs';
@@ -101,11 +102,15 @@ test('AF-165 fresh real session/PG/plugin/API/packed SDK SAFE readonly preflight
       await prisma.clientWorkspaceMembership.create({ data: { workspaceId: w.id, memberId: accounts[1 - i].id, roleId: role.id } });
     }
     const skill = await request('POST', '/client/ai/skills', { status: 201, body: { code: 'af165-skill', name: 'Synthetic Skill', instructions: 'AF165_PRIVATE_SKILL_SENTINEL' } });
-    const makeAgent = async (extra = {}) => request('POST', route, { status: 201, body: {
+    const makeAgent = async (extra = {}) => {
+      const created = await request('POST', route, { status: 201, body: {
       code: 'af165-' + randomUUID(), name: 'AF165 Agent', instructions: 'AF165_PRIVATE_AGENT_SENTINEL', enabled: true,
       modelCode: 'advice-text', modelRevision: catalog.models[0].revision, catalogVersion,
       inputFields: ['question'], outputFormat: 'json', outputFields: ['answer'], skillBindings: [{ skillId: skill.id, revision: 1 }], ...extra
-    } });
+      } });
+      if (created.enabled) await publishPersonalAgentFixture((method, path, options) => request(method, '/' + path, options), created);
+      return created;
+    };
     let agent = await makeAgent();
     const previewPath = (suffix = '', id = agent.id) => `${route}/${id}/run-preview?expectedRevision=${agent.revision}${suffix}`;
     const tableHashes = () => db(async c => {

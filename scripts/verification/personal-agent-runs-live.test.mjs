@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import { createRemainingClientFixture } from './remaining-client-fixture.mjs';
 import { prepareAiCenter } from './ai-center-fixture.mjs';
 import { readDatabaseEnvironment, withDatabase } from '../database/connection.mjs';
+import { publishPersonalAgentFixture } from './personal-agent-publication-fixture.mjs';
 
 // ROOT ONLY: requires AF-161's real DB task registration, integrated AF157/159 tables,
 // controller/providers and recovery route. No alternate task identity, fake JobService,
@@ -44,13 +45,15 @@ test('AF-161 real session/API/JobService/Registry/PG/Trace/budget and loopback u
     // Asset GET includes server version ids; save accepts only the Skill id/revision pins.
     content.skillBindings = content.skillBindings.map(({ skillId, revision }) => ({ skillId, revision }));
     agent = (await request('PATCH', `client/ai/personal-agents/${id}`, { status: 200, body: { ...content, expectedRevision: revision, ...changes } })).data;
+    if (agent.enabled) await publishPersonalAgentFixture(request, agent);
   };
   const makeAgent = async format => {
     const options = (await request('GET', 'client/ai/personal-agents/model-options')).data;
-    return (await request('POST', 'client/ai/personal-agents', { status: 201, body: { code: 'af161-' + randomUUID(), name: 'Synthetic private Agent',
+    const created = (await request('POST', 'client/ai/personal-agents', { status: 201, body: { code: 'af161-' + randomUUID(), name: 'Synthetic private Agent',
       instructions: 'PRIVATE_AGENT_FIRST', enabled: true, modelCode: 'advice-text', modelRevision: options.items.find(m => m.code === 'advice-text').revision,
       catalogVersion: options.catalogVersion, inputFields: ['text'], outputFormat: format, outputFields: format === 'json' ? ['answer'] : [],
       skillBindings: [{ skillId: skill.id, revision: 1 }] } })).data;
+    return publishPersonalAgentFixture(request, created);
   };
   try {
     const { AiPersonalAgentSnapshotsService } = f.requireApi('plugins/aij-ai/ai-personal-agent-snapshots.service.js');

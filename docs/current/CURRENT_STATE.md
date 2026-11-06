@@ -1,5 +1,8 @@
 # AIJ Foundation 当前状态
 
+> AF189已CODE_VERIFIED/owner待审：个人Agent显式发布与原run调试、发布epoch防ABA、调用后当前权限/依赖与nonce复验，真实PG/双API/packedSDK/原生桌面390及原owner回归已过（run-S2kzKV）；无push/持久部署。AF190文档与AF191独立SDK前端候选已STOP待root串行接收；完整40目标与组织共享/WordPDF/编排等仍未完成。
+
+
 > W13四卡代码证据覆盖复核已完成并等待负责人验收，40目标为1可安排完整验收/28部分/11缺失（源码证据分类，不是完成率；40完整目标尚无新增通过）。W14已登记私有Agent发布、个人文档编辑历史和工作台/独立SDK同任务验收三路，治理和真实Worker尚待正式启动；原代码继续复用，未push/部署/发布。
 
 

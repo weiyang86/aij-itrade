@@ -12,6 +12,7 @@ import { adminTheme } from "./admin-api";
 import { clientApi } from "./client-api.mjs";
 import type { PinStatus } from "./client-agent-library-state.mjs";
 import { createAgentLibrary } from "./client-agent-library-state.mjs";
+import { ClientAgentPublicationAccess } from './client-agent-publication-access';
 
 const promptStyle = { whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 480, overflow: "auto" } as const;
 const boundedStyle = { minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" } as const;
@@ -109,6 +110,9 @@ export function ClientAgentLibrary() {
           </li>; })}</ol>
           <Button type="primary" htmlType="submit" disabled={locked || !store.readyToSave()}>检查并确认保存</Button><p>请填写有效且不重复的字段，确认模型和所有固定版本后保存。{state.editor === "edit" ? `将使用当前 v${state.detail?.revision} 校验；冲突后需重新读取。` : ""}</p>
         </Form> : state.detail && <><ConfigurationPreview value={state.detail} pins={state.verifiedPins} />
+          {state.principal && state.context && <ClientAgentPublicationAccess key={`${state.principal.id}:${state.workspaceId}:${state.detail.id}:${state.detail.revision}`}
+            memberId={state.principal.id} workspaceId={state.workspaceId} agentId={state.detail.id} onAccessChanged={store.refresh}
+            onDebug={() => router.push(`/client/agents/${encodeURIComponent(state.detail!.id)}/run?workspaceId=${encodeURIComponent(state.workspaceId)}`)} />}
           {state.models && !state.models.items.some(m => m.code === state.detail?.modelCode && m.revision === state.detail.modelRevision) && <Alert type="warning" showIcon title="保存的模型版本已不在当前可用选项中" description="请重新读取当前 Agent，或在编辑中读取模型选项后明确选择。" />}
           {state.detail.skillBindings.some(p => !state.verifiedPins[`${p.skillId}:${p.revision}`]?.available) && !state.busy && <Alert type="warning" showIcon title="部分固定 Skill 版本尚未确认或已不可用" description="请重新读取当前 Agent，或在编辑中重新核对并选择可用版本。" />}</>}
         {state.versions.length > 0 && <><h3>不可变历史 · 只读</h3><Table<PersonalAgentVersion> rowKey="id" columns={historyColumns} dataSource={state.versions} pagination={false} scroll={{ x: 440 }} /><Button disabled={state.busy || !state.versionCursor} onClick={() => void store.loadVersions(true)}>更早 Agent 版本</Button></>}

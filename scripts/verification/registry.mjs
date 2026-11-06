@@ -6234,3 +6234,36 @@ taskRegistry['AF-188'] = {
   { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-188.md', 'docs/current/CURRENT_STATE.md'], verification: ['No product mutation/acceptance claim from governance; user playbook preserved, no push/remote PR/main/deploy'], effects: artifactOnly }
  ]
 };
+
+const publicationRegressionStep = (task, id) => {
+ const step = taskRegistry[task].steps.find(s => s.id === id);
+ if (!step) throw new Error('Missing original publication regression ' + task + ':' + id);
+ return { ...step, effects: { ...step.effects, uniqueWriter: step.effects.testDatabase } };
+};
+taskRegistry['AF-189'] = {
+ title: '提供私有Agent发布与版本调试入口',
+ prerequisites: [
+  { id: 'stopped-source-only-candidate-original-owners', command: [process.execPath, 'scripts/verification/personal-agent-publication-integration-prerequisite.mjs'], files: ['scripts/verification/personal-agent-publication-integration-prerequisite.mjs', 'docs/execution/AF-189-candidate.md', 'docs/planning/auto-ai-program-20261105/W14/SOURCE_BOOTSTRAP.json'], verification: ['Actual explicit STOP10path delta only after773verified source-only bootstrap, current dev/origin and real CODE_VERIFIED I dependencies, no dependency/lock changes; root original schema/runtime/SDK/UI owner wiring'], effects: artifactOnly },
+  { ...taskRegistry['AF-173'].prerequisites.find(p => p.id === 'test-database-target') }
+ ],
+ steps: [
+  { id: 'same-fixture-real-publication-native-proof', kind: 'check', command: [process.execPath, 'scripts/verification/personal-agent-publication-proof.mjs'], files: ['scripts/verification/personal-agent-publication-proof.mjs', 'scripts/verification/personal-agent-publications-live.test.mjs', 'scripts/verification/personal-agent-publication-browser.mjs', 'apps/api/prisma/migrations/20261106020000_personal_agent_publication/migration.sql'], verification: ['Hash-linked ACTUALLY executed freshAF189 ten tests/0skip, public packedSDK, twoAPI CAS/DB immutable restrictions/grant revocation locks/ABA/noop/rollback/dependencies and afterIO revocation+nonce, SAME protectedAPI/productionNext pinned native six cases including corrected Escape focus/390/unknown/manualack/role/session/unmount; final PG readback oneRunJobTrace/applied migration checksum/allAF189pools0. Existing execution receipts, not a synthetic marker or re-executed native suite'], effects: { ...artifactOnly, services: ['local PostgreSQL test target:127.0.0.1:55433 (protected AF189 readback only)'] } },
+  { id: 'publication-and-original-private-assets-source', kind: 'node-test', timeoutMs: 180000, command: [process.execPath, '--test', '--test-reporter=' + reporterPath, 'scripts/verification/personal-agent-publications.test.mjs', 'scripts/verification/personal-agents.test.mjs', 'scripts/verification/personal-skills.test.mjs', 'scripts/verification/personal-workflows.test.mjs'], testFiles: ['scripts/verification/personal-agent-publications.test.mjs', 'scripts/verification/personal-agents.test.mjs', 'scripts/verification/personal-skills.test.mjs', 'scripts/verification/personal-workflows.test.mjs'], files: ['apps/api/src/plugins/aij-ai/ai-personal-agent-publications.service.ts', 'packages/sdk/src/personal-agent-publications.ts', 'apps/web/app/components/client-agent-publication.tsx'], verification: ['Real DTO/service/SDK/UI RAM state/CAS/unknown/privacy/focus tickets and original asset/workflow validators; original offline loader remains restrictive with explicit actual added SDK modules, no dependency bypass. Offline checks not PG proof'], effects: artifactOnly },
+  publicationRegressionStep('AF-167', 'memory-runtime-and-existing-private-source'),
+  publicationRegressionStep('AF-167', 'protected-target-seed-regression'),
+  publicationRegressionStep('AF-145', 'all-public-package-builds'),
+  publicationRegressionStep('AF-167', 'real-workspace-packed-consumers'),
+  publicationRegressionStep('AF-167', 'workspace-semantic-types'),
+  { id: 'actual-api-unit-tests', kind: 'check', timeoutMs: 180000, command: ['pnpm', '--filter', '@aij/api', 'test'], files: ['apps/api/package.json', 'apps/api/src/plugins/aij-ai/ai-center-run.service.ts'], verification: ['Existing API/provider/notification/secret unit tests with actual source under current module graph'], effects: artifactOnly },
+  publicationRegressionStep('AF-167', 'api-build'),
+  publicationRegressionStep('AF-165', 'real-preview-readonly-http-pg-packed'),
+  { ...publicationRegressionStep('AF-167', 'real-personal-agent-runtime-pg-upstream'), verification: ['Fresh original private+catalog runtime/JobService/nonce/unknown/recovery regression with real publication API fixture setup; catalog/no-memory semantics preserved, epoch-less personal queued snapshots intentionally fail closed under the separate AF189 live suite'] },
+  publicationRegressionStep('AF-167', 'real-memory-runtime-pg-upstream-erasure'),
+  publicationRegressionStep('AF-169', 'real-personal-run-page-http-pg-job-memory-recovery'),
+  publicationRegressionStep('AF-170', 'real-workflow-cookie-pg-immutable-graphs-packed'),
+  { id: 'original-agent-assets-pg-history-quota', kind: 'node-test', timeoutMs: 480000, command: [process.execPath, '--test', '--test-reporter=' + reporterPath, 'scripts/verification/personal-agents-acceptance.test.mjs'], testFiles: ['scripts/verification/personal-agents-acceptance.test.mjs'], files: ['scripts/verification/personal-agents-live.test.mjs', 'scripts/verification/personal-agent-publication-fixture.mjs'], verification: ['Fresh original Agent asset API/CAS/quota/history/immutability/permission fences after additive publication metadata and trigger replacement; no raw SQL fakepublication fixture'], effects: { ...g9Effects, uniqueWriter: true } },
+  { id: 'repository-lint', kind: 'check', timeoutMs: 300000, command: ['pnpm', 'run', 'lint'], files: ['scripts/verification/registry.mjs', 'apps/web/app/components/client-agent-publication-access.tsx'], verification: ['Original repository ESLint parser/rules, no suppression or disabled checks'], effects: artifactOnly },
+  { id: 'final-runtime-artifact-and-native-source-readback', kind: 'check', command: [process.execPath, 'scripts/verification/personal-agent-publication-proof.mjs'], files: ['scripts/verification/personal-agent-publication-proof.mjs'], verification: ['After real builds/regressions, original actual native code/API/dist/SDK/productionBUILD_ID and receipt hashes still match; no unverified source drift or active acceptance pools'], effects: artifactOnly },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-189.md'], verification: ['Whitespace and preserved original failures/limits; fullREQ015 and owner pending, no push/deploy'], effects: artifactOnly }
+ ]
+};

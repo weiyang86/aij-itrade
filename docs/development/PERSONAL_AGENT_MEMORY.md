@@ -18,6 +18,8 @@
 
 派发和 credential IO 完成后、transport 前分别读取**原 refs**的当前 active/enabled/revision/owner/grant；任何编辑、停用、撤销、删除或成员/角色失效都在未尝试 transport 时拒绝，并通过原预算 owner 结算 0。Run.budgetStatus 为 released，而底层 reservation 沿用既有 `status=settled, chargedNanos=0`，不增加预算账本或状态。已尝试但结果不明维持 unknown/reserved，重入、恢复和 replay 不重发。
 
+AF-189 升级补充：在原 provider/storage IO 完成后的成功结算事务内，再次核对当前生命周期、成员/角色、原 Agent 发布 epoch、模型/Skill 与显式 Memory refs；任何当前依赖失效均拒绝保存这次结果，已尝试的任务沿用 unknown/reserved，不自动重发或视为退款。调用期间删除记忆因此不再允许该次结果写成成功；删除前已经完成的结果仍归原 Run owner 保留。该行为由新的发布撤权/nonce 实测及原记忆回归验证，不重写 AF-167 的历史报告。
+
 顺序为现有 lifecycle/membership -> Job -> Run -> AF163 owner advisory fence -> Memory（稳定 ID 次序）-> grants -> base Agent/Skill；新 admission 没有既有 Job/Run。Memory 查询只 `FOR SHARE OF m`，随后独立锁 grant，避免单个 join 的 planner 锁顺序先 Grant 后 Memory。使用与 AF163 CRUD 相同的 `ai-personal-memories:<workspace>:<member>` advisory key，保护新 grant/启用的 phantom；CRUD 原顺序 Memory -> Agent 不变。当前 membership 前置还持有 Workspace advisory，因此同 Workspace 的 CRUD 可能先等待该前置锁；真实 PG 检查应如实记录实际等待，不能把它误报为 Memory 行锁。
 
 原 Job ID、worker、attempt、nonce 与未过期 lease 的锁和全部 terminal/output/Trace/budget fencing 保留。凭据/网络 IO 不跨 DB transaction 或持锁。只有 known source.memoryRefs 从 base 快照比较中移除，其余字段仍精确相等；refs 独立严校验，拒绝空数组、重复、无序、非法 ID/revision、额外键、foreign/outdated refs。不会改用新 revision 或加入新启用记忆。

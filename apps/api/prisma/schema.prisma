@@ -1424,6 +1424,8 @@ model AiPersonalAgent {
   name           String   @db.VarChar(100)
   instructions   String
   enabled        Boolean  @default(false)
+  publishedRevision Int? @map("published_revision")
+  publicationVersion Int @default(0) @map("publication_version")
   modelCode      String   @db.VarChar(63) @map("model_code")
   modelRevision  Int      @map("model_revision")
   catalogVersion Int      @map("catalog_version")

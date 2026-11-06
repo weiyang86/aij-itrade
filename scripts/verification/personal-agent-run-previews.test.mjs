@@ -29,7 +29,7 @@ const keys = ['personalAgentId', 'code', 'name', 'revision', 'inputFields', 'out
 // Explicit OFFLINE transaction adapter. Actual source services run; this does not prove PostgreSQL locks.
 function fixture() {
   const catalog = syntheticAiCatalog('env://AIJ_SECRET_AIJ_FOUNDATION_TEST_AF165');
-  const a = { id, code: 'own-agent', name: 'Own Agent', instructions: 'PRIVATE_AGENT_SENTINEL', enabled: true,
+  const a = { id, code: 'own-agent', name: 'Own Agent', instructions: 'PRIVATE_AGENT_SENTINEL', enabled: true, published_revision: 2, publication_version: 1,
     model_code: 'advice-text', model_revision: 1, catalog_version: 4, input_fields: ['question'],
     output_format: 'json', output_fields: ['answer'], revision: 2 };
   const state = { catalog, a, v: { ...a, id: 'version', skill_binding_count: 2 }, version: 4, activeProject: true, activeOrg: true,

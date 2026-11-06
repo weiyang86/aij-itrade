@@ -10,6 +10,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import { createRemainingClientFixture } from './remaining-client-fixture.mjs';
+import { publishPersonalAgentFixture } from './personal-agent-publication-fixture.mjs';
 import { prepareAiCenter } from './ai-center-fixture.mjs';
 import { readDatabaseEnvironment, withDatabase } from '../database/connection.mjs';
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
@@ -43,9 +44,10 @@ test('AF-167 fresh actual API/JobService/PG/Trace/budget with RAM-only memory an
   };
   const makeAgent = async (options = {}, format = 'text') => {
     const model = await request('GET', 'client/ai/personal-agents/model-options', options);
-    return request('POST', 'client/ai/personal-agents', { ...options, status: 201, body: { code: 'af167-' + randomUUID(), name: 'Synthetic private Agent',
+    const created = await request('POST', 'client/ai/personal-agents', { ...options, status: 201, body: { code: 'af167-' + randomUUID(), name: 'Synthetic private Agent',
       instructions: 'PRIVATE_AGENT_BASE', enabled: true, modelCode: 'advice-text', modelRevision: model.items.find(m => m.code === 'advice-text').revision,
       catalogVersion: model.catalogVersion, inputFields: ['text'], outputFormat: format, outputFields: format === 'json' ? ['answer'] : [], skillBindings: [] } });
+    return publishPersonalAgentFixture(request, created, options);
   };
   const makeMemory = async (patch = {}, options = {}) => request('POST', 'client/ai/personal-memories', { ...options, status: 201, body: {
     code: 'af167-' + randomUUID(), title: 'PRIVATE_TITLE_' + randomUUID(), content: 'PRIVATE_BODY_' + randomUUID(), kind: 'confirmed_fact', enabled: true, agentIds: [agent.id], ...patch } });

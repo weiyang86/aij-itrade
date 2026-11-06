@@ -9,12 +9,13 @@ import type { PersonalAgentMemoryRef } from './ai-personal-agent-memory-context.
 export const PERSONAL_AGENT_NAMESPACE = /^personal:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 export type PersonalAgentProvenance = {
   type: 'personal'; agentId: string; versionId: string; revision: number;
+  publicationVersion: number;
   skills: { skillId: string; versionId: string; revision: number }[];
   memoryRefs?: readonly PersonalAgentMemoryRef[];
 };
 type Content = { code: string; name: string; instructions: string; enabled: boolean; model_code: string;
   model_revision: number; catalog_version: number; input_fields: string[]; output_format: 'text' | 'json'; output_fields: string[]; revision: number };
-type Agent = Content & { id: string };
+type Agent = Content & { id: string; published_revision: number | null; publication_version: number };
 type Version = Content & { id: string; skill_binding_count: number };
 type Skill = { id: string; skill_id: string; revision: number; name: string; instructions: string; position: number };
 const fields = (r: Content) => ({ code: r.code, name: r.name, instructions: r.instructions, enabled: r.enabled,
@@ -26,11 +27,22 @@ const fields = (r: Content) => ({ code: r.code, name: r.name, instructions: r.in
 export class AiPersonalAgentSnapshotsService {
   async resolve(tx: Prisma.TransactionClient, current: { version: number; catalog: AiCenterCatalog },
     member: string, workspace: string, id: string, revision: number): Promise<AiAgentSnapshot> {
+    const snapshot = await this.validateDependencies(tx, current, member, workspace, id, revision);
+    if (!snapshot.agent.published || !snapshot.source || snapshot.source.publicationVersion < 1)
+      throw new ConflictException('Personal Agent is not published');
+    return snapshot;
+  }
+  /** INTERNAL common dependency validation for publishing; never a public bypass. */
+  async validateDependencies(tx: Prisma.TransactionClient, current: { version: number; catalog: AiCenterCatalog },
+    member: string, workspace: string, id: string, revision: number): Promise<AiAgentSnapshot> {
     const agents = await tx.$queryRaw<Agent[]>`SELECT * FROM public.ai_personal_agent
       WHERE id=${id} AND workspace_id=${workspace} AND member_id=${member} AND deleted_at IS NULL FOR SHARE`;
     const a = agents[0];
     if (!a || !a.enabled) throw new NotFoundException('Personal Agent unavailable');
     if (a.revision !== revision) throw new ConflictException('Personal Agent revision conflict');
+    if (!Number.isInteger(a.publication_version) || a.publication_version < 0 || a.publication_version > 2147483647 ||
+      (a.published_revision !== null && (a.published_revision !== revision || a.publication_version === 0)))
+      throw new ConflictException('Personal Agent publication unavailable');
     if (!PERSONAL_AGENT_NAMESPACE.test('personal:' + a.id)) throw new ConflictException('Personal Agent identity unavailable');
     const versions = await tx.$queryRaw<Version[]>`SELECT * FROM public.ai_personal_agent_version
       WHERE agent_id=${id} AND workspace_id=${workspace} AND member_id=${member} AND revision=${revision} FOR SHARE`;
@@ -57,10 +69,10 @@ export class AiPersonalAgentSnapshotsService {
     if (current.version !== v.catalog_version || !model || !provider || !['openai', 'deepseek', 'aliyun', 'compatible'].includes(provider.vendor))
       throw new ConflictException('Personal Agent model configuration unavailable');
     const skillSnapshots = skills.map(s => ({ code: 'personal:' + s.skill_id, name: s.name, instructions: s.instructions, enabled: true, revision: s.revision }));
-    return { provider, model, agent: { code: 'personal:' + id, name: v.name, instructions: v.instructions, enabled: true, published: true,
+    return { provider, model, agent: { code: 'personal:' + id, name: v.name, instructions: v.instructions, enabled: true, published: a.published_revision === revision,
       modelCode: model.code, skillCodes: skillSnapshots.map(s => s.code), inputFields: v.input_fields,
       outputFormat: v.output_format, outputFields: v.output_fields, revision }, skills: skillSnapshots,
-      source: { type: 'personal', agentId: id, versionId: v.id, revision,
+      source: { type: 'personal', agentId: id, versionId: v.id, revision, publicationVersion: a.publication_version,
         skills: skills.map(s => ({ skillId: s.skill_id, versionId: s.id, revision: s.revision })) } };
   }
 }

@@ -19,7 +19,7 @@ const nonce = '5b6a584e-7ada-4610-8019-8afbc58c21fa';
 function fixture({ missingResolver = false } = {}) {
   const catalog = syntheticAiCatalog('env://AIJ_SECRET_AIJ_FOUNDATION_TEST_AI_CENTER_KEY');
   catalog.providers.forEach(p => { p.liveEnabled = true; p.vendor = 'compatible'; });
-  const a = { id: agentId, code: 'private-test', name: 'Private', instructions: 'PRIVATE_AGENT', enabled: true,
+  const a = { id: agentId, code: 'private-test', name: 'Private', instructions: 'PRIVATE_AGENT', enabled: true, published_revision: 2, publication_version: 1,
     model_code: 'advice-text', model_revision: 1, catalog_version: 4, input_fields: ['text'], output_format: 'text', output_fields: [], revision: 2 };
   const v = { ...a, id: 'version-2', skill_binding_count: 1 };
   const skill = { id: 'skill-version-1', skill_id: skillId, name: 'Pinned', instructions: 'PINNED_V1', revision: 1, position: 0 };
@@ -221,11 +221,12 @@ test('deletion after completed task leaves constant successful output under its 
   m.title = m.content = null; m.deleted_at = new Date(); f.state.grants = [];
   assert.equal(f.state.runs[0].output, 'ok'); assert.equal(durable(f.state).includes('PRIVATE_MEMORY'), false);
 });
-test('deletion after transport entry erases current memory without rewriting admitted result ownership', async () => {
+test('deletion during transport refuses stale settlement and retains the attempted reservation', async () => {
   const f = fixture(); const m = f.addMemory(); await f.submit();
   f.state.onTransport = async () => { m.title = m.content = null; m.deleted_at = new Date(); f.state.grants = []; };
-  await f.runs.execute(f.job()); assert.equal(f.state.runs[0].status, 'succeeded'); assert.equal(f.state.settled, 20n);
-  assert.equal(f.state.runs[0].output, 'ok'); assert.equal(durable(f.state).includes('PRIVATE_MEMORY'), false);
+  await f.runs.execute(f.job()); assert.equal(f.state.runs[0].status, 'unknown'); assert.equal(f.state.settled, undefined);
+  assert.equal(f.state.runs[0].budgetStatus, 'reserved'); assert.equal(f.state.runs[0].output, undefined);
+  assert.equal(durable(f.state).includes('PRIVATE_MEMORY'), false);
 });
 test('lease lost during credential IO cannot mark attempted, fail Trace or settle unused budget', async () => {
   const f = fixture(); f.addMemory(); await f.submit(); f.state.onCredential = async () => {

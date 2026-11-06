@@ -401,6 +401,11 @@
           "card": "AF-182",
           "scope": "Actual personal Workspace knowledge webpage initial import/source review UI over existing API/SDK; onePOST/inactive/no replay and manual unknown-result acknowledgement, plaintext source mismatch/mobile390, corrected Chinese-path+native modal focus and explicit role/account revalidation. No refresh/version/automatic activation/semantic retrieval, OS picker/hidden visibility sequence not proven.",
           "report": ".artifacts/verification/AF-182/run-18ksmf/report.json"
+        },
+        {
+          "card": "AF-189",
+          "scope": "Explicit private Agent publish/unpublish/current revision debugging over original runtime, publication epoch ABA fencing and postIO current-rights settlement validation; actual PG/twoAPI/packedSDK/native desktop390/unknown readack/role-session privacy and existing owner regressions. Organization/admin-private sharing, workflow execution and complete REQ015 remain pending.",
+          "report": ".artifacts/verification/AF-189/run-S2kzKV/report.json"
         }
       ],
       "coverageAudits": [
@@ -796,6 +801,11 @@
           "card": "AF-178",
           "scope": "Lossless canonical linear workflow visual pointer/keyboard editing using original graph PATCH/CAS and immutable pinned Agent versions; actual PG/browser order/history/noop/revocation/privacy. Complex graphs preserved readonly/name only; no arbitrary canvas/publish/execution",
           "report": ".artifacts/verification/AF-178/run-YSPZBs/report.json"
+        },
+        {
+          "card": "AF-189",
+          "scope": "Explicit private Agent publish/unpublish/current revision debugging over original runtime, publication epoch ABA fencing and postIO current-rights settlement validation; actual PG/twoAPI/packedSDK/native desktop390/unknown readack/role-session privacy and existing owner regressions. Organization/admin-private sharing, workflow execution and complete REQ015 remain pending.",
+          "report": ".artifacts/verification/AF-189/run-S2kzKV/report.json"
         }
       ],
       "coverageAudits": [
@@ -4665,7 +4675,25 @@
           "spec": "docs/planning/auto-ai-program-20261105/AF-189.md",
           "candidateTaskId": "task_f0b0db63303c",
           "integrationTaskId": "task_47a05b50c759",
-          "status": "REGISTERED"
+          "status": "CODE_VERIFIED",
+          "dispatchId": "ctx_a4396000c292",
+          "workerTerminal": "term_99b4b40b-39e9-4dd9-9f13-a06aa225e936",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W14-AF189",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerBaseEvidence": "Orca --base-branch origin/dev; Worker verifies actual initial SHA before any write",
+          "readSourceCommit": "b434da8ba34f03b07b83f03be19b20061bb92fa9",
+          "candidateCommit": "7783ce565441d8c90357b3d0a6248717b09f3522",
+          "bootstrapCommit": "d8e31f323acbe6c18180f0875fc50d9df2fbe0fb",
+          "candidateStopped": true,
+          "candidateReceipt": "msg_57ae41df0826",
+          "workerEngineeringHours": 0.4,
+          "writer": "root after explicit STOP ALL WRITING msg_57ae41df0826",
+          "report": ".artifacts/verification/AF-189/run-S2kzKV/report.json",
+          "verificationKind": "REAL_PUBLICATION_PG_API_PACKED_SDK_NATIVE_AND_ORIGINAL_OWNER_REGRESSIONS",
+          "effectiveEngineeringHoursEstimated": 2.0,
+          "rootEngineeringHoursEstimated": 1.6,
+          "ownerAcceptance": "PENDING",
+          "localCommitLocator": "containing commit of docs/execution/AF-189.md"
         },
         {
           "id": "AF-190",

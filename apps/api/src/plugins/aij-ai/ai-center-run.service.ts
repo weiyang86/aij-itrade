@@ -186,7 +186,8 @@ export class AiCenterRunService implements OnModuleInit {
             if (!isDeepStrictEqual(this.snapshot(current.catalog, run.agentCode), s)) throw new Error('AI_CONFIGURATION_CHANGED');
             return undefined;
         }
-        if (!this.personalSnapshots || s.source.type !== 'personal' || s.source.revision !== run.agentRevision || run.agentCode !== 'personal:' + s.source.agentId)
+        if (!this.personalSnapshots || s.source.type !== 'personal' || s.source.revision !== run.agentRevision || run.agentCode !== 'personal:' + s.source.agentId ||
+            !Number.isInteger(s.source.publicationVersion) || s.source.publicationVersion < 1)
             throw new Error('AI_CONFIGURATION_CHANGED');
         if (s.source.memoryRefs !== undefined && !this.personalMemories) throw new Error('AI_CONFIGURATION_CHANGED');
         const memory = this.personalMemories ? await this.personalMemories.revalidate(tx, run.memberId, run.workspaceId, s.source.agentId, s.source.memoryRefs) : undefined;
@@ -256,8 +257,14 @@ export class AiCenterRunService implements OnModuleInit {
             }
             const amount = this.budget.estimate(s.model, result.usage);
             await this.prisma.$transaction(async tx => {
+                // Revalidate current eligibility after provider/storage IO, before settlement.
+                const current = await this.admissionContext(tx, run.memberId, run.workspaceId, !!s.source);
                 const { run: r } = await this.lockRun(tx, id, job);
                 if (r.status !== 'running' || r.expiresAt.getTime() <= Date.now()) throw new Error('AI_RUN_NO_LONGER_WRITABLE');
+                if (current.projectId !== run.projectId || !isDeepStrictEqual(r.snapshot, s)) throw new Error('AI_CONFIGURATION_CHANGED');
+                await this.validateSnapshot(tx, current, r, s);
+                await this.lockRun(tx, id, job);
+                signal.throwIfAborted();
                 if (asset) await tx.fileAsset.create({ data: asset });
                 await this.budget.settle(tx, id, amount);
                 await this.traces.succeed(trace.id, { output: result.output, usage: result.usage }, tx);

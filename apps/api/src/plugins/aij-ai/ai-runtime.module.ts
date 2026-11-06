@@ -1,4 +1,7 @@
 import { AiPersonalWorkflowsController, PersonalWorkflowNoStoreGuard } from "./ai-personal-workflows.controller";
+import { AiPersonalAgentPublicationsController } from './ai-personal-agent-publications.controller';
+import { AiPersonalAgentPublicationsService, PersonalAgentPublicationValidator } from './ai-personal-agent-publications.service';
+import { RootPersonalAgentPublicationValidator } from './ai-personal-agent-publication-validator.service';
 import { AiPersonalWorkflowsService } from "./ai-personal-workflows.service";
 import { AiPersonalAgentMemoryContextService } from "./ai-personal-agent-memory-context.service";
 import { AiPersonalAgentRunPreviewsController, PersonalAgentRunPreviewNoStoreGuard } from "./ai-personal-agent-run-previews.controller";
@@ -49,8 +52,10 @@ import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offl
 
 @Module({
   imports: [FilesModule, AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule, RbacModule, ClientAuthModule, ClientWorkspacesModule],
-  controllers: [AiPersonalWorkflowsController, AiPersonalAgentRunPreviewsController, AiPersonalMemoriesController, AiPersonalAgentRunsController, AiPersonalAgentsController, AiPersonalSkillsController, AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
+  controllers: [AiPersonalAgentPublicationsController, AiPersonalWorkflowsController, AiPersonalAgentRunPreviewsController, AiPersonalMemoriesController, AiPersonalAgentRunsController, AiPersonalAgentsController, AiPersonalSkillsController, AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
   providers: [
+    AiPersonalAgentPublicationsService,
+    { provide: PersonalAgentPublicationValidator, useClass: RootPersonalAgentPublicationValidator },
     AiPersonalWorkflowsService, PersonalWorkflowNoStoreGuard,
     AiPersonalAgentMemoryContextService, AiPersonalAgentRunPreviewsService, PersonalAgentRunPreviewNoStoreGuard, AiPersonalMemoriesService, PersonalMemoryNoStoreGuard, AiPersonalAgentRunsService, PersonalAgentRunNoStoreGuard, AiPersonalAgentSnapshotsService, AiPersonalAgentsService, PersonalAgentNoStoreGuard, AiPersonalSkillsService,
     AiCenterConfigurationService, AiCenterUsageService, AiCenterBudgetService, AiCenterHttpTransport, AiCenterProviderService, AiCenterRunService,
