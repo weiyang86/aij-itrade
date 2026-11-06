@@ -429,6 +429,7 @@ model ClientWorkspaceMembership {
   member    MemberUser          @relation(fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   role      ClientWorkspaceRole @relation(fields: [workspaceId, roleId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Cascade)
   paymentOrders PaymentOrder[]
+  personalDocuments PersonalDocument[]
 
   @@unique([workspaceId, memberId], map: "client_workspace_membership_workspace_member_key")
   @@index([memberId, status, createdAt], map: "client_workspace_membership_member_status_idx")
@@ -1582,4 +1583,37 @@ model AiPersonalWorkflowAgentBinding {
   @@unique([workflowVersionId, nodeId], map: "ai_personal_workflow_binding_node_key")
   @@index([agentVersionId, workspaceId, memberId], map: "ai_personal_workflow_binding_agent_idx")
   @@map("ai_personal_workflow_agent_binding")
+}
+
+model PersonalDocument {
+  id String @id @db.Uuid
+  workspaceId String @map("workspace_id")
+  memberId String @map("member_id")
+  code String
+  name String
+  body String
+  revision Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(3)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamp(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamp(3)
+  owner ClientWorkspaceMembership @relation(map:"personal_document_owner_fk", fields:[workspaceId,memberId], references:[workspaceId,memberId], onDelete:Restrict, onUpdate:Restrict)
+  versions PersonalDocumentVersion[]
+  @@unique([id,workspaceId,memberId], map:"personal_document_scope_key")
+  @@unique([workspaceId,memberId,code], map:"personal_document_code_key")
+  @@index([workspaceId,memberId,deletedAt,id], map:"personal_document_owner_idx")
+  @@map("personal_document")
+}
+model PersonalDocumentVersion {
+  id String @id @db.Uuid
+  documentId String @map("document_id") @db.Uuid
+  workspaceId String @map("workspace_id")
+  memberId String @map("member_id")
+  revision Int
+  name String
+  body String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(3)
+  document PersonalDocument @relation(map:"personal_document_version_scope_fk", fields:[documentId,workspaceId,memberId], references:[id,workspaceId,memberId], onDelete:Restrict, onUpdate:Restrict)
+  @@unique([documentId,revision], map:"personal_document_version_revision_key")
+  @@index([workspaceId,memberId,documentId,revision], map:"personal_document_version_owner_idx")
+  @@map("personal_document_version")
 }

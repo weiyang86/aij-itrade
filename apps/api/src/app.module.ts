@@ -1,6 +1,7 @@
 import { DynamicModule, Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { loadRuntimeEnvironment } from "../../../scripts/runtime-environment.cjs";
+import { DocumentsModule } from "./documents/personal-documents.module";
 import { HealthController } from "./health.controller";
 import { PluginRuntimeModule } from "./plugin-runtime/plugin-runtime.module";
 import { PrismaModule } from "./prisma/prisma.module";
@@ -45,6 +46,7 @@ export class AppModule {
         ...(runtime.capabilities.clientAuth && runtime.capabilities.storage ? [ClientFilesModule] : []),
         ...(runtime.capabilities.clientAuth && !runtime.capabilities.storage ? [ClientAuthModule] : []),
         ...(runtime.capabilities.clientAuth ? [ClientWorkspacesModule] : []),
+        ...(runtime.capabilities.clientAuth && runtime.enabledPlugins.includes("aij-ai") ? [DocumentsModule] : []),
         ...(runtime.capabilities.auth && runtime.capabilities.database ? [AsyncRuntimeModule] : []),
         ...(runtime.capabilities.auth && runtime.capabilities.database ? [PluginManagementModule.forRoot(pluginCatalogOverride), IntegrationCenterModule] : []),
         ...(runtime.capabilities.storage && !runtime.capabilities.clientAuth && !runtime.capabilities.auth ? [FilesModule] : [])

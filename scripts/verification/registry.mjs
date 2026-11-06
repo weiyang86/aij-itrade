@@ -6267,3 +6267,29 @@ taskRegistry['AF-189'] = {
   { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-189.md'], verification: ['Whitespace and preserved original failures/limits; fullREQ015 and owner pending, no push/deploy'], effects: artifactOnly }
  ]
 };
+
+taskRegistry['AF-190'] = {
+ title: '交付个人纯文本文档编辑与不可变历史',
+ prerequisites: [
+  { id: 'stopped-source-only-candidate-original-owners', command: [process.execPath, 'scripts/verification/personal-documents-integration-prerequisite.mjs'], files: ['scripts/verification/personal-documents-integration-prerequisite.mjs', 'docs/execution/AF-190-candidate.md'], verification: ['Actual STOP receipt, exact11 candidate paths after773 verified bootstrap blobs, registered dev/origin, real CODE_VERIFIED I dependencies and unchanged manifests/lock'], effects: artifactOnly },
+  { ...taskRegistry['AF-173'].prerequisites.find(p => p.id === 'test-database-target') }
+ ],
+ steps: [
+  { ...taskRegistry['AF-170'].steps.find(s => s.id === 'actual-schema-validate') },
+  { ...taskRegistry['AF-170'].steps.find(s => s.id === 'actual-prisma-generate') },
+  { id: 'document-and-original-private-source', kind: 'node-test', timeoutMs: 180000, command: [process.execPath, '--test', '--test-reporter=' + reporterPath, 'scripts/verification/personal-documents.test.mjs', 'scripts/verification/personal-agents.test.mjs', 'scripts/verification/personal-skills.test.mjs', 'scripts/verification/personal-workflows.test.mjs'], testFiles: ['scripts/verification/personal-documents.test.mjs', 'scripts/verification/personal-agents.test.mjs', 'scripts/verification/personal-skills.test.mjs', 'scripts/verification/personal-workflows.test.mjs'], files: ['apps/api/src/documents/personal-documents.service.ts', 'packages/sdk/src/personal-documents.ts', 'apps/web/app/components/client-document-access.ts'], verification: ['Actual DTO/SDK/service and RAM UI store/fences: current grants, exact UTF8/control limits, duplicate wire keys, conflict draft retention, unknown manual read/ack, suspended identities and post-commit access loss; original source-loader remains restrictive. Offline is not PG proof'], effects: artifactOnly },
+  publicationRegressionStep('AF-167', 'protected-target-seed-regression'),
+  publicationRegressionStep('AF-145', 'all-public-package-builds'),
+  publicationRegressionStep('AF-167', 'real-workspace-packed-consumers'),
+  publicationRegressionStep('AF-167', 'workspace-semantic-types'),
+  { id: 'actual-api-unit-tests', kind: 'check', timeoutMs: 180000, command: ['pnpm', '--filter', '@aij/api', 'test'], files: ['apps/api/package.json', 'apps/api/src/documents/personal-documents.module.ts'], verification: ['Original API tests and actual authentication/module integration'], effects: artifactOnly },
+  publicationRegressionStep('AF-167', 'api-build'),
+  { id: 'document-production-web', kind: 'check', timeoutMs: 300000, command: [process.execPath, 'scripts/verification/web-build-isolated.mjs', 'AF-190'], files: ['apps/web/app/client/documents/page.tsx', 'apps/web/app/components/client-document-library.tsx', 'apps/web/app/components/client-document-manager.tsx'], verification: ['Actual Next production build of public SDK composition, restore tracked compiler config; no browser mock or disabled model dependency'], effects: { ...artifactOnly, writes: ['.artifacts/', 'apps/web/.next-af190/'] } },
+  { id: 'same-fixture-fresh-pg-packed-native-documents', kind: 'node-test', timeoutMs: 540000, command: [process.execPath, '--test', '--test-reporter=' + reporterPath, 'scripts/verification/personal-documents-acceptance.test.mjs'], testFiles: ['scripts/verification/personal-documents-acceptance.test.mjs'], files: ['scripts/verification/personal-documents-live.test.mjs', 'scripts/verification/personal-documents-browser.mjs', 'apps/api/prisma/migrations/20261106030000_personal_documents/migration.sql'], verification: ['Fresh protected AF190 migration including existing OWNER grants without reactivation, real two APIs/HttpOnly login/installed ESM+CJS SDK, DB FK/immutability/CAS/history200/quota100/audit rollback/held member-role-plugin revocations/UTF8 tabs beyond100kb; SAME fixture production Next and pinned real Orca desktop+390 create/save/history/Escape/CAS/unknown read+ack/readonly/held oldspace response; no Cookie injection/eval mutations/provider/Run/Job/Trace/budget/foreign-owner leakage and ALL pools0. Missing native adapter is FAIL'], effects: { ...g9Effects, uniqueWriter: true } },
+  publicationRegressionStep('AF-167', 'real-personal-agent-runtime-pg-upstream'),
+  publicationRegressionStep('AF-170', 'real-workflow-cookie-pg-immutable-graphs-packed'),
+  { id: 'repository-lint', kind: 'check', timeoutMs: 300000, command: ['pnpm', 'run', 'lint'], files: ['scripts/verification/registry.mjs', 'apps/web/app/components/client-document-access.ts'], verification: ['Original repository ESLint rules, zero warnings, no suppressions'], effects: artifactOnly },
+  { id: 'actual-native-compiled-source-and-pg-readback', kind: 'check', command: [process.execPath, 'scripts/verification/personal-documents-proof.mjs'], files: ['scripts/verification/personal-documents-proof.mjs'], verification: ['Same actual live lease/native action receipts+PNGs/buildID and source/compiled hashes match after regressions; applied migration checksum, no Run/Job/Trace and all client pools0; owner pending, OS picker/true hidden NOT_PROVEN'], effects: { ...artifactOnly, services: ['protected PostgreSQL test readback:127.0.0.1:55433'] } },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-190.md'], verification: ['Preserved failures and scoped partial claims; no push/deploy or full-target acceptance inferred'], effects: artifactOnly }
+ ]
+};

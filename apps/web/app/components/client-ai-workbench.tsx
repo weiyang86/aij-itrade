@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { adminTheme } from "./admin-api";
 import { clientApi, ClientRequestFailure } from "./client-api.mjs";
+import { ClientDocumentLink } from "./client-document-link";
 import { createWorkbench, describeRun } from "./client-ai-workbench-state.mjs";
 
 // SDK's JSON client cannot read binary content. Keep its Cookie, no-store and
@@ -75,6 +76,7 @@ export function ClientAiWorkbench() {
         actions={<Button onClick={() => void store.start()} disabled={state.submitting || state.submissionUnconfirmed} loading={state.phase === "loading"}>重新验证访问</Button>} />
       <nav aria-label="工作台导航"><Space wrap><Link href="/client/ai">AI 工作台</Link><Link href="/client/workspaces">管理空间</Link>
         {state.context?.permissions.includes("workspace.ai.assets.read") && <><Link href={`/client/skills?${workspaceQuery}`}>我的 Skill</Link><Link href={`/client/agents?${workspaceQuery}`}>我的 Agent</Link><Link href={`/client/memories?${workspaceQuery}`}>我的记忆</Link></>}
+        {state.context && state.principal && <ClientDocumentLink workspaceId={state.workspaceId} memberId={state.principal.id} permissions={state.context.permissions} />}
         {state.context?.permissions.includes("workspace.knowledge.manage") && <Link href={`/client/knowledge?${workspaceQuery}`}>知识库</Link>}
         {state.context?.permissions.includes("workspace.knowledge.query") && <Link href={`/client/knowledge/questions?${workspaceQuery}`}>知识问答</Link>}
       </Space></nav>

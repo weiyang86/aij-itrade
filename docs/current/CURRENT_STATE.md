@@ -1,5 +1,7 @@
 # AIJ Foundation 当前状态
 
+> AF190已CODE_VERIFIED/owner待审：个人纯文本文档与不可变历史、独立权限和旧OWNER增量授权，正式run-Gc3xNb通过真实PG/双API/packedSDK/生产桌面390/未知写入读取确认/原Agent与workflow回归。仅REQ022/037/038 partial；WordPDF/AI局部生成/恢复备份及全40目标仍未完成。下一AF191验证工作台与独立SDK同一任务；无push/持久部署。
+
 > AF189已CODE_VERIFIED/owner待审：个人Agent显式发布与原run调试、发布epoch防ABA、调用后当前权限/依赖与nonce复验，真实PG/双API/packedSDK/原生桌面390及原owner回归已过（run-S2kzKV）；无push/持久部署。AF190文档与AF191独立SDK前端候选已STOP待root串行接收；完整40目标与组织共享/WordPDF/编排等仍未完成。
 
 

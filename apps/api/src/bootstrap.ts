@@ -1,4 +1,5 @@
 import type { ExpressAdapter } from "@nestjs/platform-express";
+import { personalDocumentNoStore, personalDocumentJsonVerify } from "./documents/personal-documents.controller";
 import { knowledgeWebImportPrivateMiddleware, knowledgeWebImportParserErrorMiddleware } from "./plugins/aij-ai/ai-knowledge-web-import.dto";
 import type { KnowledgeWebImportTransport } from "./plugins/aij-ai/knowledge-web-import";
 import { personalWorkflowPrivateMiddleware, personalWorkflowJsonVerify } from "./plugins/aij-ai/ai-personal-workflows.controller";
@@ -38,6 +39,7 @@ export async function createApplication(options: { testBrowserOrigin?: string; p
   app.use(knowledgeWebImportPrivateMiddleware);
   app.use(personalAgentRunPreviewNoStore);
   app.use("/api/client/ai/personal-memories", personalMemoryNoStore);
+  app.use("/api/client/documents", personalDocumentNoStore);
   app.use(personalWorkflowPrivateMiddleware);
   if (runtime.trustProxyHops > 0) app.getHttpAdapter().getInstance().set("trust proxy", runtime.trustProxyHops);
   app.setGlobalPrefix("api");
@@ -50,6 +52,14 @@ export async function createApplication(options: { testBrowserOrigin?: string; p
     personalWorkflowJsonVerify(request, response, buffer);
   } };
   const httpAdapter = app.getHttpAdapter() as ExpressAdapter;
+  // Only this document prefix accepts escaped 64KiB text beyond the host's 100KiB wire limit.
+  httpAdapter.useBodyParser("json", false, { limit: "512kb", type(request) {
+    return /^\/api\/client\/documents(?:[/?]|$)/i.test(request.url ?? "") &&
+      /^application\/json(?:\s*;|$)/i.test(request.headers["content-type"] ?? "");
+  }, verify(request: IncomingMessage & { rawBody?: Buffer }, _response: ServerResponse, buffer: Buffer) {
+    request.rawBody = buffer;
+    personalDocumentJsonVerify(buffer);
+  } });
   httpAdapter.useBodyParser("json", false, workflowParserOptions);
   app.use(knowledgeWebImportParserErrorMiddleware);
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));

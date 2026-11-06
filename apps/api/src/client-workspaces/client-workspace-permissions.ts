@@ -11,7 +11,9 @@ export const CLIENT_WORKSPACE_PERMISSION = Object.freeze({
   aiExecute: "workspace.ai.execute",
   aiRead: "workspace.ai.read",
   aiAssetsRead: "workspace.ai.assets.read",
-  aiAssetsManage: "workspace.ai.assets.manage"
+  aiAssetsManage: "workspace.ai.assets.manage",
+  documentsRead: "workspace.documents.read",
+  documentsManage: "workspace.documents.manage"
 } as const);
 
 export const CLIENT_WORKSPACE_PERMISSION_DEFINITIONS = Object.freeze([
@@ -27,5 +29,7 @@ export const CLIENT_WORKSPACE_PERMISSION_DEFINITIONS = Object.freeze([
   { code: CLIENT_WORKSPACE_PERMISSION.aiExecute, name: "Workspace AI execute" },
   { code: CLIENT_WORKSPACE_PERMISSION.aiRead, name: "Workspace own AI results read" },
   { code: CLIENT_WORKSPACE_PERMISSION.aiAssetsRead, name: "Workspace own AI assets read" },
-  { code: CLIENT_WORKSPACE_PERMISSION.aiAssetsManage, name: "Workspace own AI assets manage" }
+  { code: CLIENT_WORKSPACE_PERMISSION.aiAssetsManage, name: "Workspace own AI assets manage" },
+  { code: CLIENT_WORKSPACE_PERMISSION.documentsRead, name: "Workspace own documents read" },
+  { code: CLIENT_WORKSPACE_PERMISSION.documentsManage, name: "Workspace own documents manage" }
 ] as const);
