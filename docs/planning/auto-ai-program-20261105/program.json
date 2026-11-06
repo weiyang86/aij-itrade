@@ -439,6 +439,11 @@
           "card": "AF-193",
           "scope": "Project-admin persistent 14-provider private configuration drafts and strictly parsed public SDK; blank credentials/default disabled, CAS/audit/ref redaction/current auth verified. No runtime channel activation/vendor call or full target acceptance.",
           "report": ".artifacts/verification/AF-193/run-OrObxQ/report.json"
+        },
+        {
+          "card": "AF-194",
+          "scope": "Actual administrator configuration form over public SDK/current cookie-CSRF owner: blank defaults, manual unknown-save reread/confirm, CAS retained draft, stale unmount fence, current403 erase, production desktop390 keyboard subset. No runtime activation, vendor, true OS-hidden/full keyboard or full target acceptance.",
+          "report": ".artifacts/verification/AF-194/run-kTlPd3/report.json"
         }
       ]
     },
@@ -571,6 +576,11 @@
           "card": "AF-193",
           "scope": "Project-admin persistent 14-provider private configuration drafts and strictly parsed public SDK; blank credentials/default disabled, CAS/audit/ref redaction/current auth verified. No runtime channel activation/vendor call or full target acceptance.",
           "report": ".artifacts/verification/AF-193/run-OrObxQ/report.json"
+        },
+        {
+          "card": "AF-194",
+          "scope": "Actual administrator configuration form over public SDK/current cookie-CSRF owner: blank defaults, manual unknown-save reread/confirm, CAS retained draft, stale unmount fence, current403 erase, production desktop390 keyboard subset. No runtime activation, vendor, true OS-hidden/full keyboard or full target acceptance.",
+          "report": ".artifacts/verification/AF-194/run-kTlPd3/report.json"
         }
       ],
       "coverageAudits": [
@@ -700,6 +710,11 @@
           "card": "AF-193",
           "scope": "Project-admin persistent 14-provider private configuration drafts and strictly parsed public SDK; blank credentials/default disabled, CAS/audit/ref redaction/current auth verified. No runtime channel activation/vendor call or full target acceptance.",
           "report": ".artifacts/verification/AF-193/run-OrObxQ/report.json"
+        },
+        {
+          "card": "AF-194",
+          "scope": "Actual administrator configuration form over public SDK/current cookie-CSRF owner: blank defaults, manual unknown-save reread/confirm, CAS retained draft, stale unmount fence, current403 erase, production desktop390 keyboard subset. No runtime activation, vendor, true OS-hidden/full keyboard or full target acceptance.",
+          "report": ".artifacts/verification/AF-194/run-kTlPd3/report.json"
         }
       ],
       "coverageAudits": [
@@ -733,6 +748,11 @@
           "card": "AF-193",
           "scope": "Project-admin persistent 14-provider private configuration drafts and strictly parsed public SDK; blank credentials/default disabled, CAS/audit/ref redaction/current auth verified. No runtime channel activation/vendor call or full target acceptance.",
           "report": ".artifacts/verification/AF-193/run-OrObxQ/report.json"
+        },
+        {
+          "card": "AF-194",
+          "scope": "Actual administrator configuration form over public SDK/current cookie-CSRF owner: blank defaults, manual unknown-save reread/confirm, CAS retained draft, stale unmount fence, current403 erase, production desktop390 keyboard subset. No runtime activation, vendor, true OS-hidden/full keyboard or full target acceptance.",
+          "report": ".artifacts/verification/AF-194/run-kTlPd3/report.json"
         }
       ]
     },
@@ -1232,6 +1252,11 @@
           "card": "AF-193",
           "scope": "Project-admin persistent 14-provider private configuration drafts and strictly parsed public SDK; blank credentials/default disabled, CAS/audit/ref redaction/current auth verified. No runtime channel activation/vendor call or full target acceptance.",
           "report": ".artifacts/verification/AF-193/run-OrObxQ/report.json"
+        },
+        {
+          "card": "AF-194",
+          "scope": "Actual administrator configuration form over public SDK/current cookie-CSRF owner: blank defaults, manual unknown-save reread/confirm, CAS retained draft, stale unmount fence, current403 erase, production desktop390 keyboard subset. No runtime activation, vendor, true OS-hidden/full keyboard or full target acceptance.",
+          "report": ".artifacts/verification/AF-194/run-kTlPd3/report.json"
         }
       ]
     },
@@ -1314,6 +1339,11 @@
           "card": "AF-193",
           "scope": "Project-admin persistent 14-provider private configuration drafts and strictly parsed public SDK; blank credentials/default disabled, CAS/audit/ref redaction/current auth verified. No runtime channel activation/vendor call or full target acceptance.",
           "report": ".artifacts/verification/AF-193/run-OrObxQ/report.json"
+        },
+        {
+          "card": "AF-194",
+          "scope": "Actual administrator configuration form over public SDK/current cookie-CSRF owner: blank defaults, manual unknown-save reread/confirm, CAS retained draft, stale unmount fence, current403 erase, production desktop390 keyboard subset. No runtime activation, vendor, true OS-hidden/full keyboard or full target acceptance.",
+          "report": ".artifacts/verification/AF-194/run-kTlPd3/report.json"
         }
       ],
       "coverageAudits": [
@@ -1546,6 +1576,11 @@
           "card": "AF-193",
           "scope": "Project-admin persistent 14-provider private configuration drafts and strictly parsed public SDK; blank credentials/default disabled, CAS/audit/ref redaction/current auth verified. No runtime channel activation/vendor call or full target acceptance.",
           "report": ".artifacts/verification/AF-193/run-OrObxQ/report.json"
+        },
+        {
+          "card": "AF-194",
+          "scope": "Actual administrator configuration form over public SDK/current cookie-CSRF owner: blank defaults, manual unknown-save reread/confirm, CAS retained draft, stale unmount fence, current403 erase, production desktop390 keyboard subset. No runtime activation, vendor, true OS-hidden/full keyboard or full target acceptance.",
+          "report": ".artifacts/verification/AF-194/run-kTlPd3/report.json"
         }
       ],
       "coverageAudits": [
@@ -4970,8 +5005,46 @@
           "codeDeps": [
             "task_1b2a465e0fc7"
           ],
-          "status": "REGISTERED",
-          "spec": "docs/planning/auto-ai-program-20261105/AF-194.md"
+          "status": "CODE_VERIFIED",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-194.md",
+          "dispatchId": "ctx_916b94d7e63c",
+          "workerTerminal": "term_809d905d-7226-4b18-a7e1-ded241db347c",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W15-AF194",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "candidateCommit": "433e0c7f057a710b70915a928ad29a6a86b78df8",
+          "bootstrapCommit": "31b9b7ec1eca2cab6e6bae455b5f52e68a1904c4",
+          "candidateReceipt": "msg_6e03d889ab28",
+          "candidateStopped": true,
+          "revisionTaskId": "task_b0db3dcdb746",
+          "revisionDispatchId": "ctx_b4bda33f0eef",
+          "reviewFindings": [
+            "Save-in-flight edits may be overwritten by response; disable/state-fence changes",
+            "visibilitychange must restart on visible without relying on focus; explicit catalog retry",
+            "401/403 must immediately clear private state and require current authorization"
+          ],
+          "revisionStopped": true,
+          "revisionReceipt": "msg_af396a75eb62",
+          "workerEngineeringHours": 0.3,
+          "writer": "root after explicit revision STOP msg_af396a75eb62",
+          "independentDiagnosis": {
+            "taskId": "task_8784e1ec850c",
+            "dispatchId": "ctx_d3b6973c3894",
+            "receipt": "msg_7714f1c7d770",
+            "model": "gpt-6-astra",
+            "outcome": "STOPPED_NO_WRITES_SOURCE_DIAGNOSIS_ONLY",
+            "findings": [
+              "No established permanent busy/epoch guard failure in inspected product source",
+              "Confirmed GUI selector false-readiness: old provider form can satisfy generic submit wait",
+              "SDK parent adapter ignores AbortSignal; epoch still fences responses, network cancellation not proven"
+            ],
+            "rootResponse": "Keep product source frozen; use actual focused keyboard submits and require UI target-specific field plus actual proxy GET before asserting provider switch. No product/GUI PASS from diagnosis."
+          },
+          "report": ".artifacts/verification/AF-194/run-kTlPd3/report.json",
+          "verificationKind": "REAL_PRODUCTION_ORCA_BROWSER_PUBLIC_SDK_COOKIE_CSRF_HTTP_PG_CONFIGURATION_FORM",
+          "effectiveEngineeringHoursEstimated": 2.5,
+          "rootEngineeringHoursEstimated": 2.1,
+          "ownerAcceptance": "PENDING",
+          "localCommitLocator": "containing commit of docs/execution/AF-194.md"
         },
         {
           "id": "AF-195",

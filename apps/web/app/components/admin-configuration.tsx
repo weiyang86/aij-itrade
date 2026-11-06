@@ -2,9 +2,11 @@
 import { PageHeading } from "@aij/ui";
 
 import { Alert, Button, Checkbox, Form, Input, InputNumber, Modal, Select, Space, Table, Tag } from "antd";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createExternalServicesApi, type ClientApi, type ExternalServicesApi } from "@aij/sdk";
 import { RequestFailure, requestMessage } from "./admin-api";
 import { useAdmin } from "./admin-shell";
+import { AdminExternalServices } from "./admin-external-services";
 
 type Scope = "global" | "organization" | "project";
 type Status = "active" | "disabled";
@@ -48,7 +50,24 @@ function formatError(error: unknown) {
 }
 
 export function AdminConfiguration() {
-  const { request, permissions, can } = useAdmin();
+  const { request, permissions, can, session } = useAdmin();
+  const externalRequest = useRef(request);
+  useLayoutEffect(() => { externalRequest.current = request; }, [request]);
+  const externalApi = useMemo<ExternalServicesApi>(() => {
+    // Construct the SDK client only when a method is called after rendering.
+    // The stable wrapper keeps periodic admin refreshes from discarding drafts.
+    const current = () => {
+      const adapter: ClientApi = (path, options = {}) => externalRequest.current(path, options.method ?? "GET", typeof options.body === "string" ? JSON.parse(options.body) : undefined);
+      return createExternalServicesApi(adapter);
+    };
+    return {
+      catalog: signal => current().catalog(signal),
+      list: signal => current().list(signal),
+      get: (code, signal) => current().get(code, signal),
+      save: (code, input, signal) => current().save(code, input, signal)
+    };
+  }, []);
+  const externalIdentity = JSON.stringify([session.user.id, session.csrfToken, permissions.isSuperAdmin, [...permissions.roles].sort(), [...permissions.effectivePermissions].sort()]);
   const [profile, setProfile] = useState<Profile | null>(null), [rows, setRows] = useState<ConfigRow[]>([]), [changes, setChanges] = useState<Change[]>([]), [resolved, setResolved] = useState<Record<string, Resolved>>({}), [publicContext, setPublicContext] = useState<PublicContext | null>(null), [publicContextError, setPublicContextError] = useState("");
   const [scope, setScope] = useState<Scope>("project"), [newKey, setNewKey] = useState(CONFIG_SPECS[0].key), [editor, setEditor] = useState<Editor | null>(null), [loading, setLoading] = useState(true), [saving, setSaving] = useState(false), [revision, setRevision] = useState(0);
   const [error, setError] = useState(""), [success, setSuccess] = useState("");
@@ -109,6 +128,7 @@ export function AdminConfiguration() {
 
   return <>
     <PageHeading eyebrow="系统管理 · 项目配置" title="项目与组织配置" description="配置范围由后端可信项目上下文解析；每次更新须提交当前版本。" actions={<Button onClick={() => { setError(""); setSuccess(""); setRevision(v => v + 1); }}>刷新</Button>} />
+    <AdminExternalServices api={externalApi} identityKey={externalIdentity} canManageSecrets={can("admin.secret.manage")} />
     {error && <div role="alert" className="admin-feedback"><Alert type="error" showIcon title={error} /></div>}
     {success && <div role="status" className="admin-feedback"><Alert type="success" showIcon title={success} /></div>}
     {profile && <section className="admin-table-panel" aria-label="项目归属"><h2>当前项目</h2><div className="admin-overview"><div><span className="admin-field-label">项目编码</span><strong>{profile.code}</strong><div className="admin-cell-secondary">{profile.status}</div></div><div><span className="admin-field-label">项目组织</span><strong>{profile.organization.id}</strong><div className="admin-cell-secondary">{profile.organization.status}</div></div><div><span className="admin-field-label">资料版本</span><strong>{profile.updatedAt}</strong></div></div></section>}
