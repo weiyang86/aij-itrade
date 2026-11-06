@@ -6358,3 +6358,16 @@ taskRegistry['AF-195'] = {
   { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-195.md', 'docs/development/EXTERNAL_SERVICES_CONFIGURATION.md'], verification: ['Exact own documentation/evidence delta; preserve AF191/user playbook, no push/remote PR/deploy'], effects: artifactOnly }
  ]
 };
+
+
+taskRegistry['AF-196'] = {
+ title: '登记文档导出与同任务验收并行批次',
+ prerequisites: [
+  { id: 'bounded-renderer-runtime-executor-source-and-task-dag', command: [process.execPath, 'scripts/verification/document-runtime-wave-governance.mjs'], files: ['scripts/verification/document-runtime-wave-governance.mjs', 'docs/planning/auto-ai-program-20261105/W16/SOURCE_BOOTSTRAP.json', 'docs/planning/auto-ai-program-20261105/W16/CONTRACT.md', 'docs/planning/auto-ai-program-20261105/W16/RENDERER_DEPENDENCY_PLAN.json'], verification: ['Continuous owner authorization and actual prior PASS/local/I receipts, 843 immutable source blobs, seven actual bounded Task/I IDs and disjoint scopes; frozen renderer/CLI/bundle/defaultoffLinux/realtransport contract and exact dependency/font source plan; inherited AF191/playbook preserved. Governance only, no new product/target/vendor acceptance'], effects: artifactOnly }
+ ],
+ steps: [
+  { ...taskRegistry['AF-160'].steps.find(s => s.id === 'program-governance'), files: ['docs/planning/auto-ai-program-20261105/program.json', 'docs/planning/CODING_QUEUE.json', 'docs/planning/auto-ai-program-20261105/WAVE-16.md'], verification: ['Frozen40/eightphases/history and bounded4cards11.75h retained; no active path overlap or full-target/owner acceptance inferred'] },
+  { id: 'targeted-governance-lint', kind: 'check', command: ['pnpm', 'exec', 'eslint', 'scripts/verification/document-runtime-wave-governance.mjs', 'scripts/verification/registry.mjs', '--max-warnings=0'], files: ['scripts/verification/document-runtime-wave-governance.mjs', 'scripts/verification/registry.mjs'], verification: ['Existing lint rules, no suppression'], effects: artifactOnly },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-196.md'], verification: ['Exact governance changes only; inherited AF191 and user work preserved, no dependency install/product success/push/deploy'], effects: artifactOnly }
+ ]
+};

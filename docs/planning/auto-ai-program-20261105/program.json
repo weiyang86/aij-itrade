@@ -5114,6 +5114,161 @@
       "governanceReport": ".artifacts/verification/AF-192/run-odleHF/report.json",
       "effectiveEngineeringHoursEstimated": 6.9,
       "ownerReview": "docs/planning/auto-ai-program-20261105/W15/OWNER_REVIEW.md"
+    },
+    {
+      "id": "W16",
+      "budgetHours": 12,
+      "estimatedHours": 11.75,
+      "governanceCard": "AF-196",
+      "governanceTaskId": "task_13e0324e932e",
+      "purpose": "Real bounded Word/PDF renderer + default-off Linux executor, and protected original same-task runtime fixture; no frontend/attachment or AF191 native/full-target closure yet",
+      "workerLimits": {
+        "productCodeWorkers": 2,
+        "maxActiveWorkersIncludingRoot": 4,
+        "dbWriters": 1,
+        "heavyBuilds": 1,
+        "nativeGui": 1,
+        "acceptanceFixtureWorkers": 1
+      },
+      "sourceHead": "45042c1c988ae6bec15e0384e67ba21c9cf22575",
+      "originDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "cards": [
+        {
+          "id": "AF-197",
+          "title": "实现个人文档Word与PDF有界生成器",
+          "hours": 3.5,
+          "workerHoursLimit": 2,
+          "model": "gpt-6.1-sol",
+          "effort": "high",
+          "requirements": [
+            "REQ-022",
+            "REQ-040"
+          ],
+          "allowPaths": [
+            "apps/api/src/documents/document-renderer.ts",
+            "apps/api/src/documents/document-renderer-cli.ts",
+            "scripts/document-export/runtime-bundle.mjs",
+            "scripts/verification/document-renderer.test.mjs",
+            "docs/planning/auto-ai-program-20261105/W16/AF-197-ROOT_WIRING.md",
+            "docs/execution/AF-197-candidate.md"
+          ],
+          "detail": "实现共同契约真实docx9.15.2/pdfkit0.20.2生成器、固定中文font覆盖检查/有界输出与CLI及安全闭包bundle。纯库/真实私有依赖小测试由你执行；root独占全局依赖/字体source入库、API完整编译、Linux/阅读器/逐页视觉QA。必须用真实库和独立ZIP/XML/页内容检查，不以signature或stub成功替代；Worker不执行Docker/重构建，不宣称页面/附件API/WordPDF最终目标已完成。",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W16/SOURCE_BOOTSTRAP.json",
+            "sha256": "65075e2dfa3b1299772a79d9034f42041f2fc3a029732ed98a8dc013a273216d",
+            "sourceCommit": "45042c1c988ae6bec15e0384e67ba21c9cf22575"
+          },
+          "codeDeps": [
+            "task_13e0324e932e"
+          ],
+          "status": "REGISTERED",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-197.md",
+          "candidateTaskId": "task_8da08fdceafe",
+          "integrationTaskId": "task_7e8a792ce72f",
+          "integrationDeps": [
+            "task_13e0324e932e",
+            "task_8da08fdceafe"
+          ]
+        },
+        {
+          "id": "AF-198",
+          "title": "建立工作台同任务真实运行验收底座",
+          "hours": 4,
+          "workerHoursLimit": 2,
+          "model": "gpt-6-astra",
+          "effort": "high",
+          "requirements": [
+            "REQ-003",
+            "REQ-039",
+            "REQ-040"
+          ],
+          "allowPaths": [
+            "scripts/verification/workbench-sdk-target-runtime.mjs",
+            "scripts/verification/workbench-sdk-target-runtime.test.mjs",
+            "scripts/verification/workbench-sdk-target-runtime-live.test.mjs",
+            "docs/planning/auto-ai-program-20261105/W16/AF-198-ROOT_WIRING.md",
+            "docs/execution/AF-198-candidate.md"
+          ],
+          "detail": "按共同契约实现root-only真实App/PG/runtime可复用夹具和root live验证代码，复用remaining-client-fixture/ai-center-fixture/真实Job执行模式。不要读取root未提交AF191源码或私有运行数据；合同已给未来adapter能力边界。自己只做不连DB/不启动App的小纯检查；所有真实数据库/构建/HTTP运行root接手后串行。不能覆盖AiCenterHttpTransport.request或制造Response；精确fetch转发需原方法身份/实际运行/非法URL拒绝证据。原通用fixture不足准入/失败finally/测池只在ROOT_WIRING请求root最小修改，不跨范围写。此卡只是真实运行夹具CODE_VERIFIED，不得关闭AF191/native14/全40。",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W16/SOURCE_BOOTSTRAP.json",
+            "sha256": "65075e2dfa3b1299772a79d9034f42041f2fc3a029732ed98a8dc013a273216d",
+            "sourceCommit": "45042c1c988ae6bec15e0384e67ba21c9cf22575"
+          },
+          "codeDeps": [
+            "task_13e0324e932e",
+            "task_47a05b50c759",
+            "task_b477e786e0e7",
+            "task_d0ed9a67e98f"
+          ],
+          "status": "REGISTERED",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-198.md",
+          "candidateTaskId": "task_b428371bd438",
+          "integrationTaskId": "task_753e493b8c33",
+          "integrationDeps": [
+            "task_13e0324e932e",
+            "task_b428371bd438"
+          ]
+        },
+        {
+          "id": "AF-199",
+          "title": "实现文档导出Linux受控执行器",
+          "hours": 3.5,
+          "workerHoursLimit": 2,
+          "model": "gpt-6.1-sol",
+          "effort": "high",
+          "requirements": [
+            "REQ-022",
+            "REQ-034",
+            "REQ-039",
+            "REQ-040"
+          ],
+          "allowPaths": [
+            "apps/api/src/documents/document-export-executor.ts",
+            "ops/document-export/Dockerfile",
+            "ops/document-export/README.md",
+            "scripts/document-export/build-runtime-image.mjs",
+            "scripts/verification/document-export-executor.test.mjs",
+            "scripts/verification/document-export-executor-live.test.mjs",
+            "docs/planning/auto-ai-program-20261105/W16/AF-199-ROOT_WIRING.md",
+            "docs/execution/AF-199-candidate.md"
+          ],
+          "detail": "实现共同契约默认关闭的真实Docker文档执行adapter、固定镜像Dockerfile和root-only bundle→image构建工具、纯协作者单测+root-only live代码。参考已验证PythonSandboxRunner的nonce/ID所有权、资源、ctl上限及清理实践，但不改原owner，不复制任务/成本账本。你可并行根据固定CLI/bundle协议编写，不读未STOP的197候选或用它测试；root真实接入必须等待I197。生产从镜像内CLI渲染，不给客户任意命令/image/host路径，不传hostenv或挂载host。自己不能Docker/build镜像/重API构建或实际运行应用；root做真实Linux文件、限制/OOM/超时/取消/损坏协议及精确owned容器清理，不把fake spawn单测当Docker通过。",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W16/SOURCE_BOOTSTRAP.json",
+            "sha256": "65075e2dfa3b1299772a79d9034f42041f2fc3a029732ed98a8dc013a273216d",
+            "sourceCommit": "45042c1c988ae6bec15e0384e67ba21c9cf22575"
+          },
+          "codeDeps": [
+            "task_13e0324e932e"
+          ],
+          "status": "REGISTERED",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-199.md",
+          "candidateTaskId": "task_e9d6d4ac80ce",
+          "integrationTaskId": "task_7e0bbf3cd528",
+          "integrationDeps": [
+            "task_13e0324e932e",
+            "task_e9d6d4ac80ce",
+            "task_7e8a792ce72f"
+          ]
+        }
+      ],
+      "status": "REGISTERED",
+      "exit": "OWNER_CHECK_PENDING",
+      "priorWave": "W15",
+      "preflightReceipts": [
+        "msg_cb34cef15929",
+        "msg_cb1b390a0df0",
+        "msg_0171ae9ad308"
+      ],
+      "governanceStatus": "CODE_VERIFIED",
+      "governanceReport": ".artifacts/verification/AF-196/run-zWIKWV/report.json"
     }
   ],
   "ownerExecutionDirectives": [

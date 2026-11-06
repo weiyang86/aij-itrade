@@ -1,3 +1,5 @@
+> W16治理AF196已CODE_VERIFIED/run-zWIKWV：固定843源码bootstrap，登记Word/PDF生成器、真实同任务运行夹具及默认关闭Linux文档执行器三路，4卡11.75h含root。Sol/Astra/Sol按独立范围开发；197真实集成后才能验199。附件API/下载页面与AF191原生14闭环另卡，不能用底层候选冒充完整目标；真实厂商DEFERRED，未push/部署。
+
 > W15出口OWNER_CHECK_PENDING：配置草稿API c40f287与管理表单7203fa0已正式验证并真实I完成，AF195接入说明/10场景分层证据校核run-creUpb通过；四卡估计6.9h。真实账号/密钥保持空，厂商验证DEFERRED；矩阵6限定本地通过/4部分，AF191与完整40目标未完成。无push/远端PR/main/部署/发布，后续继续按有限批次登记。
 
 > AF194已CODE_VERIFIED/owner待审：原项目配置页接入14服务动态表单与真实公共SDK/CSRF，正式run-kTlPd3的2前置/8步骤全部通过；状态9、目标保护61、生产Web/实际Orca桌面390/丢响应显式读取确认/CAS/卸载旧响应/当前403清理及零池已验证。仅配置草稿，真实厂商DEFERRED；真OS隐藏、全键盘/指针及AF191/完整40目标未通过，无push/部署。
