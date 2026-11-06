@@ -1,3 +1,5 @@
+> AF201已CODE_VERIFIED/owner待审：原FileAsset/local storage/content上的私有生成附件、opaque ticket与真实profileID；正式run-mOkgad 2+9全通过，12FS/8真实PG场景/44原reader与Nest/61保护/types/build/lint，commit-rollback锁等待/取消清理保留/旧HTTP及零池socket内容已实读。只读FilesModule保持不依赖DB，新增装配复用唯一Prisma。尚无文档导出API/SDK/面板闭环；I201完成后接I202，原AF191/全40/厂商/owner待验，无push/部署。
+
 > W17治理AF200已CODE_VERIFIED/run-xmKLDl：登记统一生成附件（Sol）、文档导出API/公共binarySDK（Astra）与导出面板（Terra），867源码bootstrap，4卡11.75h含root；候选按固定契约并行，真实I201→I202→I203串行接收，DB/重构建/GUI root独占。尚未声称新产品链路完成；完整40/原AF191待验，密钥空、厂商DEFERRED，未push/部署。
 
 > W16已CODE_VERIFIED/OWNER_CHECK_PENDING：AF196治理、AF197真实WordPDF生成器、AF198原始传输同任务运行底座及AF199默认关闭Linux文档执行器，四卡实际8.25h<=11.75h。AF199正式run-xiSXBn通过27单测/真实Linux1测试8场景/资源OOM及Running后超时取消/5新探针镜像精确删除/原renderer7/types/build/lint，无新增执行容器残留。尚无附件与修订绑定/API/SDK/网页导出，AF191原生14及完整40待验；真实密钥空、厂商DEFERRED，无push/部署。待审见docs/planning/auto-ai-program-20261105/W16/OWNER_REVIEW.md。

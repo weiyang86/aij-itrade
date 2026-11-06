@@ -462,6 +462,11 @@
           "card": "AF-141",
           "scope": "已有用户名/邮箱登录、精确身份及当前namespace注销并发",
           "report": ".artifacts/verification/AF-141/run-SXyCj3/report.json"
+        },
+        {
+          "card": "AF-201",
+          "scope": "Trusted internal generated attachments through original FileAsset/LocalStorage/ContentService, opaque same-instance tickets and actual profile IDs, real PG commit/rollback/locks/query-cancel/readback preservation and legacy HTTP nullscope unchanged. Separate assembly preserves DB-free reader. No public document export/API/binarySDK/UI or final target acceptance.",
+          "report": ".artifacts/verification/AF-201/run-mOkgad/report.json"
         }
       ],
       "coverageAudits": [
@@ -1164,6 +1169,11 @@
           "card": "AF-199",
           "scope": "Internal default-off bounded Docker document execution after actualI197: no host mounts/network/env, uid65534/cgroup limits, fixedlocalimage/CLI/stdin protocol, actual PDF/DOCX and resource/OOM/observedRunning timeout+abort/protocol/flood, exact owned cleanup. No export attachment/revision/API/SDK/UI or final target/owner acceptance.",
           "report": ".artifacts/verification/AF-199/run-xiSXBn/report.json"
+        },
+        {
+          "card": "AF-201",
+          "scope": "Trusted internal generated attachments through original FileAsset/LocalStorage/ContentService, opaque same-instance tickets and actual profile IDs, real PG commit/rollback/locks/query-cancel/readback preservation and legacy HTTP nullscope unchanged. Separate assembly preserves DB-free reader. No public document export/API/binarySDK/UI or final target acceptance.",
+          "report": ".artifacts/verification/AF-201/run-mOkgad/report.json"
         }
       ]
     },
@@ -1558,6 +1568,11 @@
           "card": "AF-199",
           "scope": "Internal default-off bounded Docker document execution after actualI197: no host mounts/network/env, uid65534/cgroup limits, fixedlocalimage/CLI/stdin protocol, actual PDF/DOCX and resource/OOM/observedRunning timeout+abort/protocol/flood, exact owned cleanup. No export attachment/revision/API/SDK/UI or final target/owner acceptance.",
           "report": ".artifacts/verification/AF-199/run-xiSXBn/report.json"
+        },
+        {
+          "card": "AF-201",
+          "scope": "Trusted internal generated attachments through original FileAsset/LocalStorage/ContentService, opaque same-instance tickets and actual profile IDs, real PG commit/rollback/locks/query-cancel/readback preservation and legacy HTTP nullscope unchanged. Separate assembly preserves DB-free reader. No public document export/API/binarySDK/UI or final target acceptance.",
+          "report": ".artifacts/verification/AF-201/run-mOkgad/report.json"
         }
       ],
       "coverageAudits": [
@@ -1626,6 +1641,11 @@
           "card": "AF-199",
           "scope": "Internal default-off bounded Docker document execution after actualI197: no host mounts/network/env, uid65534/cgroup limits, fixedlocalimage/CLI/stdin protocol, actual PDF/DOCX and resource/OOM/observedRunning timeout+abort/protocol/flood, exact owned cleanup. No export attachment/revision/API/SDK/UI or final target/owner acceptance.",
           "report": ".artifacts/verification/AF-199/run-xiSXBn/report.json"
+        },
+        {
+          "card": "AF-201",
+          "scope": "Trusted internal generated attachments through original FileAsset/LocalStorage/ContentService, opaque same-instance tickets and actual profile IDs, real PG commit/rollback/locks/query-cancel/readback preservation and legacy HTTP nullscope unchanged. Separate assembly preserves DB-free reader. No public document export/API/binarySDK/UI or final target acceptance.",
+          "report": ".artifacts/verification/AF-201/run-mOkgad/report.json"
         }
       ],
       "coverageAudits": [
@@ -5444,7 +5464,7 @@
             "docs/execution/AF-201-candidate.md"
           ],
           "detail": "实现共同契约AF201统一FileAsset/local reader/writer生成附件能力与opaque stage/commit/confirm/discard/read接口。严守committed/未知DB不误删、私有scope、完整性和旧client/files边界；stage内部路径/能力不暴露，写小真实FS/协作者负例，不能宣称PG。module/DI与真实数据库接线只在ROOT_WIRING请求root。",
-          "status": "REGISTERED",
+          "status": "CODE_VERIFIED",
           "spec": "docs/planning/auto-ai-program-20261105/AF-201.md",
           "scopeBaseVerifiedEqual": true,
           "bootstrap": [],
@@ -5461,7 +5481,35 @@
             "task_967d45ab2c1c",
             "task_af60445a3739"
           ],
-          "integrationTaskId": "task_b03e7c53800b"
+          "integrationTaskId": "task_b03e7c53800b",
+          "dispatchId": "ctx_608b93879877",
+          "workerTerminal": "term_5b6e4bff-df0c-4678-9b02-7538cefe3936",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W17-AF201",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerBaseEvidence": "Orca explicit --base-branch origin/dev and origin verified; Worker must report first observed SHA before bootstrap",
+          "observedHeadAtRegistration": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerBranch": "weiyang86/AIJ-W17-AF201",
+          "workerRemote": "git@github.com:weiyang86/aij-foundation.git",
+          "bootstrapCommit": "45be1844f1479ad4729c3f27f2494f817ec36af2",
+          "workerInitialIdentityReceipt": "msg_14d2a0109fa9",
+          "workerInitialCleanConfirmed": true,
+          "candidateCommit": "3d049a27e2f5fd1b19feb23a7a6d6cacc78b40d7",
+          "candidateStopped": true,
+          "candidateReceipt": "msg_b91b5a4d36bb",
+          "workerEngineeringHours": 0.25,
+          "writer": "root sole Writer after revised explicit STOP msg_f660cb455501",
+          "revisionTaskId": "task_9add2817750d",
+          "revisionDispatchId": "ctx_b199a9ab34f5",
+          "revisionStopped": true,
+          "initialCandidateCommit": "1ffa352c7202e4b00844c5d020dd30e2f9b0df12",
+          "reviewEvidence": ".artifacts/auto-ai-program-20261105/W17/AF-201-debug-89c3a0d4-8f9c-4c18-8069-9679b90601c9",
+          "revisionReceipt": "msg_f660cb455501",
+          "report": ".artifacts/verification/AF-201/run-mOkgad/report.json",
+          "verificationKind": "REAL_FILEASSET_LOCAL_PG_LOCK_COMMIT_ROLLBACK_CANCEL_AND_LEGACY_HTTP_SCOPES",
+          "effectiveEngineeringHoursEstimated": 2.75,
+          "rootEngineeringHoursEstimated": 2.5,
+          "ownerAcceptance": "PENDING",
+          "localCommitLocator": "containing commit of docs/execution/AF-201.md"
         },
         {
           "id": "AF-202",
