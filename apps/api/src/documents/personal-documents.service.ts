@@ -1,4 +1,4 @@
-import { ConflictException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
+import { ConflictException, ForbiddenException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { CLIENT_WORKSPACE_PERMISSION as P } from "../client-workspaces/client-workspace-permissions";
 import { Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
@@ -38,6 +38,26 @@ export class PersonalDocumentsService {
       if (error instanceof HttpException) throw error;
       throw new ServiceUnavailableException("Personal document service unavailable");
     }
+  }
+  /** Internal export fence: never accepts an HTTP supplied scope or a historical body. */
+  withCurrentDocument<T>(member: string, workspace: string, id: string, expectedRevision: number | undefined,
+    operation: (tx: Prisma.TransactionClient, document: Readonly<Head>, projectId: string) => Promise<T>): Promise<T> {
+    id = documentId(id);
+    return this.scope(member, workspace, DOCUMENT_PERMISSION.read, async tx => {
+      await this.workspaces.assertWritePermissionInTransaction(tx, member, workspace, "workspace.documents.export");
+      const document = await this.owned(tx, member, workspace, id);
+      if (expectedRevision !== undefined && document.revision !== expectedRevision) throw new ConflictException("Personal document revision conflict");
+      return operation(tx, document, await this.plugins.projectId(tx));
+    });
+  }
+  exportCapability(member: string, workspace: string, configured: boolean) {
+    return this.scope(member, workspace, DOCUMENT_PERMISSION.read, async tx => {
+      let permitted = true;
+      try { await this.workspaces.assertWritePermissionInTransaction(tx, member, workspace, "workspace.documents.export"); }
+      catch (error) { if (!(error instanceof ForbiddenException)) throw error; permitted = false; }
+      return { configured, canExport: configured && permitted,
+        reason: !permitted ? "not_permitted" as const : !configured ? "not_configured" as const : "ready" as const };
+    });
   }
   private async owned(tx: Prisma.TransactionClient, member: string, workspace: string, id: string) {
     const rows = await tx.$queryRaw<Head[]>`SELECT * FROM public.personal_document WHERE id=${id}::uuid AND workspace_id=${workspace} AND member_id=${member} FOR UPDATE`;

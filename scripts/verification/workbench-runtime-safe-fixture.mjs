@@ -14,15 +14,16 @@ const faults = ['before-app-return', 'listen', 'login', 'database-unavailable'];
 const replaceEnvironment = values => { for (const key of Object.keys(process.env)) delete process.env[key]; Object.assign(process.env, values); };
 
 export async function createSafeWorkbenchRuntimeFixture(task, options) {
-  assert.ok(['AF-198', 'AF-191', 'AF-201'].includes(task));
+  assert.ok(['AF-198', 'AF-191', 'AF-201', 'AF-202'].includes(task));
   assert.equal(process.env['AIJ_' + task.replace('-', '') + '_ROOT_ACCEPTANCE'], 'true');
   assert.equal(process.cwd(), repositoryRoot);
   assert.equal(execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim(), 'dev');
   const gitDir = key => resolve(repositoryRoot, execFileSync('git', ['rev-parse', key], { encoding: 'utf8' }).trim());
   assert.equal(gitDir('--git-dir'), gitDir('--git-common-dir'));
   assert.equal(options.workbenchTargetSafety, true);
-  if (options.storageEnabled !== undefined) { assert.equal(task, 'AF-201'); assert.equal(options.storageEnabled, true); }
+  if (options.storageEnabled !== undefined) { assert.ok(['AF-201', 'AF-202'].includes(task)); assert.equal(options.storageEnabled, true); }
   if (options.workbenchFailureAt !== undefined) { assert.equal(task, 'AF-198'); assert.ok(faults.includes(options.workbenchFailureAt)); }
+  if (options.documentExport !== undefined) { assert.equal(task, 'AF-202'); assert.equal(options.storageEnabled, true); assert.deepEqual(Object.keys(options.documentExport).sort(), ['approvedImage', 'dockerCliPath']); }
   const previous = { ...process.env };
   const parent = join(repositoryRoot, '.artifacts/auto-ai-program-20261105', task);
   await mkdir(parent, { recursive: true, mode: 0o700 });
@@ -86,7 +87,7 @@ export async function createSafeWorkbenchRuntimeFixture(task, options) {
     const fixture = await prepareClientFixture(lease.id, task, { ...options, pluginManagement: true });
     const secrets = JSON.parse(await readFile(fixture.accounts[0].initialPasswordFile, 'utf8'));
     const applicationEnvironment = clientEnvironment(lease.id, task);
-    replaceEnvironment({ ...applicationEnvironment, ASYNC_RUNTIME_ENABLED: 'false', ENABLED_PLUGINS: 'aij-ai', AIJ_TEST_AI_PROVIDER_MODE: 'offline-knowledge', ...(options.storageEnabled === true ? { STORAGE_ENABLED: 'true', LOCAL_STORAGE_ROOT: join(artifactDirectory, 'aij-foundation/test/storage') } : {}) });
+    replaceEnvironment({ ...applicationEnvironment, ASYNC_RUNTIME_ENABLED: 'false', ENABLED_PLUGINS: 'aij-ai', AIJ_TEST_AI_PROVIDER_MODE: 'offline-knowledge', ...(options.storageEnabled === true ? { STORAGE_ENABLED: 'true', LOCAL_STORAGE_ROOT: join(artifactDirectory, 'aij-foundation/test/storage') } : {}), ...(options.documentExport ? { AIJ_DOCUMENT_EXPORT_ENABLED: 'true', AIJ_DOCUMENT_EXPORT_IMAGE_ID: options.documentExport.approvedImage, AIJ_DOCUMENT_EXPORT_DOCKER_CLI: options.documentExport.dockerCliPath } : {}) });
     ({ Logger } = requireApi('@nestjs/common'));
     loggerState = { instance: Logger.staticInstanceRef, levels: Logger.logLevels, buffer: Logger.logBuffer, attached: Logger.isBufferAttached };
     Logger.detachBuffer(); Logger.overrideLogger(false);

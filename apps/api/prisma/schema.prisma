@@ -482,6 +482,7 @@ model ProjectProfile {
 
   @@index([organizationId, status])
   @@map("project_profile")
+  documentExports PersonalDocumentExport[]
 }
 
 // G18-02 / AF-104: payment ledger owns request/attempt state; payable ownership remains external.
@@ -918,6 +919,7 @@ model FileAsset {
   @@index([ownerType, ownerId])
   @@index([status])
   @@map("file_asset")
+  documentExports PersonalDocumentExport[]
 }
 
 // G19: workspace-owned knowledge source content. aij-ai is the sole data owner;
@@ -1602,6 +1604,7 @@ model PersonalDocument {
   @@unique([workspaceId,memberId,code], map:"personal_document_code_key")
   @@index([workspaceId,memberId,deletedAt,id], map:"personal_document_owner_idx")
   @@map("personal_document")
+  documentExports PersonalDocumentExport[]
 }
 model PersonalDocumentVersion {
   id String @id @db.Uuid
@@ -1616,4 +1619,26 @@ model PersonalDocumentVersion {
   @@unique([documentId,revision], map:"personal_document_version_revision_key")
   @@index([workspaceId,memberId,documentId,revision], map:"personal_document_version_owner_idx")
   @@map("personal_document_version")
+  documentExports PersonalDocumentExport[]
+}
+
+model PersonalDocumentExport {
+ id String @id @db.Uuid
+ documentId String @map("document_id") @db.Uuid
+ workspaceId String @map("workspace_id")
+ memberId String @map("member_id")
+ projectId String @map("project_id")
+ revision Int
+ fileAssetId String @unique(map:"personal_document_export_file_key") @map("file_asset_id")
+ format String
+ rendererVersion String @map("renderer_version")
+ pageCount Int? @map("page_count")
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(3)
+ document PersonalDocument @relation(fields:[documentId,workspaceId,memberId],references:[id,workspaceId,memberId],onDelete:Restrict,onUpdate:Restrict,map:"personal_document_export_scope_fk")
+ version PersonalDocumentVersion @relation(fields:[documentId,revision],references:[documentId,revision],onDelete:Restrict,onUpdate:Restrict,map:"personal_document_export_revision_fk")
+ file FileAsset @relation(fields:[fileAssetId,workspaceId],references:[id,workspaceId],onDelete:Restrict,onUpdate:Restrict,map:"personal_document_export_file_fk")
+ project ProjectProfile @relation(fields:[projectId],references:[id],onDelete:Restrict,onUpdate:Restrict)
+ @@unique([documentId,revision,format,rendererVersion],map:"personal_document_export_tuple_key")
+ @@index([workspaceId,memberId,documentId,revision],map:"personal_document_export_owner_idx")
+ @@map("personal_document_export")
 }

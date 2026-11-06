@@ -1,6 +1,7 @@
+import { readClientBinaryResponse } from "./client-binary-response.js";
 import { isSuccessEnvelope } from "@aij/contracts";
 
-export type ClientApiOptions = RequestInit & { workspaceId?: string };
+export type ClientApiOptions = RequestInit & { workspaceId?: string; responseKind?: "binary"; maxResponseBytes?: number };
 export type ClientApi = <T = unknown>(path: string, options?: ClientApiOptions) => Promise<T>;
 
 export class ClientRequestFailure extends Error {
@@ -20,14 +21,20 @@ export function createClientApi(resolveBaseUrl: () => string | undefined): Clien
     const headers = new Headers(options.headers);
     if (options.body !== undefined && !(options.body instanceof FormData) && !headers.has("content-type")) headers.set("content-type", "application/json");
     if (options.workspaceId) headers.set("x-aij-workspace-id", options.workspaceId);
+    const { responseKind, maxResponseBytes, ...requestOptions } = options;
+    delete requestOptions.workspaceId;
     const response = await fetch(base + path, {
-      ...options,
+      ...requestOptions,
       headers,
       credentials: "include",
       cache: "no-store",
       signal: options.signal ?? AbortSignal.timeout(8000)
     });
-    if (!response.ok) throw new ClientRequestFailure(response.status);
+    if (!response.ok) { await response.body?.cancel().catch(() => {}); throw new ClientRequestFailure(response.status); }
+    if (responseKind === "binary") {
+      try { return await readClientBinaryResponse(response, maxResponseBytes, options.signal ?? undefined) as T; }
+      catch { throw new ClientRequestFailure(503); }
+    }
     let body: unknown;
     try {
       body = await response.json();
@@ -79,3 +86,6 @@ export * from "./personal-agent-publications.js";
 export * from "./personal-documents.js";
 
 export * from "./external-services.js";
+
+export * from "./personal-document-exports.js";
+export type { ClientBinaryResponse } from "./client-binary-response.js";

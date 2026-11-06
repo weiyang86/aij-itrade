@@ -46,6 +46,7 @@ export type RuntimeEnvironment = ProjectConfiguration & Readonly<{
   nodeEnv: "development" | "test" | "production";
   trustProxyHops: number;
   asyncRuntimeEnabled: boolean;
+  documentExport?: Readonly<{ enabled: boolean; approvedImage: string; dockerCliPath: string }>;
 }>;
 export const repositoryRoot: string;
 export function resolveProjectConfiguration(input: ProjectInput, options?: ProjectOptions): ProjectConfiguration;

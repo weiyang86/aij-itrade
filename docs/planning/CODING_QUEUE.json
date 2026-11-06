@@ -13249,7 +13249,7 @@
     {
       "formalTaskId": "AF-202",
       "title": "实现个人文档导出附件API与公共SDK",
-      "status": "REGISTERED",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_cde578d66bd5",
@@ -13257,7 +13257,59 @@
       "hoursLimit": 4,
       "spec": "docs/planning/auto-ai-program-20261105/AF-202.md",
       "model": "gpt-6-astra",
-      "effort": "high"
+      "effort": "high",
+      "dispatchId": "ctx_601123bbf763",
+      "workerTerminal": "term_ccca9e4a-3b6b-44ee-9487-80f16e06c1c0",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W17-AF202",
+      "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "workerBaseEvidence": "Orca explicit --base-branch origin/dev and origin verified; Worker must report first observed SHA before bootstrap",
+      "observedHeadAtRegistration": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "workerBranch": "weiyang86/AIJ-W17-AF202",
+      "workerRemote": "git@github.com:weiyang86/aij-foundation.git",
+      "bootstrapCommit": "eb89016a3aba49a1418aee4012d30f41137d5396",
+      "workerInitialIdentityReceipt": "msg_fd765d27509e",
+      "workerInitialCleanConfirmed": true,
+      "candidateCommit": "5f23b1293aedef08a79f5e8e0d2e2a2a1f5e32d2",
+      "candidateStopped": true,
+      "candidateReceipt": "msg_1ed2a4dccbd4",
+      "workerEngineeringHours": 0.33,
+      "writer": "root sole Writer after revisedSTOP msg_3cfa03af1f47; actualI201 completed",
+      "independentReview": {
+        "taskId": "task_0722133b73fc",
+        "dispatchId": "ctx_7b230a10a2e8",
+        "receipt": "msg_7c19359ab9ca",
+        "status": "STOPPED_NO_WRITES_REPAIRS_REQUIRED",
+        "minutesEstimated": 8,
+        "findings": [
+          {
+            "priority": "P2",
+            "scope": "root shared bootstrap CORS wiring",
+            "detail": "Real default cross-port browser fetch hides required X-AIJ/content-disposition/nosniff headers. Exposeexactheaders to configuredorigin and actualbrowserverify; no wildcard."
+          },
+          {
+            "priority": "P3",
+            "scope": "original202 service/test repair",
+            "detail": "SUCCESSartifact exists thenabort before try bypasses bufferfillfinally. Includeall postexecutor checks infinally and deterministicheldBuffer aborttest."
+          }
+        ],
+        "noNewP0P1Found": true,
+        "limits": "Read-only source review, no actualPG/Docker/HTTP/browser or formalPASS"
+      },
+      "revisionTaskId": "task_f9856c43b38b",
+      "revisionDispatchId": "ctx_8f53ea62c85b",
+      "revisionStopped": true,
+      "initialCandidateCommit": "c39c7a5915e6390db9f57ea528ec6a93dd6eef0e",
+      "revisionReceipt": "msg_3cfa03af1f47",
+      "sessionRepairTaskId": "task_a0efe9839bff",
+      "sessionRepairDispatchId": "ctx_e95b65e9cf2d",
+      "sessionRepairStopped": true,
+      "sessionRepairReceipt": "msg_5f29485063a4",
+      "workerHours": 0.33,
+      "report": ".artifacts/verification/AF-202/run-fZysq0/report.json",
+      "verificationKind": "REAL_PRIVATE_DOCUMENT_EXPORT_PG_HTTP_LINUX_TWO_OS_PROCESSES_AND_PACKED_SDK_SESSION_FENCING",
+      "effectiveEngineeringHoursEstimated": 2.83,
+      "rootEngineeringHoursEstimated": 2.5,
+      "localCommitLocator": "containing commit of docs/execution/AF-202.md"
     },
     {
       "formalTaskId": "AF-203",

@@ -404,6 +404,21 @@ export class ClientAuthService {
     }
   }
 
+  /** Recheck an already verified request in its caller's short commit transaction.
+   * Session revocation/password changes serialize on these original identity rows;
+   * no nested transaction, second auth owner, or session data returned to the caller.
+   */
+  async assertSessionInTransaction(tx: Prisma.TransactionClient, claims: ClientClaims): Promise<void> {
+    const rows = await tx.$queryRaw<{ id: string }[]>`
+      SELECT s.id FROM public.client_auth_session s JOIN public.member_user m ON m.id=s.member_id
+      WHERE s.id=${claims.sessionId} AND s.member_id=${claims.sub} AND s.namespace=${this.config.getOrThrow<string>("namespace")}
+        AND s.status='active' AND s.revoked_at IS NULL AND s.deleted_at IS NULL
+        AND s.issued_at<=CURRENT_TIMESTAMP AND s.expires_at>CURRENT_TIMESTAMP
+        AND m.token_version=${claims.tokenVersion} AND m.status='active' AND m.deleted_at IS NULL
+      FOR SHARE OF m,s`;
+    if (rows.length !== 1) throw new UnauthorizedException("Invalid client session");
+  }
+
   async authenticate(claims: ClientClaims) {
     await this.ensureDatabase();
     try {

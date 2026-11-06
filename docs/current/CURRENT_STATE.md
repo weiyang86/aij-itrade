@@ -1,3 +1,5 @@
+> AF202已CODE_VERIFIED/owner待审：原renderer/FileAsset上的个人Word/PDF导出API与单一fetch公共SDK、不可变版本关系/独立权限、同事务当前session/tokenVersion检查。正式run-fZysq0 2+12通过，10真实PG/HTTP/Linux场景含两OS进程并发/撤权/审计回滚/断线显式恢复，仓库外实包与原回归/types/build/lint均过，新lease776bcc9b45591c61池socket内容0。网页面板/CORS浏览器/OS保存及原AF191/全40/厂商/owner仍待验；默认关闭、密钥空，无push部署。
+
 > AF201已CODE_VERIFIED/owner待审：原FileAsset/local storage/content上的私有生成附件、opaque ticket与真实profileID；正式run-mOkgad 2+9全通过，12FS/8真实PG场景/44原reader与Nest/61保护/types/build/lint，commit-rollback锁等待/取消清理保留/旧HTTP及零池socket内容已实读。只读FilesModule保持不依赖DB，新增装配复用唯一Prisma。尚无文档导出API/SDK/面板闭环；I201完成后接I202，原AF191/全40/厂商/owner待验，无push/部署。
 
 > W17治理AF200已CODE_VERIFIED/run-xmKLDl：登记统一生成附件（Sol）、文档导出API/公共binarySDK（Astra）与导出面板（Terra），867源码bootstrap，4卡11.75h含root；候选按固定契约并行，真实I201→I202→I203串行接收，DB/重构建/GUI root独占。尚未声称新产品链路完成；完整40/原AF191待验，密钥空、厂商DEFERRED，未push/部署。

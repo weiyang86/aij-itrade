@@ -1,3 +1,4 @@
+import { documentExportNoStore } from "./documents/personal-document-exports.controller";
 import type { ExpressAdapter } from "@nestjs/platform-express";
 import { personalDocumentNoStore, personalDocumentJsonVerify } from "./documents/personal-documents.controller";
 import { knowledgeWebImportPrivateMiddleware, knowledgeWebImportParserErrorMiddleware } from "./plugins/aij-ai/ai-knowledge-web-import.dto";
@@ -40,16 +41,18 @@ export async function createApplication(options: { testBrowserOrigin?: string; p
   app.use(personalAgentRunPreviewNoStore);
   app.use("/api/client/ai/personal-memories", personalMemoryNoStore);
   app.use("/api/client/documents", personalDocumentNoStore);
+  app.use("/api/client/document-exports", documentExportNoStore);
   app.use(personalWorkflowPrivateMiddleware);
   if (runtime.trustProxyHops > 0) app.getHttpAdapter().getInstance().set("trust proxy", runtime.trustProxyHops);
   app.setGlobalPrefix("api");
-  app.enableCors({ origin, credentials: true });
+  app.enableCors({ origin, credentials: true, exposedHeaders: ["Content-Disposition", "X-Content-Type-Options", "X-AIJ-Document-Id", "X-AIJ-Document-Revision", "X-AIJ-Export-Id", "X-AIJ-Checksum-Sha256", "X-AIJ-Renderer-Version"] });
   app.use((request: IncomingMessage & { correlationId?: string }, response: ServerResponse, next: () => void) => { correlateRequest(request, response); next(); });
   // Same JSON limit/raw-body contract as the host; verify duplicate workflow keys before parsing.
   // Nest's rawBody option replaces a verify hook, so explicitly preserve the buffer here.
   const workflowParserOptions = { limit: "100kb", verify(request: IncomingMessage & { rawBody?: Buffer }, response: ServerResponse, buffer: Buffer) {
     request.rawBody = buffer;
     personalWorkflowJsonVerify(request, response, buffer);
+    if (/^\/api\/client\/document-exports(?:[/?]|$)/i.test(request.url ?? "")) personalDocumentJsonVerify(buffer);
   } };
   const httpAdapter = app.getHttpAdapter() as ExpressAdapter;
   // Only this document prefix accepts escaped 64KiB text beyond the host's 100KiB wire limit.

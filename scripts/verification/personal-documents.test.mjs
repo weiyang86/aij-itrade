@@ -169,5 +169,9 @@ test('UI history is deliberate and readonly, create/delete unknown reconciliatio
 test('source boundaries: module is real, UI type-only SDK injection, no body caching/logging/unsafe markup or provider ledger',()=>{
   const service=readFileSync(new URL('../../apps/api/src/documents/personal-documents.service.ts',import.meta.url),'utf8');for(const forbidden of ['AiKnowledgeDocument','FileAsset','console.','aiAgentRun','runtimeJob','aiExecutionTrace'])assert.equal(service.includes(forbidden),false);
   const ui=readFileSync(new URL('../../apps/web/app/components/client-document-manager.tsx',import.meta.url),'utf8');for(const forbidden of ['localStorage','sessionStorage','dangerouslySetInnerHTML','console.','window.history','URLSearchParams'])assert.equal(ui.includes(forbidden),false);assert.match(ui,/import type .*PersonalDocumentsPort/);assert.match(ui,/useLayoutEffect/);assert.match(ui,/visibilitychange/);
-  assert.match(readFileSync(new URL('../../apps/api/src/documents/personal-documents.module.ts',import.meta.url),'utf8'),/controllers: \[PersonalDocumentsController\]/);
+  // Keep verifying the original registration while allowing additional document capabilities.
+  const {DocumentsModule}=require('../../apps/api/src/documents/personal-documents.module.ts');
+  const {MODULE_METADATA}=require('@nestjs/common/constants');
+  assert.ok(Reflect.getMetadata(MODULE_METADATA.CONTROLLERS,DocumentsModule).includes(PersonalDocumentsController));
+  assert.ok(Reflect.getMetadata(MODULE_METADATA.PROVIDERS,DocumentsModule).includes(PersonalDocumentsService));
 });
