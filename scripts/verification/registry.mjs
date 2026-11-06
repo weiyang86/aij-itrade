@@ -6345,3 +6345,16 @@ taskRegistry['AF-194'] = {
   { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-194.md'], verification: ['Keep original failures/AF191 incomplete/user playbook; no push/deploy'], effects: artifactOnly }
  ]
 };
+
+
+taskRegistry['AF-195'] = {
+ title: '交付外部服务待配置接入与验收说明',
+ prerequisites: [
+  { id: 'stopped-doc-candidate-real-integrations-layered-evidence', command: [process.execPath, 'scripts/verification/external-services-documentation.mjs'], files: ['scripts/verification/external-services-documentation.mjs', 'docs/development/EXTERNAL_SERVICES_CONFIGURATION.md', 'docs/planning/auto-ai-program-20261105/W15/EXTERNAL_SERVICES_ACCEPTANCE.json'], verification: ['Actual released Writer/exact3delta/824bootstrap, real I193/I194 local commits and PASS reports, eight current source anchors and four immutable actual evidence hashes, ten layered scenarios retain partial/vendor/OS/owner/full40 boundaries; documentation only, zero new target acceptance'], effects: artifactOnly }
+ ],
+ steps: [
+  { ...taskRegistry['AF-160'].steps.find(s => s.id === 'program-governance'), files: ['docs/planning/auto-ai-program-20261105/program.json', 'docs/planning/CODING_QUEUE.json'], verification: ['Frozen40/eight phases/history and bounded W15 scope preserved; no product or owner acceptance from docs'] },
+  { id: 'documentation-verifier-lint', kind: 'check', command: ['pnpm', 'exec', 'eslint', 'scripts/verification/external-services-documentation.mjs', 'scripts/verification/registry.mjs', '--max-warnings=0'], files: ['scripts/verification/external-services-documentation.mjs', 'scripts/verification/registry.mjs'], verification: ['Existing rules without suppression; docs change does not rerun or claim new vendor/product tests'], effects: artifactOnly },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-195.md', 'docs/development/EXTERNAL_SERVICES_CONFIGURATION.md'], verification: ['Exact own documentation/evidence delta; preserve AF191/user playbook, no push/remote PR/deploy'], effects: artifactOnly }
+ ]
+};

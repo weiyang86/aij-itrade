@@ -5079,14 +5079,41 @@
           "codeDeps": [
             "task_1b2a465e0fc7"
           ],
-          "status": "REGISTERED",
-          "spec": "docs/planning/auto-ai-program-20261105/AF-195.md"
+          "status": "CODE_VERIFIED",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-195.md",
+          "dispatchId": "ctx_e9549d959f54",
+          "workerTerminal": "term_6222a929-c863-4ae6-8278-5a2ea4f69e94",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W15-AF195",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "candidateCommit": "9e4c7f87647785de8373e6f3f670e302fb6c3fff",
+          "bootstrapCommit": "5bd45fc1ea31a55fa9a63be2241b494241089a38",
+          "candidateReceipt": "msg_b184999fa4a4",
+          "workerEngineeringHours": 0.3,
+          "candidateStopped": true,
+          "writerStoppedEvidence": ".artifacts/auto-ai-program-20261105/W15/AF-195-release.json",
+          "documentationReview": {
+            "taskId": "task_b2869914ab97",
+            "dispatchId": "ctx_fe615d5a28ce",
+            "receipt": "msg_4911dad8b586",
+            "outcome": "MINIMAL_CORRECTIONS_REQUIRED_BEFORE_DOCUMENT_VERIFICATION",
+            "model": "gpt-6.1-sol",
+            "scope": "Readonly compare candidate9e4c7f with code; source hashes recorded in original receipt, actual private formal reports not read by reviewer"
+          },
+          "writer": "root after released Writer receipt .artifacts/auto-ai-program-20261105/W15/AF-195-release.json",
+          "report": ".artifacts/verification/AF-195/run-creUpb/report.json",
+          "verificationKind": "DOCUMENT_SOURCE_AND_EXISTING_EVIDENCE_INTEGRITY_ONLY",
+          "effectiveEngineeringHoursEstimated": 0.9,
+          "rootEngineeringHoursEstimated": 0.5,
+          "ownerAcceptance": "PENDING",
+          "localCommitLocator": "containing commit of docs/execution/AF-195.md"
         }
       ],
-      "status": "REGISTERED",
+      "status": "OWNER_CHECK_PENDING",
       "exit": "OWNER_CHECK_PENDING",
       "governanceStatus": "CODE_VERIFIED",
-      "governanceReport": ".artifacts/verification/AF-192/run-odleHF/report.json"
+      "governanceReport": ".artifacts/verification/AF-192/run-odleHF/report.json",
+      "effectiveEngineeringHoursEstimated": 6.9,
+      "ownerReview": "docs/planning/auto-ai-program-20261105/W15/OWNER_REVIEW.md"
     }
   ],
   "ownerExecutionDirectives": [
