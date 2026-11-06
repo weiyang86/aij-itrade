@@ -58,7 +58,7 @@ function consumerSource(kind, expectedEntries) {
   if (kind === "esm") return `import assert from "node:assert/strict";
 import { resolveCorrelationId } from "@aij/core";
 import { createSuccessEnvelope, isSuccessEnvelope } from "@aij/contracts";
-import { createClientApi, createAiRunRecoveryClient, createPersonalSkillsClient, createPersonalAgentsClient, createPersonalAgentRunsClient, createPersonalMemoriesClient, createPersonalAgentRunPreviewsClient, createPersonalWorkflowsClient, createPersonalDocumentsClient } from "@aij/sdk";
+import { createClientApi, createAiRunRecoveryClient, createPersonalSkillsClient, createPersonalAgentsClient, createPersonalAgentRunsClient, createPersonalMemoriesClient, createPersonalAgentRunPreviewsClient, createPersonalWorkflowsClient, createPersonalDocumentsClient, createExternalServicesApi } from "@aij/sdk";
 import { LocalStorageError } from "@aij/runtime-contracts";
 import { PageHeading } from "@aij/ui";
 import React from "react";
@@ -77,6 +77,7 @@ assert.equal(typeof createPersonalAgentRunsClient, "function");
 assert.equal(typeof createPersonalMemoriesClient, "function");
 assert.equal(typeof createPersonalAgentRunPreviewsClient,"function");
 assert.equal(typeof createPersonalDocumentsClient,"function");
+assert.equal(typeof createExternalServicesApi,"function");
 assert.equal(typeof createPersonalWorkflowsClient,"function");
 const workflows = createPersonalWorkflowsClient(async (path, options) => {assert.equal(path,"/client/ai/personal-workflows?limit=1");assert.equal(options.method,"GET");assert.equal(options.workspaceId,"space-123");return {items:[],nextCursor:null};});
 workflows.list("space-123",{limit:1}).then(value=>assert.deepEqual(value.items,[])).catch(error=>{console.error(error);process.exitCode=1;});
@@ -100,7 +101,7 @@ assert.ok(renderToStaticMarkup(React.createElement(PageHeading, { eyebrow: "Matr
   if (kind === "cjs") return `const assert = require("node:assert/strict");
 const { resolveCorrelationId } = require("@aij/core");
 const { createSuccessEnvelope, isSuccessEnvelope } = require("@aij/contracts");
-const { createClientApi, createAiRunRecoveryClient, createPersonalSkillsClient, createPersonalAgentsClient, createPersonalAgentRunsClient, createPersonalMemoriesClient, createPersonalAgentRunPreviewsClient, createPersonalWorkflowsClient, createPersonalDocumentsClient } = require("@aij/sdk");
+const { createClientApi, createAiRunRecoveryClient, createPersonalSkillsClient, createPersonalAgentsClient, createPersonalAgentRunsClient, createPersonalMemoriesClient, createPersonalAgentRunPreviewsClient, createPersonalWorkflowsClient, createPersonalDocumentsClient, createExternalServicesApi } = require("@aij/sdk");
 const { LocalStorageError } = require("@aij/runtime-contracts");
 const { PageHeading } = require("@aij/ui");
 const React = require("react");
@@ -116,6 +117,7 @@ assert.equal(typeof createPersonalAgentRunsClient, "function");
 assert.equal(typeof createPersonalMemoriesClient, "function");
 assert.equal(typeof createPersonalAgentRunPreviewsClient,"function");
 assert.equal(typeof createPersonalDocumentsClient,"function");
+assert.equal(typeof createExternalServicesApi,"function");
 assert.equal(typeof createPersonalWorkflowsClient,"function");
 const workflows = createPersonalWorkflowsClient(async (path, options) => {assert.equal(path,"/client/ai/personal-workflows?limit=1");assert.equal(options.method,"GET");assert.equal(options.workspaceId,"space-123");return {items:[],nextCursor:null};});
 workflows.list("space-123",{limit:1}).then(value=>assert.deepEqual(value.items,[])).catch(error=>{console.error(error);process.exitCode=1;});
@@ -139,7 +141,7 @@ assert.ok(renderToStaticMarkup(React.createElement(PageHeading, { eyebrow: "Matr
   .catch(error => { console.error(error); process.exitCode = 1; });
 `;
   if (kind === "esm-types") return `import { createSuccessEnvelope, type SuccessEnvelope } from "@aij/contracts";
-import { createClientApi, createAiRunRecoveryClient, createPersonalSkillsClient, createPersonalAgentsClient, createPersonalAgentRunsClient, createPersonalMemoriesClient, createPersonalAgentRunPreviewsClient, createPersonalWorkflowsClient, createPersonalDocumentsClient, type AiRunRecoveryReference, type ClientApi } from "@aij/sdk";
+import { createClientApi, createAiRunRecoveryClient, createPersonalSkillsClient, createPersonalAgentsClient, createPersonalAgentRunsClient, createPersonalMemoriesClient, createPersonalAgentRunPreviewsClient, createPersonalWorkflowsClient, createPersonalDocumentsClient, createExternalServicesApi, type AiRunRecoveryReference, type ClientApi } from "@aij/sdk";
 import { resolveCorrelationId } from "@aij/core";
 import { LocalStorageError, type RuntimeScope, type StorageAdapter } from "@aij/runtime-contracts";
 import { PageHeading, type PageHeadingProps } from "@aij/ui";
@@ -152,6 +154,7 @@ const submitted: Promise<import("@aij/contracts").AiAgentRunResult> = createPers
 const memory: Promise<import("@aij/sdk").PersonalMemory> = createPersonalMemoriesClient(client).create("space",{code:"explicit-memory",title:"Title",content:"Synthetic",kind:"confirmed_fact"});
 const preview:Promise<import("@aij/sdk").PersonalAgentRunPreview> = createPersonalAgentRunPreviewsClient(client).preview("space","7ac902e2-d7fa-44f0-82bd-2a4c27f7c009",1);
 const documents:Promise<import("@aij/sdk").PersonalDocumentPage>=createPersonalDocumentsClient(client).list("space",{limit:1});void documents;
+const externalFactory:typeof import("@aij/sdk").createExternalServicesApi=createExternalServicesApi;void externalFactory;
 const workflow:Promise<import("@aij/sdk").PersonalWorkflowPage<import("@aij/sdk").PersonalWorkflowSummary>>=createPersonalWorkflowsClient(client).list("space",{limit:1});
 void [recovered,privateSkill,privateAgent,submitted,memory,preview,workflow];
 const scope: RuntimeScope = { type: "global", id: "synthetic" };
@@ -173,6 +176,7 @@ const submitted: Promise<contracts.AiAgentRunResult> = sdk.createPersonalAgentRu
 const memory: Promise<sdk.PersonalMemoryPage> = sdk.createPersonalMemoriesClient(client).list("space",{limit:1});
 const preview:Promise<sdk.PersonalAgentRunPreview> = sdk.createPersonalAgentRunPreviewsClient(client).preview("space","7ac902e2-d7fa-44f0-82bd-2a4c27f7c009",1);
 const documents:Promise<sdk.PersonalDocumentPage>=sdk.createPersonalDocumentsClient(client).list("space",{limit:1});void documents;
+const externalFactory:typeof sdk.createExternalServicesApi=sdk.createExternalServicesApi;void externalFactory;
 const workflow:Promise<sdk.PersonalWorkflowPage<sdk.PersonalWorkflowSummary>>=sdk.createPersonalWorkflowsClient(client).list("space",{limit:1});
 void [recovered,privateSkill,privateAgent,submitted,memory,preview,workflow];
 const scope: runtime.RuntimeScope = { type: "global", id: "synthetic" };

@@ -115,6 +115,10 @@ test("AF-023 actual HTTP/DB/file secret references, server consumption, atomic r
       localRow = await action(localRow, "rotate", { ref: envPrefix + "NO_VALUE" }); assert.equal(localRow.configured, false); await failed(() => configService.resolveTrustedSecret("private.integrationRef"), 503);
     });
     await t.test("global and foreign bindings cannot be rebound by an ordinary secret manager", async () => {
+      // A sensitive configuration binding requires an available reference.
+      // Keep this test about global/foreign authorization, with synthetic values
+      // rather than weakening the production configured-reference check.
+      for (const name of ["GLOBAL", "GLOBAL_NEW"]) { const value = randomBytes(32).toString("hex"); secrets.push(value); process.env["AIJ_SECRET_AIJ_FOUNDATION_TEST_" + name] = value; }
       const ref = await create(envPrefix + "GLOBAL"); await request("admin/scoped-configs/private.integrationRef", 200, { method: "PUT", body: { scope: "global", configValue: ref.ref, valueType: "secretRef", isPublic: false, status: "active", expectedVersion: 0 } });
       await action(ref, "rotate", { ref: envPrefix + "GLOBAL_NEW" }, 403, tokens.manager); assert.deepEqual(await detail(ref), ref); await action(ref, "clear", {}, 403, tokens.manager);
       const foreign = await prisma.scopedConfig.create({ data: { scope: "project", scopeId: "foreign", configKey: "private.integrationRef", name: "synthetic foreign", configValue: ref.ref, valueType: "secretRef", sensitive: true } });

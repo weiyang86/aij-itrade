@@ -77,3 +77,5 @@ export * from "./knowledge-web-imports.js";
 export * from "./personal-agent-publications.js";
 
 export * from "./personal-documents.js";
+
+export * from "./external-services.js";

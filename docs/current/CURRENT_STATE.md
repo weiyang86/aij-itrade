@@ -1,3 +1,5 @@
+> AF193已CODE_VERIFIED/owner待审：14外部服务的项目私有配置草稿API、严格DTO/公共SDK、空凭据保存/CAS/当前权限/引用保留清除去敏/审计回滚已真实验证，正式run-OrObxQ全部通过；新表单尚待AF194接入和浏览器，真实厂商仍DEFERRED_NOT_PASSED。原配置/SecretRef仅修正旧测试的合成GLOBAL值，生产拒绝规则不改；AF191及完整40目标仍未通过，无push/部署。
+
 > 2026-11-06负责人恢复持续执行并明确外部账号/密钥留空：W15登记外部配置草稿API、管理表单和操作说明三路混合模型任务（Sol high/Terra high/Luna medium），4卡10.25h含root；真实厂商/商户/投递验证DEFERRED而非通过。AF191仍未完成，旧失败/权限恢复probe/完整40目标状态保留；未push/部署/发布。
 
 # AIJ Foundation 当前状态

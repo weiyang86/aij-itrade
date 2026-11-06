@@ -433,6 +433,13 @@
           "report": ".artifacts/verification/AF-185/run-PcjzIP/report.json",
           "audit": "docs/planning/auto-ai-program-20261105/W13/M1_M2_TARGET_AUDIT.json"
         }
+      ],
+      "verifiedSlices": [
+        {
+          "card": "AF-193",
+          "scope": "Project-admin persistent 14-provider private configuration drafts and strictly parsed public SDK; blank credentials/default disabled, CAS/audit/ref redaction/current auth verified. No runtime channel activation/vendor call or full target acceptance.",
+          "report": ".artifacts/verification/AF-193/run-OrObxQ/report.json"
+        }
       ]
     },
     {
@@ -559,6 +566,11 @@
           "card": "AF-153",
           "scope": "Trusted immutable private Qiniu read profiles wired into actual FilesModule/SecretRef; real synthetic HTTP/DB, no cloud write or actual vendor acceptance",
           "report": ".artifacts/verification/AF-153/run-RK5GIk/report.json"
+        },
+        {
+          "card": "AF-193",
+          "scope": "Project-admin persistent 14-provider private configuration drafts and strictly parsed public SDK; blank credentials/default disabled, CAS/audit/ref redaction/current auth verified. No runtime channel activation/vendor call or full target acceptance.",
+          "report": ".artifacts/verification/AF-193/run-OrObxQ/report.json"
         }
       ],
       "coverageAudits": [
@@ -683,6 +695,11 @@
           "card": "AF-183",
           "scope": "Actual native Aliyun bounded embedding1024/rerank protocol over original transport, wholeAPI+ownedHTTP including formatting/gzip/limits/cancel/usage/index/secret-safe errors; configuredfalse, no catalog/host/admission/secret/ledger/semantic retrieval or billed vendor acceptance. Fetch gzip trailer tolerance explicitly retained.",
           "report": ".artifacts/verification/AF-183/run-k8z7Ix/report.json"
+        },
+        {
+          "card": "AF-193",
+          "scope": "Project-admin persistent 14-provider private configuration drafts and strictly parsed public SDK; blank credentials/default disabled, CAS/audit/ref redaction/current auth verified. No runtime channel activation/vendor call or full target acceptance.",
+          "report": ".artifacts/verification/AF-193/run-OrObxQ/report.json"
         }
       ],
       "coverageAudits": [
@@ -709,6 +726,13 @@
           "targetAcceptance": "NOT_RUN_BY_THIS_AUDIT",
           "report": ".artifacts/verification/AF-186/run-RA6Js0/report.json",
           "audit": "docs/planning/auto-ai-program-20261105/W13/M3_M4_TARGET_AUDIT.json"
+        }
+      ],
+      "verifiedSlices": [
+        {
+          "card": "AF-193",
+          "scope": "Project-admin persistent 14-provider private configuration drafts and strictly parsed public SDK; blank credentials/default disabled, CAS/audit/ref redaction/current auth verified. No runtime channel activation/vendor call or full target acceptance.",
+          "report": ".artifacts/verification/AF-193/run-OrObxQ/report.json"
         }
       ]
     },
@@ -1202,6 +1226,13 @@
           "report": ".artifacts/verification/AF-187/run-Ga2BNl/report.json",
           "audit": "docs/planning/auto-ai-program-20261105/W13/M5_M8_TARGET_AUDIT.json"
         }
+      ],
+      "verifiedSlices": [
+        {
+          "card": "AF-193",
+          "scope": "Project-admin persistent 14-provider private configuration drafts and strictly parsed public SDK; blank credentials/default disabled, CAS/audit/ref redaction/current auth verified. No runtime channel activation/vendor call or full target acceptance.",
+          "report": ".artifacts/verification/AF-193/run-OrObxQ/report.json"
+        }
       ]
     },
     {
@@ -1278,6 +1309,11 @@
           "card": "AF-155",
           "scope": "Default-off exact HTTPS Webhook, actual Outbox/Job/TLS and same-worker nonce retry blocked by permanent dispatch fence; full channels/real external receipt acceptance pending",
           "report": ".artifacts/verification/AF-155/run-D0PLoP/report.json"
+        },
+        {
+          "card": "AF-193",
+          "scope": "Project-admin persistent 14-provider private configuration drafts and strictly parsed public SDK; blank credentials/default disabled, CAS/audit/ref redaction/current auth verified. No runtime channel activation/vendor call or full target acceptance.",
+          "report": ".artifacts/verification/AF-193/run-OrObxQ/report.json"
         }
       ],
       "coverageAudits": [
@@ -1505,6 +1541,11 @@
           "card": "AF-183",
           "scope": "Actual native Aliyun bounded embedding1024/rerank protocol over original transport, wholeAPI+ownedHTTP including formatting/gzip/limits/cancel/usage/index/secret-safe errors; configuredfalse, no catalog/host/admission/secret/ledger/semantic retrieval or billed vendor acceptance. Fetch gzip trailer tolerance explicitly retained.",
           "report": ".artifacts/verification/AF-183/run-k8z7Ix/report.json"
+        },
+        {
+          "card": "AF-193",
+          "scope": "Project-admin persistent 14-provider private configuration drafts and strictly parsed public SDK; blank credentials/default disabled, CAS/audit/ref redaction/current auth verified. No runtime channel activation/vendor call or full target acceptance.",
+          "report": ".artifacts/verification/AF-193/run-OrObxQ/report.json"
         }
       ],
       "coverageAudits": [
@@ -4866,8 +4907,32 @@
           "codeDeps": [
             "task_1b2a465e0fc7"
           ],
-          "status": "REGISTERED",
-          "spec": "docs/planning/auto-ai-program-20261105/AF-193.md"
+          "status": "CODE_VERIFIED",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-193.md",
+          "dispatchId": "ctx_6ebac97919b7",
+          "workerTerminal": "term_2b0649e6-c8b0-41b8-9817-eb9894ce07fc",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W15-AF193",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "candidateCommit": "87fbbd7ee0429d6f3b981fa14014047da6057b80",
+          "bootstrapCommit": "599c9b79d14d03892294b2d8b2fec3e62bb785f3",
+          "candidateStopped": true,
+          "candidateReceipt": "msg_00c805fe97f0",
+          "workerEngineeringHours": 0.6,
+          "writer": "root after explicit STOP ALL WRITING msg_00c805fe97f0",
+          "independentReview": {
+            "taskId": "task_a80d5e7974c3",
+            "dispatchId": "ctx_44b9a4a59669",
+            "model": "gpt-6-astra",
+            "receipt": "msg_bc31f4be091e",
+            "outcome": "NO_BLOCKING_FINDINGS_IN_READ_ONLY_SCOPE",
+            "limitations": "Not database/browser/vendor/owner/full40 acceptance; configuredTrusted may internally inspect/decrypt availability through existing exists semantics"
+          },
+          "report": ".artifacts/verification/AF-193/run-OrObxQ/report.json",
+          "verificationKind": "REAL_COMPILED_PUBLIC_PACKED_SDK_HTTP_POSTGRESQL_PRIVATE_DRAFT_AND_ORIGINAL_OWNER_REGRESSIONS",
+          "effectiveEngineeringHoursEstimated": 2.75,
+          "rootEngineeringHoursEstimated": 2.05,
+          "ownerAcceptance": "PENDING",
+          "localCommitLocator": "containing commit of docs/execution/AF-193.md"
         },
         {
           "id": "AF-194",
