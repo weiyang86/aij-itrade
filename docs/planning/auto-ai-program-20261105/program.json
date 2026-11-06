@@ -5406,6 +5406,158 @@
       "governanceReport": ".artifacts/verification/AF-196/run-zWIKWV/report.json",
       "effectiveEngineeringHoursEstimated": 8.25,
       "ownerReview": "docs/planning/auto-ai-program-20261105/W16/OWNER_REVIEW.md"
+    },
+    {
+      "id": "W17",
+      "budgetHours": 12,
+      "estimatedHours": 11.75,
+      "governanceCard": "AF-200",
+      "governanceTaskId": "task_967d45ab2c1c",
+      "purpose": "Connect unified private generated FileAsset, current-revision document export API/public bounded binary SDK, and guarded Word/PDF UI. AF191 native14 remains separate; no full40/vendor/owner inference.",
+      "workerLimits": {
+        "productCodeWorkers": 3,
+        "maxActiveWorkersIncludingRoot": 4,
+        "dbWriters": 1,
+        "heavyBuilds": 1,
+        "nativeGui": 1
+      },
+      "sourceHead": "15358325d7e6d0a90e6c55fe124c2c7ad13eb46e",
+      "originDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "cards": [
+        {
+          "id": "AF-201",
+          "title": "实现统一文件中心的私有生成附件能力",
+          "hours": 3.5,
+          "workerHoursLimit": 1.75,
+          "model": "gpt-6.1-sol",
+          "effort": "high",
+          "requirements": [
+            "REQ-005",
+            "REQ-022",
+            "REQ-039",
+            "REQ-040"
+          ],
+          "allowPaths": [
+            "apps/api/src/files/generated-file-assets.service.ts",
+            "scripts/verification/generated-file-assets.test.mjs",
+            "docs/planning/auto-ai-program-20261105/W17/AF-201-ROOT_WIRING.md",
+            "docs/execution/AF-201-candidate.md"
+          ],
+          "detail": "实现共同契约AF201统一FileAsset/local reader/writer生成附件能力与opaque stage/commit/confirm/discard/read接口。严守committed/未知DB不误删、私有scope、完整性和旧client/files边界；stage内部路径/能力不暴露，写小真实FS/协作者负例，不能宣称PG。module/DI与真实数据库接线只在ROOT_WIRING请求root。",
+          "status": "REGISTERED",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-201.md",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W17/SOURCE_BOOTSTRAP.json",
+            "sha256": "2563c88d9844ff6a2c1c275567cd07252445fef01ef02e26a546156f5561392e",
+            "sourceCommit": "15358325d7e6d0a90e6c55fe124c2c7ad13eb46e"
+          },
+          "codeDeps": [
+            "task_967d45ab2c1c"
+          ],
+          "candidateTaskId": "task_af60445a3739",
+          "integrationDeps": [
+            "task_967d45ab2c1c",
+            "task_af60445a3739"
+          ],
+          "integrationTaskId": "task_b03e7c53800b"
+        },
+        {
+          "id": "AF-202",
+          "title": "实现个人文档导出附件API与公共SDK",
+          "hours": 4,
+          "workerHoursLimit": 2,
+          "model": "gpt-6-astra",
+          "effort": "high",
+          "requirements": [
+            "REQ-003",
+            "REQ-005",
+            "REQ-022",
+            "REQ-037",
+            "REQ-039",
+            "REQ-040"
+          ],
+          "allowPaths": [
+            "apps/api/src/documents/personal-document-exports.dto.ts",
+            "apps/api/src/documents/personal-document-exports.service.ts",
+            "apps/api/src/documents/personal-document-exports.controller.ts",
+            "apps/api/src/documents/document-export-profile.ts",
+            "apps/api/src/documents/personal-documents.service.ts",
+            "packages/sdk/src/personal-document-exports.ts",
+            "packages/sdk/src/client-binary-response.ts",
+            "scripts/verification/personal-document-exports.test.mjs",
+            "docs/planning/auto-ai-program-20261105/W17/AF-202-ROOT_WIRING.md",
+            "docs/execution/AF-202-candidate.md"
+          ],
+          "detail": "按共同契约实现默认关闭、两次短事务之间原Executor真实调用、原FileAsset+immutable文档revision关系、current read+export权限、同tuple并发唯一与已提交未知清理、metadata/binary私有入口、公共SDK有界原传输binary helper。只依201固定接口并行，不读取其活跃候选。共享schema/SQL/permission/runtime config/DI/SDK index/原fetch最小分支请求root精确接线，不自行改。原workbench/private文件/Job账本不动。小协作者及SDK/DTO实际检查可执行，真实PG/API/Linux/安装实包root做。",
+          "status": "REGISTERED",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-202.md",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W17/SOURCE_BOOTSTRAP.json",
+            "sha256": "2563c88d9844ff6a2c1c275567cd07252445fef01ef02e26a546156f5561392e",
+            "sourceCommit": "15358325d7e6d0a90e6c55fe124c2c7ad13eb46e"
+          },
+          "codeDeps": [
+            "task_967d45ab2c1c"
+          ],
+          "candidateTaskId": "task_cde578d66bd5",
+          "integrationDeps": [
+            "task_967d45ab2c1c",
+            "task_cde578d66bd5",
+            "task_b03e7c53800b"
+          ],
+          "integrationTaskId": "task_f22906679b97"
+        },
+        {
+          "id": "AF-203",
+          "title": "提供个人文档Word与PDF导出面板",
+          "hours": 3.5,
+          "workerHoursLimit": 1.75,
+          "model": "gpt-6.1-terra",
+          "effort": "high",
+          "requirements": [
+            "REQ-003",
+            "REQ-022",
+            "REQ-040"
+          ],
+          "allowPaths": [
+            "apps/web/app/components/client-document-export-panel.tsx",
+            "apps/web/app/components/client-document-export-state.mjs",
+            "apps/web/app/components/client-document-export-state.d.mts",
+            "scripts/verification/client-document-export-state.test.mjs",
+            "docs/planning/auto-ai-program-20261105/W17/AF-203-ROOT_WIRING.md",
+            "docs/execution/AF-203-candidate.md"
+          ],
+          "detail": "按共同契约写新注入式AntD导出panel/纯状态，匹配既有DocumentScope与保存revision，未保存禁用/待配置/权限/busy/unknown-read-ack、所有晚到/焦点/hidden/切scope清理与ObjectURL revoke、显式下载。不能用假SDK/默认DOM称浏览器成功。只新文件，不写原manager/library/access/SDK；root待真实I202后接原parent和当前scope guard、生产Next与真实browser。可做小类型/纯状态验证，不Next重构建。",
+          "status": "REGISTERED",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-203.md",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W17/SOURCE_BOOTSTRAP.json",
+            "sha256": "2563c88d9844ff6a2c1c275567cd07252445fef01ef02e26a546156f5561392e",
+            "sourceCommit": "15358325d7e6d0a90e6c55fe124c2c7ad13eb46e"
+          },
+          "codeDeps": [
+            "task_967d45ab2c1c"
+          ],
+          "candidateTaskId": "task_b06779aa5f3d",
+          "integrationDeps": [
+            "task_967d45ab2c1c",
+            "task_b06779aa5f3d",
+            "task_f22906679b97"
+          ],
+          "integrationTaskId": "task_f03f6130ad1e"
+        }
+      ],
+      "status": "REGISTERED",
+      "exit": "OWNER_CHECK_PENDING",
+      "priorWave": "W16",
+      "governanceStatus": "CODE_VERIFIED",
+      "governanceReport": ".artifacts/verification/AF-200/run-xmKLDl/report.json"
     }
   ],
   "ownerExecutionDirectives": [

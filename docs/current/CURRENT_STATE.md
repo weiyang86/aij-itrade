@@ -1,3 +1,5 @@
+> W17治理AF200已CODE_VERIFIED/run-xmKLDl：登记统一生成附件（Sol）、文档导出API/公共binarySDK（Astra）与导出面板（Terra），867源码bootstrap，4卡11.75h含root；候选按固定契约并行，真实I201→I202→I203串行接收，DB/重构建/GUI root独占。尚未声称新产品链路完成；完整40/原AF191待验，密钥空、厂商DEFERRED，未push/部署。
+
 > W16已CODE_VERIFIED/OWNER_CHECK_PENDING：AF196治理、AF197真实WordPDF生成器、AF198原始传输同任务运行底座及AF199默认关闭Linux文档执行器，四卡实际8.25h<=11.75h。AF199正式run-xiSXBn通过27单测/真实Linux1测试8场景/资源OOM及Running后超时取消/5新探针镜像精确删除/原renderer7/types/build/lint，无新增执行容器残留。尚无附件与修订绑定/API/SDK/网页导出，AF191原生14及完整40待验；真实密钥空、厂商DEFERRED，无push/部署。待审见docs/planning/auto-ai-program-20261105/W16/OWNER_REVIEW.md。
 
 > W16 AF198已CODE_VERIFIED/owner待审：正式run-fercpH通过原始传输真实HTTP/PG同任务唯一POST/Run/Job/Trace、当前权限/空间/会话拒绝与四类真实启动故障恢复；5新租约均CLOSED/池0/socket0/库恢复可连接，原Agent12与保护61、types/build/lint均过。仅验收底座，AF191原生14/独立前端和完整40仍待验；197/199候选STOP待串行接收，无push/部署。

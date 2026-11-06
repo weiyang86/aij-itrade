@@ -6423,3 +6423,13 @@ taskRegistry['AF-199'] = {
   { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-199.md'], verification: ['Only card-owned internal code/ops/evidence; preserve inheritedAF191 and user playbook, no push/deploy'], effects: artifactOnly }
  ]
 };
+
+taskRegistry['AF-200'] = {
+ title: '登记统一附件与文档导出链路并行批次',
+ prerequisites: [{ id: 'bounded-generated-file-export-api-ui-real-dependencies-and-source', command: [process.execPath, 'scripts/verification/document-export-chain-wave-governance.mjs'], files: ['scripts/verification/document-export-chain-wave-governance.mjs', 'docs/planning/auto-ai-program-20261105/W17/SOURCE_BOOTSTRAP.json', 'docs/planning/auto-ai-program-20261105/W17/CONTRACT.md'], verification: ['867 immutable source blobs, actual prior PASS/localcommit/completedI197+I199,7actual TaskIDs and real downstream I dependencies,4cards11.75h/disjoint scopes/Sol-Astra-Terra/current authorization; inheritedAF191/playbook and target40 retained. Governance only, not new product/DB/browser acceptance'], effects: artifactOnly }],
+ steps: [
+  { ...taskRegistry['AF-160'].steps.find(s => s.id === 'program-governance'), files: ['docs/planning/auto-ai-program-20261105/program.json', 'docs/planning/CODING_QUEUE.json', 'docs/planning/auto-ai-program-20261105/WAVE-17.md'], verification: ['Frozen40/eightphases/history and active disjoint scopes, bounded W17 automatic authorization, no owner/product acceptance inferred'] },
+  { id: 'targeted-governance-lint', kind: 'check', command: ['pnpm', 'exec', 'eslint', 'scripts/verification/document-export-chain-wave-governance.mjs', 'scripts/verification/registry.mjs', '--max-warnings=0'], files: ['scripts/verification/document-export-chain-wave-governance.mjs', 'scripts/verification/registry.mjs'], verification: ['Original lint rules without suppression, governance-only card does not rerun or claim product tests'], effects: artifactOnly },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-200.md'], verification: ['Only governance/source contract/plan changes; preserve inheritedAF191 and user work, no push/deploy'], effects: artifactOnly }
+ ]
+};

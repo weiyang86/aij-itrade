@@ -13191,6 +13191,59 @@
       "effectiveEngineeringHoursEstimated": 2.25,
       "rootEngineeringHoursEstimated": 1.93,
       "localCommitLocator": "containing commit of docs/execution/AF-199.md"
+    },
+    {
+      "formalTaskId": "AF-200",
+      "title": "登记统一附件与文档导出链路并行批次",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "governanceTaskId": "task_967d45ab2c1c",
+      "hoursLimit": 0.75,
+      "spec": "docs/planning/auto-ai-program-20261105/WAVE-17.md",
+      "report": ".artifacts/verification/AF-200/run-xmKLDl/report.json",
+      "verificationKind": "BOUNDED_GOVERNANCE_NOT_PRODUCT_ACCEPTANCE",
+      "effectiveEngineeringHoursEstimated": 0.75,
+      "localCommitLocator": "containing commit of docs/execution/AF-200.md"
+    },
+    {
+      "formalTaskId": "AF-201",
+      "title": "实现统一文件中心的私有生成附件能力",
+      "status": "REGISTERED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_af60445a3739",
+      "integrationTaskId": "task_b03e7c53800b",
+      "hoursLimit": 3.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-201.md",
+      "model": "gpt-6.1-sol",
+      "effort": "high"
+    },
+    {
+      "formalTaskId": "AF-202",
+      "title": "实现个人文档导出附件API与公共SDK",
+      "status": "REGISTERED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_cde578d66bd5",
+      "integrationTaskId": "task_f22906679b97",
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-202.md",
+      "model": "gpt-6-astra",
+      "effort": "high"
+    },
+    {
+      "formalTaskId": "AF-203",
+      "title": "提供个人文档Word与PDF导出面板",
+      "status": "REGISTERED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_b06779aa5f3d",
+      "integrationTaskId": "task_f03f6130ad1e",
+      "hoursLimit": 3.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-203.md",
+      "model": "gpt-6.1-terra",
+      "effort": "high"
     }
   ],
   "nextCardCandidate": null,
@@ -14631,12 +14684,12 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W16_CODE_VERIFIED_OWNER_CHECK_PENDING",
+    "status": "W17_REGISTERED_AFTER_VERIFIED_W16",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,
     "runtimeReceipt": ".artifacts/auto-ai-program-20261105/runtime.json",
     "review": "docs/planning/auto-ai-program-20261105/W16/OWNER_REVIEW.md",
-    "currentWave": "W16"
+    "currentWave": "W17"
   }
 }
