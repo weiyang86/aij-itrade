@@ -477,3 +477,12 @@ Prisma 官方 6.19.3 闭包中的内部 @prisma/engines-version 版本为 7.1.1-
 ## AF-183 原生检索协议（2026-11-06）
 
 同仓库注册Orca Worker五个新路径，无bootstrap或轻企源码复制。只使用Node内建类型/stream/fetch原传输，无新依赖、锁变化、网络owner或制品发布；协议模型/端点依据候选记录中的阿里云官方原生API文档。Root真实HTTP仅自有合成loopback，不是官方厂商成功调用。保留Node/Undici压缩尾部宽容的真实保证边界，不提供独立CRC证明；本库后续更换原传输须重验。
+
+
+## AF-197 文档生成依赖与中文字体来源（2026-11-07）
+
+本仓库注册Orca Worker的有界纯文本文档生成器、CLI与依赖闭包工具，由root接收843源码bootstrap之后的6文件总候选，不迁入bootstrap或其他产品源码。root仅新增docx9.15.2、pdfkit0.20.2及开发types0.17.7；21个新锁节点的官方registry元数据、tarball SHA512/SRI与实际安装package.json字节已逐一核对，既有792个锁包节点未改动，详见[依赖来源收据](../execution/AF-197-dependency-provenance.json)。这不是栈整体升级，实际运行仍Node24。
+
+独立许可证文件的原始hash记录在收据中；brotli、dfa、fontkit的官方npm包没有独立LICENSE文件，仅有发布者package.json的MIT声明和保留的源码/README，不能把它写成已核实完整独立许可证文本或公开分发授权。生成闭包保留包内原始文件与声明。原产品来源、许可证不明及发布限制继续保留，不因新增依赖推定本仓库为MIT。
+
+NotoSansCJKsc-Regular.otf（16437364字节，SHA256 2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b）及完整SIL Open Font License1.1文本（SHA256 6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2）来自notofonts/noto-cjk固定commit f8d157532fbfaeda587e826d4cd5b21a49186f7c的Sans/OTF/SimplifiedChinese与Sans/LICENSE，存放assets/document-fonts并随闭包保留许可。精确原始URL见W16/RENDERER_DEPENDENCY_PLAN。没有改字库内容或推定其他字体许可；真实字体覆盖、文件格式与Linux阅读器表现由本卡实际门禁另外验证。

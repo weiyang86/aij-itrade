@@ -1,5 +1,7 @@
 > W16 AF198已CODE_VERIFIED/owner待审：正式run-fercpH通过原始传输真实HTTP/PG同任务唯一POST/Run/Job/Trace、当前权限/空间/会话拒绝与四类真实启动故障恢复；5新租约均CLOSED/池0/socket0/库恢复可连接，原Agent12与保护61、types/build/lint均过。仅验收底座，AF191原生14/独立前端和完整40仍待验；197/199候选STOP待串行接收，无push/部署。
 
+> AF197已CODE_VERIFIED/owner待审：真实有界纯文本Word/PDF生成器、固定中文字体与Linux CLI、离线依赖闭包/能力清理；正式run-LueteM 1+9全通过，7格式安全/45既有回归、独立阅读器与全部6页视觉、生产audit0/lint通过。尚无附件/修订绑定/SDK二进制/网页导出，原AF191和全40仍待验，下一AF199受控执行器须引用实际I197。无push/持久部署。
+
 > W16治理AF196已CODE_VERIFIED/run-zWIKWV：固定843源码bootstrap，登记Word/PDF生成器、真实同任务运行夹具及默认关闭Linux文档执行器三路，4卡11.75h含root。Sol/Astra/Sol按独立范围开发；197真实集成后才能验199。附件API/下载页面与AF191原生14闭环另卡，不能用底层候选冒充完整目标；真实厂商DEFERRED，未push/部署。
 
 > W15出口OWNER_CHECK_PENDING：配置草稿API c40f287与管理表单7203fa0已正式验证并真实I完成，AF195接入说明/10场景分层证据校核run-creUpb通过；四卡估计6.9h。真实账号/密钥保持空，厂商验证DEFERRED；矩阵6限定本地通过/4部分，AF191与完整40目标未完成。无push/远端PR/main/部署/发布，后续继续按有限批次登记。

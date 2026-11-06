@@ -1154,6 +1154,11 @@
           "card": "AF-190",
           "scope": "Personal plain-text document owner with explicit manual create/save, immutable bounded history, two-API CAS/quota, softdelete and dedicated permissions; actual fresh PG/installed packedSDK/production desktop390/unknown readack/role and oldscope fences. No AI regeneration, Word/PDF, chart editor, history restore, retention or backup; complete targets remain pending.",
           "report": ".artifacts/verification/AF-190/run-Gc3xNb/report.json"
+        },
+        {
+          "card": "AF-197",
+          "scope": "Internal bounded plain-text Word/PDF renderer with fixed Chinese font/coverage/actual format, fixed-path Linux CLI, offline code-only dependency closure and capability-owned cleanup. Actual independent readers+all6page visual and45original regressions. No attachment/revision binding/export API/SDK binary/UI or final target acceptance.",
+          "report": ".artifacts/verification/AF-197/run-LueteM/report.json"
         }
       ]
     },
@@ -1596,6 +1601,11 @@
           "card": "AF-198",
           "scope": "Root-only fresh same-task fixture over original App/Run/Job/Trace and real transport HTTP: one submit/execution, current401403404/space/role/session fences; four actual isolated startup failures restore owned sockets/pools/environment/logger/factory and DB state. Not native14, independent frontend, vendor or full target closure.",
           "report": ".artifacts/verification/AF-198/run-fercpH/report.json"
+        },
+        {
+          "card": "AF-197",
+          "scope": "Internal bounded plain-text Word/PDF renderer with fixed Chinese font/coverage/actual format, fixed-path Linux CLI, offline code-only dependency closure and capability-owned cleanup. Actual independent readers+all6page visual and45original regressions. No attachment/revision binding/export API/SDK binary/UI or final target acceptance.",
+          "report": ".artifacts/verification/AF-197/run-LueteM/report.json"
         }
       ],
       "coverageAudits": [
@@ -5178,14 +5188,42 @@
           "codeDeps": [
             "task_13e0324e932e"
           ],
-          "status": "REGISTERED",
+          "status": "CODE_VERIFIED",
           "spec": "docs/planning/auto-ai-program-20261105/AF-197.md",
           "candidateTaskId": "task_8da08fdceafe",
           "integrationTaskId": "task_7e8a792ce72f",
           "integrationDeps": [
             "task_13e0324e932e",
             "task_8da08fdceafe"
-          ]
+          ],
+          "dispatchId": "ctx_f2d91770e5e3",
+          "workerTerminal": "term_b068250e-2ead-43e9-af7a-2f013007ecb7",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W16-AF197",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "observedHeadAtReceipt": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerBranch": "weiyang86/AIJ-W16-AF197",
+          "workerRemote": "git@github.com:weiyang86/aij-foundation.git",
+          "candidateCommit": "0286de1b2984be58e952fc21ef9fdb6a407002cc",
+          "bootstrapCommit": "29cc374839bb408e468e452f1ece552bd559321d",
+          "candidateReceipt": "msg_cfc79f4f9c46",
+          "candidateStopped": true,
+          "workerEngineeringHours": 0.34,
+          "writer": "root after explicit revised STOP ALL WRITING msg_926bf50e1a1b; ownership restored",
+          "revisionTaskId": "task_c3a5052392ff",
+          "revisionDispatchId": "ctx_74e898fadbc5",
+          "revisionStopped": true,
+          "reviewFindings": [
+            "Root actual scratch reproduced forged but well-formed marker authorizing removal without prior builder ownership; require real builder nonce/capability and a real rejection test, preserving valid build/remove and actual format checks"
+          ],
+          "reviewEvidence": ".artifacts/auto-ai-program-20261105/W16/AF-197-cleanup-review.json",
+          "initialCandidateCommit": "9ba27b25ce367ef3eef6665ccd49dadb6f3f2ed4",
+          "revisionReceipt": "msg_926bf50e1a1b",
+          "report": ".artifacts/verification/AF-197/run-LueteM/report.json",
+          "verificationKind": "REAL_BOUNDED_RENDERER_CLI_LINUX_INDEPENDENT_READERS_AND_ALL_PAGE_VISUAL",
+          "effectiveEngineeringHoursEstimated": 3.25,
+          "rootEngineeringHoursEstimated": 2.91,
+          "ownerAcceptance": "PENDING",
+          "localCommitLocator": "containing commit of docs/execution/AF-197.md"
         },
         {
           "id": "AF-198",
