@@ -7,3 +7,6 @@
 见[共同契约](W16/CONTRACT.md)。197/198独立，199候选按固定协议并行，I199必须依赖真实I197；root独占共享依赖/字体和来源、DB保护与真实测试、生产构建/Linux阅读器视觉验证。原生AF191后续完整闭环另卡，本卡198不将未做native14填PASS；Word/PDF也尚无附件API/SDK下载及页面入口。完整目标不删改，厂商仍DEFERRED_NOT_PASSED。
 
 新npm/font只做精确版本候选，root197集成时验许可证/来源/锁和安全，当前未安装入全局项目。字体已从固定官方commit核对hash，Node24.21官方Linux镜像本地只读核对digest/arm64；不代表生产环境已配置。预算超限/硬阻塞保留并停止；批次出口OWNER_CHECK_PENDING，无push/PR/main/部署/发布。
+
+
+W16出口：四卡均CODE_VERIFIED/OWNER_CHECK_PENDING，实际保守8.25h<=11.75h。登记时未安装的依赖/字体已在AF197按精确版本与来源真实核验并提交，原状态保留为当时记录；AF198夹具和AF199默认关闭执行器均真实验证。完整证据、限制、人工步骤见[负责人待验](W16/OWNER_REVIEW.md)。本地提交后完成真实I依赖，未push/PR/main/部署；原AF191/native14和完整40目标仍待验。

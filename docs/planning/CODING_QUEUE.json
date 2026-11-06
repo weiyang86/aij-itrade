@@ -13140,7 +13140,7 @@
     {
       "formalTaskId": "AF-199",
       "title": "实现文档导出Linux受控执行器",
-      "status": "REGISTERED",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_e9d6d4ac80ce",
@@ -13148,7 +13148,49 @@
       "hoursLimit": 3.5,
       "spec": "docs/planning/auto-ai-program-20261105/AF-199.md",
       "model": "gpt-6.1-sol",
-      "effort": "high"
+      "effort": "high",
+      "dispatchId": "ctx_e949ba828028",
+      "workerTerminal": "term_b5dfa155-e2fb-4d42-8ce9-989954a222f9",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W16-AF199",
+      "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "observedHeadAtReceipt": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "workerBranch": "weiyang86/AIJ-W16-AF199",
+      "workerRemote": "git@github.com:weiyang86/aij-foundation.git",
+      "candidateCommit": "811b2a24738faa0dc5a9d959ed89395c0506c84f",
+      "bootstrapCommit": "92ec45623a00e21fa693800d45fec88f4c83d58c",
+      "candidateReceipt": "msg_da95bdba0b48",
+      "candidateStopped": true,
+      "workerEngineeringHours": 0.32,
+      "writer": "root sole Writer after explicit operations-revision STOP msg_252ec6a8b3cb",
+      "candidateLiveResult": "One SKIP and zero actual Docker cases; NOT_RUN, never product proof",
+      "independentReview": {
+        "taskId": "task_35c3de74a56f",
+        "dispatchId": "ctx_7e2c26171522",
+        "receipt": "msg_a385f3584a5d",
+        "status": "STOPPED_NO_WRITES",
+        "outcome": "LIVE_HARNESS_CHANGES_REQUIRED_BEFORE_ACTUAL_LINUX_ACCEPTANCE",
+        "findings": [
+          "Linux host+absolute tool requirements cannot run directly on Mac host; package narrow genuine Linux QA environment",
+          "Need actual owned-container-running evidence before cancel/timeout; early precreate result is insufficient",
+          "Resource probe must verify memory.swap.max=0",
+          "Probe image cleanup must not remove reused existing image and must attempt independent cleanup even when one fails"
+        ]
+      },
+      "revisionTaskId": "task_9fef5859895f",
+      "revisionDispatchId": "ctx_9dcd1bc7eac2",
+      "revisionStopped": true,
+      "initialCandidateCommit": "46433c5626ddf6f3e036561e0ddccc52e77b2cd4",
+      "revisionReceipt": "msg_3bbaa8c2688f",
+      "operationsRevisionTaskId": "task_edbc4a61e41f",
+      "operationsRevisionDispatchId": "ctx_c3e7c60740ef",
+      "operationsRevisionStopped": true,
+      "realI197Dependency": "task_7e8a792ce72f completed at local cc840b98ab28d34026d83ad5ad7fe396c912ce27",
+      "operationsRevisionReceipt": "msg_252ec6a8b3cb",
+      "report": ".artifacts/verification/AF-199/run-xiSXBn/report.json",
+      "verificationKind": "REAL_LINUX_DOCKER_RENDERER_CGROUP_OOM_RUNNING_TIMEOUT_ABORT_PROTOCOL_AND_EXACT_CLEANUP",
+      "effectiveEngineeringHoursEstimated": 2.25,
+      "rootEngineeringHoursEstimated": 1.93,
+      "localCommitLocator": "containing commit of docs/execution/AF-199.md"
     }
   ],
   "nextCardCandidate": null,
@@ -14589,10 +14631,12 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W15_REGISTERED_BLANK_CREDENTIALS_AF191_PENDING",
+    "status": "W16_CODE_VERIFIED_OWNER_CHECK_PENDING",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,
-    "runtimeReceipt": ".artifacts/auto-ai-program-20261105/runtime.json"
+    "runtimeReceipt": ".artifacts/auto-ai-program-20261105/runtime.json",
+    "review": "docs/planning/auto-ai-program-20261105/W16/OWNER_REVIEW.md",
+    "currentWave": "W16"
   }
 }

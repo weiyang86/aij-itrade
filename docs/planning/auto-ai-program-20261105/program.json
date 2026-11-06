@@ -1159,6 +1159,11 @@
           "card": "AF-197",
           "scope": "Internal bounded plain-text Word/PDF renderer with fixed Chinese font/coverage/actual format, fixed-path Linux CLI, offline code-only dependency closure and capability-owned cleanup. Actual independent readers+all6page visual and45original regressions. No attachment/revision binding/export API/SDK binary/UI or final target acceptance.",
           "report": ".artifacts/verification/AF-197/run-LueteM/report.json"
+        },
+        {
+          "card": "AF-199",
+          "scope": "Internal default-off bounded Docker document execution after actualI197: no host mounts/network/env, uid65534/cgroup limits, fixedlocalimage/CLI/stdin protocol, actual PDF/DOCX and resource/OOM/observedRunning timeout+abort/protocol/flood, exact owned cleanup. No export attachment/revision/API/SDK/UI or final target/owner acceptance.",
+          "report": ".artifacts/verification/AF-199/run-xiSXBn/report.json"
         }
       ]
     },
@@ -1382,6 +1387,11 @@
           "card": "AF-181",
           "scope": "Actual production security-only dependency closure, pinned Prisma6 client/config/nativeengine and protectedPG/API/SDK/Next/nativebrowser compatibility, official13tarballs/licenses; fresh fullproduction audit critical0/high0/moderate0/low0/info0. Product/securityrelease/distribution/owner acceptance pending.",
           "report": ".artifacts/verification/AF-181/run-iIimMi/report.json"
+        },
+        {
+          "card": "AF-199",
+          "scope": "Internal default-off bounded Docker document execution after actualI197: no host mounts/network/env, uid65534/cgroup limits, fixedlocalimage/CLI/stdin protocol, actual PDF/DOCX and resource/OOM/observedRunning timeout+abort/protocol/flood, exact owned cleanup. No export attachment/revision/API/SDK/UI or final target/owner acceptance.",
+          "report": ".artifacts/verification/AF-199/run-xiSXBn/report.json"
         }
       ],
       "coverageAudits": [
@@ -1543,6 +1553,11 @@
           "card": "AF-198",
           "scope": "Root-only fresh same-task fixture over original App/Run/Job/Trace and real transport HTTP: one submit/execution, current401403404/space/role/session fences; four actual isolated startup failures restore owned sockets/pools/environment/logger/factory and DB state. Not native14, independent frontend, vendor or full target closure.",
           "report": ".artifacts/verification/AF-198/run-fercpH/report.json"
+        },
+        {
+          "card": "AF-199",
+          "scope": "Internal default-off bounded Docker document execution after actualI197: no host mounts/network/env, uid65534/cgroup limits, fixedlocalimage/CLI/stdin protocol, actual PDF/DOCX and resource/OOM/observedRunning timeout+abort/protocol/flood, exact owned cleanup. No export attachment/revision/API/SDK/UI or final target/owner acceptance.",
+          "report": ".artifacts/verification/AF-199/run-xiSXBn/report.json"
         }
       ],
       "coverageAudits": [
@@ -1606,6 +1621,11 @@
           "card": "AF-197",
           "scope": "Internal bounded plain-text Word/PDF renderer with fixed Chinese font/coverage/actual format, fixed-path Linux CLI, offline code-only dependency closure and capability-owned cleanup. Actual independent readers+all6page visual and45original regressions. No attachment/revision binding/export API/SDK binary/UI or final target acceptance.",
           "report": ".artifacts/verification/AF-197/run-LueteM/report.json"
+        },
+        {
+          "card": "AF-199",
+          "scope": "Internal default-off bounded Docker document execution after actualI197: no host mounts/network/env, uid65534/cgroup limits, fixedlocalimage/CLI/stdin protocol, actual PDF/DOCX and resource/OOM/observedRunning timeout+abort/protocol/flood, exact owned cleanup. No export attachment/revision/API/SDK/UI or final target/owner acceptance.",
+          "report": ".artifacts/verification/AF-199/run-xiSXBn/report.json"
         }
       ],
       "coverageAudits": [
@@ -5320,7 +5340,7 @@
           "codeDeps": [
             "task_13e0324e932e"
           ],
-          "status": "REGISTERED",
+          "status": "CODE_VERIFIED",
           "spec": "docs/planning/auto-ai-program-20261105/AF-199.md",
           "candidateTaskId": "task_e9d6d4ac80ce",
           "integrationTaskId": "task_7e0bbf3cd528",
@@ -5328,10 +5348,53 @@
             "task_13e0324e932e",
             "task_e9d6d4ac80ce",
             "task_7e8a792ce72f"
-          ]
+          ],
+          "dispatchId": "ctx_e949ba828028",
+          "workerTerminal": "term_b5dfa155-e2fb-4d42-8ce9-989954a222f9",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W16-AF199",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "observedHeadAtReceipt": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerBranch": "weiyang86/AIJ-W16-AF199",
+          "workerRemote": "git@github.com:weiyang86/aij-foundation.git",
+          "candidateCommit": "811b2a24738faa0dc5a9d959ed89395c0506c84f",
+          "bootstrapCommit": "92ec45623a00e21fa693800d45fec88f4c83d58c",
+          "candidateReceipt": "msg_da95bdba0b48",
+          "candidateStopped": true,
+          "workerEngineeringHours": 0.32,
+          "writer": "root sole Writer after explicit operations-revision STOP msg_252ec6a8b3cb",
+          "candidateLiveResult": "One SKIP and zero actual Docker cases; NOT_RUN, never product proof",
+          "independentReview": {
+            "taskId": "task_35c3de74a56f",
+            "dispatchId": "ctx_7e2c26171522",
+            "receipt": "msg_a385f3584a5d",
+            "status": "STOPPED_NO_WRITES",
+            "outcome": "LIVE_HARNESS_CHANGES_REQUIRED_BEFORE_ACTUAL_LINUX_ACCEPTANCE",
+            "findings": [
+              "Linux host+absolute tool requirements cannot run directly on Mac host; package narrow genuine Linux QA environment",
+              "Need actual owned-container-running evidence before cancel/timeout; early precreate result is insufficient",
+              "Resource probe must verify memory.swap.max=0",
+              "Probe image cleanup must not remove reused existing image and must attempt independent cleanup even when one fails"
+            ]
+          },
+          "revisionTaskId": "task_9fef5859895f",
+          "revisionDispatchId": "ctx_9dcd1bc7eac2",
+          "revisionStopped": true,
+          "initialCandidateCommit": "46433c5626ddf6f3e036561e0ddccc52e77b2cd4",
+          "revisionReceipt": "msg_3bbaa8c2688f",
+          "operationsRevisionTaskId": "task_edbc4a61e41f",
+          "operationsRevisionDispatchId": "ctx_c3e7c60740ef",
+          "operationsRevisionStopped": true,
+          "realI197Dependency": "task_7e8a792ce72f completed at local cc840b98ab28d34026d83ad5ad7fe396c912ce27",
+          "operationsRevisionReceipt": "msg_252ec6a8b3cb",
+          "report": ".artifacts/verification/AF-199/run-xiSXBn/report.json",
+          "verificationKind": "REAL_LINUX_DOCKER_RENDERER_CGROUP_OOM_RUNNING_TIMEOUT_ABORT_PROTOCOL_AND_EXACT_CLEANUP",
+          "effectiveEngineeringHoursEstimated": 2.25,
+          "rootEngineeringHoursEstimated": 1.93,
+          "ownerAcceptance": "PENDING",
+          "localCommitLocator": "containing commit of docs/execution/AF-199.md"
         }
       ],
-      "status": "REGISTERED",
+      "status": "OWNER_CHECK_PENDING",
       "exit": "OWNER_CHECK_PENDING",
       "priorWave": "W15",
       "preflightReceipts": [
@@ -5340,7 +5403,9 @@
         "msg_0171ae9ad308"
       ],
       "governanceStatus": "CODE_VERIFIED",
-      "governanceReport": ".artifacts/verification/AF-196/run-zWIKWV/report.json"
+      "governanceReport": ".artifacts/verification/AF-196/run-zWIKWV/report.json",
+      "effectiveEngineeringHoursEstimated": 8.25,
+      "ownerReview": "docs/planning/auto-ai-program-20261105/W16/OWNER_REVIEW.md"
     }
   ],
   "ownerExecutionDirectives": [

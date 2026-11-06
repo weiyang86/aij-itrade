@@ -1,3 +1,5 @@
+> W16已CODE_VERIFIED/OWNER_CHECK_PENDING：AF196治理、AF197真实WordPDF生成器、AF198原始传输同任务运行底座及AF199默认关闭Linux文档执行器，四卡实际8.25h<=11.75h。AF199正式run-xiSXBn通过27单测/真实Linux1测试8场景/资源OOM及Running后超时取消/5新探针镜像精确删除/原renderer7/types/build/lint，无新增执行容器残留。尚无附件与修订绑定/API/SDK/网页导出，AF191原生14及完整40待验；真实密钥空、厂商DEFERRED，无push/部署。待审见docs/planning/auto-ai-program-20261105/W16/OWNER_REVIEW.md。
+
 > W16 AF198已CODE_VERIFIED/owner待审：正式run-fercpH通过原始传输真实HTTP/PG同任务唯一POST/Run/Job/Trace、当前权限/空间/会话拒绝与四类真实启动故障恢复；5新租约均CLOSED/池0/socket0/库恢复可连接，原Agent12与保护61、types/build/lint均过。仅验收底座，AF191原生14/独立前端和完整40仍待验；197/199候选STOP待串行接收，无push/部署。
 
 > AF197已CODE_VERIFIED/owner待审：真实有界纯文本Word/PDF生成器、固定中文字体与Linux CLI、离线依赖闭包/能力清理；正式run-LueteM 1+9全通过，7格式安全/45既有回归、独立阅读器与全部6页视觉、生产audit0/lint通过。尚无附件/修订绑定/SDK二进制/网页导出，原AF191和全40仍待验，下一AF199受控执行器须引用实际I197。无push/持久部署。
