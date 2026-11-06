@@ -6293,3 +6293,14 @@ taskRegistry['AF-190'] = {
   { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-190.md'], verification: ['Preserved failures and scoped partial claims; no push/deploy or full-target acceptance inferred'], effects: artifactOnly }
  ]
 };
+
+
+taskRegistry['AF-192'] = {
+ title: '登记混合模型与凭据留空开发批次',
+ prerequisites: [{ id: 'blank-credential-directive-source-and-bounded-tasks', command: [process.execPath, 'scripts/verification/blank-credentials-wave-governance.mjs'], files: ['scripts/verification/blank-credentials-wave-governance.mjs', 'docs/planning/auto-ai-program-20261105/W15/SOURCE_BOOTSTRAP.json', 'docs/planning/auto-ai-program-20261105/W15/CONTRACT.md'], verification: ['Owner explicitly defers real credentials/vendor checks; exact latest verified immutable source bootstrap, actual prior PASS/local commit/I receipts, three disjoint scoped Task/I pairs and mixed models, original AF191 incomplete/failures preserved. Governance only, no product/vendor or full target success'], effects: artifactOnly }],
+ steps: [
+  { ...taskRegistry['AF-160'].steps.find(s => s.id === 'program-governance'), files: ['docs/planning/auto-ai-program-20261105/program.json', 'docs/planning/CODING_QUEUE.json', 'docs/planning/auto-ai-program-20261105/WAVE-15.md'], verification: ['Frozen40/8phases/source anchors/historical owner records unchanged; bounded W15 registered with real Task/I IDs and no active writer overlap'] },
+  { id: 'targeted-governance-lint', kind: 'check', command: ['pnpm', 'exec', 'eslint', 'scripts/verification/blank-credentials-wave-governance.mjs', 'scripts/verification/registry.mjs', '--max-warnings=0'], files: ['scripts/verification/blank-credentials-wave-governance.mjs', 'scripts/verification/registry.mjs'], verification: ['Existing lint rules, no suppression'], effects: artifactOnly },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-192.md', 'docs/current/CURRENT_STATE.md'], verification: ['Precise governance delta; preserve inherited AF191 and user playbook, no push/deploy/remote PR'], effects: artifactOnly }
+ ]
+};

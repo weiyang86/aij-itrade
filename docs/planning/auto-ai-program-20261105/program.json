@@ -4709,7 +4709,7 @@
           "writer": "root after explicit STOP ALL WRITING msg_57ae41df0826",
           "report": ".artifacts/verification/AF-189/run-S2kzKV/report.json",
           "verificationKind": "REAL_PUBLICATION_PG_API_PACKED_SDK_NATIVE_AND_ORIGINAL_OWNER_REGRESSIONS",
-          "effectiveEngineeringHoursEstimated": 2.0,
+          "effectiveEngineeringHoursEstimated": 2,
           "rootEngineeringHoursEstimated": 1.6,
           "ownerAcceptance": "PENDING",
           "localCommitLocator": "containing commit of docs/execution/AF-189.md"
@@ -4766,7 +4766,7 @@
           "writer": "root gpt-6.1-sol after explicit STOP ALL WRITING msg_a55bbe92fc4c",
           "report": ".artifacts/verification/AF-190/run-Gc3xNb/report.json",
           "verificationKind": "REAL_PERSONAL_DOCUMENT_PG_TWOAPI_PACKED_SDK_PRODUCTION_NATIVE_AND_ORIGINAL_OWNER_REGRESSIONS",
-          "effectiveEngineeringHoursEstimated": 2.0,
+          "effectiveEngineeringHoursEstimated": 2,
           "rootEngineeringHoursEstimated": 1.6,
           "ownerAcceptance": "PENDING",
           "localCommitLocator": "containing commit of docs/execution/AF-190.md"
@@ -4809,6 +4809,158 @@
       "status": "REGISTERED",
       "governanceReport": ".artifacts/verification/AF-188/run-6rf0mC/report.json",
       "governanceStatus": "CODE_VERIFIED"
+    },
+    {
+      "id": "W15",
+      "budgetHours": 12,
+      "estimatedHours": 10.25,
+      "governanceCard": "AF-192",
+      "governanceTaskId": "task_1b2a465e0fc7",
+      "purpose": "Owner-authorized blank-credential external-service configuration forms and persistent draft code, separate from deferred vendor execution; unblock independent work while AF191 stays pending",
+      "workerLimits": {
+        "productCodeWorkers": 2,
+        "readOnlyOrDocsWorkers": 1,
+        "maxActiveWorkersIncludingRoot": 4,
+        "dbWriters": 1,
+        "heavyBuilds": 1
+      },
+      "sourceHead": "3286461a196198bb89ed3044bba2d67b982d4727",
+      "originDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "cards": [
+        {
+          "id": "AF-193",
+          "title": "提供外部服务配置草稿与就绪检查",
+          "hours": 4,
+          "workerHoursLimit": 1.75,
+          "model": "gpt-6.1-sol",
+          "effort": "high",
+          "requirements": [
+            "REQ-004",
+            "REQ-008",
+            "REQ-011",
+            "REQ-012",
+            "REQ-028",
+            "REQ-033",
+            "REQ-040"
+          ],
+          "allowPaths": [
+            "apps/api/src/configuration/external-services.catalog.ts",
+            "apps/api/src/configuration/external-services.dto.ts",
+            "apps/api/src/configuration/external-services.service.ts",
+            "apps/api/src/configuration/external-services.controller.ts",
+            "packages/sdk/src/external-services.ts",
+            "scripts/verification/external-services.test.mjs",
+            "scripts/verification/external-services-live.test.mjs",
+            "docs/planning/auto-ai-program-20261105/W15/AF-193-ROOT_WIRING.md",
+            "docs/execution/AF-193-candidate.md"
+          ],
+          "candidateTaskId": "task_2f465747e482",
+          "integrationTaskId": "task_b3d70e6bb6cd",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W15/SOURCE_BOOTSTRAP.json",
+            "sha256": "27b84d44bc097923e26427363e9c59aa22ea7e6fa88464cc5cdf1e1be373e9f6",
+            "sourceCommit": "3286461a196198bb89ed3044bba2d67b982d4727"
+          },
+          "codeDeps": [
+            "task_1b2a465e0fc7"
+          ],
+          "status": "REGISTERED",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-193.md"
+        },
+        {
+          "id": "AF-194",
+          "title": "提供外部服务配置管理表单",
+          "hours": 4,
+          "workerHoursLimit": 1.5,
+          "model": "gpt-6.1-terra",
+          "effort": "high",
+          "requirements": [
+            "REQ-004",
+            "REQ-008",
+            "REQ-011",
+            "REQ-012",
+            "REQ-028",
+            "REQ-033",
+            "REQ-040"
+          ],
+          "allowPaths": [
+            "apps/web/app/components/admin-external-services.tsx",
+            "apps/web/app/components/admin-external-services-state.mjs",
+            "apps/web/app/components/admin-external-services-state.d.mts",
+            "scripts/verification/admin-external-services.test.mjs",
+            "docs/planning/auto-ai-program-20261105/W15/AF-194-ROOT_WIRING.md",
+            "docs/execution/AF-194-candidate.md"
+          ],
+          "candidateTaskId": "task_6a51c1b99921",
+          "integrationTaskId": "task_11b965155119",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W15/SOURCE_BOOTSTRAP.json",
+            "sha256": "27b84d44bc097923e26427363e9c59aa22ea7e6fa88464cc5cdf1e1be373e9f6",
+            "sourceCommit": "3286461a196198bb89ed3044bba2d67b982d4727"
+          },
+          "codeDeps": [
+            "task_1b2a465e0fc7"
+          ],
+          "status": "REGISTERED",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-194.md"
+        },
+        {
+          "id": "AF-195",
+          "title": "交付外部服务待配置接入与验收说明",
+          "hours": 1.5,
+          "workerHoursLimit": 0.75,
+          "model": "gpt-6-luna",
+          "effort": "medium",
+          "requirements": [
+            "REQ-004",
+            "REQ-008",
+            "REQ-011",
+            "REQ-012",
+            "REQ-028",
+            "REQ-033",
+            "REQ-040"
+          ],
+          "allowPaths": [
+            "docs/development/EXTERNAL_SERVICES_CONFIGURATION.md",
+            "docs/planning/auto-ai-program-20261105/W15/EXTERNAL_SERVICES_ACCEPTANCE.json",
+            "docs/execution/AF-195-candidate.md"
+          ],
+          "candidateTaskId": "task_9b873f38b073",
+          "integrationTaskId": "task_d0ed9a67e98f",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W15/SOURCE_BOOTSTRAP.json",
+            "sha256": "27b84d44bc097923e26427363e9c59aa22ea7e6fa88464cc5cdf1e1be373e9f6",
+            "sourceCommit": "3286461a196198bb89ed3044bba2d67b982d4727"
+          },
+          "codeDeps": [
+            "task_1b2a465e0fc7"
+          ],
+          "status": "REGISTERED",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-195.md"
+        }
+      ],
+      "status": "REGISTERED",
+      "exit": "OWNER_CHECK_PENDING",
+      "governanceStatus": "CODE_VERIFIED",
+      "governanceReport": ".artifacts/verification/AF-192/run-odleHF/report.json"
+    }
+  ],
+  "ownerExecutionDirectives": [
+    {
+      "id": "OWNER_BLANK_CREDENTIALS_20261106",
+      "source": "Current owner message, 2026-11-06",
+      "scope": "Build configuration forms and code; leave real accounts/keys blank; defer vendor credentials/merchant qualifications/live external acceptance; continue all independent remaining work automatically in bounded waves.",
+      "credentialDefaults": "EMPTY_NO_PLACEHOLDERS",
+      "externalAcceptance": "DEFERRED_NOT_PASSED",
+      "runtimeEnablement": "FAIL_CLOSED_UNTIL_EXPLICIT_CONFIGURATION_AND_OWNER_ENABLEMENT",
+      "modelRouting": "Sol core/main; Terra scoped UI; Luna low-risk docs; Astra on-demand",
+      "preserveFrozenBaseline": true
     }
   ]
 }
