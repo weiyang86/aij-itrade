@@ -1,4 +1,4 @@
-import { createPersonalDocumentsClient, ClientRequestFailure, type ClientApi } from "@aij/sdk";
+import { createPersonalDocumentsClient, createPersonalDocumentExportsClient, ClientRequestFailure, type ClientApi } from "@aij/sdk";
 import type { DocumentScope } from "./client-document-manager";
 
 const same = (a: DocumentScope | null, b: DocumentScope | null) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
@@ -22,6 +22,8 @@ export function createDocumentAccess(raw: ClientApi) {
     try { result = await raw<T>(path, options); } catch (error) { refusal = error; }
     try { await verify(); }
     catch (error) {
+      // Binary bytes must not survive a late scope/session/permission failure.
+      if (options.responseKind === "binary" && result && typeof result === "object" && "bytes" in result && result.bytes instanceof Uint8Array) result.bytes.fill(0);
       // A committed mutation followed by access loss has an unknown outcome, not a safe retry.
       if (options.method && !["GET", "HEAD"].includes(options.method.toUpperCase()) &&
         !(refusal instanceof ClientRequestFailure && [400, 403, 404, 409].includes(refusal.status))) throw new ClientRequestFailure(503);
@@ -32,6 +34,7 @@ export function createDocumentAccess(raw: ClientApi) {
   };
   return {
     api: createPersonalDocumentsClient(guarded),
+    exportsApi: createPersonalDocumentExportsClient(guarded),
     getScope: () => scope, getGeneration: () => generation, getSelected: () => selected,
     clear() { generation++; scope = null; },
     setScope(value: DocumentScope) { scope = value; },

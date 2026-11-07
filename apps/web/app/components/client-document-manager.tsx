@@ -4,6 +4,7 @@ import type { PersonalDocumentsPort, PersonalDocument, PersonalDocumentSummary, 
 import { PageHeading } from "@aij/ui";
 import { Alert, Button, ConfigProvider, Empty, Form, Input, Modal, Space, Spin, Typography } from "antd";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { ClientDocumentExportPanel, type DocumentExportsPort } from "./client-document-export-panel";
 import { adminTheme } from "./admin-api";
 
 export type DocumentScope = Readonly<{ workspaceId: string; memberId: string; sessionKey: string; roleId: string; validationKey: string; permissions: readonly string[] }>;
@@ -111,8 +112,8 @@ export function createDocumentManagerStore(api: PersonalDocumentsPort) {
   };
 }
 
-export type ClientDocumentManagerProps = Readonly<{ api: PersonalDocumentsPort; scope: DocumentScope | null; revalidate: () => Promise<DocumentScope | null> }>;
-export function ClientDocumentManager({ api, scope, revalidate }: ClientDocumentManagerProps) {
+export type ClientDocumentManagerProps = Readonly<{ api: PersonalDocumentsPort; exportsApi: DocumentExportsPort; scope: DocumentScope | null; revalidate: () => Promise<DocumentScope | null>; onAccessFailure?: (error: unknown) => void }>;
+export function ClientDocumentManager({ api, exportsApi, scope, revalidate, onAccessFailure }: ClientDocumentManagerProps) {
   const store = useMemo(() => createDocumentManagerStore(api), [api]);
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const validate = useRef(revalidate);
@@ -138,7 +139,7 @@ export function ClientDocumentManager({ api, scope, revalidate }: ClientDocument
   const confirmDelete = state.deletePrompt ? store.deleteConfirmation() : null;
   const bound = { minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" } as const;
   return <ConfigProvider theme={adminTheme}><main className="client-workspace-main" style={bound}>
-    <PageHeading eyebrow="个人文档" title="我的文档" description="纯文本编辑与不可变保存历史。手动编辑无需配置模型或密钥，不调用 AI。Word、PDF、分段再生成与历史恢复将在后续提供。" actions={<Button disabled={state.busy} onClick={() => void store.revalidate(revalidate)}>重新验证访问</Button>} />
+    <PageHeading eyebrow="个人文档" title="我的文档" description="纯文本编辑与不可变保存历史。手动编辑无需配置模型或密钥，不调用 AI。支持已保存文档的 Word、PDF 导出；分段再生成与历史恢复将在后续提供。" actions={<Button disabled={state.busy} onClick={() => void store.revalidate(revalidate)}>重新验证访问</Button>} />
     {state.issue && <Alert role="alert" showIcon type="warning" title={state.issue} />}
     {state.notice && <Alert role="status" type="info" title={state.notice} />}
     {state.busy && <Spin aria-label="正在处理文档" />}
@@ -167,6 +168,10 @@ export function ClientDocumentManager({ api, scope, revalidate }: ClientDocument
         {state.historical && <div><h3>历史 v{state.historical.revision} · 只读</h3><Input.TextArea aria-label="历史正文（只读）" readOnly rows={10} value={state.historical.body} /></div>}
       </section>}
     </>}
+    <ClientDocumentExportPanel api={exportsApi} scope={state.busy ? null : state.scope}
+      document={state.busy || !state.detail ? null : { id: state.detail.id, revision: state.detail.revision, name: state.detail.name }}
+      hasUnsavedChanges={!!state.detail && (state.name !== state.detail.name || state.body !== state.detail.body)}
+      onAccessFailure={error => { store.conceal(); onAccessFailure?.(error); }} />
     {confirmDelete && <Modal title="删除此文档？" open okText="确认删除" cancelText="取消" destroyOnHidden focusTriggerAfterClose={false}
       onCancel={() => setFocusRequest({ ticket: store.dismissDelete() })}
       onOk={() => { store.dismissDelete(); if (confirmDelete) void confirmDelete(); }}>

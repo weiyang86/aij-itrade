@@ -7,15 +7,17 @@ const webFiles = ["apps/web/**/*.{js,jsx,mjs,ts,tsx,mts,cts}"];
 const scriptDeclarationFile = "apps/web/app/components/client-personal-script-state.d.mts";
 const scriptDeclarationParser = nextVitals.find(config => config.name === "next/typescript");
 if (!scriptDeclarationParser) throw new Error("Matching Next TypeScript parser configuration is required");
-// Next 16.4 supplies its own TypeScript parser/plugin pair for Web TS files.
+// Next supplies its matching TypeScript parser/plugin pair for all Web TS extensions.
 // Keep the repository's recommended rules; avoid registering two plugin objects.
 const scopedTypeScript = tseslint.configs.recommended.map((config) => config.name === "typescript-eslint/base" ? {
   ...config,
-  ignores: ["apps/web/**/*.ts", "apps/web/**/*.tsx", scriptDeclarationFile]
+  ignores: ["apps/web/**/*.ts", "apps/web/**/*.tsx", "apps/web/**/*.mts", "apps/web/**/*.cts", scriptDeclarationFile]
 } : config);
 const scopedNextVitals = nextVitals.map((config) => config.ignores ? config : {
   ...config,
-  files: config.files ? config.files.map((pattern) => `apps/web/${pattern}`) : webFiles
+  files: config.name === "next/typescript"
+    ? ["apps/web/**/*.ts", "apps/web/**/*.tsx", "apps/web/**/*.mts", "apps/web/**/*.cts"]
+    : config.files ? config.files.map((pattern) => `apps/web/${pattern}`) : webFiles
 });
 
 export default tseslint.config(
@@ -27,7 +29,7 @@ export default tseslint.config(
   { files: ["apps/api/**/*.ts", "scripts/**/*.{mjs,cjs,cts}"], languageOptions: { globals: globals.node } },
   { files: ["scripts/**/*.cjs"], languageOptions: { sourceType: "commonjs" }, rules: { "@typescript-eslint/no-require-imports": "off" } },
   {
-    files: ["**/*.ts", "**/*.tsx", "**/*.cts"],
+    files: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
     rules: { "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }] }
   },
   { files: webFiles, languageOptions: { globals: { ...globals.browser, ...globals.node } }, settings: { next: { rootDir: "apps/web" } } }

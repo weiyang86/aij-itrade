@@ -85,6 +85,6 @@ export function ClientDocumentLibrary() {
       {loading && <Spin aria-label="正在验证文档访问" />}{issue && <Alert role="alert" type="warning" title={issue} />}
       {!scope && !loading && <Button onClick={() => { const id = access.getSelected() || spaces[0]?.workspace.id; if (id) void selectSpace(id); }}>重新读取空间与文档权限</Button>}
     </div>
-    <ClientDocumentManager api={api} scope={scope} revalidate={revalidate} />
+    <ClientDocumentManager api={api} exportsApi={access.exportsApi} scope={scope} revalidate={revalidate} onAccessFailure={handleAccessFailure} />
   </div></ConfigProvider>;
 }
