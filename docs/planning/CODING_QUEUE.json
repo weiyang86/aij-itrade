@@ -13928,7 +13928,7 @@
     {
       "formalTaskId": "AF-217",
       "title": "提供个人工作流发布与手动执行页面",
-      "status": "READY_FOR_DISPATCH",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_f13743945dc6",
@@ -13937,7 +13937,64 @@
       "spec": "docs/planning/auto-ai-program-20261105/AF-217.md",
       "model": "inherited-default",
       "plannedWorktreeName": "AIJ-W21-AF217",
-      "writer": "Orca candidate Writer after verified fresh worktree/bootstrap; root only after explicit STOP"
+      "writer": "root sole Writer after explicit candidate STOP; actual root formal gate passed",
+      "dispatchId": "ctx_60a0c733cd63",
+      "workerTerminal": "term_bf6aabaa-736d-47f0-9bed-27717222ceb7",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W21-AF217",
+      "workerRequestedBaseSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "launchState": "ready_actual_orca_receipt",
+      "workerReportedInitialHead": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "workerReportedInitialClean": true,
+      "workerBranch": "weiyang86/AIJ-W21-AF217",
+      "worktreeInstanceId": "45fb62ee-c79a-4418-a93b-cba421ca5325",
+      "identityReceipt": "msg_20f07535e989",
+      "workerRemote": "git@github.com:weiyang86/aij-foundation.git",
+      "bootstrapCommit": "2a8c159e26938fb13911a194e5ef463bae4c46b6",
+      "candidateCommit": "f948d5e81c61dc6be6d2cc66343e1b246b534782",
+      "candidateStopped": true,
+      "candidateReceipt": "msg_61be9308c255",
+      "rootVerifiedBootstrapBlobs": 1009,
+      "rootVerifiedCandidatePaths": 6,
+      "workerEngineeringHours": 0.5,
+      "hours": 4,
+      "workerHoursLimit": 1.5,
+      "requirements": [
+        "REQ-003",
+        "REQ-019",
+        "REQ-020",
+        "REQ-040"
+      ],
+      "codeDeps": [
+        "task_b701da0766e1",
+        "task_9569e837aa1c"
+      ],
+      "allowPaths": [
+        "apps/web/app/components/client-workflow-execution-panel.tsx",
+        "apps/web/app/components/client-workflow-execution-state.mjs",
+        "apps/web/app/components/client-workflow-execution-state.d.mts",
+        "scripts/verification/client-workflow-execution-state.test.mjs",
+        "docs/planning/auto-ai-program-20261105/W21/AF-217-ROOT_WIRING.md",
+        "docs/execution/AF-217-candidate.md"
+      ],
+      "scopeBaseVerifiedEqual": true,
+      "bootstrap": [],
+      "bootstrapManifest": {
+        "path": "docs/planning/auto-ai-program-20261105/W21/SOURCE_BOOTSTRAP.json",
+        "sha256": "b17b864c7587471a2ed98507429f0c019d4f0f9ef70502d54fd71939745a82b5",
+        "sourceCommit": "f0e12d76b0c2c5dccf4d1c56369019e979e52902"
+      },
+      "integrationDeps": [
+        "task_b701da0766e1",
+        "task_9569e837aa1c",
+        "task_f13743945dc6"
+      ],
+      "effort": "inherited-default",
+      "report": ".artifacts/verification/AF-217/run-mSeOTq/report.json",
+      "verificationStatus": "PASS",
+      "effectiveEngineeringHoursEstimated": 3.0,
+      "rootEngineeringHoursEstimated": 2.5,
+      "finalSourceFreeze": "docs/planning/auto-ai-program-20261105/W21/AF-217-ROOT_SOURCES.json",
+      "localCommitLocator": "containing exact-title commit of docs/execution/AF-217.md"
     },
     {
       "formalTaskId": "AF-218",
@@ -15460,7 +15517,7 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "AF218_PARENT_PRIVACY_VERIFIED_AF217_ROOT_PENDING",
+    "status": "W21_OWNER_CHECK_PENDING",
     "automaticNextWave": false,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,

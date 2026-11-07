@@ -1,3 +1,5 @@
+> W21批次出口 CODE_VERIFIED / OWNER_CHECK_PENDING：AF216治理、续验AF203真实Word/PDF保存、AF218历史恢复与父页面权限清理、AF217个人单Agent工作流发布/手动执行全部正式通过。AF217最终.artifacts/verification/AF-217/run-mSeOTq/report.json PASS2+12，152单元/原库与线性编辑回归、62保护、9真实场景10TAP/8原生及原七方法13TAP；修复原草稿页对当前64hex sessionGeneration的严格契约适配。AF203 bfbfa65、AF218最新4dc8def、AF21647b7581已本地提交/I完成；AF217按本记录所在原名提交后完成最后I217。总人工有效时间保守估计7.25h含root/修复<=8.75h，停止自动续批。AF191原生14、复杂编排、全40目标/厂商/负责人接收仍待验；远端dev仍94b0236，未push/部署，验收服务均已关闭。详见W21/OWNER_REVIEW.md。
+
 > AF218父页面清理补验 CODE_VERIFIED / OWNER_CHECK_PENDING：初次0e7f3b1子面板证据保留；现在恢复面板收到当前401/403或身份围栏拒绝后同步清原Agent父页详情。最终.artifacts/verification/AF-218/run-XYusqO/report.json完整2+12通过、89单元与8原生场景，原生断言包含父详情/正文/比较内容全部消失。本卡人工保守总估计2.5h含修复与再验<=3h，AF217既有未验候选保留且不混入此提交；I218在原名补验提交后重新完成。全40/AF191原生14/厂商/负责人仍待验，无push。
 
 > AF218 CODE_VERIFIED / OWNER_CHECK_PENDING：原Agent库新增历史比较、明确确认后以原PATCH创建禁用且未发布新版本；无变化零写入。正式报告见本卡执行记录，88单元/原页面回归、62目标保护、真实接口PG/实包SDK/原生页面通过；旧版本与真实排队Run引用不变、丢响应一PATCH+原范围读取+单独新鲜ACK、CAS/撤权/会话/依赖/hidden/390/卸载已验。Worker原29PASS/1缺迁移失败保留，root完整源30回归实际通过。AF217待集成，AF191原生14/完整40/厂商/负责人仍待验，无push/部署。

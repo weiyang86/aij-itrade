@@ -6830,7 +6830,7 @@
       "governanceCard": "AF-216",
       "governanceTaskId": "task_b701da0766e1",
       "governanceStatus": "CODE_VERIFIED",
-      "status": "AF218_PARENT_PRIVACY_VERIFIED_AF217_ROOT_PENDING",
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
       "sourceHead": "f0e12d76b0c2c5dccf4d1c56369019e979e52902",
       "originDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
       "contract": {
@@ -6869,7 +6869,7 @@
             "docs/planning/auto-ai-program-20261105/W21/AF-217-ROOT_WIRING.md",
             "docs/execution/AF-217-candidate.md"
           ],
-          "status": "READY_FOR_DISPATCH",
+          "status": "CODE_VERIFIED",
           "spec": "docs/planning/auto-ai-program-20261105/AF-217.md",
           "scopeBaseVerifiedEqual": true,
           "bootstrap": [],
@@ -6888,7 +6888,32 @@
           "plannedWorktreeName": "AIJ-W21-AF217",
           "model": "inherited-default",
           "effort": "inherited-default",
-          "writer": "Orca candidate Writer after verified fresh worktree/bootstrap; root only after explicit STOP"
+          "writer": "root sole Writer after explicit candidate STOP; actual root formal gate passed",
+          "dispatchId": "ctx_60a0c733cd63",
+          "workerTerminal": "term_bf6aabaa-736d-47f0-9bed-27717222ceb7",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W21-AF217",
+          "workerRequestedBaseSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "launchState": "ready_actual_orca_receipt",
+          "workerReportedInitialHead": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerReportedInitialClean": true,
+          "workerBranch": "weiyang86/AIJ-W21-AF217",
+          "worktreeInstanceId": "45fb62ee-c79a-4418-a93b-cba421ca5325",
+          "identityReceipt": "msg_20f07535e989",
+          "workerRemote": "git@github.com:weiyang86/aij-foundation.git",
+          "bootstrapCommit": "2a8c159e26938fb13911a194e5ef463bae4c46b6",
+          "candidateCommit": "f948d5e81c61dc6be6d2cc66343e1b246b534782",
+          "candidateStopped": true,
+          "candidateReceipt": "msg_61be9308c255",
+          "rootVerifiedBootstrapBlobs": 1009,
+          "rootVerifiedCandidatePaths": 6,
+          "workerEngineeringHours": 0.5,
+          "report": ".artifacts/verification/AF-217/run-mSeOTq/report.json",
+          "verificationStatus": "PASS",
+          "ownerAcceptance": "PENDING",
+          "effectiveEngineeringHoursEstimated": 3.0,
+          "rootEngineeringHoursEstimated": 2.5,
+          "finalSourceFreeze": "docs/planning/auto-ai-program-20261105/W21/AF-217-ROOT_SOURCES.json",
+          "localCommitLocator": "containing exact-title commit of docs/execution/AF-217.md"
         },
         {
           "id": "AF-218",
@@ -7018,7 +7043,10 @@
       },
       "ownerAcceptance": "PENDING",
       "automaticContinuation": false,
-      "governanceReport": ".artifacts/verification/AF-216/run-HeYcSI/report.json"
+      "governanceReport": ".artifacts/verification/AF-216/run-HeYcSI/report.json",
+      "exit": "OWNER_CHECK_PENDING",
+      "effectiveEngineeringHoursEstimated": 7.25,
+      "budgetStatus": "7.25 manual effectiveh including root/repairs <=8.75; oldAF203carry not erased or counted twice"
     }
   ],
   "ownerExecutionDirectives": [
@@ -7037,7 +7065,7 @@
     "wave": "W21",
     "governanceCard": "AF-216",
     "sourceHead": "f0e12d76b0c2c5dccf4d1c56369019e979e52902",
-    "status": "AF218_PARENT_PRIVACY_VERIFIED_AF217_ROOT_PENDING",
+    "status": "OWNER_CHECK_PENDING",
     "nativePending": [
       "AF-191"
     ],

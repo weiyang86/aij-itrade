@@ -34,7 +34,7 @@ function fixture({ readonly = false, initial = null } = {}) {
     if (fail) throw fail;
     if (path === "/client/auth/me") return { id: "member-a", email: "member@example.test", nickname: "Synthetic member" };
     if (path.startsWith("/client/workspaces?")) return { page: 1, pageSize: 100, total: 2, items: ["space-a","space-b"].map(id => ({ membershipId: `membership-${id}`, joinedAt: now, workspace: { id, code: id, name: id, status: "active" }, role: { id: "role-a", code: "OWNER", name: "Owner" } })) };
-    if (path === "/client/workspaces/context") return { workspaceId: options.workspaceId, workspaceCode: options.workspaceId, workspaceName: "Synthetic space", roleId: "role-a", roleCode: "OWNER", permissions: readonly ? [READ] : [READ,MANAGE] };
+    if (path === "/client/workspaces/context") return { workspaceId: options.workspaceId, workspaceCode: options.workspaceId, workspaceName: "Synthetic space", roleId: "role-a", roleCode: "OWNER", permissions: readonly ? [READ] : [READ,MANAGE], sessionGeneration: "a".repeat(64) };
     if (path === "/client/auth/logout") return { signedOut: true };
     if (path.startsWith("/client/ai/personal-agents?")) return { items: [clone(agent)], nextCursor: null };
     if (path.startsWith("/client/ai/personal-agents/agent-a/versions")) { const q = new URL(path, "http://fixture.test").searchParams, before = Number(q.get("beforeRevision") || 3), limit = Number(q.get("limit")); return { items: [2,1].filter(r => r < before).slice(0,limit).map(agentVersion), nextCursor: null }; }
@@ -194,4 +194,13 @@ test("storage0, lifecycle wiring, conditional modal, ordinary fields and accessi
   const html=renderToStaticMarkup(React.createElement(module.exports.ClientWorkflowGraphPreview,{graph:complexGraph(),bindings:workflow(complexGraph()).agentBindings,agents:[]}));
   for(const word of ["只读","开始","结束","Agent","条件","并行分支","汇合","有限循环","人工审批占位","private-condition","true","left","approval"]) assert.ok(html.includes(word),word);
   assert.match(html,/overflow:auto/); assert.match(html,/role="region"/); assert.doesNotMatch(html,/<script|<image|foreignObject|id="(?:agent|loop|condition)/);
+});
+
+
+test("original library accepts current64hex session generation and refuses missing/malformed/unknown context fields", async () => {
+  const f=fixture();await f.store.start("space-a");assert.equal(f.store.getSnapshot().context.sessionGeneration,"a".repeat(64));
+  for(const patch of [{sessionGeneration:undefined},{sessionGeneration:"a".repeat(63)},{sessionGeneration:"G".repeat(64)},{privateExtra:"secret"}]){
+    const g=fixture();g.intercept(path=>path==="/client/workspaces/context"?{workspaceId:"space-a",workspaceCode:"space-a",workspaceName:"Synthetic space",roleId:"role-a",roleCode:"OWNER",permissions:[READ,MANAGE],sessionGeneration:"a".repeat(64),...patch}:undefined);
+    await g.store.start("space-a");assert.equal(g.store.getSnapshot().context,null);assert.match(g.store.getSnapshot().issue.message,/响应/);g.store.dispose();
+  }f.store.dispose();
 });

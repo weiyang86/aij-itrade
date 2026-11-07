@@ -8,7 +8,7 @@ const root = '/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation';
 const requireWeb = createRequire(join(root, 'apps/web/package.json'));
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { resolve, promise }; };
 export async function prepareW21UiHost(task, artifact) {
-  assert.equal(task, 'AF-218');
+  assert.ok(['AF-218', 'AF-217'].includes(task));
   let base, handler, web, held, lost, closing;
   const traffic = [], server = createServer((incoming, outgoing) => {
     if (!incoming.url?.startsWith('/api/')) {
@@ -43,7 +43,11 @@ export async function prepareW21UiHost(task, artifact) {
     origin: `http://127.0.0.1:${server.address().port}`, traffic,
     attach(url) { base = url; },
     hold(path) { assert.equal(held, undefined); held = { path, entered: deferred(), release: deferred() }; return held; },
-    lose(method, path) { assert.equal(method, 'PATCH'); assert.match(path, /^\/api\/client\/ai\/personal-agents\/[A-Za-z0-9_-]+$/); assert.equal(lost, undefined); lost = { method, path }; },
+    lose(method, path) {
+      if (task === 'AF-218') { assert.equal(method, 'PATCH'); assert.match(path, /^\/api\/client\/ai\/personal-agents\/[A-Za-z0-9_-]+$/); }
+      else { assert.equal(method, 'POST'); assert.match(path, /^\/api\/client\/workflow-executions\/(?:runs|publications(?:\/[A-Za-z0-9_-]+\/unpublish)?)$/); }
+      assert.equal(lost, undefined); lost = { method, path };
+    },
     async startWeb() {
       const keys = ['NODE_ENV', 'AIJ_NEXT_DIST_DIR', 'AIJ_TEST_API_URL'], before = Object.fromEntries(keys.map(k => [k, process.env[k]]));
       Object.assign(process.env, { NODE_ENV: 'production', AIJ_NEXT_DIST_DIR: '.next-' + task.toLowerCase().replace('-', ''), AIJ_TEST_API_URL: '/api' });

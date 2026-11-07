@@ -192,8 +192,8 @@ export function createWorkflowLibrary({ request, configured = () => true, onUnau
       if (!workspaceId) { publish({ phase: "ready" }); return; }
       if (!id(workspaceId) || !workspaces.some(w => w.workspace.id === workspaceId)) throw { status: 403 };
       const c = await t.request("/client/workspaces/context", { workspaceId }); if (!t.current()) return;
-      exact(c, ["workspaceId", "workspaceCode", "workspaceName", "roleId", "roleCode", "permissions"]);
-      check(c.workspaceId === workspaceId && text(c.workspaceCode, 128) && text(c.workspaceName) && id(c.roleId) && text(c.roleCode, 128));
+      exact(c, ["workspaceId", "workspaceCode", "workspaceName", "roleId", "roleCode", "permissions", "sessionGeneration"]);
+      check(c.workspaceId === workspaceId && text(c.workspaceCode, 128) && text(c.workspaceName) && id(c.roleId) && text(c.roleCode, 128) && typeof c.sessionGeneration === "string" && /^[a-f0-9]{64}$/.test(c.sessionGeneration));
       array(c.permissions, 500); check(new Set(c.permissions).size === c.permissions.length && c.permissions.every(p => typeof p === "string" && /^[a-z][A-Za-z0-9.:-]{0,127}$/.test(p)));
       publish({ workspaceId, context: { ...c, permissions: [...c.permissions] }, phase: "ready" });
       if (canRead()) { const v = await t.workflows.list(workspaceId, { limit: 20 }); if (t.current()) publish(parseWorkflowPage(v)); }

@@ -14,10 +14,12 @@ export const waitForWorkflowGate = async promise => {
 };
 export const workflowDeferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { resolve, promise }; };
 
-export async function createWorkflowRuntimeFixture(task) {
-  assert.ok(['AF-206', 'AF-207'].includes(task));
+export async function createWorkflowRuntimeFixture(task, options = {}) {
+  assert.ok(['AF-206', 'AF-207', 'AF-217'].includes(task));
+  assert.ok(Object.keys(options).every(k => k === 'testBrowserOrigin'));
+  if (options.testBrowserOrigin !== undefined) assert.equal(task, 'AF-217');
   assert.equal(process.env['AIJ_' + task.replace('-', '') + '_ROOT_ACCEPTANCE'], 'true');
-  const f = await createRemainingClientFixture(task, { workbenchTargetSafety: true, configuration: true, secrets: true, runtimeManagement: true, pluginManagement: true, realPluginLifecycle: true });
+  const f = await createRemainingClientFixture(task, { workbenchTargetSafety: true, configuration: true, secrets: true, runtimeManagement: true, pluginManagement: true, realPluginLifecycle: true, ...options });
   let server, peer, closePromise;
   const state = { calls: 0, credentials: 0, mode: 'success', providerGate: null, credentialGate: null };
   const db = operation => withDatabase('test', readDatabaseEnvironment('test', process.env, f.lease.id), operation, { acceptanceId: f.lease.id });

@@ -6,10 +6,11 @@ import type { ColumnsType } from "antd/es/table";
 import type { PersonalWorkflowSummary, PersonalWorkflowVersionSummary } from "@aij/sdk";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { adminTheme } from "./admin-api";
 import { clientApi } from "./client-api.mjs";
 import { createWorkflowLibrary, classifyLinearWorkflow } from "./client-workflow-library-state.mjs";
+import { ClientWorkflowExecutionPanel } from "./client-workflow-execution-panel";
 import { ClientWorkflowGraphPreview } from "./client-workflow-graph-preview";
 
 import { ClientWorkflowLinearEditor } from "./client-workflow-linear-editor";
@@ -24,8 +25,8 @@ export function ClientWorkflowLibrary() {
     const leave = () => { trigger.current = null; store.dispose(); };
     const resume = () => { trigger.current = null; if (document.visibilityState === "visible") void store.refresh(); else store.dispose(); };
     const restore = (e: PageTransitionEvent) => { if (e.persisted) resume(); };
-    window.addEventListener("pagehide", leave); window.addEventListener("pageshow", restore); window.addEventListener("focus", resume); document.addEventListener("visibilitychange", resume);
-    return () => { window.removeEventListener("pagehide", leave); window.removeEventListener("pageshow", restore); window.removeEventListener("focus", resume); document.removeEventListener("visibilitychange", resume); store.dispose(); };
+    window.addEventListener("blur", leave); window.addEventListener("pagehide", leave); window.addEventListener("pageshow", restore); window.addEventListener("focus", resume); document.addEventListener("visibilitychange", resume);
+    return () => { window.removeEventListener("blur", leave); window.removeEventListener("pagehide", leave); window.removeEventListener("pageshow", restore); window.removeEventListener("focus", resume); document.removeEventListener("visibilitychange", resume); store.dispose(); };
   }, [store]);
   const canRead = Boolean(state.context?.permissions.includes("workspace.ai.assets.read"));
   const canManage = canRead && Boolean(state.context?.permissions.includes("workspace.ai.assets.manage"));
@@ -44,6 +45,10 @@ export function ClientWorkflowLibrary() {
     { title: "保存时间", dataIndex: "createdAt", render: v => new Date(v).toLocaleString("zh-CN") },
     { title: "操作", key: "view", render: (_,v) => <Button type="link" disabled={state.busy} onClick={() => void store.previewVersion(v.revision)}>查看此版本</Button> }
   ];
+  const executionScope = useMemo(() => state.phase === "ready" && !state.busy && !state.blocked && !state.editor && !state.confirmation && !state.replay && !state.historical && canRead && state.principal && state.context && state.detail && state.workspaceId === state.context.workspaceId
+    ? { memberId: state.principal.id, workspaceId: state.workspaceId, workflowId: state.detail.id, revision: state.detail.revision, graphDigest: state.detail.graphDigest } : null,
+    [state.phase, state.busy, state.blocked, state.editor, state.confirmation, state.replay, state.historical, state.principal, state.context, state.detail, state.workspaceId, canRead]);
+  const onWorkflowChanged = useCallback(() => { const current = store.getSnapshot(); if (current.detail) void store.openDetail(current.detail.id); }, [store]);
   const reload = state.detail && <Button disabled={state.busy} onClick={() => void store.openDetail(state.detail!.id)}>重新读取当前草稿</Button>;
   return <ConfigProvider theme={adminTheme}><div className="client-workspace-frame" style={bounded}>
     <header className="client-workspace-topbar" style={{ flexWrap: "wrap" }}><Link href="/client" className="auth-brand">AIJ<span>FOUNDATION</span></Link><div className="client-topbar-identity" style={bounded}><span>{state.principal?.nickname || "客户账号"}</span><Button onClick={() => void store.signOut()}>退出登录</Button></div></header>
@@ -84,6 +89,7 @@ export function ClientWorkflowLibrary() {
         {state.versions.length > 0 && <section style={bounded} aria-label="不可变历史版本列表"><h3>不可变历史 · 只读</h3><Table<PersonalWorkflowVersionSummary> rowKey="id" columns={historyColumns} dataSource={state.versions} pagination={false} scroll={{ x: 440 }} /><Button disabled={state.busy || !state.versionCursor} onClick={() => void store.loadVersions(true)}>更早工作流版本</Button></section>}
         {state.historical && <section style={{ ...bounded, marginTop: 32 }} aria-label="历史图只读预览"><h3>历史 v{state.historical.revision} · {state.historical.name}</h3><p>这是保存时的只读版本。与上方当前 v{state.detail?.revision} 分开展示；不会恢复或提升此版本。</p><ClientWorkflowGraphPreview key={state.historical.id} graph={state.historical.graph} bindings={state.historical.agentBindings} agents={state.agents} /></section>}
       </section>}
+      <ClientWorkflowExecutionPanel request={clientApi} scope={executionScope} onWorkflowChanged={onWorkflowChanged} onScopeRejected={store.dispose} />
       <Typography.Paragraph type="secondary">切换空间、账号、重新验证、切回页面或离开时清除编辑、对话框、详情与历史。私有数据不写入浏览器存储。已发送请求的最终结果由服务端决定，未知结果请主动重新读取核对。</Typography.Paragraph>
     </main>
     {state.confirmation && <Modal title={state.confirmation.kind === "delete" ? "确认删除工作流草稿" : "确认保存工作流草稿"} open keyboard cancelText="返回检查" okText={state.confirmation.kind === "delete" ? "确认删除" : "确认保存"} okButtonProps={{ danger: state.confirmation.kind === "delete" }} onCancel={cancel} onOk={() => { trigger.current = null; void store.confirmMutation(state.confirmation?.token); }} destroyOnHidden>

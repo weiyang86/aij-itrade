@@ -23,7 +23,7 @@ function fixture({ readonly=false, graph=buildLinearWorkflow(["question"],[step(
     calls.push({path,...o});if(intercept){const v=await intercept(path,o);if(v!==undefined)return v;}
     if(path==="/client/auth/me")return {id:"member-a",email:null,nickname:"Synthetic"};
     if(path.startsWith("/client/workspaces?"))return {page:1,pageSize:100,total:2,items:["space-a","space-b"].map(id=>({membershipId:`m-${id}`,joinedAt:now,workspace:{id,code:id,name:id,status:"active"},role:{id:"role-a",code:"OWNER",name:"Owner"}}))};
-    if(path==="/client/workspaces/context")return {workspaceId:o.workspaceId,workspaceCode:o.workspaceId,workspaceName:o.workspaceId,roleId:"role-a",roleCode:"OWNER",permissions:["workspace.ai.assets.read",...(readonly?[]:["workspace.ai.assets.manage"])]};
+    if(path==="/client/workspaces/context")return {workspaceId:o.workspaceId,workspaceCode:o.workspaceId,workspaceName:o.workspaceId,roleId:"role-a",roleCode:"OWNER",permissions:["workspace.ai.assets.read",...(readonly?[]:["workspace.ai.assets.manage"])],sessionGeneration:"a".repeat(64)};
     if(path==="/client/auth/logout")return {signedOut:true};
     if(path.startsWith(agentsBase+"?"))return {items:clone(agents),nextCursor:null};
     if(path.startsWith(agentsBase+"/")) {

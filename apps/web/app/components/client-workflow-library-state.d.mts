@@ -4,7 +4,7 @@ export type AgentVersionOption = { id: string; agentId: string; code: string; na
 export type WorkflowState = {
   phase: "loading" | "ready"; busy: boolean; principal: { id: string; email: string | null; nickname: string } | null;
   workspaces: { workspace: { id: string; name: string }; role: { name: string } }[];
-  workspaceId: string; context: { workspaceId: string; workspaceName: string; permissions: string[] } | null;
+  workspaceId: string; context: { workspaceId: string; workspaceName: string; permissions: string[]; sessionGeneration: string } | null;
   items: PersonalWorkflowSummary[]; nextCursor: string | null; detail: PersonalWorkflow | null;
   versions: PersonalWorkflowVersionSummary[]; versionCursor: number | null; historical: PersonalWorkflowVersion | null;
   editor: "create" | "rename" | "linear" | null; editorBaseline: PersonalWorkflow | null; editorToken: number; draft: { code: string; name: string; inputKeys: string; steps: WorkflowStep[] };
