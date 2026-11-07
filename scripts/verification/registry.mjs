@@ -6547,3 +6547,13 @@ taskRegistry['AF-207'] = {
   { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-207.md', 'docs/development/PERSONAL_WORKFLOW_EXECUTION.md'], verification: ['Current card only; pendingAF191/203 and userplaybook retained, no main/push/remotePR/deploy'], effects: artifactOnly }
  ]
 };
+
+taskRegistry['AF-208'] = {
+ title: '登记私有脚本Skill执行并行批次',
+ prerequisites: [{ id: 'real-dependencies-frozen-script-contract-and-source', command: [process.execPath, 'scripts/verification/script-execution-wave-governance.mjs'], files: ['scripts/verification/script-execution-wave-governance.mjs', 'docs/planning/auto-ai-program-20261105/W19/SOURCE_BOOTSTRAP.json', 'docs/planning/auto-ai-program-20261105/W19/CONTRACT.md'], verification: ['910 exact immutable source blobs from verified4cfb954, actual completed I154/I159/I175/I201/I207 and PASS/exact commits,7actual task IDs, disjoint new-path Sol/Astra/Sol candidates and real I209->I210->I211 ordering,4cards11.5h inclroot. Preserve inherited AF191/203 native failures and all40 target states; executable Skill is not prompt-only or Agent binding/market/UI acceptance'], effects: artifactOnly }],
+ steps: [
+  { ...taskRegistry['AF-160'].steps.find(s => s.id === 'program-governance'), files: ['docs/planning/auto-ai-program-20261105/program.json', 'docs/planning/CODING_QUEUE.json', 'docs/planning/auto-ai-program-20261105/WAVE-19.md'], verification: ['Frozen40/eight phases/history/source anchors and actual finite new task dependencies; previous W18 owner/native/vendor acceptance not promoted'] },
+  { id: 'repository-lint', kind: 'check', timeoutMs: 300000, command: ['pnpm', 'run', 'lint'], files: ['scripts/verification/script-execution-wave-governance.mjs', 'scripts/verification/registry.mjs'], verification: ['Full repository lint; no configuration or suppression change'], effects: artifactOnly },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-208.md'], verification: ['Only governance contract/spec/source/queue registration, preserve inherited pending changes; no push/remotePR/deploy'], effects: artifactOnly }
+ ]
+};

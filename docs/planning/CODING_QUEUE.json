@@ -13489,6 +13489,63 @@
       "readOnlyReviewRepairDispatchId": "ctx_28c355de2be5",
       "readOnlyReviewRepairReceipt": "msg_a546b644ad96",
       "localCommitLocator": "containing commit of docs/execution/AF-207.md"
+    },
+    {
+      "formalTaskId": "AF-208",
+      "title": "登记私有脚本Skill执行并行批次",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "integrationTaskId": "task_7f9a17a4355c",
+      "hoursLimit": 0.75,
+      "writer": "root",
+      "report": ".artifacts/verification/AF-208/run-GDNFwl/report.json",
+      "verificationKind": "BOUNDED_GOVERNANCE_ONLY",
+      "effectiveEngineeringHoursEstimated": 0.75,
+      "executionRecord": "docs/execution/AF-208.md",
+      "localCommitLocator": "containing commit of docs/execution/AF-208.md"
+    },
+    {
+      "formalTaskId": "AF-209",
+      "title": "实现个人Python Skill不可变脚本版本",
+      "status": "PENDING_GOVERNANCE",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_3704f0a8142a",
+      "integrationTaskId": "task_6637e360acfe",
+      "hoursLimit": 3.25,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-209.md",
+      "model": "gpt-6.1-sol",
+      "effort": "high",
+      "plannedWorktreeName": "AIJ-W19-AF209"
+    },
+    {
+      "formalTaskId": "AF-210",
+      "title": "接入私有Skill的受控异步脚本执行",
+      "status": "PENDING_GOVERNANCE",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_e5c8d3cc5a4a",
+      "integrationTaskId": "task_c6fec6e42973",
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-210.md",
+      "model": "gpt-6-astra",
+      "effort": "high",
+      "plannedWorktreeName": "AIJ-W19-AF210"
+    },
+    {
+      "formalTaskId": "AF-211",
+      "title": "提供私有脚本执行API与公共SDK",
+      "status": "PENDING_GOVERNANCE",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_a96cbd8e542d",
+      "integrationTaskId": "task_ac8e218b1859",
+      "hoursLimit": 3.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-211.md",
+      "model": "gpt-6.1-sol",
+      "effort": "high",
+      "plannedWorktreeName": "AIJ-W19-AF211"
     }
   ],
   "nextCardCandidate": null,
@@ -14929,12 +14986,12 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W18_CODE_VERIFIED_OWNER_CHECK_PENDING",
+    "status": "W19_REGISTERED_W18_OWNER_PENDING_NATIVE_PENDING",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,
     "runtimeReceipt": ".artifacts/auto-ai-program-20261105/runtime.json",
     "review": "docs/planning/auto-ai-program-20261105/W18/OWNER_REVIEW.md",
-    "currentWave": "W18"
+    "currentWave": "W19"
   }
 }

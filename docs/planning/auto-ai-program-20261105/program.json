@@ -6093,6 +6093,189 @@
       ],
       "ownerReview": "docs/planning/auto-ai-program-20261105/W18/OWNER_REVIEW.md",
       "effectiveEngineeringHoursEstimated": 5.78
+    },
+    {
+      "id": "W19",
+      "budgetHours": 12,
+      "estimatedHours": 11.5,
+      "governanceHours": 0.75,
+      "governanceCard": "AF-208",
+      "governanceTaskId": "task_7f9a17a4355c",
+      "status": "REGISTERED_AWAITING_DISPATCH",
+      "sourceHead": "4cfb95436d894f9145662ecbd79c2ea1075c417c",
+      "originDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "purpose": "Private single Python Skill source/version->originalJob/existing boundedLinuxSandbox->unifiedJSONFileAsset->API/publicSDK; no Agent executable binding/market/UI/fulltarget claim.",
+      "workerLimits": {
+        "productCodeWorkers": 3,
+        "maxActiveWorkersIncludingRoot": 4,
+        "dbWriters": 1,
+        "heavyBuilds": 1,
+        "linuxExecutors": 1,
+        "nativeGui": 1
+      },
+      "cards": [
+        {
+          "id": "AF-209",
+          "title": "实现个人Python Skill不可变脚本版本",
+          "model": "gpt-6.1-sol",
+          "effort": "high",
+          "hours": 3.25,
+          "workerHoursLimit": 2,
+          "requirements": [
+            "REQ-016",
+            "REQ-040"
+          ],
+          "allowPaths": [
+            "apps/api/src/plugins/aij-ai/ai-personal-script-skill.dto.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-script-skill.service.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-script-skill-contract.ts",
+            "scripts/verification/personal-script-skill-assets.test.mjs",
+            "docs/planning/auto-ai-program-20261105/W19/AF-209-ROOT_WIRING.md",
+            "docs/execution/AF-209-candidate.md"
+          ],
+          "detail": "Implement real CONTRACT AF209 immutable executable extension owner and strict source/input/policy parser; compose original Skill owner through fixed access port, actual new version append in same TX with extension and audit. Never attach code to existing version or copy original owner. Exact current revision/ref/source/digest/session/read-vs-execute fences; absent DI fails503. Root adapter/schema/migration/Agent prompt refusal requests in ROOT_WIRING. Meaningful source-level branch tests with explicit collaborators, not PG/live claims.",
+          "status": "PENDING_GOVERNANCE",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-209.md",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W19/SOURCE_BOOTSTRAP.json",
+            "sha256": "df4fb08a26cde63273f7689c74d030b202fd06aa5fdfae15dff5feadaee0c6ef",
+            "sourceCommit": "4cfb95436d894f9145662ecbd79c2ea1075c417c"
+          },
+          "candidateTaskId": "task_3704f0a8142a",
+          "integrationTaskId": "task_6637e360acfe",
+          "codeDeps": [
+            "task_7f9a17a4355c",
+            "task_623c04531bae",
+            "task_8225f38866ac"
+          ],
+          "integrationDeps": [
+            "task_7f9a17a4355c",
+            "task_3704f0a8142a",
+            "task_623c04531bae",
+            "task_8225f38866ac"
+          ],
+          "plannedWorktreeName": "AIJ-W19-AF209",
+          "noGuiDependency": true
+        },
+        {
+          "id": "AF-210",
+          "title": "接入私有Skill的受控异步脚本执行",
+          "model": "gpt-6-astra",
+          "effort": "high",
+          "hours": 4,
+          "workerHoursLimit": 2.5,
+          "requirements": [
+            "REQ-008",
+            "REQ-016",
+            "REQ-039",
+            "REQ-040"
+          ],
+          "allowPaths": [
+            "apps/api/src/plugins/aij-ai/ai-personal-script-runs.service.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-script-execution.service.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-script-run-profile.ts",
+            "scripts/verification/personal-script-runtime.test.mjs",
+            "docs/planning/auto-ai-program-20261105/W19/AF-210-ROOT_WIRING.md",
+            "docs/execution/AF-210-candidate.md"
+          ],
+          "detail": "Implement CONTRACT AF210 original Job/registry + original PythonSandboxRunner + original generated FileAsset composition via fixed structural ports, actual admission/runtime/read/recovery/content/capability services and profile, rawSQL new script input/source/result relation only. No AI Run/Trace/cost/new scheduler, no host Python or fake success. Atomic oneJob/idempotency/audit; original startup session vs current query session, strict output, durable attemptedAt before container, clock_timestamp nonce/lease before and after IO, unknown/cleanupUnconfirmed never rerun, committed asset readback safe. No DB locks across Docker/storage IO; request precise root File JSON adapter/schema/config/module hooks. Do not import unfinishedA; test real implemented branch helpers with explicitly synthetic collaborators, no Docker/PG claim.",
+          "status": "PENDING_GOVERNANCE",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-210.md",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W19/SOURCE_BOOTSTRAP.json",
+            "sha256": "df4fb08a26cde63273f7689c74d030b202fd06aa5fdfae15dff5feadaee0c6ef",
+            "sourceCommit": "4cfb95436d894f9145662ecbd79c2ea1075c417c"
+          },
+          "candidateTaskId": "task_e5c8d3cc5a4a",
+          "integrationTaskId": "task_c6fec6e42973",
+          "codeDeps": [
+            "task_7f9a17a4355c",
+            "task_9435b82f4964",
+            "task_b03e7c53800b"
+          ],
+          "integrationDeps": [
+            "task_7f9a17a4355c",
+            "task_e5c8d3cc5a4a",
+            "task_9435b82f4964",
+            "task_b03e7c53800b",
+            "task_6637e360acfe"
+          ],
+          "plannedWorktreeName": "AIJ-W19-AF210",
+          "noGuiDependency": true
+        },
+        {
+          "id": "AF-211",
+          "title": "提供私有脚本执行API与公共SDK",
+          "model": "gpt-6.1-sol",
+          "effort": "high",
+          "hours": 3.5,
+          "workerHoursLimit": 2,
+          "requirements": [
+            "REQ-003",
+            "REQ-008",
+            "REQ-016",
+            "REQ-039",
+            "REQ-040"
+          ],
+          "allowPaths": [
+            "apps/api/src/plugins/aij-ai/ai-personal-script-execution.controller.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-script-execution.dto.ts",
+            "packages/sdk/src/personal-script-execution.ts",
+            "scripts/verification/personal-script-api-sdk.test.mjs",
+            "docs/planning/auto-ai-program-20261105/W19/AF-211-ROOT_WIRING.md",
+            "docs/execution/AF-211-candidate.md"
+          ],
+          "detail": "Implement CONTRACT AF211 real isolated prefix controller/DTO/private strict JSON/UTF8/parser hook/media/Origin/current Guard session and exact fixed ports + public SDK seven methods. Binary through original ClientApi responseKind max65536 onefetch, exact provenance headers/size/name/mime/checksum and clear bytes on failure/abort. Strict ScriptRef/source/ScriptRun/capability parsing, request scope from originalGuard only, no autoPOSTretry/storage/log/URLcode. Do not import unintegratedA/B or edit shared bootstrap/module/index. Unit actual parser streams/controller/ESM-CJS/strictTS branch tests and exact root wiring; no claim realHTTP/installedSDK/Linux until root.",
+          "status": "PENDING_GOVERNANCE",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-211.md",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W19/SOURCE_BOOTSTRAP.json",
+            "sha256": "df4fb08a26cde63273f7689c74d030b202fd06aa5fdfae15dff5feadaee0c6ef",
+            "sourceCommit": "4cfb95436d894f9145662ecbd79c2ea1075c417c"
+          },
+          "candidateTaskId": "task_a96cbd8e542d",
+          "integrationTaskId": "task_ac8e218b1859",
+          "codeDeps": [
+            "task_7f9a17a4355c",
+            "task_9569e837aa1c"
+          ],
+          "integrationDeps": [
+            "task_7f9a17a4355c",
+            "task_a96cbd8e542d",
+            "task_9569e837aa1c",
+            "task_c6fec6e42973"
+          ],
+          "plannedWorktreeName": "AIJ-W19-AF211",
+          "noGuiDependency": true
+        }
+      ],
+      "parallelToPendingWave": {
+        "wave": "W17",
+        "cards": [
+          "AF-203"
+        ],
+        "reason": "Unchanged native environment pending; AF191/203 not CODE dependencies; inherited source preserved and future native tests require actual new source refreeze."
+      },
+      "followUps": [
+        "authorized-file-inputs-and-multi-file-packages",
+        "explicit-Agent-executable-binding-and-tool-ceilings-approvals",
+        "public-paid-review-market",
+        "script-upload-native-UI",
+        "multi-step-conditional-parallel-loop-agent-orchestration",
+        "all-remaining-full40-targets"
+      ],
+      "contract": {
+        "path": "docs/planning/auto-ai-program-20261105/W19/CONTRACT.md",
+        "sha256": "6081e956e0a2714d9b0c3732e529ccbe8fdfa11f0ccdccdb74afbf4286d97dd3"
+      },
+      "governanceStatus": "CODE_VERIFIED",
+      "governanceReport": ".artifacts/verification/AF-208/run-GDNFwl/report.json"
     }
   ],
   "ownerExecutionDirectives": [
@@ -6108,14 +6291,14 @@
     }
   ],
   "currentExecutionFocus": {
-    "wave": "W18",
-    "governanceCard": "AF-204",
+    "wave": "W19",
+    "governanceCard": "AF-208",
     "nativePending": [
       "AF-191",
       "AF-203"
     ],
     "credentialPolicy": "BLANK_DEFERRED_NOT_PASSED",
-    "sourceHead": "2ee9172a30be7694dc2cb097a43fbce1f0a14e65"
+    "sourceHead": "4cfb95436d894f9145662ecbd79c2ea1075c417c"
   },
   "requirementCoverageCorrections": [
     {
