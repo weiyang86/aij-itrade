@@ -14006,12 +14006,20 @@
         "task_583f9c45edcd"
       ],
       "effort": "inherited-default",
-      "report": ".artifacts/verification/AF-218/run-WiATpW/report.json",
+      "report": ".artifacts/verification/AF-218/run-XYusqO/report.json",
       "verificationStatus": "PASS",
-      "effectiveEngineeringHoursEstimated": 2.0,
-      "rootEngineeringHoursEstimated": 1.6654,
+      "effectiveEngineeringHoursEstimated": 2.5,
+      "rootEngineeringHoursEstimated": 2.1654,
       "finalSourceFreeze": "docs/planning/auto-ai-program-20261105/W21/AF-218-ROOT_SOURCES.json",
-      "localCommitLocator": "containing exact-title commit of docs/execution/AF-218.md"
+      "localCommitLocator": "latest exact-title commit touching docs/execution/AF-218.md",
+      "verificationHistory": [
+        {
+          "report": ".artifacts/verification/AF-218/run-WiATpW/report.json",
+          "commit": "0e7f3b1c2131bb52370123edc836d1ce9e7e6350",
+          "scope": "Initial child-panel privacy verification; later whole-parent rejection selfcheck requires bounded follow-up"
+        }
+      ],
+      "parentPrivacyFollowup": "Whole original parent detail cleared synchronously on current401403; full reverify passed"
     }
   ],
   "nextCardCandidate": null,
@@ -15452,7 +15460,7 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "AF-218_CODE_VERIFIED_REMAINING_ROOT_INTEGRATION_PENDING",
+    "status": "AF218_PARENT_PRIVACY_VERIFIED_AF217_ROOT_PENDING",
     "automaticNextWave": false,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,

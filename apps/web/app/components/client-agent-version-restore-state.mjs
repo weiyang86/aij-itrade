@@ -63,7 +63,7 @@ export function agentRestoreIssue(error, attempted = false) {
     (attempted ? " 前次恢复结果未确认，恢复锁仍保留；先读取当前配置与发布状态，再单独确认已核对，禁止自动重试。" : "") };
 }
 
-export function createAgentVersionRestore({ request, agentsClientFactory, publicationsClientFactory, onAgentChanged = () => {}, timeoutMs = 8000, isActive = () => true }) {
+export function createAgentVersionRestore({ request, agentsClientFactory, publicationsClientFactory, onAgentChanged = () => {}, onScopeRejected = () => {}, timeoutMs = 8000, isActive = () => true }) {
   let state = blank(), scope = null, epoch = 0, controller = new AbortController(), identity = null, lock = null;
   const listeners = new Set();
   const publish = patch => { state = { ...state, ...patch, locked: Boolean(lock) }; listeners.forEach(fn => fn()); };
@@ -115,7 +115,7 @@ export function createAgentVersionRestore({ request, agentsClientFactory, public
     if (!scope || !isActive() || state.busy) return;
     const t = ticket(); publish({ busy: true, issue: null, notice: "" });
     try { await fn(t); }
-    catch (error) { if (t.current()) clear(agentRestoreIssue(error, Boolean(lock))); }
+    catch (error) { if (t.current()) { clear(agentRestoreIssue(error, Boolean(lock))); if ([401, 403].includes(error?.status)) onScopeRejected(); } }
     finally { if (t.current()) publish({ busy: false }); }
   }
   async function loadHistory(next = false) {
@@ -213,7 +213,7 @@ export function createAgentVersionRestore({ request, agentsClientFactory, public
     });
   }
   return { getSnapshot: () => state, subscribe: fn => { listeners.add(fn); return () => listeners.delete(fn); }, setScope, loadHistory, selectVersion,
-    setCallbacks: next => { if (request !== next.request) clear(); request = next.request; onAgentChanged = next.onAgentChanged; },
+    setCallbacks: next => { if (request !== next.request) clear(); request = next.request; onAgentChanged = next.onAgentChanged; onScopeRejected = next.onScopeRejected ?? (() => {}); },
     requestConfirmation, confirmRestore, cancelConfirmation: () => publish({ confirmation: false }), canRestore, noChange,
     readRecovery, acknowledgeRecovery, suspend: () => clear(), dispose: () => { scope = null; clear(); } };
 }

@@ -49,7 +49,7 @@ function fixture(t, options = {}) {
     return structuredClone(controls.head);
   };
   const store = createAgentVersionRestore({ request, agentsClientFactory: createPersonalAgentsClient, publicationsClientFactory: createPersonalAgentPublicationsClient,
-    onAgentChanged: () => changed++, isActive: () => controls.active, timeoutMs: options.timeoutMs ?? 8000 });
+    onAgentChanged: () => changed++, onScopeRejected: options.onScopeRejected, isActive: () => controls.active, timeoutMs: options.timeoutMs ?? 8000 });
   const scope = { memberId: "member-a", workspaceId: "space-a", agentId, revision: controls.head.revision };
   store.setScope(scope); t.after(() => store.dispose());
   const select = async () => { await store.loadHistory(); await store.selectVersion("version-2"); assert.ok(store.getSnapshot().selected); };
@@ -62,6 +62,12 @@ function privateCleared(store) {
   assert.doesNotMatch(JSON.stringify(s), /Private synthetic|Older synthetic|skill-version-a/);
 }
 
+test("current permission rejection notifies the original parent after private clearance, without new PATCH", async t => {
+  let rejected = 0;
+  const f = fixture(t, { onScopeRejected: () => { rejected++; privateCleared(f.store); } });
+  await f.confirm(); f.controls.permissions = [];
+  await f.store.confirmRestore(); assert.equal(rejected, 1); assert.equal(f.patches().length, 0);
+});
 test("whitelist projects exact historical configuration, forces disabled and never copies identity or credential refs", () => {
   const v = version(2, { owner: "foreign", session: "credential", publication: { published: true }, credentialRef: "secret" });
   const payload = historicalAgentConfiguration(v);

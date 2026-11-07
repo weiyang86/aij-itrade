@@ -123,7 +123,7 @@ test('AF218 original restore store + installed SDK + real HTTP/PG + original nat
       await b.hideAndRestore('!document.querySelector("pre") && !document.querySelector("[role=dialog]") && !document.body.textContent.includes("AF218_PRIVATE_ORIGINAL")');
       await b.wait('新建 Agent'); await open(); await b.wait('前次恢复结果尚未确认'); await b.activate('读取前次恢复的当前状态'); await b.activate('已核对当前状态，解除恢复锁'); await b.wait('新建 Agent'); assert.equal(patches().length, beforeUnknown + 1); proof.native.push('actual-OS-hidden-clears-private-and-restored-original-lock-fresh-ACK');
       await open(); await select(); await grant('workspace.ai.assets.read', false);
-      try { await b.activate('验证并读取历史配置'); await b.wait('私有内容已清除'); assert.equal(await b.read(`!!document.querySelector(${JSON.stringify('section[aria-label="当前配置与历史配置比较"]')})`), false); }
+      try { await b.activate('验证并读取历史配置'); await b.action('wait', ['--fn', '!document.querySelector("#agent-detail-title") && !document.querySelector("pre") && !document.body.textContent.includes("AF218_PRIVATE_ORIGINAL")']); assert.equal(await b.read(`!!document.querySelector(${JSON.stringify('section[aria-label="当前配置与历史配置比较"]')})`), false); }
       finally { await grant('workspace.ai.assets.read', true); }
       proof.native.push('current-read-revocation-clears-private'); await b.action('goto', ['--url', host.origin + '/client/workspaces']); await b.wait('Workspace'); assert.equal(await b.read('document.body.textContent.includes("从历史配置创建新版本")'), false); proof.native.push('actual-unmount');
     });

@@ -121,7 +121,7 @@ export function ClientAgentLibrary() {
         {state.versions.length > 0 && <><h3>不可变历史 · 只读</h3><Table<PersonalAgentVersion> rowKey="id" columns={historyColumns} dataSource={state.versions} pagination={false} scroll={{ x: 440 }} /><Button disabled={state.busy || !state.versionCursor} onClick={() => void store.loadVersions(true)}>更早 Agent 版本</Button></>}
         {state.historical && <section aria-label="Agent 历史版本只读预览"><Tag>历史 v{state.historical.revision} · 只读</Tag><ConfigurationPreview value={state.historical} /><p>此预览不会恢复或覆盖当前配置。</p></section>}
       </section>}
-      <ClientAgentVersionRestorePanel request={clientApi} scope={restoreScope} onAgentChanged={store.refresh} />
+      <ClientAgentVersionRestorePanel request={clientApi} scope={restoreScope} onAgentChanged={store.refresh} onScopeRejected={store.dispose} />
       <Typography.Paragraph type="secondary">切换空间、重新验证、切回页面或离开会清除未保存的编辑。私有配置仅在当前页面内存中展示。</Typography.Paragraph>
     </main>
     {state.confirmation && <Modal title={state.confirmation === "delete" ? "确认删除私有 Agent" : state.confirmation === "create" ? "确认创建私有 Agent" : "确认保存 Agent 配置"} open={Boolean(state.confirmation)} okText={state.confirmation === "delete" ? "确认删除" : "确认保存"} cancelText="返回检查" okButtonProps={{ danger: state.confirmation === "delete" }} onCancel={() => store.cancelConfirmation()} onOk={() => void store.confirmMutation()} destroyOnHidden>

@@ -9,7 +9,7 @@ import { adminTheme } from "./admin-api";
 import { agentRestoreDifferences, createAgentVersionRestore } from "./client-agent-version-restore-state.mjs";
 import type { AgentVersionRestoreScope } from "./client-agent-version-restore-state.mjs";
 
-export type ClientAgentVersionRestorePanelProps = { request: ClientApi; scope: AgentVersionRestoreScope | null; onAgentChanged: () => void };
+export type ClientAgentVersionRestorePanelProps = { request: ClientApi; scope: AgentVersionRestoreScope | null; onAgentChanged: () => void; onScopeRejected?: () => void };
 const boundedStyle = { minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" } as const;
 const labels: Record<string, string> = { name: "名称", instructions: "指令", enabled: "配置启用", modelCode: "模型编号", modelRevision: "模型固定版本", catalogVersion: "模型目录版本", inputFields: "输入字段", outputFormat: "输出格式", outputFields: "输出字段", skillBindings: "按顺序固定的 Skill" };
 function display(value: unknown) {
@@ -22,16 +22,16 @@ function ComparisonValue({ label, value }: { label: string; value: unknown }) {
 }
 
 /** Root must keep this single instance mounted, including while scope is null. */
-export function ClientAgentVersionRestorePanel({ request, scope, onAgentChanged }: ClientAgentVersionRestorePanelProps) {
+export function ClientAgentVersionRestorePanel({ request, scope, onAgentChanged, onScopeRejected }: ClientAgentVersionRestorePanelProps) {
   const trigger = useRef<React.ComponentRef<typeof Button>>(null);
   const pendingFocus = useRef<string | null>(null);
   const titleId = useId();
   const [store] = useState(() => createAgentVersionRestore({
     request, agentsClientFactory: createPersonalAgentsClient,
-    publicationsClientFactory: createPersonalAgentPublicationsClient, onAgentChanged,
+    publicationsClientFactory: createPersonalAgentPublicationsClient, onAgentChanged, onScopeRejected,
     isActive: () => !document.hidden && document.hasFocus()
   }));
-  useLayoutEffect(() => { store.setCallbacks({ request, onAgentChanged }); }, [store, request, onAgentChanged]);
+  useLayoutEffect(() => { store.setCallbacks({ request, onAgentChanged, onScopeRejected }); }, [store, request, onAgentChanged, onScopeRejected]);
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const memberId = scope?.memberId, workspaceId = scope?.workspaceId, agentId = scope?.agentId, revision = scope?.revision;
   useLayoutEffect(() => {

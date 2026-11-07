@@ -15,7 +15,7 @@ export type AgentVersionRestoreStore = {
   getSnapshot(): AgentRestoreState;
   subscribe(listener: VoidFunction): VoidFunction;
   setScope(scope: AgentVersionRestoreScope | null): void;
-  setCallbacks(callbacks: { request: ClientApi; onAgentChanged: VoidFunction }): void;
+  setCallbacks(callbacks: { request: ClientApi; onAgentChanged: VoidFunction; onScopeRejected?: VoidFunction }): void;
   loadHistory(next?: boolean): Promise<void>;
   selectVersion(versionId: string): Promise<void>;
   requestConfirmation(): Promise<void>;
@@ -30,5 +30,5 @@ export type AgentVersionRestoreStore = {
 };
 export declare function createAgentVersionRestore(options: {
   request: ClientApi; agentsClientFactory: typeof createPersonalAgentsClient; publicationsClientFactory: typeof createPersonalAgentPublicationsClient;
-  onAgentChanged?: VoidFunction; timeoutMs?: number; isActive?: () => boolean;
+  onAgentChanged?: VoidFunction; onScopeRejected?: VoidFunction; timeoutMs?: number; isActive?: () => boolean;
 }): AgentVersionRestoreStore;
