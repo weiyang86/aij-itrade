@@ -13323,6 +13323,65 @@
       "spec": "docs/planning/auto-ai-program-20261105/AF-203.md",
       "model": "gpt-6.1-terra",
       "effort": "high"
+    },
+    {
+      "formalTaskId": "AF-204",
+      "title": "登记个人工作流发布与执行并行批次",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "governanceTaskId": "task_ccfab276cb0a",
+      "hoursLimit": 0.75,
+      "spec": "docs/planning/auto-ai-program-20261105/WAVE-18.md",
+      "report": ".artifacts/verification/AF-204/run-vpzK6G/report.json",
+      "verificationKind": "BOUNDED_GOVERNANCE_ONLY",
+      "effectiveEngineeringHoursEstimated": 0.75,
+      "localCommitLocator": "containing commit of docs/execution/AF-204.md"
+    },
+    {
+      "formalTaskId": "AF-205",
+      "title": "实现个人工作流单Agent发布快照",
+      "status": "WAITING_VERIFIED_GOVERNANCE",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_dbd59caf1080",
+      "integrationTaskId": "task_9e62c6f0332c",
+      "hoursLimit": 3.25,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-205.md",
+      "model": "gpt-6.1-sol",
+      "effort": "high",
+      "plannedWorktreeName": "AIJ-W18-AF205",
+      "writer": "Not dispatched; root must register actual WT/Dispatch/startingSHA before bootstrap/code"
+    },
+    {
+      "formalTaskId": "AF-206",
+      "title": "复用统一运行账本执行个人工作流",
+      "status": "WAITING_VERIFIED_GOVERNANCE",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_68041431d7c5",
+      "integrationTaskId": "task_b7c6cd5017ec",
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-206.md",
+      "model": "gpt-6-astra",
+      "effort": "high",
+      "plannedWorktreeName": "AIJ-W18-AF206",
+      "writer": "Not dispatched; root must register actual WT/Dispatch/startingSHA before bootstrap/code"
+    },
+    {
+      "formalTaskId": "AF-207",
+      "title": "提供个人工作流执行API与公共SDK",
+      "status": "WAITING_VERIFIED_GOVERNANCE",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_9795c1250c4a",
+      "integrationTaskId": "task_9569e837aa1c",
+      "hoursLimit": 3.75,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-207.md",
+      "model": "gpt-6.1-sol",
+      "effort": "high",
+      "plannedWorktreeName": "AIJ-W18-AF207",
+      "writer": "Not dispatched; root must register actual WT/Dispatch/startingSHA before bootstrap/code"
     }
   ],
   "nextCardCandidate": null,
@@ -14763,12 +14822,12 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W17_REGISTERED_AFTER_VERIFIED_W16",
+    "status": "W18_REGISTERED_W17_NATIVE_PENDING",
     "automaticNextWave": true,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,
     "runtimeReceipt": ".artifacts/auto-ai-program-20261105/runtime.json",
     "review": "docs/planning/auto-ai-program-20261105/W16/OWNER_REVIEW.md",
-    "currentWave": "W17"
+    "currentWave": "W18"
   }
 }

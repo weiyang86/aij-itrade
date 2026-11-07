@@ -1,3 +1,5 @@
+> W18治理AF204已CODE_VERIFIED/run-vpzK6G：885个已验证源码blob、实际I161/I170/I189依赖及7个Task；单Agent工作流发布（Sol）、原运行账本执行（Astra）、API/SDK（Sol）三路，4卡11.75h含root。候选并行、I205→I206→I207串行集成；AF191/203原生待验与旧失败保留，覆盖映射仅追加勘误、完整40仍NOT_RUN。厂商DEFERRED/密钥空，无push/部署。
+
 > AF202已CODE_VERIFIED/owner待审：原renderer/FileAsset上的个人Word/PDF导出API与单一fetch公共SDK、不可变版本关系/独立权限、同事务当前session/tokenVersion检查。正式run-fZysq0 2+12通过，10真实PG/HTTP/Linux场景含两OS进程并发/撤权/审计回滚/断线显式恢复，仓库外实包与原回归/types/build/lint均过，新lease776bcc9b45591c61池socket内容0。网页面板/CORS浏览器/OS保存及原AF191/全40/厂商/owner仍待验；默认关闭、密钥空，无push部署。
 
 > AF201已CODE_VERIFIED/owner待审：原FileAsset/local storage/content上的私有生成附件、opaque ticket与真实profileID；正式run-mOkgad 2+9全通过，12FS/8真实PG场景/44原reader与Nest/61保护/types/build/lint，commit-rollback锁等待/取消清理保留/旧HTTP及零池socket内容已实读。只读FilesModule保持不依赖DB，新增装配复用唯一Prisma。尚无文档导出API/SDK/面板闭环；I201完成后接I202，原AF191/全40/厂商/owner待验，无push/部署。

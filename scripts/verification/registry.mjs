@@ -6474,3 +6474,13 @@ taskRegistry['AF-202'] = {
   { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-202.md'], verification: ['Only current card/shared wiring, inheritedAF191/userplaybook and AF203source preserved; no push/deploy'], effects: artifactOnly }
  ]
 };
+
+taskRegistry['AF-204'] = {
+ title: '登记个人工作流发布与执行并行批次',
+ prerequisites: [{ id: 'actual-code-dependencies-frozen-source-disjoint-workflow-contract', command: [process.execPath, 'scripts/verification/workflow-execution-wave-governance.mjs'], files: ['scripts/verification/workflow-execution-wave-governance.mjs', 'docs/planning/auto-ai-program-20261105/W18/SOURCE_BOOTSTRAP.json', 'docs/planning/auto-ai-program-20261105/W18/CONTRACT.md'], verification: ['885 immutable source blobs, actual completed I161/I170/I189/I201/I202 and PASS/local commits,7actual Task IDs, disjoint Sol/Astra/Sol writers, fourcards11.75h including root. Preserve pendingAF191/203 and failed native report; append-only coverage corrections, all40 targets unchanged. Governance only, no product/DB/GUI/vendor acceptance'], effects: artifactOnly }],
+ steps: [
+  { ...taskRegistry['AF-160'].steps.find(s => s.id === 'program-governance'), files: ['docs/planning/auto-ai-program-20261105/program.json', 'docs/planning/CODING_QUEUE.json', 'docs/planning/auto-ai-program-20261105/WAVE-18.md'], verification: ['Frozen40/eightphases/history/source anchors and distinct actualTask/I dependencies; original native failures retained and finite backend wave has no incomplete UI code dependency'] },
+  { id: 'repository-lint', kind: 'check', timeoutMs: 300000, command: ['pnpm', 'run', 'lint'], files: ['scripts/verification/workflow-execution-wave-governance.mjs', 'scripts/verification/registry.mjs'], verification: ['Full repository lint under current rules; no suppression or configuration change in governance card'], effects: artifactOnly },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-204.md'], verification: ['Only governance/source contract/coverage provenance changes; existing pending source preserved, no push/remotePR/deploy'], effects: artifactOnly }
+ ]
+};

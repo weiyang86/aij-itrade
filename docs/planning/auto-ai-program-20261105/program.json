@@ -411,6 +411,12 @@
           "card": "AF-198",
           "scope": "Root-only fresh same-task fixture over original App/Run/Job/Trace and real transport HTTP: one submit/execution, current401403404/space/role/session fences; four actual isolated startup failures restore owned sockets/pools/environment/logger/factory and DB state. Not native14, independent frontend, vendor or full target closure.",
           "report": ".artifacts/verification/AF-198/run-fercpH/report.json"
+        },
+        {
+          "card": "AF-202",
+          "scope": "Installed ESM/CJS/strictNodeNext documentexport SDK +originalsinglefetch/privateHTTP binary; clientpanel/native/fullworkbench targetnotpassed.",
+          "report": ".artifacts/verification/AF-202/run-fZysq0/report.json",
+          "mappingCorrection": "AF204_AF202_FILE_COVERAGE"
         }
       ],
       "coverageAudits": [
@@ -596,6 +602,18 @@
           "card": "AF-194",
           "scope": "Actual administrator configuration form over public SDK/current cookie-CSRF owner: blank defaults, manual unknown-save reread/confirm, CAS retained draft, stale unmount fence, current403 erase, production desktop390 keyboard subset. No runtime activation, vendor, true OS-hidden/full keyboard or full target acceptance.",
           "report": ".artifacts/verification/AF-194/run-kTlPd3/report.json"
+        },
+        {
+          "card": "AF-201",
+          "scope": "Original FileAsset/local privategenerated stage/commit/discard/integrity; no Qiniu write or full attachment target acceptance.",
+          "report": ".artifacts/verification/AF-201/run-mOkgad/report.json",
+          "mappingCorrection": "AF204_AF201_FILE_COVERAGE"
+        },
+        {
+          "card": "AF-202",
+          "scope": "Document revision-bound privatePDF/DOCX FileAsset+binarySDK andcurrentauth fences; no vendor/Qiniu or fullattachment target acceptance.",
+          "report": ".artifacts/verification/AF-202/run-fZysq0/report.json",
+          "mappingCorrection": "AF204_AF202_FILE_COVERAGE"
         }
       ],
       "coverageAudits": [
@@ -5679,6 +5697,189 @@
       "priorWave": "W16",
       "governanceStatus": "CODE_VERIFIED",
       "governanceReport": ".artifacts/verification/AF-200/run-xmKLDl/report.json"
+    },
+    {
+      "id": "W18",
+      "budgetHours": 12,
+      "estimatedHours": 11.75,
+      "governanceHours": 0.75,
+      "governanceCard": "AF-204",
+      "governanceTaskId": "task_ccfab276cb0a",
+      "status": "REGISTERED_AWAITING_DISPATCH",
+      "sourceHead": "2ee9172a30be7694dc2cb097a43fbce1f0a14e65",
+      "originDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "purpose": "Private3node-singleAgent publication andmanual API/SDK execution through originalRun/Job/Trace/budget; no orchestration-completeness inference, UI203 remainsnativepending.",
+      "workerLimits": {
+        "productCodeWorkers": 3,
+        "maxActiveWorkersIncludingRoot": 4,
+        "dbWriters": 1,
+        "heavyBuilds": 1,
+        "nativeGui": 1
+      },
+      "cards": [
+        {
+          "id": "AF-205",
+          "title": "实现个人工作流单Agent发布快照",
+          "hours": 3.25,
+          "workerHoursLimit": 2,
+          "model": "gpt-6.1-sol",
+          "effort": "high",
+          "requirements": [
+            "REQ-019",
+            "REQ-039",
+            "REQ-040"
+          ],
+          "allowPaths": [
+            "apps/api/src/plugins/aij-ai/ai-personal-workflow-publication.dto.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-workflow-publication.service.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-workflow-linear-contract.ts",
+            "scripts/verification/personal-workflow-publication.test.mjs",
+            "docs/planning/auto-ai-program-20261105/W18/AF-205-ROOT_WIRING.md",
+            "docs/execution/AF-205-candidate.md"
+          ],
+          "detail": "Implement CONTRACT AF205 real strict3node graph compiler plus transactional immutable workflow publication/CAS/noop/unpublish/history/safe metadata and originalAgent pin/publication validation. Define fixedabstract accessport+currentCtx innewservice forroot originalowner adapter, doNOT copy draft owner orstart nested runtimeTX. Runtime resolve MUSTlockworkflow only, notAgent/Memory; publisher canuseoriginalSnapshots.resolve inownerTX. Full actualrawSQL proposedtableowner, missingport failsafe503, unitstrictsuccess/refusals/epochABA/auditrollback/version orgraph mismatch. SQL/Prisma/access-method root requests exact inROOT_WIRING, donotwrite sharedfiles.",
+          "status": "WAITING_VERIFIED_GOVERNANCE",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-205.md",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W18/SOURCE_BOOTSTRAP.json",
+            "sha256": "a1315d50f341bdf17ea202aa3626035523598ce6188004c61301a15386e39bc0",
+            "sourceCommit": "2ee9172a30be7694dc2cb097a43fbce1f0a14e65"
+          },
+          "candidateTaskId": "task_dbd59caf1080",
+          "integrationTaskId": "task_9e62c6f0332c",
+          "codeDeps": [
+            "task_ccfab276cb0a",
+            "task_5731129d1d35",
+            "task_5943982f67fa",
+            "task_47a05b50c759"
+          ],
+          "integrationDeps": [
+            "task_ccfab276cb0a",
+            "task_dbd59caf1080",
+            "task_5731129d1d35",
+            "task_5943982f67fa",
+            "task_47a05b50c759"
+          ],
+          "plannedWorktreeName": "AIJ-W18-AF205",
+          "noGuiDependency": true
+        },
+        {
+          "id": "AF-206",
+          "title": "复用统一运行账本执行个人工作流",
+          "hours": 4,
+          "workerHoursLimit": 2.5,
+          "model": "gpt-6-astra",
+          "effort": "high",
+          "requirements": [
+            "REQ-019",
+            "REQ-020",
+            "REQ-021",
+            "REQ-039",
+            "REQ-040"
+          ],
+          "allowPaths": [
+            "apps/api/src/plugins/aij-ai/ai-personal-workflow-run-origin.service.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-workflow-runs.service.ts",
+            "scripts/verification/personal-workflow-run-origin.test.mjs",
+            "docs/planning/auto-ai-program-20261105/W18/AF-206-ROOT_WIRING.md",
+            "docs/execution/AF-206-candidate.md"
+          ],
+          "detail": "Implement CONTRACT AF206 actualoriginowner scopedimmutablepub/run relation, originalauth session/tokenVersion runtimefence, pure marker/ref/snapshot matching, real services composingoriginalRunDriver/preview +shortpre/postcurrentauth reads. Yourfiles only, root alone adds minimalhooks/typeextensions inside originalAiCenterRunService/Snapshotowner. Provide exacthooklocations+types andSQL/index/FK suggestions; doNOT copy provider, scheduler, Runstatus/cost/wallet/Trace ledger. Freeze known workflowOrigin marker, missingrelation/port falsefails; legacypaths unchanged. Strictsamehash/oneadmission/auditrollback/scopedFK/currentepoch/AgentpubABA/sessionrotate/readclaims-vs-originalsession/lateIO/lease/fixederrors tests smallcollaborators, notactualPG/runtimeclaim. LOCKORDER andnoAgent-before-workflow critical. No providersecret orhostscript bypass.",
+          "status": "WAITING_VERIFIED_GOVERNANCE",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-206.md",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W18/SOURCE_BOOTSTRAP.json",
+            "sha256": "a1315d50f341bdf17ea202aa3626035523598ce6188004c61301a15386e39bc0",
+            "sourceCommit": "2ee9172a30be7694dc2cb097a43fbce1f0a14e65"
+          },
+          "candidateTaskId": "task_68041431d7c5",
+          "integrationTaskId": "task_b7c6cd5017ec",
+          "codeDeps": [
+            "task_ccfab276cb0a",
+            "task_5731129d1d35",
+            "task_5943982f67fa",
+            "task_47a05b50c759"
+          ],
+          "integrationDeps": [
+            "task_ccfab276cb0a",
+            "task_68041431d7c5",
+            "task_9e62c6f0332c"
+          ],
+          "plannedWorktreeName": "AIJ-W18-AF206",
+          "noGuiDependency": true
+        },
+        {
+          "id": "AF-207",
+          "title": "提供个人工作流执行API与公共SDK",
+          "hours": 3.75,
+          "workerHoursLimit": 2.25,
+          "model": "gpt-6.1-sol",
+          "effort": "high",
+          "requirements": [
+            "REQ-003",
+            "REQ-019",
+            "REQ-020",
+            "REQ-021",
+            "REQ-039",
+            "REQ-040"
+          ],
+          "allowPaths": [
+            "apps/api/src/plugins/aij-ai/ai-personal-workflow-execution.controller.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-workflow-execution.dto.ts",
+            "packages/sdk/src/personal-workflow-execution.ts",
+            "scripts/verification/personal-workflow-execution-sdk.test.mjs",
+            "docs/planning/auto-ai-program-20261105/W18/AF-207-ROOT_WIRING.md",
+            "docs/execution/AF-207-candidate.md"
+          ],
+          "detail": "Implement CONTRACT AF207 actualstrictseparatecontroller/routes/privateheader/parserrequest/Origin/session/currentpermissiondecorators +publicSDK oneoriginalClientApi transport, exactPublication/Preview/RunEnvelope/Recovery shape andinput provenance, ISO/decimal/ID/epoch checks. Define ownstructuralabstractpub/runports innewcontroller orDTO, rootuseExisting realA/B. DoNOT importunintegratedA/B candidates. Alwaysderiveclaims+member/scopefromoriginalGuard andforward actualclaims+SessionGate closure. No userprovidedactor/snapshot/session. SDKexactsevenmethods noauto mutationretry; explicitkeyGETrecovery/no extra fetch/storage/log. Preserveall oldSDK types/routes, indexexport onlyroot. Meaningfulrealstreams/DTO/SDK ESM+CJS/strict TS smalltests, outsideinstalledpack/realPG/HTTP root later.",
+          "status": "WAITING_VERIFIED_GOVERNANCE",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-207.md",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W18/SOURCE_BOOTSTRAP.json",
+            "sha256": "a1315d50f341bdf17ea202aa3626035523598ce6188004c61301a15386e39bc0",
+            "sourceCommit": "2ee9172a30be7694dc2cb097a43fbce1f0a14e65"
+          },
+          "candidateTaskId": "task_9795c1250c4a",
+          "integrationTaskId": "task_9569e837aa1c",
+          "codeDeps": [
+            "task_ccfab276cb0a",
+            "task_5731129d1d35",
+            "task_5943982f67fa",
+            "task_47a05b50c759"
+          ],
+          "integrationDeps": [
+            "task_ccfab276cb0a",
+            "task_9795c1250c4a",
+            "task_b7c6cd5017ec"
+          ],
+          "plannedWorktreeName": "AIJ-W18-AF207",
+          "noGuiDependency": true
+        }
+      ],
+      "parallelToPendingWave": {
+        "wave": "W17",
+        "cards": [
+          "AF-203"
+        ],
+        "reason": "Native UI/helper environment pending; actualbackend CODEdependencies161/170/189 completed. Root has stopped203writing while preparing204; inheritedsourcefreeze preserved. Shared integrations require explicitsource refresh against real CODE deps and203full gate stillrequired."
+      },
+      "followUps": [
+        "LINEAR-MULTI",
+        "SCRIPT-PRIVATE",
+        "workflow-execution-UI-after-native-environment"
+      ],
+      "contract": {
+        "path": "docs/planning/auto-ai-program-20261105/W18/CONTRACT.md",
+        "sha256": "6751c65c65003bd5691b42d721279748a541917f8dd5aff1a1af1c1bf6546f4c"
+      },
+      "governanceStatus": "CODE_VERIFIED",
+      "governanceReport": ".artifacts/verification/AF-204/run-vpzK6G/report.json"
     }
   ],
   "ownerExecutionDirectives": [
@@ -5691,6 +5892,64 @@
       "runtimeEnablement": "FAIL_CLOSED_UNTIL_EXPLICIT_CONFIGURATION_AND_OWNER_ENABLEMENT",
       "modelRouting": "Sol core/main; Terra scoped UI; Luna low-risk docs; Astra on-demand",
       "preserveFrozenBaseline": true
+    }
+  ],
+  "currentExecutionFocus": {
+    "wave": "W18",
+    "governanceCard": "AF-204",
+    "nativePending": [
+      "AF-191",
+      "AF-203"
+    ],
+    "credentialPolicy": "BLANK_DEFERRED_NOT_PASSED",
+    "sourceHead": "2ee9172a30be7694dc2cb097a43fbce1f0a14e65"
+  },
+  "requirementCoverageCorrections": [
+    {
+      "id": "AF204_AF201_FILE_COVERAGE",
+      "sourceHead": "2ee9172a30be7694dc2cb097a43fbce1f0a14e65",
+      "originalPointer": "/requirements/4/verifiedSlices/1",
+      "originalRecord": {
+        "card": "AF-201",
+        "scope": "Trusted internal generated attachments through original FileAsset/LocalStorage/ContentService, opaque same-instance tickets and actual profile IDs, real PG commit/rollback/locks/query-cancel/readback preservation and legacy HTTP nullscope unchanged. Separate assembly preserves DB-free reader. No public document export/API/binarySDK/UI or final target acceptance.",
+        "report": ".artifacts/verification/AF-201/run-mOkgad/report.json"
+      },
+      "originalRequirement": "REQ-005",
+      "primaryRequirements": [
+        "REQ-008",
+        "REQ-039",
+        "REQ-040"
+      ],
+      "effectiveReq005Scope": "No identity capability; attachment ownership uses the existing identity owner.",
+      "policy": "Append correction; original record and historical reports/target status remain unchanged. Use this correction when interpreting broad historical coverage text.",
+      "evidence": [
+        "REQUIREMENTS_BASELINE.md REQ-005 clientidentity/REQ-008 unifiedattachments/REQ-003SDK/REQ-022documents",
+        ".artifacts/verification/AF-201/run-mOkgad/report.json"
+      ]
+    },
+    {
+      "id": "AF204_AF202_FILE_COVERAGE",
+      "sourceHead": "2ee9172a30be7694dc2cb097a43fbce1f0a14e65",
+      "originalPointer": "/requirements/4/verifiedSlices/2",
+      "originalRecord": {
+        "card": "AF-202",
+        "scope": "Private Word/PDF generation through original isolated executor and FileAsset, immutable revision relation, current member/grant/plugin and original auth-owner session/tokenVersion transaction fence, real2API OSprocess concurrency/auditrollback/HTTPabort/lostresponse explicitGET recovery, installed ESM/CJS/strict NodeNext SDK bounded binary/hash. HTTP CORS headers only; webpage/OSsave/native14/fulltarget/vendor/owner remain pending.",
+        "report": ".artifacts/verification/AF-202/run-fZysq0/report.json"
+      },
+      "originalRequirement": "REQ-005",
+      "primaryRequirements": [
+        "REQ-003",
+        "REQ-008",
+        "REQ-022",
+        "REQ-039",
+        "REQ-040"
+      ],
+      "effectiveReq005Scope": "Only original auth-owner session/tokenVersion recheck during document export; no new username/SMS identity completeness.",
+      "policy": "Append correction; original record and historical reports/target status remain unchanged. Use this correction when interpreting broad historical coverage text.",
+      "evidence": [
+        "REQUIREMENTS_BASELINE.md REQ-005 clientidentity/REQ-008 unifiedattachments/REQ-003SDK/REQ-022documents",
+        ".artifacts/verification/AF-202/run-fZysq0/report.json"
+      ]
     }
   ]
 }
