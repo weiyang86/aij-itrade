@@ -7,10 +7,11 @@ import { Alert, Button, ConfigProvider, Descriptions, Empty, Form, Input, Modal,
 import type { ColumnsType } from "antd/es/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { adminTheme } from "./admin-api";
 import { clientApi } from "./client-api.mjs";
 import { createSkillLibrary, validSkillDraft } from "./client-skill-library-state.mjs";
+import { ClientPersonalScriptPanel } from "./client-personal-script-panel";
 
 const promptStyle = { whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 480, overflow: "auto" } as const;
 
@@ -33,6 +34,15 @@ export function ClientSkillLibrary() {
 
   const canRead = state.context?.permissions.includes("workspace.ai.assets.read") ?? false;
   const canManage = canRead && Boolean(state.context?.permissions.includes("workspace.ai.assets.manage"));
+  const scriptScope = useMemo(() => state.phase === "ready" && !state.busy && !state.issue && !state.editor && !state.confirmation && !state.historical
+    && state.principal && state.context && state.detail && canRead ? {
+      memberId: state.principal.id, workspaceId: state.context.workspaceId, skillId: state.detail.id,
+      revision: state.detail.revision, name: state.detail.name, instructions: state.detail.instructions
+    } : null, [state, canRead]);
+  const onScriptSkillChanged = useCallback(() => {
+    const current = store.getSnapshot();
+    if (current.detail) void store.openDetail(current.detail.id); else void store.refresh();
+  }, [store]);
   const capabilityUnavailable = ["unconfigured", "unavailable", "service-unavailable", "invalid-response"].includes(state.issue?.kind ?? "");
   const columns: ColumnsType<PersonalSkillSummary> = [
     { title: "编号", dataIndex: "code", render: value => <code>{value}</code> },
@@ -91,12 +101,13 @@ export function ClientSkillLibrary() {
         {state.versions.length > 0 && <><h3>版本历史 · 只读</h3><Table<PersonalSkillVersion> rowKey="id" columns={historyColumns} dataSource={state.versions} pagination={false} scroll={{ x: 420 }} /><Button disabled={state.busy || !state.versionCursor} onClick={() => void store.loadVersions(true)}>更早版本</Button></>}
         {state.historical && <section aria-label="历史版本只读预览"><Tag>历史 v{state.historical.revision} · 只读，非当前编辑内容</Tag><h3>{state.historical.name}</h3><pre style={promptStyle}>{state.historical.instructions}</pre><p>此预览不会恢复或覆盖当前 Skill。</p></section>}
       </section>}
+      <ClientPersonalScriptPanel request={clientApi} scope={scriptScope} onSkillChanged={onScriptSkillChanged} />
       <Typography.Paragraph type="secondary">切换空间、重新验证或离开页面会清除未保存的编辑。已保存的内容可在对应空间中查看。</Typography.Paragraph>
     </main>
-    <Modal title={state.confirmation === "delete" ? "确认删除私有 Skill" : state.confirmation === "create" ? "确认创建提示词 Skill" : "确认保存当前版本"} open={Boolean(state.confirmation)}
+    {state.confirmation && <Modal title={state.confirmation === "delete" ? "确认删除私有 Skill" : state.confirmation === "create" ? "确认创建提示词 Skill" : "确认保存当前版本"} open
       okText={state.confirmation === "delete" ? "确认删除" : "确认保存"} cancelText="返回检查" okButtonProps={{ danger: state.confirmation === "delete" }} onCancel={() => store.cancelConfirmation()} onOk={() => void store.confirmMutation()} destroyOnHidden>
       <p>{state.confirmation === "delete" ? "将删除当前账号在此空间的这条 Skill；页面不提供恢复，原编号不能复用。" : "请确认编号和内容，将保存为当前账号的私有提示词。"}</p>
       <p>编号：{state.confirmation === "create" ? state.draft.code : state.detail?.code}{state.detail ? ` · 期望版本 v${state.detail.revision}` : ""}</p>
-    </Modal>
+    </Modal>}
   </div></ConfigProvider>;
 }

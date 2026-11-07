@@ -4,11 +4,14 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 const webFiles = ["apps/web/**/*.{js,jsx,mjs,ts,tsx,mts,cts}"];
+const scriptDeclarationFile = "apps/web/app/components/client-personal-script-state.d.mts";
+const scriptDeclarationParser = nextVitals.find(config => config.name === "next/typescript");
+if (!scriptDeclarationParser) throw new Error("Matching Next TypeScript parser configuration is required");
 // Next 16.4 supplies its own TypeScript parser/plugin pair for Web TS files.
 // Keep the repository's recommended rules; avoid registering two plugin objects.
 const scopedTypeScript = tseslint.configs.recommended.map((config) => config.name === "typescript-eslint/base" ? {
   ...config,
-  ignores: ["apps/web/**/*.ts", "apps/web/**/*.tsx"]
+  ignores: ["apps/web/**/*.ts", "apps/web/**/*.tsx", scriptDeclarationFile]
 } : config);
 const scopedNextVitals = nextVitals.map((config) => config.ignores ? config : {
   ...config,
@@ -20,6 +23,7 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...scopedTypeScript,
   ...scopedNextVitals,
+  { ...scriptDeclarationParser, files: [scriptDeclarationFile] },
   { files: ["apps/api/**/*.ts", "scripts/**/*.{mjs,cjs,cts}"], languageOptions: { globals: globals.node } },
   { files: ["scripts/**/*.cjs"], languageOptions: { sourceType: "commonjs" }, rules: { "@typescript-eslint/no-require-imports": "off" } },
   {

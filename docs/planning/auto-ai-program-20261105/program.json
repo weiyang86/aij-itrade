@@ -6446,7 +6446,7 @@
       "governanceHours": 0.75,
       "governanceCard": "AF-212",
       "governanceTaskId": "task_04ba27b7c5dd",
-      "status": "AF214_AF215_CODE_VERIFIED_AF213_PENDING_ROOT_INTEGRATION",
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
       "governanceStatus": "CODE_VERIFIED",
       "sourceHead": "129aa515b5c7fd8a3269d97b3521136fc641f59d",
       "originDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
@@ -6488,7 +6488,7 @@
             "docs/planning/auto-ai-program-20261105/W20/AF-213-ROOT_WIRING.md",
             "docs/execution/AF-213-candidate.md"
           ],
-          "status": "REGISTERED",
+          "status": "CODE_VERIFIED",
           "spec": "docs/planning/auto-ai-program-20261105/AF-213.md",
           "scopeBaseVerifiedEqual": true,
           "bootstrap": [],
@@ -6506,7 +6506,55 @@
             "task_04ba27b7c5dd",
             "task_ac8e218b1859",
             "task_a38b13e8889d"
-          ]
+          ],
+          "dispatchId": "ctx_97ba38a1c028",
+          "workerTerminal": "term_6755f661-e413-4aeb-b8bd-4708ed952191",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W20-AF213",
+          "workerRequestedBaseSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "launchState": "worker_started_confirmed_by_ready_receipt",
+          "rootIntegration": "CODE_VERIFIED_LOCAL_COMMIT_PENDING",
+          "rootBootstrapVerification": "VERIFIED_961_FROZEN_BLOBS_AND_EXACT_CANDIDATE_DELTA",
+          "writer": "root; stops after exact-title local commit and I213 receipt",
+          "workerReportedInitialHead": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerReportedInitialClean": true,
+          "workerBranch": "weiyang86/AIJ-W20-AF213",
+          "worktreeInstanceId": "4ca41c2f-d727-4880-b862-e5cfde372295",
+          "identityReceipt": "msg_f9982b0ce08c",
+          "workerRemote": "git@github.com:weiyang86/aij-foundation.git",
+          "bootstrapCommit": "820999e2df58cec895d63ffc95ae84ac15301f90",
+          "candidateCommit": "656e463a917e8f6a1037d3fe706040ec3614f7b3",
+          "candidateStopped": true,
+          "candidateReceipt": "msg_f69ac0f69b84",
+          "rootVerifiedBootstrapBlobs": 961,
+          "rootVerifiedCandidatePaths": 6,
+          "workerEngineeringHours": 0.35,
+          "ownerAcceptance": "PENDING",
+          "executionRecord": "docs/execution/AF-213.md",
+          "verification": {
+            "command": "AIJ_VERIFY_WRITER=AF-213 pnpm verify:task -- AF-213",
+            "report": ".artifacts/verification/AF-213/run-PqWTzY/report.json",
+            "status": "PASS",
+            "prerequisites": 2,
+            "steps": 13
+          },
+          "verificationEvidence": {
+            "units": 66,
+            "actualHttpPgLinuxNativeScenes": 7,
+            "actualTaps": 8,
+            "nativeCases": 9,
+            "actualOsHiddenAndRestored": true,
+            "actualOsDownloadAndPreviewBytes": true,
+            "originalSevenMethodHttpScenes": 10,
+            "originalSevenMethodTaps": 11,
+            "installedPackageByteMatchedFiles": 90,
+            "targetProtectionTests": 61,
+            "native14": "NOT_RUN",
+            "targetAcceptance": "NOT_RUN_TARGET_ACCEPTANCE"
+          },
+          "rootEngineeringHours": 2.75,
+          "effectiveEngineeringHours": 3.1,
+          "verifiedAt": "2026-11-07T17:02:08.616Z",
+          "localCommitLocator": "containing exact-title commit of docs/execution/AF-213.md"
         },
         {
           "id": "AF-214",
@@ -6558,9 +6606,9 @@
           "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W20-AF214",
           "workerRequestedBaseSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
           "launchState": "worker_started_confirmed_by_ready_receipt",
-          "rootIntegration": "CODE_VERIFIED_LOCAL_COMMIT_PENDING",
+          "rootIntegration": "COMPLETED_LOCAL_COMMIT_AND_REAL_I",
           "rootBootstrapVerification": "VERIFIED_961_FROZEN_BLOBS_AND_EXACT_CANDIDATE_DELTA",
-          "writer": "root; candidate explicit STOP retained; local commit next",
+          "writer": "root STOPPED; candidate explicit STOP retained",
           "workerReportedInitialHead": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
           "workerReportedInitialClean": true,
           "workerBranch": "weiyang86/AIJ-W20-AF214",
@@ -6592,7 +6640,8 @@
             "targetProtectionTests": 61,
             "native": "original page desktop/390, actual OS hidden/restore; not AF191native14"
           },
-          "verifiedAt": "2026-11-07T23:33:51.663065+08:00"
+          "verifiedAt": "2026-11-07T23:33:51.663065+08:00",
+          "localCommit": "cbda02b9ac4d84571db1e4e8b89c6a0a28440198"
         },
         {
           "id": "AF-215",
@@ -6639,9 +6688,9 @@
           "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W20-AF215",
           "workerRequestedBaseSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
           "launchState": "worker_started_confirmed_by_ready_receipt",
-          "rootIntegration": "CODE_VERIFIED_LOCAL_COMMIT_PENDING",
+          "rootIntegration": "COMPLETED_LOCAL_COMMIT_AND_REAL_I",
           "rootBootstrapVerification": "VERIFIED_961_FROZEN_BLOBS_AND_EXACT_CANDIDATE_DELTA",
-          "writer": "root; candidate explicit STOP retained; exact-title local commit next",
+          "writer": "root STOPPED; candidate explicit STOP retained",
           "workerReportedInitialHead": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
           "workerReportedInitialClean": true,
           "workerBranch": "weiyang86/AIJ-W20-AF215",
@@ -6677,10 +6726,22 @@
             "native": "NOT_RUN",
             "targetAcceptance": "NOT_RUN_TARGET_ACCEPTANCE"
           },
-          "verifiedAt": "2026-11-07T23:50:30.251246+08:00"
+          "verifiedAt": "2026-11-07T23:50:30.251246+08:00",
+          "localCommit": "aa9b947f1af892a89ff97fef1911b6b78cade74f"
         }
       ],
-      "governanceReport": ".artifacts/verification/AF-212/run-ZrFl7B/report.json"
+      "governanceReport": ".artifacts/verification/AF-212/run-ZrFl7B/report.json",
+      "exitStatus": "OWNER_CHECK_PENDING",
+      "ownerAcceptance": "PENDING",
+      "ownerReview": "docs/planning/auto-ai-program-20261105/W20/OWNER_REVIEW.md",
+      "effectiveEngineeringHoursEstimated": 6.45,
+      "hoursEstimateNote": "Conservative manual effective estimates incl candidates/root/coordination/repair/real gates/records: AF2120.75 + AF2133.1 + AF2141.35 + AF2151.25 =6.45 <= authorized11.75; not a wall-clock counter. AF2133.1 <=3.5.",
+      "automaticContinuation": false,
+      "localCommits": {
+        "AF-212": "82866f43bc20eb226ade6322d7c3e366602721dd",
+        "AF-214": "cbda02b9ac4d84571db1e4e8b89c6a0a28440198",
+        "AF-215": "aa9b947f1af892a89ff97fef1911b6b78cade74f"
+      }
     }
   ],
   "ownerExecutionDirectives": [
@@ -6706,7 +6767,11 @@
     "sourceHead": "129aa515b5c7fd8a3269d97b3521136fc641f59d",
     "automaticContinuation": false,
     "ownerInstruction": "2026-11-07 owner resumes remaining work under recommended bounded parallel process",
-    "nativePreflight": "actual get-app-state succeeded after one documented window restore, not native target acceptance"
+    "nativePreflight": "actual get-app-state succeeded after one documented window restore, not native target acceptance",
+    "status": "OWNER_CHECK_PENDING",
+    "ownerReview": "docs/planning/auto-ai-program-20261105/W20/OWNER_REVIEW.md",
+    "w20NativeEvidence": "AF213 formal run-PqWTzY nine original-page cases incl real JSON save/hidden/restoration; AF214 actual current-source page. Neither substitutes AF191 native14 or AF203 export OS save.",
+    "stopReason": "Bounded W20 four-card batch completed; stop after exact-title local commit/I213. Further wave requires owner assignment."
   },
   "requirementCoverageCorrections": [
     {
