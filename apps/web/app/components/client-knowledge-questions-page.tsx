@@ -1,5 +1,7 @@
 "use client";
 
+import { ClientKnowledgeCitation } from "./client-knowledge-citation";
+
 import { PageHeading } from "@aij/ui";
 import { Alert, Button, ConfigProvider, Empty, Form, Input, Select, Spin, Tag } from "antd";
 import Link from "next/link";
@@ -158,7 +160,7 @@ export function ClientKnowledgeQuestionsPage() {
             <div className="overview-section-heading"><h2>本次结果</h2><Tag color={display.state === "answered" ? "green" : display.state === "failed" ? "red" : "blue"}>{display.label}</Tag></div>
             {(display.state === "queued" || display.state === "running") && <div role="status" className="auth-loading"><Spin /><span>{display.message}</span></div>}
             {(display.state === "refused" || display.state === "failed") && <Alert role="status" type={display.state === "failed" ? "error" : "warning"} showIcon title={display.message} />}
-            {display.state === "answered" && <><p className="knowledge-answer">{display.answer}</p><div className="knowledge-citations"><h3>依据来源</h3>{display.citations.map(citation => <article className="knowledge-citation" key={citation.documentId}><strong>{citation.title}</strong><code>{citation.documentCode}</code><p>{citation.excerpt}</p></article>)}</div></>}
+            {display.state === "answered" && <><p className="knowledge-answer">{display.answer}</p><div className="knowledge-citations"><h3>依据来源</h3>{display.citations.map(citation => <article className="knowledge-citation" key={citation.documentId}><strong>{citation.title}</strong><code>{citation.documentCode}</code><p>{citation.excerpt}</p><ClientKnowledgeCitation request={clientApi} workspaceId={workspaceId} questionId={question.id} documentId={citation.documentId} /></article>)}</div></>}
             {pollError && <Alert role="alert" type="error" showIcon title={pollError} action={<Button onClick={() => void refreshQuestion()}>恢复轮询</Button>} />}
             {timedOut && <Alert role="status" type="info" showIcon title="任务仍在处理中。你可以稍后继续查询。" action={<Button onClick={() => void refreshQuestion()}>继续查询</Button>} />}
           </section>}

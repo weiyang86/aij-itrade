@@ -2,6 +2,7 @@ import { documentExportNoStore } from "./documents/personal-document-exports.con
 import type { ExpressAdapter } from "@nestjs/platform-express";
 import { personalDocumentNoStore, personalDocumentJsonVerify } from "./documents/personal-documents.controller";
 import { knowledgeWebImportPrivateMiddleware, knowledgeWebImportParserErrorMiddleware } from "./plugins/aij-ai/ai-knowledge-web-import.dto";
+import { knowledgeCitationPrivateMiddleware, knowledgeCitationParserErrorMiddleware } from "./plugins/aij-ai/ai-knowledge-citations.controller";
 import type { KnowledgeWebImportTransport } from "./plugins/aij-ai/knowledge-web-import";
 import { personalWorkflowPrivateMiddleware, personalWorkflowJsonVerify } from "./plugins/aij-ai/ai-personal-workflows.controller";
 import { workflowExecutionPrivateMiddleware, workflowExecutionJsonVerify } from "./plugins/aij-ai/ai-personal-workflow-execution.controller";
@@ -40,6 +41,7 @@ export async function createApplication(options: { testBrowserOrigin?: string; p
   const runtime = origin === loadedRuntime.webUrl ? loadedRuntime : Object.freeze({ ...loadedRuntime, webUrl: origin });
   const app = await NestFactory.create(AppModule.forRoot(runtime, options.pluginCatalog, options.testKnowledgeWebImportTransport), { rawBody: true });
   app.use(knowledgeWebImportPrivateMiddleware);
+  app.use(knowledgeCitationPrivateMiddleware);
   app.use(personalAgentRunPreviewNoStore);
   app.use("/api/client/ai/personal-memories", personalMemoryNoStore);
   app.use("/api/client/documents", personalDocumentNoStore);
@@ -81,6 +83,7 @@ export async function createApplication(options: { testBrowserOrigin?: string; p
   } });
   httpAdapter.useBodyParser("json", false, workflowParserOptions);
   app.use(knowledgeWebImportParserErrorMiddleware);
+  app.use(knowledgeCitationParserErrorMiddleware);
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.useGlobalInterceptors(new TransformInterceptor());
   app.enableShutdownHooks();

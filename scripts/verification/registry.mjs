@@ -6640,3 +6640,31 @@ taskRegistry['AF-212'] = {
   { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-212.md'], verification: ['Preserved inherited work; no product/DB/GUI PASS claim'], effects: artifactOnly }
  ]
 };
+
+taskRegistry['AF-214'] = {
+ title: '提供知识问答引用的受控来源查看',
+ prerequisites: [
+  { id: 'stopped-seven-path-candidate-real-i-deps-and-exact-root-source', command: [process.execPath, 'scripts/verification/knowledge-citations-prerequisite.mjs'], files: ['scripts/verification/knowledge-citations-prerequisite.mjs', 'docs/planning/auto-ai-program-20261105/W20/AF-214-ROOT_SOURCES.json'], verification: ['961 actual immutable bootstrap blobs, seven NEW candidate paths and explicit STOP, actual completed I212/I179/I182 and candidate; root source hashes, unchanged schema/auth/Job/retrieval owners and inherited pending work'], effects: artifactOnly },
+  { ...taskRegistry['AF-173'].prerequisites.find(p => p.id === 'test-database-target') }
+ ],
+ steps: [
+  { ...taskRegistry['AF-211'].steps.find(s => s.id === 'repository-lint'), files: ['scripts/verification/registry.mjs', 'scripts/verification/knowledge-citations-live.test.mjs', 'scripts/verification/knowledge-citations-browser.mjs'] },
+  { ...taskRegistry['AF-211'].steps.find(s => s.id === 'sdk-build'), files: ['packages/sdk/src/index.ts', 'packages/sdk/src/knowledge-citations.ts'] },
+  { ...taskRegistry['AF-211'].steps.find(s => s.id === 'api-types'), files: ['apps/api/src/plugins/aij-ai/ai-knowledge.service.ts', 'apps/api/src/plugins/aij-ai/ai-knowledge-citations.controller.ts'] },
+  { ...taskRegistry['AF-211'].steps.find(s => s.id === 'web-types'), files: ['apps/web/app/components/client-knowledge-citation.tsx', 'apps/web/app/components/client-knowledge-questions-page.tsx'] },
+  { ...taskRegistry['AF-211'].steps.find(s => s.id === 'api-build'), files: ['apps/api/src/bootstrap.ts', 'apps/api/src/plugins/aij-ai/ai-runtime.module.ts'] },
+  { id: 'production-next-build', kind: 'check', timeoutMs: 600000, command: [process.execPath, 'scripts/verification/web-build-isolated.mjs', 'AF-214'], files: ['scripts/verification/web-build-isolated.mjs', 'apps/web/app/components/client-knowledge-citation.tsx'], verification: ['Original production Next .next-af214 with public SDK and same-origin policy, preserve tsconfig and next-env'], effects: { ...artifactOnly, writes: ['.artifacts/', 'apps/web/.next-af214/', 'apps/web/next-env.d.ts', 'apps/web/tsconfig.json'] } },
+  { id: 'citation-sdk-controller-ui-and-original-knowledge-skill-agent-units', kind: 'node-test', timeoutMs: 180000,
+    command: [process.execPath, '--test', '--test-reporter=' + reporterPath, 'scripts/verification/knowledge-citations.test.mjs', 'scripts/verification/personal-skills.test.mjs', 'scripts/verification/personal-agents.test.mjs', 'scripts/verification/g19-knowledge-question-policy.test.mjs', 'scripts/verification/g19-retrieval-policy.test.mjs'],
+    testFiles: ['scripts/verification/knowledge-citations.test.mjs', 'scripts/verification/personal-skills.test.mjs', 'scripts/verification/personal-agents.test.mjs', 'scripts/verification/g19-knowledge-question-policy.test.mjs', 'scripts/verification/g19-retrieval-policy.test.mjs'], files: ['apps/api/src/plugins/aij-ai/knowledge-citation.ts', 'packages/sdk/src/knowledge-citations.ts', 'apps/web/app/components/client-knowledge-citation.tsx'], verification: ['Actual bounded current-source, strict SDK, private controller and RAM UI branches plus original prompt/retrieval/question policy; units are not PG or native proof'], effects: artifactOnly },
+  { id: 'real-http-pg-installed-sdk-and-original-native-page', kind: 'check', timeoutMs: 660000, command: [process.execPath, 'scripts/verification/knowledge-citations-acceptance.mjs', '--root-af214'], files: ['scripts/verification/knowledge-citations-acceptance.mjs', 'scripts/verification/knowledge-citations-live.test.mjs', 'scripts/verification/knowledge-citations-browser.mjs'], verification: ['Fresh protected AF214 PG/full migration/status/original Nest owners; query-only Cookie current source exact nine keys and bytes, unchanged knowledge/Job/Run/Trace/cost/audit hashes; original 400/401/403/404/409/410 and private correlation, actual lifecycle/membership/question/document/session PG waiters, ESM/CJS/outside strict consumers exact packages, original native question submit/offline original Job/source/plain escaping/keyboard/390/error/revocation/late-response/unmount. No synthetic native events, vendor or AF191 native14/full40 proof'], effects: { writes: ['.artifacts/', '.local-data/postgres/acceptance/', '.local-data/seed/test/', '.local-data/auth/test/', 'owned /private/tmp/aij-af214-packed-*/'], services: ['owned fresh AF214 protected PG127.0.0.1:55433 and original API/Next proxy port0 only', 'owned Orca browser tabs closed at end'], testDatabase: true, uniqueWriter: true } },
+  ...['g19-knowledge-document-lifecycle-http-db', 'g19-knowledge-question-http-db'].map(name => ({
+    id: 'original-' + name, kind: 'node-test', timeoutMs: 600000,
+    command: [process.execPath, '--test', '--test-reporter=' + reporterPath, 'scripts/verification/' + name + '.test.mjs'],
+    testFiles: ['scripts/verification/' + name + '.test.mjs'], files: ['apps/api/src/plugins/aij-ai/ai-knowledge.service.ts'], verification: ['Serial original protected DB/HTTP knowledge CRUD/lifecycle/query/async question/replay/refusal and permission regressions; original implementation unchanged outside new read method'], effects: { writes: ['.artifacts/', '.local-data/postgres/acceptance/', '.local-data/seed/test/', '.local-data/auth/test/'], services: ['owned original knowledge regression PG/API only'], testDatabase: true, uniqueWriter: true }
+  })),
+  { ...taskRegistry['AF-211'].steps.find(s => s.id === 'exact-runtime-target-guards'), verification: ['Exact AF214 admission only; unknown namespace/repository/profile/lease/DB target refusals retained'] },
+  { ...taskRegistry['AF-211'].steps.find(s => s.id === 'program-governance') },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-214.md'], verification: ['Only this integration and retained inherited work; no push/deploy'], effects: artifactOnly }
+ ]
+};

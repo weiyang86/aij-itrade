@@ -13,7 +13,7 @@ test("AF-112 manages synthetic knowledge documents over real loopback HTTP and i
   const lease = await createAcceptance("test", "AF-112");
   assert.equal((await migrate({ mode: "test", action: "deploy", acceptanceId: lease.id })).exitCode, 0);
   assert.equal((await migrate({ mode: "test", action: "status", acceptanceId: lease.id })).exitCode, 0);
-  const fixture = await prepareClientFixture(lease.id, "AF-112");
+  const fixture = await prepareClientFixture(lease.id, "AF-112", { pluginManagement: true });
   assert.equal(acceptanceRecord("test", lease.id).task, "AF-112");
   const credentialRecord = JSON.parse(await readFile(fixture.accounts[0].initialPasswordFile, "utf8"));
   const accounts = fixture.accounts.map(account => ({
@@ -81,6 +81,14 @@ test("AF-112 manages synthetic knowledge documents over real loopback HTTP and i
     baseUrl = `http://127.0.0.1:${address.port}`;
     prisma = app.get(PrismaService);
     assert.equal(acceptanceRecord("test", lease.id).task, "AF-112");
+    // The original lifecycle guard now applies to knowledge CRUD as well. Enable
+    // through the actual owner before any protected document request.
+    const { PluginCatalog } = requireApi('plugin-runtime/plugin-catalog.js');
+    const { PluginLifecycleService } = requireApi('plugin-runtime/plugin-lifecycle.service.js');
+    const admin = await prisma.sysUser.findUniqueOrThrow({ where: { username: 'aij-admin' } });
+    const catalog = app.get(PluginCatalog), lifecycle = app.get(PluginLifecycleService);
+    await lifecycle.install('aij-ai', catalog.manifest('aij-ai').version, admin.id, 'af112-regression-install');
+    await lifecycle.enable('aij-ai', admin.id, 'af112-regression-enable');
 
     const alphaCookie = await login(accounts[0]);
     const betaCookie = await login(accounts[1]);

@@ -17,7 +17,7 @@ test("AF-110 executes workspace-bound knowledge questions through AsyncRuntime w
   const lease = await createAcceptance("test", "AF-110");
   assert.equal((await migrate({ mode: "test", action: "deploy", acceptanceId: lease.id })).exitCode, 0);
   assert.equal((await migrate({ mode: "test", action: "status", acceptanceId: lease.id })).exitCode, 0);
-  const fixture = await prepareClientFixture(lease.id, "AF-110");
+  const fixture = await prepareClientFixture(lease.id, "AF-110", { pluginManagement: true });
   assert.equal(acceptanceRecord("test", lease.id).task, "AF-110");
   const credentialRecord = JSON.parse(await readFile(fixture.accounts[0].initialPasswordFile, "utf8"));
   const accounts = fixture.accounts.map(account => ({
@@ -115,6 +115,13 @@ test("AF-110 executes workspace-bound knowledge questions through AsyncRuntime w
     prisma = app.get(PrismaService);
     assert.equal(acceptanceRecord("test", lease.id).task, "AF-110");
     assert.ok(app.get(AiProviderRegistry).get("offline-knowledge"), "explicit test mode registered the offline adapter");
+    const project = await prisma.projectProfile.findUniqueOrThrow({ where: { code: "aij-foundation-test" }, select: { id: true } });
+    const { PluginCatalog } = requireApi('plugin-runtime/plugin-catalog.js');
+    const { PluginLifecycleService } = requireApi('plugin-runtime/plugin-lifecycle.service.js');
+    const admin = await prisma.sysUser.findUniqueOrThrow({ where: { username: 'aij-admin' } });
+    const catalog = app.get(PluginCatalog), lifecycle = app.get(PluginLifecycleService);
+    await lifecycle.install('aij-ai', catalog.manifest('aij-ai').version, admin.id, 'af110-regression-install');
+    await lifecycle.enable('aij-ai', admin.id, 'af110-regression-enable');
 
     alphaCookie = await login(accounts[0]);
     betaCookie = await login(accounts[1]);
@@ -124,17 +131,6 @@ test("AF-110 executes workspace-bound knowledge questions through AsyncRuntime w
     const betaDocument = await createDocument(betaCookie, beta, "beta-refund", "乙工作区合成退款政策：退款期限为60天。提交时使用乙区合成编号。");
     await createDocument(alphaCookie, alpha, "alpha-provider-failure", "synthetic provider failure is a synthetic offline failure test fixture.");
 
-    const project = await prisma.projectProfile.findUniqueOrThrow({ where: { code: "aij-foundation-test" }, select: { id: true } });
-    const enabledAt = new Date();
-    await prisma.pluginInstallation.create({ data: {
-      projectId: project.id,
-      pluginCode: "aij-ai",
-      version: "0.1.0",
-      owner: "@aij/api",
-      status: "enabled",
-      installedAt: enabledAt,
-      enabledAt
-    } });
     const installation = await prisma.pluginInstallation.findUnique({ where: { projectId_pluginCode: { projectId: project.id, pluginCode: "aij-ai" } } });
     assert.equal(installation?.status, "enabled", "isolated synthetic project enables the already registered AI plugin for this test");
     await prisma.secretReference.create({ data: { ref: SECRET_REF, provider: "env", description: "AF-110 synthetic offline test reference" } });

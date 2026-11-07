@@ -10,6 +10,7 @@ import { JobService } from "../../async-runtime/job.service";
 import { RuntimeRegistry, type JobHandler } from "../../async-runtime/registry";
 import { PluginRuntimeAccessService } from "../../plugin-runtime/plugin-runtime-access.service";
 import { AiKnowledgeDocumentPageDto, CreateAiKnowledgeDocumentDto, CreateAiKnowledgeQuestionDto, QueryAiKnowledgeDto, UpdateAiKnowledgeDocumentDto } from "./ai-knowledge.dto";
+import { currentKnowledgeCitation, knowledgeCitationId } from "./knowledge-citation";
 import { AI_KNOWLEDGE_RETRIEVAL_POLICY, knowledgeTerms, retrieveKnowledgeEvidence } from "./ai-knowledge-retrieval";
 import { AiModelExecutionService } from "./ai-execution.service";
 import { AI_PLUGIN_CODE } from "./ai-provider";
@@ -335,6 +336,49 @@ export class AiKnowledgeService implements OnModuleInit {
     } catch (error) {
       if (error instanceof HttpException) throw error;
       throw new ServiceUnavailableException("Knowledge document update unavailable");
+    }
+  }
+
+  /** Read current source through the original owners; no maintenance or external IO. */
+  async readCitation(memberId: string, workspaceId: string, questionId: string, documentId: string, claims: ClientClaims) {
+    knowledgeCitationId(questionId); knowledgeCitationId(documentId);
+    if (!claims || claims.sub !== memberId || typeof claims.sessionId !== "string"
+      || !/^[A-Za-z0-9_-]{1,128}$/.test(claims.sessionId)
+      || !Number.isSafeInteger(claims.tokenVersion) || claims.tokenVersion < 0) throw new UnauthorizedException("CITATION_SESSION_REQUIRED");
+    const auth = this.clientAuth;
+    if (!auth) throw new ServiceUnavailableException("CITATION_UNAVAILABLE");
+    try {
+      return await this.prisma.$transaction(async tx => {
+        const projectId = await this.assertWriteAccessInTransaction(tx, memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery);
+        const found = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM public.ai_knowledge_question
+          WHERE id=${questionId} AND workspace_id=${workspaceId} AND member_id=${memberId} AND deleted_at IS NULL FOR SHARE`;
+        if (found.length !== 1) throw new NotFoundException("CITATION_UNAVAILABLE");
+        const question = await tx.aiKnowledgeQuestion.findFirst({
+          where: { id: questionId, workspaceId, memberId, deletedAt: null },
+          select: { id: true, workspaceId: true, memberId: true, status: true, query: true, citations: true,
+            createdAt: true, updatedAt: true, deletedAt: true, contentPurgedAt: true }
+        });
+        await tx.$queryRaw`SELECT id FROM public.ai_knowledge_document WHERE id=${documentId} AND workspace_id=${workspaceId} FOR SHARE`;
+        const document = await tx.aiKnowledgeDocument.findFirst({
+          where: { id: documentId, workspaceId },
+          select: { id: true, workspaceId: true, documentCode: true, title: true, content: true,
+            status: true, updatedAt: true, deletedAt: true }
+        });
+        // Recheck current owners after any question/document row lock wait.
+        await this.assertWriteAccessInTransaction(tx, memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery);
+        const project = await tx.$queryRaw<{ id: string }[]>`SELECT p.id FROM public.project_profile p
+          JOIN public.organization_profile o ON o.id=p.organization_id
+          WHERE p.id=${projectId} AND p.status='active' AND p.deleted_at IS NULL
+            AND o.status='active' AND o.deleted_at IS NULL FOR SHARE OF p,o`;
+        if (project.length !== 1) throw new ServiceUnavailableException("CITATION_UNAVAILABLE");
+        await auth.assertSessionInTransaction(tx, claims);
+        const [clock] = await tx.$queryRaw<{ now: Date }[]>`SELECT clock_timestamp() AS now`;
+        if (!clock) throw new ServiceUnavailableException("CITATION_UNAVAILABLE");
+        return currentKnowledgeCitation({ memberId, workspaceId, questionId, documentId, question, document, now: clock.now });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 2000, timeout: 5000 });
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException("CITATION_UNAVAILABLE");
     }
   }
 

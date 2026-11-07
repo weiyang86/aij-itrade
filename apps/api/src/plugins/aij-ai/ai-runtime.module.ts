@@ -1,3 +1,4 @@
+import { AiKnowledgeCitationsController, KnowledgeCitationPort } from "./ai-knowledge-citations.controller";
 import { AiPersonalScriptSkillService } from "./ai-personal-script-skill.service";
 import { AiPersonalScriptExecutionController, ScriptExecutionAssetsPort, ScriptExecutionRunsPort, ScriptExecutionPrivateGuard } from './ai-personal-script-execution.controller';
 import { AiPersonalScriptRunsService, ScriptSkillRuntimePort, ScriptExecutionAuthPort, ScriptRunAccessPort, ScriptRuntimeConfiguration, ScriptGeneratedFilesPort } from './ai-personal-script-runs.service';
@@ -67,7 +68,7 @@ import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offl
 
 @Module({
   imports: [FilesModule, GeneratedFileAssetsModule, AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule, RbacModule, ClientAuthModule, ClientWorkspacesModule],
-  controllers: [AiPersonalScriptExecutionController, AiPersonalWorkflowExecutionController, AiPersonalAgentPublicationsController, AiPersonalWorkflowsController, AiPersonalAgentRunPreviewsController, AiPersonalMemoriesController, AiPersonalAgentRunsController, AiPersonalAgentsController, AiPersonalSkillsController, AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
+  controllers: [AiKnowledgeCitationsController, AiPersonalScriptExecutionController, AiPersonalWorkflowExecutionController, AiPersonalAgentPublicationsController, AiPersonalWorkflowsController, AiPersonalAgentRunPreviewsController, AiPersonalMemoriesController, AiPersonalAgentRunsController, AiPersonalAgentsController, AiPersonalSkillsController, AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
   providers: [
     AiPersonalScriptSkillService,
     ScriptExecutionPrivateGuard,
@@ -101,6 +102,7 @@ import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offl
     AiEvaluationBudgetService,
     AiEvaluationService,
     AiKnowledgeService,
+    { provide: KnowledgeCitationPort, useExisting: AiKnowledgeService },
     AiExecutionTraceService,
     AiTraceQueryService,
     { provide: AiProviderRegistry, useFactory: (config: ConfigService, budget: AiEvaluationBudgetService) => new AiProviderRegistry(
