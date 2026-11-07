@@ -12,6 +12,7 @@ import { adminTheme } from "./admin-api";
 import { clientApi } from "./client-api.mjs";
 import type { PinStatus } from "./client-agent-library-state.mjs";
 import { createAgentLibrary } from "./client-agent-library-state.mjs";
+import { ClientAgentVersionRestorePanel } from './client-agent-version-restore-panel';
 import { ClientAgentPublicationAccess } from './client-agent-publication-access';
 
 const promptStyle = { whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 480, overflow: "auto" } as const;
@@ -37,8 +38,8 @@ export function ClientAgentLibrary() {
     const leave = () => store.dispose();
     const resume = () => { if (document.visibilityState === "visible") void store.refresh(); else store.dispose(); };
     const restore = (event: PageTransitionEvent) => { if (event.persisted) void store.refresh(); };
-    window.addEventListener("pagehide", leave); window.addEventListener("pageshow", restore); window.addEventListener("focus", resume); document.addEventListener("visibilitychange", resume);
-    return () => { window.removeEventListener("pagehide", leave); window.removeEventListener("pageshow", restore); window.removeEventListener("focus", resume); document.removeEventListener("visibilitychange", resume); store.dispose(); };
+    window.addEventListener("blur", leave); window.addEventListener("pagehide", leave); window.addEventListener("pageshow", restore); window.addEventListener("focus", resume); document.addEventListener("visibilitychange", resume);
+    return () => { window.removeEventListener("blur", leave); window.removeEventListener("pagehide", leave); window.removeEventListener("pageshow", restore); window.removeEventListener("focus", resume); document.removeEventListener("visibilitychange", resume); store.dispose(); };
   }, [store]);
   const canRead = Boolean(state.context?.permissions.includes("workspace.ai.assets.read"));
   const canManage = canRead && Boolean(state.context?.permissions.includes("workspace.ai.assets.manage"));
@@ -63,6 +64,8 @@ export function ClientAgentLibrary() {
   const model = state.models?.items.find(m => m.code === state.draft.modelCode && m.revision === state.draft.modelRevision);
   const modelCurrent = Boolean(model && state.models?.catalogVersion === state.draft.catalogVersion);
   const workspaceQuery = `workspaceId=${encodeURIComponent(state.workspaceId)}`;
+  const restoreScope = state.phase === "ready" && !state.busy && !state.editor && !state.confirmation && !state.historical && !state.issue && state.principal && state.context && state.detail && canRead
+    ? { memberId: state.principal.id, workspaceId: state.workspaceId, agentId: state.detail.id, revision: state.detail.revision } : null;
   const reload = state.detail && <Button disabled={state.busy} onClick={() => void store.openDetail(state.detail!.id)}>重新读取当前 Agent（丢弃草稿）</Button>;
   return <ConfigProvider theme={adminTheme}><div className="client-workspace-frame" style={boundedStyle}>
     <header className="client-workspace-topbar" style={{ flexWrap: "wrap" }}><Link href="/client" className="auth-brand">AIJ<span>FOUNDATION</span></Link><div className="client-topbar-identity" style={{ minWidth: 0, maxWidth: "100%" }}><span>{state.principal?.nickname || state.principal?.email || "客户账号"}</span><Button onClick={() => void store.signOut()}>退出登录</Button></div></header>
@@ -118,6 +121,7 @@ export function ClientAgentLibrary() {
         {state.versions.length > 0 && <><h3>不可变历史 · 只读</h3><Table<PersonalAgentVersion> rowKey="id" columns={historyColumns} dataSource={state.versions} pagination={false} scroll={{ x: 440 }} /><Button disabled={state.busy || !state.versionCursor} onClick={() => void store.loadVersions(true)}>更早 Agent 版本</Button></>}
         {state.historical && <section aria-label="Agent 历史版本只读预览"><Tag>历史 v{state.historical.revision} · 只读</Tag><ConfigurationPreview value={state.historical} /><p>此预览不会恢复或覆盖当前配置。</p></section>}
       </section>}
+      <ClientAgentVersionRestorePanel request={clientApi} scope={restoreScope} onAgentChanged={store.refresh} />
       <Typography.Paragraph type="secondary">切换空间、重新验证、切回页面或离开会清除未保存的编辑。私有配置仅在当前页面内存中展示。</Typography.Paragraph>
     </main>
     {state.confirmation && <Modal title={state.confirmation === "delete" ? "确认删除私有 Agent" : state.confirmation === "create" ? "确认创建私有 Agent" : "确认保存 Agent 配置"} open={Boolean(state.confirmation)} okText={state.confirmation === "delete" ? "确认删除" : "确认保存"} cancelText="返回检查" okButtonProps={{ danger: state.confirmation === "delete" }} onCancel={() => store.cancelConfirmation()} onOk={() => void store.confirmMutation()} destroyOnHidden>

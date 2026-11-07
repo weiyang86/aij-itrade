@@ -13942,7 +13942,7 @@
     {
       "formalTaskId": "AF-218",
       "title": "提供个人Agent历史配置恢复为新版本",
-      "status": "READY_FOR_DISPATCH",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_583f9c45edcd",
@@ -13951,7 +13951,67 @@
       "spec": "docs/planning/auto-ai-program-20261105/AF-218.md",
       "model": "inherited-default",
       "plannedWorktreeName": "AIJ-W21-AF218",
-      "writer": "Orca candidate Writer after verified fresh worktree/bootstrap; root only after explicit STOP"
+      "writer": "root sole Writer after explicit candidate STOP; actual root formal gate passed",
+      "dispatchId": "ctx_e1859ca68a1d",
+      "workerTerminal": "term_39e36e64-82ea-456e-a5f9-7db95ffc4c03",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W21-AF218",
+      "workerRequestedBaseSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "launchState": "ready_actual_orca_receipt",
+      "workerReportedInitialHead": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "workerReportedInitialClean": true,
+      "workerBranch": "weiyang86/AIJ-W21-AF218",
+      "identityReceipt": "msg_ed6d53c67369",
+      "workerRemote": "git@github.com:weiyang86/aij-foundation.git",
+      "bootstrapCommit": "79a7099757b43de69b6436d58b841256da7404bb",
+      "candidateCommit": "6497a87e52270e67e55040e830c894eadccbae6c",
+      "candidateStopped": true,
+      "candidateReceipt": "msg_b43859f88fa4",
+      "rootVerifiedBootstrapBlobs": 1009,
+      "rootVerifiedCandidatePaths": 6,
+      "workerEngineeringHours": 0.3346,
+      "workerOriginalRegression": "29PASS/1FAIL because bootstrap omitted migration source; root original regression MUST actually pass, not waived",
+      "hours": 3,
+      "workerHoursLimit": 1.5,
+      "requirements": [
+        "REQ-015",
+        "REQ-037",
+        "REQ-040"
+      ],
+      "codeDeps": [
+        "task_b701da0766e1",
+        "task_8225f38866ac",
+        "task_5731129d1d35",
+        "task_47a05b50c759"
+      ],
+      "allowPaths": [
+        "apps/web/app/components/client-agent-version-restore-panel.tsx",
+        "apps/web/app/components/client-agent-version-restore-state.mjs",
+        "apps/web/app/components/client-agent-version-restore-state.d.mts",
+        "scripts/verification/client-agent-version-restore-state.test.mjs",
+        "docs/planning/auto-ai-program-20261105/W21/AF-218-ROOT_WIRING.md",
+        "docs/execution/AF-218-candidate.md"
+      ],
+      "scopeBaseVerifiedEqual": true,
+      "bootstrap": [],
+      "bootstrapManifest": {
+        "path": "docs/planning/auto-ai-program-20261105/W21/SOURCE_BOOTSTRAP.json",
+        "sha256": "b17b864c7587471a2ed98507429f0c019d4f0f9ef70502d54fd71939745a82b5",
+        "sourceCommit": "f0e12d76b0c2c5dccf4d1c56369019e979e52902"
+      },
+      "integrationDeps": [
+        "task_b701da0766e1",
+        "task_8225f38866ac",
+        "task_5731129d1d35",
+        "task_47a05b50c759",
+        "task_583f9c45edcd"
+      ],
+      "effort": "inherited-default",
+      "report": ".artifacts/verification/AF-218/run-WiATpW/report.json",
+      "verificationStatus": "PASS",
+      "effectiveEngineeringHoursEstimated": 2.0,
+      "rootEngineeringHoursEstimated": 1.6654,
+      "finalSourceFreeze": "docs/planning/auto-ai-program-20261105/W21/AF-218-ROOT_SOURCES.json",
+      "localCommitLocator": "containing exact-title commit of docs/execution/AF-218.md"
     }
   ],
   "nextCardCandidate": null,
@@ -15392,7 +15452,7 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "AF203_CODE_VERIFIED_NEW_PRODUCT_INTEGRATIONS_PENDING",
+    "status": "AF-218_CODE_VERIFIED_REMAINING_ROOT_INTEGRATION_PENDING",
     "automaticNextWave": false,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,
