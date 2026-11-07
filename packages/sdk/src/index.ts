@@ -89,3 +89,4 @@ export * from "./external-services.js";
 
 export * from "./personal-document-exports.js";
 export type { ClientBinaryResponse } from "./client-binary-response.js";
+export * from "./personal-workflow-execution.js";

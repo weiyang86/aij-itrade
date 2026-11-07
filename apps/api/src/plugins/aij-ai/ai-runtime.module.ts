@@ -9,6 +9,7 @@ import { AiPersonalWorkflowRunOriginService, PersonalWorkflowRunOriginPort, Work
 import { AiPersonalWorkflowRunsService, WorkflowRunDriver, WorkflowRunReadAccess } from './ai-personal-workflow-runs.service';
 import { RootWorkflowRunReadAccess } from './ai-personal-workflow-run-access.service';
 import { ClientAuthService } from '../../client-auth/client-auth.service';
+import { AiPersonalWorkflowExecutionController, WorkflowExecutionPrivateGuard, WorkflowExecutionPublicationsPort, WorkflowExecutionRunsPort } from './ai-personal-workflow-execution.controller';
 import { AiPersonalAgentMemoryContextService } from "./ai-personal-agent-memory-context.service";
 import { AiPersonalAgentRunPreviewsController, PersonalAgentRunPreviewNoStoreGuard } from "./ai-personal-agent-run-previews.controller";
 import { AiPersonalAgentRunPreviewsService } from "./ai-personal-agent-run-previews.service";
@@ -58,9 +59,12 @@ import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offl
 
 @Module({
   imports: [FilesModule, AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule, RbacModule, ClientAuthModule, ClientWorkspacesModule],
-  controllers: [AiPersonalAgentPublicationsController, AiPersonalWorkflowsController, AiPersonalAgentRunPreviewsController, AiPersonalMemoriesController, AiPersonalAgentRunsController, AiPersonalAgentsController, AiPersonalSkillsController, AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
+  controllers: [AiPersonalWorkflowExecutionController, AiPersonalAgentPublicationsController, AiPersonalWorkflowsController, AiPersonalAgentRunPreviewsController, AiPersonalMemoriesController, AiPersonalAgentRunsController, AiPersonalAgentsController, AiPersonalSkillsController, AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
   providers: [
     AiPersonalWorkflowPublicationService,
+    WorkflowExecutionPrivateGuard,
+    { provide: WorkflowExecutionPublicationsPort, useExisting: AiPersonalWorkflowPublicationService },
+    { provide: WorkflowExecutionRunsPort, useExisting: AiPersonalWorkflowRunsService },
     AiPersonalWorkflowRunOriginService, AiPersonalWorkflowRunsService,
     { provide: PersonalWorkflowRunOriginPort, useExisting: AiPersonalWorkflowRunOriginService },
     { provide: WorkflowPublicationRuntimePort, useExisting: AiPersonalWorkflowPublicationService },

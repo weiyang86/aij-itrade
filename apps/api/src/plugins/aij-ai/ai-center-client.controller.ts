@@ -35,7 +35,7 @@ export class AiCenterClientController {
     @Header('Cache-Control', 'private, no-store')
     recoverRequest(@Param('key') key: string, @Req() r: ClientRequest) {
         const c = this.context(r);
-        return this.runs.recoverRequest(c.memberId, c.workspaceId, key);
+        return this.runs.recoverLegacyRequest(c.memberId, c.workspaceId, key);
     }
     @Get('runs/:id')
     @RequireClientWorkspacePermissions(P.aiRead)
@@ -44,7 +44,7 @@ export class AiCenterClientController {
     @Param('id')
     id: string, 
     @Req()
-    r: ClientRequest) { const c = this.context(r); return this.runs.read(c.memberId, c.workspaceId, id); }
+    r: ClientRequest) { const c = this.context(r); return this.runs.readLegacy(c.memberId, c.workspaceId, id); }
     @Get('runs/:id/image')
     @RequireClientWorkspacePermissions(P.aiRead)
     async image(
@@ -53,5 +53,5 @@ export class AiCenterClientController {
     @Req()
     r: ClientRequest, 
     @Res()
-    response: ServerResponse) { const c = this.context(r), file = await this.runs.image(c.memberId, c.workspaceId, id); response.statusCode = 200; response.setHeader('Content-Type', file.mimeType); response.setHeader('Cache-Control', 'private, no-store'); response.setHeader('X-Content-Type-Options', 'nosniff'); response.setHeader('Content-Length', String(file.bytes.length)); response.end(file.bytes); }
+    response: ServerResponse) { const c = this.context(r), file = await this.runs.imageLegacy(c.memberId, c.workspaceId, id); response.statusCode = 200; response.setHeader('Content-Type', file.mimeType); response.setHeader('Cache-Control', 'private, no-store'); response.setHeader('X-Content-Type-Options', 'nosniff'); response.setHeader('Content-Length', String(file.bytes.length)); response.end(file.bytes); }
 }

@@ -148,6 +148,35 @@ export class AiCenterRunService implements OnModuleInit {
         }, { maxWait: 5000, timeout: 10000 });
     }
     private publicRun(r: AiAgentRun) { return { id: r.id, agentCode: r.agentCode, status: r.status, output: r.output, failureCode: r.failureCode, estimatedCostNanos: r.estimatedCostNanos.toString(), budgetStatus: r.budgetStatus, imageAssetId: r.imageAssetId, createdAt: r.createdAt, expiresAt: r.expiresAt }; }
+    /** Public legacy routes cannot project workflow rows without workflow/session authorization.
+     * Keep the internal driver unchanged: the workflow owner wraps it with current pre/post checks.
+     * The durable relation remains authoritative after retention has purged the snapshot marker.
+     */
+    private async assertLegacyRun(memberId: string, workspaceId: string, reference: { id: string } | { idempotencyKey: string }) {
+        await this.context(memberId, workspaceId, P.aiRead);
+        const projectId = await this.prisma.$transaction(tx => this.plugins.projectId(tx));
+        const row = await this.prisma.aiAgentRun.findFirst({
+            where: { ...reference, projectId, workspaceId, memberId }, select: { id: true, snapshot: true }
+        });
+        if (!row) throw new NotFoundException('AI run unavailable');
+        const source = row.snapshot && typeof row.snapshot === 'object' && !Array.isArray(row.snapshot) ? row.snapshot.source : undefined;
+        const markerPresent = source && typeof source === 'object' && !Array.isArray(source) && Object.hasOwn(source, 'workflowOrigin');
+        if (markerPresent || await this.prisma.aiPersonalWorkflowRunOrigin.findUnique({ where: { runId: row.id }, select: { runId: true } }))
+            throw new NotFoundException('AI run unavailable');
+    }
+    async readLegacy(memberId: string, workspaceId: string, id: string) {
+        await this.assertLegacyRun(memberId, workspaceId, { id });
+        return this.read(memberId, workspaceId, id);
+    }
+    async recoverLegacyRequest(memberId: string, workspaceId: string, key: string) {
+        if (!/^[a-zA-Z0-9_-]{8,128}$/.test(key)) throw new BadRequestException('Invalid AI request key');
+        await this.assertLegacyRun(memberId, workspaceId, { idempotencyKey: key });
+        return this.recoverRequest(memberId, workspaceId, key);
+    }
+    async imageLegacy(memberId: string, workspaceId: string, id: string) {
+        await this.assertLegacyRun(memberId, workspaceId, { id });
+        return this.image(memberId, workspaceId, id);
+    }
     /** Observe the original request without reconciling or admitting any execution. */
     async recoverRequest(memberId: string, workspaceId: string, key: unknown): Promise<AiRunRecoveryReference> {
         await this.context(memberId, workspaceId, P.aiRead);

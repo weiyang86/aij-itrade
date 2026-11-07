@@ -1,3 +1,5 @@
+> W18已CODE_VERIFIED/OWNER_CHECK_PENDING：AF207最终run-JRsbQy PASS2+12，12真实HTTP场景/13TAP、56单元/61保护/80实包文件、原发布/catalog文本图片/私有Agent34TAP。Astra独立复核发现的旧公共查询权限绕过已修复并复核关闭；只读/原会话/IO/持久origin保留期均真实拒绝。个人三节点单Agent API/SDK闭环完成，未含完整编排/UI/脚本。见W18/OWNER_REVIEW；AF191/203、full40、厂商及Owner仍待验，无push/部署。
+
 > AF206已CODE_VERIFIED/owner待审：原Run/Job/Trace/费用上的单Agent工作流执行与不可变来源、原会话/R1只读/IO前后/租约复检；正式run-ZW8dw3 2+11全过，92单元/61保护/15真实PG-runtime场景、原发布及catalog文本图片/私有Agent回归34TAP，peer/provider/池socket0。执行HTTP与公共SDK留待I207；完整40、AF191/203、厂商与owner仍待验，无push/部署。
 
 > AF205已CODE_VERIFIED/owner待审：原工作流上的三节点单Agent发布、不可变快照/CAS/ABA/R1读执行权限分离与原会话校验，正式run-kdGEIz 2+10通过；30单元、61保护、10真实PG场景含两应用池并发/审计回滚/撤权与池socket0，原Run/Job/Trace/费用和provider均0。I205完成后接原运行账本I206，再接API/SDK I207；AF191/203与完整40/厂商/owner仍待验，无push/部署。
