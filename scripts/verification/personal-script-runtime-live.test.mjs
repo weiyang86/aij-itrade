@@ -287,10 +287,15 @@ test('AF210 real original Job, private version, fixed Linux Python and original 
         await tx.$executeRaw`INSERT INTO public.ai_personal_script_run(id,project_id,workspace_id,member_id,script_version_id,skill_ref,request_key,request_hash,input,session_id,token_version,job_id,created_at,expires_at) SELECT ${expiredId}::uuid,${scope.projectId},${workspace},${member},${ref.scriptVersionId}::uuid,${JSON.stringify(ref)}::jsonb,${key},${'0'.repeat(64)},'null'::jsonb,${claims.sessionId},${claims.tokenVersion},${jobId},stamp,stamp+interval '7 days' FROM (SELECT (clock_timestamp()-interval '8 days')::timestamp(3) AS stamp) AS time`;
       });
       // A successful result may be unavailable by the time private input expires.
-      const softDeleted = await nearExpiry(2000); await execute(softDeleted);
+      // Give the actual Docker startup/execution its full 30s budget, then wait for DB expiry.
+      const softDeleted = await nearExpiry(45000); await execute(softDeleted);
       const successful = await f.prisma.aiPersonalScriptRun.findUniqueOrThrow({ where: { id: softDeleted.id } }); assert.equal(successful.outcome, 'SUCCESS');
       await f.prisma.fileAsset.update({ where: { id: successful.outputAssetId }, data: { status: 'deleted', deletedAt: new Date() } });
-      await db(c => c.query('SELECT pg_sleep(2)'));
+      const remainingMs = await db(async c => (await c.query('SELECT GREATEST(0,ceil(extract(epoch FROM expires_at-clock_timestamp())*1000))::int AS remaining_ms FROM public.ai_personal_script_run WHERE id=$1::uuid', [softDeleted.id])).rows[0].remaining_ms);
+      assert.ok(remainingMs >= 0 && remainingMs <= 45000);
+      // Release the short-lived protected connection before waiting for the real DB deadline.
+      await new Promise(resolve => setTimeout(resolve, remainingMs + 100));
+      assert.equal(await db(async c => (await c.query('SELECT expires_at<=clock_timestamp() AS expired FROM public.ai_personal_script_run WHERE id=$1::uuid', [softDeleted.id])).rows[0].expired), true);
       const expected = await db(async c => (await c.query('SELECT count(*)::int AS n FROM public.ai_personal_script_run WHERE expires_at<=clock_timestamp() AND content_purged_at IS NULL')).rows[0].n);
       assert.ok(expected >= 3);
       const before = await counts(); const { AiCenterRunService } = f.requireApi('plugins/aij-ai/ai-center-run.service.js');

@@ -423,6 +423,12 @@
           "scope": "Private published single-Agent workflow manual HTTP/API and public installed SDK; original owners, strict parsers, one POST with explicit recovery, scoped current read/session fences and legacy public origin exclusion including retention. No multi-Agent/control-flow/scripts/triggers/UI/full-target acceptance.",
           "report": ".artifacts/verification/AF-207/run-JRsbQy/report.json",
           "ownerAcceptance": "PENDING"
+        },
+        {
+          "card": "AF-211",
+          "scope": "Private single Python Skill seven HTTP/public installed SDK methods over original Guard/Skill/Job/Linux/File owners; real PG/HTTP/Linux/private JSON/provenance/hash, current auth/role/owner/source refusal, onePOST explicit recovery and installed ESM/CJS/NodeNext. Default off; no script UI/Agent binding/multipackage/native/vendor/full target acceptance.",
+          "report": ".artifacts/verification/AF-211/run-zWnbhV/report.json",
+          "ownerAcceptance": "PENDING"
         }
       ],
       "coverageAudits": [
@@ -625,6 +631,12 @@
           "card": "AF-210",
           "scope": "Private immutable Python version through original Job/real bounded Linux runner and original JSON FileAsset; original auth realtime and lifecycle-before-Job fences, unknown attempted no rerun, expiry erasure and IO cleanup/readback. Real fresh PG/Linux and old File/WordPDF/Job/Agent regressions. Default off; no script HTTP/SDK/UI/vendor/full target acceptance.",
           "report": ".artifacts/verification/AF-210/run-nQFcIQ/report.json"
+        },
+        {
+          "card": "AF-211",
+          "scope": "Private single Python Skill seven HTTP/public installed SDK methods over original Guard/Skill/Job/Linux/File owners; real PG/HTTP/Linux/private JSON/provenance/hash, current auth/role/owner/source refusal, onePOST explicit recovery and installed ESM/CJS/NodeNext. Default off; no script UI/Agent binding/multipackage/native/vendor/full target acceptance.",
+          "report": ".artifacts/verification/AF-211/run-zWnbhV/report.json",
+          "ownerAcceptance": "PENDING"
         }
       ],
       "coverageAudits": [
@@ -952,6 +964,12 @@
           "card": "AF-210",
           "scope": "Private immutable Python version through original Job/real bounded Linux runner and original JSON FileAsset; original auth realtime and lifecycle-before-Job fences, unknown attempted no rerun, expiry erasure and IO cleanup/readback. Real fresh PG/Linux and old File/WordPDF/Job/Agent regressions. Default off; no script HTTP/SDK/UI/vendor/full target acceptance.",
           "report": ".artifacts/verification/AF-210/run-nQFcIQ/report.json"
+        },
+        {
+          "card": "AF-211",
+          "scope": "Private single Python Skill seven HTTP/public installed SDK methods over original Guard/Skill/Job/Linux/File owners; real PG/HTTP/Linux/private JSON/provenance/hash, current auth/role/owner/source refusal, onePOST explicit recovery and installed ESM/CJS/NodeNext. Default off; no script UI/Agent binding/multipackage/native/vendor/full target acceptance.",
+          "report": ".artifacts/verification/AF-211/run-zWnbhV/report.json",
+          "ownerAcceptance": "PENDING"
         }
       ],
       "coverageAudits": [
@@ -1692,6 +1710,12 @@
           "card": "AF-210",
           "scope": "Private immutable Python version through original Job/real bounded Linux runner and original JSON FileAsset; original auth realtime and lifecycle-before-Job fences, unknown attempted no rerun, expiry erasure and IO cleanup/readback. Real fresh PG/Linux and old File/WordPDF/Job/Agent regressions. Default off; no script HTTP/SDK/UI/vendor/full target acceptance.",
           "report": ".artifacts/verification/AF-210/run-nQFcIQ/report.json"
+        },
+        {
+          "card": "AF-211",
+          "scope": "Private single Python Skill seven HTTP/public installed SDK methods over original Guard/Skill/Job/Linux/File owners; real PG/HTTP/Linux/private JSON/provenance/hash, current auth/role/owner/source refusal, onePOST explicit recovery and installed ESM/CJS/NodeNext. Default off; no script UI/Agent binding/multipackage/native/vendor/full target acceptance.",
+          "report": ".artifacts/verification/AF-211/run-zWnbhV/report.json",
+          "ownerAcceptance": "PENDING"
         }
       ],
       "coverageAudits": [
@@ -1798,6 +1822,12 @@
           "card": "AF-210",
           "scope": "Private immutable Python version through original Job/real bounded Linux runner and original JSON FileAsset; original auth realtime and lifecycle-before-Job fences, unknown attempted no rerun, expiry erasure and IO cleanup/readback. Real fresh PG/Linux and old File/WordPDF/Job/Agent regressions. Default off; no script HTTP/SDK/UI/vendor/full target acceptance.",
           "report": ".artifacts/verification/AF-210/run-nQFcIQ/report.json"
+        },
+        {
+          "card": "AF-211",
+          "scope": "Private single Python Skill seven HTTP/public installed SDK methods over original Guard/Skill/Job/Linux/File owners; real PG/HTTP/Linux/private JSON/provenance/hash, current auth/role/owner/source refusal, onePOST explicit recovery and installed ESM/CJS/NodeNext. Default off; no script UI/Agent binding/multipackage/native/vendor/full target acceptance.",
+          "report": ".artifacts/verification/AF-211/run-zWnbhV/report.json",
+          "ownerAcceptance": "PENDING"
         }
       ],
       "coverageAudits": [
@@ -6131,7 +6161,7 @@
       "governanceHours": 0.75,
       "governanceCard": "AF-208",
       "governanceTaskId": "task_7f9a17a4355c",
-      "status": "AF210_CODE_VERIFIED_AF211_NEXT",
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
       "sourceHead": "4cfb95436d894f9145662ecbd79c2ea1075c417c",
       "originDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
       "purpose": "Private single Python Skill source/version->originalJob/existing boundedLinuxSandbox->unifiedJSONFileAsset->API/publicSDK; no Agent executable binding/market/UI/fulltarget claim.",
@@ -6326,7 +6356,7 @@
             "docs/execution/AF-211-candidate.md"
           ],
           "detail": "Implement CONTRACT AF211 real isolated prefix controller/DTO/private strict JSON/UTF8/parser hook/media/Origin/current Guard session and exact fixed ports + public SDK seven methods. Binary through original ClientApi responseKind max65536 onefetch, exact provenance headers/size/name/mime/checksum and clear bytes on failure/abort. Strict ScriptRef/source/ScriptRun/capability parsing, request scope from originalGuard only, no autoPOSTretry/storage/log/URLcode. Do not import unintegratedA/B or edit shared bootstrap/module/index. Unit actual parser streams/controller/ESM-CJS/strictTS branch tests and exact root wiring; no claim realHTTP/installedSDK/Linux until root.",
-          "status": "PENDING_GOVERNANCE",
+          "status": "CODE_VERIFIED",
           "spec": "docs/planning/auto-ai-program-20261105/AF-211.md",
           "scopeBaseVerifiedEqual": true,
           "bootstrap": [],
@@ -6348,7 +6378,37 @@
             "task_c6fec6e42973"
           ],
           "plannedWorktreeName": "AIJ-W19-AF211",
-          "noGuiDependency": true
+          "noGuiDependency": true,
+          "writer": "root after explicit STOP msg_d85d71e5a7de",
+          "dispatchId": "ctx_dcb40ce1c683",
+          "workerTerminal": "term_92f21823-ba02-4d6a-9f98-4d72239df8b1",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W19-AF211",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerReportedInitialHead": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerReportedInitialClean": true,
+          "workerBranch": "AIJ-W19-AF211",
+          "workerRemote": "git@github.com:weiyang86/aij-foundation.git",
+          "observedHeadAtRegistration": "e59dd64af773652b51e67d4ba2109e7431d21a2b",
+          "identityReceipt": "msg_551bf9d5338e",
+          "workerBaseEvidence": "Orca --base-branch origin/dev plus same-turn read-only remote ls-remote match; explicit worker initial clean HEAD/branch/remote and contract/manifest checks. Root observed current status may already contain bootstrap work.",
+          "launchState": "worker_started_confirmed_by_status",
+          "rootIntegration": "CODE_VERIFIED",
+          "rootBootstrapVerification": "VERIFIED_910_BLOBS_6_CANDIDATE_PATHS",
+          "candidateCommit": "6406657daa2f8dae72ce5ea39697d89bca10bd05",
+          "bootstrapCommit": "e59dd64af773652b51e67d4ba2109e7431d21a2b",
+          "candidateStopped": true,
+          "candidateReceipt": "msg_d85d71e5a7de",
+          "workerEngineeringHours": 0.4,
+          "rootVerifiedCandidatePaths": 6,
+          "rootVerifiedBootstrapBlobs": 910,
+          "ownerAcceptance": "PENDING",
+          "report": ".artifacts/verification/AF-211/run-zWnbhV/report.json",
+          "verificationKind": "REAL_PG_HTTP_FIXED_LINUX_JSON_FILE_OUTSIDE_INSTALLED_ESM_CJS_NODENEXT_SDK",
+          "rootEngineeringHoursEstimated": 2.9,
+          "effectiveEngineeringHoursEstimated": 3.3,
+          "executionRecord": "docs/execution/AF-211.md",
+          "localCommitLocator": "containing commit of docs/execution/AF-211.md",
+          "integrationCompletionEvidence": ".artifacts/auto-ai-program-20261105/AF-211/I-complete.json"
         }
       ],
       "parallelToPendingWave": {
@@ -6371,7 +6431,13 @@
         "sha256": "6081e956e0a2714d9b0c3732e529ccbe8fdfa11f0ccdccdb74afbf4286d97dd3"
       },
       "governanceStatus": "CODE_VERIFIED",
-      "governanceReport": ".artifacts/verification/AF-208/run-GDNFwl/report.json"
+      "governanceReport": ".artifacts/verification/AF-208/run-GDNFwl/report.json",
+      "exitStatus": "OWNER_CHECK_PENDING",
+      "ownerAcceptance": "PENDING",
+      "ownerReview": "docs/planning/auto-ai-program-20261105/W19/OWNER_REVIEW.md",
+      "effectiveEngineeringHoursEstimated": 9.15,
+      "hoursEstimateNote": "Conservative manual effective engineering estimates incl root/review/recovery: governance0.75 + AF2091.9 + AF2103.2 + AF2113.3 =9.15 <= authorized11.5, not wall clock; AF2113.3<=3.5.",
+      "automaticContinuation": false
     }
   ],
   "ownerExecutionDirectives": [
@@ -6394,7 +6460,10 @@
       "AF-203"
     ],
     "credentialPolicy": "BLANK_DEFERRED_NOT_PASSED",
-    "sourceHead": "4cfb95436d894f9145662ecbd79c2ea1075c417c"
+    "sourceHead": "4cfb95436d894f9145662ecbd79c2ea1075c417c",
+    "exitStatus": "OWNER_CHECK_PENDING",
+    "ownerReview": "docs/planning/auto-ai-program-20261105/W19/OWNER_REVIEW.md",
+    "automaticContinuation": false
   },
   "requirementCoverageCorrections": [
     {

@@ -5,6 +5,7 @@ import { knowledgeWebImportPrivateMiddleware, knowledgeWebImportParserErrorMiddl
 import type { KnowledgeWebImportTransport } from "./plugins/aij-ai/knowledge-web-import";
 import { personalWorkflowPrivateMiddleware, personalWorkflowJsonVerify } from "./plugins/aij-ai/ai-personal-workflows.controller";
 import { workflowExecutionPrivateMiddleware, workflowExecutionJsonVerify } from "./plugins/aij-ai/ai-personal-workflow-execution.controller";
+import { scriptExecutionPrivateMiddleware, scriptExecutionJsonVerify } from './plugins/aij-ai/ai-personal-script-execution.controller';
 import { personalAgentRunPreviewNoStore } from "./plugins/aij-ai/ai-personal-agent-run-previews.controller";
 import { personalMemoryNoStore } from "./plugins/aij-ai/ai-personal-memories.controller";
 import "reflect-metadata";
@@ -45,6 +46,7 @@ export async function createApplication(options: { testBrowserOrigin?: string; p
   app.use("/api/client/document-exports", documentExportNoStore);
   app.use(personalWorkflowPrivateMiddleware);
   app.use(workflowExecutionPrivateMiddleware);
+  app.use(scriptExecutionPrivateMiddleware);
   // This JSON-only protocol must not inherit the host's form parser, which
   // cannot retain duplicate keys for the workflow verify hook.
   app.use((request: IncomingMessage, _response: ServerResponse, next: (error?: unknown) => void) => {
@@ -57,7 +59,7 @@ export async function createApplication(options: { testBrowserOrigin?: string; p
   });
   if (runtime.trustProxyHops > 0) app.getHttpAdapter().getInstance().set("trust proxy", runtime.trustProxyHops);
   app.setGlobalPrefix("api");
-  app.enableCors({ origin, credentials: true, exposedHeaders: ["Content-Disposition", "X-Content-Type-Options", "X-AIJ-Document-Id", "X-AIJ-Document-Revision", "X-AIJ-Export-Id", "X-AIJ-Checksum-Sha256", "X-AIJ-Renderer-Version"] });
+  app.enableCors({ origin, credentials: true, exposedHeaders: ["Content-Disposition", "X-Content-Type-Options", "X-AIJ-Document-Id", "X-AIJ-Document-Revision", "X-AIJ-Export-Id", "X-AIJ-Checksum-Sha256", "X-AIJ-Renderer-Version", "Content-Length", "X-AIJ-Script-Run-Id", "X-AIJ-Script-Version-Id", "X-AIJ-Asset-Id"] });
   app.use((request: IncomingMessage & { correlationId?: string }, response: ServerResponse, next: () => void) => { correlateRequest(request, response); next(); });
   // Same JSON limit/raw-body contract as the host; verify duplicate workflow keys before parsing.
   // Nest's rawBody option replaces a verify hook, so explicitly preserve the buffer here.
@@ -65,6 +67,7 @@ export async function createApplication(options: { testBrowserOrigin?: string; p
     request.rawBody = buffer;
     personalWorkflowJsonVerify(request, response, buffer);
     workflowExecutionJsonVerify(request, response, buffer);
+    scriptExecutionJsonVerify(request, response, buffer);
     if (/^\/api\/client\/document-exports(?:[/?]|$)/i.test(request.url ?? "")) personalDocumentJsonVerify(buffer);
   } };
   const httpAdapter = app.getHttpAdapter() as ExpressAdapter;

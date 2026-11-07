@@ -1,4 +1,5 @@
 import { AiPersonalScriptSkillService } from "./ai-personal-script-skill.service";
+import { AiPersonalScriptExecutionController, ScriptExecutionAssetsPort, ScriptExecutionRunsPort, ScriptExecutionPrivateGuard } from './ai-personal-script-execution.controller';
 import { AiPersonalScriptRunsService, ScriptSkillRuntimePort, ScriptExecutionAuthPort, ScriptRunAccessPort, ScriptRuntimeConfiguration, ScriptGeneratedFilesPort } from './ai-personal-script-runs.service';
 import { AiPersonalScriptExecutionService, ScriptSandboxConfiguration } from './ai-personal-script-execution.service';
 import { RootScriptRunAccess } from './ai-personal-script-run-access.service';
@@ -66,9 +67,12 @@ import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offl
 
 @Module({
   imports: [FilesModule, GeneratedFileAssetsModule, AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule, RbacModule, ClientAuthModule, ClientWorkspacesModule],
-  controllers: [AiPersonalWorkflowExecutionController, AiPersonalAgentPublicationsController, AiPersonalWorkflowsController, AiPersonalAgentRunPreviewsController, AiPersonalMemoriesController, AiPersonalAgentRunsController, AiPersonalAgentsController, AiPersonalSkillsController, AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
+  controllers: [AiPersonalScriptExecutionController, AiPersonalWorkflowExecutionController, AiPersonalAgentPublicationsController, AiPersonalWorkflowsController, AiPersonalAgentRunPreviewsController, AiPersonalMemoriesController, AiPersonalAgentRunsController, AiPersonalAgentsController, AiPersonalSkillsController, AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
   providers: [
     AiPersonalScriptSkillService,
+    ScriptExecutionPrivateGuard,
+    { provide: ScriptExecutionAssetsPort, useExisting: AiPersonalScriptSkillService },
+    { provide: ScriptExecutionRunsPort, useExisting: AiPersonalScriptRunsService },
     AiPersonalScriptRunsService, AiPersonalScriptExecutionService, ScriptSandboxConfiguration,
     { provide: ScriptSkillRuntimePort, useExisting: AiPersonalScriptSkillService },
     { provide: ScriptExecutionAuthPort, useExisting: ClientAuthService },

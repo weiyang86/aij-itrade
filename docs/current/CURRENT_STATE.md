@@ -1,3 +1,5 @@
+> W19批次出口 CODE_VERIFIED / OWNER_CHECK_PENDING：AF208治理、AF209不可变私有Python版本、AF210原Job/固定Linux/JSON附件、AF211七个HTTP与公共实包SDK已正式验证。AF211最终run-zWnbhV前置2+步骤15全过，39单元、10真实HTTP场景/11TAP、85实包文件字节核对、原脚本18场景/19TAP、旧workflow13/WordPDF11/Agent34与目标保护61；修正回归测试的2秒期限及持连接等待，产品期限/查询限制不变。4卡估计9.15h<=11.5h，原名本地提交后完成I211即停止续批。默认执行关闭、无脚本UI/Agent绑定；AF191/203/full40/vendor/owner仍待验，旧失败及用户差异保留，无push/部署。待审见docs/planning/auto-ai-program-20261105/W19/OWNER_REVIEW.md。
+
 > AF210已CODE_VERIFIED/OWNER_CHECK_PENDING：最终run-nQFcIQ前置2+步骤15全过，18真实PG/Job/Linux场景（19TAP）、72单元、原隔离8/附件9/WordPDF11/Jobnonce8/原Agent34与保护61；Astra发现1P1+5P2已root修正并真实覆盖，回看被CLI更新菜单阻断，未冒充独立复核通过。默认关闭、原Job/File/会话owner唯一；I210原名本地提交后接I211，尚无脚本HTTP/SDK/UI，AF191/203/full40/vendor/owner待验，无push/部署。
 
 > AF209已CODE_VERIFIED/OWNER_CHECK_PENDING：正式run-BmcueY前置2+步骤13全过，44单元/61保护/9真实PG场景（10TAP）、原Skill10/Agent12/发布catalog与运行34TAP；原Skill同事务不可变Python版本、SQL新版本与project约束及原prompt pin保护。负责人恢复后源码冻结复核通过，独占精确本地提交并接I210；尚无脚本执行/API/SDK/UI，AF191/203/full40/vendor/owner待验，无push/部署。
