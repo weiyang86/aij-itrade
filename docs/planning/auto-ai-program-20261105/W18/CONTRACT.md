@@ -71,3 +71,13 @@ SDK createPersonalWorkflowExecutionClient(api:ClientApi)固定方法：publicati
 ## 接收与边界
 
 每卡Worker只小真实实现/严格验证与有意义协作者成功拒绝测试；ROOT_WIRING精确请求共享接线，candidate commit原标题且STOP ALL WRITING。Root核对source bootstrap所有字节/exact allowPaths delta/明确STOP后串行接收，注册verify:task与实际新PG/原runtime/provider传输/SDK/并发拒绝恢复/全lint等门禁、记录和原名local commit后，才可完成I-*。Linux部署/真实vendor/nativeUI/全40不从本波推定通过；不skip required gates，不新建远端Issue/PR、不push/main/tag/deploy/publish。
+
+## R1：结果查询权限勘误（2026-11-07，root代码初审）
+
+原约定A.resolveInTransaction强制ai.execute，而B GET调用同一resolver，与本契约明确GET只需ai.assets.read+ai.read+workspace.ai.workflows.execute冲突。此为root契约缺陷，不能把附加ai.execute称为预期行为。原治理报告/候选历史保留；R1优先于上述冲突句。
+
+A新增resolveForReadInTransaction(tx,scope,publicationId,authorize?)，签名/返回值及workflow/version/publication/currentepoch/immutablebinding/原SessionGate/锁序检查与resolveInTransaction完全相同；仅permissions明确为ai.assets.read+ai.read+workspace.ai.workflows.execute。可共享私有helper，不复制真值。resolveInTransaction默认执行路径及runtime三阶段仍强制ai.execute+workflow.execute，不能由caller DTO选择读取模式。两个方法均不提前锁Agent/Memory。发布metadata.read仍只遵原ai.assets.read。
+
+B的WorkflowPublicationRuntimePort新增同名resolveForReadInTransaction；Origin服务新增resolveReadOrigin，与resolveOrigin共享ref/project/input/session真实性检查，但仅调用A读取resolver。RunsService.read/recover的短事务locate用resolveReadOrigin并保持READ权限与新查询会话检查；submit前后、preview、runtime admission/dispatch/recordOrigin/assertOriginCurrent只能用原resolveOrigin执行检查。原启动会话仍由运行期复检，GET新合法同owner会话不要求与原会话相同。不得以catch403重试另一resolver、任意client模式或弱化Guard实现。
+
+协作者测试必须证明GET有ai.read但无ai.execute仍走读resolver，缺ai.read拒绝且provider/入队/预占0；submit/preview及运行期即使读权限可用也不能降级读取resolver，缺执行权限拒绝。root实际PG/HTTP还需验证该矩阵。C公共路由/SDK形状无变化，GET Guard不额外加入ai.execute；所有其他R0边界不变。

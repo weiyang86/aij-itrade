@@ -1475,6 +1475,7 @@ model AiPersonalAgentVersion {
   @@unique([agentId, revision], map: "ai_personal_agent_version_revision_key")
   @@index([workspaceId, memberId, agentId, revision], map: "ai_personal_agent_version_owner_idx")
   @@index([memberId], map: "ai_personal_agent_version_member_idx")
+  @@unique([id, agentId, workspaceId, memberId, revision], map: "ai_personal_agent_version_publication_key")
   @@map("ai_personal_agent_version")
   personalWorkflowBindings AiPersonalWorkflowAgentBinding[]
 }
@@ -1540,6 +1541,8 @@ model AiPersonalWorkflow {
   graphDigest String @db.VarChar(64) @map("graph_digest")
   contentDigest String @db.VarChar(64) @map("content_digest")
   initialDigest String @db.VarChar(64) @map("initial_digest")
+  publishedRevision Int? @map("published_revision")
+  publicationEpoch Int @default(0) @map("publication_epoch")
   revision Int @default(1)
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -1571,6 +1574,7 @@ model AiPersonalWorkflowVersion {
   @@unique([id, workspaceId, memberId], map: "ai_personal_workflow_version_id_scope_key")
   @@unique([workflowId, revision], map: "ai_personal_workflow_version_revision_key")
   @@index([workspaceId, memberId, workflowId, revision], map: "ai_personal_workflow_version_owner_idx")
+  @@unique([id, workflowId, workspaceId, memberId, revision, graphDigest], map: "ai_personal_workflow_version_publication_key")
   @@map("ai_personal_workflow_version")
 }
 model AiPersonalWorkflowAgentBinding {
@@ -1584,6 +1588,7 @@ model AiPersonalWorkflowAgentBinding {
   agentVersion AiPersonalAgentVersion @relation(fields: [agentVersionId, workspaceId, memberId], references: [id, workspaceId, memberId], onDelete: Restrict, onUpdate: Restrict, map: "ai_personal_workflow_binding_agent_fkey")
   @@unique([workflowVersionId, nodeId], map: "ai_personal_workflow_binding_node_key")
   @@index([agentVersionId, workspaceId, memberId], map: "ai_personal_workflow_binding_agent_idx")
+  @@unique([workflowVersionId, workspaceId, memberId, nodeId, agentVersionId], map: "ai_personal_workflow_binding_publication_key")
   @@map("ai_personal_workflow_agent_binding")
 }
 
@@ -1641,4 +1646,28 @@ model PersonalDocumentExport {
  @@unique([documentId,revision,format,rendererVersion],map:"personal_document_export_tuple_key")
  @@index([workspaceId,memberId,documentId,revision],map:"personal_document_export_owner_idx")
  @@map("personal_document_export")
+}
+
+model AiPersonalWorkflowPublication {
+  id String @id @db.Uuid
+  projectId String @map("project_id")
+  workspaceId String @map("workspace_id")
+  memberId String @map("member_id")
+  workflowId String @map("workflow_id")
+  workflowVersionId String @map("workflow_version_id")
+  revision Int
+  graphDigest String @db.VarChar(64) @map("graph_digest")
+  publicationEpoch Int @map("publication_epoch")
+  nodeId String @db.VarChar(48) @map("node_id")
+  agentId String @map("agent_id")
+  agentVersionId String @map("agent_version_id")
+  agentRevision Int @map("agent_revision")
+  agentPublicationEpoch Int @map("agent_publication_epoch")
+  ref Json
+  createdAt DateTime @default(now()) @db.Timestamp(3) @map("created_at")
+  @@unique([workflowId, publicationEpoch], map: "ai_personal_workflow_publication_epoch_key")
+  @@unique([id, projectId, workspaceId, memberId], map: "ai_personal_workflow_publication_id_scope_key")
+  @@index([workspaceId, memberId, workflowId, publicationEpoch], map: "ai_personal_workflow_publication_owner_idx")
+  @@unique([id, projectId, workspaceId, memberId, ref], map: "workflow_pub_origin_scope_uq")
+  @@map("ai_personal_workflow_publication")
 }

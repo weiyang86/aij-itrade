@@ -1023,6 +1023,12 @@
           "card": "AF-178",
           "scope": "Lossless canonical linear workflow visual pointer/keyboard editing using original graph PATCH/CAS and immutable pinned Agent versions; actual PG/browser order/history/noop/revocation/privacy. Complex graphs preserved readonly/name only; no arbitrary canvas/publish/execution",
           "report": ".artifacts/verification/AF-178/run-YSPZBs/report.json"
+        },
+        {
+          "card": "AF-205",
+          "scope": "Strict private single-Agent publication only; original draft/graph/Agent owner, CAS/ABA/R1 permission/current-session fences and immutable scoped PG history. No manual run/API-SDK/full workflow/native/vendor target completion.",
+          "report": ".artifacts/verification/AF-205/run-kdGEIz/report.json",
+          "ownerAcceptance": "PENDING"
         }
       ],
       "coverageAudits": [
@@ -1606,6 +1612,12 @@
           "card": "AF-202",
           "scope": "Private Word/PDF generation through original isolated executor and FileAsset, immutable revision relation, current member/grant/plugin and original auth-owner session/tokenVersion transaction fence, real2API OSprocess concurrency/auditrollback/HTTPabort/lostresponse explicitGET recovery, installed ESM/CJS/strict NodeNext SDK bounded binary/hash. HTTP CORS headers only; webpage/OSsave/native14/fulltarget/vendor/owner remain pending.",
           "report": ".artifacts/verification/AF-202/run-fZysq0/report.json"
+        },
+        {
+          "card": "AF-205",
+          "scope": "Strict private single-Agent publication only; original draft/graph/Agent owner, CAS/ABA/R1 permission/current-session fences and immutable scoped PG history. No manual run/API-SDK/full workflow/native/vendor target completion.",
+          "report": ".artifacts/verification/AF-205/run-kdGEIz/report.json",
+          "ownerAcceptance": "PENDING"
         }
       ],
       "coverageAudits": [
@@ -1684,6 +1696,12 @@
           "card": "AF-202",
           "scope": "Private Word/PDF generation through original isolated executor and FileAsset, immutable revision relation, current member/grant/plugin and original auth-owner session/tokenVersion transaction fence, real2API OSprocess concurrency/auditrollback/HTTPabort/lostresponse explicitGET recovery, installed ESM/CJS/strict NodeNext SDK bounded binary/hash. HTTP CORS headers only; webpage/OSsave/native14/fulltarget/vendor/owner remain pending.",
           "report": ".artifacts/verification/AF-202/run-fZysq0/report.json"
+        },
+        {
+          "card": "AF-205",
+          "scope": "Strict private single-Agent publication only; original draft/graph/Agent owner, CAS/ABA/R1 permission/current-session fences and immutable scoped PG history. No manual run/API-SDK/full workflow/native/vendor target completion.",
+          "report": ".artifacts/verification/AF-205/run-kdGEIz/report.json",
+          "ownerAcceptance": "PENDING"
         }
       ],
       "coverageAudits": [
@@ -5705,7 +5723,7 @@
       "governanceHours": 0.75,
       "governanceCard": "AF-204",
       "governanceTaskId": "task_ccfab276cb0a",
-      "status": "REGISTERED_AWAITING_DISPATCH",
+      "status": "AF205_CODE_VERIFIED_REMAINDER_PENDING",
       "sourceHead": "2ee9172a30be7694dc2cb097a43fbce1f0a14e65",
       "originDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
       "purpose": "Private3node-singleAgent publication andmanual API/SDK execution through originalRun/Job/Trace/budget; no orchestration-completeness inference, UI203 remainsnativepending.",
@@ -5738,7 +5756,7 @@
             "docs/execution/AF-205-candidate.md"
           ],
           "detail": "Implement CONTRACT AF205 real strict3node graph compiler plus transactional immutable workflow publication/CAS/noop/unpublish/history/safe metadata and originalAgent pin/publication validation. Define fixedabstract accessport+currentCtx innewservice forroot originalowner adapter, doNOT copy draft owner orstart nested runtimeTX. Runtime resolve MUSTlockworkflow only, notAgent/Memory; publisher canuseoriginalSnapshots.resolve inownerTX. Full actualrawSQL proposedtableowner, missingport failsafe503, unitstrictsuccess/refusals/epochABA/auditrollback/version orgraph mismatch. SQL/Prisma/access-method root requests exact inROOT_WIRING, donotwrite sharedfiles.",
-          "status": "WAITING_VERIFIED_GOVERNANCE",
+          "status": "CODE_VERIFIED",
           "spec": "docs/planning/auto-ai-program-20261105/AF-205.md",
           "scopeBaseVerifiedEqual": true,
           "bootstrap": [],
@@ -5763,7 +5781,37 @@
             "task_47a05b50c759"
           ],
           "plannedWorktreeName": "AIJ-W18-AF205",
-          "noGuiDependency": true
+          "noGuiDependency": true,
+          "dispatchId": "ctx_97e56861cb0d",
+          "workerTerminal": "term_1697d1ed-3af8-4526-89a7-b6035dba044a",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W18-AF205",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "observedHeadAtRegistration": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerBranch": "weiyang86/AIJ-W18-AF205",
+          "workerRemote": "git@github.com:weiyang86/aij-foundation.git",
+          "workerBaseEvidence": "Actual root git branch/HEAD/remote read at registered worktree; Worker reports first status before exact source-only bootstrap",
+          "writer": "root after explicit R1 STOP msg_d9339c3ea7e4",
+          "candidateCommit": "62970c1ce21ea35ce559b75ed908384226ddb2ee",
+          "bootstrapCommit": "7bad97c7979cdeaa52b5ab656fda0d35449f7e1a",
+          "candidateStopped": true,
+          "candidateReceipt": "msg_cc157ccc72de",
+          "workerEngineeringHours": 0.25,
+          "rootIntegration": "NOT_STARTED",
+          "contractRevision": "R1_READ_WITHOUT_EXECUTE",
+          "revisionTaskId": "task_5f9a3e4ac465",
+          "revisionDispatchId": "ctx_d677d4c747ec",
+          "revisionOfDispatchId": "ctx_97e56861cb0d",
+          "revisionStopped": true,
+          "revisionReceipt": "msg_d9339c3ea7e4",
+          "rootVerifiedBootstrapBlobs": 885,
+          "rootVerifiedCandidatePaths": 6,
+          "ownerAcceptance": "PENDING",
+          "report": ".artifacts/verification/AF-205/run-kdGEIz/report.json",
+          "verificationKind": "BOUNDED_PUBLICATION_ORIGINAL_OWNER_REAL_PG_NOT_EXECUTION_OR_TARGET_ACCEPTANCE",
+          "rootEngineeringHoursEstimated": 0.75,
+          "effectiveEngineeringHoursEstimated": 1.0,
+          "executionRecord": "docs/execution/AF-205.md",
+          "localCommitLocator": "containing commit of docs/execution/AF-205.md"
         },
         {
           "id": "AF-206",
@@ -5876,10 +5924,24 @@
       ],
       "contract": {
         "path": "docs/planning/auto-ai-program-20261105/W18/CONTRACT.md",
-        "sha256": "6751c65c65003bd5691b42d721279748a541917f8dd5aff1a1af1c1bf6546f4c"
+        "sha256": "b2340b8926523bfaf435ef0d21938ba25adbbfa9d8ecc22496709d4d38b532da"
       },
       "governanceStatus": "CODE_VERIFIED",
-      "governanceReport": ".artifacts/verification/AF-204/run-vpzK6G/report.json"
+      "governanceReport": ".artifacts/verification/AF-204/run-vpzK6G/report.json",
+      "contractRevisions": [
+        {
+          "id": "R1_READ_WITHOUT_EXECUTE",
+          "previousSha256": "6751c65c65003bd5691b42d721279748a541917f8dd5aff1a1af1c1bf6546f4c",
+          "sha256": "b2340b8926523bfaf435ef0d21938ba25adbbfa9d8ecc22496709d4d38b532da",
+          "reason": "Root review fixes internal runtime resolver/read permission contract conflict; preserve completed governance/candidate reports, no code acceptance implied",
+          "affectedCards": [
+            "AF-205",
+            "AF-206",
+            "AF-207"
+          ],
+          "reviewedCandidate": "92b15d53d823d6cd9521c99b2304a2fb31c887de"
+        }
+      ]
     }
   ],
   "ownerExecutionDirectives": [

@@ -3,6 +3,8 @@ import { AiPersonalAgentPublicationsController } from './ai-personal-agent-publi
 import { AiPersonalAgentPublicationsService, PersonalAgentPublicationValidator } from './ai-personal-agent-publications.service';
 import { RootPersonalAgentPublicationValidator } from './ai-personal-agent-publication-validator.service';
 import { AiPersonalWorkflowsService } from "./ai-personal-workflows.service";
+import { AiPersonalWorkflowPublicationService, PersonalWorkflowPublicationAccess } from './ai-personal-workflow-publication.service';
+import { RootWorkflowPublicationAccess } from './ai-personal-workflow-publication-access.service';
 import { AiPersonalAgentMemoryContextService } from "./ai-personal-agent-memory-context.service";
 import { AiPersonalAgentRunPreviewsController, PersonalAgentRunPreviewNoStoreGuard } from "./ai-personal-agent-run-previews.controller";
 import { AiPersonalAgentRunPreviewsService } from "./ai-personal-agent-run-previews.service";
@@ -54,6 +56,8 @@ import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offl
   imports: [FilesModule, AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule, RbacModule, ClientAuthModule, ClientWorkspacesModule],
   controllers: [AiPersonalAgentPublicationsController, AiPersonalWorkflowsController, AiPersonalAgentRunPreviewsController, AiPersonalMemoriesController, AiPersonalAgentRunsController, AiPersonalAgentsController, AiPersonalSkillsController, AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
   providers: [
+    AiPersonalWorkflowPublicationService,
+    { provide: PersonalWorkflowPublicationAccess, useClass: RootWorkflowPublicationAccess },
     AiPersonalAgentPublicationsService,
     { provide: PersonalAgentPublicationValidator, useClass: RootPersonalAgentPublicationValidator },
     AiPersonalWorkflowsService, PersonalWorkflowNoStoreGuard,

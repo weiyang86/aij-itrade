@@ -1,4 +1,4 @@
-import { ConflictException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
+import { ConflictException, ForbiddenException, HttpException, Injectable, NotFoundException, Optional, ServiceUnavailableException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { createHash, randomUUID } from "node:crypto";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -8,6 +8,10 @@ import { PluginRuntimeAccessService } from "../../plugin-runtime/plugin-runtime-
 import { createPersonalWorkflowDto, updatePersonalWorkflowDto, deletePersonalWorkflowDto,
   personalWorkflowId, personalWorkflowPage, personalWorkflowRevisionParam } from "./ai-personal-workflows.dto";
 import type { WorkflowGraph } from "./ai-personal-workflows-graph";
+import { validateWorkflowGraph } from "./ai-personal-workflows-graph";
+import { AiCenterConfigurationService } from "./ai-center-configuration.service";
+import { AI_CENTER_CONFIG_KEY } from "./ai-center-policy";
+import type { Scope, SessionGate, WorkflowPublicationCurrent } from "./ai-personal-workflow-publication.service";
 
 type SummaryRow = { id: string; code: string; name: string; revision: number; graph_digest: string; created_at: Date; updated_at: Date };
 type Row = SummaryRow & { workspace_id: string; member_id: string; graph: WorkflowGraph; content_digest: string; initial_digest: string; deleted_at: Date | null };
@@ -23,19 +27,24 @@ const digest = (name: string, canonical: string) => createHash("sha256").update(
 @Injectable()
 export class AiPersonalWorkflowsService {
   constructor(private readonly prisma: PrismaService, private readonly workspaces: WorkspaceContextService,
-    private readonly plugins: PluginRuntimeAccessService) {}
+    private readonly plugins: PluginRuntimeAccessService, @Optional() private readonly configuration?: AiCenterConfigurationService) {}
+  /** Common lifecycle/member owner. Draft CRUD deliberately has no catalog dependency. */
+  private async accessInTransaction(tx: Prisma.TransactionClient, member: string, workspace: string, permissions: readonly string[]) {
+    const project = await this.plugins.projectId(tx);
+    await this.plugins.assertEnabledInTransaction(tx, project, "aij-ai");
+    const projects = await tx.$queryRaw<{ id: string }[]>`SELECT p.id FROM public.project_profile p
+      JOIN public.organization_profile o ON o.id=p.organization_id WHERE p.id=${project}
+      AND p.status='active' AND p.deleted_at IS NULL AND o.status='active' AND o.deleted_at IS NULL FOR SHARE OF p,o`;
+    const installations = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM public.plugin_installation
+      WHERE project_id=${project} AND plugin_code='aij-ai' AND status='enabled' FOR SHARE`;
+    if (!projects.length || !installations.length) throw new NotFoundException("Plugin capability unavailable");
+    for (const permission of permissions) await this.workspaces.assertWritePermissionInTransaction(tx, member, workspace, permission);
+    return project;
+  }
   private async scope<T>(member: string, workspace: string, permission: string, operation: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
     try {
       return await this.prisma.$transaction(async tx => {
-        const project = await this.plugins.projectId(tx);
-        await this.plugins.assertEnabledInTransaction(tx, project, "aij-ai");
-        const projects = await tx.$queryRaw<{ id: string }[]>`SELECT p.id FROM public.project_profile p
-          JOIN public.organization_profile o ON o.id=p.organization_id WHERE p.id=${project}
-          AND p.status='active' AND p.deleted_at IS NULL AND o.status='active' AND o.deleted_at IS NULL FOR SHARE OF p,o`;
-        const installations = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM public.plugin_installation
-          WHERE project_id=${project} AND plugin_code='aij-ai' AND status='enabled' FOR SHARE`;
-        if (!projects.length || !installations.length) throw new NotFoundException("Plugin capability unavailable");
-        await this.workspaces.assertWritePermissionInTransaction(tx, member, workspace, permission);
+        await this.accessInTransaction(tx, member, workspace, [permission]);
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"ai-personal-workflows:" + workspace + ":" + member},0))`;
         return operation(tx);
       }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 5000, timeout: 10000 });
@@ -43,6 +52,60 @@ export class AiPersonalWorkflowsService {
       if (error instanceof HttpException) throw error;
       throw new ServiceUnavailableException("Personal workflow service unavailable");
     }
+  }
+  /** INTERNAL finite contract aliases map to the existing permission catalog, never new grants. */
+  private publicationPermissions(raw: readonly string[]): string[] {
+    const permissions: Readonly<Record<string, string>> = Object.freeze({
+      "ai.assets.read": P.aiAssetsRead, "ai.assets.manage": P.aiAssetsManage,
+      "ai.read": P.aiRead, "ai.execute": P.aiExecute,
+      "workspace.ai.workflows.publish": "workspace.ai.workflows.publish",
+      "workspace.ai.workflows.execute": "workspace.ai.workflows.execute"
+    });
+    if (!Array.isArray(raw) || !raw.length || raw.length > 3 || raw.some(p => !Object.hasOwn(permissions, p))) throw new ForbiddenException("Workspace access denied");
+    return [...new Set(raw.map(p => permissions[p]))].sort();
+  }
+  async publicationWithCurrent<T>(scope: Scope, workflowId: string, permissions: readonly string[], authorize: SessionGate | undefined,
+    operation: (tx: Prisma.TransactionClient, current: WorkflowPublicationCurrent) => Promise<T>): Promise<T> {
+    try {
+      return await this.prisma.$transaction(async tx => operation(tx,
+        await this.publicationCurrentInTransaction(tx, scope, workflowId, permissions, authorize)),
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 5000, timeout: 10000 });
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException("Workflow publication access unavailable");
+    }
+  }
+  async publicationCurrentInTransaction(tx: Prisma.TransactionClient, scope: Scope, workflowId: string,
+    permissions: readonly string[], authorize?: SessionGate): Promise<WorkflowPublicationCurrent> {
+    personalWorkflowId(workflowId);
+    const project = await this.accessInTransaction(tx, scope.memberId, scope.workspaceId, this.publicationPermissions(permissions));
+    if (!this.configuration) throw new ServiceUnavailableException("Workflow publication access unavailable");
+    await tx.$queryRaw`SELECT id FROM public.scoped_config WHERE scope='project' AND scope_id=${project}
+      AND plugin_code='aij-ai' AND config_key=${AI_CENTER_CONFIG_KEY} FOR SHARE`;
+    const catalog = await this.configuration.current(tx);
+    if (catalog.projectId !== project) throw new ConflictException("Workflow publication conflict");
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"ai-personal-workflows:" + scope.workspaceId + ":" + scope.memberId},0))`;
+    const h = await this.owned(tx, scope.memberId, scope.workspaceId, workflowId);
+    if (authorize) await authorize(tx);
+    const versions = await tx.$queryRaw<Version[]>`SELECT * FROM public.ai_personal_workflow_version
+      WHERE workflow_id=${h.id} AND workspace_id=${scope.workspaceId} AND member_id=${scope.memberId} AND revision=${h.revision}`;
+    const v = versions[0];
+    if (versions.length !== 1 || !v || v.workflow_id !== h.id || v.code !== h.code || v.name !== h.name ||
+      v.revision !== h.revision || v.content_digest !== h.content_digest || v.graph_digest !== h.graph_digest ||
+      v.workspace_id !== scope.workspaceId || v.member_id !== scope.memberId) throw new ConflictException("Workflow publication conflict");
+    const current = validateWorkflowGraph(h.graph), retained = validateWorkflowGraph(v.graph);
+    if (current.canonical !== retained.canonical || current.digest !== h.graph_digest || retained.digest !== v.graph_digest ||
+      digest(h.name, current.canonical) !== h.content_digest) throw new ConflictException("Workflow publication conflict");
+    // Only immutable AgentVersion is joined. Never resolve or lock mutable Agent/Memory here.
+    const pins = await tx.$queryRaw<{ node_id: string; agent_id: string; revision: number; agent_version_id: string }[]>`
+      SELECT b.node_id,a.agent_id,a.revision,b.agent_version_id FROM public.ai_personal_workflow_agent_binding b
+      JOIN public.ai_personal_agent_version a ON a.id=b.agent_version_id AND a.workspace_id=b.workspace_id AND a.member_id=b.member_id
+      WHERE b.workflow_version_id=${v.id} AND b.workspace_id=${scope.workspaceId} AND b.member_id=${scope.memberId} ORDER BY b.node_id COLLATE "C"`;
+    if (pins.length !== v.agent_binding_count || pins.length !== retained.agentRefs.length ||
+      pins.some((p, i) => p.node_id !== retained.agentRefs[i].nodeId || p.agent_id !== retained.agentRefs[i].agentId || p.revision !== retained.agentRefs[i].revision))
+      throw new ConflictException("Workflow publication conflict");
+    return { projectId: project, workflowId: h.id, revision: h.revision, workflowVersionId: v.id, graphDigest: retained.digest,
+      graph: retained.graph, agentBindings: pins.map(p => ({ nodeId: p.node_id, agentId: p.agent_id, revision: p.revision, agentVersionId: p.agent_version_id })), catalog };
   }
   private async owned(tx: Prisma.TransactionClient, member: string, workspace: string, id: string, deleted = false) {
     const rows = await tx.$queryRaw<Row[]>`SELECT * FROM public.ai_personal_workflow

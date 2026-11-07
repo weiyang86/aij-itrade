@@ -14,7 +14,9 @@ export const CLIENT_WORKSPACE_PERMISSION = Object.freeze({
   aiAssetsManage: "workspace.ai.assets.manage",
   documentsRead: "workspace.documents.read",
   documentsManage: "workspace.documents.manage",
-  documentsExport: "workspace.documents.export"
+  documentsExport: "workspace.documents.export",
+  workflowsPublish: "workspace.ai.workflows.publish",
+  workflowsExecute: "workspace.ai.workflows.execute"
 } as const);
 
 export const CLIENT_WORKSPACE_PERMISSION_DEFINITIONS = Object.freeze([
@@ -33,5 +35,7 @@ export const CLIENT_WORKSPACE_PERMISSION_DEFINITIONS = Object.freeze([
   { code: CLIENT_WORKSPACE_PERMISSION.aiAssetsManage, name: "Workspace own AI assets manage" },
   { code: CLIENT_WORKSPACE_PERMISSION.documentsRead, name: "Workspace own documents read" },
   { code: CLIENT_WORKSPACE_PERMISSION.documentsManage, name: "Workspace own documents manage" },
-  { code: CLIENT_WORKSPACE_PERMISSION.documentsExport, name: "Workspace own document exports" }
+  { code: CLIENT_WORKSPACE_PERMISSION.documentsExport, name: "Workspace own document exports" },
+  { code: CLIENT_WORKSPACE_PERMISSION.workflowsPublish, name: "Workspace own workflows publish" },
+  { code: CLIENT_WORKSPACE_PERMISSION.workflowsExecute, name: "Workspace own workflows execute" }
 ] as const);
