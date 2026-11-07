@@ -77,12 +77,14 @@ export class AiPersonalAgentsService {
     const bindings: Binding[] = [];
     // Deterministic lock order; preserve the caller's order in the immutable binding list.
     for (const ref of [...dto.skillBindings].sort((a, b) => a.skillId.localeCompare(b.skillId))) {
-      const rows = await tx.$queryRaw<{ skill_id: string; id: string; revision: number }[]>`
-        SELECT s.id AS skill_id,v.id,v.revision FROM public.ai_personal_skill s JOIN public.ai_personal_skill_version v
+      const rows = await tx.$queryRaw<{ skill_id: string; id: string; revision: number; executable: boolean }[]>`
+        SELECT s.id AS skill_id,v.id,v.revision, EXISTS(SELECT 1 FROM public.ai_personal_script_version x WHERE x.skill_version_id=v.id) AS executable
+        FROM public.ai_personal_skill s JOIN public.ai_personal_skill_version v
           ON v.skill_id=s.id AND v.workspace_id=s.workspace_id AND v.member_id=s.member_id
         WHERE s.id=${ref.skillId} AND s.workspace_id=${workspace} AND s.member_id=${member}
           AND s.deleted_at IS NULL AND v.revision=${ref.revision} FOR SHARE OF s,v`;
       if (!rows[0]) throw new NotFoundException("Personal Agent Skill binding unavailable");
+      if (rows[0].executable) throw new ConflictException("Executable Skill binding unavailable");
       bindings.push({ skillId: rows[0].skill_id, skillVersionId: rows[0].id, revision: rows[0].revision });
     }
     return dto.skillBindings.map(ref => bindings.find(b => b.skillId === ref.skillId)!);

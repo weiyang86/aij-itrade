@@ -19,7 +19,7 @@ type Content = { code: string; name: string; instructions: string; enabled: bool
   model_revision: number; catalog_version: number; input_fields: string[]; output_format: 'text' | 'json'; output_fields: string[]; revision: number };
 type Agent = Content & { id: string; published_revision: number | null; publication_version: number };
 type Version = Content & { id: string; skill_binding_count: number };
-type Skill = { id: string; skill_id: string; revision: number; name: string; instructions: string; position: number };
+type Skill = { id: string; skill_id: string; revision: number; name: string; instructions: string; position: number; executable: boolean };
 const fields = (r: Content) => ({ code: r.code, name: r.name, instructions: r.instructions, enabled: r.enabled,
   modelCode: r.model_code, modelRevision: r.model_revision, catalogVersion: r.catalog_version,
   inputFields: r.input_fields, outputFormat: r.output_format, outputFields: r.output_fields, revision: r.revision });
@@ -53,7 +53,8 @@ export class AiPersonalAgentSnapshotsService {
       throw new ConflictException('Personal Agent version unavailable');
     // Lock mutable authorization rows as well as historical pins. A newer Skill revision is allowed;
     // a deleted Skill never authorizes execution. ORDER BY preserves immutable binding order.
-    const skills = await tx.$queryRaw<Skill[]>`SELECT v.id,v.skill_id,v.revision,v.name,v.instructions,b.position
+    const skills = await tx.$queryRaw<Skill[]>`SELECT v.id,v.skill_id,v.revision,v.name,v.instructions,b.position,
+      EXISTS(SELECT 1 FROM public.ai_personal_script_version x WHERE x.skill_version_id=v.id) AS executable
       FROM public.ai_personal_agent_skill_binding b
       JOIN public.ai_personal_skill_version v ON v.id=b.skill_version_id AND v.workspace_id=b.workspace_id AND v.member_id=b.member_id
       JOIN public.ai_personal_skill s ON s.id=v.skill_id AND s.workspace_id=v.workspace_id AND s.member_id=v.member_id
@@ -61,6 +62,7 @@ export class AiPersonalAgentSnapshotsService {
       ORDER BY b.position ASC FOR SHARE OF b,v,s`;
     if (skills.length !== v.skill_binding_count || skills.some((s, i) => s.position !== i) || new Set(skills.map(s => s.skill_id)).size !== skills.length)
       throw new NotFoundException('Personal Agent Skill unavailable');
+    if (skills.some(s => s.executable)) throw new ConflictException("Executable Skill binding unavailable");
     // Reuse the bounded asset validator, including field/prompt limits, on trusted stored content.
     createPersonalAgentDto({ ...Object.fromEntries(Object.entries(fields(v)).filter(([k]) => k !== 'revision')),
       skillBindings: skills.map(s => ({ skillId: s.skill_id, revision: s.revision })) });

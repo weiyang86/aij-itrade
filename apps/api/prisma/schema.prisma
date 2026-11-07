@@ -484,6 +484,7 @@ model ProjectProfile {
   @@index([organizationId, status])
   @@map("project_profile")
   documentExports PersonalDocumentExport[]
+  personalScriptVersions AiPersonalScriptVersion[]
 }
 
 // G18-02 / AF-104: payment ledger owns request/attempt state; payable ownership remains external.
@@ -1419,6 +1420,8 @@ model AiPersonalSkillVersion {
   @@map("ai_personal_skill_version")
   personalAgentBindings AiPersonalAgentSkillBinding[]
   @@unique([id, workspaceId, memberId], map: "ai_personal_skill_version_id_scope_key")
+  scriptVersion AiPersonalScriptVersion?
+  @@unique([id, skillId, workspaceId, memberId, revision], map: "ai_personal_skill_version_script_ref_key")
 }
 
 model AiPersonalAgent {
@@ -1688,4 +1691,23 @@ model AiPersonalWorkflowRunOrigin {
   @@index([publicationId,runId],map:"workflow_run_origin_publication_idx")
   @@index([projectId,workspaceId,memberId,runId],map:"workflow_run_origin_owner_idx")
   @@map("ai_personal_workflow_run_origin")
+}
+
+model AiPersonalScriptVersion {
+  id String @id @db.Uuid
+  projectId String @map("project_id")
+  workspaceId String @map("workspace_id")
+  memberId String @map("member_id")
+  skillId String @map("skill_id")
+  skillVersionId String @unique(map: "ai_personal_script_version_original_key") @map("skill_version_id")
+  revision Int
+  scriptSource String @map("script_source")
+  scriptDigest String @map("script_digest")
+  policyDigest String @map("policy_digest")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(3)
+  project ProjectProfile @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "ai_personal_script_version_project_fkey")
+  skillVersion AiPersonalSkillVersion @relation(fields: [skillVersionId, skillId, workspaceId, memberId, revision], references: [id, skillId, workspaceId, memberId, revision], onDelete: Restrict, onUpdate: Restrict, map: "ai_personal_script_version_original_fkey")
+  @@unique([skillVersionId, skillId, workspaceId, memberId, revision], map: "ai_personal_script_version_original_scope_key")
+  @@unique([id, projectId, workspaceId, memberId], map: "ai_personal_script_version_scope_key")
+  @@map("ai_personal_script_version")
 }

@@ -1,4 +1,4 @@
-import { ConflictException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
+import { ConflictException, ForbiddenException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -7,6 +7,8 @@ import { CLIENT_WORKSPACE_PERMISSION as P } from "../../client-workspaces/client
 import { PluginRuntimeAccessService } from "../../plugin-runtime/plugin-runtime-access.service";
 import { createPersonalSkillDto, updatePersonalSkillDto, deletePersonalSkillDto, personalSkillId,
   personalSkillPage, personalSkillVersionPage } from "./ai-personal-skills.dto";
+
+import type { ScriptScope, ScriptSkillCurrent, SessionGate } from "./ai-personal-script-skill-contract";
 
 type SkillRow = { id: string; workspace_id: string; member_id: string; code: string; name: string;
   instructions: string; revision: number; created_at: Date; updated_at: Date; deleted_at: Date | null };
@@ -18,13 +20,31 @@ const publicSkill = (r: SkillRow) => ({ ...summary(r), instructions: r.instructi
 
 @Injectable()
 export class AiPersonalSkillsService {
+  private readonly scriptContexts = new WeakMap<object, { current: ScriptSkillCurrent; row: SkillRow }>();
   constructor(private readonly prisma: PrismaService, private readonly workspaces: WorkspaceContextService,
     private readonly plugins: PluginRuntimeAccessService) {}
 
   private async scope<T>(memberId: string, workspaceId: string, permission: string,
     operation: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    return this.transaction(async tx => {
+      await this.accessInTransaction(tx, memberId, workspaceId, [permission]);
+      return operation(tx);
+    });
+  }
+  private async transaction<T>(operation: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
     try {
-      return await this.prisma.$transaction(async tx => {
+      return await this.prisma.$transaction(operation,
+        { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 5000, timeout: 10000 });
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException("Personal Skill service unavailable");
+    }
+  }
+
+  private async accessInTransaction(tx: Prisma.TransactionClient, memberId: string, workspaceId: string, permissions: readonly string[]) {
+    const allowed: readonly string[] = [P.aiAssetsRead, P.aiAssetsManage, P.aiRead, P.aiExecute, P.aiScriptsManage, P.aiScriptsExecute];
+    if (!permissions.length || permissions.length > 3 || new Set(permissions).size !== permissions.length || permissions.some(p => !allowed.includes(p)))
+      throw new ForbiddenException("Personal Skill access denied");
         const projectId = await this.plugins.projectId(tx);
         await this.plugins.assertEnabledInTransaction(tx, projectId, "aij-ai");
         // Recompute lifecycle under row locks as well as the lifecycle advisory fence.
@@ -36,17 +56,49 @@ export class AiPersonalSkillsService {
           SELECT id FROM public.plugin_installation WHERE project_id=${projectId} AND plugin_code='aij-ai'
             AND status='enabled' FOR SHARE`;
         if (!projects.length || !plugins.length) throw new NotFoundException("Plugin capability unavailable");
-        await this.workspaces.assertWritePermissionInTransaction(tx, memberId, workspaceId, permission);
+        for (const permission of permissions) await this.workspaces.assertWritePermissionInTransaction(tx, memberId, workspaceId, permission);
         // Serializes quota, code replay and asset CAS; always after the shared membership fence.
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"ai-personal-skills:" + workspaceId + ":" + memberId}, 0))`;
-        return operation(tx);
-      }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 5000, timeout: 10000 });
-    } catch (error) {
-      if (error instanceof HttpException) throw error;
-      throw new ServiceUnavailableException("Personal Skill service unavailable");
-    }
+    return projectId;
+  }
+  /** Trusted executable-extension adapter; original lifecycle, locks, head/version and audit stay here. */
+  async currentInTransaction(tx: Prisma.TransactionClient, scope: ScriptScope, skillId: string, permissions: readonly string[], authorize?: SessionGate): Promise<ScriptSkillCurrent> {
+    personalSkillId(skillId);
+    const projectId = await this.accessInTransaction(tx, scope.memberId, scope.workspaceId, permissions);
+    const row = await this.owned(tx, scope.memberId, scope.workspaceId, skillId);
+    const versions = await tx.$queryRaw<VersionRow[]>`SELECT * FROM public.ai_personal_skill_version
+      WHERE skill_id=${row.id} AND workspace_id=${row.workspace_id} AND member_id=${row.member_id} AND revision=${row.revision} FOR SHARE`;
+    const v = versions[0];
+    if (!v || v.name !== row.name || v.instructions !== row.instructions || v.code !== row.code)
+      throw new ConflictException("Personal Skill version unavailable");
+    if (authorize) await authorize(tx);
+    // Database insertion guard binds the trusted adapter's actual runtime project.
+    await tx.$queryRaw`SELECT set_config('aij.script_project_id', ${projectId}, true)`;
+    const current = Object.freeze({ projectId, skillId: row.id, skillVersionId: v.id, revision: row.revision, name: row.name, instructions: row.instructions });
+    this.scriptContexts.set(tx, { current, row });
+    return current;
+  }
+  async withCurrent<T>(scope: ScriptScope, skillId: string, permissions: readonly string[], authorize: SessionGate | undefined,
+    operation: (tx: Prisma.TransactionClient, current: ScriptSkillCurrent) => Promise<T>): Promise<T> {
+    return this.transaction(async tx => operation(tx, await this.currentInTransaction(tx, scope, skillId, permissions, authorize)));
   }
 
+  async appendVersionInTransaction(tx: Prisma.TransactionClient, current: ScriptSkillCurrent,
+    content: { name: string; instructions: string; expectedRevision: number }): Promise<ScriptSkillCurrent> {
+    const context = this.scriptContexts.get(tx);
+    if (!context || context.current !== current || current.revision !== content.expectedRevision || current.revision === 2147483647)
+      throw new ConflictException("Personal Skill revision conflict");
+    const dto = updatePersonalSkillDto(content), previous = context.row;
+    const rows = await tx.$queryRaw<SkillRow[]>`UPDATE public.ai_personal_skill
+      SET name=${dto.name},instructions=${dto.instructions},revision=revision+1,updated_at=CURRENT_TIMESTAMP
+      WHERE id=${previous.id} AND workspace_id=${previous.workspace_id} AND member_id=${previous.member_id}
+        AND revision=${dto.expectedRevision} AND deleted_at IS NULL RETURNING *`;
+    if (!rows[0]) throw new ConflictException("Personal Skill revision conflict");
+    const next = rows[0], skillVersionId = await this.snapshot(tx, next);
+    await this.audit(tx, next, "personal_skill_updated", ["name", "instructions", "revision"]);
+    this.scriptContexts.delete(tx);
+    return Object.freeze({ projectId: current.projectId, skillId: next.id, skillVersionId, revision: next.revision, name: next.name, instructions: next.instructions });
+  }
   private async owned(tx: Prisma.TransactionClient, memberId: string, workspaceId: string, id: string, deleted = false) {
     const rows = await tx.$queryRaw<SkillRow[]>`
       SELECT * FROM public.ai_personal_skill WHERE id=${id} AND workspace_id=${workspaceId} AND member_id=${memberId} FOR UPDATE`;
@@ -55,9 +107,11 @@ export class AiPersonalSkillsService {
     return row;
   }
   private async snapshot(tx: Prisma.TransactionClient, r: SkillRow) {
+    const versionId = randomUUID();
     await tx.$executeRaw`
       INSERT INTO public.ai_personal_skill_version (id,skill_id,workspace_id,member_id,code,name,instructions,revision,created_at)
-      VALUES (${randomUUID()},${r.id},${r.workspace_id},${r.member_id},${r.code},${r.name},${r.instructions},${r.revision},${r.updated_at})`;
+      VALUES (${versionId},${r.id},${r.workspace_id},${r.member_id},${r.code},${r.name},${r.instructions},${r.revision},${r.updated_at})`;
+    return versionId;
   }
   private async audit(tx: Prisma.TransactionClient, row: SkillRow, action: string, fields: string[]) {
     // Member actor convention matches client-workspaces; no names, prompt, headers, or raw request data.

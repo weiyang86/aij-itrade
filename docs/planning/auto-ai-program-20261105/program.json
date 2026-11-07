@@ -937,6 +937,11 @@
           "card": "AF-175",
           "scope": "Defaultoff actual pinnedPython Docker adapter stdin scripts/JSON, bounded private outputs, real native container policy/resources/no-net/readonly/abort/owned-ID cleanup plus precise Docker missing-output compatibility fix; no userupload/Skill/Agent/Runtime/ledger/artifact API yet",
           "report": ".artifacts/verification/AF-175/run-mTMIXe/report.json"
+        },
+        {
+          "card": "AF-209",
+          "scope": "Original Skill owner immutable private Python source extension, actual same-TX new original version, current session/permissions/CAS/SQL invariants and old prompt Agent pin safety; fresh real PG and original regressions. No sandbox execution, script HTTP/SDK/UI, vendor or full-target acceptance.",
+          "report": ".artifacts/verification/AF-209/run-BmcueY/report.json"
         }
       ],
       "coverageAudits": [
@@ -1768,6 +1773,11 @@
           "scope": "Private published single-Agent workflow manual HTTP/API and public installed SDK; original owners, strict parsers, one POST with explicit recovery, scoped current read/session fences and legacy public origin exclusion including retention. No multi-Agent/control-flow/scripts/triggers/UI/full-target acceptance.",
           "report": ".artifacts/verification/AF-207/run-JRsbQy/report.json",
           "ownerAcceptance": "PENDING"
+        },
+        {
+          "card": "AF-209",
+          "scope": "Original Skill owner immutable private Python source extension, actual same-TX new original version, current session/permissions/CAS/SQL invariants and old prompt Agent pin safety; fresh real PG and original regressions. No sandbox execution, script HTTP/SDK/UI, vendor or full-target acceptance.",
+          "report": ".artifacts/verification/AF-209/run-BmcueY/report.json"
         }
       ],
       "coverageAudits": [
@@ -6101,7 +6111,7 @@
       "governanceHours": 0.75,
       "governanceCard": "AF-208",
       "governanceTaskId": "task_7f9a17a4355c",
-      "status": "REGISTERED_AWAITING_DISPATCH",
+      "status": "AF209_CODE_VERIFIED_AF210_NEXT",
       "sourceHead": "4cfb95436d894f9145662ecbd79c2ea1075c417c",
       "originDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
       "purpose": "Private single Python Skill source/version->originalJob/existing boundedLinuxSandbox->unifiedJSONFileAsset->API/publicSDK; no Agent executable binding/market/UI/fulltarget claim.",
@@ -6134,7 +6144,7 @@
             "docs/execution/AF-209-candidate.md"
           ],
           "detail": "Implement real CONTRACT AF209 immutable executable extension owner and strict source/input/policy parser; compose original Skill owner through fixed access port, actual new version append in same TX with extension and audit. Never attach code to existing version or copy original owner. Exact current revision/ref/source/digest/session/read-vs-execute fences; absent DI fails503. Root adapter/schema/migration/Agent prompt refusal requests in ROOT_WIRING. Meaningful source-level branch tests with explicit collaborators, not PG/live claims.",
-          "status": "PENDING_GOVERNANCE",
+          "status": "CODE_VERIFIED",
           "spec": "docs/planning/auto-ai-program-20261105/AF-209.md",
           "scopeBaseVerifiedEqual": true,
           "bootstrap": [],
@@ -6157,7 +6167,36 @@
             "task_8225f38866ac"
           ],
           "plannedWorktreeName": "AIJ-W19-AF209",
-          "noGuiDependency": true
+          "noGuiDependency": true,
+          "writer": "root after explicit STOP msg_badbad93d59a",
+          "dispatchId": "ctx_5a49485b701d",
+          "workerTerminal": "term_55f44e80-db05-4497-af51-05e2aad38703",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W19-AF209",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerReportedInitialHead": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerReportedInitialClean": true,
+          "workerBranch": "AIJ-W19-AF209",
+          "workerRemote": "git@github.com:weiyang86/aij-foundation.git",
+          "observedHeadAtRegistration": "1961358570c9b4fbd330cf3974811dd90b1beeb3",
+          "identityReceipt": "msg_3661f04042d6",
+          "workerBaseEvidence": "Orca --base-branch origin/dev plus same-turn read-only remote ls-remote match; explicit worker initial clean HEAD/branch/remote and contract/manifest checks. Root observed current status may already contain bootstrap work.",
+          "launchState": "worker_started_confirmed_by_status",
+          "rootIntegration": "CODE_VERIFIED",
+          "rootBootstrapVerification": "PENDING_AT_STOP_HANDOFF",
+          "bootstrapCommit": "1961358570c9b4fbd330cf3974811dd90b1beeb3",
+          "workerReportedSourceBlobs": 910,
+          "bootstrapVerification": "Worker reports exact910blobs verified; root must independently verify candidate/bootstrap at STOP",
+          "candidateCommit": "947a8c3fa85bdcfe0373de1ba438b1de4dc62afd",
+          "candidateStopped": true,
+          "candidateReceipt": "msg_badbad93d59a",
+          "workerEngineeringHours": 0.4,
+          "rootVerifiedCandidatePaths": 6,
+          "rootVerifiedBootstrapBlobs": 910,
+          "report": ".artifacts/verification/AF-209/run-BmcueY/report.json",
+          "rootEngineeringHoursEstimated": 1.5,
+          "effectiveEngineeringHoursEstimated": 1.9,
+          "executionRecord": "docs/execution/AF-209.md",
+          "localCommitLocator": "containing commit of docs/execution/AF-209.md"
         },
         {
           "id": "AF-210",

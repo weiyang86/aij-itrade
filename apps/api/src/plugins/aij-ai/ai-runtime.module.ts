@@ -1,3 +1,5 @@
+import { AiPersonalScriptSkillService } from "./ai-personal-script-skill.service";
+import { PersonalScriptSkillAccess } from "./ai-personal-script-skill-contract";
 import { AiPersonalWorkflowsController, PersonalWorkflowNoStoreGuard } from "./ai-personal-workflows.controller";
 import { AiPersonalAgentPublicationsController } from './ai-personal-agent-publications.controller';
 import { AiPersonalAgentPublicationsService, PersonalAgentPublicationValidator } from './ai-personal-agent-publications.service';
@@ -61,6 +63,8 @@ import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offl
   imports: [FilesModule, AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule, RbacModule, ClientAuthModule, ClientWorkspacesModule],
   controllers: [AiPersonalWorkflowExecutionController, AiPersonalAgentPublicationsController, AiPersonalWorkflowsController, AiPersonalAgentRunPreviewsController, AiPersonalMemoriesController, AiPersonalAgentRunsController, AiPersonalAgentsController, AiPersonalSkillsController, AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
   providers: [
+    AiPersonalScriptSkillService,
+    { provide: PersonalScriptSkillAccess, useExisting: AiPersonalSkillsService },
     AiPersonalWorkflowPublicationService,
     WorkflowExecutionPrivateGuard,
     { provide: WorkflowExecutionPublicationsPort, useExisting: AiPersonalWorkflowPublicationService },

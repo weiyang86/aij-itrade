@@ -14,7 +14,7 @@ const faults = ['before-app-return', 'listen', 'login', 'database-unavailable'];
 const replaceEnvironment = values => { for (const key of Object.keys(process.env)) delete process.env[key]; Object.assign(process.env, values); };
 
 export async function createSafeWorkbenchRuntimeFixture(task, options) {
-  assert.ok(['AF-198', 'AF-191', 'AF-201', 'AF-202', 'AF-205', 'AF-206', 'AF-207'].includes(task));
+  assert.ok(['AF-198', 'AF-191', 'AF-201', 'AF-202', 'AF-205', 'AF-206', 'AF-207', 'AF-209'].includes(task));
   assert.equal(process.env['AIJ_' + task.replace('-', '') + '_ROOT_ACCEPTANCE'], 'true');
   assert.equal(process.cwd(), repositoryRoot);
   assert.equal(execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim(), 'dev');
