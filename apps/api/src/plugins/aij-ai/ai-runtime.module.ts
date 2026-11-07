@@ -1,4 +1,9 @@
 import { AiPersonalScriptSkillService } from "./ai-personal-script-skill.service";
+import { AiPersonalScriptRunsService, ScriptSkillRuntimePort, ScriptExecutionAuthPort, ScriptRunAccessPort, ScriptRuntimeConfiguration, ScriptGeneratedFilesPort } from './ai-personal-script-runs.service';
+import { AiPersonalScriptExecutionService, ScriptSandboxConfiguration } from './ai-personal-script-execution.service';
+import { RootScriptRunAccess } from './ai-personal-script-run-access.service';
+import { GeneratedFileAssetsModule } from '../../files/generated-file-assets.module';
+import { GeneratedFileAssetsService } from '../../files/generated-file-assets.service';
 import { PersonalScriptSkillAccess } from "./ai-personal-script-skill-contract";
 import { AiPersonalWorkflowsController, PersonalWorkflowNoStoreGuard } from "./ai-personal-workflows.controller";
 import { AiPersonalAgentPublicationsController } from './ai-personal-agent-publications.controller';
@@ -29,7 +34,7 @@ import { AiCenterUsageController } from "./ai-center-usage.controller";
 import { FilesModule } from "../../files/files.module";
 import { AiCenterBudgetService } from "./ai-center-budget.service";
 import { AiCenterHttpTransport, AiCenterProviderService } from "./ai-center-provider";
-import { AiCenterRunService } from "./ai-center-run.service";
+import { AiCenterRunService, AI_SCRIPT_RETENTION } from "./ai-center-run.service";
 import { AiCenterClientController } from "./ai-center-client.controller";
 import { AiCenterAdminController } from "./ai-center-admin.controller";
 import { AiCenterConfigurationService } from "./ai-center-configuration.service";
@@ -60,10 +65,17 @@ import { DeepSeekProvider, deepSeekLiveEnabled } from "./deepseek-provider";
 import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offlineKnowledgeTestMode } from "./offline-test-ai-provider";
 
 @Module({
-  imports: [FilesModule, AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule, RbacModule, ClientAuthModule, ClientWorkspacesModule],
+  imports: [FilesModule, GeneratedFileAssetsModule, AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule, RbacModule, ClientAuthModule, ClientWorkspacesModule],
   controllers: [AiPersonalWorkflowExecutionController, AiPersonalAgentPublicationsController, AiPersonalWorkflowsController, AiPersonalAgentRunPreviewsController, AiPersonalMemoriesController, AiPersonalAgentRunsController, AiPersonalAgentsController, AiPersonalSkillsController, AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
   providers: [
     AiPersonalScriptSkillService,
+    AiPersonalScriptRunsService, AiPersonalScriptExecutionService, ScriptSandboxConfiguration,
+    { provide: ScriptSkillRuntimePort, useExisting: AiPersonalScriptSkillService },
+    { provide: ScriptExecutionAuthPort, useExisting: ClientAuthService },
+    { provide: ScriptRunAccessPort, useClass: RootScriptRunAccess },
+    { provide: ScriptRuntimeConfiguration, useExisting: ScriptSandboxConfiguration },
+    { provide: ScriptGeneratedFilesPort, useExisting: GeneratedFileAssetsService },
+    { provide: AI_SCRIPT_RETENTION, useExisting: AiPersonalScriptExecutionService },
     { provide: PersonalScriptSkillAccess, useExisting: AiPersonalSkillsService },
     AiPersonalWorkflowPublicationService,
     WorkflowExecutionPrivateGuard,

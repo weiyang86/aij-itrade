@@ -620,6 +620,11 @@
           "scope": "Document revision-bound privatePDF/DOCX FileAsset+binarySDK andcurrentauth fences; no vendor/Qiniu or fullattachment target acceptance.",
           "report": ".artifacts/verification/AF-202/run-fZysq0/report.json",
           "mappingCorrection": "AF204_AF202_FILE_COVERAGE"
+        },
+        {
+          "card": "AF-210",
+          "scope": "Private immutable Python version through original Job/real bounded Linux runner and original JSON FileAsset; original auth realtime and lifecycle-before-Job fences, unknown attempted no rerun, expiry erasure and IO cleanup/readback. Real fresh PG/Linux and old File/WordPDF/Job/Agent regressions. Default off; no script HTTP/SDK/UI/vendor/full target acceptance.",
+          "report": ".artifacts/verification/AF-210/run-nQFcIQ/report.json"
         }
       ],
       "coverageAudits": [
@@ -942,6 +947,11 @@
           "card": "AF-209",
           "scope": "Original Skill owner immutable private Python source extension, actual same-TX new original version, current session/permissions/CAS/SQL invariants and old prompt Agent pin safety; fresh real PG and original regressions. No sandbox execution, script HTTP/SDK/UI, vendor or full-target acceptance.",
           "report": ".artifacts/verification/AF-209/run-BmcueY/report.json"
+        },
+        {
+          "card": "AF-210",
+          "scope": "Private immutable Python version through original Job/real bounded Linux runner and original JSON FileAsset; original auth realtime and lifecycle-before-Job fences, unknown attempted no rerun, expiry erasure and IO cleanup/readback. Real fresh PG/Linux and old File/WordPDF/Job/Agent regressions. Default off; no script HTTP/SDK/UI/vendor/full target acceptance.",
+          "report": ".artifacts/verification/AF-210/run-nQFcIQ/report.json"
         }
       ],
       "coverageAudits": [
@@ -1677,6 +1687,11 @@
           "scope": "Private published single-Agent workflow manual HTTP/API and public installed SDK; original owners, strict parsers, one POST with explicit recovery, scoped current read/session fences and legacy public origin exclusion including retention. No multi-Agent/control-flow/scripts/triggers/UI/full-target acceptance.",
           "report": ".artifacts/verification/AF-207/run-JRsbQy/report.json",
           "ownerAcceptance": "PENDING"
+        },
+        {
+          "card": "AF-210",
+          "scope": "Private immutable Python version through original Job/real bounded Linux runner and original JSON FileAsset; original auth realtime and lifecycle-before-Job fences, unknown attempted no rerun, expiry erasure and IO cleanup/readback. Real fresh PG/Linux and old File/WordPDF/Job/Agent regressions. Default off; no script HTTP/SDK/UI/vendor/full target acceptance.",
+          "report": ".artifacts/verification/AF-210/run-nQFcIQ/report.json"
         }
       ],
       "coverageAudits": [
@@ -1778,6 +1793,11 @@
           "card": "AF-209",
           "scope": "Original Skill owner immutable private Python source extension, actual same-TX new original version, current session/permissions/CAS/SQL invariants and old prompt Agent pin safety; fresh real PG and original regressions. No sandbox execution, script HTTP/SDK/UI, vendor or full-target acceptance.",
           "report": ".artifacts/verification/AF-209/run-BmcueY/report.json"
+        },
+        {
+          "card": "AF-210",
+          "scope": "Private immutable Python version through original Job/real bounded Linux runner and original JSON FileAsset; original auth realtime and lifecycle-before-Job fences, unknown attempted no rerun, expiry erasure and IO cleanup/readback. Real fresh PG/Linux and old File/WordPDF/Job/Agent regressions. Default off; no script HTTP/SDK/UI/vendor/full target acceptance.",
+          "report": ".artifacts/verification/AF-210/run-nQFcIQ/report.json"
         }
       ],
       "coverageAudits": [
@@ -6111,7 +6131,7 @@
       "governanceHours": 0.75,
       "governanceCard": "AF-208",
       "governanceTaskId": "task_7f9a17a4355c",
-      "status": "AF209_CODE_VERIFIED_AF210_NEXT",
+      "status": "AF210_CODE_VERIFIED_AF211_NEXT",
       "sourceHead": "4cfb95436d894f9145662ecbd79c2ea1075c417c",
       "originDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
       "purpose": "Private single Python Skill source/version->originalJob/existing boundedLinuxSandbox->unifiedJSONFileAsset->API/publicSDK; no Agent executable binding/market/UI/fulltarget claim.",
@@ -6220,7 +6240,7 @@
             "docs/execution/AF-210-candidate.md"
           ],
           "detail": "Implement CONTRACT AF210 original Job/registry + original PythonSandboxRunner + original generated FileAsset composition via fixed structural ports, actual admission/runtime/read/recovery/content/capability services and profile, rawSQL new script input/source/result relation only. No AI Run/Trace/cost/new scheduler, no host Python or fake success. Atomic oneJob/idempotency/audit; original startup session vs current query session, strict output, durable attemptedAt before container, clock_timestamp nonce/lease before and after IO, unknown/cleanupUnconfirmed never rerun, committed asset readback safe. No DB locks across Docker/storage IO; request precise root File JSON adapter/schema/config/module hooks. Do not import unfinishedA; test real implemented branch helpers with explicitly synthetic collaborators, no Docker/PG claim.",
-          "status": "PENDING_GOVERNANCE",
+          "status": "CODE_VERIFIED",
           "spec": "docs/planning/auto-ai-program-20261105/AF-210.md",
           "scopeBaseVerifiedEqual": true,
           "bootstrap": [],
@@ -6244,7 +6264,44 @@
             "task_6637e360acfe"
           ],
           "plannedWorktreeName": "AIJ-W19-AF210",
-          "noGuiDependency": true
+          "noGuiDependency": true,
+          "writer": "Orca sole candidate writer ctx_8be747aa51ca",
+          "dispatchId": "ctx_8be747aa51ca",
+          "workerTerminal": "term_252738c1-b606-4e1b-bbe1-29a3f66699a8",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W19-AF210",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerReportedInitialHead": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerReportedInitialClean": true,
+          "workerBranch": "AIJ-W19-AF210",
+          "workerRemote": "git@github.com:weiyang86/aij-foundation.git",
+          "observedHeadAtRegistration": "6fe46418c3a8738e5f255f423305b980dc1164aa",
+          "identityReceipt": "msg_eb8920fbc09a",
+          "workerBaseEvidence": "Orca --base-branch origin/dev plus same-turn read-only remote ls-remote match; explicit worker initial clean HEAD/branch/remote and contract/manifest checks. Root observed current status may already contain bootstrap work.",
+          "launchState": "worker_started_confirmed_by_status",
+          "rootIntegration": "CODE_VERIFIED",
+          "rootBootstrapVerification": "PENDING_AT_STOP_HANDOFF",
+          "candidateCommit": "ef9baa4bbd149f64394bd551feb4105087c8322b",
+          "bootstrapCommit": "6fe46418c3a8738e5f255f423305b980dc1164aa",
+          "candidateStopped": true,
+          "candidateReceipt": "msg_b1580407425d",
+          "workerEngineeringHours": 0.3,
+          "rootVerifiedBootstrapBlobs": 910,
+          "rootVerifiedCandidatePaths": 6,
+          "readonlyReviewTaskId": "task_30a9432b5d16",
+          "readonlyReviewDispatchId": "ctx_bbef9f60771f",
+          "readonlyReviewStopReceipt": "msg_74c34e44d7be",
+          "reviewFindings": "ROOT_REPAIRED_REAL_VERIFIED_INDEPENDENT_RECHECK_NOT_RUN",
+          "readonlyReviewHoursUpperBound": 0.25,
+          "report": ".artifacts/verification/AF-210/run-nQFcIQ/report.json",
+          "verificationKind": "REAL_PG_ORIGINAL_JOB_FIXED_LINUX_JSON_FILE_AND_REVIEW_BOUNDARY_REGRESSIONS",
+          "readonlyRecheckTaskId": "task_fbf7b406f1e3",
+          "readonlyRecheckDispatchId": "ctx_580853ab52a1",
+          "readonlyRecheckStatus": "FAILED_AGENT_UPDATE_PROMPT_NOT_EXECUTED_TERMINAL_RELEASED",
+          "rootEngineeringHoursEstimated": 2.65,
+          "effectiveEngineeringHoursEstimated": 3.2,
+          "executionRecord": "docs/execution/AF-210.md",
+          "localCommitLocator": "containing commit of docs/execution/AF-210.md",
+          "integrationCompletionEvidence": ".artifacts/auto-ai-program-20261105/AF-210/I-complete.json"
         },
         {
           "id": "AF-211",

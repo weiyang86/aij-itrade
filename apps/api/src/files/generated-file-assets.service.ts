@@ -4,9 +4,10 @@ import { createHash, randomUUID } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { LocalStorageAdapter } from "./local-storage.adapter";
 import { FileContentService } from "./file-content.service";
+import { generatedJsonValid } from "./generated-json";
 
 export type GeneratedFileScope = Readonly<{ projectId: string; workspaceId: string; memberId: string; pluginCode: "aij-ai" }>;
-export type GeneratedFileSpec = Readonly<{ format: "docx" | "pdf"; mimeType: string; bytes: Buffer; checksum: string; originalName: string; downloadUrl: string }>;
+export type GeneratedFileSpec = Readonly<{ format: "docx" | "pdf" | "json"; mimeType: string; bytes: Buffer; checksum: string; originalName: string; downloadUrl: string }>;
 declare const ticketBrand: unique symbol;
 export type GeneratedFileTicket = Readonly<{ assetId: string; [ticketBrand]: true }>;
 export type GeneratedFileMetadata = Readonly<{ assetId: string; originalName: string; mimeType: string; size: number; checksum: string; createdAt: Date }>;
@@ -17,7 +18,7 @@ export class GeneratedFileError extends Error {
 }
 const MAX = 5 * 1024 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const MIME = { pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
+const MIME = { pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", json: "application/json" };
 function unsafeName(value: string): boolean {
   return Array.from(value).some(character => {
     const n = character.codePointAt(0)!;
@@ -30,7 +31,8 @@ function scopeValid(scope: GeneratedFileScope) {
   // Core ProjectProfile IDs are opaque UUID/cuid/safe identifiers, not the storage runtime slug.
   if (!scope || ![scope.projectId, scope.workspaceId, scope.memberId].every(v => typeof v === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(v)) || scope.pluginCode !== "aij-ai") fail("INVALID_INPUT");
 }
-function nameValid(name: string, format: "pdf" | "docx") {
+function nameValid(name: string, format: "pdf" | "docx" | "json") {
+  if (format === "json") return typeof name === "string" && name.startsWith("script-") && name.endsWith(".json") && UUID.test(name.slice(7, -5));
   return typeof name === "string" && name.length <= 160 && name === name.normalize("NFC") && name === name.trim() &&
     !unsafeName(name) && !/[\\/:*?"<>|]/u.test(name) && !name.startsWith(".") && name.endsWith("." + format) &&
     !/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(name);
@@ -39,7 +41,8 @@ function urlValid(url: string) {
   // Deliberately canonical, no encoded separators, queries, fragments or dot segments.
   return typeof url === "string" && url.length <= 512 && /^\/api\/client\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(url);
 }
-function structureValid(format: "pdf" | "docx", bytes: Buffer) {
+function structureValid(format: "pdf" | "docx" | "json", bytes: Buffer) {
+  if (format === "json") return generatedJsonValid(bytes);
   if (format === "pdf") return /^%PDF-1\.[0-9]/.test(bytes.toString("latin1", 0, 8)) && /%%EOF\s*$/.test(bytes.subarray(-1024).toString("latin1"));
   // Basic ZIP envelope and mandatory OOXML parts only; renderer owns full validation.
   if (bytes.length < 22 || bytes.readUInt32LE(0) !== 0x04034b50) return false;
@@ -69,13 +72,14 @@ function structureValid(format: "pdf" | "docx", bytes: Buffer) {
 @Injectable()
 export class GeneratedFileAssetsService {
   readonly #tickets = new WeakMap<GeneratedFileTicket, Entry>();
+  readonly #reads = new WeakMap<object, FileAsset>();
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(LocalStorageAdapter) private readonly storage: LocalStorageAdapter,
     @Inject(FileContentService) private readonly content: FileContentService) {}
 
   async stage(scope: GeneratedFileScope, spec: GeneratedFileSpec): Promise<GeneratedFileTicket> {
     scopeValid(scope);
-    if (!spec || !["pdf", "docx"].includes(spec.format) || spec.mimeType !== MIME[spec.format] || !Buffer.isBuffer(spec.bytes) ||
+    if (!spec || !["pdf", "docx", "json"].includes(spec.format) || spec.mimeType !== MIME[spec.format] || !Buffer.isBuffer(spec.bytes) ||
         spec.bytes.length < 1 || spec.bytes.length > MAX || typeof spec.checksum !== "string" || !/^[a-f0-9]{64}$/.test(spec.checksum) ||
         !nameValid(spec.originalName, spec.format) || !urlValid(spec.downloadUrl)) fail("INVALID_INPUT");
     const bytes = Buffer.from(spec.bytes);
@@ -108,7 +112,12 @@ export class GeneratedFileAssetsService {
     const entry = this.entry(ticket);
     if (entry.state !== "staged") fail("INVALID_TICKET");
     entry.busy = true; entry.state = "attempted";
-    try { await this.lock(tx, ticket.assetId); return this.metadata(await tx.fileAsset.create({ data: entry.data })); }
+    try {
+      await this.lock(tx, ticket.assetId);
+      const fences = await tx.$queryRaw<{ asset_id: string }[]>`SELECT asset_id FROM public.generated_file_cleanup_fence WHERE asset_id=${ticket.assetId} OR object_key=${entry.data.objectKey}`;
+      if (fences.length) fail("INVALID_TICKET");
+      return this.metadata(await tx.fileAsset.create({ data: entry.data }));
+    }
     catch { fail("UNAVAILABLE"); }
     finally { entry.busy = false; }
   }
@@ -129,31 +138,60 @@ export class GeneratedFileAssetsService {
   async discard(ticket: GeneratedFileTicket): Promise<{ removed: boolean; retainedBecauseCommitted: boolean }> {
     const entry = this.entry(ticket); entry.busy = true; entry.state = "attempted";
     try {
-      const result = await this.prisma.$transaction(async tx => {
+      const retained = await this.prisma.$transaction(async tx => {
         await this.lock(tx, ticket.assetId);
+        await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"aij-generated-object:" + entry.data.objectKey}, 0))`;
         // Any committed identity/key match, even inactive/cross-scope, forbids deletion.
         const asset = await tx.fileAsset.findFirst({ where: { OR: [{ id: ticket.assetId }, { objectKey: entry.data.objectKey }] } });
-        if (asset) return { removed: false, retainedBecauseCommitted: true };
-        await this.storage.remove(entry.data.objectKey!);
-        return { removed: true, retainedBecauseCommitted: false };
+        if (asset) return true;
+        // Durable tombstone fences every later FileAsset insertion while IO runs without locks.
+        await tx.$executeRaw`INSERT INTO public.generated_file_cleanup_fence(asset_id,object_key) VALUES (${ticket.assetId},${entry.data.objectKey}) ON CONFLICT(asset_id) DO NOTHING`;
+        return false;
       }, { isolationLevel: "ReadCommitted" });
-      this.#tickets.delete(ticket); return result;
+      if (!retained) {
+        await this.storage.remove(entry.data.objectKey!);
+        await this.prisma.$executeRaw`UPDATE public.generated_file_cleanup_fence SET removed_at=COALESCE(removed_at,clock_timestamp()) WHERE asset_id=${ticket.assetId} AND object_key=${entry.data.objectKey}`;
+      }
+      this.#tickets.delete(ticket); return { removed: !retained, retainedBecauseCommitted: retained };
     } catch { fail("UNAVAILABLE"); }
     finally { entry.busy = false; }
   }
-  async readInTransaction(tx: Prisma.TransactionClient, assetId: string, scope: GeneratedFileScope): Promise<{ bytes: Buffer; mimeType: string; originalName: string; size: number; checksum: string }> {
+  private async assetInTransaction(tx: Prisma.TransactionClient, assetId: string, scope: GeneratedFileScope): Promise<FileAsset> {
     scopeValid(scope);
     if (typeof assetId !== "string" || !UUID.test(assetId)) fail("NOT_FOUND");
     try {
       const asset = await tx.fileAsset.findFirst({ where: { id: assetId, projectId: scope.projectId, workspaceId: scope.workspaceId,
         pluginCode: scope.pluginCode, ownerType: "user", ownerId: scope.memberId, uploaderId: scope.memberId, status: "active", deletedAt: null } });
       if (!asset) fail("NOT_FOUND");
-      const format = asset.mimeType === MIME.pdf ? "pdf" : asset.mimeType === MIME.docx ? "docx" : null;
+      const format = asset.mimeType === MIME.pdf ? "pdf" : asset.mimeType === MIME.docx ? "docx" : asset.mimeType === MIME.json ? "json" : null;
       if (!format || asset.storageType !== "local" || !Number.isInteger(asset.size) || asset.size < 1 || asset.size > MAX ||
           !asset.checksum || !/^[a-f0-9]{64}$/.test(asset.checksum) || !nameValid(asset.originalName, format)) fail("UNAVAILABLE");
-      const bytes = await this.content.read(asset);
-      if (!structureValid(format, bytes)) fail("UNAVAILABLE");
-      return { bytes, mimeType: asset.mimeType, originalName: asset.originalName, size: asset.size, checksum: asset.checksum };
+      if (format === "json" && asset.size > 65536) fail("UNAVAILABLE");
+      return asset;
     } catch (error) { if (error instanceof GeneratedFileError) throw error; fail("UNAVAILABLE"); }
+  }
+  async metadataInTransaction(tx: Prisma.TransactionClient, assetId: string, scope: GeneratedFileScope): Promise<GeneratedFileMetadata> {
+    return this.metadata(await this.assetInTransaction(tx, assetId, scope));
+  }
+  async prepareReadInTransaction(tx: Prisma.TransactionClient, assetId: string, scope: GeneratedFileScope): Promise<object> {
+    const asset = await this.assetInTransaction(tx, assetId, scope), ticket = Object.freeze({});
+    this.#reads.set(ticket, Object.freeze({ ...asset })); return ticket;
+  }
+  async readPrepared(ticket: object): Promise<Buffer> {
+    const asset = ticket && this.#reads.get(ticket);
+    if (!asset) fail("INVALID_TICKET");
+    this.#reads.delete(ticket);
+    let bytes: Buffer | undefined;
+    try {
+      bytes = await this.content.read(asset);
+      const format = asset.mimeType === MIME.pdf ? "pdf" : asset.mimeType === MIME.docx ? "docx" : "json";
+      if (bytes.length !== asset.size || createHash("sha256").update(bytes).digest("hex") !== asset.checksum || !structureValid(format, bytes)) fail("UNAVAILABLE");
+      return bytes;
+    } catch { bytes?.fill(0); fail("UNAVAILABLE"); }
+  }
+  async readInTransaction(tx: Prisma.TransactionClient, assetId: string, scope: GeneratedFileScope): Promise<{ bytes: Buffer; mimeType: string; originalName: string; size: number; checksum: string }> {
+    const meta = await this.metadataInTransaction(tx, assetId, scope);
+    return { mimeType: meta.mimeType, originalName: meta.originalName, size: meta.size, checksum: meta.checksum,
+      bytes: await this.readPrepared(await this.prepareReadInTransaction(tx, assetId, scope)) };
   }
 }

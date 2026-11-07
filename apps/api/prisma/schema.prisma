@@ -242,6 +242,7 @@ model MemberUser {
 }
 
 model ClientAuthSession {
+  personalScriptRuns AiPersonalScriptRun[]
   id            String    @id @default(cuid())
   memberId      String    @map("member_id")
   namespace     String
@@ -891,6 +892,7 @@ model AuditLog {
 // AF-009: file metadata and plugin state only; provenance section 9.
 // Paths/URLs have no environment defaults; validation belongs to the future storage service.
 model FileAsset {
+  personalScriptRuns AiPersonalScriptRun[]
   id           String    @id @default(cuid())
   originalName String    @map("original_name")
   filename     String
@@ -915,6 +917,7 @@ model FileAsset {
   aiAgentRuns AiAgentRun[]
 
   @@unique([id, workspaceId], map: "file_asset_id_workspace_key")
+  @@unique([id, projectId, workspaceId, ownerId], map: "file_asset_script_owner_key")
   @@index([uploaderId])
   @@index([projectId, pluginCode])
   @@index([workspaceId, pluginCode], map: "file_asset_workspace_plugin_idx")
@@ -1177,6 +1180,7 @@ model RuntimeOutbox {
 
 // AF-049: generic scheduled/background work. Business handlers register against this contract.
 model RuntimeJob {
+  personalScriptRun AiPersonalScriptRun?
   leaseNonce String? @map("lease_nonce") @db.Uuid
   id              String          @id @default(cuid())
   jobType         String          @map("job_type")
@@ -1214,6 +1218,7 @@ model RuntimeJob {
   @@index([status, runAt, priority])
   @@index([leaseExpiresAt])
   @@index([workspaceId, status, runAt], map: "runtime_job_workspace_status_run_idx")
+  @@unique([id, scopeId, workspaceId], map: "runtime_job_script_scope_key")
   @@map("runtime_job")
 }
 
@@ -1694,6 +1699,7 @@ model AiPersonalWorkflowRunOrigin {
 }
 
 model AiPersonalScriptVersion {
+  runs AiPersonalScriptRun[]
   id String @id @db.Uuid
   projectId String @map("project_id")
   workspaceId String @map("workspace_id")
@@ -1710,4 +1716,41 @@ model AiPersonalScriptVersion {
   @@unique([skillVersionId, skillId, workspaceId, memberId, revision], map: "ai_personal_script_version_original_scope_key")
   @@unique([id, projectId, workspaceId, memberId], map: "ai_personal_script_version_scope_key")
   @@map("ai_personal_script_version")
+}
+
+model AiPersonalScriptRun {
+  id String @id @db.Uuid
+  projectId String @map("project_id")
+  workspaceId String @map("workspace_id")
+  memberId String @map("member_id")
+  scriptVersionId String @map("script_version_id") @db.Uuid
+  skillRef Json @map("skill_ref")
+  requestKey String @map("request_key")
+  requestHash String @map("request_hash")
+  input Json? @db.Json
+  sessionId String @map("session_id")
+  tokenVersion Int @map("token_version")
+  jobId String @unique(map: "ai_personal_script_run_job_id_key") @map("job_id")
+  attemptedAt DateTime? @map("attempted_at") @db.Timestamp(3)
+  outcome String?
+  outputAssetId String? @map("output_asset_id")
+  createdAt DateTime @map("created_at") @db.Timestamp(3)
+  expiresAt DateTime @map("expires_at") @db.Timestamp(3)
+  contentPurgedAt DateTime? @map("content_purged_at") @db.Timestamp(3)
+  scriptVersion AiPersonalScriptVersion @relation(fields: [scriptVersionId, projectId, workspaceId, memberId], references: [id, projectId, workspaceId, memberId], onDelete: Restrict, onUpdate: Restrict, map: "ai_personal_script_run_source_fkey")
+  job RuntimeJob @relation(fields: [jobId, projectId, workspaceId], references: [id, scopeId, workspaceId], onDelete: Restrict, onUpdate: Restrict, map: "ai_personal_script_run_job_fkey")
+  session ClientAuthSession @relation(fields: [sessionId, memberId], references: [id, memberId], onDelete: Restrict, onUpdate: Restrict, map: "ai_personal_script_run_session_fkey")
+  outputAsset FileAsset? @relation(fields: [outputAssetId, projectId, workspaceId, memberId], references: [id, projectId, workspaceId, ownerId], onDelete: Restrict, onUpdate: Restrict, map: "ai_personal_script_run_asset_fkey")
+  @@unique([jobId, projectId, workspaceId], map: "ai_personal_script_run_job_scope_key")
+  @@unique([projectId, workspaceId, memberId, requestKey], map: "ai_personal_script_run_request_key")
+  @@map("ai_personal_script_run")
+}
+
+// File-owner tombstones prevent a late commit while failed stage cleanup performs unlocked IO.
+model GeneratedFileCleanupFence {
+  assetId String @id @map("asset_id")
+  objectKey String @unique @map("object_key")
+  reservedAt DateTime @default(now()) @map("reserved_at") @db.Timestamp(3)
+  removedAt DateTime? @map("removed_at") @db.Timestamp(3)
+  @@map("generated_file_cleanup_fence")
 }

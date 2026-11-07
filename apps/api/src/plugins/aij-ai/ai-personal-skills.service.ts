@@ -41,7 +41,7 @@ export class AiPersonalSkillsService {
     }
   }
 
-  private async accessInTransaction(tx: Prisma.TransactionClient, memberId: string, workspaceId: string, permissions: readonly string[]) {
+  private async accessInTransaction(tx: Prisma.TransactionClient, memberId: string, workspaceId: string, permissions: readonly string[], lockSkill = true) {
     const allowed: readonly string[] = [P.aiAssetsRead, P.aiAssetsManage, P.aiRead, P.aiExecute, P.aiScriptsManage, P.aiScriptsExecute];
     if (!permissions.length || permissions.length > 3 || new Set(permissions).size !== permissions.length || permissions.some(p => !allowed.includes(p)))
       throw new ForbiddenException("Personal Skill access denied");
@@ -58,8 +58,16 @@ export class AiPersonalSkillsService {
         if (!projects.length || !plugins.length) throw new NotFoundException("Plugin capability unavailable");
         for (const permission of permissions) await this.workspaces.assertWritePermissionInTransaction(tx, memberId, workspaceId, permission);
         // Serializes quota, code replay and asset CAS; always after the shared membership fence.
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"ai-personal-skills:" + workspaceId + ":" + memberId}, 0))`;
+        if (lockSkill) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"ai-personal-skills:" + workspaceId + ":" + memberId}, 0))`;
     return projectId;
+  }
+  /** Same original authorization owner; execution acquires Job/run locks before Skill locks. */
+  async scriptRunWithCurrent<T>(memberId: string, workspaceId: string, permissions: readonly string[],
+    operation: (tx: Prisma.TransactionClient, scope: ScriptScope & { projectId: string }) => Promise<T>): Promise<T> {
+    return this.transaction(async tx => {
+      const projectId = await this.accessInTransaction(tx, memberId, workspaceId, permissions, false);
+      return operation(tx, { projectId, memberId, workspaceId });
+    });
   }
   /** Trusted executable-extension adapter; original lifecycle, locks, head/version and audit stay here. */
   async currentInTransaction(tx: Prisma.TransactionClient, scope: ScriptScope, skillId: string, permissions: readonly string[], authorize?: SessionGate): Promise<ScriptSkillCurrent> {

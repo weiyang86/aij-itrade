@@ -44,16 +44,20 @@ async function fixture(t) {
   const values = { projectId: storageProjectId, environment: "test", repositoryRoot: dir, storageRoot };
   const storage = new LocalStorageAdapter({ getOrThrow: k => values[k] });
   const content = new FileContentService(new StorageReaderRouter([["local", storage]]));
-  const rows = new Map(), locks = new Map();
+  const rows = new Map(), locks = new Map(), fences = new Map();
   const state = { unknown: false, removeFails: false, createFails: false, lostResponse: false };
   const match = (a, w) => w.OR ? w.OR.some(q => match(a, q)) : Object.entries(w).every(([k,v]) => a[k] === v);
   function tx() {
-    const pending = new Map(), release = [], held = new Set();
-    return { pending, release, fileAsset: {
+    const pending = new Map(), pendingFences = new Map(), release = [], held = new Set();
+    return { pending, pendingFences, release, fileAsset: {
       create: async ({ data }) => { if (state.createFails) throw Error("private database details"); const row = { ...data, createdAt: new Date(), updatedAt: new Date() }; pending.set(row.id,row); return row; },
       findUnique: async ({where}) => pending.get(where.id) ?? rows.get(where.id) ?? null,
       findFirst: async ({where}) => [...pending.values(),...rows.values()].find(a => match(a,where)) ?? null
-    }, $queryRaw: async (_query, key) => {
+    }, $executeRaw: async (query, id, key) => {
+      assert.match(query.join('?'), /INSERT INTO public.generated_file_cleanup_fence/);
+      pendingFences.set(id, { asset_id: id, object_key: key }); return 1;
+    }, $queryRaw: async (_query, key, objectKey) => {
+      if (_query.join('?').includes('FROM public.generated_file_cleanup_fence')) return [...fences.values(), ...pendingFences.values()].filter(f => f.asset_id === key || f.object_key === objectKey);
       if (held.has(key)) return [{locked:1}];
       const prior = locks.get(key) ?? Promise.resolve(); let unlock;
       const own = new Promise(r => { unlock = r; }); const tail = prior.then(() => own); locks.set(key,tail);
@@ -63,8 +67,11 @@ async function fixture(t) {
   const db = { $transaction: async callback => {
     if (state.unknown) throw Error("private connection details");
     const client = tx();
-    try { const result = await callback(client); for (const [k,v] of client.pending) rows.set(k,v); if (state.lostResponse) throw Error("response lost"); return result; }
+    try { const result = await callback(client); for (const [k,v] of client.pending) rows.set(k,v); for (const [k,v] of client.pendingFences) fences.set(k,v); if (state.lostResponse) throw Error("response lost"); return result; }
     finally { client.release.forEach(f => f()); }
+  }, $executeRaw: async (query, id, key) => {
+    assert.match(query.join('?'), /UPDATE public.generated_file_cleanup_fence SET removed_at/);
+    assert.equal(fences.get(id)?.object_key, key); fences.get(id).removed_at = new Date(); return 1;
   } };
   const originalRemove = storage.remove.bind(storage);
   storage.remove = async key => { if (state.removeFails) throw Error("private disk path"); return originalRemove(key); };
@@ -143,6 +150,22 @@ test("scope, deletion, corruption, storage type and unsafe metadata refusals",as
   await assert.rejects(f.transaction(tx => f.service.readInTransaction(tx,ticket.assetId,scope)),error("UNAVAILABLE"));
 });
 const MAX=5*1024*1024;
+test("JSON original bytes and opaque one-use prepared reads; malformed private output never staged", async t => {
+  const f = await fixture(t), bytes = Buffer.from(' \n{"value":[1,true,null,"合成"]}\t');
+  const jsonSpec = value => ({ format: 'json', mimeType: 'application/json', bytes: value, checksum: createHash('sha256').update(value).digest('hex'),
+    originalName: 'script-11111111-1111-4111-8111-111111111111.json', downloadUrl: '/api/client/script-executions/runs/synthetic/content' });
+  for (const invalid of ['{"a":1,"\\u0061":2}', '{"nested":{"k":1,"k":2}}', '{"constructor":1}', '"\\ud800"', '1e999', '1 2', '\ufeff{}', '[]'.repeat(32769)]) {
+    await assert.rejects(f.service.stage(scope, jsonSpec(Buffer.from(invalid))), error('INVALID_INPUT'));
+  }
+  await assert.rejects(f.service.stage(scope, { ...jsonSpec(bytes), originalName: 'plain.json' }), error('INVALID_INPUT'));
+  const ticket = await f.service.stage(scope, jsonSpec(bytes));
+  await f.transaction(tx => f.service.commitInTransaction(tx, ticket)); await f.service.confirm(ticket);
+  const read = await f.transaction(tx => f.service.prepareReadInTransaction(tx, ticket.assetId, scope));
+  assert.equal(JSON.stringify(read), '{}');
+  await assert.rejects(f.other().readPrepared(read), error('INVALID_TICKET'));
+  assert.deepEqual(await f.service.readPrepared(read), bytes);
+  await assert.rejects(f.service.readPrepared(read), error('INVALID_TICKET'));
+});
 test("input validation refuses before I/O, snapshots caller bytes, successful DOCX basic envelope",async t => {
   const f = await fixture(t);
   for (const change of [{format:"txt"},{mimeType:"text/plain"},{bytes:new Uint8Array(pdf)},{bytes:Buffer.alloc(0)},{bytes:Buffer.alloc(MAX+1)},

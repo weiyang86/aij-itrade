@@ -14,16 +14,17 @@ const faults = ['before-app-return', 'listen', 'login', 'database-unavailable'];
 const replaceEnvironment = values => { for (const key of Object.keys(process.env)) delete process.env[key]; Object.assign(process.env, values); };
 
 export async function createSafeWorkbenchRuntimeFixture(task, options) {
-  assert.ok(['AF-198', 'AF-191', 'AF-201', 'AF-202', 'AF-205', 'AF-206', 'AF-207', 'AF-209'].includes(task));
+  assert.ok(['AF-198', 'AF-191', 'AF-201', 'AF-202', 'AF-205', 'AF-206', 'AF-207', 'AF-209', 'AF-210'].includes(task));
   assert.equal(process.env['AIJ_' + task.replace('-', '') + '_ROOT_ACCEPTANCE'], 'true');
   assert.equal(process.cwd(), repositoryRoot);
   assert.equal(execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim(), 'dev');
   const gitDir = key => resolve(repositoryRoot, execFileSync('git', ['rev-parse', key], { encoding: 'utf8' }).trim());
   assert.equal(gitDir('--git-dir'), gitDir('--git-common-dir'));
   assert.equal(options.workbenchTargetSafety, true);
-  if (options.storageEnabled !== undefined) { assert.ok(['AF-201', 'AF-202'].includes(task)); assert.equal(options.storageEnabled, true); }
+  if (options.storageEnabled !== undefined) { assert.ok(['AF-201', 'AF-202', 'AF-210'].includes(task)); assert.equal(options.storageEnabled, true); }
   if (options.workbenchFailureAt !== undefined) { assert.equal(task, 'AF-198'); assert.ok(faults.includes(options.workbenchFailureAt)); }
   if (options.documentExport !== undefined) { assert.equal(task, 'AF-202'); assert.equal(options.storageEnabled, true); assert.deepEqual(Object.keys(options.documentExport).sort(), ['approvedImage', 'dockerCliPath']); }
+  if (options.scriptSandbox !== undefined) { assert.equal(task, 'AF-210'); assert.equal(options.storageEnabled, true); assert.deepEqual(Object.keys(options.scriptSandbox).sort(), ['approvedImage', 'dockerCliPath']); }
   const previous = { ...process.env };
   const parent = join(repositoryRoot, '.artifacts/auto-ai-program-20261105', task);
   await mkdir(parent, { recursive: true, mode: 0o700 });
@@ -98,7 +99,16 @@ export async function createSafeWorkbenchRuntimeFixture(task, options) {
       stage = 'APPLICATION';
       const originalCreate = NestFactory.create, descriptor = Object.getOwnPropertyDescriptor(NestFactory, 'create');
       NestFactory.create = async function (module, config) {
-        app = await originalCreate.call(this, module, { ...config, abortOnError: false, logger: false });
+        // Root-only trusted DI on the original module, one real runner and original owner instances.
+        const runtime = requireApi(join(repositoryRoot, 'apps/api/dist/plugins/aij-ai/ai-runtime.module.js')).AiRuntimeModule;
+        const providers = Reflect.getMetadata('providers', runtime);
+        try {
+          if (options.scriptSandbox) {
+            const { SCRIPT_SANDBOX_OPTIONS } = requireApi(join(repositoryRoot, 'apps/api/dist/plugins/aij-ai/ai-personal-script-execution.service.js'));
+            Reflect.defineMetadata('providers', [...providers, { provide: SCRIPT_SANDBOX_OPTIONS, useValue: { enabled: true, ...options.scriptSandbox } }], runtime);
+          }
+          app = await originalCreate.call(this, module, { ...config, abortOnError: false, logger: false });
+        } finally { Reflect.defineMetadata('providers', providers, runtime); }
         apiServer = app.getHttpServer(); prisma = app.get(PrismaService);
         if (options.workbenchFailureAt === 'before-app-return') {
           await app.init(); assert.equal((await prisma.readiness()).ready, true); await capturePids();

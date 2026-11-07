@@ -1,3 +1,5 @@
+> AF210已CODE_VERIFIED/OWNER_CHECK_PENDING：最终run-nQFcIQ前置2+步骤15全过，18真实PG/Job/Linux场景（19TAP）、72单元、原隔离8/附件9/WordPDF11/Jobnonce8/原Agent34与保护61；Astra发现1P1+5P2已root修正并真实覆盖，回看被CLI更新菜单阻断，未冒充独立复核通过。默认关闭、原Job/File/会话owner唯一；I210原名本地提交后接I211，尚无脚本HTTP/SDK/UI，AF191/203/full40/vendor/owner待验，无push/部署。
+
 > AF209已CODE_VERIFIED/OWNER_CHECK_PENDING：正式run-BmcueY前置2+步骤13全过，44单元/61保护/9真实PG场景（10TAP）、原Skill10/Agent12/发布catalog与运行34TAP；原Skill同事务不可变Python版本、SQL新版本与project约束及原prompt pin保护。负责人恢复后源码冻结复核通过，独占精确本地提交并接I210；尚无脚本执行/API/SDK/UI，AF191/203/full40/vendor/owner待验，无push/部署。
 
 > W19治理AF208已CODE_VERIFIED：910个immutable源码blob来自已验证4cfb954/I207，实际I154/I159/I175/I201/I207均completed；4卡11.5h含root，Sol私有脚本版本/Astra原Job与Python隔离执行/Sol API-SDK三路，root I209→I210→I211串行集成。仅登记合同，不是脚本产品已通过；AF191/203/full40/vendor/owner仍待验，密钥空，无push/部署。

@@ -309,11 +309,13 @@ export class JobService implements QueueAdapter {
       idempotencyKey: row.idempotency_key
     };
     const admitted = await this.prisma.$transaction(async (tx) => {
-      if (!(await this.admitLease(tx, row))) return false;
       if (row.plugin_code) {
         const projectId = await this.pluginAccess.projectId(tx);
         await this.pluginAccess.assertEnabledInTransaction(tx, projectId, row.plugin_code);
       }
+      // Orchestrated handlers take lifecycle before Job; admission must use that
+      // same order, then validate nonce/clock after any lifecycle wait.
+      if (!(await this.admitLease(tx, row))) return false;
       const existing = await tx.runtimeIdempotency.findUnique({
         where: { requestScope_scope_scopeId_pluginCode_owner_idempotencyKey: identity }
       });

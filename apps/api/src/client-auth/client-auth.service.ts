@@ -413,10 +413,15 @@ export class ClientAuthService {
       SELECT s.id FROM public.client_auth_session s JOIN public.member_user m ON m.id=s.member_id
       WHERE s.id=${claims.sessionId} AND s.member_id=${claims.sub} AND s.namespace=${this.config.getOrThrow<string>("namespace")}
         AND s.status='active' AND s.revoked_at IS NULL AND s.deleted_at IS NULL
-        AND s.issued_at<=CURRENT_TIMESTAMP AND s.expires_at>CURRENT_TIMESTAMP
+        AND s.issued_at<=clock_timestamp() AND s.expires_at>clock_timestamp()
         AND m.token_version=${claims.tokenVersion} AND m.status='active' AND m.deleted_at IS NULL
       FOR SHARE OF m,s`;
     if (rows.length !== 1) throw new UnauthorizedException("Invalid client session");
+    // A FOR SHARE statement may have waited on an unchanged locked tuple. Check the
+    // real clock again after acquiring the original session/member locks.
+    const current = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM public.client_auth_session
+      WHERE id=${claims.sessionId} AND issued_at<=clock_timestamp() AND expires_at>clock_timestamp()`;
+    if (current.length !== 1) throw new UnauthorizedException("Invalid client session");
   }
 
   async authenticate(claims: ClientClaims) {

@@ -262,8 +262,8 @@ export class PythonSandboxRunner {
         if (execution.fault || outcome === 'EXECUTION_FAILED') result = safeResult(outcome);
         else {
           try {
-            result = { outcome, stdout: new TextDecoder('utf-8', { fatal: true }).decode(execution.stdout),
-              stderr: new TextDecoder('utf-8', { fatal: true }).decode(execution.stderr),
+            result = { outcome, stdout: new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(execution.stdout),
+              stderr: new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(execution.stderr),
               cleanupConfirmed: false, ...(result.exitCode === undefined ? {} : { exitCode: result.exitCode }) };
           } catch { result = safeResult('INVALID_UTF8'); }
         }

@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, GoneException, Injectable, NotFoundException, OnModuleInit, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, GoneException, Inject, Injectable, NotFoundException, OnModuleInit, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma, type AiAgentRun } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
@@ -26,6 +26,7 @@ import type { ClientClaims } from '../../client-auth/client-auth.security';
 import { PersonalWorkflowRunOriginPort, assertWorkflowSnapshot, workflowClaims, workflowMarker, workflowRef, workflowRequestHash, type WorkflowOrigin } from './ai-personal-workflow-run-origin.service';
 import { workflowPublicationId } from './ai-personal-workflow-publication.dto';
 export const AI_AGENT_JOB = 'aij-ai.agent-execute';
+export const AI_SCRIPT_RETENTION = Symbol('AI_SCRIPT_RETENTION');
 type AgentJob = Parameters<JobHandler>[0];
 const CLEANUP = 'aij-ai.agent-retention';
 const RETENTION = 7 * 86400000;
@@ -34,7 +35,7 @@ const hash = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).dige
 export type AiRunRecoveryReference = Pick<AiAgentRun, 'id' | 'agentCode' | 'status' | 'budgetStatus' | 'createdAt' | 'expiresAt'> & { contentAvailable: boolean };
 @Injectable()
 export class AiCenterRunService implements OnModuleInit {
-    constructor(private readonly prisma: PrismaService, private readonly workspaces: WorkspaceContextService, private readonly plugins: PluginRuntimeAccessService, private readonly configuration: AiCenterConfigurationService, private readonly provider: AiCenterProviderService, private readonly budget: AiCenterBudgetService, private readonly secrets: SecretRefPort, private readonly jobs: JobService, private readonly registry: RuntimeRegistry, private readonly traces: AiExecutionTraceService, private readonly storage: LocalStorageAdapter, private readonly content: FileContentService, private readonly config: ConfigService, @Optional() private readonly personalSnapshots?: AiPersonalAgentSnapshotsService, @Optional() private readonly personalMemories?: AiPersonalAgentMemoryContextService, @Optional() private readonly workflowOrigins?: PersonalWorkflowRunOriginPort) { }
+    constructor(private readonly prisma: PrismaService, private readonly workspaces: WorkspaceContextService, private readonly plugins: PluginRuntimeAccessService, private readonly configuration: AiCenterConfigurationService, private readonly provider: AiCenterProviderService, private readonly budget: AiCenterBudgetService, private readonly secrets: SecretRefPort, private readonly jobs: JobService, private readonly registry: RuntimeRegistry, private readonly traces: AiExecutionTraceService, private readonly storage: LocalStorageAdapter, private readonly content: FileContentService, private readonly config: ConfigService, @Optional() private readonly personalSnapshots?: AiPersonalAgentSnapshotsService, @Optional() private readonly personalMemories?: AiPersonalAgentMemoryContextService, @Optional() private readonly workflowOrigins?: PersonalWorkflowRunOriginPort, @Optional() @Inject(AI_SCRIPT_RETENTION) private readonly scriptRetention?: { purgeExpiredInputs(): Promise<number> }) { }
     onModuleInit() {
         this.registry.registerOrchestratedJob(AI_AGENT_JOB, 1, job => this.execute(job));
         this.registry.registerOrchestratedJob(CLEANUP, 1, async () => ({ resultReference: { cleaned: await this.cleanup() } }));
@@ -361,6 +362,6 @@ export class AiCenterRunService implements OnModuleInit {
                 await this.finishFailure(row.id, !!row.attemptedAt, 'RETENTION_EXPIRED');
             await this.prisma.aiAgentRun.update({ where: { id: row.id }, data: { input: Prisma.DbNull, output: Prisma.DbNull, snapshot: Prisma.DbNull, contentPurgedAt: now } });
         }
-        return rows.length;
+        return rows.length + (await this.scriptRetention?.purgeExpiredInputs() ?? 0);
     }
 }
