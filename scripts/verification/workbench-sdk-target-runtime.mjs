@@ -13,7 +13,7 @@ export const OFFICIAL_ENDPOINT = 'https://api.openai.com/v1/chat/completions';
 let occupied = false;
 const fail = code => { throw new Error(`AF198_${code}`); };
 export function validateRuntimeOptions(options) {
-  if (!options || !['AF-198', 'AF-191'].includes(options.task) ||
+  if (!options || !['AF-198', 'AF-191', 'AF-215'].includes(options.task) ||
       options.transport !== 'AiCenterHttpTransport:owned-loopback' || options.concurrency !== 1 || options.freshLease !== true ||
       Object.keys(options).some(k => !['task', 'transport', 'concurrency', 'freshLease'].includes(k))) fail('OPTIONS_REJECTED');
   return options.task;
@@ -69,11 +69,14 @@ export async function startWorkbenchTargetRuntime(options) {
         }
       } catch { errors.push('SERVER'); }
     } finally { globalThis.fetch = capturedFetch; replaceEnvironment(); occupied = false; }
+    const environmentRestored = Object.keys(process.env).length === Object.keys(environment).length
+      && Object.entries(environment).every(([key, value]) => process.env[key] === value);
+    if (!environmentRestored) errors.push('ENVIRONMENT');
     if (f && (pools?.applicationPools0 !== true || pools?.ownedSockets0 !== true)) errors.push('POOL_EVIDENCE');
     if (sockets.size || server?.listening) errors.push('SOCKETS');
     if (errors.length) fail('CLOSE_' + errors.join('_'));
     const evidence = { applicationPools0: pools?.applicationPools0 === true, ownedSockets0: sockets.size === 0 && !server?.listening,
-      fetchRestored: globalThis.fetch === capturedFetch, transport: transportEvidence() };
+      fetchRestored: globalThis.fetch === capturedFetch, environmentRestored, transport: transportEvidence() };
     if (f) await writeFile(join(f.artifactDirectory, 'af198-close.json'), JSON.stringify(evidence), { mode: 0o600, flag: 'wx' });
     return evidence;
   })();
