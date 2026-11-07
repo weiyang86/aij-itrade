@@ -6438,6 +6438,165 @@
       "effectiveEngineeringHoursEstimated": 9.15,
       "hoursEstimateNote": "Conservative manual effective engineering estimates incl root/review/recovery: governance0.75 + AF2091.9 + AF2103.2 + AF2113.3 =9.15 <= authorized11.5, not wall clock; AF2113.3<=3.5.",
       "automaticContinuation": false
+    },
+    {
+      "id": "W20",
+      "budgetHours": 12,
+      "estimatedHours": 11.75,
+      "governanceHours": 0.75,
+      "governanceCard": "AF-212",
+      "governanceTaskId": "task_04ba27b7c5dd",
+      "status": "GOVERNANCE_VERIFIED_READY_FOR_DISPATCH",
+      "governanceStatus": "CODE_VERIFIED",
+      "sourceHead": "129aa515b5c7fd8a3269d97b3521136fc641f59d",
+      "originDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "contract": {
+        "path": "docs/planning/auto-ai-program-20261105/W20/CONTRACT.md",
+        "sha256": "9c40f7e10b129535fc2fd490f58b86ba4212d1a0ad4473b216b805827ca8b40c"
+      },
+      "workerLimits": {
+        "maxActiveWorkersIncludingRoot": 4,
+        "dbWriters": 1,
+        "heavyBuilds": 1,
+        "linuxExecutors": 1,
+        "nativeGui": 1,
+        "candidateBacklogBeforeNewDispatch": 2
+      },
+      "splitFrom": {
+        "AF-191": "AF215 supplies real combination adapter; original native14 target remains pending, no invented parent completion."
+      },
+      "cards": [
+        {
+          "id": "AF-213",
+          "title": "提供个人Python Skill执行管理页面",
+          "hours": 3.5,
+          "workerHoursLimit": 1.75,
+          "requirements": [
+            "REQ-003",
+            "REQ-016",
+            "REQ-040"
+          ],
+          "codeDeps": [
+            "task_04ba27b7c5dd",
+            "task_ac8e218b1859"
+          ],
+          "allowPaths": [
+            "apps/web/app/components/client-personal-script-panel.tsx",
+            "apps/web/app/components/client-personal-script-state.mjs",
+            "apps/web/app/components/client-personal-script-state.d.mts",
+            "scripts/verification/client-personal-script-state.test.mjs",
+            "docs/planning/auto-ai-program-20261105/W20/AF-213-ROOT_WIRING.md",
+            "docs/execution/AF-213-candidate.md"
+          ],
+          "status": "REGISTERED",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-213.md",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W20/SOURCE_BOOTSTRAP.json",
+            "sha256": "0dd96fc9dbe0b3652a2f1d82e577d1aeb39a36ea2d897ea1673f0e6da653220b",
+            "sourceCommit": "129aa515b5c7fd8a3269d97b3521136fc641f59d"
+          },
+          "plannedWorktreeName": "AIJ-W20-AF213",
+          "model": "inherited-default",
+          "effort": "inherited-default",
+          "candidateTaskId": "task_a38b13e8889d",
+          "integrationTaskId": "task_a269ab67aeb3",
+          "integrationDeps": [
+            "task_04ba27b7c5dd",
+            "task_ac8e218b1859",
+            "task_a38b13e8889d"
+          ]
+        },
+        {
+          "id": "AF-214",
+          "title": "提供知识问答引用的受控来源查看",
+          "hours": 3.5,
+          "workerHoursLimit": 1.75,
+          "requirements": [
+            "REQ-003",
+            "REQ-009",
+            "REQ-010",
+            "REQ-040"
+          ],
+          "codeDeps": [
+            "task_04ba27b7c5dd",
+            "task_64bbf46af804",
+            "task_accf9151274c"
+          ],
+          "allowPaths": [
+            "apps/api/src/plugins/aij-ai/ai-knowledge-citations.controller.ts",
+            "apps/api/src/plugins/aij-ai/knowledge-citation.ts",
+            "packages/sdk/src/knowledge-citations.ts",
+            "apps/web/app/components/client-knowledge-citation.tsx",
+            "scripts/verification/knowledge-citations.test.mjs",
+            "docs/planning/auto-ai-program-20261105/W20/AF-214-ROOT_WIRING.md",
+            "docs/execution/AF-214-candidate.md"
+          ],
+          "status": "REGISTERED",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-214.md",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W20/SOURCE_BOOTSTRAP.json",
+            "sha256": "0dd96fc9dbe0b3652a2f1d82e577d1aeb39a36ea2d897ea1673f0e6da653220b",
+            "sourceCommit": "129aa515b5c7fd8a3269d97b3521136fc641f59d"
+          },
+          "plannedWorktreeName": "AIJ-W20-AF214",
+          "model": "inherited-default",
+          "effort": "inherited-default",
+          "candidateTaskId": "task_98f94af27448",
+          "integrationTaskId": "task_3d7f46053675",
+          "integrationDeps": [
+            "task_04ba27b7c5dd",
+            "task_64bbf46af804",
+            "task_accf9151274c",
+            "task_98f94af27448"
+          ]
+        },
+        {
+          "id": "AF-215",
+          "title": "实现工作台同任务验收的组合适配层",
+          "hours": 4,
+          "workerHoursLimit": 2,
+          "requirements": [
+            "REQ-003",
+            "REQ-039",
+            "REQ-040"
+          ],
+          "codeDeps": [
+            "task_04ba27b7c5dd",
+            "task_753e493b8c33"
+          ],
+          "allowPaths": [
+            "scripts/verification/workbench-sdk-target-adapter.mjs",
+            "scripts/verification/workbench-sdk-target-adapter-evidence.mjs",
+            "scripts/verification/workbench-sdk-target-adapter.test.mjs",
+            "docs/planning/auto-ai-program-20261105/W20/AF-215-ROOT_WIRING.md",
+            "docs/execution/AF-215-candidate.md"
+          ],
+          "status": "REGISTERED",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-215.md",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W20/SOURCE_BOOTSTRAP.json",
+            "sha256": "0dd96fc9dbe0b3652a2f1d82e577d1aeb39a36ea2d897ea1673f0e6da653220b",
+            "sourceCommit": "129aa515b5c7fd8a3269d97b3521136fc641f59d"
+          },
+          "plannedWorktreeName": "AIJ-W20-AF215",
+          "model": "inherited-default",
+          "effort": "inherited-default",
+          "candidateTaskId": "task_349ebfa0d142",
+          "integrationTaskId": "task_383cde85f7a3",
+          "integrationDeps": [
+            "task_04ba27b7c5dd",
+            "task_753e493b8c33",
+            "task_349ebfa0d142"
+          ]
+        }
+      ],
+      "governanceReport": ".artifacts/verification/AF-212/run-ZrFl7B/report.json"
     }
   ],
   "ownerExecutionDirectives": [
@@ -6453,17 +6612,17 @@
     }
   ],
   "currentExecutionFocus": {
-    "wave": "W19",
-    "governanceCard": "AF-208",
+    "wave": "W20",
+    "governanceCard": "AF-212",
     "nativePending": [
       "AF-191",
       "AF-203"
     ],
     "credentialPolicy": "BLANK_DEFERRED_NOT_PASSED",
-    "sourceHead": "4cfb95436d894f9145662ecbd79c2ea1075c417c",
-    "exitStatus": "OWNER_CHECK_PENDING",
-    "ownerReview": "docs/planning/auto-ai-program-20261105/W19/OWNER_REVIEW.md",
-    "automaticContinuation": false
+    "sourceHead": "129aa515b5c7fd8a3269d97b3521136fc641f59d",
+    "automaticContinuation": false,
+    "ownerInstruction": "2026-11-07 owner resumes remaining work under recommended bounded parallel process",
+    "nativePreflight": "actual get-app-state succeeded after one documented window restore, not native target acceptance"
   },
   "requirementCoverageCorrections": [
     {

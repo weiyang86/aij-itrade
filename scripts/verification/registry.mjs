@@ -6630,3 +6630,13 @@ taskRegistry['AF-211'] = {
   { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-211.md'], verification: ['Only this card and W19 owner record; inheritedAF191/203/user changes retained, no push/deploy'], effects: artifactOnly }
  ]
 };
+
+taskRegistry['AF-212'] = {
+ title: "\u767b\u8bb0\u5e76\u884c\u63d0\u901f\u4e0e\u9a8c\u6536\u6536\u53e3\u5f00\u53d1\u6279\u6b21",
+ prerequisites: [{ id: 'w20-immutable-source-real-deps-bounded-scope', command: [process.execPath, 'scripts/verification/w20-governance-prerequisite.mjs'], files: ['scripts/verification/w20-governance-prerequisite.mjs', 'docs/planning/auto-ai-program-20261105/W20/GOVERNANCE_INPUTS.json'], verification: ['961 immutable validated blobs via one batched Git read, exact real runtime deps and disjoint scopes, inherited work preserved; governance only'], effects: artifactOnly }],
+ steps: [
+  { id: 'governance-lint-first', kind: 'check', command: ['pnpm', 'exec', 'eslint', 'scripts/verification/w20-governance-prerequisite.mjs', '--max-warnings=0'], files: ['scripts/verification/w20-governance-prerequisite.mjs'], verification: ['Unmodified rules lint actual new governance checker before broader checks'], timeoutMs: 60000, effects: artifactOnly },
+  { ...taskRegistry['AF-211'].steps.find(s => s.id === 'program-governance') },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-212.md'], verification: ['Preserved inherited work; no product/DB/GUI PASS claim'], effects: artifactOnly }
+ ]
+};

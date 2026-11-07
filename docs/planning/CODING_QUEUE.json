@@ -13643,6 +13643,64 @@
       "executionRecord": "docs/execution/AF-211.md",
       "localCommitLocator": "containing commit of docs/execution/AF-211.md",
       "integrationCompletionEvidence": ".artifacts/auto-ai-program-20261105/AF-211/I-complete.json"
+    },
+    {
+      "formalTaskId": "AF-212",
+      "title": "登记并行提速与验收收口开发批次",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "integrationTaskId": "task_04ba27b7c5dd",
+      "hoursLimit": 0.75,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-212.md",
+      "writer": "root",
+      "executionRecord": "docs/execution/AF-212.md",
+      "report": ".artifacts/verification/AF-212/run-ZrFl7B/report.json",
+      "verificationKind": "GOVERNANCE_STATIC_ONLY",
+      "effectiveEngineeringHoursEstimated": 0.75,
+      "localCommitLocator": "containing commit of docs/execution/AF-212.md"
+    },
+    {
+      "formalTaskId": "AF-213",
+      "title": "提供个人Python Skill执行管理页面",
+      "status": "REGISTERED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_a38b13e8889d",
+      "integrationTaskId": "task_a269ab67aeb3",
+      "hoursLimit": 3.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-213.md",
+      "model": "inherited-default",
+      "plannedWorktreeName": "AIJ-W20-AF213",
+      "writer": "PENDING_DISPATCH"
+    },
+    {
+      "formalTaskId": "AF-214",
+      "title": "提供知识问答引用的受控来源查看",
+      "status": "REGISTERED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_98f94af27448",
+      "integrationTaskId": "task_3d7f46053675",
+      "hoursLimit": 3.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-214.md",
+      "model": "inherited-default",
+      "plannedWorktreeName": "AIJ-W20-AF214",
+      "writer": "PENDING_DISPATCH"
+    },
+    {
+      "formalTaskId": "AF-215",
+      "title": "实现工作台同任务验收的组合适配层",
+      "status": "REGISTERED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_349ebfa0d142",
+      "integrationTaskId": "task_383cde85f7a3",
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-215.md",
+      "model": "inherited-default",
+      "plannedWorktreeName": "AIJ-W20-AF215",
+      "writer": "PENDING_DISPATCH"
     }
   ],
   "nextCardCandidate": null,
@@ -15083,13 +15141,13 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W19_CODE_VERIFIED_OWNER_CHECK_PENDING",
+    "status": "W20_GOVERNANCE_CODE_VERIFIED_READY_FOR_CANDIDATE_DISPATCH",
     "automaticNextWave": false,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,
     "runtimeReceipt": ".artifacts/auto-ai-program-20261105/runtime.json",
     "blockingCard": null,
-    "review": "docs/planning/auto-ai-program-20261105/W19/OWNER_REVIEW.md",
-    "currentWave": "W19"
+    "review": "docs/planning/auto-ai-program-20261105/W20/OWNER_REVIEW.md",
+    "currentWave": "W20"
   }
 }
