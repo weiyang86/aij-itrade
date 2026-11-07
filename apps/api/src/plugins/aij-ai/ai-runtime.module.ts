@@ -5,6 +5,10 @@ import { RootPersonalAgentPublicationValidator } from './ai-personal-agent-publi
 import { AiPersonalWorkflowsService } from "./ai-personal-workflows.service";
 import { AiPersonalWorkflowPublicationService, PersonalWorkflowPublicationAccess } from './ai-personal-workflow-publication.service';
 import { RootWorkflowPublicationAccess } from './ai-personal-workflow-publication-access.service';
+import { AiPersonalWorkflowRunOriginService, PersonalWorkflowRunOriginPort, WorkflowPublicationRuntimePort, WorkflowSessionPort } from './ai-personal-workflow-run-origin.service';
+import { AiPersonalWorkflowRunsService, WorkflowRunDriver, WorkflowRunReadAccess } from './ai-personal-workflow-runs.service';
+import { RootWorkflowRunReadAccess } from './ai-personal-workflow-run-access.service';
+import { ClientAuthService } from '../../client-auth/client-auth.service';
 import { AiPersonalAgentMemoryContextService } from "./ai-personal-agent-memory-context.service";
 import { AiPersonalAgentRunPreviewsController, PersonalAgentRunPreviewNoStoreGuard } from "./ai-personal-agent-run-previews.controller";
 import { AiPersonalAgentRunPreviewsService } from "./ai-personal-agent-run-previews.service";
@@ -57,6 +61,12 @@ import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offl
   controllers: [AiPersonalAgentPublicationsController, AiPersonalWorkflowsController, AiPersonalAgentRunPreviewsController, AiPersonalMemoriesController, AiPersonalAgentRunsController, AiPersonalAgentsController, AiPersonalSkillsController, AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
   providers: [
     AiPersonalWorkflowPublicationService,
+    AiPersonalWorkflowRunOriginService, AiPersonalWorkflowRunsService,
+    { provide: PersonalWorkflowRunOriginPort, useExisting: AiPersonalWorkflowRunOriginService },
+    { provide: WorkflowPublicationRuntimePort, useExisting: AiPersonalWorkflowPublicationService },
+    { provide: WorkflowSessionPort, useExisting: ClientAuthService },
+    { provide: WorkflowRunDriver, useExisting: AiCenterRunService },
+    { provide: WorkflowRunReadAccess, useClass: RootWorkflowRunReadAccess },
     { provide: PersonalWorkflowPublicationAccess, useClass: RootWorkflowPublicationAccess },
     AiPersonalAgentPublicationsService,
     { provide: PersonalAgentPublicationValidator, useClass: RootPersonalAgentPublicationValidator },

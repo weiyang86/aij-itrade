@@ -78,12 +78,7 @@ export class AiPersonalWorkflowsService {
   async publicationCurrentInTransaction(tx: Prisma.TransactionClient, scope: Scope, workflowId: string,
     permissions: readonly string[], authorize?: SessionGate): Promise<WorkflowPublicationCurrent> {
     personalWorkflowId(workflowId);
-    const project = await this.accessInTransaction(tx, scope.memberId, scope.workspaceId, this.publicationPermissions(permissions));
-    if (!this.configuration) throw new ServiceUnavailableException("Workflow publication access unavailable");
-    await tx.$queryRaw`SELECT id FROM public.scoped_config WHERE scope='project' AND scope_id=${project}
-      AND plugin_code='aij-ai' AND config_key=${AI_CENTER_CONFIG_KEY} FOR SHARE`;
-    const catalog = await this.configuration.current(tx);
-    if (catalog.projectId !== project) throw new ConflictException("Workflow publication conflict");
+    const catalog = await this.workflowCatalogInTransaction(tx, scope, permissions), project = catalog.projectId;
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"ai-personal-workflows:" + scope.workspaceId + ":" + scope.memberId},0))`;
     const h = await this.owned(tx, scope.memberId, scope.workspaceId, workflowId);
     if (authorize) await authorize(tx);
@@ -106,6 +101,28 @@ export class AiPersonalWorkflowsService {
       throw new ConflictException("Workflow publication conflict");
     return { projectId: project, workflowId: h.id, revision: h.revision, workflowVersionId: v.id, graphDigest: retained.digest,
       graph: retained.graph, agentBindings: pins.map(p => ({ nodeId: p.node_id, agentId: p.agent_id, revision: p.revision, agentVersionId: p.agent_version_id })), catalog };
+  }
+  /** Same original lifecycle/grant/catalog prelude for workflow result composition. */
+  async workflowExecutionWithCurrent<T>(scope: Scope, permissions: readonly string[],
+    operation: (tx: Prisma.TransactionClient, current: Scope & { projectId: string }) => Promise<T>): Promise<T> {
+    try {
+      return await this.prisma.$transaction(async tx => {
+        const c = await this.workflowCatalogInTransaction(tx, scope, permissions);
+        return operation(tx, { ...scope, projectId: c.projectId });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 5000, timeout: 10000 });
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException("Workflow execution access unavailable");
+    }
+  }
+  private async workflowCatalogInTransaction(tx: Prisma.TransactionClient, scope: Scope, permissions: readonly string[]) {
+    const project = await this.accessInTransaction(tx, scope.memberId, scope.workspaceId, this.publicationPermissions(permissions));
+    if (!this.configuration) throw new ServiceUnavailableException("Workflow publication access unavailable");
+    await tx.$queryRaw`SELECT id FROM public.scoped_config WHERE scope='project' AND scope_id=${project}
+      AND plugin_code='aij-ai' AND config_key=${AI_CENTER_CONFIG_KEY} FOR SHARE`;
+    const catalog = await this.configuration.current(tx);
+    if (catalog.projectId !== project) throw new ConflictException("Workflow publication conflict");
+    return catalog;
   }
   private async owned(tx: Prisma.TransactionClient, member: string, workspace: string, id: string, deleted = false) {
     const rows = await tx.$queryRaw<Row[]>`SELECT * FROM public.ai_personal_workflow

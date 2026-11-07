@@ -263,6 +263,7 @@ model ClientAuthSession {
 
   @@index([namespace, memberId, status, lastSeenAt], map: "client_auth_session_namespace_member_status_seen_idx")
   @@index([expiresAt], map: "client_auth_session_expires_idx")
+  @@unique([id,memberId], map: "client_session_origin_member_uq")
   @@map("client_auth_session")
 }
 
@@ -1370,6 +1371,7 @@ model AiAgentRun {
   @@index([projectId, createdAt])
   @@index([projectId, workspaceId, createdAt])
   @@index([expiresAt, contentPurgedAt])
+  @@unique([id,projectId,workspaceId,memberId], map: "ai_run_origin_scope_uq")
   @@map("ai_agent_run")
 }
 
@@ -1670,4 +1672,20 @@ model AiPersonalWorkflowPublication {
   @@index([workspaceId, memberId, workflowId, publicationEpoch], map: "ai_personal_workflow_publication_owner_idx")
   @@unique([id, projectId, workspaceId, memberId, ref], map: "workflow_pub_origin_scope_uq")
   @@map("ai_personal_workflow_publication")
+}
+
+// Source provenance only. Run/Job/Trace/cost and output remain owned by the existing runtime.
+model AiPersonalWorkflowRunOrigin {
+  runId String @id @map("run_id")
+  projectId String @map("project_id")
+  workspaceId String @map("workspace_id")
+  memberId String @map("member_id")
+  publicationId String @db.Uuid @map("publication_id")
+  ref Json
+  sessionId String @map("session_id")
+  tokenVersion Int @map("token_version")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  @@index([publicationId,runId],map:"workflow_run_origin_publication_idx")
+  @@index([projectId,workspaceId,memberId,runId],map:"workflow_run_origin_owner_idx")
+  @@map("ai_personal_workflow_run_origin")
 }

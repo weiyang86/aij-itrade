@@ -154,7 +154,9 @@ test('AF205 original API/auth/owners and fresh protected PG workflow publication
     });
     await sub('actual immutable SQL/compound FK/ref checks and no authority resurrection on backfill', async () => {
       const m = await metadata(workflow.id), ref = m.publication;
-      for (const sql of ['UPDATE public.ai_personal_workflow_publication SET revision=revision WHERE id=$1::uuid', 'DELETE FROM public.ai_personal_workflow_publication WHERE id=$1::uuid', 'TRUNCATE public.ai_personal_workflow_publication']) await sqlRefused(sql, sql.includes('$1') ? [ref.id] : [], '55000');
+      // CASCADE reaches the immutable trigger even after a downstream provenance FK exists.
+      // This must reject in the owned synthetic DB; an FK planner refusal alone is not trigger proof.
+      for (const sql of ['UPDATE public.ai_personal_workflow_publication SET revision=revision WHERE id=$1::uuid', 'DELETE FROM public.ai_personal_workflow_publication WHERE id=$1::uuid', 'TRUNCATE public.ai_personal_workflow_publication CASCADE']) await sqlRefused(sql, sql.includes('$1') ? [ref.id] : [], '55000');
       for (const [column, value] of [['project_id', randomUUID()], ['workflow_version_id', randomUUID()], ['agent_version_id', randomUUID()]]) {
         assert.match(column, /^[a-z_]+$/);
         await sqlRefused(`INSERT INTO public.ai_personal_workflow_publication(id,project_id,workspace_id,member_id,workflow_id,workflow_version_id,revision,graph_digest,publication_epoch,node_id,agent_id,agent_version_id,agent_revision,agent_publication_epoch)

@@ -51,7 +51,7 @@ export const workbenchTargetSafetyVersion = 1;
 export async function createRemainingClientFixture(task, options = {}) {
   if (options.workbenchTargetSafety !== undefined) {
     assert.equal(options.workbenchTargetSafety, true);
-    assert.ok(["AF-198", "AF-191", "AF-201", "AF-202", "AF-205"].includes(task));
+    assert.ok(["AF-198", "AF-191", "AF-201", "AF-202", "AF-205", "AF-206"].includes(task));
     const { createSafeWorkbenchRuntimeFixture } = await import("./workbench-runtime-safe-fixture.mjs");
     return createSafeWorkbenchRuntimeFixture(task, options);
   }

@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { AiAgentSnapshot } from './ai-center-provider';
 import { createPersonalAgentDto } from './ai-personal-agents.dto';
 import type { PersonalAgentMemoryRef } from './ai-personal-agent-memory-context.service';
+import type { WorkflowRef } from './ai-personal-workflow-run-origin.service';
 
 export const PERSONAL_AGENT_NAMESPACE = /^personal:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 export type PersonalAgentProvenance = {
@@ -12,6 +13,7 @@ export type PersonalAgentProvenance = {
   publicationVersion: number;
   skills: { skillId: string; versionId: string; revision: number }[];
   memoryRefs?: readonly PersonalAgentMemoryRef[];
+  workflowOrigin?: WorkflowRef;
 };
 type Content = { code: string; name: string; instructions: string; enabled: boolean; model_code: string;
   model_revision: number; catalog_version: number; input_fields: string[]; output_format: 'text' | 'json'; output_fields: string[]; revision: number };

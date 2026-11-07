@@ -32,6 +32,8 @@ function fixture() {
   const state = { a, v, skill, catalog, currentRevision: 2, skillDeleted: false, denied: false, permissions: [], reservations: 0,
     jobs: 0, runs: [], transport: 0, credentialReads: 0, sql: [], writes: 0, traces: [], lease: nonce, jobStatus: 'running', leaseExpired: false };
   const tx = {
+    // Legacy fixture explicitly has no workflow-origin row; production checks the real new table.
+    aiPersonalWorkflowRunOrigin: { findUnique: async () => null },
     $executeRaw: async strings => { state.sql.push(strings.join('?')); },
     $queryRaw: async (strings, ...values) => {
       const q = strings.join('?'); state.sql.push(q);

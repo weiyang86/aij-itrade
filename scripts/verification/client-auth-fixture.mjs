@@ -11,7 +11,7 @@ import { authEnvironment, authKeys } from "./auth-support.mjs";
 
 export const clientTask = "AF-025-A";
 export const clientLifecycleTask = "AF-039";
-const clientFixtureTasks = [clientTask, clientLifecycleTask, "AF-047", "AF-048", "AF-054", "AF-055", "AF-056", "AF-089", "AF-104", "AF-105", "AF-108", "AF-109", "AF-110", "AF-111", "AF-112", "AF-113", "AF-114", "AF-115", "AF-116", "AF-118", "AF-119", "AF-120", "AF-121", "AF-122", "AF-123", "AF-124", "AF-138", "AF-141", "AF-142", "AF-145", "AF-146", "AF-151", "AF-149", "AF-150", "AF-154", "AF-158", "AF-159", "AF-161", "AF-162", "AF-163", "AF-166", "AF-165", "AF-167", "AF-170", "AF-169", "AF-173", "AF-177", "AF-178", "AF-179", "AF-181", "AF-182", "AF-189", "AF-190", "AF-198", "AF-201", "AF-202", "AF-205"];
+const clientFixtureTasks = [clientTask, clientLifecycleTask, "AF-047", "AF-048", "AF-054", "AF-055", "AF-056", "AF-089", "AF-104", "AF-105", "AF-108", "AF-109", "AF-110", "AF-111", "AF-112", "AF-113", "AF-114", "AF-115", "AF-116", "AF-118", "AF-119", "AF-120", "AF-121", "AF-122", "AF-123", "AF-124", "AF-138", "AF-141", "AF-142", "AF-145", "AF-146", "AF-151", "AF-149", "AF-150", "AF-154", "AF-158", "AF-159", "AF-161", "AF-162", "AF-163", "AF-166", "AF-165", "AF-167", "AF-170", "AF-169", "AF-173", "AF-177", "AF-178", "AF-179", "AF-181", "AF-182", "AF-189", "AF-190", "AF-198", "AF-201", "AF-202", "AF-205", "AF-206"];
 const require = createRequire(join(repositoryRoot, "apps/api/package.json")), bcrypt = require("bcryptjs");
 function localJson(id, name, create, task = clientTask) {
   const lease = acceptanceRecord("test", id); assert.equal(lease.task, task);

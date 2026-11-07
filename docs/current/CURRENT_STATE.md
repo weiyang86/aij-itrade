@@ -1,3 +1,5 @@
+> AF206已CODE_VERIFIED/owner待审：原Run/Job/Trace/费用上的单Agent工作流执行与不可变来源、原会话/R1只读/IO前后/租约复检；正式run-ZW8dw3 2+11全过，92单元/61保护/15真实PG-runtime场景、原发布及catalog文本图片/私有Agent回归34TAP，peer/provider/池socket0。执行HTTP与公共SDK留待I207；完整40、AF191/203、厂商与owner仍待验，无push/部署。
+
 > AF205已CODE_VERIFIED/owner待审：原工作流上的三节点单Agent发布、不可变快照/CAS/ABA/R1读执行权限分离与原会话校验，正式run-kdGEIz 2+10通过；30单元、61保护、10真实PG场景含两应用池并发/审计回滚/撤权与池socket0，原Run/Job/Trace/费用和provider均0。I205完成后接原运行账本I206，再接API/SDK I207；AF191/203与完整40/厂商/owner仍待验，无push/部署。
 
 > W18治理AF204已CODE_VERIFIED/run-vpzK6G：885个已验证源码blob、实际I161/I170/I189依赖及7个Task；单Agent工作流发布（Sol）、原运行账本执行（Astra）、API/SDK（Sol）三路，4卡11.75h含root。候选并行、I205→I206→I207串行集成；AF191/203原生待验与旧失败保留，覆盖映射仅追加勘误、完整40仍NOT_RUN。厂商DEFERRED/密钥空，无push/部署。

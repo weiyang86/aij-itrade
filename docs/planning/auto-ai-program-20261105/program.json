@@ -1029,6 +1029,12 @@
           "scope": "Strict private single-Agent publication only; original draft/graph/Agent owner, CAS/ABA/R1 permission/current-session fences and immutable scoped PG history. No manual run/API-SDK/full workflow/native/vendor target completion.",
           "report": ".artifacts/verification/AF-205/run-kdGEIz/report.json",
           "ownerAcceptance": "PENDING"
+        },
+        {
+          "card": "AF-206",
+          "scope": "Manual private single-Agent workflow execution via original Run/Job/Trace/budget and Memory/Agent owners; immutable origin, original/current sessions, R1 read grants, IO/lease/ABA/unknown/retention fences. No multi-Agent/graph-control/scripts/triggers/API-SDK/UI or full target acceptance.",
+          "report": ".artifacts/verification/AF-206/run-ZW8dw3/report.json",
+          "ownerAcceptance": "PENDING"
         }
       ],
       "coverageAudits": [
@@ -1052,6 +1058,12 @@
           "card": "AF-170",
           "scope": "Actual private workflow DRAFT/version API and bounded structured graph validation with immutable owned Agent pins, PG concurrency/quota/rollback/locks and installed packedSDK full CRUD/history; no visual editor/publish/execute/approval authority/trigger/restore yet",
           "report": ".artifacts/verification/AF-170/run-6K9jBh/report.json"
+        },
+        {
+          "card": "AF-206",
+          "scope": "Manual private single-Agent workflow execution via original Run/Job/Trace/budget and Memory/Agent owners; immutable origin, original/current sessions, R1 read grants, IO/lease/ABA/unknown/retention fences. No multi-Agent/graph-control/scripts/triggers/API-SDK/UI or full target acceptance.",
+          "report": ".artifacts/verification/AF-206/run-ZW8dw3/report.json",
+          "ownerAcceptance": "PENDING"
         }
       ],
       "coverageAudits": [
@@ -1155,6 +1167,12 @@
           "card": "AF-181",
           "scope": "Actual production security-only dependency closure, pinned Prisma6 client/config/nativeengine and protectedPG/API/SDK/Next/nativebrowser compatibility, official13tarballs/licenses; fresh fullproduction audit critical0/high0/moderate0/low0/info0. Product/securityrelease/distribution/owner acceptance pending.",
           "report": ".artifacts/verification/AF-181/run-iIimMi/report.json"
+        },
+        {
+          "card": "AF-206",
+          "scope": "Manual private single-Agent workflow execution via original Run/Job/Trace/budget and Memory/Agent owners; immutable origin, original/current sessions, R1 read grants, IO/lease/ABA/unknown/retention fences. No multi-Agent/graph-control/scripts/triggers/API-SDK/UI or full target acceptance.",
+          "report": ".artifacts/verification/AF-206/run-ZW8dw3/report.json",
+          "ownerAcceptance": "PENDING"
         }
       ],
       "coverageAudits": [
@@ -1618,6 +1636,12 @@
           "scope": "Strict private single-Agent publication only; original draft/graph/Agent owner, CAS/ABA/R1 permission/current-session fences and immutable scoped PG history. No manual run/API-SDK/full workflow/native/vendor target completion.",
           "report": ".artifacts/verification/AF-205/run-kdGEIz/report.json",
           "ownerAcceptance": "PENDING"
+        },
+        {
+          "card": "AF-206",
+          "scope": "Manual private single-Agent workflow execution via original Run/Job/Trace/budget and Memory/Agent owners; immutable origin, original/current sessions, R1 read grants, IO/lease/ABA/unknown/retention fences. No multi-Agent/graph-control/scripts/triggers/API-SDK/UI or full target acceptance.",
+          "report": ".artifacts/verification/AF-206/run-ZW8dw3/report.json",
+          "ownerAcceptance": "PENDING"
         }
       ],
       "coverageAudits": [
@@ -1701,6 +1725,12 @@
           "card": "AF-205",
           "scope": "Strict private single-Agent publication only; original draft/graph/Agent owner, CAS/ABA/R1 permission/current-session fences and immutable scoped PG history. No manual run/API-SDK/full workflow/native/vendor target completion.",
           "report": ".artifacts/verification/AF-205/run-kdGEIz/report.json",
+          "ownerAcceptance": "PENDING"
+        },
+        {
+          "card": "AF-206",
+          "scope": "Manual private single-Agent workflow execution via original Run/Job/Trace/budget and Memory/Agent owners; immutable origin, original/current sessions, R1 read grants, IO/lease/ABA/unknown/retention fences. No multi-Agent/graph-control/scripts/triggers/API-SDK/UI or full target acceptance.",
+          "report": ".artifacts/verification/AF-206/run-ZW8dw3/report.json",
           "ownerAcceptance": "PENDING"
         }
       ],
@@ -5723,7 +5753,7 @@
       "governanceHours": 0.75,
       "governanceCard": "AF-204",
       "governanceTaskId": "task_ccfab276cb0a",
-      "status": "AF205_CODE_VERIFIED_REMAINDER_PENDING",
+      "status": "AF205_AF206_CODE_VERIFIED_API_SDK_PENDING",
       "sourceHead": "2ee9172a30be7694dc2cb097a43fbce1f0a14e65",
       "originDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
       "purpose": "Private3node-singleAgent publication andmanual API/SDK execution through originalRun/Job/Trace/budget; no orchestration-completeness inference, UI203 remainsnativepending.",
@@ -5835,7 +5865,7 @@
             "docs/execution/AF-206-candidate.md"
           ],
           "detail": "Implement CONTRACT AF206 actualoriginowner scopedimmutablepub/run relation, originalauth session/tokenVersion runtimefence, pure marker/ref/snapshot matching, real services composingoriginalRunDriver/preview +shortpre/postcurrentauth reads. Yourfiles only, root alone adds minimalhooks/typeextensions inside originalAiCenterRunService/Snapshotowner. Provide exacthooklocations+types andSQL/index/FK suggestions; doNOT copy provider, scheduler, Runstatus/cost/wallet/Trace ledger. Freeze known workflowOrigin marker, missingrelation/port falsefails; legacypaths unchanged. Strictsamehash/oneadmission/auditrollback/scopedFK/currentepoch/AgentpubABA/sessionrotate/readclaims-vs-originalsession/lateIO/lease/fixederrors tests smallcollaborators, notactualPG/runtimeclaim. LOCKORDER andnoAgent-before-workflow critical. No providersecret orhostscript bypass.",
-          "status": "WAITING_VERIFIED_GOVERNANCE",
+          "status": "CODE_VERIFIED",
           "spec": "docs/planning/auto-ai-program-20261105/AF-206.md",
           "scopeBaseVerifiedEqual": true,
           "bootstrap": [],
@@ -5858,7 +5888,39 @@
             "task_9e62c6f0332c"
           ],
           "plannedWorktreeName": "AIJ-W18-AF206",
-          "noGuiDependency": true
+          "noGuiDependency": true,
+          "dispatchId": "ctx_dbf3d82b9f13",
+          "workerTerminal": "term_26f4ee2d-4f5a-43b2-b92c-8cca19da0a32",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W18-AF206",
+          "workerStartSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "observedHeadAtRegistration": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerBranch": "weiyang86/AIJ-W18-AF206",
+          "workerRemote": "git@github.com:weiyang86/aij-foundation.git",
+          "workerBaseEvidence": "Actual root git branch/HEAD/remote read at registered worktree; Worker reports first status before exact source-only bootstrap",
+          "writer": "root after R1 STOP msg_dcf94c87f4f5 and real completed I205",
+          "candidateCommit": "54a44e4669a65a453493185902b081b210da8c32",
+          "bootstrapCommit": "fe3201f1955f77c5a07e9e95596fd263446634ca",
+          "candidateStopped": true,
+          "candidateReceipt": "msg_0a93bae2b9a2",
+          "workerEngineeringHours": 0.23,
+          "rootIntegration": "NOT_STARTED",
+          "contractRevision": "R1_READ_WITHOUT_EXECUTE",
+          "revisionTaskId": "task_4e5b5a6a8605",
+          "revisionDispatchId": "ctx_e59b8f14eb91",
+          "revisionOfDispatchId": "ctx_dbf3d82b9f13",
+          "revisionStopped": true,
+          "revisionReceipt": "msg_dcf94c87f4f5",
+          "rootVerifiedCandidatePaths": 5,
+          "rootVerifiedBootstrapBlobs": 885,
+          "actualCodeDependency": "task_9e62c6f0332c",
+          "ownerAcceptance": "PENDING",
+          "report": ".artifacts/verification/AF-206/run-ZW8dw3/report.json",
+          "verificationKind": "ORIGINAL_RUNTIME_WORKFLOW_ORIGIN_REAL_PG_HTTP_NOT_API_SDK_OR_FULL_TARGET_ACCEPTANCE",
+          "rootEngineeringHoursEstimated": 1.25,
+          "effectiveEngineeringHoursEstimated": 1.48,
+          "executionRecord": "docs/execution/AF-206.md",
+          "localCommitLocator": "containing commit of docs/execution/AF-206.md",
+          "actualI205Commit": "28e1f19a0a7dfc757ef3d2ce628d495fe1512bc6"
         },
         {
           "id": "AF-207",
