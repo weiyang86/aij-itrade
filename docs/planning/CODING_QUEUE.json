@@ -13314,15 +13314,38 @@
     {
       "formalTaskId": "AF-203",
       "title": "提供个人文档Word与PDF导出面板",
-      "status": "REGISTERED",
+      "status": "ROOT_RESUMPTION_REGISTERED_REVIEW_PENDING",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_b06779aa5f3d",
       "integrationTaskId": "task_f03f6130ad1e",
-      "hoursLimit": 3.5,
+      "hoursLimit": 4,
       "spec": "docs/planning/auto-ai-program-20261105/AF-203.md",
       "model": "gpt-6.1-terra",
-      "effort": "high"
+      "effort": "high",
+      "resumedInWave": "W21",
+      "writer": "root sole Writer, original candidate/revision STOP retained",
+      "resumptionPolicy": {
+        "formalTaskId": "AF-203",
+        "title": "提供个人文档Word与PDF导出面板",
+        "integrationTaskId": "task_f03f6130ad1e",
+        "supportTaskId": "task_7b2182d35e86",
+        "supportMode": "READ_ONLY_FROZEN_UNVERIFIED_SNAPSHOTS",
+        "codeDeps": [
+          "task_b701da0766e1",
+          "task_f22906679b97"
+        ],
+        "priorEffectiveHoursConservativeCarry": 3,
+        "currentTotalHoursCap": 4,
+        "additionalHoursLimit": 1,
+        "reviewIncludedHoursLimit": 0.15,
+        "previousCapHistorical": 3.5,
+        "writer": "root sole Writer, original candidate/revision STOP retained",
+        "snapshotManifest": ".artifacts/auto-ai-program-20261105/W21/AF203_REVIEW/manifest.json",
+        "snapshotSha256": "cf9a5aa136569bc0a848fbac9b08fc3bab4e59332f625e99f18b61b6bb1e0267",
+        "status": "RESUMPTION_REGISTERED_REVIEW_PENDING",
+        "policy": "Replanned bounded continuation authorized by owner next-batch instruction; carry spent work, never erase failure. Stop/split BEFORE exceeding current4h cap; no extra scope or weakened gate."
+      }
     },
     {
       "formalTaskId": "AF-204",
@@ -13831,6 +13854,50 @@
       },
       "verifiedAt": "2026-11-07T23:50:30.251246+08:00",
       "localCommit": "aa9b947f1af892a89ff97fef1911b6b78cade74f"
+    },
+    {
+      "formalTaskId": "AF-216",
+      "title": "登记流程运行与版本恢复开发批次",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "integrationTaskId": "task_b701da0766e1",
+      "hoursLimit": 0.75,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-216.md",
+      "writer": "root",
+      "executionRecord": "docs/execution/AF-216.md",
+      "verificationKind": "GOVERNANCE_STATIC_ONLY",
+      "report": ".artifacts/verification/AF-216/run-HeYcSI/report.json",
+      "effectiveEngineeringHoursEstimated": 0.75,
+      "localCommitLocator": "containing exact-title commit of docs/execution/AF-216.md"
+    },
+    {
+      "formalTaskId": "AF-217",
+      "title": "提供个人工作流发布与手动执行页面",
+      "status": "READY_FOR_DISPATCH",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_f13743945dc6",
+      "integrationTaskId": "task_adc56a2ff07b",
+      "hoursLimit": 4,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-217.md",
+      "model": "inherited-default",
+      "plannedWorktreeName": "AIJ-W21-AF217",
+      "writer": "Orca candidate Writer after verified fresh worktree/bootstrap; root only after explicit STOP"
+    },
+    {
+      "formalTaskId": "AF-218",
+      "title": "提供个人Agent历史配置恢复为新版本",
+      "status": "READY_FOR_DISPATCH",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_583f9c45edcd",
+      "integrationTaskId": "task_ef8d52c0b666",
+      "hoursLimit": 3,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-218.md",
+      "model": "inherited-default",
+      "plannedWorktreeName": "AIJ-W21-AF218",
+      "writer": "Orca candidate Writer after verified fresh worktree/bootstrap; root only after explicit STOP"
     }
   ],
   "nextCardCandidate": null,
@@ -15271,13 +15338,13 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W20_CODE_VERIFIED_OWNER_CHECK_PENDING",
+    "status": "W21_GOVERNANCE_CODE_VERIFIED_CANDIDATES_READY",
     "automaticNextWave": false,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,
     "runtimeReceipt": ".artifacts/auto-ai-program-20261105/runtime.json",
     "blockingCard": null,
-    "review": "docs/planning/auto-ai-program-20261105/W20/OWNER_REVIEW.md",
-    "currentWave": "W20"
+    "review": "docs/planning/auto-ai-program-20261105/W21/OWNER_REVIEW.md",
+    "currentWave": "W21"
   }
 }

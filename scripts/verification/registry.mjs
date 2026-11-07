@@ -6712,3 +6712,13 @@ taskRegistry['AF-213'] = {
   { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-213.md'], verification: ['Only AF213 own projection and W20 owner record, inherited work and no-push/deploy limits retained'], effects: artifactOnly }
  ]
 };
+
+taskRegistry['AF-216'] = {
+ title: "\u767b\u8bb0\u6d41\u7a0b\u8fd0\u884c\u4e0e\u7248\u672c\u6062\u590d\u5f00\u53d1\u6279\u6b21",
+ prerequisites: [{ id: 'w21-immutable-source-real-deps-four-card-scope-and-resumption', command: [process.execPath, 'scripts/verification/w21-governance-prerequisite.mjs'], files: ['scripts/verification/w21-governance-prerequisite.mjs', 'docs/planning/auto-ai-program-20261105/W21/GOVERNANCE_INPUTS.json'], verification: ['1009 immutable blobs; completed actual upstream/audit tasks; disjoint two-new-candidate scope and root-only resumedAF203 with carried budget; all inherited work/history preserved; no product or target acceptance'], effects: artifactOnly }],
+ steps: [
+  { id: 'governance-lint-first', kind: 'check', command: ['pnpm', 'exec', 'eslint', 'scripts/verification/w21-governance-prerequisite.mjs', '--max-warnings=0'], files: ['scripts/verification/w21-governance-prerequisite.mjs'], verification: ['Actual new governance checker, original recommended rules retained'], timeoutMs: 60000, effects: artifactOnly },
+  { ...taskRegistry['AF-211'].steps.find(s => s.id === 'program-governance') },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-216.md'], verification: ['Only isolated W21 governance metadata; no inherited source consumed or product PASS'], effects: artifactOnly }
+ ]
+};
