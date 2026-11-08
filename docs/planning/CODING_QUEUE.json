@@ -14658,6 +14658,99 @@
       "rootHoursEstimated": 0.65,
       "checksSkipped": 0,
       "localCommit": "Exact-title isolated local governance commit before dispatch; actual SHA in GOV task result/receipt"
+    },
+    {
+      "formalTaskId": "AF-231",
+      "title": "统一个人Agent日志的文档生成恢复端口",
+      "status": "READY_AFTER_GOVERNANCE",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_99e42f0b8b56",
+      "integrationTaskId": "task_cbc2517e9fbb",
+      "codeDeps": [
+        "task_0b13cb98ad28",
+        "task_4d76852ccaad"
+      ],
+      "integrationDeps": [
+        "task_0b13cb98ad28",
+        "task_99e42f0b8b56",
+        "task_4d76852ccaad"
+      ],
+      "wave": "W25",
+      "hoursLimit": 3.5,
+      "workerHoursLimit": 1.25,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-231.md",
+      "executionRecord": "docs/execution/AF-231.md",
+      "rootStatus": "NOT_RUN"
+    },
+    {
+      "formalTaskId": "AF-232",
+      "title": "实现文档章节生成预览与任务控制器",
+      "status": "READY_AFTER_GOVERNANCE",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_11944e614359",
+      "integrationTaskId": "task_4863caf772d5",
+      "codeDeps": [
+        "task_0b13cb98ad28",
+        "task_4d76852ccaad"
+      ],
+      "integrationDeps": [
+        "task_0b13cb98ad28",
+        "task_11944e614359",
+        "task_cbc2517e9fbb"
+      ],
+      "wave": "W25",
+      "hoursLimit": 3.5,
+      "workerHoursLimit": 1.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-232.md",
+      "executionRecord": "docs/execution/AF-232.md",
+      "rootStatus": "NOT_RUN"
+    },
+    {
+      "formalTaskId": "AF-233",
+      "title": "接入文档章节生成面板与显式恢复",
+      "status": "READY_AFTER_GOVERNANCE",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_b223cf50e64e",
+      "integrationTaskId": "task_ede20a81b978",
+      "codeDeps": [
+        "task_0b13cb98ad28",
+        "task_4d76852ccaad"
+      ],
+      "integrationDeps": [
+        "task_0b13cb98ad28",
+        "task_b223cf50e64e",
+        "task_4863caf772d5"
+      ],
+      "wave": "W25",
+      "hoursLimit": 3.75,
+      "workerHoursLimit": 1.0,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-233.md",
+      "executionRecord": "docs/execution/AF-233.md",
+      "rootStatus": "NOT_RUN"
+    },
+    {
+      "formalTaskId": "AF-230",
+      "title": "登记文档生成前端与原请求恢复批次",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "integrationTaskId": "task_0b13cb98ad28",
+      "wave": "W25",
+      "hoursLimit": 1.25,
+      "readOnlyAuditHoursCarried": 0.65,
+      "readOnlyAuditBudget": 0.75,
+      "rootHoursLimit": 0.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-230.md",
+      "executionRecord": "docs/execution/AF-230.md",
+      "rootStatus": "GOVERNANCE_CODE_VERIFIED_NOT_PRODUCT_ACCEPTANCE",
+      "report": ".artifacts/verification/AF-230/run-n0qgol/report.json",
+      "effectiveEngineeringHoursEstimated": 1.1,
+      "rootHoursEstimated": 0.45,
+      "checksSkipped": 0,
+      "localCommit": "Exact-title isolated local governance commit before dispatch; actual SHA in GOV task result/receipt"
     }
   ],
   "nextCardCandidate": null,
@@ -16171,5 +16264,22 @@
     "maxHoursPerCard": 4,
     "ownerQuote": "已经验收完成，请自动开启下一批，快速完成所有的开发工作",
     "readOnlyAuditHoursCarried": 0.5
+  },
+  "w25OwnerAuthorizedScope": {
+    "governanceTaskId": "task_0b13cb98ad28",
+    "budgetHours": 12,
+    "cards": [
+      "AF-230",
+      "AF-231",
+      "AF-232",
+      "AF-233"
+    ],
+    "automaticBoundedContinuation": true,
+    "maxCardsPerWave": 4,
+    "maxEffectiveHoursPerWave": 12,
+    "maxHoursPerCard": 4,
+    "ownerQuote": "已经验收完成，请自动开启下一批，快速完成所有的开发工作",
+    "readOnlyAuditHoursCarried": 0.65,
+    "readOnlyAuditBudget": 0.75
   }
 }

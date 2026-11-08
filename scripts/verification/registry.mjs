@@ -6983,3 +6983,13 @@ taskRegistry['AF-229'] = {
   { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-229.md'], verification: ['Only exact AF229 files and necessary shared transport/SDK wiring; original schema/runtime owner bytes and inherited/user materials preserved, no push'], effects: artifactOnly }
  ]
 };
+
+taskRegistry['AF-230'] = {
+ title: '登记文档生成前端与原请求恢复批次',
+ prerequisites: [{ id: 'w24-verified-source-and-w25-frozen-real-dag', command: [process.execPath, 'scripts/verification/w25-governance-prerequisite.mjs'], files: ['scripts/verification/w25-governance-prerequisite.mjs', 'docs/planning/auto-ai-program-20261105/W25/CONTRACT.md', 'docs/planning/auto-ai-program-20261105/W25/SOURCE_BOOTSTRAP.json', 'docs/planning/auto-ai-program-20261105/W25/CARDS.json'], verification: ['Actual previous integrated PASS/commits and three zero-write STOP planners,1112 immutable source blobs/seven actual tasks/disjoint new paths, original journal/private scope/source locks,4cards12h including planners/root; no new product or acceptance claim'], effects: artifactOnly }],
+ steps: [
+  { ...taskRegistry['AF-160'].steps.find(step => step.id === 'program-governance'), files: ['scripts/verification/auto-ai-program.mjs', 'docs/planning/CODING_QUEUE.json', 'docs/planning/auto-ai-program-20261105/program.json'], verification: ['Original40/eight phases/history/frozen anchors and pending owner acceptance preserved; bounded local W25 only'] },
+  { id: 'governance-lint', kind: 'check', command: ['pnpm', 'exec', 'eslint', 'scripts/verification/w25-governance-prerequisite.mjs', 'scripts/verification/registry.mjs', '--max-warnings=0'], files: ['scripts/verification/w25-governance-prerequisite.mjs'], verification: ['Exact governance checker/registry original lint rules; no product runtime build claim'], effects: artifactOnly },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-230.md'], verification: ['Preserved inherited/user files; exact isolated governance commit before new-child writers, no push'], effects: artifactOnly }
+ ]
+};
