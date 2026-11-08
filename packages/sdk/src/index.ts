@@ -95,3 +95,11 @@ export * from "./knowledge-citations.js";
 export { createPersonalDocumentSectionsClient, composePersonalDocumentSectionDraft,
   type PersonalDocumentSection, type PersonalDocumentSectionIndex, type PersonalDocumentSectionDraft,
   type ComposePersonalDocumentSectionDraftInput } from "./personal-document-sections.js";
+
+export { createPersonalDocumentGenerationClient,
+  type DocumentSectionSelector, type DocumentSectionRef, type DocumentGenerationRef,
+  type DocumentGenerationPreviewBody, type DocumentGenerationSubmitBody,
+  type DocumentGenerationStatus, type DocumentGenerationBudgetStatus,
+  type DocumentGenerationPreview, type DocumentGenerationRun,
+  type DocumentGenerationRunEnvelope, type DocumentGenerationRequest,
+  type DocumentGenerationRecovery } from "./personal-document-generation.js";

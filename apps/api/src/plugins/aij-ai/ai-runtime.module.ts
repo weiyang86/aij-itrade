@@ -1,3 +1,5 @@
+import { AiPersonalDocumentGenerationController, DocumentGenerationNoStoreGuard } from './ai-personal-document-generation.controller';
+import { AiPersonalDocumentGenerationService, DocumentGenerationRunDriver } from './ai-personal-document-generation.service';
 import { DocumentsModule } from '../../documents/personal-documents.module';
 import { RootDocumentSourceRuntime } from './ai-personal-document-source-runtime.service';
 import { AiPersonalDocumentRunOriginService, PersonalDocumentRunOriginPort, DocumentSourceRuntimePort, DocumentGenerationSessionPort } from './ai-personal-document-run-origin.service';
@@ -71,8 +73,10 @@ import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offl
 
 @Module({
   imports: [DocumentsModule, FilesModule, GeneratedFileAssetsModule, AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule, RbacModule, ClientAuthModule, ClientWorkspacesModule],
-  controllers: [AiKnowledgeCitationsController, AiPersonalScriptExecutionController, AiPersonalWorkflowExecutionController, AiPersonalAgentPublicationsController, AiPersonalWorkflowsController, AiPersonalAgentRunPreviewsController, AiPersonalMemoriesController, AiPersonalAgentRunsController, AiPersonalAgentsController, AiPersonalSkillsController, AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
+  controllers: [AiPersonalDocumentGenerationController, AiKnowledgeCitationsController, AiPersonalScriptExecutionController, AiPersonalWorkflowExecutionController, AiPersonalAgentPublicationsController, AiPersonalWorkflowsController, AiPersonalAgentRunPreviewsController, AiPersonalMemoriesController, AiPersonalAgentRunsController, AiPersonalAgentsController, AiPersonalSkillsController, AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
   providers: [
+    AiPersonalDocumentGenerationService, DocumentGenerationNoStoreGuard,
+    { provide: DocumentGenerationRunDriver, useExisting: AiCenterRunService },
     AiPersonalDocumentRunOriginService,
     { provide: PersonalDocumentRunOriginPort, useExisting: AiPersonalDocumentRunOriginService },
     { provide: DocumentSourceRuntimePort, useClass: RootDocumentSourceRuntime },

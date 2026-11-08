@@ -1,3 +1,4 @@
+import { documentGenerationPrivateMiddleware, documentGenerationJsonVerify, documentGenerationParserErrorMiddleware } from './plugins/aij-ai/ai-personal-document-generation.http';
 import { documentExportNoStore } from "./documents/personal-document-exports.controller";
 import type { ExpressAdapter } from "@nestjs/platform-express";
 import { personalDocumentNoStore, personalDocumentJsonVerify } from "./documents/personal-documents.controller";
@@ -40,6 +41,7 @@ export async function createApplication(options: { testBrowserOrigin?: string; p
   const origin = testBrowserOrigin(loadedRuntime, options.testBrowserOrigin);
   const runtime = origin === loadedRuntime.webUrl ? loadedRuntime : Object.freeze({ ...loadedRuntime, webUrl: origin });
   const app = await NestFactory.create(AppModule.forRoot(runtime, options.pluginCatalog, options.testKnowledgeWebImportTransport), { rawBody: true });
+  app.use(documentGenerationPrivateMiddleware);
   app.use(knowledgeWebImportPrivateMiddleware);
   app.use(knowledgeCitationPrivateMiddleware);
   app.use(personalAgentRunPreviewNoStore);
@@ -70,6 +72,7 @@ export async function createApplication(options: { testBrowserOrigin?: string; p
     personalWorkflowJsonVerify(request, response, buffer);
     workflowExecutionJsonVerify(request, response, buffer);
     scriptExecutionJsonVerify(request, response, buffer);
+    documentGenerationJsonVerify(request, response, buffer);
     if (/^\/api\/client\/document-exports(?:[/?]|$)/i.test(request.url ?? "")) personalDocumentJsonVerify(buffer);
   } };
   const httpAdapter = app.getHttpAdapter() as ExpressAdapter;
@@ -82,6 +85,7 @@ export async function createApplication(options: { testBrowserOrigin?: string; p
     personalDocumentJsonVerify(buffer);
   } });
   httpAdapter.useBodyParser("json", false, workflowParserOptions);
+  app.use(documentGenerationParserErrorMiddleware);
   app.use(knowledgeWebImportParserErrorMiddleware);
   app.use(knowledgeCitationParserErrorMiddleware);
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));

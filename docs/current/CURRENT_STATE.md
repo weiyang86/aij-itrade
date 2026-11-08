@@ -1,3 +1,5 @@
+> **W24 CODE_VERIFIED / OWNER_CHECK_PENDING.** Original document transaction source, runtime durable binding, private generation API and public SDK verified; AF229 run-TvOwlQ PASS127 registered Node checks plus fresh outside ESM/CJS/NodeNext/Orca browser. Original3955/3956/55435 profile refreshed;15 table/initial-file digests and3 documents preserved, new private400/default-off503 measured. Generation UI next bounded wave;6.75 conservative effective hours includes planner/root/Workers/fixes, within12h. No push/main/paid vendors/owner acceptance. See W24/OWNER_REVIEW.md.
+
 > **W24 AF228 CODE_VERIFIED / OWNER_CHECK_PENDING。** 原运行时章节生成来源绑定；.artifacts/verification/AF-228/run-u6VF5y/report.json，139注册Node检查零跳过，保守1.8h含Worker/root及修复验收。真实隔离PG/两App/loopback/会话/nonce/费用/保留期、原workflow与text/image回归通过；常驻3955/3956保持AF227已验输出，W24末再刷新；公开API/SDK由AF229接续，生成页面后批，无push/main/付费厂商。
 
 > **W24 AF-227 CODE_VERIFIED / OWNER_CHECK_PENDING。** 提供个人文档章节生成事务源门与持久来源结构；正式报告 .artifacts/verification/AF-227/run-FDVjBr/report.json，104项注册Node检查零跳过，保守1.55h含Worker/root及修复验收。3955/3956/55435自有演示已受控additive升级并核对原15表与初始凭据、3文档不变，实际登录/ready/原章节读取通过。后续卡按真实I依赖串行验证；生成页面另批，未push/main/调用付费厂商。
