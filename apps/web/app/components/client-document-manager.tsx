@@ -1,6 +1,6 @@
 "use client";
 
-import { ClientRequestFailure } from "@aij/sdk";
+import { ClientRequestFailure, createPersonalDocumentSectionsClient, composePersonalDocumentSectionDraft } from "@aij/sdk";
 import type { ClientApi, PersonalDocumentsPort, PersonalDocument, PersonalDocumentSummary, PersonalDocumentVersion, PersonalDocumentVersionSummary } from "@aij/sdk";
 import { PageHeading } from "@aij/ui";
 import { Alert, Button, ConfigProvider, Empty, Form, Input, Modal, Space, Spin, Typography } from "antd";
@@ -8,9 +8,11 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { ClientDocumentExportPanel, type DocumentExportsPort } from "./client-document-export-panel";
 import { ClientDocumentVersionRestorePanel } from "./client-document-restore-panel";
 import { createDocumentVersionRestore, type DocumentRestoreStore, type DocumentVersionRestoreScope } from "./client-document-restore-state.mjs";
+import { ClientDocumentSectionsPanel } from "./client-document-sections-panel";
+import { createDocumentSectionsEditor, type DocumentSectionsEditor, type SectionDraftProposal } from "./client-document-sections-state.mjs";
 import { adminTheme } from "./admin-api";
 
-export type DocumentScope = Readonly<{ workspaceId: string; memberId: string; sessionKey: string; roleId: string; validationKey: string; permissions: readonly string[] }>;
+export type DocumentScope = Readonly<{ workspaceId: string; memberId: string; sessionKey: string; roleId: string; roleCode?: string; validationKey: string; permissions: readonly string[] }>;
 type Recovery = { kind: "create" | "update" | "delete"; id?: string; code?: string; checked: boolean };
 type State = Readonly<{ scope: DocumentScope | null; busy: boolean; items: PersonalDocumentSummary[]; next: string | null; detail: PersonalDocument | null;
   editing: boolean; code: string; name: string; body: string; history: PersonalDocumentVersionSummary[]; historyNext: number | null; historical: PersonalDocumentVersion | null;
@@ -26,12 +28,17 @@ export function savedDocumentRestoreScope(s: State): DocumentVersionRestoreScope
     ? { memberId: s.scope.memberId, workspaceId: s.scope.workspaceId, documentId: s.detail.id, revision: s.detail.revision } : null;
 }
 
+export function savedDocumentSectionsScope(s: State, restore?: Readonly<{ busy: boolean; confirmation: boolean; locked: boolean }>) {
+  return !restore?.busy && !restore?.confirmation && !restore?.locked ? savedDocumentRestoreScope(s) : null;
+}
+
 /** RAM only. The host supplies the actual public SDK factory and current verified scope. */
-export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?: DocumentRestoreStore) {
+export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?: DocumentRestoreStore, sections?: DocumentSectionsEditor) {
   let state = blank(), epoch = 0, controller: AbortController | null = null;
   let suspendedScope: DocumentScope | null = null;
   const listeners = new Set<() => void>();
-  const publish = (patch: Partial<State>) => { state = { ...state, ...patch }; restore?.setScope(savedDocumentRestoreScope(state)); for (const f of listeners) f(); };
+  const syncSections = () => sections?.setScope(savedDocumentSectionsScope(state, restore?.getSnapshot()));
+  const publish = (patch: Partial<State>) => { state = { ...state, ...patch }; restore?.setScope(savedDocumentRestoreScope(state)); syncSections(); for (const f of listeners) f(); };
   const fence = () => { epoch++; controller?.abort(); controller = null; };
   const setScope = (scope: DocumentScope | null) => {
     if (!scope) { suspendedScope = state.scope ?? suspendedScope; const recovery = state.recovery ? { ...state.recovery, checked: false } : null; fence(); state = { ...blank(), recovery }; publish({}); return; }
@@ -57,6 +64,24 @@ export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?:
     subscribe(f: () => void) { listeners.add(f); return () => { listeners.delete(f); }; },
     getSnapshot: () => state,
     setScope,
+    syncSections,
+    applySectionDraft(proposal: SectionDraftProposal) {
+      const source = sections?.getSnapshot(), scope = state.scope, detail = state.detail;
+      if (!canMutate() || !savedDocumentSectionsScope(state, restore?.getSnapshot()) || !scope || !detail || !scope.roleCode ||
+        !source?.head || !source.index || !source.selected || !source.comparison || !proposal || !proposal.changed ||
+        source.scopeKey !== JSON.stringify([scope.memberId, scope.workspaceId, detail.id, detail.revision]) ||
+        source.head.id !== detail.id || source.head.revision !== detail.revision || source.head.body !== detail.body ||
+        source.index.documentId !== detail.id || source.index.revision !== detail.revision ||
+        proposal.memberId !== scope.memberId || proposal.workspaceId !== scope.workspaceId || proposal.roleId !== scope.roleId || proposal.roleCode !== scope.roleCode ||
+        proposal.sessionGeneration !== scope.sessionKey || !Array.isArray(proposal.permissions) ||
+        JSON.stringify(proposal.permissions) !== JSON.stringify([...scope.permissions].sort()) ||
+        proposal.documentId !== detail.id || proposal.expectedRevision !== detail.revision || proposal.sourceSha256 !== source.index.bodySha256 ||
+        proposal.sectionId !== source.selected.id || proposal.body !== source.comparison.body ||
+        proposal.sourceSha256 !== source.comparison.sourceSha256 || proposal.body === detail.body ||
+        state.body !== detail.body || state.name !== detail.name) return false;
+      publish({ body: proposal.body, editing: true, notice: "已应用到全文草稿，尚未保存，请在全文编辑器明确保存。" });
+      return true;
+    },
     clear,
     setApi(value: PersonalDocumentsPort) { if (api !== value) { this.conceal(); api = value; } },
     canViewSaved,
@@ -140,15 +165,26 @@ export function createDocumentComposition({ api, request, onAccessFailure, isAct
   api: PersonalDocumentsPort; request: ClientApi; onAccessFailure?: (error: unknown) => void; isActive?: () => boolean;
 }) {
   const restore = createDocumentVersionRestore({ request, onDocumentChanged: () => {}, isActive });
-  const manager = createDocumentManagerStore(api, restore);
-  const conceal = () => { restore.suspend(); manager.conceal(); };
+  let sectionsApi = createPersonalDocumentSectionsClient(request);
+  const sections = createDocumentSectionsEditor({ request, sectionsApi, composeDraft: composePersonalDocumentSectionDraft,
+    onDraftReady: proposal => manager.applySectionDraft(proposal), isActive });
+  const manager = createDocumentManagerStore(api, restore, sections);
+  const conceal = () => { sections.suspend(); restore.suspend(); manager.conceal(); };
   const onScopeRejected = () => { conceal(); onAccessFailure?.(new ClientRequestFailure(403)); };
   const onDocumentChanged = () => { void manager.reloadRestored(); };
-  const bind = () => restore.setCallbacks({ request, onDocumentChanged, onScopeRejected });
+  const onDraftReady = (proposal: SectionDraftProposal) => manager.applySectionDraft(proposal);
+  const bind = () => {
+    restore.setCallbacks({ request, onDocumentChanged, onScopeRejected });
+    sections.setCallbacks({ request, sectionsApi, composeDraft: composePersonalDocumentSectionDraft, onDraftReady, onScopeRejected });
+  };
+  const stopRestoreSubscription = restore.subscribe(manager.syncSections);
   bind();
-  return { manager, restore, conceal, onScopeRejected, onDocumentChanged,
+  return { manager, restore, sections, conceal, onScopeRejected, onDocumentChanged, onDraftReady,
+    get sectionsApi() { return sectionsApi; },
+    dispose() { stopRestoreSubscription(); sections.dispose(); restore.dispose(); manager.conceal(); },
     setBindings(next: { api: PersonalDocumentsPort; request: ClientApi; onAccessFailure?: (error: unknown) => void }) {
-      manager.setApi(next.api); request = next.request; onAccessFailure = next.onAccessFailure; bind();
+      manager.setApi(next.api); if (request !== next.request) sectionsApi = createPersonalDocumentSectionsClient(next.request);
+      request = next.request; onAccessFailure = next.onAccessFailure; bind();
     } };
 }
 
@@ -177,7 +213,7 @@ export function ClientDocumentManager({ api, request, subscribeInvalidation, exp
     const resume = () => { if (document.visibilityState === "hidden") store.conceal(); else void store.revalidate(() => validate.current()); };
     const hide = () => composition.conceal();
     window.addEventListener("blur", hide); window.addEventListener("focus", resume); window.addEventListener("pagehide", hide); document.addEventListener("visibilitychange", resume);
-    return () => { window.removeEventListener("blur", hide); window.removeEventListener("focus", resume); window.removeEventListener("pagehide", hide); document.removeEventListener("visibilitychange", resume); composition.restore.dispose(); store.conceal(); };
+    return () => { window.removeEventListener("blur", hide); window.removeEventListener("focus", resume); window.removeEventListener("pagehide", hide); document.removeEventListener("visibilitychange", resume); composition.dispose(); };
   }, [store, composition]);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (state.editing || state.detail?.id) heading.current?.focus(); }, [state.editing, state.detail?.id]);
@@ -186,7 +222,7 @@ export function ClientDocumentManager({ api, request, subscribeInvalidation, exp
   const confirmDelete = state.deletePrompt ? store.deleteConfirmation() : null;
   const bound = { minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" } as const;
   return <ConfigProvider theme={adminTheme}><main className="client-workspace-main" style={bound}>
-    <PageHeading eyebrow="个人文档" title="我的文档" description="纯文本编辑与不可变保存历史。手动编辑无需配置模型或密钥，不调用 AI。支持已保存文档的 Word、PDF 导出；支持将历史名称和正文恢复为新版本；分段再生成将在后续提供。" actions={<Button disabled={state.busy} onClick={() => void store.revalidate(revalidate)}>重新验证访问</Button>} />
+    <PageHeading eyebrow="个人文档" title="我的文档" description="纯文本编辑与不可变保存历史。手动编辑无需配置模型或密钥，不调用 AI。支持 Word、PDF 导出、历史恢复，以及章节导航和局部草稿比较。AI 分段生成将在后续提供。" actions={<Button disabled={state.busy} onClick={() => void store.revalidate(revalidate)}>重新验证访问</Button>} />
     {state.issue && <Alert role="alert" showIcon type="warning" title={state.issue} />}
     {state.notice && <Alert role="status" type="info" title={state.notice} />}
     {state.busy && <Spin aria-label="正在处理文档" />}
@@ -223,6 +259,8 @@ export function ClientDocumentManager({ api, request, subscribeInvalidation, exp
       </section>}
     </>}
     <ClientDocumentVersionRestorePanel controller={composition.restore} request={request} scope={savedDocumentRestoreScope(state)} onDocumentChanged={composition.onDocumentChanged} onScopeRejected={composition.onScopeRejected} />
+    <ClientDocumentSectionsPanel controller={composition.sections} request={request} sectionsApi={composition.sectionsApi} composeDraft={composePersonalDocumentSectionDraft}
+      scope={savedDocumentSectionsScope(state, restoreState)} onDraftReady={composition.onDraftReady} onScopeRejected={composition.onScopeRejected} />
     <ClientDocumentExportPanel api={exportsApi} scope={state.busy || restoreOperating || restoreState.locked ? null : state.scope}
       document={state.busy || restoreOperating || restoreState.locked || !state.detail ? null : { id: state.detail.id, revision: state.detail.revision, name: state.detail.name }}
       hasUnsavedChanges={!!state.detail && (state.name !== state.detail.name || state.body !== state.detail.body)}

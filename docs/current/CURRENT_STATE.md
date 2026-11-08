@@ -1,3 +1,5 @@
+> **W23 三项产品卡均已 CODE_VERIFIED / OWNER_CHECK_PENDING。** 章节只读索引、公开 SDK 局部草稿组合、原页面章节导航/预览/应用到全文草稿与原明确保存已完成；AF225 .artifacts/verification/AF-225/run-B7N96x/report.json PASS。独立 3955/3956 环境已重建启动，原数据与私有配置摘要保持、新界面和章节接口已实测。后续按负责人自动有限批次授权继续，人工验收、真实厂商联调与推送/发布仍按各自事实记录。
+
 > **W23 AF-224 已正式代码验证**：提供文档章节读取与局部草稿组合SDK；报告 .artifacts/verification/AF-224/run-np7hUq/report.json，120 项注册 Node 检查零跳过，负责人验收待确认。其余卡按真实依赖串行集成，3955 服务仍为已验 W22，未推送或调用真实厂商。
 
 > **W23 AF-223 已正式代码验证**：提供个人文档章节索引只读接口；报告 .artifacts/verification/AF-223/run-KiXoJV/report.json，90 项注册 Node 检查零跳过，负责人验收待确认。其余卡按真实依赖串行集成，3955 服务仍为已验 W22，未推送或调用真实厂商。

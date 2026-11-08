@@ -12,11 +12,20 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 // Only the exact owned Chrome debugging loopback endpoint uses this transport.
 const nativeDebugFetch = globalThis.fetch;
 
-export async function startNativeChrome({ origin, artifact, initialPath = '/client/login' }) {
+export async function startNativeChrome({ origin, artifact, initialPath = '/client/login', disablePasswordManager = false, foregroundInputs = false, traceFocus = false }) {
+  assert.equal(typeof disablePasswordManager, 'boolean');
+  assert.equal(typeof foregroundInputs, 'boolean'); assert.equal(typeof traceFocus, 'boolean');
   const expected = new URL(origin); assert.equal(expected.hostname, '127.0.0.1'); assert.equal(expected.protocol, 'http:');
   await mkdir(artifact, { recursive: true, mode: 0o700 });
   const profile = await mkdtemp('/private/tmp/aij-af221-native-');
   await writeFile(join(profile, '.af221-owned'), JSON.stringify({ task: 'AF-221', origin, createdAt: new Date().toISOString() }), { mode: 0o600 });
+  // Optional AF225 caller setup, confined to this freshly owned throwaway profile.
+  // Chrome's native save-password popup can steal DOM focus after real login.
+  if (disablePasswordManager) {
+    await mkdir(join(profile, 'Default'), { mode: 0o700 });
+    await writeFile(join(profile, 'Default/Preferences'), JSON.stringify({ credentials_enable_service: false,
+      profile: { password_manager_enabled: false } }), { mode: 0o600 });
+  }
   let child, ws, sequence = 0, nativeSequence = 0, closed, windowId;
   const pending = new Map(), binary = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   const ownProcess = () => {
@@ -86,12 +95,23 @@ export async function startNativeChrome({ origin, artifact, initialPath = '/clie
       do { if (await read(expression)) return; await pause(100); } while (Date.now() < end);
       throw Error('AF221_REAL_CHROME_CONDITION_NOT_OBSERVED');
     };
-    const native = async (args, input) => {
+    const native = async (args, input, refreshedWindow = false) => {
+      if (foregroundInputs && args[0] !== 'get-app-state') await foreground();
       const result = spawnSync('/usr/local/bin/orca', ['computer', ...args, '--app', 'pid:' + child.pid,
         ...(windowId ? ['--window-id', windowId] : []), '--no-screenshot', '--json'], {
         env: systemEnvironment(), encoding: 'utf8', input, timeout: 25000, maxBuffer: 4 * 1024 * 1024
       });
       let receipt; try { receipt = JSON.parse(result.stdout); } catch { throw Error('AF221_NATIVE_CHROME_RECEIPT_MISSING'); }
+      if (!receipt.ok && receipt.error?.code === 'window_not_found' && args[0] === 'get-app-state' && windowId && !refreshedWindow) {
+        // Chrome can replace its initial native window while finishing startup.
+        // Only refresh this read against the same verified live throwaway PID;
+        // never replay an input or adopt another Chrome process/window owner.
+        assert.deepEqual(ownProcess(), child); const priorWindowId = windowId; windowId = undefined;
+        const current = await native(args, input, true);
+        await writeFile(join(artifact, 'chrome-window-rediscovery-' + nativeSequence + '.json'), JSON.stringify({
+          pid: child.pid, priorWindowId, currentWindowId: windowId, reason: 'READ_ONLY_WINDOW_NOT_FOUND', inputReplayed: false
+        }), { mode: 0o600 }); return current;
+      }
       if (!receipt.ok) await writeFile(join(artifact, 'chrome-native-error.json'), JSON.stringify({ action: args[0],
         code: /^[a-z_]{2,80}$/.test(receipt.error?.code ?? '') ? receipt.error.code : 'native_error' }), { mode: 0o600 });
       if (!receipt.ok) throw Object.assign(Error('AF221_NATIVE_CHROME_ACTION_FAILED'), { code: receipt.error?.code });
@@ -104,9 +124,34 @@ export async function startNativeChrome({ origin, artifact, initialPath = '/clie
         selectedNativeTabs: snapshot?.treeText.split('\n').filter(line => /标签 \(selected/.test(line)).map(line => Number(line.trim().split(' ', 1)[0])),
         verification: receipt.result.action?.verification?.state
       }), { mode: 0o600 });
+      if (traceFocus) {
+        const focus = await read('({focused:document.hasFocus(),hidden:document.hidden,activeTag:document.activeElement?.tagName})');
+        const platformOwned = execFileSync('/usr/bin/osascript', ['-l', 'JavaScript', '-e',
+          'ObjC.import("AppKit");String(Number($.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier)===' + child.pid + ');'],
+        { encoding: 'utf8', env: systemEnvironment(), timeout: 5000 }).trim() === 'true';
+        await writeFile(join(artifact, 'chrome-focus-' + nativeSequence + '.json'), JSON.stringify({ action: args[0], ...focus,
+          frontmostIsOwned: platformOwned, at: new Date().toISOString() }), { mode: 0o600 });
+      }
       return receipt.result;
     };
     const normalize = value => value.replace(/\s/g, '');
+    // Explicit caller action after informing the user about foreground native QA.
+    // Orca's macOS provider reports windows.focus=false; its --restore-window
+    // foreground-click path can refuse an otherwise visible owned window.
+    // Activate only the verified throwaway PID via AppKit, never a bundle-wide
+    // Chrome selector, and observe the real platform frontmost process.
+    const foreground = async () => {
+      assert.deepEqual(ownProcess(), child);
+      const result = JSON.parse(execFileSync('/usr/bin/osascript', ['-l', 'JavaScript', '-e',
+        'ObjC.import("AppKit");const target=$.NSRunningApplication.runningApplicationWithProcessIdentifier(' + child.pid +
+        ');const before=Number($.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier);if(before!==' + child.pid +
+        ')target.activateWithOptions(3);JSON.stringify({requested:' + child.pid +
+        ',frontmost:Number($.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier)});'],
+      { encoding: 'utf8', env: systemEnvironment(), timeout: 5000 }));
+      assert.deepEqual(result, { requested: child.pid, frontmost: child.pid });
+      await writeFile(join(artifact, 'chrome-foreground-' + (++nativeSequence) + '.json'), JSON.stringify(result), { mode: 0o600 });
+      return result;
+    };
     const ref = async (label, kind = 'button') => {
       const state = await native(['get-app-state']);
       const lines = state.snapshot.treeText.split('\n').filter(line => {
@@ -209,6 +254,6 @@ export async function startNativeChrome({ origin, artifact, initialPath = '/clie
     }
     assert.equal(readable, true, 'AF221_OWNED_CHROME_WINDOW_UNAVAILABLE');
     await wait('document.readyState === "complete"');
-    return { read, wait, click, fill, navigate, key, hotkey, shot, blur, hidden, close, native, ref };
+    return { read, wait, click, fill, navigate, key, hotkey, shot, blur, hidden, close, native, ref, foreground };
   } catch (error) { await close(); throw error; }
 }

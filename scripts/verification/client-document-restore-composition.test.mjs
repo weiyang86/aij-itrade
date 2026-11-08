@@ -18,7 +18,8 @@ function load(path, overrides = {}) {
   new Function("require", "exports", compiled)(name => name in overrides ? overrides[name] : name === "@aij/sdk" ? sdk :
     name === "@aij/ui" ? { PageHeading: () => null } : name === "./admin-api" ? { adminTheme: {} } :
     name === "./client-document-restore-state.mjs" ? restoreModule : name === "./client-document-restore-panel" ? { ClientDocumentVersionRestorePanel: panel } :
-    name === "./client-document-export-panel" ? { ClientDocumentExportPanel: () => null } : local(name), exports);
+    name === "./client-document-export-panel" ? { ClientDocumentExportPanel: () => null } :
+    name === "./client-document-sections-panel" ? { ClientDocumentSectionsPanel: () => null } : local(name), exports);
   return exports;
 }
 const { createDocumentAccess } = load("apps/web/app/components/client-document-access.ts");

@@ -12,7 +12,7 @@ import { ClientDocumentManager, type DocumentScope } from "./client-document-man
 
 type Principal = { id: string; email: string; nickname: string | null };
 type Workspace = { workspace: { id: string; name: string }; role: { id: string; name: string } };
-type Context = { workspaceId: string; memberId: string; roleId: string; permissions: string[]; sessionGeneration: string };
+type Context = { workspaceId: string; memberId: string; roleId: string; roleCode: string; permissions: string[]; sessionGeneration: string };
 const same = (a: DocumentScope | null, b: DocumentScope | null) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
 
 /** Public SDK composition. Identity and lifecycle are verified before AND after every document request. */
@@ -29,13 +29,13 @@ export function ClientDocumentLibrary() {
     const p = await clientApi<Principal>("/client/auth/me", { signal });
     const c = await clientApi<Context>("/client/workspaces/context", { workspaceId, signal });
     if (c.workspaceId !== workspaceId || !/^[a-f0-9]{64}$/.test(c.sessionGeneration) ||
-      !/^[A-Za-z0-9_-]{1,128}$/.test(c.roleId) || !Array.isArray(c.permissions) ||
+      !/^[A-Za-z0-9_-]{1,128}$/.test(c.roleId) || !/^[A-Za-z0-9_-]{1,128}$/.test(c.roleCode) || !Array.isArray(c.permissions) ||
       c.permissions.some(v => typeof v !== "string") || !c.permissions.includes("workspace.documents.read")) throw new ClientRequestFailure(403);
     // This existing read also checks current project/organization and aij-ai installation in one transaction.
     await clientApi("/client/documents?limit=1", { workspaceId, signal });
     const permissions = [...c.permissions].sort();
-    return { workspaceId, memberId: p.id, roleId: c.roleId, sessionKey: c.sessionGeneration,
-      validationKey: JSON.stringify([c.roleId, permissions]), permissions };
+    return { workspaceId, memberId: p.id, roleId: c.roleId, roleCode: c.roleCode, sessionKey: c.sessionGeneration,
+      validationKey: JSON.stringify([c.roleId, c.roleCode, permissions]), permissions };
   }, []);
   const handleAccessFailure = useCallback((error: unknown) => {
     if (error instanceof ClientRequestFailure && [401, 403, 404].includes(error.status)) {

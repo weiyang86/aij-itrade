@@ -14383,7 +14383,7 @@
     {
       "formalTaskId": "AF-225",
       "title": "提供个人文档章节导航与局部草稿预览",
-      "status": "READY_FOR_CANDIDATE_DISPATCH",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "wave": "W23",
@@ -14409,7 +14409,47 @@
         "path": "docs/planning/auto-ai-program-20261105/W23/SOURCE_BOOTSTRAP.json",
         "sha256": "16075959b0ea95f4c71c218bf2e9a594314fb746fe32acfa02a2683a741a0014",
         "sourceCommit": "5289bd1eabff8d2c8891ba0baeab7f1bf323c8d2"
-      }
+      },
+      "dispatchId": "ctx_a63ff726f675",
+      "workerTerminal": "term_b3c7ba9d-0332-4710-b2c4-f7b8b6f7ef2c",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W23-AF225",
+      "workerBranch": "weiyang86/AIJ-W23-AF225",
+      "workerRequestedBaseSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "workerReportedInitialHead": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "workerReportedInitialClean": true,
+      "workerOrigin": "git@github.com:weiyang86/aij-foundation.git",
+      "identityReceipt": "msg_8d026dfcdfc2",
+      "launchState": "ready",
+      "candidateCommit": "e1ab1fd97c6381d726453967fe3a56d81fb0f743",
+      "bootstrapCommit": "bc501ad4140bc80d6629a154a93db9c3221edcb0",
+      "candidateStopped": true,
+      "candidateReceipt": "msg_e0e7b9ccf6ee",
+      "workerEngineeringHours": 0.5,
+      "workerChecksPassed": 22,
+      "rootStatus": "CODE_VERIFIED",
+      "executionRecord": "docs/execution/AF-225.md",
+      "lastFailedReport": ".artifacts/verification/AF-225/run-7VbfGE/report.json",
+      "estimatedEngineeringHoursSoFar": 1.5,
+      "validationHistory": [
+        {
+          "report": ".artifacts/verification/AF-225/run-UmI8Hi/report.json",
+          "status": "FAIL"
+        },
+        {
+          "report": ".artifacts/verification/AF-225/run-7VbfGE/report.json",
+          "status": "FAIL"
+        },
+        {
+          "report": ".artifacts/verification/AF-225/run-B7N96x/report.json",
+          "status": "PASS"
+        }
+      ],
+      "localEnvironmentEvidence": ".artifacts/auto-ai-program-20261105/W23/local-refreshed/result.json",
+      "report": ".artifacts/verification/AF-225/run-B7N96x/report.json",
+      "effectiveEngineeringHoursEstimated": 2.25,
+      "checksPassed": 152,
+      "checksSkipped": 0,
+      "localCommit": "Exact-title card commit; actual SHA recorded in the original I Task result and W23 card commit receipt"
     },
     {
       "formalTaskId": "AF-222",
