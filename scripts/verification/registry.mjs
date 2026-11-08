@@ -6862,3 +6862,21 @@ taskRegistry['AF-222'] = {
   { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-222.md'], verification: ['Preserve inherited user files/AF208/AF203 registry placement; exact governance-only local commit before worker dispatch'], effects: artifactOnly }
  ]
 };
+
+taskRegistry['AF-223'] = {
+ title: '提供个人文档章节索引只读接口',
+ prerequisites: [
+  {id:'stopped-exact-candidate-real-deps-and-root-source',command:[process.execPath,'scripts/verification/personal-document-sections-prerequisite.mjs'],files:['scripts/verification/personal-document-sections-prerequisite.mjs','docs/planning/auto-ai-program-20261105/W23/AF-223-ROOT_SOURCES.json'],verification:['Actual STOP, completed I219/I221/I191/GOV/C223; immutable1061 bootstrap, exact six candidate paths and frozen root sources/AF223-only test admissions'],effects:artifactOnly},
+  {...taskRegistry['AF-173'].prerequisites.find(s=>s.id==='test-database-target')}
+ ],
+ steps: [
+  {...taskRegistry['AF-211'].steps.find(s=>s.id==='sdk-build')},
+  {id:'typed-parser-and-original-document-file-regressions',kind:'node-test',timeoutMs:180000,command:[process.execPath,'--test','--test-reporter='+reporterPath,'apps/api/test/personal-document-sections.test.mjs','scripts/verification/personal-documents.test.mjs','scripts/verification/generated-file-assets.test.mjs'],testFiles:['apps/api/test/personal-document-sections.test.mjs','scripts/verification/personal-documents.test.mjs','scripts/verification/generated-file-assets.test.mjs'],files:['apps/api/test/personal-document-sections.test.ts','apps/api/src/documents/personal-document-sections.service.ts'],verification:['19 real typed parser/service/controller cases plus unchanged original CRUD/file private owner regression; no DB claim from collaborators'],effects:artifactOnly},
+  ...['api-types','api-build'].map(id=>({...taskRegistry['AF-211'].steps.find(s=>s.id===id)})),
+  {...taskRegistry['AF-203'].steps.find(s=>s.id==='exact-runtime-target-guards'),verification:['Exact AF223-only fixture/lease/renderer target; original wrong repository, unknown task and namespace/lease refusals retained']},
+  {...taskRegistry['AF-211'].steps.find(s=>s.id==='repository-lint')},
+  {...taskRegistry['AF-211'].steps.find(s=>s.id==='program-governance')},
+  {id:'real-readonly-sections-original-pg-auth-history-and-export-bytes',kind:'node-test',timeoutMs:360000,command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/verification/personal-document-sections-acceptance.test.mjs'],testFiles:['scripts/verification/personal-document-sections-acceptance.test.mjs'],files:['scripts/verification/personal-document-sections-live.test.mjs','apps/api/src/documents/personal-documents.module.ts'],verification:['Fresh protected root AF223 PG/original Cookie/Workspace/API/Linux Word/PDF; exact Unicode/ranges/fence, current/stale/invalid/anonymous/revoked/cross-member/tenant/deleted/plugin/project refusal; every index request preserves full original document/version/export/file/audit/runtime digest, old immutable history and actual export bytes; measured cleanup. No live model calls'],effects:{writes:['.artifacts/','.local-data/postgres/acceptance/','.local-data/seed/test/','.local-data/auth/test/','owned document fixture objects only'],services:['owned protected fresh AF223 logical testDB127.0.0.1:55433 and original API loopback port0','owned approved no-network original renderer containers'],testDatabase:true,uniqueWriter:true}},
+  {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-223.md'],verification:['Only exact isolated AF223 changes committed after all gates, inherited work preserved, no push'],effects:artifactOnly}
+ ]
+};
