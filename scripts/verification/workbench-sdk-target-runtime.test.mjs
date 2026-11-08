@@ -8,6 +8,13 @@ test('exact same-task fresh serial lease options only', () => {
   assert.equal(validateRuntimeOptions({ ...options, task: 'AF-191' }), 'AF-191');
   for (const invalid of [null, {}, { ...options, task: 'AF-999' }, { ...options, freshLease: false }, { ...options, concurrency: 2 }, { ...options, transport: 'stub' }, { ...options, acceptanceId: 'reuse' }]) assert.throws(() => validateRuntimeOptions(invalid), /OPTIONS_REJECTED/);
 });
+test('only AF191 admits an exact owned loopback browser origin; other tasks keep the original shape', () => {
+  assert.equal(validateRuntimeOptions({ ...options, task: 'AF-191', browserOrigin: 'http://127.0.0.1:49191' }), 'AF-191');
+  for (const browserOrigin of ['http://localhost:49191', 'https://127.0.0.1:49191', 'http://127.0.0.1:49191/', 'http://127.0.0.1:49191?x', 'http://a:b@127.0.0.1:49191', 'http://127.0.0.1:80']) {
+    assert.throws(() => validateRuntimeOptions({ ...options, task: 'AF-191', browserOrigin }), /OPTIONS_REJECTED/);
+  }
+  for (const task of ['AF-198', 'AF-215']) assert.throws(() => validateRuntimeOptions({ ...options, task, browserOrigin: 'http://127.0.0.1:49191' }), /OPTIONS_REJECTED/);
+});
 test('only exact approved upstream POST; all other internet/loopback/redirect variants rejected', () => {
   const init = { method: 'POST', redirect: 'error' };
   assert.equal(forwardTarget(OFFICIAL_ENDPOINT, init, upstream, api), upstream + '/v1/chat/completions');

@@ -429,6 +429,11 @@
           "scope": "Private single Python Skill seven HTTP/public installed SDK methods over original Guard/Skill/Job/Linux/File owners; real PG/HTTP/Linux/private JSON/provenance/hash, current auth/role/owner/source refusal, onePOST explicit recovery and installed ESM/CJS/NodeNext. Default off; no script UI/Agent binding/multipackage/native/vendor/full target acceptance.",
           "report": ".artifacts/verification/AF-211/run-zWnbhV/report.json",
           "ownerAcceptance": "PENDING"
+        },
+        {
+          "card": "AF-191",
+          "scope": "Frozen generic workbench to installed independent SDK sameRun target passed: original HTTP/PG/one Run Job Trace upstream POST, actual desktop390 and14 native success/refusal/scope/role/session/blur/hidden/unmount cases. Synthetic owned loopback model; no live vendor readiness or broader autonomous/workflow completeness claim. Whole40 review state unchanged.",
+          "report": ".artifacts/verification/AF-191/run-bkQU68/report.json"
         }
       ],
       "coverageAudits": [
@@ -7071,7 +7076,7 @@
       "governanceCard": "AF-219",
       "governanceTaskId": "task_180f373a05bc",
       "governanceStatus": "CODE_VERIFIED",
-      "status": "GOVERNANCE_CODE_VERIFIED_READY_FOR_DISPATCH",
+      "status": "OWNER_CHECK_PENDING",
       "ownerInstruction": "按照以上规划开始进行开发",
       "sourceHead": "dc13430835ae89b58ae18577be12643224c9c55e",
       "originDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
@@ -7255,15 +7260,43 @@
           "codeDeps": [
             "task_180f373a05bc",
             "task_383cde85f7a3",
-            "task_2d6e6640b4d0"
+            "task_2d6e6640b4d0",
+            "task_82ce15ffbe95",
+            "task_a89f862fbff4"
           ],
           "priorEffectiveHoursConservativeCarry": 1.5,
           "currentTotalHoursCap": 4,
           "additionalHoursLimit": 2.5,
           "previousCapHistorical": 3,
-          "writer": "root sole Writer after original explicit STOP msg_183889068f99",
-          "status": "RESUMED_NOT_VERIFIED",
-          "policy": "Owner approved bounded continuation; keep prior spent hours, candidate bytes and failed reports; no budget reset or gate weakening."
+          "writer": "root after explicit STOP msg_183889068f99; self-check and actual formal gates complete",
+          "status": "CODE_VERIFIED",
+          "policy": "Owner approved bounded continuation; keep prior spent hours, candidate bytes and failed reports; no budget reset or gate weakening.",
+          "blocker": null,
+          "rootStatus": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+          "effectiveEngineeringHoursEstimated": 3.25,
+          "w22NewHoursConservative": 1.75,
+          "remainingCurrentTotalCapHours": 0.75,
+          "lastDirectTarget": ".artifacts/auto-ai-program-20261105/W22/AF191-direct-observer.tap",
+          "localCommit": "Exact-title local card commit; actual SHA recorded by I191 after commit",
+          "ownerAcceptance": "PENDING",
+          "dependencyBaseline": "95b34d45ec6861d39060d08607c3f3ad8f886021",
+          "nativeUtility": "I221 CODE_VERIFIED unchanged AF221-owned utility, callerAF191 separate fresh origin/acceptance binding",
+          "report": ".artifacts/verification/AF-191/run-bkQU68/report.json",
+          "verificationKind": "REAL_CURRENT_WORKBENCH_AND_OUTSIDE_INSTALLED_SDK_SAME_RUN_NATIVE14",
+          "rootEngineeringHoursEstimated": 2.85,
+          "continuationDeps": [
+            "task_180f373a05bc",
+            "task_383cde85f7a3",
+            "task_2d6e6640b4d0",
+            "task_82ce15ffbe95",
+            "task_a89f862fbff4"
+          ],
+          "nativeCasesPassed": 14,
+          "nodeChecksPassed": 96,
+          "nodeChecksSkipped": 0,
+          "sharedDocumentRegression": "PASS acceptance-xioint",
+          "targetProof": ".artifacts/auto-ai-program-20261105/AF-191/fixture-q3775C/target-proof.json",
+          "remainingWork": []
         }
       ],
       "scopeCardCount": 4,
@@ -7286,7 +7319,29 @@
         "storage": ".local-data/ai-local-development/aij-ai-local/development/storage"
       },
       "governanceReport": ".artifacts/verification/AF-219/run-f53dK3/report.json",
-      "governanceEffectiveHoursEstimated": 0.75
+      "governanceEffectiveHoursEstimated": 0.75,
+      "delivery": "ALL_FOUR_CARDS_CODE_VERIFIED",
+      "newEffectiveHoursConservative": 6.1,
+      "remainingAuthorizedNewHours": 4.9,
+      "blockers": [],
+      "completedCodeCards": [
+        "AF-219",
+        "AF-220",
+        "AF-221",
+        "AF-191"
+      ],
+      "ownerStateAction": "W22 results ready for owner review; no further system permission action required",
+      "localRuntime": {
+        "status": "RUNNING_OWNED_PERSISTENT",
+        "web": "http://127.0.0.1:3955",
+        "api": "http://127.0.0.1:3956/api",
+        "postgresPort": 55435,
+        "latestDocumentRestoreUi": true,
+        "initialCredentialsUnchanged": true,
+        "vendorEnabled": false,
+        "documentExportConfigured": false,
+        "smoke": ".artifacts/auto-ai-program-20261105/W22/local-final-browser/result.json"
+      }
     }
   ],
   "ownerExecutionDirectives": [
@@ -7318,13 +7373,17 @@
     "wave": "W22",
     "governanceCard": "AF-219",
     "sourceHead": "dc13430835ae89b58ae18577be12643224c9c55e",
-    "status": "GOVERNANCE_CODE_VERIFIED_READY_FOR_DISPATCH",
-    "nativePending": [
-      "AF-191"
-    ],
+    "status": "OWNER_CHECK_PENDING",
+    "nativePending": [],
     "automaticContinuation": false,
     "scope": "Independent local AI integration, personal document history restore, boundedAF191 native14 resumption",
-    "ownerAcceptance": "PENDING"
+    "ownerAcceptance": "PENDING",
+    "completedCodeCards": [
+      "AF-219",
+      "AF-220",
+      "AF-221",
+      "AF-191"
+    ]
   },
   "requirementCoverageCorrections": [
     {

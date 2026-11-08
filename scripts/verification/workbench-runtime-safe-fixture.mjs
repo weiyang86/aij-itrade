@@ -168,10 +168,15 @@ export async function createSafeWorkbenchRuntimeFixture(task, options) {
     stage = 'READY'; await capturePids();
     return { app, prisma, project, lease, seed: fixture.seed, accounts: fixture.accounts, cookies, workspaces, request, baseUrl, artifactDirectory,
       requireApi: module, close, closure: () => closure, applicationPidsObserved: () => [...alivePids] };
-  } catch {
+  } catch (error) {
+    // Diagnostic codes and source frames only; never retain parser messages,
+    // SQL parameters, credentials, response bodies or full Error objects.
+    const diagnostic = { name: ['AssertionError', 'DatabaseOperationError', 'DatabaseTargetError', 'SeedError'].includes(error?.name) ? error.name : 'Error',
+      code: typeof error?.code === 'string' && /^[A-Z0-9_]{2,60}$/.test(error.code) ? error.code : 'UNAVAILABLE',
+      frames: String(error?.stack ?? '').split('\n').filter(line => /^\s+at /.test(line)).slice(0, 7) };
     let cleanup;
     try { cleanup = await close(); } catch { throw new Error('AF198_FIXTURE_START_AND_CLEANUP_FAILED'); }
-    await writeFile(join(artifactDirectory, 'failed.json'), JSON.stringify({ task, acceptanceId: lease?.id, stage, status: 'EXPECTED_OR_RETAINED_START_FAILURE', cleanup }, null, 2), { flag: 'wx', mode: 0o600 });
+    await writeFile(join(artifactDirectory, 'failed.json'), JSON.stringify({ task, acceptanceId: lease?.id, stage, diagnostic, status: 'EXPECTED_OR_RETAINED_START_FAILURE', cleanup }, null, 2), { flag: 'wx', mode: 0o600 });
     throw new Error('AF198_FIXTURE_START_FAILED');
   }
 }

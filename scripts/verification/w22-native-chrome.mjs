@@ -8,6 +8,9 @@ import { join } from 'node:path';
 import { systemEnvironment } from '../base-development/config.mjs';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+// Import precedes the AF191 business transport guard / Next fetch wrappers.
+// Only the exact owned Chrome debugging loopback endpoint uses this transport.
+const nativeDebugFetch = globalThis.fetch;
 
 export async function startNativeChrome({ origin, artifact, initialPath = '/client/login' }) {
   const expected = new URL(origin); assert.equal(expected.hostname, '127.0.0.1'); assert.equal(expected.protocol, 'http:');
@@ -54,7 +57,7 @@ export async function startNativeChrome({ origin, artifact, initialPath = '/clie
       await pause(100);
     }
     assert.ok(port > 1024 && port < 65536); child ??= ownProcess(); assert.ok(child);
-    const targets = await (await fetch('http://127.0.0.1:' + port + '/json/list', { signal: AbortSignal.timeout(5000) })).json();
+    const targets = await (await nativeDebugFetch('http://127.0.0.1:' + port + '/json/list', { signal: AbortSignal.timeout(5000) })).json();
     const target = targets.find(item => item.type === 'page' && item.url.startsWith(origin + '/')); assert.ok(target);
     const endpoint = new URL(target.webSocketDebuggerUrl); assert.equal(endpoint.hostname, '127.0.0.1'); assert.equal(Number(endpoint.port), port);
     ws = new WebSocket(endpoint.href);

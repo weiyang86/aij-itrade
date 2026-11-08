@@ -112,7 +112,7 @@
     },
     {
       "path": "scripts/verification/w22-native-chrome.mjs",
-      "sha256": "a2fddac2209db741eef3bd1f835f4e93440b836c023656ee69729bc1e0c60fbe"
+      "sha256": "e2f758529e36a38bac249263f2e6e57683e62c37ae8a37ec70c8169dae7b0c2b"
     },
     {
       "path": "scripts/verification/w21-ui-host.mjs",
@@ -165,5 +165,10 @@
       "count": 1
     }
   ],
-  "isolation": "Shared guard arrays attest only exact AF221 cells and runtime refusal tests; pending AF191 cells excluded from this card commit/dependency."
+  "isolation": "Shared guard arrays attest only exact AF221 cells and runtime refusal tests; pending AF191 cells excluded from this card commit/dependency.",
+  "successorSharedFixtureChange": {
+    "card": "AF-191",
+    "scope": "Capture original Node fetch before business guard/Next patch; exact owned Chrome loopback metadata only",
+    "revalidation": "Mandatory full real AF221 target as applicable AF191 shared-fixture gate; old run-4tYwSQ retained"
+  }
 }

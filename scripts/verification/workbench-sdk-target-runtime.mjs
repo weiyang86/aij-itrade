@@ -15,7 +15,13 @@ const fail = code => { throw new Error(`AF198_${code}`); };
 export function validateRuntimeOptions(options) {
   if (!options || !['AF-198', 'AF-191', 'AF-215'].includes(options.task) ||
       options.transport !== 'AiCenterHttpTransport:owned-loopback' || options.concurrency !== 1 || options.freshLease !== true ||
-      Object.keys(options).some(k => !['task', 'transport', 'concurrency', 'freshLease'].includes(k))) fail('OPTIONS_REJECTED');
+      Object.keys(options).some(k => !['task', 'transport', 'concurrency', 'freshLease', 'browserOrigin'].includes(k))) fail('OPTIONS_REJECTED');
+  if (options.browserOrigin !== undefined) {
+    let origin;
+    try { origin = new URL(options.browserOrigin); } catch { fail('OPTIONS_REJECTED'); }
+    if (options.task !== 'AF-191' || origin.origin !== options.browserOrigin || origin.protocol !== 'http:' ||
+        origin.hostname !== '127.0.0.1' || !origin.port || Number(origin.port) < 1024 || origin.username || origin.password) fail('OPTIONS_REJECTED');
+  }
   return options.task;
 }
 export function actorUrl(base, raw) {
@@ -51,7 +57,7 @@ export async function startWorkbenchTargetRuntime(options) {
   const sockets = new Set();
   const replaceEnvironment = () => { for (const k of Object.keys(process.env)) delete process.env[k]; Object.assign(process.env, environment); };
   const available = () => { if (closed) fail('RUNTIME_CLOSED'); };
-  const transportEvidence = () => ({ unchanged: transport?.request === originalRequest && Object.getPrototypeOf(transport)?.request === prototypeRequest,
+  const transportEvidence = () => ({ unchanged: Boolean(transport) && transport.request === originalRequest && Object.getPrototypeOf(transport)?.request === prototypeRequest,
     ownOverride: transport ? Object.hasOwn(transport, 'request') : false, forwarded, upstream, rejected });
   const close = () => closePromise ??= (async () => {
     closed = true;
@@ -84,7 +90,8 @@ export async function startWorkbenchTargetRuntime(options) {
     // A root-owned shared fix must guarantee cleanup even before this call returns.
     const shared = await import('./remaining-client-fixture.mjs');
     if (shared.workbenchTargetSafetyVersion !== 1) fail('ROOT_WIRING_REQUIRED');
-    f = await shared.createRemainingClientFixture(task, { configuration: true, secrets: true, runtimeManagement: true, realPluginLifecycle: true, workbenchTargetSafety: true });
+    f = await shared.createRemainingClientFixture(task, { configuration: true, secrets: true, runtimeManagement: true, realPluginLifecycle: true, workbenchTargetSafety: true,
+      ...(options.browserOrigin === undefined ? {} : { testBrowserOrigin: options.browserOrigin }) });
     assert.equal(f.lease.task, task);
     assert.match(f.lease.database, new RegExp(`^aij_foundation_${task.toLowerCase().replace('-', '')}_test_[a-f0-9]{16}$`));
     assert.equal(typeof f.artifactDirectory, 'string', 'AF198_PRIVATE_ARTIFACT_DIRECTORY_REQUIRED');
@@ -148,7 +155,7 @@ export async function startWorkbenchTargetRuntime(options) {
       headers.delete('authorization'); headers.delete('cookie');
       if (actor === 'no-permission') headers.set('cookie', deniedCookie);
       else if (actor !== null && actor !== 'anonymous') headers.set('cookie', f.cookies[actor === 'owner' ? 0 : 1]);
-      headers.set('origin', process.env.WEB_URL); headers.set('connection', 'close');
+      headers.set('origin', options.browserOrigin ?? process.env.WEB_URL); headers.set('connection', 'close');
       return nativeFetch(url, { ...init, headers, redirect: 'error', signal: init.signal ?? AbortSignal.timeout(15000) });
     };
     const request = async ({ actor = 'owner', method = 'GET', path, workspaceId = f.workspaces[0].id, body }) => {
@@ -174,6 +181,12 @@ export async function startWorkbenchTargetRuntime(options) {
         available();
         const membership = await f.prisma.clientWorkspaceMembership.findUniqueOrThrow({ where: { workspaceId_memberId: { workspaceId: f.workspaces[0].id, memberId: f.accounts[0].id } } });
         await f.prisma.clientWorkspaceMembership.update({ where: { id: membership.id }, data: { roleId: role.id } });
+        try { return await action(); } finally { await f.prisma.clientWorkspaceMembership.update({ where: { id: membership.id }, data: { roleId: membership.roleId } }); }
+      },
+      async withOwnerNoRead(action) {
+        available(); assert.equal(task, 'AF-191');
+        const membership = await f.prisma.clientWorkspaceMembership.findUniqueOrThrow({ where: { workspaceId_memberId: { workspaceId: f.workspaces[0].id, memberId: f.accounts[0].id } } });
+        await f.prisma.clientWorkspaceMembership.update({ where: { id: membership.id }, data: { roleId: emptyRole.id } });
         try { return await action(); } finally { await f.prisma.clientWorkspaceMembership.update({ where: { id: membership.id }, data: { roleId: membership.roleId } }); }
       },
       async revokeOwnerSessions() {
