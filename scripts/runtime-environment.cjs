@@ -353,6 +353,18 @@ function resolveRuntimeEnvironment(environment = process.env) {
 }
 
 function readRepositoryEnvironment(environment = process.env) {
+  // The dedicated local AI launcher supplies its whole environment. Refuse an
+  // invalid opt-in before probing any repository .env; legacy callers retain
+  // their original file/explicit precedence below.
+  if (environment.AIJ_RUNTIME_ENV_SOURCE !== undefined) {
+    if (environment.AIJ_RUNTIME_ENV_SOURCE !== "explicit" || environment.RUNTIME_PROFILE !== "project" ||
+        environment.PROJECT_ID !== "aij-ai-local" || environment.APP_ENV !== "development" ||
+        environment.AIJ_PROJECT_ROOT !== repositoryRoot || realpathSync(repositoryRoot) !== repositoryRoot ||
+        environment.WEB_PORT !== "3955" || environment.API_PORT !== "3956") {
+      throw new Error("Explicit runtime environment requires the fixed independent local AI identity");
+    }
+    return environment;
+  }
   const root = environment.RUNTIME_PROFILE === "project" && environment.AIJ_PROJECT_ROOT
     ? realpathSync(environment.AIJ_PROJECT_ROOT)
     : repositoryRoot;

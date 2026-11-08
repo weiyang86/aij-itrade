@@ -108,14 +108,14 @@ function saveGenerated(request, mode, target) {
   writeFileSync(request.path, JSON.stringify(record, null, 2) + "\n", { flag: "wx", mode: 0o600 });
   request.password = password;
 }
-async function createProject(client, mode, baseDevelopment = false) {
-  const suffix = baseDevelopment || mode === "dev" ? "development" : "test";
-  const orgCode = baseDevelopment ? "aij-base-dev-" + suffix + "-org" : "aij-foundation-" + suffix + "-org";
-  const projectCode = baseDevelopment ? baseProfile.project + "-" + suffix : "aij-foundation-" + suffix;
+async function createProject(client, mode, baseDevelopment = false, aiLocalDevelopment = false) {
+  const suffix = baseDevelopment || aiLocalDevelopment || mode === "dev" ? "development" : "test";
+  const orgCode = aiLocalDevelopment ? "aij-ai-local-development-org" : baseDevelopment ? "aij-base-dev-" + suffix + "-org" : "aij-foundation-" + suffix + "-org";
+  const projectCode = aiLocalDevelopment ? "aij-ai-local-development" : baseDevelopment ? baseProfile.project + "-" + suffix : "aij-foundation-" + suffix;
   const inserted = await client.query("INSERT INTO public.organization_profile (id,code,name,updated_at) VALUES ($1,$2,$3,CURRENT_TIMESTAMP) ON CONFLICT (code) DO NOTHING RETURNING id", [randomUUID(), orgCode, baseDevelopment ? "AIJ Base 开发组织" : "AIJ 合成组织"]);
   const organizationId = inserted.rows[0]?.id || (await client.query("SELECT id FROM public.organization_profile WHERE code=$1", [orgCode])).rows[0].id;
   const project = await client.query("INSERT INTO public.project_profile (id,organization_id,code,name,environment,updated_at) VALUES ($1,$2,$3,$4,$5,CURRENT_TIMESTAMP) ON CONFLICT (code) DO NOTHING RETURNING id", [randomUUID(), organizationId, projectCode, baseDevelopment ? "AIJ Base 开发项目" : "AIJ 合成项目", suffix]);
-  if (baseDevelopment) {
+  if (baseDevelopment || aiLocalDevelopment) {
     const current = (await client.query("SELECT organization_id,environment FROM public.project_profile WHERE code=$1", [projectCode])).rows[0];
     if (current.organization_id !== organizationId || current.environment !== suffix) reject("PROJECT_NAMESPACE_OCCUPIED", "Base project namespace occupied; no overwrite");
   }
@@ -163,11 +163,11 @@ export async function seedDatabase({ mode, acceptanceId, generateCredentials = f
 }
 
 // Shared initializer owner: project tools only supply an authenticated, validated target.
-async function seedTransaction(client, checkedTarget, identity, { mode, target, request, adminUsers, rbacManagement, menuManagement, dictionaries, configuration, secrets, auditLogs, fileManagement, runtimeManagement, pluginManagement, integrationManagement, clientManagement, clientSessionManagement, paymentManagement, aiCenter, baseDevelopment = false }) {
+async function seedTransaction(client, checkedTarget, identity, { mode, target, request, adminUsers, rbacManagement, menuManagement, dictionaries, configuration, secrets, auditLogs, fileManagement, runtimeManagement, pluginManagement, integrationManagement, clientManagement, clientSessionManagement, paymentManagement, aiCenter, baseDevelopment = false, aiLocalDevelopment = false }) {
     await client.query("BEGIN");
     try {
       await client.query("SELECT pg_advisory_xact_lock(hashtext('aij-foundation-seed'),hashtext(current_database()))");
-      const project = await createProject(client, mode, baseDevelopment);
+      const project = await createProject(client, mode, baseDevelopment, aiLocalDevelopment);
       const capability = adminUsers ? await registerDefinition(client, { code: adminPolicy.ADMIN_USERS_PERMISSION, name: "AIJ 管理员基础管理", action: "manage-admin-users", path: "/api/admin/users" }) : undefined;
       const rbac = []; if (rbacManagement) for (const definition of rbacPolicy.RBAC_DEFINITIONS) rbac.push(await registerDefinition(client, definition));
       const menu = menuManagement ? await registerDefinition(client, menuPolicy.MENU_DEFINITION) : undefined;
@@ -184,7 +184,7 @@ async function seedTransaction(client, checkedTarget, identity, { mode, target, 
       const clientSessions = clientSessionManagement ? await registerDefinition(client, clientDirectoryPolicy.CLIENT_SESSION_REVOKE_DEFINITION) : undefined;
       const paymentAdmin = paymentManagement ? await Promise.all(paymentAdminPolicy.PAYMENT_ADMIN_DEFINITIONS.map(definition => registerDefinition(client, definition))) : undefined;
       const config = configuration ? await registerDefinition(client, configurationPolicy.CONFIGURATION_DEFINITION) : undefined;
-      const baseMenus = baseDevelopment ? await registerBaseMenus(client) : [];
+      const baseMenus = baseDevelopment || aiLocalDevelopment ? await registerBaseMenus(client) : [];
       const aiMenus = [];
       if (aiCenter) for (const [path, title, permission, order] of [
         ["/auth/ai/center", "AI 中心", configurationPolicy.CONFIGURATION_PERMISSION, 60],
@@ -225,4 +225,59 @@ export async function seedBaseDevelopment() {
   return withBaseDatabase(values, (client, checkedTarget, identity) => seedTransaction(client, checkedTarget, identity, {
     mode: "base-development", target, request, baseDevelopment: true, adminUsers: true, rbacManagement: true, dictionaries: true, auditLogs: true
   }));
+}
+
+// AF220: reuse the seed owner only after the exact persistent AI target and
+// Docker ownership have been checked. Host/test/Base entry points stay separate.
+export async function seedAiLocalDevelopment() {
+  const config = await import("../ai-local-development/config.mjs");
+  const docker = await import("../ai-local-development/docker.mjs");
+  const database = await import("../ai-local-development/database.mjs");
+  const { owner, values, runtime } = config.readLocalState();
+  if (!docker.inspectResources(docker.localDocker(owner), owner)?.State.Running) reject("PROJECT_DATABASE", "Owned AI local database must be running");
+  const target = runtime.databaseTarget;
+  const request = credentials("ai-local-development", target, values, true, { path: config.paths.credentials, owner });
+  await database.migrateAiLocal(values, "status");
+  const seeded = await database.withAiLocalDatabase(values, (client, checkedTarget, identity) => seedTransaction(client, checkedTarget, identity, {
+    mode: "ai-local-development", target, request, aiLocalDevelopment: true,
+    adminUsers: true, rbacManagement: true, menuManagement: true, dictionaries: true, auditLogs: true,
+    configuration: true, secrets: true, fileManagement: true, runtimeManagement: true, pluginManagement: true,
+    integrationManagement: true, clientManagement: true, clientSessionManagement: true, aiCenter: true
+  }));
+  const credentialFile = join(config.profile.directory, "initial-clients.json");
+  config.assertPath(credentialFile, { restricted: true });
+  const members = await database.withAiLocalDatabase(values, async client => {
+    await client.query("BEGIN");
+    try {
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('aij-foundation-seed'),hashtext(current_database()))");
+      let saved;
+      if (existsSync(credentialFile)) {
+        try { saved = JSON.parse(readFileSync(credentialFile, "utf8")); }
+        catch { reject("CLIENT_CREDENTIAL_FILE", "Initial client credentials unreadable; no overwrite"); }
+      } else {
+        const names = Array.from({ length: 5 }, (_, i) => "aij-local-" + (i + 1));
+        const emails = names.map(name => name + "@example.test");
+        const occupied = await client.query("SELECT count(*)::int AS n FROM public.member_user WHERE username=ANY($1) OR email=ANY($2)", [names, emails]);
+        if (occupied.rows[0].n !== 0) reject("CLIENT_NAMESPACE_OCCUPIED", "Local client namespace already exists without its owner; no adoption");
+        saved = { version: 1, repository: repositoryRoot, instanceId: owner.instanceId, database: target.database,
+          scope: "initial-only; manually changed credentials and grants are preserved",
+          accounts: names.map((username, i) => ({ id: randomUUID(), username, email: emails[i], nickname: "AIJ Local " + (i + 1), password: "C9-" + randomBytes(32).toString("hex") })) };
+        config.writePrivate(credentialFile, saved, { exclusive: true });
+      }
+      if (saved?.version !== 1 || saved.repository !== repositoryRoot || saved.instanceId !== owner.instanceId || saved.database !== target.database ||
+          !Array.isArray(saved.accounts) || saved.accounts.length !== 5) reject("CLIENT_CREDENTIAL_OWNER", "Local client credential owner differs; no overwrite");
+      const result = [];
+      for (const [i, account] of saved.accounts.entries()) {
+        if (!/^[a-f0-9-]{36}$/.test(account.id || "") || account.username !== "aij-local-" + (i + 1) || account.email !== account.username + "@example.test" ||
+            typeof account.nickname !== "string") reject("CLIENT_CREDENTIAL_OWNER", "Local client identity differs; no adoption");
+        validateInitialPassword(account.password);
+        const rows = (await client.query("SELECT id,username,email FROM public.member_user WHERE id=$1 OR username=$2 OR email=$3", [account.id, account.username, account.email])).rows;
+        if (rows.length && (rows.length !== 1 || rows[0].id !== account.id || rows[0].username !== account.username || rows[0].email !== account.email)) reject("CLIENT_NAMESPACE_OCCUPIED", "Local client namespace differs; no overwrite");
+        if (!rows.length) await client.query("INSERT INTO public.member_user (id,username,email,nickname,password_hash,updated_at) VALUES ($1,$2,$3,$4,$5,CURRENT_TIMESTAMP)", [account.id, account.username, account.email, account.nickname, await bcrypt.hash(account.password, adminPolicy.ADMIN_PASSWORD_COST)]);
+        result.push({ id: account.id, username: account.username, email: account.email, created: !rows.length });
+      }
+      await client.query("COMMIT"); return result;
+    } catch (error) { await client.query("ROLLBACK"); throw error; }
+  });
+  return { ...seeded, members, clientCredentialFile: credentialFile };
 }

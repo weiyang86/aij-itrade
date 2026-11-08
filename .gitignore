@@ -46,6 +46,8 @@ next-env.d.ts
 **/dist/
 apps/api/.base-dev-dist/
 apps/web/.next-base-dev/
+apps/api/.ai-local-dist/
+apps/web/.next-ai-local/
 **/build/
 **/.next/
 apps/web/.next-af035/
