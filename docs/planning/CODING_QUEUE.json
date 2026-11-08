@@ -14694,7 +14694,7 @@
     {
       "formalTaskId": "AF-232",
       "title": "实现文档章节生成预览与任务控制器",
-      "status": "READY_AFTER_GOVERNANCE",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_11944e614359",
@@ -14713,7 +14713,15 @@
       "workerHoursLimit": 1.5,
       "spec": "docs/planning/auto-ai-program-20261105/AF-232.md",
       "executionRecord": "docs/execution/AF-232.md",
-      "rootStatus": "NOT_RUN"
+      "rootStatus": "CODE_VERIFIED",
+      "report": ".artifacts/verification/AF-232/run-OsxeoX/report.json",
+      "effectiveEngineeringHoursEstimated": 2.06,
+      "checksPassed": 169,
+      "checksSkipped": 0,
+      "candidateStopped": true,
+      "candidateCommit": "3b6e448561c3e9514fb7273d0586714452791a91",
+      "bootstrapCommit": "e3bcd421c82006a6ba521f9d78a4d48cddad3c35",
+      "localCommit": "Exact-title isolated local card commit; actual SHA in I Task and W25 commit receipt"
     },
     {
       "formalTaskId": "AF-233",

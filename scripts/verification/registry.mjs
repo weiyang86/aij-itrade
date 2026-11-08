@@ -7011,3 +7011,23 @@ taskRegistry['AF-231'] = {
   { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-231.md'], verification: ['Exact AF231 delta and necessary sole-owner adapter only, inherited/user files preserved, no push'], effects: artifactOnly }
  ]
 };
+
+const af232ControllerTests = ['scripts/verification/client-document-generation-state.test.mjs', 'scripts/verification/client-personal-agent-request-journal.test.mjs', 'scripts/verification/client-personal-agent-request-integration.test.mjs'];
+taskRegistry['AF-232'] = {
+ title: '实现文档章节生成预览与任务控制器',
+ prerequisites: [
+  { id: 'stopped-c232-actual-i231-and-frozen-scope-ports', command: [process.execPath, 'scripts/verification/document-generation-controller-prerequisite.mjs'], files: ['scripts/verification/document-generation-controller-prerequisite.mjs', 'docs/planning/auto-ai-program-20261105/W25/AF-232-ROOT_SOURCES.json'], verification: ['Explicit STOP exact five-path C232/1112 frozen blobs, actual verified I231 shared original owner, precise original SDK/guarded access ports and AF232-only test admission, unchanged API/schema/SDK/deps/inherited materials'], effects: artifactOnly },
+  { ...taskRegistry['AF-173'].prerequisites.find(step => step.id === 'test-database-target') }
+ ],
+ steps: [
+  { ...taskRegistry['AF-211'].steps.find(step => step.id === 'sdk-build') },
+  { id: 'controller-and-actual-shared-journal-regression', kind: 'node-test', timeoutMs: 180000, command: [process.execPath, '--test', '--test-reporter=' + reporterPath, ...af232ControllerTests], testFiles: af232ControllerTests, files: ['apps/web/app/components/client-document-generation-state.mjs', 'apps/web/app/components/client-personal-agent-request-journal.mjs'], verification: ['Actual76 WebCrypto/controller strict source/whole quote/once submit/current-or-old denial/ignored abort/unknown and source limits, original shared journal/CAS and mixed legacy implementation; unit collaborators are not PG proof'], effects: artifactOnly },
+  { ...taskRegistry['AF-211'].steps.find(step => step.id === 'api-build') },
+  { ...taskRegistry['AF-203'].steps.find(step => step.id === 'exact-runtime-target-guards'), verification: ['Exact AF232-only registered fixture admission; original wrong repo/environment/lease/namespace/unknown task/external target protections unchanged'] },
+  { id: 'real-guarded-controller-original-api-pg-runtime-and-faults', kind: 'node-test', timeoutMs: 660000, command: [process.execPath, '--test', '--test-reporter=' + reporterPath, 'scripts/verification/client-document-generation-acceptance.test.mjs'], testFiles: ['scripts/verification/client-document-generation-acceptance.test.mjs'], files: ['scripts/verification/client-document-generation-live.test.mjs', 'apps/web/app/components/client-document-generation-access.ts', 'scripts/verification/personal-workflow-runtime-fixture.mjs'], verification: ['Fresh protected AF232 original API/Auth/PG/JobService/Run/origin/reserve/Trace and counted local HTTP provider, actual SDK+guarded scope+controller+sole journal: zero-write preview, two-controller one admission, committed202 incomplete response original-key recovery, current read, read-only three grants/default-off preview, source/grant refusal parent clear and no generation document version. Native production page is AF233'], effects: { ...g9Effects, uniqueWriter: true } },
+  { id: 'web-semantic-types', kind: 'check', timeoutMs: 180000, command: ['pnpm', '--filter', '@aij/web', 'exec', 'tsc', '--noEmit', '--incremental', 'false'], files: ['apps/web/app/components/client-document-generation-state.d.mts', 'apps/web/app/components/client-document-generation-access.ts'], verification: ['Actual Web semantic graph/controller journal SDK ports and read-only model path, original strict options'], effects: artifactOnly },
+  { ...taskRegistry['AF-211'].steps.find(step => step.id === 'repository-lint') },
+  { ...taskRegistry['AF-211'].steps.find(step => step.id === 'program-governance') },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-232.md'], verification: ['Only AF232 candidate/guarded ports/test admission/records, exact inherited protection/no push'], effects: artifactOnly }
+ ]
+};

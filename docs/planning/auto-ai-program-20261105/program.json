@@ -7977,7 +7977,7 @@
             "docs/planning/auto-ai-program-20261105/W25/AF-232-ROOT_WIRING.md"
           ],
           "spec": "docs/planning/auto-ai-program-20261105/AF-232.md",
-          "status": "READY_AFTER_GOVERNANCE",
+          "status": "CODE_VERIFIED",
           "requirements": [
             "REQ-022",
             "REQ-037",
@@ -8003,7 +8003,17 @@
             "task_11944e614359",
             "task_cbc2517e9fbb"
           ],
-          "integrationTaskId": "task_4863caf772d5"
+          "integrationTaskId": "task_4863caf772d5",
+          "rootStatus": "CODE_VERIFIED",
+          "report": ".artifacts/verification/AF-232/run-OsxeoX/report.json",
+          "effectiveEngineeringHoursEstimated": 2.06,
+          "checksPassed": 169,
+          "checksSkipped": 0,
+          "ownerAcceptance": "PENDING",
+          "candidateStopped": true,
+          "candidateCommit": "3b6e448561c3e9514fb7273d0586714452791a91",
+          "bootstrapCommit": "e3bcd421c82006a6ba521f9d78a4d48cddad3c35",
+          "localCommit": "Exact-title isolated local card commit; actual SHA in I Task and W25 commit receipt"
         },
         {
           "id": "AF-233",
