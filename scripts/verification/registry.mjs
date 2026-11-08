@@ -6784,3 +6784,15 @@ taskRegistry['AF-217'] = {
   { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-217.md'], verification: ['Only current card; original191/208/user preserved, no push or automatic next wave'], effects: artifactOnly }
  ]
 };
+
+
+// W22: owner-authorized finite batch. This entry proves governance only.
+taskRegistry['AF-219'] = {
+ title: '登记本地集成与文档恢复验收批次',
+ prerequisites: [{ id: 'w22-source-real-dag-bounded-resumption-and-preservation', command: [process.execPath, 'scripts/verification/w22-governance-prerequisite.mjs'], files: ['scripts/verification/w22-governance-prerequisite.mjs', 'docs/planning/auto-ai-program-20261105/W22/GOVERNANCE_INPUTS.json'], verification: ['1026 immutable source blobs, six actual tasks and completed upstream I dependencies, two disjoint new-file Writers, preserved inherited work and AF191 prior1.5h plus approved2.5h; no product or owner acceptance'], effects: artifactOnly }],
+ steps: [
+  { id: 'w22-governance-checker-lint', kind: 'check', command: ['pnpm', 'exec', 'eslint', 'scripts/verification/w22-governance-prerequisite.mjs', '--max-warnings=0'], files: ['scripts/verification/w22-governance-prerequisite.mjs'], verification: ['Original lint rules for governance checker'], timeoutMs: 60000, effects: artifactOnly },
+  { ...taskRegistry['AF-211'].steps.find(s => s.id === 'program-governance') },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-219.md'], verification: ['Only precise W22 governance slice; no inherited AF191/208 differences staged'], effects: artifactOnly }
+ ]
+};

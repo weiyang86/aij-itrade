@@ -7047,6 +7047,165 @@
       "exit": "OWNER_CHECK_PENDING",
       "effectiveEngineeringHoursEstimated": 7.25,
       "budgetStatus": "7.25 manual effectiveh including root/repairs <=8.75; oldAF203carry not erased or counted twice"
+    },
+    {
+      "id": "W22",
+      "budgetHours": 11,
+      "estimatedHours": 11,
+      "governanceHours": 1,
+      "governanceCard": "AF-219",
+      "governanceTaskId": "task_180f373a05bc",
+      "governanceStatus": "CODE_VERIFIED",
+      "status": "GOVERNANCE_CODE_VERIFIED_READY_FOR_DISPATCH",
+      "ownerInstruction": "按照以上规划开始进行开发",
+      "sourceHead": "dc13430835ae89b58ae18577be12643224c9c55e",
+      "originDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "contract": {
+        "path": "docs/planning/auto-ai-program-20261105/W22/CONTRACT.md",
+        "sha256": "1d023b18d6918dd9f060a6d1d8ce527a9efc9a99d70b808e0222ca84fa012aff"
+      },
+      "workerLimits": {
+        "maxActiveWorkersIncludingRoot": 4,
+        "dbWriters": 1,
+        "heavyBuilds": 1,
+        "linuxExecutors": 1,
+        "nativeGui": 1,
+        "candidateBacklogBeforeNewDispatch": 2
+      },
+      "cards": [
+        {
+          "id": "AF-220",
+          "title": "提供独立AI本地集成运行配置",
+          "hours": 4,
+          "workerHoursLimit": 1.5,
+          "requirements": [
+            "REQ-001",
+            "REQ-002",
+            "REQ-003",
+            "REQ-005",
+            "REQ-006",
+            "REQ-040"
+          ],
+          "codeDeps": [
+            "task_180f373a05bc"
+          ],
+          "allowPaths": [
+            "scripts/ai-local-development/config.mjs",
+            "scripts/ai-local-development/cli.mjs",
+            "scripts/ai-local-development/processes.mjs",
+            "scripts/ai-local-development/service.mjs",
+            "scripts/ai-local-development/build.mjs",
+            "scripts/ai-local-development/database.mjs",
+            "scripts/ai-local-development/docker.mjs",
+            "scripts/verification/ai-local-development.test.mjs",
+            "docs/planning/auto-ai-program-20261105/W22/AF-220-ROOT_WIRING.md",
+            "docs/execution/AF-220-candidate.md"
+          ],
+          "status": "PLANNED",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-220.md",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W22/SOURCE_BOOTSTRAP.json",
+            "sha256": "1396522f0782f4e9fa5478786ea67d78cde328ec745de2725a85decff978eea3",
+            "sourceCommit": "dc13430835ae89b58ae18577be12643224c9c55e"
+          },
+          "candidateTaskId": "task_ca3af94d7c60",
+          "integrationTaskId": "task_82ce15ffbe95",
+          "integrationDeps": [
+            "task_180f373a05bc",
+            "task_ca3af94d7c60"
+          ],
+          "plannedWorktreeName": "AIJ-W22-AF220",
+          "model": "inherited-default",
+          "effort": "inherited-default",
+          "writer": "pending dedicated Orca new-child Writer"
+        },
+        {
+          "id": "AF-221",
+          "title": "提供个人文档历史恢复为新版本",
+          "hours": 3.5,
+          "workerHoursLimit": 1.5,
+          "requirements": [
+            "REQ-022",
+            "REQ-037",
+            "REQ-040"
+          ],
+          "codeDeps": [
+            "task_180f373a05bc",
+            "task_f03f6130ad1e"
+          ],
+          "allowPaths": [
+            "apps/web/app/components/client-document-restore-panel.tsx",
+            "apps/web/app/components/client-document-restore-state.mjs",
+            "apps/web/app/components/client-document-restore-state.d.mts",
+            "scripts/verification/client-document-restore-state.test.mjs",
+            "docs/planning/auto-ai-program-20261105/W22/AF-221-ROOT_WIRING.md",
+            "docs/execution/AF-221-candidate.md"
+          ],
+          "status": "PLANNED",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-221.md",
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W22/SOURCE_BOOTSTRAP.json",
+            "sha256": "1396522f0782f4e9fa5478786ea67d78cde328ec745de2725a85decff978eea3",
+            "sourceCommit": "dc13430835ae89b58ae18577be12643224c9c55e"
+          },
+          "candidateTaskId": "task_3ec5292e3b7a",
+          "integrationTaskId": "task_a89f862fbff4",
+          "integrationDeps": [
+            "task_180f373a05bc",
+            "task_f03f6130ad1e",
+            "task_3ec5292e3b7a"
+          ],
+          "plannedWorktreeName": "AIJ-W22-AF221",
+          "model": "inherited-default",
+          "effort": "inherited-default",
+          "writer": "pending dedicated Orca new-child Writer"
+        }
+      ],
+      "resumedCards": [
+        {
+          "formalTaskId": "AF-191",
+          "title": "完成当前工作台与独立SDK前端的任务目标验收",
+          "integrationTaskId": "task_1f770e22492a",
+          "rootContinuationTaskId": "task_5605ca4f8761",
+          "codeDeps": [
+            "task_180f373a05bc",
+            "task_383cde85f7a3",
+            "task_2d6e6640b4d0"
+          ],
+          "priorEffectiveHoursConservativeCarry": 1.5,
+          "currentTotalHoursCap": 4,
+          "additionalHoursLimit": 2.5,
+          "previousCapHistorical": 3,
+          "writer": "root sole Writer after original explicit STOP msg_183889068f99",
+          "status": "RESUMED_NOT_VERIFIED",
+          "policy": "Owner approved bounded continuation; keep prior spent hours, candidate bytes and failed reports; no budget reset or gate weakening."
+        }
+      ],
+      "scopeCardCount": 4,
+      "ownerAcceptance": "PENDING",
+      "automaticContinuation": false,
+      "externalPolicy": {
+        "model": "DEFERRED_SCOPE_AND_EXPIRY_NOT_PROVIDED",
+        "storage": "DEFERRED_SCOPE_AND_EXPIRY_NOT_PROVIDED",
+        "notification": "EXPLICITLY_DEFERRED",
+        "payment": "EXPLICITLY_DEFERRED",
+        "deploy": "DEFERRED_LOCAL_FIRST",
+        "push": "NO_EXACT_REVIEWED_SHA_SCOPE"
+      },
+      "localProfile": {
+        "projectId": "aij-ai-local",
+        "webPort": 3955,
+        "apiPort": 3956,
+        "dbPort": 55435,
+        "database": "aij_ai_local_development",
+        "storage": ".local-data/ai-local-development/aij-ai-local/development/storage"
+      },
+      "governanceReport": ".artifacts/verification/AF-219/run-f53dK3/report.json",
+      "governanceEffectiveHoursEstimated": 0.75
     }
   ],
   "ownerExecutionDirectives": [
@@ -7059,21 +7218,32 @@
       "runtimeEnablement": "FAIL_CLOSED_UNTIL_EXPLICIT_CONFIGURATION_AND_OWNER_ENABLEMENT",
       "modelRouting": "Sol core/main; Terra scoped UI; Luna low-risk docs; Astra on-demand",
       "preserveFrozenBaseline": true
+    },
+    {
+      "id": "OWNER_W22_APPROVED_20261108",
+      "sourceQuote": "按照以上规划开始进行开发",
+      "wave": "W22",
+      "maxNewEffectiveHours": 11,
+      "af191PriorHours": 1.5,
+      "af191TotalCap": 4,
+      "af191AdditionalCap": 2.5,
+      "automaticContinuation": false,
+      "push": false,
+      "deploy": false,
+      "externalLiveActions": "remain deferred as individually specified in owner handoff"
     }
   ],
   "currentExecutionFocus": {
-    "wave": "W21",
-    "governanceCard": "AF-216",
-    "sourceHead": "f0e12d76b0c2c5dccf4d1c56369019e979e52902",
-    "status": "OWNER_CHECK_PENDING",
+    "wave": "W22",
+    "governanceCard": "AF-219",
+    "sourceHead": "dc13430835ae89b58ae18577be12643224c9c55e",
+    "status": "GOVERNANCE_CODE_VERIFIED_READY_FOR_DISPATCH",
     "nativePending": [
       "AF-191"
     ],
-    "credentialPolicy": "BLANK_DEFERRED_NOT_PASSED",
     "automaticContinuation": false,
-    "ownerInstruction": "2026-11-08 owner explicitly asks fastest next implementation batch",
-    "scope": "Workflow publication/manual runtime UI + Agent history restore new version + bounded AF203 resumed acceptance",
-    "progressIndex": "33.75 equal-weight functionality coverage, not effort or target acceptance"
+    "scope": "Independent local AI integration, personal document history restore, boundedAF191 native14 resumption",
+    "ownerAcceptance": "PENDING"
   },
   "requirementCoverageCorrections": [
     {

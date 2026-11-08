@@ -1,3 +1,5 @@
+> W22已获负责人明确批准：AF219治理1h、AF220独立AI本地集成4h、AF221个人文档历史恢复3.5h、AF191续验新增2.5h（旧1.5h保留、累计上限4h），新增总11h。AF219正式run-f53dK3 PASS1+3、治理CODE_VERIFIED，未宣称产品通过；两注册Orca子Worktree候选，root串行DB/build/Linux/native，正式治理通过后派工。不push/部署/真实模型通知支付，不自动续批；原型与继承WIP保留。
+
 > W21批次出口 CODE_VERIFIED / OWNER_CHECK_PENDING：AF216治理、续验AF203真实Word/PDF保存、AF218历史恢复与父页面权限清理、AF217个人单Agent工作流发布/手动执行全部正式通过。AF217最终.artifacts/verification/AF-217/run-mSeOTq/report.json PASS2+12，152单元/原库与线性编辑回归、62保护、9真实场景10TAP/8原生及原七方法13TAP；修复原草稿页对当前64hex sessionGeneration的严格契约适配。AF203 bfbfa65、AF218最新4dc8def、AF21647b7581已本地提交/I完成；AF217按本记录所在原名提交后完成最后I217。总人工有效时间保守估计7.25h含root/修复<=8.75h，停止自动续批。AF191原生14、复杂编排、全40目标/厂商/负责人接收仍待验；远端dev仍94b0236，未push/部署，验收服务均已关闭。详见W21/OWNER_REVIEW.md。
 
 > AF218父页面清理补验 CODE_VERIFIED / OWNER_CHECK_PENDING：初次0e7f3b1子面板证据保留；现在恢复面板收到当前401/403或身份围栏拒绝后同步清原Agent父页详情。最终.artifacts/verification/AF-218/run-XYusqO/report.json完整2+12通过、89单元与8原生场景，原生断言包含父详情/正文/比较内容全部消失。本卡人工保守总估计2.5h含修复与再验<=3h，AF217既有未验候选保留且不混入此提交；I218在原名补验提交后重新完成。全40/AF191原生14/厂商/负责人仍待验，无push。

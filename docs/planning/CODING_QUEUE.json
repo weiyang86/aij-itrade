@@ -14077,6 +14077,83 @@
         }
       ],
       "parentPrivacyFollowup": "Whole original parent detail cleared synchronously on current401403; full reverify passed"
+    },
+    {
+      "formalTaskId": "AF-219",
+      "title": "登记本地集成与文档恢复验收批次",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "integrationTaskId": "task_180f373a05bc",
+      "hoursLimit": 1,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-219.md",
+      "writer": "root sole governance Writer",
+      "wave": "W22",
+      "report": ".artifacts/verification/AF-219/run-f53dK3/report.json",
+      "effectiveEngineeringHoursEstimated": 0.75
+    },
+    {
+      "formalTaskId": "AF-220",
+      "title": "提供独立AI本地集成运行配置",
+      "status": "PLANNED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "wave": "W22",
+      "candidateTaskId": "task_ca3af94d7c60",
+      "integrationTaskId": "task_82ce15ffbe95",
+      "hours": 4,
+      "workerHoursLimit": 1.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-220.md",
+      "codeDeps": [
+        "task_180f373a05bc"
+      ],
+      "allowPaths": [
+        "scripts/ai-local-development/config.mjs",
+        "scripts/ai-local-development/cli.mjs",
+        "scripts/ai-local-development/processes.mjs",
+        "scripts/ai-local-development/service.mjs",
+        "scripts/ai-local-development/build.mjs",
+        "scripts/ai-local-development/database.mjs",
+        "scripts/ai-local-development/docker.mjs",
+        "scripts/verification/ai-local-development.test.mjs",
+        "docs/planning/auto-ai-program-20261105/W22/AF-220-ROOT_WIRING.md",
+        "docs/execution/AF-220-candidate.md"
+      ],
+      "bootstrapManifest": {
+        "path": "docs/planning/auto-ai-program-20261105/W22/SOURCE_BOOTSTRAP.json",
+        "sha256": "1396522f0782f4e9fa5478786ea67d78cde328ec745de2725a85decff978eea3",
+        "sourceCommit": "dc13430835ae89b58ae18577be12643224c9c55e"
+      }
+    },
+    {
+      "formalTaskId": "AF-221",
+      "title": "提供个人文档历史恢复为新版本",
+      "status": "PLANNED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "wave": "W22",
+      "candidateTaskId": "task_3ec5292e3b7a",
+      "integrationTaskId": "task_a89f862fbff4",
+      "hours": 3.5,
+      "workerHoursLimit": 1.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-221.md",
+      "codeDeps": [
+        "task_180f373a05bc",
+        "task_f03f6130ad1e"
+      ],
+      "allowPaths": [
+        "apps/web/app/components/client-document-restore-panel.tsx",
+        "apps/web/app/components/client-document-restore-state.mjs",
+        "apps/web/app/components/client-document-restore-state.d.mts",
+        "scripts/verification/client-document-restore-state.test.mjs",
+        "docs/planning/auto-ai-program-20261105/W22/AF-221-ROOT_WIRING.md",
+        "docs/execution/AF-221-candidate.md"
+      ],
+      "bootstrapManifest": {
+        "path": "docs/planning/auto-ai-program-20261105/W22/SOURCE_BOOTSTRAP.json",
+        "sha256": "1396522f0782f4e9fa5478786ea67d78cde328ec745de2725a85decff978eea3",
+        "sourceCommit": "dc13430835ae89b58ae18577be12643224c9c55e"
+      }
     }
   ],
   "nextCardCandidate": null,
@@ -15517,13 +15594,27 @@
     "programId": "AIJ-AUTO-20261105",
     "runId": "run_72ed314cead8",
     "manifest": "docs/planning/auto-ai-program-20261105/program.json",
-    "status": "W21_OWNER_CHECK_PENDING",
+    "status": "W22_GOVERNANCE_CODE_VERIFIED_READY_FOR_DISPATCH",
     "automaticNextWave": false,
     "ownerAcceptance": "PENDING",
     "historicalAcceptanceUnchanged": true,
     "runtimeReceipt": ".artifacts/auto-ai-program-20261105/runtime.json",
     "blockingCard": null,
-    "review": "docs/planning/auto-ai-program-20261105/W21/OWNER_REVIEW.md",
-    "currentWave": "W21"
+    "review": "docs/planning/auto-ai-program-20261105/W22/OWNER_REVIEW.md",
+    "currentWave": "W22"
+  },
+  "w22OwnerAuthorizedScope": {
+    "governanceTaskId": "task_180f373a05bc",
+    "budgetHours": 11,
+    "cards": [
+      "AF-219",
+      "AF-220",
+      "AF-221",
+      "AF-191"
+    ],
+    "af191PriorHours": 1.5,
+    "af191TotalHoursCap": 4,
+    "af191AdditionalHoursCap": 2.5,
+    "automaticContinuation": false
   }
 }
