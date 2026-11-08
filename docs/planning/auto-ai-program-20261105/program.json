@@ -1283,6 +1283,11 @@
           "card": "AF-202",
           "scope": "Private Word/PDF generation through original isolated executor and FileAsset, immutable revision relation, current member/grant/plugin and original auth-owner session/tokenVersion transaction fence, real2API OSprocess concurrency/auditrollback/HTTPabort/lostresponse explicitGET recovery, installed ESM/CJS/strict NodeNext SDK bounded binary/hash. HTTP CORS headers only; webpage/OSsave/native14/fulltarget/vendor/owner remain pending.",
           "report": ".artifacts/verification/AF-202/run-fZysq0/report.json"
+        },
+        {
+          "card": "AF-221",
+          "scope": "Personal saved-document history restored through original PATCH/CAS as a new immutable version; actual PG/current scope/lost reply and fresh ACK, original Word/PDF metadata+bytes unchanged, original desktop390 and true native blur/hidden/unmount with comparison+confirmation private clearing. This bounded slice does not close the whole commercial requirement.",
+          "report": ".artifacts/verification/AF-221/run-4tYwSQ/report.json"
         }
       ]
     },
@@ -1591,6 +1596,11 @@
           "card": "AF-190",
           "scope": "Personal plain-text document owner with explicit manual create/save, immutable bounded history, two-API CAS/quota, softdelete and dedicated permissions; actual fresh PG/installed packedSDK/production desktop390/unknown readack/role and oldscope fences. No AI regeneration, Word/PDF, chart editor, history restore, retention or backup; complete targets remain pending.",
           "report": ".artifacts/verification/AF-190/run-Gc3xNb/report.json"
+        },
+        {
+          "card": "AF-221",
+          "scope": "Personal saved-document history restored through original PATCH/CAS as a new immutable version; actual PG/current scope/lost reply and fresh ACK, original Word/PDF metadata+bytes unchanged, original desktop390 and true native blur/hidden/unmount with comparison+confirmation private clearing. This bounded slice does not close the whole commercial requirement.",
+          "report": ".artifacts/verification/AF-221/run-4tYwSQ/report.json"
         }
       ],
       "coverageAudits": [
@@ -1828,6 +1838,11 @@
           "scope": "Private single Python Skill seven HTTP/public installed SDK methods over original Guard/Skill/Job/Linux/File owners; real PG/HTTP/Linux/private JSON/provenance/hash, current auth/role/owner/source refusal, onePOST explicit recovery and installed ESM/CJS/NodeNext. Default off; no script UI/Agent binding/multipackage/native/vendor/full target acceptance.",
           "report": ".artifacts/verification/AF-211/run-zWnbhV/report.json",
           "ownerAcceptance": "PENDING"
+        },
+        {
+          "card": "AF-221",
+          "scope": "Personal saved-document history restored through original PATCH/CAS as a new immutable version; actual PG/current scope/lost reply and fresh ACK, original Word/PDF metadata+bytes unchanged, original desktop390 and true native blur/hidden/unmount with comparison+confirmation private clearing. This bounded slice does not close the whole commercial requirement.",
+          "report": ".artifacts/verification/AF-221/run-4tYwSQ/report.json"
         }
       ],
       "coverageAudits": [
@@ -7175,7 +7190,7 @@
             "docs/planning/auto-ai-program-20261105/W22/AF-221-ROOT_WIRING.md",
             "docs/execution/AF-221-candidate.md"
           ],
-          "status": "PLANNED",
+          "status": "CODE_VERIFIED",
           "spec": "docs/planning/auto-ai-program-20261105/AF-221.md",
           "scopeBaseVerifiedEqual": true,
           "bootstrap": [],
@@ -7194,7 +7209,41 @@
           "plannedWorktreeName": "AIJ-W22-AF221",
           "model": "inherited-default",
           "effort": "inherited-default",
-          "writer": "pending dedicated Orca new-child Writer"
+          "writer": "root after both exact STOP handoffs; formal gates PASS",
+          "dispatchId": "ctx_61c2109865d9",
+          "workerTerminal": "term_a8671749-cadd-4107-b310-83e31c83bd7f",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W22-AF221",
+          "workerRequestedBaseSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "launchState": "ready",
+          "workerReportedInitialHead": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerReportedInitialClean": true,
+          "workerBranch": "weiyang86/AIJ-W22-AF221",
+          "identityReceipt": "msg_098b50036f91",
+          "worktreeInstanceId": "7193ef36-3e6c-42ba-85ae-ae54abacfdd3",
+          "candidateCommit": "f258f17342199bef4429f02d073178b0b5f665ee",
+          "bootstrapCommit": "1b69fcad90a577e25c92526acce442b599101bac",
+          "candidateStopped": true,
+          "candidateReceipt": "msg_1736aa85d1a8",
+          "workerEngineeringHours": 0.55,
+          "workerUnitsPassed": 28,
+          "rootStatus": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+          "report": ".artifacts/verification/AF-221/run-4tYwSQ/report.json",
+          "verificationKind": "REAL_PG_INSTALLED_SDK_OLD_WORD_PDF_BYTES_DESKTOP390_AND_TRUE_CHROME_PRIVACY",
+          "rootEngineeringHoursEstimated": 1.65,
+          "effectiveEngineeringHoursEstimated": 2.2,
+          "rootChecksPassed": 61,
+          "rootIsolationGuardsPassed": 62,
+          "realPgHistoryExportBytes": "PASS",
+          "supplementTaskId": "task_19d52bafe9f1",
+          "supplementDispatchId": "ctx_4e61e8d56592",
+          "supplementCandidate": "f40ed00313fbc42d58581062e789ac25c3775355",
+          "supplementStopReceipt": "msg_fb4ec54af51b",
+          "executionRecord": "docs/execution/AF-221.md",
+          "blocker": null,
+          "ownerAcceptance": "PENDING",
+          "localCommit": "EXACT_TITLE_LOCAL_COMMIT_REQUIRED; actual SHA in I221 receipt",
+          "rootChecksSkipped": 0,
+          "nativeProof": ".artifacts/auto-ai-program-20261105/AF-221/acceptance-XxdFSU/proof.json"
         }
       ],
       "resumedCards": [

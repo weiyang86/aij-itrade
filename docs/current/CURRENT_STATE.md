@@ -1,3 +1,5 @@
+> **2026-11-08 W22 续验最新节点：AF221 CODE_VERIFIED，OWNER_CHECK_PENDING。** 正式 `run-4tYwSQ` PASS，61功能+62隔离保护+1真实业务测试，0 skip；实际PG/仓库外安装SDK/旧Word+PDF字节、desktop390、Chrome真实失焦/hidden/卸载全部通过。原失败记录保留，权限阻塞已解除。仅待本地卡片提交和I221接收；下一项为已批准AF191续验。3955/3956持久环境仍是AF220旧输出，AF221临时验收环境已关闭。无push/main/远端部署/真实厂商启用。
+
 > W22 AF220: CODE_VERIFIED / OWNER_CHECK_PENDING. Independent local AI profile is actually running at 127.0.0.1:3955 (API3956/PG55435), five real logins/independent spaces, SDK documents/files and preserved restart verified by run-jNP6g9 (90 tests, 0 skip). Paid AI/notification/payment/export remain off; no remote deployment/push. AF191 native focus/visibility remains blocked; AF221 stopped composition candidate awaits its own root acceptance. See docs/execution/AF-220.md.
 
 > W22已获负责人明确批准：AF219治理1h、AF220独立AI本地集成4h、AF221个人文档历史恢复3.5h、AF191续验新增2.5h（旧1.5h保留、累计上限4h），新增总11h。AF219正式run-f53dK3 PASS1+3、治理CODE_VERIFIED，未宣称产品通过；两注册Orca子Worktree候选，root串行DB/build/Linux/native，正式治理通过后派工。不push/部署/真实模型通知支付，不自动续批；原型与继承WIP保留。

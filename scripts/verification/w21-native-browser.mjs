@@ -16,14 +16,15 @@ export function w21NativeBrowser(artifact) {
     const receipt = JSON.parse(raw); assert.equal(receipt.ok, true); const result = receipt.result;
     if (name === 'create') page = result.browserPageId;
     url = result.url ?? result.effects?.url ?? (name === 'create' ? args[1] : url);
-    snapshot = result.snapshot ?? result.effects?.page?.lines?.join('\n') ?? '';
+    snapshot = typeof result.snapshot === 'string' ? result.snapshot
+      : result.snapshot?.tree ?? result.effects?.page?.lines?.join('\n') ?? '';
     if (!privateInput) await writeFile(join(artifact, `native-${++sequence}-${name}.json`), raw, { mode: 0o600 });
     return result;
   }
   const read = async expression => JSON.parse((await action('eval', ['--expression', 'JSON.stringify(' + expression + ')'])).result);
   async function ref(label, type = 'button', selector) {
     if (selector) await action('wait', ['--selector', selector]);
-    await action('snapshot', ['--interactive', ...(selector ? ['--selector', selector] : [])]);
+    await action('snapshot', ['--interactive', '--full', ...(selector ? ['--selector', selector] : [])]);
     const normalize = s => s.replace(/^loading /, '').replace(/\s/g, '');
     const lines = snapshot.split('\n').filter(l => l.includes('- ' + type + ' "') && !/\[disabled|disabled,/.test(l) && normalize(l.slice(l.indexOf('"') + 1, l.indexOf('"', l.indexOf('"') + 1))) === normalize(label));
     assert.equal(lines.length, 1, 'Unique enabled real control: ' + label); const match = lines[0].match(/\[.*?ref=(e\d+)/); assert.ok(match); return '@' + match[1];
