@@ -6927,3 +6927,22 @@ taskRegistry['AF-226'] = {
   { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-226.md'], verification: ['Preserved inherited/user files; only exact governance slice committed before three independent Workers start, no push'], effects: artifactOnly }
  ]
 };
+
+taskRegistry['AF-227'] = {
+ title: '提供个人文档章节生成事务源门与持久来源结构',
+ prerequisites: [
+  { id: 'stopped-c227-real-dependencies-and-frozen-document-source-owner', command: [process.execPath, 'scripts/verification/personal-document-run-source-prerequisite.mjs'], files: ['scripts/verification/personal-document-run-source-prerequisite.mjs', 'docs/planning/auto-ai-program-20261105/W24/AF-227-ROOT_SOURCES.json'], verification: ['Actual STOP/exact five-path candidate after1085 frozen blobs, completed GOV/C227/I225, root original document transaction/one additive migration and exact AF227-only fixture admissions; no runtime binding claim'], effects: artifactOnly },
+  { ...taskRegistry['AF-173'].prerequisites.find(step => step.id === 'test-database-target') }
+ ],
+ steps: [
+  ...['prisma-validate', 'prisma-generate'].map(id => ({ ...taskRegistry['AF-013'].steps.find(step => step.id === id) })),
+  { ...taskRegistry['AF-211'].steps.find(step => step.id === 'sdk-build') },
+  { id: 'typed-whole-source-boundaries-and-original-documents', kind: 'node-test', timeoutMs: 180000, command: [process.execPath, '--test', '--test-reporter=' + reporterPath, 'apps/api/test/personal-document-run-source.test.mjs', 'apps/api/test/personal-document-sections.test.mjs', 'scripts/verification/personal-documents.test.mjs', 'scripts/verification/generated-file-assets.test.mjs'], testFiles: ['apps/api/test/personal-document-run-source.test.mjs', 'apps/api/test/personal-document-sections.test.mjs', 'scripts/verification/personal-documents.test.mjs', 'scripts/verification/generated-file-assets.test.mjs'], files: ['apps/api/src/documents/personal-document-run-source.ts', 'apps/api/src/documents/personal-documents.service.ts'], verification: ['18 whole-source typed boundaries plus original19 parser/service/controller, unchanged original CRUD/history/export/file private owner; no collaborator is real PG proof'], effects: artifactOnly },
+  ...['api-types', 'api-build'].map(id => ({ ...taskRegistry['AF-211'].steps.find(step => step.id === id) })),
+  { ...taskRegistry['AF-203'].steps.find(step => step.id === 'exact-runtime-target-guards'), verification: ['Only AF227-specific test entry added; original unknown-task/wrong repository/environment/lease/namespace/external overrides fail closed'] },
+  { ...taskRegistry['AF-211'].steps.find(step => step.id === 'repository-lint') },
+  { ...taskRegistry['AF-211'].steps.find(step => step.id === 'program-governance') },
+  { id: 'real-original-document-caller-transaction-session-locks-and-additive-structure', kind: 'node-test', timeoutMs: 420000, command: [process.execPath, '--test', '--test-reporter=' + reporterPath, 'scripts/verification/personal-document-run-source-acceptance.test.mjs'], testFiles: ['scripts/verification/personal-document-run-source-acceptance.test.mjs'], files: ['scripts/verification/personal-document-run-source-live.test.mjs', 'apps/api/prisma/migrations/20261108160000_personal_document_run_origin/migration.sql', 'apps/api/src/documents/personal-documents.module.ts'], verification: ['Fresh protected root AF227 PG/original auth/session/document/real Linux Word/PDF; caller sameTX callback and rollback, read without export/manage/execute and all current permissions, independent grant/doc/session lock-wait rejection, whole 2000/2001/no truncation/changed source inspect false, SQL digest vectors and five FK/guard structure/55000 truncate, old history/export bytes unchanged and zero Run/Job/Trace/reservation/origin. Actual populated-origin binding and row FK/immutable/purge proof belongs to AF228 and is not claimed here; measured cleanup'], effects: { writes: ['.artifacts/', '.local-data/postgres/acceptance/', '.local-data/seed/test/', '.local-data/auth/test/', 'owned document fixture objects'], services: ['owned protected fresh AF227 logical PG127.0.0.1:55433', 'owned original API loopback port0', 'owned approved no-network renderer containers'], testDatabase: true, uniqueWriter: true } },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-227.md'], verification: ['Exact AF227 slice only; inherited/user files and stopped AF228/229 candidates preserved, no push'], effects: artifactOnly }
+ ]
+};

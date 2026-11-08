@@ -1754,3 +1754,23 @@ model GeneratedFileCleanupFence {
   removedAt DateTime? @map("removed_at") @db.Timestamp(3)
   @@map("generated_file_cleanup_fence")
 }
+
+// Immutable metadata relation only; compound owner FKs/guards live in the additive migration.
+model AiPersonalDocumentRunOrigin {
+  runId String @id @map("run_id")
+  projectId String @map("project_id")
+  workspaceId String @map("workspace_id")
+  memberId String @map("member_id")
+  documentId String @db.Uuid @map("document_id")
+  documentRevision Int @map("document_revision")
+  agentId String @map("agent_id")
+  agentVersionId String @map("agent_version_id")
+  agentRevision Int @map("agent_revision")
+  ref Json
+  sessionId String @map("session_id")
+  tokenVersion Int @map("token_version")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  @@index([projectId,workspaceId,memberId,runId],map:"document_run_origin_owner_idx")
+  @@index([documentId,documentRevision,runId],map:"document_run_origin_document_idx")
+  @@map("ai_personal_document_run_origin")
+}

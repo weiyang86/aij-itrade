@@ -15,7 +15,7 @@ import { PersonalDocumentsService } from "./personal-documents.service";
 import { PersonalDocumentSectionsController } from "./personal-document-sections.controller";
 import { PersonalDocumentSectionsService } from "./personal-document-sections.service";
 
-@Module({ imports: [ClientAuthModule, ClientWorkspacesModule, PluginRuntimeAccessModule, GeneratedFileAssetsModule], controllers: [PersonalDocumentsController, PersonalDocumentExportsController, PersonalDocumentSectionsController],
+@Module({ exports: [PersonalDocumentsService], imports: [ClientAuthModule, ClientWorkspacesModule, PluginRuntimeAccessModule, GeneratedFileAssetsModule], controllers: [PersonalDocumentsController, PersonalDocumentExportsController, PersonalDocumentSectionsController],
   providers: [PersonalDocumentsService, PersonalDocumentSectionsService, PersonalDocumentNoStoreGuard, PersonalDocumentExportsService, DocumentExportNoStoreGuard,
     { provide: DOCUMENT_EXPORT_FILES, useExisting: GeneratedFileAssetsService },
     { provide: DocumentExportProfile, inject: [ConfigService], useFactory: (config: ConfigService) => {

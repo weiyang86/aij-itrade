@@ -7613,7 +7613,7 @@
       "governanceCard": "AF-226",
       "governanceTaskId": "task_934be74b6ad9",
       "governanceStatus": "CODE_VERIFIED",
-      "status": "READY_FOR_DISPATCH",
+      "status": "ROOT_SERIAL_INTEGRATION",
       "ownerInstruction": "已经验收完成，请自动开启下一批，快速完成所有的开发工作",
       "ownerAuthorizationScope": "Previously owner-authorized automatic bounded local remaining development; no new owner acceptance",
       "sourceHead": "165338eb41eca99d3b779964a7e9f73f402a0d23",
@@ -7644,7 +7644,7 @@
           ],
           "workerHoursLimit": 1.5,
           "spec": "docs/planning/auto-ai-program-20261105/AF-227.md",
-          "status": "READY_AFTER_GOVERNANCE",
+          "status": "CODE_VERIFIED",
           "requirements": [
             "REQ-022",
             "REQ-037",
@@ -7672,7 +7672,44 @@
             "task_c9ae4da812e3",
             "task_21a29f8ab349"
           ],
-          "integrationTaskId": "task_2e4970206b58"
+          "integrationTaskId": "task_2e4970206b58",
+          "dispatchId": "ctx_87070f867e21",
+          "workerTerminal": "term_4a61ee46-961d-4f5a-9f30-7b03aaeebadf",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W24-AF227",
+          "workerRequestedBaseSha": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "launchState": "ready",
+          "initialIdentityReceipt": "msg_056902786956",
+          "workerReportedInitialHead": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+          "workerReportedInitialClean": true,
+          "workerBranch": "weiyang86/AIJ-W24-AF227",
+          "workerOrigin": "git@github.com:weiyang86/aij-foundation.git",
+          "identityReceipt": "msg_056902786956",
+          "workerInstanceId": "8dd85314-f14e-4cd0-8934-838e34535ce7",
+          "candidateCommit": "a3199552e2127b30c1f3bd41fca5641f94bbc3a2",
+          "bootstrapCommit": "fd19cb63a62e596e017bcba228506413a873a952",
+          "candidateStopped": true,
+          "candidateReceipt": "msg_9d506f73fcea",
+          "workerEngineeringHours": 0.3,
+          "workerChecksPassed": 18,
+          "rootStatus": "CODE_VERIFIED",
+          "ownerAcceptance": "PENDING",
+          "lastFailedReport": ".artifacts/verification/AF-227/run-hBmmYG/report.json",
+          "validationHistory": [
+            {
+              "report": ".artifacts/verification/AF-227/run-hBmmYG/report.json",
+              "status": "FAIL"
+            },
+            {
+              "report": ".artifacts/verification/AF-227/run-FDVjBr/report.json",
+              "status": "PASS"
+            }
+          ],
+          "localEnvironmentEvidence": ".artifacts/auto-ai-program-20261105/W24/local-source-upgrade/result.json",
+          "report": ".artifacts/verification/AF-227/run-FDVjBr/report.json",
+          "effectiveEngineeringHoursEstimated": 1.55,
+          "checksPassed": 104,
+          "checksSkipped": 0,
+          "localCommit": "Exact-title card commit; actual SHA recorded in the original I Task result and W24 card commit receipt"
         },
         {
           "id": "AF-228",
@@ -7822,7 +7859,7 @@
     "wave": "W24",
     "governanceCard": "AF-226",
     "sourceHead": "165338eb41eca99d3b779964a7e9f73f402a0d23",
-    "status": "READY_FOR_DISPATCH",
+    "status": "ROOT_SERIAL_INTEGRATION",
     "automaticContinuation": true,
     "scope": "Current document transaction source, original runtime durable origin and private generation API/public SDK; page integration next bounded wave",
     "ownerAcceptance": "PENDING"

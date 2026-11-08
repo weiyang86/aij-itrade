@@ -1,11 +1,16 @@
 import { ConflictException, ForbiddenException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { CLIENT_WORKSPACE_PERMISSION as P } from "../client-workspaces/client-workspace-permissions";
 import { Prisma } from "@prisma/client";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { WorkspaceContextService } from "../client-workspaces/workspace-context.service";
 import { PluginRuntimeAccessService } from "../plugin-runtime/plugin-runtime-access.service";
 import { createDocumentDto, updateDocumentDto, deleteDocumentDto, documentId, documentPage, documentRevisionParam } from "./personal-documents.dto";
+
+import { buildPersonalDocumentRunSource, parseDocumentSectionSelector } from "./personal-document-run-source";
+
+export type DocumentGenerationScope = Readonly<{ projectId: string; workspaceId: string; memberId: string }>;
+export type DocumentGenerationSessionGate = (tx: Prisma.TransactionClient) => Promise<void>;
 
 // Root registers these exact definitions and OWNER grants. No fallback to AI asset permissions.
 export const DOCUMENT_PERMISSION = { read: P.documentsRead, manage: P.documentsManage } as const;
@@ -23,21 +28,62 @@ export class PersonalDocumentsService {
   private async scope<T>(member: string, workspace: string, permission: string, operation: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
     try {
       return await this.prisma.$transaction(async tx => {
-        const project = await this.plugins.projectId(tx);
-        await this.plugins.assertEnabledInTransaction(tx, project, "aij-ai");
-        const projects = await tx.$queryRaw<{ id: string }[]>`SELECT p.id FROM public.project_profile p JOIN public.organization_profile o ON o.id=p.organization_id
-          WHERE p.id=${project} AND p.status='active' AND p.deleted_at IS NULL AND o.status='active' AND o.deleted_at IS NULL FOR SHARE OF p,o`;
-        const installations = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM public.plugin_installation WHERE project_id=${project} AND plugin_code='aij-ai' AND status='enabled' FOR SHARE`;
-        if (!projects.length || !installations.length) throw new NotFoundException("Document capability unavailable");
-        // Membership fence precedes per-owner quota lock and owned document row locks, for reads too.
-        await this.workspaces.assertWritePermissionInTransaction(tx, member, workspace, permission);
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"personal-documents:" + workspace + ":" + member},0))`;
-        return operation(tx);
+        return this.scopeInTransaction(tx, member, workspace, [permission], operation);
       }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 5000, timeout: 10000 });
     } catch (error) {
       if (error instanceof HttpException) throw error;
       throw new ServiceUnavailableException("Personal document service unavailable");
     }
+  }
+  /** Single document capability owner, also used inside the original run transaction. */
+  private async scopeInTransaction<T>(tx: Prisma.TransactionClient, member: string, workspace: string, permissions: readonly string[],
+    operation: (tx: Prisma.TransactionClient, projectId: string) => Promise<T>): Promise<T> {
+    const project = await this.plugins.projectId(tx);
+    await this.plugins.assertEnabledInTransaction(tx, project, "aij-ai");
+    const projects = await tx.$queryRaw<{ id: string }[]>`SELECT p.id FROM public.project_profile p JOIN public.organization_profile o ON o.id=p.organization_id
+      WHERE p.id=${project} AND p.status='active' AND p.deleted_at IS NULL AND o.status='active' AND o.deleted_at IS NULL FOR SHARE OF p,o`;
+    const installations = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM public.plugin_installation WHERE project_id=${project} AND plugin_code='aij-ai' AND status='enabled' FOR SHARE`;
+    if (!projects.length || !installations.length) throw new NotFoundException("Document capability unavailable");
+    // Same membership -> document namespace -> document row order for every document caller.
+    for (const permission of permissions) await this.workspaces.assertWritePermissionInTransaction(tx, member, workspace, permission);
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"personal-documents:" + workspace + ":" + member},0))`;
+    return operation(tx, project);
+  }
+  private async generationScope<T>(tx: Prisma.TransactionClient, scope: DocumentGenerationScope, rawSelector: unknown,
+    purpose: "read" | "execute", authorize: DocumentGenerationSessionGate,
+    operation: (document: Readonly<Head>, selector: ReturnType<typeof parseDocumentSectionSelector>, project: string) => T): Promise<T> {
+    const selector = parseDocumentSectionSelector(rawSelector);
+    if (purpose !== "read" && purpose !== "execute") throw new ConflictException("Personal document source purpose unavailable");
+    if (typeof authorize !== "function") throw new ServiceUnavailableException("Personal document session gate unavailable");
+    const permissions: string[] = [DOCUMENT_PERMISSION.read, P.aiRead, P.aiAssetsRead];
+    if (purpose === "execute") permissions.push(DOCUMENT_PERMISSION.manage, P.aiExecute);
+    try {
+      return await this.scopeInTransaction(tx, scope.memberId, scope.workspaceId, permissions, async (current, project) => {
+        if (project !== scope.projectId) throw new ConflictException("Personal document source scope changed");
+        const document = await this.owned(current, scope.memberId, scope.workspaceId, selector.documentId);
+        await authorize(current);
+        return operation(document, selector, project);
+      });
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException("Personal document source unavailable");
+    }
+  }
+  /** INTERNAL: the caller owns admission/Job/Run transaction; never opens a nested transaction. */
+  resolveGenerationSourceInTransaction(tx: Prisma.TransactionClient, scope: DocumentGenerationScope, selector: unknown,
+    purpose: "read" | "execute", authorize: DocumentGenerationSessionGate) {
+    return this.generationScope(tx, scope, selector, purpose, authorize, (document, selection, projectId) =>
+      Object.freeze({ projectId, ...buildPersonalDocumentRunSource({ id: document.id, revision: document.revision, body: document.body }, selection) }));
+  }
+  /** Metadata recovery still checks current ownership, read access and the fresh request session. */
+  inspectGenerationSourceInTransaction(tx: Prisma.TransactionClient, scope: DocumentGenerationScope, selector: unknown,
+    authorize: DocumentGenerationSessionGate) {
+    return this.generationScope(tx, scope, selector, "read", authorize, (document, selection, projectId) => {
+      const unchanged = document.revision === selection.expectedRevision &&
+        createHash("sha256").update(document.body, "utf8").digest("hex") === selection.bodySha256;
+      if (unchanged) buildPersonalDocumentRunSource({ id: document.id, revision: document.revision, body: document.body }, selection);
+      return Object.freeze({ projectId, documentCurrent: unchanged });
+    });
   }
   /** Internal export fence: never accepts an HTTP supplied scope or a historical body. */
   withCurrentDocument<T>(member: string, workspace: string, id: string, expectedRevision: number | undefined,
