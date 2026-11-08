@@ -7076,7 +7076,7 @@
       "governanceCard": "AF-219",
       "governanceTaskId": "task_180f373a05bc",
       "governanceStatus": "CODE_VERIFIED",
-      "status": "OWNER_CHECK_PENDING",
+      "status": "OWNER_ACCEPTED",
       "ownerInstruction": "按照以上规划开始进行开发",
       "sourceHead": "dc13430835ae89b58ae18577be12643224c9c55e",
       "originDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
@@ -7157,7 +7157,7 @@
           "workerEngineeringHours": 0.4,
           "workerUnitsPassed": 123,
           "rootStatus": "CODE_VERIFIED_OWNER_CHECK_PENDING",
-          "ownerAcceptance": "PENDING",
+          "ownerAcceptance": "ACCEPTED_BY_OWNER",
           "report": ".artifacts/verification/AF-220/run-jNP6g9/report.json",
           "verificationKind": "REAL_OWNED_PERSISTENT_PG_FIVE_LOGINS_SDK_NATIVE_AND_RESTART",
           "rootEngineeringHoursEstimated": 1.0,
@@ -7171,7 +7171,8 @@
           "vendorLive": false,
           "documentExport": false,
           "localCommit": "EXACT_TITLE_LOCAL_COMMIT; actual SHA in I220 receipt",
-          "push": "NOT_AUTHORIZED_FOR_THIS_LOCAL_HISTORY"
+          "push": "NOT_AUTHORIZED_FOR_THIS_LOCAL_HISTORY",
+          "ownerAcceptedAt": "2026-11-08T13:04:10.578024+00:00"
         },
         {
           "id": "AF-221",
@@ -7245,10 +7246,11 @@
           "supplementStopReceipt": "msg_fb4ec54af51b",
           "executionRecord": "docs/execution/AF-221.md",
           "blocker": null,
-          "ownerAcceptance": "PENDING",
+          "ownerAcceptance": "ACCEPTED_BY_OWNER",
           "localCommit": "EXACT_TITLE_LOCAL_COMMIT_REQUIRED; actual SHA in I221 receipt",
           "rootChecksSkipped": 0,
-          "nativeProof": ".artifacts/auto-ai-program-20261105/AF-221/acceptance-XxdFSU/proof.json"
+          "nativeProof": ".artifacts/auto-ai-program-20261105/AF-221/acceptance-XxdFSU/proof.json",
+          "ownerAcceptedAt": "2026-11-08T13:04:10.578024+00:00"
         }
       ],
       "resumedCards": [
@@ -7278,7 +7280,7 @@
           "remainingCurrentTotalCapHours": 0.75,
           "lastDirectTarget": ".artifacts/auto-ai-program-20261105/W22/AF191-direct-observer.tap",
           "localCommit": "Exact-title local card commit; actual SHA recorded by I191 after commit",
-          "ownerAcceptance": "PENDING",
+          "ownerAcceptance": "ACCEPTED_BY_OWNER",
           "dependencyBaseline": "95b34d45ec6861d39060d08607c3f3ad8f886021",
           "nativeUtility": "I221 CODE_VERIFIED unchanged AF221-owned utility, callerAF191 separate fresh origin/acceptance binding",
           "report": ".artifacts/verification/AF-191/run-bkQU68/report.json",
@@ -7296,11 +7298,12 @@
           "nodeChecksSkipped": 0,
           "sharedDocumentRegression": "PASS acceptance-xioint",
           "targetProof": ".artifacts/auto-ai-program-20261105/AF-191/fixture-q3775C/target-proof.json",
-          "remainingWork": []
+          "remainingWork": [],
+          "ownerAcceptedAt": "2026-11-08T13:04:10.578024+00:00"
         }
       ],
       "scopeCardCount": 4,
-      "ownerAcceptance": "PENDING",
+      "ownerAcceptance": "ACCEPTED_BY_OWNER",
       "automaticContinuation": false,
       "externalPolicy": {
         "model": "DEFERRED_SCOPE_AND_EXPIRY_NOT_PROVIDED",
@@ -7341,7 +7344,178 @@
         "vendorEnabled": false,
         "documentExportConfigured": false,
         "smoke": ".artifacts/auto-ai-program-20261105/W22/local-final-browser/result.json"
-      }
+      },
+      "ownerAcceptedAt": "2026-11-08T13:04:10.578024+00:00",
+      "ownerAcceptanceEvidence": "docs/governance/W22_OWNER_ACCEPTANCE_20261108.json"
+    },
+    {
+      "id": "W23",
+      "budgetHours": 11.5,
+      "estimatedHours": 11.5,
+      "governanceHours": 0.75,
+      "governanceCard": "AF-222",
+      "governanceTaskId": "task_99c0c174bf9e",
+      "governanceStatus": "CODE_VERIFIED",
+      "status": "READY_FOR_CANDIDATE_DISPATCH",
+      "ownerInstruction": "已经验收完成，请自动开启下一批，快速完成所有的开发工作",
+      "ownerAuthorizationScope": "Automatic bounded remaining local development; future owner acceptance remains pending",
+      "sourceHead": "5289bd1eabff8d2c8891ba0baeab7f1bf323c8d2",
+      "originDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "contract": {
+        "path": "docs/planning/auto-ai-program-20261105/W23/CONTRACT.md",
+        "sha256": "88c029d3d0d6bad93dae9e05eec4c7ec4cf998ffeece97be09f7be4941318909"
+      },
+      "workerLimits": {
+        "maxActiveWorkersIncludingRoot": 4,
+        "dbWriters": 1,
+        "heavyBuilds": 1,
+        "linuxExecutors": 1,
+        "nativeGui": 1,
+        "candidateBacklogBeforeNewDispatch": 2
+      },
+      "cards": [
+        {
+          "id": "AF-223",
+          "title": "提供个人文档章节索引只读接口",
+          "hours": 3.25,
+          "workerHoursLimit": 1.5,
+          "allowPaths": [
+            "apps/api/src/documents/personal-document-sections.ts",
+            "apps/api/src/documents/personal-document-sections.service.ts",
+            "apps/api/src/documents/personal-document-sections.controller.ts",
+            "apps/api/test/personal-document-sections.test.ts",
+            "docs/execution/AF-223-candidate.md",
+            "docs/planning/auto-ai-program-20261105/W23/AF-223-ROOT_WIRING.md"
+          ],
+          "spec": "docs/planning/auto-ai-program-20261105/AF-223.md",
+          "status": "READY_FOR_CANDIDATE_DISPATCH",
+          "requirements": [
+            "REQ-022",
+            "REQ-037",
+            "REQ-040"
+          ],
+          "codeDeps": [
+            "task_99c0c174bf9e",
+            "task_a89f862fbff4",
+            "task_1f770e22492a"
+          ],
+          "candidateTaskId": "task_f5c4ef57ec62",
+          "integrationTaskId": "task_f09046b94694",
+          "integrationDeps": [
+            "task_99c0c174bf9e",
+            "task_f5c4ef57ec62",
+            "task_a89f862fbff4"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W23/SOURCE_BOOTSTRAP.json",
+            "sha256": "16075959b0ea95f4c71c218bf2e9a594314fb746fe32acfa02a2683a741a0014",
+            "sourceCommit": "5289bd1eabff8d2c8891ba0baeab7f1bf323c8d2"
+          },
+          "plannedWorktreeName": "AIJ-W23-AF223",
+          "model": "inherited-default",
+          "effort": "inherited-default"
+        },
+        {
+          "id": "AF-224",
+          "title": "提供文档章节读取与局部草稿组合SDK",
+          "hours": 3.5,
+          "workerHoursLimit": 1.5,
+          "allowPaths": [
+            "packages/sdk/src/personal-document-sections.ts",
+            "scripts/verification/personal-document-sections-sdk.test.mjs",
+            "docs/execution/AF-224-candidate.md",
+            "docs/planning/auto-ai-program-20261105/W23/AF-224-ROOT_WIRING.md"
+          ],
+          "spec": "docs/planning/auto-ai-program-20261105/AF-224.md",
+          "status": "READY_FOR_CANDIDATE_DISPATCH",
+          "requirements": [
+            "REQ-022",
+            "REQ-037",
+            "REQ-040"
+          ],
+          "codeDeps": [
+            "task_99c0c174bf9e",
+            "task_a89f862fbff4",
+            "task_1f770e22492a"
+          ],
+          "candidateTaskId": "task_f3fabfde50a6",
+          "integrationTaskId": "task_3c0cca5be140",
+          "integrationDeps": [
+            "task_99c0c174bf9e",
+            "task_f3fabfde50a6",
+            "task_f09046b94694"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W23/SOURCE_BOOTSTRAP.json",
+            "sha256": "16075959b0ea95f4c71c218bf2e9a594314fb746fe32acfa02a2683a741a0014",
+            "sourceCommit": "5289bd1eabff8d2c8891ba0baeab7f1bf323c8d2"
+          },
+          "plannedWorktreeName": "AIJ-W23-AF224",
+          "model": "inherited-default",
+          "effort": "inherited-default"
+        },
+        {
+          "id": "AF-225",
+          "title": "提供个人文档章节导航与局部草稿预览",
+          "hours": 4,
+          "workerHoursLimit": 1.5,
+          "allowPaths": [
+            "apps/web/app/components/client-document-sections-state.mjs",
+            "apps/web/app/components/client-document-sections-state.d.mts",
+            "apps/web/app/components/client-document-sections-panel.tsx",
+            "scripts/verification/client-document-sections-state.test.mjs",
+            "docs/execution/AF-225-candidate.md",
+            "docs/planning/auto-ai-program-20261105/W23/AF-225-ROOT_WIRING.md"
+          ],
+          "spec": "docs/planning/auto-ai-program-20261105/AF-225.md",
+          "status": "READY_FOR_CANDIDATE_DISPATCH",
+          "requirements": [
+            "REQ-022",
+            "REQ-037",
+            "REQ-040"
+          ],
+          "codeDeps": [
+            "task_99c0c174bf9e",
+            "task_a89f862fbff4",
+            "task_1f770e22492a"
+          ],
+          "candidateTaskId": "task_83a9f53175da",
+          "integrationTaskId": "task_21a29f8ab349",
+          "integrationDeps": [
+            "task_99c0c174bf9e",
+            "task_83a9f53175da",
+            "task_3c0cca5be140",
+            "task_f09046b94694"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W23/SOURCE_BOOTSTRAP.json",
+            "sha256": "16075959b0ea95f4c71c218bf2e9a594314fb746fe32acfa02a2683a741a0014",
+            "sourceCommit": "5289bd1eabff8d2c8891ba0baeab7f1bf323c8d2"
+          },
+          "plannedWorktreeName": "AIJ-W23-AF225",
+          "model": "inherited-default",
+          "effort": "inherited-default"
+        }
+      ],
+      "scopeCardCount": 4,
+      "ownerAcceptance": "PENDING",
+      "automaticContinuation": true,
+      "externalPolicy": {
+        "model": "DEFERRED_SCOPE_AND_EXPIRY_NOT_PROVIDED",
+        "storage": "DEFERRED_SCOPE_AND_EXPIRY_NOT_PROVIDED",
+        "notification": "EXPLICITLY_DEFERRED",
+        "payment": "EXPLICITLY_DEFERRED",
+        "deploy": "DEFERRED_LOCAL_FIRST",
+        "push": "NO_EXACT_REVIEWED_SHA_SCOPE"
+      },
+      "governanceReport": ".artifacts/verification/AF-222/run-29COIR/report.json",
+      "governanceEffectiveHoursEstimated": 0.65
     }
   ],
   "ownerExecutionDirectives": [
@@ -7367,23 +7541,21 @@
       "push": false,
       "deploy": false,
       "externalLiveActions": "remain deferred as individually specified in owner handoff"
+    },
+    {
+      "at": "2026-11-08T13:04:10.578024+00:00",
+      "sourceQuote": "已经验收完成，请自动开启下一批，快速完成所有的开发工作",
+      "scope": "Owner accepted W22 and authorizes automatic next finite batches towards all remaining development. Preserve <=4cards/12h and <=4h per card, stop at actual hard block or exhausted cap, no automatic acceptance/push/vendor spend/remote deployment."
     }
   ],
   "currentExecutionFocus": {
-    "wave": "W22",
-    "governanceCard": "AF-219",
-    "sourceHead": "dc13430835ae89b58ae18577be12643224c9c55e",
-    "status": "OWNER_CHECK_PENDING",
-    "nativePending": [],
-    "automaticContinuation": false,
-    "scope": "Independent local AI integration, personal document history restore, boundedAF191 native14 resumption",
-    "ownerAcceptance": "PENDING",
-    "completedCodeCards": [
-      "AF-219",
-      "AF-220",
-      "AF-221",
-      "AF-191"
-    ]
+    "wave": "W23",
+    "governanceCard": "AF-222",
+    "sourceHead": "5289bd1eabff8d2c8891ba0baeab7f1bf323c8d2",
+    "status": "READY_FOR_CANDIDATE_DISPATCH",
+    "automaticContinuation": true,
+    "scope": "Saved-document section index, SDK composition and explicit local draft UI; original save owner only",
+    "ownerAcceptance": "PENDING"
   },
   "requirementCoverageCorrections": [
     {

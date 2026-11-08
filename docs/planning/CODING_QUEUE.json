@@ -12908,7 +12908,7 @@
       "formalTaskId": "AF-191",
       "title": "完成当前工作台与独立SDK前端的任务目标验收",
       "status": "CODE_VERIFIED",
-      "ownerAcceptance": "PENDING",
+      "ownerAcceptance": "ACCEPTED_BY_OWNER",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_2d6e6640b4d0",
       "integrationTaskId": "task_1f770e22492a",
@@ -12960,7 +12960,9 @@
       "nodeChecksPassed": 96,
       "nodeChecksSkipped": 0,
       "sharedDocumentRegression": "PASS acceptance-xioint",
-      "targetProof": ".artifacts/auto-ai-program-20261105/AF-191/fixture-q3775C/target-proof.json"
+      "targetProof": ".artifacts/auto-ai-program-20261105/AF-191/fixture-q3775C/target-proof.json",
+      "ownerAcceptedAt": "2026-11-08T13:04:10.578024+00:00",
+      "ownerAcceptanceEvidence": "docs/governance/W22_OWNER_ACCEPTANCE_20261108.json"
     },
     {
       "formalTaskId": "AF-192",
@@ -14129,7 +14131,7 @@
       "formalTaskId": "AF-219",
       "title": "登记本地集成与文档恢复验收批次",
       "status": "CODE_VERIFIED",
-      "ownerAcceptance": "PENDING",
+      "ownerAcceptance": "ACCEPTED_BY_OWNER",
       "runId": "run_72ed314cead8",
       "integrationTaskId": "task_180f373a05bc",
       "hoursLimit": 1,
@@ -14137,13 +14139,15 @@
       "writer": "root sole governance Writer",
       "wave": "W22",
       "report": ".artifacts/verification/AF-219/run-f53dK3/report.json",
-      "effectiveEngineeringHoursEstimated": 0.75
+      "effectiveEngineeringHoursEstimated": 0.75,
+      "ownerAcceptedAt": "2026-11-08T13:04:10.578024+00:00",
+      "ownerAcceptanceEvidence": "docs/governance/W22_OWNER_ACCEPTANCE_20261108.json"
     },
     {
       "formalTaskId": "AF-220",
       "title": "提供独立AI本地集成运行配置",
       "status": "CODE_VERIFIED",
-      "ownerAcceptance": "PENDING",
+      "ownerAcceptance": "ACCEPTED_BY_OWNER",
       "runId": "run_72ed314cead8",
       "wave": "W22",
       "candidateTaskId": "task_ca3af94d7c60",
@@ -14202,13 +14206,15 @@
       "vendorLive": false,
       "documentExport": false,
       "localCommit": "EXACT_TITLE_LOCAL_COMMIT; actual SHA in I220 receipt",
-      "push": "NOT_AUTHORIZED_FOR_THIS_LOCAL_HISTORY"
+      "push": "NOT_AUTHORIZED_FOR_THIS_LOCAL_HISTORY",
+      "ownerAcceptedAt": "2026-11-08T13:04:10.578024+00:00",
+      "ownerAcceptanceEvidence": "docs/governance/W22_OWNER_ACCEPTANCE_20261108.json"
     },
     {
       "formalTaskId": "AF-221",
       "title": "提供个人文档历史恢复为新版本",
       "status": "CODE_VERIFIED",
-      "ownerAcceptance": "PENDING",
+      "ownerAcceptance": "ACCEPTED_BY_OWNER",
       "runId": "run_72ed314cead8",
       "wave": "W22",
       "candidateTaskId": "task_3ec5292e3b7a",
@@ -14266,7 +14272,118 @@
       "blocker": null,
       "localCommit": "EXACT_TITLE_LOCAL_COMMIT_REQUIRED; actual SHA in I221 receipt",
       "rootChecksSkipped": 0,
-      "nativeProof": ".artifacts/auto-ai-program-20261105/AF-221/acceptance-XxdFSU/proof.json"
+      "nativeProof": ".artifacts/auto-ai-program-20261105/AF-221/acceptance-XxdFSU/proof.json",
+      "ownerAcceptedAt": "2026-11-08T13:04:10.578024+00:00",
+      "ownerAcceptanceEvidence": "docs/governance/W22_OWNER_ACCEPTANCE_20261108.json"
+    },
+    {
+      "formalTaskId": "AF-223",
+      "title": "提供个人文档章节索引只读接口",
+      "status": "READY_FOR_CANDIDATE_DISPATCH",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "wave": "W23",
+      "candidateTaskId": "task_f5c4ef57ec62",
+      "integrationTaskId": "task_f09046b94694",
+      "hours": 3.25,
+      "workerHoursLimit": 1.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-223.md",
+      "codeDeps": [
+        "task_99c0c174bf9e",
+        "task_a89f862fbff4",
+        "task_1f770e22492a"
+      ],
+      "allowPaths": [
+        "apps/api/src/documents/personal-document-sections.ts",
+        "apps/api/src/documents/personal-document-sections.service.ts",
+        "apps/api/src/documents/personal-document-sections.controller.ts",
+        "apps/api/test/personal-document-sections.test.ts",
+        "docs/execution/AF-223-candidate.md",
+        "docs/planning/auto-ai-program-20261105/W23/AF-223-ROOT_WIRING.md"
+      ],
+      "bootstrapManifest": {
+        "path": "docs/planning/auto-ai-program-20261105/W23/SOURCE_BOOTSTRAP.json",
+        "sha256": "16075959b0ea95f4c71c218bf2e9a594314fb746fe32acfa02a2683a741a0014",
+        "sourceCommit": "5289bd1eabff8d2c8891ba0baeab7f1bf323c8d2"
+      }
+    },
+    {
+      "formalTaskId": "AF-224",
+      "title": "提供文档章节读取与局部草稿组合SDK",
+      "status": "READY_FOR_CANDIDATE_DISPATCH",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "wave": "W23",
+      "candidateTaskId": "task_f3fabfde50a6",
+      "integrationTaskId": "task_3c0cca5be140",
+      "hours": 3.5,
+      "workerHoursLimit": 1.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-224.md",
+      "codeDeps": [
+        "task_99c0c174bf9e",
+        "task_a89f862fbff4",
+        "task_1f770e22492a"
+      ],
+      "allowPaths": [
+        "packages/sdk/src/personal-document-sections.ts",
+        "scripts/verification/personal-document-sections-sdk.test.mjs",
+        "docs/execution/AF-224-candidate.md",
+        "docs/planning/auto-ai-program-20261105/W23/AF-224-ROOT_WIRING.md"
+      ],
+      "bootstrapManifest": {
+        "path": "docs/planning/auto-ai-program-20261105/W23/SOURCE_BOOTSTRAP.json",
+        "sha256": "16075959b0ea95f4c71c218bf2e9a594314fb746fe32acfa02a2683a741a0014",
+        "sourceCommit": "5289bd1eabff8d2c8891ba0baeab7f1bf323c8d2"
+      }
+    },
+    {
+      "formalTaskId": "AF-225",
+      "title": "提供个人文档章节导航与局部草稿预览",
+      "status": "READY_FOR_CANDIDATE_DISPATCH",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "wave": "W23",
+      "candidateTaskId": "task_83a9f53175da",
+      "integrationTaskId": "task_21a29f8ab349",
+      "hours": 4,
+      "workerHoursLimit": 1.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-225.md",
+      "codeDeps": [
+        "task_99c0c174bf9e",
+        "task_a89f862fbff4",
+        "task_1f770e22492a"
+      ],
+      "allowPaths": [
+        "apps/web/app/components/client-document-sections-state.mjs",
+        "apps/web/app/components/client-document-sections-state.d.mts",
+        "apps/web/app/components/client-document-sections-panel.tsx",
+        "scripts/verification/client-document-sections-state.test.mjs",
+        "docs/execution/AF-225-candidate.md",
+        "docs/planning/auto-ai-program-20261105/W23/AF-225-ROOT_WIRING.md"
+      ],
+      "bootstrapManifest": {
+        "path": "docs/planning/auto-ai-program-20261105/W23/SOURCE_BOOTSTRAP.json",
+        "sha256": "16075959b0ea95f4c71c218bf2e9a594314fb746fe32acfa02a2683a741a0014",
+        "sourceCommit": "5289bd1eabff8d2c8891ba0baeab7f1bf323c8d2"
+      }
+    },
+    {
+      "formalTaskId": "AF-222",
+      "title": "登记章节局部编辑与自动接续批次",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "integrationTaskId": "task_99c0c174bf9e",
+      "wave": "W23",
+      "hoursLimit": 0.75,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-222.md",
+      "executionRecord": "docs/execution/AF-222.md",
+      "rootStatus": "GOVERNANCE_CODE_VERIFIED_NOT_PRODUCT_ACCEPTANCE",
+      "report": ".artifacts/verification/AF-222/run-29COIR/report.json",
+      "effectiveEngineeringHoursEstimated": 0.65,
+      "checksPassed": 6,
+      "checksSkipped": 0,
+      "localCommit": "Exact-title local governance commit before dispatch; actual SHA in GOV task receipt"
     }
   ],
   "nextCardCandidate": null,
@@ -14311,6 +14428,26 @@
         "AF-058": "NOT_PERFORMED_OWNER_ACCEPTED; browser tool could not access loopback"
       },
       "commitPush": "Owner authorized a documentation-only commit and fast-forward push for this acceptance update; no implementation code is resubmitted."
+    },
+    {
+      "id": "OWNER-W22-20261108",
+      "acceptedAt": "2026-11-08T13:04:10.578024+00:00",
+      "source": "已经验收完成，请自动开启下一批，快速完成所有的开发工作",
+      "scope": [
+        "AF-219",
+        "AF-220",
+        "AF-221",
+        "AF-191"
+      ],
+      "cards": [
+        "AF-219",
+        "AF-220",
+        "AF-221",
+        "AF-191"
+      ],
+      "status": "ACCEPTED_BY_OWNER",
+      "evidencePath": "docs/governance/W22_OWNER_ACCEPTANCE_20261108.json",
+      "evidenceSha256": "c340222b9ad7a0110aecaa19ee0309957cf9af6810f4ba03d51a21ed41e41d78"
     }
   ],
   "formalTaskIdAssignmentsHistory": [
@@ -15729,5 +15866,20 @@
     "af191TotalHoursCap": 4,
     "af191AdditionalHoursCap": 2.5,
     "automaticContinuation": false
+  },
+  "w23OwnerAuthorizedScope": {
+    "governanceTaskId": "task_99c0c174bf9e",
+    "budgetHours": 11.5,
+    "cards": [
+      "AF-222",
+      "AF-223",
+      "AF-224",
+      "AF-225"
+    ],
+    "automaticBoundedContinuation": true,
+    "maxCardsPerWave": 4,
+    "maxEffectiveHoursPerWave": 12,
+    "maxHoursPerCard": 4,
+    "ownerQuote": "已经验收完成，请自动开启下一批，快速完成所有的开发工作"
   }
 }

@@ -1,3 +1,4 @@
+import { verifyOwnerAcceptanceHistory } from './owner-acceptance-history.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -65,7 +66,17 @@ for (const wave of waves) {
  }
 }
 const historicalQueue = JSON.parse(execFileSync('git', ['show', `${manifest.baselineFreezeCommit}:docs/planning/CODING_QUEUE.json`], { encoding: 'utf8' }));
-assert.deepEqual(queue.ownerAcceptanceRecords, historicalQueue.ownerAcceptanceRecords, 'historical owner acceptance changed');
+const acceptedAppends = verifyOwnerAcceptanceHistory(queue.ownerAcceptanceRecords, historicalQueue.ownerAcceptanceRecords, path => {
+ const bytes = readFileSync(path); return { data: JSON.parse(bytes.toString('utf8')), sha256: digest(bytes) };
+});
+for (const accepted of acceptedAppends) for (const evidence of accepted.cards) {
+ const row = queue.taskExecutions.find(item => item.formalTaskId === evidence.formalTaskId);
+ assert.equal(row?.status, 'CODE_VERIFIED'); assert.equal(row.ownerAcceptance, 'ACCEPTED_BY_OWNER');
+ assert.equal(row.title, evidence.title); assert.equal(row.integrationTaskId, evidence.integrationTaskId);
+ assert.equal(read(evidence.report).status, 'PASS');
+ assert.equal(execFileSync('git', ['show', '-s', '--format=%s', evidence.commit], { encoding: 'utf8' }).trim(), evidence.title);
+ execFileSync('git', ['merge-base', '--is-ancestor', evidence.commit, 'HEAD']);
+}
 const historicalIds = new Set(historicalQueue.taskExecutions.map(t => t.formalTaskId));
 assert.deepEqual(queue.taskExecutions.filter(t => historicalIds.has(t.formalTaskId)), historicalQueue.taskExecutions, 'historical execution snapshots changed');
 assert.equal(manifest.gitPolicy.mergeMain, false);

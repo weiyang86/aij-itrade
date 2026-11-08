@@ -6851,3 +6851,14 @@ taskRegistry['AF-191'] = {
   { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-191.md'], verification: ['Only isolated AF191 continuation and necessary shared fixture changes; inherited AF208/user prototypes unchanged, no push'], effects: artifactOnly }
  ]
 };
+
+taskRegistry['AF-222'] = {
+ title: '登记章节局部编辑与自动接续批次',
+ prerequisites: [{ id: 'w22-explicit-owner-acceptance-and-w23-frozen-dag', command: [process.execPath, 'scripts/verification/w23-governance-prerequisite.mjs'], files: ['scripts/verification/w23-governance-prerequisite.mjs', 'docs/governance/W22_OWNER_ACCEPTANCE_20261108.json', 'docs/planning/auto-ai-program-20261105/W23/SOURCE_BOOTSTRAP.json', 'docs/planning/auto-ai-program-20261105/W23/CONTRACT.md'], verification: ['Actual prior four I tasks/PASS reports/local commits and current chat owner acceptance only, immutable1061 blobs, seven actual tasks and disjoint scopes, bounded3writers/root serial integration, auto-next development distinct from future owner acceptance/external permissions'], effects: artifactOnly }],
+ steps: [
+  { id: 'owner-history-append-only-refusal-tests', kind: 'node-test', command: [process.execPath, '--test', '--test-reporter=' + reporterPath, 'scripts/verification/owner-acceptance-history.test.mjs'], testFiles: ['scripts/verification/owner-acceptance-history.test.mjs'], files: ['scripts/verification/owner-acceptance-history.mjs'], verification: ['Historical prefix cannot be edited/removed/reordered; only evidenced scoped bounded owner append, hash/source/commit/task/path/scope/duplicate negatives'], effects: artifactOnly },
+  { ...taskRegistry['AF-160'].steps.find(step => step.id === 'program-governance'), files: ['scripts/verification/auto-ai-program.mjs', 'docs/planning/CODING_QUEUE.json', 'docs/planning/auto-ai-program-20261105/program.json'], verification: ['Frozen40/8phases/48anchors/history preserved, actual bounded W23 and explicit W22 owner record with true PASS commits, no automatic future acceptance'] },
+  { id: 'governance-lint', kind: 'check', command: ['pnpm', 'exec', 'eslint', 'scripts/verification/w23-governance-prerequisite.mjs', 'scripts/verification/owner-acceptance-history.mjs', 'scripts/verification/owner-acceptance-history.test.mjs', 'scripts/verification/auto-ai-program.mjs', 'scripts/verification/registry.mjs', '--max-warnings=0'], files: ['scripts/verification/w23-governance-prerequisite.mjs'], verification: ['Original lint rules; governance only, no API/native/vendor target claim'], effects: artifactOnly },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-222.md'], verification: ['Preserve inherited user files/AF208/AF203 registry placement; exact governance-only local commit before worker dispatch'], effects: artifactOnly }
+ ]
+};
