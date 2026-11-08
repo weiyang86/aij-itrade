@@ -6880,3 +6880,21 @@ taskRegistry['AF-223'] = {
   {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-223.md'],verification:['Only exact isolated AF223 changes committed after all gates, inherited work preserved, no push'],effects:artifactOnly}
  ]
 };
+
+taskRegistry['AF-224'] = {
+ title:'提供文档章节读取与局部草稿组合SDK',
+ prerequisites:[
+  {id:'stopped-c224-real-i223-and-frozen-public-sdk-source',command:[process.execPath,'scripts/verification/personal-document-sections-sdk-prerequisite.mjs'],files:['scripts/verification/personal-document-sections-sdk-prerequisite.mjs','docs/planning/auto-ai-program-20261105/W23/AF-224-ROOT_SOURCES.json'],verification:['Actual I223 completed exact commit/PASS, stopped four-path C224 after1061 immutable source bootstrap, public index/root acceptance source and exact AF224-only test admission'],effects:artifactOnly},
+  {...taskRegistry['AF-173'].prerequisites.find(s=>s.id==='test-database-target')}
+ ],
+ steps:[
+  {...taskRegistry['AF-211'].steps.find(s=>s.id==='sdk-build')},
+  {id:'sdk-strict-read-compose-and-original-private-document-regressions',kind:'node-test',timeoutMs:180000,command:[process.execPath,'--test','--test-reporter='+reporterPath,'scripts/verification/personal-document-sections-sdk.test.mjs','scripts/verification/personal-documents.test.mjs','scripts/verification/client-document-restore-composition.test.mjs'],testFiles:['scripts/verification/personal-document-sections-sdk.test.mjs','scripts/verification/personal-documents.test.mjs','scripts/verification/client-document-restore-composition.test.mjs'],files:['packages/sdk/src/personal-document-sections.ts','packages/sdk/src/index.ts'],verification:['28 actual typed offline ESM/CJS strict-wire, descriptors, byte/range/line/hash/noop/bounds and held-digest cases; unchanged original CRUD/restore composition. Offline collaborators are not original PG proof'],effects:artifactOnly},
+  {...taskRegistry['AF-211'].steps.find(s=>s.id==='web-types')},
+  {...taskRegistry['AF-203'].steps.find(s=>s.id==='exact-runtime-target-guards'),verification:['Exact AF224-only protected fixture/renderer admission, original unknown task/repository/lease/namespace and external override denials remain']},
+  {...taskRegistry['AF-211'].steps.find(s=>s.id==='repository-lint')},
+  {...taskRegistry['AF-211'].steps.find(s=>s.id==='program-governance')},
+  {id:'outside-installed-public-matrix-browser-and-real-original-cas',kind:'check',timeoutMs:600000,command:[process.execPath,'scripts/verification/personal-document-sections-sdk-acceptance.mjs','--root-af224'],files:['scripts/verification/personal-document-sections-sdk-acceptance.mjs','scripts/verification/personal-document-sections-sdk-live.test.mjs'],verification:['Actual fresh outside packed ESM/CJS/NodeNext import and require types, real Orca browser installed ESM/WebCrypto/original GET; fresh protected root AF224 PG original auth/document/history/Linux exports. Exact prefix/suffix and noop/hash/line refusal compose zero writes; original explicit PATCH one revision, stale409, current grant/foreign/deleted refusals and unchanged history/export bytes. Owned consumer/tab/host/API/pools/objects close; no model runtime writes'],effects:{writes:['.artifacts/','.local-data/postgres/acceptance/','.local-data/seed/test/','.local-data/auth/test/','owned /private/tmp/aij-af224-packed-*/'],services:['owned fresh AF224 logical PG127.0.0.1:55433','owned original API and readonly browser test relay loopback port0','owned original no-network renderer containers and one exact Orca tab'],testDatabase:true,uniqueWriter:true}},
+  {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-224.md'],verification:['Only isolated AF224 candidate/public index/root tests/records; inherited user files and old failures retained, no push'],effects:artifactOnly}
+ ]
+};

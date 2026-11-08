@@ -92,3 +92,6 @@ export type { ClientBinaryResponse } from "./client-binary-response.js";
 export * from "./personal-workflow-execution.js";
 export * from "./personal-script-execution.js";
 export * from "./knowledge-citations.js";
+export { createPersonalDocumentSectionsClient, composePersonalDocumentSectionDraft,
+  type PersonalDocumentSection, type PersonalDocumentSectionIndex, type PersonalDocumentSectionDraft,
+  type ComposePersonalDocumentSectionDraftInput } from "./personal-document-sections.js";
