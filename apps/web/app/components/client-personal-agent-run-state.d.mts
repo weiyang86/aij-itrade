@@ -1,6 +1,7 @@
 import type { ClientApi, PersonalAgentRunPreview, AiRunRecoveryReference } from "@aij/sdk";
 import type { AiAgentRunResult } from "@aij/contracts";
 import type { createAiClient, createAiRunRecoveryClient, createPersonalAgentRunPreviewsClient, createPersonalAgentRunsClient, createPersonalAgentsClient } from "@aij/sdk";
+import type { PersonalJournalEntry } from "./client-personal-agent-request-journal.mjs";
 
 export type PersonalRunJournal = { memberId: string; workspaceId: string; agentId: string; revision: number; key: string; digest: string; runId: string | null; status: string };
 export type PersonalRunIssue = { kind: string; status: number; message: string };
@@ -25,7 +26,7 @@ export type PersonalRunState = {
   polling: boolean;
 };
 export function personalJournalKey(memberId: string): string;
-export function parsePersonalJournal(raw: string | null, memberId: string): PersonalRunJournal[];
+export function parsePersonalJournal(raw: string | null, memberId: string): PersonalJournalEntry[];
 export function parsePersonalPreview(value: unknown, agentId: string, expectedRevision: number): PersonalAgentRunPreview;
 export function parsePersonalRun(value: unknown, entry: PersonalRunJournal, referenceOnly?: false, preview?: PersonalAgentRunPreview | null): AiAgentRunResult;
 export function parsePersonalRun(value: unknown, entry: PersonalRunJournal, referenceOnly: true): AiRunRecoveryReference;

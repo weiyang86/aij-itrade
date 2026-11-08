@@ -1,4 +1,9 @@
 // Page state only. Authorization, admission, memory selection and accounting belong to the server.
+import {
+  PersonalRequestJournalError as JournalError, personalJournalKey, parsePersonalJournal,
+  samePersonalJournalEntry as same, findPersonalJournalEntry, createPersonalRequestJournalStorage
+} from "./client-personal-agent-request-journal.mjs";
+export { personalJournalKey, parsePersonalJournal };
 const EXECUTE = "workspace.ai.execute", ASSETS = "workspace.ai.assets.read", READ = "workspace.ai.read";
 const opaque = v => typeof v === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(v);
 const uuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(v);
@@ -13,7 +18,6 @@ const terminal = v => v?.status === "succeeded" && v.budgetStatus === "settled" 
 const consistent = v => terminal(v) || ["queued", "running", "unknown"].includes(v?.status) && v.budgetStatus === "reserved";
 const exact = (v, keys) => record(v) && Object.keys(v).sort().join() === [...keys].sort().join();
 class InvalidResponse extends Error {}
-class JournalError extends Error {}
 const check = v => { if (!v) throw new InvalidResponse(); };
 const previewFields = ["personalAgentId", "code", "name", "revision", "inputFields", "outputFormat", "outputFields", "capability", "modelCode", "modelRevision", "catalogVersion", "maximumEstimatedCostNanos", "modelExecutionConfigured"];
 export function parsePersonalPreview(v, agentId, expectedRevision) {
@@ -43,22 +47,6 @@ export function parsePersonalRun(v, entry, referenceOnly = false, preview = null
   }
   return { ...v };
 }
-const entryKeys = ["memberId", "workspaceId", "agentId", "revision", "key", "digest", "runId", "status"];
-const journalKey = memberId => `aij.client.personal-agent.pending.v1:${memberId}`;
-export const personalJournalKey = journalKey;
-const same = (a, b) => a && b ? entryKeys.every(k => a[k] === b[k]) : !a && !b;
-export function parsePersonalJournal(raw, memberId) {
-  if (raw === null) return [];
-  if (typeof raw !== "string" || raw.length > 16384) throw new JournalError();
-  let v; try { v = JSON.parse(raw); } catch { throw new JournalError(); }
-  if (!exact(v, ["version", "entries"]) || v.version !== 1 || !Array.isArray(v.entries) || v.entries.length > 32 || v.entries.some(e =>
-    !exact(e, entryKeys) || !opaque(e.memberId) || e.memberId !== memberId || !opaque(e.workspaceId) || !uuid(e.agentId) || !revision(e.revision) ||
-    typeof e.key !== "string" || !/^[A-Za-z0-9_-]{8,128}$/.test(e.key) || typeof e.digest !== "string" || !/^[a-f0-9]{64}$/.test(e.digest) ||
-    !["unconfirmed", "queued", "running", "succeeded", "failed", "unknown"].includes(e.status) ||
-    (e.status === "unconfirmed" ? e.runId !== null : !opaque(e.runId))) ||
-    new Set(v.entries.map(e => JSON.stringify([e.workspaceId, e.agentId]))).size !== v.entries.length) throw new JournalError();
-  return v.entries;
-}
 const initial = () => ({ phase: "loading", principal: null, workspaces: [], workspaceId: "", context: null, preview: null, input: {}, confirmation: false,
   busy: false, issue: null, previewIssue: null, journal: null, storageBlocked: false, run: null, reference: null, contentState: "none", pollPaused: true, polling: false });
 export function personalRunIssue(e, operation = "read") {
@@ -85,6 +73,8 @@ export function createPersonalAgentRun({ agentId, request, previewsClientFactory
   now = () => Date.now(), scheduleExpiry = (fn, ms) => { const timer = setTimeout(fn, ms); timer.unref?.(); return timer; }, unscheduleExpiry = clearTimeout }) {
   let state = initial(), epoch = 0, controller = new AbortController(), disposed = false, preferred = "", timer = null, pollCount = 0, lastPreview = null;
   let expiryTimer = null;
+  const recoveryStorage = createPersonalRequestJournalStorage({ journalStorage, withRecoveryLock });
+  const legacySelector = t => ({ family: "personal-agent", workspaceId: t.workspaceId, agentId });
   const listeners = new Set();
   const publish = patch => { state = { ...state, ...patch }; listeners.forEach(fn => fn()); };
   const current = t => !disposed && t.epoch === epoch && !t.signal.aborted;
@@ -130,30 +120,16 @@ export function createPersonalAgentRun({ agentId, request, previewsClientFactory
       ...(operation === "submit" ? { preview: null } : {}) });
   }
   function readEntries(t) {
-    if (!current(t)) throw new DOMException("Scope changed", "AbortError");
-    try { return parsePersonalJournal(journalStorage().getItem(journalKey(t.memberId)), t.memberId); } catch { throw new JournalError(); }
+    return recoveryStorage.read(t.memberId, () => current(t));
   }
-  const find = (entries, t) => entries.find(e => e.workspaceId === t.workspaceId && e.agentId === agentId) ?? null;
+  const find = (entries, t) => findPersonalJournalEntry(entries, legacySelector(t));
   async function locked(t, fn) {
-    let entered = false;
-    try {
-      if (!withRecoveryLock) throw new JournalError();
-      return await withRecoveryLock(journalKey(t.memberId), () => { entered = true; return current(t) ? fn() : null; });
-    } catch (e) { if (!current(t)) return null; if (entered) throw e; throw new JournalError(); }
+    try { return await recoveryStorage.locked(t.memberId, () => current(t), fn); }
+    catch (e) { if (!current(t)) return null; throw e; }
   }
   function cas(t, expected, replacement) {
-    const entries = readEntries(t);
-    if (!same(find(entries, t), expected)) throw new JournalError();
-    const next = entries.filter(e => e.workspaceId !== t.workspaceId || e.agentId !== agentId);
-    if (replacement) next.push(replacement);
-    const raw = JSON.stringify({ version: 1, entries: next });
-    parsePersonalJournal(raw, t.memberId);
     if (!current(t)) return false;
-    try {
-      journalStorage().setItem(journalKey(t.memberId), raw);
-      if (!current(t) || journalStorage().getItem(journalKey(t.memberId)) !== raw) throw new JournalError();
-    } catch { throw new JournalError(); }
-    return true;
+    return recoveryStorage.compareExchange(t.memberId, legacySelector(t), expected, replacement, () => current(t));
   }
   async function start(workspaceId = preferred) {
     preferred = workspaceId; disposed = false; invalidate(); publish(initial()); const t = ticket();

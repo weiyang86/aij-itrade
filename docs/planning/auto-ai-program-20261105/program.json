@@ -7895,7 +7895,7 @@
       "governanceCard": "AF-230",
       "governanceTaskId": "task_0b13cb98ad28",
       "governanceStatus": "CODE_VERIFIED",
-      "status": "READY_FOR_DISPATCH",
+      "status": "ROOT_SERIAL_INTEGRATION",
       "ownerInstruction": "已经验收完成，请自动开启下一批，快速完成所有的开发工作",
       "ownerAuthorizationScope": "Previously owner-authorized automatic bounded local remaining development; no new owner acceptance",
       "sourceHead": "46079d20b55b4c581cc5cd0a8464ad2e0dd55326",
@@ -7926,7 +7926,7 @@
             "docs/planning/auto-ai-program-20261105/W25/AF-231-ROOT_WIRING.md"
           ],
           "spec": "docs/planning/auto-ai-program-20261105/AF-231.md",
-          "status": "READY_AFTER_GOVERNANCE",
+          "status": "CODE_VERIFIED",
           "requirements": [
             "REQ-022",
             "REQ-037",
@@ -7952,7 +7952,17 @@
             "task_99e42f0b8b56",
             "task_4d76852ccaad"
           ],
-          "integrationTaskId": "task_cbc2517e9fbb"
+          "integrationTaskId": "task_cbc2517e9fbb",
+          "rootStatus": "CODE_VERIFIED",
+          "report": ".artifacts/verification/AF-231/run-aEV7nc/report.json",
+          "effectiveEngineeringHoursEstimated": 1.29,
+          "checksPassed": 187,
+          "checksSkipped": 0,
+          "ownerAcceptance": "PENDING",
+          "candidateStopped": true,
+          "candidateCommit": "80574e5f0a8859588671c1308d93693f5a9456d8",
+          "bootstrapCommit": "5dbb327ecd600427abb67394752984279f2cdbf9",
+          "localCommit": "Exact-title isolated local card commit; actual SHA in I Task and W25 commit receipt"
         },
         {
           "id": "AF-232",
@@ -8116,7 +8126,7 @@
     "wave": "W25",
     "governanceCard": "AF-230",
     "sourceHead": "46079d20b55b4c581cc5cd0a8464ad2e0dd55326",
-    "status": "READY_FOR_DISPATCH",
+    "status": "ROOT_SERIAL_INTEGRATION",
     "automaticContinuation": true,
     "scope": "Shared original journal, injected generation controller and saved-source panel: preview, once submit, original key recovery and current read; draft application next bounded wave",
     "ownerAcceptance": "PENDING"
