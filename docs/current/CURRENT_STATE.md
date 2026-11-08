@@ -1,3 +1,5 @@
+> **W24 AF228 CODE_VERIFIED / OWNER_CHECK_PENDING。** 原运行时章节生成来源绑定；.artifacts/verification/AF-228/run-u6VF5y/report.json，139注册Node检查零跳过，保守1.8h含Worker/root及修复验收。真实隔离PG/两App/loopback/会话/nonce/费用/保留期、原workflow与text/image回归通过；常驻3955/3956保持AF227已验输出，W24末再刷新；公开API/SDK由AF229接续，生成页面后批，无push/main/付费厂商。
+
 > **W24 AF-227 CODE_VERIFIED / OWNER_CHECK_PENDING。** 提供个人文档章节生成事务源门与持久来源结构；正式报告 .artifacts/verification/AF-227/run-FDVjBr/report.json，104项注册Node检查零跳过，保守1.55h含Worker/root及修复验收。3955/3956/55435自有演示已受控additive升级并核对原15表与初始凭据、3文档不变，实际登录/ready/原章节读取通过。后续卡按真实I依赖串行验证；生成页面另批，未push/main/调用付费厂商。
 
 > **2026-11-08 W24 治理CODE_VERIFIED/run-nmAOLR，产品实现NOT_RUN。** 按负责人已授权的自动有限接续，AF226治理含只读规划1.25h，AF227文档事务源门3.25h、AF228原运行时持久来源3.75h、AF229私有生成API与SDK3.75h，合计4卡12h。三名独立Orca候选Writer各<=1.5h；总控I227→I228→I229串行共享接线与DB/构建验收。AF226保守1.15h含规划.5h；冻结165338基线1085 blobs，W23仍OWNER_CHECK_PENDING，全40/旧失败不改写；无页面生成完成承诺、付费厂商/push/main/部署权限。3955现有本地数据保留；来源/会话/费用/保留期真实验证通过后才逐卡提交。

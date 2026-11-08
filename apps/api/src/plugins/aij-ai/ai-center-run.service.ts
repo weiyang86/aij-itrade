@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, GoneException, Inject, Injectable, NotFoundException, OnModuleInit, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { PersonalDocumentRunOriginPort, documentGenerationObject, documentGenerationClaims, documentGenerationMarker, parseDocumentGenerationRef, makeDocumentGenerationOrigin, documentGenerationRequestHash, type DocumentGenerationRef, type DocumentSectionRef } from './ai-personal-document-run-origin.service';
+import { BadRequestException, ConflictException, GoneException, HttpException, Inject, Injectable, NotFoundException, OnModuleInit, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma, type AiAgentRun } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
@@ -35,7 +36,7 @@ const hash = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).dige
 export type AiRunRecoveryReference = Pick<AiAgentRun, 'id' | 'agentCode' | 'status' | 'budgetStatus' | 'createdAt' | 'expiresAt'> & { contentAvailable: boolean };
 @Injectable()
 export class AiCenterRunService implements OnModuleInit {
-    constructor(private readonly prisma: PrismaService, private readonly workspaces: WorkspaceContextService, private readonly plugins: PluginRuntimeAccessService, private readonly configuration: AiCenterConfigurationService, private readonly provider: AiCenterProviderService, private readonly budget: AiCenterBudgetService, private readonly secrets: SecretRefPort, private readonly jobs: JobService, private readonly registry: RuntimeRegistry, private readonly traces: AiExecutionTraceService, private readonly storage: LocalStorageAdapter, private readonly content: FileContentService, private readonly config: ConfigService, @Optional() private readonly personalSnapshots?: AiPersonalAgentSnapshotsService, @Optional() private readonly personalMemories?: AiPersonalAgentMemoryContextService, @Optional() private readonly workflowOrigins?: PersonalWorkflowRunOriginPort, @Optional() @Inject(AI_SCRIPT_RETENTION) private readonly scriptRetention?: { purgeExpiredInputs(): Promise<number> }) { }
+    constructor(private readonly prisma: PrismaService, private readonly workspaces: WorkspaceContextService, private readonly plugins: PluginRuntimeAccessService, private readonly configuration: AiCenterConfigurationService, private readonly provider: AiCenterProviderService, private readonly budget: AiCenterBudgetService, private readonly secrets: SecretRefPort, private readonly jobs: JobService, private readonly registry: RuntimeRegistry, private readonly traces: AiExecutionTraceService, private readonly storage: LocalStorageAdapter, private readonly content: FileContentService, private readonly config: ConfigService, @Optional() private readonly personalSnapshots?: AiPersonalAgentSnapshotsService, @Optional() private readonly personalMemories?: AiPersonalAgentMemoryContextService, @Optional() private readonly workflowOrigins?: PersonalWorkflowRunOriginPort, @Optional() @Inject(AI_SCRIPT_RETENTION) private readonly scriptRetention?: { purgeExpiredInputs(): Promise<number> }, @Optional() private readonly documentOrigins?: PersonalDocumentRunOriginPort) { }
     onModuleInit() {
         this.registry.registerOrchestratedJob(AI_AGENT_JOB, 1, job => this.execute(job));
         this.registry.registerOrchestratedJob(CLEANUP, 1, async () => ({ resultReference: { cleaned: await this.cleanup() } }));
@@ -57,7 +58,7 @@ export class AiCenterRunService implements OnModuleInit {
     }
     async agents(memberId: string, workspaceId: string) { await this.context(memberId, workspaceId, P.aiExecute); return this.prisma.$transaction(async (tx) => { const c = await this.configuration.current(tx); return c.catalog.agents.filter(a => a.enabled && a.published).map(a => { const s = this.snapshot(c.catalog, a.code); return { code: a.code, name: a.name, revision: a.revision, inputFields: a.inputFields, outputFormat: a.outputFormat, capability: s.model.capability, maximumEstimatedCostNanos: this.budget.estimate(s.model).toString() }; }); }); }
     /** Lifecycle, identity and grant locks live in the SAME admission/dispatch transaction. */
-    private async admissionContext(tx: Prisma.TransactionClient, member: string, workspace: string, personal: boolean, workflow = false) {
+    private async admissionContext(tx: Prisma.TransactionClient, member: string, workspace: string, personal: boolean, workflow = false, permission: string = P.aiExecute) {
         const project = await this.plugins.projectId(tx);
         await this.plugins.assertEnabledInTransaction(tx, project, 'aij-ai');
         const projects = await tx.$queryRaw<{ id: string }[]>`SELECT p.id FROM public.project_profile p
@@ -66,7 +67,7 @@ export class AiCenterRunService implements OnModuleInit {
         const installations = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM public.plugin_installation
           WHERE project_id=${project} AND plugin_code='aij-ai' AND status='enabled' FOR SHARE`;
         if (!projects.length || !installations.length) throw new NotFoundException('Plugin capability unavailable');
-        await this.workspaces.assertWritePermissionInTransaction(tx, member, workspace, P.aiExecute);
+        await this.workspaces.assertWritePermissionInTransaction(tx, member, workspace, permission);
         if (personal) await this.workspaces.assertWritePermissionInTransaction(tx, member, workspace, P.aiAssetsRead);
         if (workflow) await this.workspaces.assertWritePermissionInTransaction(tx, member, workspace, P.workflowsExecute);
         await tx.$queryRaw`SELECT id FROM public.scoped_config WHERE scope='project' AND scope_id=${project}
@@ -90,8 +91,90 @@ export class AiCenterRunService implements OnModuleInit {
         if (!this.workflowOrigins) throw new ServiceUnavailableException('Workflow execution unavailable');
         return this.submitSource(memberId, workspaceId, '', { input: b.input, idempotencyKey: b.idempotencyKey }, correlationId, undefined, { publicationId, claims: identity });
     }
+    private async documentOperation<T>(operation: () => Promise<T>): Promise<T> {
+        try { if (!this.documentOrigins) throw new ServiceUnavailableException('Document generation unavailable'); return await operation(); }
+        catch (error) { if (error instanceof HttpException) throw error; throw new ServiceUnavailableException('Document generation unavailable'); }
+    }
+    private documentSelector(ref: DocumentSectionRef) {
+        return { documentId: ref.documentId, expectedRevision: ref.revision, bodySha256: ref.bodySha256, sectionId: ref.sectionId };
+    }
+    private documentInstruction(raw: unknown): string {
+        if (typeof raw !== 'string' || !raw.trim() || raw.length > 2000) throw new BadRequestException('Invalid document generation request');
+        return raw;
+    }
+    /** Private preview only; source/Agent/Memory/config/cost all share the original transaction. */
+    previewDocumentGeneration(memberId: string, workspaceId: string, raw: unknown, claims: ClientClaims) {
+        const b = documentGenerationObject(raw, ['documentId', 'expectedRevision', 'bodySha256', 'sectionId', 'agentId', 'agentRevision', 'instruction']);
+        const agentId = personalAgentId(b.agentId), revision = personalAgentRevision(b.agentRevision), instruction = this.documentInstruction(b.instruction);
+        const identity = documentGenerationClaims(memberId, claims);
+        return this.documentOperation(() => this.prisma.$transaction(async tx => {
+            const c = await this.admissionContext(tx, memberId, workspaceId, true, false, P.aiRead);
+            const resolved = await this.documentOrigins!.resolveSource(tx, { projectId: c.projectId, workspaceId, memberId },
+                { documentId: b.documentId as string, expectedRevision: b.expectedRevision as number, bodySha256: b.bodySha256 as string, sectionId: b.sectionId as string }, identity, 'read');
+            if (!this.personalSnapshots || !this.personalMemories) throw new ServiceUnavailableException('Document generation unavailable');
+            const memory = await this.personalMemories.select(tx, memberId, workspaceId, agentId);
+            const snapshot = await this.personalSnapshots.resolve(tx, c, memberId, workspaceId, agentId, revision);
+            const created = makeDocumentGenerationOrigin(resolved, snapshot, instruction, this.budget.estimate(snapshot.model).toString(), c.version);
+            compileAgent(snapshot, created.input, memory?.context);
+            let configured = false;
+            try { this.provider.assertLive(snapshot, this.configuration.approvedBases()); configured = this.config.get<string>('AI_CENTER_CLIENT_EXECUTION_ENABLED') === 'true' && await this.secrets.configuredTrusted(tx, snapshot.provider.credentialRef); }
+            catch (error) { if (!(error instanceof ServiceUnavailableException)) throw error; }
+            return { origin: created.ref, inputFields: ['source', 'instruction'], modelExecutionConfigured: configured };
+        }, { maxWait: 5000, timeout: 10000 }));
+    }
+    async submitDocumentGeneration(memberId: string, workspaceId: string, raw: unknown, claims: ClientClaims, correlationId?: string) {
+        const b = documentGenerationObject(raw, ['origin', 'instruction', 'idempotencyKey']);
+        const ref = parseDocumentGenerationRef(b.origin), instruction = this.documentInstruction(b.instruction), identity = documentGenerationClaims(memberId, claims);
+        documentGenerationRequestHash(ref, instruction);
+        return this.documentOperation(async () => {
+            const run = await this.submitSource(memberId, workspaceId, ref.agentId, { input: { instruction }, idempotencyKey: b.idempotencyKey }, correlationId, ref.agentRevision, undefined, { ref, instruction, claims: identity });
+            const after = await this.locateDocumentGeneration(memberId, workspaceId, { id: run.id }, identity, 'execute');
+            if (!isDeepStrictEqual(after.origin, ref) || run.agentCode !== 'personal:' + ref.agentId) throw new ConflictException('Document generation origin changed');
+            return { run, origin: after.origin };
+        });
+    }
+    private locateDocumentGeneration(memberId: string, workspaceId: string, reference: { id: string } | { idempotencyKey: string }, claims: ClientClaims, purpose: 'metadata' | 'read' | 'execute') {
+        return this.prisma.$transaction(async tx => {
+            const c = await this.admissionContext(tx, memberId, workspaceId, true, false, P.aiRead);
+            const row = await tx.aiAgentRun.findFirst({ where: { ...reference, projectId: c.projectId, workspaceId, memberId } });
+            if (!row) throw new NotFoundException('Document generation unavailable');
+            const inspected = await this.documentOrigins!.inspectOrigin(tx, row, claims);
+            if (purpose !== 'metadata') {
+                if (row.contentPurgedAt || row.expiresAt.getTime() <= Date.now()) throw new GoneException('AI run content expired');
+                if (!row.snapshot || !row.input) throw new ConflictException('Document generation origin changed');
+                if (purpose === 'execute') {
+                    const source = await this.documentOrigins!.resolveSource(tx, { projectId: c.projectId, workspaceId, memberId }, this.documentSelector(inspected.origin.document), claims, 'execute');
+                    if (!isDeepStrictEqual(source.ref, inspected.origin.document)) throw new ConflictException('Document generation origin changed');
+                }
+                await this.validateSnapshot(tx, c, row, row.snapshot as unknown as AiAgentSnapshot, claims);
+            }
+            return { runId: row.id, ...inspected };
+        }, { maxWait: 5000, timeout: 10000 });
+    }
+    async readDocumentGeneration(memberId: string, workspaceId: string, rawId: unknown, claims: ClientClaims) {
+        if (typeof rawId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(rawId)) throw new BadRequestException('Invalid document generation request');
+        const identity = documentGenerationClaims(memberId, claims);
+        return this.documentOperation(async () => {
+            const before = await this.locateDocumentGeneration(memberId, workspaceId, { id: rawId }, identity, 'read');
+            const run = await this.read(memberId, workspaceId, rawId);
+            const after = await this.locateDocumentGeneration(memberId, workspaceId, { id: rawId }, identity, 'read');
+            if (run.id !== after.runId || !isDeepStrictEqual(before.origin, after.origin)) throw new ConflictException('Document generation origin changed');
+            return { run, origin: after.origin };
+        });
+    }
+    async recoverDocumentGeneration(memberId: string, workspaceId: string, rawKey: unknown, claims: ClientClaims) {
+        if (typeof rawKey !== 'string' || !/^[A-Za-z0-9_-]{8,128}$/.test(rawKey)) throw new BadRequestException('Invalid document generation request');
+        const identity = documentGenerationClaims(memberId, claims);
+        return this.documentOperation(async () => {
+            const before = await this.locateDocumentGeneration(memberId, workspaceId, { idempotencyKey: rawKey }, identity, 'metadata');
+            const request = await this.recoverRequest(memberId, workspaceId, rawKey);
+            const after = await this.locateDocumentGeneration(memberId, workspaceId, { idempotencyKey: rawKey }, identity, 'metadata');
+            if (request.id !== after.runId || !isDeepStrictEqual(before.origin, after.origin)) throw new ConflictException('Document generation origin changed');
+            return { request, origin: after.origin, documentCurrent: after.documentCurrent };
+        });
+    }
     private async submitSource(memberId: string, workspaceId: string, sourceId: string, raw: unknown, correlationId?: string, revision?: number,
-        workflow?: { publicationId: string; claims: ClientClaims }) {
+        workflow?: { publicationId: string; claims: ClientClaims }, document?: { ref: DocumentGenerationRef; instruction: string; claims: ClientClaims }) {
         const b = personalAgentObject(raw, ['input', 'idempotencyKey'], ['input', 'idempotencyKey']);
         if (typeof b.idempotencyKey !== 'string' || !/^[a-zA-Z0-9_-]{8,128}$/.test(b.idempotencyKey)) throw new BadRequestException('Invalid Agent request');
         const inputObject = personalAgentObject(b.input, Object.keys((b.input && typeof b.input === 'object') ? b.input : {}));
@@ -104,12 +187,24 @@ export class AiCenterRunService implements OnModuleInit {
         return this.prisma.$transaction(async tx => {
             const c = await this.admissionContext(tx, memberId, workspaceId, revision !== undefined || !!workflow, !!workflow);
             await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'ai-agent-submit:' + c.projectId + ':' + workspaceId + ':' + memberId + ':' + body.idempotencyKey}))`;
+            // Existing document retries acquire original Job -> Run before Document, matching execution/reconciliation.
+            const priorDocument = document ? await tx.aiAgentRun.findUnique({ where: { projectId_workspaceId_memberId_idempotencyKey: { projectId: c.projectId, workspaceId, memberId, idempotencyKey: body.idempotencyKey } } }) : undefined;
+            if (priorDocument) await this.lockRun(tx, priorDocument.id);
+            const documentSource = document ? await this.documentOrigins!.resolveSource(tx, { projectId: c.projectId, memberId, workspaceId }, this.documentSelector(document.ref.document), document.claims, 'execute') : undefined;
             const origin: WorkflowOrigin | undefined = workflow ? await this.workflowOrigins!.resolveOrigin(tx,
                 { projectId: c.projectId, memberId, workspaceId }, workflow.publicationId, workflow.claims) : undefined;
-            const requestHash = origin ? workflowRequestHash(origin.ref, body.input) : legacyRequestHash;
-            const previous = await tx.aiAgentRun.findUnique({ where: { projectId_workspaceId_memberId_idempotencyKey: { projectId: c.projectId, workspaceId, memberId, idempotencyKey: body.idempotencyKey } } });
+            const requestHash = document ? documentGenerationRequestHash(document.ref, document.instruction) : origin ? workflowRequestHash(origin.ref, body.input) : legacyRequestHash;
+            const previous = priorDocument ?? await tx.aiAgentRun.findUnique({ where: { projectId_workspaceId_memberId_idempotencyKey: { projectId: c.projectId, workspaceId, memberId, idempotencyKey: body.idempotencyKey } } });
             if (previous) {
                 if (previous.requestHash !== requestHash) throw new ConflictException('AI idempotency key conflicts');
+                if (document) {
+                    if (previous.contentPurgedAt || previous.expiresAt.getTime() <= Date.now()) throw new GoneException('AI run content expired');
+                    if (!previous.snapshot || !previous.input || !documentSource) throw new ConflictException('Document generation origin changed');
+                    const snapshot = previous.snapshot as unknown as AiAgentSnapshot;
+                    await this.validateSnapshot(tx, c, previous, snapshot, document.claims);
+                    const actual = makeDocumentGenerationOrigin(documentSource, snapshot, document.instruction, this.budget.estimate(snapshot.model).toString(), c.version);
+                    if (!isDeepStrictEqual(actual.ref, document.ref) || !isDeepStrictEqual(documentGenerationMarker(previous.snapshot), document.ref)) throw new ConflictException('Document generation origin changed');
+                }
                 if (origin) {
                     await this.workflowOrigins!.assertOriginCurrent(tx, previous);
                     if (!this.personalSnapshots) throw new ServiceUnavailableException('Workflow execution unavailable');
@@ -135,6 +230,14 @@ export class AiCenterRunService implements OnModuleInit {
                 s.source = { ...s.source, workflowOrigin: workflowRef(origin.ref) };
                 assertWorkflowSnapshot(s, origin.ref, origin.inputFields);
             }
+            let admittedDocument: DocumentGenerationRef | undefined;
+            if (document) {
+                if (!documentSource || !s.source) throw new ConflictException('Document generation origin changed');
+                const created = makeDocumentGenerationOrigin(documentSource, s, document.instruction, this.budget.estimate(s.model).toString(), c.version);
+                if (!isDeepStrictEqual(created.ref, document.ref)) throw new ConflictException('Document generation origin changed');
+                admittedDocument = created.ref; body.input = created.input;
+                s.source = { ...s.source, documentOrigin: created.ref };
+            }
             if (!isDeepStrictEqual(Object.keys(body.input).sort(), [...s.agent.inputFields].sort())) throw new BadRequestException('Agent input fields do not match');
             const input = Object.fromEntries(Object.entries(body.input).map(([k, v]) => [k, redactAiExternalText(v)]));
             compileAgent(s, input, memory?.context);
@@ -142,9 +245,11 @@ export class AiCenterRunService implements OnModuleInit {
             if (!await this.secrets.configuredTrusted(tx, s.provider.credentialRef)) throw new ServiceUnavailableException('AI credentials unavailable');
             const id = randomUUID(), jobId = randomUUID();
             const amount = await this.budget.reserve(tx, c.projectId, workspaceId, id, c.catalog, s.model);
+            if (admittedDocument && amount.toString() !== admittedDocument.maximumEstimatedCostNanos) throw new ConflictException('Document generation cost changed');
             await this.jobs.enqueueInTransaction(tx, { id: jobId, type: AI_AGENT_JOB, version: 1, payload: { runId: id }, scope: { type: 'plugin', id: c.projectId, pluginCode: 'aij-ai' }, workspaceId, idempotencyKey: 'agent:' + id, maxAttempts: 1, timeoutMs: 180000, correlationId });
             const run = await tx.aiAgentRun.create({ data: { id, projectId: c.projectId, workspaceId, memberId, agentCode: s.agent.code, agentRevision: s.agent.revision, catalogVersion: c.version, jobId, idempotencyKey: body.idempotencyKey, requestHash, snapshot: json(s), input: json(input), estimatedCostNanos: amount, expiresAt: new Date(Date.now() + RETENTION) } });
             if (origin) await this.workflowOrigins!.recordOrigin(tx, run, origin, workflow!.claims);
+            if (admittedDocument) await this.documentOrigins!.recordOrigin(tx, run, admittedDocument, document!.claims);
             return this.publicRun(run);
         }, { maxWait: 5000, timeout: 10000 });
     }
@@ -161,8 +266,8 @@ export class AiCenterRunService implements OnModuleInit {
         });
         if (!row) throw new NotFoundException('AI run unavailable');
         const source = row.snapshot && typeof row.snapshot === 'object' && !Array.isArray(row.snapshot) ? row.snapshot.source : undefined;
-        const markerPresent = source && typeof source === 'object' && !Array.isArray(source) && Object.hasOwn(source, 'workflowOrigin');
-        if (markerPresent || await this.prisma.aiPersonalWorkflowRunOrigin.findUnique({ where: { runId: row.id }, select: { runId: true } }))
+        const markerPresent = source && typeof source === 'object' && !Array.isArray(source) && (Object.hasOwn(source, 'workflowOrigin') || Object.hasOwn(source, 'documentOrigin'));
+        if (markerPresent || await this.prisma.aiPersonalWorkflowRunOrigin.findUnique({ where: { runId: row.id }, select: { runId: true } }) || await this.prisma.aiPersonalDocumentRunOrigin.findUnique({ where: { runId: row.id }, select: { runId: true } }))
             throw new NotFoundException('AI run unavailable');
     }
     async readLegacy(memberId: string, workspaceId: string, id: string) {
@@ -242,8 +347,12 @@ export class AiCenterRunService implements OnModuleInit {
         });
     }
     /** Called only inside authorized TXs, after Job -> Run and before any Agent lock. */
-    private async validateSnapshot(tx: Prisma.TransactionClient, current: { version: number; catalog: AiCenterCatalog }, run: AiAgentRun, s: AiAgentSnapshot): Promise<PersonalAgentMemoryContext | undefined> {
+    private async validateSnapshot(tx: Prisma.TransactionClient, current: { version: number; catalog: AiCenterCatalog }, run: AiAgentRun, s: AiAgentSnapshot, readClaims?: ClientClaims): Promise<PersonalAgentMemoryContext | undefined> {
         const marker = workflowMarker(run.snapshot);
+        const documentMarker = documentGenerationMarker(run.snapshot);
+        if (this.documentOrigins) await this.documentOrigins.assertOriginCurrent(tx, run, readClaims);
+        else if (documentMarker || await tx.aiPersonalDocumentRunOrigin.findUnique({ where: { runId: run.id }, select: { runId: true } }))
+            throw new ServiceUnavailableException('Document generation unavailable');
         if (this.workflowOrigins) await this.workflowOrigins.assertOriginCurrent(tx, run);
         else if (marker || await tx.aiPersonalWorkflowRunOrigin.findUnique({ where: { runId: run.id }, select: { runId: true } }))
             throw new ServiceUnavailableException('Workflow execution unavailable');
@@ -262,6 +371,7 @@ export class AiCenterRunService implements OnModuleInit {
         delete base.source.memoryRefs;
         // Origin was verified above; remove exactly this known extension and no others.
         if (marker) delete base.source.workflowOrigin;
+        if (documentMarker) delete base.source.documentOrigin;
         if (!isDeepStrictEqual(actual, base)) throw new Error('AI_CONFIGURATION_CHANGED');
         return memory;
     }

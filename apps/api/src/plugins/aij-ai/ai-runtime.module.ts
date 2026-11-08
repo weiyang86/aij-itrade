@@ -1,3 +1,6 @@
+import { DocumentsModule } from '../../documents/personal-documents.module';
+import { RootDocumentSourceRuntime } from './ai-personal-document-source-runtime.service';
+import { AiPersonalDocumentRunOriginService, PersonalDocumentRunOriginPort, DocumentSourceRuntimePort, DocumentGenerationSessionPort } from './ai-personal-document-run-origin.service';
 import { AiKnowledgeCitationsController, KnowledgeCitationPort } from "./ai-knowledge-citations.controller";
 import { AiPersonalScriptSkillService } from "./ai-personal-script-skill.service";
 import { AiPersonalScriptExecutionController, ScriptExecutionAssetsPort, ScriptExecutionRunsPort, ScriptExecutionPrivateGuard } from './ai-personal-script-execution.controller';
@@ -67,9 +70,13 @@ import { DeepSeekProvider, deepSeekLiveEnabled } from "./deepseek-provider";
 import { OfflineKnowledgeTestBudgetAdmission, OfflineKnowledgeTestProvider, offlineKnowledgeTestMode } from "./offline-test-ai-provider";
 
 @Module({
-  imports: [FilesModule, GeneratedFileAssetsModule, AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule, RbacModule, ClientAuthModule, ClientWorkspacesModule],
+  imports: [DocumentsModule, FilesModule, GeneratedFileAssetsModule, AsyncRuntimeModule, PluginRuntimeAccessModule, SecretCenterModule, RbacModule, ClientAuthModule, ClientWorkspacesModule],
   controllers: [AiKnowledgeCitationsController, AiPersonalScriptExecutionController, AiPersonalWorkflowExecutionController, AiPersonalAgentPublicationsController, AiPersonalWorkflowsController, AiPersonalAgentRunPreviewsController, AiPersonalMemoriesController, AiPersonalAgentRunsController, AiPersonalAgentsController, AiPersonalSkillsController, AiCenterUsageController, AiCenterClientController, AiCenterAdminController, AiTraceQueryController, AiKnowledgeController],
   providers: [
+    AiPersonalDocumentRunOriginService,
+    { provide: PersonalDocumentRunOriginPort, useExisting: AiPersonalDocumentRunOriginService },
+    { provide: DocumentSourceRuntimePort, useClass: RootDocumentSourceRuntime },
+    { provide: DocumentGenerationSessionPort, useExisting: ClientAuthService },
     AiPersonalScriptSkillService,
     ScriptExecutionPrivateGuard,
     { provide: ScriptExecutionAssetsPort, useExisting: AiPersonalScriptSkillService },

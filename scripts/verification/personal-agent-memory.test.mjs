@@ -28,6 +28,8 @@ function fixture({ missingResolver = false } = {}) {
   const tx = {
     // Legacy fixture explicitly has no workflow-origin row; production checks the real new table.
     aiPersonalWorkflowRunOrigin: { findUnique: async () => null },
+    // This legacy offline fixture has no document origin; production queries the protected real table.
+    aiPersonalDocumentRunOrigin: { findUnique: async () => null },
     $executeRaw: async strings => { state.sql.push(strings.join('?')); },
     $queryRaw: async (strings, ...values) => {
       const q = strings.join('?'); state.sql.push(q);

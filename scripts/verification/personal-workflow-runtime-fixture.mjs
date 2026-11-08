@@ -15,7 +15,7 @@ export const waitForWorkflowGate = async promise => {
 export const workflowDeferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { resolve, promise }; };
 
 export async function createWorkflowRuntimeFixture(task, options = {}) {
-  assert.ok(['AF-206', 'AF-207', 'AF-217'].includes(task));
+  assert.ok(['AF-206', 'AF-207', 'AF-217', 'AF-228'].includes(task));
   assert.ok(Object.keys(options).every(k => k === 'testBrowserOrigin'));
   if (options.testBrowserOrigin !== undefined) assert.equal(task, 'AF-217');
   assert.equal(process.env['AIJ_' + task.replace('-', '') + '_ROOT_ACCEPTANCE'], 'true');
