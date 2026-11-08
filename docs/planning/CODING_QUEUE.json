@@ -14468,6 +14468,104 @@
       "checksPassed": 6,
       "checksSkipped": 0,
       "localCommit": "Exact-title local governance commit before dispatch; actual SHA in GOV task receipt"
+    },
+    {
+      "formalTaskId": "AF-227",
+      "title": "提供个人文档章节生成事务源门与持久来源结构",
+      "status": "READY_AFTER_GOVERNANCE",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_c9ae4da812e3",
+      "integrationTaskId": "task_2e4970206b58",
+      "codeDeps": [
+        "task_934be74b6ad9",
+        "task_f09046b94694",
+        "task_3c0cca5be140",
+        "task_21a29f8ab349"
+      ],
+      "integrationDeps": [
+        "task_934be74b6ad9",
+        "task_c9ae4da812e3",
+        "task_21a29f8ab349"
+      ],
+      "wave": "W24",
+      "hoursLimit": 3.25,
+      "workerHoursLimit": 1.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-227.md",
+      "executionRecord": "docs/execution/AF-227.md",
+      "rootStatus": "NOT_RUN"
+    },
+    {
+      "formalTaskId": "AF-228",
+      "title": "接入章节生成与原运行时任务来源绑定",
+      "status": "READY_AFTER_GOVERNANCE",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_8f375db3b184",
+      "integrationTaskId": "task_30adea22acfe",
+      "codeDeps": [
+        "task_934be74b6ad9",
+        "task_f09046b94694",
+        "task_3c0cca5be140",
+        "task_21a29f8ab349"
+      ],
+      "integrationDeps": [
+        "task_934be74b6ad9",
+        "task_8f375db3b184",
+        "task_2e4970206b58"
+      ],
+      "wave": "W24",
+      "hoursLimit": 3.75,
+      "workerHoursLimit": 1.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-228.md",
+      "executionRecord": "docs/execution/AF-228.md",
+      "rootStatus": "NOT_RUN"
+    },
+    {
+      "formalTaskId": "AF-229",
+      "title": "提供章节生成预览任务API与公共SDK",
+      "status": "READY_AFTER_GOVERNANCE",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "candidateTaskId": "task_64c7d5d018e8",
+      "integrationTaskId": "task_4d76852ccaad",
+      "codeDeps": [
+        "task_934be74b6ad9",
+        "task_f09046b94694",
+        "task_3c0cca5be140",
+        "task_21a29f8ab349"
+      ],
+      "integrationDeps": [
+        "task_934be74b6ad9",
+        "task_64c7d5d018e8",
+        "task_30adea22acfe"
+      ],
+      "wave": "W24",
+      "hoursLimit": 3.75,
+      "workerHoursLimit": 1.5,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-229.md",
+      "executionRecord": "docs/execution/AF-229.md",
+      "rootStatus": "NOT_RUN"
+    },
+    {
+      "formalTaskId": "AF-226",
+      "title": "登记章节生成来源事务与运行时批次",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "integrationTaskId": "task_934be74b6ad9",
+      "wave": "W24",
+      "hoursLimit": 1.25,
+      "readOnlyAuditHoursCarried": 0.5,
+      "rootHoursLimit": 0.75,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-226.md",
+      "executionRecord": "docs/execution/AF-226.md",
+      "rootStatus": "GOVERNANCE_CODE_VERIFIED_NOT_PRODUCT_ACCEPTANCE",
+      "report": ".artifacts/verification/AF-226/run-nmAOLR/report.json",
+      "effectiveEngineeringHoursEstimated": 1.15,
+      "rootHoursEstimated": 0.65,
+      "checksSkipped": 0,
+      "localCommit": "Exact-title isolated local governance commit before dispatch; actual SHA in GOV task result/receipt"
     }
   ],
   "nextCardCandidate": null,
@@ -15965,5 +16063,21 @@
     "maxEffectiveHoursPerWave": 12,
     "maxHoursPerCard": 4,
     "ownerQuote": "已经验收完成，请自动开启下一批，快速完成所有的开发工作"
+  },
+  "w24OwnerAuthorizedScope": {
+    "governanceTaskId": "task_934be74b6ad9",
+    "budgetHours": 12,
+    "cards": [
+      "AF-226",
+      "AF-227",
+      "AF-228",
+      "AF-229"
+    ],
+    "automaticBoundedContinuation": true,
+    "maxCardsPerWave": 4,
+    "maxEffectiveHoursPerWave": 12,
+    "maxHoursPerCard": 4,
+    "ownerQuote": "已经验收完成，请自动开启下一批，快速完成所有的开发工作",
+    "readOnlyAuditHoursCarried": 0.5
   }
 }

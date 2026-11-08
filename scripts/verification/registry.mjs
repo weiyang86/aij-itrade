@@ -6917,3 +6917,13 @@ taskRegistry['AF-225'] = {
   {id:'diff-check',kind:'check',command:['git','diff','--check'],files:['docs/execution/AF-225.md'],verification:['Only isolated AF225 files and necessary exact shared wiring/root tests/records, protected inherited/user files preserved, no push'],effects:artifactOnly}
  ]
 };
+
+taskRegistry['AF-226'] = {
+ title: '登记章节生成来源事务与运行时批次',
+ prerequisites: [{ id: 'w23-verified-source-and-w24-frozen-real-dag', command: [process.execPath, 'scripts/verification/w24-governance-prerequisite.mjs'], files: ['scripts/verification/w24-governance-prerequisite.mjs', 'docs/planning/auto-ai-program-20261105/W24/CONTRACT.md', 'docs/planning/auto-ai-program-20261105/W24/SOURCE_BOOTSTRAP.json', 'docs/planning/auto-ai-program-20261105/W24/CARDS.json'], verification: ['Actual prior I/PASS and explicit STOP readonly planner, 1085 immutable blobs, seven actual Tasks/disjoint new paths, source/session/original runtime/cost frozen ports, four cards12h including planner/root, future owner acceptance and external policy unchanged'], effects: artifactOnly }],
+ steps: [
+  { ...taskRegistry['AF-160'].steps.find(step => step.id === 'program-governance'), files: ['scripts/verification/auto-ai-program.mjs', 'docs/planning/CODING_QUEUE.json', 'docs/planning/auto-ai-program-20261105/program.json'], verification: ['Original40/eight phases/frozen anchors/history/owner evidence preserved; bounded W24 and exact source owners, no product or future acceptance claim'] },
+  { id: 'governance-lint', kind: 'check', command: ['pnpm', 'exec', 'eslint', 'scripts/verification/w24-governance-prerequisite.mjs', 'scripts/verification/registry.mjs', '--max-warnings=0'], files: ['scripts/verification/w24-governance-prerequisite.mjs'], verification: ['Original lint rules on exact governance checker/registration, no product build or runtime claim'], effects: artifactOnly },
+  { id: 'diff-check', kind: 'check', command: ['git', 'diff', '--check'], files: ['docs/execution/AF-226.md'], verification: ['Preserved inherited/user files; only exact governance slice committed before three independent Workers start, no push'], effects: artifactOnly }
+ ]
+};

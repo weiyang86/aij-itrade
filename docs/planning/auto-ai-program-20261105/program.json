@@ -7604,6 +7604,188 @@
       "governanceReport": ".artifacts/verification/AF-222/run-29COIR/report.json",
       "governanceEffectiveHoursEstimated": 0.65,
       "effectiveEngineeringHoursEstimated": 5.050000000000001
+    },
+    {
+      "id": "W24",
+      "budgetHours": 12,
+      "estimatedHours": 12,
+      "governanceHours": 1.25,
+      "governanceCard": "AF-226",
+      "governanceTaskId": "task_934be74b6ad9",
+      "governanceStatus": "CODE_VERIFIED",
+      "status": "READY_FOR_DISPATCH",
+      "ownerInstruction": "已经验收完成，请自动开启下一批，快速完成所有的开发工作",
+      "ownerAuthorizationScope": "Previously owner-authorized automatic bounded local remaining development; no new owner acceptance",
+      "sourceHead": "165338eb41eca99d3b779964a7e9f73f402a0d23",
+      "originDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+      "contract": {
+        "path": "docs/planning/auto-ai-program-20261105/W24/CONTRACT.md",
+        "sha256": "619c225eaa6a5d13374aa29d34bb26a88a26df3899ea843a07f0f202116ea35f"
+      },
+      "workerLimits": {
+        "maxActiveWorkersIncludingRoot": 4,
+        "dbWriters": 1,
+        "heavyBuilds": 1,
+        "linuxExecutors": 1,
+        "nativeGui": 1,
+        "candidateBacklogBeforeNewDispatch": 2
+      },
+      "cards": [
+        {
+          "id": "AF-227",
+          "title": "提供个人文档章节生成事务源门与持久来源结构",
+          "hours": 3.25,
+          "allowPaths": [
+            "apps/api/src/documents/personal-document-run-source.ts",
+            "apps/api/test/personal-document-run-source.test.ts",
+            "docs/planning/auto-ai-program-20261105/W24/AF-227-ORIGIN_SCHEMA.sql",
+            "docs/execution/AF-227-candidate.md",
+            "docs/planning/auto-ai-program-20261105/W24/AF-227-ROOT_WIRING.md"
+          ],
+          "workerHoursLimit": 1.5,
+          "spec": "docs/planning/auto-ai-program-20261105/AF-227.md",
+          "status": "READY_AFTER_GOVERNANCE",
+          "requirements": [
+            "REQ-022",
+            "REQ-037",
+            "REQ-040"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W24/SOURCE_BOOTSTRAP.json",
+            "sha256": "ccc1f0f9fa3c950debb65ed2eb0954ebf57523d07281b8aef191c736fbc088db",
+            "sourceCommit": "165338eb41eca99d3b779964a7e9f73f402a0d23"
+          },
+          "plannedWorktreeName": "AIJ-W24-AF227",
+          "model": "inherited-default",
+          "effort": "inherited-default",
+          "codeDeps": [
+            "task_934be74b6ad9",
+            "task_f09046b94694",
+            "task_3c0cca5be140",
+            "task_21a29f8ab349"
+          ],
+          "candidateTaskId": "task_c9ae4da812e3",
+          "integrationDeps": [
+            "task_934be74b6ad9",
+            "task_c9ae4da812e3",
+            "task_21a29f8ab349"
+          ],
+          "integrationTaskId": "task_2e4970206b58"
+        },
+        {
+          "id": "AF-228",
+          "title": "接入章节生成与原运行时任务来源绑定",
+          "hours": 3.75,
+          "allowPaths": [
+            "apps/api/src/plugins/aij-ai/ai-personal-document-run-origin.service.ts",
+            "apps/api/test/personal-document-run-origin.test.ts",
+            "docs/execution/AF-228-candidate.md",
+            "docs/planning/auto-ai-program-20261105/W24/AF-228-ROOT_WIRING.md"
+          ],
+          "workerHoursLimit": 1.5,
+          "spec": "docs/planning/auto-ai-program-20261105/AF-228.md",
+          "status": "READY_AFTER_GOVERNANCE",
+          "requirements": [
+            "REQ-022",
+            "REQ-037",
+            "REQ-040"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W24/SOURCE_BOOTSTRAP.json",
+            "sha256": "ccc1f0f9fa3c950debb65ed2eb0954ebf57523d07281b8aef191c736fbc088db",
+            "sourceCommit": "165338eb41eca99d3b779964a7e9f73f402a0d23"
+          },
+          "plannedWorktreeName": "AIJ-W24-AF228",
+          "model": "inherited-default",
+          "effort": "inherited-default",
+          "codeDeps": [
+            "task_934be74b6ad9",
+            "task_f09046b94694",
+            "task_3c0cca5be140",
+            "task_21a29f8ab349"
+          ],
+          "candidateTaskId": "task_8f375db3b184",
+          "integrationDeps": [
+            "task_934be74b6ad9",
+            "task_8f375db3b184",
+            "task_2e4970206b58"
+          ],
+          "integrationTaskId": "task_30adea22acfe"
+        },
+        {
+          "id": "AF-229",
+          "title": "提供章节生成预览任务API与公共SDK",
+          "hours": 3.75,
+          "allowPaths": [
+            "apps/api/src/plugins/aij-ai/ai-personal-document-generation.dto.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-document-generation.controller.ts",
+            "apps/api/src/plugins/aij-ai/ai-personal-document-generation.service.ts",
+            "apps/api/test/personal-document-generation.test.ts",
+            "packages/sdk/src/personal-document-generation.ts",
+            "scripts/verification/personal-document-generation-sdk.test.mjs",
+            "docs/execution/AF-229-candidate.md",
+            "docs/planning/auto-ai-program-20261105/W24/AF-229-ROOT_WIRING.md"
+          ],
+          "workerHoursLimit": 1.5,
+          "spec": "docs/planning/auto-ai-program-20261105/AF-229.md",
+          "status": "READY_AFTER_GOVERNANCE",
+          "requirements": [
+            "REQ-022",
+            "REQ-037",
+            "REQ-040"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "bootstrap": [],
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W24/SOURCE_BOOTSTRAP.json",
+            "sha256": "ccc1f0f9fa3c950debb65ed2eb0954ebf57523d07281b8aef191c736fbc088db",
+            "sourceCommit": "165338eb41eca99d3b779964a7e9f73f402a0d23"
+          },
+          "plannedWorktreeName": "AIJ-W24-AF229",
+          "model": "inherited-default",
+          "effort": "inherited-default",
+          "codeDeps": [
+            "task_934be74b6ad9",
+            "task_f09046b94694",
+            "task_3c0cca5be140",
+            "task_21a29f8ab349"
+          ],
+          "candidateTaskId": "task_64c7d5d018e8",
+          "integrationDeps": [
+            "task_934be74b6ad9",
+            "task_64c7d5d018e8",
+            "task_30adea22acfe"
+          ],
+          "integrationTaskId": "task_4d76852ccaad"
+        }
+      ],
+      "scopeCardCount": 4,
+      "ownerAcceptance": "PENDING",
+      "automaticContinuation": true,
+      "externalPolicy": {
+        "model": "DEFERRED_SCOPE_AND_EXPIRY_NOT_PROVIDED",
+        "storage": "DEFERRED_SCOPE_AND_EXPIRY_NOT_PROVIDED",
+        "notification": "EXPLICITLY_DEFERRED",
+        "payment": "EXPLICITLY_DEFERRED",
+        "deploy": "DEFERRED_LOCAL_FIRST",
+        "push": "NO_EXACT_REVIEWED_SHA_SCOPE"
+      },
+      "readOnlyPlanner": {
+        "taskId": "task_a9e0a5bbee6b",
+        "dispatchId": "ctx_e7db8ee98eb4",
+        "stopReceipt": "msg_2d06af11bcb2",
+        "hoursCarried": 0.5,
+        "sourceHead": "165338eb41eca99d3b779964a7e9f73f402a0d23"
+      },
+      "governanceRootHoursLimit": 0.75,
+      "governanceReport": ".artifacts/verification/AF-226/run-nmAOLR/report.json",
+      "governanceEffectiveHoursEstimated": 1.15,
+      "governanceReadOnlyHoursCarried": 0.5,
+      "governanceRootHoursEstimated": 0.65
     }
   ],
   "ownerExecutionDirectives": [
@@ -7637,12 +7819,12 @@
     }
   ],
   "currentExecutionFocus": {
-    "wave": "W23",
-    "governanceCard": "AF-222",
-    "sourceHead": "5289bd1eabff8d2c8891ba0baeab7f1bf323c8d2",
-    "status": "OWNER_CHECK_PENDING",
+    "wave": "W24",
+    "governanceCard": "AF-226",
+    "sourceHead": "165338eb41eca99d3b779964a7e9f73f402a0d23",
+    "status": "READY_FOR_DISPATCH",
     "automaticContinuation": true,
-    "scope": "Saved-document section index, SDK composition and explicit local draft UI; original save owner only",
+    "scope": "Current document transaction source, original runtime durable origin and private generation API/public SDK; page integration next bounded wave",
     "ownerAcceptance": "PENDING"
   },
   "requirementCoverageCorrections": [
