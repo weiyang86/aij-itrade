@@ -14,7 +14,7 @@ const faults = ['before-app-return', 'listen', 'login', 'database-unavailable'];
 const replaceEnvironment = values => { for (const key of Object.keys(process.env)) delete process.env[key]; Object.assign(process.env, values); };
 
 export async function createSafeWorkbenchRuntimeFixture(task, options) {
-  assert.ok(['AF-198', 'AF-191', 'AF-221', 'AF-223', 'AF-224', 'AF-225', 'AF-227', 'AF-228', 'AF-229', 'AF-232', 'AF-233', 'AF-201', 'AF-202', 'AF-203', 'AF-205', 'AF-206', 'AF-207', 'AF-209', 'AF-210', 'AF-211', 'AF-214', 'AF-215', 'AF-213', 'AF-218', 'AF-217'].includes(task));
+  assert.ok(['AF-198', 'AF-191', 'AF-221', 'AF-223', 'AF-224', 'AF-225', 'AF-227', 'AF-228', 'AF-229', 'AF-232', 'AF-233', 'AF-235', 'AF-201', 'AF-202', 'AF-203', 'AF-205', 'AF-206', 'AF-207', 'AF-209', 'AF-210', 'AF-211', 'AF-214', 'AF-215', 'AF-213', 'AF-218', 'AF-217'].includes(task));
   assert.equal(process.env['AIJ_' + task.replace('-', '') + '_ROOT_ACCEPTANCE'], 'true');
   assert.equal(process.cwd(), repositoryRoot);
   assert.equal(execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim(), 'dev');

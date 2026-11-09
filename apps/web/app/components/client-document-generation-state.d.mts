@@ -5,6 +5,13 @@ export type Owner = Readonly<{ memberId: string; workspaceId: string }>;
 export type AuthPin = Owner & Readonly<{ roleId: string; roleCode: string; sessionGeneration: string; permissions: readonly string[]; validationKey: string }>;
 export type SourcePin = AuthPin & Readonly<{ documentId: string; revision: number; bodySha256: string; sectionId: string; start: number; end: number; sectionSha256: string }>;
 export type VerifiedSource = Readonly<{ pin: SourcePin; document: PersonalDocument; index: PersonalDocumentSectionIndex }>;
+export type SectionDraft = Readonly<{ documentId: string; expectedRevision: number; sourceSha256: string; sectionId: string; body: string; changed: boolean }>;
+export type ApplicationProposal = SectionDraft & AuthPin & Readonly<{ runId: string; origin: DocumentGenerationRef; outputSha256: string; expiresAt: string }>;
+export type ApplicationPort = Readonly<{
+  composeDraft: (input: Readonly<{ document: PersonalDocument; index: PersonalDocumentSectionIndex; sectionId: string; replacement: string }>) => Promise<SectionDraft>;
+  gate: () => Readonly<{ blocked: boolean; reason: string }>;
+  onDraftReady: (proposal: ApplicationProposal) => boolean;
+}>;
 export type GenerationEntry = Readonly<{ memberId: string; workspaceId: string; agentId: string; revision: number; key: string; digest: string;
   runId: string | null; status: 'unconfirmed' | 'queued' | 'running' | 'succeeded' | 'failed' | 'unknown'; family: 'document-generation'; origin: DocumentGenerationRef; attempted: true }>;
 export type JournalPort = Readonly<{
@@ -20,7 +27,7 @@ export type ScopePort = Readonly<{
   active: () => boolean;
   peekAuth: () => AuthPin | null;
   peekSaved: () => VerifiedSource | null;
-  verifySource: (expected: SourcePin, mode: 'preview' | 'execute' | 'read', signal: AbortSignal) => Promise<VerifiedSource>;
+  verifySource: (expected: SourcePin, mode: 'preview' | 'execute' | 'read' | 'apply', signal: AbortSignal) => Promise<VerifiedSource>;
   verifyRecovery: (owner: Owner, signal: AbortSignal) => Promise<AuthPin>;
   onScopeRejected: (status: 401 | 403 | 404) => void;
 }>;
@@ -31,13 +38,15 @@ export type AssetsPort = Readonly<{
   inspect: (owner: Owner, id: string, signal: AbortSignal) => Promise<Readonly<{ agent: AgentChoice; availability: Availability }>>;
 }>;
 export type GenerationApi = ReturnType<typeof createPersonalDocumentGenerationClient>;
-export type GenerationAction = 'agents' | 'nextAgents' | 'agent' | 'instruction' | 'preview' | 'confirm' | 'submit' | 'recover' | 'acknowledge' | 'read';
+export type GenerationAction = 'agents' | 'nextAgents' | 'agent' | 'instruction' | 'preview' | 'confirm' | 'submit' | 'recover' | 'acknowledge' | 'read' | 'compare-result' | 'confirm-application' | 'apply-result';
 export type GenerationPanelState = Readonly<{
   contextKey: string | null; busy: boolean; allowed: readonly GenerationAction[];
   source: Readonly<{ documentId: string; revision: number; bodySha256: string; sectionId: string; sectionTitle: string; start: number; end: number; text: string }> | null;
   agents: readonly AgentChoice[]; hasNextAgents: boolean; agentId: string; instruction: string; availability: Availability;
   preview: DocumentGenerationPreview | null; confirmation: boolean; acknowledged: boolean;
   run: DocumentGenerationRunEnvelope | null; recovery: DocumentGenerationRecovery | null; recoveryPending: boolean; issue: string; notice: string;
+  application: Readonly<{ runId: string; createdAt: string; expiresAt: string; origin: DocumentGenerationRef; outputSha256: string;
+    comparison: SectionDraft; confirmation: boolean }> | null;
 }>;
 export type GenerationPanelView = Readonly<{
   getSnapshot: () => GenerationPanelState;
@@ -53,9 +62,13 @@ export type GenerationPanelView = Readonly<{
   recover: () => Promise<void>;
   acknowledgeRecovery: () => Promise<void>;
   readResult: () => Promise<void>;
+  compareResult: () => Promise<void>;
+  requestApplyConfirmation: () => Promise<void>;
+  cancelApplyConfirmation: () => void;
+  applyComparedResult: () => Promise<void>;
   suspend: () => void;
 }>;
-export type GenerationBindings = Readonly<{ scope: ScopePort; assets: AssetsPort; api: GenerationApi; journal: JournalPort }>;
+export type GenerationBindings = Readonly<{ scope: ScopePort; assets: AssetsPort; api: GenerationApi; journal: JournalPort; application?: ApplicationPort }>;
 export type DocumentGenerationController = GenerationPanelView & Readonly<{
   setContext: (contextKey: string | null) => void;
   setBindings: (bindings: GenerationBindings) => void;

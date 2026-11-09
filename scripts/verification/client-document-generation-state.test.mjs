@@ -110,6 +110,7 @@ function privateCleared(c) {
   assert.equal(s.contextKey, null); assert.equal(s.source, null); assert.equal(s.instruction, ''); assert.equal(s.preview, null);
   assert.equal(s.run, null); assert.equal(s.recovery, null); assert.equal(s.confirmation, false); assert.equal(s.acknowledged, false);
   assert.equal(s.issue, ''); assert.equal(s.notice, ''); assert.deepEqual(s.allowed, []); assert.equal(s.busy, false);
+  assert.equal(s.application, null);
 }
 
 test('no automatic requests, storage loads, polling or resubmission on context, snapshot or subscriptions', async () => {
@@ -117,6 +118,8 @@ test('no automatic requests, storage loads, polling or resubmission on context, 
   for (let i = 0; i < 4; i++) { f.controller.setContext('full-pin-context-1'); f.controller.getSnapshot(); }
   await tick(); assert.equal(f.calls.length, 0); assert.equal(f.loadCount, 0); assert.equal(published, 0);
   await f.controller.confirmSubmit(); await f.controller.readResult(); assert.equal(f.calls.length, 0);
+  await f.controller.compareResult(); await f.controller.requestApplyConfirmation(); await f.controller.applyComparedResult();
+  assert.equal(f.calls.length, 0); assert.equal(f.controller.getSnapshot().application, null);
   off(); f.controller.suspend(); f.controller.dispose(); f.controller.dispose(); privateCleared(f.controller);
 });
 

@@ -1,0 +1,182 @@
+{
+  "parentCommit": "6f5067fe76f650361bb977ebb9a6a3f9efd23c89",
+  "candidate": "8845186b60882ee72d5e7adf11640515b7ab5946",
+  "bootstrap": "17c9173301def2a2b06a7708cd128bdbe70f0478",
+  "originalStop": "msg_3ebe2e4bfcd1",
+  "candidateFiles": [
+    {
+      "path": "apps/web/app/components/client-document-generation-state.mjs",
+      "sha256": "c6745465402aeb8040f36900f12a75fedc517d8c011ddcdf4af0f186b0542597"
+    },
+    {
+      "path": "apps/web/app/components/client-document-generation-state.d.mts",
+      "sha256": "7d4eeac58fe61d8ee6605826eb8a1d7ccd4902f178c46911ea59fb1ce0892be7"
+    },
+    {
+      "path": "apps/web/app/components/client-document-generation-access.ts",
+      "sha256": "eb88121ccd4b1bad620b4ad17c2494c3e1181220b7acf353ddd2d88d253cbde7"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-state.test.mjs",
+      "sha256": "165b9c1355508c9b14b2f9a0564581b8419f10774900b66fb472e76af2f59699"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-application-state.test.mjs",
+      "sha256": "3db09e43fb2b2829ce2b860bbbbb056bc4e10987117abb0b8c3da601b19fe1e2"
+    },
+    {
+      "path": "docs/execution/AF-235-candidate.md",
+      "sha256": "c72bee1bc562764b4cb8f84ff5d98bfa9cc172fcf969ce6493dcb46a5e921015"
+    }
+  ],
+  "completedDependencies": [
+    "task_7b2d1d1892e6",
+    "task_acf805cc57e8",
+    "task_ede20a81b978"
+  ],
+  "files": [
+    {
+      "path": "apps/web/app/components/client-document-generation-access.ts",
+      "sha256": "eb88121ccd4b1bad620b4ad17c2494c3e1181220b7acf353ddd2d88d253cbde7"
+    },
+    {
+      "path": "apps/web/app/components/client-document-generation-panel.tsx",
+      "sha256": "554054f11fbe5cd8d189872cdc9092eaf7e109184ce227e9526d01ba36229979"
+    },
+    {
+      "path": "apps/web/app/components/client-document-generation-state.d.mts",
+      "sha256": "7d4eeac58fe61d8ee6605826eb8a1d7ccd4902f178c46911ea59fb1ce0892be7"
+    },
+    {
+      "path": "apps/web/app/components/client-document-generation-state.mjs",
+      "sha256": "c6745465402aeb8040f36900f12a75fedc517d8c011ddcdf4af0f186b0542597"
+    },
+    {
+      "path": "apps/web/app/components/client-document-manager.tsx",
+      "sha256": "8c013b7f2a6c5e43fe779d842cb1b08d90197b485409825ade73ebd8725e31fb"
+    },
+    {
+      "path": "docs/execution/AF-235-candidate.md",
+      "sha256": "c72bee1bc562764b4cb8f84ff5d98bfa9cc172fcf969ce6493dcb46a5e921015"
+    },
+    {
+      "path": "scripts/database/migration.mjs",
+      "sha256": "345bb9eb70d9a510d534aa61a103a6d1707116e85d9d4f94ede0651055e0c497"
+    },
+    {
+      "path": "scripts/database/seed.mjs",
+      "sha256": "ee8db2ad6e8f9c485d60bda2fa2f4f96e044ff00ad3d73e546cec422ae2a1bed"
+    },
+    {
+      "path": "scripts/runtime-environment.cjs",
+      "sha256": "b18189523bdad3cf6feeb332b76f0b6109790b8d0a23f3dafbd4535e9608acfd"
+    },
+    {
+      "path": "scripts/verification/auth-support.mjs",
+      "sha256": "646551288e35a0028a4e1967cf3b69d978fe93f1a119abbd72cf099d95bcadb2"
+    },
+    {
+      "path": "scripts/verification/client-auth-fixture.mjs",
+      "sha256": "2cc67b405f08dbb13ca17bfde06757a51abfb87f7d2fc74970bd888fcf8f0919"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-application-acceptance.mjs",
+      "sha256": "560c9208e779b49302b9a845a29aa469ad62f0d17774b0da0fc419196ab773c2"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-application-live.test.mjs",
+      "sha256": "8c99d82b4958ab90b9316a594b4fc1ce8d4d5aab23a6e64c4a2b8691251ae554"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-application-state.test.mjs",
+      "sha256": "3db09e43fb2b2829ce2b860bbbbb056bc4e10987117abb0b8c3da601b19fe1e2"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-composition.test.mjs",
+      "sha256": "bdf707b25041bf0d518862a84bcb56ae4c1869b16ec5f1d079eea517ec068350"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-state.test.mjs",
+      "sha256": "165b9c1355508c9b14b2f9a0564581b8419f10774900b66fb472e76af2f59699"
+    },
+    {
+      "path": "scripts/verification/document-generation-application-prerequisite.mjs",
+      "sha256": "bcfc390debf69d4371da3351a7b1e520919172e435ec91aba6128a0852c83769"
+    },
+    {
+      "path": "scripts/verification/personal-workflow-runtime-fixture.mjs",
+      "sha256": "0915356de3daea6e4b9dfc72017806c3815e1396ecf3caa9604251a26824303b"
+    },
+    {
+      "path": "scripts/verification/remaining-client-fixture.mjs",
+      "sha256": "bd0bce3a5b606c36bb6aaff882b89a28289a87d3a076e37f204bf9e4a399e742"
+    },
+    {
+      "path": "scripts/verification/workbench-runtime-safe-fixture.mjs",
+      "sha256": "1a19978250587df026e7a493a402db33dd550dfc255d86d717b86f691226d0dc"
+    }
+  ],
+  "admissions": [
+    {
+      "path": "scripts/runtime-environment.cjs",
+      "addedTask": "AF-235",
+      "literalCount": 1,
+      "beforeSha256": "252d13032e6338b5e7a326b390e8688feef5e8556bb8985e141ec674a24371db",
+      "sha256": "b18189523bdad3cf6feeb332b76f0b6109790b8d0a23f3dafbd4535e9608acfd"
+    },
+    {
+      "path": "scripts/database/migration.mjs",
+      "addedTask": "AF-235",
+      "literalCount": 1,
+      "beforeSha256": "d7d14929ab8233728d04538651696665a23c37e6701a800ad4cbe350207e7a8b",
+      "sha256": "345bb9eb70d9a510d534aa61a103a6d1707116e85d9d4f94ede0651055e0c497"
+    },
+    {
+      "path": "scripts/database/seed.mjs",
+      "addedTask": "AF-235",
+      "literalCount": 1,
+      "beforeSha256": "e1b8844427df7a94bbcbf3ae4323bb4823e802ad94636aa436afe784c0dd7f4f",
+      "sha256": "ee8db2ad6e8f9c485d60bda2fa2f4f96e044ff00ad3d73e546cec422ae2a1bed"
+    },
+    {
+      "path": "scripts/verification/auth-support.mjs",
+      "addedTask": "AF-235",
+      "literalCount": 3,
+      "beforeSha256": "c92a495194e60019478edab7b4f61ef3298ecfb8cc78c3fa1f96525d4991a921",
+      "sha256": "646551288e35a0028a4e1967cf3b69d978fe93f1a119abbd72cf099d95bcadb2"
+    },
+    {
+      "path": "scripts/verification/client-auth-fixture.mjs",
+      "addedTask": "AF-235",
+      "literalCount": 1,
+      "beforeSha256": "fb9ca501ebbfa3f28a85dfaf5868b8320585e168df09449464a3f28e26d82ee3",
+      "sha256": "2cc67b405f08dbb13ca17bfde06757a51abfb87f7d2fc74970bd888fcf8f0919"
+    },
+    {
+      "path": "scripts/verification/remaining-client-fixture.mjs",
+      "addedTask": "AF-235",
+      "literalCount": 1,
+      "beforeSha256": "a5f6738e3a1cc687117ec4ea25f9d488bbf28612ef6f340ee1396db7b9dd0fb1",
+      "sha256": "bd0bce3a5b606c36bb6aaff882b89a28289a87d3a076e37f204bf9e4a399e742"
+    },
+    {
+      "path": "scripts/verification/workbench-runtime-safe-fixture.mjs",
+      "addedTask": "AF-235",
+      "literalCount": 1,
+      "beforeSha256": "8f4087608bd48bfc338388197dd590dff5a556a93d1a4f87094c309ade2c0c8f",
+      "sha256": "1a19978250587df026e7a493a402db33dd550dfc255d86d717b86f691226d0dc"
+    },
+    {
+      "path": "scripts/verification/personal-workflow-runtime-fixture.mjs",
+      "addedTask": "AF-235",
+      "literalCount": 1,
+      "beforeSha256": "98c005488178632a9039124de50c2cc78b8ee47364eea80066415c91f6ae5f57",
+      "sha256": "0915356de3daea6e4b9dfc72017806c3815e1396ecf3caa9604251a26824303b"
+    }
+  ],
+  "workerEngineeringHours": 0.3,
+  "additionalDeliveryPaths": [
+    "docs/execution/AF-235.md",
+    "docs/planning/auto-ai-program-20261105/W26/AF-235-ROOT_SOURCES.json"
+  ]
+}

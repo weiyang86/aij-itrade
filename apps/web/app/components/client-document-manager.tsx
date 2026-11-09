@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { ClientDocumentExportPanel, browserDocumentDownloads, type DocumentExportsPort } from "./client-document-export-panel";
 import { createDocumentExportStore, type ExportDownloadHost } from "./client-document-export-state.mjs";
 import { ClientDocumentGenerationPanel } from "./client-document-generation-panel";
-import { createDocumentGenerationController, type DocumentGenerationController, type AuthPin, type VerifiedSource } from "./client-document-generation-state.mjs";
+import { createDocumentGenerationController, type DocumentGenerationController, type AuthPin, type VerifiedSource, type ApplicationProposal } from "./client-document-generation-state.mjs";
 import { createDocumentGenerationJournal, personalJournalKey, type StorageLike, type RecoveryLock } from "./client-personal-agent-request-journal.mjs";
 import { buildDocumentGenerationSource, createDocumentGenerationAccess } from "./client-document-generation-access";
 import { documentGenerationBrowserStorage, documentGenerationBrowserLock } from "./client-document-generation-browser";
@@ -39,7 +39,9 @@ export function savedDocumentSectionsScope(s: State, restore?: Readonly<{ busy: 
 }
 
 /** RAM only. The host supplies the actual public SDK factory and current verified scope. */
-export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?: DocumentRestoreStore, sections?: DocumentSectionsEditor, generationBusy: () => boolean = () => false) {
+export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?: DocumentRestoreStore, sections?: DocumentSectionsEditor,
+  generationBusy: () => boolean = () => false, admitGenerated: (proposal: ApplicationProposal) => boolean = () => false,
+  externalBlocked: () => boolean = () => false) {
   let state = blank(), epoch = 0, controller: AbortController | null = null;
   let suspendedScope: DocumentScope | null = null;
   const listeners = new Set<() => void>();
@@ -63,7 +65,18 @@ export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?:
   };
   const restoreOperating = () => Boolean(restore?.getSnapshot().busy || restore?.getSnapshot().confirmation);
   const restoreBlocked = () => restoreOperating() || Boolean(restore?.getSnapshot().locked);
-  const canMutate = () => !generationBusy() && manage(state) && !state.busy && !state.recovery && !state.conflict && !restoreBlocked();
+  const canMutateBase = () => !externalBlocked() && manage(state) && !state.busy && !state.recovery && !state.conflict && !restoreBlocked();
+  const canMutate = () => !generationBusy() && canMutateBase();
+  const matchesDraftScope = (proposal: SectionDraftProposal) => {
+    const scope = state.scope, detail = state.detail;
+    return Boolean(scope?.roleCode && detail && proposal?.changed &&
+      proposal.memberId === scope.memberId && proposal.workspaceId === scope.workspaceId && proposal.roleId === scope.roleId && proposal.roleCode === scope.roleCode &&
+      proposal.sessionGeneration === scope.sessionKey && Array.isArray(proposal.permissions) &&
+      JSON.stringify(proposal.permissions) === JSON.stringify([...scope.permissions].sort()) &&
+      proposal.documentId === detail.id && proposal.expectedRevision === detail.revision && typeof proposal.body === "string" &&
+      new TextEncoder().encode(proposal.body).length <= 65536 && proposal.body !== detail.body && state.body === detail.body && state.name === detail.name);
+  };
+  const stageSectionBody = (body: string) => publish({ body, editing: true, notice: "已应用到全文草稿，尚未保存，请在全文编辑器明确保存。" });
   const canViewSaved = () => read(state) && !!state.detail && state.editing && !state.busy && !state.recovery && !state.conflict && !state.historical && !state.deletePrompt && !restoreBlocked() && state.name === state.detail.name && state.body === state.detail.body;
   const applyDetail = (r: PersonalDocument, editing = true) => publish({ detail: r, editing, code: r.code, name: r.name, body: r.body, history: [], historyNext: null, historical: null, conflict: false });
   return {
@@ -78,14 +91,20 @@ export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?:
         source.scopeKey !== JSON.stringify([scope.memberId, scope.workspaceId, detail.id, detail.revision]) ||
         source.head.id !== detail.id || source.head.revision !== detail.revision || source.head.body !== detail.body ||
         source.index.documentId !== detail.id || source.index.revision !== detail.revision ||
-        proposal.memberId !== scope.memberId || proposal.workspaceId !== scope.workspaceId || proposal.roleId !== scope.roleId || proposal.roleCode !== scope.roleCode ||
-        proposal.sessionGeneration !== scope.sessionKey || !Array.isArray(proposal.permissions) ||
-        JSON.stringify(proposal.permissions) !== JSON.stringify([...scope.permissions].sort()) ||
+        !matchesDraftScope(proposal) ||
         proposal.documentId !== detail.id || proposal.expectedRevision !== detail.revision || proposal.sourceSha256 !== source.index.bodySha256 ||
         proposal.sectionId !== source.selected.id || proposal.body !== source.comparison.body ||
         proposal.sourceSha256 !== source.comparison.sourceSha256 || proposal.body === detail.body ||
         state.body !== detail.body || state.name !== detail.name) return false;
-      publish({ body: proposal.body, editing: true, notice: "已应用到全文草稿，尚未保存，请在全文编辑器明确保存。" });
+      stageSectionBody(proposal.body);
+      return true;
+    },
+    applyGeneratedDraft(proposal: ApplicationProposal) {
+      // Only the composition's synchronous, current application callback grants
+      // this narrow exception to generation.busy. Every other mutation keeps it.
+      if (!canMutateBase() || !savedDocumentSectionsScope(state, restore?.getSnapshot()) ||
+        !matchesDraftScope(proposal) || !admitGenerated(proposal)) return false;
+      stageSectionBody(proposal.body);
       return true;
     },
     clear,
@@ -124,6 +143,9 @@ export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?:
     },
     async save() {
       if (!canMutate() || !state.editing) return;
+      if (state.detail && state.name === state.detail.name && state.body === state.detail.body) {
+        publish({ notice: "内容未变化，无需保存；未发送写入请求。" }); return;
+      }
       const { detail, code, name, body } = state, recovery: Recovery = detail ? { kind: "update", id: detail.id, checked: false } : { kind: "create", code, checked: false };
       const op = begin();
       // Mark before awaiting: focus/unmount/scope fences must not turn an interrupted mutation into an automatic replay.
@@ -176,15 +198,18 @@ export function createDocumentComposition({ api, request, exportsApi, onAccessFa
 }) {
   let generation: DocumentGenerationController | null = null, cachedSource: VerifiedSource | null = null;
   let sourceEpoch = 0, rawSourceKey: string | null = null, rawAuthKey: string | null = null, concealing = false, disposed = false;
+  let receivingGenerated = false, isExportBlocked: () => boolean = () => false;
   const generationBusy = () => Boolean(generation?.getSnapshot().busy);
   const restore = createDocumentVersionRestore({ request, onDocumentChanged: () => {}, isActive, isOperationBlocked: generationBusy });
   let sectionsApi = createPersonalDocumentSectionsClient(request);
   const sections = createDocumentSectionsEditor({ request, sectionsApi, composeDraft: composePersonalDocumentSectionDraft,
     onDraftReady: proposal => manager.applySectionDraft(proposal), isActive, isOperationBlocked: generationBusy });
-  const manager = createDocumentManagerStore(api, restore, sections, generationBusy);
+  const manager = createDocumentManagerStore(api, restore, sections, generationBusy,
+    proposal => admitGenerated(proposal), () => isExportBlocked());
   const onExportDenied = (error: unknown) => { conceal(); onAccessFailure?.(error); };
   let exportApi = exportsApi ?? createPersonalDocumentExportsClient(request);
   const exportStore = createDocumentExportStore(exportApi, downloadHost, onExportDenied, generationBusy);
+  isExportBlocked = () => { const value = exportStore.getSnapshot(); return value.busy || value.unknown || value.conflict; };
   const journal = createDocumentGenerationJournal({ journalStorage, withRecoveryLock });
   const peekAuth = (): AuthPin | null => {
     const scope = manager.getSnapshot().scope;
@@ -193,7 +218,46 @@ export function createDocumentComposition({ api, request, exportsApi, onAccessFa
   };
   const scopeDenied = (status: 401 | 403 | 404) => { conceal(); onAccessFailure?.(new ClientRequestFailure(status)); };
   const generationPorts = () => createDocumentGenerationAccess({ request, peekAuth, peekSaved: () => cachedSource, isActive, onScopeRejected: scopeDenied });
-  generation = createDocumentGenerationController({ ...generationPorts(), journal });
+  const application = {
+    composeDraft: composePersonalDocumentSectionDraft,
+    gate: applicationGate,
+    onDraftReady(proposal: ApplicationProposal) {
+      if (receivingGenerated) return false;
+      receivingGenerated = true;
+      try { return manager.applyGeneratedDraft(proposal); }
+      finally { receivingGenerated = false; }
+    }
+  };
+  generation = createDocumentGenerationController({ ...generationPorts(), journal, application });
+  function applicationGate() {
+    // Never query generation.getSnapshot here: its allowed() calls this gate.
+    const state = manager.getSnapshot(), rs = restore.getSnapshot(), es = exportStore.getSnapshot(), ss = sections.getSnapshot();
+    const blocked = disposed || concealing || !isActive() || !cachedSource || !peekAuth() || !savedDocumentSectionsScope(state, rs) ||
+      !!state.history.length || !!state.historical || !!rs.selected || es.busy || es.unknown || es.conflict || ss.busy || ss.confirmation ||
+      !!ss.comparison || !ss.head || !ss.index || !ss.selected || ss.head.id !== state.detail?.id || ss.head.revision !== state.detail?.revision ||
+      ss.head.body !== state.detail?.body || ss.replacement !== ss.head.body.slice(ss.selected.start, ss.selected.end);
+    return { blocked: Boolean(blocked), reason: blocked ? "原文档、章节、恢复或导出状态暂不允许应用生成结果。" : "" };
+  }
+  function admitGenerated(proposal: ApplicationProposal) {
+    if (!receivingGenerated || applicationGate().blocked || !generation || !cachedSource) return false;
+    const snapshot = generation.getSnapshot(), current = snapshot.application, auth = peekAuth(), pin = cachedSource.pin;
+    if (!snapshot.busy || !current?.confirmation || !current.comparison.changed || !auth || Date.parse(current.expiresAt) <= Date.now()) return false;
+    const keys = ["documentId", "expectedRevision", "sourceSha256", "sectionId", "body", "changed"] as const;
+    return keys.every(key => proposal[key] === current.comparison[key]) &&
+      proposal.runId === current.runId && proposal.outputSha256 === current.outputSha256 && proposal.expiresAt === current.expiresAt &&
+      JSON.stringify(proposal.origin) === JSON.stringify(current.origin) &&
+      proposal.memberId === auth.memberId && proposal.workspaceId === auth.workspaceId && proposal.roleId === auth.roleId && proposal.roleCode === auth.roleCode &&
+      proposal.sessionGeneration === auth.sessionGeneration && proposal.validationKey === auth.validationKey &&
+      JSON.stringify(proposal.permissions) === JSON.stringify(auth.permissions) &&
+      pin.memberId === auth.memberId && pin.workspaceId === auth.workspaceId && pin.roleId === auth.roleId && pin.roleCode === auth.roleCode &&
+      pin.sessionGeneration === auth.sessionGeneration && pin.validationKey === auth.validationKey && JSON.stringify(pin.permissions) === JSON.stringify(auth.permissions) &&
+      current.origin.document.documentId === pin.documentId && current.origin.document.revision === pin.revision &&
+      current.origin.document.bodySha256 === pin.bodySha256 && current.origin.document.sectionId === pin.sectionId &&
+      current.origin.document.start === pin.start && current.origin.document.end === pin.end && current.origin.document.sectionSha256 === pin.sectionSha256 &&
+      current.comparison.documentId === pin.documentId && current.comparison.expectedRevision === pin.revision &&
+      current.comparison.sourceSha256 === pin.bodySha256 && current.comparison.sectionId === pin.sectionId &&
+      cachedSource.document.body === manager.getSnapshot().detail?.body;
+  }
   function syncGeneration() {
     if (concealing || disposed || !generation) return;
     const auth = peekAuth(), state = manager.getSnapshot(), rs = restore.getSnapshot(), es = exportStore.getSnapshot(), ss = sections.getSnapshot();
@@ -255,7 +319,7 @@ export function createDocumentComposition({ api, request, exportsApi, onAccessFa
       request = next.request; onAccessFailure = next.onAccessFailure;
       const replacement = next.exportsApi ?? (changed ? createPersonalDocumentExportsClient(request) : exportApi);
       exportApi = replacement; exportStore.setApi(replacement); bind();
-      if (changed) { sourceEpoch++; rawSourceKey = null; rawAuthKey = null; cachedSource = null; generation?.setBindings({ ...generationPorts(), journal }); }
+      if (changed) { sourceEpoch++; rawSourceKey = null; rawAuthKey = null; cachedSource = null; generation?.setBindings({ ...generationPorts(), journal, application }); }
       syncExports(); syncGeneration();
     }
   };

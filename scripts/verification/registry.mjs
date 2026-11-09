@@ -7059,3 +7059,22 @@ taskRegistry['AF-234'] = {
   { id: 'diff-check', kind: 'check', command: ['git','diff','--check'], files: ['docs/execution/AF-234.md'], verification: ['Exact governance diff and preserved inherited/user modifications'], effects: artifactOnly }
  ]
 };
+
+
+const af235ApplicationTests = [...af233DocumentUiTests, 'scripts/verification/client-document-generation-application-state.test.mjs'];
+taskRegistry['AF-235'] = {
+ title: '提供当前章节生成结果比较与草稿应用控制器',
+ prerequisites: [
+  { id: 'stopped-af235-actual-owners-and-exact-task-admission', command: [process.execPath, 'scripts/verification/document-generation-application-prerequisite.mjs'], files: ['scripts/verification/document-generation-application-prerequisite.mjs','docs/planning/auto-ai-program-20261105/W26/AF-235-ROOT_SOURCES.json'], verification: ['Actual stopped six-path candidate, exact1210 source bootstrap, real completed GOV/I233 and candidate Tasks, original API/Schema/SDK, narrow original manager admission and precise AF235 fixture flags; protected user work intact'], effects: artifactOnly },
+  { ...taskRegistry['AF-173'].prerequisites.find(step => step.id === 'test-database-target') }
+ ],
+ steps: [
+  { id: 'original-controller-application-and-parent-composition', kind: 'node-test', timeoutMs: 240000, command: [process.execPath,'--test','--test-reporter='+reporterPath,...af235ApplicationTests], testFiles: af235ApplicationTests, files: ['apps/web/app/components/client-document-generation-state.mjs','apps/web/app/components/client-document-generation-access.ts','apps/web/app/components/client-document-manager.tsx','scripts/verification/client-document-generation-application-state.test.mjs'], verification: ['Actual original controller/public composer/journal/parent with three fresh checks, pins/expiry/grants/ABA/ignored abort, one original draft owner and explicit one PATCH save, old locks and privacy preserved; pure tests not PG/browser evidence'], effects: artifactOnly },
+  { ...taskRegistry['AF-233'].steps.find(step => step.id === 'exact-runtime-target-guards') },
+  { id: 'web-semantic-types', kind: 'check', timeoutMs: 180000, command: ['pnpm','--filter','@aij/web','exec','tsc','--noEmit','--incremental','false'], files: ['apps/web/app/components/client-document-manager.tsx','apps/web/app/components/client-document-generation-state.d.mts','apps/web/app/components/client-document-generation-panel.tsx'], verification: ['Real strict whole Web graph, optional application port, apply permissions and existing view structural compatibility'], effects: artifactOnly },
+  { ...taskRegistry['AF-211'].steps.find(step => step.id === 'repository-lint') },
+  { ...taskRegistry['AF-211'].steps.find(step => step.id === 'program-governance') },
+  { id: 'diff-check', kind: 'check', command: ['git','diff','--check'], files: ['docs/execution/AF-235.md'], verification: ['Exact card implementation and minimal shared owner/admission wiring; inherited/user changes preserved'], effects: artifactOnly },
+  { id: 'actual-original-api-pg-composition-apply-save', kind: 'check', timeoutMs: 660000, command: [process.execPath,'scripts/verification/client-document-generation-application-acceptance.mjs','--root-af235'], files: ['scripts/verification/client-document-generation-application-acceptance.mjs','scripts/verification/client-document-generation-application-live.test.mjs'], verification: ['Fresh exact-input original API/Auth/PG/SDK/composition/Run/Job/budget/Trace and counted synthetic upstream: compare/cancel/apply0writes, original save exactly1PATCH/version/audit, old history bytes, readonly and defaultoff/no-execute current manage application, held current grant rejection and measured closed resources; no browser/native claim'], effects: { writes: ['.artifacts/','.local-data/postgres/test/','.local-data/postgres/acceptance/'], services: ['Exact owned ephemeral AF235 API/relay/synthetic provider'], testDatabase: true, uniqueWriter: true } }
+ ]
+};

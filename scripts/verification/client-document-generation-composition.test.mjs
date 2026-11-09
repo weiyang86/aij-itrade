@@ -22,12 +22,16 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 async function until(fn){for(let i=0;i<200;i++){if(fn())return;await tick();}assert.fail('composition condition not reached');}
 function fixture(t,body='# One\r\nOld source.\r\n## Two\r\nTail.\r\n'){
  let head={id,code:'document-a',name:'PRIVATE_DOCUMENT_NAME',body,revision:2,createdAt:at,updatedAt:at},lost=false,held=null;
+ let currentScope=scope,serverPermissions=permissions,runOrigin=null,runKey=null,completed=false,heldRun=null;
+ const output='# One\r\nGENERATED_SECTION\r\n',expiresAt=new Date(Date.now()+600000).toISOString();
+ const run=()=>({origin:runOrigin,run:{id:'composition-run',agentCode:'personal:'+agentId,status:completed?'succeeded':'queued',output:completed?output:null,
+  failureCode:null,estimatedCostNanos:'123',budgetStatus:completed?'settled':'reserved',imageAssetId:null,createdAt:at,expiresAt}});
  const calls=[],data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
  const index=()=>{const end=head.body.indexOf('## Two');return {format:'aij-plain-sections-v1',documentId:id,revision:head.revision,bodySha256:hash(head.body),bodyLength:head.body.length,bodyByteLength:Buffer.byteLength(head.body),sections:(end<0?[{id:'section-0',index:0,title:'One',level:1,start:0,end:head.body.length}]:[{id:'section-0',index:0,title:'One',level:1,start:0,end},{id:'section-1',index:1,title:'Two',level:2,start:end,end:head.body.length}])};};
  const request=async(path,options={})=>{
   calls.push({path,method:options.method??'GET'});
   if(path==='/client/auth/me')return {id:scope.memberId,email:null,nickname:'Synthetic'};
-  if(path==='/client/workspaces/context')return {workspaceId:scope.workspaceId,workspaceCode:'synthetic',workspaceName:'Synthetic',roleId:scope.roleId,roleCode:scope.roleCode,sessionGeneration:scope.sessionKey,permissions};
+  if(path==='/client/workspaces/context')return {workspaceId:currentScope.workspaceId,workspaceCode:'synthetic',workspaceName:'Synthetic',roleId:currentScope.roleId,roleCode:currentScope.roleCode,sessionGeneration:currentScope.sessionKey,permissions:serverPermissions};
   if(path.includes('/document-exports/capability'))return {configured:true,canExport:true,reason:'ready'};
   if(path==='/client/document-exports'&&options.method==='POST')throw new sdk.ClientRequestFailure(503);
   if(path.includes('/sections?'))return index();
@@ -42,14 +46,28 @@ function fixture(t,body='# One\r\nOld source.\r\n## Two\r\nTail.\r\n'){
   if(path==='/client/ai/document-generations/preview'){
    if(held)await held.promise;
    const input=JSON.parse(options.body),section=index().sections.find(s=>s.id===input.sectionId);
-   return {origin:{format:'aij-document-generation-v1',document:{format:'aij-document-section-source-v1',indexFormat:'aij-plain-sections-v1',documentId:id,revision:head.revision,bodySha256:hash(head.body),sectionId:section.id,start:section.start,end:section.end,sectionSha256:hash(head.body.slice(section.start,section.end))},agentId,agentVersionId:'version-1',agentRevision:1,agentPublicationEpoch:1,catalogVersion:1,modelCode:'text-model',modelRevision:1,instructionSha256:hash(input.instruction),inputSha256:'e'.repeat(64),maximumEstimatedCostNanos:'123'},inputFields:['source','instruction'],modelExecutionConfigured:true};
+   const result={origin:{format:'aij-document-generation-v1',document:{format:'aij-document-section-source-v1',indexFormat:'aij-plain-sections-v1',documentId:id,revision:head.revision,bodySha256:hash(head.body),sectionId:section.id,start:section.start,end:section.end,sectionSha256:hash(head.body.slice(section.start,section.end))},agentId,agentVersionId:'version-1',agentRevision:1,agentPublicationEpoch:1,catalogVersion:1,modelCode:'text-model',modelRevision:1,instructionSha256:hash(input.instruction),inputSha256:'e'.repeat(64),maximumEstimatedCostNanos:'123'},inputFields:['source','instruction'],modelExecutionConfigured:true};
+   runOrigin=result.origin;return result;
   }
+  if(path==='/client/ai/document-generations'&&options.method==='POST'){const input=JSON.parse(options.body);assert.deepEqual(input.origin,runOrigin);runKey=input.idempotencyKey;return run();}
+  if(path==='/client/ai/document-generation-requests/'+runKey){const value=run().run;return {origin:runOrigin,documentCurrent:head.revision===runOrigin.document.revision,
+   request:{id:value.id,agentCode:value.agentCode,status:value.status,budgetStatus:value.budgetStatus,createdAt:value.createdAt,expiresAt:value.expiresAt,contentAvailable:completed}};}
+  if(path==='/client/ai/document-generation-runs/composition-run'){if(heldRun)await heldRun;return run();}
   assert.fail('Unexpected unit transport '+path);
  };
  const composition=createDocumentComposition({api:sdk.createPersonalDocumentsClient(request),request,isActive:()=>true,journalStorage:()=>storage,withRecoveryLock:(name,fn)=>navigator.locks.request(name,{mode:'exclusive'},fn)});
- const open=async()=>{composition.manager.setScope(scope);await composition.manager.open(id);composition.manager.viewSaved();await composition.sections.load();await composition.sections.select('section-0');};
+ const open=async()=>{composition.manager.setScope(currentScope);await composition.manager.open(id);composition.manager.viewSaved();await composition.sections.load();await composition.sections.select('section-0');};
  t.after(()=>composition.dispose());
- return {...composition,calls,open,lost:()=>{lost=true;},hold:()=>{let release;const promise=new Promise(resolve=>{release=resolve;});held={promise};return release;},source:()=>composition.generation.getSnapshot().source};
+ return {...composition,calls,open,output,head:()=>({...head}),journalValues:()=>[...data.values()],complete:()=>{completed=true;},
+  permissions(next){serverPermissions=[...next].sort();currentScope={...scope,permissions:serverPermissions,validationKey:JSON.stringify([scope.roleId,scope.roleCode,serverPermissions])};composition.manager.setScope(currentScope);},
+  revokeOnServer(permission){serverPermissions=serverPermissions.filter(p=>p!==permission);},
+  holdRun(){let release;heldRun=new Promise(resolve=>{release=resolve;});return()=>{heldRun=null;release();};},
+  lost:()=>{lost=true;},hold:()=>{let release;const promise=new Promise(resolve=>{release=resolve;});held={promise};return release;},source:()=>composition.generation.getSnapshot().source};
+}
+async function generated(f){
+ await f.open();await until(f.source);await f.generation.loadAgents(false);await f.generation.selectAgent(agentId);f.generation.setInstruction('Keep complete source.');
+ await f.generation.preview();await f.generation.requestConfirmation();f.generation.setAcknowledged(true);await f.generation.confirmSubmit();
+ f.complete();await f.generation.recover();await f.generation.readResult();assert.equal(f.generation.getSnapshot().run?.run.output,f.output);
 }
 test('one stable composition prepares a full saved source locally with zero generation network and fences late hashing after conceal',async t=>{
  const f=fixture(t);await f.open();await until(f.source);assert.equal(f.source().text,'# One\r\nOld source.\r\n');assert.equal(f.calls.some(c=>c.path.includes('/document-generation')),false);
@@ -78,4 +96,41 @@ test('generation busy does not invalidate its own pin and blocks original draft/
 });
 test('an oversized complete section never gets a generation pin or truncated source',async t=>{
  const f=fixture(t,'# One\n'+'x'.repeat(2000));await f.open();for(let i=0;i<5;i++)await tick();assert.equal(f.source(),null);assert.equal(f.generation.getSnapshot().allowed.includes('preview'),false);assert.equal(f.calls.some(c=>c.path.includes('/document-generation')),false);
+});
+test('generated comparison uses the original composition and only explicit parent save sends one PATCH',async t=>{
+ const f=fixture(t);await generated(f);const original=f.head(),oldStore=f.exportStore;
+ await f.generation.compareResult();assert.equal(f.generation.getSnapshot().application.comparison.body,f.output+'## Two\r\nTail.\r\n');
+ await f.generation.requestApplyConfirmation();f.generation.cancelApplyConfirmation();await f.generation.applyComparedResult();
+ assert.equal(f.manager.getSnapshot().editing,false);assert.equal(f.head().body,original.body);
+ await f.generation.requestApplyConfirmation();const app=f.generation.getSnapshot().application;
+ const forged={...app.comparison,memberId:scope.memberId,workspaceId:scope.workspaceId,roleId:scope.roleId,roleCode:scope.roleCode,
+  sessionGeneration:scope.sessionKey,permissions,validationKey:scope.validationKey,runId:app.runId,origin:app.origin,outputSha256:app.outputSha256,expiresAt:app.expiresAt};
+ assert.equal(f.manager.applyGeneratedDraft(forged),false,'a public store call cannot open the private synchronous receiving window');
+ await f.generation.applyComparedResult();assert.equal(f.manager.getSnapshot().body,f.output+'## Two\r\nTail.\r\n');assert.equal(f.manager.getSnapshot().editing,true);
+ assert.equal(f.generation.getSnapshot().application,null);assert.deepEqual(f.head(),original);assert.equal(f.calls.filter(c=>c.method==='PATCH').length,0);
+ await f.manager.save();await f.manager.save();assert.equal(f.calls.filter(c=>c.method==='PATCH').length,1);assert.equal(f.head().revision,3);
+ assert.equal(f.exportStore,oldStore);assert.equal(f.calls.filter(c=>c.method==='POST'&&c.path==='/client/ai/document-generations').length,1);
+ assert.equal(f.journalValues().some(value=>value.includes('GENERATED_SECTION')||value.includes('Keep complete source.')),false);
+});
+test('existing successful results can be compared read-only and applied with manage without ai.execute',async t=>{
+ const f=fixture(t);await generated(f);const readOnly=['workspace.documents.read','workspace.ai.read','workspace.ai.assets.read'];
+ f.permissions(readOnly);await f.open();await until(f.source);await f.generation.recover();await f.generation.readResult();await f.generation.compareResult();
+ assert.ok(f.generation.getSnapshot().application);await f.generation.requestApplyConfirmation();await f.generation.applyComparedResult();assert.equal(f.manager.getSnapshot().editing,false);
+ f.permissions([...readOnly,'workspace.documents.manage']);await f.open();await until(f.source);await f.generation.recover();await f.generation.readResult();
+ await f.generation.compareResult();await f.generation.requestApplyConfirmation();await f.generation.applyComparedResult();assert.equal(f.manager.getSnapshot().editing,true);
+ assert.equal(f.calls.filter(c=>c.method==='PATCH').length,0);assert.equal(f.calls.filter(c=>c.method==='POST'&&c.path==='/client/ai/document-generations').length,1);
+});
+test('original export unknown blocks generated application and original manual mutation across conceal',async t=>{
+ const f=fixture(t);await generated(f);await f.generation.compareResult();await f.exportStore.capability();await f.exportStore.create('pdf');
+ assert.equal(f.exportStore.getSnapshot().unknown,true);assert.equal(f.generation.getSnapshot().application,null);f.manager.editAgain();assert.equal(f.manager.getSnapshot().editing,false);
+ await f.generation.applyComparedResult();assert.equal(f.calls.filter(c=>c.method==='PATCH').length,0);const store=f.exportStore;f.conceal();await f.open();
+ assert.equal(f.exportStore,store);assert.equal(store.getSnapshot().unknown,true);assert.equal(f.source(),null);
+});
+test('late generated application read cannot revive after original conceal or current server grant revocation',async t=>{
+ for(const mutation of ['conceal','revoke']){
+  const f=fixture(t);await generated(f);await f.generation.compareResult();const before=f.calls.filter(c=>c.path.includes('/document-generation-runs/')).length,release=f.holdRun();
+  const operation=f.generation.requestApplyConfirmation();await until(()=>f.calls.filter(c=>c.path.includes('/document-generation-runs/')).length>before);
+  if(mutation==='conceal')f.conceal();else f.revokeOnServer('workspace.documents.manage');release();await operation;
+  assert.equal(f.generation.getSnapshot().application,null);assert.equal(f.manager.getSnapshot().body,'');assert.equal(f.calls.filter(c=>c.method==='PATCH').length,0);
+ }
 });

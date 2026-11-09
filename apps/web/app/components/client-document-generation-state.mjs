@@ -5,6 +5,7 @@ const DOC = ['format', 'indexFormat', 'documentId', 'revision', 'bodySha256', 's
 const REF = ['format', 'document', 'agentId', 'agentVersionId', 'agentRevision', 'agentPublicationEpoch', 'catalogVersion',
   'modelCode', 'modelRevision', 'instructionSha256', 'inputSha256', 'maximumEstimatedCostNanos'];
 const READ = ['workspace.documents.read', 'workspace.ai.read', 'workspace.ai.assets.read'];
+const APPLY = [...READ, 'workspace.documents.manage'];
 const EXECUTE = [...READ, 'workspace.documents.manage', 'workspace.ai.execute'];
 const AVAILABILITY = ['unchecked', 'ready', 'unpublished', 'incompatible', 'not_configured', 'unavailable'];
 const STATUSES = ['queued', 'running', 'succeeded', 'failed', 'unknown'];
@@ -139,14 +140,24 @@ function recovery(raw, e) {
   return Object.freeze({ ...v, origin });
 }
 const metadata = v => Object.freeze({ origin: v.origin, run: Object.freeze({ ...v.run, output: null }) });
+const JOURNAL = ['memberId', 'workspaceId', 'agentId', 'revision', 'key', 'digest', 'runId', 'status', 'family', 'origin', 'attempted'];
+const sameEntry = (a, b) => Boolean(a && b && JOURNAL.every(k => equal(a[k], b[k])));
+function sectionDraft(raw, saved) {
+  const v = keys(snapshot(raw), ['documentId', 'expectedRevision', 'sourceSha256', 'sectionId', 'body', 'changed']);
+  check(v.documentId === saved.pin.documentId && v.expectedRevision === saved.pin.revision && v.sourceSha256 === saved.pin.bodySha256 &&
+    v.sectionId === saved.pin.sectionId && typeof v.body === 'string' && v.body.length <= 65536 && new TextEncoder().encode(v.body).length <= 65536 &&
+    typeof v.changed === 'boolean' && v.changed === (v.body !== saved.document.body));
+  return Object.freeze(Object.fromEntries(['documentId', 'expectedRevision', 'sourceSha256', 'sectionId', 'body', 'changed'].map(k => [k, v[k]])));
+}
 const blank = () => ({ contextKey: null, busy: false, allowed: EMPTY, source: null, agents: EMPTY, hasNextAgents: false, agentId: '', instruction: '',
-  availability: 'unchecked', preview: null, confirmation: false, acknowledged: false, run: null, recovery: null, recoveryPending: false, issue: '', notice: '' });
-const quoteClear = { preview: null, confirmation: false, acknowledged: false, run: null, recovery: null };
+  availability: 'unchecked', preview: null, confirmation: false, acknowledged: false, run: null, recovery: null, application: null, recoveryPending: false, issue: '', notice: '' });
+const quoteClear = { preview: null, confirmation: false, acknowledged: false, run: null, recovery: null, application: null };
 
-export function createDocumentGenerationController({ scope, assets, api, journal, timeoutMs = 8000, now = () => Date.now() }) {
+export function createDocumentGenerationController({ scope, assets, api, journal, application, timeoutMs = 8000, now = () => Date.now() }) {
   check(integer(timeoutMs, 1, 60000) && typeof now === 'function');
-  let bindings = { scope, assets, api, journal }, context = null, epoch = 0, disposed = false, abort = new AbortController();
+  let bindings = { scope, assets, api, journal, application }, context = null, epoch = 0, disposed = false, abort = new AbortController();
   let state = Object.freeze(blank()), cursor = null, pages = 0, pending = false, journalBlocked = false, unsubscribeJournal;
+  let applicationPin = null;
   const listeners = new Set();
   function peek() {
     if (!bindings.scope.active()) return null;
@@ -159,7 +170,7 @@ export function createDocumentGenerationController({ scope, assets, api, journal
   function invalidate() { epoch++; abort.abort(); abort = new AbortController(); }
   function clear() {
     invalidate(); context = null; cursor = null; pages = 0; pending = false; journalBlocked = false;
-    state = Object.freeze(blank()); emit();
+    applicationPin = null; state = Object.freeze(blank()); emit();
   }
   function current() {
     if (disposed || !context) return false;
@@ -172,6 +183,18 @@ export function createDocumentGenerationController({ scope, assets, api, journal
     const v = state.recovery?.origin ?? state.run?.origin;
     return Boolean(context?.saved && v && sourceMatches(v, context.saved.pin) && state.recovery?.documentCurrent !== false);
   }
+  function applicationOpen() {
+    if (!bindings.application) return false;
+    try {
+      const gate = keys(snapshot(bindings.application.gate()), ['blocked', 'reason']);
+      return gate.blocked === false && typeof gate.reason === 'string';
+    } catch { return false; }
+  }
+  function displayedResult() {
+    const r = state.run?.run;
+    return readableOrigin() && r?.status === 'succeeded' && r.budgetStatus === 'settled' && typeof r.output === 'string' &&
+      Boolean(r.output.trim()) && Date.parse(r.expiresAt) > now() && state.recovery?.request.contentAvailable !== false;
+  }
   function allowed() {
     if (!context || state.busy || !permissions(READ)) return EMPTY;
     const actions = ['recover'];
@@ -179,6 +202,13 @@ export function createDocumentGenerationController({ scope, assets, api, journal
     const result = state.recovery?.request ?? state.run?.run;
     if (readableOrigin() && result?.status === 'succeeded' && result.budgetStatus === 'settled' && Date.parse(result.expiresAt) > now() &&
       state.recovery?.request.contentAvailable !== false) actions.push('read');
+    if (applicationOpen() && displayedResult() && !journalBlocked) {
+      actions.push('compare-result');
+      if (state.application?.comparison.changed && permissions(APPLY)) {
+        actions.push('confirm-application');
+        if (state.application.confirmation) actions.push('apply-result');
+      }
+    }
     if (context.saved && !pending && !journalBlocked) {
       actions.push('agents', 'agent', 'instruction');
       if (cursor !== null && pages < 20) actions.push('nextAgents');
@@ -194,6 +224,7 @@ export function createDocumentGenerationController({ scope, assets, api, journal
   }
   function publish(patch = {}) {
     if (!guard()) return;
+    if (Object.hasOwn(patch, 'application') && patch.application === null) applicationPin = null;
     state = Object.freeze({ ...state, ...patch, recoveryPending: pending });
     state = Object.freeze({ ...state, allowed: allowed() }); emit();
   }
@@ -206,9 +237,16 @@ export function createDocumentGenerationController({ scope, assets, api, journal
   function attach() { unsubscribeJournal = bindings.journal.subscribe(syncJournal); }
   attach();
   function expire() {
-    if (state.run?.run.output !== null && state.run && Date.parse(state.run.run.expiresAt) <= now()) publish({ run: metadata(state.run), notice: '结果已过期，仅保留任务元数据。' });
+    if (state.run && Date.parse(state.run.run.expiresAt) <= now() && (state.run.run.output !== null || state.application)) publish({
+      run: metadata(state.run), application: null, notice: '结果已过期，仅保留任务元数据。' });
   }
-  function getSnapshot() { if (guard()) expire(); return state; }
+  function getSnapshot() {
+    if (guard()) {
+      expire();
+      if (bindings.application && !equal(state.allowed, allowed())) publish();
+    }
+    return state;
+  }
   function ticket() {
     const t = { epoch, context, bindings, signal: abort.signal };
     t.live = () => {
@@ -216,6 +254,7 @@ export function createDocumentGenerationController({ scope, assets, api, journal
         if (t.epoch === epoch && context) clear();
         throw new DOMException('Scope changed', 'AbortError');
       }
+      t.applicationCheck?.();
     };
     t.wait = fn => {
       t.live();
@@ -250,7 +289,11 @@ export function createDocumentGenerationController({ scope, assets, api, journal
       const status = Object.getOwnPropertyDescriptor(error ?? {}, 'status')?.value;
       if ([401, 403, 404].includes(status)) {
         // Parent clears synchronously. Recheck the ticket around that callback, since it can replace this scope.
-        t.live();
+        try { t.live(); }
+        catch {
+          if (t.epoch === epoch && current()) publish({ ...quoteClear, issue: '无法安全完成操作；若已提交，仅按原标识查回。' });
+          return;
+        }
         try { t.bindings.scope.onScopeRejected(status); }
         finally { if (t.epoch === epoch && bindings === t.bindings && !disposed) clear(); }
         return;
@@ -259,7 +302,7 @@ export function createDocumentGenerationController({ scope, assets, api, journal
     } finally { if (t.epoch === epoch && current()) publish({ busy: false }); }
   }
   async function verify(t, mode) {
-    t.live(); check(t.context.saved && permissions(mode === 'execute' ? EXECUTE : READ));
+    t.live(); check(t.context.saved && permissions(mode === 'execute' ? EXECUTE : mode === 'apply' ? APPLY : READ));
     const value = await t.wait(signal => t.bindings.scope.verifySource(t.context.saved.pin, mode, signal)); t.live();
     const v = verified(value, t.context.auth); check(equal(v, t.context.saved));
     const bodyHash = await t.hash(v.document.body); t.live();
@@ -372,12 +415,86 @@ export function createDocumentGenerationController({ scope, assets, api, journal
   async function readResult() {
     await action('read', async t => {
       const ref = state.recovery?.origin ?? state.run?.origin, id = state.recovery?.request.id ?? state.run?.run.id;
-      check(ref && id && readableOrigin()); publish({ run: state.run ? metadata(state.run) : null });
+      check(ref && id && readableOrigin()); publish({ run: state.run ? metadata(state.run) : null, application: null });
       await verify(t, 'read'); t.live(); check(sourceMatches(ref, t.context.saved.pin));
       const result = envelope(await t.wait(signal => t.bindings.api.read(t.context.auth.workspaceId, id, signal)), ref, id); t.live();
       await verify(t, 'read'); t.live();
       const available = result.run.status === 'succeeded' && result.run.budgetStatus === 'settled' && Date.parse(result.run.expiresAt) > now();
       publish({ run: available ? result : metadata(result), notice: available ? '已核验当前来源并读取结果；尚未应用或保存。' : '仅显示任务元数据，结果未知、不可用或已过期。' });
+    });
+  }
+  // All three user actions retain the first displayed bytes, deadline and original durable key.
+  // The application port supplies the public SDK composer, never a second draft/save owner.
+  function applicationTicket(t, pin) {
+    check(t.bindings.application && pin && pin.entry?.status === 'succeeded' && pin.entry.runId === pin.result.run.id &&
+      equal(pin.entry.origin, pin.result.origin));
+    t.applicationCheck = () => {
+      check(applicationOpen() && !journalBlocked && displayedResult() && equal(state.run, pin.result) &&
+        Date.parse(pin.result.run.expiresAt) > now() && sameEntry(journalEntry(), pin.entry));
+      if (state.recovery) {
+        const r = state.recovery.request, original = pin.result.run;
+        check(equal(state.recovery.origin, pin.result.origin) && state.recovery.documentCurrent && r.contentAvailable &&
+          ['id', 'status', 'budgetStatus', 'createdAt', 'expiresAt'].every(k => r[k] === original[k]));
+      }
+    };
+    t.live();
+  }
+  async function recheckApplication(t, pin, mode) {
+    applicationTicket(t, pin);
+    const loaded = entry(await t.wait(signal => t.bindings.journal.load(owner(t.context.auth), signal)), owner(t.context.auth)); t.live();
+    check(sameEntry(loaded, pin.entry));
+    const saved = await verify(t, mode); t.live();
+    const fresh = envelope(await t.wait(signal => t.bindings.api.read(t.context.auth.workspaceId, pin.result.run.id, signal)), pin.result.origin, pin.result.run.id); t.live();
+    check(equal(fresh, pin.result));
+    await verify(t, mode); t.live();
+    const outputSha256 = await t.hash(fresh.run.output); t.live(); check(outputSha256 === pin.outputSha256);
+    const raw = await t.wait(() => t.bindings.application.composeDraft({ document: saved.document, index: saved.index,
+      sectionId: saved.pin.sectionId, replacement: pin.result.run.output })); t.live();
+    return sectionDraft(raw, saved);
+  }
+  async function compareResult() {
+    await action('compare-result', async t => {
+      check(displayedResult());
+      const result = envelope(state.run, state.run.origin, state.run.run.id), e = journalEntry();
+      publish({ application: null });
+      const pin = { result, entry: e };
+      applicationTicket(t, pin);
+      pin.outputSha256 = await t.hash(result.run.output); t.live();
+      const comparison = await recheckApplication(t, pin, 'read'); t.live();
+      applicationPin = Object.freeze(pin);
+      publish({ application: Object.freeze({ runId: result.run.id, createdAt: result.run.createdAt, expiresAt: result.run.expiresAt,
+        origin: result.origin, outputSha256: pin.outputSha256, comparison, confirmation: false }),
+      notice: comparison.changed ? '已比较当前章节替换；仅在明确确认后应用到全文草稿，仍需明确保存。' : '生成结果与当前正文相同，无需应用。' });
+    });
+  }
+  async function requestApplyConfirmation() {
+    await action('confirm-application', async t => {
+      const original = state.application, pin = applicationPin;
+      check(original?.comparison.changed && pin);
+      publish({ application: Object.freeze({ ...original, confirmation: false }) });
+      const comparison = await recheckApplication(t, pin, 'apply'); t.live();
+      check(equal(comparison, original.comparison));
+      publish({ application: Object.freeze({ ...original, confirmation: true }) });
+    });
+  }
+  function cancelApplyConfirmation() {
+    if (!guard()) return;
+    invalidate();
+    publish({ busy: false, application: state.application ? Object.freeze({ ...state.application, confirmation: false }) : null });
+  }
+  async function applyComparedResult() {
+    await action('apply-result', async t => {
+      const original = state.application, pin = applicationPin;
+      check(original?.confirmation && original.comparison.changed && pin);
+      const comparison = await recheckApplication(t, pin, 'apply'); t.live();
+      check(equal(comparison, original.comparison));
+      const proposal = Object.freeze({ ...comparison, ...t.context.auth, runId: original.runId, origin: original.origin,
+        outputSha256: original.outputSha256, expiresAt: original.expiresAt });
+      t.live();
+      const accepted = t.bindings.application.onDraftReady(proposal);
+      // A synchronous parent may conceal/dispose or establish a new scope. Never revive that old epoch.
+      if (t.epoch !== epoch || t.bindings !== bindings || !current()) return;
+      check(accepted === true); clear();
     });
   }
   async function acknowledgeRecovery() {
@@ -411,12 +528,12 @@ export function createDocumentGenerationController({ scope, assets, api, journal
       syncJournal();
     },
     setBindings(next) {
-      keys(next, ['scope', 'assets', 'api', 'journal']);
-      if (disposed || Object.keys(next).every(k => next[k] === bindings[k])) return;
-      clear(); unsubscribeJournal?.(); bindings = { scope: next.scope, assets: next.assets, api: next.api, journal: next.journal }; attach();
+      keys(next, Object.hasOwn(next, 'application') ? ['scope', 'assets', 'api', 'journal', 'application'] : ['scope', 'assets', 'api', 'journal']);
+      if (disposed || ['scope', 'assets', 'api', 'journal', 'application'].every(k => next[k] === bindings[k])) return;
+      clear(); unsubscribeJournal?.(); bindings = { scope: next.scope, assets: next.assets, api: next.api, journal: next.journal, application: next.application }; attach();
     },
     loadAgents, selectAgent, setInstruction, preview, requestConfirmation, setAcknowledged, cancelConfirmation,
-    confirmSubmit, recover, acknowledgeRecovery, readResult,
+    confirmSubmit, recover, acknowledgeRecovery, readResult, compareResult, requestApplyConfirmation, cancelApplyConfirmation, applyComparedResult,
     suspend() { if (disposed) return; clear(); bindings.journal.suspend(); },
     dispose() { if (disposed) return; disposed = true; clear(); unsubscribeJournal?.(); bindings.journal.suspend(); listeners.clear(); }
   });

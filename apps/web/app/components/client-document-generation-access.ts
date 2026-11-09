@@ -6,6 +6,7 @@ import {
 import type { AuthPin, SourcePin, VerifiedSource, Owner, ScopePort, AssetsPort, Availability } from './client-document-generation-state.mjs';
 
 const READ = ['workspace.documents.read', 'workspace.ai.read', 'workspace.ai.assets.read'];
+const APPLY = [...READ, 'workspace.documents.manage'];
 const EXECUTE = [...READ, 'workspace.documents.manage', 'workspace.ai.execute'];
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 function refuse(status: 403 | 409): never { throw new ClientRequestFailure(status); }
@@ -60,9 +61,9 @@ export function createDocumentGenerationAccess({ request, peekAuth, peekSaved, i
     current(expected); return actual;
   }
   const scope: ScopePort = Object.freeze({ active: isActive, peekAuth, peekSaved, verifyRecovery, onScopeRejected,
-    async verifySource(expected: SourcePin, mode: 'preview' | 'execute' | 'read', signal: AbortSignal) {
+    async verifySource(expected: SourcePin, mode: 'preview' | 'execute' | 'read' | 'apply', signal: AbortSignal) {
       const before = await verifyRecovery({ memberId: expected.memberId, workspaceId: expected.workspaceId }, signal);
-      const required = mode === 'execute' ? EXECUTE : READ;
+      const required = mode === 'execute' ? EXECUTE : mode === 'apply' ? APPLY : READ;
       if (required.some(p => !before.permissions.includes(p))) refuse(403);
       if (!same(peekSaved()?.pin, expected)) refuse(409);
       const api = transport(signal, before), docs = createPersonalDocumentsClient(api), sections = createPersonalDocumentSectionsClient(api);

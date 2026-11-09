@@ -7,7 +7,7 @@ import { adminTheme } from "./admin-api";
 
 export type AgentChoice = Readonly<{ id: string; revision: number; name: string }>;
 export type Availability = "unchecked" | "ready" | "unpublished" | "incompatible" | "not_configured" | "unavailable";
-export type GenerationAction = "agents" | "nextAgents" | "agent" | "instruction" | "preview" | "confirm" | "submit" | "recover" | "acknowledge" | "read";
+export type GenerationAction = "agents" | "nextAgents" | "agent" | "instruction" | "preview" | "confirm" | "submit" | "recover" | "acknowledge" | "read" | "compare-result" | "confirm-application" | "apply-result";
 export type GenerationPanelState = Readonly<{
   contextKey: string | null; busy: boolean; allowed: readonly GenerationAction[];
   source: Readonly<{ documentId: string; revision: number; bodySha256: string; sectionId: string; sectionTitle: string; start: number; end: number; text: string }> | null;
