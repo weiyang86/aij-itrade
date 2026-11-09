@@ -1,0 +1,191 @@
+{
+  "parentCommit": "8ba3d30271db8862798665fd81480cc6f573e696",
+  "originalStop": "msg_8035f80480ae",
+  "candidate": "41a263e8d77e043a31a5dcd767c9311336c2cae3",
+  "bootstrap": "dce739237075ad5804e521a9a6d4fbe351aa457e",
+  "candidateFiles": [
+    {
+      "path": "apps/web/app/components/client-document-generation-panel.tsx",
+      "sha256": "d533dd951c98d6670b9e87d8f51fa7ffe25c4b1e300d4b023735496dd7a8ee8f"
+    },
+    {
+      "path": "docs/execution/AF-233-candidate.md",
+      "sha256": "5b23a17091edc33062450f805eee0202a19c0524eb73dc40f4cdc09ab51550bc"
+    },
+    {
+      "path": "docs/planning/auto-ai-program-20261105/W25/AF-233-ROOT_WIRING.md",
+      "sha256": "dfcf5b236805d30cc30332555a387e68f466628f76b9362ceb6b57125d697fce"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-panel.test.mjs",
+      "sha256": "b229f0d7d19034d81df1575626858b3f33fdbfd47ba5ee6fde327b0cf01fd53d"
+    }
+  ],
+  "completedDependencies": [
+    "task_0b13cb98ad28",
+    "task_b223cf50e64e",
+    "task_4863caf772d5"
+  ],
+  "files": [
+    {
+      "path": "apps/web/app/components/client-document-generation-panel.tsx",
+      "sha256": "5954571301655f785265c0c7a89192c080b46ea624371c64271ae419d79a928a"
+    },
+    {
+      "path": "docs/execution/AF-233-candidate.md",
+      "sha256": "5b23a17091edc33062450f805eee0202a19c0524eb73dc40f4cdc09ab51550bc"
+    },
+    {
+      "path": "docs/planning/auto-ai-program-20261105/W25/AF-233-ROOT_WIRING.md",
+      "sha256": "dfcf5b236805d30cc30332555a387e68f466628f76b9362ceb6b57125d697fce"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-panel.test.mjs",
+      "sha256": "b229f0d7d19034d81df1575626858b3f33fdbfd47ba5ee6fde327b0cf01fd53d"
+    },
+    {
+      "path": "apps/web/app/components/client-document-manager.tsx",
+      "sha256": "daa18ca14aaecd5d3fe54b4fbe3648b6d60f92cafff88327870b917c3962a60a"
+    },
+    {
+      "path": "apps/web/app/components/client-document-export-panel.tsx",
+      "sha256": "f6d3ba55a8d89964db77e003bc2ab6b823f41a39145070857b29b36293243bf5"
+    },
+    {
+      "path": "apps/web/app/components/client-document-export-state.mjs",
+      "sha256": "48f8ae9436142e3f676317e44ba02fb5c01687f2e6255e0d89d1332fee10e5e0"
+    },
+    {
+      "path": "apps/web/app/components/client-document-export-state.d.mts",
+      "sha256": "e92e9f9b3e1efaa220d39496b474b4ced29aa799f933af1b6e4ed2705827839d"
+    },
+    {
+      "path": "apps/web/app/components/client-document-sections-state.mjs",
+      "sha256": "e42a814aab371e73d8608381e452c00dde45f9876160b0eb3f29fbd1c4a3e3e6"
+    },
+    {
+      "path": "apps/web/app/components/client-document-sections-state.d.mts",
+      "sha256": "f3e1ff85288ef2e02fca67d24dc562aad28a490d3ae9c2e62944207294131d21"
+    },
+    {
+      "path": "apps/web/app/components/client-document-restore-state.mjs",
+      "sha256": "00ca860533464ab0f4b9f1f077bd27ece578c9a1ae74117fe6958ff7adafe78c"
+    },
+    {
+      "path": "apps/web/app/components/client-document-restore-state.d.mts",
+      "sha256": "b1f2aefda0c031a038f8a723e0e9a29a7827700ca102f4df24e16c363d6f5576"
+    },
+    {
+      "path": "apps/web/app/components/client-document-generation-browser.ts",
+      "sha256": "c98667be7fd9df9e8ae103cb767d6ee6ad3dda67a47dd9fbc27502f27dda27e0"
+    },
+    {
+      "path": "scripts/verification/client-document-sections-composition.test.mjs",
+      "sha256": "49fb87367361248724ff91ac0493f840e6c8d1da92e2b4b6ed10e95036750a56"
+    },
+    {
+      "path": "scripts/verification/client-document-restore-composition.test.mjs",
+      "sha256": "5605268e26f92e24035124b328e5c7ea325a80356f2b3394adb445cf27820c39"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-composition.test.mjs",
+      "sha256": "0fae2550b10bb70dda3777635dd0268e97ded4bea933c18547e6f84a8be7ab33"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-ui-live.test.mjs",
+      "sha256": "8a5b7b0467e7fc9a78163bf835121c17eeb192043fbbeb1f61ea63b13ffaa132"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-ui-acceptance.mjs",
+      "sha256": "9d6dbefa4508f79326595681ca67f77c4b79fc16b58ff6e82a70874ef46587e2"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-ui-proof.mjs",
+      "sha256": "a715a599c25624ad6687e03e6bb633cef1b434aebb57af29b40d3e8708c58c7f"
+    },
+    {
+      "path": "scripts/verification/document-generation-ui-prerequisite.mjs",
+      "sha256": "6a706e51388e3940fee8115f6879f7d6b447fb8611a27f2061affbd44a6fbb16"
+    }
+  ],
+  "sharedAdmissions": [
+    {
+      "path": "scripts/runtime-environment.cjs",
+      "literal": "AF-233",
+      "count": 1,
+      "sha256": "252d13032e6338b5e7a326b390e8688feef5e8556bb8985e141ec674a24371db"
+    },
+    {
+      "path": "scripts/database/migration.mjs",
+      "literal": "AF-233",
+      "count": 1,
+      "sha256": "d7d14929ab8233728d04538651696665a23c37e6701a800ad4cbe350207e7a8b"
+    },
+    {
+      "path": "scripts/database/seed.mjs",
+      "literal": "AF-233",
+      "count": 1,
+      "sha256": "e1b8844427df7a94bbcbf3ae4323bb4823e802ad94636aa436afe784c0dd7f4f"
+    },
+    {
+      "path": "scripts/verification/auth-support.mjs",
+      "literal": "AF-233",
+      "count": 3,
+      "sha256": "c92a495194e60019478edab7b4f61ef3298ecfb8cc78c3fa1f96525d4991a921"
+    },
+    {
+      "path": "scripts/verification/client-auth-fixture.mjs",
+      "literal": "AF-233",
+      "count": 1,
+      "sha256": "fb9ca501ebbfa3f28a85dfaf5868b8320585e168df09449464a3f28e26d82ee3"
+    },
+    {
+      "path": "scripts/verification/remaining-client-fixture.mjs",
+      "literal": "AF-233",
+      "count": 1,
+      "sha256": "a5f6738e3a1cc687117ec4ea25f9d488bbf28612ef6f340ee1396db7b9dd0fb1"
+    },
+    {
+      "path": "scripts/verification/workbench-runtime-safe-fixture.mjs",
+      "literal": "AF-233",
+      "count": 3,
+      "sha256": "8f4087608bd48bfc338388197dd590dff5a556a93d1a4f87094c309ade2c0c8f"
+    },
+    {
+      "path": "scripts/verification/personal-workflow-runtime-fixture.mjs",
+      "literal": "AF-233",
+      "count": 3,
+      "sha256": "98c005488178632a9039124de50c2cc78b8ee47364eea80066415c91f6ae5f57"
+    },
+    {
+      "path": "scripts/verification/web-build-isolated.mjs",
+      "literal": "AF-233",
+      "count": 2,
+      "sha256": "6f40bb549013c6bb18a8519c531394ced2355d6a2231506e15c61059cd711697"
+    },
+    {
+      "path": "scripts/verification/w21-ui-host.mjs",
+      "literal": "AF-233",
+      "count": 2,
+      "sha256": "b6b5f8bb7d885e013b61a25cbdf545d5451c708983f1f1c918a91402053776d3"
+    }
+  ],
+  "parentSources": [
+    "apps/web/app/components/client-document-generation-state.mjs",
+    "apps/web/app/components/client-document-generation-state.d.mts",
+    "apps/web/app/components/client-document-generation-access.ts",
+    "apps/web/app/components/client-personal-agent-request-journal.mjs",
+    "apps/web/app/components/client-personal-agent-request-journal.d.mts"
+  ],
+  "additionalDeliveryPaths": [
+    "docs/planning/auto-ai-program-20261105/W25/OWNER_REVIEW.md"
+  ],
+  "workerHours": 0.25,
+  "finalNativeAcceptance": "NOT_VERIFIED_DESKTOP_LOCKED",
+  "ownerAuthorizedOriginSynchronization": {
+    "date": "2026-11-09",
+    "priorOriginDev": "94b0236f775fa40a07944c5e0545ac6ce0e123f3",
+    "verifiedOriginDev": "8ba3d30271db8862798665fd81480cc6f573e696",
+    "reason": "Owner explicitly requested latest committed dev pushed to cloud; historical candidate and bootstrap identities unchanged"
+  }
+}

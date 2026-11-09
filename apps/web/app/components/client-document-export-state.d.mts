@@ -18,7 +18,7 @@ export type ExportDownloadHost = Readonly<{
   download: (url: string, filename: string) => void;
 }>;
 export type ExportState = Readonly<{ capability: ExportCapability | null; items: readonly ExportMeta[]; busy: boolean; unknown: boolean; checked: boolean; conflict: boolean; issue: string; notice: string; suspended: boolean }>;
-export function createDocumentExportStore(api: DocumentExportsPort, host: ExportDownloadHost, onAccessFailure?: (error: unknown) => void): {
+export function createDocumentExportStore(api: DocumentExportsPort, host: ExportDownloadHost, onAccessFailure?: (error: unknown) => void, isOperationBlocked?: () => boolean): {
   setApi: (api: DocumentExportsPort) => void;
   setAccessFailure: (callback?: (error: unknown) => void) => void;
   subscribe: (f: () => void) => () => void;

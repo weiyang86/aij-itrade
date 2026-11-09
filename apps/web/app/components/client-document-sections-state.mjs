@@ -26,7 +26,7 @@ function issue(error) {
   return { status, message: messages[status] ?? "无法安全核对章节，私有内容已清除，请明确重新读取。" };
 }
 
-export function createDocumentSectionsEditor({ request, sectionsApi, composeDraft, onDraftReady = () => false, onScopeRejected = () => {}, isActive = () => true }) {
+export function createDocumentSectionsEditor({ request, sectionsApi, composeDraft, onDraftReady = () => false, onScopeRejected = () => {}, isActive = () => true, isOperationBlocked = () => false }) {
   let state = blank(), scope = null, epoch = 0, abort = new AbortController(), identity = null;
   const listeners = new Set();
   const publish = patch => { state = Object.freeze({ ...state, ...patch }); listeners.forEach(fn => fn()); };
@@ -88,6 +88,7 @@ export function createDocumentSectionsEditor({ request, sectionsApi, composeDraf
     return { head: Object.freeze(head), ...after };
   }
   async function action(fn) {
+    if (isOperationBlocked()) return;
     if (!isActive()) { clear(); return; }
     if (!scope || state.busy) return;
     const t = ticket(); publish({ busy: true, issue: null, notice: "" });
@@ -137,6 +138,7 @@ export function createDocumentSectionsEditor({ request, sectionsApi, composeDraf
     });
   }
   function draft(replacement) {
+    if (isOperationBlocked()) return;
     if (!isActive()) { clear(); return; }
     if (!scope || state.busy || !state.selected || typeof replacement !== "string") return;
     publish({ replacement, comparison: null, confirmation: false, issue: null, notice: "" });

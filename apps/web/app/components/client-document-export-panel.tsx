@@ -13,9 +13,10 @@ export type ClientDocumentExportPanelProps = Readonly<{
   hasUnsavedChanges: boolean;
   api: DocumentExportsPort;
   onAccessFailure?: (error: unknown) => void;
+  store?: ReturnType<typeof createDocumentExportStore>;
 }>;
 
-const browserDownloads: ExportDownloadHost = {
+export const browserDocumentDownloads: ExportDownloadHost = {
   createObjectURL(bytes, mimeType) { return URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: mimeType })); },
   revokeObjectURL(url) { URL.revokeObjectURL(url); },
   download(url, filename) {
@@ -27,8 +28,9 @@ const browserDownloads: ExportDownloadHost = {
 };
 
 /** No POST on mount/focus. The parent supplies freshly validated DocumentScope after concealment. */
-export function ClientDocumentExportPanel({ scope, document: savedDocument, hasUnsavedChanges, api, onAccessFailure }: ClientDocumentExportPanelProps) {
-  const [store] = useState(() => createDocumentExportStore(api, browserDownloads));
+export function ClientDocumentExportPanel({ scope, document: savedDocument, hasUnsavedChanges, api, onAccessFailure, store: suppliedStore }: ClientDocumentExportPanelProps) {
+  const [ownedStore] = useState(() => suppliedStore ?? createDocumentExportStore(api, browserDocumentDownloads));
+  const store = suppliedStore ?? ownedStore;
   useLayoutEffect(() => { store.setAccessFailure(onAccessFailure); }, [store, onAccessFailure]);
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   // Includes every scope field: session, role, permission set and server validation generation.

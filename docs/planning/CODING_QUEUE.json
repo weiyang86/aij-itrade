@@ -14726,7 +14726,7 @@
     {
       "formalTaskId": "AF-233",
       "title": "接入文档章节生成面板与显式恢复",
-      "status": "READY_AFTER_GOVERNANCE",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "candidateTaskId": "task_b223cf50e64e",
@@ -14745,7 +14745,20 @@
       "workerHoursLimit": 1.0,
       "spec": "docs/planning/auto-ai-program-20261105/AF-233.md",
       "executionRecord": "docs/execution/AF-233.md",
-      "rootStatus": "NOT_RUN"
+      "rootStatus": "CODE_VERIFIED",
+      "lastVerificationReport": ".artifacts/verification/AF-233/run-ICqyy5/report.json",
+      "completedRegisteredNodeChecks": 194,
+      "checksSkipped": 0,
+      "mandatoryChecksPending": [
+        "same-frozen-production-build-and-mandatory-native-ui-proof"
+      ],
+      "candidateStopped": true,
+      "candidateCommit": "41a263e8d77e043a31a5dcd767c9311336c2cae3",
+      "bootstrapCommit": "dce739237075ad5804e521a9a6d4fbe351aa457e",
+      "localCommit": "Exact-title isolated local card commit; actual SHA in I Task and W25 commit receipt",
+      "report": ".artifacts/verification/AF-233/run-eeM8lU/report.json",
+      "effectiveEngineeringHoursEstimated": 3.75,
+      "checksPassed": 194
     },
     {
       "formalTaskId": "AF-230",

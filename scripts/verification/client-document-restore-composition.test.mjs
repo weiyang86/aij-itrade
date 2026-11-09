@@ -19,6 +19,8 @@ function load(path, overrides = {}) {
     name === "@aij/ui" ? { PageHeading: () => null } : name === "./admin-api" ? { adminTheme: {} } :
     name === "./client-document-restore-state.mjs" ? restoreModule : name === "./client-document-restore-panel" ? { ClientDocumentVersionRestorePanel: panel } :
     name === "./client-document-export-panel" ? { ClientDocumentExportPanel: () => null } :
+    name === "./client-document-generation-panel" ? { ClientDocumentGenerationPanel: () => null } :
+    ["./client-document-generation-access", "./client-document-generation-browser"].includes(name) ? load("apps/web/app/components/" + name.slice(2) + ".ts") :
     name === "./client-document-sections-panel" ? { ClientDocumentSectionsPanel: () => null } : local(name), exports);
   return exports;
 }
@@ -171,7 +173,7 @@ test("actual manager render masks old identity before effects and always compose
   function render(propsScope) {
     let index = 0;
     const hooks = { ...React, useState: () => [index++ === 0 ? f : null, () => {}], useRef: value => ({ current: value }), useEffect: () => {}, useLayoutEffect: () => {},
-      useSyncExternalStore: (_subscribe, snapshot) => snapshot() };
+      useMemo: fn => fn(), useSyncExternalStore: (_subscribe, snapshot) => snapshot() };
     const component = load("apps/web/app/components/client-document-manager.tsx", { react: hooks }).ClientDocumentManager;
     return component({ api: f.access.api, request: f.access.request, subscribeInvalidation: f.access.subscribeInvalidation, exportsApi: f.access.exportsApi, scope: propsScope, revalidate: async () => propsScope });
   }
@@ -196,7 +198,7 @@ test("actual parent blur/hidden/unmount handlers synchronously conceal both stor
   const f = fixture(t); await f.confirm(); f.controls.afterPatch = () => { throw new sdk.ClientRequestFailure(503); }; await f.restore.confirmRestore();
   const effects = []; let index = 0;
   const hooks = { ...React, useState: () => [index++ === 0 ? f : null, () => {}], useRef: value => ({ current: value }), useEffect: fn => { effects.push(fn); }, useLayoutEffect: () => {},
-    useSyncExternalStore: (_subscribe, snapshot) => snapshot() };
+    useMemo: fn => fn(), useSyncExternalStore: (_subscribe, snapshot) => snapshot() };
   const component = load("apps/web/app/components/client-document-manager.tsx", { react: hooks }).ClientDocumentManager;
   component({ api: f.access.api, request: f.access.request, subscribeInvalidation: f.access.subscribeInvalidation, exportsApi: f.access.exportsApi, scope: scope(), revalidate: async () => scope() });
   const oldWindow = globalThis.window, oldDocument = globalThis.document, handlers = new Map();

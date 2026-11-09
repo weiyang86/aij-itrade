@@ -12,6 +12,6 @@ export type DocumentRestoreStore = {
   requestConfirmation(): Promise<void>; confirmRestore(): Promise<void>; cancelConfirmation(): void; canRestore(): boolean; noChange(): boolean;
   readRecovery(): Promise<void>; acknowledgeRecovery(): Promise<void>; suspend(): void; dispose(): void;
 };
-export declare function createDocumentVersionRestore(options: DocumentRestoreCallbacks & { timeoutMs?: number; isActive?: () => boolean }): DocumentRestoreStore;
+export declare function createDocumentVersionRestore(options: DocumentRestoreCallbacks & { timeoutMs?: number; isActive?: () => boolean; isOperationBlocked?: () => boolean }): DocumentRestoreStore;
 export declare function documentRestoreIssue(error: unknown, attempted?: boolean): { status: number; message: string };
 export declare function documentRestoreDifferences(head: PersonalDocument, selected: PersonalDocumentVersion): { field: string; current: string; historical: string; changed: boolean }[];

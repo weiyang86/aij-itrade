@@ -9,7 +9,7 @@ const allowed = c => !!c.scope && !!c.document && Number.isInteger(c.document.re
 const validMeta = (m, d) => m && typeof m.id === 'string' && m.id.length > 0 && m.documentId === d.id && m.revision === d.revision && Object.hasOwn(MIME, m.format) && m.mimeType === MIME[m.format] && Number.isInteger(m.size) && m.size > 0 && m.size <= MAX && /^[a-f0-9]{64}$/.test(m.checksum) && m.rendererVersion === 'aij-plain-document-v1' && (m.format === 'docx' ? m.pageCount === null : Number.isInteger(m.pageCount) && m.pageCount >= 1 && m.pageCount <= 100) && typeof m.createdAt === 'string' && Number.isFinite(Date.parse(m.createdAt));
 const validCapability = c => c && typeof c.configured === 'boolean' && typeof c.canExport === 'boolean' && ['ready', 'not_configured', 'not_permitted'].includes(c.reason) && c.canExport === (c.reason === 'ready') && (c.reason !== 'ready' || c.configured) && (c.reason !== 'not_configured' || !c.configured);
 
-export function createDocumentExportStore(api, host, onAccessFailure = () => {}) {
+export function createDocumentExportStore(api, host, onAccessFailure = () => {}, isOperationBlocked = () => false) {
   let accessFailure = onAccessFailure;
   let state = blank(), context = { scope: null, document: null, hasUnsavedChanges: false }, epoch = 0, active = null, url = null, unknownOrigin = null;
   const originalOwner = c => !!unknownOrigin && !!c.scope && !!c.document &&
@@ -25,7 +25,7 @@ export function createDocumentExportStore(api, host, onAccessFailure = () => {})
     const unknown = state.unknown, conflict = state.conflict;
     fence(); state = { ...blank(), unknown, conflict, suspended }; publish({});
   };
-  const canRead = () => allowed(context) && !context.hasUnsavedChanges && !state.busy && !state.suspended && ['ready', 'not_configured'].includes(state.capability?.reason);
+  const canRead = () => !isOperationBlocked() && allowed(context) && !context.hasUnsavedChanges && !state.busy && !state.suspended && ['ready', 'not_configured'].includes(state.capability?.reason);
   const canCreate = () => canRead() && state.capability.configured && state.capability.canExport && state.capability.reason === 'ready' && !state.unknown && !state.conflict;
   const begin = mutation => {
     fence(); const controller = new AbortController(), token = epoch;
@@ -65,7 +65,7 @@ export function createDocumentExportStore(api, host, onAccessFailure = () => {})
     // Merely focusing the window never re-enables access with a stale scope.
     clear() { reset(true); context = { scope: null, document: null, hasUnsavedChanges: false }; },
     async capability() {
-      if (!allowed(context) || state.busy || state.suspended) return;
+      if (isOperationBlocked() || !allowed(context) || state.busy || state.suspended) return;
       const op = begin(false);
       try { const result = await op.run(() => api.capability(op.context.scope.workspaceId)); if (!current(op)) return; if (!validCapability(result)) throw new Error('invalid response'); publish({ capability: { configured: result.configured, canExport: result.canExport, reason: result.reason } }); }
       catch (e) { if (current(op)) fail(e); } finally { finish(op); }

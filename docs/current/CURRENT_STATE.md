@@ -1,3 +1,5 @@
+> **W25 四卡 CODE_VERIFIED / OWNER_CHECK_PENDING。** AF233 正式 .artifacts/verification/AF-233/run-eeM8lU/report.json PASS2+7，194注册检查零失败零skip；最终生产桌面390、真实原生blur/hidden/离页/session及旧Word/PDF字节全部通过，临时资源CLOSED。原CLI已受保护刷新3955/3956，原15表、凭据摘要与3文档保持。完整商业化目标继续，生成结果应用/保存为下一批；本卡未push/main/付费厂商。
+
 > **W25 AF-232 CODE_VERIFIED / OWNER_CHECK_PENDING。** 实现文档章节生成预览与任务控制器；.artifacts/verification/AF-232/run-OsxeoX/report.json，169项注册Node检查零跳过，保守2.06h含Worker/root与修复。本卡实际产品/门禁影响及未实现边界详见对应执行记录。3955保持W24已运行版本，未声称本波新UI已上线；原文档/凭据与历史验收保留，无push/main/付费厂商。
 
 > **W25 AF-231 CODE_VERIFIED / OWNER_CHECK_PENDING。** 统一个人Agent日志的文档生成恢复端口；.artifacts/verification/AF-231/run-aEV7nc/report.json，187项注册Node检查零跳过，保守1.29h含Worker/root与修复。原日志唯一owner和真实浏览器存储/锁回归；API/schema/SDK不变，生成运行时联调由AF232/233接续。3955保持W24已运行版本，未声称本波新UI已上线；原文档/凭据与历史验收保留，无push/main/付费厂商。

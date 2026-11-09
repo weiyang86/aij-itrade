@@ -1,11 +1,17 @@
 "use client";
 
-import { ClientRequestFailure, createPersonalDocumentSectionsClient, composePersonalDocumentSectionDraft } from "@aij/sdk";
+import { ClientRequestFailure, createPersonalDocumentSectionsClient, createPersonalDocumentExportsClient, composePersonalDocumentSectionDraft } from "@aij/sdk";
 import type { ClientApi, PersonalDocumentsPort, PersonalDocument, PersonalDocumentSummary, PersonalDocumentVersion, PersonalDocumentVersionSummary } from "@aij/sdk";
 import { PageHeading } from "@aij/ui";
 import { Alert, Button, ConfigProvider, Empty, Form, Input, Modal, Space, Spin, Typography } from "antd";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ClientDocumentExportPanel, type DocumentExportsPort } from "./client-document-export-panel";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { ClientDocumentExportPanel, browserDocumentDownloads, type DocumentExportsPort } from "./client-document-export-panel";
+import { createDocumentExportStore, type ExportDownloadHost } from "./client-document-export-state.mjs";
+import { ClientDocumentGenerationPanel } from "./client-document-generation-panel";
+import { createDocumentGenerationController, type DocumentGenerationController, type AuthPin, type VerifiedSource } from "./client-document-generation-state.mjs";
+import { createDocumentGenerationJournal, personalJournalKey, type StorageLike, type RecoveryLock } from "./client-personal-agent-request-journal.mjs";
+import { buildDocumentGenerationSource, createDocumentGenerationAccess } from "./client-document-generation-access";
+import { documentGenerationBrowserStorage, documentGenerationBrowserLock } from "./client-document-generation-browser";
 import { ClientDocumentVersionRestorePanel } from "./client-document-restore-panel";
 import { createDocumentVersionRestore, type DocumentRestoreStore, type DocumentVersionRestoreScope } from "./client-document-restore-state.mjs";
 import { ClientDocumentSectionsPanel } from "./client-document-sections-panel";
@@ -33,7 +39,7 @@ export function savedDocumentSectionsScope(s: State, restore?: Readonly<{ busy: 
 }
 
 /** RAM only. The host supplies the actual public SDK factory and current verified scope. */
-export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?: DocumentRestoreStore, sections?: DocumentSectionsEditor) {
+export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?: DocumentRestoreStore, sections?: DocumentSectionsEditor, generationBusy: () => boolean = () => false) {
   let state = blank(), epoch = 0, controller: AbortController | null = null;
   let suspendedScope: DocumentScope | null = null;
   const listeners = new Set<() => void>();
@@ -57,7 +63,7 @@ export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?:
   };
   const restoreOperating = () => Boolean(restore?.getSnapshot().busy || restore?.getSnapshot().confirmation);
   const restoreBlocked = () => restoreOperating() || Boolean(restore?.getSnapshot().locked);
-  const canMutate = () => manage(state) && !state.busy && !state.recovery && !state.conflict && !restoreBlocked();
+  const canMutate = () => !generationBusy() && manage(state) && !state.busy && !state.recovery && !state.conflict && !restoreBlocked();
   const canViewSaved = () => read(state) && !!state.detail && state.editing && !state.busy && !state.recovery && !state.conflict && !state.historical && !state.deletePrompt && !restoreBlocked() && state.name === state.detail.name && state.body === state.detail.body;
   const applyDetail = (r: PersonalDocument, editing = true) => publish({ detail: r, editing, code: r.code, name: r.name, body: r.body, history: [], historyNext: null, historical: null, conflict: false });
   return {
@@ -160,49 +166,120 @@ export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?:
   };
 }
 
-/** Stable composition: one restore store, also consulted by the original manager. */
-export function createDocumentComposition({ api, request, onAccessFailure, isActive }: {
-  api: PersonalDocumentsPort; request: ClientApi; onAccessFailure?: (error: unknown) => void; isActive?: () => boolean;
+/** Stable original stores: one export owner and one generation journal/controller per mounted library. */
+export function createDocumentComposition({ api, request, exportsApi, onAccessFailure, isActive = () => true,
+  downloadHost = browserDocumentDownloads, journalStorage = documentGenerationBrowserStorage,
+  withRecoveryLock = documentGenerationBrowserLock
+}: {
+  api: PersonalDocumentsPort; request: ClientApi; exportsApi?: DocumentExportsPort; onAccessFailure?: (error: unknown) => void;
+  isActive?: () => boolean; downloadHost?: ExportDownloadHost; journalStorage?: () => StorageLike; withRecoveryLock?: RecoveryLock;
 }) {
-  const restore = createDocumentVersionRestore({ request, onDocumentChanged: () => {}, isActive });
+  let generation: DocumentGenerationController | null = null, cachedSource: VerifiedSource | null = null;
+  let sourceEpoch = 0, rawSourceKey: string | null = null, rawAuthKey: string | null = null, concealing = false, disposed = false;
+  const generationBusy = () => Boolean(generation?.getSnapshot().busy);
+  const restore = createDocumentVersionRestore({ request, onDocumentChanged: () => {}, isActive, isOperationBlocked: generationBusy });
   let sectionsApi = createPersonalDocumentSectionsClient(request);
   const sections = createDocumentSectionsEditor({ request, sectionsApi, composeDraft: composePersonalDocumentSectionDraft,
-    onDraftReady: proposal => manager.applySectionDraft(proposal), isActive });
-  const manager = createDocumentManagerStore(api, restore, sections);
-  const conceal = () => { sections.suspend(); restore.suspend(); manager.conceal(); };
-  const onScopeRejected = () => { conceal(); onAccessFailure?.(new ClientRequestFailure(403)); };
+    onDraftReady: proposal => manager.applySectionDraft(proposal), isActive, isOperationBlocked: generationBusy });
+  const manager = createDocumentManagerStore(api, restore, sections, generationBusy);
+  const onExportDenied = (error: unknown) => { conceal(); onAccessFailure?.(error); };
+  let exportApi = exportsApi ?? createPersonalDocumentExportsClient(request);
+  const exportStore = createDocumentExportStore(exportApi, downloadHost, onExportDenied, generationBusy);
+  const journal = createDocumentGenerationJournal({ journalStorage, withRecoveryLock });
+  const peekAuth = (): AuthPin | null => {
+    const scope = manager.getSnapshot().scope;
+    return isActive() && scope?.roleCode ? { memberId: scope.memberId, workspaceId: scope.workspaceId, roleId: scope.roleId,
+      roleCode: scope.roleCode, sessionGeneration: scope.sessionKey, permissions: [...scope.permissions].sort(), validationKey: scope.validationKey } : null;
+  };
+  const scopeDenied = (status: 401 | 403 | 404) => { conceal(); onAccessFailure?.(new ClientRequestFailure(status)); };
+  const generationPorts = () => createDocumentGenerationAccess({ request, peekAuth, peekSaved: () => cachedSource, isActive, onScopeRejected: scopeDenied });
+  generation = createDocumentGenerationController({ ...generationPorts(), journal });
+  function syncGeneration() {
+    if (concealing || disposed || !generation) return;
+    const auth = peekAuth(), state = manager.getSnapshot(), rs = restore.getSnapshot(), es = exportStore.getSnapshot(), ss = sections.getSnapshot();
+    const eligible = auth && savedDocumentSectionsScope(state, rs) && !state.history.length && !state.historical &&
+      !rs.selected && !es.busy && !es.unknown && !es.conflict && !ss.busy && !ss.confirmation && !ss.comparison &&
+      ss.head && ss.index && ss.selected && ss.head.id === state.detail?.id && ss.head.revision === state.detail.revision &&
+      ss.head.body === state.detail.body && ss.replacement === ss.head.body.slice(ss.selected.start, ss.selected.end);
+    // This private RAM key is never a public context key, journal value, or authorization token.
+    const next = eligible ? JSON.stringify([auth, ss.head, ss.index, ss.selected]) : null;
+    const authKey = auth ? JSON.stringify(auth) : null;
+    if (next === rawSourceKey && authKey === rawAuthKey) {
+      if (!auth) generation.setContext(null);
+      else generation.setContext(JSON.stringify([auth, cachedSource?.pin ?? null]));
+      return;
+    }
+    const ticket = ++sourceEpoch; rawSourceKey = next; rawAuthKey = authKey; cachedSource = null;
+    generation.suspend(); generation.setContext(auth ? JSON.stringify([auth, null]) : null);
+    if (!eligible || !next || !auth || !ss.head || !ss.index || !ss.selected) return;
+    const fixedAuth = JSON.stringify(auth), head = ss.head, index = ss.index, selected = ss.selected.id;
+    void buildDocumentGenerationSource(auth, head, index, selected).then(value => {
+      if (disposed || concealing || ticket !== sourceEpoch || next !== rawSourceKey || !isActive() || JSON.stringify(peekAuth()) !== fixedAuth) return;
+      cachedSource = value; generation?.setContext(JSON.stringify([auth, value.pin]));
+    }).catch(() => { /* A non-usable/oversized source never gains generation scope. No truncation or fallback. */ });
+  }
+  function syncExports() {
+    const state = manager.getSnapshot(), rs = restore.getSnapshot(), blocked = state.busy || rs.busy || rs.confirmation || rs.locked;
+    exportStore.setContext({ scope: blocked ? null : state.scope, document: blocked || !state.detail ? null : state.detail,
+      hasUnsavedChanges: Boolean(state.detail && (state.name !== state.detail.name || state.body !== state.detail.body)) });
+  }
+  function conceal() {
+    if (concealing) return;
+    concealing = true; sourceEpoch++; rawSourceKey = null; rawAuthKey = null; cachedSource = null;
+    try { generation?.suspend(); sections.suspend(); restore.suspend(); exportStore.conceal(); manager.conceal(); }
+    finally { concealing = false; }
+  }
+  const onScopeRejected = () => scopeDenied(403);
   const onDocumentChanged = () => { void manager.reloadRestored(); };
   const onDraftReady = (proposal: SectionDraftProposal) => manager.applySectionDraft(proposal);
   const bind = () => {
     restore.setCallbacks({ request, onDocumentChanged, onScopeRejected });
     sections.setCallbacks({ request, sectionsApi, composeDraft: composePersonalDocumentSectionDraft, onDraftReady, onScopeRejected });
   };
-  const stopRestoreSubscription = restore.subscribe(manager.syncSections);
+  const stopRestoreSubscription = restore.subscribe(() => { manager.syncSections(); syncExports(); syncGeneration(); });
+  const stopManagerSubscription = manager.subscribe(() => { if (!concealing) { syncExports(); syncGeneration(); } });
+  const stopSectionsSubscription = sections.subscribe(syncGeneration);
+  const stopExportSubscription = exportStore.subscribe(syncGeneration);
   bind();
-  return { manager, restore, sections, conceal, onScopeRejected, onDocumentChanged, onDraftReady,
+  return { manager, restore, sections, generation, journal, exportStore, conceal, onScopeRejected, onDocumentChanged, onDraftReady, onExportDenied,
     get sectionsApi() { return sectionsApi; },
-    dispose() { stopRestoreSubscription(); sections.dispose(); restore.dispose(); manager.conceal(); },
-    setBindings(next: { api: PersonalDocumentsPort; request: ClientApi; onAccessFailure?: (error: unknown) => void }) {
-      manager.setApi(next.api); if (request !== next.request) sectionsApi = createPersonalDocumentSectionsClient(next.request);
-      request = next.request; onAccessFailure = next.onAccessFailure; bind();
-    } };
+    dispose() {
+      disposed = true; sourceEpoch++; rawSourceKey = null; rawAuthKey = null; cachedSource = null;
+      stopRestoreSubscription(); stopManagerSubscription(); stopSectionsSubscription(); stopExportSubscription();
+      generation?.dispose(); sections.dispose(); restore.dispose(); exportStore.clear(); manager.conceal();
+    },
+    setBindings(next: { api: PersonalDocumentsPort; request: ClientApi; exportsApi?: DocumentExportsPort; onAccessFailure?: (error: unknown) => void }) {
+      manager.setApi(next.api);
+      const changed = request !== next.request;
+      if (changed) sectionsApi = createPersonalDocumentSectionsClient(next.request);
+      request = next.request; onAccessFailure = next.onAccessFailure;
+      const replacement = next.exportsApi ?? (changed ? createPersonalDocumentExportsClient(request) : exportApi);
+      exportApi = replacement; exportStore.setApi(replacement); bind();
+      if (changed) { sourceEpoch++; rawSourceKey = null; rawAuthKey = null; cachedSource = null; generation?.setBindings({ ...generationPorts(), journal }); }
+      syncExports(); syncGeneration();
+    }
+  };
 }
 
 export type ClientDocumentManagerProps = Readonly<{ api: PersonalDocumentsPort; request: ClientApi; subscribeInvalidation: (notify: () => void) => () => void; exportsApi: DocumentExportsPort; scope: DocumentScope | null; revalidate: () => Promise<DocumentScope | null>; onAccessFailure?: (error: unknown) => void }>;
 export function ClientDocumentManager({ api, request, subscribeInvalidation, exportsApi, scope, revalidate, onAccessFailure }: ClientDocumentManagerProps) {
-  const [composition] = useState(() => createDocumentComposition({ api, request, onAccessFailure, isActive: () => !document.hidden && document.hasFocus() }));
+  const [composition] = useState(() => createDocumentComposition({ api, request, exportsApi, onAccessFailure, isActive: () => !document.hidden && document.hasFocus() }));
   const store = composition.manager;
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const restoreState = useSyncExternalStore(composition.restore.subscribe, composition.restore.getSnapshot, composition.restore.getSnapshot);
+  const generationState = useSyncExternalStore(composition.generation.subscribe, composition.generation.getSnapshot, composition.generation.getSnapshot);
+  const sectionsState = useSyncExternalStore(composition.sections.subscribe, composition.sections.getSnapshot, composition.sections.getSnapshot);
   // Mask old private state in render, before layout effects process a new parent identity.
   const state = scope && JSON.stringify(scope) === JSON.stringify(snapshot.scope) ? snapshot : blank();
-  useLayoutEffect(() => composition.setBindings({ api, request, onAccessFailure }), [composition, api, request, onAccessFailure]);
+  useLayoutEffect(() => composition.setBindings({ api, request, exportsApi, onAccessFailure }), [composition, api, request, exportsApi, onAccessFailure]);
   useLayoutEffect(() => subscribeInvalidation(composition.conceal), [composition, subscribeInvalidation]);
   const validate = useRef(revalidate);
+  const storageOwner = useRef(scope?.memberId);
   const deleteTrigger = useRef<HTMLButtonElement>(null);
   const [focusRequest, setFocusRequest] = useState<{ ticket: number } | null>(null);
   const handledFocus = useRef<typeof focusRequest>(null);
   useLayoutEffect(() => { validate.current = revalidate; }, [revalidate]);
+  useLayoutEffect(() => { storageOwner.current = scope?.memberId; }, [scope?.memberId]);
   useLayoutEffect(() => { store.setScope(scope); }, [store, scope]); // identity includes session, role, permissions and validation generation
   useEffect(() => {
     if (!focusRequest || handledFocus.current === focusRequest || !store.canRestoreFocus(focusRequest.ticket)) return;
@@ -210,19 +287,24 @@ export function ClientDocumentManager({ api, request, subscribeInvalidation, exp
     deleteTrigger.current?.focus({ preventScroll: true });
   }, [focusRequest, state.deletePrompt, store]);
   useEffect(() => {
-    const resume = () => { if (document.visibilityState === "hidden") store.conceal(); else void store.revalidate(() => validate.current()); };
+    const resume = () => { if (document.visibilityState === "hidden") composition.conceal(); else void store.revalidate(() => validate.current()); };
     const hide = () => composition.conceal();
+    const synchronize = (event: StorageEvent) => { if (storageOwner.current && event.key === personalJournalKey(storageOwner.current)) hide(); };
     window.addEventListener("blur", hide); window.addEventListener("focus", resume); window.addEventListener("pagehide", hide); document.addEventListener("visibilitychange", resume);
-    return () => { window.removeEventListener("blur", hide); window.removeEventListener("focus", resume); window.removeEventListener("pagehide", hide); document.removeEventListener("visibilitychange", resume); composition.dispose(); };
+    window.addEventListener("storage", synchronize);
+    return () => { window.removeEventListener("blur", hide); window.removeEventListener("focus", resume); window.removeEventListener("pagehide", hide); document.removeEventListener("visibilitychange", resume); window.removeEventListener("storage", synchronize); composition.dispose(); };
   }, [store, composition]);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (state.editing || state.detail?.id) heading.current?.focus(); }, [state.editing, state.detail?.id]);
   const restoreOperating = restoreState.busy || restoreState.confirmation;
-  const canRead = read(state), canManage = manage(state), locked = !canManage || state.busy || !!state.recovery || state.conflict || restoreOperating || restoreState.locked;
+  const canRead = read(state), canManage = manage(state), locked = generationState.busy || !canManage || state.busy || !!state.recovery || state.conflict || restoreOperating || restoreState.locked;
+  const exportDocument = useMemo(() => state.busy || restoreOperating || restoreState.locked || !state.detail ? null :
+    { id: state.detail.id, revision: state.detail.revision, name: state.detail.name }, [state.busy, restoreOperating, restoreState.locked, state.detail]);
+  const generationContextKey = state.scope ? generationState.contextKey : null;
   const confirmDelete = state.deletePrompt ? store.deleteConfirmation() : null;
   const bound = { minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" } as const;
   return <ConfigProvider theme={adminTheme}><main className="client-workspace-main" style={bound}>
-    <PageHeading eyebrow="个人文档" title="我的文档" description="纯文本编辑与不可变保存历史。手动编辑无需配置模型或密钥，不调用 AI。支持 Word、PDF 导出、历史恢复，以及章节导航和局部草稿比较。AI 分段生成将在后续提供。" actions={<Button disabled={state.busy} onClick={() => void store.revalidate(revalidate)}>重新验证访问</Button>} />
+    <PageHeading eyebrow="个人文档" title="我的文档" description="纯文本编辑、不可变保存历史、Word/PDF 导出与章节比较。章节生成需先核对来源和内部估算，再明确提交一次；结果需主动读取，不会自动写入文档。" actions={<Button disabled={state.busy} onClick={() => void store.revalidate(revalidate)}>重新验证访问</Button>} />
     {state.issue && <Alert role="alert" showIcon type="warning" title={state.issue} />}
     {state.notice && <Alert role="status" type="info" title={state.notice} />}
     {state.busy && <Spin aria-label="正在处理文档" />}
@@ -258,13 +340,17 @@ export function ClientDocumentManager({ api, request, subscribeInvalidation, exp
         <Space wrap><Button disabled={locked} onClick={() => store.editAgain()}>继续编辑</Button><Button disabled={state.busy || restoreOperating} onClick={() => store.close()}>关闭并清除正文</Button></Space>
       </section>}
     </>}
+    {generationContextKey && sectionsState.selected && sectionsState.selected.end - sectionsState.selected.start > 2000 && <Alert type="info" title="当前完整章节超过 2000 个 UTF-16 代码单元，不能用于本次生成。" description="请继续手工编辑或调整文档章节后明确保存；不会自动截断或拆分提交。" />}
+    <ClientDocumentGenerationPanel contextKey={generationContextKey} view={composition.generation} />
+    <fieldset disabled={generationState.busy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }} aria-label="文档历史、章节与导出操作">
     <ClientDocumentVersionRestorePanel controller={composition.restore} request={request} scope={savedDocumentRestoreScope(state)} onDocumentChanged={composition.onDocumentChanged} onScopeRejected={composition.onScopeRejected} />
     <ClientDocumentSectionsPanel controller={composition.sections} request={request} sectionsApi={composition.sectionsApi} composeDraft={composePersonalDocumentSectionDraft}
       scope={savedDocumentSectionsScope(state, restoreState)} onDraftReady={composition.onDraftReady} onScopeRejected={composition.onScopeRejected} />
-    <ClientDocumentExportPanel api={exportsApi} scope={state.busy || restoreOperating || restoreState.locked ? null : state.scope}
-      document={state.busy || restoreOperating || restoreState.locked || !state.detail ? null : { id: state.detail.id, revision: state.detail.revision, name: state.detail.name }}
+    <ClientDocumentExportPanel api={exportsApi} store={composition.exportStore} scope={state.busy || restoreOperating || restoreState.locked ? null : state.scope}
+      document={exportDocument}
       hasUnsavedChanges={!!state.detail && (state.name !== state.detail.name || state.body !== state.detail.body)}
-      onAccessFailure={error => { store.conceal(); onAccessFailure?.(error); }} />
+      onAccessFailure={composition.onExportDenied} />
+    </fieldset>
     {confirmDelete && <Modal title="删除此文档？" open okText="确认删除" cancelText="取消" destroyOnHidden focusTriggerAfterClose={false}
       onCancel={() => setFocusRequest({ ticket: store.dismissDelete() })}
       onOk={() => { store.dismissDelete(); if (confirmDelete) void confirmDelete(); }}>

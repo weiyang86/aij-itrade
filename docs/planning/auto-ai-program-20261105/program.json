@@ -7895,7 +7895,7 @@
       "governanceCard": "AF-230",
       "governanceTaskId": "task_0b13cb98ad28",
       "governanceStatus": "CODE_VERIFIED",
-      "status": "ROOT_SERIAL_INTEGRATION",
+      "status": "OWNER_CHECK_PENDING",
       "ownerInstruction": "已经验收完成，请自动开启下一批，快速完成所有的开发工作",
       "ownerAuthorizationScope": "Previously owner-authorized automatic bounded local remaining development; no new owner acceptance",
       "sourceHead": "46079d20b55b4c581cc5cd0a8464ad2e0dd55326",
@@ -8027,7 +8027,7 @@
             "docs/planning/auto-ai-program-20261105/W25/AF-233-ROOT_WIRING.md"
           ],
           "spec": "docs/planning/auto-ai-program-20261105/AF-233.md",
-          "status": "READY_AFTER_GOVERNANCE",
+          "status": "CODE_VERIFIED",
           "requirements": [
             "REQ-022",
             "REQ-037",
@@ -8053,7 +8053,22 @@
             "task_b223cf50e64e",
             "task_4863caf772d5"
           ],
-          "integrationTaskId": "task_ede20a81b978"
+          "integrationTaskId": "task_ede20a81b978",
+          "rootStatus": "CODE_VERIFIED",
+          "lastVerificationReport": ".artifacts/verification/AF-233/run-ICqyy5/report.json",
+          "completedRegisteredNodeChecks": 194,
+          "checksSkipped": 0,
+          "mandatoryChecksPending": [
+            "same-frozen-production-build-and-mandatory-native-ui-proof"
+          ],
+          "candidateStopped": true,
+          "candidateCommit": "41a263e8d77e043a31a5dcd767c9311336c2cae3",
+          "bootstrapCommit": "dce739237075ad5804e521a9a6d4fbe351aa457e",
+          "ownerAcceptance": "PENDING",
+          "localCommit": "Exact-title isolated local card commit; actual SHA in I Task and W25 commit receipt",
+          "report": ".artifacts/verification/AF-233/run-eeM8lU/report.json",
+          "effectiveEngineeringHoursEstimated": 3.75,
+          "checksPassed": 194
         }
       ],
       "scopeCardCount": 4,
@@ -8099,7 +8114,8 @@
       "governanceReport": ".artifacts/verification/AF-230/run-n0qgol/report.json",
       "governanceEffectiveHoursEstimated": 1.1,
       "governanceReadOnlyHoursCarried": 0.65,
-      "governanceRootHoursEstimated": 0.45
+      "governanceRootHoursEstimated": 0.45,
+      "effectiveEngineeringHoursEstimated": 8.2
     }
   ],
   "ownerExecutionDirectives": [
@@ -8136,7 +8152,7 @@
     "wave": "W25",
     "governanceCard": "AF-230",
     "sourceHead": "46079d20b55b4c581cc5cd0a8464ad2e0dd55326",
-    "status": "ROOT_SERIAL_INTEGRATION",
+    "status": "OWNER_CHECK_PENDING",
     "automaticContinuation": true,
     "scope": "Shared original journal, injected generation controller and saved-source panel: preview, once submit, original key recovery and current read; draft application next bounded wave",
     "ownerAcceptance": "PENDING"

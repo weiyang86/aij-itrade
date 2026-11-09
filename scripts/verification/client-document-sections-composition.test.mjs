@@ -9,9 +9,10 @@ import ts from 'typescript';
 import * as sdk from '../../packages/sdk/dist/index.mjs';
 import * as restore from '../../apps/web/app/components/client-document-restore-state.mjs';
 import * as sections from '../../apps/web/app/components/client-document-sections-state.mjs';
+function leaf(name){const out={};const file=resolve('apps/web/app/components/'+name+'.ts');new Function('require','exports',ts.transpileModule(readFileSync(file,'utf8'),{fileName:file,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(dependency=>{assert.equal(dependency,'@aij/sdk');return sdk;},out);return out;}
 const path=resolve('apps/web/app/components/client-document-manager.tsx'),local=createRequire(path),exports={};
 const code=ts.transpileModule(readFileSync(path,'utf8'),{fileName:path,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
-new Function('require','exports',code)(name=>name==='@aij/sdk'?sdk:name==='@aij/ui'?{PageHeading:()=>null}:name==='./admin-api'?{adminTheme:{}}:name==='./client-document-restore-state.mjs'?restore:name==='./client-document-sections-state.mjs'?sections:name.endsWith('-panel')?{ClientDocumentVersionRestorePanel:()=>null,ClientDocumentSectionsPanel:()=>null,ClientDocumentExportPanel:()=>null}:local(name),exports);
+new Function('require','exports',code)(name=>name==='@aij/sdk'?sdk:name==='@aij/ui'?{PageHeading:()=>null}:name==='./admin-api'?{adminTheme:{}}:name==='./client-document-restore-state.mjs'?restore:name==='./client-document-sections-state.mjs'?sections:['./client-document-generation-access','./client-document-generation-browser'].includes(name)?leaf(name.slice(2)):name.endsWith('-panel')?{ClientDocumentVersionRestorePanel:()=>null,ClientDocumentSectionsPanel:()=>null,ClientDocumentExportPanel:()=>null}:local(name),exports);
 const id='12345678-1234-4234-8234-123456789abc',READ='workspace.documents.read',MANAGE='workspace.documents.manage',at='2026-11-08T00:00:00.000Z';
 const scope=()=>({memberId:'member-a',workspaceId:'space-a',roleId:'role-a',roleCode:'OWNER',sessionKey:'a'.repeat(64),validationKey:'valid',permissions:[READ,MANAGE]});
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};

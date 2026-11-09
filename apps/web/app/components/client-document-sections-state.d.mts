@@ -19,4 +19,4 @@ export type DocumentSectionsEditor = {
   setCallbacks(callbacks: DocumentSectionsCallbacks): void; load(): Promise<void>; select(sectionId: string): Promise<void>; draft(replacement: string): void;
   preview(): Promise<void>; requestConfirmation(): Promise<void>; cancelConfirmation(): void; confirmDraft(): Promise<void>; suspend(): void; dispose(): void;
 };
-export declare function createDocumentSectionsEditor(options: DocumentSectionsCallbacks & { isActive?: () => boolean }): DocumentSectionsEditor;
+export declare function createDocumentSectionsEditor(options: DocumentSectionsCallbacks & { isActive?: () => boolean; isOperationBlocked?: () => boolean }): DocumentSectionsEditor;

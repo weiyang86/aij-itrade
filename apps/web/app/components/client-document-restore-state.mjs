@@ -36,7 +36,7 @@ export function documentRestoreIssue(error, attempted = false) {
     (attempted ? " 前次恢复结果未确认，恢复锁保留。须在原身份和原文档读取结果，再单独确认；不会自动重试。" : "") };
 }
 
-export function createDocumentVersionRestore({ request, onDocumentChanged = () => {}, onScopeRejected = () => {}, timeoutMs = 8000, isActive = () => true }) {
+export function createDocumentVersionRestore({ request, onDocumentChanged = () => {}, onScopeRejected = () => {}, timeoutMs = 8000, isActive = () => true, isOperationBlocked = () => false }) {
   let state = blank(), scope = null, epoch = 0, controller = new AbortController(), identity = null, lock = null;
   const listeners = new Set();
   const publish = patch => { state = { ...state, ...patch, locked: Boolean(lock) }; listeners.forEach(fn => fn()); };
@@ -90,6 +90,7 @@ export function createDocumentVersionRestore({ request, onDocumentChanged = () =
     return { head, key: after.key, canManage: after.canManage };
   }
   async function action(fn) {
+    if (isOperationBlocked()) return;
     if (!scope || !isActive() || state.busy) return;
     const t = ticket(); publish({ busy: true, issue: null, notice: "" });
     try { await fn(t); }
@@ -127,7 +128,7 @@ export function createDocumentVersionRestore({ request, onDocumentChanged = () =
     });
   }
   const noChange = () => Boolean(state.head && state.selected && contentSame(state.head, state.selected));
-  const canRestore = () => Boolean(scope && isActive() && !state.busy && !lock && state.canManage && state.head && state.selected && state.selected.revision < state.head.revision);
+  const canRestore = () => Boolean(!isOperationBlocked() && scope && isActive() && !state.busy && !lock && state.canManage && state.head && state.selected && state.selected.revision < state.head.revision);
   async function requestConfirmation() {
     if (!canRestore()) return;
     await action(async t => {

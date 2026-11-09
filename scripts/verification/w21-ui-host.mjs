@@ -8,7 +8,7 @@ const root = '/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation';
 const requireWeb = createRequire(join(root, 'apps/web/package.json'));
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { resolve, promise }; };
 export async function prepareW21UiHost(task, artifact) {
-  assert.ok(['AF-218', 'AF-217', 'AF-221', 'AF-225'].includes(task));
+  assert.ok(['AF-218', 'AF-217', 'AF-221', 'AF-225', 'AF-233'].includes(task));
   let base, handler, web, held, lost, closing;
   const traffic = [], server = createServer((incoming, outgoing) => {
     if (!incoming.url?.startsWith('/api/')) {
@@ -46,6 +46,7 @@ export async function prepareW21UiHost(task, artifact) {
     hold(path) { assert.equal(held, undefined); held = { path, entered: deferred(), release: deferred() }; return held; },
     lose(method, path) {
       if (task === 'AF-218') { assert.equal(method, 'PATCH'); assert.match(path, /^\/api\/client\/ai\/personal-agents\/[A-Za-z0-9_-]+$/); }
+      else if (task === 'AF-233') { if (method === 'POST') assert.ok(['/api/client/ai/document-generations', '/api/client/document-exports'].includes(path)); else { assert.equal(method, 'PATCH'); assert.match(path, /^\/api\/client\/documents\/[A-Za-z0-9_-]+$/); } }
       else if (['AF-221', 'AF-225'].includes(task)) { assert.equal(method, 'PATCH'); assert.match(path, /^\/api\/client\/documents\/[A-Za-z0-9_-]+$/); }
       else { assert.equal(method, 'POST'); assert.match(path, /^\/api\/client\/workflow-executions\/(?:runs|publications(?:\/[A-Za-z0-9_-]+\/unpublish)?)$/); }
       assert.equal(lost, undefined); lost = { method, path, committed: deferred() }; return lost;
