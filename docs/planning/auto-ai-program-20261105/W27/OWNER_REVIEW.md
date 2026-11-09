@@ -1,3 +1,5 @@
+> **W27 AF239 同卡确认时序修正已复验。** run-vHIm4P PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。前两次AF240完整矩阵因未翻页及busy时过早勾选而FAIL，证据保留；AF240待新冻结后完整重跑。累计AF239 2.6h/3.5h，无push，OWNER_CHECK_PENDING。
+
 > **W27 AF239 同卡翻页驱动修正已复验。** run-glRNvn PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。此前AF240完整矩阵超过20份文档时驱动未翻页而FAIL，证据保留；AF240待新冻结后完整重跑。累计AF239 2.4h/3.5h，无push，OWNER_CHECK_PENDING。
 
 > **2026-11-10 W27 AF239 CODE_VERIFIED / OWNER_CHECK_PENDING。** 正式run-MNhvt6 PASS2+9，700项Node零失败/跳过；当前原API3组及真实native未知export/restore/save三组（页内返回保留原保存锁、原读取+明确ack不重发）通过。原store仅延续安全Recovery元数据并终止旧挂载/旧render回调；全六组/9隐私、最终390/W25和常驻刷新仍待AF240。原3955/3956仍W25，无push/付费调用，40目标和人工接收不变。

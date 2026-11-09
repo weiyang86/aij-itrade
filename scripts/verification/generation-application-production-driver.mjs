@@ -204,12 +204,17 @@ export async function createProductionGenerationDriver({ f, host, documents, exp
     const label = '生成指令（最多 2000 个 UTF-16 代码单元）', selector = await read('"#"+CSS.escape([...document.querySelectorAll("label")].find(e=>e.textContent===' + JSON.stringify(label) + ').htmlFor)');
     await fill(label, 'AF237_SYNTHETIC_PRIVATE_INSTRUCTION', selector); await click('验证来源并预览'); await idle(); await click('核对来源与内部估算');
     await wait('!!document.querySelector("[role=dialog]")');
+    await idle();
+    await wait('document.querySelector("input[type=checkbox]")?.disabled===false&&!document.querySelector("[role=dialog] .ant-btn-loading")&&!(' + productionStateExpression + ')?.busy');
     if (native) {
       let focused = false;
       for (let i = 0; i < 30; i++) { focused = await read('document.activeElement===document.querySelector("input[type=checkbox]")'); if (focused) break; await chrome.key('Tab'); }
       assert.equal(focused, true, 'real consent checkbox must receive native focus');
       await chrome.key('Space'); await wait('document.querySelector("input[type=checkbox]")?.checked===true');
-    } else await embedded.action('click', ['--element', await embedded.ref('我已核对原来源、Agent 与模型版本及内部估算，确认仅提交一次。', 'checkbox')]);
+    } else {
+      await embedded.action('click', ['--element', await embedded.ref('我已核对原来源、Agent 与模型版本及内部估算，确认仅提交一次。', 'checkbox')]);
+      await wait('document.querySelector("input[type=checkbox]")?.checked===true');
+    }
     await click('确认并提交一次'); await idle(); await wait('!!(' + productionStateExpression + ')?.runId');
     await f.execute(); await click('按原标识查回元数据'); await idle(); await click('读取当前授权结果'); await idle();
     await wait('!!document.querySelector("pre[aria-label=当前授权生成结果]")'); currentRunId = (await state()).runId; assert.ok(currentRunId);

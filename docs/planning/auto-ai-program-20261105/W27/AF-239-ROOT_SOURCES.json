@@ -1,6 +1,6 @@
 {
   "task": "AF-239",
-  "parentCommit": "ca03bcaccfa6bcbd02fb5aa6873373ebfe3d1fbe",
+  "parentCommit": "dd51c68bf385cd9fbb4f190477f118423e5c385f",
   "handoffSha256": "de506d483e005cc15666c4e60a552a120a91280b95cab1b47b56ba31b10d49fb",
   "files": [
     {
@@ -73,7 +73,7 @@
     },
     {
       "path": "scripts/verification/generation-application-production-driver.mjs",
-      "sha256": "a360a1cf8c58961d6dd6f5713ab2950e9bf27e86ddb195c917b823bcb3049223"
+      "sha256": "f977ba4b929efa5d8a88081e72add1ef445d7f80612346d6be7507ad70083d9d"
     },
     {
       "path": "scripts/verification/generation-application-production-state.mjs",
@@ -129,7 +129,7 @@
     },
     {
       "path": "scripts/verification/document-write-recovery-prerequisite.mjs",
-      "sha256": "030d2fff8f1a22f75b46511b9c7f27bdc832e82d971056e99e6c86f6216c3bb6"
+      "sha256": "440aa880cf5c1cb3322b3749b19cc93ea7771863475a1a56518fe7cb80650fa8"
     },
     {
       "path": "scripts/verification/document-write-recovery-acceptance.mjs",
@@ -267,10 +267,11 @@
     "apps/web/app/components/client-document-manager.tsx"
   ],
   "correctiveReplay": {
-    "previousManifestSha256": "cb82629fbbf4687130a7fa04ccc5eef0e29cb8ee65e2a5765e2cfd02398c5457",
-    "previousReport": ".artifacts/verification/AF-239/run-MNhvt6/report.json",
-    "actualFailedProof": ".artifacts/auto-ai-program-20261105/W26/AF237-live-ZZEnTm/proof.json",
-    "actualClosedReceipt": ".artifacts/auto-ai-program-20261105/W26/AF237-live-ZZEnTm/closed.json",
-    "reason": "Original 20row UUID cursor was not traversed by real driver; product/oracle unchanged; same root Writer/scope/cap"
+    "previousManifestSha256": "bf2fcd43821d475f32833f4035b7343838d1cef3fbb15184c102a731017f63e3",
+    "previousReport": ".artifacts/verification/AF-239/run-glRNvn/report.json",
+    "actualFailedProof": ".artifacts/auto-ai-program-20261105/W26/AF237-live-ec0HOz/proof.json",
+    "actualClosedReceipt": ".artifacts/auto-ai-program-20261105/W26/AF237-live-ec0HOz/closed.json",
+    "failedPhase": "stale",
+    "reason": "Original modal was still busy when driver clicked consent; guard rejected acknowledgement. Wait original idle and rendered nonloading checkbox, one click and actual checked DOM. Same root/cap/product/oracle."
   }
 }
