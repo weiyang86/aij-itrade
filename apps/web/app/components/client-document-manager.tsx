@@ -18,6 +18,7 @@ import { createDocumentVersionRestore, type DocumentRestoreStore, type DocumentV
 import { ClientDocumentSectionsPanel } from "./client-document-sections-panel";
 import { createDocumentSectionsEditor, type DocumentSectionsEditor, type SectionDraftProposal } from "./client-document-sections-state.mjs";
 import { adminTheme } from "./admin-api";
+import { documentWriteRecoveryContinuity, type DocumentWriteRecoveryContinuity } from "./client-document-write-recovery.mjs";
 
 export type DocumentScope = Readonly<{ workspaceId: string; memberId: string; sessionKey: string; roleId: string; roleCode?: string; validationKey: string; permissions: readonly string[] }>;
 type Recovery = { kind: "create" | "update" | "delete"; id?: string; code?: string; checked: boolean };
@@ -39,24 +40,42 @@ export function savedDocumentSectionsScope(s: State, restore?: Readonly<{ busy: 
   return !restore?.busy && !restore?.confirmation && !restore?.locked ? savedDocumentRestoreScope(s) : null;
 }
 
+/** Each render's event handlers retain a fence, never a live pointer to a new scope. */
+export function documentManagerActions<T extends object>(store: T, isCurrent: () => boolean): T {
+  return new Proxy(store, { get(target, name) {
+    const value = Reflect.get(target, name);
+    return typeof value === "function" ? (...args: unknown[]) => isCurrent() ? Reflect.apply(value, target, args) : undefined : value;
+  } });
+}
+
 /** RAM only. The host supplies the actual public SDK factory and current verified scope. */
 export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?: DocumentRestoreStore, sections?: DocumentSectionsEditor,
   generationBusy: () => boolean = () => false, admitGenerated: (proposal: ApplicationProposal) => boolean = () => false,
-  externalBlocked: () => boolean = () => false) {
+  externalBlocked: () => boolean = () => false, recoveryContinuity?: DocumentWriteRecoveryContinuity) {
   let state = blank(), epoch = 0, controller: AbortController | null = null;
-  let suspendedScope: DocumentScope | null = null;
+  let suspendedScope: DocumentScope | null = null, disposed = false;
+  let continuation: ReturnType<DocumentWriteRecoveryContinuity["claim"]> | undefined;
+  // React may abandon render-created compositions. Claim only when a committed
+  // host sets scope/revalidates; discarded constructors must not fence a mount.
+  const activate = () => { continuation ??= recoveryContinuity?.claim(); };
+  const active = () => !disposed && (!continuation || continuation.isCurrent());
+  const canRead = () => active() && read(state);
   const listeners = new Set<() => void>();
   const syncSections = () => sections?.setScope(savedDocumentSectionsScope(state, restore?.getSnapshot()));
-  const publish = (patch: Partial<State>) => { state = { ...state, ...patch }; restore?.setScope(savedDocumentRestoreScope(state)); syncSections(); for (const f of listeners) f(); };
+  const publish = (patch: Partial<State>) => { if (!active()) return;
+    if ("recovery" in patch) continuation?.write(ownerKey(state.scope ?? suspendedScope), patch.recovery ?? null);
+    state = { ...state, ...patch }; restore?.setScope(savedDocumentRestoreScope(state)); syncSections(); for (const f of listeners) f(); };
   const fence = () => { epoch++; controller?.abort(); controller = null; };
   const setScope = (scope: DocumentScope | null) => {
+    if (!active()) return;
+    activate();
     if (!scope) { suspendedScope = state.scope ?? suspendedScope; const recovery = state.recovery ? { ...state.recovery, checked: false } : null; fence(); state = { ...blank(), recovery }; publish({}); return; }
-    const recovery = ownerKey(scope) === ownerKey(state.scope ?? suspendedScope) && state.recovery ? { ...state.recovery, checked: false } : null;
+    const recovery = continuation ? continuation.read(ownerKey(scope)) : ownerKey(scope) === ownerKey(state.scope ?? suspendedScope) && state.recovery ? { ...state.recovery, checked: false } : null;
     fence(); suspendedScope = null; state = { ...blank(), scope, recovery }; publish({});
   };
   const begin = () => { fence(); controller = new AbortController(); publish({ busy: true, issue: "", notice: "" }); return { token: epoch, signal: controller.signal, scope: state.scope! }; };
-  const current = (token: number) => token === epoch;
-  const clear = () => { fence(); suspendedScope = null; state = blank(); publish({}); };
+  const current = (token: number) => active() && token === epoch;
+  const clear = () => { if (!active()) return; continuation?.write(ownerKey(state.scope ?? suspendedScope), null); fence(); suspendedScope = null; state = blank(); publish({}); };
   const denied = (e: unknown) => { if ([401, 403].includes(status(e))) { clear(); publish({ issue: "会话或权限已失效，请重新验证访问。" }); return true; } return false; };
   const fail = (e: unknown, mutation = false, recovery?: Recovery) => {
     if (denied(e)) return;
@@ -66,7 +85,7 @@ export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?:
   };
   const restoreOperating = () => Boolean(restore?.getSnapshot().busy || restore?.getSnapshot().confirmation);
   const restoreBlocked = () => restoreOperating() || Boolean(restore?.getSnapshot().locked);
-  const canMutateBase = () => !externalBlocked() && manage(state) && !state.busy && !state.recovery && !state.conflict && !restoreBlocked();
+  const canMutateBase = () => active() && !externalBlocked() && manage(state) && !state.busy && !state.recovery && !state.conflict && !restoreBlocked();
   const canMutate = () => !generationBusy() && canMutateBase();
   const matchesDraftScope = (proposal: SectionDraftProposal) => {
     const scope = state.scope, detail = state.detail;
@@ -78,11 +97,13 @@ export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?:
       new TextEncoder().encode(proposal.body).length <= 65536 && proposal.body !== detail.body && state.body === detail.body && state.name === detail.name);
   };
   const stageSectionBody = (body: string) => publish({ body, editing: true, notice: "已应用到全文草稿，尚未保存，请在全文编辑器明确保存。" });
-  const canViewSaved = () => read(state) && !!state.detail && state.editing && !state.busy && !state.recovery && !state.conflict && !state.historical && !state.deletePrompt && !restoreBlocked() && state.name === state.detail.name && state.body === state.detail.body;
+  const canViewSaved = () => canRead() && !!state.detail && state.editing && !state.busy && !state.recovery && !state.conflict && !state.historical && !state.deletePrompt && !restoreBlocked() && state.name === state.detail.name && state.body === state.detail.body;
   const applyDetail = (r: PersonalDocument, editing = true) => publish({ detail: r, editing, code: r.code, name: r.name, body: r.body, history: [], historyNext: null, historical: null, conflict: false });
   return {
     subscribe(f: () => void) { listeners.add(f); return () => { listeners.delete(f); }; },
     getSnapshot: () => state,
+    isCurrent: active,
+    eventFence() { const ticket = epoch; return () => current(ticket); },
     setScope,
     syncSections,
     applySectionDraft(proposal: SectionDraftProposal) {
@@ -109,13 +130,13 @@ export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?:
       return true;
     },
     clear,
-    setApi(value: PersonalDocumentsPort) { if (api !== value) { this.conceal(); api = value; } },
+    setApi(value: PersonalDocumentsPort) { if (!active()) return; if (api !== value) { this.conceal(); api = value; } },
     canViewSaved,
     viewSaved() { if (canViewSaved()) publish({ editing: false, history: [], historyNext: null, historical: null }); },
     editAgain() { if (canMutate() && state.detail && !state.historical && !state.deletePrompt) publish({ editing: true }); },
     clearHistory() { if (!state.busy && !restoreOperating()) publish({ history: [], historyNext: null, historical: null }); },
     async reloadRestored() {
-      if (!read(state) || !state.detail || state.editing || state.busy || state.recovery || state.conflict || state.historical || state.deletePrompt || restoreBlocked()) return;
+      if (!canRead() || !state.detail || state.editing || state.busy || state.recovery || state.conflict || state.historical || state.deletePrompt || restoreBlocked()) return;
       const id = state.detail.id, op = begin();
       publish({ detail: null, name: "", body: "", code: "", history: [], historyNext: null, historical: null });
       try { const result = await api.get(op.scope.workspaceId, id, op.signal); if (current(op.token)) applyDetail(result, false); }
@@ -123,14 +144,22 @@ export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?:
     },
     // Focus/visibility revalidation drops private text synchronously. Unknown outcomes stay locked within the same identity.
     async revalidate(validate: () => Promise<DocumentScope | null>) {
+      if (!active()) return;
+      activate();
       const previous = state.scope ?? suspendedScope, recovery = state.recovery ? { ...state.recovery, checked: false } : null, key = ownerKey(previous); suspendedScope = previous; fence(); const token = epoch;
       state = { ...blank(), recovery, busy: true }; publish({});
-      try { const scope = await validate(); if (!current(token)) return; state = { ...blank(), scope, recovery: ownerKey(scope) === key ? recovery : null }; publish({}); }
+      try { const scope = await validate(); if (!current(token)) return; state = { ...blank(), scope, recovery: scope && continuation ? continuation.read(ownerKey(scope)) : ownerKey(scope) === key ? recovery : null }; publish({}); }
       catch { if (current(token)) { state = { ...blank(), recovery }; publish({ issue: "访问验证失败，内容已清除。" }); } }
     },
-    conceal() { const recovery = state.recovery ? { ...state.recovery, checked: false } : null; suspendedScope = state.scope ?? suspendedScope; fence(); state = { ...blank(), recovery }; publish({}); },
+    conceal() { if (!active()) return; const recovery = state.recovery ? { ...state.recovery, checked: false } : null; suspendedScope = state.scope ?? suspendedScope; fence(); state = { ...blank(), recovery }; publish({}); },
+    dispose() {
+      if (disposed) return;
+      const recovery = state.recovery ? { ...state.recovery, checked: false } : null;
+      fence(); state = { ...blank(), recovery }; publish({});
+      disposed = true; suspendedScope = null; continuation?.release(); listeners.clear();
+    },
     async list(next = false) {
-      if (!read(state) || state.busy || restoreOperating()) return; const after = next ? state.next : null, op = begin();
+      if (!canRead() || state.busy || restoreOperating()) return; const after = next ? state.next : null, op = begin();
       try { const p = await api.list(op.scope.workspaceId, after ? { afterId: after } : {}, op.signal); if (current(op.token)) publish({ items: p.items, next: p.nextCursor }); }
       catch (e) { if (current(op.token)) fail(e); } finally { if (current(op.token)) publish({ busy: false }); }
     },
@@ -138,7 +167,7 @@ export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?:
     close() { fence(); publish({ busy: false, deletePrompt: false, detail: null, editing: false, code: "", name: "", body: "", history: [], historyNext: null, historical: null }); },
     draft(field: "code" | "name" | "body", value: string) { if (canMutate() && state.editing && !(field === "code" && state.detail)) publish({ [field]: value }); },
     async open(id: string) {
-      if (!read(state) || state.busy || state.recovery || restoreOperating()) return; const op = begin();
+      if (!canRead() || state.busy || state.recovery || restoreOperating()) return; const op = begin();
       try { const r = await api.get(op.scope.workspaceId, id, op.signal); if (current(op.token)) applyDetail(r, !restore?.getSnapshot().locked); }
       catch (e) { if (current(op.token)) fail(e); } finally { if (current(op.token)) publish({ busy: false }); }
     },
@@ -166,17 +195,17 @@ export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?:
       catch (e) { if (current(op.token)) { publish({ recovery: null }); fail(e, true, recovery); } } finally { if (current(op.token)) publish({ busy: false }); }
     },
     async history(next = false) {
-      if (!read(state) || state.busy || !state.detail || restoreBlocked()) return; const id = state.detail.id, before = next ? state.historyNext : null, op = begin();
+      if (!canRead() || state.busy || !state.detail || restoreBlocked()) return; const id = state.detail.id, before = next ? state.historyNext : null, op = begin();
       try { const p = await api.versions(op.scope.workspaceId, id, before ? { beforeRevision: before } : {}, op.signal); if (current(op.token)) publish({ history: p.items, historyNext: p.nextCursor, historical: null }); }
       catch (e) { if (current(op.token)) fail(e); } finally { if (current(op.token)) publish({ busy: false }); }
     },
     async version(revision: number) {
-      if (!read(state) || state.busy || !state.detail || restoreBlocked()) return; const id = state.detail.id, op = begin(); publish({ historical: null });
+      if (!canRead() || state.busy || !state.detail || restoreBlocked()) return; const id = state.detail.id, op = begin(); publish({ historical: null });
       try { const r = await api.getVersion(op.scope.workspaceId, id, revision, op.signal); if (current(op.token)) publish({ historical: r }); }
       catch (e) { if (current(op.token)) fail(e); } finally { if (current(op.token)) publish({ busy: false }); }
     },
     async checkUnknown() {
-      if (!read(state) || state.busy || !state.recovery) return; const recovery = state.recovery, op = begin();
+      if (!canRead() || state.busy || !state.recovery) return; const recovery = state.recovery, op = begin();
       try {
         let id = recovery.id;
         if (!id) { let cursor: string | null = null; for (let page = 0; page < 5; page++) { const p = await api.list(op.scope.workspaceId, cursor ? { afterId: cursor, limit: 50 } : { limit: 50 }, op.signal); if (!current(op.token)) return; id = p.items.find(r => r.code === recovery.code)?.id; cursor = p.nextCursor; if (id || !cursor) break; if (page === 4) throw new Error("Incomplete reconciliation"); } }
@@ -190,13 +219,15 @@ export function createDocumentManagerStore(api: PersonalDocumentsPort, restore?:
 }
 
 /** Stable original stores: one export owner and one generation journal/controller per mounted library. */
-export function createDocumentComposition({ api, request, exportsApi, onAccessFailure, isActive = () => true,
+export function createDocumentComposition({ api, request, exportsApi, onAccessFailure, isActive: externalIsActive = () => true,
   downloadHost = browserDocumentDownloads, journalStorage = documentGenerationBrowserStorage,
-  withRecoveryLock = documentGenerationBrowserLock
+  withRecoveryLock = documentGenerationBrowserLock, writeRecoveryContinuity = documentWriteRecoveryContinuity()
 }: {
   api: PersonalDocumentsPort; request: ClientApi; exportsApi?: DocumentExportsPort; onAccessFailure?: (error: unknown) => void;
-  isActive?: () => boolean; downloadHost?: ExportDownloadHost; journalStorage?: () => StorageLike; withRecoveryLock?: RecoveryLock;
+  writeRecoveryContinuity?: DocumentWriteRecoveryContinuity; isActive?: () => boolean; downloadHost?: ExportDownloadHost; journalStorage?: () => StorageLike; withRecoveryLock?: RecoveryLock;
 }) {
+  let managerIsCurrent = () => true;
+  const isActive = () => externalIsActive() && managerIsCurrent();
   let generation: DocumentGenerationController | null = null, cachedSource: VerifiedSource | null = null;
   let sourceEpoch = 0, rawSourceKey: string | null = null, rawAuthKey: string | null = null, concealing = false, disposed = false;
   let receivingGenerated = false, isExportBlocked: () => boolean = () => false;
@@ -206,10 +237,11 @@ export function createDocumentComposition({ api, request, exportsApi, onAccessFa
   const sections = createDocumentSectionsEditor({ request, sectionsApi, composeDraft: composePersonalDocumentSectionDraft,
     onDraftReady: proposal => manager.applySectionDraft(proposal), isActive, isOperationBlocked: generationBusy });
   const manager = createDocumentManagerStore(api, restore, sections, generationBusy,
-    proposal => admitGenerated(proposal), () => isExportBlocked());
+    proposal => admitGenerated(proposal), () => isExportBlocked(), writeRecoveryContinuity);
+  managerIsCurrent = manager.isCurrent;
   const onExportDenied = (error: unknown) => { conceal(); onAccessFailure?.(error); };
   let exportApi = exportsApi ?? createPersonalDocumentExportsClient(request);
-  const exportStore = createDocumentExportStore(exportApi, downloadHost, onExportDenied, generationBusy);
+  const exportStore = createDocumentExportStore(exportApi, downloadHost, onExportDenied, () => !isActive() || generationBusy());
   isExportBlocked = () => { const value = exportStore.getSnapshot(); return value.busy || value.unknown || value.conflict; };
   const journal = createDocumentGenerationJournal({ journalStorage, withRecoveryLock });
   const peekAuth = (): AuthPin | null => {
@@ -289,7 +321,7 @@ export function createDocumentComposition({ api, request, exportsApi, onAccessFa
       hasUnsavedChanges: Boolean(state.detail && (state.name !== state.detail.name || state.body !== state.detail.body)) });
   }
   function conceal() {
-    if (concealing) return;
+    if (concealing || disposed) return;
     concealing = true; sourceEpoch++; rawSourceKey = null; rawAuthKey = null; cachedSource = null;
     try { generation?.suspend(); sections.suspend(); restore.suspend(); exportStore.conceal(); manager.conceal(); }
     finally { concealing = false; }
@@ -311,9 +343,10 @@ export function createDocumentComposition({ api, request, exportsApi, onAccessFa
     dispose() {
       disposed = true; sourceEpoch++; rawSourceKey = null; rawAuthKey = null; cachedSource = null;
       stopRestoreSubscription(); stopManagerSubscription(); stopSectionsSubscription(); stopExportSubscription();
-      generation?.dispose(); sections.dispose(); restore.dispose(); exportStore.clear(); manager.conceal();
+      generation?.dispose(); sections.dispose(); restore.dispose(); exportStore.clear(); manager.dispose();
     },
     setBindings(next: { api: PersonalDocumentsPort; request: ClientApi; exportsApi?: DocumentExportsPort; onAccessFailure?: (error: unknown) => void }) {
+      if (disposed) return;
       manager.setApi(next.api);
       const changed = request !== next.request;
       if (changed) sectionsApi = createPersonalDocumentSectionsClient(next.request);
@@ -328,7 +361,7 @@ export function createDocumentComposition({ api, request, exportsApi, onAccessFa
 
 export type ClientDocumentManagerProps = Readonly<{ api: PersonalDocumentsPort; request: ClientApi; subscribeInvalidation: (notify: () => void) => () => void; exportsApi: DocumentExportsPort; scope: DocumentScope | null; revalidate: () => Promise<DocumentScope | null>; onAccessFailure?: (error: unknown) => void }>;
 export function ClientDocumentManager({ api, request, subscribeInvalidation, exportsApi, scope, revalidate, onAccessFailure }: ClientDocumentManagerProps) {
-  const [composition] = useState(() => createDocumentComposition({ api, request, exportsApi, onAccessFailure, isActive: () => !document.hidden && document.hasFocus() }));
+  const [composition] = useState(() => createDocumentComposition({ api, request, exportsApi, onAccessFailure, isActive: () => typeof document !== "undefined" && !document.hidden && document.hasFocus() }));
   const store = composition.manager;
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const restoreState = useSyncExternalStore(composition.restore.subscribe, composition.restore.getSnapshot, composition.restore.getSnapshot);
@@ -368,41 +401,42 @@ export function ClientDocumentManager({ api, request, subscribeInvalidation, exp
   const generationContextKey = state.scope ? generationState.contextKey : null;
   const confirmDelete = state.deletePrompt ? store.deleteConfirmation() : null;
   const bound = { minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" } as const;
+  const actions = documentManagerActions(store, store.eventFence());
   return <ConfigProvider theme={adminTheme}><main className="client-workspace-main" style={bound}>
-    <PageHeading eyebrow="个人文档" title="我的文档" description="纯文本编辑、不可变保存历史、Word/PDF 导出与章节比较。章节生成需先核对来源和内部估算，再明确提交一次；结果需主动读取，不会自动写入文档。" actions={<Button disabled={state.busy} onClick={() => void store.revalidate(revalidate)}>重新验证访问</Button>} />
+    <PageHeading eyebrow="个人文档" title="我的文档" description="纯文本编辑、不可变保存历史、Word/PDF 导出与章节比较。章节生成需先核对来源和内部估算，再明确提交一次；结果需主动读取，不会自动写入文档。" actions={<Button disabled={state.busy} onClick={() => void actions.revalidate(revalidate)}>重新验证访问</Button>} />
     {state.issue && <Alert role="alert" showIcon type="warning" title={state.issue} />}
     {state.notice && <Alert role="status" type="info" title={state.notice} />}
     {state.busy && <Spin aria-label="正在处理文档" />}
     {!canRead && <Alert type="info" title="请验证会话与空间文档读取权限" />}
     {canRead && <>
       {!canManage && <Alert type="info" title="当前角色只读，可以查看自己的文档与历史。" />}
-      {state.recovery && <Alert type="warning" title="后续变更已锁定" description="读取只核对当前结果，不会重发写入。请核对服务端内容后再明确确认。" action={<Space wrap><Button disabled={state.busy} onClick={() => void store.checkUnknown()}>主动读取当前结果</Button><Button disabled={state.busy || !state.recovery.checked} onClick={() => store.acknowledge()}>已核对，确认结果</Button></Space>} />}
+      {state.recovery && <Alert type="warning" title="后续变更已锁定" description="读取只核对当前结果，不会重发写入。请核对服务端内容后再明确确认。" action={<Space wrap><Button disabled={state.busy} onClick={() => void actions.checkUnknown()}>主动读取当前结果</Button><Button disabled={state.busy || !state.recovery.checked} onClick={() => actions.acknowledge()}>已核对，确认结果</Button></Space>} />}
       <section className="admin-overview-section" aria-label="个人文档库" style={bound}>
-        <Space wrap><h2>文档库</h2><Button disabled={state.busy || restoreOperating} onClick={() => void store.list()}>读取文档列表</Button><Button type="primary" disabled={locked} onClick={() => store.create()}>新建文档</Button></Space>
+        <Space wrap><h2>文档库</h2><Button disabled={state.busy || restoreOperating} onClick={() => void actions.list()}>读取文档列表</Button><Button type="primary" disabled={locked} onClick={() => actions.create()}>新建文档</Button></Space>
         <p>仅当前空间与当前成员可见。最多 100 份文档，每份最多 200 个保存版本。</p>
         {!state.items.length && <Empty description="当前页没有文档，点击读取列表查看" />}
-        <ul style={{ paddingInlineStart: 20 }}>{state.items.map(r => <li key={r.id} style={bound}><Space wrap><span>{r.name} · v{r.revision}</span><Typography.Text type="secondary">{r.code}</Typography.Text><Button disabled={state.busy || !!state.recovery || restoreOperating} onClick={() => void store.open(r.id)}>打开</Button></Space></li>)}</ul>
-        <Button disabled={state.busy || restoreOperating || !state.next} onClick={() => void store.list(true)}>下一页文档</Button>
+        <ul style={{ paddingInlineStart: 20 }}>{state.items.map(r => <li key={r.id} style={bound}><Space wrap><span>{r.name} · v{r.revision}</span><Typography.Text type="secondary">{r.code}</Typography.Text><Button disabled={state.busy || !!state.recovery || restoreOperating} onClick={() => void actions.open(r.id)}>打开</Button></Space></li>)}</ul>
+        <Button disabled={state.busy || restoreOperating || !state.next} onClick={() => void actions.list(true)}>下一页文档</Button>
       </section>
       {state.editing && <section className="admin-overview-section" aria-label="文档编辑器" style={bound}>
         <h2 tabIndex={-1} ref={heading}>{state.detail ? `编辑文档 · v${state.detail.revision}` : "新建纯文本文档"}</h2>
-        <Form layout="vertical" autoComplete="off" onFinish={() => void store.save()}>
-          <Form.Item label="编号" extra="2–63 位小写字母、数字和短横线，以字母开头。创建后不能修改，删除后不能复用。"><Input aria-label="文档编号" value={state.code} disabled={locked || !!state.detail} maxLength={63} onChange={e => store.draft("code", e.target.value)} /></Form.Item>
-          <Form.Item label="名称" extra="1–160 个可见字符，首尾不能含空白。"><Input aria-label="文档名称" value={state.name} disabled={locked} onChange={e => store.draft("name", e.target.value)} /></Form.Item>
-          <Form.Item label="正文" extra={`${new TextEncoder().encode(state.body).length} / 65,536 UTF-8 字节；支持空正文、换行与制表符。`}><Input.TextArea aria-label="文档正文" autoComplete="off" spellCheck={false} rows={14} value={state.body} readOnly={locked} onChange={e => store.draft("body", e.target.value)} /></Form.Item>
-          {state.detail && <><p>比较恢复仅使用已保存版本。有未保存修改时，请先明确保存，或点击“丢弃草稿，读取当前版本”。</p><Button disabled={!store.canViewSaved()} onClick={() => store.viewSaved()}>退出编辑，比较历史</Button></>}
-          <Space wrap><Button type="primary" htmlType="submit" disabled={locked}>明确保存</Button>{state.detail && <Button disabled={state.busy || !!state.recovery || restoreOperating} onClick={() => void store.open(state.detail!.id)}>丢弃草稿，读取当前版本</Button>}<Button disabled={state.busy} onClick={() => store.close()}>关闭并清除正文</Button></Space>
+        <Form layout="vertical" autoComplete="off" onFinish={() => void actions.save()}>
+          <Form.Item label="编号" extra="2–63 位小写字母、数字和短横线，以字母开头。创建后不能修改，删除后不能复用。"><Input aria-label="文档编号" value={state.code} disabled={locked || !!state.detail} maxLength={63} onChange={e => actions.draft("code", e.target.value)} /></Form.Item>
+          <Form.Item label="名称" extra="1–160 个可见字符，首尾不能含空白。"><Input aria-label="文档名称" value={state.name} disabled={locked} onChange={e => actions.draft("name", e.target.value)} /></Form.Item>
+          <Form.Item label="正文" extra={`${new TextEncoder().encode(state.body).length} / 65,536 UTF-8 字节；支持空正文、换行与制表符。`}><Input.TextArea aria-label="文档正文" autoComplete="off" spellCheck={false} rows={14} value={state.body} readOnly={locked} onChange={e => actions.draft("body", e.target.value)} /></Form.Item>
+          {state.detail && <><p>比较恢复仅使用已保存版本。有未保存修改时，请先明确保存，或点击“丢弃草稿，读取当前版本”。</p><Button disabled={!actions.canViewSaved()} onClick={() => actions.viewSaved()}>退出编辑，比较历史</Button></>}
+          <Space wrap><Button type="primary" htmlType="submit" disabled={locked}>明确保存</Button>{state.detail && <Button disabled={state.busy || !!state.recovery || restoreOperating} onClick={() => void actions.open(state.detail!.id)}>丢弃草稿，读取当前版本</Button>}<Button disabled={state.busy} onClick={() => actions.close()}>关闭并清除正文</Button></Space>
         </Form>
-        {state.detail && <Space wrap><Button disabled={state.busy} onClick={() => void store.history()}>读取历史目录</Button><Button ref={deleteTrigger} danger disabled={locked} onClick={() => store.askDelete()}>删除文档</Button></Space>}
-        <ul style={{ paddingInlineStart: 20 }}>{state.history.map(r => <li key={r.revision}><Space wrap><span>v{r.revision} · {r.name} · {r.createdAt}</span><Button disabled={state.busy} onClick={() => void store.version(r.revision)}>读取此版本</Button></Space></li>)}</ul>
-        {!!state.historyNext && <Button disabled={state.busy} onClick={() => void store.history(true)}>更早的历史</Button>}
-        {(state.historical || state.history.length > 0) && <Button disabled={state.busy} onClick={() => store.clearHistory()}>关闭历史预览</Button>}
+        {state.detail && <Space wrap><Button disabled={state.busy} onClick={() => void actions.history()}>读取历史目录</Button><Button ref={deleteTrigger} danger disabled={locked} onClick={() => actions.askDelete()}>删除文档</Button></Space>}
+        <ul style={{ paddingInlineStart: 20 }}>{state.history.map(r => <li key={r.revision}><Space wrap><span>v{r.revision} · {r.name} · {r.createdAt}</span><Button disabled={state.busy} onClick={() => void actions.version(r.revision)}>读取此版本</Button></Space></li>)}</ul>
+        {!!state.historyNext && <Button disabled={state.busy} onClick={() => void actions.history(true)}>更早的历史</Button>}
+        {(state.historical || state.history.length > 0) && <Button disabled={state.busy} onClick={() => actions.clearHistory()}>关闭历史预览</Button>}
         {state.historical && <div><h3>历史 v{state.historical.revision} · 只读</h3><Input.TextArea aria-label="历史正文（只读）" readOnly rows={10} value={state.historical.body} /></div>}
       </section>}
       {state.detail && !state.editing && <section className="admin-overview-section" aria-label="已保存文档" style={bound}>
         <h2 tabIndex={-1} ref={heading}>已保存文档 · v{state.detail.revision}</h2><h3>{state.detail.name}</h3>
         <pre tabIndex={0} aria-label="已保存正文" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 320, overflow: "auto" }}>{state.detail.body || "（空正文）"}</pre>
-        <Space wrap><Button disabled={locked} onClick={() => store.editAgain()}>继续编辑</Button><Button disabled={state.busy || restoreOperating} onClick={() => store.close()}>关闭并清除正文</Button></Space>
+        <Space wrap><Button disabled={locked} onClick={() => actions.editAgain()}>继续编辑</Button><Button disabled={state.busy || restoreOperating} onClick={() => actions.close()}>关闭并清除正文</Button></Space>
       </section>}
     </>}
     {generationContextKey && sectionsState.selected && sectionsState.selected.end - sectionsState.selected.start > 2000 && <Alert type="info" title="当前完整章节超过 2000 个 UTF-16 代码单元，不能用于本次生成。" description="请继续手工编辑或调整文档章节后明确保存；不会自动截断或拆分提交。" />}
@@ -418,8 +452,8 @@ export function ClientDocumentManager({ api, request, subscribeInvalidation, exp
       onAccessFailure={composition.onExportDenied} />
     </fieldset>
     {confirmDelete && <Modal title="删除此文档？" open okText="确认删除" cancelText="取消" destroyOnHidden focusTriggerAfterClose={false}
-      onCancel={() => setFocusRequest({ ticket: store.dismissDelete() })}
-      onOk={() => { store.dismissDelete(); if (confirmDelete) void confirmDelete(); }}>
+      onCancel={() => setFocusRequest({ ticket: actions.dismissDelete() })}
+      onOk={() => { actions.dismissDelete(); if (confirmDelete) void confirmDelete(); }}>
       此操作隐藏文档及全部历史，编号永久保留；当前没有恢复入口。
     </Modal>}
   </main></ConfigProvider>;

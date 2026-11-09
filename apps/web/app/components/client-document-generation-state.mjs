@@ -443,10 +443,18 @@ export function createDocumentGenerationController({ scope, assets, api, journal
     applicationTicket(t, pin);
     const loaded = entry(await t.wait(signal => t.bindings.journal.load(owner(t.context.auth), signal)), owner(t.context.auth)); t.live();
     check(sameEntry(loaded, pin.entry));
+    const verifyAssets = async () => {
+      const ref = pin.result.origin;
+      const current = keys(snapshot(await t.wait(signal => t.bindings.assets.inspect(owner(t.context.auth), ref.agentId, signal, ref))), ['agent', 'availability']); t.live();
+      const agent = choice(current.agent);
+      check(current.availability === 'ready' && agent.id === ref.agentId && agent.revision === ref.agentRevision);
+    };
+    await verifyAssets(); t.live();
     const saved = await verify(t, mode); t.live();
     const fresh = envelope(await t.wait(signal => t.bindings.api.read(t.context.auth.workspaceId, pin.result.run.id, signal)), pin.result.origin, pin.result.run.id); t.live();
     check(equal(fresh, pin.result));
     await verify(t, mode); t.live();
+    await verifyAssets(); t.live();
     const outputSha256 = await t.hash(fresh.run.output); t.live(); check(outputSha256 === pin.outputSha256);
     const raw = await t.wait(() => t.bindings.application.composeDraft({ document: saved.document, index: saved.index,
       sectionId: saved.pin.sectionId, replacement: pin.result.run.output })); t.live();

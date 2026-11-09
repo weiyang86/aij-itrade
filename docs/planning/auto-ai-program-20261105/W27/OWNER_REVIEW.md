@@ -1,3 +1,5 @@
+> **2026-11-10 W27 AF239 CODE_VERIFIED / OWNER_CHECK_PENDING。** 正式run-MNhvt6 PASS2+9，700项Node零失败/跳过；当前原API3组及真实native未知export/restore/save三组（页内返回保留原保存锁、原读取+明确ack不重发）通过。原store仅延续安全Recovery元数据并终止旧挂载/旧render回调；全六组/9隐私、最终390/W25和常驻刷新仍待AF240。原3955/3956仍W25，无push/付费调用，40目标和人工接收不变。
+
 # W27 未知保存锁修正与最终闭环
 
 AF238治理CODE_VERIFIED / OWNER_CHECK_PENDING，正式run-WpF8xy通过1前置+3步骤；不是产品通过。新有限批次3卡/8h：治理.5、修正3.5含只读.3、最终验收4。root唯一产品Writer，实际Task依赖见CARDS.json。原AF237 FAIL和旧停止历史保留，27项WIP明确为未验证输入；旧I237仍blocked，最终replacement为AF240。

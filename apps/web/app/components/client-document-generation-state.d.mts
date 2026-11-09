@@ -35,7 +35,7 @@ export type AgentChoice = Readonly<{ id: string; revision: number; name: string 
 export type Availability = 'unchecked' | 'ready' | 'unpublished' | 'incompatible' | 'not_configured' | 'unavailable';
 export type AssetsPort = Readonly<{
   list: (owner: Owner, afterId: string | null, signal: AbortSignal) => Promise<Readonly<{ items: readonly AgentChoice[]; nextCursor: string | null }>>;
-  inspect: (owner: Owner, id: string, signal: AbortSignal) => Promise<Readonly<{ agent: AgentChoice; availability: Availability }>>;
+  inspect: (owner: Owner, id: string, signal: AbortSignal, expectedOrigin?: DocumentGenerationRef) => Promise<Readonly<{ agent: AgentChoice; availability: Availability }>>;
 }>;
 export type GenerationApi = ReturnType<typeof createPersonalDocumentGenerationClient>;
 export type GenerationAction = 'agents' | 'nextAgents' | 'agent' | 'instruction' | 'preview' | 'confirm' | 'submit' | 'recover' | 'acknowledge' | 'read' | 'compare-result' | 'confirm-application' | 'apply-result';

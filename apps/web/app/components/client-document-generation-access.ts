@@ -1,7 +1,7 @@
 import {
   ClientRequestFailure, createPersonalDocumentsClient, createPersonalDocumentSectionsClient,
   createPersonalAgentsClient, createPersonalAgentPublicationsClient, createPersonalAgentRunPreviewsClient,
-  createPersonalDocumentGenerationClient, type ClientApi, type PersonalDocument, type PersonalDocumentSectionIndex
+  createPersonalDocumentGenerationClient, type ClientApi, type PersonalDocument, type PersonalDocumentSectionIndex, type DocumentGenerationRef
 } from '@aij/sdk';
 import type { AuthPin, SourcePin, VerifiedSource, Owner, ScopePort, AssetsPort, Availability } from './client-document-generation-state.mjs';
 
@@ -84,7 +84,7 @@ export function createDocumentGenerationAccess({ request, peekAuth, peekSaved, i
       await verifyRecovery(owner, signal);
       return Object.freeze({ items: Object.freeze(page.items.map(a => Object.freeze({ id: a.id, revision: a.revision, name: a.name }))), nextCursor: page.nextCursor });
     },
-    async inspect(owner: Owner, id: string, signal: AbortSignal) {
+    async inspect(owner: Owner, id: string, signal: AbortSignal, expectedOrigin?: DocumentGenerationRef) {
       const identity = await verifyRecovery(owner, signal), api = transport(signal, identity), agents = createPersonalAgentsClient(api);
       const agent = await agents.get(owner.workspaceId, id), publication = await createPersonalAgentPublicationsClient(api).get(owner.workspaceId, id);
       let availability: Availability = 'ready';
@@ -96,12 +96,23 @@ export function createDocumentGenerationAccess({ request, peekAuth, peekSaved, i
         // uses the original read-capable model options; generation.preview is authoritative.
         const models = await agents.modelOptions(owner.workspaceId);
         if (models.catalogVersion !== agent.catalogVersion || !models.items.some(m => m.code === agent.modelCode && m.revision === agent.modelRevision && m.capability === 'text')) availability = 'unavailable';
-        if (availability === 'ready' && identity.permissions.includes('workspace.ai.execute')) {
+        if (availability === 'ready' && !expectedOrigin && identity.permissions.includes('workspace.ai.execute')) {
           const preview = await createPersonalAgentRunPreviewsClient(api).preview(owner.workspaceId, id, agent.revision);
           if (preview.personalAgentId !== id || preview.revision !== agent.revision || preview.capability !== 'text' || preview.outputFormat !== 'text' ||
             preview.modelCode !== agent.modelCode || preview.modelRevision !== agent.modelRevision || preview.catalogVersion !== agent.catalogVersion ||
             preview.inputFields.length !== 2 || [...preview.inputFields].sort().join() !== 'instruction,source') availability = 'incompatible';
         }
+      }
+      if (expectedOrigin) {
+        // Existing results need current read-capable metadata, never execute
+        // permission or another preview. Keep every original version pin exact.
+        if (availability !== 'ready' || agent.id !== expectedOrigin.agentId || agent.revision !== expectedOrigin.agentRevision ||
+          publication.publicationVersion !== expectedOrigin.agentPublicationEpoch || agent.catalogVersion !== expectedOrigin.catalogVersion ||
+          agent.modelCode !== expectedOrigin.modelCode || agent.modelRevision !== expectedOrigin.modelRevision) refuse(409);
+        const versions = await agents.versions(owner.workspaceId, id, { limit: 1 });
+        const version = versions.items[0];
+        if (!version || version.agentId !== agent.id || version.id !== expectedOrigin.agentVersionId || version.revision !== expectedOrigin.agentRevision ||
+          version.catalogVersion !== expectedOrigin.catalogVersion || version.modelCode !== expectedOrigin.modelCode || version.modelRevision !== expectedOrigin.modelRevision) refuse(409);
       }
       await verifyRecovery(owner, signal);
       return Object.freeze({ agent: Object.freeze({ id: agent.id, revision: agent.revision, name: agent.name }), availability });

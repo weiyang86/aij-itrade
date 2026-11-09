@@ -39,6 +39,7 @@ function fixture(t,body='# One\r\nOld source.\r\n## Two\r\nTail.\r\n'){
   if(path.endsWith('/versions/1'))return {documentId:id,revision:1,name:head.name,body:'# One\r\nOld historical.\r\n',createdAt:at};
   if(path==='/client/documents/'+id){if(options.method==='PATCH'){const input=JSON.parse(options.body);head={...head,name:input.name,body:input.body,revision:head.revision+1};if(lost)throw new sdk.ClientRequestFailure(503);}return {...head};}
   if(path.startsWith('/client/ai/personal-agents?'))return {items:[{id:agentId,revision:1,name:'Unit Agent'}],nextCursor:null};
+  if(path==='/client/ai/personal-agents/'+agentId+'/versions?limit=1')return {items:[{id:'version-1',agentId,revision:1,modelCode:'text-model',modelRevision:1,catalogVersion:1}],nextCursor:null};
   if(path.endsWith('/publication'))return {agentId,revision:1,publishedRevision:1,publicationVersion:1,published:true,dependencyReadiness:{ready:true,reason:'ready'}};
   if(path.endsWith('/model-options'))return {catalogVersion:1,items:[{code:'text-model',revision:1,name:'Text',capability:'text'}]};
   if(path.includes('/run-preview?'))return {personalAgentId:agentId,revision:1,capability:'text',outputFormat:'text',modelCode:'text-model',modelRevision:1,catalogVersion:1,inputFields:['source','instruction']};

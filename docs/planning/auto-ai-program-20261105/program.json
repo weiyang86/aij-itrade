@@ -8425,7 +8425,7 @@
       "governanceHours": 0.5,
       "governanceCard": "AF-238",
       "governanceTaskId": "task_d259bac055ee",
-      "status": "AF239_READY_READONLY_REVIEW",
+      "status": "AF239_CODE_VERIFIED_AF240_READY",
       "ownerInstruction": "同意按 AF237 拆卡计划继续，批准最多3卡、8有效工程小时的新批次。由你主写，Orca 并行只读审查；批内自动完成修复、真实回归、验证通过后的本地提交和受保护本地验收环境刷新，不逐卡等待确认。暂不推送、合并或发布，不调用真实付费服务。",
       "ownerAcceptance": "PENDING",
       "automaticContinuation": true,
@@ -8503,7 +8503,7 @@
             "scripts/verification/document-write-recovery-acceptance.mjs"
           ],
           "spec": "docs/planning/auto-ai-program-20261105/AF-239.md",
-          "status": "PLANNED",
+          "status": "CODE_VERIFIED",
           "ownerAcceptance": "PENDING",
           "scopeBaseVerifiedEqual": true,
           "scopeBaseline": "Verified HEAD plus exact FAILED handoff inputs; unverified inputs explicitly distinguished",
@@ -8524,7 +8524,21 @@
             "REQ-022",
             "REQ-037",
             "REQ-040"
-          ]
+          ],
+          "rootStatus": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+          "report": ".artifacts/verification/AF-239/run-MNhvt6/report.json",
+          "checksPassed": 700,
+          "checksFailed": 0,
+          "checksSkipped": 0,
+          "actualTargetNativeCases": 3,
+          "actualNativeReceipt": ".artifacts/auto-ai-program-20261105/W27/AF239-native-xwnc0W/receipt.json",
+          "currentOriginalApiGroups": 3,
+          "currentOriginalApiReceipt": ".artifacts/auto-ai-program-20261105/W26/AF235-acceptance-R0XsL6/receipt.json",
+          "fullSixGroups": "NOT_RUN_AF240",
+          "effectiveEngineeringHoursEstimated": 1.7,
+          "rootHoursEstimated": 1.4,
+          "readOnlyHoursEstimated": 0.3,
+          "localCommit": "Exact-title isolated AF239 commit; SHA in I239 and W27 receipt; no push"
         },
         {
           "id": "AF-240",
@@ -8563,7 +8577,8 @@
       ],
       "governanceStatus": "CODE_VERIFIED",
       "governanceReport": ".artifacts/verification/AF-238/run-WpF8xy/report.json",
-      "governanceEffectiveHoursEstimated": 0.5
+      "governanceEffectiveHoursEstimated": 0.5,
+      "effectiveEngineeringHoursEstimated": 2.2
     }
   ],
   "ownerExecutionDirectives": [
@@ -8620,7 +8635,7 @@
     "wave": "W27",
     "governanceCard": "AF-238",
     "sourceHead": "42d5cc612d8b627453a3fa1da87d14389c2322e5",
-    "status": "AF239_READY_READONLY_REVIEW",
+    "status": "AF239_CODE_VERIFIED_AF240_READY",
     "automaticContinuation": true,
     "scope": "Original unknown save lifecycle fix and final generation/application/save acceptance",
     "ownerAcceptance": "PENDING"

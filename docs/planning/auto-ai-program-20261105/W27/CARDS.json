@@ -44,7 +44,7 @@
         "scripts/verification/document-write-recovery-acceptance.mjs"
       ],
       "spec": "docs/planning/auto-ai-program-20261105/AF-239.md",
-      "status": "PLANNED",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "scopeBaseVerifiedEqual": true,
       "scopeBaseline": "Verified HEAD plus exact FAILED handoff inputs; unverified inputs explicitly distinguished",
@@ -65,7 +65,24 @@
         "REQ-022",
         "REQ-037",
         "REQ-040"
-      ]
+      ],
+      "readonlyAuditReceipt": "msg_61009fecbc11",
+      "readonlyAuditDispatch": "ctx_25ad5b7c50f8",
+      "rootStartedAt": "2026-11-09T21:32:03.300861+00:00",
+      "rootStatus": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "report": ".artifacts/verification/AF-239/run-MNhvt6/report.json",
+      "checksPassed": 700,
+      "checksFailed": 0,
+      "checksSkipped": 0,
+      "actualTargetNativeCases": 3,
+      "actualNativeReceipt": ".artifacts/auto-ai-program-20261105/W27/AF239-native-xwnc0W/receipt.json",
+      "currentOriginalApiGroups": 3,
+      "currentOriginalApiReceipt": ".artifacts/auto-ai-program-20261105/W26/AF235-acceptance-R0XsL6/receipt.json",
+      "fullSixGroups": "NOT_RUN_AF240",
+      "effectiveEngineeringHoursEstimated": 1.7,
+      "rootHoursEstimated": 1.4,
+      "readOnlyHoursEstimated": 0.3,
+      "localCommit": "Exact-title isolated AF239 commit; SHA in I239 and W27 receipt; no push"
     },
     {
       "id": "AF-240",

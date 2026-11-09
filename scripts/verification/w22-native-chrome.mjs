@@ -86,7 +86,7 @@ export async function startNativeChrome({ origin, artifact, initialPath = '/clie
       });
     };
     const read = async expression => {
-      const value = await command('Runtime.evaluate', { expression: 'JSON.stringify(' + expression + ')', returnByValue: true, awaitPromise: true });
+      const value = await command('Runtime.evaluate', { expression: '(async()=>JSON.stringify(await (' + expression + ')))()', returnByValue: true, awaitPromise: true });
       assert.equal(value.exceptionDetails, undefined, 'AF221_READ_ONLY_OBSERVATION_FAILED');
       return JSON.parse(value.result.value);
     };
@@ -107,13 +107,24 @@ export async function startNativeChrome({ origin, artifact, initialPath = '/clie
         // Only refresh this read against the same verified live throwaway PID;
         // never replay an input or adopt another Chrome process/window owner.
         assert.deepEqual(ownProcess(), child); const priorWindowId = windowId; windowId = undefined;
-        const current = await native(args, input, true);
+        // Native tab transitions can temporarily remove a CG window snapshot.
+        // Only re-observe the same live owned process after its one foreground
+        // activation; never replay the triggering hotkey/click or adopt Chrome
+        // from a different profile. The original hidden observation is retained.
+        await foreground(); let current, last;
+        for (let attempt = 0; attempt < 8; attempt++) {
+          await pause(200); assert.deepEqual(ownProcess(), child);
+          try { current = await native(args, input, true); break; }
+          catch (error) { if (error.code !== 'window_not_found') throw error; last = error; }
+        }
+        if (!current) throw last;
         await writeFile(join(artifact, 'chrome-window-rediscovery-' + nativeSequence + '.json'), JSON.stringify({
           pid: child.pid, priorWindowId, currentWindowId: windowId, reason: 'READ_ONLY_WINDOW_NOT_FOUND', inputReplayed: false
         }), { mode: 0o600 }); return current;
       }
       if (!receipt.ok) await writeFile(join(artifact, 'chrome-native-error.json'), JSON.stringify({ action: args[0],
-        code: /^[a-z_]{2,80}$/.test(receipt.error?.code ?? '') ? receipt.error.code : 'native_error' }), { mode: 0o600 });
+        code: /^[a-z_]{2,80}$/.test(receipt.error?.code ?? '') ? receipt.error.code : 'native_error',
+        ...(['click', 'scroll', 'press-key', 'hotkey', 'get-app-state'].includes(args[0]) ? { message: String(receipt.error?.message ?? '').slice(0, 800) } : {}) }), { mode: 0o600 });
       if (!receipt.ok) throw Object.assign(Error('AF221_NATIVE_CHROME_ACTION_FAILED'), { code: receipt.error?.code });
       const snapshot = receipt.result.snapshot;
       if (snapshot) { assert.equal(snapshot.app.pid, child.pid); windowId = String(snapshot.window.id); }
@@ -142,12 +153,22 @@ export async function startNativeChrome({ origin, artifact, initialPath = '/clie
     // Chrome selector, and observe the real platform frontmost process.
     const foreground = async () => {
       assert.deepEqual(ownProcess(), child);
-      const result = JSON.parse(execFileSync('/usr/bin/osascript', ['-l', 'JavaScript', '-e',
+      let result = JSON.parse(execFileSync('/usr/bin/osascript', ['-l', 'JavaScript', '-e',
         'ObjC.import("AppKit");const target=$.NSRunningApplication.runningApplicationWithProcessIdentifier(' + child.pid +
         ');const before=Number($.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier);if(before!==' + child.pid +
         ')target.activateWithOptions(3);JSON.stringify({requested:' + child.pid +
         ',frontmost:Number($.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier)});'],
       { encoding: 'utf8', env: systemEnvironment(), timeout: 5000 }));
+      // AppKit activation is asynchronous, especially with another Chrome
+      // instance open. Observe the exact owned PID before sending any input;
+      // do not activate repeatedly or adopt the user's existing instance.
+      const deadline = Date.now() + 4000;
+      while (result.frontmost !== child.pid && Date.now() < deadline) {
+        await pause(100); assert.deepEqual(ownProcess(), child);
+        result = { requested: child.pid, frontmost: Number(execFileSync('/usr/bin/osascript', ['-l', 'JavaScript', '-e',
+          'ObjC.import("AppKit");String(Number($.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier));'],
+        { encoding: 'utf8', env: systemEnvironment(), timeout: 5000 }).trim()) };
+      }
       assert.deepEqual(result, { requested: child.pid, frontmost: child.pid });
       await writeFile(join(artifact, 'chrome-foreground-' + (++nativeSequence) + '.json'), JSON.stringify(result), { mode: 0o600 });
       return result;
@@ -200,6 +221,10 @@ export async function startNativeChrome({ origin, artifact, initialPath = '/clie
       // verification_failed. Independently verify the DOM value; never replay it.
       try { await native(['set-value', '--element-index', await ref(label, 'text'), '--value-stdin'], value); }
       catch (error) { if (error.code !== 'verification_failed') throw error; }
+      // AX may mask secure-value readback. Independently observe the actual DOM
+      // value; do not replay through type-text, whose native implementation can
+      // insert a payload twice even into an empty receiver on this host.
+      await wait('document.querySelector(' + JSON.stringify(selector) + ')?.value===' + JSON.stringify(value));
       // Return only a boolean even for a secret; no argument/receipt logging.
       assert.equal(await read('document.querySelector(' + JSON.stringify(selector) + ')?.value === ' + JSON.stringify(value)), true,
         privateInput ? 'AF221_PRIVATE_FIELD_NOT_FILLED' : 'AF221_FIELD_NOT_FILLED');

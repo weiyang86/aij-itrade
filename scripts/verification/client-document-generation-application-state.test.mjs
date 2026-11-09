@@ -66,7 +66,12 @@ function fixture(t, options = {}) {
   f.application = { gate: () => ({ blocked: f.blocked, reason: f.blocked ? 'original external lock' : '' }),
     async composeDraft(input) { f.compositions.push(input); return f.hooks.compose ? f.hooks.compose(input) : sdk.composePersonalDocumentSectionDraft(input); },
     onDraftReady(proposal) { f.proposals.push(proposal); return f.hooks.parent ? f.hooks.parent(proposal) : true; } };
-  f.assets = {};
+  f.assetChecks = [];
+  f.assets = { async inspect(owner, id, signal, expected) {
+    assert.ok(signal instanceof AbortSignal); assert.equal(owner.memberId, f.auth.memberId); assert.equal(id, agentId); assert.deepEqual(expected, f.origin);
+    f.assetChecks.push(clone(expected));
+    return f.hooks.assets ? f.hooks.assets() : { agent: { id: agentId, revision: f.origin.agentRevision, name: 'Original current Agent' }, availability: 'ready' };
+  } };
   f.bindings = () => ({ scope: f.scope, assets: f.assets, api: f.api, journal: f.journal, ...(options.absent ? {} : { application: f.application }) });
   f.c = createDocumentGenerationController({ ...f.bindings(), now: () => f.time, timeoutMs: options.timeoutMs ?? 200 });
   f.c.setContext('original-context');
@@ -85,6 +90,16 @@ function cleared(f) {
   assert.equal(s.instruction, ''); assert.equal(s.busy, false); assert.deepEqual(s.allowed, []);
 }
 function refused(f) { assert.equal(f.c.getSnapshot().application, null); assert.equal(f.proposals.length, 0); f.noWrites(); }
+
+test('every application action rejects an Agent change after the actual held run read', async t => {
+  for (const method of METHODS) for (const mutation of ['unpublished', 'revision', 'identity']) await t.test(method + '/' + mutation, async t => {
+    const f = fixture(t); await f.stage(method); const gate = deferred(), entered = deferred();
+    f.hooks.read = async () => { entered.resolve(); await gate.promise; return clone(f.run); };
+    const operation = f.c[method](); await entered.promise;
+    f.hooks.assets = () => ({ agent: { id: mutation === 'identity' ? id : agentId, revision: f.origin.agentRevision + (mutation === 'revision' ? 1 : 0), name: 'Current Agent' }, availability: mutation === 'unpublished' ? 'unpublished' : 'ready' });
+    gate.resolve(); await operation; refused(f); assert.ok(f.assetChecks.length >= 2);
+  });
+});
 
 test('explicit read, actual journal load, three guarded reads and pure public composition only hand a draft to the parent', async t => {
   const f = fixture(t, { prefix: '# Keep\r\nexact 😀\r\n' });
