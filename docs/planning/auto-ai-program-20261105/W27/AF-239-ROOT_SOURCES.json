@@ -1,6 +1,6 @@
 {
   "task": "AF-239",
-  "parentCommit": "2fdbb41752f918d5e3d88d808534538d43b0abc4",
+  "parentCommit": "ca03bcaccfa6bcbd02fb5aa6873373ebfe3d1fbe",
   "handoffSha256": "de506d483e005cc15666c4e60a552a120a91280b95cab1b47b56ba31b10d49fb",
   "files": [
     {
@@ -73,7 +73,7 @@
     },
     {
       "path": "scripts/verification/generation-application-production-driver.mjs",
-      "sha256": "e66c048e75857f506e2c76b645b12657f61d34102f21c1012678cd6653095a04"
+      "sha256": "a360a1cf8c58961d6dd6f5713ab2950e9bf27e86ddb195c917b823bcb3049223"
     },
     {
       "path": "scripts/verification/generation-application-production-state.mjs",
@@ -129,7 +129,7 @@
     },
     {
       "path": "scripts/verification/document-write-recovery-prerequisite.mjs",
-      "sha256": "1dfc98f2adfd712e6c80f23184e042c2e71aaeecda676607cd7d37a5ccd354fd"
+      "sha256": "030d2fff8f1a22f75b46511b9c7f27bdc832e82d971056e99e6c86f6216c3bb6"
     },
     {
       "path": "scripts/verification/document-write-recovery-acceptance.mjs",
@@ -247,12 +247,7 @@
     "task_75e9d6781a97",
     "task_411aab75b2d9"
   ],
-  "trackedWebFixPaths": [
-    "apps/web/app/components/client-document-generation-access.ts",
-    "apps/web/app/components/client-document-generation-state.d.mts",
-    "apps/web/app/components/client-document-generation-state.mjs",
-    "apps/web/app/components/client-document-manager.tsx"
-  ],
+  "trackedWebFixPaths": [],
   "originalApiRegressionReceipt": ".artifacts/auto-ai-program-20261105/W26/AF235-acceptance-R0XsL6/receipt.json",
   "fixtureTaskAliases": {
     "originalApi": "AF-235",
@@ -264,5 +259,18 @@
     "docs/planning/auto-ai-program-20261105/W27/AF-239-ROOT_SOURCES.json"
   ],
   "oldAf237FormalStatus": "FAIL_PRESERVED",
-  "fullMatrix": "NOT_RUN_AF240"
+  "fullMatrix": "NOT_RUN_AF240",
+  "originalTrackedWebFixPaths": [
+    "apps/web/app/components/client-document-generation-access.ts",
+    "apps/web/app/components/client-document-generation-state.d.mts",
+    "apps/web/app/components/client-document-generation-state.mjs",
+    "apps/web/app/components/client-document-manager.tsx"
+  ],
+  "correctiveReplay": {
+    "previousManifestSha256": "cb82629fbbf4687130a7fa04ccc5eef0e29cb8ee65e2a5765e2cfd02398c5457",
+    "previousReport": ".artifacts/verification/AF-239/run-MNhvt6/report.json",
+    "actualFailedProof": ".artifacts/auto-ai-program-20261105/W26/AF237-live-ZZEnTm/proof.json",
+    "actualClosedReceipt": ".artifacts/auto-ai-program-20261105/W26/AF237-live-ZZEnTm/closed.json",
+    "reason": "Original 20row UUID cursor was not traversed by real driver; product/oracle unchanged; same root Writer/scope/cap"
+  }
 }

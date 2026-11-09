@@ -8425,7 +8425,7 @@
       "governanceHours": 0.5,
       "governanceCard": "AF-238",
       "governanceTaskId": "task_d259bac055ee",
-      "status": "AF239_CODE_VERIFIED_AF240_READY",
+      "status": "AF239_CORRECTION_VERIFIED_AF240_READY",
       "ownerInstruction": "同意按 AF237 拆卡计划继续，批准最多3卡、8有效工程小时的新批次。由你主写，Orca 并行只读审查；批内自动完成修复、真实回归、验证通过后的本地提交和受保护本地验收环境刷新，不逐卡等待确认。暂不推送、合并或发布，不调用真实付费服务。",
       "ownerAcceptance": "PENDING",
       "automaticContinuation": true,
@@ -8526,19 +8526,22 @@
             "REQ-040"
           ],
           "rootStatus": "CODE_VERIFIED_OWNER_CHECK_PENDING",
-          "report": ".artifacts/verification/AF-239/run-MNhvt6/report.json",
+          "report": ".artifacts/verification/AF-239/run-glRNvn/report.json",
           "checksPassed": 700,
           "checksFailed": 0,
           "checksSkipped": 0,
           "actualTargetNativeCases": 3,
-          "actualNativeReceipt": ".artifacts/auto-ai-program-20261105/W27/AF239-native-xwnc0W/receipt.json",
+          "actualNativeReceipt": ".artifacts/auto-ai-program-20261105/W27/AF239-native-yGmLzK/receipt.json",
           "currentOriginalApiGroups": 3,
           "currentOriginalApiReceipt": ".artifacts/auto-ai-program-20261105/W26/AF235-acceptance-R0XsL6/receipt.json",
-          "fullSixGroups": "NOT_RUN_AF240",
-          "effectiveEngineeringHoursEstimated": 1.7,
-          "rootHoursEstimated": 1.4,
+          "fullSixGroups": "NOT_RUN_AFTER_CURSOR_CORRECTION_AF240_REQUIRED",
+          "effectiveEngineeringHoursEstimated": 2.4,
+          "rootHoursEstimated": 2.1,
           "readOnlyHoursEstimated": 0.3,
-          "localCommit": "Exact-title isolated AF239 commit; SHA in I239 and W27 receipt; no push"
+          "localCommit": "Exact-title same-card corrective local commit; SHA in I239 and W27 receipt; no push",
+          "previousVerifiedReport": ".artifacts/verification/AF-239/run-MNhvt6/report.json",
+          "previousVerifiedCommit": "ca03bcaccfa6bcbd02fb5aa6873373ebfe3d1fbe",
+          "correctionReason": "Long FULL matrix crossed original20row UUID cursor; native/embedded driver now uses original next page; product and six-group oracle unchanged"
         },
         {
           "id": "AF-240",
@@ -8578,7 +8581,7 @@
       "governanceStatus": "CODE_VERIFIED",
       "governanceReport": ".artifacts/verification/AF-238/run-WpF8xy/report.json",
       "governanceEffectiveHoursEstimated": 0.5,
-      "effectiveEngineeringHoursEstimated": 2.2
+      "effectiveEngineeringHoursEstimated": 2.9
     }
   ],
   "ownerExecutionDirectives": [
@@ -8635,10 +8638,11 @@
     "wave": "W27",
     "governanceCard": "AF-238",
     "sourceHead": "42d5cc612d8b627453a3fa1da87d14389c2322e5",
-    "status": "AF239_CODE_VERIFIED_AF240_READY",
+    "status": "AF239_CORRECTION_VERIFIED_AF240_READY",
     "automaticContinuation": true,
     "scope": "Original unknown save lifecycle fix and final generation/application/save acceptance",
-    "ownerAcceptance": "PENDING"
+    "ownerAcceptance": "PENDING",
+    "activeCard": "AF-240"
   },
   "requirementCoverageCorrections": [
     {

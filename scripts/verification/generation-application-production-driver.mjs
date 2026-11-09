@@ -121,8 +121,23 @@ export async function createProductionGenerationDriver({ f, host, documents, exp
     }
   }
   async function openCurrent() {
-    await click('读取文档列表'); await wait('document.body.innerText.includes(' + JSON.stringify(doc.code) + ')');
-    const ordinal = await read('[...document.querySelectorAll("[aria-label=个人文档库] li")].findIndex(e=>e.textContent.includes(' + JSON.stringify(doc.code) + '))+1'); assert.ok(ordinal > 0);
+    await click('读取文档列表'); await idle();
+    const rows = '[...document.querySelectorAll("[aria-label=个人文档库] li")]';
+    await wait(rows + '.length>0');
+    let ordinal = 0;
+    // The original owner lists20 rows ordered by UUID, with an existing cursor
+    // button. Long real matrices must use that UI instead of assuming page1.
+    for (let page = 0; page < 5; page++) {
+      ordinal = await read(rows + '.findIndex(e=>e.querySelector(".ant-typography")?.textContent===' + JSON.stringify(doc.code) + ')+1');
+      if (ordinal > 0) break;
+      const before = await read(rows + '.map(e=>e.querySelector(".ant-typography")?.textContent).join("|")');
+      assert.equal(await read('[...document.querySelectorAll("button")].some(b=>!b.disabled&&b.textContent==="下一页文档")'), true, 'original document cursor must expose the fixture');
+      await click('下一页文档');
+      await wait(rows + '.map(e=>e.querySelector(".ant-typography")?.textContent).join("|")!==' + JSON.stringify(before));
+      await idle();
+      events.push({ kind, action: 'ORIGINAL_DOCUMENT_LIST_NEXT_PAGE', page: page + 2, surface: native ? 'NATIVE' : 'EMBEDDED' }); await persist();
+    }
+    assert.ok(ordinal > 0, 'actual fixture must be found through original cursor pages');
     await click('打开', '[aria-label="个人文档库"] li:nth-child(' + ordinal + ')'); await idle();
   }
   async function selectSource() {

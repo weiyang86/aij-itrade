@@ -9,8 +9,24 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['
 const source = read(folder + 'AF-239-ROOT_SOURCES.json'), handoff = read(folder + 'HANDOFF.json');
 assert.equal(process.cwd(), '/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation');
 assert.equal(git('branch', '--show-current'), 'dev'); assert.equal(git('rev-parse', 'HEAD'), source.parentCommit);
-assert.equal(source.parentCommit, '2fdbb41752f918d5e3d88d808534538d43b0abc4');
-assert.equal(git('show', '-s', '--format=%s', source.parentCommit), '登记文档未知锁修正与闭环验收批次');
+if (source.correctiveReplay) {
+  assert.equal(source.parentCommit, 'ca03bcaccfa6bcbd02fb5aa6873373ebfe3d1fbe');
+  assert.equal(git('show', '-s', '--format=%s', source.parentCommit), '修复文档未知保存锁的页内生命周期与旧回调隔离');
+  const previousBytes = execFileSync('git', ['show', source.parentCommit + ':' + folder + 'AF-239-ROOT_SOURCES.json'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  assert.equal(hash(previousBytes), source.correctiveReplay.previousManifestSha256);
+  const previous = JSON.parse(previousBytes);
+  for (const f of previous.files) assert.equal(hash(execFileSync('git', ['show', source.parentCommit + ':' + f.path], { stdio: ['ignore', 'pipe', 'pipe'] })), f.sha256, f.path);
+  const changed = source.files.filter(f => previous.files.find(p => p.path === f.path)?.sha256 !== f.sha256).map(f => f.path).sort();
+  assert.deepEqual(changed, ['scripts/verification/document-write-recovery-prerequisite.mjs', 'scripts/verification/generation-application-production-driver.mjs']);
+  const prior = read(source.correctiveReplay.previousReport); assert.equal(prior.taskId, 'AF-239'); assert.equal(prior.status, 'PASS');
+  assert.equal(prior.prerequisites.length, 2); assert.equal(prior.steps.length, 9); assert.ok([...prior.prerequisites, ...prior.steps].every(s => s.effectiveExitCode === 0));
+  const failed = read(source.correctiveReplay.actualFailedProof); assert.equal(failed.status, 'FAIL'); assert.equal(failed.mode, 'FULL'); assert.equal(failed.phase, 'privacy');
+  assert.equal(read(source.correctiveReplay.actualClosedReceipt).status, 'CLOSED');
+  assert.equal(git('diff', '--name-only', source.parentCommit, '--', 'apps', 'packages'), '');
+} else {
+  assert.equal(source.parentCommit, '2fdbb41752f918d5e3d88d808534538d43b0abc4');
+  assert.equal(git('show', '-s', '--format=%s', source.parentCommit), '登记文档未知锁修正与闭环验收批次');
+}
 assert.equal(git('remote', 'get-url', 'origin'), 'git@github.com:weiyang86/aij-foundation.git');
 assert.equal(git('diff', '--cached', '--name-only'), '');
 assert.equal(hash(readFileSync(folder + 'HANDOFF.json')), source.handoffSha256);
@@ -23,7 +39,7 @@ for (const f of source.admissions) {
   assert.equal(text.split('AF-237').length - 1, f.literalCount, f.path);
 }
 for (const f of read('.artifacts/auto-ai-program-20261105/W27/protected.json')) assert.equal(hash(readFileSync(f.path)), f.sha256, f.path);
-assert.deepEqual(git('diff', '--name-only', source.parentCommit, '--', 'apps/web').split('\n').sort(), [...source.trackedWebFixPaths].sort());
+assert.deepEqual(git('diff', '--name-only', source.parentCommit, '--', 'apps/web').split('\n').filter(Boolean).sort(), [...source.trackedWebFixPaths].sort());
 assert.equal(git('diff', '--name-only', source.parentCommit, '--', 'apps/api', 'packages', 'package.json', 'pnpm-lock.yaml'), '');
 const tasks = JSON.parse(execFileSync('/usr/local/bin/orca', ['orchestration', 'task-list', '--run', 'run_72ed314cead8', '--json'], { maxBuffer: 64 * 1024 * 1024 })).result.tasks;
 for (const id of source.completedDependencies) assert.equal(tasks.find(t => t.id === id)?.status, 'completed', id);

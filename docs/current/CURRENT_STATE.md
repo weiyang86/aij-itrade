@@ -1,3 +1,5 @@
+> **W27 AF239 同卡翻页驱动修正已复验。** run-glRNvn PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。此前AF240完整矩阵超过20份文档时驱动未翻页而FAIL，证据保留；AF240待新冻结后完整重跑。累计AF239 2.4h/3.5h，无push，OWNER_CHECK_PENDING。
+
 > **2026-11-10 W27 AF239 CODE_VERIFIED / OWNER_CHECK_PENDING。** 正式run-MNhvt6 PASS2+9，700项Node零失败/跳过；当前原API3组及真实native未知export/restore/save三组（页内返回保留原保存锁、原读取+明确ack不重发）通过。原store仅延续安全Recovery元数据并终止旧挂载/旧render回调；全六组/9隐私、最终390/W25和常驻刷新仍待AF240。原3955/3956仍W25，无push/付费调用，40目标和人工接收不变。
 
 > **2026-11-10 W27新授权已登记：最多3卡/8有效工程小时。** AF238治理正式run-WpF8xy PASS1+3，27项原AF237失败WIP精确交接给root AF239；AF240承接最终验收。原W26/AF237失败不变，Orca只读审查.3h计入AF239；当前产品NOT_RUN、原3955/3956仍W25。无push/merge/发布/真实付费服务，人工接收及40目标保持。
