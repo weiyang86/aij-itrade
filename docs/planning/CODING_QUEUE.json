@@ -14780,6 +14780,66 @@
       "rootHoursEstimated": 0.45,
       "checksSkipped": 0,
       "localCommit": "Exact-title isolated local governance commit before dispatch; actual SHA in GOV task result/receipt"
+    },
+    {
+      "formalTaskId": "AF-234",
+      "title": "登记生成结果应用与商业化持续开发批次",
+      "status": "CODE_VERIFIED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "integrationTaskId": "task_7b2d1d1892e6",
+      "wave": "W26",
+      "hoursLimit": 1.5,
+      "readOnlyAuditHoursCarried": 0.6,
+      "readOnlyAuditBudget": 0.6,
+      "rootHoursLimit": 0.9,
+      "spec": "docs/planning/auto-ai-program-20261105/AF-234.md",
+      "executionRecord": "docs/execution/AF-234.md",
+      "rootStatus": "GOVERNANCE_CODE_VERIFIED_NOT_PRODUCT_ACCEPTANCE",
+      "report": ".artifacts/verification/AF-234/run-eLIYf3/report.json",
+      "effectiveEngineeringHoursEstimated": 1.5,
+      "rootHoursEstimated": 0.9,
+      "checksSkipped": 0,
+      "localCommit": "Exact-title isolated governance commit before dispatch; SHA in GOV Task and W26 receipt"
+    },
+    {
+      "formalTaskId": "AF-235",
+      "title": "提供当前章节生成结果比较与草稿应用控制器",
+      "status": "PLANNED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "wave": "W26",
+      "hoursLimit": 3.5,
+      "candidateTaskId": "task_acf805cc57e8",
+      "integrationTaskId": "task_077461ef1185",
+      "spec": "docs/planning/auto-ai-program-20261105/AF-235.md",
+      "executionRecord": "docs/execution/AF-235.md"
+    },
+    {
+      "formalTaskId": "AF-236",
+      "title": "提供章节生成结果比较与应用确认面板",
+      "status": "PLANNED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "wave": "W26",
+      "hoursLimit": 3.25,
+      "candidateTaskId": "task_724f0a39c8dd",
+      "integrationTaskId": "task_411aab75b2d9",
+      "spec": "docs/planning/auto-ai-program-20261105/AF-236.md",
+      "executionRecord": "docs/execution/AF-236.md"
+    },
+    {
+      "formalTaskId": "AF-237",
+      "title": "验证章节生成结果应用与原保存完整闭环",
+      "status": "PLANNED",
+      "ownerAcceptance": "PENDING",
+      "runId": "run_72ed314cead8",
+      "wave": "W26",
+      "hoursLimit": 3.75,
+      "candidateTaskId": "task_6cc6303b9dc5",
+      "integrationTaskId": "task_f9c9cc156ceb",
+      "spec": "docs/planning/auto-ai-program-20261105/AF-237.md",
+      "executionRecord": "docs/execution/AF-237.md"
     }
   ],
   "nextCardCandidate": null,
@@ -16310,5 +16370,22 @@
     "ownerQuote": "已经验收完成，请自动开启下一批，快速完成所有的开发工作",
     "readOnlyAuditHoursCarried": 0.65,
     "readOnlyAuditBudget": 0.75
+  },
+  "w26OwnerAuthorizedScope": {
+    "governanceTaskId": "task_7b2d1d1892e6",
+    "budgetHours": 12,
+    "cards": [
+      "AF-234",
+      "AF-235",
+      "AF-236",
+      "AF-237"
+    ],
+    "automaticBoundedContinuation": true,
+    "maxCardsPerWave": 4,
+    "maxEffectiveHoursPerWave": 12,
+    "maxHoursPerCard": 4,
+    "ownerQuote": "按照本计划继续开发，持续用最快的方式进行开发",
+    "readOnlyAuditHoursCarried": 0.6,
+    "readOnlyAuditBudget": 0.6
   }
 }

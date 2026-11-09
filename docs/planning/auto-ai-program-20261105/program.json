@@ -8116,6 +8116,195 @@
       "governanceReadOnlyHoursCarried": 0.65,
       "governanceRootHoursEstimated": 0.45,
       "effectiveEngineeringHoursEstimated": 8.2
+    },
+    {
+      "id": "W26",
+      "budgetHours": 12,
+      "estimatedHours": 12,
+      "scopeCardCount": 4,
+      "governanceHours": 1.5,
+      "governanceRootHoursLimit": 0.9,
+      "readOnlyPlannerHoursCarried": 0.6,
+      "readOnlyPlannerBudget": 0.6,
+      "readOnlyPlanners": [
+        {
+          "taskId": "task_011097fd2a7c",
+          "dispatchId": "ctx_e352dd18bd63",
+          "stopReceipt": "msg_3fd190a6ec50",
+          "hoursCarried": 0.2,
+          "filesWritten": 0
+        },
+        {
+          "taskId": "task_7f30e96b3bbb",
+          "dispatchId": "ctx_cbf9673888bc",
+          "stopReceipt": "msg_6931f6fa0d90",
+          "hoursCarried": 0.2,
+          "filesWritten": 0
+        },
+        {
+          "taskId": "task_6c7c1b9d7161",
+          "dispatchId": "ctx_990f1b332659",
+          "stopReceipt": "msg_58d77ac59d1c",
+          "hoursCarried": 0.2,
+          "filesWritten": 0
+        }
+      ],
+      "governanceCard": "AF-234",
+      "governanceTaskId": "task_7b2d1d1892e6",
+      "governanceStatus": "CODE_VERIFIED",
+      "status": "GOVERNANCE_CODE_VERIFIED_READY_FOR_DISPATCH",
+      "ownerInstruction": "按照本计划继续开发，持续用最快的方式进行开发",
+      "ownerAcceptance": "PENDING",
+      "automaticContinuation": true,
+      "sourceHead": "6f5067fe76f650361bb977ebb9a6a3f9efd23c89",
+      "originDev": "8ba3d30271db8862798665fd81480cc6f573e696",
+      "contract": {
+        "path": "docs/planning/auto-ai-program-20261105/W26/CONTRACT.md",
+        "sha256": "43a2207c28949fa0917f773a64ae9d860bb195e94d814b372d6d954c6aa36b2f"
+      },
+      "workerLimits": {
+        "maxActiveWorkersIncludingRoot": 4,
+        "dbWriters": 1,
+        "heavyBuilds": 1,
+        "linuxExecutors": 1,
+        "nativeGui": 1,
+        "candidateBacklogBeforeNewDispatch": 2
+      },
+      "externalPolicy": {
+        "model": "DEFERRED_SCOPE_AND_EXPIRY_NOT_PROVIDED",
+        "storage": "DEFERRED_SCOPE_AND_EXPIRY_NOT_PROVIDED",
+        "notification": "EXPLICITLY_DEFERRED",
+        "payment": "EXPLICITLY_DEFERRED",
+        "deploy": "DEFERRED_LOCAL_FIRST",
+        "push": "NO_EXACT_REVIEWED_SHA_SCOPE"
+      },
+      "cards": [
+        {
+          "id": "AF-235",
+          "title": "提供当前章节生成结果比较与草稿应用控制器",
+          "hours": 3.5,
+          "workerHoursLimit": 1.25,
+          "allowPaths": [
+            "apps/web/app/components/client-document-generation-state.mjs",
+            "apps/web/app/components/client-document-generation-state.d.mts",
+            "apps/web/app/components/client-document-generation-access.ts",
+            "scripts/verification/client-document-generation-state.test.mjs",
+            "scripts/verification/client-document-generation-application-state.test.mjs",
+            "docs/execution/AF-235-candidate.md"
+          ],
+          "assignment": "Implement ONLY the AF235 extension in the frozen CONTRACT. Extend the existing sole generation controller, reuse its exact pin/ref/envelope validation, existing JournalPort and existing public SDK composer via injected optional application port. Add compareResult/requestApplyConfirmation/cancelApplyConfirmation/applyComparedResult with current read/apply mode, exact raw output pin and expiry, actual journal.load safe succeeded origin, no auto ack, no save or new ledger. Keep old API when application is absent. Change original generation-access mode union/required permission for apply only; read+manage without ai.execute. The root will supply the actual public composer and narrow parent reception, external gates and same old stores. Do NOT touch manager, panel, SDK, Schema, root registry/queue or siblings. Tests must exercise actual old/new controller and public composer where meaningful: no-change, malformed output/Unicode/newline/bytes, every pin/auth/origin/journal field, stale ABA/ignored abort/await expiry/current and late failures/synchronous parent conceal, no automatic sends or persistence. Preserve all old behavior tests; do not weaken rejection assertions. If exact contract conflicts with code ask root and stop; do not independently redesign.",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-235.md",
+          "status": "PLANNED",
+          "requirements": [
+            "REQ-022",
+            "REQ-037",
+            "REQ-040"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "model": "inherited-default",
+          "effort": "inherited-default",
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W26/SOURCE_BOOTSTRAP.json",
+            "sha256": "c4001dc973c5ed959eee687c3638012fe942cc96d12691fc0be82d9fca498269",
+            "sourceCommit": "6f5067fe76f650361bb977ebb9a6a3f9efd23c89"
+          },
+          "codeDeps": [
+            "task_7b2d1d1892e6",
+            "task_ede20a81b978"
+          ],
+          "candidateTaskId": "task_acf805cc57e8",
+          "integrationTaskId": "task_077461ef1185",
+          "integrationDeps": [
+            "task_7b2d1d1892e6",
+            "task_acf805cc57e8",
+            "task_ede20a81b978"
+          ],
+          "plannedWorktreeName": "AIJ-W26-AF235",
+          "ownerAcceptance": "PENDING"
+        },
+        {
+          "id": "AF-236",
+          "title": "提供章节生成结果比较与应用确认面板",
+          "hours": 3.25,
+          "workerHoursLimit": 1.0,
+          "allowPaths": [
+            "apps/web/app/components/client-document-generation-application-panel.tsx",
+            "scripts/verification/client-document-generation-application-panel.test.mjs",
+            "docs/execution/AF-236-candidate.md"
+          ],
+          "assignment": "Implement ONLY the injected AF236 leaf panel in the frozen CONTRACT, exactly named ClientDocumentGenerationApplicationPanel. Locally declare the frozen structural view/state types; do not import the future AF235 module. Only React/AntD/existing adminTheme and public SDK types; no HTTP/storage/controller factory/save/poll. Render masking on context mismatch including Modal; every stale handler re-reads actual snapshot/allowed; correct read-only/changed=false/busy/expiry handling, cancel fences via view, suspend on unmount. Exact Chinese button/Modal labels and ApplicationState shape in CONTRACT. Show bounded readonly body/provenance and separate explicit-save notice, existing style and390px/scroll/footer/focus. Real React/AntD behavior unit tests, not grep; SSR is not real browser proof. Root owns mounting and real desktop/mobile/native/parent wiring.",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-236.md",
+          "status": "PLANNED",
+          "requirements": [
+            "REQ-022",
+            "REQ-037",
+            "REQ-040"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "model": "inherited-default",
+          "effort": "inherited-default",
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W26/SOURCE_BOOTSTRAP.json",
+            "sha256": "c4001dc973c5ed959eee687c3638012fe942cc96d12691fc0be82d9fca498269",
+            "sourceCommit": "6f5067fe76f650361bb977ebb9a6a3f9efd23c89"
+          },
+          "codeDeps": [
+            "task_7b2d1d1892e6",
+            "task_ede20a81b978"
+          ],
+          "candidateTaskId": "task_724f0a39c8dd",
+          "integrationTaskId": "task_411aab75b2d9",
+          "integrationDeps": [
+            "task_7b2d1d1892e6",
+            "task_724f0a39c8dd",
+            "task_077461ef1185"
+          ],
+          "plannedWorktreeName": "AIJ-W26-AF236",
+          "ownerAcceptance": "PENDING"
+        },
+        {
+          "id": "AF-237",
+          "title": "验证章节生成结果应用与原保存完整闭环",
+          "hours": 3.75,
+          "workerHoursLimit": 1.25,
+          "allowPaths": [
+            "scripts/verification/client-document-generation-application-scenarios.mjs",
+            "scripts/verification/client-document-generation-application-scenarios.test.mjs",
+            "docs/execution/AF-237-candidate.md"
+          ],
+          "assignment": "Implement ONLY runGenerationApplicationScenarios(driver) plus meaningful orchestration/negative assertion unit tests using the EXACT injected Driver/FixtureView/Observation contract in CONTRACT. Export the six ordered business scenario groups. No fixture/network/PG/Docker/browser creation, no future A/B imports, no monkeypatched DOM or standalone second acceptance transport. Root will run the same scenario module using original actual API/PG/SDK/production UI/native driver, not count mock-driver tests as business acceptance. Actions/prepare/mutation/unknown/privacy enumerations are frozen. Assert actual observed counter deltas, byte preservation, explicit compare/cancel/apply/save sequence, same no-op, four late stale mutations, three original unknown locks, real privacy modes, lost-save recovery and CAS; phase baselines must exclude explicit fixture writes and original generation admission, actual success uses final chapter and fixed upstream raw output, same uses a single plain-text section equal to that output. All failures must propagate; no skip/todo or swallowed refusal. Bound each operation with abort/timeout in root driver; do not invent extra driver capabilities without asking root.",
+          "spec": "docs/planning/auto-ai-program-20261105/AF-237.md",
+          "status": "PLANNED",
+          "requirements": [
+            "REQ-022",
+            "REQ-037",
+            "REQ-040"
+          ],
+          "scopeBaseVerifiedEqual": true,
+          "model": "inherited-default",
+          "effort": "inherited-default",
+          "bootstrapManifest": {
+            "path": "docs/planning/auto-ai-program-20261105/W26/SOURCE_BOOTSTRAP.json",
+            "sha256": "c4001dc973c5ed959eee687c3638012fe942cc96d12691fc0be82d9fca498269",
+            "sourceCommit": "6f5067fe76f650361bb977ebb9a6a3f9efd23c89"
+          },
+          "codeDeps": [
+            "task_7b2d1d1892e6",
+            "task_ede20a81b978"
+          ],
+          "candidateTaskId": "task_6cc6303b9dc5",
+          "integrationTaskId": "task_f9c9cc156ceb",
+          "integrationDeps": [
+            "task_7b2d1d1892e6",
+            "task_6cc6303b9dc5",
+            "task_411aab75b2d9"
+          ],
+          "plannedWorktreeName": "AIJ-W26-AF237",
+          "ownerAcceptance": "PENDING"
+        }
+      ],
+      "governanceReport": ".artifacts/verification/AF-234/run-eLIYf3/report.json",
+      "governanceEffectiveHoursEstimated": 1.5
     }
   ],
   "ownerExecutionDirectives": [
@@ -8146,15 +8335,23 @@
       "at": "2026-11-08T13:04:10.578024+00:00",
       "sourceQuote": "已经验收完成，请自动开启下一批，快速完成所有的开发工作",
       "scope": "Owner accepted W22 and authorizes automatic next finite batches towards all remaining development. Preserve <=4cards/12h and <=4h per card, stop at actual hard block or exhausted cap, no automatic acceptance/push/vendor spend/remote deployment."
+    },
+    {
+      "id": "OWNER_COMMERCIAL_CONTINUE_20261109",
+      "sourceQuote": "按照本计划继续开发，持续用最快的方式进行开发",
+      "scope": "Complete commercial AIJ foundation; MBTI business excluded; finite <=4cards/12h waves including root/testing/fixes; preserve all40 goals and pending historical acceptance",
+      "push": false,
+      "deploy": false,
+      "externalLiveActions": "existing individual gates unchanged"
     }
   ],
   "currentExecutionFocus": {
-    "wave": "W25",
-    "governanceCard": "AF-230",
-    "sourceHead": "46079d20b55b4c581cc5cd0a8464ad2e0dd55326",
-    "status": "OWNER_CHECK_PENDING",
+    "wave": "W26",
+    "governanceCard": "AF-234",
+    "sourceHead": "6f5067fe76f650361bb977ebb9a6a3f9efd23c89",
+    "status": "GOVERNANCE_CODE_VERIFIED_READY_FOR_DISPATCH",
     "automaticContinuation": true,
-    "scope": "Shared original journal, injected generation controller and saved-source panel: preview, once submit, original key recovery and current read; draft application next bounded wave",
+    "scope": "Current generation result comparison -> explicit draft apply -> original explicit save; full commercial foundation, no MBTI business",
     "ownerAcceptance": "PENDING"
   },
   "requirementCoverageCorrections": [

@@ -7049,3 +7049,13 @@ taskRegistry['AF-233'] = {
   { id: 'same-frozen-production-build-and-mandatory-native-ui-proof', kind: 'check', command: [process.execPath, 'scripts/verification/client-document-generation-ui-proof.mjs'], files: ['scripts/verification/client-document-generation-ui-proof.mjs', 'scripts/verification/client-document-generation-ui-live.test.mjs', 'scripts/verification/client-document-generation-ui-acceptance.mjs'], verification: ['Hash-linked ACTUALLY completed final-source production Next build and fresh protected AF233 product API/Auth/PG/runtime with counted local provider, actual desktop390/consent/once submit/real committed-reply loss/original GET/current read, grant and same-permission role/session denial, unknown reserved locks, mandatory owned native real blur/hidden/focused in-page unmount, original immutable history and genuine Word/PDF bytes plus glyph refusal and measured resource closure. Missing final native proof fails; previous five groups or synthetic events cannot substitute'], effects: artifactOnly }
  ]
 };
+
+taskRegistry['AF-234'] = {
+ title: '登记生成结果应用与商业化持续开发批次',
+ prerequisites: [{ id: 'w26-exact-source-audits-and-task-dag', command: [process.execPath, 'scripts/verification/w26-governance-prerequisite.mjs'], files: ['scripts/verification/w26-governance-prerequisite.mjs', 'docs/planning/auto-ai-program-20261105/W26/CONTRACT.md', 'docs/planning/auto-ai-program-20261105/W26/CARDS.json'], verification: ['Actual stopped zero-write audits, exact immutable source, separate allowPaths, pending owner history, finite4card12h and real Task DAG; governance only'], effects: artifactOnly }],
+ steps: [
+  { id: 'program-governance', kind: 'check', command: [process.execPath, 'scripts/verification/auto-ai-program.mjs'], files: ['docs/planning/auto-ai-program-20261105/program.json','docs/planning/CODING_QUEUE.json'], verification: ['All40 requirements/history and phase dependencies preserved, zero concurrent writer overlap; no product acceptance inferred'], effects: artifactOnly },
+  { id: 'governance-lint', kind: 'check', command: ['pnpm','exec','eslint','scripts/verification/w26-governance-prerequisite.mjs','--max-warnings=0'], files: ['scripts/verification/w26-governance-prerequisite.mjs'], verification: ['Actual target lint; no mocked success'], effects: artifactOnly },
+  { id: 'diff-check', kind: 'check', command: ['git','diff','--check'], files: ['docs/execution/AF-234.md'], verification: ['Exact governance diff and preserved inherited/user modifications'], effects: artifactOnly }
+ ]
+};

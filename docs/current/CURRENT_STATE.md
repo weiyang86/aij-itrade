@@ -1,3 +1,7 @@
+> **2026-11-09 W26治理 CODE_VERIFIED，产品 NOT_RUN。** AF234正式run-eLIYf3 PASS1+3；1210份精确源码、三路STOP只读审计和实际7Task/集成依赖已核验。4卡12h含治理1.5h与审计.60h；AF235结果应用控制器、AF236注入面板、AF237实际保存闭环三候选准备独立子工作区并行。完整商业化40目标/历史人工接收不变，MBTI业务排除；3955仍W25，无本批push/main/付费厂商。
+
+> **2026-11-09 负责人范围澄清：本会话交付完整商业化 AI 数字底座。** MBTI 已由独立业务项目会话开发，不纳入本会话的业务开发与联调批次；完整 40 条目标和验收标准继续保留。独立 dev 已按负责人指示同步至 8ba3d302；AF233 仍需正式真实验收。剩余路径见 [完整商业化计划](../planning/auto-ai-program-20261105/COMMERCIAL_COMPLETION_PLAN.md)。规划不等于新增通过或批次接收。
+
 > **W25 四卡 CODE_VERIFIED / OWNER_CHECK_PENDING。** AF233 正式 .artifacts/verification/AF-233/run-eeM8lU/report.json PASS2+7，194注册检查零失败零skip；最终生产桌面390、真实原生blur/hidden/离页/session及旧Word/PDF字节全部通过，临时资源CLOSED。原CLI已受保护刷新3955/3956，原15表、凭据摘要与3文档保持。完整商业化目标继续，生成结果应用/保存为下一批；本卡未push/main/付费厂商。
 
 > **W25 AF-232 CODE_VERIFIED / OWNER_CHECK_PENDING。** 实现文档章节生成预览与任务控制器；.artifacts/verification/AF-232/run-OsxeoX/report.json，169项注册Node检查零跳过，保守2.06h含Worker/root与修复。本卡实际产品/门禁影响及未实现边界详见对应执行记录。3955保持W24已运行版本，未声称本波新UI已上线；原文档/凭据与历史验收保留，无push/main/付费厂商。
