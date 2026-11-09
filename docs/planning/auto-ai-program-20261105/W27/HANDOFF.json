@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "wave": "W27",
+  "ownerInstruction": "同意按 AF237 拆卡计划继续，批准最多3卡、8有效工程小时的新批次。由你主写，Orca 并行只读审查；批内自动完成修复、真实回归、验证通过后的本地提交和受保护本地验收环境刷新，不逐卡等待确认。暂不推送、合并或发布，不调用真实付费服务。",
+  "head": "42d5cc612d8b627453a3fa1da87d14389c2322e5",
+  "originDev": "8ba3d30271db8862798665fd81480cc6f573e696",
+  "sourceCard": "AF-237",
+  "sourceStatus": "FAILED_NOT_CODE_VERIFIED",
+  "sourceRecord": "docs/execution/AF-237.md",
+  "sourceManifest": "docs/planning/auto-ai-program-20261105/W26/AF-237-ROOT_SOURCES.json",
+  "sourceManifestSha256": "9b2596a2ec8c5e8929462d5894daa0e439b99a78666fe0eccb603ca662a86ebb",
+  "originalFailedFormalReport": ".artifacts/verification/AF-237/run-VsxdYN/report.json",
+  "failedNativeArtifact": ".artifacts/auto-ai-program-20261105/W26/AF237-live-iF1IWx",
+  "rootWriterStoppedReceipt": ".artifacts/auto-ai-program-20261105/W26/AF237-preserved-failure-receipt.json",
+  "workerStopReceipt": "msg_d4010ba19fe7",
+  "transferredTo": "AF-239",
+  "files": [
+    {
+      "path": "apps/web/app/components/client-document-generation-access.ts",
+      "sha256": "978e98a89fc1251054f96f2f802137b55080c1bdb38b685c10859731b30e405b"
+    },
+    {
+      "path": "apps/web/app/components/client-document-generation-state.d.mts",
+      "sha256": "4b109685ce296731d835e34405dd5468f252deacdb23107a368178aa11381905"
+    },
+    {
+      "path": "apps/web/app/components/client-document-generation-state.mjs",
+      "sha256": "7024495fe445c0ded24f00827b5dced4c55d5b61faa11d43bc02a05ff054dbfb"
+    },
+    {
+      "path": "docs/execution/AF-237-candidate.md",
+      "sha256": "2fabf2eb2c67efbc3d2a474a6a5823a5ae23de7ca84b32ad06cfdbcbb1ef5643"
+    },
+    {
+      "path": "scripts/database/migration.mjs",
+      "sha256": "cbbbf0aa95fbb43fdb06de0aff848a0fdefb9b8cd3c96bec1dab4b28c78b0d35"
+    },
+    {
+      "path": "scripts/database/seed.mjs",
+      "sha256": "cc12d4f358be220fba85c4645bd7f6b6b64e80b5d26ec6ac5217831af84e53e0"
+    },
+    {
+      "path": "scripts/runtime-environment.cjs",
+      "sha256": "8858a0ed61bbe074e213f1af23a81606a22ffb91f5da44299b49eca256d0cab5"
+    },
+    {
+      "path": "scripts/verification/auth-support.mjs",
+      "sha256": "a96a0ba6ecfb11de1a09a5a2bb3312f46cedf269cd13dd72bb979bdf62bd590d"
+    },
+    {
+      "path": "scripts/verification/client-auth-fixture.mjs",
+      "sha256": "9305108b3b2b80e02ea58279ad1a2248b19031d70dfae486e3642fbd353247c7"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-application-roundtrip-acceptance.mjs",
+      "sha256": "390ddb81cc916a880b1a26ab3632eb3aba827ded008b8f71ea6c2cd285706fed"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-application-roundtrip-live.test.mjs",
+      "sha256": "297039d97d0b6d7704220b5a95257ff2e6a4a7a52fde5f5f8eabe34d13f49f23"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-application-scenarios.mjs",
+      "sha256": "024e608a85d30289b686aed346e1fbe7d557e1232f0fe96192b4225749b98809"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-application-scenarios.test.mjs",
+      "sha256": "897105af10eec6c141d548e5212be6ee4074c4d8d070347ede016de442445b3e"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-application-state.test.mjs",
+      "sha256": "acf31cf6ee9739fbb4f6f8cf2a6a9634f53f91c2e21c01be175d2336867b6987"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-composition.test.mjs",
+      "sha256": "6cf39bad42b2e397c7e78b54845f534c02a194acd04771f54aa30194fe74c025"
+    },
+    {
+      "path": "scripts/verification/document-generation-application-roundtrip-prerequisite.mjs",
+      "sha256": "f5a4c51301773c125b660a3b33744ae5066d17734269665c097f502f07586fec"
+    },
+    {
+      "path": "scripts/verification/generation-application-current-asset.test.mjs",
+      "sha256": "ecdf7a44135cb95b6cb23aa47990e84a2c7e0a36271e2af47f5e66cc25ce8abf"
+    },
+    {
+      "path": "scripts/verification/generation-application-production-driver.mjs",
+      "sha256": "2ddde8fd86dfdaa0769c547ea64563c1f9454a69134a562ccf06536f312094da"
+    },
+    {
+      "path": "scripts/verification/generation-application-production-state.mjs",
+      "sha256": "d9ad63947e01887de6d1c3def880bbde0e15b9a44f5792b5c12e051e9cf99acb"
+    },
+    {
+      "path": "scripts/verification/generation-application-roundtrip-measured-run.mjs",
+      "sha256": "fcb104e289e6158100ef79936f6c3060928ee2efc131625e3a4b4d9b4bbf72ec"
+    },
+    {
+      "path": "scripts/verification/generation-application-roundtrip-proof.mjs",
+      "sha256": "fa45e20fb2443336ea1c1e828b20dc1f2b92bd16a994a875bd9ed8d22c9b80e2"
+    },
+    {
+      "path": "scripts/verification/personal-workflow-runtime-fixture.mjs",
+      "sha256": "d117909b156cb11a01eb666ba1a8d9ef321015ed1c03d9bd5e8bcce45075e559"
+    },
+    {
+      "path": "scripts/verification/remaining-client-fixture.mjs",
+      "sha256": "6861bd130c1cd389100e92307f24a384d4359cc3b7b7eb3215f8d11d60838718"
+    },
+    {
+      "path": "scripts/verification/w21-ui-host.mjs",
+      "sha256": "f051cf50fde6bad8454485b4b8e74aadacea5947c38483918359d626ca0f01ef"
+    },
+    {
+      "path": "scripts/verification/w22-native-chrome.mjs",
+      "sha256": "9fd3e52ef3915f930d929097a16a854c3533c290afaaf85e150638ed115ccf55"
+    },
+    {
+      "path": "scripts/verification/web-build-isolated.mjs",
+      "sha256": "e05dac5a9a60e0417298f8d973a6e4462a15e8065f71cd6ece5ba44cb150e1ac"
+    },
+    {
+      "path": "scripts/verification/workbench-runtime-safe-fixture.mjs",
+      "sha256": "65d432163360ab60f8eb94afdb6c3443f99a8fe89e682f651e5ee52437cf76c0"
+    }
+  ],
+  "notes": "These exact uncommitted files are FAILED WIP transferred under explicit new limited batch authorization, never a verified candidate. Source original3-path candidate/bootstrap identity and failures retained. Sole root writer only; no worker writes.",
+  "registryDeltaSource": ".artifacts/auto-ai-program-20261105/W26/AF237-registry-delta.txt",
+  "budgets": {
+    "AF-238": 0.5,
+    "AF-239": 3.5,
+    "AF-240": 4.0,
+    "total": 8.0,
+    "readOnlyReviewIncludedInAF239": 0.3
+  },
+  "createdAt": "2026-11-09T21:21:18.591390+00:00"
+}

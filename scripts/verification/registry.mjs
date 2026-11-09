@@ -7097,3 +7097,14 @@ taskRegistry['AF-236'] = {
   { id: 'actual-desktop390-comparison-modal-and-original-explicit-save', kind: 'check', timeoutMs: 780000, command: [process.execPath,'scripts/verification/client-document-generation-application-ui-acceptance.mjs','--root-af236'], files: ['scripts/verification/client-document-generation-application-ui-acceptance.mjs','scripts/verification/client-document-generation-application-ui-live.test.mjs'], verification: ['Fresh final-input original Next/API/Auth/PG/SDK/runtime and counted loopback; actual desktop390 mounted comparison/cancel/confirmation/whole draft0writes, original explicit save exactly1PATCH/version, old history preserved, repeat same save0writes, reachable wrapped Modal footer and measured owned resource closure; full native six-group matrix deferred to AF237'], effects: { writes: ['.artifacts/','.local-data/postgres/test/','.local-data/postgres/acceptance/'], services: ['Owned AF236 UI/API/relay/synthetic provider'], testDatabase: true, uniqueWriter: true } }
  ]
 };
+
+
+taskRegistry['AF-238'] = {
+ title: '登记文档未知锁修正与闭环验收批次',
+ prerequisites: [{ id: 'owner-approved-stopped-wip-transfer-and-actual-w27-dag', command: [process.execPath,'scripts/verification/w27-governance-prerequisite.mjs'], files: ['scripts/verification/w27-governance-prerequisite.mjs','docs/planning/auto-ai-program-20261105/W27/HANDOFF.json','docs/planning/auto-ai-program-20261105/W27/CARDS.json'], verification: ['Explicit new3card8h authorization, actual root-only DAG and readonly budget, exact27 FAILED stopped inputs, explicit original active-path release, immutable original FAIL and owner history, no product claim'], effects: artifactOnly }],
+ steps: [
+  { id: 'program-governance', kind: 'check', command: [process.execPath,'scripts/verification/auto-ai-program.mjs'], files: ['docs/planning/auto-ai-program-20261105/program.json','docs/planning/CODING_QUEUE.json'], verification: ['All40 goals/history and real code dependency identities retained, original failed scope explicitly released, no concurrent writer overlap'], effects: artifactOnly },
+  { id: 'governance-lint', kind: 'check', command: ['pnpm','exec','eslint','scripts/verification/w27-governance-prerequisite.mjs','--max-warnings=0'], files: ['scripts/verification/w27-governance-prerequisite.mjs'], verification: ['Changed governance JavaScript lint with no suppressed diagnostics'], effects: artifactOnly },
+  { id: 'diff-check', kind: 'check', command: ['git','diff','--check'], files: ['docs/execution/AF-238.md'], verification: ['Exact governance-only slice; original failed product WIP and inherited/user work preserved'], effects: artifactOnly }
+ ]
+};

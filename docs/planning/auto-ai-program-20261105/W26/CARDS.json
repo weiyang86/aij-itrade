@@ -146,14 +146,10 @@
       "title": "验证章节生成结果应用与原保存完整闭环",
       "hours": 3.75,
       "workerHoursLimit": 1.25,
-      "allowPaths": [
-        "scripts/verification/client-document-generation-application-scenarios.mjs",
-        "scripts/verification/client-document-generation-application-scenarios.test.mjs",
-        "docs/execution/AF-237-candidate.md"
-      ],
+      "allowPaths": [],
       "assignment": "Implement ONLY runGenerationApplicationScenarios(driver) plus meaningful orchestration/negative assertion unit tests using the EXACT injected Driver/FixtureView/Observation contract in CONTRACT. Export the six ordered business scenario groups. No fixture/network/PG/Docker/browser creation, no future A/B imports, no monkeypatched DOM or standalone second acceptance transport. Root will run the same scenario module using original actual API/PG/SDK/production UI/native driver, not count mock-driver tests as business acceptance. Actions/prepare/mutation/unknown/privacy enumerations are frozen. Assert actual observed counter deltas, byte preservation, explicit compare/cancel/apply/save sequence, same no-op, four late stale mutations, three original unknown locks, real privacy modes, lost-save recovery and CAS; phase baselines must exclude explicit fixture writes and original generation admission, actual success uses final chapter and fixed upstream raw output, same uses a single plain-text section equal to that output. All failures must propagate; no skip/todo or swallowed refusal. Bound each operation with abort/timeout in root driver; do not invent extra driver capabilities without asking root.",
       "spec": "docs/planning/auto-ai-program-20261105/AF-237.md",
-      "status": "PLANNED",
+      "status": "SUPERSEDED_PENDING_W27",
       "requirements": [
         "REQ-022",
         "REQ-037",
@@ -179,7 +175,62 @@
         "task_411aab75b2d9"
       ],
       "plannedWorktreeName": "AIJ-W26-AF237",
-      "ownerAcceptance": "PENDING"
+      "ownerAcceptance": "PENDING",
+      "dispatchId": "ctx_e63ee4ff5043",
+      "workerTerminal": "term_4c9f4a3a-aee7-4bdf-8885-6cee05108296",
+      "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W26-AF237",
+      "workerRequestedBaseSha": "8ba3d30271db8862798665fd81480cc6f573e696",
+      "launchState": "ready",
+      "identityReceipt": "msg_57211a958148",
+      "workerBranch": "weiyang86/AIJ-W26-AF237",
+      "workerReportedInitialHead": "8ba3d30271db8862798665fd81480cc6f573e696",
+      "workerReportedInitialClean": true,
+      "workerOrigin": "git@github.com:weiyang86/aij-foundation.git",
+      "candidateCommit": "c36fd4a59064ce63f05a3dccee32e72e425afb33",
+      "bootstrapCommit": "186acc78e64c9a97bfd2da7a4897f38144c799e3",
+      "candidateReceipt": "msg_538ee07c01a8",
+      "workerEngineeringHours": 0.7,
+      "workerChecksPassed": 88,
+      "rootStatus": "STOPPED_WRITING_REAL_FAILURE_PRESERVED_NOT_CODE_VERIFIED",
+      "candidateStopped": true,
+      "stoppedHandoffReceipt": "msg_d4010ba19fe7",
+      "stoppedHandoffTaskId": "task_785531bd1823",
+      "stoppedHandoffDispatchId": "ctx_423d9a049495",
+      "candidateWorktreeCleanAtReceive": true,
+      "realBrowserNativeAcceptance": "FAIL_SAVE_UNKNOWN_LOCK_ON_RETURN",
+      "actualBusinessAcceptance": "FAIL",
+      "clarificationBudgetCarried": 0.05,
+      "rootHoursLimit": 3.0,
+      "report": ".artifacts/verification/AF-237/run-VsxdYN/report.json",
+      "checksPassed": 682,
+      "checksFailed": 0,
+      "checksSkipped": 0,
+      "formalStatus": "FAIL",
+      "unrunFinalGates": [
+        "complete-six-group-and-nine-native-matrix",
+        "final-current-desktop-measured390",
+        "final-current-W25-regression",
+        "guarded-local-demo-refresh"
+      ],
+      "failedActualArtifact": ".artifacts/auto-ai-program-20261105/W26/AF237-live-iF1IWx",
+      "preservedFailureReceipt": ".artifacts/auto-ai-program-20261105/W26/AF237-preserved-failure-receipt.json",
+      "splitPlan": "docs/planning/auto-ai-program-20261105/W26/AF237-SPLIT-PLAN.md",
+      "effectiveEngineeringHoursEstimated": 3.0,
+      "rootHoursEstimated": 2.25,
+      "forecastRemainingEffectiveHours": [
+        3,
+        5
+      ],
+      "codeWriterStopped": true,
+      "localCommit": "NONE_UNVERIFIED_PRESERVED_WORKING_TREE",
+      "releasedAllowPaths": [
+        "scripts/verification/client-document-generation-application-scenarios.mjs",
+        "scripts/verification/client-document-generation-application-scenarios.test.mjs",
+        "docs/execution/AF-237-candidate.md"
+      ],
+      "writerReleasedTo": "AF-239",
+      "finalVerificationReplacement": "AF-240",
+      "scopeReleaseEvidence": "docs/planning/auto-ai-program-20261105/W27/HANDOFF.json"
     }
   ]
 }

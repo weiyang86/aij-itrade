@@ -8152,10 +8152,10 @@
       "governanceCard": "AF-234",
       "governanceTaskId": "task_7b2d1d1892e6",
       "governanceStatus": "CODE_VERIFIED",
-      "status": "AF236_CODE_VERIFIED_WAITING_I237",
+      "status": "FAILED_AF237_SCOPE_HANDED_TO_W27",
       "ownerInstruction": "按照本计划继续开发，持续用最快的方式进行开发",
       "ownerAcceptance": "PENDING",
-      "automaticContinuation": true,
+      "automaticContinuation": false,
       "sourceHead": "6f5067fe76f650361bb977ebb9a6a3f9efd23c89",
       "originDev": "8ba3d30271db8862798665fd81480cc6f573e696",
       "contract": {
@@ -8324,14 +8324,10 @@
           "title": "验证章节生成结果应用与原保存完整闭环",
           "hours": 3.75,
           "workerHoursLimit": 1.25,
-          "allowPaths": [
-            "scripts/verification/client-document-generation-application-scenarios.mjs",
-            "scripts/verification/client-document-generation-application-scenarios.test.mjs",
-            "docs/execution/AF-237-candidate.md"
-          ],
+          "allowPaths": [],
           "assignment": "Implement ONLY runGenerationApplicationScenarios(driver) plus meaningful orchestration/negative assertion unit tests using the EXACT injected Driver/FixtureView/Observation contract in CONTRACT. Export the six ordered business scenario groups. No fixture/network/PG/Docker/browser creation, no future A/B imports, no monkeypatched DOM or standalone second acceptance transport. Root will run the same scenario module using original actual API/PG/SDK/production UI/native driver, not count mock-driver tests as business acceptance. Actions/prepare/mutation/unknown/privacy enumerations are frozen. Assert actual observed counter deltas, byte preservation, explicit compare/cancel/apply/save sequence, same no-op, four late stale mutations, three original unknown locks, real privacy modes, lost-save recovery and CAS; phase baselines must exclude explicit fixture writes and original generation admission, actual success uses final chapter and fixed upstream raw output, same uses a single plain-text section equal to that output. All failures must propagate; no skip/todo or swallowed refusal. Bound each operation with abort/timeout in root driver; do not invent extra driver capabilities without asking root.",
           "spec": "docs/planning/auto-ai-program-20261105/AF-237.md",
-          "status": "PLANNED",
+          "status": "SUPERSEDED_PENDING_W27",
           "requirements": [
             "REQ-022",
             "REQ-037",
@@ -8357,11 +8353,217 @@
             "task_411aab75b2d9"
           ],
           "plannedWorktreeName": "AIJ-W26-AF237",
-          "ownerAcceptance": "PENDING"
+          "ownerAcceptance": "PENDING",
+          "dispatchId": "ctx_e63ee4ff5043",
+          "workerTerminal": "term_4c9f4a3a-aee7-4bdf-8885-6cee05108296",
+          "worktree": "ab33c63f-00b7-40ab-a5de-fa58b189046d::/Users/lei/orca/workspaces/aij-foundation/AIJ-W26-AF237",
+          "workerRequestedBaseSha": "8ba3d30271db8862798665fd81480cc6f573e696",
+          "launchState": "ready",
+          "identityReceipt": "msg_57211a958148",
+          "workerBranch": "weiyang86/AIJ-W26-AF237",
+          "workerReportedInitialHead": "8ba3d30271db8862798665fd81480cc6f573e696",
+          "workerReportedInitialClean": true,
+          "workerOrigin": "git@github.com:weiyang86/aij-foundation.git",
+          "candidateCommit": "c36fd4a59064ce63f05a3dccee32e72e425afb33",
+          "bootstrapCommit": "186acc78e64c9a97bfd2da7a4897f38144c799e3",
+          "candidateReceipt": "msg_538ee07c01a8",
+          "workerEngineeringHours": 0.7,
+          "workerChecksPassed": 88,
+          "rootStatus": "STOPPED_WRITING_REAL_FAILURE_PRESERVED_NOT_CODE_VERIFIED",
+          "candidateStopped": true,
+          "stoppedHandoffReceipt": "msg_d4010ba19fe7",
+          "stoppedHandoffTaskId": "task_785531bd1823",
+          "stoppedHandoffDispatchId": "ctx_423d9a049495",
+          "candidateWorktreeCleanAtReceive": true,
+          "realBrowserNativeAcceptance": "FAIL_SAVE_UNKNOWN_LOCK_ON_RETURN",
+          "actualBusinessAcceptance": "FAIL",
+          "clarificationBudgetCarried": 0.05,
+          "rootHoursLimit": 3.0,
+          "report": ".artifacts/verification/AF-237/run-VsxdYN/report.json",
+          "checksPassed": 682,
+          "checksFailed": 0,
+          "checksSkipped": 0,
+          "formalStatus": "FAIL",
+          "unrunFinalGates": [
+            "complete-six-group-and-nine-native-matrix",
+            "final-current-desktop-measured390",
+            "final-current-W25-regression",
+            "guarded-local-demo-refresh"
+          ],
+          "failedActualArtifact": ".artifacts/auto-ai-program-20261105/W26/AF237-live-iF1IWx",
+          "preservedFailureReceipt": ".artifacts/auto-ai-program-20261105/W26/AF237-preserved-failure-receipt.json",
+          "splitPlan": "docs/planning/auto-ai-program-20261105/W26/AF237-SPLIT-PLAN.md",
+          "effectiveEngineeringHoursEstimated": 3.0,
+          "rootHoursEstimated": 2.25,
+          "forecastRemainingEffectiveHours": [
+            3,
+            5
+          ],
+          "codeWriterStopped": true,
+          "localCommit": "NONE_UNVERIFIED_PRESERVED_WORKING_TREE",
+          "releasedAllowPaths": [
+            "scripts/verification/client-document-generation-application-scenarios.mjs",
+            "scripts/verification/client-document-generation-application-scenarios.test.mjs",
+            "docs/execution/AF-237-candidate.md"
+          ],
+          "writerReleasedTo": "AF-239",
+          "finalVerificationReplacement": "AF-240",
+          "scopeReleaseEvidence": "docs/planning/auto-ai-program-20261105/W27/HANDOFF.json"
         }
       ],
       "governanceReport": ".artifacts/verification/AF-234/run-eLIYf3/report.json",
-      "governanceEffectiveHoursEstimated": 1.5
+      "governanceEffectiveHoursEstimated": 1.5,
+      "effectiveEngineeringHoursEstimated": 11.25,
+      "batchExit": "STOP_WRITING_SPLIT_REVIEW_REQUIRED",
+      "originalLocalDemoRefreshed": false
+    },
+    {
+      "id": "W27",
+      "budgetHours": 8,
+      "estimatedHours": 8,
+      "scopeCardCount": 3,
+      "governanceHours": 0.5,
+      "governanceCard": "AF-238",
+      "governanceTaskId": "task_d259bac055ee",
+      "status": "AF239_READY_READONLY_REVIEW",
+      "ownerInstruction": "同意按 AF237 拆卡计划继续，批准最多3卡、8有效工程小时的新批次。由你主写，Orca 并行只读审查；批内自动完成修复、真实回归、验证通过后的本地提交和受保护本地验收环境刷新，不逐卡等待确认。暂不推送、合并或发布，不调用真实付费服务。",
+      "ownerAcceptance": "PENDING",
+      "automaticContinuation": true,
+      "sourceHead": "42d5cc612d8b627453a3fa1da87d14389c2322e5",
+      "originDev": "8ba3d30271db8862798665fd81480cc6f573e696",
+      "contract": {
+        "path": "docs/planning/auto-ai-program-20261105/W27/CONTRACT.md",
+        "sha256": "e41a5190cbd0344f626ee584652cafc18ce83b7fb5162297b2e4a874e6369b9a"
+      },
+      "handoff": {
+        "path": "docs/planning/auto-ai-program-20261105/W27/HANDOFF.json",
+        "sha256": "de506d483e005cc15666c4e60a552a120a91280b95cab1b47b56ba31b10d49fb"
+      },
+      "readOnlyReview": {
+        "taskId": "task_75e9d6781a97",
+        "budgetHours": 0.3,
+        "includedIn": "AF-239",
+        "filesWritten": 0,
+        "status": "NOT_STARTED"
+      },
+      "workerLimits": {
+        "maxActiveWorkersIncludingRoot": 2,
+        "dbWriters": 1,
+        "heavyBuilds": 1,
+        "linuxExecutors": 1,
+        "nativeGui": 1
+      },
+      "externalPolicy": {
+        "push": false,
+        "merge": false,
+        "publish": false,
+        "paidVendor": false,
+        "localGuardedRefresh": true
+      },
+      "cards": [
+        {
+          "id": "AF-239",
+          "title": "修复文档未知保存锁的页内生命周期与旧回调隔离",
+          "hours": 3.5,
+          "workerHoursLimit": 0,
+          "readOnlyReviewHours": 0.3,
+          "allowPaths": [
+            "apps/web/app/components/client-document-generation-access.ts",
+            "apps/web/app/components/client-document-generation-state.d.mts",
+            "apps/web/app/components/client-document-generation-state.mjs",
+            "docs/execution/AF-237-candidate.md",
+            "scripts/database/migration.mjs",
+            "scripts/database/seed.mjs",
+            "scripts/runtime-environment.cjs",
+            "scripts/verification/auth-support.mjs",
+            "scripts/verification/client-auth-fixture.mjs",
+            "scripts/verification/client-document-generation-application-roundtrip-acceptance.mjs",
+            "scripts/verification/client-document-generation-application-roundtrip-live.test.mjs",
+            "scripts/verification/client-document-generation-application-scenarios.mjs",
+            "scripts/verification/client-document-generation-application-scenarios.test.mjs",
+            "scripts/verification/client-document-generation-application-state.test.mjs",
+            "scripts/verification/client-document-generation-composition.test.mjs",
+            "scripts/verification/document-generation-application-roundtrip-prerequisite.mjs",
+            "scripts/verification/generation-application-current-asset.test.mjs",
+            "scripts/verification/generation-application-production-driver.mjs",
+            "scripts/verification/generation-application-production-state.mjs",
+            "scripts/verification/generation-application-roundtrip-measured-run.mjs",
+            "scripts/verification/generation-application-roundtrip-proof.mjs",
+            "scripts/verification/personal-workflow-runtime-fixture.mjs",
+            "scripts/verification/remaining-client-fixture.mjs",
+            "scripts/verification/w21-ui-host.mjs",
+            "scripts/verification/w22-native-chrome.mjs",
+            "scripts/verification/web-build-isolated.mjs",
+            "scripts/verification/workbench-runtime-safe-fixture.mjs",
+            "apps/web/app/components/client-document-manager.tsx",
+            "apps/web/app/components/client-document-write-recovery.mjs",
+            "apps/web/app/components/client-document-write-recovery.d.mts",
+            "scripts/verification/client-document-write-recovery-lifecycle.test.mjs",
+            "scripts/verification/document-write-recovery-prerequisite.mjs",
+            "scripts/verification/document-write-recovery-acceptance.mjs"
+          ],
+          "spec": "docs/planning/auto-ai-program-20261105/AF-239.md",
+          "status": "PLANNED",
+          "ownerAcceptance": "PENDING",
+          "scopeBaseVerifiedEqual": true,
+          "scopeBaseline": "Verified HEAD plus exact FAILED handoff inputs; unverified inputs explicitly distinguished",
+          "candidateTaskId": "task_23f6fb2fe9a0",
+          "integrationTaskId": "task_b008084a7735",
+          "codeDeps": [
+            "task_d259bac055ee"
+          ],
+          "integrationDeps": [
+            "task_d259bac055ee",
+            "task_23f6fb2fe9a0",
+            "task_75e9d6781a97"
+          ],
+          "writer": "root",
+          "model": "inherited-default",
+          "effort": "inherited-default",
+          "requirements": [
+            "REQ-022",
+            "REQ-037",
+            "REQ-040"
+          ]
+        },
+        {
+          "id": "AF-240",
+          "title": "完成章节生成结果应用与原保存闭环验收",
+          "hours": 4.0,
+          "workerHoursLimit": 0,
+          "readOnlyReviewHours": 0,
+          "allowPaths": [
+            "scripts/verification/document-generation-final-prerequisite.mjs",
+            "scripts/verification/document-generation-final-proof.mjs"
+          ],
+          "spec": "docs/planning/auto-ai-program-20261105/AF-240.md",
+          "status": "PLANNED",
+          "ownerAcceptance": "PENDING",
+          "scopeBaseVerifiedEqual": true,
+          "scopeBaseline": "Verified HEAD plus exact FAILED handoff inputs; unverified inputs explicitly distinguished",
+          "candidateTaskId": "task_74faf0d2ba34",
+          "integrationTaskId": "task_16399eb6413b",
+          "codeDeps": [
+            "task_b008084a7735"
+          ],
+          "integrationDeps": [
+            "task_d259bac055ee",
+            "task_b008084a7735",
+            "task_74faf0d2ba34"
+          ],
+          "writer": "root",
+          "model": "inherited-default",
+          "effort": "inherited-default",
+          "requirements": [
+            "REQ-022",
+            "REQ-037",
+            "REQ-040"
+          ]
+        }
+      ],
+      "governanceStatus": "CODE_VERIFIED",
+      "governanceReport": ".artifacts/verification/AF-238/run-WpF8xy/report.json",
+      "governanceEffectiveHoursEstimated": 0.5
     }
   ],
   "ownerExecutionDirectives": [
@@ -8400,15 +8602,27 @@
       "push": false,
       "deploy": false,
       "externalLiveActions": "existing individual gates unchanged"
+    },
+    {
+      "id": "OWNER_AF237_SPLIT_CONTINUE_20261110",
+      "sourceQuote": "同意按 AF237 拆卡计划继续，批准最多3卡、8有效工程小时的新批次。由你主写，Orca 并行只读审查；批内自动完成修复、真实回归、验证通过后的本地提交和受保护本地验收环境刷新，不逐卡等待确认。暂不推送、合并或发布，不调用真实付费服务。",
+      "wave": "W27",
+      "maxCards": 3,
+      "maxEffectiveHours": 8,
+      "writer": "root",
+      "readonlyOrca": true,
+      "push": false,
+      "deploy": false,
+      "localGuardedRefresh": true
     }
   ],
   "currentExecutionFocus": {
-    "wave": "W26",
-    "governanceCard": "AF-234",
-    "sourceHead": "6f5067fe76f650361bb977ebb9a6a3f9efd23c89",
-    "status": "AF236_CODE_VERIFIED_WAITING_I237",
+    "wave": "W27",
+    "governanceCard": "AF-238",
+    "sourceHead": "42d5cc612d8b627453a3fa1da87d14389c2322e5",
+    "status": "AF239_READY_READONLY_REVIEW",
     "automaticContinuation": true,
-    "scope": "Current generation result comparison -> explicit draft apply -> original explicit save; full commercial foundation, no MBTI business",
+    "scope": "Original unknown save lifecycle fix and final generation/application/save acceptance",
     "ownerAcceptance": "PENDING"
   },
   "requirementCoverageCorrections": [

@@ -1,0 +1,105 @@
+{
+  "governanceTaskId": "task_d259bac055ee",
+  "readOnlyTaskId": "task_75e9d6781a97",
+  "cards": [
+    {
+      "id": "AF-239",
+      "title": "修复文档未知保存锁的页内生命周期与旧回调隔离",
+      "hours": 3.5,
+      "workerHoursLimit": 0,
+      "readOnlyReviewHours": 0.3,
+      "allowPaths": [
+        "apps/web/app/components/client-document-generation-access.ts",
+        "apps/web/app/components/client-document-generation-state.d.mts",
+        "apps/web/app/components/client-document-generation-state.mjs",
+        "docs/execution/AF-237-candidate.md",
+        "scripts/database/migration.mjs",
+        "scripts/database/seed.mjs",
+        "scripts/runtime-environment.cjs",
+        "scripts/verification/auth-support.mjs",
+        "scripts/verification/client-auth-fixture.mjs",
+        "scripts/verification/client-document-generation-application-roundtrip-acceptance.mjs",
+        "scripts/verification/client-document-generation-application-roundtrip-live.test.mjs",
+        "scripts/verification/client-document-generation-application-scenarios.mjs",
+        "scripts/verification/client-document-generation-application-scenarios.test.mjs",
+        "scripts/verification/client-document-generation-application-state.test.mjs",
+        "scripts/verification/client-document-generation-composition.test.mjs",
+        "scripts/verification/document-generation-application-roundtrip-prerequisite.mjs",
+        "scripts/verification/generation-application-current-asset.test.mjs",
+        "scripts/verification/generation-application-production-driver.mjs",
+        "scripts/verification/generation-application-production-state.mjs",
+        "scripts/verification/generation-application-roundtrip-measured-run.mjs",
+        "scripts/verification/generation-application-roundtrip-proof.mjs",
+        "scripts/verification/personal-workflow-runtime-fixture.mjs",
+        "scripts/verification/remaining-client-fixture.mjs",
+        "scripts/verification/w21-ui-host.mjs",
+        "scripts/verification/w22-native-chrome.mjs",
+        "scripts/verification/web-build-isolated.mjs",
+        "scripts/verification/workbench-runtime-safe-fixture.mjs",
+        "apps/web/app/components/client-document-manager.tsx",
+        "apps/web/app/components/client-document-write-recovery.mjs",
+        "apps/web/app/components/client-document-write-recovery.d.mts",
+        "scripts/verification/client-document-write-recovery-lifecycle.test.mjs",
+        "scripts/verification/document-write-recovery-prerequisite.mjs",
+        "scripts/verification/document-write-recovery-acceptance.mjs"
+      ],
+      "spec": "docs/planning/auto-ai-program-20261105/AF-239.md",
+      "status": "PLANNED",
+      "ownerAcceptance": "PENDING",
+      "scopeBaseVerifiedEqual": true,
+      "scopeBaseline": "Verified HEAD plus exact FAILED handoff inputs; unverified inputs explicitly distinguished",
+      "candidateTaskId": "task_23f6fb2fe9a0",
+      "integrationTaskId": "task_b008084a7735",
+      "codeDeps": [
+        "task_d259bac055ee"
+      ],
+      "integrationDeps": [
+        "task_d259bac055ee",
+        "task_23f6fb2fe9a0",
+        "task_75e9d6781a97"
+      ],
+      "writer": "root",
+      "model": "inherited-default",
+      "effort": "inherited-default",
+      "requirements": [
+        "REQ-022",
+        "REQ-037",
+        "REQ-040"
+      ]
+    },
+    {
+      "id": "AF-240",
+      "title": "完成章节生成结果应用与原保存闭环验收",
+      "hours": 4.0,
+      "workerHoursLimit": 0,
+      "readOnlyReviewHours": 0,
+      "allowPaths": [
+        "scripts/verification/document-generation-final-prerequisite.mjs",
+        "scripts/verification/document-generation-final-proof.mjs"
+      ],
+      "spec": "docs/planning/auto-ai-program-20261105/AF-240.md",
+      "status": "PLANNED",
+      "ownerAcceptance": "PENDING",
+      "scopeBaseVerifiedEqual": true,
+      "scopeBaseline": "Verified HEAD plus exact FAILED handoff inputs; unverified inputs explicitly distinguished",
+      "candidateTaskId": "task_74faf0d2ba34",
+      "integrationTaskId": "task_16399eb6413b",
+      "codeDeps": [
+        "task_b008084a7735"
+      ],
+      "integrationDeps": [
+        "task_d259bac055ee",
+        "task_b008084a7735",
+        "task_74faf0d2ba34"
+      ],
+      "writer": "root",
+      "model": "inherited-default",
+      "effort": "inherited-default",
+      "requirements": [
+        "REQ-022",
+        "REQ-037",
+        "REQ-040"
+      ]
+    }
+  ]
+}

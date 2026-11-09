@@ -1,3 +1,5 @@
+> **2026-11-10 W27新授权已登记：最多3卡/8有效工程小时。** AF238治理正式run-WpF8xy PASS1+3，27项原AF237失败WIP精确交接给root AF239；AF240承接最终验收。原W26/AF237失败不变，Orca只读审查.3h计入AF239；当前产品NOT_RUN、原3955/3956仍W25。无push/merge/发布/真实付费服务，人工接收及40目标保持。
+
 > **2026-11-10 AF236 CODE_VERIFIED / OWNER_CHECK_PENDING。** 正式run-ouT5Bu PASS2+8，566项Node检查零失败零跳过；真实生产desktop/390比较、取消、确认入草稿0写入，原明确保存恰1PATCH/版本。负责人授权安全停止修正派工后root修复并接入，AF237六组/native未验，3955仍W25，无push/main/付费厂商。
 
 > **2026-11-10 AF235 CODE_VERIFIED / OWNER_CHECK_PENDING。** 正式run-X61f4z PASS2+7；552项注册Node检查零失败零跳过，另1项真实API/PG业务测试覆盖3组。比较/取消/应用0写入，原明确保存恰1PATCH/版本/审计。AF236确认面板修正待交接，AF237完整浏览器/原生闭环未验；3955仍W25，40目标状态保留，无push/main/付费调用。

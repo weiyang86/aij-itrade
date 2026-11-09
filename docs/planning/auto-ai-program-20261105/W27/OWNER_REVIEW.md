@@ -1,0 +1,5 @@
+# W27 未知保存锁修正与最终闭环
+
+AF238治理CODE_VERIFIED / OWNER_CHECK_PENDING，正式run-WpF8xy通过1前置+3步骤；不是产品通过。新有限批次3卡/8h：治理.5、修正3.5含只读.3、最终验收4。root唯一产品Writer，实际Task依赖见CARDS.json。原AF237 FAIL和旧停止历史保留，27项WIP明确为未验证输入；旧I237仍blocked，最终replacement为AF240。
+
+下一步只读Orca审查后root修复未知锁跨页内挂载与旧回调隔离，再执行目标原生unknown/原API三组及全门禁；最后AF240实跑全六组/9原生、最终390/W25并受保护刷新。原3955/3956未刷新；全部产品检查NOT_RUN，不push/merge/发布/付费调用。
