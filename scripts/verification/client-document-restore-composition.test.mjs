@@ -20,6 +20,7 @@ function load(path, overrides = {}) {
     name === "./client-document-restore-state.mjs" ? restoreModule : name === "./client-document-restore-panel" ? { ClientDocumentVersionRestorePanel: panel } :
     name === "./client-document-export-panel" ? { ClientDocumentExportPanel: () => null } :
     name === "./client-document-generation-panel" ? { ClientDocumentGenerationPanel: () => null } :
+    name === "./client-document-generation-application-panel" ? { ClientDocumentGenerationApplicationPanel: () => null } :
     ["./client-document-generation-access", "./client-document-generation-browser"].includes(name) ? load("apps/web/app/components/" + name.slice(2) + ".ts") :
     name === "./client-document-sections-panel" ? { ClientDocumentSectionsPanel: () => null } : local(name), exports);
   return exports;

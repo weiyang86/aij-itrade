@@ -1,3 +1,5 @@
+> **AF236正式CODE_VERIFIED，待AF237收口。** 负责人授权的受保护停止已确认，旧view回调缺口修复；566项Node与真实desktop/390两组通过，人工接收仍PENDING。完整六组/native及常驻刷新未运行。下文保留阶段快照。
+
 > **AF235已正式CODE_VERIFIED。** 552项Node检查与1项真实API/PG测试（3组）通过；2前置+7步骤PASS，工时保守3.5h含Worker/root。人工接收仍PENDING，AF236修正和AF237真实界面闭环尚未完成。下文保留治理登记时快照。
 
 # W26 生成结果比较与明确应用

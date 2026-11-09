@@ -8,7 +8,7 @@ const root = '/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation';
 const requireWeb = createRequire(join(root, 'apps/web/package.json'));
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { resolve, promise }; };
 export async function prepareW21UiHost(task, artifact) {
-  assert.ok(['AF-218', 'AF-217', 'AF-221', 'AF-225', 'AF-233'].includes(task));
+  assert.ok(['AF-218', 'AF-217', 'AF-221', 'AF-225', 'AF-233', 'AF-236'].includes(task));
   let base, handler, web, held, lost, closing;
   const traffic = [], server = createServer((incoming, outgoing) => {
     if (!incoming.url?.startsWith('/api/')) {

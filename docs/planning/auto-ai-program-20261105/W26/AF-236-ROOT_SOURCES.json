@@ -1,0 +1,162 @@
+{
+  "parentCommit": "2a705cf085fdf361c8d80f2a661d6a8418f07c71",
+  "candidate": "11ddfb392a7570fb08c9113494f2735d1006b762",
+  "bootstrap": "0fec089f4654000729ecd6f11098550602446325",
+  "takeoverAuthorization": "允许安全停止AF236修正派工，并由你接手",
+  "rootOwnsOnlyStoppedRevision": true,
+  "guardedStopReceipt": ".artifacts/auto-ai-program-20261105/W26/AF236-authorized-stop.json",
+  "completedDependencies": [
+    "task_7b2d1d1892e6",
+    "task_724f0a39c8dd",
+    "task_077461ef1185"
+  ],
+  "candidateFiles": [
+    {
+      "path": "apps/web/app/components/client-document-generation-application-panel.tsx",
+      "sha256": "e02f05ce74bc3b9e3908621160291130470dde1e1d7d6a6c24952a365b8aac5a"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-application-panel.test.mjs",
+      "sha256": "7e71691b6afeba9332fadc348d30deb12720c1a9151d034effa8d9135390efc7"
+    },
+    {
+      "path": "docs/execution/AF-236-candidate.md",
+      "sha256": "608ca2348cc3c0928f0a8c23c02e834461cfb5e6a57bdf50e1f2af168c6491e7"
+    }
+  ],
+  "admissions": [
+    {
+      "path": "scripts/runtime-environment.cjs",
+      "sha256": "1fca22a1e9f77fe021722115b872a41b9ce5c2dbfe902a1120046730facbc3a0",
+      "literalCount": 1
+    },
+    {
+      "path": "scripts/database/migration.mjs",
+      "sha256": "8df25e046360e694c9b73f387868eed8f01d27a319cacb9ef864a0e1c3c75673",
+      "literalCount": 1
+    },
+    {
+      "path": "scripts/database/seed.mjs",
+      "sha256": "fc0ada354a05a12b62b4d515ab7e6baf472bb137d1b0df7d108fa23e8892e8b4",
+      "literalCount": 1
+    },
+    {
+      "path": "scripts/verification/auth-support.mjs",
+      "sha256": "a49a2a735f3bd2eebaebe85549ad7731d98d1995c695fbee9f82dccb0231f775",
+      "literalCount": 3
+    },
+    {
+      "path": "scripts/verification/client-auth-fixture.mjs",
+      "sha256": "b6cdd4383b7275574b106dd37e5ba02ec3b911daf7ecc91671ae19c3b928a465",
+      "literalCount": 1
+    },
+    {
+      "path": "scripts/verification/remaining-client-fixture.mjs",
+      "sha256": "1ce6ede6cae3f0e0c46e5925404f6dd1ed03c9a60947690a365c0f852aca2d7e",
+      "literalCount": 1
+    },
+    {
+      "path": "scripts/verification/workbench-runtime-safe-fixture.mjs",
+      "sha256": "bfefcd8099735e6259c21963f6510ab4c2b65267489da18774c374086abbbd2a",
+      "literalCount": 1
+    },
+    {
+      "path": "scripts/verification/personal-workflow-runtime-fixture.mjs",
+      "sha256": "18291527b9a2d4ea9d9bb56bf77d02a49ce6bd04155da4923edcda534a008fc7",
+      "literalCount": 2
+    },
+    {
+      "path": "scripts/verification/w21-ui-host.mjs",
+      "sha256": "649d559070e02c80fe664c545808c09d33e6d5b79b48f76d4384ce9601a9caaa",
+      "literalCount": 1
+    },
+    {
+      "path": "scripts/verification/web-build-isolated.mjs",
+      "sha256": "2da565100ace47b01cb820321897f65d60f42e7962d56511997ff04b119f480f",
+      "literalCount": 2
+    }
+  ],
+  "workerEngineeringHours": 0.3,
+  "files": [
+    {
+      "path": "apps/web/app/components/client-document-generation-application-panel.tsx",
+      "sha256": "e5c9f6267d03323032f090032e0c0d55c3093ca52856860e1ff7e289e37cd4d8"
+    },
+    {
+      "path": "apps/web/app/components/client-document-manager.tsx",
+      "sha256": "285a78f058a16030892782f1c89b0917b51313c0bb2cd000e3649d5e49c0fa95"
+    },
+    {
+      "path": "docs/execution/AF-236-candidate.md",
+      "sha256": "608ca2348cc3c0928f0a8c23c02e834461cfb5e6a57bdf50e1f2af168c6491e7"
+    },
+    {
+      "path": "scripts/database/migration.mjs",
+      "sha256": "8df25e046360e694c9b73f387868eed8f01d27a319cacb9ef864a0e1c3c75673"
+    },
+    {
+      "path": "scripts/database/seed.mjs",
+      "sha256": "fc0ada354a05a12b62b4d515ab7e6baf472bb137d1b0df7d108fa23e8892e8b4"
+    },
+    {
+      "path": "scripts/runtime-environment.cjs",
+      "sha256": "1fca22a1e9f77fe021722115b872a41b9ce5c2dbfe902a1120046730facbc3a0"
+    },
+    {
+      "path": "scripts/verification/auth-support.mjs",
+      "sha256": "a49a2a735f3bd2eebaebe85549ad7731d98d1995c695fbee9f82dccb0231f775"
+    },
+    {
+      "path": "scripts/verification/client-auth-fixture.mjs",
+      "sha256": "b6cdd4383b7275574b106dd37e5ba02ec3b911daf7ecc91671ae19c3b928a465"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-application-panel.test.mjs",
+      "sha256": "2a4d076f7b91c4a2d603533a29947d132fa5ba6abdf36742eda9beeefb2aca33"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-application-ui-acceptance.mjs",
+      "sha256": "3f85d333ed08d1e38eda623e3c36c56d675e8f6245404f36e118c8e45f71468f"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-application-ui-live.test.mjs",
+      "sha256": "42cf96bd811d8b1ecfff41ae0298748d9832096a4a40351226fb9166d84c99ce"
+    },
+    {
+      "path": "scripts/verification/client-document-generation-composition.test.mjs",
+      "sha256": "0ddfe733cec9a275e6ae48a5207ceb8858b40c4e71f4beafd8733d6c0a9df551"
+    },
+    {
+      "path": "scripts/verification/client-document-restore-composition.test.mjs",
+      "sha256": "880745d9d0eb28cf30b382005ab9328422f57ea10a31f14e041f22cb9c0737ff"
+    },
+    {
+      "path": "scripts/verification/document-generation-application-ui-prerequisite.mjs",
+      "sha256": "a92da3cc5abc724926bfd4b17180846ddc595200751eb15cd520617a16407cc7"
+    },
+    {
+      "path": "scripts/verification/personal-workflow-runtime-fixture.mjs",
+      "sha256": "18291527b9a2d4ea9d9bb56bf77d02a49ce6bd04155da4923edcda534a008fc7"
+    },
+    {
+      "path": "scripts/verification/remaining-client-fixture.mjs",
+      "sha256": "1ce6ede6cae3f0e0c46e5925404f6dd1ed03c9a60947690a365c0f852aca2d7e"
+    },
+    {
+      "path": "scripts/verification/w21-ui-host.mjs",
+      "sha256": "649d559070e02c80fe664c545808c09d33e6d5b79b48f76d4384ce9601a9caaa"
+    },
+    {
+      "path": "scripts/verification/web-build-isolated.mjs",
+      "sha256": "2da565100ace47b01cb820321897f65d60f42e7962d56511997ff04b119f480f"
+    },
+    {
+      "path": "scripts/verification/workbench-runtime-safe-fixture.mjs",
+      "sha256": "bfefcd8099735e6259c21963f6510ab4c2b65267489da18774c374086abbbd2a"
+    }
+  ],
+  "additionalDeliveryPaths": [
+    "docs/execution/AF-236.md",
+    "docs/planning/auto-ai-program-20261105/W26/AF-236-ROOT_SOURCES.json"
+  ]
+}

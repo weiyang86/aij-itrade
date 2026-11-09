@@ -10,7 +10,7 @@ import * as sdk from '../../packages/sdk/dist/index.mjs';
 function load(path) {
  const out={},local=createRequire(resolve(path));const source=ts.transpileModule(readFileSync(path,'utf8'),{fileName:path,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
  new Function('require','exports',source)(name=>name==='@aij/sdk'?sdk:name==='@aij/ui'?{PageHeading:()=>null}:name==='./admin-api'?{adminTheme:{}}:
-  name.endsWith('-panel')?{ClientDocumentExportPanel:()=>null,ClientDocumentVersionRestorePanel:()=>null,ClientDocumentSectionsPanel:()=>null,ClientDocumentGenerationPanel:()=>null,browserDocumentDownloads:{createObjectURL:()=> 'owned-unit-url',revokeObjectURL:()=>{},download:()=>{}}}:
+  name.endsWith('-panel')?{ClientDocumentExportPanel:()=>null,ClientDocumentVersionRestorePanel:()=>null,ClientDocumentSectionsPanel:()=>null,ClientDocumentGenerationPanel:()=>null,ClientDocumentGenerationApplicationPanel:()=>null,browserDocumentDownloads:{createObjectURL:()=> 'owned-unit-url',revokeObjectURL:()=>{},download:()=>{}}}:
   ['./client-document-generation-access','./client-document-generation-browser'].includes(name)?load('apps/web/app/components/'+name.slice(2)+'.ts'):local(name),out);return out;
 }
 const {createDocumentComposition}=load('apps/web/app/components/client-document-manager.tsx');

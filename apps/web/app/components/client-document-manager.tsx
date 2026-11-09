@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { ClientDocumentExportPanel, browserDocumentDownloads, type DocumentExportsPort } from "./client-document-export-panel";
 import { createDocumentExportStore, type ExportDownloadHost } from "./client-document-export-state.mjs";
 import { ClientDocumentGenerationPanel } from "./client-document-generation-panel";
+import { ClientDocumentGenerationApplicationPanel } from "./client-document-generation-application-panel";
 import { createDocumentGenerationController, type DocumentGenerationController, type AuthPin, type VerifiedSource, type ApplicationProposal } from "./client-document-generation-state.mjs";
 import { createDocumentGenerationJournal, personalJournalKey, type StorageLike, type RecoveryLock } from "./client-personal-agent-request-journal.mjs";
 import { buildDocumentGenerationSource, createDocumentGenerationAccess } from "./client-document-generation-access";
@@ -406,6 +407,7 @@ export function ClientDocumentManager({ api, request, subscribeInvalidation, exp
     </>}
     {generationContextKey && sectionsState.selected && sectionsState.selected.end - sectionsState.selected.start > 2000 && <Alert type="info" title="当前完整章节超过 2000 个 UTF-16 代码单元，不能用于本次生成。" description="请继续手工编辑或调整文档章节后明确保存；不会自动截断或拆分提交。" />}
     <ClientDocumentGenerationPanel contextKey={generationContextKey} view={composition.generation} />
+    <ClientDocumentGenerationApplicationPanel contextKey={generationContextKey} view={composition.generation} />
     <fieldset disabled={generationState.busy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }} aria-label="文档历史、章节与导出操作">
     <ClientDocumentVersionRestorePanel controller={composition.restore} request={request} scope={savedDocumentRestoreScope(state)} onDocumentChanged={composition.onDocumentChanged} onScopeRejected={composition.onScopeRejected} />
     <ClientDocumentSectionsPanel controller={composition.sections} request={request} sectionsApi={composition.sectionsApi} composeDraft={composePersonalDocumentSectionDraft}
