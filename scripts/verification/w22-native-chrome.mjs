@@ -168,7 +168,11 @@ export async function startNativeChrome({ origin, artifact, initialPath = '/clie
       // do not activate repeatedly or adopt the user's existing instance.
       const deadline = Date.now() + 4000;
       while (result.frontmost !== child.pid && Date.now() < deadline) {
-        await pause(100); assert.deepEqual(ownProcess(), child);
+        assert.deepEqual(ownProcess(), child);
+        execFileSync('/usr/bin/osascript', ['-l', 'JavaScript', '-e',
+          'ObjC.import("AppKit");const target=$.NSRunningApplication.runningApplicationWithProcessIdentifier(' + child.pid +
+          ');target.activateWithOptions(3);'], { encoding: 'utf8', env: systemEnvironment(), timeout: 5000 });
+        await pause(100);
         result = { requested: child.pid, frontmost: Number(execFileSync('/usr/bin/osascript', ['-l', 'JavaScript', '-e',
           'ObjC.import("AppKit");String(Number($.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier));'],
         { encoding: 'utf8', env: systemEnvironment(), timeout: 5000 }).trim()) };
@@ -197,8 +201,23 @@ export async function startNativeChrome({ origin, artifact, initialPath = '/clie
         if (stable < 2) await pause(100);
       }
       assert.equal(stable, 2, 'AF221_OWNED_NATIVE_WINDOW_NOT_READY_NO_INPUT_SENT');
-      assert.equal(Number(execFileSync('/usr/bin/osascript', ['-l', 'JavaScript', '-e', 'ObjC.import("AppKit");String(Number($.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier));'], { encoding: 'utf8', env: systemEnvironment(), timeout: 5000 }).trim()), child.pid);
-      await writeFile(join(artifact, 'chrome-window-ready-' + nativeSequence + '.json'), JSON.stringify({ pid: child.pid, windowId: visibleWindow.id, visibleObservations: stable, ownedRestoreRequested: restored, beforeInput: true }), { mode: 0o600 });
+      // Visible owned windows can still lose AppKit frontmost to another Chrome
+      // instance before the first key/click. Re-acquire the exact owned PID at
+      // most once; never send input and never adopt the user's instance.
+      let frontmost = Number(execFileSync('/usr/bin/osascript', ['-l', 'JavaScript', '-e', 'ObjC.import("AppKit");String(Number($.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier));'], { encoding: 'utf8', env: systemEnvironment(), timeout: 5000 }).trim());
+      let frontmostRestored = false;
+      const frontDeadline = Date.now() + 4000;
+      while (frontmost !== child.pid && Date.now() < frontDeadline) {
+        frontmostRestored = true;
+        assert.deepEqual(ownProcess(), child);
+        execFileSync('/usr/bin/osascript', ['-l', 'JavaScript', '-e',
+          'ObjC.import("AppKit");const target=$.NSRunningApplication.runningApplicationWithProcessIdentifier(' + child.pid +
+          ');target.activateWithOptions(3);'], { encoding: 'utf8', env: systemEnvironment(), timeout: 5000 });
+        await pause(100);
+        frontmost = Number(execFileSync('/usr/bin/osascript', ['-l', 'JavaScript', '-e', 'ObjC.import("AppKit");String(Number($.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier));'], { encoding: 'utf8', env: systemEnvironment(), timeout: 5000 }).trim());
+      }
+      assert.equal(frontmost, child.pid, 'AF221_OWNED_NATIVE_FRONTMOST_NOT_READY_NO_INPUT_SENT');
+      await writeFile(join(artifact, 'chrome-window-ready-' + nativeSequence + '.json'), JSON.stringify({ pid: child.pid, windowId: visibleWindow.id, visibleObservations: stable, ownedRestoreRequested: restored, ownedFrontmostReacquired: frontmostRestored, beforeInput: true }), { mode: 0o600 });
       await writeFile(join(artifact, 'chrome-foreground-' + (++nativeSequence) + '.json'), JSON.stringify(result), { mode: 0o600 });
       return result;
     };
@@ -244,12 +263,29 @@ export async function startNativeChrome({ origin, artifact, initialPath = '/clie
     };
     const fill = async (label, value, selector, privateInput = false) => {
       await wait('!!document.querySelector(' + JSON.stringify(selector) + ')');
-      const element = await ref(label, 'text'); await native(['click', '--element-index', element]);
-      await wait('document.activeElement === document.querySelector(' + JSON.stringify(selector) + ')');
       // Chromium AX can update the real field while Orca's AX readback reports
       // verification_failed. Independently verify the DOM value; never replay it.
-      try { await native(['set-value', '--element-index', await ref(label, 'text'), '--value-stdin'], value); }
-      catch (error) { if (error.code !== 'verification_failed') throw error; }
+      // window_not_found on click/set-value is the same owned-window identity race
+      // as address recovery: rediscover this PID's window once, re-focus the same
+      // field, and deliver the identical value at most once more. No third try.
+      const attemptFill = async () => {
+        const element = await ref(label, 'text'); await native(['click', '--element-index', element]);
+        await wait('document.activeElement === document.querySelector(' + JSON.stringify(selector) + ')');
+        try { await native(['set-value', '--element-index', await ref(label, 'text'), '--value-stdin'], value); }
+        catch (error) { if (error.code !== 'verification_failed') throw error; }
+      };
+      try { await attemptFill(); }
+      catch (error) {
+        if (error.code !== 'window_not_found') throw error;
+        assert.deepEqual(ownProcess(), child); const priorWindowId = windowId;
+        windowId = undefined; await foreground(); await native(['get-app-state']);
+        try { await attemptFill(); }
+        catch (replacementError) { if (replacementError.code !== 'verification_failed') throw replacementError; }
+        await writeFile(join(artifact, 'chrome-fill-window-recovery-' + nativeSequence + '.json'), JSON.stringify({
+          pid: child.pid, priorWindowId, currentWindowId: windowId,
+          identicalFormValueOnlyAfterOwnedWindowRediscovery: true, businessInputReplayed: false
+        }), { mode: 0o600 });
+      }
       // AX may mask secure-value readback. Independently observe the actual DOM
       // value; do not replay through type-text, whose native implementation can
       // insert a payload twice even into an empty receiver on this host.

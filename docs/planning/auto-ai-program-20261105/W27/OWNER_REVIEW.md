@@ -1,3 +1,5 @@
+> **W27 AF239 同卡 frontmost/表单窗口恢复修正已复验。** run-lae55s PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。KhKbF1 FULL FAIL 保留；AF240待新冻结后完整重跑。累计AF239 3.5h/3.5h，无push，OWNER_CHECK_PENDING。
+
 > **W27 AF239 同卡输入前专用窗口就绪修正已复验。** run-sb4opW PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。前三轮已有完整业务PASS但缺cursor覆盖，第四轮Orca点击明确未发送而FAIL；历史证据保留；AF240待新冻结后完整重跑。累计AF239 3.5h/3.5h，无push，OWNER_CHECK_PENDING。
 
 > **W27 AF239 同卡全部原场景原生焦点驱动修正已复验。** run-btgXaH PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。前三轮已有完整业务PASS但缺cursor覆盖，第四轮Orca点击明确未发送而FAIL；历史证据保留；AF240待新冻结后完整重跑。累计AF239 3.3h/3.5h，无push，OWNER_CHECK_PENDING。

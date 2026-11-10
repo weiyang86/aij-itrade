@@ -14980,12 +14980,12 @@
       "readonlyAuditDispatch": "ctx_25ad5b7c50f8",
       "rootStartedAt": "2026-11-09T21:32:03.270943+00:00",
       "rootStatus": "CODE_VERIFIED_OWNER_CHECK_PENDING",
-      "report": ".artifacts/verification/AF-239/run-sb4opW/report.json",
+      "report": ".artifacts/verification/AF-239/run-lae55s/report.json",
       "checksPassed": 700,
       "checksFailed": 0,
       "checksSkipped": 0,
       "actualTargetNativeCases": 3,
-      "actualNativeReceipt": ".artifacts/auto-ai-program-20261105/W27/AF239-native-CkQoPf/receipt.json",
+      "actualNativeReceipt": ".artifacts/auto-ai-program-20261105/W27/AF239-native-scKC1A/receipt.json",
       "currentOriginalApiGroups": 3,
       "currentOriginalApiReceipt": ".artifacts/auto-ai-program-20261105/W26/AF235-acceptance-R0XsL6/receipt.json",
       "fullSixGroups": "NOT_RUN_AFTER_CURSOR_CORRECTION_AF240_REQUIRED",
@@ -14995,7 +14995,7 @@
       "localCommit": "Exact-title same-card corrective local commit; SHA in I239 and W27 receipt; no push",
       "previousVerifiedReport": ".artifacts/verification/AF-239/run-MNhvt6/report.json",
       "previousVerifiedCommit": "ca03bcaccfa6bcbd02fb5aa6873373ebfe3d1fbe",
-      "correctionReason": "Exact-owned-PID native targeting without stale CG selector, address-only safe recovery, original driver/product/oracle unchanged"
+      "correctionReason": "Pre-input owned frontmost re-acquire + form fill owned-window rediscovery once; product/oracle unchanged; FULL KhKbF1 preserved"
     },
     {
       "formalTaskId": "AF-240",

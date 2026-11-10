@@ -1,6 +1,6 @@
 {
   "task": "AF-239",
-  "parentCommit": "af3e6531a9cdd414b85fb0f1eb729b67fc5c3ea0",
+  "parentCommit": "f671d8234d16765c96f8f1cf9937429daae3cdfb",
   "handoffSha256": "de506d483e005cc15666c4e60a552a120a91280b95cab1b47b56ba31b10d49fb",
   "files": [
     {
@@ -101,7 +101,7 @@
     },
     {
       "path": "scripts/verification/w22-native-chrome.mjs",
-      "sha256": "787f51d34ca8618ee571f7da04a7b60b5b8a674a536f460c3609d27774ca13eb"
+      "sha256": "9febd30bc49c7a7b657a558367b2e0fff0b358c634687d7d52a65db6efb428f7"
     },
     {
       "path": "scripts/verification/web-build-isolated.mjs",
@@ -129,7 +129,7 @@
     },
     {
       "path": "scripts/verification/document-write-recovery-prerequisite.mjs",
-      "sha256": "af11557a224048f4ba0419c350ac5d05d4072bc5fa2dc0c8c6de99215e3073a3"
+      "sha256": "c13c122608303fe105c1eb2868a226e4980bf8c17ecedb8bdfd214055796ecf9"
     },
     {
       "path": "scripts/verification/document-write-recovery-acceptance.mjs",
@@ -267,11 +267,16 @@
     "apps/web/app/components/client-document-manager.tsx"
   ],
   "correctiveReplay": {
-    "previousManifestSha256": "b2ba0262fc6c02636a5f4cdaf6611341953b6c2f65e74117a40750025bc358e5",
-    "previousReport": ".artifacts/verification/AF-239/run-btgXaH/report.json",
-    "actualFailedProof": ".artifacts/auto-ai-program-20261105/W26/AF237-live-lznNC7/proof.json",
-    "actualClosedReceipt": ".artifacts/auto-ai-program-20261105/W26/AF237-live-lznNC7/closed.json",
+    "previousManifestSha256": "4cc044f21c7c1fc2a699a577bf9391b402b240b199ceafbe38a77fc8f23866ee",
+    "previousReport": ".artifacts/verification/AF-239/run-sb4opW/report.json",
+    "actualFailedProof": ".artifacts/auto-ai-program-20261105/W26/AF237-live-KhKbF1/proof.json",
+    "actualClosedReceipt": ".artifacts/auto-ai-program-20261105/W26/AF237-live-KhKbF1/closed.json",
     "failedPhase": "success",
-    "reason": "Actual native backend said owned Chrome had no on-screen window despite frontmost PID; pre-input same backend owned visible-window readiness2 observations, ownedrestore at mostonce, no input untilready/no replay."
+    "reason": "FULL KhKbF1 personal-Chrome stole frontmost after visible-window ready; follow-up diagnostics dam2ec/VyP5nG: Grok/Orca contention then login set-value window_not_found. Pre-input owned frontmost re-activate each poll; form fill may rediscover owned window once then identical value once; no product/oracle change.",
+    "intermediateDiagnosticFailure": ".artifacts/auto-ai-program-20261105/W26/AF237-live-dam2ec/proof.json",
+    "intermediateDiagnosticFailures": [
+      ".artifacts/auto-ai-program-20261105/W26/AF237-live-dam2ec/proof.json",
+      ".artifacts/auto-ai-program-20261105/W26/AF237-live-VyP5nG/proof.json"
+    ]
   }
 }
