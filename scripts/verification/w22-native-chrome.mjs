@@ -97,8 +97,12 @@ export async function startNativeChrome({ origin, artifact, initialPath = '/clie
     };
     const native = async (args, input, refreshedWindow = false) => {
       if (foregroundInputs && args[0] !== 'get-app-state') await foreground();
+      // The throwaway profile has its own verified PID/current page. Native CG
+      // and AX window numbers can diverge; use that exact app's current window,
+      // as the native error recommends, instead of a stale window selector.
+      // Every observed snapshot still proves its PID; no bundle-wide adoption.
       const result = spawnSync('/usr/local/bin/orca', ['computer', ...args, '--app', 'pid:' + child.pid,
-        ...(windowId ? ['--window-id', windowId] : []), '--no-screenshot', '--json'], {
+        '--no-screenshot', '--json'], {
         env: systemEnvironment(), encoding: 'utf8', input, timeout: 25000, maxBuffer: 4 * 1024 * 1024
       });
       let receipt; try { receipt = JSON.parse(result.stdout); } catch { throw Error('AF221_NATIVE_CHROME_RECEIPT_MISSING'); }
@@ -236,7 +240,22 @@ export async function startNativeChrome({ origin, artifact, initialPath = '/clie
       await hotkey('CmdOrCtrl+L');
       const element = await ref('地址和搜索栏', 'text');
       try { await native(['set-value', '--element-index', element, '--value-stdin'], origin + path); }
-      catch (error) { if (error.code !== 'verification_failed') throw error; }
+      catch (error) {
+        if (error.code === 'window_not_found') {
+          // Address text only, before any Return/navigation. Replacing the same
+          // URL is idempotent even if AX value delivery was uncertain. Never
+          // extend this to form fields, clicks, save or generation operations.
+          assert.deepEqual(ownProcess(), child); const priorWindowId = windowId;
+          windowId = undefined; await foreground(); await native(['get-app-state']);
+          await hotkey('CmdOrCtrl+L'); const current = await ref('地址和搜索栏', 'text');
+          try { await native(['set-value', '--element-index', current, '--value-stdin'], origin + path); }
+          catch (replacementError) { if (replacementError.code !== 'verification_failed') throw replacementError; }
+          await writeFile(join(artifact, 'chrome-address-window-recovery-' + nativeSequence + '.json'), JSON.stringify({
+            pid: child.pid, priorWindowId, currentWindowId: windowId,
+            addressValueOnlyBeforeFirstReturn: true, businessInputReplayed: false
+          }), { mode: 0o600 });
+        } else if (error.code !== 'verification_failed') throw error;
+      }
       await key('Return'); await wait('location.href === ' + JSON.stringify(origin + path));
     };
     const shot = async name => {

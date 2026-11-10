@@ -1,6 +1,6 @@
 {
   "task": "AF-239",
-  "parentCommit": "ef70cd18d3e0bc4d555c6eea998cf9bf33a578bd",
+  "parentCommit": "3c12f0d54fa3388bafb7b1e726abfc3180159cc0",
   "handoffSha256": "de506d483e005cc15666c4e60a552a120a91280b95cab1b47b56ba31b10d49fb",
   "files": [
     {
@@ -101,7 +101,7 @@
     },
     {
       "path": "scripts/verification/w22-native-chrome.mjs",
-      "sha256": "10e21856444330cd714a57d4ae1fb89cb5c1ed4fe1d4c5d28e13d3db8a092fee"
+      "sha256": "ec08bec4f11bbb0cba2dcdfbadf965fa770fb4c4d553d6799ef6a2b85c0a1aaa"
     },
     {
       "path": "scripts/verification/web-build-isolated.mjs",
@@ -129,7 +129,7 @@
     },
     {
       "path": "scripts/verification/document-write-recovery-prerequisite.mjs",
-      "sha256": "6552c42e891e3a1676039aa82f0057fc778731692dc5becec1877444d9b623cb"
+      "sha256": "a9c279daa7b18dc4ba4a24cd66688612c1375a735243158dcc629d1fe3952f84"
     },
     {
       "path": "scripts/verification/document-write-recovery-acceptance.mjs",
@@ -267,11 +267,13 @@
     "apps/web/app/components/client-document-manager.tsx"
   ],
   "correctiveReplay": {
-    "previousManifestSha256": "99c352150144c9dad2f4042514bfd64ba06289cce7ce15cefa894517d79b7503",
-    "previousReport": ".artifacts/verification/AF-239/run-U9djqQ/report.json",
-    "actualFailedProof": ".artifacts/auto-ai-program-20261105/W26/AF237-live-fRngAi/proof.json",
-    "actualClosedReceipt": ".artifacts/auto-ai-program-20261105/W26/AF237-live-fRngAi/closed.json",
-    "failedPhase": "success",
-    "reason": "Unconditional switch changed current-view callback context; no apply occurred. Keep ordinary input path, recover only newly measured exact CLICK INPUT NOT SENT once with owned-tab show/idle/freshref. No other errors replayed, product/oracle unchanged."
+    "previousManifestSha256": "11770563865047c0ee06f91d991240a4afeddc31979457205f8c390725685590",
+    "previousReport": ".artifacts/verification/AF-239/run-IPvhdj/report.json",
+    "actualFailedProof": ".artifacts/auto-ai-program-20261105/W26/AF237-live-IzJ07B/proof.json",
+    "actualClosedReceipt": ".artifacts/auto-ai-program-20261105/W26/AF237-live-IzJ07B/closed.json",
+    "failedPhase": "unknown",
+    "reason": "Native address AX set-value lost window before first Return. Same verified PID/window re-observation, address focus and idempotent URL replacement only once, no business replay. Original driver and product/oracle unchanged.",
+    "additionalNativeFailure": ".artifacts/auto-ai-program-20261105/W26/AF237-live-hFFg4U",
+    "windowSelectorFix": "Exact verified owned PID/current page only, no stale CG window selector; native tool explicitly advised no window selector; every snapshot PID still asserted, normal inputs single delivery"
   }
 }
