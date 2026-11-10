@@ -18,7 +18,7 @@ export async function createProductionGenerationDriver({ f, host, documents, exp
   await mkdir(join(artifact, 'embedded'), { recursive: true });
   const embedded = w21NativeBrowser(join(artifact, 'embedded'));
   let chrome, embeddedCreated = false, native = false, doc, kind, sequence = 0, lastConceal, currentRunId, casScheduled = false, loseNextSave = false;
-  let restoreMutation;
+  let restoreMutation, nativeCursorProbed = false;
   const events = [], fixtureLedger = [], pins = [], account = JSON.parse(await readFile(f.accounts[0].initialPasswordFile, 'utf8')).accounts.find(a => a.id === f.member);
   const persist = () => writeFile(join(artifact, 'driver-ledger.json'), JSON.stringify({ events, fixtureLedger }, null, 2), { mode: 0o600 });
   const read = expression => native ? chrome.read(expression) : embedded.read(expression);
@@ -44,7 +44,10 @@ export async function createProductionGenerationDriver({ f, host, documents, exp
     const matches = '[...(document.querySelector(' + JSON.stringify(selector) + ')?.querySelectorAll("button")??[])].filter(b=>!b.disabled&&(b.getAttribute("aria-label")??b.textContent).replace(/\\s/g,"")===' + JSON.stringify(normalize(label)) + ')';
     if (optional && await read(matches + '.length') === 0) { events.push({ kind, action: label, result: 'ACTUAL_UI_UNAVAILABLE_REFUSAL' }); await persist(); return false; }
     await wait(matches + '.length===1');
-    if (!native) await embedded.action('click', ['--element', await embedded.ref(label, 'button', selector)]);
+    if (!native) {
+      await embedded.action('switch');
+      await embedded.action('click', ['--element', await embedded.ref(label, 'button', selector)]);
+    }
     else {
       // Real keyboard activation after observing the exact enabled DOM button.
       // A pointer preflight intermittently lost the on-screen native window;
@@ -124,6 +127,15 @@ export async function createProductionGenerationDriver({ f, host, documents, exp
     await click('读取文档列表'); await idle();
     const rows = '[...document.querySelectorAll("[aria-label=个人文档库] li")]';
     await wait(rows + '.length>0');
+    if (native && !nativeCursorProbed && await read('[...document.querySelectorAll("button")].some(b=>!b.disabled&&b.textContent==="下一页文档")')) {
+      const before = await read(rows + '.map(e=>e.querySelector(".ant-typography")?.textContent).join("|")');
+      await click('下一页文档');
+      await wait(rows + '.map(e=>e.querySelector(".ant-typography")?.textContent).join("|")!==' + JSON.stringify(before)); await idle();
+      events.push({ kind, action: 'ORIGINAL_DOCUMENT_LIST_NEXT_PAGE', page: 2, surface: 'NATIVE', reason: 'DETERMINISTIC_READONLY_CURSOR_PROBE_BEFORE_OPEN' }); await persist();
+      await click('读取文档列表');
+      await wait(rows + '.map(e=>e.querySelector(".ant-typography")?.textContent).join("|")===' + JSON.stringify(before)); await idle();
+      nativeCursorProbed = true;
+    }
     let ordinal = 0;
     // The original owner lists20 rows ordered by UUID, with an existing cursor
     // button. Long real matrices must use that UI instead of assuming page1.

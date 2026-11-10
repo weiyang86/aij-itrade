@@ -1,3 +1,5 @@
+> **W27 AF239 同卡焦点/确定性翻页修正已复验。** run-U9djqQ PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。前三轮已有完整业务PASS但缺cursor覆盖，第四轮Orca点击明确未发送而FAIL；历史证据保留；AF240待新冻结后完整重跑。累计AF239 2.7h/3.5h，无push，OWNER_CHECK_PENDING。
+
 > **W27 AF239 同卡确认时序修正已复验。** run-vHIm4P PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。前两次AF240完整矩阵因未翻页及busy时过早勾选而FAIL，证据保留；AF240待新冻结后完整重跑。累计AF239 2.6h/3.5h，无push，OWNER_CHECK_PENDING。
 
 > **W27 AF239 同卡翻页驱动修正已复验。** run-glRNvn PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。此前AF240完整矩阵超过20份文档时驱动未翻页而FAIL，证据保留；AF240待新冻结后完整重跑。累计AF239 2.4h/3.5h，无push，OWNER_CHECK_PENDING。
