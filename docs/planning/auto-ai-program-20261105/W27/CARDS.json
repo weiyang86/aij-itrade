@@ -98,7 +98,7 @@
         "scripts/verification/document-generation-final-proof.mjs"
       ],
       "spec": "docs/planning/auto-ai-program-20261105/AF-240.md",
-      "status": "PLANNED",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "scopeBaseVerifiedEqual": true,
       "scopeBaseline": "Verified HEAD plus exact FAILED handoff inputs; unverified inputs explicitly distinguished",
@@ -119,7 +119,23 @@
         "REQ-022",
         "REQ-037",
         "REQ-040"
-      ]
+      ],
+      "rootStatus": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "sourceIntegratedCommit": "fc43fbcec3b9b36467a31f11abae1c7d249f693b",
+      "report": ".artifacts/verification/AF-240/run-h90xuS/report.json",
+      "checksPassed": 700,
+      "checksFailed": 0,
+      "checksSkipped": 0,
+      "actualBusinessAcceptance": "PASS",
+      "actualSixGroupReceipt": ".artifacts/auto-ai-program-20261105/W26/AF237-live-h3xKrE/receipt.json",
+      "actualDesktop390Receipt": ".artifacts/auto-ai-program-20261105/W26/AF236-ui-uNaiZ9/receipt.json",
+      "actualW25RegressionArtifact": "/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation/.artifacts/auto-ai-program-20261105/AF-233/acceptance-6SSJbN",
+      "nativePrivacyCases": 9,
+      "originalApiRegressionReceipt": ".artifacts/auto-ai-program-20261105/W26/AF235-acceptance-R0XsL6/receipt.json",
+      "localRefreshReceipt": ".artifacts/auto-ai-program-20261105/W27/local-final-refresh/result.json",
+      "rootHoursEstimated": 2.5,
+      "effectiveEngineeringHoursEstimated": 2.5,
+      "localCommit": "Exact-title isolated AF240 commit; SHA in I240 and W27 receipt; no push"
     }
   ]
 }

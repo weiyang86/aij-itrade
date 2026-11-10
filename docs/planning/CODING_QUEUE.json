@@ -14888,7 +14888,7 @@
     {
       "formalTaskId": "AF-237",
       "title": "验证章节生成结果应用与原保存完整闭环",
-      "status": "SUPERSEDED_PENDING_W27",
+      "status": "RESOLVED_BY_AF240",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "wave": "W26",
@@ -14946,7 +14946,11 @@
       "localCommit": "NONE_UNVERIFIED_PRESERVED_WORKING_TREE",
       "writerReleasedTo": "AF-239",
       "finalVerificationReplacement": "AF-240",
-      "scopeReleaseEvidence": "docs/planning/auto-ai-program-20261105/W27/HANDOFF.json"
+      "scopeReleaseEvidence": "docs/planning/auto-ai-program-20261105/W27/HANDOFF.json",
+      "replacementStatus": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "replacementTaskId": "task_16399eb6413b",
+      "replacementReport": ".artifacts/verification/AF-240/run-h90xuS/report.json",
+      "originalFailurePreserved": true
     },
     {
       "formalTaskId": "AF-238",
@@ -15000,7 +15004,7 @@
     {
       "formalTaskId": "AF-240",
       "title": "完成章节生成结果应用与原保存闭环验收",
-      "status": "PLANNED",
+      "status": "CODE_VERIFIED",
       "ownerAcceptance": "PENDING",
       "runId": "run_72ed314cead8",
       "integrationTaskId": "task_16399eb6413b",
@@ -15008,7 +15012,24 @@
       "wave": "W27",
       "hoursLimit": 4.0,
       "spec": "docs/planning/auto-ai-program-20261105/AF-240.md",
-      "executionRecord": "docs/execution/AF-240.md"
+      "executionRecord": "docs/execution/AF-240.md",
+      "rootStatus": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+      "sourceIntegratedCommit": "fc43fbcec3b9b36467a31f11abae1c7d249f693b",
+      "rootStartedAt": "2026-11-10T02:52:32.780824+00:00",
+      "report": ".artifacts/verification/AF-240/run-h90xuS/report.json",
+      "checksPassed": 700,
+      "checksFailed": 0,
+      "checksSkipped": 0,
+      "actualBusinessAcceptance": "PASS",
+      "actualSixGroupReceipt": ".artifacts/auto-ai-program-20261105/W26/AF237-live-h3xKrE/receipt.json",
+      "actualDesktop390Receipt": ".artifacts/auto-ai-program-20261105/W26/AF236-ui-uNaiZ9/receipt.json",
+      "actualW25RegressionArtifact": "/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation/.artifacts/auto-ai-program-20261105/AF-233/acceptance-6SSJbN",
+      "nativePrivacyCases": 9,
+      "originalApiRegressionReceipt": ".artifacts/auto-ai-program-20261105/W26/AF235-acceptance-R0XsL6/receipt.json",
+      "localRefreshReceipt": ".artifacts/auto-ai-program-20261105/W27/local-final-refresh/result.json",
+      "rootHoursEstimated": 2.5,
+      "effectiveEngineeringHoursEstimated": 2.5,
+      "localCommit": "Exact-title isolated AF240 commit; SHA in I240 and W27 receipt; no push"
     }
   ],
   "nextCardCandidate": null,

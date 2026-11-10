@@ -7153,3 +7153,27 @@ taskRegistry['AF-239'] = {
   { id: 'exact-current-original-api-three-group-regression', kind: 'check', command: [process.execPath,'scripts/verification/document-write-recovery-acceptance.mjs','--check-api'], files: ['scripts/verification/document-write-recovery-acceptance.mjs'], verification: ['Same final input actual original API/Auth/PG3groups already measured: readonly/noexecute/defaultoff current-result apply, one original save/version/audit and held denial; no historical receipt substitution'], effects: artifactOnly }
  ]
 };
+
+
+taskRegistry['AF-240'] = {
+ title: '完成章节生成结果应用与原保存闭环验收',
+ prerequisites: [
+  { id: 'actual-i239-commit-and-exact-final-source-inputs', command: [process.execPath,'scripts/verification/document-generation-final-prerequisite.mjs'], files: ['scripts/verification/document-generation-final-prerequisite.mjs','docs/planning/auto-ai-program-20261105/W27/AF-240-ROOT_SOURCES.json'], verification: ['Actual completed I239 and exact-title committed repair, parent2+9/700Node/API3/nativeUnknown3+ack proof, final50input hash freeze, no production diff or new API/Schema/SDK, oldAF237 FAIL and inherited/user materials preserved'], effects: artifactOnly },
+  { ...taskRegistry['AF-173'].prerequisites.find(s=>s.id==='test-database-target') }
+ ],
+ steps: [
+  { ...taskRegistry['AF-239'].steps[0], id: 'final-current-original-controller-and-lifecycle-regression' },
+  { ...taskRegistry['AF-239'].steps.find(s=>s.id==='exact-runtime-target-guards') },
+  { ...taskRegistry['AF-239'].steps.find(s=>s.id==='web-semantic-types') },
+  { ...taskRegistry['AF-239'].steps.find(s=>s.id==='repository-lint') },
+  { ...taskRegistry['AF-239'].steps.find(s=>s.id==='program-governance') },
+  { id: 'diff-check', kind: 'check', command: ['git','diff','--check'], files: ['docs/execution/AF-240.md'], verification: ['Own final acceptance wrappers/registry/records only; actual committed production inputs untouched and inherited work retained'], effects: artifactOnly },
+  { id: 'final-source-production-next-build', kind: 'check', timeoutMs: 60000, command: [process.execPath,'scripts/verification/document-generation-final-proof.mjs','--check-build'], files: ['scripts/verification/document-generation-final-proof.mjs'], verification: ['ACTUALLY completed fresh final-source isolated production build bound to final50inputs, own sourceguard and original exact DBtarget, not a historical binary'], effects: artifactOnly },
+  { id: 'six-actual-original-owner-business-groups-and-native-private-ram', kind: 'check', timeoutMs: 60000, command: [process.execPath,'scripts/verification/document-generation-final-proof.mjs','--check-business'], files: ['scripts/verification/document-generation-final-proof.mjs','scripts/verification/client-document-generation-application-roundtrip-acceptance.mjs'], verification: ['ACTUALLY completed same immutable six-group FULL oracle on original API/Auth/PG/SDK/Run/Job/Trace/local upstream,12 held stale denials,9 native private RAM/DOM checks, original unknown locks, one lostsave+explicitack, CAS409, immutable old history/WordPDF bytes and measured closure; no diagnostics promoted'], effects: artifactOnly },
+  { id: 'actual-original-api-default-off-no-execute-and-late-grant-regression', kind: 'check', timeoutMs: 60000, command: [process.execPath,'scripts/verification/document-generation-final-proof.mjs','--check-api'], files: ['scripts/verification/document-generation-final-proof.mjs'], verification: ['Exact current committed original API3groups/noexecute/defaultoff and held grant proof with frozen final production inputs; no current-source drift'], effects: artifactOnly },
+  { ...taskRegistry['AF-236'].steps.find(s=>s.id==='final-source-production-next-build'), id: 'current-final-af236-desktop390-production-build' },
+  { ...taskRegistry['AF-236'].steps.find(s=>s.id==='actual-desktop390-comparison-modal-and-original-explicit-save'), id: 'current-final-af236-measured390-original-save-regression' },
+  { ...taskRegistry['AF-237'].steps.find(s=>s.id==='same-final-source-w25-production-build') },
+  { ...taskRegistry['AF-237'].steps.find(s=>s.id==='actual-seven-original-w25-ui-native-regression-groups') }
+ ]
+};

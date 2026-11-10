@@ -1,23 +1,9 @@
-> **W27 AF239 同卡 frontmost/表单窗口恢复修正已复验。** run-lae55s PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。KhKbF1 FULL FAIL 保留；AF240待新冻结后完整重跑。累计AF239 3.5h/3.5h，无push，OWNER_CHECK_PENDING。
-
-> **W27 AF239 同卡输入前专用窗口就绪修正已复验。** run-sb4opW PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。前三轮已有完整业务PASS但缺cursor覆盖，第四轮Orca点击明确未发送而FAIL；历史证据保留；AF240待新冻结后完整重跑。累计AF239 3.5h/3.5h，无push，OWNER_CHECK_PENDING。
-
-> **W27 AF239 同卡全部原场景原生焦点驱动修正已复验。** run-btgXaH PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。前三轮已有完整业务PASS但缺cursor覆盖，第四轮Orca点击明确未发送而FAIL；历史证据保留；AF240待新冻结后完整重跑。累计AF239 3.3h/3.5h，无push，OWNER_CHECK_PENDING。
-
-> **W27 AF239 同卡仅地址栏窗口恢复修正已复验。** run-JJaIJ5 PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。前三轮已有完整业务PASS但缺cursor覆盖，第四轮Orca点击明确未发送而FAIL；历史证据保留；AF240待新冻结后完整重跑。累计AF239 3.1h/3.5h，无push，OWNER_CHECK_PENDING。
-
-> **W27 AF239 同卡仅明确未送达输入恢复修正已复验。** run-IPvhdj PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。前三轮已有完整业务PASS但缺cursor覆盖，第四轮Orca点击明确未发送而FAIL；历史证据保留；AF240待新冻结后完整重跑。累计AF239 2.9h/3.5h，无push，OWNER_CHECK_PENDING。
-
-> **W27 AF239 同卡焦点/确定性翻页修正已复验。** run-U9djqQ PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。前三轮已有完整业务PASS但缺cursor覆盖，第四轮Orca点击明确未发送而FAIL；历史证据保留；AF240待新冻结后完整重跑。累计AF239 2.7h/3.5h，无push，OWNER_CHECK_PENDING。
-
-> **W27 AF239 同卡确认时序修正已复验。** run-vHIm4P PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。前两次AF240完整矩阵因未翻页及busy时过早勾选而FAIL，证据保留；AF240待新冻结后完整重跑。累计AF239 2.6h/3.5h，无push，OWNER_CHECK_PENDING。
-
-> **W27 AF239 同卡翻页驱动修正已复验。** run-glRNvn PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。此前AF240完整矩阵超过20份文档时驱动未翻页而FAIL，证据保留；AF240待新冻结后完整重跑。累计AF239 2.4h/3.5h，无push，OWNER_CHECK_PENDING。
-
-> **2026-11-10 W27 AF239 CODE_VERIFIED / OWNER_CHECK_PENDING。** 正式run-MNhvt6 PASS2+9，700项Node零失败/跳过；当前原API3组及真实native未知export/restore/save三组（页内返回保留原保存锁、原读取+明确ack不重发）通过。原store仅延续安全Recovery元数据并终止旧挂载/旧render回调；全六组/9隐私、最终390/W25和常驻刷新仍待AF240。原3955/3956仍W25，无push/付费调用，40目标和人工接收不变。
-
 # W27 未知保存锁修正与最终闭环
 
-AF238治理CODE_VERIFIED / OWNER_CHECK_PENDING，正式run-WpF8xy通过1前置+3步骤；不是产品通过。新有限批次3卡/8h：治理.5、修正3.5含只读.3、最终验收4。root唯一产品Writer，实际Task依赖见CARDS.json。原AF237 FAIL和旧停止历史保留，27项WIP明确为未验证输入；旧I237仍blocked，最终replacement为AF240。
+三卡CODE_VERIFIED / OWNER_CHECK_PENDING，批次出口停止写入，不自动续批。原AF237失败证据保留，本批通过AF239实现+AF240最终验收替代解决，原旧任务不冒充通过。完整40商业化目标、真实厂商联调和历史负责人接收保持原状态。
 
-下一步只读Orca审查后root修复未知锁跨页内挂载与旧回调隔离，再执行目标原生unknown/原API三组及全门禁；最后AF240实跑全六组/9原生、最终390/W25并受保护刷新。原3955/3956未刷新；全部产品检查NOT_RUN，不push/merge/发布/付费调用。
+AF238治理2fdbb417；AF239首次实现ca03bcac及同卡翻页修正fc43fbce，原manager仅延续安全未知Recovery元数据，旧挂载/旧render失活；AF240提交SHA见I240和本波receipt。Orca只读task_75e9d6781a97 / ctx_25ad5b7c50f8 / msg_61009fecbc11完成且STOP ALL WRITING，root落实风险修正，自查不冒充独立复核。
+
+最终 `.artifacts/verification/AF-240/run-h90xuS/report.json` PASS2+13/700Node；六组/9项实际native、最终桌面/390×844、原API3组与W25七组证据和人工步骤见docs/execution/AF-240.md。原CLI已受保护刷新 http://127.0.0.1:3955/client/login 和3956/api；15表/凭据/原3文档保留，无migrate/seed/reset、push/merge/发布或付费厂商调用。
+
+3卡/8h批准上限内，保守工程估计：AF238 .5h，AF239 3.5h（含只读.3），AF240 2.5h，共6.5h。负责人可按批人工验收后决定后续有限批次和远端节点。MBTI业务不纳入本会话。

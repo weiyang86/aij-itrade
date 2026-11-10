@@ -8327,7 +8327,7 @@
           "allowPaths": [],
           "assignment": "Implement ONLY runGenerationApplicationScenarios(driver) plus meaningful orchestration/negative assertion unit tests using the EXACT injected Driver/FixtureView/Observation contract in CONTRACT. Export the six ordered business scenario groups. No fixture/network/PG/Docker/browser creation, no future A/B imports, no monkeypatched DOM or standalone second acceptance transport. Root will run the same scenario module using original actual API/PG/SDK/production UI/native driver, not count mock-driver tests as business acceptance. Actions/prepare/mutation/unknown/privacy enumerations are frozen. Assert actual observed counter deltas, byte preservation, explicit compare/cancel/apply/save sequence, same no-op, four late stale mutations, three original unknown locks, real privacy modes, lost-save recovery and CAS; phase baselines must exclude explicit fixture writes and original generation admission, actual success uses final chapter and fixed upstream raw output, same uses a single plain-text section equal to that output. All failures must propagate; no skip/todo or swallowed refusal. Bound each operation with abort/timeout in root driver; do not invent extra driver capabilities without asking root.",
           "spec": "docs/planning/auto-ai-program-20261105/AF-237.md",
-          "status": "SUPERSEDED_PENDING_W27",
+          "status": "RESOLVED_BY_AF240",
           "requirements": [
             "REQ-022",
             "REQ-037",
@@ -8408,7 +8408,11 @@
           ],
           "writerReleasedTo": "AF-239",
           "finalVerificationReplacement": "AF-240",
-          "scopeReleaseEvidence": "docs/planning/auto-ai-program-20261105/W27/HANDOFF.json"
+          "scopeReleaseEvidence": "docs/planning/auto-ai-program-20261105/W27/HANDOFF.json",
+          "replacementStatus": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+          "replacementTaskId": "task_16399eb6413b",
+          "replacementReport": ".artifacts/verification/AF-240/run-h90xuS/report.json",
+          "originalFailurePreserved": true
         }
       ],
       "governanceReport": ".artifacts/verification/AF-234/run-eLIYf3/report.json",
@@ -8425,10 +8429,10 @@
       "governanceHours": 0.5,
       "governanceCard": "AF-238",
       "governanceTaskId": "task_d259bac055ee",
-      "status": "AF239_CORRECTION_VERIFIED_AF240_READY",
+      "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
       "ownerInstruction": "同意按 AF237 拆卡计划继续，批准最多3卡、8有效工程小时的新批次。由你主写，Orca 并行只读审查；批内自动完成修复、真实回归、验证通过后的本地提交和受保护本地验收环境刷新，不逐卡等待确认。暂不推送、合并或发布，不调用真实付费服务。",
       "ownerAcceptance": "PENDING",
-      "automaticContinuation": true,
+      "automaticContinuation": false,
       "sourceHead": "42d5cc612d8b627453a3fa1da87d14389c2322e5",
       "originDev": "8ba3d30271db8862798665fd81480cc6f573e696",
       "contract": {
@@ -8554,7 +8558,7 @@
             "scripts/verification/document-generation-final-proof.mjs"
           ],
           "spec": "docs/planning/auto-ai-program-20261105/AF-240.md",
-          "status": "PLANNED",
+          "status": "CODE_VERIFIED",
           "ownerAcceptance": "PENDING",
           "scopeBaseVerifiedEqual": true,
           "scopeBaseline": "Verified HEAD plus exact FAILED handoff inputs; unverified inputs explicitly distinguished",
@@ -8575,13 +8579,31 @@
             "REQ-022",
             "REQ-037",
             "REQ-040"
-          ]
+          ],
+          "rootStatus": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+          "sourceIntegratedCommit": "fc43fbcec3b9b36467a31f11abae1c7d249f693b",
+          "report": ".artifacts/verification/AF-240/run-h90xuS/report.json",
+          "checksPassed": 700,
+          "checksFailed": 0,
+          "checksSkipped": 0,
+          "actualBusinessAcceptance": "PASS",
+          "actualSixGroupReceipt": ".artifacts/auto-ai-program-20261105/W26/AF237-live-h3xKrE/receipt.json",
+          "actualDesktop390Receipt": ".artifacts/auto-ai-program-20261105/W26/AF236-ui-uNaiZ9/receipt.json",
+          "actualW25RegressionArtifact": "/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation/.artifacts/auto-ai-program-20261105/AF-233/acceptance-6SSJbN",
+          "nativePrivacyCases": 9,
+          "originalApiRegressionReceipt": ".artifacts/auto-ai-program-20261105/W26/AF235-acceptance-R0XsL6/receipt.json",
+          "localRefreshReceipt": ".artifacts/auto-ai-program-20261105/W27/local-final-refresh/result.json",
+          "rootHoursEstimated": 2.5,
+          "effectiveEngineeringHoursEstimated": 2.5,
+          "localCommit": "Exact-title isolated AF240 commit; SHA in I240 and W27 receipt; no push"
         }
       ],
       "governanceStatus": "CODE_VERIFIED",
       "governanceReport": ".artifacts/verification/AF-238/run-WpF8xy/report.json",
       "governanceEffectiveHoursEstimated": 0.5,
-      "effectiveEngineeringHoursEstimated": 4.0
+      "effectiveEngineeringHoursEstimated": 6.5,
+      "originalLocalDemoRefreshed": true,
+      "batchExit": "OWNER_CHECK_PENDING_STOP_WRITING"
     }
   ],
   "ownerExecutionDirectives": [
@@ -8638,11 +8660,12 @@
     "wave": "W27",
     "governanceCard": "AF-238",
     "sourceHead": "42d5cc612d8b627453a3fa1da87d14389c2322e5",
-    "status": "AF239_CORRECTION_VERIFIED_AF240_READY",
-    "automaticContinuation": true,
+    "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+    "automaticContinuation": false,
     "scope": "Original unknown save lifecycle fix and final generation/application/save acceptance",
     "ownerAcceptance": "PENDING",
-    "activeCard": "AF-240"
+    "activeCard": null,
+    "batchExit": "OWNER_CHECK_PENDING_STOP_WRITING"
   },
   "requirementCoverageCorrections": [
     {
