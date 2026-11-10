@@ -8526,17 +8526,17 @@
             "REQ-040"
           ],
           "rootStatus": "CODE_VERIFIED_OWNER_CHECK_PENDING",
-          "report": ".artifacts/verification/AF-239/run-JJaIJ5/report.json",
+          "report": ".artifacts/verification/AF-239/run-btgXaH/report.json",
           "checksPassed": 700,
           "checksFailed": 0,
           "checksSkipped": 0,
           "actualTargetNativeCases": 3,
-          "actualNativeReceipt": ".artifacts/auto-ai-program-20261105/W27/AF239-native-2lYT4S/receipt.json",
+          "actualNativeReceipt": ".artifacts/auto-ai-program-20261105/W27/AF239-native-JyPjqG/receipt.json",
           "currentOriginalApiGroups": 3,
           "currentOriginalApiReceipt": ".artifacts/auto-ai-program-20261105/W26/AF235-acceptance-R0XsL6/receipt.json",
           "fullSixGroups": "NOT_RUN_AFTER_CURSOR_CORRECTION_AF240_REQUIRED",
-          "effectiveEngineeringHoursEstimated": 3.1,
-          "rootHoursEstimated": 2.8,
+          "effectiveEngineeringHoursEstimated": 3.3,
+          "rootHoursEstimated": 3.0,
           "readOnlyHoursEstimated": 0.3,
           "localCommit": "Exact-title same-card corrective local commit; SHA in I239 and W27 receipt; no push",
           "previousVerifiedReport": ".artifacts/verification/AF-239/run-MNhvt6/report.json",
@@ -8581,7 +8581,7 @@
       "governanceStatus": "CODE_VERIFIED",
       "governanceReport": ".artifacts/verification/AF-238/run-WpF8xy/report.json",
       "governanceEffectiveHoursEstimated": 0.5,
-      "effectiveEngineeringHoursEstimated": 3.6
+      "effectiveEngineeringHoursEstimated": 3.8
     }
   ],
   "ownerExecutionDirectives": [

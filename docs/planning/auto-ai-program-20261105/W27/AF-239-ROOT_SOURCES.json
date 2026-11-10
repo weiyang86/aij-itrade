@@ -1,6 +1,6 @@
 {
   "task": "AF-239",
-  "parentCommit": "3c12f0d54fa3388bafb7b1e726abfc3180159cc0",
+  "parentCommit": "de6c8dc22e66b0d08bed0f8a351a00bcfd8992d5",
   "handoffSha256": "de506d483e005cc15666c4e60a552a120a91280b95cab1b47b56ba31b10d49fb",
   "files": [
     {
@@ -73,7 +73,7 @@
     },
     {
       "path": "scripts/verification/generation-application-production-driver.mjs",
-      "sha256": "d45cee7616825586cc81cf347dc1664568cdc7c210e3bf77ab143fb9fb3e8cf0"
+      "sha256": "f53179068ee91a82c29a65064ae5161d74ea958ec702b6c35431d4783fc18900"
     },
     {
       "path": "scripts/verification/generation-application-production-state.mjs",
@@ -129,7 +129,7 @@
     },
     {
       "path": "scripts/verification/document-write-recovery-prerequisite.mjs",
-      "sha256": "a9c279daa7b18dc4ba4a24cd66688612c1375a735243158dcc629d1fe3952f84"
+      "sha256": "2e91f3b26d58c632376723aea3790919cad357cab6ff73d4415db79c0612b07d"
     },
     {
       "path": "scripts/verification/document-write-recovery-acceptance.mjs",
@@ -267,13 +267,13 @@
     "apps/web/app/components/client-document-manager.tsx"
   ],
   "correctiveReplay": {
-    "previousManifestSha256": "11770563865047c0ee06f91d991240a4afeddc31979457205f8c390725685590",
-    "previousReport": ".artifacts/verification/AF-239/run-IPvhdj/report.json",
-    "actualFailedProof": ".artifacts/auto-ai-program-20261105/W26/AF237-live-IzJ07B/proof.json",
-    "actualClosedReceipt": ".artifacts/auto-ai-program-20261105/W26/AF237-live-IzJ07B/closed.json",
-    "failedPhase": "unknown",
-    "reason": "Native address AX set-value lost window before first Return. Same verified PID/window re-observation, address focus and idempotent URL replacement only once, no business replay. Original driver and product/oracle unchanged.",
-    "additionalNativeFailure": ".artifacts/auto-ai-program-20261105/W26/AF237-live-hFFg4U",
-    "windowSelectorFix": "Exact verified owned PID/current page only, no stale CG window selector; native tool explicitly advised no window selector; every snapshot PID still asserted, normal inputs single delivery"
+    "previousManifestSha256": "1549e8ee82911d83b8908d37389a7f93d62ec5ac3b8ab1b6471efbfe27b40f08",
+    "previousReport": ".artifacts/verification/AF-239/run-JJaIJ5/report.json",
+    "actualFailedProof": ".artifacts/auto-ai-program-20261105/W26/AF237-live-oh3BKf/proof.json",
+    "actualClosedReceipt": ".artifacts/auto-ai-program-20261105/W26/AF237-live-oh3BKf/closed.json",
+    "failedPhase": "success",
+    "reason": "Focus-sensitive apply returned no draft on embedded surface; all original six groups now same owned native Chrome (actual focus), native session observation/login path and readonly finite modal-animation wait. Original oracle and production unchanged.",
+    "preCommitSelfReview": "Inline comment in initial native-surface edit masked per-case reset line; restored newline before commit and reran formal. Original lost-save/CAS setup preserved, no source-regex stand-in for actual final cases.",
+    "earlierTargetReportBeforeResetCorrection": ".artifacts/verification/AF-239/run-J9PI45/report.json"
   }
 }

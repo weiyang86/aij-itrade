@@ -41,6 +41,7 @@ export async function createProductionGenerationDriver({ f, host, documents, exp
     await chrome.native(['click', '--x', String(Math.round(point.x)), '--y', String(Math.round(ax.snapshot.window.height - point.h + point.y))]);
   }
   async function click(label, selector = 'body', optional = false) {
+    if (native) await wait('!document.getAnimations().some(a=>a.playState==="running"&&Number.isFinite(a.effect?.getTiming().iterations)&&a.effect?.target instanceof Element&&!!a.effect.target.closest(".ant-modal-root"))');
     const matches = '[...(document.querySelector(' + JSON.stringify(selector) + ')?.querySelectorAll("button")??[])].filter(b=>!b.disabled&&(b.getAttribute("aria-label")??b.textContent).replace(/\\s/g,"")===' + JSON.stringify(normalize(label)) + ')';
     if (optional && await read(matches + '.length') === 0) { events.push({ kind, action: label, result: 'ACTUAL_UI_UNAVAILABLE_REFUSAL' }); await persist(); return false; }
     await wait(matches + '.length===1');
@@ -121,6 +122,7 @@ export async function createProductionGenerationDriver({ f, host, documents, exp
       await wait('location.pathname==="/client/login"'); await login();
     }
     if (!native && !embeddedCreated) { await embedded.action('create', ['--url', host.origin + '/client/login', '--split', 'right']); await embedded.action('switch'); embeddedCreated = true; }
+    if (native && await read('location.pathname==="/client/login"')) await login();
     await navigate('/client/documents?workspaceId=' + f.workspace);
     await wait('location.pathname==="/client/login"||!!document.querySelector("[aria-label=个人文档库]")');
     if (await read('location.pathname==="/client/login"')) { await login(); await navigate('/client/documents?workspaceId=' + f.workspace); }
@@ -202,7 +204,8 @@ export async function createProductionGenerationDriver({ f, host, documents, exp
   }
   async function prepare(nextKind) {
     if (restoreMutation) { await restoreMutation(); restoreMutation = undefined; }
-    kind = nextKind; native = kind.startsWith('privacy-') || kind.startsWith('unknown-'); lastConceal = undefined; currentRunId = undefined; casScheduled = kind === 'cas-conflict'; loseNextSave = kind === 'lost-save';
+    kind = nextKind; native = true; // All six groups use one owned native surface with actual, persistent focus.
+    lastConceal = undefined; currentRunId = undefined; casScheduled = kind === 'cas-conflict'; loseNextSave = kind === 'lost-save';
     const body = kind === 'same' ? 'WORKFLOW_SYNTHETIC_OUTPUT' : '# One\nPreserved prefix.\n## Two\nOriginal final chapter.';
     doc = await documents.create(f.workspace, { code: 'af237-' + (++sequence), name: 'AF237 synthetic ' + sequence, body: '# Historical\nOriginal older bytes.' });
     doc = await fixtureUpdate(body, 'PREPARE_BASELINE'); await capturePins(); await initializeSurface(); await openCurrent(); await selectSource();
@@ -276,7 +279,7 @@ export async function createProductionGenerationDriver({ f, host, documents, exp
       else if (mutation === 'role') { const role = await f.prisma.clientWorkspaceRole.findUniqueOrThrow({ where: { workspaceId_code: { workspaceId: f.workspace, code: 'OWNER' } } }); await f.prisma.clientWorkspaceRole.update({ where: { id: role.id }, data: { code: 'OWNER_AF237' } }); restoreMutation = () => f.prisma.clientWorkspaceRole.update({ where: { id: role.id }, data: { code: role.code } }); }
       else {
         assert.equal(mutation, 'session');
-        originalOwnerObservation = embedded.action('eval', ['--expression', nativeCleanupObservationExpression() + '.then(value=>JSON.stringify(value))']).then(value => JSON.parse(value.result));
+        originalOwnerObservation = native ? chrome.read(nativeCleanupObservationExpression()) : embedded.action('eval', ['--expression', nativeCleanupObservationExpression() + '.then(value=>JSON.stringify(value))']).then(value => JSON.parse(value.result));
         originalOwnerObservation.catch(() => {}); // awaited below after the held original response settles
         // Let the separate Orca CLI read observer enter while the original HTTP
         // reply remains held. Its own nonempty-owner assertion fails closed if
@@ -286,6 +289,7 @@ export async function createProductionGenerationDriver({ f, host, documents, exp
       }
     } finally { hold.release.resolve(); }
     if (originalOwnerObservation) lastConceal = await originalOwnerObservation; await idle();
+    if (mutation === 'session' && native) await wait('location.pathname==="/client/login"');
     events.push({ kind, heldAction: action, mutation, originalReadResponseBarrier: true }); await persist();
   }
   async function makeUnknown(operation) {
