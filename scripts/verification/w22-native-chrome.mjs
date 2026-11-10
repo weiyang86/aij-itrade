@@ -174,6 +174,31 @@ export async function startNativeChrome({ origin, artifact, initialPath = '/clie
         { encoding: 'utf8', env: systemEnvironment(), timeout: 5000 }).trim()) };
       }
       assert.deepEqual(result, { requested: child.pid, frontmost: child.pid });
+      // A foreground application may still have no on-screen native window.
+      // Observe the same backend's actual owned window before any input. This
+      // never retries a key/click and never targets another Chrome instance.
+      let visibleWindow, stable = 0, restored = false;
+      const windowDeadline = Date.now() + 4000;
+      while (stable < 2 && Date.now() < windowDeadline) {
+        assert.deepEqual(ownProcess(), child);
+        const inventory = JSON.parse(execFileSync('/usr/local/bin/orca', ['computer', 'list-windows', '--app', 'pid:' + child.pid, '--json'], { encoding: 'utf8', env: systemEnvironment(), timeout: 5000 }));
+        assert.equal(inventory.ok, true); assert.equal(inventory.result.app.pid, child.pid);
+        visibleWindow = inventory.result.windows.find(w => w.app.pid === child.pid && !w.isOffscreen && !w.isMinimized && w.width > 0 && w.height > 0 && w.platform?.layer === 0 && w.platform?.alpha > 0);
+        if (visibleWindow) stable++;
+        else {
+          stable = 0;
+          if (!restored) {
+            restored = true;
+            const restoredState = spawnSync('/usr/local/bin/orca', ['computer', 'get-app-state', '--app', 'pid:' + child.pid, '--restore-window', '--no-screenshot', '--json'], { encoding: 'utf8', env: systemEnvironment(), timeout: 5000, maxBuffer: 4 * 1024 * 1024 });
+            const receipt = JSON.parse(restoredState.stdout);
+            if (receipt.ok && receipt.result.snapshot) assert.equal(receipt.result.snapshot.app.pid, child.pid);
+          }
+        }
+        if (stable < 2) await pause(100);
+      }
+      assert.equal(stable, 2, 'AF221_OWNED_NATIVE_WINDOW_NOT_READY_NO_INPUT_SENT');
+      assert.equal(Number(execFileSync('/usr/bin/osascript', ['-l', 'JavaScript', '-e', 'ObjC.import("AppKit");String(Number($.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier));'], { encoding: 'utf8', env: systemEnvironment(), timeout: 5000 }).trim()), child.pid);
+      await writeFile(join(artifact, 'chrome-window-ready-' + nativeSequence + '.json'), JSON.stringify({ pid: child.pid, windowId: visibleWindow.id, visibleObservations: stable, ownedRestoreRequested: restored, beforeInput: true }), { mode: 0o600 });
       await writeFile(join(artifact, 'chrome-foreground-' + (++nativeSequence) + '.json'), JSON.stringify(result), { mode: 0o600 });
       return result;
     };

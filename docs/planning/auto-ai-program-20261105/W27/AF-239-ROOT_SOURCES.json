@@ -1,6 +1,6 @@
 {
   "task": "AF-239",
-  "parentCommit": "de6c8dc22e66b0d08bed0f8a351a00bcfd8992d5",
+  "parentCommit": "af3e6531a9cdd414b85fb0f1eb729b67fc5c3ea0",
   "handoffSha256": "de506d483e005cc15666c4e60a552a120a91280b95cab1b47b56ba31b10d49fb",
   "files": [
     {
@@ -101,7 +101,7 @@
     },
     {
       "path": "scripts/verification/w22-native-chrome.mjs",
-      "sha256": "ec08bec4f11bbb0cba2dcdfbadf965fa770fb4c4d553d6799ef6a2b85c0a1aaa"
+      "sha256": "787f51d34ca8618ee571f7da04a7b60b5b8a674a536f460c3609d27774ca13eb"
     },
     {
       "path": "scripts/verification/web-build-isolated.mjs",
@@ -129,7 +129,7 @@
     },
     {
       "path": "scripts/verification/document-write-recovery-prerequisite.mjs",
-      "sha256": "2e91f3b26d58c632376723aea3790919cad357cab6ff73d4415db79c0612b07d"
+      "sha256": "af11557a224048f4ba0419c350ac5d05d4072bc5fa2dc0c8c6de99215e3073a3"
     },
     {
       "path": "scripts/verification/document-write-recovery-acceptance.mjs",
@@ -267,13 +267,11 @@
     "apps/web/app/components/client-document-manager.tsx"
   ],
   "correctiveReplay": {
-    "previousManifestSha256": "1549e8ee82911d83b8908d37389a7f93d62ec5ac3b8ab1b6471efbfe27b40f08",
-    "previousReport": ".artifacts/verification/AF-239/run-JJaIJ5/report.json",
-    "actualFailedProof": ".artifacts/auto-ai-program-20261105/W26/AF237-live-oh3BKf/proof.json",
-    "actualClosedReceipt": ".artifacts/auto-ai-program-20261105/W26/AF237-live-oh3BKf/closed.json",
+    "previousManifestSha256": "b2ba0262fc6c02636a5f4cdaf6611341953b6c2f65e74117a40750025bc358e5",
+    "previousReport": ".artifacts/verification/AF-239/run-btgXaH/report.json",
+    "actualFailedProof": ".artifacts/auto-ai-program-20261105/W26/AF237-live-lznNC7/proof.json",
+    "actualClosedReceipt": ".artifacts/auto-ai-program-20261105/W26/AF237-live-lznNC7/closed.json",
     "failedPhase": "success",
-    "reason": "Focus-sensitive apply returned no draft on embedded surface; all original six groups now same owned native Chrome (actual focus), native session observation/login path and readonly finite modal-animation wait. Original oracle and production unchanged.",
-    "preCommitSelfReview": "Inline comment in initial native-surface edit masked per-case reset line; restored newline before commit and reran formal. Original lost-save/CAS setup preserved, no source-regex stand-in for actual final cases.",
-    "earlierTargetReportBeforeResetCorrection": ".artifacts/verification/AF-239/run-J9PI45/report.json"
+    "reason": "Actual native backend said owned Chrome had no on-screen window despite frontmost PID; pre-input same backend owned visible-window readiness2 observations, ownedrestore at mostonce, no input untilready/no replay."
   }
 }

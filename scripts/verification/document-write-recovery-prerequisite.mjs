@@ -10,14 +10,14 @@ const source = read(folder + 'AF-239-ROOT_SOURCES.json'), handoff = read(folder 
 assert.equal(process.cwd(), '/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation');
 assert.equal(git('branch', '--show-current'), 'dev'); assert.equal(git('rev-parse', 'HEAD'), source.parentCommit);
 if (source.correctiveReplay) {
-  assert.equal(source.parentCommit, 'de6c8dc22e66b0d08bed0f8a351a00bcfd8992d5');
+  assert.equal(source.parentCommit, 'af3e6531a9cdd414b85fb0f1eb729b67fc5c3ea0');
   assert.equal(git('show', '-s', '--format=%s', source.parentCommit), '修复文档未知保存锁的页内生命周期与旧回调隔离');
   const previousBytes = execFileSync('git', ['show', source.parentCommit + ':' + folder + 'AF-239-ROOT_SOURCES.json'], { stdio: ['ignore', 'pipe', 'pipe'] });
   assert.equal(hash(previousBytes), source.correctiveReplay.previousManifestSha256);
   const previous = JSON.parse(previousBytes);
   for (const f of previous.files) assert.equal(hash(execFileSync('git', ['show', source.parentCommit + ':' + f.path], { stdio: ['ignore', 'pipe', 'pipe'] })), f.sha256, f.path);
   const changed = source.files.filter(f => previous.files.find(p => p.path === f.path)?.sha256 !== f.sha256).map(f => f.path).sort();
-  assert.deepEqual(changed, ['scripts/verification/document-write-recovery-prerequisite.mjs', 'scripts/verification/generation-application-production-driver.mjs']);
+  assert.deepEqual(changed, ['scripts/verification/document-write-recovery-prerequisite.mjs', 'scripts/verification/w22-native-chrome.mjs']);
   const prior = read(source.correctiveReplay.previousReport); assert.equal(prior.taskId, 'AF-239'); assert.equal(prior.status, 'PASS');
   assert.equal(prior.prerequisites.length, 2); assert.equal(prior.steps.length, 9); assert.ok([...prior.prerequisites, ...prior.steps].every(s => s.effectiveExitCode === 0));
   const failed = read(source.correctiveReplay.actualFailedProof); assert.equal(failed.status, 'FAIL'); assert.equal(failed.mode, 'FULL'); assert.equal(failed.phase, source.correctiveReplay.failedPhase);
