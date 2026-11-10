@@ -10,7 +10,7 @@ const source = read(folder + 'AF-239-ROOT_SOURCES.json'), handoff = read(folder 
 assert.equal(process.cwd(), '/Volumes/Lexar/日常工作/2026/aij底座/aij-foundation');
 assert.equal(git('branch', '--show-current'), 'dev'); assert.equal(git('rev-parse', 'HEAD'), source.parentCommit);
 if (source.correctiveReplay) {
-  assert.equal(source.parentCommit, '777677f979ac58dadd6cec04193726885ada01bb');
+  assert.equal(source.parentCommit, 'ef70cd18d3e0bc4d555c6eea998cf9bf33a578bd');
   assert.equal(git('show', '-s', '--format=%s', source.parentCommit), '修复文档未知保存锁的页内生命周期与旧回调隔离');
   const previousBytes = execFileSync('git', ['show', source.parentCommit + ':' + folder + 'AF-239-ROOT_SOURCES.json'], { stdio: ['ignore', 'pipe', 'pipe'] });
   assert.equal(hash(previousBytes), source.correctiveReplay.previousManifestSha256);

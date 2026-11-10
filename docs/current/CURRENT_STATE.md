@@ -1,3 +1,5 @@
+> **W27 AF239 同卡仅明确未送达输入恢复修正已复验。** run-IPvhdj PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。前三轮已有完整业务PASS但缺cursor覆盖，第四轮Orca点击明确未发送而FAIL；历史证据保留；AF240待新冻结后完整重跑。累计AF239 2.9h/3.5h，无push，OWNER_CHECK_PENDING。
+
 > **W27 AF239 同卡焦点/确定性翻页修正已复验。** run-U9djqQ PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。前三轮已有完整业务PASS但缺cursor覆盖，第四轮Orca点击明确未发送而FAIL；历史证据保留；AF240待新冻结后完整重跑。累计AF239 2.7h/3.5h，无push，OWNER_CHECK_PENDING。
 
 > **W27 AF239 同卡确认时序修正已复验。** run-vHIm4P PASS2+9/700Node、当前native未知3组+明确ack通过；产品与六组oracle未变。前两次AF240完整矩阵因未翻页及busy时过早勾选而FAIL，证据保留；AF240待新冻结后完整重跑。累计AF239 2.6h/3.5h，无push，OWNER_CHECK_PENDING。

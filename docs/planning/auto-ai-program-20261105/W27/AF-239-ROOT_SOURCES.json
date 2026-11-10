@@ -1,6 +1,6 @@
 {
   "task": "AF-239",
-  "parentCommit": "777677f979ac58dadd6cec04193726885ada01bb",
+  "parentCommit": "ef70cd18d3e0bc4d555c6eea998cf9bf33a578bd",
   "handoffSha256": "de506d483e005cc15666c4e60a552a120a91280b95cab1b47b56ba31b10d49fb",
   "files": [
     {
@@ -73,7 +73,7 @@
     },
     {
       "path": "scripts/verification/generation-application-production-driver.mjs",
-      "sha256": "b3fa9f60917b631eab1eccf1bcda623721b7a0dffe75c26a8e930bea70d1ce69"
+      "sha256": "d45cee7616825586cc81cf347dc1664568cdc7c210e3bf77ab143fb9fb3e8cf0"
     },
     {
       "path": "scripts/verification/generation-application-production-state.mjs",
@@ -129,7 +129,7 @@
     },
     {
       "path": "scripts/verification/document-write-recovery-prerequisite.mjs",
-      "sha256": "0b377cc155aaa4e3be099f16ac459e251fb829494704ee96ddae1cc2747cf23f"
+      "sha256": "6552c42e891e3a1676039aa82f0057fc778731692dc5becec1877444d9b623cb"
     },
     {
       "path": "scripts/verification/document-write-recovery-acceptance.mjs",
@@ -267,11 +267,11 @@
     "apps/web/app/components/client-document-manager.tsx"
   ],
   "correctiveReplay": {
-    "previousManifestSha256": "4cee45ea20b68650646f9d58b4f7e3369a7aa9361de04b961866fe009fef029e",
-    "previousReport": ".artifacts/verification/AF-239/run-vHIm4P/report.json",
-    "actualFailedProof": ".artifacts/auto-ai-program-20261105/W26/AF237-live-bdcfOJ/proof.json",
-    "actualClosedReceipt": ".artifacts/auto-ai-program-20261105/W26/AF237-live-bdcfOJ/closed.json",
-    "failedPhase": "stale",
-    "reason": "Orca explicitly NOT SENT focus refusal. Show owned embedded tab before single click; deterministic native original next/back readonly probe when cursor available. Product and immutable six-group oracle unchanged. Third FULL businessPASS retained, no cursor hit then."
+    "previousManifestSha256": "99c352150144c9dad2f4042514bfd64ba06289cce7ce15cefa894517d79b7503",
+    "previousReport": ".artifacts/verification/AF-239/run-U9djqQ/report.json",
+    "actualFailedProof": ".artifacts/auto-ai-program-20261105/W26/AF237-live-fRngAi/proof.json",
+    "actualClosedReceipt": ".artifacts/auto-ai-program-20261105/W26/AF237-live-fRngAi/closed.json",
+    "failedPhase": "success",
+    "reason": "Unconditional switch changed current-view callback context; no apply occurred. Keep ordinary input path, recover only newly measured exact CLICK INPUT NOT SENT once with owned-tab show/idle/freshref. No other errors replayed, product/oracle unchanged."
   }
 }

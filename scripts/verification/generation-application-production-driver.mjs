@@ -45,8 +45,19 @@ export async function createProductionGenerationDriver({ f, host, documents, exp
     if (optional && await read(matches + '.length') === 0) { events.push({ kind, action: label, result: 'ACTUAL_UI_UNAVAILABLE_REFUSAL' }); await persist(); return false; }
     await wait(matches + '.length===1');
     if (!native) {
-      await embedded.action('switch');
-      await embedded.action('click', ['--element', await embedded.ref(label, 'button', selector)]);
+      const failurePath = join(artifact, 'embedded', 'failed-click.json');
+      const previousFailure = await readFile(failurePath, 'utf8').catch(() => null);
+      try { await embedded.action('click', ['--element', await embedded.ref(label, 'button', selector)]); }
+      catch (error) {
+        const latestFailure = await readFile(failurePath, 'utf8').catch(() => null);
+        const refusal = latestFailure && latestFailure !== previousFailure ? JSON.parse(latestFailure) : null;
+        if (error.message !== 'Real Orca action failed: click' || refusal?.error?.code !== 'browser_error' || !refusal.error.message.includes('input was not sent')) throw error;
+        // The tool explicitly proves no input was delivered. Do not switch on
+        // successful actions: focus/visibility changes invalidate original views.
+        events.push({ kind, action: 'EXPLICIT_INPUT_NOT_SENT_FOCUS_REFUSAL', label, receiptId: refusal.id }); await persist();
+        await embedded.action('switch'); await idle(); await wait(matches + '.length===1');
+        await embedded.action('click', ['--element', await embedded.ref(label, 'button', selector)]);
+      }
     }
     else {
       // Real keyboard activation after observing the exact enabled DOM button.
