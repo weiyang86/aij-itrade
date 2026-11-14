@@ -1,0 +1,30 @@
+{
+  "at": "2026-09-20T00:26:03.381Z",
+  "prototype": "0.4",
+  "suites": [
+    {
+      "file": "business.test.cjs",
+      "result": "business-results.json",
+      "passed": 25
+    },
+    {
+      "file": "workflow-v02.test.cjs",
+      "result": "workflow-v02-results.json",
+      "passed": 29
+    },
+    {
+      "file": "v04-model.test.cjs",
+      "result": "v04-model-results.json",
+      "passed": 36
+    },
+    {
+      "file": "v04-dom.test.cjs",
+      "result": "v04-dom-results.json",
+      "passed": 30
+    }
+  ],
+  "totalPassed": 120,
+  "browserLayout": "not_run: cloud browser URL policy rejected local file protocol; no alternate browser route used",
+  "productionIntegration": "not_connected",
+  "scope": "Local model and LinkeDOM events/forms; excludes browser geometry, real authentication/payment/AI/WeChat"
+}

@@ -1,0 +1,55 @@
+{
+  "at": "2026-10-11T08:06:50.800Z",
+  "prototype": "0.7",
+  "suites": [
+    {
+      "file": "business.test.cjs",
+      "result": "business-results.json",
+      "passed": 25
+    },
+    {
+      "file": "workflow-v02.test.cjs",
+      "result": "workflow-v02-results.json",
+      "passed": 29
+    },
+    {
+      "file": "v04-model.test.cjs",
+      "result": "v04-model-results.json",
+      "passed": 36
+    },
+    {
+      "file": "v04-dom.test.cjs",
+      "result": "v04-dom-results.json",
+      "passed": 30
+    },
+    {
+      "file": "v05-dom.test.cjs",
+      "result": "v05-dom-results.json",
+      "passed": 37
+    },
+    {
+      "file": "v06-model.test.cjs",
+      "result": "v06-model-results.json",
+      "passed": 28
+    },
+    {
+      "file": "v06-dom.test.cjs",
+      "result": "v06-dom-results.json",
+      "passed": 19
+    },
+    {
+      "file": "v07-model.test.cjs",
+      "result": "v07-model-results.json",
+      "passed": 27
+    },
+    {
+      "file": "v07-dom.test.cjs",
+      "result": "v07-dom-results.json",
+      "passed": 24
+    }
+  ],
+  "totalPassed": 255,
+  "browserLayout": "not_run: cloud browser URL policy rejected local file protocol; no alternate browser route used",
+  "productionIntegration": "not_connected",
+  "scope": "Local model and LinkeDOM events/forms; excludes browser geometry, real authentication/payment/AI/WeChat"
+}

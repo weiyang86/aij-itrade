@@ -1,0 +1,11 @@
+{
+  "standaloneScriptCount": 10,
+  "sourceParity": "exact",
+  "syntax": "passed",
+  "externalScriptStylesheetDependencies": false,
+  "sopRoles": 8,
+  "sopOperations": 60,
+  "sopScenarios": 6,
+  "modelDomPassed": 255,
+  "browserVisual": "pending"
+}

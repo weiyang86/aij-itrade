@@ -1,0 +1,8 @@
+const cp=require('node:child_process'),fs=require('node:fs'),path=require('node:path');
+const tests=['business.test.cjs','workflow-v02.test.cjs','v04-model.test.cjs','v04-dom.test.cjs','v05-dom.test.cjs','v06-model.test.cjs','v06-dom.test.cjs','v07-model.test.cjs','v07-dom.test.cjs','v08-model.test.cjs','v08-dom.test.cjs'];
+const outputs=['business-results.json','workflow-v02-results.json','v04-model-results.json','v04-dom-results.json','v05-dom-results.json','v06-model-results.json','v06-dom-results.json','v07-model-results.json','v07-dom-results.json','v08-model-results.json','v08-dom-results.json'];
+const log=[];
+for(const file of tests){const r=cp.spawnSync(process.execPath,[path.join(__dirname,file)],{encoding:'utf8',maxBuffer:10*1024*1024});log.push(r.stdout||'',r.stderr||'');if(r.status!==0){fs.writeFileSync(path.join(__dirname,'current-run.log'),log.join(''));process.stderr.write(r.stdout||'');process.stderr.write(r.stderr||'');process.exit(r.status||1);}console.log('PASS suite '+file);}
+const suites=outputs.map((f,i)=>({file:tests[i],result:f,passed:JSON.parse(fs.readFileSync(path.join(__dirname,f))).passed}));
+const summary={at:new Date().toISOString(),prototype:'0.8',suites,totalPassed:suites.reduce((n,x)=>n+x.passed,0),browserLayout:'not_run: cloud browser URL policy rejected local file protocol; no alternate browser route used',productionIntegration:'not_connected',scope:'Local model and LinkeDOM events/forms; excludes browser geometry, real authentication/payment/AI/WeChat'};
+fs.writeFileSync(path.join(__dirname,'v08-summary.json'),JSON.stringify(summary,null,2));const last='CURRENT V0.8 TOTAL '+summary.totalPassed+' PASS';fs.writeFileSync(path.join(__dirname,'current-run.log'),log.join('')+last+'\n');console.log(last);

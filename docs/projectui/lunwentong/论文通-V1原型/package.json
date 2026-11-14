@@ -1,0 +1,16 @@
+{
+  "name": "lunwentong-prototype",
+  "version": "0.8.0",
+  "private": true,
+  "description": "Offline mock prototype and model/DOM validation",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node verification/run-tests.cjs",
+    "build": "python3 build.py"
+  },
+  "devDependencies": {
+    "linkedom": "0.18.12"
+  }
+}

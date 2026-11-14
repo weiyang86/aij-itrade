@@ -1,0 +1,23 @@
+{
+  "prototype": "0.8",
+  "scripts": [
+    "qrcode.js",
+    "model.js",
+    "app.js",
+    "workflow.js",
+    "website.js",
+    "enhancements.js",
+    "consumer.js",
+    "agency.js",
+    "sop.js",
+    "usability.js",
+    "mobile.js"
+  ],
+  "standaloneScriptParity": true,
+  "externalDependencies": false,
+  "sopRoles": 8,
+  "sopOperations": 76,
+  "sopScenarios": 10,
+  "sha256": "2594b4312429666cc09a2fd45b6fd8d1a48859f496b97a6cf3cd64fa987a8b42",
+  "browserVisualVerification": "pending manual"
+}

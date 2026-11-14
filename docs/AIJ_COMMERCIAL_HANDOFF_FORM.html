@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>AIJ 商用底座 · 资料交接表</title>
+  <style>
+    :root { --page:#f5f4ef; --paper:#fff; --ink:#253429; --muted:#58665b; --green:#315e40; --soft:#edf3ed; --line:#d9dfd7; --warn:#784b16; --radius:12px; }
+    * { box-sizing:border-box; }
+    html { scroll-padding-top:90px; }
+    body { margin:0; background:var(--page); color:var(--ink); font:16px/1.65 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; }
+    a { color:var(--green); text-underline-offset:4px; }
+    button,input,textarea,select { font:inherit; }
+    button,a,input,textarea,select,summary { -webkit-tap-highlight-color:transparent; }
+    :focus-visible { outline:3px solid #a66617; outline-offset:4px; }
+    .wrap { max-width:1216px; margin:auto; padding:0 32px; }
+    .masthead { border-bottom:1px solid var(--line); padding:25px 0; }
+    .brand { display:flex; gap:12px; align-items:center; font-weight:650; }
+    .mark { color:white; background:var(--green); border-radius:8px; padding:5px 10px; font-size:14px; letter-spacing:1px; }
+    .edition { margin-left:auto; font-size:13px; color:var(--muted); }
+    .intro { padding:45px 0 30px; max-width:850px; }
+    .eyebrow { margin:0 0 10px; color:var(--green); font-size:14px; font-weight:650; letter-spacing:2px; }
+    h1 { font-size:clamp(28px,4vw,42px); line-height:1.3; margin:0 0 18px; font-weight:650; letter-spacing:-.5px; }
+    .lead { margin:0 0 18px; color:var(--muted); font-size:17px; }
+    .steps { display:flex; gap:10px 24px; flex-wrap:wrap; font-size:14px; margin:20px 0 0; padding:0; list-style:none; }
+    .steps b { color:var(--green); margin-right:7px; }
+    .notice { border:1px solid #d4ddcd; border-left:4px solid var(--green); border-radius:0 8px 8px 0; padding:15px 18px; background:var(--soft); margin:0 0 25px; font-size:14px; }
+    .notice p { margin:0; }
+    .notice p+p { margin-top:7px; }
+    .toolbar { position:sticky; top:0; z-index:5; background:var(--page); border-block:1px solid var(--line); padding:12px 0; }
+    .toolbar .wrap { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    button { cursor:pointer; min-height:44px; border:1px solid var(--line); padding:9px 17px; border-radius:8px; color:var(--ink); background:var(--paper); font-weight:600; }
+    .primary { background:var(--green); color:white; border-color:var(--green); }
+    button:hover { filter:brightness(.96); }
+    #save-state { margin-left:auto; font-size:13px; color:var(--muted); }
+    #message { margin:0; min-height:1.7em; padding-top:9px; font-size:14px; overflow-wrap:anywhere; }
+    #message.error { color:#973b25; }
+    .layout { display:grid; grid-template-columns:215px minmax(0,1fr); gap:32px; padding-top:30px; padding-bottom:50px; align-items:start; }
+    nav { position:sticky; top:91px; }
+    nav p { color:var(--muted); font-size:12px; letter-spacing:1px; margin:0 0 10px; }
+    nav a { display:block; text-decoration:none; font-size:14px; padding:9px 10px; border-left:2px solid transparent; border-radius:0 6px 6px 0; }
+    nav a:hover,nav a:focus-visible { background:var(--soft); border-left-color:var(--green); }
+    nav small { display:block; font-size:12px; color:var(--muted); margin:20px 10px 0; }
+    form { min-width:0; }
+    details { background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); margin-bottom:18px; scroll-margin-top:90px; }
+    summary { list-style:none; cursor:pointer; padding:22px 25px; display:flex; align-items:start; gap:14px; min-height:72px; }
+    summary::-webkit-details-marker { display:none; }
+    summary::after { content:'+'; font-size:25px; line-height:1; margin-left:auto; color:var(--green); }
+    details[open]>summary::after { content:'−'; }
+    .num { color:var(--green); font-size:14px; font-weight:700; line-height:1.9; }
+    .section-title { display:block; font-size:19px; font-weight:650; line-height:1.4; }
+    .section-hint { display:block; color:var(--muted); font-size:13px; margin-top:5px; font-weight:400; }
+    .section-body { padding:0 25px 26px; }
+    .section-note { border-top:1px solid var(--line); padding-top:17px; margin:0 0 23px; font-size:14px; color:var(--muted); }
+    .fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:23px 20px; }
+    .field { min-width:0; }
+    .wide { grid-column:1/-1; }
+    label,.field legend { display:block; font-weight:600; margin:0 0 7px; font-size:14px; }
+    .field-help { display:block; font-size:12px; line-height:1.7; color:var(--muted); margin-top:7px; overflow-wrap:anywhere; }
+    .field input:not([type=checkbox]),.field select,.field textarea { width:100%; min-height:44px; border:1px solid #aebcaf; border-radius:7px; background:white; color:var(--ink); padding:9px 11px; }
+    textarea { resize:vertical; min-height:104px; line-height:1.65; }
+    input::placeholder,textarea::placeholder { color:#6e766f; opacity:1; }
+    fieldset { border:0; padding:0; margin:0; min-width:0; }
+    .choices { display:flex; flex-wrap:wrap; gap:5px 18px; }
+    .choice { display:flex; align-items:center; gap:8px; min-height:44px; font-weight:400; margin:0; }
+    input[type=checkbox] { width:19px; height:19px; margin:0; accent-color:var(--green); flex-shrink:0; }
+    .group-title { grid-column:1/-1; margin:6px 0 -5px; border-top:1px solid var(--line); padding-top:22px; font-size:16px; font-weight:650; }
+    .group-title:first-child { border-top:0; padding-top:0; margin-top:0; }
+    .guide { margin:22px 0 0; background:var(--soft); border-radius:8px; padding:17px; font-size:13px; }
+    .guide h3 { margin:0 0 9px; font-size:14px; }
+    .guide ol,.guide ul { margin:8px 0; padding-left:22px; }
+    .guide pre { margin:10px 0; white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.8 ui-monospace,SFMono-Regular,monospace; }
+    .guide p { margin:8px 0 0; }
+    .warning { color:var(--warn); }
+    footer { border-top:1px solid var(--line); padding:22px 0 35px; font-size:13px; color:var(--muted); }
+    footer p { margin:5px 0; }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    .skip { position:absolute; top:-100px; left:15px; z-index:10; background:white; padding:10px; }
+    .skip:focus { top:10px; }
+    @media(max-width:800px) {
+      .wrap { padding-inline:20px; }
+      .layout { grid-template-columns:1fr; gap:18px; }
+      nav { position:static; display:flex; gap:6px; overflow-x:auto; padding-bottom:10px; }
+      nav p,nav small { display:none; }
+      nav a { white-space:nowrap; border:1px solid var(--line); border-radius:7px; background:white; }
+      summary { padding:20px; }
+      .section-body { padding:0 20px 23px; }
+    }
+    @media(max-width:520px) {
+      .wrap { padding-inline:16px; }
+      .intro { padding-top:30px; }
+      .masthead { padding:17px 0; }
+      .brand { flex-wrap:wrap; font-size:14px; gap:8px; }
+      .edition { width:100%; margin:0; padding-left:49px; }
+      .fields { grid-template-columns:1fr; gap:21px; }
+      .wide { grid-column:auto; }
+      .toolbar .wrap { gap:8px; }
+      .toolbar button { flex:1; padding-inline:8px; font-size:14px; }
+      #save-state { width:100%; margin:0; }
+      html { scroll-padding-top:130px; }
+      details { scroll-margin-top:130px; }
+      .section-title { font-size:17px; }
+      .notice { padding:13px; }
+    }
+    @media(prefers-reduced-motion:reduce) { * { scroll-behavior:auto !important; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#handoff-form">跳到填写区域</a>
+  <header class="masthead"><div class="wrap brand"><span class="mark">AIJ</span><span>商用底座 / 负责人资料交接</span><span class="edition">表单版本 2026.11.08 · 可离线填写</span></div></header>
+  <div class="wrap">
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">从产品原型，到真实业务验收</p>
+      <h1 id="page-title">把接下来的工作，一次交接清楚。</h1>
+      <p class="lead">只需选择、填空。现在先填 01—03：确定首轮路径、给出两个 HTML 产品的位置、记录体验反馈。其余资料按联调阶段补充，不知道的选“待定”。</p>
+      <ol class="steps"><li><b>01</b>填写或导入上次资料</li><li><b>02</b>导出 JSON，保存到本机</li><li><b>03</b>把 JSON 和原型路径交给总控</li></ol>
+    </section>
+    <aside class="notice" aria-label="填写说明">
+      <p><strong>关闭页面前请导出。</strong>输入仅保留在当前页面；本表不自动保存到磁盘、不联网、不上传文件。下次打开后可导入 JSON 继续填，草稿也能导出。</p>
+      <p>只填账号名称、资源参数和凭据文件位置。API Key、密码、证书、短信收件名单、客户资料留在仓库外的私有位置；填写后的 JSON 也请保存在仓库外。</p>
+      <p>既定目标仍是完整的 AIJ 通用商用底座。首轮场景决定实现与验收顺序，不删减已确认需求。当前 W21 为代码验证完成、负责人待验收；本表不会自动更改历史验收、执行外部操作或开启无限续批。</p>
+    </aside>
+  </div>
+  <div class="toolbar"><div class="wrap"><button type="button" class="primary" id="export-button">导出填写 JSON</button><button type="button" id="import-button">导入上次 JSON</button><span id="save-state">尚未导出 · 关闭前请保存</span><input id="import-file" class="sr-only" type="file" accept=".json,application/json" aria-label="选择上次导出的交接 JSON"></div></div>
+  <div class="wrap"><p id="message" role="status" aria-live="polite" aria-atomic="true">可先交回 01—03，其余保留待定；不要求一次填完。</p></div>
+  <main class="wrap layout">
+    <nav aria-label="填写章节" id="section-nav"><p>填写目录</p></nav>
+    <form id="handoff-form" autocomplete="off" aria-label="AIJ 商用底座资料交接表"></form>
+  </main>
+  <footer class="wrap"><p>交回方式：在对话中发送导出的 JSON，或提供它的本机完整路径；两个产品提供完整目录 / ZIP 路径与入口 HTML 即可。</p><p>本文件是资料收集工具，未接入项目运行时。实际开发仍按已批准的有限批次、单卡单 Writer、真实验证与负责人接收规则执行。</p></footer>
+  <noscript><div class="wrap notice">本表需要浏览器启用 JavaScript 才能显示字段与保存资料。请在 Chrome、Edge 或 Safari 中打开本地 HTML 文件并启用 JavaScript。</div></noscript>
+  <script>
+    'use strict';
+    // Standalone owner handoff document. No external dependencies, requests or persistent browser storage.
+    const FORM_TYPE = 'AIJ_OWNER_HANDOFF';
+    const SCHEMA_VERSION = 1;
+    const MAX_IMPORT_BYTES = 1024 * 1024;
+    const pending = '待定 / 请总控先拟方案';
+    const defer = '暂缓真实调用';
+    const localDate = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const text = (id, label, hint = '', placeholder = '', wide = false) => ({ id, label, hint, placeholder, wide, type:'text' });
+    const note = (id, label, hint = '', placeholder = '') => ({ id, label, hint, placeholder, wide:true, type:'textarea' });
+    const select = (id, label, options, hint = '', wide = false) => ({ id, label, options, hint, wide, type:'select' });
+    const checks = (id, label, options, hint = '') => ({ id, label, options, hint, wide:true, type:'checks' });
+    const number = (id, label, hint = '', unit = '') => ({ id, label, hint, placeholder:unit, type:'number' });
+    const group = label => ({ type:'group', label });
+    const prototypeFields = (prefix, name) => [
+      group(name),
+      select(`${prefix}_materials`, '材料准备情况', ['待提供','已有完整目录','已有 ZIP 压缩包','只有单个 HTML','已有独立代码仓库']),
+      select(`${prefix}_kind`, '当前原型能做到什么', ['待说明','静态页面','可交互前端 / 使用模拟数据','部分接真实 API','已有独立后端']),
+      text(`${prefix}_path`, '完整目录 / ZIP / 仓库路径', '单个 HTML 也可；有多个版本时注明需要看的版本。', '/绝对路径/项目目录 或 /绝对路径/项目.zip', true),
+      text(`${prefix}_entry`, '入口 HTML 与启动方式', '直接双击或需要启动命令，请说明；暂不要求你额外整理技术文档。', '例如：index.html，双击即可打开', true),
+      text(`${prefix}_roles`, '用户角色', '按实际原型填写，不需要套用示例。', '例如：普通用户、商家、管理员', true),
+      note(`${prefix}_flows`, '最重要的 3 条操作路径', '写清谁从哪个页面开始，完成什么，最终看到什么结果。', '1. 角色 → 入口 → 操作 → 结果\n2. \n3. '),
+      note(`${prefix}_keep`, '已确定要保留的页面、交互与规则', '尤其注明原型没有展示、但你明确需要的行为。', '页面 / 行为 / 为什么重要'),
+      note(`${prefix}_mock`, '模拟数据、占位功能与未实现接口', '不清楚可填“请总控核对”。前端能点通不等于后端已实现。', '例如：支付是模拟成功；上传仅预览；数据刷新后不保存'),
+      text(`${prefix}_extra`, '补充材料 / 外部依赖', '可填截图、录屏、说明文件路径；外链图片、字体或脚本注明是否必须联网。', '选填', true),
+      select(`${prefix}_review`, '本次原型审阅方式', ['只读静态审阅','允许本地预览，仅使用模拟数据与隔离环境','待说明'], '提供路径只用于理解和审阅；改写业务项目须进入明确任务范围。', true)
+    ];
+    const sections = [
+      {
+        id:'goals', title:'基本信息与首轮目标', short:'首轮目标', hint:'现在先填 · 约 3 分钟', open:true,
+        intro:'已确认的完整需求继续保留。这里决定先用哪条真实业务路径检验底座，以及第一轮试用需要看到什么结果。',
+        fields:[
+          text('owner_name','填写人 / 对接人','','称呼即可'),
+          { id:'filled_on', label:'填写日期', type:'date', default:localDate() },
+          select('handoff_state','本次资料状态',['填写草稿','正式交回本次填写意见'],'导出只保存资料；你交回文件后，总控按具体填写内容和已有授权推进。'),
+          select('first_scenario','首轮优先验收场景',[pending,'论文通先达到可试用','易修数码先达到可试用','两个业务并行，先完成共同底座','先验收通用底座，再接业务']),
+          select('trial_stage','首轮目标用户范围',[pending,'仅我本人内部使用','指定小范围内测','对外邀请试用','具备收费条件后再开放']),
+          text('trial_people','首批人数与预计开始时间','','例如：5 人，预计 12 月第一周'),
+          note('first_paths','首轮必须跑通的用户路径','可填“以第 02 节原型的 3 条路径为准”。','1. 用户 → 操作 → 验收结果\n2. \n3. '),
+          note('must_have','首轮不可缺少的结果 / 最担心的问题','例如输出质量、权限隔离、能否恢复、真实成本可查等。','不知道可填“请结合两个原型提出方案”')
+        ]
+      },
+      {
+        id:'products', title:'论文通与易修数码 HTML 产品', short:'两个 HTML 产品', hint:'现在先填 · 目录与入口最重要', open:true,
+        intro:'建议提供：这些原型是理解产品的直接材料。总控将据此列出页面、角色、操作路径、缺失 API 与底座复用清单；行业规则、订单和业务数据仍归各自独立产品或业务插件。',
+        fields:[...prototypeFields('paper','论文通'), ...prototypeFields('repair','易修数码')],
+        guide:'prototype'
+      },
+      {
+        id:'feedback', title:'W21 业务体验与反馈', short:'W21 反馈', hint:'现在可先选“待安排演示”', open:true,
+        intro:'本批已完成代码验证，负责人业务验收仍待完成。临时验收服务已关闭；若尚未体验，选择待演示即可，由总控准备独立演示环境和操作步骤。',
+        fields:[
+          select('w21_overall','目前体验到哪一步',['尚未体验，待安排演示','已看说明，尚未操作','已操作，存在需调整内容','已操作，本批符合预期','部分符合，见下方反馈']),
+          text('demo_time','方便验收的时间 / 方式','','例如：本机操作，工作日晚间'),
+          select('w21_export','Word / PDF 导出（AF-203）',['未体验','符合预期','需要调整','暂无法判断']),
+          select('w21_agent_restore','Agent 历史比较与恢复（AF-218）',['未体验','符合预期','需要调整','暂无法判断']),
+          select('w21_workflow','单 Agent 工作流发布与手动执行（AF-217）',['未体验','符合预期','需要调整','暂无法判断']),
+          text('w21_evidence','反馈截图 / 录屏路径','','选填'),
+          note('w21_feedback','具体反馈','按“功能 → 实际表现 → 期望表现 → 是否阻断试用”填写。没有操作过可留空。','1. \n2. \n3. ')
+        ]
+      },
+      {
+        id:'cloud', title:'模型账号、存储与测试预算', short:'模型与存储', hint:'真实模型、七牛联调前补齐', open:false,
+        intro:'方向沿用 DeepSeek、阿里云与本地 / 七牛。账号是否已开通、是否可调用与预算分别填写；仅填凭据位置，不填密钥值。没有具体范围和预算的真实调用暂缓，不影响先做隔离测试。',
+        fields:[
+          group('DeepSeek'),
+          select('deepseek_status','账号与 API 状态',['待准备','已准备，可提供凭据引用','已注册，尚未开通 API','暂缓']),
+          text('deepseek_account','账号名称 / 项目标识','','非秘密标识即可'),
+          text('deepseek_models','需要测试的模型 ID / 能力','不确定填“请核对当前可用模型”。不要只填模型展示名。','待定',true),
+          text('deepseek_secret_ref','凭据文件路径 / 已登记 SecretRef','在官网控制台开通与充值后，将 API Key 放在仓库外私有配置中。','仅填位置或引用，不填 Key',true),
+          group('阿里云'),
+          select('aliyun_platform','使用的阿里云模型平台',[pending,'百炼 / Model Studio','其他，见下方说明']),
+          select('aliyun_status','账号、权限与 API 状态',['待准备','已准备，可提供凭据引用','已注册，权限或开通待处理','暂缓']),
+          text('aliyun_region','地域 / API Endpoint','地域、业务空间、密钥和模型的可用范围需一致；不确定由总控先核对。','例如：地域名称 + 控制台所示 Endpoint'),
+          text('aliyun_workspace','账号名称 / 业务空间 ID','','非秘密标识'),
+          checks('aliyun_capabilities','首批需要的模型能力',['文本 / 代码','图片理解','图片生成 / 编辑','向量 Embedding','重排 Rerank'],'只选首轮需要验证的能力，其余需求继续保留。'),
+          note('aliyun_models','模型 ID、能力与特殊说明','可以按“能力 → 模型 ID → 地域”列出；尚未确定填“请给选择建议”。'),
+          text('aliyun_secret_ref','凭据文件路径 / 已登记 SecretRef','在阿里云对应地域与业务空间准备 API 凭据。','仅填位置或引用，不填 Key',true),
+          group('真实模型测试边界'),
+          select('model_live_permission','本批是否允许真实模型调用',[defer,'允许下列明确范围内的小额测试'], '选择允许时，还须填入两项预算、有效时间和输入范围。',true),
+          number('model_batch_budget','本批模型调用总上限（人民币元）','DeepSeek 与阿里云合计。0 表示不允许付费调用。','例如：20'),
+          number('model_daily_budget','每日模型调用上限（人民币元）','留空不等于无限；额度不足时停止并记录。','例如：10'),
+          text('model_valid_until','允许测试的有效时间','','例如：2026-11-15 23:59，Asia/Shanghai'),
+          text('model_input_scope','允许使用的输入材料','建议仅使用公开或合成数据，填样例目录或范围。','例如：仅第 06 节合成样例'),
+          group('七牛测试空间'),
+          select('qiniu_status','七牛空间准备情况',['待准备','已有独立测试空间','需要总控先提供创建说明','暂缓']),
+          select('qiniu_access','空间访问策略',[pending,'私有空间，授权访问','公开空间，仅放可公开样例']),
+          text('qiniu_bucket','测试 Bucket / 空间名称','','使用独立测试空间'),
+          text('qiniu_region','存储地域 / 区域','','控制台显示的区域'),
+          text('qiniu_domain','HTTPS 测试访问域名','','未配置可填待定'),
+          text('qiniu_secret_ref','凭据位置 / SecretRef','AccessKey / SecretKey 等真实值留在仓库外。','仅填位置或引用'),
+          select('storage_permission','允许对测试空间做什么',['暂缓真实存储操作','允许上传与读取指定合成样例','允许上传、读取并删除本批创建的测试对象'],'选择操作范围不授权删除既有对象或更改其他空间。',true),
+          number('storage_budget','本批存储与流量费用上限（元）','','例如：5'),
+          text('storage_limits','容量、对象数与测试有效时间','','例如：最多 100 MB、30 个对象，截止某日')
+        ], guide:'cloud'
+      },
+      {
+        id:'notifications', title:'验证码与通知渠道', short:'验证码与通知', hint:'短信、邮件等真实投递联调前补齐', open:false,
+        intro:'先确定首个渠道即可。账号申请、短信签名 / 模板、企业应用和收件人许可由你提供；总控负责配置接入与真实成功、拒绝、重试和成本记录的验证。',
+        fields:[
+          checks('notification_channels','优先接入的渠道',['站内通知','邮件','短信','微信公众号','微信小程序','企业微信','钉钉','飞书','Webhook']),
+          text('notification_first','先联调哪一个渠道','','例如：先邮件验证码，再短信',true),
+          text('sms_provider','短信供应商 / 账号名称','','待定或供应商名称'),
+          text('sms_templates','短信签名、模板 ID、用途','需已审核时注明状态。','签名 / 模板 ID / 登录或业务通知用途'),
+          text('email_provider','邮件供应商 / SMTP 或 API 方式','','待定或供应商名称'),
+          text('email_parameters','SMTP 主机、端口、发件标识','不填登录密码；可提供参数文件路径。','主机 / 端口 / From，或私有配置路径'),
+          note('notification_apps','微信 / 协作平台 / Webhook 应用信息','只填非秘密 App ID、群 / 应用类型、回调域名、模板 ID，或对应配置位置；含令牌的 Webhook URL 不直接填写。'),
+          text('notification_secret_ref','各渠道凭据位置 / SecretRef','','仅填位置或引用',true),
+          text('notification_recipients','测试手机号、邮箱、群名单文件路径','名单保存在仓库外；列明渠道、收件人、允许的用途及是否本人 / 已同意测试。','仅填私有名单路径',true),
+          select('notification_permission','是否允许真实发送',['暂缓真实发送','允许仅向指定测试名单发送'],'选择允许时须同时提供名单、次数、预算和有效时间。',true),
+          number('notification_count','本批真实发送次数上限','验证码与业务通知合计。','例如：10'),
+          number('notification_budget','本批发送费用上限（元）','免费渠道也请明确填 0。','例如：5'),
+          text('notification_window','发送有效时间与允许用途','','例如：工作日 10:00—18:00，仅验证码联调',true)
+        ]
+      },
+      {
+        id:'documents', title:'文档样例、输出要求与容量', short:'文档与容量', hint:'文档功能和容量验收前补齐', open:false,
+        intro:'最有用的材料是“一个输入 + 一个你认可的输出”。可用合成样例；不需要先整理大量文档。已有保留与退款等默认规则继续沿用，以下补充真实格式、规模和恢复要求。',
+        fields:[
+          text('sample_input_path','输入样例目录 / 文件路径','建议先提供 3—5 个代表性文件，带一个失败或边界样例。','仓库外完整路径',true),
+          text('sample_output_path','期望输出样例 / 模板路径','可提供 Word、PDF、截图，或标注“参考原型某页面”。','选填',true),
+          select('sample_usage','这些样例允许使用到什么范围',['待说明，不用于外部调用','仅本机隔离开发测试','允许指定厂商联调，不公开展示','允许内部演示和指定厂商联调','可公开演示的合成 / 公开样例'],'存在多种范围时，在补充说明中逐文件列出。',true),
+          checks('sample_formats','首轮必须支持的输入 / 输出格式',['PDF','Word / DOCX','Excel / XLSX','CSV','图片','纯文本 / Markdown','网页']),
+          select('formula_requirement','公式首版要求',[pending,'可编辑公式','允许公式转图片','首轮样例不涉及公式']),
+          select('citation_requirement','引用与参考文献要求',[pending,'自动编号并可更新','固定文本格式即可','首轮样例不涉及引用']),
+          note('document_styles','目录、页码、标题层级、引用样式与图表要求','写明必须符合的模板，以及哪些差异可接受；有规范直接填文件路径。'),
+          select('edit_conflict','局部生成与人工编辑冲突处理',['沿用已确认规则：保留人工内容，预览后确认','需要调整，见下方补充'],'此项记录交互意见；具体实现仍须真实验证。',true),
+          text('file_size_limit','预期最大单文件大小 / 文档页数','','例如：50 MB、200 页'),
+          text('file_quantity','每人 / 每商家的文件数与总容量','','例如：每商家 1000 个文件、10 GB'),
+          text('expected_scale','首期人数、商家 / 租户数、同时在线人数','','请分别填写或选填待定'),
+          text('runtime_capacity','AI / 工作流任务量与并发预期','','例如：每日 500 次，同时运行 5 个任务'),
+          text('script_limits','脚本 / 工具运行特殊需求','仅有需求时填依赖、是否联网、时长和资源要求；不填则由总控提出隔离方案。','选填',true),
+          text('restore_time','可接受的恢复耗时','现有备份保留目标不等于已经达到的 RPO / SLA。','例如：测试环境 4 小时内恢复，或待方案'),
+          text('retention_extra','运行正文、审计、财务数据的特殊保留要求','已有分类保留默认值继续沿用；这里只补充未明确的数据类别或变更意见。','无特殊要求 / 待定 / 具体要求'),
+          note('document_acceptance','验收标准与补充说明','例如：公式可编辑、参考文献序号正确、指定模板无明显排版错位；也可写不可接受的情况。')
+        ]
+      },
+      {
+        id:'commerce', title:'商户、套餐与支付参数', short:'商业化参数', hint:'收费试用与支付联调前补齐', open:false,
+        intro:'首轮不收费可选暂缓。已有费用、退款、付款主体和默认切换规则继续沿用；本节收集尚未确定的具体商品、价格、商户准入和测试范围，不凭空假定渠道支持订阅或分账。',
+        fields:[
+          select('commerce_stage','首轮商业化阶段',[pending,'先免费内测，支付暂缓','先沙箱联调','需要小额真实支付验收','准备正式收费，需先完成发布验收']),
+          text('merchant_entity','运营主体 / 商户名称','商户实名申请、协议签署等需要你在对应平台完成。','只填名称，证件与银行资料留在私有位置'),
+          checks('payment_channels','计划接入的收款渠道',['微信支付','支付宝','抖音相关交易']),
+          select('douyin_form','抖音接入形态',[pending,'抖音小程序交易','平台订单 / 商品对接','其他，补充说明']),
+          text('merchant_status','商户申请、类目、权限与协议状态','','例如：已申请微信商户，待审核',true),
+          text('merchant_secret_ref','商户 / App ID 参数与证书配置位置','仅提供私有资料目录或已登记引用；不在表里放证书、私钥或银行卡号。','仓库外路径 / 引用',true),
+          text('pricing_path','商品、套餐、价格表路径','已有表格或截图直接给路径；没有则填写下一栏。','选填',true),
+          note('pricing_details','首批套餐与计费参数','每行可写：适用产品 / 个人或商家 / 价格 / 月或年 / 模型及存储额度 / 超额处理 / 优惠或税费。','不知道的写待定；总控可先形成不生效的配置草案。'),
+          note('split_renewal','分账、结算与续费协议参数','填参与方、比例与计算基数、结算周期、自动续费是否启用、现有协议文件路径；未定填待定。'),
+          select('existing_commerce_rules','已确认的费用 / 退款 / 切换默认规则',['继续沿用已确认规则','有调整意见，见补充说明'],'填写调整意见不等于已修改线上规则。',true),
+          select('payment_permission','真实支付测试范围',['暂缓真实交易','仅允许渠道沙箱','允许指定测试账户小额真实交易'],'真实交易还须提供账户名单、单笔 / 总额上限与有效时间。',true),
+          text('payment_test_accounts','测试付款账户名单文件路径','','仅填私有名单路径'),
+          text('payment_test_window','交易测试有效时间','','日期与时段'),
+          number('payment_single_limit','单笔真实交易金额上限（元）','','例如：0.01'),
+          number('payment_batch_limit','本批真实交易累计金额上限（元）','','例如：1'),
+          select('refund_permission','真实退款测试范围',['暂缓真实退款','仅允许退回本批指定测试交易'],'退款必须精确对应本批允许的测试交易。'),
+          number('refund_batch_limit','本批退款累计上限（元）','','选填，允许退款时补齐'),
+          note('commerce_notes','商业化补充意见 / 协议位置')
+        ]
+      },
+      {
+        id:'release', title:'独立测试环境、发布与后续批次', short:'部署与后续批次', hint:'先填现状；具体发布范围可以后补', open:false,
+        intro:'代码目前仍以本地提交为主。服务器、推送、main 接收和正式发布分别处理；交回本表不自动接收所有既有提交。已明确授权的批内操作按授权执行，无需重复逐卡确认。',
+        fields:[
+          select('server_status','独立 Linux 测试主机',['待准备','已有独立测试主机','请先提供配置与费用方案','暂缓远程部署']),
+          text('server_identity','主机地址 / 资源标识与地域','只填测试资源，不填密码。','主机名称、IP 或云资源 ID'),
+          text('server_specs','操作系统、CPU、内存、磁盘','','不确定可填待核对'),
+          text('server_access_ref','受限测试账号 / SSH 凭据位置','使用已有安全访问方式；主密码和私钥不进入本表或 Git。','用户名与私有凭据位置'),
+          text('server_scope','可使用目录、端口与服务操作范围','有其他项目在运行时须明确隔离；不授权停止其他项目。','部署目录 / 允许端口 / 专属服务名称',true),
+          text('domain_tls','测试域名、HTTPS 与回调域名','','已准备 / 待申请 / 请给方案',true),
+          text('backup_destination','备份目标、地域与凭据位置','','独立测试备份目标 / 引用'),
+          text('infra_budget','测试主机、域名、备份费用上限','','每月预算与有效时间，或待方案'),
+          select('test_deploy_permission','独立测试环境部署',['先完成部署方案与核验清单','暂缓','允许下方明确范围的独立测试部署'],'允许部署时须给出具体主机、范围、预算与有效时间。',true),
+          note('test_deploy_scope','本次允许的具体部署范围','可填写已审阅部署计划的路径 / 版本；不包含未列出的生产操作。'),
+          select('dev_push_permission','dev 推送节点',['先列出待推送提交与验证摘要','保持本地，暂不推送','允许下方已审阅明确范围快进推送'],'遵循已生效的批次授权；不强推、不顺带推送其他提交。',true),
+          text('dev_push_scope','允许推送的提交 / 批次范围','','具体 SHA 范围或已审阅清单路径',true),
+          select('main_permission','main 接收节点',['待本批负责人验收后确定','暂缓','已有明确接收范围，见下方说明']),
+          select('production_permission','生产部署、tag 与对外发布',['暂缓，先完成独立测试','已有明确发布计划，见下方说明']),
+          text('license_scope','产品分发与第三方许可材料','源码 / SDK / 模板 / 插件权利与分发方式未明确时，由总控列出待核对清单。','材料路径或待核对',true),
+          note('release_scope','main / tag / 包发布 / 生产部署的具体范围','无明确计划留空；若已有批准计划，请给版本、目标与范围，不能只填“全部”。'),
+          select('next_step','交回资料后的第一步',['先审阅资料与两个原型，形成下一有限批次计划','先准备 W21 独立演示与验收','按下方已有批准批次继续执行']),
+          text('approved_batch_ref','已有批准的批次 / 卡片清单路径','仅已有明确批次时填写；否则总控先形成可审阅的卡片、顺序与预算。','选填',true),
+          text('next_batch_budget','下一批工程工时 / 外部费用上限','可填“按现有规则先拟方案”；未明确的新批次不自动接续。','例如：最多 4 卡 / 12 有效工程小时，外部调用仍按上文限制',true)
+        ]
+      },
+      {
+        id:'return', title:'交回材料与补充说明', short:'交回材料', hint:'最后确认材料位置即可', open:false,
+        intro:'不需要另写长需求文档。把原型和样例放在仓库外一个交接目录，导出 JSON 后连同目录路径一起交回；缺项保留待定，总控会按依赖汇总可执行项与真正阻塞项。',
+        fields:[
+          text('materials_root','统一交接材料目录','建议使用仓库外目录，原型只需给原位置也可以。','例如：/Users/lei/Documents/AIJ交接材料/',true),
+          text('first_action','你希望我收到后首先处理什么','','选填',true),
+          note('additional_notes','其他补充 / 尚未决定的问题','也可以写“以上已填部分先推进，其余准备好再补”；具体外部操作仍依照相应栏位范围与预算。')
+        ], guide:'return'
+      }
+    ];
+    const form = document.getElementById('handoff-form');
+    const nav = document.getElementById('section-nav');
+    const message = document.getElementById('message');
+    const saveState = document.getElementById('save-state');
+    const fields = sections.flatMap(s => s.fields).filter(f => f.id);
+    const controls = new Map();
+    let changed = false;
+    let importInProgress = false;
+
+    function element(tag, content, className) {
+      const e = document.createElement(tag);
+      if (content !== undefined) e.textContent = content;
+      if (className) e.className = className;
+      return e;
+    }
+    function showMessage(content, error = false) {
+      message.textContent = content;
+      message.classList.toggle('error', error);
+    }
+    function defaultValue(field) {
+      if (field.type === 'checks') return [];
+      if (field.type === 'select') return field.options[0];
+      return field.default || '';
+    }
+    function addField(field, parent) {
+      if (field.type === 'group') {
+        parent.append(element('h3', field.label, 'group-title'));
+        return;
+      }
+      const box = element(field.type === 'checks' ? 'fieldset' : 'div', undefined, `field${field.wide ? ' wide' : ''}`);
+      const label = element(field.type === 'checks' ? 'legend' : 'label', field.label);
+      if (field.type !== 'checks') label.htmlFor = field.id;
+      box.append(label);
+      const helpId = `${field.id}-help`;
+      if (field.type === 'checks') {
+        const choices = element('div', undefined, 'choices');
+        const inputs = [];
+        field.options.forEach((value, index) => {
+          const choice = element('label', undefined, 'choice');
+          const input = document.createElement('input');
+          input.type = 'checkbox'; input.value = value; input.name = field.id; input.id = `${field.id}-${index}`;
+          if (field.hint) input.setAttribute('aria-describedby', helpId);
+          choice.append(input, element('span', value)); choices.append(choice); inputs.push(input);
+        });
+        box.append(choices); controls.set(field.id, inputs);
+      } else {
+        const input = document.createElement(field.type === 'select' ? 'select' : field.type === 'textarea' ? 'textarea' : 'input');
+        input.id = field.id; input.name = field.id;
+        if (field.type === 'select') {
+          field.options.forEach(value => {
+            const option = element('option', value); option.value = value; input.append(option);
+          });
+        } else if (field.type === 'textarea') {
+          input.rows = 3; input.maxLength = 5000;
+        } else {
+          input.type = field.type;
+          if (field.type === 'number') { input.min = '0'; input.max = '1000000000'; input.step = 'any'; input.inputMode = 'decimal'; }
+          else if (field.type === 'text') input.maxLength = 1500;
+        }
+        if (field.placeholder) input.placeholder = field.placeholder;
+        if (field.hint) input.setAttribute('aria-describedby', helpId);
+        input.value = defaultValue(field);
+        box.append(input); controls.set(field.id, input);
+      }
+      if (field.hint) {
+        const help = element('span', field.hint, 'field-help'); help.id = helpId; box.append(help);
+      }
+      parent.append(box);
+    }
+    function addGuide(kind, parent) {
+      const guide = element('aside', undefined, 'guide');
+      if (kind === 'prototype') {
+        guide.append(element('h3','两个 HTML 产品怎样给我？'));
+        const list = element('ol');
+        [
+          '最省事：在上面填两个产品的本机完整目录和入口 HTML；已有 ZIP 就填 ZIP 路径，不必重复复制。',
+          '需要打包时保留 HTML、CSS、JS、图片、字体和模拟数据的相对目录；只有单文件 HTML 也可直接提供。',
+          '补充每个产品的角色、最重要 3 条路径，以及模拟功能。缺少的部分可以由总控先读原型核对。',
+          '不用提供 node_modules、真实 .env、API Key、证书、数据库备份和真实客户数据。'
+        ].forEach(t => list.append(element('li',t)));
+        guide.append(list, element('p','收到后先只读梳理：业务目标 → 页面与流程 → 需要的 API / 权限 / 数据 → 可复用底座 → 各产品独有能力 → 下一批卡片。原型不作为后端、支付或商用验收已通过的证据。'));
+      } else if (kind === 'cloud') {
+        guide.append(element('h3','账号怎么准备？'));
+        const list = element('ol');
+        [
+          'DeepSeek：在官方 API 平台确认账号与余额，准备测试 API 凭据；先决定本批 / 每日预算。',
+          '阿里云：确认账号、地域与业务空间，开通需要的模型能力；将控制台可用模型 ID 与地域一起填入。',
+          '七牛：准备独立测试 Bucket，确认地域、访问策略与 HTTPS 域名；不复用其他产品的生产空间。',
+          '凭据放在仓库外的私有文件或安全引用中；本表只写位置。不要把真实凭据文件一起打进产品 ZIP。'
+        ].forEach(t => list.append(element('li',t)));
+        guide.append(list, element('p','只提供账号或填写“已准备”不代表已经真实联调通过。厂商、能力与计费仍按对应模型和渠道逐项实测。'));
+      } else {
+        guide.append(element('h3','建议的交接目录（可按现有目录直接给路径）'));
+        guide.append(element('pre','AIJ交接材料/  （放在 Git 仓库外）\n  01-本次填写.json\n  02-论文通原型/\n  03-易修数码原型/\n  04-合成输入与期望输出/\n  05-价格与业务规则/\n  06-反馈截图/'));
+        guide.append(element('p','凭据、证书、收件名单和商户敏感资料单独保存在私有位置，仅在表里留引用。你可分批导出新 JSON；导入时会完整替换表内答案，缺项恢复待定，避免沿用过期权限。'));
+        guide.append(element('p','交回后：总控核对资料 → 输出底座与业务能力对应清单 → 拆出明确卡片 / 顺序 / 预算 → 按已授权范围由 Orca 多 Agent 并行候选、总控串行验证集成。新批次依规则确定，填表不会触发自动无限开发。'));
+      }
+      parent.append(guide);
+    }
+    sections.forEach((section, index) => {
+      const sectionNumber = String(index + 1).padStart(2,'0');
+      const link = element('a', `${sectionNumber}  ${section.short}`); link.href = `#${section.id}`;
+      link.addEventListener('click', () => { document.getElementById(section.id).open = true; });
+      nav.append(link);
+      const details = element('details'); details.id = section.id; details.open = section.open;
+      const summary = element('summary');
+      const heading = element('span'); heading.append(element('span', section.title, 'section-title'),element('span', section.hint, 'section-hint'));
+      summary.append(element('span', sectionNumber, 'num'), heading);
+      const body = element('div', undefined, 'section-body'); body.append(element('p', section.intro, 'section-note'));
+      const grid = element('div', undefined, 'fields'); section.fields.forEach(field => addField(field, grid)); body.append(grid);
+      if (section.guide) addGuide(section.guide, body);
+      details.append(summary, body); form.append(details);
+    });
+    nav.append(element('small','未填内容保留待定。表单填写量不代表项目完成比例。'));
+
+    function readAnswers() {
+      return Object.fromEntries(fields.map(field => {
+        const control = controls.get(field.id);
+        return [field.id, field.type === 'checks' ? control.filter(i => i.checked).map(i => i.value) : control.value];
+      }));
+    }
+    function writeAnswers(answers) {
+      fields.forEach(field => {
+        const control = controls.get(field.id);
+        const value = Object.prototype.hasOwnProperty.call(answers, field.id) ? answers[field.id] : defaultValue(field);
+        if (field.type === 'checks') control.forEach(input => { input.checked = value.includes(input.value); });
+        else control.value = value;
+      });
+    }
+    function updateDirty() {
+      changed = true;
+      saveState.textContent = '有未导出的填写 · 关闭前请保存';
+    }
+    form.addEventListener('input', updateDirty);
+    form.addEventListener('change', updateDirty);
+    form.addEventListener('submit', event => { event.preventDefault(); });
+    window.addEventListener('beforeunload', event => {
+      if (changed) { event.preventDefault(); event.returnValue = ''; }
+    });
+
+    function missingTestParameters(a) {
+      const missing = [];
+      const has = key => typeof a[key] === 'string' && a[key].trim() !== '';
+      const positive = key => has(key) && Number(a[key]) > 0;
+      if (a.model_live_permission !== defer) {
+        if (!positive('model_batch_budget') || !positive('model_daily_budget') || !has('model_valid_until') || !has('model_input_scope')) missing.push('模型预算 / 时间 / 输入范围');
+      }
+      if (a.storage_permission !== '暂缓真实存储操作' && (!has('storage_budget') || !has('storage_limits') || !has('qiniu_bucket'))) missing.push('存储预算 / 限制 / 测试空间');
+      if (a.notification_permission !== '暂缓真实发送' && (!has('notification_recipients') || !positive('notification_count') || !has('notification_budget') || !has('notification_window'))) missing.push('发送名单 / 次数 / 预算 / 时间');
+      if (a.payment_permission === '允许指定测试账户小额真实交易' && (!has('payment_test_accounts') || !positive('payment_single_limit') || !positive('payment_batch_limit') || !has('payment_test_window'))) missing.push('真实交易账户 / 金额 / 时间');
+      if (a.refund_permission !== '暂缓真实退款' && !positive('refund_batch_limit')) missing.push('退款上限');
+      return missing;
+    }
+    function validateImport(payload) {
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload) || payload.formType !== FORM_TYPE || payload.schemaVersion !== SCHEMA_VERSION) throw new Error('不是本版本表单导出的 JSON。请使用本表导出的文件。');
+      const a = payload.answers;
+      if (!a || typeof a !== 'object' || Array.isArray(a)) throw new Error('文件缺少有效的 answers。现有填写已保留。');
+      const allowed = new Set(fields.map(field => field.id));
+      if (Object.keys(a).some(key => !allowed.has(key))) throw new Error('文件包含本版本不支持的字段，请核对版本。现有填写已保留。');
+      for (const field of fields) {
+        if (!Object.prototype.hasOwnProperty.call(a, field.id)) continue;
+        const value = a[field.id];
+        let valid;
+        if (field.type === 'checks') valid = Array.isArray(value) && value.length <= field.options.length && new Set(value).size === value.length && value.every(v => typeof v === 'string' && field.options.includes(v));
+        else {
+          valid = typeof value === 'string' && value.length <= (field.type === 'textarea' ? 5000 : 1500);
+          if (valid && field.type === 'select') valid = field.options.includes(value);
+          if (valid && field.type === 'number' && value !== '') valid = value.trim() !== '' && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 1000000000;
+          if (valid && field.type === 'date' && value !== '') {
+            valid = /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+            if (valid) valid = new Date(`${value}T00:00:00Z`).toISOString().slice(0,10) === value;
+          }
+        }
+        if (!valid) throw new Error(`“${field.label}”的数据格式不正确。现有填写已保留。`);
+      }
+      return a;
+    }
+    function exportAnswers() {
+      const answers = readAnswers();
+      const payload = {
+        formType:FORM_TYPE,
+        schemaVersion:SCHEMA_VERSION,
+        exportedAt:new Date().toISOString(),
+        scopeNotice:'此文件记录本次填写意见。待定、未填与暂缓不构成授权；外部操作以明确范围、预算、时限及既有批次规则为准。导出不自动执行、不自动接收历史任务。',
+        answers
+      };
+      // Apply the same validation to our own output so every download can be imported again.
+      validateImport(payload);
+      const blob = new Blob([JSON.stringify(payload, null, 2) + '\n'], {type:'application/json;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const anchor = element('a'); anchor.href = url; anchor.download = `AIJ-资料交接-${localDate()}-${Date.now()}.json`;
+      document.body.append(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url),10000);
+      changed = false;
+      saveState.textContent = '已发起导出 · 请确认下载文件已保存';
+      const missing = missingTestParameters(answers);
+      showMessage(missing.length ? `已导出，可继续补填。以下真实测试参数仍不完整，暂不执行：${missing.join('；')}。请确认浏览器已保存下载文件。` : '已导出。请确认文件已保存，再把 JSON 或完整路径交回；原型和样例按表内路径读取。');
+    }
+    document.getElementById('export-button').addEventListener('click', () => {
+      try { exportAnswers(); }
+      catch (error) { showMessage(`暂未导出：${error.message}`, true); }
+    });
+    const importFile = document.getElementById('import-file');
+    document.getElementById('import-button').addEventListener('click', () => {
+      if (changed && !window.confirm('导入会替换当前全部填写。未导出的内容会丢失；建议先取消并导出。确认继续导入？')) return;
+      importFile.click();
+    });
+    importFile.addEventListener('change', async () => {
+      const file = importFile.files[0];
+      if (!file || importInProgress) return;
+      const button = document.getElementById('import-button');
+      importInProgress = true; button.disabled = true;
+      try {
+        if (file.size > MAX_IMPORT_BYTES) throw new Error('文件超过 1 MB，请选择本表导出的 JSON。现有填写已保留。');
+        const payload = JSON.parse(await file.text());
+        const answers = validateImport(payload);
+        writeAnswers(answers);
+        changed = false;
+        saveState.textContent = '已导入 · 修改后请重新导出';
+        showMessage('导入成功。全部字段已按文件恢复，文件中缺少的项目恢复默认待定；尚未执行任何外部操作。');
+      } catch (error) {
+        showMessage(error instanceof SyntaxError ? 'JSON 格式无法读取。现有填写已保留，请选择本表导出的文件。' : error.message, true);
+      } finally {
+        importFile.value = ''; importInProgress = false; button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

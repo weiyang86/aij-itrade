@@ -1,0 +1,8 @@
+{
+  "checked_at": "2026-09-19T12:10:26.378968+00:00",
+  "status": "blocked",
+  "reason": "Browser executable unavailable",
+  "executed_browser_cases": 0,
+  "prototype_version": "0.3",
+  "note": "沿用前轮已确认的浏览器内核缺失限制，本轮未重试下载。0.3 浏览器脚本已更新，待在有 Chromium 的环境执行；DOM 桩检查未计为浏览器检查。"
+}

@@ -1,0 +1,58 @@
+/* Browser gate for prototype 0.3. Not executed in the authoring environment. */
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+(async()=>{
+ const browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:1440,height:1000}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('file://'+path.resolve(__dirname,'../论文通-V1交互原型.html'));
+ const nav=async name=>page.locator('.nav button').filter({hasText:name}).click();
+ const action=async name=>page.locator(`[data-action="${name}"]`).first().click();
+ const submit=async()=>page.locator('#dialog-form button[type=submit]').click();
+ const close=async()=>{if(await page.locator('.overlay').count())await action('close')};
+ const role=async r=>{await close();await page.locator('#role-switch').selectOption(r)};
+ const order=async id=>{await nav('订单与交付');await page.locator(`[data-action="order"][data-payload*="${id}"]`).first().click()};
+ await page.evaluate(()=>{Prototype.M.seed('student');Prototype.handle('logout')});
+ await page.getByRole('heading',{name:/从选题到定稿/}).waitFor();
+ assert.equal(await page.locator('.sidebar').count(),0);
+ assert.equal(await page.locator('#role-switch').count(),0);
+ await page.screenshot({path:path.join(__dirname,'public-home-desktop.png'),fullPage:true});
+ await page.setViewportSize({width:390,height:844});
+ await action('website-menu');assert.equal(await page.locator('.mobile-nav-toggle').getAttribute('aria-expanded'),'true');
+ await page.locator('.site-nav a[href="#pricing"]').click();
+ assert.equal(await page.locator('.mobile-nav-toggle').getAttribute('aria-expanded'),'false');
+ assert.equal(await page.locator('.sidebar').count(),0);
+ await page.screenshot({path:path.join(__dirname,'public-pricing-mobile.png'),fullPage:true});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Mobile public pricing horizontal overflow');
+ await page.locator('.site-header .site-brand').click();
+ await page.screenshot({path:path.join(__dirname,'public-home-mobile.png'),fullPage:true});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Mobile public home horizontal overflow');
+ await action('enter-center');await close();assert.equal(await page.locator('.sidebar').count(),0);
+ await page.setViewportSize({width:1440,height:1000});
+ await action('start-paper');await action('mock-signin');
+ assert.equal(await page.locator('#role-switch').count(),0);
+ await submit();
+ const jid=await page.evaluate(()=>Prototype.M.state.journeys[0].id);
+ await nav('服务商城');await page.locator('[data-action="purchase-start"]').nth(1).click();await submit();await action('purchase-pay');
+ await nav('我的论文');
+ const gen=async()=>{await action('journey-generate');await action('stage-outcome')};
+ await gen();await action('topic-select');await gen();await action('proposal-decision');await page.locator('[name=note]').fill('导师确认开题通过');await submit();await gen();await action('journey-feedback');await page.locator('[name=note]').fill('补充实验过程与图注');await submit();await gen();await action('draft-approve');await page.locator('[name=note]').fill('本轮修改已经完成');await submit();await gen();await gen();
+ assert.equal(await page.evaluate(()=>Prototype.M.state.journeys[0].stage),9);
+ const dl=page.waitForEvent('download');await action('journey-download');assert.ok((await dl).suggestedFilename().endsWith('.json'));
+ await page.reload();assert.equal(await page.evaluate(()=>Prototype.M.state.journeys[0].stage),9);
+ await action('website-nav');assert.equal(await page.locator('.sidebar').count(),0);await action('enter-center');await page.screenshot({path:path.join(__dirname,'student-center-desktop.png'),fullPage:true});
+ await nav('我的论文');await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(__dirname,'student-journey-mobile.png'),fullPage:true});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Mobile journey horizontal overflow');await page.setViewportSize({width:1440,height:1000});
+ // Free revision path, with all actions clicked in the real DOM.
+ await page.evaluate(()=>{Prototype.M.seed('delivery');Prototype.setRole('agency')});
+ let oid=await page.evaluate(()=>Prototype.M.state.orders.find(o=>o.status==='delivered').id);
+ await order(oid);await action('revision');await page.locator('[name=note]').fill('请补充图注，属于原要求');await submit();await role('ops');await order(oid);await page.getByRole('button',{name:'处理导师意见：免费 / 付费 / 澄清',exact:true}).click();await page.getByRole('button',{name:'确认免费修改并派回',exact:true}).click();
+ await role('maker');await nav('工作概览');await page.getByRole('button',{name:'开始本轮修改',exact:true}).click();await page.getByRole('button',{name:'修改完成，提交本轮稿件',exact:true}).click();await submit();
+ await role('ops');await order(oid);await action('qcpass');for(const box of await page.locator('.qc-check').all())await box.check();await action('qc-confirm');await page.getByRole('button',{name:'正式发布交付',exact:true}).click();
+ // Paid revision path from the same delivered order.
+ await role('agency');await order(oid);await action('revision');await page.locator('[name=note]').fill('新增一个计算模块');await submit();await role('ops');await order(oid);await page.getByRole('button',{name:'处理导师意见：免费 / 付费 / 澄清',exact:true}).click();await action('revision-charge');await submit();
+ const child=await page.evaluate(()=>Prototype.M.state.orders.find(o=>o.revisionFor).id);
+ await role('agency');await order(oid);await page.getByRole('button',{name:'查看本轮修改单',exact:true}).click();await page.getByRole('button',{name:'确认报价并占用余额',exact:true}).click();assert.equal(await page.evaluate(id=>Prototype.M.state.orders.find(o=>o.id===id).status,child),'funded');
+ await role('ops');await order(child);await action('assign');await submit();await role('maker');await order(child);await page.getByRole('button',{name:'接受任务',exact:true}).click();await action('submit');await submit();await role('ops');await order(child);await action('qcpass');for(const box of await page.locator('.qc-check').all())await box.check();await action('qc-confirm');await page.getByRole('button',{name:'正式发布交付',exact:true}).click();await role('agency');await order(child);await page.getByRole('button',{name:'明确验收',exact:true}).click();await close();await order(oid);await page.getByRole('button',{name:'明确验收',exact:true}).click();
+ await role('ops');await nav('工作概览');await page.screenshot({path:path.join(__dirname,'operations-desktop.png'),fullPage:true});
+ await role('agency');await nav('微信与手机进度');await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(__dirname,'agency-mobile-progress.png'),fullPage:true});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await action('logout');assert.equal(await page.locator('.sidebar').count(),0);await page.reload();assert.equal(await page.locator('.sidebar').count(),0);
+ assert.deepEqual(errors,[]);fs.writeFileSync(path.join(__dirname,'browser-results.json'),JSON.stringify({at:new Date().toISOString(),status:'passed',checks:['public desktop and mobile navigation','mock login intention and cancel','public and center roundtrip','logout and reload','student 10-stage workflow','download and reload persistence','free revision priority task','paid revision to settlement','mobile overflow','no pageerror'],screenshots:['public-home-desktop.png','public-home-mobile.png','public-pricing-mobile.png','student-center-desktop.png','student-journey-mobile.png','operations-desktop.png','agency-mobile-progress.png']},null,2));await browser.close();console.log('Browser gates passed; inspect all screenshots before visual sign-off.');
+})().catch(e=>{console.error(e);process.exitCode=1});
