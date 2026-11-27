@@ -3,12 +3,14 @@
 import { Button } from "antd";
 import type { ITradeHostContext, ITradeLoadState, ITradeProjectOverview } from "@aij/contracts";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AdminShell, useAdmin } from "../../../components/admin-shell";
 import { hostError } from "../../../ai-itrade/_host/adapters";
 import { ITradeAdminOverview, overviewContextKey } from "../../../ai-itrade/_components/admin-overview";
 import { syntheticAdminOverviewPreviewProps } from "../../../ai-itrade/_components/admin-overview/preview";
 import styles from "./project-host.module.css";
+import { authorizedFoundationLinks } from "./foundation-links";
 
 export function ITradeAdminHost({ preview = false, allowPreview = false }: { preview?: boolean; allowPreview?: boolean }) {
   return <AdminShell permission="plugin.ai-itrade.project.view" unavailableMessage="管理员登录或菜单服务尚未装载，请配置身份服务后重新检查。"><ProjectOverview preview={preview} allowPreview={allowPreview} /></AdminShell>;
@@ -16,7 +18,9 @@ export function ITradeAdminHost({ preview = false, allowPreview = false }: { pre
 
 /** Admin project configuration semantics; no operating KPIs are derived here. */
 export function ProjectOverview({ preview = false, allowPreview = false }: { preview?: boolean; allowPreview?: boolean }) {
-  const { request } = useAdmin();
+  const { request, menus, permissions } = useAdmin();
+  const router = useRouter();
+  const foundationLinks = authorizedFoundationLinks(menus, permissions.effectivePermissions);
   const [state, setState] = useState<ITradeLoadState<ITradeHostContext>>({ data: null, loading: true, error: null });
   const load = useCallback(async (signal?: AbortSignal) => {
     setState({ data: null, loading: true, error: null });
@@ -32,15 +36,16 @@ export function ProjectOverview({ preview = false, allowPreview = false }: { pre
   } : null;
   const revision = state.data?.correlationId ?? "unconnected";
   return <div className={styles.host}>
-    {!preview && state.data?.navigationItems.filter(item => item.id === "core-client-accounts").map(item => <nav key={item.id} className={styles.previewNav} aria-label="已授权底座能力"><span>使用 AIJ 已授权的账号能力</span><Link href={item.href}>{item.label}</Link></nav>)}
     {allowPreview && state.data && <nav className={styles.previewNav} aria-label="项目概览预览模式">
       <span>{preview ? "合成数据 · 原型组件预览" : "真实会话 · 业务数据待接入"}</span>
       <Link href={preview ? "/admin/plugins/ai-itrade" : "/admin/plugins/ai-itrade/preview"}>{preview ? "返回真实项目" : "查看原型测试预览"}</Link>
     </nav>}
-    {preview && state.data ? <ITradeAdminOverview {...syntheticAdminOverviewPreviewProps} /> : <ITradeAdminOverview
+    {preview && state.data ? <ITradeAdminOverview {...syntheticAdminOverviewPreviewProps} /> : <ITradeAdminOverview layout="full"
       loading={state.loading} error={state.error} data={data} contextRevision={revision} correlationId={state.data?.correlationId}
-      display={data ? { contextKey: overviewContextKey(data, revision), provenance: "host", visibility: "restricted",
-        identityDisplay: state.data!.identity.displayName, authorizedEnterpriseRows: null, hostFilteredActions: [] } : null}
+      display={data ? { contextKey: overviewContextKey(data, revision), provenance: "host", visibility: "unresolved",
+        identityDisplay: state.data!.identity.displayName, environmentLabel: allowPreview ? "本地隔离测试环境 · 合成测试账号与企业" : null,
+        authorizedEnterpriseRows: null, hostFilteredActions: foundationLinks.map(({ id }) => ({ id })) } : null}
+      onAction={id => { const target = foundationLinks.find(link => link.id === id); if (target) router.push(target.href); }}
     />}
     {state.error && <Button onClick={() => void load()}>重新检查</Button>}
   </div>;

@@ -59,5 +59,5 @@ B3收口：168已按正式名称提交a4747f4并回写Done，I-168 task_66bade01
 | --- | --- | --- |
 | 865-169 外壳导航A | task_0e0ae05714c2 / ctx_ccc31d1ef243 / ITRADE-B4-ADMIN-SHELL；集成task_9abb8940dca5 | 7830979 STOP/RELEASED；正式IT-002-A/run-1pSnqr PASS，10目标/strict/Web类型/lint、12真实键盘与响应式检查、错密码保会话→成功重试→恢复、退出/匿名拒绝通过；见b4/IT-002-A-integration.md |
 | 865-170 底座菜单B | task_bb52f1a08d54 / ctx_30896d73a7bd / ITRADE-B4-CORE-MENUS；集成task_490473057258 | aec90c6已STOP/RELEASED；总控IT-002-B/run-BO1VG3 PASS，17目标/4PG/61HTTP、六类实际页面、四类保存重读与无权拒绝通过，CODE_VERIFIED；见b4/IT-002-B-integration.md |
-| 865-171 概览C | task_bd2ce219677a / ctx_13eb85894e24 / ITRADE-B4-OVERVIEW；集成task_344419eb79ae | 从5383f34交回f1dc189，STOP/RELEASED；27目标/strict/lint通过，待宿主真实授权装配；不改变118/127前置 |
+| 865-171 概览C | task_bd2ce219677a / ctx_13eb85894e24 / ITRADE-B4-OVERVIEW；集成task_344419eb79ae | f1dc189 STOP/RELEASED；总控IT-038-A/run-GNiGfS PASS，29目标/strict/完整Web类型/lint；1440/390真实六区域、未知值未接入、六类真实授权底座入口及Enter导航通过；不改变118/127前置，见b4/IT-038-A-integration.md |
 | 865-172 渠道核验D | task_4068411fb158 / 总控 | IT-006-C/run-shdC4C核验PASS；真实认证仍BLOCKED，112不Done、113未解锁 |

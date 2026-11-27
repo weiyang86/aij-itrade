@@ -28,6 +28,9 @@ export const overviewActions = [
   { id: "measurements", label: "验收测量", group: "resources", restricted: false },
   { id: "base-accounts", label: "账号与角色分配", group: "foundation", restricted: false },
   { id: "base-roles", label: "权限策略", group: "foundation", restricted: false },
+  { id: "base-clients", label: "客户账号", group: "foundation", restricted: false },
+  { id: "base-dictionaries", label: "数据字典", group: "foundation", restricted: false },
+  { id: "base-configuration", label: "系统配置", group: "foundation", restricted: false },
   { id: "base-model-routing", label: "模型路由", group: "foundation", restricted: false },
   { id: "base-files", label: "附件管理", group: "foundation", restricted: false },
   { id: "base-logs", label: "管理员日志", group: "foundation", restricted: false },
@@ -48,7 +51,7 @@ export type OverviewOperation = {
 /** A single server-authorized snapshot. It is presentation data, never a permission grant. */
 export type ITradeAdminOverviewDisplay = {
   contextKey: string;
-  visibility: "project" | "restricted";
+  visibility: "project" | "restricted" | "unresolved";
   provenance: "host" | "synthetic-preview";
   identityDisplay?: string | null;
   environmentLabel?: string | null;
@@ -60,6 +63,8 @@ export type ITradeAdminOverviewDisplay = {
   hostFilteredActions?: readonly { id: string; disabledReason?: string }[];
 };
 export type ITradeAdminOverviewProps = ITradeLoadState<ITradeProjectOverview> & {
+  /** Presentation only; full adds empty cards, never business-data authorization. */
+  layout?: "full" | "auto";
   /** Change for every identity/authorization/request snapshot; use no secrets here. */
   contextRevision: string;
   display?: ITradeAdminOverviewDisplay | null;
@@ -89,14 +94,22 @@ export function buildAdminOverviewModel(props: ITradeAdminOverviewProps) {
     ? props.display : null;
   // Scope kind alone is not evidence of global business-data authorization.
   const restricted = data.currentScope.kind !== "project" || display?.visibility !== "project";
-  const grants = new Map((display?.hostFilteredActions ?? []).map(action => [action.id, action]));
-  const actions: OverviewAction[] = overviewActions.filter(action => !restricted || action.restricted).map(action => {
+  const full = props.layout === "full";
+  const grants = new Map<string, { disabledReason?: string }>();
+  for (const grant of display?.hostFilteredActions ?? []) {
+    if (!overviewActions.some(action => action.id === grant.id)) continue;
+    // Identical grants collapse; a denial wins over duplicates in either order.
+    if (!grants.get(grant.id)?.disabledReason?.trim()) grants.set(grant.id, grant);
+  }
+  const actions: OverviewAction[] = overviewActions.filter(action => full || !restricted || action.restricted).map(action => {
     const grant = grants.get(action.id);
-    return { ...action, disabledReason: !grant ? "宿主未授权或尚未接入此入口"
+    const allowedInScope = !restricted || action.restricted || (full && action.group === "foundation");
+    return { ...action, disabledReason: !allowedInScope ? "当前访问范围不允许此业务入口"
+      : !grant ? "宿主未授权或尚未接入此入口"
       : grant.disabledReason?.trim() || (!props.onAction ? "宿主尚未提供操作回调" : null) };
   });
   return {
-    status: "ready" as const, data, restricted,
+    status: "ready" as const, data, restricted, authorizationPending: display?.visibility === "unresolved",
     synthetic: display?.provenance === "synthetic-preview",
     identityDisplay: display?.identityDisplay?.trim() || "当前身份未接入",
     environmentLabel: display?.environmentLabel?.trim() || "环境名称未接入",

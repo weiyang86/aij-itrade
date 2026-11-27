@@ -1,0 +1,12 @@
+{
+  "extends": "../../../../tsconfig.json",
+  "compilerOptions": {
+    "incremental": false,
+    "plugins": [],
+    "paths": {
+      "@aij/contracts": ["../../../../../../packages/contracts/src/index.ts"],
+      "@aij/sdk": ["../../../../../../packages/sdk/src/index.ts"],
+      "@aij/ui": ["../../../../../../packages/ui/src/index.ts"]
+    }
+  }
+}

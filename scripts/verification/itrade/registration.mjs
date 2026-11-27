@@ -10,6 +10,24 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-038-A': {
+    title: '[IT-B4/C] 还原项目概览布局并保持真实授权', prerequisites: [prerequisite],
+    steps: [{
+      id: 'full-layout-without-business-grants-and-real-menu-adapter', kind: 'node-test',
+      command: [process.execPath, '--test', '--test-reporter=' + reporter, 'apps/web/app/ai-itrade/_components/admin-overview/admin-overview.test.mjs'],
+      files: ['apps/web/app/ai-itrade/_components/admin-overview/model.ts', 'apps/web/app/ai-itrade/_components/admin-overview/admin-overview.tsx', 'apps/web/app/admin/plugins/ai-itrade/foundation-links.ts'],
+      testFiles: ['apps/web/app/ai-itrade/_components/admin-overview/admin-overview.test.mjs'], verification: ['原27目标加授权待接入与真实菜单/权限双匹配；full不扩大业务授权、未知值不补0、撤权与失效清空'], effects
+    }, {
+      id: 'full-overview-strict-types', kind: 'check', command: ['pnpm', 'exec', 'tsc', '-p', 'apps/web/app/ai-itrade/_components/admin-overview/tsconfig.json'],
+      files: ['apps/web/app/ai-itrade/_components/admin-overview/tsconfig.json'], verification: ['概览与合同strict类型'], effects
+    }, {
+      id: 'full-overview-real-host-web-types', kind: 'check', command: ['pnpm', '--filter', '@aij/web', 'typecheck'],
+      files: ['apps/web/app/admin/plugins/ai-itrade/project-host.tsx'], verification: ['完整Web类型，实际宿主只传入口授权，业务授权unresolved不冒充全部受限或project'], effects
+    }, {
+      id: 'full-overview-scoped-lint', kind: 'check', command: ['pnpm', 'exec', 'eslint', 'apps/web/app/ai-itrade/_components/admin-overview', 'apps/web/app/admin/plugins/ai-itrade/project-host.tsx', 'apps/web/app/admin/plugins/ai-itrade/foundation-links.ts', '--max-warnings=0'],
+      files: ['apps/web/app/admin/plugins/ai-itrade/project-host.tsx'], verification: ['概览组件和真实宿主定向lint'], effects
+    }]
+  },
   'IT-002-A': {
     title: '[IT-B4/A] 复用 Admin 外壳与分组导航', prerequisites: [prerequisite],
     steps: [{

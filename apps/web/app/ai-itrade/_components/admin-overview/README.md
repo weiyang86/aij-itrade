@@ -1,4 +1,20 @@
-# [IT-038/S1] Admin 项目概览组件
+# Admin 项目概览组件
+
+## B4 当前候选：865-171
+
+总控宿主接收补充：`visibility: "unresolved"`表示尚无业务数据授权结论，安全隐藏业务数值并显示“业务数据授权待接入”，不宣称所有管理员均只有受限范围。底座链接同时匹配当前后端菜单和权限快照；目标URL由宿主固定白名单选择，不接受组件输入任意URL。新增两项目标覆盖此语义与实际宿主适配，正式门禁共29项。
+
+`[IT-B4/C] 还原项目概览布局并保持真实授权`：新增顶层 `layout?: "full" | "auto"`，省略等同 `auto`，保留原有受限范围视图。`full` 同时展示主环境四卡、业务记录五项、最近操作、数据资源、底座能力和当前账号访问范围/授权企业表；它不改变 `visibility` 或数据授权。
+
+受限时 `model.stats/businessCounts` 仍为空数组，`recentOperations` 仍为 null；完整卡片只使用固定标签与 null，显示“未接入”，传入受保护数值或操作数组不会进入 model/DOM。只有项目 scope 加当前宿主明确的 `visibility: "project"` 才显示已授权业务数据；角色名称及 `layout` 均不构成此授权。加载、错误、上下文不匹配与身份 revision 切换仍清除旧显示与 grant。
+
+完整受限视图允许底座组逐项检查当前 `hostFilteredActions` 和 `onAction`；这只授权入口，不授权业务统计。新增 `base-clients`（客户账号）、`base-dictionaries`（数据字典）、`base-configuration`（系统配置），保留原五项底座入口。其他原本被受限范围拒绝的业务动作仍 disabled；原 `governance/workflow` 继续要求独立 grant。无 grant、缺回调、宿主拒绝、过期上下文均不能激活；只回调固定 id，不发请求或决定 URL。未知 id 丢弃，相同 grant 合并，重复 grant 中的拒绝优先，不接受输入自定义标签。
+
+真实宿主可在下方已有示例添加 `layout="full"`；继续由宿主提供真实服务端菜单/权限过滤后的 grant 与回调。合成 `preview` 仍单独导入，禁止合并到真实页面。13 栏目中仅概览装配，其他 12 项继续 disabled 并有未装配说明。
+
+本批执行信息、精确文件范围、27 项目标测试、严格局部/Web 源码类型检查、定向 lint、1440/390 组件浏览器证据及标准 Web 脚本限制见 [B4_EXECUTION.md](./B4_EXECUTION.md)。`IT-038-A` 由总控登记并正式接收；候选不表示 Linear Done 或 CODE_VERIFIED，出口 OWNER_CHECK_PENDING。
+
+## IT-038/S1 原始交付记录（历史）
 
 候选交付，待总控集成与 OWNER_CHECK_PENDING。仅提供 AIJ AdminShell 内部的项目概览，不包含客户端经营工作台，也不表示其他 12 个业务栏目完成。
 
@@ -45,6 +61,7 @@ import { syntheticAdminOverviewPreviewProps } from "./_components/admin-overview
 
 | 输入 | 含义与约束 |
 | --- | --- |
+| `layout` | 可选 `full/auto`，默认 auto。full 仅补齐卡片结构与范围表，受限统计固定 null；不会改 visibility。完整布局的底座入口逐项按宿主 grant/回调启用。 |
 | `loading/data/error` | 使用 contracts 的 `ITradeLoadState<ITradeProjectOverview>`。error 优先，loading 次之；两者都不渲染旧 data/display。null data、插件未启用/配置不完整也不渲染受保护内容。 |
 | `contextRevision` | 必填。宿主每次身份、权限或请求快照切换时更换，清空旧 display；可使用当前请求关联标识。不是 Token，不放凭据。组件不复制/保存 session 或角色，不负责认证。 |
 | `display.contextKey` | 用 `overviewContextKey(data, revision)` 绑定项目、scope kind/id、permissions 快照和插件状态；不匹配即舍弃整个补充显示快照。 |
@@ -58,7 +75,7 @@ import { syntheticAdminOverviewPreviewProps } from "./_components/admin-overview
 | `hostFilteredActions/onAction` | 宿主先过滤 `{id,disabledReason?}`，组件再按固定 ID 白名单及受限模式过滤、去重。只有获准且有回调、无禁用原因的按钮可用；一次点击只调用一次 `onAction(id)`。不接收 href，不自行路由或访问接口；后端仍需校验授权。 |
 | `correlationId` | 可选当前请求关联 ID；错误优先显示 error 自带关联 ID。无旧请求回退、不记录日志。 |
 
-动作白名单：`config/records/audit/industry/governance/rag/enterprises/measurements/base-accounts/base-roles/base-model-routing/base-files/base-logs/workflow`。受限视图只保留 `governance/workflow`，全局四项统计、五项业务计数、最近操作、资源与底座面板均不输出。13 栏目导航仅当前概览为 active，其余 12 项一直禁用，不调用业务回调。资源快捷入口的回调代表宿主已经装配的真实能力，不代表本卡实现其他业务栏目。
+动作白名单：`config/records/audit/industry/governance/rag/enterprises/measurements/base-accounts/base-roles/base-clients/base-dictionaries/base-configuration/base-model-routing/base-files/base-logs/workflow`。默认 auto 受限视图只保留 `governance/workflow`，全局四项统计、五项业务计数、最近操作、资源与底座面板均不输出；full 的受限空卡与底座 grant 规则见上方 B4 说明。13 栏目导航仅当前概览为 active，其余 12 项一直禁用，不调用业务回调。资源快捷入口的回调代表宿主已经装配的真实能力，不代表本卡实现其他业务栏目。
 
 ## 实际验证
 

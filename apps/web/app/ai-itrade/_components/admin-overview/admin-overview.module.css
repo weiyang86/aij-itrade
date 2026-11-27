@@ -28,6 +28,7 @@
 .tab:disabled { cursor: not-allowed; color: #627488; background: #f5f8fb; }
 .activeTab { background: #eaf2fc; border-color: #a9c8ee; color: #154e9c; }
 .overview .tabNote { color: var(--muted); font-size: 11px; margin-bottom: 15px; }
+.overview .scopeNote { margin-bottom: 10px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .panels { display: grid; gap: 12px; min-width: 0; }
 .panel { min-width: 0; padding: 17px 19px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 3px 10px #16375205; }
 .panelHead { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
