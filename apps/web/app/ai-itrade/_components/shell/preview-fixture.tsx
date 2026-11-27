@@ -1,6 +1,7 @@
 "use client";
 
 import type { ITradeHostContext } from "@aij/contracts";
+import type { ReactNode } from "react";
 import { ITradeShell } from "./ITradeShell";
 import { shellNavigationOrder } from "./model";
 
@@ -15,8 +16,9 @@ export const syntheticShellContext: ITradeHostContext = {
 };
 
 /** All eight navigation entries are disabled preview actions; no business routes or authorization. */
-export function SyntheticShellPreview() {
+export function SyntheticShellPreview({ children }: { children?: ReactNode }) {
   return <ITradeShell loading={false} error={null} data={syntheticShellContext} activeHref="#" enterpriseScope={{ id: "synthetic-enterprise", name: "合成测试企业" }}>
     <p role="note">合成测试数据预览 · 全 8 菜单仅用于定稿样式核对，业务功能尚未接通。</p>
+    {children}
   </ITradeShell>;
 }

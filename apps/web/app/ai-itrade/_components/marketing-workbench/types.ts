@@ -1,0 +1,48 @@
+export type MarketingStep = 1 | 2 | 3 | 4;
+
+/** Already authorized by the host; these props never grant server permissions. */
+export type MarketingEnterprise = Readonly<{
+  id: string;
+  name: string;
+  canEdit: boolean;
+}>;
+
+export type MarketingDraft = Readonly<{
+  enterpriseId: string;
+  product: string;
+  markets: readonly string[];
+  countries: readonly string[];
+  languages: readonly string[];
+  goal: string;
+}>;
+
+export type MarketingVersion = Readonly<{
+  id: string;
+  number: number;
+  kind: "plan" | "content";
+  createdAt: string;
+  title: string;
+  body: string;
+  input: MarketingDraft;
+}>;
+
+export type MarketingTask = Readonly<{
+  id: string;
+  enterpriseId: string;
+  versions: readonly MarketingVersion[];
+}>;
+
+export type MarketingWorkbenchProps = {
+  enterprises: readonly MarketingEnterprise[];
+  status: "ready" | "loading" | "error";
+  errorMessage?: string;
+  readOnly?: boolean;
+  draft: MarketingDraft;
+  step: MarketingStep;
+  task?: MarketingTask | null;
+  selectedVersionId: string | null;
+  onDraftChange?: (draft: MarketingDraft) => void;
+  onStepChange?: (step: MarketingStep) => void;
+  onVersionChange?: (versionId: string) => void;
+  onRetry?: () => void;
+};

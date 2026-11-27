@@ -1,7 +1,17 @@
 const effects = { writes: ['.artifacts/'], services: [], testDatabase: false, uniqueWriter: false };
 const live = { writes: ['.artifacts/itrade-test/', '.local-data/ai-itrade/test/'], services: ['owned AI-iTrade API:127.0.0.1:4776', 'owned local SMTP:127.0.0.1:4777', 'owned test PostgreSQL:127.0.0.1:55440'], testDatabase: true, uniqueWriter: true };
 const step = (id, command, files, verification, actualEffects = effects) => ({ id, kind: 'check', command, files, verification: [verification], effects: actualEffects });
+const environment = { id: 'node-and-pinned-package-manager', command: [process.execPath, 'scripts/verification/itrade/baseline-check.mjs', 'environment'], files: ['package.json', 'pnpm-lock.yaml', 'scripts/verification/itrade/baseline-check.mjs'], verification: ['Node24与锁定pnpm10，独立安装目录'], effects };
 export const b5Registration = {
+  'IT-018-A': {
+    title: 'IT-018-A AI 营销工作台受控组件与交互验收',
+    prerequisites: [environment],
+    steps: [
+      step('marketing-controlled-targets', [process.execPath, '--test', 'apps/web/app/ai-itrade/_components/marketing-workbench/marketing-workbench.test.mjs'], ['apps/web/app/ai-itrade/_components/marketing-workbench/marketing-workbench.test.mjs', 'apps/web/app/ai-itrade/_components/marketing-workbench/model.ts'], '9目标：授权输入、校验、步骤、只读/空失败加载、企业与版本隔离、缺API禁用'),
+      step('marketing-full-web-types', ['pnpm', '--filter', '@aij/web', 'typecheck'], ['apps/web/app/ai-itrade/_host/workbench-gallery.tsx', 'apps/web/app/ai-itrade/_host/client-host.tsx'], '完整Web类型与test预览画廊接线；保留真实会话和企业上下文门禁'),
+      step('marketing-scoped-lint', ['pnpm', 'exec', 'eslint', 'apps/web/app/ai-itrade/_components/marketing-workbench', 'apps/web/app/ai-itrade/_components/shell/preview-fixture.tsx', 'apps/web/app/ai-itrade/_host/workbench-gallery.tsx', 'apps/web/app/ai-itrade/_host/client-host.tsx', 'scripts/verification/itrade/b5-registration.mjs', '--max-warnings=0'], ['apps/web/app/ai-itrade/_components/marketing-workbench/marketing-workbench.tsx'], '候选与总控test画廊/壳内装配定向lint，无业务路由菜单登记')
+    ]
+  },
   'IT-010-F': {
     title: 'IT-010-F 客户端个人附件管理与真实文件接口装配',
     prerequisites: [{ id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'], files: ['scripts/ai-itrade/test-database.mjs'], verification: ['本项目实际test库/身份/容器/卷，真实请求逐次目标保护'], effects: live }],

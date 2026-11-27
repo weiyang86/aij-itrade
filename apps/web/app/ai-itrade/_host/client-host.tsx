@@ -7,6 +7,7 @@ import { clientApi } from "../../components/client-api.mjs";
 import { hostError, loadEnterpriseContext, loadEnterpriseDirectory } from "./adapters";
 import { ITradeShell } from "../_components/shell/ITradeShell";
 import { SyntheticShellPreview } from "../_components/shell/preview-fixture";
+import { WorkbenchGallery } from "./workbench-gallery";
 import { EnterpriseSelector, EnterpriseWorkspace } from "../_components/enterprise-workspace";
 import styles from "./client-host.module.css";
 
@@ -76,7 +77,7 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
   const onRetry = () => void load();
   const enterpriseProps = { ...view, onSelect: (id: string) => void load(id), onRetry };
   const host = { loading: view.context.loading, data: view.context.data?.host ?? null, error: view.context.error };
-  if (preview && host.data) return <div className={styles.host}><SyntheticShellPreview /><Link className={styles.previewReturn} href="/ai-itrade">返回真实工作台</Link></div>;
+  if (preview && host.data) return <div className={styles.host}><SyntheticShellPreview><WorkbenchGallery /></SyntheticShellPreview><Link className={styles.previewReturn} href="/ai-itrade">返回真实工作台</Link></div>;
   return <div className={styles.host}>
     <ITradeShell {...host} activeHref="/ai-itrade" onRetry={onRetry} onSignOut={() => void signOut()}
       enterpriseScope={view.context.data?.enterprise} scopeControl={<EnterpriseSelector {...enterpriseProps} />}>
