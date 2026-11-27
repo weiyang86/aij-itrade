@@ -65,3 +65,5 @@ B3收口：168已按正式名称提交a4747f4并回写Done，I-168 task_66bade01
 | 865-174 文件审计F | task_98b207ba4c1d / ctx_e026481298ab / ITRADE-B4-FILE-AUDIT；集成task_295c5ab74a12 | b97ed47明确STOP/释放；正式IT-002-D/run-CEV8WY PASS，184目标/API与Web类型/lint、42真实HTTP与PG安全关联元数据、实际审计页精确CID唯一失败行通过；复用唯一AuditLog，不代表115完整范围 |
 
 ABC已分别705aeb3/0c3466b/579c9b8本地提交并回写Done。579c9b8真实桌面与390截图已检查，保存在.artifacts/itrade-test/screenshots/B4-admin-{desktop,narrow}-579c9b8.png；六类实际授权底座菜单和完整空数据概览可访问。仅本项目忽略test配置启用storage，存储仍.local-data/ai-itrade/test/storage；目标/目录权限核对后停止自有manager31391，确认退出才从579c9b8重启manager80108，API ready200。原Foundation未动。Orca worktree的Linear绑定CLI拒绝数字team key及其URL，未生效；真实Linear173及Task/Dispatch/路径已明确记录，不为元数据绑定错误重复派工。
+
+B4收口：E06a030d、Fb77115c均已正式接收；5实现片段和172只读核验共6卡分别Done，全部Writer及独立只读Review task_cfd4a0e97872/ctx_1c3aea732fde均明确STOP、exited/released。Review仅对579c9b8的ABC源码未发现可定位P0/P1/P2，不冒充真实环境或F独立复核。总控收口task_251f54d6a919；最终IT-004/run-8dKoBz19、企业47、启停40通过；四冻结hash/70追踪/11页/32目录/4脚本复检PASS，functionalAcceptance仍NOT_RUN。Linear实际68卡：22Done、1In Progress112、45Backlog，真实依赖不变。完整交接见[BATCH-20261128-B4.md](BATCH-20261128-B4.md)。本文提交后仅自有服务按实际HEAD重启并落B4-closeout.json、最终截图及最小HTTP复核；提前收口不另开下一批，保留服务，OWNER_CHECK_PENDING，无push/部署。

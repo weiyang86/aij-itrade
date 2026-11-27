@@ -18,6 +18,7 @@ const run = 'it005-' + randomUUID(), path = '/client/plugins/ai-itrade';
 const [a, b] = fixture.enterprises;
 const contextPath = id => path + '/enterprise-context?enterpriseId=' + encodeURIComponent(id);
 async function request(id, target, expected, options = {}) {
+  await withTestDatabase(async () => {});
   const correlationId = run + '-' + id, startedAt = new Date().toISOString();
   const response = await fetch(values.NEXT_PUBLIC_API_URL + target, { ...options,
     headers: { 'Content-Type': 'application/json', Origin: values.WEB_URL, 'x-correlation-id': correlationId, ...options.headers }, signal: AbortSignal.timeout(15000) });

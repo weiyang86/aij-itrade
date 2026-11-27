@@ -13,6 +13,8 @@ mkdirSync(directory, { recursive: true });
 const sourceSha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 const run = 'it004-' + randomUUID();
 async function request(id, path, expected, options = {}, web = false) {
+  // Recheck ownership before each HTTP operation, including audit-producing reads.
+  await withTestDatabase(async () => {});
   const correlationId = run + '-' + id, startedAt = new Date().toISOString();
   const url = (web ? values.WEB_URL : values.NEXT_PUBLIC_API_URL) + path;
   const response = await fetch(url, { ...options, headers: { 'Content-Type': 'application/json', Origin: values.WEB_URL, 'x-correlation-id': correlationId, ...options.headers }, signal: AbortSignal.timeout(30000) });
