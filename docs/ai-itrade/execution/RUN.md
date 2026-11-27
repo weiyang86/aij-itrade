@@ -13,10 +13,12 @@ Run `run_ea85fb033593`；业务仓 `/Volumes/Lexar/日常工作/2026/AI-iTrade/a
 | 865-122 | CODE_VERIFIED | ITRADE-IT010-S1 / task_d0366692284e / ctx_c1ac20275759；候选60a64d5 STOP | task_07d7d062d78c | IT-010-S1-integration.md；正式11项/类型/四档浏览器与键盘通过 |
 | 865-123 | CODE_VERIFIED | ITRADE-IT038-S1 / task_e776c3ad3519 / ctx_b339eee4ddf1；候选2fcd015 STOP | task_eba8a3f6d270 | IT-038-S1-integration.md；正式17项/类型/浏览器与预览权限检查通过 |
 | 865-124 | CODE_VERIFIED | ITRADE-IT005-S1 / task_bf94222d65f3 / ctx_26982b1a93d1；候选1c61895 STOP | task_76159d2ed382 | IT-005-S1-integration.md；正式291项/API类型通过；真实企业适配留128 |
-| 865-125 | IN_PROGRESS | ITRADE-IT045-S1 / task_4119899d7231 / ctx_d983b3d26e5d；起点7c91b86 | 待创建 | 仅login-form组件与测试 |
+| 865-125 | CODE_VERIFIED | ITRADE-IT045-S1 / task_4119899d7231 / ctx_d983b3d26e5d；候选3e66901 STOP | task_b2a94e8a37e3 | IT-045-S1-integration.md；正式18项/类型/四档浏览器交互通过；真实手机号留129 |
 
 批次出口为OWNER_CHECK_PENDING；Linear Done仅代表本卡实际交付范围验证完成，不代签负责人接收或政府/合同整体验收。
 
 2026-11-27本批候选已在4775/4776运行：Admin `/admin/plugins/ai-itrade`、客户端 `/ai-itrade`，均仅为未配置状态。Next/eslint-config-next16.4.5、Node24.22.3、pnpm10.0.0。严格live检查INCOMPLETE，数据库节点受AGENTS禁令且授权问题尚待答复；109不Done，110及122～125按原前置保留等待。
 
 以上为上一轮历史。当前批次已获独立本地测试库授权，origin 实际已配置 `https://github.com/weiyang86/aij-itrade.git`，无 push 授权。已创建受目标保护的 `127.0.0.1:55440/ai_itrade_test`，37 项迁移和种子重复执行通过。真实认证和授权菜单成功，两个匿名 context 均 401，ready 200；109 已完成运行验收。持续访问端口仍为 Web4775/API4776。详情及命令见 IT-002-integration.md 新批补充。UI 还原与业务接口完整验收不能由宿主通过代替。
+
+本批109/110/122/123/124/125已完成各自授权范围，全部候选Writer STOP并释放；总控逐个正式门禁和本地dev集成，未push。两端原型测试预览 `/ai-itrade/preview`、`/admin/plugins/ai-itrade/preview`，登录交互预览 `/ai-itrade/login/preview` 均为test专用并标明；受保护两端预览先验证真实会话/范围，其他业务菜单不冒充已接通。组件后IT004再跑19项通过。批次停止续写，OWNER_CHECK_PENDING；126～129及父卡完整业务联调保留待办与真实前置，详见 BATCH-20261127-B2.md。

@@ -10,6 +10,21 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-045': {
+    title: '[IT-045/S1] 邮箱与手机号登录表单组件', prerequisites: [prerequisite],
+    steps: [{
+      id: 'login-form-validation-and-controlled-lifecycle', kind: 'node-test',
+      command: [process.execPath, '--test', '--test-reporter=' + reporter, 'apps/web/app/ai-itrade/_components/login-form/login-form.test.mjs'],
+      files: ['apps/web/app/ai-itrade/_components/login-form/login-form.tsx', 'apps/web/app/ai-itrade/_components/login-form/model.ts'],
+      testFiles: ['apps/web/app/ai-itrade/_components/login-form/login-form.test.mjs'],
+      verification: ['真实表单model与ReactSSR：邮箱/国际号码、原样密码、受控切换、pending防重、失败恢复/迟到结果、错误脱敏与不创建会话'], effects
+    }, {
+      id: 'login-form-strict-types', kind: 'check',
+      command: ['pnpm', 'exec', 'tsc', '--noEmit', '-p', 'apps/web/app/ai-itrade/_components/login-form/tsconfig.fixture.json'],
+      files: ['apps/web/app/ai-itrade/_components/login-form/tsconfig.fixture.json'],
+      verification: ['表单组件与真实contracts严格局部类型检查'], effects
+    }]
+  },
   'IT-005': {
     title: '[IT-005/S1] 企业范围规则和单测', prerequisites: [prerequisite],
     steps: [{
