@@ -1,5 +1,7 @@
 # IT-002 总控候选接收与运行阻塞
 
+> 下列阻塞为上一轮历史记录。2026-11-27 本批负责人明确授权独立本地测试数据库后，已按文末补充记录解除；当前本卡为 CODE_VERIFIED，负责人批次验收仍待确认。
+
 2026-11-27；Run `run_ea85fb033593`；集成Task `task_65f3e6d3ecb8`；来源候选 `bf777435e7836c35230c9f1d70800360aab67379`，Worker `task_6c1243998642` / `ctx_f26a73ac9c3c` 已STOP。起点 `dev@c020febed70d09b22c38d5963a1a19e06357e986`，无继承未提交修改。
 
 **状态：本地候选接收、源码与失败关闭模式检查通过；运行验收BLOCKED，非CODE_VERIFIED，865-109保持In Progress。** 正式门禁的PASS仅覆盖其显式登记范围，不替代真实数据库、合法身份、菜单授权及生命周期验收；I-865-109不得completed，110及122～125未解锁。
@@ -44,3 +46,24 @@
 获准后总控独占DB节点：先核验项目/端口/目录/用户/数据库目标，再按本仓迁移、独立秘密与合成账号配置真实认证和membership；实测安装/启用ai-itrade、显式授权后的Admin菜单、合法context、匿名401、越权403、跨产品Token、非法Workspace和PG重复/并发/回滚。上述全部通过才完成I-865-109和Linear Done；随后总控做865-110、按就绪条件派122～125，110通过后逐个接收组件。
 
 代码/门禁/运行说明作为**未完成运行验收的本地候选提交**保留到dev，不标已验证接收、不push、不部署。批次为OWNER_CHECK_PENDING且运行阻塞待负责人输入；当前无符合前置的独立下游卡可启动。
+
+## 本批授权后的运行验收与交接（2026-11-27）
+
+总控接续 `8be9d2450ec45bd29c048f4cecc2b22aa5688d90`，原 Worker 已 STOP。负责人仅解除本项目独立本地 test 库的数据库禁令；未接触 Foundation、其他项目、共享或正式数据库。新增项目级 `scripts/ai-itrade/test-{config,database,seed,host}.mjs`，迁移仍复用本仓 Prisma 配置、审定迁移及校验账本。写入前校验本机 Unix Docker、容器/卷归属、镜像、loopback 端口，并实际查询 database/current_user/session_user。拒绝 DATABASE_URL、非 test 和非本项目目标；仅在受检 Prisma 子进程内映射 TEST_DATABASE_URL。
+
+实际目标为 `127.0.0.1:55440/ai_itrade_test`，数据库/连接/会话身份均 `ai_itrade_test`，PostgreSQL 16.14；自有容器 `ai-itrade-test-postgres`、卷 `ai-itrade-test-postgres-data`。37 项迁移成功，重复 deploy 成功；幂等种子首次新增 24 条，第二次新增 0，未重置密码。合成管理员、普通管理员、拒绝账户与两组隔离 Workspace 均由本项目生成。私密配置、随机凭据只保存在忽略目录 `.local-data/ai-itrade/test/`，不进入提交或工单。Workspace 不冒充业务企业档案。
+
+| 检查 | 实测结果 |
+| --- | --- |
+| `AIJ_VERIFY_WRITER=IT-002 pnpm verify:task IT-002`，Node 24.22.3 / pnpm 10.0.0 | PASS；`.artifacts/verification/IT-002/run-2am8Ow/report.json`，保留原 21 回归、临时 Nest 与真实 Next 检查，增加下列真实库门禁 |
+| `test-target.test.mjs` | 4/4 PASS，错误项目/环境/数据库/身份/端口和越界路径连接前拒绝 |
+| `real-acceptance.mjs` | 33/33 PASS：真实 Admin 菜单与显式角色授权、客户端 Cookie 会话、合法范围、匿名 401、无权 403、跨产品 Token 拒绝、启停后菜单隐藏及关联审计 |
+| `pg-resources.mjs` | 9/9 PASS：7 类资源冲突/停用删除隐藏拒绝、迟到冲突原生事务回滚、两个独立 PG 连接跨项目并发安装仅一份资源且不自动授权。首次测试夹具 module 不匹配被 manifest 正确拒绝；修正夹具后复验通过，失败记录不冒充通过 |
+| `entry-live-check.mjs` | 7/7 PASS；原有 3 项未满足全部解除。两页 200，health 200、ready 200；两个 context 匿名均 401 SESSION_REQUIRED，private,no-store，响应关联 ID 一致 |
+| API/Web typecheck、定向 ESLint、diff whitespace | PASS；无栈升级或新依赖 |
+
+当前持续运行入口：Admin `http://127.0.0.1:4775/admin/plugins/ai-itrade`；客户端 `http://127.0.0.1:4775/ai-itrade`；API `http://127.0.0.1:4776/api`。实际启用数据库、Admin 和客户端认证。宿主由本项目 daemon 管理，忽略证据目录 `.artifacts/itrade-test/` 内有 runtime、HTTP/PG报告及脱敏日志。原未配置宿主已核验 args/cwd 后停止并释放自己的终端，未停止其他项目服务。
+
+复现顺序（均在仓根使用 Node24 PATH）：`node scripts/ai-itrade/test-database.mjs up` → `migrate` → `node scripts/ai-itrade/test-seed.mjs seed` → `node scripts/ai-itrade/test-host.mjs start`（已运行时拒绝重复启动）→ 正式 IT-002 门禁。测试安装先登记资源，再显式授权合成运营角色；安装本身不授予角色。仅停止自有 manager 可用 `test-host.mjs stop`，它校验 PID/出生时间/args/cwd。
+
+本卡仅完成真实宿主、权限菜单和会话能力；当前 UI 仍为骨架，原型主壳与 Admin 概览分别由 865-122/123 开发，业务统计尚未接入。下一步立即派两组件，保留真实 Linear 前置；总控独占 865-110 双端冒烟，110 通过后才串行接收候选。当前本地提交按本卡原名，未 push；批次出口 OWNER_CHECK_PENDING。

@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 
 const reporter = fileURLToPath(new URL('../reporter.mjs', import.meta.url));
 const effects = { writes: ['.artifacts/'], services: [], testDatabase: false, uniqueWriter: false };
+const testEffects = { writes: ['.artifacts/itrade-test/', '.local-data/ai-itrade/test/'], services: ['owned AI-iTrade test PostgreSQL:127.0.0.1:55440', 'owned AI-iTrade test API:127.0.0.1:4776'], testDatabase: true, uniqueWriter: true };
 const prerequisite = {
   id: 'node-and-pinned-package-manager',
   command: [process.execPath, 'scripts/verification/itrade/baseline-check.mjs', 'environment'],
@@ -16,6 +17,10 @@ export const itradeRegistration = {
       command: [process.execPath, 'scripts/verification/itrade/host-check.mjs'],
       files: ['package.json', 'apps/web/package.json', 'pnpm-lock.yaml', 'apps/api/src/plugin-runtime/trusted-plugins.ts', 'packages/contracts/src/ai-itrade.ts'],
       verification: ['Next及eslint-config-next精确16.4.5且安装/lock一致；真实插件实现与合同存在'], effects
+    }, {
+      id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'],
+      files: ['scripts/ai-itrade/test-config.mjs', 'scripts/ai-itrade/test-database.mjs', 'scripts/ai-itrade/test-seed.mjs', 'scripts/ai-itrade/test-host.mjs'],
+      verification: ['仅AI-iTrade本地Unix Docker、标记容器与卷、127.0.0.1:55440和实际ai_itrade_test数据库/连接身份；不接受Foundation或其他环境'], effects: testEffects
     }],
     steps: [{
       id: 'host-manifest-and-resource-regression', kind: 'node-test',
@@ -36,6 +41,20 @@ export const itradeRegistration = {
       verification: ['修复版Next/Nest实际两入口200；失败关闭模式，临时服务关闭；不认证数据库与登录成功'],
       timeoutMs: 180000,
       effects: { writes: ['.artifacts/', 'apps/web/.next-af-it002/', 'apps/web/next-env.d.ts', 'apps/web/tsconfig.json'], services: ['owned ephemeral loopback Next/Nest API:port0'], testDatabase: false, uniqueWriter: true }
+    }, {
+      id: 'test-target-rejection-regression', kind: 'node-test',
+      command: [process.execPath, '--test', '--test-reporter=' + reporter, 'scripts/verification/itrade/test-target.test.mjs'],
+      files: ['scripts/ai-itrade/test-config.mjs'], testFiles: ['scripts/verification/itrade/test-target.test.mjs'],
+      verification: ['在连接前拒绝非test、Foundation/foreign、错误端口/用户/数据库及越界凭据路径'], effects
+    }, {
+      id: 'real-project-database-session-and-menu', kind: 'check',
+      command: [process.execPath, 'scripts/verification/itrade/real-acceptance.mjs'],
+      files: ['scripts/verification/itrade/real-acceptance.mjs'],
+      verification: ['真实test库就绪、AIJ Admin授权菜单、客户端会话/范围、匿名401、无权403、跨产品拒绝、持久化启停/菜单隐藏、关联审计'], effects: testEffects
+    }, {
+      id: 'real-pg-plugin-resource-transactions', kind: 'check',
+      command: [process.execPath, 'scripts/verification/itrade/pg-resources.mjs'], files: ['scripts/verification/itrade/pg-resources.mjs'],
+      verification: ['真实PG冲突拒绝/停用删除隐藏不复活、迟到冲突事务回滚、双连接跨项目并发单一资源且无自动授权'], effects: testEffects
     }]
   },
   'IT-003': {
