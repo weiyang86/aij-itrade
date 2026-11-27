@@ -10,6 +10,27 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-005-B': {
+    title: '[IT-005/S2] 企业样例归属与幂等准备脚本',
+    prerequisites: [prerequisite, {
+      id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'],
+      files: ['scripts/ai-itrade/test-config.mjs', 'scripts/ai-itrade/test-database.mjs'], verification: ['仅B3独立test库与连接身份、Docker归属通过后准备样例'], effects: testEffects
+    }],
+    steps: [{
+      id: 'enterprise-fixture-plans-and-sql-boundary', kind: 'node-test',
+      command: [process.execPath, '--test', '--test-reporter=' + reporter, 'scripts/ai-itrade/enterprise-fixtures/fixtures.test.mjs'],
+      files: ['scripts/ai-itrade/enterprise-fixtures/plan.mjs', 'scripts/ai-itrade/enterprise-fixtures/main.mjs', 'scripts/ai-itrade/enterprise-fixtures/repository.mjs'],
+      testFiles: ['scripts/ai-itrade/enterprise-fixtures/fixtures.test.mjs'],
+      verification: ['55项纯归属/未知身份/错项目/改派拒绝/撤权不修复与参数化SQL回归'], effects
+    }, {
+      id: 'enterprise-fixture-strict-types', kind: 'check', command: ['pnpm', 'exec', 'tsc', '-p', 'scripts/ai-itrade/enterprise-fixtures/tsconfig.json'],
+      files: ['scripts/ai-itrade/enterprise-fixtures/tsconfig.json'], verification: ['fixture/计划器局部严格类型检查'], effects
+    }, {
+      id: 'enterprise-fixture-live-pg', kind: 'check', command: [process.execPath, 'scripts/verification/itrade/enterprise-fixtures-live.mjs'],
+      files: ['scripts/verification/itrade/enterprise-fixtures-live.mjs'],
+      verification: ['真实PG幂等/双连接并发/原密码保留/归属冲突整批拒绝/撤权与停用不恢复；测试改动finally恢复'], effects: testEffects
+    }]
+  },
   'IT-005-A': {
     title: '[IT-005/S4] 企业映射存储与数据库约束',
     prerequisites: [prerequisite, {
