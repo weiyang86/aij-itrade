@@ -10,6 +10,21 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-006-C': {
+    title: '[IT-006/B4] 核验认证渠道与验证码联调条件',
+    prerequisites: [prerequisite, {
+      id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'],
+      files: ['scripts/ai-itrade/test-config.mjs', 'scripts/ai-itrade/test-database.mjs'],
+      verification: ['即使只读核验也先重验本项目55440/ai_itrade_test实际身份/容器/卷'], effects: testEffects
+    }],
+    steps: [{
+      id: 'read-only-channel-readiness-not-authentication-pass', kind: 'check',
+      command: [process.execPath, 'scripts/verification/itrade/auth-readiness.mjs'],
+      files: ['scripts/verification/itrade/auth-readiness.mjs', 'apps/api/src/client-auth/client-auth-notification.adapter.ts', 'docs/ai-itrade/execution/b4/IT-006-readiness.md'],
+      verification: ['只读核验四源文件未变方复用B3真实HTTP；当前隔离test pending仍零Token/会话/home；审计完成但认证渠道明确BLOCKED，不解锁112/113'],
+      effects: { writes: ['.artifacts/'], services: ['owned AI-iTrade test PostgreSQL:127.0.0.1:55440'], testDatabase: true, uniqueWriter: true }
+    }]
+  },
   'IT-006-B': {
     title: '[IT-006/S2] 客户账号受控停用与会话失效',
     prerequisites: [prerequisite, {

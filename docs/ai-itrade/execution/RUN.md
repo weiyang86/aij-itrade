@@ -50,3 +50,14 @@ Run `run_ea85fb033593`；业务仓 `/Volumes/Lexar/日常工作/2026/AI-iTrade/a
 上述167待接/168启动为当时历史。当前7/8实现片段均已总控接收或完成正式验收待本卡提交；167已接收至affb2c9，168见[b3/IT-006-S2-integration.md](b3/IT-006-S2-integration.md)。6位实现Worker均明确STOP并释放，112只读核验Worker亦STOP；165由总控独占实现。未使用第8片段扩大前置；集中本地提交、最终服务重启、双端冒烟、截图及Linear回写。112/121完整范围、113及后续真实验收仍按渠道等前置阻塞，不以片段Done删除依赖。
 
 B3收口：168已按正式名称提交a4747f4并回写Done，I-168 task_66bade010b22 completed；全部7个实现片段接收完毕。最终IT-004/run-kuac4B在a4747f4代码上19/19 PASS；双端真实入口与合成账号登录/拒绝/关联日志、桌面1440和窄屏390截图已检查。总控收口Task task_f18c8fffd096，只写批次文档和本机安全证据，不另计实现片段。完整交接见[BATCH-20261127-B3.md](BATCH-20261127-B3.md)，最后文档提交后从实际HEAD重启，仅保留本项目服务；运行SHA/PID与最终检查以.artifacts/itrade-test/B3-closeout.json回读。批次出口OWNER_CHECK_PENDING；112仍In Progress，113/115/121/126–129保留真实未满足前置，未push/部署。
+
+## B4 授权批次（2026-11-28 00:20–04:00）
+
+起点260e8f3；独立宿主整改，不更改112→113等正式前置。最多6实现片段/8–10有效小时含总控，03:00不新开、03:15冻结、03:55收齐STOP。254/256终端清点后只启动两位Worker，当前已满；C候补、D总控限时只读。合同见[b4/CONTRACT.md](b4/CONTRACT.md)。原Foundation只读224a2d3，四份冻结hash复检PASS；本项目55440/ai_itrade_test实际身份通过。
+
+| 卡片 | Task / Dispatch / 注册worktree | 实际状态与边界 |
+| --- | --- | --- |
+| 865-169 外壳导航A | task_0e0ae05714c2 / ctx_ccc31d1ef243 / ITRADE-B4-ADMIN-SHELL | 从260e8f3实际启动；只写新itrade-admin-shell目录，公共装配总控 |
+| 865-170 底座菜单B | task_bb52f1a08d54 / ctx_30896d73a7bd / ITRADE-B4-CORE-MENUS | 从260e8f3实际启动；只写core-management-resources；六页/API/policy已核对，DB总控 |
+| 865-171 概览C | task_bd2ce219677a，候补待空闲席位 | 只写admin-overview目录，layout与授权分离；不改变118/127前置 |
+| 865-172 渠道核验D | task_4068411fb158 / 总控 | IT-006-C/run-shdC4C核验PASS；真实认证仍BLOCKED，112不Done、113未解锁 |
