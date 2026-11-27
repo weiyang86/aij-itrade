@@ -10,6 +10,29 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-005-D': {
+    title: '[IT-005/S3] 当前企业与授权范围工作台组件', prerequisites: [prerequisite],
+    steps: [{
+      id: 'enterprise-workspace-real-react-and-controlled-events', kind: 'node-test',
+      command: [process.execPath, '--test', '--test-reporter=' + reporter, 'apps/web/app/ai-itrade/_components/enterprise-workspace/enterprise-workspace.test.mjs'],
+      files: ['apps/web/app/ai-itrade/_components/enterprise-workspace/enterprise-workspace.tsx', 'apps/web/app/ai-itrade/_components/enterprise-workspace/model.ts'],
+      testFiles: ['apps/web/app/ai-itrade/_components/enterprise-workspace/enterprise-workspace.test.mjs'],
+      verification: ['36项真实React渲染与受控事件、状态/跨身份/旧context/权限/合成标记；不冒充浏览器'], effects
+    }, {
+      id: 'enterprise-cookie-transport-and-selection-boundary', kind: 'node-test',
+      command: [process.execPath, '--test', '--test-reporter=' + reporter, 'scripts/verification/itrade/host-adapters.test.mjs'],
+      files: ['apps/web/app/ai-itrade/_host/adapters.ts'], testFiles: ['scripts/verification/itrade/host-adapters.test.mjs'],
+      verification: ['4项实际SDK Cookie/私有读、编码选择不注入role/project、无自报Workspace/身份与拒绝关联ID；网络替身不冒充真实联调'], effects
+    }, {
+      id: 'enterprise-workspace-component-strict-types', kind: 'check',
+      command: ['pnpm', 'exec', 'tsc', '-p', 'apps/web/app/ai-itrade/_components/enterprise-workspace/tsconfig.json', '--noEmit'],
+      files: ['apps/web/app/ai-itrade/_components/enterprise-workspace/tsconfig.json'], verification: ['组件/模型/合同strict类型检查'], effects
+    }, {
+      id: 'enterprise-host-web-types', kind: 'check', command: ['pnpm', '--filter', '@aij/web', 'typecheck'],
+      files: ['apps/web/app/ai-itrade/_host/client-host.tsx', 'apps/web/app/ai-itrade/_host/adapters.ts'],
+      verification: ['实际受保护宿主与共享合同接线类型检查；浏览器证据另记'], effects
+    }]
+  },
   'IT-005-C': {
     title: '[IT-005/验收] 接入 AIJ 企业成员关系并验收工作台企业范围',
     prerequisites: [prerequisite, {

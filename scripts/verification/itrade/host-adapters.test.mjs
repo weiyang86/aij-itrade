@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 require('ts-node').register({ project: 'apps/api/tsconfig.json', transpileOnly: true });
-const { loginITradeClient, loadITradeClientContext, hostError } = require('../../../apps/web/app/ai-itrade/_host/adapters.ts');
+const { loginITradeClient, loadITradeClientContext, loadEnterpriseDirectory, loadEnterpriseContext, hostError } = require('../../../apps/web/app/ai-itrade/_host/adapters.ts');
 
 test('login adapter refuses unconfigured service and unsupported phone without contacting a demo service', async () => {
   const original = globalThis.fetch; let calls = 0;
@@ -14,6 +14,34 @@ test('login adapter refuses unconfigured service and unsupported phone without c
     assert.equal(email.authenticated, false); assert.equal(email.error.code, 'CLIENT_AUTH_NOT_CONFIGURED');
     assert.equal(phone.authenticated, false); assert.equal(phone.error.code, 'LOGIN_METHOD_NOT_CONFIGURED'); assert.equal(calls, 0);
   } finally { globalThis.fetch = original; }
+});
+
+test('enterprise reads send only an encoded selection using the existing private Cookie transport', async () => {
+  const original = globalThis.fetch, previous = process.env.NEXT_PUBLIC_API_URL, sent = [];
+  process.env.NEXT_PUBLIC_API_URL = 'http://127.0.0.1:1/api';
+  globalThis.fetch = async (url, options) => { sent.push({ url, options }); return Response.json({ success: true, data: { serverResult: true }, message: "success" }); };
+  try {
+    assert.deepEqual(await loadEnterpriseDirectory(), { serverResult: true });
+    assert.deepEqual(await loadEnterpriseContext('company?role=admin&projectId=foreign'), { serverResult: true });
+    assert.equal(sent[0].url, 'http://127.0.0.1:1/api/client/plugins/ai-itrade/enterprises');
+    assert.equal(sent[1].url, 'http://127.0.0.1:1/api/client/plugins/ai-itrade/enterprise-context?enterpriseId=company%3Frole%3Dadmin%26projectId%3Dforeign');
+    for (const { options } of sent) {
+      assert.equal(options.credentials, 'include'); assert.equal(options.cache, 'no-store');
+      assert.equal(options.headers.has('authorization'), false); assert.equal(options.headers.has('x-aij-workspace-id'), false);
+      assert.match(options.headers.get('x-correlation-id'), /^[0-9a-f-]{36}$/);
+    }
+  } finally { globalThis.fetch = original; if (previous === undefined) delete process.env.NEXT_PUBLIC_API_URL; else process.env.NEXT_PUBLIC_API_URL = previous; }
+});
+
+test('enterprise rejection keeps the fresh request correlation without returning any stale context', async () => {
+  const original = globalThis.fetch, previous = process.env.NEXT_PUBLIC_API_URL;
+  process.env.NEXT_PUBLIC_API_URL = 'http://127.0.0.1:1/api';
+  let correlationId;
+  globalThis.fetch = async (_url, options) => { correlationId = options.headers.get('x-correlation-id'); return Response.json({ success: false, data: null }, { status: 403 }); };
+  try {
+    let failure; try { await loadEnterpriseContext('revoked-company'); } catch (error) { failure = error; }
+    assert.equal(hostError(failure).code, 'ACCESS_DENIED'); assert.equal(hostError(failure).correlationId, correlationId);
+  } finally { globalThis.fetch = original; if (previous === undefined) delete process.env.NEXT_PUBLIC_API_URL; else process.env.NEXT_PUBLIC_API_URL = previous; }
 });
 
 test('client context adapter uses AIJ cookie transport, scope header and retains failure correlation without creating identity', async () => {

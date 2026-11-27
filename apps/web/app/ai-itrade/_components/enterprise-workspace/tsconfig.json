@@ -1,0 +1,12 @@
+{
+  "extends": "../../../../tsconfig.json",
+  "compilerOptions": {
+    "incremental": false,
+    "plugins": [],
+    "types": ["node", "react", "next/types/global"],
+    "baseUrl": "../../../../../..",
+    "paths": { "@aij/contracts": ["packages/contracts/src/index.ts"] }
+  },
+  "include": ["./*.ts", "./*.tsx"],
+  "exclude": ["node_modules", "**/._*"]
+}

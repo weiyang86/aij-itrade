@@ -1,6 +1,6 @@
 "use client";
 
-import type { ITradeHostContext, ITradeHostError, ITradeLoginInput, ITradeLoginResult } from "@aij/contracts";
+import type { ITradeEnterpriseContext, ITradeEnterpriseDirectory, ITradeHostContext, ITradeHostError, ITradeLoginInput, ITradeLoginResult } from "@aij/contracts";
 import { ClientRequestFailure, clientApi } from "../../components/client-api.mjs";
 
 export function hostError(error: unknown): ITradeHostError {
@@ -13,6 +13,17 @@ export async function loadITradeClientContext(workspaceId: string, signal?: Abor
   const correlationId = crypto.randomUUID();
   try { return await clientApi<ITradeHostContext>("/client/plugins/ai-itrade/context", { workspaceId, signal, headers: { "X-Correlation-Id": correlationId } }); }
   catch (error) { if (error instanceof Error) Object.assign(error, { correlationId }); throw error; }
+}
+
+async function enterpriseRead<T>(path: string) {
+  const correlationId = crypto.randomUUID();
+  try { return await clientApi<T>(path, { headers: { "X-Correlation-Id": correlationId } }); }
+  catch (error) { if (error instanceof Error) Object.assign(error, { correlationId }); throw error; }
+}
+
+export function loadEnterpriseDirectory() { return enterpriseRead<ITradeEnterpriseDirectory>("/client/plugins/ai-itrade/enterprises"); }
+export function loadEnterpriseContext(enterpriseId: string) {
+  return enterpriseRead<ITradeEnterpriseContext>("/client/plugins/ai-itrade/enterprise-context?enterpriseId=" + encodeURIComponent(enterpriseId));
 }
 
 /** AIJ currently supports email/username, so phone remains explicitly unavailable. */

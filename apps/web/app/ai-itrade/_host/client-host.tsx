@@ -1,54 +1,88 @@
 "use client";
 
-import { Card, Empty, Select, Typography } from "antd";
-import type { ITradeHostContext, ITradeLoadState } from "@aij/contracts";
+import type { ITradeEnterpriseContext, ITradeEnterpriseDirectory, ITradeHostError, ITradeLoadState } from "@aij/contracts";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { clientApi } from "../../components/client-api.mjs";
-import { hostError, loadITradeClientContext } from "./adapters";
+import { hostError, loadEnterpriseContext, loadEnterpriseDirectory } from "./adapters";
 import { ITradeShell } from "../_components/shell/ITradeShell";
 import { SyntheticShellPreview } from "../_components/shell/preview-fixture";
+import { EnterpriseSelector, EnterpriseWorkspace } from "../_components/enterprise-workspace";
 import styles from "./client-host.module.css";
 
-type Workspace = { workspace: { id: string; name: string }; role: { code: string } };
+type View = { directory: ITradeLoadState<ITradeEnterpriseDirectory>; context: ITradeLoadState<ITradeEnterpriseContext>; selectedEnterpriseId: string | null };
+const pending = { loading: true, data: null, error: null } as const;
+const empty = { loading: false, data: null, error: null } as const;
+const denied: ITradeHostError = { code: "ACCESS_DENIED", message: "当前企业的授权已失效，请重新验证或联系管理员。", correlationId: null };
+
 export function ITradeClientHost({ preview = false, allowPreview = false }: { preview?: boolean; allowPreview?: boolean }) {
-  const [state, setState] = useState<ITradeLoadState<ITradeHostContext>>({ loading: true, data: null, error: null });
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [view, setView] = useState<View>({ directory: pending, context: pending, selectedEnterpriseId: null });
   const generation = useRef({ value: 0 });
-  const load = useCallback(async (workspaceId?: string) => {
-    const version = ++generation.current.value;
-    setState({ loading: true, data: null, error: null });
+  const signingOut = useRef(false);
+  const last = useRef<{ identity: string; project: string; selected: string | null } | null>(null);
+  const load = useCallback(async (requested?: string, preserve = false) => {
+    const version = ++generation.current.value, previous = last.current;
+    // Clear both snapshots together before any request, including focus revalidation.
+    setView({ directory: pending, context: pending, selectedEnterpriseId: requested ?? null });
     try {
-      // Never restore an account or grant snapshot from browser storage.
-      await clientApi("/client/auth/me");
-      const page = await clientApi<{ items: Workspace[] }>("/client/workspaces?page=1&pageSize=100");
+      const me = await clientApi<{ id: string }>("/client/auth/me");
+      const directory = await loadEnterpriseDirectory();
       if (version !== generation.current.value) return;
-      setWorkspaces(page.items);
-      const selected = workspaceId ?? page.items[0]?.workspace.id;
-      if (!selected) { setState({ loading: false, data: null, error: null }); return; }
-      const data = await loadITradeClientContext(selected);
-      if (version === generation.current.value) setState({ loading: false, data, error: null });
-    } catch (error) { if (version === generation.current.value) { setWorkspaces([]); setState({ loading: false, data: null, error: hostError(error) }); } }
+      if (directory.identity.id !== me.id) throw new Error("Identity changed during revalidation");
+      const sameIdentity = previous?.identity === directory.identity.id && previous.project === directory.project.id;
+      const selected = preserve && sameIdentity ? previous.selected : requested ?? directory.homeEnterpriseId;
+      const allowed = directory.enterprises.some(row => row.id === selected && row.rights.view);
+      const directoryState = { loading: false, data: directory, error: null };
+      last.current = { identity: directory.identity.id, project: directory.project.id, selected };
+      if (!selected || !allowed) {
+        setView({ directory: directoryState, context: selected ? { loading: false, data: null, error: denied } : empty, selectedEnterpriseId: selected });
+        return;
+      }
+      setView({ directory: directoryState, context: pending, selectedEnterpriseId: selected });
+      try {
+        const context = await loadEnterpriseContext(selected);
+        if (version !== generation.current.value) return;
+        if (context.host.identity.id !== directory.identity.id || context.host.project.id !== directory.project.id || context.enterprise.id !== selected) throw new Error("Enterprise snapshot changed");
+        setView({ directory: directoryState, context: { loading: false, data: context, error: null }, selectedEnterpriseId: selected });
+      } catch (error) {
+        if (version === generation.current.value) setView({ directory: directoryState, context: { loading: false, data: null, error: hostError(error) }, selectedEnterpriseId: selected });
+      }
+    } catch (error) {
+      if (version === generation.current.value) {
+        last.current = null;
+        const failure = { loading: false, data: null, error: hostError(error) };
+        setView({ directory: failure, context: failure, selectedEnterpriseId: null });
+      }
+    }
   }, []);
   useEffect(() => {
     const control = generation.current;
     const initial = setTimeout(() => void load(), 0);
-    const focused = () => void load();
+    const focused = () => { if (!signingOut.current) void load(undefined, true); };
     window.addEventListener("focus", focused);
     return () => { clearTimeout(initial); control.value++; window.removeEventListener("focus", focused); };
   }, [load]);
   async function signOut() {
-    generation.current.value++; setWorkspaces([]); setState({ loading: true, data: null, error: null });
-    try { await clientApi("/client/auth/logout", { method: "POST" }); setState({ loading: false, data: null, error: { code: "SESSION_REQUIRED", message: "已退出，请重新登录。", correlationId: null } }); }
-    catch (error) { setState({ loading: false, data: null, error: hostError(error) }); }
+    const version = ++generation.current.value;
+    signingOut.current = true; last.current = null;
+    setView({ directory: pending, context: pending, selectedEnterpriseId: null });
+    let error: ITradeHostError = { code: "SESSION_REQUIRED", message: "已退出，请重新登录。", correlationId: null };
+    try { await clientApi("/client/auth/logout", { method: "POST" }); } catch (failure) { error = hostError(failure); }
+    signingOut.current = false;
+    if (version !== generation.current.value) return;
+    const failure = { loading: false, data: null, error };
+    setView({ directory: failure, context: failure, selectedEnterpriseId: null });
   }
-  if (preview && state.data) return <div className={styles.host}><SyntheticShellPreview /><Link className={styles.previewReturn} href="/ai-itrade">返回真实工作台</Link></div>;
+  const onRetry = () => void load();
+  const enterpriseProps = { ...view, onSelect: (id: string) => void load(id), onRetry };
+  const host = { loading: view.context.loading, data: view.context.data?.host ?? null, error: view.context.error };
+  if (preview && host.data) return <div className={styles.host}><SyntheticShellPreview /><Link className={styles.previewReturn} href="/ai-itrade">返回真实工作台</Link></div>;
   return <div className={styles.host}>
-    <ITradeShell {...state} activeHref="/ai-itrade" onRetry={() => void load()} onSignOut={() => void signOut()}
-      scopeControl={state.data ? <Select aria-label="当前授权工作空间" value={state.data.currentScope.id} className={styles.scopeSelect} options={workspaces.map(row => ({ value: row.workspace.id, label: row.workspace.name }))} onChange={id => void load(id)} /> : undefined}>
-      {allowPreview && <div className={styles.previewNav}><span>真实会话 · 业务企业与经营指标待接入</span><Link href="/ai-itrade/preview">查看原型测试预览</Link></div>}
-      {state.data && <Card title="工作区概览"><p>项目：{state.data.project.name}</p><p>当前授权范围：{state.data.currentScope.name}</p><Empty description="经营指标尚未接入" /><Typography.Text type="secondary">业务企业档案与当前 Workspace 的映射尚未配置。</Typography.Text></Card>}
+    <ITradeShell {...host} activeHref="/ai-itrade" onRetry={onRetry} onSignOut={() => void signOut()}
+      enterpriseScope={view.context.data?.enterprise} scopeControl={<EnterpriseSelector {...enterpriseProps} />}>
+      {allowPreview && <div className={styles.previewNav}><span>真实会话与授权 · 纯合成测试企业/记录 · 经营指标未接入</span><Link href="/ai-itrade/preview">查看原型测试预览</Link></div>}
+      <EnterpriseWorkspace {...enterpriseProps} />
     </ITradeShell>
-    {!state.loading && !state.data && <Link className={styles.loginLink} href="/client/login">使用 AIJ 账号登录</Link>}
+    {!host.loading && !host.data && <Link className={styles.loginLink} href="/client/login">使用 AIJ 账号登录</Link>}
   </div>;
 }
