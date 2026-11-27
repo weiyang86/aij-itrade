@@ -63,3 +63,29 @@ test('client context adapter uses AIJ cookie transport, scope header and retains
     if (previous === undefined) delete process.env.NEXT_PUBLIC_API_URL; else process.env.NEXT_PUBLIC_API_URL = previous;
   }
 });
+
+test('real email adapter confirms a matching Cookie identity after login and retains the original password', async () => {
+  const original = globalThis.fetch, previous = process.env.NEXT_PUBLIC_API_URL, sent = [];
+  process.env.NEXT_PUBLIC_API_URL = 'http://127.0.0.1:1/api';
+  globalThis.fetch = async (url, options) => { sent.push({ url, options }); return Response.json({ success: true, data: { id: 'actual-member' }, message: 'ok' }); };
+  try {
+    assert.deepEqual(await loginITradeClient({ method: 'email', identifier: ' Mixed@Example.Test ', password: ' x ' }, true), { authenticated: true });
+    assert.equal(sent.length, 2); assert.match(sent[0].url, /\/client\/auth\/login$/); assert.match(sent[1].url, /\/client\/auth\/me$/);
+    assert.deepEqual(JSON.parse(sent[0].options.body), { email: 'Mixed@Example.Test', password: ' x ' });
+    for (const { options } of sent) { assert.equal(options.credentials, 'include'); assert.equal(options.cache, 'no-store'); assert.match(options.headers.get('x-correlation-id'), /^[0-9a-f-]{36}$/); }
+    assert.notEqual(sent[0].options.headers.get('x-correlation-id'), sent[1].options.headers.get('x-correlation-id'));
+  } finally { globalThis.fetch = original; if (previous === undefined) delete process.env.NEXT_PUBLIC_API_URL; else process.env.NEXT_PUBLIC_API_URL = previous; }
+});
+
+test('a rejected, mismatched or malformed Cookie session never authenticates the email adapter', async () => {
+  const original = globalThis.fetch, previous = process.env.NEXT_PUBLIC_API_URL;
+  process.env.NEXT_PUBLIC_API_URL = 'http://127.0.0.1:1/api';
+  const envelope = data => Response.json({ success: true, data, message: 'ok' });
+  try {
+    for (const response of [() => new Response('{}', { status: 401 }), () => envelope({ id: 'previous-account' }), () => envelope(null)]) {
+      globalThis.fetch = async url => url.endsWith('/login') ? envelope({ id: 'new-account' }) : response();
+      const result = await loginITradeClient({ method: 'email', identifier: 'client@example.test', password: 'x' }, true);
+      assert.equal(result.authenticated, false); assert.ok(result.error.correlationId);
+    }
+  } finally { globalThis.fetch = original; if (previous === undefined) delete process.env.NEXT_PUBLIC_API_URL; else process.env.NEXT_PUBLIC_API_URL = previous; }
+});

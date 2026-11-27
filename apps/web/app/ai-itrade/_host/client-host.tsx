@@ -83,6 +83,6 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
       {allowPreview && <div className={styles.previewNav}><span>真实会话与授权 · 纯合成测试企业/记录 · 经营指标未接入</span><Link href="/ai-itrade/preview">查看原型测试预览</Link></div>}
       <EnterpriseWorkspace {...enterpriseProps} />
     </ITradeShell>
-    {!host.loading && !host.data && <Link className={styles.loginLink} href="/client/login">使用 AIJ 账号登录</Link>}
+    {!host.loading && !host.data && <Link className={styles.loginLink} href="/ai-itrade/login">使用 AIJ 账号登录</Link>}
   </div>;
 }

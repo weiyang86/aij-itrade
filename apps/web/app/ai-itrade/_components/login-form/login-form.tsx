@@ -3,7 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent } from "react";
 import Image from "next/image";
-import { callingCodes, LoginFormModel, nextLoginMethod, passwordLimits } from "./model";
+import { callingCodes, emailMaxLength, LoginFormModel, nextLoginMethod, passwordLimits } from "./model";
 import type { LoginFormOptions } from "./model";
 import { prototypeLogo } from "./prototype-brand";
 import styles from "./login-form.module.css";
@@ -39,12 +39,12 @@ export function ITradeLoginForm(props: LoginFormOptions) {
   const emailTabRef = useRef<HTMLButtonElement>(null);
   const phoneTabRef = useRef<HTMLButtonElement>(null);
   const { method, pending, error, supportedMethods } = props;
-  const { onSubmit, onMethodChange, passwordMinLength, passwordMaxLength } = props;
+  const { onSubmit, onMethodChange, passwordMinLength, passwordMaxLength, serverPolicy, onResult } = props;
   const supportedKey = supportedMethods.join();
   useLayoutEffect(() => {
     model.configure({ method, pending, error, supportedMethods: supportedKey.split(",") as LoginFormOptions["supportedMethods"],
-      onSubmit, onMethodChange, passwordMinLength, passwordMaxLength });
-  }, [model, method, pending, error, supportedKey, onSubmit, onMethodChange, passwordMinLength, passwordMaxLength]);
+      onSubmit, onMethodChange, passwordMinLength, passwordMaxLength, serverPolicy, onResult });
+  }, [model, method, pending, error, supportedKey, onSubmit, onMethodChange, passwordMinLength, passwordMaxLength, serverPolicy, onResult]);
   useEffect(() => () => model.dispose(), [model]);
   useEffect(() => {
     const refs = { identifier: identifierRef, dial: dialRef, password: passwordRef, error: errorRef };
@@ -77,6 +77,7 @@ export function ITradeLoginForm(props: LoginFormOptions) {
         aria-controls={`${id}-panel`} aria-selected={validMethod && state.method === item}
         tabIndex={item === activeTab ? 0 : -1}
         disabled={!state.supportedMethods.includes(item) || (!state.canSwitch && item !== state.method)}
+        aria-describedby={!state.supportedMethods.includes(item) && props.methodAvailabilityNote ? `${id}-method-note` : undefined}
         title={!state.supportedMethods.includes(item) ? "此登录方式尚未开放" : undefined}
         onKeyDown={onTabKey} onClick={() => model.chooseMethod(item)}>
         <Glyph name={item} />{item === "email" ? "邮箱" : "手机号"}
@@ -89,6 +90,7 @@ export function ITradeLoginForm(props: LoginFormOptions) {
           role="alert" aria-atomic="true">
           {state.error && <><p>{state.error.message}</p>{state.error.correlationId && <details><summary>查看问题关联 ID</summary><code>{state.error.correlationId}</code></details>}</>}
         </div>
+        {props.methodAvailabilityNote && <p id={`${id}-method-note`} className={styles.hint}>{props.methodAvailabilityNote}</p>}
         {state.method === "phone" ? <>
           <div className={styles.phoneField}>
             <label className={styles.field} htmlFor={`${id}-dial`}><span>国家或地区区号</span>
@@ -110,7 +112,7 @@ export function ITradeLoginForm(props: LoginFormOptions) {
           <p className={styles.hint} id={`${id}-phone-help`}>区号可手动输入。也可输入 + 或 00 开头的完整国际号码（7–15 位数字），此时忽略左侧区号；不含本地拨号前缀。</p>
         </> : <label className={styles.field} htmlFor={`${id}-identifier`}><span>邮箱地址</span>
           <input ref={identifierRef} id={`${id}-identifier`} name="identifier" type="email" autoComplete="email"
-            placeholder="请输入邮箱地址" maxLength={120} required value={state.identifier} disabled={disabled}
+            placeholder="请输入邮箱地址" maxLength={emailMaxLength(props)} required value={state.identifier} disabled={disabled}
             aria-invalid={!!state.fieldErrors.identifier} aria-describedby={state.fieldErrors.identifier ? `${id}-identifier-error` : undefined}
             onChange={event => model.changeField("identifier", event.target.value)} />
           {fieldError("identifier")}
@@ -123,7 +125,7 @@ export function ITradeLoginForm(props: LoginFormOptions) {
             onChange={event => model.changeField("password", event.target.value)} />
           {fieldError("password")}
         </label>
-        <p className={styles.hint} id={`${id}-password-help`}>{limits.min}–{limits.max} 个字符，空格原样保留。</p>
+        <p className={styles.hint} id={`${id}-password-help`}>{limits.min}–{limits.max} 个字符，空格原样保留。{serverPolicy && `UTF-8 编码最多 ${serverPolicy.passwordMaxUtf8Bytes} 字节。`}</p>
         <label className={styles.passwordOption}><input type="checkbox" checked={state.showPassword} disabled={disabled}
           aria-controls={`${id}-password`} onChange={event => model.showPassword(event.target.checked)} />显示密码</label>
         <button className={styles.submit} type="submit" disabled={!hydrated || !state.canSubmit}>{state.pending ? "正在提交…" : "登录"}<span aria-hidden="true">→</span></button>

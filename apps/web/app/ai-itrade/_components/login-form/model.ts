@@ -8,6 +8,16 @@ export type LoginFormOptions = ITradeLoginFormProps & {
   /** UI constraint only; the authentication service remains the policy owner. */
   passwordMinLength?: number;
   passwordMaxLength?: number;
+  /** Optional service-aligned input hints; never replaces server validation. */
+  serverPolicy?: {
+    emailMaxLength: number;
+    lowercaseEmail: boolean;
+    passwordMaxUtf8Bytes: number;
+  };
+  /** Only current, settled results; no callback for cancelled/invalid responses. */
+  onResult?: (result: ITradeLoginResult) => void;
+  /** Optional explanation for a host-disabled method, rendered in the card. */
+  methodAvailabilityNote?: string;
 };
 export type LoginField = "identifier" | "dial" | "password";
 export type LoginErrors = Partial<Record<LoginField, string>>;
@@ -42,6 +52,10 @@ export function passwordLimits(options: Pick<LoginFormOptions, "passwordMinLengt
     ? Math.min(max, Math.max(1, options.passwordMinLength!)) : Math.min(8, max);
   return { min, max };
 }
+export function emailMaxLength(options: Pick<LoginFormOptions, "serverPolicy">) {
+  const max = options.serverPolicy?.emailMaxLength;
+  return Number.isInteger(max) ? Math.min(254, Math.max(1, max!)) : 120;
+}
 
 /** Format validation only: no ownership, deliverability or numbering-plan claim. */
 export function validateLogin(options: LoginFormOptions, draft: Pick<LoginSnapshot, "identifier" | "dial" | "password">):
@@ -52,12 +66,14 @@ export function validateLogin(options: LoginFormOptions, draft: Pick<LoginSnapsh
   }
   let identifier = draft.identifier.trim();
   if (options.method === "email") {
-    if (!identifier || identifier.length > 120 || !/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/u.test(identifier)) {
-      fields.identifier = "请输入有效邮箱地址（最多 120 个字符）。";
+    const max = emailMaxLength(options);
+    if (options.serverPolicy?.lowercaseEmail) identifier = identifier.toLowerCase();
+    if (!identifier || identifier.length > max || !/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/u.test(identifier)) {
+      fields.identifier = `请输入有效邮箱地址（最多 ${max} 个字符）。`;
     }
-    // Preserve local-part casing; domain names are case-insensitive.
+    // The default preserves the local part; an explicit server policy may fold it.
     const at = identifier.lastIndexOf("@");
-    if (at > 0) identifier = identifier.slice(0, at + 1) + identifier.slice(at + 1).toLowerCase();
+    if (!options.serverPolicy?.lowercaseEmail && at > 0) identifier = identifier.slice(0, at + 1) + identifier.slice(at + 1).toLowerCase();
   } else {
     const compact = identifier.replace(/[\s().-]/g, "").replace(/^00/, "+");
     if (!compact.startsWith("+") && !/^\+[1-9]\d{0,2}$/.test(draft.dial.trim())) {
@@ -70,6 +86,10 @@ export function validateLogin(options: LoginFormOptions, draft: Pick<LoginSnapsh
   }
   const { min, max } = passwordLimits(options);
   if (draft.password.length < min || draft.password.length > max) fields.password = `密码须为 ${min}–${max} 个字符，空格会原样保留。`;
+  const maxBytes = options.serverPolicy?.passwordMaxUtf8Bytes;
+  if (Number.isInteger(maxBytes) && maxBytes! > 0 && new TextEncoder().encode(draft.password).length > maxBytes!) {
+    fields.password = `密码的 UTF-8 编码不能超过 ${maxBytes} 字节，空格会原样保留。`;
+  }
   return {
     input: Object.keys(fields).length ? null : { method: options.method, identifier, password: draft.password },
     fields, message: "",
@@ -128,6 +148,10 @@ export class LoginFormModel {
   configure(options: LoginFormOptions) {
     const changed = options.method !== this.options.method
       || supportedLoginMethods(options.supportedMethods).join() !== this.state.supportedMethods.join();
+    const replaced = options.onSubmit !== this.options.onSubmit || options.onResult !== this.options.onResult
+      || options.serverPolicy !== this.options.serverPolicy
+      || options.passwordMinLength !== this.options.passwordMinLength || options.passwordMaxLength !== this.options.passwordMaxLength;
+    const cancelled = replaced && this.inFlight;
     const hostError = fingerprint(options.error);
     this.options = options;
     if (changed) {
@@ -136,10 +160,12 @@ export class LoginFormModel {
         identifier: "", dial: "+86", password: "", showPassword: false, error: null, fieldErrors: {}, notice: "", focus: null });
     } else {
       const newError = hostError && hostError !== this.lastHostError && hostError !== this.ignoredHostError;
+      if (cancelled || newError) { this.generation++; this.inFlight = false; }
       this.refresh(newError && options.error
         ? { error: safeLoginError(options.error, [this.state.password, this.state.identifier]), password: "", showPassword: false,
           notice: "", focus: "error", focusVersion: this.state.focusVersion + 1 }
-        : !hostError && this.lastHostError ? { error: null } : {});
+        : cancelled ? { password: "", showPassword: false, fieldErrors: {}, notice: "", error: options.error ? safeLoginError(options.error, [this.state.password, this.state.identifier]) : null }
+          : !hostError && this.lastHostError ? { error: null } : {});
     }
     this.lastHostError = hostError;
   }
@@ -168,12 +194,13 @@ export class LoginFormModel {
       return;
     }
     const submit = this.options.onSubmit;
+    const onResult = this.options.onResult;
     if (!submit) return;
     const generation = ++this.generation;
     this.inFlight = true; this.ignoredHostError = fingerprint(this.options.error);
     this.refresh({ error: null, fieldErrors: {}, notice: "", focus: null });
     try {
-      // Exactly one call. Its result never establishes an authenticated UI/session.
+      // Exactly one call. Only the host can establish a session from a result.
       const result = await submit(checked.input);
       if (generation !== this.generation) return;
       this.inFlight = false;
@@ -181,6 +208,10 @@ export class LoginFormModel {
         : result?.authenticated === true ? null : safeLoginError({ code: "LOGIN_CALLBACK_FAILED", message: "", correlationId: null });
       this.refresh({ password: "", showPassword: false, error, notice: error ? "" : "登录请求已处理。",
         focus: error ? "error" : null, focusVersion: this.state.focusVersion + (error ? 1 : 0) });
+      if (!this.options.pending && generation === this.generation) {
+        if (result?.authenticated === true) onResult?.({ authenticated: true });
+        else if (result?.authenticated === false && error) onResult?.({ authenticated: false, error });
+      }
     } catch {
       if (generation !== this.generation) return;
       this.inFlight = false;

@@ -1,0 +1,6 @@
+.host { min-width: 0; }
+.host main { max-width: none; margin: 0; }
+.host section { margin: 0; }
+.note { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding: 10px 24px; border-bottom: 1px solid #dce8f4; background: #f4f8ff; color: #3f5c79; font-size: 12px; line-height: 1.5; }
+.note a { color: #155bc0; }
+.note a:focus-visible { outline: 2px solid #155bc0; outline-offset: 3px; }

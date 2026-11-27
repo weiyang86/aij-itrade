@@ -36,8 +36,8 @@ Run `run_ea85fb033593`；业务仓 `/Volumes/Lexar/日常工作/2026/AI-iTrade/a
 | 165 存储/约束S4 | CODE_VERIFIED | task_f34e57fb23e5 / 总控原dev | 924a78d；C1.1合同、4表/38迁移、9PG约束及repository；IT-005-A正式PASS |
 | 112 只读预检 | AUDIT_COMPLETE，零diff STOP / RELEASED；父卡Backlog | task_31b280997fac / ctx_90ff45b10562 / ITRADE-B3-AUTH-AUDIT | 924a78d；邮箱/username已实现；手机号可信验证绑定、真实邮件/SMS渠道待接；不越过111依赖 |
 | 166 账号与企业审计投影S1 | CODE_VERIFIED | task_1a26fd644ba4 / ctx_1e0d9f3f8cec；集成task_1d8713c64185 | 候选593b568 STOP/释放；正式IT-006-A 87项/API类型/25真实HTTP及页面查询通过，写审计PATCH/failed修正 |
-| 167 邮箱登录适配S2 | 候选bca10bc STOP / RELEASED，待真实接线 | task_9ef0fbf26e5d / ctx_0a399cf4cfef；集成task_aabd78124145 | 01b2166；47项目标通过；仅组件不是完整门户或真实手机认证 |
-| 168 客户账号受控停用S2 | WORKER_ACTIVE | task_a1bd3d959900 / ctx_594dd08ce25c / ITRADE-B3-ACCOUNT-S2 | 01b2166；仅account-status及client-account-status目录；C2合同，总控独占公共权限/接口/DB与真实验收 |
+| 167 邮箱登录适配S2 | CODE_VERIFIED（邮箱片段） | task_9ef0fbf26e5d / ctx_0a399cf4cfef；集成task_aabd78124145 | 候选bca10bc STOP；正式47+6项/strict/Web类型及真实门户三角色/拒绝/四档通过；121/129与112整体仍不解锁 |
+| 168 客户账号受控停用S2 | 候选e4624a1 STOP / RELEASED，待总控真实装配 | task_a1bd3d959900 / ctx_594dd08ce25c；集成task_66bade010b22 | 01b2166；26后端+17UI目标通过，仅两个独立目录；公共权限/接口/DB与实际页面验收未完成 |
 
 首波A/B实际启动后达本机256终端上限，C/D启动失败原因已记录；未盲重试或关闭其他项目终端。C1.1合同、存储片段证据在 `b3/`。当前实现片段计数4：128 domain/接入、163、164、165；只读预检不计实现片段。当前新4表迁移38项及重复deploy成功，不代表真实企业读路径已验收。
 

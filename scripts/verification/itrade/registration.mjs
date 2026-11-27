@@ -10,6 +10,30 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-045-B': {
+    title: '[IT-045/S2] 真实邮箱登录适配组件', prerequisites: [prerequisite],
+    steps: [{
+      id: 'email-login-model-ssr-and-real-dom-events', kind: 'node-test',
+      command: [process.execPath, '--test', '--test-reporter=' + reporter, 'apps/web/app/ai-itrade/_components/login-form/login-form.test.mjs', 'apps/web/app/ai-itrade/_components/email-login/email-login.test.mjs', 'apps/web/app/ai-itrade/_components/email-login/email-login.browser.test.mjs'],
+      files: ['apps/web/app/ai-itrade/_components/login-form/model.ts', 'apps/web/app/ai-itrade/_components/login-form/login-form.tsx', 'apps/web/app/ai-itrade/_components/email-login/email-login.tsx'],
+      testFiles: ['apps/web/app/ai-itrade/_components/login-form/login-form.test.mjs', 'apps/web/app/ai-itrade/_components/email-login/email-login.test.mjs', 'apps/web/app/ai-itrade/_components/email-login/email-login.browser.test.mjs'],
+      verification: ['47项原18/新输入策略9/真实ReactDOM事件19+harness；静态回调fixture不冒充真实认证'],
+      effects: { ...effects, writes: ['.artifacts/itrade-test/email-login/'] }, timeoutMs: 120000
+    }, {
+      id: 'email-login-cookie-confirmation-boundary', kind: 'node-test',
+      command: [process.execPath, '--test', '--test-reporter=' + reporter, 'scripts/verification/itrade/host-adapters.test.mjs'],
+      files: ['apps/web/app/ai-itrade/_host/adapters.ts'], testFiles: ['scripts/verification/itrade/host-adapters.test.mjs'],
+      verification: ['6项SDK Cookie/编码范围/真实认证后同一身份me确认、旧或坏会话拒绝、原样密码与请求关联ID'], effects
+    }, {
+      id: 'email-login-strict-component-types', kind: 'check',
+      command: ['pnpm', 'exec', 'tsc', '--noEmit', '-p', 'apps/web/app/ai-itrade/_components/email-login/tsconfig.json'],
+      files: ['apps/web/app/ai-itrade/_components/email-login/tsconfig.json'], verification: ['真实组件/模型/共享合同strict检查'], effects
+    }, {
+      id: 'real-email-login-host-web-types', kind: 'check', command: ['pnpm', '--filter', '@aij/web', 'typecheck'],
+      files: ['apps/web/app/ai-itrade/login/page.tsx', 'apps/web/app/ai-itrade/_host/email-login-host.tsx', 'apps/web/app/ai-itrade/_host/adapters.ts'],
+      verification: ['真实public宿主/认证适配器与Web类型；真实HTTP页面另由总控记录，不冒称手机号/完整注册通过'], effects
+    }]
+  },
   'IT-006-A': {
     title: '[IT-006/S1] 账号与企业审计安全投影',
     prerequisites: [prerequisite, {

@@ -1,0 +1,6 @@
+{
+  "extends": "../login-form/tsconfig.fixture.json",
+  "compilerOptions": { "strict": true, "noEmit": true, "incremental": false },
+  "include": ["../../../../next-env.d.ts", "./*.ts", "./*.tsx", "../login-form/*.ts", "../login-form/*.tsx"],
+  "exclude": ["node_modules", "**/._*"]
+}

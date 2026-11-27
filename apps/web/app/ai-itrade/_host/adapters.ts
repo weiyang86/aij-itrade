@@ -30,8 +30,16 @@ export function loadEnterpriseContext(enterpriseId: string) {
 export async function loginITradeClient(input: ITradeLoginInput, configured: boolean): Promise<ITradeLoginResult> {
   if (!configured) return { authenticated: false, error: { code: "CLIENT_AUTH_NOT_CONFIGURED", message: "客户端登录服务尚未配置。", correlationId: null } };
   if (input.method !== "email") return { authenticated: false, error: { code: "LOGIN_METHOD_NOT_CONFIGURED", message: "手机号登录尚未配置。", correlationId: null } };
+  let correlationId = crypto.randomUUID();
   try {
-    await clientApi("/client/auth/login", { method: "POST", body: JSON.stringify({ [input.method]: input.identifier.trim(), password: input.password }) });
+    const member = await clientApi<{ id: string }>("/client/auth/login", { method: "POST", body: JSON.stringify({ [input.method]: input.identifier.trim(), password: input.password }), headers: { "X-Correlation-Id": correlationId } });
+    correlationId = crypto.randomUUID();
+    const session = await clientApi<{ id: string }>("/client/auth/me", { headers: { "X-Correlation-Id": correlationId } });
+    if (typeof member?.id !== "string" || !member.id || session?.id !== member.id) throw new Error("Client session was not established for this login");
     return { authenticated: true };
-  } catch (error) { return { authenticated: false, error: hostError(error) }; }
+  } catch (error) {
+    if (error instanceof Error) Object.assign(error, { correlationId });
+    return { authenticated: false, error: error instanceof ClientRequestFailure && error.status === 429
+      ? { code: "RATE_LIMITED", message: "请求较多，请稍后再试。", correlationId } : hostError(error) };
+  }
 }
