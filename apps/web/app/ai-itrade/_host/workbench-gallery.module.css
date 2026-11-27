@@ -1,7 +1,7 @@
 .gallery { min-width: 0; padding-bottom: 70px; }
-.header { padding-bottom: 18px; border-bottom: 1px solid #dce5f0; }
-.header h1 { margin: 6px 0 12px; font-size: clamp(24px, 3vw, 32px); color: #18385d; }
-.header p { margin: 6px 0; color: #52677d; line-height: 1.7; }
+.header { padding-bottom: 10px; border-bottom: 1px solid #dce5f0; font-size: 13px; }
+.header strong { color: #18385d; }
+.header p { margin: 4px 0; color: #52677d; line-height: 1.6; }
 .header p:first-child { color: #9a4f14; font-weight: 600; }
 .tabs { display: flex; flex-wrap: wrap; gap: 14px; margin: 20px 0; }
 .tabs a { padding: 10px 16px; border: 1px solid #cad9eb; border-radius: 7px; color: #1756a3; background: #fff; }

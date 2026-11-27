@@ -18,6 +18,7 @@ const denied: ITradeHostError = { code: "ACCESS_DENIED", message: "当前企业�
 
 export function ITradeClientHost({ preview = false, allowPreview = false }: { preview?: boolean; allowPreview?: boolean }) {
   const [view, setView] = useState<View>({ directory: pending, context: pending, selectedEnterpriseId: null });
+  const [previewIdentity, setPreviewIdentity] = useState<string | null>(null);
   const generation = useRef({ value: 0 });
   const signingOut = useRef(false);
   const last = useRef<{ identity: string; project: string; selected: string | null } | null>(null);
@@ -31,11 +32,13 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
       if (version !== generation.current.value) return;
       if (directory.identity.id !== me.id) throw new Error("Identity changed during revalidation");
       const sameIdentity = previous?.identity === directory.identity.id && previous.project === directory.project.id;
+      if (!sameIdentity) setPreviewIdentity(null);
       const selected = preserve && sameIdentity ? previous.selected : requested ?? directory.homeEnterpriseId;
       const allowed = directory.enterprises.some(row => row.id === selected && row.rights.view);
       const directoryState = { loading: false, data: directory, error: null };
       last.current = { identity: directory.identity.id, project: directory.project.id, selected };
       if (!selected || !allowed) {
+        setPreviewIdentity(null);
         setView({ directory: directoryState, context: selected ? { loading: false, data: null, error: denied } : empty, selectedEnterpriseId: selected });
         return;
       }
@@ -44,12 +47,14 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
         const context = await loadEnterpriseContext(selected);
         if (version !== generation.current.value) return;
         if (context.host.identity.id !== directory.identity.id || context.host.project.id !== directory.project.id || context.enterprise.id !== selected) throw new Error("Enterprise snapshot changed");
+        setPreviewIdentity(`${directory.project.id}:${directory.identity.id}`);
         setView({ directory: directoryState, context: { loading: false, data: context, error: null }, selectedEnterpriseId: selected });
       } catch (error) {
-        if (version === generation.current.value) setView({ directory: directoryState, context: { loading: false, data: null, error: hostError(error) }, selectedEnterpriseId: selected });
+        if (version === generation.current.value) { setPreviewIdentity(null); setView({ directory: directoryState, context: { loading: false, data: null, error: hostError(error) }, selectedEnterpriseId: selected }); }
       }
     } catch (error) {
       if (version === generation.current.value) {
+        setPreviewIdentity(null);
         last.current = null;
         const failure = { loading: false, data: null, error: hostError(error) };
         setView({ directory: failure, context: failure, selectedEnterpriseId: null });
@@ -66,6 +71,7 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
   async function signOut() {
     const version = ++generation.current.value;
     signingOut.current = true; last.current = null;
+    setPreviewIdentity(null);
     setView({ directory: pending, context: pending, selectedEnterpriseId: null });
     let error: ITradeHostError = { code: "SESSION_REQUIRED", message: "已退出，请重新登录。", correlationId: null };
     try { await clientApi("/client/auth/logout", { method: "POST" }); } catch (failure) { error = hostError(failure); }
@@ -77,7 +83,10 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
   const onRetry = () => void load();
   const enterpriseProps = { ...view, onSelect: (id: string) => void load(id), onRetry };
   const host = { loading: view.context.loading, data: view.context.data?.host ?? null, error: view.context.error };
-  if (preview && host.data) return <div className={styles.host}><SyntheticShellPreview><WorkbenchGallery /></SyntheticShellPreview><Link className={styles.previewReturn} href="/ai-itrade">返回真实工作台</Link></div>;
+  // Keep synthetic draft components mounted while a focus-triggered real session
+  // check is pending (for example after a native file picker). Rejection still
+  // removes the preview, and a changed trusted identity/project remounts it.
+  if (preview && (host.data || (host.loading && previewIdentity))) return <div className={styles.host}><SyntheticShellPreview key={previewIdentity ?? "initial"}><WorkbenchGallery /></SyntheticShellPreview><Link className={styles.previewReturn} href="/ai-itrade">返回真实工作台</Link></div>;
   return <div className={styles.host}>
     <ITradeShell {...host} activeHref="/ai-itrade" onRetry={onRetry} onSignOut={() => void signOut()}
       enterpriseScope={view.context.data?.enterprise} scopeControl={<EnterpriseSelector {...enterpriseProps} />}>

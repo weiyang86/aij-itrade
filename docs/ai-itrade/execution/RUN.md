@@ -75,3 +75,5 @@ B4收口：E06a030d、Fb77115c均已正式接收；5实现片段和172只读核�
 175已按自身范围Done，dev6fba4d8。176正式IT-010-F/run-xFCO9z PASS：32目标/Web完整类型/lint、42真实HTTP及既有文件关联审计；/client/files真实新客户原生上传→Enter刷新→原生下载72字节一致，1440/390通过、真实DB本人/无企业归属及upload/download审计确认。见[b5/IT-010-F-integration.md](b5/IT-010-F-integration.md)，115仍未整体完成。178候选a88228b已STOP/released，待test画廊装配；177仍独立Writer中。
 
 176集成71ab1d4并按自身范围Done。178正式IT-018-A/run-6KuXMX PASS（9目标、完整Web类型/lint），现有test /ai-itrade/preview#marketing画廊实际9组交互/状态/Enter/企业清草稿/1440/390通过；仅组件合成输入，未接API、未装业务菜单路由、141不Done。见[b5/IT-018-A-integration.md](b5/IT-018-A-integration.md)。177候选1150594已明确STOP/released；四Writer均停止，没有新片段。
+
+178已按组件范围Done，集成a622225。177最终IT-022-A/run-TeuDRX PASS：13贸易+9营销目标、完整Web类型/lint；实际10组#trade输入/人工字段/原文/焦点重验保留/双源与跨组件草稿隔离/状态/1440/390通过，未接识别/分析/保存/导出，无假OCR；仅组件片段。见[b5/IT-022-A-integration.md](b5/IT-022-A-integration.md)。B5总控收口task_a2d1cb65fe39，接下来仅正式双端与既有企业/启停回归、最终截图/运行SHA/Linear证据，四实现片段上限已满，不扩展。

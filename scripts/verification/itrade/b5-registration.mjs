@@ -3,6 +3,16 @@ const live = { writes: ['.artifacts/itrade-test/', '.local-data/ai-itrade/test/'
 const step = (id, command, files, verification, actualEffects = effects) => ({ id, kind: 'check', command, files, verification: [verification], effects: actualEffects });
 const environment = { id: 'node-and-pinned-package-manager', command: [process.execPath, 'scripts/verification/itrade/baseline-check.mjs', 'environment'], files: ['package.json', 'pnpm-lock.yaml', 'scripts/verification/itrade/baseline-check.mjs'], verification: ['Node24与锁定pnpm10，独立安装目录'], effects };
 export const b5Registration = {
+  'IT-022-A': {
+    title: 'IT-022-A AI 贸易文档工作台受控组件与交互验收',
+    prerequisites: [environment],
+    steps: [
+      step('trade-source-controlled-targets', [process.execPath, '--test', 'apps/web/app/ai-itrade/_components/trade-workbench/trade-workbench.test.mjs'], ['apps/web/app/ai-itrade/_components/trade-workbench/trade-workbench.test.mjs', 'apps/web/app/ai-itrade/_components/trade-workbench/model.ts'], '13目标：来源/类型/人工字段绑定、无假OCR、步骤/文件校验/只读/空失败加载及缺API禁用'),
+      step('trade-marketing-shared-gallery-full-web-types', ['pnpm', '--filter', '@aij/web', 'typecheck'], ['apps/web/app/ai-itrade/_host/workbench-gallery.tsx', 'apps/web/app/ai-itrade/_components/trade-workbench/trade-workbench.tsx'], '完整Web类型，双组件受控画廊、hash导航和页面内独立草稿'),
+      step('trade-shared-gallery-scoped-lint', ['pnpm', 'exec', 'eslint', 'apps/web/app/ai-itrade/_components/trade-workbench', 'apps/web/app/ai-itrade/_host/workbench-gallery.tsx', 'apps/web/app/ai-itrade/_host/client-host.tsx', 'scripts/verification/itrade/b5-registration.mjs', '--max-warnings=0'], ['apps/web/app/ai-itrade/_host/workbench-gallery.tsx'], '贸易组件与总控共享预览接线定向lint，不上传/解析/调用业务API'),
+      step('marketing-gallery-no-regression', [process.execPath, '--test', 'apps/web/app/ai-itrade/_components/marketing-workbench/marketing-workbench.test.mjs'], ['apps/web/app/ai-itrade/_components/marketing-workbench/marketing-workbench.test.mjs'], '共享画廊变更后保留营销9目标，受控企业/任务版本隔离/缺API门禁')
+    ]
+  },
   'IT-018-A': {
     title: 'IT-018-A AI 营销工作台受控组件与交互验收',
     prerequisites: [environment],
