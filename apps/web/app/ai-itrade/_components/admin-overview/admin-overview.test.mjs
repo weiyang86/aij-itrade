@@ -493,6 +493,7 @@ test("real host foundation links require matching backend menu and permission, r
   assert.deepEqual(authorizedFoundationLinks([menu], ["admin.client.read"]).map(x => x.id), ["base-clients"]);
   assert.deepEqual(authorizedFoundationLinks([menu], ["admin.role.manage"]), []);
   assert.deepEqual(authorizedFoundationLinks([menu], ["admin.client.manage"]), []);
+  assert.deepEqual(authorizedFoundationLinks([{ path: "/auth/files", children: [] }], ["admin.file.read"]).map(x => x.id), ["base-files"]);
   menu.children.push(menu);
   assert.equal(authorizedFoundationLinks([menu], ["admin.client.read"]).length, 1);
 });

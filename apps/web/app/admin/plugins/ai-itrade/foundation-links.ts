@@ -8,6 +8,7 @@ const targets: readonly { id: OverviewActionId; href: string; permission: string
   { id: "base-dictionaries", href: "/auth/dictionaries", permission: "admin.dict.read" },
   { id: "base-configuration", href: "/auth/configuration", permission: "admin.config.manage" },
   { id: "base-logs", href: "/auth/audit-logs", permission: "admin.log.read" },
+  { id: "base-files", href: "/auth/files", permission: "admin.file.read" },
 ];
 
 /** Presentation links require both current backend menu and permission snapshots. */

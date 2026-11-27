@@ -10,6 +10,34 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-002-C': {
+    title: '[IT-B4/E] 验证独立文件存储与底座文件入口',
+    prerequisites: [prerequisite, {
+      id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'],
+      files: ['scripts/ai-itrade/test-config.mjs', 'scripts/ai-itrade/test-database.mjs'], verification: ['每请求重验本项目55440实际身份/容器/卷与独立test存储'], effects: testEffects
+    }],
+    steps: [{
+      id: 'fixed-file-definitions-and-http-isolation-targets', kind: 'node-test',
+      command: [process.execPath, '--test', '--test-reporter=' + reporter, 'scripts/ai-itrade/file-reuse/plan.test.mjs', 'scripts/ai-itrade/file-reuse/runner.test.mjs', 'scripts/ai-itrade/file-reuse/http-contract.test.mjs', 'scripts/ai-itrade/core-management-resources/plan.test.mjs', 'scripts/ai-itrade/core-management-resources/runner.test.mjs', 'scripts/ai-itrade/core-management-resources/source.test.mjs'],
+      files: ['scripts/ai-itrade/file-reuse/plan.mjs', 'scripts/ai-itrade/file-reuse/runner.mjs'],
+      testFiles: ['scripts/ai-itrade/file-reuse/plan.test.mjs', 'scripts/ai-itrade/file-reuse/runner.test.mjs', 'scripts/ai-itrade/file-reuse/http-contract.test.mjs', 'scripts/ai-itrade/core-management-resources/plan.test.mjs', 'scripts/ai-itrade/core-management-resources/runner.test.mjs', 'scripts/ai-itrade/core-management-resources/source.test.mjs'], verification: ['16新目标与原17目标，固定声明/冲突/执行器/脱敏，替身不冒充PG'], effects
+    }, {
+      id: 'file-reuse-strict-checkjs', kind: 'check', command: ['pnpm', 'exec', 'tsc', '-p', 'scripts/ai-itrade/file-reuse/tsconfig.json'],
+      files: ['scripts/ai-itrade/file-reuse/tsconfig.json'], verification: ['文件固定入口strict/checkJs'], effects
+    }, {
+      id: 'file-link-web-types', kind: 'check', command: ['pnpm', '--filter', '@aij/web', 'typecheck'],
+      files: ['apps/web/app/admin/plugins/ai-itrade/foundation-links.ts'], verification: ['既有文件页与仅按真实菜单/权限启用附件入口的完整Web类型'], effects
+    }, {
+      id: 'file-metadata-real-pg-repeat-no-grants', kind: 'check', command: [process.execPath, 'scripts/verification/itrade/file-reuse-pg.mjs'],
+      files: ['scripts/verification/itrade/file-reuse-pg.mjs'], verification: ['3项真实PG：file重复0、原core计划0、原grant/plugin不变及顶层file菜单'], effects: testEffects
+    }, {
+      id: 'file-roundtrip-real-http', kind: 'check', command: [process.execPath, 'scripts/ai-itrade/file-reuse/verify-http.mjs', '--execute'],
+      files: ['scripts/ai-itrade/file-reuse/verify-http.mjs'], verification: ['28真实HTTP，纯合成上传/本人和Admin下载字节一致、匿名/他人/无权/跨项目/缺失拒绝、关联登录及拒绝审计；文件专用事件缺口由174单独处理'], effects: testEffects, timeoutMs: 120000
+    }, {
+      id: 'file-reuse-scoped-lint', kind: 'check', command: ['pnpm', 'exec', 'eslint', 'scripts/ai-itrade/file-reuse', 'scripts/verification/itrade/file-reuse-pg.mjs', 'apps/web/app/admin/plugins/ai-itrade/foundation-links.ts', '--max-warnings=0'],
+      files: ['scripts/verification/itrade/file-reuse-pg.mjs'], verification: ['脚本与宿主适配定向lint'], effects
+    }]
+  },
   'IT-038-A': {
     title: '[IT-B4/C] 还原项目概览布局并保持真实授权', prerequisites: [prerequisite],
     steps: [{
