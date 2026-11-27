@@ -10,6 +10,20 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-005': {
+    title: '[IT-005/S1] 企业范围规则和单测', prerequisites: [prerequisite],
+    steps: [{
+      id: 'enterprise-scope-role-record-and-rejection-matrix', kind: 'check',
+      command: ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register', 'src/plugins/ai-itrade/enterprise-scope/enterprise-scope.test.ts'],
+      files: ['apps/api/src/plugins/ai-itrade/enterprise-scope/enterprise-scope.ts', 'apps/api/src/plugins/ai-itrade/enterprise-scope/types.ts', 'apps/api/src/plugins/ai-itrade/enterprise-scope/enterprise-scope.test.ts'],
+      verification: ['真实291项三角色/显式跨企业/运营本企业/普通本人或分派/独立读写导出/伪造失效矛盾拒绝/不可变确定性；纯规则不冒充真实企业映射'], effects
+    }, {
+      id: 'enterprise-scope-api-strict-types', kind: 'check',
+      command: ['pnpm', '--filter', '@aij/api', 'typecheck'],
+      files: ['apps/api/tsconfig.json', 'apps/api/tsconfig.test.json'],
+      verification: ['纯规则及目标测试接入实际API源码/测试类型检查'], effects
+    }]
+  },
   'IT-010': {
     title: '[IT-010/S1] 客户端主壳组件', prerequisites: [prerequisite],
     steps: [{

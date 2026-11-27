@@ -12,7 +12,7 @@ Run `run_ea85fb033593`；业务仓 `/Volumes/Lexar/日常工作/2026/AI-iTrade/a
 | 865-110 IT-004 | CODE_VERIFIED | 总控，起点dea100c | task_a28f4e97d71e | IT-004-integration.md；正式门禁与两端浏览器合成账号登录通过 |
 | 865-122 | CODE_VERIFIED | ITRADE-IT010-S1 / task_d0366692284e / ctx_c1ac20275759；候选60a64d5 STOP | task_07d7d062d78c | IT-010-S1-integration.md；正式11项/类型/四档浏览器与键盘通过 |
 | 865-123 | CODE_VERIFIED | ITRADE-IT038-S1 / task_e776c3ad3519 / ctx_b339eee4ddf1；候选2fcd015 STOP | task_eba8a3f6d270 | IT-038-S1-integration.md；正式17项/类型/浏览器与预览权限检查通过 |
-| 865-124 | IN_PROGRESS | ITRADE-IT005-S1 / task_bf94222d65f3 / ctx_26982b1a93d1；起点7c91b86 | 待创建 | 仅enterprise-scope纯规则与测试 |
+| 865-124 | CODE_VERIFIED | ITRADE-IT005-S1 / task_bf94222d65f3 / ctx_26982b1a93d1；候选1c61895 STOP | task_76159d2ed382 | IT-005-S1-integration.md；正式291项/API类型通过；真实企业适配留128 |
 | 865-125 | IN_PROGRESS | ITRADE-IT045-S1 / task_4119899d7231 / ctx_d983b3d26e5d；起点7c91b86 | 待创建 | 仅login-form组件与测试 |
 
 批次出口为OWNER_CHECK_PENDING；Linear Done仅代表本卡实际交付范围验证完成，不代签负责人接收或政府/合同整体验收。
