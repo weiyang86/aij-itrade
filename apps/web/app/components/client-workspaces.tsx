@@ -224,7 +224,12 @@ export function ClientPasswordResetConfirm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  useEffect(() => { queueMicrotask(() => setToken(consumeFragmentToken())); }, []);
+  useEffect(() => {
+    // Consume before scheduling, like email verification. Strict Mode replays
+    // effects; a second empty fragment must not overwrite the captured token.
+    const fragmentToken = consumeFragmentToken();
+    if (fragmentToken) queueMicrotask(() => setToken(fragmentToken));
+  }, []);
   async function submit(values: { password: string }) {
     if (!token) { setError("重设链接缺失或已失效，请重新请求。"); return; }
     setBusy(true); setError(""); setNotice("");
@@ -235,7 +240,7 @@ export function ClientPasswordResetConfirm() {
     finally { setBusy(false); }
   }
   return <AuthFrame><div className="auth-card">
-    <p className="auth-kicker">客户账号</p><h2>设置新密码</h2><p className="auth-description">重设链接只会从地址片段读取，提交后会立即从地址栏移除。</p>
+    <p className="auth-kicker">客户账号</p><h2>设置新密码</h2><p className="auth-description">重设链接只会从地址片段读取，打开后会立即从地址栏移除。</p>
     <AuthFormFeedback error={error} notice={notice} />
     {token && !notice ? <Form form={form} name="client-password-reset-confirm" layout="vertical" onFinish={submit} requiredMark={false}>
       <Form.Item label="新密码" name="password" rules={[{ required: true, message: "请输入新密码" }, { pattern: /^(?=.*[A-Za-z])(?=.*\d)[^\s]{8,72}$/, message: "密码需为 8–72 位，并同时包含字母和数字" }]}><Input.Password autoComplete="new-password" maxLength={72} disabled={busy} /></Form.Item>

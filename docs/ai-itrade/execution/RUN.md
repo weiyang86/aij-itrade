@@ -77,3 +77,5 @@ B4收口：E06a030d、Fb77115c均已正式接收；5实现片段和172只读核�
 176集成71ab1d4并按自身范围Done。178正式IT-018-A/run-6KuXMX PASS（9目标、完整Web类型/lint），现有test /ai-itrade/preview#marketing画廊实际9组交互/状态/Enter/企业清草稿/1440/390通过；仅组件合成输入，未接API、未装业务菜单路由、141不Done。见[b5/IT-018-A-integration.md](b5/IT-018-A-integration.md)。177候选1150594已明确STOP/released；四Writer均停止，没有新片段。
 
 178已按组件范围Done，集成a622225。177最终IT-022-A/run-TeuDRX PASS：13贸易+9营销目标、完整Web类型/lint；实际10组#trade输入/人工字段/原文/焦点重验保留/双源与跨组件草稿隔离/状态/1440/390通过，未接识别/分析/保存/导出，无假OCR；仅组件片段。见[b5/IT-022-A-integration.md](b5/IT-022-A-integration.md)。B5总控收口task_a2d1cb65fe39，接下来仅正式双端与既有企业/启停回归、最终截图/运行SHA/Linear证据，四实现片段上限已满，不扩展。
+
+177集成c2f2af6并按组件范围Done。批末c2f2af6正式IT-004/run-Ie0XmP19、企业47（撤权恢复）、启停40（真实回滚/未验证不激活）均PASS。补测原密码重置页面发现Strict Mode消费空fragment覆盖Token，175临时重开；最小复用表单修复及正式IT-006-D/run-ryycDm PASS（原71/29HTTP/完整API类型与新增Web类型/7实际重置页面回归），未扩大四片段。详细失败和修复见175集成记录。

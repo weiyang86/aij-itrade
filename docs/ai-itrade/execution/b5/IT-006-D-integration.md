@@ -25,3 +25,11 @@ http://127.0.0.1:4775/client/register、/client/verify-email、/client/login、/
 在业务仓使用Node24：`node scripts/ai-itrade/test-smtp.mjs start`；`node scripts/ai-itrade/smtp-resources.mjs apply`；已有Web/API重启后读取配置。receiver-check实际探针与正式IT-006-D会写纯合成收件/账号/令牌/审计，不清空限流。`test-smtp.mjs status`核对运行，`test-smtp.mjs stop`仅在PID出生/cwd/命令归属核验后停止本项目SMTP，不删收件。Web/API沿用test-host.mjs start/stop。SMTP已运行时start拒绝重复启动。
 
 本片段 CODE_VERIFIED，批次出口 OWNER_CHECK_PENDING；最终集成SHA及截图从B5批末清单回读，不用文档自引用SHA。未测公网投递、短信、完整112生命周期及完整业务验收。
+
+## 批末补测与必要修复
+
+06:00补测原有forgot-password/reset-password页面，实际SMTP收件有效，但Strict Mode重放Effect导致第二次consumeFragmentToken读取空片段并覆盖第一次Token，页面误报链接不可用。未将失败算通过：175临时恢复In Progress、I-175恢复ready；只在复用的原表单内采用既有邮箱验证相同方式，同步读取一次、仅非空时安排state更新，并更正“打开后移除”说明。未另造表单、身份或令牌体系，原Foundation不修改。
+
+新增受目标保护的可复现真实浏览器回归 `node scripts/ai-itrade/verify-reset-pages.mjs --execute`（需前一步verify-smtp-auth生成纯合成账号）。只创建/关闭自有headless页，所有凭据stdin、邮件链接仅本项目私有导航文件。原请求页→实际SMTP收件→开发模式原重置页保住Token→fragment清除→原确认表单真实改密→新密码原登录页→真实会话昵称，7项PASS。
+
+最终正式IT-006-D/run-ryycDm PASS，在原71目标/API类型/lint/幂等/SMTP/29HTTP基础上加入完整Web类型、原账号页lint与7实际页面回归。新增修复仍归原175片段，不是第五实现片段；父112/SMS限制不变。旧失败/private driver日志保留。脚本请求0600；本机卷检查实际文件权限700，仍仅属主可读写，未发布凭据。
