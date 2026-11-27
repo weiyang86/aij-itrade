@@ -14,7 +14,7 @@ export class HealthController {
       namespace: this.config.getOrThrow<string>("namespace"),
       scope: "process",
       time: new Date().toISOString(),
-      enabledPlugins: [],
+      enabledPlugins: this.config.getOrThrow<string[]>("enabledPlugins"),
       database: this.config.getOrThrow<{ database: boolean }>("capabilities").database ? "configured" : "not-configured"
     };
   }

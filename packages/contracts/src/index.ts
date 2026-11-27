@@ -22,3 +22,4 @@ export type AiCenterAgent = { code: string; name: string; modelCode: string; ski
 export type AiCenterCatalog = { providers: AiCenterProvider[]; models: AiCenterModel[]; skills: AiCenterSkill[]; agents: AiCenterAgent[]; monthlyBudgetNanos: string; workspaceMonthlyBudgetNanos: string };
 export type AiCenterConfiguration = { version: number; catalog: AiCenterCatalog };
 export type AiAgentRunResult = { id: string; agentCode: string; status: string; output: unknown; failureCode: string | null; estimatedCostNanos: string; budgetStatus: string; imageAssetId: string | null; createdAt: string; expiresAt: string };
+export type * from "./ai-itrade.js";

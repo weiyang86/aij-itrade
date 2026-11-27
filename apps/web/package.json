@@ -16,7 +16,7 @@
     "@aij/sdk": "workspace:*",
     "@aij/ui": "workspace:*",
     "antd": "6.3.7",
-    "next": "16.4.1",
+    "next": "16.4.5",
     "react": "19.2.6",
     "react-dom": "19.2.6",
     "@aij/contracts": "workspace:*"

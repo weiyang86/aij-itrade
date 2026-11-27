@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+const root = JSON.parse(readFileSync('package.json', 'utf8'));
+const web = JSON.parse(readFileSync('apps/web/package.json', 'utf8'));
+assert.equal(root.devDependencies['eslint-config-next'], '16.4.5');
+assert.equal(web.dependencies.next, '16.4.5');
+assert.equal(createRequire(new URL('../../../apps/web/package.json', import.meta.url))('next/package.json').version, '16.4.5');
+assert.equal(JSON.parse(readFileSync(new URL('../../../node_modules/eslint-config-next/package.json', import.meta.url), 'utf8')).version, '16.4.5');
+const lock = readFileSync('pnpm-lock.yaml', 'utf8');
+assert.match(lock, /next@16\.4\.5/); assert.match(lock, /eslint-config-next@16\.4\.5/);
+assert.ok(!/next@16\.4\.1/.test(lock));
+assert.match(readFileSync('apps/api/src/plugin-runtime/trusted-plugins.ts', 'utf8'), /iTradePluginRegistration/);
+assert.match(readFileSync('scripts/plugin-launch-policy.mjs', 'utf8'), /ai-itrade/);
+console.log(JSON.stringify({ node: process.versions.node, next: '16.4.5', plugin: 'ai-itrade', auditScope: 'entry-host-and-rejection-only' }));

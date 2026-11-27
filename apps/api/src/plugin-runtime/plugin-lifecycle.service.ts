@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException, 
 import { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
 import { comparePluginVersions, satisfiesVersion } from "./plugin-manifest";
+import type { PluginManifestV2 } from "./plugin-manifest";
 import { PluginCatalog } from "./plugin-catalog";
 import { MAX_PLUGIN_OPERATION_ATTEMPTS, publicPluginFailureReason, safePluginFailureReason } from "./plugin-operation-policy";
 import { PLUGIN_MANAGEMENT_PERMISSION } from "../../../../scripts/plugin-policy.cjs";
@@ -20,6 +21,43 @@ export class PluginLifecycleService {
     private readonly runtime: ConfigService,
     private readonly catalog: PluginCatalog
   ) {}
+
+  /** Code-owned resources share global unique keys across projects. Never reconcile grants or revive resources. */
+  private async registerResources(tx: Prisma.TransactionClient, manifest: PluginManifestV2) {
+    if (!manifest.permissions.length && !manifest.menus.length) return;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'plugin-resources:v1'}))`;
+    for (const declaration of manifest.permissions) {
+      const permission = "permissionCode" in declaration ? declaration : {
+        permissionCode: declaration[0], permissionName: declaration[1], module: declaration[2], action: declaration[3], apiPath: declaration[4]
+      };
+      const expected = { ...permission, apiPath: permission.apiPath ?? null, resourceType: "api" as const };
+      const existing = await tx.sysPermission.findUnique({ where: { permissionCode: expected.permissionCode } });
+      if (existing) {
+        if (existing.status !== "active" || Object.entries(expected).some(([key, value]) => existing[key as keyof typeof existing] !== value)) {
+          throw new ConflictException("Plugin permission namespace occupied");
+        }
+      } else await tx.sysPermission.create({ data: expected });
+    }
+    const pending = [...manifest.menus];
+    const registered = new Map<string, string>();
+    while (pending.length) {
+      const index = pending.findIndex(menu => menu.parentPath === null || registered.has(menu.parentPath));
+      if (index < 0) throw new ConflictException("Plugin menu parent is not declared or is cyclic");
+      const [menu] = pending.splice(index, 1);
+      const expected = { title: menu.title, path: menu.path, parentId: menu.parentPath === null ? null : registered.get(menu.parentPath)!,
+        permissionCode: menu.permissionCode, sortOrder: menu.sortOrder, type: menu.type, icon: menu.icon, pluginCode: manifest.code };
+      const existing = await tx.sysMenu.findUnique({ where: { path: menu.path } });
+      if (existing) {
+        if (existing.deletedAt || existing.status !== "active" || !existing.visible || Object.entries(expected).some(([key, value]) => existing[key as keyof typeof existing] !== value)) {
+          throw new ConflictException("Plugin menu namespace occupied");
+        }
+        registered.set(menu.path, existing.id);
+      } else {
+        const created = await tx.sysMenu.create({ data: expected });
+        registered.set(menu.path, created.id);
+      }
+    }
+  }
 
   private async projectId(tx: Prisma.TransactionClient): Promise<string> {
     const projectCode = this.runtime.getOrThrow<string>("projectId") + "-" + this.runtime.getOrThrow<string>("environment");
@@ -222,6 +260,7 @@ export class PluginLifecycleService {
       let previousVersion: string | null = null;
       if (action === "install") {
         if (current?.status === "enabled") throw new ConflictException("Disable the plugin before reinstalling");
+        await this.registerResources(tx, registration.manifest);
         if (current?.status === "installed") {
           if (current.version !== registration.manifest.version) throw new ConflictException("Use upgrade for an installed plugin version change");
           return this.public(current);
