@@ -1,0 +1,571 @@
+{
+  "schemaVersion": 1,
+  "baselineId": "AIIT-IT003-20261127-v1",
+  "title": "[IT-003] 冻结原型版本和需求验收映射",
+  "issue": "865-108",
+  "status": "CANDIDATE_OWNER_CHECK_PENDING",
+  "capturedAtUtc": "2026-11-27T06:08:31+00:00",
+  "versionLocator": "Use baselineId, all four artifact SHA-256 values, and the Git commit containing this manifest; this is not a deployed software version.",
+  "authority": {
+    "scope": "AI-iTrade business repository; local documentation-only candidate commit",
+    "baseRef": "local dev",
+    "baseSha": "4fbb1d4630f7d3fba88772ef407a99d43c718f1f",
+    "override": "Current dispatch authorizes business repo/local dev base in place of inherited Foundation main/origin requirements; no push, Linear update, registry update, dependency installation or database work."
+  },
+  "workspace": {
+    "repoId": "440b3301-71fb-42cf-a741-5b151f50a11b",
+    "mainWorktree": "/Volumes/Lexar/日常工作/2026/AI-iTrade/aij-itrade",
+    "worktree": "/Users/lei/orca/workspaces/aij-itrade/ITRADE-IT003",
+    "worktreeId": "440b3301-71fb-42cf-a741-5b151f50a11b::/Users/lei/orca/workspaces/aij-itrade/ITRADE-IT003",
+    "instanceId": "8f6e4951-5956-4ab8-891c-75a8d7ba7b10",
+    "branch": "weiyang86/ITRADE-IT003",
+    "runId": "run_ea85fb033593",
+    "taskId": "task_4d57bdd68030",
+    "dispatchId": "ctx_8c36c3d08995",
+    "terminal": "term_3267736f-04b2-4649-b2ef-cc09e6f64d0a",
+    "initialWorkingTree": "clean",
+    "gitCommonDir": "/Volumes/Lexar/日常工作/2026/AI-iTrade/aij-itrade/.git",
+    "remoteAtStart": {
+      "name": "foundation",
+      "fetch": "https://github.com/weiyang86/aij-foundation.git",
+      "push": "disabled://aij-foundation-read-only",
+      "note": "Inherited read-only remote and Foundation project label do not change the verified business repoId; neither remote nor labels were modified."
+    }
+  },
+  "artifacts": [
+    {
+      "path": "docs/ai-itrade/baseline/AI-iTrade-Brain.html",
+      "sourcePath": "/Volumes/Lexar/日常工作/2026/AI-iTrade/aij-itrade/docs/ai-itrade/baseline/AI-iTrade-Brain.html",
+      "sourceTrackingStateAtCapture": "untracked-in-main-worktree",
+      "format": "html-interactive-prototype",
+      "sha256": "df68b17bb2d54db6ec8eea1dede92c9d7cf4e24c287d208564dbe30d8393866f",
+      "bytes": 718584,
+      "lines": 9337,
+      "copyMode": "byte-identical-no-normalization"
+    },
+    {
+      "path": "docs/ai-itrade/baseline/AIJ-Foundation-AI-iTrade-Admin.html",
+      "sourcePath": "/Volumes/Lexar/日常工作/2026/AI-iTrade/aij-itrade/docs/ai-itrade/baseline/AIJ-Foundation-AI-iTrade-Admin.html",
+      "sourceTrackingStateAtCapture": "untracked-in-main-worktree",
+      "format": "html-interactive-prototype",
+      "sha256": "00b50d998a8ec0bb96fa0d007c8385bfe02bf86ab37854bd6ddb7c62010c5974",
+      "bytes": 644747,
+      "lines": 8517,
+      "copyMode": "byte-identical-no-normalization"
+    },
+    {
+      "path": "docs/ai-itrade/baseline/appendix-1-scope.md",
+      "sourcePath": "/Volumes/Lexar/日常工作/2026/AI-iTrade/aij-itrade/docs/ai-itrade/baseline/appendix-1-scope.md",
+      "sourceTrackingStateAtCapture": "untracked-in-main-worktree",
+      "format": "markdown-contract-appendix",
+      "sha256": "ce74d80baebd685de43ab3ed017b2396dc774f99346e26ef66d925522773ed0d",
+      "bytes": 5434,
+      "lines": 48,
+      "copyMode": "byte-identical-no-normalization"
+    },
+    {
+      "path": "docs/ai-itrade/baseline/appendix-2-acceptance.md",
+      "sourcePath": "/Volumes/Lexar/日常工作/2026/AI-iTrade/aij-itrade/docs/ai-itrade/baseline/appendix-2-acceptance.md",
+      "sourceTrackingStateAtCapture": "untracked-in-main-worktree",
+      "format": "markdown-contract-appendix",
+      "sha256": "84f87e5c9ed59a427c37e08234445cd500bec80ee68f4bbcf7926b5ec11aa459",
+      "bytes": 7498,
+      "lines": 61,
+      "copyMode": "byte-identical-no-normalization"
+    }
+  ],
+  "derivedArtifacts": [
+    {
+      "path": "docs/ai-itrade/baseline/requirements-acceptance-map.md",
+      "sha256": "411dbd98106c95aabb4b155fb732b765f56f00bb55ad2fab0679672ce8b89839",
+      "role": "complete scope/acceptance/page inventory and downstream component contracts"
+    },
+    {
+      "path": "docs/ai-itrade/execution/IT-003-freeze.md",
+      "role": "execution, actual validation results, open gaps and Writer STOP"
+    }
+  ],
+  "allowedCandidatePaths": [
+    "docs/ai-itrade/baseline/AI-iTrade-Brain.html",
+    "docs/ai-itrade/baseline/AIJ-Foundation-AI-iTrade-Admin.html",
+    "docs/ai-itrade/baseline/appendix-1-scope.md",
+    "docs/ai-itrade/baseline/appendix-2-acceptance.md",
+    "docs/ai-itrade/baseline/manifest.json",
+    "docs/ai-itrade/baseline/requirements-acceptance-map.md",
+    "docs/ai-itrade/execution/IT-003-freeze.md"
+  ],
+  "coverage": {
+    "mapPath": "docs/ai-itrade/baseline/requirements-acceptance-map.md",
+    "groups": {
+      "scopeRule": [
+        "SCOPE-RULE"
+      ],
+      "boundaries": [
+        "B-01",
+        "B-02",
+        "B-03",
+        "B-04",
+        "B-05",
+        "B-06",
+        "B-07",
+        "B-08"
+      ],
+      "functionalRequirements": [
+        "PLT-01",
+        "PLT-02",
+        "PLT-03",
+        "PLT-04",
+        "AI-01",
+        "KB-01",
+        "MKT-01",
+        "MKT-02",
+        "MKT-03",
+        "TRD-01",
+        "TRD-02",
+        "TRD-03",
+        "ANA-01",
+        "ANA-02",
+        "COM-01",
+        "COM-02",
+        "COM-03",
+        "DEP-01",
+        "DOC-01"
+      ],
+      "exclusions": [
+        "EX-01",
+        "EX-02",
+        "EX-03",
+        "EX-04",
+        "EX-05"
+      ],
+      "deliverables": [
+        "D-01",
+        "D-02",
+        "D-03",
+        "D-04",
+        "D-05",
+        "D-06",
+        "D-07",
+        "D-08",
+        "D-09",
+        "D-10"
+      ],
+      "sourceDeliveryClasses": [
+        "SRC-01",
+        "SRC-02",
+        "SRC-03"
+      ],
+      "acceptanceProcedure": [
+        "PROC-01",
+        "PROC-02",
+        "PROC-03",
+        "PROC-04",
+        "PROC-05"
+      ],
+      "acceptanceCases": [
+        "AT-01",
+        "AT-02",
+        "AT-03",
+        "AT-04",
+        "AT-05",
+        "AT-06",
+        "AT-07",
+        "AT-08",
+        "AT-09",
+        "AT-10"
+      ],
+      "governmentIndicators": [
+        "GOV-01",
+        "GOV-02",
+        "GOV-03",
+        "GOV-04",
+        "GOV-05",
+        "GOV-06",
+        "GOV-07",
+        "GOV-08",
+        "GOV-09"
+      ]
+    },
+    "totalTraceRows": 70,
+    "syntheticGroups": [
+      "scopeRule",
+      "exclusions",
+      "sourceDeliveryClasses",
+      "acceptanceProcedure",
+      "governmentIndicators"
+    ],
+    "syntheticNote": "EX/SRC/PROC/GOV IDs are local trace IDs in source order, not original contractual IDs; SCOPE-RULE traces scope appendix line 3."
+  },
+  "prototypeInventory": {
+    "client": {
+      "sourcePath": "docs/ai-itrade/baseline/AI-iTrade-Brain.html",
+      "mainMenuKeys": [
+        "dashboard",
+        "marketing",
+        "trade",
+        "analysis",
+        "communication",
+        "rag",
+        "lakehouse",
+        "settings"
+      ],
+      "pages": [
+        {
+          "key": "dashboard",
+          "view": "dashboardView",
+          "hash": "#dashboard"
+        },
+        {
+          "key": "marketing",
+          "view": "marketingView",
+          "hash": "#marketing"
+        },
+        {
+          "key": "trade",
+          "view": "tradeView",
+          "hash": "#trade"
+        },
+        {
+          "key": "analysis",
+          "view": "analysisView",
+          "hash": "#analysis"
+        },
+        {
+          "key": "communication",
+          "view": "communicationView",
+          "hash": "#communication"
+        },
+        {
+          "key": "rag",
+          "view": "ragView",
+          "hash": "#rag"
+        },
+        {
+          "key": "lakehouse",
+          "view": "lakeView",
+          "hash": "#lakehouse"
+        },
+        {
+          "key": "settings",
+          "view": "siteSettingsView",
+          "hash": "#settings"
+        },
+        {
+          "key": "login",
+          "view": "loginView",
+          "hash": "#login"
+        },
+        {
+          "key": "register",
+          "view": "registrationView",
+          "hash": "#register"
+        },
+        {
+          "key": "campaign",
+          "view": "campaignView",
+          "hash": "#campaign/:id"
+        }
+      ],
+      "standalonePages": [
+        "login",
+        "register",
+        "campaign"
+      ],
+      "recordHashPatterns": [
+        "#marketing/:id",
+        "#trade/:id",
+        "#trade-news/:id",
+        "#communication/:id",
+        "#rag/:topic/...",
+        "#lakehouse/:table",
+        "#settings/languages"
+      ]
+    },
+    "admin": {
+      "sourcePath": "docs/ai-itrade/baseline/AIJ-Foundation-AI-iTrade-Admin.html",
+      "navigationCatalog": [
+        {
+          "key": "dashboard",
+          "title": "控制台",
+          "path": "/"
+        },
+        {
+          "key": "overview",
+          "title": "授权概览",
+          "path": "/auth/overview"
+        },
+        {
+          "key": "accounts",
+          "title": "管理员管理",
+          "path": "/auth/admin-users"
+        },
+        {
+          "key": "roles",
+          "title": "角色组",
+          "path": "/auth/roles"
+        },
+        {
+          "key": "menus",
+          "title": "菜单规则",
+          "path": "/auth/menus"
+        },
+        {
+          "key": "policies",
+          "title": "数据范围策略",
+          "path": "/auth/data-scopes"
+        },
+        {
+          "key": "check",
+          "title": "权限核查",
+          "path": "/auth/check"
+        },
+        {
+          "key": "logs",
+          "title": "管理员日志",
+          "path": "/auth/logs"
+        },
+        {
+          "key": "docs",
+          "title": "资料权限示例",
+          "path": "/business/documents"
+        },
+        {
+          "key": "members",
+          "title": "会员中心",
+          "path": "/members"
+        },
+        {
+          "key": "aiCenter",
+          "title": "AI 总览",
+          "path": "/ai"
+        },
+        {
+          "key": "aiProviders",
+          "title": "模型供应商",
+          "path": "/ai/providers"
+        },
+        {
+          "key": "aiModels",
+          "title": "模型列表",
+          "path": "/ai/models"
+        },
+        {
+          "key": "aiRouting",
+          "title": "模型路由",
+          "path": "/ai/routing"
+        },
+        {
+          "key": "aiCallLogs",
+          "title": "调用日志",
+          "path": "/ai/logs"
+        },
+        {
+          "key": "aiMedia",
+          "title": "媒体供应商",
+          "path": "/ai/media"
+        },
+        {
+          "key": "aiSessions",
+          "title": "会话记录",
+          "path": "/ai/conversations"
+        },
+        {
+          "key": "aiMessages",
+          "title": "消息记录",
+          "path": "/ai/messages"
+        },
+        {
+          "key": "aiAgents",
+          "title": "Agent 广场",
+          "path": "/ai/agents"
+        },
+        {
+          "key": "aiSkills",
+          "title": "Skill 广场",
+          "path": "/ai/skills"
+        },
+        {
+          "key": "aiMcp",
+          "title": "MCP 广场",
+          "path": "/ai/mcp"
+        },
+        {
+          "key": "aiFlows",
+          "title": "工作流编排",
+          "path": "/ai/workflows"
+        },
+        {
+          "key": "runs",
+          "title": "调用审计",
+          "path": "/ai/calls"
+        },
+        {
+          "key": "aiUsage",
+          "title": "用量与成本",
+          "path": "/ai/usage"
+        },
+        {
+          "key": "aiSettings",
+          "title": "AI 设置",
+          "path": "/ai/settings"
+        },
+        {
+          "key": "dict",
+          "title": "数据字典",
+          "path": "/settings/dictionaries"
+        },
+        {
+          "key": "system",
+          "title": "系统配置",
+          "path": "/settings/project"
+        },
+        {
+          "key": "structure",
+          "title": "组织与部门",
+          "path": "/settings/organization"
+        },
+        {
+          "key": "files",
+          "title": "附件管理",
+          "path": "/settings/files"
+        },
+        {
+          "key": "integrations",
+          "title": "消息通知集成中心",
+          "path": "/settings/integrations"
+        },
+        {
+          "key": "plugins",
+          "title": "插件管理",
+          "path": "/plugins"
+        },
+        {
+          "key": "digest",
+          "title": "操作日志摘要",
+          "path": "/reports/activity"
+        }
+      ],
+      "pluginMenus": [
+        {
+          "id": "aij-payment",
+          "path": "/plugins/payments",
+          "initialStatus": "registered"
+        },
+        {
+          "id": "qiniu-storage",
+          "path": "/plugins/qiniu",
+          "initialStatus": "enabled"
+        },
+        {
+          "id": "lunwen",
+          "path": "/plugins/lunwen",
+          "initialStatus": "registered"
+        },
+        {
+          "id": "ai-itrade",
+          "path": "/plugins/ai-itrade",
+          "initialStatus": "enabled"
+        },
+        {
+          "id": "yixiu",
+          "path": "/plugins/yixiu",
+          "initialStatus": "registered"
+        }
+      ],
+      "tradePluginPath": "#/plugins/ai-itrade",
+      "tradeSections": [
+        {
+          "key": "overview",
+          "title": "项目概览"
+        },
+        {
+          "key": "config",
+          "title": "插件设置"
+        },
+        {
+          "key": "accounts",
+          "title": "账号与权限"
+        },
+        {
+          "key": "enterprises",
+          "title": "企业覆盖"
+        },
+        {
+          "key": "industry",
+          "title": "行业数据库"
+        },
+        {
+          "key": "governance",
+          "title": "数据治理"
+        },
+        {
+          "key": "knowledge",
+          "title": "模型与知识"
+        },
+        {
+          "key": "languages",
+          "title": "多语言"
+        },
+        {
+          "key": "workflow",
+          "title": "业务审核"
+        },
+        {
+          "key": "channels",
+          "title": "渠道联调"
+        },
+        {
+          "key": "records",
+          "title": "业务记录"
+        },
+        {
+          "key": "measurements",
+          "title": "验收测量"
+        },
+        {
+          "key": "audit",
+          "title": "审计日志"
+        }
+      ],
+      "tradeSectionsAreLocalStateNotRoutes": true
+    }
+  },
+  "downstreamComponentInputs": [
+    {
+      "issue": "865-122",
+      "component": "ITradeShell",
+      "suggestedIsolationPath": "apps/web/app/ai-itrade/_components/shell/"
+    },
+    {
+      "issue": "865-123",
+      "component": "OperatingOverview",
+      "suggestedIsolationPath": "apps/web/app/ai-itrade/_components/overview/"
+    },
+    {
+      "issue": "865-124",
+      "component": "EnterpriseScopeSummary / EnterpriseChooser",
+      "suggestedIsolationPath": "apps/web/app/ai-itrade/_components/access-scope/"
+    },
+    {
+      "issue": "865-125",
+      "component": "ITradeLoginForm",
+      "suggestedIsolationPath": "apps/web/app/ai-itrade/_components/auth-form/"
+    }
+  ],
+  "verificationBoundary": {
+    "scope": "document integrity, complete trace sets, page inventory, local references, original embedded script syntax and Git path isolation",
+    "acceptanceCaseStatus": "NOT_RUN",
+    "governmentIndicatorStatus": "NOT_MEASURED",
+    "runtimeStatus": "NOT_STARTED_OR_DEPLOYED_BY_IT003",
+    "registeredTaskGate": "UNAVAILABLE: inherited runner accepts AF IDs only; IT-003 absent; no registry changes authorized",
+    "noClaim": [
+      "real authentication/authorization",
+      "live model or image API",
+      "vector retrieval",
+      "official channel send/webhook",
+      "persistent server audit",
+      "government performance or coverage targets",
+      "deployed host or software release"
+    ]
+  }
+}

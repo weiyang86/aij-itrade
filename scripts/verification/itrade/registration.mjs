@@ -9,6 +9,16 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-003': {
+    title: '[IT-003] 冻结原型版本和需求验收映射',
+    prerequisites: [prerequisite],
+    steps: [{
+      id: 'frozen-materials-and-complete-trace', kind: 'check',
+      command: [process.execPath, 'scripts/verification/itrade/freeze-check.mjs'],
+      files: ['scripts/verification/itrade/freeze-check.mjs', 'docs/ai-itrade/baseline/manifest.json', 'docs/ai-itrade/baseline/requirements-acceptance-map.md', 'docs/ai-itrade/execution/IT-003-freeze.md'],
+      verification: ['四原件与派生映射hash、70条需求追踪无遗漏重复、两端页面和脚本语法真实核对；不认证功能通过'], effects
+    }]
+  },
   'IT-001': {
     title: '[IT-001] 确认 AIJ 底座基线和可用宿主能力',
     prerequisites: [prerequisite],
