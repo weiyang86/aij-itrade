@@ -3,6 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import { readApplicationEnvironment } from "../../../../scripts/runtime-environment.cjs";
 import { AuthErrorsModule } from "../auth/auth-errors.module";
+import { SecretCenterModule } from "../secret-center/secret-center.module";
 import { ClientAuthController } from "./client-auth.controller";
 import { ClientAuthGuard } from "./client-auth.guard";
 import { ClientAuthNotificationAdapter } from "./client-auth-notification.adapter";
@@ -10,7 +11,7 @@ import { ClientAuthService } from "./client-auth.service";
 import { CLIENT_JWT_SERVICE, CLIENT_SESSION_SECONDS, clientAudience, clientIssuer } from "./client-auth.security";
 
 @Module({
-  imports: [AuthErrorsModule],
+  imports: [AuthErrorsModule, SecretCenterModule],
   controllers: [ClientAuthController],
   providers: [
     { provide: CLIENT_JWT_SERVICE, inject: [ConfigService], useFactory: (config: ConfigService) => {

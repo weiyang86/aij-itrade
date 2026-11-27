@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { b5Registration } from './b5-registration.mjs';
 
 const reporter = fileURLToPath(new URL('../reporter.mjs', import.meta.url));
 const effects = { writes: ['.artifacts/'], services: [], testDatabase: false, uniqueWriter: false };
@@ -10,6 +11,7 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  ...b5Registration,
   'IT-002-D': {
     title: '[IT-B4/F] 补齐底座文件访问关联审计',
     prerequisites: [prerequisite, {
