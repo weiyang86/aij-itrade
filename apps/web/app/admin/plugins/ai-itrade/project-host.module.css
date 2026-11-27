@@ -1,0 +1,8 @@
+.host { min-width: 0; }
+/* Contain the Foundation landing-page defaults at this plugin boundary. */
+.host section { margin: 0; }
+.host dl { display: block; }
+.host p { line-height: inherit; }
+.previewNav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-bottom: 18px; color: #526679; font-size: 12px; }
+.previewNav a { color: #155bc0; text-decoration: underline; text-underline-offset: 3px; }
+.previewNav a:focus-visible { outline: 2px solid #155bc0; outline-offset: 4px; }

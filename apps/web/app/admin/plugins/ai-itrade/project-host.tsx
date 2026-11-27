@@ -1,18 +1,21 @@
 "use client";
 
-import { Alert, Button, Card, Descriptions, Empty, Space, Spin, Typography } from "antd";
-import type { ITradeHostContext, ITradeLoadState } from "@aij/contracts";
+import { Button } from "antd";
+import type { ITradeHostContext, ITradeLoadState, ITradeProjectOverview } from "@aij/contracts";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AdminShell, useAdmin } from "../../../components/admin-shell";
-import { ITradeConfigurationNotice } from "../../../ai-itrade/_host/configuration-notice";
 import { hostError } from "../../../ai-itrade/_host/adapters";
+import { ITradeAdminOverview, overviewContextKey } from "../../../ai-itrade/_components/admin-overview";
+import { syntheticAdminOverviewPreviewProps } from "../../../ai-itrade/_components/admin-overview/preview";
+import styles from "./project-host.module.css";
 
-export function ITradeAdminHost() {
-  return <><ITradeConfigurationNotice /><AdminShell permission="plugin.ai-itrade.project.view" unavailableMessage="管理员登录或菜单服务尚未装载，请配置身份服务后重新检查。"><ProjectOverview /></AdminShell></>;
+export function ITradeAdminHost({ preview = false, allowPreview = false }: { preview?: boolean; allowPreview?: boolean }) {
+  return <AdminShell permission="plugin.ai-itrade.project.view" unavailableMessage="管理员登录或菜单服务尚未装载，请配置身份服务后重新检查。"><ProjectOverview preview={preview} allowPreview={allowPreview} /></AdminShell>;
 }
 
 /** Admin project configuration semantics; no operating KPIs are derived here. */
-export function ProjectOverview() {
+export function ProjectOverview({ preview = false, allowPreview = false }: { preview?: boolean; allowPreview?: boolean }) {
   const { request } = useAdmin();
   const [state, setState] = useState<ITradeLoadState<ITradeHostContext>>({ data: null, loading: true, error: null });
   const load = useCallback(async (signal?: AbortSignal) => {
@@ -23,21 +26,21 @@ export function ProjectOverview() {
     } catch (error) { if (!signal?.aborted) setState({ data: null, loading: false, error: hostError(error) }); }
   }, [request]);
   useEffect(() => { const control = new AbortController(); const initial = setTimeout(() => void load(control.signal), 0); return () => { clearTimeout(initial); control.abort(); }; }, [load]);
-  return <Space orientation="vertical" size="large" style={{ width: "100%" }}>
-    <Typography.Title level={1}>AI-iTrade · 项目概览</Typography.Title>
-    {state.loading && <Spin aria-label="正在获取项目上下文" />}
-    {state.error && <Alert type="error" showIcon title={state.error.message} action={<Button onClick={() => void load()}>重试</Button>} />}
-    {state.data && <Card title={state.data.project.name}>
-      <Descriptions column={1} items={[
-        { key: "identity", label: "当前身份", children: state.data.identity.displayName },
-        { key: "project", label: "项目 ID", children: state.data.project.id },
-        { key: "scope", label: "当前项目范围", children: state.data.currentScope.name },
-        { key: "configured", label: "宿主配置", children: state.data.plugin.configured ? "已配置" : "配置不完整" },
-        { key: "enabled", label: "插件生命周期", children: state.data.plugin.enabled ? "已启用" : "未启用" },
-        { key: "api", label: "可用接口", children: "/api/plugins/ai-itrade/admin/context" },
-        { key: "correlation", label: "关联 ID", children: state.data.correlationId ?? "未提供" }
-      ]} />
-      {!state.data.navigationItems.length && <Empty description="当前账号暂无获准菜单" />}
-    </Card>}
-  </Space>;
+  const data: ITradeProjectOverview | null = state.data ? {
+    project: state.data.project, plugin: state.data.plugin, currentScope: state.data.currentScope,
+    availableInterfaces: [{ label: "项目上下文", path: "/api/plugins/ai-itrade/admin/context" }]
+  } : null;
+  const revision = state.data?.correlationId ?? "unconnected";
+  return <div className={styles.host}>
+    {allowPreview && state.data && <nav className={styles.previewNav} aria-label="项目概览预览模式">
+      <span>{preview ? "合成数据 · 原型组件预览" : "真实会话 · 业务数据待接入"}</span>
+      <Link href={preview ? "/admin/plugins/ai-itrade" : "/admin/plugins/ai-itrade/preview"}>{preview ? "返回真实项目" : "查看原型测试预览"}</Link>
+    </nav>}
+    {preview && state.data ? <ITradeAdminOverview {...syntheticAdminOverviewPreviewProps} /> : <ITradeAdminOverview
+      loading={state.loading} error={state.error} data={data} contextRevision={revision} correlationId={state.data?.correlationId}
+      display={data ? { contextKey: overviewContextKey(data, revision), provenance: "host", visibility: "restricted",
+        identityDisplay: state.data!.identity.displayName, authorizedEnterpriseRows: null, hostFilteredActions: [] } : null}
+    />}
+    {state.error && <Button onClick={() => void load()}>重新检查</Button>}
+  </div>;
 }

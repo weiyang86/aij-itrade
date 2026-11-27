@@ -17,7 +17,7 @@ function Navigation({ nodes, path }: { nodes: MenuNode[]; path: string }) {
 }
 export function AdminShell({ children, permission, unavailableMessage }: { children: React.ReactNode; permission?: string; unavailableMessage?: string }) {
   const router = useRouter(), pathname = usePathname();
-  const pageLabel = pathname === "/admin/plugins/ai-itrade" ? "AI-iTrade · 项目概览" : "系统管理";
+  const pageLabel = pathname.startsWith("/admin/plugins/ai-itrade") ? "AI-iTrade · 项目概览" : "系统管理";
   const [snapshot, setSnapshot] = useState<{ session: AdminSessionData; permissions: Permissions; menus: MenuNode[] } | null>(null);
   const [error, setError] = useState(""), [busy, setBusy] = useState(false), [navOpen, setNavOpen] = useState(false);
   const generation = useRef({ value: 0 }), alive = useRef(true);

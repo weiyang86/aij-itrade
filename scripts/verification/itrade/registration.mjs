@@ -10,6 +10,21 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-038': {
+    title: '[IT-038/S1] Admin 项目概览组件', prerequisites: [prerequisite],
+    steps: [{
+      id: 'admin-overview-component-states', kind: 'node-test',
+      command: [process.execPath, '--test', '--test-reporter=' + reporter, 'apps/web/app/ai-itrade/_components/admin-overview/admin-overview.test.mjs'],
+      files: ['apps/web/app/ai-itrade/_components/admin-overview/admin-overview.tsx', 'apps/web/app/ai-itrade/_components/admin-overview/model.ts'],
+      testFiles: ['apps/web/app/ai-itrade/_components/admin-overview/admin-overview.test.mjs'],
+      verification: ['Admin冻结概览、null/0语义、受限/403/503/加载/上下文切换清除旧数据、合成标记与获准动作'], effects
+    }, {
+      id: 'admin-overview-strict-types', kind: 'check',
+      command: ['pnpm', 'exec', 'tsc', '--project', 'apps/web/app/ai-itrade/_components/admin-overview/tsconfig.json'],
+      files: ['apps/web/app/ai-itrade/_components/admin-overview/tsconfig.json'],
+      verification: ['概览与真实contracts严格局部类型检查'], effects
+    }]
+  },
   'IT-004': {
     title: '[IT-004] 打通集成测试与首条启动取证',
     prerequisites: [prerequisite, {
