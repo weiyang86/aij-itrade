@@ -71,3 +71,5 @@ B4收口：E06a030d、Fb77115c均已正式接收；5实现片段和172只读核�
 ## B5 授权批次（2026-11-28约05:03–07:00）
 
 起点04ffa363，四实现片段上限。详见[BATCH-20261128-B5.md](BATCH-20261128-B5.md)冻结合同与席位接续。175候选f699d043明确STOP/released，总控task_c138442f936c接收，IT-006-D/run-j8aadE PASS：71目标、API完整类型/lint、真实本地SMTP、过期/重发/重放、注册验证登录/reset旧会话拒绝、实际原有账号页面通过。见[b5/IT-006-D-integration.md](b5/IT-006-D-integration.md)。112仍部分完成，SMS/手机号可信绑定缺口保留，113依赖不解锁。176候选e7b4a6ff已STOP/released待总控正式宿主验收；178营销/177贸易已实际替补启动，均只交独立组件和test画廊，不装业务路由或伪造API成功。
+
+175已按自身范围Done，dev6fba4d8。176正式IT-010-F/run-xFCO9z PASS：32目标/Web完整类型/lint、42真实HTTP及既有文件关联审计；/client/files真实新客户原生上传→Enter刷新→原生下载72字节一致，1440/390通过、真实DB本人/无企业归属及upload/download审计确认。见[b5/IT-010-F-integration.md](b5/IT-010-F-integration.md)，115仍未整体完成。178候选a88228b已STOP/released，待test画廊装配；177仍独立Writer中。

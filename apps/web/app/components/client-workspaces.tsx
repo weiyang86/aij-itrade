@@ -399,7 +399,7 @@ export function ClientWorkspaceHome() {
 
   return <ConfigProvider theme={clientTheme}><div className="client-workspace-frame">
     <header className="client-workspace-topbar"><Link href="/" className="auth-brand">AIJ<span>FOUNDATION</span></Link>
-      <div className="client-topbar-identity"><span>{principal?.nickname || principal?.email || "客户账号"}</span><Button onClick={() => void signOut()} loading={busy}>退出登录</Button></div>
+      <div className="client-topbar-identity"><Link href="/client/files">个人附件</Link><span>{principal?.nickname || principal?.email || "客户账号"}</span><Button onClick={() => void signOut()} loading={busy}>退出登录</Button></div>
     </header>
     <main className="client-workspace-main">
       <PageHeading eyebrow="客户工作区" title="Workspace" description="空间和操作由服务端会话、成员关系及当前角色权限决定。" />
