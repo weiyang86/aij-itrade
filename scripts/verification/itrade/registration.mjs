@@ -10,6 +10,28 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-005-C': {
+    title: '[IT-005/验收] 接入 AIJ 企业成员关系并验收工作台企业范围',
+    prerequisites: [prerequisite, {
+      id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'],
+      files: ['scripts/ai-itrade/test-config.mjs', 'scripts/ai-itrade/test-database.mjs'], verification: ['仅B3隔离test目标；HTTP撤权探针每次写入重新检查身份与归属'], effects: testEffects
+    }],
+    steps: [{
+      id: 'enterprise-domain-three-role-scope-and-records', kind: 'check',
+      command: ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '--test-reporter=dot', '-r', 'ts-node/register', 'src/plugins/ai-itrade/enterprise-context/enterprise-context.test.ts'],
+      files: ['apps/api/src/plugins/ai-itrade/enterprise-context/enterprise-context.ts', 'apps/api/src/plugins/ai-itrade/enterprise-context/enterprise-context.test.ts'],
+      verification: ['173项：实际三角色/唯一home/显式授权/本人或分派记录、伪造过期跨项目拒绝；不是HTTP证据'], effects
+    }, {
+      id: 'enterprise-actual-api-types', kind: 'check', command: ['pnpm', '--filter', '@aij/api', 'typecheck'],
+      files: ['apps/api/src/plugins/ai-itrade/enterprise-service.ts', 'apps/api/src/plugins/ai-itrade/ai-itrade.controller.ts'],
+      verification: ['真实repository/guard/controller/service与API源码和测试类型检查'], effects
+    }, {
+      id: 'enterprise-live-http-revocation-and-audit', kind: 'check',
+      command: [process.execPath, 'scripts/verification/itrade/enterprise-http.mjs'],
+      files: ['scripts/verification/itrade/enterprise-http.mjs'],
+      verification: ['47项真实HTTP/PG：两企业三角色、管理员显式跨企、普通本人/分派、匿名401/伪造403/停用与撤权即失效、服务端关联审计；此阶段不表示页面或父卡已通过'], effects: testEffects
+    }]
+  },
   'IT-005-B': {
     title: '[IT-005/S2] 企业样例归属与幂等准备脚本',
     prerequisites: [prerequisite, {

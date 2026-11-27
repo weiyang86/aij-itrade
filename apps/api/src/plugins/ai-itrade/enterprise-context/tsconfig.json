@@ -1,0 +1,11 @@
+{
+  "extends": "../../../../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "../../../../../..",
+    "baseUrl": "../../../../../..",
+    "paths": { "@aij/contracts": ["packages/contracts/src/ai-itrade.ts"] },
+    "noEmit": true
+  },
+  "include": ["./*.ts"],
+  "exclude": ["**/._*", "node_modules"]
+}

@@ -4,6 +4,7 @@ import { ModuleRef } from "@nestjs/core";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { PermissionsGuard } from "../../common/guards/permissions.guard";
 import { WorkspaceContextGuard } from "../../client-workspaces/workspace-context.guard";
+import { ClientAuthGuard } from "../../client-auth/client-auth.guard";
 
 @Injectable()
 export class ITradePrivateGuard implements CanActivate {
@@ -29,5 +30,15 @@ export class ITradeClientGuard implements CanActivate {
   async canActivate(context: ExecutionContext) {
     if (!this.config.get<{ clientAuth: boolean }>("capabilities")?.clientAuth) throw new ServiceUnavailableException({ code: "CLIENT_AUTH_NOT_CONFIGURED" });
     return this.modules.get(WorkspaceContextGuard, { strict: false }).canActivate(context);
+  }
+}
+
+/** Enterprise selection is resolved server-side; the directory needs no claimed Workspace. */
+@Injectable()
+export class ITradeEnterpriseClientGuard implements CanActivate {
+  constructor(private readonly config: ConfigService, private readonly modules: ModuleRef) {}
+  async canActivate(context: ExecutionContext) {
+    if (!this.config.get<{ clientAuth: boolean }>("capabilities")?.clientAuth) throw new ServiceUnavailableException({ code: "CLIENT_AUTH_NOT_CONFIGURED" });
+    return this.modules.get(ClientAuthGuard, { strict: false }).canActivate(context);
   }
 }
