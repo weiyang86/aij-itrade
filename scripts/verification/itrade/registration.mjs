@@ -10,6 +10,30 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-006-B': {
+    title: '[IT-006/S2] 客户账号受控停用与会话失效',
+    prerequisites: [prerequisite, {
+      id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'],
+      files: ['scripts/ai-itrade/test-config.mjs', 'scripts/ai-itrade/test-database.mjs'], verification: ['本项目test身份/容器/卷归属；所有HTTP/PG写前重检'], effects: testEffects
+    }],
+    steps: [{
+      id: 'account-status-definitions-idempotent-no-grants', kind: 'check', command: [process.execPath, 'scripts/ai-itrade/account-status-resources.mjs'],
+      files: ['scripts/ai-itrade/account-status-resources.mjs', 'scripts/client-directory-policy.cjs'], verification: ['仅read/manage固定定义，不恢复停用权限、不自动授予非超级角色'], effects: testEffects
+    }, {
+      id: 'account-status-transaction-helper', kind: 'check', command: ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '--test-reporter=dot', '-r', 'ts-node/register', 'src/admin-clients/account-status/change-client-account-status.test.ts'],
+      files: ['apps/api/src/admin-clients/account-status/change-client-account-status.ts'], verification: ['26项实际helper边界/原字段保留/输入不可变；事务替身不冒充PG'], effects
+    }, {
+      id: 'account-status-react-controlled-lifecycle', kind: 'node-test', command: [process.execPath, '--test', '--test-reporter=' + reporter, 'apps/web/app/components/client-account-status/client-account-status.test.mjs'],
+      files: ['apps/web/app/components/client-account-status/client-account-status-controls.tsx'], testFiles: ['apps/web/app/components/client-account-status/client-account-status.test.mjs'], verification: ['17项实际React/事件/密码清除/受控状态/迟到失效'], effects
+    }, {
+      id: 'account-status-api-types', kind: 'check', command: ['pnpm', '--filter', '@aij/api', 'typecheck'], files: ['apps/api/src/admin-clients/admin-client-directory.controller.ts', 'apps/api/src/admin-clients/admin-client-directory.service.ts', 'apps/api/src/auth/auth.service.ts'], verification: ['真实权限/Controller/DTO/事务复核及共享认证类型'], effects
+    }, {
+      id: 'account-status-web-types', kind: 'check', command: ['pnpm', '--filter', '@aij/web', 'typecheck'], files: ['apps/web/app/components/admin-client-directory.tsx'], verification: ['实际目录装配/读回/受控表单类型'], effects
+    }, {
+      id: 'account-status-real-http-pg-and-denials', kind: 'check', command: [process.execPath, 'scripts/verification/itrade/account-status-http.mjs'],
+      files: ['scripts/verification/itrade/account-status-http.mjs'], verification: ['真实授权/只读角色拒绝/匿名/密码复核/CSRF、并发幂等停用/旧会话及新登录拒绝/启用不复活、未验证拒绝、真实PG回滚与login锁竞争、重读及安全关联审计；不关闭父112'], effects: testEffects, timeoutMs: 120000
+    }]
+  },
   'IT-045-B': {
     title: '[IT-045/S2] 真实邮箱登录适配组件', prerequisites: [prerequisite],
     steps: [{

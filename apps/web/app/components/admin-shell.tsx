@@ -41,9 +41,22 @@ export function AdminShell({ children, permission, unavailableMessage }: { child
     return () => { alive.current = false; control.value++; clearTimeout(initial); clearInterval(timer); window.removeEventListener("focus", focused); };
   }, [refresh]);
   async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+    const version = generation.current.value;
     try { return await adminApi<T>(path, { method, headers: { "Content-Type": "application/json", ...(snapshot ? { "X-AIJ-CSRF": snapshot.session.csrfToken } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) }); }
     catch (failure) {
-      if (failure instanceof RequestFailure && failure.status === 401) { setSnapshot(null); router.replace("/login"); }
+      if (failure instanceof RequestFailure && failure.status === 401) {
+        let sameSessionStillValid = false;
+        // A wrong reauthentication password rejects this mutation without revoking the existing browser session.
+        if (path === "/admin/clients/status" && method === "PATCH" && snapshot) {
+          try {
+            const current = await adminApi<AdminSessionData>("/auth/session");
+            sameSessionStillValid = current.user.id === snapshot.session.user.id && current.csrfToken === snapshot.session.csrfToken;
+          } catch { /* Expired, changed or unavailable sessions retain the normal rejection path. */ }
+        }
+        if (!sameSessionStillValid && alive.current && version === generation.current.value) {
+          generation.current.value++; setSnapshot(null); router.replace("/login");
+        }
+      }
       if (failure instanceof RequestFailure && failure.status === 403) void refresh();
       throw failure;
     }
@@ -63,7 +76,7 @@ export function AdminShell({ children, permission, unavailableMessage }: { child
     <div className="admin-workspace"><header className="admin-topbar"><div className="admin-topbar-title"><Button className="admin-nav-toggle" aria-expanded={navOpen} onClick={() => setNavOpen(!navOpen)}>导航</Button><Link href="/admin">工作台</Link><span className="admin-divider">/</span><span>{pageLabel}</span></div><div className="admin-identity">{snapshot && <span>{snapshot.session.user.realName}</span>}<Button onClick={logout} disabled={!snapshot} loading={busy}>退出登录</Button></div></header>
       <main className="admin-main">
         {error && <div role="alert" className="admin-error"><Alert type="error" title={error} showIcon /><Button onClick={() => void refresh()}>重新检查</Button></div>}
-        {snapshot ? <AdminContext.Provider value={{ session: snapshot.session, permissions: snapshot.permissions, menus: snapshot.menus, can, refresh, request }}>{permission && !can(permission) ? <div className="admin-denied"><Tag color="orange">访问受限</Tag><h1>你没有访问此页面的权限</h1><p>请联系管理员调整授权，或返回工作台。</p><Link href="/admin">返回工作台</Link></div> : children}</AdminContext.Provider> : !error && <div role="status" className="auth-loading"><Spin /><span>正在确认登录与权限…</span></div>}
+        {snapshot ? <AdminContext.Provider key={snapshot.session.user.id + ":" + snapshot.session.csrfToken} value={{ session: snapshot.session, permissions: snapshot.permissions, menus: snapshot.menus, can, refresh, request }}>{permission && !can(permission) ? <div className="admin-denied"><Tag color="orange">访问受限</Tag><h1>你没有访问此页面的权限</h1><p>请联系管理员调整授权，或返回工作台。</p><Link href="/admin">返回工作台</Link></div> : children}</AdminContext.Provider> : !error && <div role="status" className="auth-loading"><Spin /><span>正在确认登录与权限…</span></div>}
       </main>
     </div>
   </div></ConfigProvider>;

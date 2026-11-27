@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Header, HttpCode, Param, Post, Query, Req, Type, UnauthorizedException, ValidationPipe } from "@nestjs/common";
-import { CLIENT_DIRECTORY_READ_PERMISSION, CLIENT_SESSION_REVOKE_PERMISSION } from "../../../../scripts/client-directory-policy.cjs";
+import { Body, Controller, Get, Header, HttpCode, Param, Patch, Post, Query, Req, Type, UnauthorizedException, ValidationPipe } from "@nestjs/common";
+import { CLIENT_ACCOUNT_MANAGE_PERMISSION, CLIENT_DIRECTORY_READ_PERMISSION, CLIENT_SESSION_REVOKE_PERMISSION } from "../../../../scripts/client-directory-policy.cjs";
 import type { AdminRequest } from "../auth/auth.types";
 import { Permissions } from "../common/decorators/permissions.decorator";
-import { AdminClientDirectoryQueryDto, AdminClientHistoryPathDto, AdminClientHistoryQueryDto, AdminClientSessionRevokeDto, AdminClientSessionRevokePathDto } from "./admin-client-directory.dto";
+import { AdminClientAccountStatusDto, AdminClientDirectoryQueryDto, AdminClientHistoryPathDto, AdminClientHistoryQueryDto, AdminClientSessionRevokeDto, AdminClientSessionRevokePathDto } from "./admin-client-directory.dto";
 import { AdminClientDirectoryService } from "./admin-client-directory.service";
 
 const strict = (expectedType: Type<object>) => new ValidationPipe({ expectedType, whitelist: true, forbidNonWhitelisted: true, transform: true });
@@ -11,6 +11,15 @@ const strict = (expectedType: Type<object>) => new ValidationPipe({ expectedType
 @Permissions(CLIENT_DIRECTORY_READ_PERMISSION)
 export class AdminClientDirectoryController {
   constructor(private readonly clients: AdminClientDirectoryService) {}
+
+  @Patch("status") @HttpCode(200) @Header("Cache-Control", "no-store")
+  @Permissions(CLIENT_DIRECTORY_READ_PERMISSION, CLIENT_ACCOUNT_MANAGE_PERMISSION)
+  async status(@Body(strict(AdminClientAccountStatusDto)) body: object, @Req() request: AdminRequest) {
+    const result = await this.clients.changeAccountStatus(body as AdminClientAccountStatusDto, request.user!.id, request.adminSession!, request.correlationId);
+    if (!result.reauthenticated) throw new UnauthorizedException("Reauthentication required");
+    const { memberId, status, changed, revokedSessions } = result;
+    return { memberId, status, changed, revokedSessions };
+  }
 
   @Get() @Header("Cache-Control", "no-store")
   list(@Query(strict(AdminClientDirectoryQueryDto)) query: object, @Req() request: AdminRequest) {

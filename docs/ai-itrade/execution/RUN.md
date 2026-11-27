@@ -37,7 +37,7 @@ Run `run_ea85fb033593`；业务仓 `/Volumes/Lexar/日常工作/2026/AI-iTrade/a
 | 112 只读预检 | AUDIT_COMPLETE，零diff STOP / RELEASED；父卡Backlog | task_31b280997fac / ctx_90ff45b10562 / ITRADE-B3-AUTH-AUDIT | 924a78d；邮箱/username已实现；手机号可信验证绑定、真实邮件/SMS渠道待接；不越过111依赖 |
 | 166 账号与企业审计投影S1 | CODE_VERIFIED | task_1a26fd644ba4 / ctx_1e0d9f3f8cec；集成task_1d8713c64185 | 候选593b568 STOP/释放；正式IT-006-A 87项/API类型/25真实HTTP及页面查询通过，写审计PATCH/failed修正 |
 | 167 邮箱登录适配S2 | CODE_VERIFIED（邮箱片段） | task_9ef0fbf26e5d / ctx_0a399cf4cfef；集成task_aabd78124145 | 候选bca10bc STOP；正式47+6项/strict/Web类型及真实门户三角色/拒绝/四档通过；121/129与112整体仍不解锁 |
-| 168 客户账号受控停用S2 | 候选e4624a1 STOP / RELEASED，待总控真实装配 | task_a1bd3d959900 / ctx_594dd08ce25c；集成task_66bade010b22 | 01b2166；26后端+17UI目标通过，仅两个独立目录；公共权限/接口/DB与实际页面验收未完成 |
+| 168 客户账号受控停用S2 | CODE_VERIFIED（账号启停片段） | task_a1bd3d959900 / ctx_594dd08ce25c；集成task_66bade010b22 | 候选e4624a1 STOP/释放；正式IT-006-B 26后端+17UI/API/Web类型/40真实HTTP-PG通过；实际页面启停/读回/旧会话失效通过；父112仍部分完成 |
 
 首波A/B实际启动后达本机256终端上限，C/D启动失败原因已记录；未盲重试或关闭其他项目终端。C1.1合同、存储片段证据在 `b3/`。当前实现片段计数4：128 domain/接入、163、164、165；只读预检不计实现片段。当前新4表迁移38项及重复deploy成功，不代表真实企业读路径已验收。
 
@@ -46,3 +46,5 @@ Run `run_ea85fb033593`；业务仓 `/Volumes/Lexar/日常工作/2026/AI-iTrade/a
 服务已按dev01b216668636d04c7a458f402c5643a1170df39e重启，manager99579、children99665/99666，ready200。第一次stop返回STOP_REQUESTED后立即start仍报告旧管理器存活，未强杀；核对旧PID已退出后再start成功，仅本项目进程。Web4775/API4776与55440隔离库继续保留。本波两位Worker实际占满256席位，不另开重复Writer或关闭其他项目终端。下游敏感账号停用能力先核对复用与≤2h范围，待席位与真实前置就绪再派。
 
 当前实现片段7/8：166已接收、167候选待接、168在腾出的席位启动。112渠道阻塞实测已落证：注册/验证请求202不等于投递或认证，纯合成待验证账号零Token/会话/home，登录401，手机号DTO400。C2停用仅改变现有MemberUser/会话，不激活待验证身份、不恢复旧会话、不建立第二套认证/审计真值。23:00不新开大任务、23:15冻结、24:00出口保持。
+
+上述167待接/168启动为当时历史。当前7/8实现片段均已总控接收或完成正式验收待本卡提交；167已接收至affb2c9，168见[b3/IT-006-S2-integration.md](b3/IT-006-S2-integration.md)。6位实现Worker均明确STOP并释放，112只读核验Worker亦STOP；165由总控独占实现。未使用第8片段扩大前置；集中本地提交、最终服务重启、双端冒烟、截图及Linear回写。112/121完整范围、113及后续真实验收仍按渠道等前置阻塞，不以片段Done删除依赖。

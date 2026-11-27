@@ -1,14 +1,15 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { HttpException, Injectable, NotFoundException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
-import { CLIENT_DIRECTORY_READ_PERMISSION, CLIENT_SESSION_REVOKE_PERMISSION } from "../../../../scripts/client-directory-policy.cjs";
+import { CLIENT_ACCOUNT_MANAGE_PERMISSION, CLIENT_DIRECTORY_READ_PERMISSION, CLIENT_SESSION_REVOKE_PERMISSION } from "../../../../scripts/client-directory-policy.cjs";
 import { AuthService } from "../auth/auth.service";
 import type { AdminSessionClaims } from "../auth/auth.types";
 import { ClientAuthService } from "../client-auth/client-auth.service";
 import { ManagementAccessService } from "../rbac/management-access.service";
 import { PermissionsService } from "../rbac/permissions.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { AdminClientDirectoryQueryDto, AdminClientHistoryQueryDto } from "./admin-client-directory.dto";
+import { AdminClientAccountStatusDto, AdminClientDirectoryQueryDto, AdminClientHistoryQueryDto } from "./admin-client-directory.dto";
+import { changeClientAccountStatusInTransaction } from "./account-status";
 
 type LatestConsent = { memberId: string; consentType: string; granted: boolean; textVersion: string; capturedAt: Date };
 const memberSelect = { id: true, email: true, nickname: true, status: true, emailVerifiedAt: true, createdAt: true, lastLoginAt: true } as const;
@@ -47,6 +48,7 @@ export class AdminClientDirectoryService {
     const resetPurpose = "client-password-reset:" + namespace;
     const q = query.q?.trim();
     const filters: Prisma.MemberUserWhereInput[] = [];
+    if (query.memberId) filters.push({ id: query.memberId });
     if (query.status) filters.push({ status: query.status });
     if (q) filters.push({ OR: [
       { nickname: { contains: q, mode: "insensitive" } },
@@ -123,7 +125,7 @@ export class AdminClientDirectoryService {
         tx.clientAuthSession.count({ where })
       ]);
       const now = new Date();
-      const safeReasons = new Set(["client_logout", "client_logout_all", "password_changed", "password_reset", "admin_revoked"]);
+      const safeReasons = new Set(["client_logout", "client_logout_all", "password_changed", "password_reset", "admin_revoked", "admin_account_disabled"]);
       return { items: rows.map(row => ({ id: row.id,
         status: row.revokedAt || row.status !== "active" ? "revoked" : row.expiresAt <= now ? "expired" : "active",
         issuedAt: row.issuedAt, expiresAt: row.expiresAt, lastSeenAt: row.lastSeenAt, revokedAt: row.revokedAt,
@@ -145,6 +147,25 @@ export class AdminClientDirectoryService {
       return { items: rows.map(row => ({ id: row.id, consentType: row.consentType, granted: row.granted, textVersion: row.textVersion,
         source: row.source === "client_settings_api" ? row.source : "other", capturedAt: row.capturedAt })), total, page, pageSize };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 5000 }));
+  }
+
+  async changeAccountStatus(input: AdminClientAccountStatusDto, operatorId: string, claims: AdminSessionClaims, correlationId?: string) {
+    try {
+      return await this.access.write(operatorId, [CLIENT_DIRECTORY_READ_PERMISSION, CLIENT_ACCOUNT_MANAGE_PERMISSION], async (tx, actor) => {
+        const valid = await this.auth.reauthenticateClientSessionActionInTransaction(tx, claims, input.currentPassword, correlationId, "account-status");
+        if (!valid) return { reauthenticated: false as const };
+        const result = await changeClientAccountStatusInTransaction(tx, { memberId: input.memberId, target: input.target,
+          namespace: this.config.getOrThrow<string>("namespace"), operatorId: actor.id, correlationId });
+        return { reauthenticated: true as const, ...result };
+      });
+    } catch (error) {
+      if (error instanceof HttpException && [400, 404, 409].includes(error.getStatus())) {
+        // The failed write transaction rolled back. Retain a safe denial event without the untrusted target ID.
+        await this.access.database(() => this.prisma.auditLog.create({ data: { module: "client-auth", action: "admin_account_status_denied", status: "failed",
+          userId: operatorId, resourceType: "member_auth", path: "/api/admin/clients/status", method: "PATCH", requestSummary: { correlationId: correlationId ?? "unavailable", fields: ["status"] } } }));
+      }
+      throw error;
+    }
   }
 
   revokeSession(memberId: string, sessionId: string, operatorId: string, claims: AdminSessionClaims, currentPassword: string, correlationId?: string) {

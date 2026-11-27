@@ -32,6 +32,7 @@ export function ProjectOverview({ preview = false, allowPreview = false }: { pre
   } : null;
   const revision = state.data?.correlationId ?? "unconnected";
   return <div className={styles.host}>
+    {!preview && state.data?.navigationItems.filter(item => item.id === "core-client-accounts").map(item => <nav key={item.id} className={styles.previewNav} aria-label="已授权底座能力"><span>使用 AIJ 已授权的账号能力</span><Link href={item.href}>{item.label}</Link></nav>)}
     {allowPreview && state.data && <nav className={styles.previewNav} aria-label="项目概览预览模式">
       <span>{preview ? "合成数据 · 原型组件预览" : "真实会话 · 业务数据待接入"}</span>
       <Link href={preview ? "/admin/plugins/ai-itrade" : "/admin/plugins/ai-itrade/preview"}>{preview ? "返回真实项目" : "查看原型测试预览"}</Link>

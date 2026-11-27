@@ -37,7 +37,8 @@ export class ITradeHostService {
       audience: "admin", identity: { id: request.user.id, displayName: request.user.realName }, project,
       currentScope: { kind: "project", ...project, role: authorization.roles.join(", "), permissions: authorization.effectivePermissions },
       permissions: authorization.effectivePermissions,
-      navigationItems: flatten(menus).filter(node => node.path === "/admin/plugins/ai-itrade").map(node => ({ id: node.id, label: node.title, href: node.path!, permission: "plugin.ai-itrade.project.view" })),
+      navigationItems: [...flatten(menus).filter(node => node.path === "/admin/plugins/ai-itrade").map(node => ({ id: node.id, label: node.title, href: node.path!, permission: "plugin.ai-itrade.project.view" })),
+        ...(authorization.effectivePermissions.includes("admin.client.read") ? [{ id: "core-client-accounts", label: "底座客户账号", href: "/auth/clients", permission: "admin.client.read" }] : [])],
       plugin: { code: "ai-itrade", configured: this.health().configured, enabled: true, installation: "enabled" }, correlationId: request.correlationId ?? null
     };
   }

@@ -28,6 +28,9 @@ const fieldNames = new Set(["identity", "roles", "realName", "email", "phone", "
 const permissionCodes = new Set(["aij.bootstrap.admin", "admin.user.manage", "admin.role.manage", "admin.permission.manage", "admin.menu.manage", "admin.dict.manage", "admin.dict.read", "admin.config.manage", "admin.secret.manage", "admin.log.read"]);
 // Display only fixed metadata already accepted by the server's safe read projection.
 modules.add("ai-itrade-enterprise");
+for (const action of ["admin_account_disabled", "admin_account_enabled", "admin_account_status_denied", "admin_client_account_reauthenticated", "admin_client_account_reauthentication_failed"]) actions.add(action);
+routes.add("/api/admin/clients/status");
+permissionCodes.add("admin.client.read"); permissionCodes.add("admin.client.manage");
 for (const action of ["sessions_revoked", "admin_session_revoked", "password_reset_requested", "password_reset_rate_limited", "password_reset_failed", "password_reset_completed", "registration_requested", "registration_rate_limited", "verification_requested", "verification_rate_limited", "verification_failed", "email_verified", "password_change_rate_limited", "consent_changed", "consent_withdrawn", "directory.read", "context.read"]) actions.add(action);
 for (const type of ["client_auth_session", "client_consent", "plugin-enterprise"]) resourceTypes.add(type);
 for (const path of ["/api/client/auth/logout", "/api/client/auth/sessions/revoke-all", "/api/client/auth/password/reset/request", "/api/client/auth/password/reset/confirm", "/api/client/auth/register", "/api/client/auth/email/verification/request", "/api/client/auth/email/verification/confirm", "/api/client/auth/password", "/api/client/auth/consents", "/api/admin/clients/sessions/revoke", "/api/client/plugins/ai-itrade/enterprises", "/api/client/plugins/ai-itrade/enterprise-context"]) routes.add(path);

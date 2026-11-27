@@ -1,4 +1,6 @@
 export const CLIENT_DIRECTORY_READ_PERMISSION: "admin.client.read";
+export const CLIENT_ACCOUNT_MANAGE_PERMISSION: "admin.client.manage";
+export const CLIENT_ACCOUNT_MANAGE_DEFINITION: Readonly<{ code: "admin.client.manage"; name: "客户账号受控启停"; action: "change-client-account-status"; path: "/api/admin/clients/status" }>;
 export const CLIENT_DIRECTORY_READ_DEFINITION: Readonly<{
   code: "admin.client.read";
   name: "客户账号只读查询";

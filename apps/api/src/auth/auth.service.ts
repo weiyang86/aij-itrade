@@ -71,7 +71,7 @@ export class AuthService {
     return tx.auditLog.create({ data: { module: "auth", action, status: action === "password_change_failed" ? "failed" : "success", resourceType: "admin-auth", userId, resourceId: userId,
       path, method: "POST", requestSummary: { correlationId: correlationId || "unavailable" } } });
   }
-  async reauthenticateClientSessionActionInTransaction(tx: Prisma.TransactionClient, claims: AdminSessionClaims, password: string, correlationId?: string) {
+  async reauthenticateClientSessionActionInTransaction(tx: Prisma.TransactionClient, claims: AdminSessionClaims, password: string, correlationId?: string, purpose: "session-revoke" | "account-status" = "session-revoke") {
     let valid = Buffer.byteLength(password, "utf8") <= 72;
     if (valid) {
       try {
@@ -83,9 +83,10 @@ export class AuthService {
         else throw error;
       }
     }
-    await tx.auditLog.create({ data: { module: "auth", action: valid ? "admin_client_session_reauthenticated" : "admin_client_session_reauthentication_failed",
+    const accountStatus = purpose === "account-status";
+    await tx.auditLog.create({ data: { module: "auth", action: accountStatus ? (valid ? "admin_client_account_reauthenticated" : "admin_client_account_reauthentication_failed") : (valid ? "admin_client_session_reauthenticated" : "admin_client_session_reauthentication_failed"),
       status: valid ? "success" : "failed", resourceType: "admin-auth", userId: claims.sub, resourceId: claims.sub,
-      path: "/api/admin/clients/sessions/revoke", method: "POST", requestSummary: { correlationId: correlationId || "unavailable" } } });
+      path: accountStatus ? "/api/admin/clients/status" : "/api/admin/clients/sessions/revoke", method: accountStatus ? "PATCH" : "POST", requestSummary: { correlationId: correlationId || "unavailable" } } });
     return valid;
   }
   async logout(claims: AdminSessionClaims, correlationId?: string) {

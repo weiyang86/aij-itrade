@@ -2,10 +2,12 @@
 
 import { PageHeading } from "@aij/ui";
 import { Alert, Button, Descriptions, Drawer, Input, Select, Space, Table, Tag } from "antd";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { requestMessage } from "./admin-api";
 import { useAdminList } from "./admin-list";
 import { useAdmin } from "./admin-shell";
+import { ClientAccountStatusControls } from "./client-account-status";
+import type { ClientAccountStatusResult, ClientAccountStatusSubmission } from "./client-account-status";
 
 type ConsentSummary = { type: string; granted: boolean; version: string; capturedAt: string } | null;
 type ClientRow = { id: string; nickname: string; emailMasked: string | null; status: string; emailVerified: boolean; createdAt: string; lastLoginAt: string | null; activeSessionCount: number; latestConsent: ConsentSummary };
@@ -13,10 +15,31 @@ type ClientRow = { id: string; nickname: string; emailMasked: string | null; sta
 const statusLabel: Record<string, string> = { active: "正常", pending_verification: "待验证", disabled: "停用" };
 
 export function AdminClientDirectory() {
-  const { can } = useAdmin();
+  const { can, request } = useAdmin();
   const list = useAdminList<ClientRow>("/admin/clients");
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState<ClientRow | null>(null);
+  const [statusPending, setStatusPending] = useState(false);
+  const selection = useRef<ClientRow | null>(null), statusLock = useRef(false), readBack = useRef<ClientRow | null>(null);
+  const canManage = can("admin.client.manage");
+  function choose(row: ClientRow | null) { if (!statusLock.current) { selection.current = row; setSelected(row); } }
+  const changeStatus = useCallback(async (input: ClientAccountStatusSubmission) => {
+    if (statusLock.current || !canManage || selection.current?.id !== input.memberId) throw new Error("Account selection unavailable");
+    statusLock.current = true; setStatusPending(true); readBack.current = null;
+    try {
+      const result = await request<ClientAccountStatusResult>("/admin/clients/status", "PATCH", input);
+      if (result.memberId !== input.memberId || result.status !== input.target) throw new Error("Account result mismatch");
+      const fresh = await request<{ items: ClientRow[] }>("/admin/clients?memberId=" + encodeURIComponent(input.memberId));
+      if (fresh.items.length !== 1 || fresh.items[0].id !== input.memberId || fresh.items[0].status !== result.status || selection.current?.id !== input.memberId) throw new Error("Account readback unavailable");
+      readBack.current = fresh.items[0];
+      return result;
+    } finally { statusLock.current = false; setStatusPending(false); }
+  }, [canManage, request]);
+  function completed(result: ClientAccountStatusResult) {
+    const fresh = readBack.current; readBack.current = null;
+    if (selection.current?.id !== result.memberId || fresh?.id !== result.memberId || fresh.status !== result.status) throw new Error("Account view changed");
+    selection.current = fresh; setSelected(fresh); list.reload();
+  }
 
   function search() {
     list.search(q.trim());
@@ -29,7 +52,7 @@ export function AdminClientDirectory() {
     { title: "当前会话", dataIndex: "activeSessionCount", key: "activeSessionCount" },
     { title: "最近同意", key: "consent", render: (_: unknown, row: ClientRow) => row.latestConsent ? <><span>{row.latestConsent.type} · {row.latestConsent.granted ? "同意" : "已撤回"}</span><div className="admin-cell-secondary">版本 {row.latestConsent.version}</div></> : "暂无记录" },
     { title: "最近登录", dataIndex: "lastLoginAt", key: "lastLoginAt", render: (value: string | null) => value ? new Date(value).toLocaleString() : "—" },
-    { title: "详情", key: "details", render: (_: unknown, row: ClientRow) => <Button aria-label={`查看${row.nickname}详情`} disabled={!can("admin.client.read")} onClick={() => setSelected(row)}>查看</Button> }
+    { title: "详情", key: "details", render: (_: unknown, row: ClientRow) => <Button aria-label={`查看${row.nickname}详情`} disabled={!can("admin.client.read") || statusPending} onClick={() => choose(row)}>查看</Button> }
   ];
 
   return <>
@@ -46,7 +69,7 @@ export function AdminClientDirectory() {
     <section className="admin-table-panel" aria-label="客户账号列表">
       <Table<ClientRow> rowKey="id" dataSource={list.data.items} columns={columns} loading={list.loading} scroll={{ x: 1000 }} pagination={{ current: list.page, pageSize: list.pageSize, total: list.data.total, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100], onChange: list.paginate }} locale={{ emptyText: list.error ? "无法读取客户，请检查权限或服务状态。" : "没有匹配的客户记录。" }} />
     </section>
-    <Drawer title="客户详情（只读）" open={selected !== null} onClose={() => setSelected(null)} width={560}>
+    <Drawer title="客户详情" open={selected !== null} onClose={() => choose(null)} maskClosable={!statusPending} keyboard={!statusPending} closable={!statusPending} width={560}>
       {selected && <Descriptions bordered column={1}>
         <Descriptions.Item label="客户">{selected.nickname}</Descriptions.Item>
         <Descriptions.Item label="客户编号">{selected.id.slice(0, 8)}…</Descriptions.Item>
@@ -58,8 +81,9 @@ export function AdminClientDirectory() {
         <Descriptions.Item label="当前会话数">{selected.activeSessionCount}</Descriptions.Item>
         <Descriptions.Item label="最新同意">{selected.latestConsent ? `${selected.latestConsent.type} · ${selected.latestConsent.granted ? "同意" : "已撤回"} · ${selected.latestConsent.version}` : "暂无记录"}</Descriptions.Item>
       </Descriptions>}
-      <p className="admin-help">详情字段来自已授权的去敏客户 API。本页支持状态筛选和只读查看，不修改账号状态、会话或同意记录。</p>
+      {selected && <ClientAccountStatusControls member={selected} canManage={canManage} onSubmit={changeStatus} onCompleted={completed} />}
+      <p className="admin-help">详情来自已授权的去敏 API。账号启停另外要求管理权限及当前管理员密码；成功后重新读取服务端状态，不更改验证、企业归属或同意记录。</p>
     </Drawer>
-    <p className="admin-help">分页、状态筛选和访问权限由服务端执行。此页没有注销、会话撤销、账号修改、删除或导出入口；后续敏感操作由独立授权接口完成。</p>
+    <p className="admin-help">分页、状态筛选和访问权限由服务端执行；账号启停受独立权限、再次验证与审计控制。启用不恢复旧会话、企业权限或完成邮箱验证。</p>
   </>;
 }

@@ -7,9 +7,11 @@ export function redactText(input: string): string {
     .replace(/\bsk-[A-Za-z0-9._-]{8,}/gi, REDACTED)
     .replace(/((?:api[_-]?key|token|secret|password|passwd|authorization|cookie)\s*[:=]\s*)[^\s,;]+/gi, `$1${REDACTED}`);
 }
+const accountStatusActions = ["admin_account_disabled", "admin_account_enabled", "admin_account_status_denied"];
+const accountReauthenticationActions = ["admin_client_account_reauthenticated", "admin_client_account_reauthentication_failed"];
 const actions: Readonly<Record<string, readonly string[]>> = {
-  auth: ["login", "login_failed", "logout", "password_changed", "password_change_failed", "admin_client_session_reauthenticated", "admin_client_session_reauthentication_failed"], rbac: ["permission_denied"],
-  "client-auth": ["login", "login_failed", "login_rate_limited", "logout", "sessions_revoked", "admin_session_revoked", "password_reset_requested", "password_reset_rate_limited", "password_reset_failed", "password_reset_completed", "registration_requested", "registration_rate_limited", "verification_requested", "verification_rate_limited", "verification_failed", "email_verified", "password_changed", "password_change_failed", "password_change_rate_limited", "consent_changed", "consent_withdrawn"],
+  auth: ["login", "login_failed", "logout", "password_changed", "password_change_failed", "admin_client_session_reauthenticated", "admin_client_session_reauthentication_failed", ...accountReauthenticationActions], rbac: ["permission_denied"],
+  "client-auth": ["login", "login_failed", "login_rate_limited", "logout", "sessions_revoked", "admin_session_revoked", "password_reset_requested", "password_reset_rate_limited", "password_reset_failed", "password_reset_completed", "registration_requested", "registration_rate_limited", "verification_requested", "verification_rate_limited", "verification_failed", "email_verified", "password_changed", "password_change_failed", "password_change_rate_limited", "consent_changed", "consent_withdrawn", ...accountStatusActions],
   "ai-itrade-enterprise": ["directory.read", "context.read"],
   "admin-users": ["created", "updated", "enabled", "disabled", "deleted", "password_reset"],
   "rbac-management": ["role_created", "role_updated", "role_enabled", "role_disabled", "role_deleted", "role_permissions_assigned", "permission_created", "permission_updated", "permission_enabled", "permission_disabled", "permission_deleted"],
@@ -25,6 +27,7 @@ const fieldNames = new Set(["identity", "roles", "realName", "email", "phone", "
 const permissions = new Set(["aij.bootstrap.admin", "admin.user.manage", "admin.role.manage", "admin.permission.manage", "admin.menu.manage", "admin.dict.manage", "admin.config.manage", "admin.secret.manage", "admin.log.read", "admin.runtime.read", "admin.runtime.manage", "admin.client.read", "admin.client.sessions.revoke"]);
 // Exact writer actions and controller paths only; these additions do not open other owners or URL prefixes.
 const clientAuthRoutes: Readonly<Record<string, readonly string[]>> = {
+  admin_account_disabled: ["/api/admin/clients/status"], admin_account_enabled: ["/api/admin/clients/status"], admin_account_status_denied: ["/api/admin/clients/status"],
   registration_requested: ["/api/client/auth/register"], registration_rate_limited: ["/api/client/auth/register"],
   verification_requested: ["/api/client/auth/email/verification/request"],
   verification_rate_limited: ["/api/client/auth/email/verification/request", "/api/client/auth/email/verification/confirm"],
@@ -35,6 +38,7 @@ const clientAuthRoutes: Readonly<Record<string, readonly string[]>> = {
 const enterpriseRoutes: Readonly<Record<string, string>> = {
   "directory.read": "/api/client/plugins/ai-itrade/enterprises", "context.read": "/api/client/plugins/ai-itrade/enterprise-context"
 };
+permissions.add("admin.client.manage");
 function identifier(value: string | null) { return value === null ? null : /^(?:[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}|c[a-z0-9]{24})$/.test(value) && redactText(value) === value ? value : REDACTED; }
 function summary(value: Prisma.JsonValue, allowIdentifiers = true) {
   if (value === null) return null;
@@ -55,6 +59,7 @@ export function projectAudit(row: AuditLog) {
   const enterprise = module === "ai-itrade-enterprise";
   const clientAuthRoute = module === "client-auth" && Object.hasOwn(clientAuthRoutes, row.action) && !!path && clientAuthRoutes[row.action].includes(path);
   const enterpriseRoute = enterprise && row.method === "GET" && Object.hasOwn(enterpriseRoutes, row.action) && enterpriseRoutes[row.action] === path;
+  const accountReauthenticationRoute = module === "auth" && accountReauthenticationActions.includes(row.action) && row.method === "PATCH" && path === "/api/admin/clients/status";
   const consentResource = module === "client-auth" && ["consent_changed", "consent_withdrawn"].includes(row.action) && row.resourceType === "client_consent";
   const enterpriseResource = enterpriseRoute && row.resourceType === "plugin-enterprise";
   const routes = new Set(["/api/auth/login", "/api/auth/me", "/api/auth/logout", "/api/auth/password", "/api/client/auth/login", "/api/client/auth/logout", "/api/client/auth/sessions/revoke-all", "/api/client/auth/password/reset/request", "/api/client/auth/password/reset/confirm", "/api/admin/users", "/api/admin/clients", "/api/admin/clients/sessions/revoke", "/api/admin/roles", "/api/admin/menus", "/api/admin/logs", "/api/admin/scoped-configs", "/api/admin/secret-references", "/api/admin/runtime", "/api/admin/ai/traces"]);
@@ -65,7 +70,7 @@ export function projectAudit(row: AuditLog) {
     // The enterprise writer's resourceId is a request query value, even when shaped like a UUID/CUID.
     resourceId: enterprise && row.resourceId !== null ? REDACTED : identifier(row.resourceId),
     method: row.method && ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"].includes(row.method) ? row.method : null,
-    path: path && (routes.has(path) || clientAuthRoute || enterpriseRoute) ? path : row.path === null ? null : REDACTED,
+    path: path && (routes.has(path) || clientAuthRoute || enterpriseRoute || accountReauthenticationRoute) ? path : row.path === null ? null : REDACTED,
     requestSummary: summary(row.requestSummary, !enterprise), beforeData: row.beforeData === null ? null : REDACTED, afterData: row.afterData === null ? null : REDACTED,
     errorMessage: row.errorMessage === null ? null : ["invalid_credentials", "permission_denied"].includes(row.errorMessage) ? row.errorMessage : REDACTED,
     ip: row.ip === null ? null : REDACTED, userAgent: row.userAgent === null ? null : REDACTED, createdAt: row.createdAt, redacted: true };
