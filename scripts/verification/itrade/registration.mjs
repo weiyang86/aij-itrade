@@ -10,6 +10,21 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-010': {
+    title: '[IT-010/S1] 客户端主壳组件', prerequisites: [prerequisite],
+    steps: [{
+      id: 'client-shell-authorized-input-and-disclosure', kind: 'node-test',
+      command: [process.execPath, '--test', '--test-reporter=' + reporter, 'apps/web/app/ai-itrade/_components/shell/shell.test.cjs'],
+      files: ['apps/web/app/ai-itrade/_components/shell/ITradeShell.tsx', 'apps/web/app/ai-itrade/_components/shell/model.ts'],
+      testFiles: ['apps/web/app/ai-itrade/_components/shell/shell.test.cjs'],
+      verification: ['客户端冻结主壳、授权导航与旧数据隔离、受控范围/回调、浮层Escape与焦点、合成8菜单不路由'], effects
+    }, {
+      id: 'client-shell-strict-types', kind: 'check',
+      command: ['pnpm', 'exec', 'tsc', '-p', 'apps/web/app/ai-itrade/_components/shell/typecheck.json', '--noEmit'],
+      files: ['apps/web/app/ai-itrade/_components/shell/typecheck.json'],
+      verification: ['主壳与真实contracts严格局部类型检查'], effects
+    }]
+  },
   'IT-038': {
     title: '[IT-038/S1] Admin 项目概览组件', prerequisites: [prerequisite],
     steps: [{

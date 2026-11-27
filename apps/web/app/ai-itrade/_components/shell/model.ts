@@ -1,0 +1,26 @@
+import type { ITradeHostContext, ITradeNavigationItem, ITradeShellProps } from "@aij/contracts";
+
+/** Order/icon metadata only: this list never grants or creates a navigation entry. */
+export const shellNavigationOrder = ["dashboard", "marketing", "trade", "analysis", "communication", "rag", "lakehouse", "settings"] as const;
+export function shellNavigation(data: ITradeHostContext): ITradeNavigationItem[] {
+  const seen = new Set<string>();
+  return data.navigationItems.filter(item => {
+    if (seen.has(item.id) || !data.permissions.includes(item.permission) || !/^(\/(?!\/)|#)/.test(item.href)) return false;
+    seen.add(item.id);
+    return true;
+  }).sort((a, b) => {
+    const rank = (id: string) => id === "overview" ? 0 : shellNavigationOrder.findIndex(key => key === id);
+    return (rank(a.id) < 0 ? 7 : rank(a.id)) - (rank(b.id) < 0 ? 7 : rank(b.id));
+  });
+}
+export function shellState(props: ITradeShellProps) {
+  if (props.loading) return { kind: "loading", title: "正在验证会话与访问范围…" } as const;
+  if (props.error) return { kind: "error", title: props.error.code === "ACCESS_DENIED" ? "暂无访问权限" : props.error.code === "SESSION_REQUIRED" ? "请先登录" : "暂时无法载入工作台" } as const;
+  if (!props.data) return { kind: "empty", title: "暂无可访问的空间" } as const;
+  if (!props.data.currentScope.id) return { kind: "empty", title: "未选择当前范围" } as const;
+  const navigation = shellNavigation(props.data);
+  if (!navigation.length) return { kind: "empty", title: "暂无已授权的导航入口" } as const;
+  const activeId = navigation.find(item => item.href === props.activeHref)?.id;
+  if (!activeId || props.data.audience !== "client") return { kind: "denied", title: "当前页面未获授权" } as const;
+  return { kind: "ready", data: props.data, navigation, activeId } as const;
+}

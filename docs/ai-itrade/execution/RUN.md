@@ -10,7 +10,7 @@ Run `run_ea85fb033593`；业务仓 `/Volumes/Lexar/日常工作/2026/AI-iTrade/a
 | 865-108 IT-003 | BASELINE_VERIFIED | ITRADE-IT003 / task_4d57bdd68030；STOP；候选c0cb28c | task_2d9db36ab0d5 | IT-003-integration.md；正式门禁PASS |
 | 865-109 IT-002 | CODE_VERIFIED | 原候选bf77743已STOP；总控接续8be9d24解阻 | task_65f3e6d3ecb8 | IT-002-integration.md；正式门禁PASS；真实HTTP33项、PG9项、目标保护4项；live7项全部PASS |
 | 865-110 IT-004 | CODE_VERIFIED | 总控，起点dea100c | task_a28f4e97d71e | IT-004-integration.md；正式门禁与两端浏览器合成账号登录通过 |
-| 865-122 | IN_PROGRESS | ITRADE-IT010-S1 / task_d0366692284e / ctx_c1ac20275759；起点dea100c | 待创建 | shell目录独占；交接STOP后接收 |
+| 865-122 | CODE_VERIFIED | ITRADE-IT010-S1 / task_d0366692284e / ctx_c1ac20275759；候选60a64d5 STOP | task_07d7d062d78c | IT-010-S1-integration.md；正式11项/类型/四档浏览器与键盘通过 |
 | 865-123 | CODE_VERIFIED | ITRADE-IT038-S1 / task_e776c3ad3519 / ctx_b339eee4ddf1；候选2fcd015 STOP | task_eba8a3f6d270 | IT-038-S1-integration.md；正式17项/类型/浏览器与预览权限检查通过 |
 | 865-124 | IN_PROGRESS | ITRADE-IT005-S1 / task_bf94222d65f3 / ctx_26982b1a93d1；起点7c91b86 | 待创建 | 仅enterprise-scope纯规则与测试 |
 | 865-125 | IN_PROGRESS | ITRADE-IT045-S1 / task_4119899d7231 / ctx_d983b3d26e5d；起点7c91b86 | 待创建 | 仅login-form组件与测试 |
