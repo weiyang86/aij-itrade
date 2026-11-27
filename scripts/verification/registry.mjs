@@ -1,4 +1,5 @@
 import { af128Registration } from './product/af128-registration.mjs';
+import { itradeRegistration } from './itrade/registration.mjs';
 import { fileURLToPath } from "node:url";
 
 export const repositoryRoot = fileURLToPath(new URL("../../", import.meta.url));
@@ -15,6 +16,7 @@ const databaseEffects = {
 // Each future database-writing entry needs an actual test-database-target prerequisite;
 // source probes need uniqueWriter=true and AIJ_VERIFY_WRITER=<task ID>.
 export const taskRegistry = {
+  ...itradeRegistration,
   "AF-013": {
     title: "管理员登录与隔离JWT认证",
     prerequisites: [{

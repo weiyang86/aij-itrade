@@ -13,8 +13,8 @@ export function parseArguments(args) {
   const filtered = args.filter((arg) => arg !== "--");
   const manual = filtered.filter((arg) => arg === "--prepare-manual").length;
   const ids = filtered.filter((arg) => arg !== "--prepare-manual");
-  if (manual > 1 || ids.length !== 1 || !/^AF-\d{3,}(?:-[A-Z])?$/.test(ids[0])) {
-    throw invalid("Usage: verify:task [--] AF-NNN [--prepare-manual]");
+  if (manual > 1 || ids.length !== 1 || !/^(?:AF|IT)-\d{3,}(?:-[A-Z])?$/.test(ids[0])) {
+    throw invalid("Usage: verify:task [--] AF-NNN|IT-NNN [--prepare-manual]");
   }
   return { taskId: ids[0], prepareManual: manual === 1 };
 }
@@ -155,7 +155,7 @@ export async function runTask(taskId, {
   const persistText = (name, value) => writeFileSync(join(evidenceDirectory, name), redact(value), { flag: "wx", mode: 0o600 });
   const persistJson = (name, value) => writeFileSync(join(evidenceDirectory, name), JSON.stringify(scrub(value), null, 2) + "\n", { flag: "wx", mode: 0o600 });
   try {
-    if (!/^AF-\d{3,}(?:-[A-Z])?$/.test(taskId)) throw invalid("Invalid task ID");
+    if (!/^(?:AF|IT)-\d{3,}(?:-[A-Z])?$/.test(taskId)) throw invalid("Invalid task ID");
     evidenceDirectory = createEvidenceDirectory(root, taskId);
     const task = Object.hasOwn(registry, taskId) ? registry[taskId] : null;
     if (!task) throw invalid("Unknown task: " + taskId);

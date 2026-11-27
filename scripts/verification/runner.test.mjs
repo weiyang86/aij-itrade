@@ -44,6 +44,15 @@ test("invalid CLI arguments cannot skip prerequisites or inject commands", () =>
     assert.throws(() => parseArguments(args), /Usage|separator/);
   }
 });
+test("IT identifiers use the same closed registry and argument restrictions", async () => {
+  assert.deepEqual(parseArguments(["IT-001"]), { taskId: "IT-001", prepareManual: false });
+  for (const id of ["IT-01", "IT-001;exit 0", "IT-001/../../x", "IT-001 --skip"]) {
+    assert.throws(() => parseArguments([id]), /Usage/);
+  }
+  const result = await runTask("IT-999999", { root: fixture(), registry: {}, log: () => {} });
+  assert.equal(result.exitCode, 2);
+  assert.match(saved(result).error, /Unknown task/);
+});
 test("AF-002 registration binds a real test file, exact Node arguments and explicit effects", () => {
   const entry = taskRegistry["AF-002"].steps[0];
   assert.deepEqual(entry.testFiles, ["scripts/verification/runner.test.mjs"]);
