@@ -29,8 +29,8 @@ Run `run_ea85fb033593`；业务仓 `/Volumes/Lexar/日常工作/2026/AI-iTrade/a
 
 | 工单/片段 | 实际状态 | Task / Dispatch / Workspace | 起点与边界 |
 | --- | --- | --- | --- |
-| 111 父卡 | IN_PROGRESS | 总控接收 | 128通过不自动代表父卡完成 |
-| 128 企业domain/真实接入 | API_CODE_VERIFIED / UI_PENDING，父卡In Progress | task_2dd9885e4e52 / ctx_943ab63e6ce6；完整集成task_116d36b95c77；API阶段task_c439b3af3519 | 候选c221108 STOP；正式173项/API类型/47真实HTTP通过 |
+| 111 父卡 | CODE_VERIFIED（企业归属/只读工作台完整范围） | 总控task_5158ce088805；IT-005-E/run-ZahVkA | 按父卡逐项核对通过；原生popup键盘留OWNER人工项；112独立前置继续 |
+| 128 企业domain/真实接入 | CODE_VERIFIED，真实HTTP及页面证据已接收 | task_2dd9885e4e52 / ctx_943ab63e6ce6；完整集成task_116d36b95c77；API阶段task_c439b3af3519 | 候选c221108 STOP；正式173项/API类型/47真实HTTP、164页面通过 |
 | 163 归属/种子S2 | CODE_VERIFIED | task_72b0e045911c / ctx_90f65d29cb63；集成task_f45173b0ae41 | 候选1a6ce33 STOP；55项目标+11项PG通过，seed重复0新增 |
 | 164 企业工作台S3 | CODE_VERIFIED，原生select弹出菜单键盘留OWNER人工复核 | task_dd10f37cf281 / ctx_6995c4e2468b；集成task_9c8a437089a5 | 候选99a580f STOP；正式36+4项/strict/Web类型/四档页面/真实切企与迟到清空通过 |
 | 165 存储/约束S4 | CODE_VERIFIED | task_f34e57fb23e5 / 总控原dev | 924a78d；C1.1合同、4表/38迁移、9PG约束及repository；IT-005-A正式PASS |

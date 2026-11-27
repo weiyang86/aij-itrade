@@ -10,6 +10,19 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-005-E': {
+    title: '[IT-005] 落地企业归属与工作台上下文',
+    prerequisites: [prerequisite, {
+      id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'],
+      files: ['scripts/ai-itrade/test-config.mjs', 'scripts/ai-itrade/test-database.mjs'], verification: ['总控本项目隔离test数据库与身份/容器/卷归属核验'], effects: testEffects
+    }],
+    steps: [{
+      id: 'enterprise-parent-evidence-and-live-scope-closeout', kind: 'check',
+      command: [process.execPath, 'scripts/verification/itrade/enterprise-closeout.mjs'],
+      files: ['scripts/verification/itrade/enterprise-closeout.mjs'],
+      verification: ['复用A/B/C/D正式PASS且实现文件未变；实查一项目两企业/六home/六合成归属/两分派、健康/就绪和匿名401、对应SHA截图；显式保留原生popup键盘人工项与OWNER待验，不等于后续账号/操作/导出通过'], effects: testEffects
+    }]
+  },
   'IT-005-D': {
     title: '[IT-005/S3] 当前企业与授权范围工作台组件', prerequisites: [prerequisite],
     steps: [{
