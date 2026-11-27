@@ -60,7 +60,7 @@
 .workbench .primary { background: #166bd2; border-color: #166bd2; color: #fff; }
 .secondary:not(:disabled):hover { background: #edf5ff; }
 .navigationHint { margin: 0; color: #536d8c; font-size: calc(.82 * var(--marketing-unit)); }
-.summary { margin: 0; font-size: calc(.9 * var(--marketing-unit)); }
+.summary { display: block; margin: 0; font-size: calc(.9 * var(--marketing-unit)); }
 .summary > div { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.7fr); padding: calc(.42 * var(--marketing-unit)) 0; gap: calc(.6 * var(--marketing-unit)); border-bottom: 1px solid #ebf1f9; }
 .summary > div:last-child { border-bottom: 0; }
 .summary dt { color: #536d8c; }

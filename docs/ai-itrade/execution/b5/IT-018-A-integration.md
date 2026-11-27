@@ -11,3 +11,5 @@ Linear865-178，父141。起点04ffa363，task_a0d480131769/ctx_bb8b92464ffd，�
 实际浏览器9组检查通过：test标签与既有登录门禁；输入无效不能前进；实际输入产品与三类选项/目标后原生Enter下一步；返回值保留；显式合成任务版本展示与选择；发布/生成仍禁用且无假成功；加载/失败重试/无企业/只读；换到宿主只读企业清草稿且不可编辑；1440/390无横向溢出。报告B5-marketing-browser.json。原生details未列入interactive快照，驱动改用已核验summary选择器；读产品误选壳搜索框的断言修正为实际产品控件，未把驱动失败写成产品成功或删失败日志。
 
 地址 http://127.0.0.1:4775/ai-itrade/preview#marketing（需有效客户/企业会话，仅test）。这是可操作独立组件，接口未接入；未验证真实营销保存/生成/发布、跨企业业务API或141完整范围。112→113、117→141及其他真实前置保持，父141不Done。无DB/schema/权限码/锁变更；共享预览装配由总控独占。最终截图及集成SHA见B5清单。本片段CODE_VERIFIED，批次OWNER_CHECK_PENDING，无push/部署。
+
+06:18最终图片复核发现Foundation全局dl栅格使详情标签被挤成竖排。178临时重开；仅在本组件.summary显式display:block，恢复自身逐行布局，不改全局CSS。正式IT-018-A/run-nExhzy（原9目标/完整Web类型/lint）PASS；实际1440/390两组详情dl均block、标签列宽至少64px，B5-marketing-layout.json PASS。其余交互与API边界不变，仍原片段必要修复。窄屏贸易步骤为明确的内部横向滚动，浏览器真实viewport截图与DOM边界确认可用；不把工具全页拼图的截图裁边当成产品溢出，最终采用viewport截图。
