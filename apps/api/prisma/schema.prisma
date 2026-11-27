@@ -239,6 +239,9 @@ model MemberUser {
   personalAiAgentVersions AiPersonalAgentVersion[]
   personalAiMemories AiPersonalMemory[]
   personalWorkflows AiPersonalWorkflow[]
+  itradeHomes ITradeMemberHome[]
+  itradeOwnedRecords ITradeScopedRecord[] @relation("ITradeRecordOwner")
+  itradeRecordAssignments ITradeRecordAssignment[]
 }
 
 model ClientAuthSession {
@@ -356,6 +359,7 @@ model ClientWorkspace {
   personalAiAgentVersions AiPersonalAgentVersion[]
   personalAiMemories AiPersonalMemory[]
   personalWorkflows AiPersonalWorkflow[]
+  itradeEnterprises ITradeEnterprise[]
 }
 
 model ClientWorkspaceRole {
@@ -481,6 +485,7 @@ model ProjectProfile {
   paymentRefundRequests PaymentRefundRequest[]
   paymentReconciliationRuns PaymentReconciliationRun[]
   paymentReconciliationDiscrepancies PaymentReconciliationDiscrepancy[]
+  itradeEnterprises ITradeEnterprise[]
 
   @@index([organizationId, status])
   @@map("project_profile")
@@ -489,6 +494,82 @@ model ProjectProfile {
 }
 
 // G18-02 / AF-104: payment ledger owns request/attempt state; payable ownership remains external.
+// AI-iTrade business ownership. AIJ Workspace membership/roles remain the only grant source.
+model ITradeEnterprise {
+  id          String   @id @default(cuid())
+  projectId   String   @map("project_id")
+  workspaceId String   @map("workspace_id")
+  code        String
+  name        String
+  status      String   @default("active")
+  synthetic   Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  project   ProjectProfile @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  workspace ClientWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  homes     ITradeMemberHome[]
+  records   ITradeScopedRecord[]
+
+  @@unique([projectId, code], map: "ai_itrade_enterprise_project_code_key")
+  @@unique([projectId, workspaceId], map: "ai_itrade_enterprise_project_workspace_key")
+  @@unique([projectId, id], map: "ai_itrade_enterprise_project_id_key")
+  @@map("ai_itrade_enterprise")
+}
+
+// Explicit home business affiliation only: no copied role, password, token or grant.
+model ITradeMemberHome {
+  projectId        String   @map("project_id")
+  memberId         String   @map("member_id")
+  homeEnterpriseId String   @map("home_enterprise_id")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  enterprise ITradeEnterprise @relation(fields: [projectId, homeEnterpriseId], references: [projectId, id], onDelete: Restrict, onUpdate: Cascade)
+  member     MemberUser @relation(fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([projectId, memberId])
+  @@map("ai_itrade_member_home")
+}
+
+// Minimal product-owned record attribution/read path; not a second audit/model ledger.
+model ITradeScopedRecord {
+  id            String   @id @default(cuid())
+  projectId     String   @map("project_id")
+  enterpriseId  String   @map("enterprise_id")
+  sourceKey     String   @map("source_key")
+  kind          String
+  title         String
+  sourceRef     String   @map("source_ref")
+  ownerMemberId String   @map("owner_member_id")
+  synthetic     Boolean  @default(false)
+  status        String   @default("active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  enterprise  ITradeEnterprise @relation(fields: [projectId, enterpriseId], references: [projectId, id], onDelete: Restrict, onUpdate: Cascade)
+  owner       MemberUser @relation("ITradeRecordOwner", fields: [ownerMemberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  assignments ITradeRecordAssignment[]
+
+  @@unique([projectId, sourceKey], map: "ai_itrade_scoped_record_project_source_key")
+  @@unique([projectId, enterpriseId, id], map: "ai_itrade_scoped_record_scope_id_key")
+  @@index([projectId, enterpriseId, status], map: "ai_itrade_scoped_record_scope_status_idx")
+  @@map("ai_itrade_scoped_record")
+}
+
+model ITradeRecordAssignment {
+  projectId    String   @map("project_id")
+  enterpriseId String   @map("enterprise_id")
+  recordId     String   @map("record_id")
+  memberId     String   @map("member_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  record ITradeScopedRecord @relation(fields: [projectId, enterpriseId, recordId], references: [projectId, enterpriseId, id], onDelete: Restrict, onUpdate: Cascade)
+  member MemberUser @relation(fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([recordId, memberId])
+  @@map("ai_itrade_record_assignment")
+}
+
 model PaymentOrder {
   id                    String             @id @default(cuid())
   projectId             String             @map("project_id")

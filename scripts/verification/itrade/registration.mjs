@@ -10,6 +10,34 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-005-A': {
+    title: '[IT-005/S4] 企业映射存储与数据库约束',
+    prerequisites: [prerequisite, {
+      id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'],
+      files: ['scripts/ai-itrade/test-config.mjs', 'scripts/ai-itrade/test-database.mjs'],
+      verification: ['B3独立ai_itrade_test数据库/连接身份、55440端口与容器/卷归属'], effects: testEffects
+    }],
+    steps: [{
+      id: 'enterprise-schema-validate', kind: 'check', command: ['pnpm', '--filter', '@aij/api', 'prisma:validate'],
+      files: ['apps/api/prisma/schema.prisma', 'apps/api/prisma/migrations/20261127120000_ai_itrade_enterprise_ownership/migration.sql'],
+      verification: ['4张业务归属表的真实Prisma schema关系校验；无复制身份/角色/grant表'], effects
+    }, {
+      id: 'enterprise-migration-ledger', kind: 'check', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'status'],
+      files: ['scripts/ai-itrade/test-database.mjs'], verification: ['本地38项迁移校验账本/状态与已审查SQL一致，不改旧37项'], effects: testEffects
+    }, {
+      id: 'enterprise-real-pg-scope-constraints', kind: 'check', command: [process.execPath, 'scripts/verification/itrade/enterprise-storage.mjs'],
+      files: ['scripts/verification/itrade/enterprise-storage.mjs'],
+      verification: ['原生PG验证4表、重复归属/映射拒绝、home/记录/分派跨项目FK及未知成员拒绝；探针写入全回滚'], effects: testEffects
+    }, {
+      id: 'enterprise-shared-contracts', kind: 'check', command: ['pnpm', '--filter', '@aij/contracts', 'build'],
+      files: ['packages/contracts/src/ai-itrade.ts'], verification: ['C1.1共享JSON合同真实构建及类型导出'],
+      effects: { ...effects, writes: ['.artifacts/', 'packages/contracts/dist/'] }
+    }, {
+      id: 'enterprise-repository-api-types', kind: 'check', command: ['pnpm', '--filter', '@aij/api', 'typecheck'],
+      files: ['apps/api/src/plugins/ai-itrade/enterprise-repository.ts'],
+      verification: ['实际Prisma生成模型和复用ClientAuthSession/WorkspaceContextService的repository源码与测试类型检查'], effects
+    }]
+  },
   'IT-045': {
     title: '[IT-045/S1] 邮箱与手机号登录表单组件', prerequisites: [prerequisite],
     steps: [{

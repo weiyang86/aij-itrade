@@ -22,3 +22,18 @@ Run `run_ea85fb033593`；业务仓 `/Volumes/Lexar/日常工作/2026/AI-iTrade/a
 以上为上一轮历史。当前批次已获独立本地测试库授权，origin 实际已配置 `https://github.com/weiyang86/aij-itrade.git`，无 push 授权。已创建受目标保护的 `127.0.0.1:55440/ai_itrade_test`，37 项迁移和种子重复执行通过。真实认证和授权菜单成功，两个匿名 context 均 401，ready 200；109 已完成运行验收。持续访问端口仍为 Web4775/API4776。详情及命令见 IT-002-integration.md 新批补充。UI 还原与业务接口完整验收不能由宿主通过代替。
 
 本批109/110/122/123/124/125已完成各自授权范围，全部候选Writer STOP并释放；总控逐个正式门禁和本地dev集成，未push。两端原型测试预览 `/ai-itrade/preview`、`/admin/plugins/ai-itrade/preview`，登录交互预览 `/ai-itrade/login/preview` 均为test专用并标明；受保护两端预览先验证真实会话/范围，其他业务菜单不冒充已接通。组件后IT004再跑19项通过。批次停止续写，OWNER_CHECK_PENDING；126～129及父卡完整业务联调保留待办与真实前置，详见 BATCH-20261127-B2.md。
+
+## B3 授权批次（2026-11-27晚）
+
+负责人明确接续原Run，截止2026-11-28 00:00 Asia/Shanghai；23:00不新开大任务，23:15冻结扩展，最多8个≤2有效工程小时实现片段，总有效预算12～16小时含总控验收。主线111/128→112→113，115/126/127/129及117/118/121必要片段按实际前置和剩余时间。允许仅本项目隔离test库最小新增迁移/幂等种子，总控审查并独占执行；无push或部署授权。
+
+| 工单/片段 | 实际状态 | Task / Dispatch / Workspace | 起点与边界 |
+| --- | --- | --- | --- |
+| 111 父卡 | IN_PROGRESS | 总控接收 | 128通过不自动代表父卡完成 |
+| 128 企业domain/真实接入 | WORKER_ACTIVE，尚未HTTP/UI验收 | task_2dd9885e4e52 / ctx_943ab63e6ce6 / ITRADE-B3-ENTERPRISE | 924a78d；仅enterprise-context目录 |
+| 163 归属/种子S2 | WORKER_ACTIVE | task_72b0e045911c / ctx_90f65d29cb63 / ITRADE-B3-FIXTURES | 924a78d；仅enterprise-fixtures目录，Worker不连DB |
+| 164 企业工作台S3 | START_BLOCKED terminal_host_cap | task_dd10f37cf281 / ctx_fa4957fb5943 / ITRADE-B3-WORKSPACE | 924a78d；残留注册worktree保留，无Writer，席位变化后retry-of |
+| 165 存储/约束S4 | CODE_VERIFIED | task_f34e57fb23e5 / 总控原dev | 924a78d；C1.1合同、4表/38迁移、9PG约束及repository；IT-005-A正式PASS |
+| 112 只读预检 | START_BLOCKED terminal_host_cap；父卡Backlog | task_31b280997fac / ctx_46016980693d / ITRADE-B3-AUTH-AUDIT | 924a78d；无Writer，不越过111依赖 |
+
+首波A/B实际启动后达本机256终端上限，C/D启动失败原因已记录；未盲重试或关闭其他项目终端。C1.1合同、存储片段证据在 `b3/`。当前实现片段计数4：128 domain/接入、163、164、165；只读预检不计实现片段。当前新4表迁移38项及重复deploy成功，不代表真实企业读路径已验收。

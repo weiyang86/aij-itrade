@@ -43,3 +43,24 @@ export type ITradeLoginFormProps = {
   method: ITradeLoginMethod; pending: boolean; error: ITradeHostError | null;
   supportedMethods: ITradeLoginMethod[];
 };
+
+/** Business enterprises have an explicit mapping to a real AIJ Workspace. */
+export type ITradeEnterpriseSummary = {
+  id: string; code: string; name: string; workspaceId: string;
+  role: "admin" | "operator" | "user";
+  rights: { view: boolean; operate: boolean; export: boolean };
+  synthetic: boolean;
+};
+export type ITradeEnterpriseDirectory = {
+  project: ITradeHostContext["project"]; identity: ITradeHostContext["identity"];
+  homeEnterpriseId: string | null; enterprises: ITradeEnterpriseSummary[];
+  correlationId: string | null;
+};
+export type ITradeEnterpriseRecordSummary = {
+  id: string; enterpriseId: string; kind: string; title: string; sourceRef: string;
+  synthetic: boolean; access: "own" | "assigned" | "enterprise";
+};
+export type ITradeEnterpriseContext = {
+  host: ITradeHostContext; enterprise: ITradeEnterpriseSummary;
+  records: ITradeEnterpriseRecordSummary[]; correlationId: string | null;
+};
