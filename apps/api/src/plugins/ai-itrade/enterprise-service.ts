@@ -12,7 +12,7 @@ export class ITradeEnterpriseService {
     let result: T;
     try { result = build(await this.repository.snapshot(request)); }
     catch (error) {
-      if (error instanceof HttpException && [400, 401, 403].includes(error.getStatus())) await this.repository.audit(request, action, "denied", enterpriseId);
+      if (error instanceof HttpException && [400, 401, 403].includes(error.getStatus())) await this.repository.audit(request, action, "failed", enterpriseId);
       throw error;
     }
     await this.repository.audit(request, action, "success", enterpriseId);

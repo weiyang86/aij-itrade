@@ -49,7 +49,7 @@ export class ITradeEnterpriseRepository {
     };
   }
 
-  async audit(request: ClientRequest, action: "directory.read" | "context.read", status: "success" | "denied", enterpriseId?: string) {
+  async audit(request: ClientRequest, action: "directory.read" | "context.read", status: "success" | "failed", enterpriseId?: string) {
     const target = typeof enterpriseId === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(enterpriseId) ? enterpriseId : undefined;
     await this.prisma.auditLog.create({ data: {
       module: "ai-itrade-enterprise", action, userId: request.client?.id, userName: request.client?.nickname,

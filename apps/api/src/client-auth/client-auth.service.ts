@@ -33,7 +33,7 @@ export class ClientAuthService {
   private async ensureDatabase() { if (!(await this.prisma.readiness()).ready) throw new ServiceUnavailableException("Client authentication unavailable"); }
   private audit(tx: Prisma.TransactionClient, action: "registration_requested" | "registration_rate_limited" | "verification_requested" | "verification_rate_limited" | "verification_failed" | "email_verified" | "password_reset_requested" | "password_reset_rate_limited" | "password_reset_failed" | "password_reset_completed" | "login" | "login_failed" | "login_rate_limited" | "logout" | "sessions_revoked" | "password_changed" | "password_change_failed" | "password_change_rate_limited" | "consent_changed" | "consent_withdrawn", memberId: string | undefined, correlationId?: string, path = "/api/client/auth/login") {
     return tx.auditLog.create({ data: { module: "client-auth", action, status: ["registration_requested", "verification_requested", "email_verified", "password_reset_requested", "password_reset_completed", "login", "logout", "sessions_revoked", "password_changed", "consent_changed", "consent_withdrawn"].includes(action) ? "success" : "failed", resourceType: action.startsWith("consent_") ? "client_consent" : "member_auth", resourceId: memberId,
-      path, method: action.startsWith("consent_") ? "PATCH" : "POST", requestSummary: { correlationId: correlationId || "unavailable" } } });
+      path, method: action.startsWith("consent_") || action.startsWith("password_change") ? "PATCH" : "POST", requestSummary: { correlationId: correlationId || "unavailable" } } });
   }
   // Atomic reservations bound concurrent guesses; no plaintext identity/IP in rate buckets.
   private reserveKeys(keys: RateKey[]) {

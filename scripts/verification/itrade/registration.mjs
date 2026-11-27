@@ -10,6 +10,28 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-006-A': {
+    title: '[IT-006/S1] 账号与企业审计安全投影',
+    prerequisites: [prerequisite, {
+      id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'],
+      files: ['scripts/ai-itrade/test-config.mjs', 'scripts/ai-itrade/test-database.mjs'], verification: ['本项目隔离test目标、容器/卷/身份；真实HTTP写前再查目标'], effects: testEffects
+    }],
+    steps: [{
+      id: 'auth-and-enterprise-safe-audit-projection', kind: 'check',
+      command: ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '--test-reporter=dot', '-r', 'ts-node/register', 'src/audit-log/itrade-auth-audit.test.ts'],
+      files: ['apps/api/src/audit-log/audit-redaction.ts', 'apps/api/src/audit-log/itrade-auth-audit.test.ts'],
+      verification: ['87项实际projectAudit/redactText：真实动作/固定owner路径/敏感与任意query值/旧状态及嵌套内容拒绝披露'], effects
+    }, {
+      id: 'auth-audit-writer-and-read-api-types', kind: 'check', command: ['pnpm', '--filter', '@aij/api', 'typecheck'],
+      files: ['apps/api/src/client-auth/client-auth.service.ts', 'apps/api/src/plugins/ai-itrade/enterprise-service.ts', 'apps/api/src/plugins/ai-itrade/enterprise-repository.ts'],
+      verification: ['既有写审计PATCH/failed归一及投影真实API类型检查，不改历史行或放宽状态白名单'], effects
+    }, {
+      id: 'auth-audit-real-query-and-channel-refusal', kind: 'check',
+      command: [process.execPath, 'scripts/verification/itrade/auth-audit-http.mjs'],
+      files: ['scripts/verification/itrade/auth-audit-http.mjs'],
+      verification: ['25项真实HTTP/PG：授权list/detail元数据及脱敏、匿名401/普通403、实际企业读拒绝failed、改密失败PATCH、注册202仍待验证无token/session/home、手机400；渠道缺失不记成功'], effects: testEffects
+    }]
+  },
   'IT-005-E': {
     title: '[IT-005] 落地企业归属与工作台上下文',
     prerequisites: [prerequisite, {
