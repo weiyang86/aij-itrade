@@ -10,6 +10,20 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-004': {
+    title: '[IT-004] 打通集成测试与首条启动取证',
+    prerequisites: [prerequisite, {
+      id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'],
+      files: ['scripts/ai-itrade/test-config.mjs', 'scripts/ai-itrade/test-database.mjs'],
+      verification: ['独立ai_itrade_test实际身份、专用loopback端口与容器/卷归属'], effects: testEffects
+    }],
+    steps: [{
+      id: 'live-dual-host-session-and-correlated-audit', kind: 'check',
+      command: [process.execPath, 'scripts/verification/itrade/dual-smoke.mjs'],
+      files: ['scripts/verification/itrade/dual-smoke.mjs', 'scripts/ai-itrade/test-host.mjs'],
+      verification: ['自有服务存活/健康/就绪200、双入口200、真实合成Admin授权菜单/客户端Cookie登录与context、匿名401/越权403、服务端关联审计和脱敏请求轨迹'], effects: testEffects
+    }]
+  },
   'IT-002': {
     title: '[IT-002] 装配 AI-iTrade 插件与两个入口',
     prerequisites: [prerequisite, {

@@ -9,8 +9,9 @@ Run `run_ea85fb033593`；业务仓 `/Volumes/Lexar/日常工作/2026/AI-iTrade/a
 | 865-107 IT-001 | AUDIT_VERIFIED | ITRADE-IT001 / task_7c4e72388d67；STOP；候选39287d0 | task_ea1058b0cfa3 | IT-001-integration.md；正式门禁PASS，非完整AT-10 |
 | 865-108 IT-003 | BASELINE_VERIFIED | ITRADE-IT003 / task_4d57bdd68030；STOP；候选c0cb28c | task_2d9db36ab0d5 | IT-003-integration.md；正式门禁PASS |
 | 865-109 IT-002 | CODE_VERIFIED | 原候选bf77743已STOP；总控接续8be9d24解阻 | task_65f3e6d3ecb8 | IT-002-integration.md；正式门禁PASS；真实HTTP33项、PG9项、目标保护4项；live7项全部PASS |
-| 865-110 IT-004 | READY | 总控 | 待创建 | 109通过，立即执行双端冒烟 |
-| 865-122 /123 | READY | 原型/输入只读预检已完成；各自注册worktree接续开发 | 待创建 | 110通过后逐卡接收 |
+| 865-110 IT-004 | CODE_VERIFIED | 总控，起点dea100c | task_a28f4e97d71e | IT-004-integration.md；正式门禁与两端浏览器合成账号登录通过 |
+| 865-122 | IN_PROGRESS | ITRADE-IT010-S1 / task_d0366692284e / ctx_c1ac20275759；起点dea100c | 待创建 | shell目录独占；交接STOP后接收 |
+| 865-123 | IN_PROGRESS | ITRADE-IT038-S1 / task_e776c3ad3519 / ctx_b339eee4ddf1；起点dea100c | 待创建 | admin-overview目录独占；交接STOP后接收 |
 | 865-124 /125 | READY_WHEN_SLOT_AVAILABLE | 独立路径和席位明确后派工 | 待创建 | 保留Linear实际前置 |
 
 批次出口为OWNER_CHECK_PENDING；Linear Done仅代表本卡实际交付范围验证完成，不代签负责人接收或政府/合同整体验收。
