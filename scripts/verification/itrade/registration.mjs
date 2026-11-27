@@ -10,6 +10,24 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-002-A': {
+    title: '[IT-B4/A] 复用 Admin 外壳与分组导航', prerequisites: [prerequisite],
+    steps: [{
+      id: 'admin-frame-real-react-and-drawer-boundaries', kind: 'node-test',
+      command: [process.execPath, '--test', '--test-reporter=' + reporter, 'apps/web/app/components/itrade-admin-shell/frame.test.mjs'],
+      files: ['apps/web/app/components/itrade-admin-shell/ITradeAdminFrame.tsx', 'apps/web/app/components/itrade-admin-shell/menu-tree.ts', 'apps/web/app/components/itrade-admin-shell/drawer.ts'],
+      testFiles: ['apps/web/app/components/itrade-admin-shell/frame.test.mjs'], verification: ['10项真实React/Next Link渲染、授权输入过滤与抽屉模型；真实页面键盘另验，不冒充DOM'], effects
+    }, {
+      id: 'admin-frame-strict-types', kind: 'check', command: ['pnpm', 'exec', 'tsc', '--noEmit', '-p', 'apps/web/app/components/itrade-admin-shell/typecheck.json'],
+      files: ['apps/web/app/components/itrade-admin-shell/typecheck.json'], verification: ['独立外壳strict类型'], effects
+    }, {
+      id: 'admin-frame-host-types', kind: 'check', command: ['pnpm', '--filter', '@aij/web', 'typecheck'],
+      files: ['apps/web/app/components/admin-shell.tsx'], verification: ['公共宿主使用原会话/CSRF/权限Provider和B3错密码401分支；完整Web类型'], effects
+    }, {
+      id: 'admin-frame-scoped-lint', kind: 'check', command: ['pnpm', 'exec', 'eslint', 'apps/web/app/components/itrade-admin-shell', 'apps/web/app/components/admin-shell.tsx', '--max-warnings=0'],
+      files: ['apps/web/app/components/admin-shell.tsx'], verification: ['外壳与宿主定向lint'], effects
+    }]
+  },
   'IT-002-B': {
     title: '[IT-B4/B] 装配底座核心管理菜单与可用能力',
     prerequisites: [prerequisite, {

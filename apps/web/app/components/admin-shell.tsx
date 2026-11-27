@@ -6,20 +6,17 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { adminApi, adminTheme, AdminSessionData, RequestFailure, requestMessage } from "./admin-api";
+import { ITradeAdminFrame } from "./itrade-admin-shell";
 
 type MenuNode = { id: string; title: string; path: string | null; children: MenuNode[] };
 type Permissions = { effectivePermissions: string[]; isSuperAdmin: boolean; roles: string[] };
 type Access = { session: AdminSessionData; permissions: Permissions; menus: MenuNode[]; can: (code: string) => boolean; refresh: () => Promise<void>; request: <T>(path: string, method?: string, body?: unknown) => Promise<T> };
 const AdminContext = createContext<Access | null>(null);
 export function useAdmin() { const value = useContext(AdminContext); if (!value) throw new Error("Administrator context required"); return value; }
-function Navigation({ nodes, path }: { nodes: MenuNode[]; path: string }) {
-  return <ul>{nodes.map(node => <li key={node.id}>{node.path ? <Link aria-current={path === node.path ? "page" : undefined} href={node.path}>{node.title}</Link> : <span className="admin-nav-group">{node.title}</span>}{node.children.length > 0 && <Navigation nodes={node.children} path={path} />}</li>)}</ul>;
-}
 export function AdminShell({ children, permission, unavailableMessage }: { children: React.ReactNode; permission?: string; unavailableMessage?: string }) {
   const router = useRouter(), pathname = usePathname();
-  const pageLabel = pathname.startsWith("/admin/plugins/ai-itrade") ? "AI-iTrade · 项目概览" : "系统管理";
   const [snapshot, setSnapshot] = useState<{ session: AdminSessionData; permissions: Permissions; menus: MenuNode[] } | null>(null);
-  const [error, setError] = useState(""), [busy, setBusy] = useState(false), [navOpen, setNavOpen] = useState(false);
+  const [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const generation = useRef({ value: 0 }), alive = useRef(true);
   const refresh = useCallback(async () => {
     const version = ++generation.current.value;
@@ -68,18 +65,14 @@ export function AdminShell({ children, permission, unavailableMessage }: { child
     finally { setBusy(false); }
   }
   const can = (code: string) => snapshot?.permissions.effectivePermissions.includes(code) === true;
-  return <ConfigProvider theme={adminTheme}><div className="admin-frame">
-    <aside className={"admin-sidebar" + (navOpen ? " is-open" : "")}><Link href="/admin" className="auth-brand" aria-label="AIJ 管理工作台">AIJ<span>FOUNDATION</span></Link>
-      <p className="admin-nav-caption">管理工作台</p><nav aria-label="管理导航" onClick={() => setNavOpen(false)}>{snapshot ? snapshot.menus.length ? <Navigation nodes={snapshot.menus} path={pathname} /> : <p className="admin-empty-nav">暂无获准菜单</p> : <p className="admin-empty-nav">{error ? "当前无法获取菜单" : "正在获取菜单"}</p>}</nav>
-      <div className="admin-sidebar-footer">独立项目 · AIJ Foundation</div>
-    </aside>
-    <div className="admin-workspace"><header className="admin-topbar"><div className="admin-topbar-title"><Button className="admin-nav-toggle" aria-expanded={navOpen} onClick={() => setNavOpen(!navOpen)}>导航</Button><Link href="/admin">工作台</Link><span className="admin-divider">/</span><span>{pageLabel}</span></div><div className="admin-identity">{snapshot && <span>{snapshot.session.user.realName}</span>}<Button onClick={logout} disabled={!snapshot} loading={busy}>退出登录</Button></div></header>
-      <main className="admin-main">
+  return <ConfigProvider theme={{ ...adminTheme, token: { ...adminTheme.token, colorPrimary: "#2563eb" } }}>
+    <ITradeAdminFrame menus={snapshot?.menus ?? []} pathname={pathname}
+      identityLabel={snapshot?.session.user.realName} onLogout={logout} logoutDisabled={!snapshot} logoutPending={busy}
+      footerNote="独立项目 · AIJ Foundation">
         {error && <div role="alert" className="admin-error"><Alert type="error" title={error} showIcon /><Button onClick={() => void refresh()}>重新检查</Button></div>}
         {snapshot ? <AdminContext.Provider key={snapshot.session.user.id + ":" + snapshot.session.csrfToken} value={{ session: snapshot.session, permissions: snapshot.permissions, menus: snapshot.menus, can, refresh, request }}>{permission && !can(permission) ? <div className="admin-denied"><Tag color="orange">访问受限</Tag><h1>你没有访问此页面的权限</h1><p>请联系管理员调整授权，或返回工作台。</p><Link href="/admin">返回工作台</Link></div> : children}</AdminContext.Provider> : !error && <div role="status" className="auth-loading"><Spin /><span>正在确认登录与权限…</span></div>}
-      </main>
-    </div>
-  </div></ConfigProvider>;
+    </ITradeAdminFrame>
+  </ConfigProvider>;
 }
 export function AdminOverview() {
   const { session, permissions, menus } = useAdmin();

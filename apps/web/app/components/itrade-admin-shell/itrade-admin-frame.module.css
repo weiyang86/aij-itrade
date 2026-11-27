@@ -1,0 +1,116 @@
+/* Targeted Foundation / frozen Admin visual adaptation; see SOURCE_NOTICE.md. */
+.itFrame {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  height: 100dvh;
+  min-height: 100svh;
+  overflow: hidden;
+  background: #f4f6f9;
+  color: #1b3043;
+  font: 14px/1.5 "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+.itFrame .itSidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100dvh;
+  padding: 0 12px;
+  background: #10263c;
+  color: #e6eff7;
+  box-sizing: border-box;
+}
+.itBrand { flex: none; min-height: 76px; display: flex; align-items: center; gap: 11px; padding: 0 9px; border-bottom: 1px solid #284259; }
+.itBrandLabel { min-width: 0; }
+.itBrandLabel strong { display: block; font-size: 25px; font-weight: 800; letter-spacing: -1px; line-height: 1; }
+.itBrandLabel small { display: block; color: #b0c4d6; font-size: 10px; font-weight: 600; margin-top: 5px; letter-spacing: .04em; }
+.itLogomark { flex: none; width: 36px; height: 36px; display: flex; align-items: flex-end; justify-content: center; gap: 3px; padding: 8px; box-sizing: border-box; background: #296ee0; border-radius: 9px; box-shadow: inset 0 1px #64a3ff; }
+.itLogomark i { width: 4px; border-radius: 1px; background: white; }
+.itLogomark i:nth-child(1) { height: 11px; }
+.itLogomark i:nth-child(2) { height: 17px; }
+.itLogomark i:nth-child(3) { height: 14px; }
+.itNavigation { min-height: 0; flex: 1; overflow: auto; overscroll-behavior: contain; padding: 9px 4px 16px 0; scrollbar-width: thin; scrollbar-color: #39536b transparent; }
+.itTree, .itChildren { list-style: none; padding: 0; margin: 0; }
+.itRootItem, .itNestedItem { margin: 0; padding: 0; }
+.itRootItem:has(.itGroup) { margin-top: 8px; }
+.itNestedItem:has(> .itRow > .itGroup) { margin-top: 4px; }
+.itRow { display: flex; align-items: stretch; border-radius: 7px; margin: 1px 0; }
+.itLink, .itGroup, .itDisclosure {
+  display: flex; align-items: center; gap: 9px; min-width: 0; margin: 0;
+  padding: 7px 8px; border: 0; border-radius: 7px; background: transparent;
+  color: #c3d1df; text-align: left; font: inherit; font-size: 13px;
+  text-decoration: none; cursor: pointer; box-sizing: border-box;
+}
+.itLink { flex: 1; min-height: 36px; line-height: 1.35; }
+.itMenuTitle { min-width: 0; overflow-wrap: anywhere; }
+.itRow[data-active="true"] > .itLink { background: #1c3a58; color: #e8f4ff; }
+.itSidebar .itLink[aria-current="page"] { background: #205fb7; color: white; font-weight: 650; box-shadow: inset 2px 0 #98ccff; }
+.itLink:hover, .itGroup:hover, .itDisclosure:hover { background: #22415e; }
+.itSidebar .itLink[aria-current="page"]:hover { background: #205fb7; }
+.itGroup { width: 100%; min-height: 32px; font-size: 12px; font-weight: 650; }
+.itRootItem > .itRow > .itGroup { min-height: 37px; background: #172f48; border: 1px solid #28425a; border-radius: 8px; color: #d7e5f2; font-weight: 700; letter-spacing: .025em; }
+.itRootItem > .itRow[data-active="true"] > .itGroup { background: #203d5d; border-color: #4675a0; color: #f3f8ff; }
+.itNestedItem > .itRow[data-active="true"] > .itGroup { background: #1c3a58; color: #e8f4ff; }
+.itRootItem > .itRow > .itGroup:hover { background: #22415e; }
+.itDisclosure { flex: 0 0 36px; justify-content: center; }
+.itChildren { margin: 4px 0 0 15px; padding-left: 9px; border-left: 1px solid #35516c; }
+.itChildren[data-active="true"] { border-color: #5d95c5; }
+.itNestedItem > .itChildren { margin-left: 12px; }
+.itChildren .itChildren .itLink { min-height: 32px; font-size: 12px; }
+.itChildren[hidden] { display: none; }
+.itFolder { flex: none; width: 14px; height: 10px; border: 1px solid #8aa9c6; border-radius: 2px; position: relative; margin-top: 3px; }
+.itFolder::before { content: ""; position: absolute; border: 1px solid #8aa9c6; border-bottom: 0; width: 6px; height: 3px; border-radius: 2px 2px 0 0; left: -1px; bottom: 100%; }
+.itPageIcon { flex: none; width: 15px; height: 15px; border: 1.5px solid currentColor; border-radius: 3px; opacity: .9; position: relative; box-sizing: border-box; }
+.itPageIcon::after { content: ""; position: absolute; left: 3px; right: 3px; top: 4px; height: 1px; background: currentColor; box-shadow: 0 4px currentColor; }
+.itNode { flex: none; width: 7px; height: 7px; border: 1px solid #83a4c3; border-radius: 50%; margin-inline: 2px; box-sizing: border-box; }
+.itLink[aria-current="page"] .itNode { border-color: #c9e4ff; background: #c9e4ff; }
+.itChevron { flex: none; width: 6px; height: 6px; margin: 0 3px 0 auto; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); }
+.itGroup[aria-expanded="true"] .itChevron, .itDisclosure[aria-expanded="true"] .itChevron { transform: translateY(-2px) rotate(45deg); }
+.itSidebar :is(.itLink, .itGroup, .itDisclosure, .itClose):focus-visible { outline: 2px solid #a2d2ff; outline-offset: -2px; }
+.itEmpty { color: #b0c4d6; padding: 16px 8px; margin: 0; font-size: 12px; }
+.itFooter { flex: none; padding: 15px 9px; border-top: 1px solid #2a4056; color: #afc0d1; font-size: 11px; overflow-wrap: anywhere; }
+.itWorkspace { min-width: 0; overflow: auto; overscroll-behavior: contain; }
+.itTopbar { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px clamp(18px, 3.3vw, 55px); border-bottom: 1px solid #dbe4ec; background: white; box-sizing: border-box; }
+.itTopbarTitle, .itIdentity { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.itTopbarTitle { flex: 1; }
+.itBreadcrumb { min-width: 0; color: #50687a; font-size: 12px; overflow: hidden; }
+.itCrumbs { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; white-space: nowrap; }
+.itCrumb { flex: none; }
+.itCrumb + .itCrumb::before { content: "/"; color: #98a6b3; padding: 0 9px; }
+.itCrumb:last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.itCrumbLink { color: #50687a; text-decoration: none; }
+.itCrumbLink:hover { color: #155bc0; text-decoration: underline; }
+.itCurrentCrumb { color: #203b54; font-weight: 650; }
+.itIdentity { flex: none; font-size: 12px; }
+.itIdentityLabel { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.itLogout { min-height: 34px; padding: 6px 11px; margin: 0; border: 1px solid #c9d6e2; border-radius: 7px; background: white; color: #203b54; font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.itLogout:hover:not(:disabled) { background: #edf4fc; border-color: #8fb1dc; }
+.itLogout:disabled { cursor: not-allowed; opacity: .55; }
+.itFrame .itMain { min-width: 0; width: 100%; max-width: 1510px; margin: 0 auto; padding: 28px clamp(18px, 3.3vw, 55px) 38px; box-sizing: border-box; }
+.itToggle, .itClose, .itBackdrop { display: none; }
+.itSkip { position: fixed; top: 8px; left: 8px; z-index: 80; transform: translateY(-160%); padding: 9px 14px; border-radius: 6px; background: white; color: #155bc0; text-decoration: none; }
+.itSkip:focus { transform: none; }
+.itTopbar :is(.itLogout, .itToggle, .itCrumbLink):focus-visible, .itSkip:focus-visible { outline: 2px solid #2c80d5; outline-offset: 3px; }
+@media (max-width: 770px) {
+  .itFrame { grid-template-columns: minmax(0, 1fr); }
+  .itFrame .itSidebar { display: none; }
+  .itFrame .itSidebarOpen { position: fixed; inset: 0 auto 0 0; z-index: 60; display: flex; width: min(280px, calc(100vw - 48px)); box-shadow: 0 10px 36px #0a213d55; }
+  .itBrand { padding-right: 0; }
+  .itClose { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; margin-left: auto; padding: 0; border: 0; border-radius: 6px; background: #22415e; color: white; font: inherit; font-size: 22px; cursor: pointer; }
+  .itBackdrop { display: block; position: fixed; inset: 0; z-index: 50; width: 100%; height: 100%; padding: 0; margin: 0; border: 0; border-radius: 0; background: #16345288; cursor: pointer; }
+  .itToggle { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 34px; height: 34px; padding: 0; margin: 0; border: 0; border-radius: 6px; background: #eef3f7; color: #142c42; font: inherit; font-size: 18px; cursor: pointer; }
+  .itTopbar { min-height: 58px; padding: 10px 14px; gap: 12px; }
+  .itTopbarTitle { gap: 8px; }
+  .itFrame .itMain { padding: 20px 16px 32px; }
+  .itIdentityLabel { max-width: 110px; }
+}
+@media (max-width: 480px) {
+  .itTopbar { flex-wrap: wrap; gap: 8px; }
+  .itTopbarTitle { flex-basis: 100%; }
+  .itIdentity { margin-left: auto; gap: 8px; }
+  .itIdentityLabel { max-width: 180px; }
+  .itCrumb:not(:last-child) { display: none; }
+  .itCrumb::before { display: none; }
+  .itFrame .itMain { padding: 16px 10px 28px; }
+}
