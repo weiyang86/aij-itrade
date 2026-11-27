@@ -10,6 +10,32 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-002-D': {
+    title: '[IT-B4/F] 补齐底座文件访问关联审计',
+    prerequisites: [prerequisite, {
+      id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'],
+      files: ['scripts/ai-itrade/test-config.mjs', 'scripts/ai-itrade/test-database.mjs'], verification: ['文件审计真实验证仅本项目55440身份/容器/卷；每个HTTP重检'], effects: testEffects
+    }],
+    steps: [{
+      id: 'file-audit-execute-controller-and-safe-read-projection', kind: 'check',
+      command: ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '--test-reporter=spec', '-r', 'ts-node/register', 'src/files/file-access-audit/file-access-audit.test.ts', 'src/files/file-access-audit/controller-wiring.test.ts', 'src/audit-log/file-access-audit.test.ts', 'src/audit-log/itrade-auth-audit.test.ts'],
+      files: ['apps/api/src/files/file-access-audit/file-access-audit.service.ts', 'apps/api/src/audit-log/audit-redaction.ts', 'apps/api/src/audit-log/audit-query.service.ts'],
+      verification: ['184目标：82执行器/摘要关联、3实际Controller审计先于bytes、12安全投影/查询及原87认证审计；替身不冒充PG'], effects
+    }, {
+      id: 'file-audit-full-api-types', kind: 'check', command: ['pnpm', '--filter', '@aij/api', 'typecheck'],
+      files: ['apps/api/src/files/client-files.controller.ts', 'apps/api/src/files/admin-files.controller.ts', 'apps/api/src/files/file-access-audit/file-access-audit.module.ts'], verification: ['原文件owner/可信principal/唯一Prisma AuditLog共享装配和完整API源码/测试类型；通用storage-only模块不新增DB依赖'], effects
+    }, {
+      id: 'file-audit-full-web-types', kind: 'check', command: ['pnpm', '--filter', '@aij/web', 'typecheck'],
+      files: ['apps/web/app/components/admin-audit-logs.tsx'], verification: ['既有Admin审计页精确文件元数据白名单，完整Web类型'], effects
+    }, {
+      id: 'file-audit-scoped-lint', kind: 'check', command: ['pnpm', 'exec', 'eslint', 'apps/api/src/files/file-access-audit', 'apps/api/src/files/client-files.controller.ts', 'apps/api/src/files/admin-files.controller.ts', 'apps/api/src/files/client-files.module.ts', 'apps/api/src/files/admin-files.module.ts', 'apps/api/src/audit-log/file-access-audit.test.ts', 'apps/api/src/audit-log/audit-redaction.ts', 'apps/api/src/audit-log/audit-query.service.ts', 'apps/web/app/components/admin-audit-logs.tsx', 'scripts/ai-itrade/file-reuse/verify-http.mjs', '--max-warnings=0'],
+      files: ['apps/api/src/files/file-access-audit/file-audit-record.ts'], verification: ['审计writer/共享读取投影/Controller/UI与真实验证入口定向lint'], effects
+    }, {
+      id: 'file-audit-real-http-success-failure-and-private-correlation', kind: 'check',
+      command: [process.execPath, 'scripts/ai-itrade/file-reuse/verify-http.mjs', '--execute', '--file-audit'],
+      files: ['scripts/ai-itrade/file-reuse/verify-http.mjs'], verification: ['42真实HTTP；原文件28、无效媒体400/异源403、UUID与摘要CID查询11类文件成功/失败事件和真实PG元数据/身份；匿名/无权守卫审计仍原owner'], effects: testEffects, timeoutMs: 120000
+    }]
+  },
   'IT-002-C': {
     title: '[IT-B4/E] 验证独立文件存储与底座文件入口',
     prerequisites: [prerequisite, {

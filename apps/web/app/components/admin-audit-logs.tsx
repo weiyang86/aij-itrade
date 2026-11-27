@@ -28,6 +28,10 @@ const fieldNames = new Set(["identity", "roles", "realName", "email", "phone", "
 const permissionCodes = new Set(["aij.bootstrap.admin", "admin.user.manage", "admin.role.manage", "admin.permission.manage", "admin.menu.manage", "admin.dict.manage", "admin.dict.read", "admin.config.manage", "admin.secret.manage", "admin.log.read"]);
 // Display only fixed metadata already accepted by the server's safe read projection.
 modules.add("ai-itrade-enterprise");
+modules.add("files");
+for (const action of ["upload", "list", "download"]) actions.add(action);
+resourceTypes.add("client_file");
+for (const path of ["/api/client/files", "/api/client/files/:id", "/api/admin/files", "/api/admin/files/:id"]) routes.add(path);
 for (const action of ["admin_account_disabled", "admin_account_enabled", "admin_account_status_denied", "admin_client_account_reauthenticated", "admin_client_account_reauthentication_failed"]) actions.add(action);
 routes.add("/api/admin/clients/status");
 permissionCodes.add("admin.client.read"); permissionCodes.add("admin.client.manage");

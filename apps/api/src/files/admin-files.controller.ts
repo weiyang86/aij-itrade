@@ -1,9 +1,12 @@
-import { Controller, Get, Header, Param, Query, Res, Type, ValidationPipe } from "@nestjs/common";
+import { Controller, Get, Header, Param, Query, Req, Res, Type, ValidationPipe } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import type { AdminRequest } from "../auth/auth.types";
 import type { ServerResponse } from "node:http";
 import { Permissions } from "../common/decorators/permissions.decorator";
 import { FILE_READ_PERMISSION } from "../../../../scripts/file-policy.cjs";
 import { AdminFileListQueryDto } from "./admin-files.dto";
 import { AdminFilesService } from "./admin-files.service";
+import { FileAccessAuditService, type FileAuditInput } from "./file-access-audit";
 
 const strict = (expectedType: Type<object>) => new ValidationPipe({ expectedType, whitelist: true, forbidNonWhitelisted: true, transform: true });
 const filenameHeaders = (response: ServerResponse, file: { bytes: Buffer; mimeType: string; originalName: string }) => {
@@ -21,17 +24,24 @@ const filenameHeaders = (response: ServerResponse, file: { bytes: Buffer; mimeTy
 @Controller("admin/files")
 @Permissions(FILE_READ_PERMISSION)
 export class AdminFilesController {
-  constructor(private readonly files: AdminFilesService) {}
+  constructor(private readonly files: AdminFilesService, private readonly config: ConfigService, private readonly audit: FileAccessAuditService) {}
+
+  private auditInput(action: FileAuditInput["action"], request: AdminRequest, resourceId?: string): FileAuditInput {
+    return { action, actorKind: "admin", actorId: request.user!.id,
+      projectId: this.config.getOrThrow<string>("projectId"), correlationId: request.correlationId, resourceId };
+  }
 
   @Get()
   @Header("Cache-Control", "no-store")
-  list(@Query(strict(AdminFileListQueryDto)) query: object) { return this.files.list(query as AdminFileListQueryDto); }
+  list(@Query(strict(AdminFileListQueryDto)) query: object, @Req() request: AdminRequest) {
+    return this.audit.execute(this.auditInput("list", request), () => this.files.list(query as AdminFileListQueryDto));
+  }
 
   @Get(":id")
   @Header("Cache-Control", "private, no-store")
   @Header("X-Content-Type-Options", "nosniff")
-  async download(@Param("id") id: string, @Res() response: ServerResponse) {
-    const file = await this.files.download(id);
+  async download(@Param("id") id: string, @Req() request: AdminRequest, @Res() response: ServerResponse) {
+    const file = await this.audit.execute(this.auditInput("download", request, id), () => this.files.download(id));
     filenameHeaders(response, file);
   }
 }

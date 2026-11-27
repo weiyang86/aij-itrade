@@ -8,7 +8,7 @@ import { assertIdentity, identitySql } from './runner.mjs';
 
 // Coordinator-only real acceptance. Import and a default invocation are inert.
 // No service start, environment update, roles/grants, migrations or broad cleanup.
-export async function verifyHttp() {
+export async function verifyHttp({ requireFileAudit = false } = {}) {
   const { withTestDatabase } = await import('../test-database.mjs');
   const { root, paths, privateJson, assertPrivatePath } = await import('../test-config.mjs');
   const run = 'b4-files-' + randomUUID(), results = [], created = [];
@@ -17,18 +17,19 @@ export async function verifyHttp() {
   const hash = bytes => createHash('sha256').update(bytes).digest('hex');
   const bytes = Buffer.from('AI-iTrade B4/E pure synthetic text fixture\n' + run + '\n', 'utf8');
   const reportPath = resolve(root, '.local-data/ai-itrade/test/' + run + '.json');
-  const correlation = step => run + '-' + step;
+  const uuidCorrelation = randomUUID();
+  const correlation = step => step === 'uuid-owner-list' ? uuidCorrelation : run + '-' + step;
   const guarded = operation => withTestDatabase(async (client, identity, values, owner) => {
     assertIdentity(identity); assertHttpValues(values);
     assert.deepEqual((await client.query(identitySql)).rows[0], identity);
     if (instanceId) assert.equal(owner.instanceId, instanceId);
     return operation(client, values, owner);
   });
-  async function request(step, path, expected, { method = 'GET', token, cookie, body, form } = {}) {
+  async function request(step, path, expected, { method = 'GET', token, cookie, body, form, origin } = {}) {
     lastStep = step;
     // GET may write missing/corrupt state or denial audit; guard EVERY request.
     return guarded(async (_client, values) => {
-      const headers = { origin: values.WEB_URL, 'x-correlation-id': correlation(step),
+      const headers = { origin: origin ?? values.WEB_URL, 'x-correlation-id': correlation(step),
         ...(token ? { authorization: 'Bearer ' + token } : {}), ...(cookie ? { cookie } : {}) };
       if (body !== undefined) headers['content-type'] = 'application/json';
       const response = await fetch(values.NEXT_PUBLIC_API_URL + path, { method, headers,
@@ -158,6 +159,46 @@ export async function verifyHttp() {
     await request('missing-admin', '/admin/files/' + missingId, 404, { token: rootToken });
     await guarded(async client => { assert.equal((await client.query('SELECT status FROM public.file_asset WHERE id=$1 AND project_id=$2', [missingId, 'ai-itrade'])).rows[0].status, 'missing'); });
 
+    if (requireFileAudit) {
+      const bad = new FormData(); bad.append('file', new Blob([bytes], { type: 'application/octet-stream' }), run + '-invalid.txt');
+      await request('invalid-upload', '/client/files', 400, { method: 'POST', cookie: ownerCookie, form: bad });
+      const cross = new FormData(); cross.append('file', new Blob([bytes], { type: 'text/plain' }), run + '-origin.txt');
+      await request('origin-upload', '/client/files', 403, { method: 'POST', cookie: ownerCookie, form: cross, origin: 'https://outside.invalid' });
+      await request('uuid-owner-list', '/client/files', 200, { cookie: ownerCookie });
+      const events = [
+        ['upload', 'upload', 'success', 'client', accounts.clients[0].id],
+        ['owner-list', 'list', 'success', 'client', accounts.clients[0].id],
+        ['owner-download', 'download', 'success', 'client', accounts.clients[0].id],
+        ['other-download', 'download', 'failed', 'client', accounts.clients[1].id],
+        ['admin-list', 'list', 'success', 'admin', accounts.admins[0].id],
+        ['admin-download', 'download', 'success', 'admin', accounts.admins[0].id],
+        ['foreign-client', 'download', 'failed', 'client', accounts.clients[0].id],
+        ['missing-client', 'download', 'failed', 'client', accounts.clients[0].id],
+        ['invalid-upload', 'upload', 'failed', 'client', accounts.clients[0].id],
+        ['origin-upload', 'upload', 'failed', 'client', accounts.clients[0].id],
+        ['uuid-owner-list', 'list', 'success', 'client', accounts.clients[0].id],
+      ];
+      for (const [step, action, status, actorKind, actorId] of events) {
+        const audit = (await request('file-audit-' + step, '/admin/logs?correlationId=' + correlation(step), 200, { token: rootToken })).data;
+        const event = audit.items.find(row => row.module === 'files' && row.action === action && row.status === status);
+        assert.ok(event, 'Missing file event for ' + step);
+        assert.equal(event.resourceType, 'client_file');
+        assert.equal(event.requestSummary.correlationId, '[REDACTED]');
+        if (event.resourceId !== null) assert.equal(event.resourceId, '[REDACTED]');
+        assertSafePayload(audit, forbidden);
+        await guarded(async client => {
+          const { rows } = await client.query("SELECT user_id,method,path,request_summary FROM public.audit_log WHERE module='files' AND action=$1 AND status=$2 AND (request_summary->>'correlationId'=$3 OR request_summary->>'correlationIdHash'=$4)", [action, status, correlation(step), hash(correlation(step))]);
+          assert.equal(rows.length, 1); const row = rows[0];
+          assert.equal(row.user_id, actorKind === 'admin' ? actorId : null);
+          assert.equal(row.request_summary.actorId, actorId); assert.equal(row.request_summary.actorKind, actorKind);
+          assert.equal(row.request_summary.projectId, 'ai-itrade'); assert.equal(row.request_summary.path, row.path);
+          assert.equal(row.request_summary.method, row.method);
+          if (step === 'uuid-owner-list') { assert.equal(row.request_summary.correlationId, uuidCorrelation); assert.equal(Object.hasOwn(row.request_summary, 'correlationIdHash'), false); }
+          else { assert.equal(row.request_summary.correlationId, 'unavailable'); assert.equal(row.request_summary.correlationIdHash, hash(correlation(step))); }
+          assert.ok(Object.keys(row.request_summary).every(key => ['correlationId', 'correlationIdHash', 'projectId', 'actorKind', 'actorId', 'method', 'path', 'httpStatus'].includes(key)));
+        });
+      }
+    }
     for (const [step, module, action, status] of [['client-login', 'client-auth', 'login', 'success'], ['admin-login', 'auth', 'login', 'success'], ['ungranted-list', 'rbac', 'permission_denied', 'failed']]) {
       const audit = (await request('audit-' + step, '/admin/logs?correlationId=' + correlation(step), 200, { token: rootToken })).data;
       assert.ok(audit.items.some(row => row.module === module && row.action === action && row.status === status));
@@ -165,7 +206,7 @@ export async function verifyHttp() {
       assertSafePayload(audit, forbidden);
     }
     const report = { status: 'PASS', run, results, created, byteHash: hash(bytes), syntheticOnly: true,
-      roleGrantsAdded: 0, fileOperationAudit: 'NOT_IMPLEMENTED_BY_EXISTING_OWNER',
+      roleGrantsAdded: 0, fileOperationAudit: requireFileAudit ? 'VERIFIED_SUCCESS_FAILURE_UUID_AND_OPAQUE_CORRELATION' : 'NOT_CHECKED_BY_THIS_MODE',
       retained: 'Own uploaded active object, own missing row and own foreign metadata retained for local review; no bulk cleanup' };
     await guarded(async () => privateJson(reportPath, report, true));
     return { status: 'PASS', checks: results.length, syntheticOnly: true, fileOperationAudit: report.fileOperationAudit };
@@ -180,8 +221,8 @@ export async function verifyHttp() {
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   if (process.argv.length === 2) console.log(JSON.stringify({ status: 'PREPARED_ONLY', execute: 'node scripts/ai-itrade/file-reuse/verify-http.mjs --execute', coordinatorOnly: true }));
-  else if (process.argv.length === 3 && process.argv[2] === '--execute') {
-    try { console.log(JSON.stringify(await verifyHttp())); }
+  else if ((process.argv.length === 3 || process.argv.length === 4 && process.argv[3] === '--file-audit') && process.argv[2] === '--execute') {
+    try { console.log(JSON.stringify(await verifyHttp({ requireFileAudit: process.argv[3] === '--file-audit' }))); }
     catch { console.error(JSON.stringify({ status: 'REJECTED', reason: 'FILE_HTTP_REJECTED' })); process.exitCode = 1; }
   } else { console.error(JSON.stringify({ status: 'REJECTED', reason: 'FILE_HTTP_ARGUMENTS' })); process.exitCode = 1; }
 }

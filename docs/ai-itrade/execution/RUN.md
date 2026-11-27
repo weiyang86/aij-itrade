@@ -62,5 +62,6 @@ B3收口：168已按正式名称提交a4747f4并回写Done，I-168 task_66bade01
 | 865-171 概览C | task_bd2ce219677a / ctx_13eb85894e24 / ITRADE-B4-OVERVIEW；集成task_344419eb79ae | f1dc189 STOP/RELEASED；总控IT-038-A/run-GNiGfS PASS，29目标/strict/完整Web类型/lint；1440/390真实六区域、未知值未接入、六类真实授权底座入口及Enter导航通过；不改变118/127前置，见b4/IT-038-A-integration.md |
 | 865-172 渠道核验D | task_4068411fb158 / 总控 | IT-006-C/run-shdC4C核验PASS；真实认证仍BLOCKED，112不Done、113未解锁 |
 | 865-173 文件复用E | task_7a5fbee0470d / ctx_152d36915d71 / ITRADE-B4-FILES；集成task_484a832286cb | 5131bd5明确STOP/释放；正式IT-002-C/run-2pvkMO PASS，33目标/strict/Web类型/lint、3PG/28HTTP、实际文件页/原生下载磁盘hash通过；首次2条定义、重复0，不赋权；文件专用审计缺口另交174，不代表115完整范围 |
+| 865-174 文件审计F | task_98b207ba4c1d / ctx_e026481298ab / ITRADE-B4-FILE-AUDIT；集成task_295c5ab74a12 | b97ed47明确STOP/释放；正式IT-002-D/run-CEV8WY PASS，184目标/API与Web类型/lint、42真实HTTP与PG安全关联元数据、实际审计页精确CID唯一失败行通过；复用唯一AuditLog，不代表115完整范围 |
 
 ABC已分别705aeb3/0c3466b/579c9b8本地提交并回写Done。579c9b8真实桌面与390截图已检查，保存在.artifacts/itrade-test/screenshots/B4-admin-{desktop,narrow}-579c9b8.png；六类实际授权底座菜单和完整空数据概览可访问。仅本项目忽略test配置启用storage，存储仍.local-data/ai-itrade/test/storage；目标/目录权限核对后停止自有manager31391，确认退出才从579c9b8重启manager80108，API ready200。原Foundation未动。Orca worktree的Linear绑定CLI拒绝数字team key及其URL，未生效；真实Linear173及Task/Dispatch/路径已明确记录，不为元数据绑定错误重复派工。

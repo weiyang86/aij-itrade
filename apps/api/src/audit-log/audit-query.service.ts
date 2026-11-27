@@ -7,6 +7,7 @@ import { ManagementAccessService } from "../rbac/management-access.service";
 import { PermissionsService } from "../rbac/permissions.service";
 import { projectAudit } from "./audit-redaction";
 import { AuditQueryDto } from "./dto";
+import { createHash } from "node:crypto";
 @Injectable()
 export class AuditQueryService {
   constructor(private readonly prisma: PrismaService, private readonly access: ManagementAccessService, private readonly permissions: PermissionsService) {}
@@ -22,7 +23,10 @@ export class AuditQueryService {
       ...(query.module ? { module: query.module } : {}), ...(query.action ? { action: query.action } : {}), ...(query.status ? { status: query.status } : {}),
       ...(query.userId ? { userId: query.userId } : {}), ...(query.resourceId ? { resourceId: query.resourceId } : {}), ...(query.resourceType ? { resourceType: query.resourceType } : {}),
       ...(start || end ? { createdAt: { gte: start, lte: end } } : {}),
-      ...(query.correlationId ? { requestSummary: { path: ["correlationId"], equals: query.correlationId } } : {}) };
+      ...(query.correlationId ? { OR: [
+        { requestSummary: { path: ["correlationId"], equals: query.correlationId } },
+        { module: "files", requestSummary: { path: ["correlationIdHash"], equals: createHash("sha256").update(query.correlationId).digest("hex") } }
+      ] } : {}) };
     return this.read(operator, async tx => {
       const [total, rows] = await Promise.all([tx.auditLog.count({ where }), tx.auditLog.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: (query.page - 1) * query.pageSize, take: query.pageSize })]);
       return { items: rows.map(projectAudit), total, page: query.page, pageSize: query.pageSize };
