@@ -57,7 +57,7 @@ B3收口：168已按正式名称提交a4747f4并回写Done，I-168 task_66bade01
 
 | 卡片 | Task / Dispatch / 注册worktree | 实际状态与边界 |
 | --- | --- | --- |
-| 865-169 外壳导航A | task_0e0ae05714c2 / ctx_ccc31d1ef243 / ITRADE-B4-ADMIN-SHELL | 从260e8f3实际启动；只写新itrade-admin-shell目录，公共装配总控 |
-| 865-170 底座菜单B | task_bb52f1a08d54 / ctx_30896d73a7bd / ITRADE-B4-CORE-MENUS | 从260e8f3实际启动；只写core-management-resources；六页/API/policy已核对，DB总控 |
-| 865-171 概览C | task_bd2ce219677a，候补待空闲席位 | 只写admin-overview目录，layout与授权分离；不改变118/127前置 |
+| 865-169 外壳导航A | task_0e0ae05714c2 / ctx_ccc31d1ef243 / ITRADE-B4-ADMIN-SHELL | 从260e8f3交回7830979，STOP/RELEASED；独立目录10项目标通过，待总控公共装配与真实验收 |
+| 865-170 底座菜单B | task_bb52f1a08d54 / ctx_30896d73a7bd / ITRADE-B4-CORE-MENUS；集成task_490473057258 | aec90c6已STOP/RELEASED；总控IT-002-B/run-BO1VG3 PASS，17目标/4PG/61HTTP、六类实际页面、四类保存重读与无权拒绝通过，CODE_VERIFIED；见b4/IT-002-B-integration.md |
+| 865-171 概览C | task_bd2ce219677a / ctx_13eb85894e24 / ITRADE-B4-OVERVIEW；集成task_344419eb79ae | 从5383f34交回f1dc189，STOP/RELEASED；27目标/strict/lint通过，待宿主真实授权装配；不改变118/127前置 |
 | 865-172 渠道核验D | task_4068411fb158 / 总控 | IT-006-C/run-shdC4C核验PASS；真实认证仍BLOCKED，112不Done、113未解锁 |

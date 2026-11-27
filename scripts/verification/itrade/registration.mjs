@@ -10,6 +10,34 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  'IT-002-B': {
+    title: '[IT-B4/B] 装配底座核心管理菜单与可用能力',
+    prerequisites: [prerequisite, {
+      id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'],
+      files: ['scripts/ai-itrade/test-config.mjs', 'scripts/ai-itrade/test-database.mjs'],
+      verification: ['核心管理元数据与真实HTTP仅本项目55440/ai_itrade_test，实际身份/容器/卷重验'], effects: testEffects
+    }],
+    steps: [{
+      id: 'fixed-core-resource-plan-and-transaction-boundaries', kind: 'node-test',
+      command: [process.execPath, '--test', '--test-reporter=' + reporter, 'scripts/ai-itrade/core-management-resources/plan.test.mjs', 'scripts/ai-itrade/core-management-resources/runner.test.mjs', 'scripts/ai-itrade/core-management-resources/source.test.mjs'],
+      files: ['scripts/ai-itrade/core-management-resources/resources.mjs', 'scripts/ai-itrade/core-management-resources/runner.mjs'],
+      testFiles: ['scripts/ai-itrade/core-management-resources/plan.test.mjs', 'scripts/ai-itrade/core-management-resources/runner.test.mjs', 'scripts/ai-itrade/core-management-resources/source.test.mjs'],
+      verification: ['17项纯声明/当前源码/执行器替身边界，含中文真实路径CLI修复；不冒充PG'], effects
+    }, {
+      id: 'core-resource-strict-checkjs', kind: 'check', command: ['pnpm', 'exec', 'tsc', '-p', 'scripts/ai-itrade/core-management-resources/tsconfig.json'],
+      files: ['scripts/ai-itrade/core-management-resources/tsconfig.json'], verification: ['独立四实现strict/checkJs和真实Prisma输入类型'], effects
+    }, {
+      id: 'core-management-modal-web-types', kind: 'check', command: ['pnpm', '--filter', '@aij/web', 'typecheck'],
+      files: ['apps/web/app/components/admin-users.tsx', 'apps/web/app/components/admin-roles.tsx', 'apps/web/app/components/admin-dictionaries.tsx', 'apps/web/app/components/admin-configuration.tsx'],
+      verification: ['修复真实页面首次编辑空值的四类Form生命周期与字段类型；真实DOM保存/重读另留证'], effects
+    }, {
+      id: 'core-resource-real-pg-idempotency-and-rollback', kind: 'check', command: [process.execPath, 'scripts/verification/itrade/core-management-pg.mjs'],
+      files: ['scripts/verification/itrade/core-management-pg.mjs'], verification: ['当前幂等0；真实PG事务内自有叶节点插入后除零回滚、停用软删拒绝；原grant及插件菜单不变'], effects: testEffects
+    }, {
+      id: 'six-core-functions-real-http-and-correlated-audit', kind: 'check', command: [process.execPath, 'scripts/verification/itrade/core-management-http.mjs'],
+      files: ['scripts/verification/itrade/core-management-http.mjs'], verification: ['六类授权菜单/API及匿名401/无权403，真实管理员/角色/字典CRUD、配置版本/跨scope拒绝及恢复、撤权/停用旧会话、关联审计脱敏；页面另由总控实际打开'], effects: testEffects, timeoutMs: 120000
+    }]
+  },
   'IT-006-C': {
     title: '[IT-006/B4] 核验认证渠道与验证码联调条件',
     prerequisites: [prerequisite, {

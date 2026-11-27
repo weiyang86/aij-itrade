@@ -2,7 +2,7 @@
 import { PageHeading } from "@aij/ui";
 
 import { Button, Checkbox, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Table, Tag } from "antd";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAdmin } from "./admin-shell";
 import { requestMessage } from "./admin-api";
 import { ListTools, ManagementAlert, useAdminList } from "./admin-list";
@@ -20,11 +20,15 @@ export function AdminDictionaries() {
   const [editor, setEditor] = useState<Editor | null>(null), [selected, setSelected] = useState<Dictionary | null>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [success, setSuccess] = useState("");
   const [form] = Form.useForm();
+  useEffect(() => {
+    if (!editor) return;
+    form.resetFields();
+    form.setFieldsValue(editor.row ? { dictName: editor.row.dictName, description: editor.row.description ?? "", sortOrder: editor.row.sortOrder, status: editor.row.status, isPublic: editor.row.isPublic } : { sortOrder: 0, isPublic: false });
+  }, [editor, form]);
 
   function closeEditor() { setEditor(null); form.resetFields(); }
   function openEditor(kind: Editor["kind"], row?: Dictionary) {
-    setError(""); setSuccess(""); form.resetFields();
-    if (row) form.setFieldsValue({ dictName: row.dictName, description: row.description ?? "", sortOrder: row.sortOrder, status: row.status, isPublic: row.isPublic });
+    setError(""); setSuccess("");
     setEditor({ kind, row });
   }
   async function saveCategory() {
@@ -87,14 +91,14 @@ export function AdminDictionaries() {
     <p className="admin-help">列表分页由服务端执行；表格排序作用于当前页。分类删除为软删除；编码唯一占位保留。页面权限不替代每个管理 API 的服务端授权。</p>
     <Modal title={editor?.kind === "create" ? "新建字典分类" : "编辑字典分类"} open={!!editor} onCancel={closeEditor} onOk={() => void saveCategory()} okText="保存" cancelText="取消" confirmLoading={busy} closable={!busy} maskClosable={!busy} cancelButtonProps={{ disabled: busy }} destroyOnHidden>
       <ManagementAlert error={error} />
-      <Form form={form} layout="vertical" preserve={false} requiredMark={false}>
+      {editor && <Form form={form} layout="vertical" preserve={false} requiredMark={false} initialValues={editor.row ? { dictName: editor.row.dictName, description: editor.row.description ?? "", sortOrder: editor.row.sortOrder, status: editor.row.status, isPublic: editor.row.isPublic } : { sortOrder: 0, isPublic: false }}>
         {editor?.kind === "create" && <Form.Item name="dictCode" label="分类编码" rules={[{ required: true, min: 8, max: 96 }, { pattern: /^custom\.[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/, message: "自定义编码须以 custom. 开始，只能使用小写字母、数字、点、下划线或短横线。" }]}><Input maxLength={96} autoComplete="off" placeholder="custom.example.status" /></Form.Item>}
         <Form.Item name="dictName" label="分类名称" rules={[{ required: true, whitespace: true, max: 64 }]}><Input maxLength={64} /></Form.Item>
         <Form.Item name="description" label="说明"><Input.TextArea maxLength={256} showCount /></Form.Item>
         <Form.Item name="sortOrder" label="排序值"><InputNumber min={-10000} max={10000} precision={0} style={{ width: "100%" }} /></Form.Item>
         {editor?.kind === "edit" && <Form.Item name="status" label="状态" rules={[{ required: true }]}><Select options={[{ value: "active", label: "启用" }, { value: "disabled", label: "停用" }]} /></Form.Item>}
         <Form.Item name="isPublic" valuePropName="checked"><Checkbox>允许匿名公开读取有效条目</Checkbox></Form.Item>
-      </Form>
+      </Form>}
     </Modal>
   </>;
 }
@@ -104,9 +108,14 @@ function DictionaryItems({ dictionary, onBack }: { dictionary: Dictionary; onBac
   const list = useAdminList<DictionaryItem>("/admin/dicts/" + dictionary.id + "/items");
   const [editing, setEditing] = useState<DictionaryItem | null | undefined>(undefined), [busy, setBusy] = useState(false), [error, setError] = useState(""), [success, setSuccess] = useState("");
   const [form] = Form.useForm();
+  useEffect(() => {
+    if (editing === undefined) return;
+    form.resetFields();
+    form.setFieldsValue(editing ? { itemLabel: editing.itemLabel, description: editing.description ?? "", sortOrder: editing.sortOrder, status: editing.status } : { sortOrder: 0 });
+  }, [editing, form]);
   const mutable = can("admin.dict.manage") && dictionary.pluginCode === null;
   function close() { setEditing(undefined); form.resetFields(); }
-  function open(row?: DictionaryItem) { setError(""); setSuccess(""); form.resetFields(); if (row) form.setFieldsValue({ itemLabel: row.itemLabel, description: row.description ?? "", sortOrder: row.sortOrder, status: row.status }); setEditing(row ?? null); }
+  function open(row?: DictionaryItem) { setError(""); setSuccess(""); setEditing(row ?? null); }
   async function save() {
     if (editing === undefined) return;
     let values: Record<string, unknown>; try { values = await form.validateFields(); } catch { return; }
@@ -152,13 +161,13 @@ function DictionaryItems({ dictionary, onBack }: { dictionary: Dictionary; onBac
     <p className="admin-help">条目值创建后不可修改；停用或软删除的条目不会出现在公开读取中。分类/条目变更使用服务端审计。</p>
     <Modal title={editing ? "编辑字典条目" : "新建字典条目"} open={editing !== undefined} onCancel={close} onOk={() => void save()} okText="保存" cancelText="取消" confirmLoading={busy} closable={!busy} maskClosable={!busy} cancelButtonProps={{ disabled: busy }} destroyOnHidden>
       <ManagementAlert error={error} />
-      <Form form={form} layout="vertical" preserve={false} requiredMark={false}>
+      {editing !== undefined && <Form form={form} layout="vertical" preserve={false} requiredMark={false} initialValues={editing ? { itemLabel: editing.itemLabel, description: editing.description ?? "", sortOrder: editing.sortOrder, status: editing.status } : { sortOrder: 0 }}>
         {!editing && <Form.Item name="itemValue" label="条目值" rules={[{ required: true, min: 1, max: 64 }, { pattern: /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/, message: "使用以小写字母开头的稳定标识。" }]}><Input maxLength={64} autoComplete="off" /></Form.Item>}
         <Form.Item name="itemLabel" label="显示名称" rules={[{ required: true, whitespace: true, max: 64 }]}><Input maxLength={64} /></Form.Item>
         <Form.Item name="description" label="说明"><Input.TextArea maxLength={256} showCount /></Form.Item>
         <Form.Item name="sortOrder" label="排序值"><InputNumber min={-10000} max={10000} precision={0} style={{ width: "100%" }} /></Form.Item>
         {editing && <Form.Item name="status" label="状态" rules={[{ required: true }]}><Select disabled={dictionary.status !== "active"} options={[{ value: "active", label: "启用" }, { value: "disabled", label: "停用" }]} /></Form.Item>}
-      </Form>
+      </Form>}
     </Modal>
   </>;
 }

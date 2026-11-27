@@ -2,7 +2,7 @@
 import { PageHeading } from "@aij/ui";
 
 import { Alert, Button, Checkbox, Form, Input, Modal, Popconfirm, Select, Space, Table, Tag } from "antd";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAdmin } from "./admin-shell";
 import { requestMessage } from "./admin-api";
 import { allPages, ListTools, ManagementAlert, useAdminList } from "./admin-list";
@@ -20,9 +20,14 @@ export function AdminRoles() {
   const [assignmentRole, setAssignmentRole] = useState<Role | null>(null), [assignmentCatalog, setAssignmentCatalog] = useState<Permission[]>([]), [selectedPermissions, setSelectedPermissions] = useState<string[]>([]), [assignmentLoading, setAssignmentLoading] = useState(false);
   const [feedback, setFeedback] = useState({ error: "", success: "" });
   const canManageDefinitions = permissions.effectivePermissions.includes("admin.permission.manage");
+  useEffect(() => {
+    if (!roleOpen) return;
+    roleForm.resetFields();
+    roleForm.setFieldsValue(editingRole ? { roleName: editingRole.roleName, remark: editingRole.remark } : { roleCode: "", roleName: "", remark: "" });
+  }, [roleOpen, editingRole, roleForm]);
 
   function openRole(role?: Role) {
-    setEditingRole(role ?? null); roleForm.setFieldsValue(role ? { roleName: role.roleName, remark: role.remark } : { roleCode: "", roleName: "", remark: "" }); setRoleOpen(true);
+    setEditingRole(role ?? null); setRoleOpen(true);
   }
   async function saveRole(values: RoleValues) {
     setRoleSaving(true); setFeedback({ error: "", success: "" });
@@ -83,11 +88,11 @@ export function AdminRoles() {
     {canManageDefinitions ? <PermissionPanel /> : <Alert type="info" showIcon title="权限目录仅对拥有 admin.permission.manage 的系统管理员开放。" />}
 
     <Modal title={editingRole ? "编辑角色" : "新建角色"} open={roleOpen} onCancel={() => setRoleOpen(false)} onOk={() => void roleForm.submit()} confirmLoading={roleSaving} okText="保存" cancelText="取消" destroyOnHidden>
-      <Form form={roleForm} layout="vertical" onFinish={saveRole}>
+      {roleOpen && <Form form={roleForm} layout="vertical" onFinish={saveRole} preserve={false} initialValues={editingRole ? { roleName: editingRole.roleName, remark: editingRole.remark } : { roleCode: "", roleName: "", remark: "" }}>
         {!editingRole && <Form.Item name="roleCode" label="角色编码" rules={[{ required: true, min: 3, max: 64 }, { pattern: /^(?!aij_|super_admin$)[a-z][a-z0-9_]*$/, message: "使用小写字母、数字和下划线；系统编码不可创建。" }]}><Input maxLength={64} autoComplete="off" /></Form.Item>}
         <Form.Item name="roleName" label="角色名称" rules={[{ required: true, whitespace: true, max: 64 }]}><Input maxLength={64} /></Form.Item>
         <Form.Item name="remark" label="备注"><Input.TextArea maxLength={256} showCount /></Form.Item>
-      </Form>
+      </Form>}
     </Modal>
     <Modal title={assignmentRole ? `配置权限 · ${assignmentRole.roleName}` : "配置权限"} open={!!assignmentRole} onCancel={() => setAssignmentRole(null)} footer={<Space><Button onClick={() => setAssignmentRole(null)}>取消</Button><Popconfirm title="将用当前选择完整替换角色权限；撤销或新增会立即影响 API。" onConfirm={() => void saveAssignment()}><Button type="primary" loading={assignmentLoading}>保存并替换</Button></Popconfirm></Space>} destroyOnHidden>
       <Alert className="admin-feedback" type="warning" showIcon title="只有系统管理员可以分配权限。保存会完整替换绑定；不选任何项表示撤销全部权限。" />
@@ -102,7 +107,12 @@ function PermissionPanel() {
   const [form] = Form.useForm<PermissionValues>();
   const [editing, setEditing] = useState<Permission | null>(null), [open, setOpen] = useState(false), [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState({ error: "", success: "" });
-  function edit(item?: Permission) { setEditing(item ?? null); form.setFieldsValue(item ? { permissionName: item.permissionName, apiPath: item.apiPath } : { permissionCode: "", permissionName: "", resourceType: "api", action: "read", apiPath: "" }); setOpen(true); }
+  useEffect(() => {
+    if (!open) return;
+    form.resetFields();
+    form.setFieldsValue(editing ? { permissionName: editing.permissionName, apiPath: editing.apiPath } : { permissionCode: "", permissionName: "", resourceType: "api", action: "read", apiPath: "" });
+  }, [open, editing, form]);
+  function edit(item?: Permission) { setEditing(item ?? null); setOpen(true); }
   async function save(values: PermissionValues) {
     setSaving(true);
     try {
@@ -131,12 +141,12 @@ function PermissionPanel() {
     <ManagementAlert error={feedback.error || list.error} success={feedback.success} />
     <div className="admin-table-panel"><ListTools placeholder="搜索权限编码或名称" onSearch={list.search} status={list.status} onStatus={list.filter} reload={list.reload} /><Table<Permission> rowKey="id" dataSource={list.data.items} columns={columns} loading={list.loading} pagination={{ current: list.page, pageSize: list.pageSize, total: list.data.total, showSizeChanger: true, onChange: list.paginate }} scroll={{ x: 760 }} /></div>
     <Modal title={editing ? "编辑自定义权限" : "新建自定义权限"} open={open} onCancel={() => setOpen(false)} onOk={() => void form.submit()} confirmLoading={saving} okText="保存" cancelText="取消" destroyOnHidden>
-      <Form form={form} layout="vertical" onFinish={save}>
+      {open && <Form form={form} layout="vertical" onFinish={save} preserve={false} initialValues={editing ? { permissionName: editing.permissionName, apiPath: editing.apiPath } : { permissionCode: "", permissionName: "", resourceType: "api", action: "read", apiPath: "" }}>
         {!editing && <Form.Item name="permissionCode" label="权限编码" rules={[{ required: true, min: 8, max: 128 }, { pattern: /^custom\.[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/, message: "自定义权限必须以 custom. 开始。" }]}><Input maxLength={128} autoComplete="off" /></Form.Item>}
         <Form.Item name="permissionName" label="权限名称" rules={[{ required: true, whitespace: true, max: 64 }]}><Input maxLength={64} /></Form.Item>
         {!editing && <><Form.Item name="resourceType" label="资源类型" rules={[{ required: true }]}><Select options={["menu", "button", "api", "data"].map(value => ({ value, label: value }))} /></Form.Item><Form.Item name="action" label="动作" rules={[{ required: true, pattern: /^[a-z][a-z0-9._-]*$/ }]}><Input maxLength={64} /></Form.Item></>}
         <Form.Item name="apiPath" label="API 路径（可选）" rules={[{ pattern: /^$|^\/api(?:\/[A-Za-z0-9_:-]+)*$/ }]}><Input maxLength={256} placeholder="/api/..." /></Form.Item>
-      </Form>
+      </Form>}
     </Modal>
   </section>;
 }

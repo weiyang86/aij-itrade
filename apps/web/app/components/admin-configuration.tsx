@@ -90,9 +90,13 @@ export function AdminConfiguration() {
   useEffect(() => { const timer = setTimeout(() => void load(true), 0); return () => clearTimeout(timer); }, [revision]);
 
   function openEditor(spec: ConfigSpec, row?: ConfigRow) {
-    form.resetFields(); form.setFieldsValue({ configValue: spec.valueType === "secretRef" ? "" : row ? row.configValue : spec.defaultValue, isPublic: row?.isPublic ?? spec.public, status: row?.status ?? "active" });
     setEditor({ scope, spec, row }); setError(""); setSuccess("");
   }
+  useEffect(() => {
+    if (!editor) return;
+    form.resetFields();
+    form.setFieldsValue({ configValue: editor.spec.valueType === "secretRef" ? "" : editor.row ? editor.row.configValue : editor.spec.defaultValue, isPublic: editor.row?.isPublic ?? editor.spec.public, status: editor.row?.status ?? "active" });
+  }, [editor, form]);
   async function save(values: { configValue: string | number | boolean; isPublic: boolean; status: Status }) {
     if (!editor) return;
     setSaving(true); setError(""); setSuccess("");
@@ -145,11 +149,11 @@ export function AdminConfiguration() {
     <section className="admin-table-panel" aria-label="配置变更历史"><h2>最近配置变更</h2><Table<Change> rowKey="id" dataSource={changes} loading={loading} pagination={{ pageSize: 10 }} columns={[{ title: "时间", dataIndex: "createdAt", key: "createdAt" }, { title: "层级", dataIndex: "scope", key: "scope", render: (value: Scope) => SCOPE_LABEL[value] }, { title: "配置项", dataIndex: "configKey", key: "configKey" }, { title: "版本", dataIndex: "configVersion", key: "configVersion", render: (value: number | null) => value ? `v${value}` : "资料变更" }, { title: "审计关联", dataIndex: "auditLogId", key: "auditLogId", render: (value: string) => <code>{value}</code> }]} /></section>
     <Modal title={`${SCOPE_LABEL[editor?.scope ?? scope]} · ${editor?.spec.label ?? "配置"}`} open={!!editor} onCancel={() => { if (!saving) setEditor(null); }} onOk={() => void form.submit()} confirmLoading={saving} okText="按当前版本保存" cancelText="取消" destroyOnHidden>
       {editor && <Alert className="admin-feedback" type="info" showIcon title={`expectedVersion=${editor.row?.version ?? 0}。服务端拒绝旧版本；全局写入${permissions.isSuperAdmin ? "可用" : "仅系统管理员可执行"}。`} />}
-      <Form form={form} layout="vertical" onFinish={save} preserve={false}>
+      {editor && <Form form={form} layout="vertical" onFinish={save} preserve={false} initialValues={{ configValue: editor.spec.valueType === "secretRef" ? "" : editor.row ? editor.row.configValue : editor.spec.defaultValue, isPublic: editor.row?.isPublic ?? editor.spec.public, status: editor.row?.status ?? "active" }}>
         {editor?.spec.valueType === "boolean" ? <Form.Item name="configValue" label="配置值" rules={[{ required: true }]}><Select options={[{ value: true, label: "开启" }, { value: false, label: "关闭" }]} /></Form.Item> : editor?.spec.valueType === "number" ? <Form.Item name="configValue" label="配置值" rules={[{ required: true }]}><InputNumber min={1} max={365} precision={0} style={{ width: "100%" }} /></Form.Item> : editor?.spec.valueType === "secretRef" ? <Form.Item name="configValue" label="SecretRef（保存后仅显示状态）" rules={[{ required: true, whitespace: true, max: 256 }]}><Input.Password autoComplete="new-password" maxLength={256} /></Form.Item> : <Form.Item name="configValue" label="配置值" rules={[{ required: true, whitespace: true, max: 128 }]}><Input maxLength={128} /></Form.Item>}
         <Form.Item name="status" label="状态" rules={[{ required: true }]}><Select options={[{ value: "active", label: "启用" }, { value: "disabled", label: "停用" }]} /></Form.Item>
         <Form.Item name="isPublic" valuePropName="checked"><Checkbox disabled={!editor?.spec.public}>允许进入匿名公开上下文</Checkbox></Form.Item>
-      </Form>
+      </Form>}
     </Modal>
   </>;
 }

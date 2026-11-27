@@ -1,7 +1,7 @@
 "use client";
 import { PageHeading } from "@aij/ui";
 import { Button, Form, Input, Modal, Select, Space, Table, Tag } from "antd";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAdmin } from "./admin-shell";
 import { requestMessage } from "./admin-api";
 import { allPages, ListTools, ManagementAlert, useAdminList } from "./admin-list";
@@ -13,16 +13,20 @@ export function AdminUsers() {
   const { session, permissions, request, can } = useAdmin(), list = useAdminList<User>("/admin/users");
   const [edit, setEdit] = useState<Edit | null>(null), [confirm, setConfirm] = useState<{ user: User; kind: "status" | "delete" } | null>(null), [roles, setRoles] = useState<Role[]>([]);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [success, setSuccess] = useState(""); const [form] = Form.useForm();
+  useEffect(() => {
+    if (!edit) return;
+    form.resetFields();
+    form.setFieldsValue(edit.kind === "roles" ? { roleIds: edit.user?.roleIds } : edit.kind === "edit" ? { realName: edit.user?.realName, email: edit.user?.email ?? "", phone: edit.user?.phone ?? "" } : {});
+  }, [edit, form]);
   const allowed = (user: User) => can("admin.user.manage") && (!user.isSuperAdmin || permissions.isSuperAdmin);
   function clear() { setEdit(null); form.resetFields(); }
   async function open(kind: Edit["kind"], user?: User) {
-    setError(""); setSuccess(""); form.resetFields(); setBusy(true);
+    setError(""); setSuccess(""); setBusy(true);
     try {
       const target = user ? await request<User>("/admin/users/" + user.id) : undefined;
       if (kind === "roles") {
         const choices = await allPages<Role>(request, "/admin/roles?status=active"); setRoles(choices);
-        form.setFieldsValue({ roleIds: target?.roleIds });
-      } else if (kind === "edit") form.setFieldsValue({ realName: target?.realName, email: target?.email ?? "", phone: target?.phone ?? "" });
+      }
       setEdit({ kind, user: target });
     } catch (failure) { setError(requestMessage(failure)); }
     finally { setBusy(false); }
@@ -64,12 +68,12 @@ export function AdminUsers() {
       ]} />
     </div><p className="admin-help">你不能停用或删除自己。重置凭据和停用会使该账号的旧会话失效；系统保留最后一位有效系统管理员。</p>
     <Modal title={edit?.kind === "create" ? "新增管理员" : edit?.kind === "password" ? "重置凭据" : edit?.kind === "roles" ? "分配角色" : "编辑管理员"} open={!!edit} onCancel={clear} onOk={() => void save()} okText="保存" cancelText="取消" confirmLoading={busy} closable={!busy} maskClosable={!busy} cancelButtonProps={{ disabled: busy }} destroyOnHidden>
-      <ManagementAlert error={error} /><Form form={form} layout="vertical" preserve={false} requiredMark={false}>
+      <ManagementAlert error={error} />{edit && <Form form={form} layout="vertical" preserve={false} requiredMark={false} initialValues={edit.kind === "roles" ? { roleIds: edit.user?.roleIds } : edit.kind === "edit" ? { realName: edit.user?.realName, email: edit.user?.email ?? "", phone: edit.user?.phone ?? "" } : {}}>
         {edit?.kind === "create" && <Form.Item name="username" label="账号" rules={[{ required: true, message: "请输入账号" }, { pattern: /^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$/, message: "3–64位字母、数字、点、下划线或短横线" }]}><Input autoComplete="off" maxLength={64} /></Form.Item>}
         {(edit?.kind === "create" || edit?.kind === "edit") && <><Form.Item name="realName" label="姓名" rules={[{ required: true, whitespace: true, message: "请输入姓名" }, { max: 64 }]}><Input maxLength={64} /></Form.Item><Form.Item name="email" label="邮箱" rules={[{ type: "email", message: "请输入有效邮箱" }, { max: 254 }]}><Input maxLength={254} /></Form.Item><Form.Item name="phone" label="电话"><Input maxLength={32} /></Form.Item></>}
         {(edit?.kind === "create" || edit?.kind === "password") && <><p className="admin-help">使用独立随机凭据，20–72位，至少包含大小写字母、数字、符号中的三类；不要使用模板或默认密码。</p><Form.Item name="password" label="新密码" rules={[{ required: true, message: "请输入新密码" }, { min: 20, max: 72, message: "密码长度须为20–72位" }]}><Input.Password autoComplete="new-password" maxLength={72} /></Form.Item></>}
         {edit?.kind === "roles" && <><p className="admin-help">以此选择完整替换角色。清空会撤销全部角色授权。</p><Form.Item name="roleIds" label="角色" rules={[{ type: "array", max: 20, message: "最多选择20个角色" }]}><Select mode="multiple" allowClear optionFilterProp="label" options={[...roles.map(role => ({ value: role.id, label: `${role.roleName} (${role.roleCode})` })), ...(edit.user?.roleIds ?? []).filter(id => !roles.some(role => role.id === id)).map(id => ({ value: id, label: "已停用或删除的角色，请移除", disabled: true }))]} /></Form.Item></>}
-      </Form>
+      </Form>}
     </Modal><Modal title={confirm?.kind === "delete" ? "删除管理员" : confirm?.user.status === "active" ? "停用管理员" : "启用管理员"} open={!!confirm} onCancel={() => setConfirm(null)} onOk={() => void commit()} okText="确认" cancelText="取消" confirmLoading={busy} cancelButtonProps={{ disabled: busy }} closable={!busy} maskClosable={!busy}><ManagementAlert error={error} /><p>确认操作账号「{confirm?.user.username}」？</p><p>{confirm?.kind === "delete" ? "该账号将被停用并从列表中移除，历史审计保留。" : confirm?.user.status === "active" ? "该账号将无法登录，现有会话立即失效。" : "该账号可以重新登录，旧会话不会恢复。"}</p></Modal>
   </>;
 }
