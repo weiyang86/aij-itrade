@@ -21,6 +21,11 @@ function capture(module, width, position) {
   const metrics = evaluate(`(()=>{const bounded=x=>{for(let p=x.parentElement;p;p=p.parentElement){const r=p.getBoundingClientRect();if(['auto','scroll'].includes(getComputedStyle(p).overflowX)&&p.scrollWidth>p.clientWidth&&r.left>=0&&r.right<=innerWidth+2)return true;}return false;};return {width:innerWidth,scrollWidth:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('main input,main textarea,main select,main button')].filter(x=>{const r=x.getBoundingClientRect();return r.width&&(r.right>innerWidth+2||r.left<0)&&!bounded(x);}).map(x=>x.getAttribute('aria-label')||x.textContent?.slice(0,70)),boundedScrollControls:[...document.querySelectorAll('main button')].filter(bounded).length};})()`);
   assert.ok(metrics.scrollWidth <= metrics.width + 2, module + ' document overflows: ' + JSON.stringify(metrics));
   assert.deepEqual(metrics.overflow, [], module + ' controls overflow');
+  if (module === 'trade') {
+    const facts = evaluate(`[...document.querySelectorAll('section[aria-label="已保存报告详情"] dl')].map(x=>({width:x.getBoundingClientRect().width,rows:[...x.children].map(y=>y.getBoundingClientRect().width)}))`);
+    assert.ok(facts.length > 0); for (const fact of facts) assert.ok(fact.rows.every(width => width >= fact.width - 2), 'Report facts inherit an unrelated global column width');
+    metrics.reportFacts = facts;
+  }
   const shot = cmd(['screenshot', '--page', page]); const file = resolve(directory, module + '-' + width + '-' + position + '.png'); copyFileSync(shot.path, file);
   screenshots.push({ module, width, position, path: file, sourceSha }); checks.push({ module, width, position, metrics, pass: true });
 }

@@ -101,3 +101,5 @@ B6模块集成d907fa2，179/180/181分别Done，I-179/180/181完成；父112仍I
 B865-183正式IT-018-C/run-IIjjcz PASS：17 API目标、原营销与下载围栏回归、完整API/Web类型和lint、54真实HTTP及3次供应商调用。原生页面另1真实生成、Tab/Enter审阅保存/JSON内容一致、重登恢复；两模块跨身份真实200迟到下载均0，最终原生10组及1440/390布局14项通过。见IT-018-C-integration.md。B按独立完整范围CODE_VERIFIED，root正在精确提交；C正式IT-024-A在验，不据此关闭父卡。
 
 B已集成093d746，183按独立完整范围Done，I-183已完成。C865-184正式IT-024-A/run-eK2C44 PASS：13 API、45 Web/原文档/围栏目标、完整API/Web类型/lint、682真实检查与6登录；原生旧版本报告保存/JSON下载、重登重读、跨身份迟到下载0及1440/390通过。见IT-024-A-integration.md；root精确接收C第42迁移/独立模块/原SDK宿主，184仅按本卡CODE_VERIFIED，145/147等完整父范围不变。所有B7 Writer均已STOP/released，后续若扩大P2须另冻结来源与范围，不以只读审计报告冒充已装Admin台账。
+
+C集成b2d5073后发现桌面facts受全局100px列影响，184临时重开，root补一条组件内单列隔离并经正式IT-024-B/run-PDucjs PASS（45目标/完整Web类型/真实双宽14项8截图与事实行全宽/lint）。API/682HTTP未变证据复用。P0/P1完整，已在剩余预算冻结P2两条独立线：185 task_22073e34f87c/ctx_db25342156ca/ITRADE-B7-ADMIN-ACCESS复用原Foundation显式Admin范围；186 task_1d15dbf31cc2/ctx_5c0d6ecb9db4/ITRADE-B7-ADMIN-LEDGER按冻结port做两类只读台账，均起点b2d5073。186真实入口严格待185实际集成通过；本批第5/6片段上限已满，不新开实现。

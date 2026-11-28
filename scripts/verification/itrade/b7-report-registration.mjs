@@ -2,6 +2,19 @@ const effects = { writes: ['.artifacts/'], services: [], testDatabase: false, un
 const live = { writes: ['.artifacts/itrade-test/', '.local-data/ai-itrade/test/'], services: ['owned API:127.0.0.1:4776', 'owned PostgreSQL:127.0.0.1:55440'], testDatabase: true, uniqueWriter: true };
 const step = (id, command, files, verification, actualEffects = effects) => ({ id, kind: 'check', command, files, verification: [verification], effects: actualEffects, ...(actualEffects === live ? { timeoutMs: 300000 } : {}) });
 export const b7ReportRegistration = {
+  'IT-024-B': {
+    title: 'IT-B7-C 企业贸易文档人工复核报告与历史导出闭环',
+    prerequisites: [
+      { id: 'node-and-pinned-package-manager', command: [process.execPath, 'scripts/verification/itrade/baseline-check.mjs', 'environment'], files: ['package.json', 'pnpm-lock.yaml'], verification: ['Node24/锁定pnpm，184仅组件样式隔离修复'], effects },
+      { id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'], files: ['scripts/ai-itrade/test-database.mjs'], verification: ['原本项目测试库身份/容器/卷；只重验页面，不重复模型或迁移'], effects: live }
+    ],
+    steps: [
+      step('report-web-regression-after-layout-repair', [process.execPath, '--test', 'apps/web/app/ai-itrade/_components/trade-workbench/trade-reports.test.mjs', 'apps/web/app/ai-itrade/_components/trade-workbench/trade-documents.test.mjs', 'apps/web/app/ai-itrade/_components/trade-workbench/trade-workbench.test.mjs', 'apps/web/app/ai-itrade/_host/side-effect-fence.test.mjs'], ['apps/web/app/ai-itrade/_components/trade-workbench/trade-workbench.module.css'], '45报告/文档/围栏回归；未变API及682真实HTTP复用IT-024-A/run-eK2C44'),
+      step('report-layout-full-web-types', ['pnpm', '--filter', '@aij/web', 'typecheck'], ['apps/web/app/ai-itrade/_components/trade-workbench/trade-reports-panel.tsx'], '完整Web类型'),
+      step('actual-report-facts-and-both-responsive-pages', [process.execPath, 'scripts/ai-itrade/verify-b7-layout.mjs', '--execute'], ['scripts/ai-itrade/verify-b7-layout.mjs'], '原生1440/390、报告每个事实行占满自己的单列、无溢出/有界步骤滚动、键盘、重登后的历史重读及截图', live),
+      step('report-layout-scoped-check', ['pnpm', 'exec', 'eslint', 'scripts/ai-itrade/verify-b7-layout.mjs', 'scripts/verification/itrade/b7-report-registration.mjs', '--max-warnings=0'], ['apps/web/app/ai-itrade/_components/trade-workbench/trade-workbench.module.css'], '修复度量脚本及登记定向lint；CSS局部隔离不修改全局样式')
+    ]
+  },
   'IT-024-A': {
     title: 'IT-B7-C 企业贸易文档人工复核报告与历史导出闭环',
     prerequisites: [

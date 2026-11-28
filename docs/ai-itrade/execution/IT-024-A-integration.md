@@ -21,3 +21,7 @@ Linear865-184；Run run_ea85fb033593；实现task_7b7f006141bb/ctx_ee6062f9bb89�
 当前页面证据基于2b26062加B/C候选工作区，最终干净提交运行SHA与截图单独记入B7最终索引。未变的B6原文件PDF上传/下载字节、旧响应保护、邮箱/企业/启停等有效证据复用，批末按必要范围再冒烟，不反复重型构建。
 
 本卡仅企业人工复核报告与历史导出CODE_VERIFIED；145/147/完整TRD-02、模型识别、贸易风险、物流建议、完整115均未据此Done，blockedBy不变。无push/部署。凭据/Token/真实文件未入Git、截图或Linear；批次仍待负责人OWNER_CHECK_PENDING。
+
+## 截图发现后的必要版面修复
+
+集成b2d5073后审阅原生1440截图发现报告`dl.facts`继承全局`grid-template-columns:100px 1fr`，第一份元数据只有100px宽而其余行宽，虽然页面不外溢仍影响阅读。184临时重开；root在原已STOP的C范围加组件内单列声明，不修改globals或Foundation外壳。正式补门禁`AIJ_VERIFY_WRITER=IT-024-B pnpm verify:task IT-024-B` **run-PDucjs PASS**：45 Web目标、完整Web类型、实际1440/390/14项/8截图及每个报告事实行等于其容器全宽、定向lint。未变API/迁移/682HTTP明确复用run-eK2C44，不重复模型或登录套件。实际截图复核确认字段宽度正常；这是原C片段必要修复，不新增实现片段或扩大父卡范围。最终提交及重启后截图在B7收口标记，失败/发现历史保留。

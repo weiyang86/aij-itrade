@@ -67,7 +67,7 @@
 .workbench .original { margin: 12px 0; padding: calc(1.1 * var(--tw-unit)); max-height: 440px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: calc(.92 * var(--tw-unit))/1.7 ui-monospace, SFMono-Regular, Consolas, monospace; color: #304760; border: 1px solid var(--tw-line); border-radius: 5px; background: #f8fbff; }
 .workbench .result { white-space: pre-wrap; font-size: var(--tw-unit); line-height: 1.7; margin-bottom: 12px; }
 .unavailable { display: grid; justify-items: start; gap: 6px; border-top: 1px solid var(--tw-line); padding-top: 14px; margin-top: 16px; }
-.workbench .facts { margin: 0; display: grid; gap: 11px; }
+.workbench .facts { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; }
 .facts dt { color: var(--tw-muted); font-size: calc(.81 * var(--tw-unit)); }
 .facts dd { margin: 3px 0 0; color: var(--tw-ink); font-size: calc(.92 * var(--tw-unit)); }
 .workbench .excerpt { color: #3f5d7d; font-size: calc(.9 * var(--tw-unit)); white-space: pre-wrap; padding: 12px 0; }
