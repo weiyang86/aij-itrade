@@ -4,6 +4,7 @@ import { b6Registration } from './b6-registration.mjs';
 import { b7Registration } from './b7-registration.mjs';
 import { b7ReportRegistration } from './b7-report-registration.mjs';
 import { b7AdminRegistration } from './b7-admin-registration.mjs';
+import { b8Registration } from './b8-registration.mjs';
 
 const reporter = fileURLToPath(new URL('../reporter.mjs', import.meta.url));
 const effects = { writes: ['.artifacts/'], services: [], testDatabase: false, uniqueWriter: false };
@@ -15,6 +16,7 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  ...b8Registration,
   ...b5Registration,
   ...b7ReportRegistration,
   ...b7AdminRegistration,

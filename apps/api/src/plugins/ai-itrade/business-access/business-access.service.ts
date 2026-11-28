@@ -29,6 +29,8 @@ const childEvents = {
   },
   "trade-document": {
     "report-create": "operate", "report-list": "view", "report-read": "view", "report-export": "export",
+    "recognition-request": "operate", "recognition-refresh": "operate", "recognition-settle": "operate",
+    "recognition-review": "operate", "recognition-list": "view", "recognition-read": "view",
   },
 } as const;
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -85,7 +87,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
   async auditEntryRejection(request: ClientRequest, descriptor: ITradeEntryAudit) {
     const input = request as ClientRequest & { body?: Record<string, unknown>; query?: Record<string, unknown>; params?: Record<string, unknown> };
     const enterpriseId = input.body?.enterpriseId ?? input.query?.enterpriseId;
-    const recordId = input.params?.recordId;
+    const recordId = input.params?.recordId ?? (descriptor.event.startsWith("trade-document.recognition-") ? input.params?.id : undefined);
     let chosen: BusinessSelection | undefined;
     try { chosen = selectionFor(descriptor.action, { enterpriseId: enterpriseId as string, recordId: recordId as string, kind: descriptor.kind, event: descriptor.event }); }
     catch { /* Invalid selections are never promoted into trusted scope metadata. */ }
@@ -160,10 +162,11 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     return {
       module: "ai-itrade-business", action: selection?.event ?? "business.rejected", status,
       userId: memberId, workspaceId: scope?.workspaceId,
-      method: selection && ["create", "generation-request", "generation-refresh", "generation-settle", "report-create"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
+      method: selection && ["create", "generation-request", "generation-refresh", "generation-settle", "report-create",
+        "recognition-request", "recognition-refresh", "recognition-settle", "recognition-review"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
         : selection && ["update", "result-update"].some(verb => selection.event.endsWith("." + verb)) ? "PATCH" : "GET",
       path: "/api/client/plugins/ai-itrade/business",
-      resourceType: selection?.kind ?? "business", resourceId,
+      resourceType: selection?.kind ?? "business", resourceId: resourceId ?? selection?.recordId,
       requestSummary: {
         correlationId: typeof request.correlationId === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(request.correlationId)
           ? request.correlationId : null,
@@ -214,6 +217,12 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
       if (workspaceId === target.workspace_id && action !== "view") {
         await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, workspaceId, permission[action]);
       }
+    }
+    // Recognition refresh is an active model operation, even when its Run already exists.
+    // Reuse the original grant owner both before work and again before committing results.
+    if (["trade-document.recognition-request", "trade-document.recognition-refresh", "trade-document.recognition-settle"].includes(selection.event)) {
+      await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "workspace.ai.execute");
+      await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "workspace.ai.read");
     }
     await this.auth.assertSessionInTransaction(tx, identity);
     await this.assertVerifiedEmail(tx, identity.sub);

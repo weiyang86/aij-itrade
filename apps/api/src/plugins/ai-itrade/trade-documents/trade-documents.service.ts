@@ -4,7 +4,7 @@ import { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import { enterpriseSelection, identifier, parseCreate, parseQuery, parseUpdate } from "./dto";
-import type { BusinessAccess, BusinessFiles, BusinessScope, TradeDocumentDto, TradeVersionDto } from "./types";
+import type { BusinessAccess, BusinessFiles, BusinessScope, TradeDocumentDto, TradeVersionDto, UpdateTradeDocumentDto } from "./types";
 
 type DocumentRow = Omit<TradeDocumentDto, "file" | "createdAt" | "updatedAt"> & {
   fileAssetId: string | null; originalName: string | null; mimeType: string | null; size: number | null; fileStatus: string | null;
@@ -100,18 +100,27 @@ export class TradeDocumentsService {
   update(request: ClientRequest, id: string, input: unknown): Promise<TradeDocumentDto> {
     return this.access.run(request, "operate", this.selection(input, "trade-document.update", id), async scope => {
       this.origin(request);
-      const current = await this.readLocked(scope, id, true);
-      const body = parseUpdate(input, current.sourceMode);
-      if (body.expectedRevision !== current.revision) throw new ConflictException({ code: "VERSION_CONFLICT" });
-      const revision = current.revision + 1;
-      await scope.tx.$executeRaw`UPDATE ai_itrade_trade_document SET revision = ${revision}, draft = ${JSON.stringify(body.draft)}::jsonb,
-        step = ${body.step}, updated_by = ${scope.memberId}, updated_at = CURRENT_TIMESTAMP WHERE record_id = ${id}`;
-      await scope.tx.$executeRaw`UPDATE ai_itrade_scoped_record SET updated_at = CURRENT_TIMESTAMP WHERE id = ${id}
-        AND project_id = ${scope.projectId} AND enterprise_id = ${scope.enterpriseId}`;
-      await scope.tx.$executeRaw`INSERT INTO ai_itrade_trade_document_version (record_id, revision, draft, step, actor_member_id, created_at)
-        VALUES (${id}, ${revision}, ${JSON.stringify(body.draft)}::jsonb, ${body.step}, ${scope.memberId}, CURRENT_TIMESTAMP)`;
-      return dto(await this.readLocked(scope, id, true));
+      return this.appendInTransaction(scope, id, input);
     });
+  }
+  /** Trusted composition port only. The caller holds the original BusinessAccess operate transaction and audit. */
+  appendReviewedVersion(scope: BusinessScope, id: string,
+    input: Pick<UpdateTradeDocumentDto, "expectedRevision" | "draft" | "step">): Promise<TradeDocumentDto> {
+    return this.appendInTransaction(scope, id, { enterpriseId: scope.enterpriseId,
+      expectedRevision: input.expectedRevision, draft: input.draft, step: input.step });
+  }
+  private async appendInTransaction(scope: BusinessScope, id: string, input: unknown): Promise<TradeDocumentDto> {
+    const current = await this.readLocked(scope, id, true);
+    const body = parseUpdate(input, current.sourceMode);
+    if (body.expectedRevision !== current.revision) throw new ConflictException({ code: "VERSION_CONFLICT" });
+    const revision = current.revision + 1;
+    await scope.tx.$executeRaw`UPDATE ai_itrade_trade_document SET revision = ${revision}, draft = ${JSON.stringify(body.draft)}::jsonb,
+      step = ${body.step}, updated_by = ${scope.memberId}, updated_at = CURRENT_TIMESTAMP WHERE record_id = ${id}`;
+    await scope.tx.$executeRaw`UPDATE ai_itrade_scoped_record SET updated_at = CURRENT_TIMESTAMP WHERE id = ${id}
+      AND project_id = ${scope.projectId} AND enterprise_id = ${scope.enterpriseId}`;
+    await scope.tx.$executeRaw`INSERT INTO ai_itrade_trade_document_version (record_id, revision, draft, step, actor_member_id, created_at)
+      VALUES (${id}, ${revision}, ${JSON.stringify(body.draft)}::jsonb, ${body.step}, ${scope.memberId}, CURRENT_TIMESTAMP)`;
+    return dto(await this.readLocked(scope, id, true));
   }
   versions(request: ClientRequest, id: string, query: unknown): Promise<TradeVersionDto[]> {
     return this.access.run(request, "view", this.selection(query, "trade-document.versions", id), async scope => {

@@ -175,6 +175,21 @@ test("expectedRevision mismatch produces VERSION_CONFLICT without modifying eith
   assert.match(f.queries[0].sql, /FOR UPDATE OF r/); assert.match(f.queries[1].sql, /FOR UPDATE OF d/);
 });
 
+test("recognition review port appends inside the supplied owner transaction without nesting another access gate", async () => {
+  const f = fixture(), updated = { ...draft(), fields: [{ id: "amount", label: "金额", value: "120", provenance: "manual" as const }] };
+  const result = await f.service.appendReviewedVersion(f.scope, "record-1", { expectedRevision: 1, draft: updated, step: 3 });
+  assert.equal(result.revision, 2); assert.deepEqual(result.draft, updated);
+  assert.equal(f.gateCalls.length, 0, "outer recognition BusinessAccess owns admission, commit and audit");
+  assert.equal(f.writes.length, 3); assert.ok(f.writes[2].values.includes(f.scope.memberId));
+  assert.ok(f.queries.every(q => !q.sql.includes("BEGIN") && !q.sql.includes("COMMIT")));
+  const conflict = fixture();
+  await assert.rejects(conflict.service.appendReviewedVersion(conflict.scope, "record-1", { expectedRevision: 2, draft: updated, step: 3 }), ConflictException);
+  assert.equal(conflict.writes.length, 0); assert.equal(conflict.gateCalls.length, 0);
+  const denied = fixture(); denied.setExists(false);
+  await assert.rejects(denied.service.appendReviewedVersion(denied.scope, "record-1", { expectedRevision: 1, draft: updated, step: 3 }), NotFoundException);
+  assert.equal(denied.writes.length, 0);
+});
+
 test("update binds new content, increments revision and appends a new version without changing file or owner", async () => {
   const f = fixture();
   const updated = { ...draft(), text: "人工更正" };

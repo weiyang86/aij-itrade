@@ -268,6 +268,36 @@ test("failure audit outage never changes a denial into success", async () => {
   assert.equal(h.state.commits, 0);
 });
 
+test("recognition failed operation and early route rejection retain original document association without leaking body", async () => {
+  const h = harness();
+  await assert.rejects(h.service.run(h.request, "operate", { enterpriseId: "A", kind: "trade-document", recordId: "trade-A",
+    event: "trade-document.recognition-review" }, async () => { throw new ForbiddenException("SECRET"); }), status(403));
+  assert.equal(h.state.audits.length, 1); assert.equal(h.state.audits[0].resourceId, "trade-A");
+  assert.equal(h.state.audits[0].method, "POST"); assert.equal(JSON.stringify(h.state.audits).includes("SECRET"), false);
+  const early = harness();
+  const requestWithParams = Object.assign(early.request, { params: { id: "trade-A" }, query: { enterpriseId: "A" }, method: "POST" });
+  await early.service.auditEntryRejection(requestWithParams, { kind: "trade-document", action: "operate", event: "trade-document.recognition-request" });
+  assert.equal(early.state.audits[0].resourceId, "trade-A"); assert.equal(early.state.audits[0].action, "trade-document.recognition-request");
+});
+
+test("recognition refresh rechecks original execute/read grants before work and before commit", async () => {
+  const chosen: BusinessSelection = { enterpriseId: "A", kind: "trade-document", recordId: "trade-A", event: "trade-document.recognition-refresh" };
+  for (const missing of ["workspace.ai.execute", "workspace.ai.read"]) {
+    const h = harness();
+    h.state.grants.get("workspace-A")!.add("workspace.ai.execute");
+    h.state.grants.get("workspace-A")!.add("workspace.ai.read");
+    h.state.grants.get("workspace-A")!.delete(missing);
+    await assert.rejects(h.service.run(h.request, "operate", chosen, async () => assert.fail("no model refresh")), status(403));
+    assert.equal(h.state.commits, 0); assert.equal(h.state.audits[0].status, "failed");
+  }
+  const h = harness();
+  h.state.grants.get("workspace-A")!.add("workspace.ai.execute"); h.state.grants.get("workspace-A")!.add("workspace.ai.read");
+  await assert.rejects(h.service.run(h.request, "operate", chosen, async () => {
+    h.state.writes.push("pending-result"); h.state.grants.get("workspace-A")!.delete("workspace.ai.execute"); return "late result";
+  }), status(403));
+  assert.deepEqual(h.state.writes, []); assert.equal(h.state.commits, 0);
+});
+
 test("session expiry while writing success audit rolls back the audit and withholds export bytes", async () => {
   const h = harness(); h.state.afterSuccessAudit = () => { h.state.expiresAt = new Date(0); };
   await assert.rejects(h.service.run(h.request, "export", selection("export", "A", "own-A"), async () => Buffer.from("private bytes")), status(401));
