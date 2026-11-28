@@ -36,6 +36,7 @@ function checkedVersions(versions: readonly SavedMarketingVersion[], enterpriseI
 }
 /** Only fixed messages: never put response bodies or exception messages in the page. */
 export function marketingTaskFailure(error: unknown): string {
+  if (error && typeof error === "object" && "code" in error && error.code === "UI_RESPONSE_STALE") return "本次导出因会话重新核验而取消，请重试。当前输入已保留。";
   const status = error && typeof error === "object" && "status" in error ? error.status : 503;
   if (status === 400) return "请检查营销任务输入后重试，当前输入已保留。";
   if (status === 401) return "登录已失效，请重新登录；当前页面输入已保留，尚未保存的内容请先留存。";

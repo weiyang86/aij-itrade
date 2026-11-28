@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ITradeEnterpriseContext, ITradeEnterpriseDirectory, ITradeHostError } from "@aij/contracts";
 import { clientApi } from "../../components/client-api.mjs";
 import { hostError, loadEnterpriseContext, loadEnterpriseDirectory } from "./adapters";
@@ -9,6 +9,7 @@ import { ITradeShell } from "../_components/shell/ITradeShell";
 import { EnterpriseSelector } from "../_components/enterprise-workspace";
 import { MarketingTasksPanel } from "../_components/marketing-workbench/marketing-tasks-panel";
 import { createMarketingTasksApi, downloadMarketingTaskSnapshot } from "../_components/marketing-workbench/marketing-tasks-api";
+import { SideEffectFence } from "./side-effect-fence";
 import styles from "./client-host.module.css";
 
 const marketingApi = createMarketingTasksApi(clientApi);
@@ -20,7 +21,13 @@ export function BusinessWorkspaceHost() {
   const [checking, setChecking] = useState(true), [error, setError] = useState<ITradeHostError | null>(null);
   const sequence = useRef({ value: 0 }), previous = useRef<Snapshot | null>(null);
   const signingOut = useRef(false);
+  const [fence] = useState(() => new SideEffectFence());
+  const scopedMarketingApi = useMemo(() => ({ ...marketingApi, exportSnapshot: async (...args: Parameters<typeof marketingApi.exportSnapshot>) => {
+    const generation = fence.begin(); return fence.issue(await marketingApi.exportSnapshot(...args), generation);
+  } }), [fence]);
+  const exportMarketing = useCallback((value: Parameters<typeof downloadMarketingTaskSnapshot>[0]) => fence.deliver(value, downloadMarketingTaskSnapshot), [fence]);
   const load = useCallback(async (requested?: string) => {
+    fence.invalidate();
     const version = ++sequence.current.value;
     setChecking(true); setError(null);
     try {
@@ -37,18 +44,19 @@ export function BusinessWorkspaceHost() {
       if (version !== sequence.current.value) return;
       if (context.host.identity.id !== me.id || context.host.project.id !== directory.project.id || context.enterprise.id !== selected ||
         !context.host.sessionKey || !context.host.navigationItems.some(item => item.href === "/ai-itrade/marketing")) throw Object.assign(new Error("Business access denied"), { status: 403 });
-      const current = { directory, context }; previous.current = current; setSnapshot(current);
+      const current = { directory, context }; previous.current = current; fence.activate(); setSnapshot(current);
     } catch (failure) {
       if (version === sequence.current.value) { previous.current = null; setSnapshot(null); setError(hostError(failure)); }
     } finally { if (version === sequence.current.value) setChecking(false); }
-  }, []);
+  }, [fence]);
   useEffect(() => {
     const control = sequence.current, timer = setTimeout(() => void load(), 0);
     const focused = () => { if (!signingOut.current) void load(); }; window.addEventListener("focus", focused);
-    return () => { clearTimeout(timer); control.value++; window.removeEventListener("focus", focused); };
-  }, [load]);
+    return () => { clearTimeout(timer); control.value++; fence.invalidate(); window.removeEventListener("focus", focused); };
+  }, [load, fence]);
   async function signOut() {
     signingOut.current = true;
+    fence.invalidate();
     sequence.current.value++; previous.current = null; setSnapshot(null); setChecking(true);
     let failure: ITradeHostError = { code: "SESSION_REQUIRED", message: "已退出，请重新登录。", correlationId: null };
     try { await clientApi("/client/auth/logout", { method: "POST" }); }
@@ -58,16 +66,16 @@ export function BusinessWorkspaceHost() {
   const context = snapshot?.context, enterprise = context?.enterprise;
   return <div className={styles.host}>
     {checking && <p role="status" className={styles.previewNav}>正在重新核验会话与企业权限，操作暂不可用…</p>}
-    <div inert={checking && !!snapshot} aria-busy={checking}>
+    <div inert={checking && !!snapshot} aria-busy={checking} style={checking && snapshot ? { visibility: "hidden" } : undefined}>
       <ITradeShell data={context?.host ?? null} loading={!snapshot && checking} error={error} activeHref="/ai-itrade/marketing"
         enterpriseScope={enterprise} onRetry={() => void load()} onSignOut={() => void signOut()}
         scopeControl={snapshot ? <EnterpriseSelector directory={{ loading: false, data: snapshot.directory, error: null }}
           context={{ loading: false, data: snapshot.context, error: null }} selectedEnterpriseId={snapshot.context.enterprise.id}
           onSelect={id => void load(id)} onRetry={() => void load()} /> : undefined}>
         <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · 营销任务真实保存与版本恢复 · 模型生成未接入</p>
-        {context && enterprise && <MarketingTasksPanel api={marketingApi} sessionKey={context.host.sessionKey!}
+        {context && enterprise && <MarketingTasksPanel api={scopedMarketingApi} sessionKey={context.host.sessionKey!}
           enterprise={{ id: enterprise.id, name: enterprise.name, canEdit: enterprise.rights.operate, canExport: enterprise.rights.export }}
-          onExport={downloadMarketingTaskSnapshot} />}
+          onExport={exportMarketing} />}
       </ITradeShell>
     </div>
     {!snapshot && !checking && <Link className={styles.loginLink} href="/ai-itrade/login">使用 AIJ 账号登录</Link>}
