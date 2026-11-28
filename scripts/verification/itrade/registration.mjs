@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { b5Registration } from './b5-registration.mjs';
 import { b6Registration } from './b6-registration.mjs';
 import { b7Registration } from './b7-registration.mjs';
+import { b7ReportRegistration } from './b7-report-registration.mjs';
 
 const reporter = fileURLToPath(new URL('../reporter.mjs', import.meta.url));
 const effects = { writes: ['.artifacts/'], services: [], testDatabase: false, uniqueWriter: false };
@@ -14,6 +15,7 @@ const prerequisite = {
 };
 export const itradeRegistration = {
   ...b5Registration,
+  ...b7ReportRegistration,
   ...b6Registration,
   ...b7Registration,
   'IT-002-D': {

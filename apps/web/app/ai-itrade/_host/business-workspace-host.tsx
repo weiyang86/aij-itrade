@@ -13,6 +13,7 @@ import { createMarketingGenerationApi, deliverMarketingResultExport, type Market
 import { SideEffectFence } from "./side-effect-fence";
 import { TradeDocumentsPanel } from "../_components/trade-workbench/trade-documents-panel";
 import { createTradeDocumentsApi, uploadBusinessFile, downloadTradeFile } from "./trade-documents-api";
+import { createTradeReportsApi } from "./trade-reports-api";
 import type { TradeFileDownload } from "../_components/trade-workbench/documents-types";
 import styles from "./client-host.module.css";
 
@@ -32,6 +33,7 @@ export function BusinessWorkspaceHost({ module = "marketing" }: { module?: "mark
   const marketingGenerationApi = useMemo(() => createMarketingGenerationApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const exportMarketingResult = useCallback((value: MarketingResultExport) => deliverMarketingResultExport(fence, value), [fence]);
   const tradeApi = useMemo(() => createTradeDocumentsApi(fence, accessDenied), [fence, accessDenied]);
+  const tradeReportsApi = useMemo(() => createTradeReportsApi(fence, accessDenied), [fence, accessDenied]);
   const downloadTrade = useCallback((value: TradeFileDownload) => fence.deliver(value, downloadTradeFile), [fence]);
   const uploadTrade = useCallback(async (file: File) => {
     try { return await uploadBusinessFile(file); }
@@ -95,13 +97,13 @@ export function BusinessWorkspaceHost({ module = "marketing" }: { module?: "mark
         scopeControl={snapshot ? <EnterpriseSelector directory={{ loading: false, data: snapshot.directory, error: null }}
           context={{ loading: false, data: snapshot.context, error: null }} selectedEnterpriseId={snapshot.context.enterprise.id}
           onSelect={id => void load(id)} onRetry={() => void load()} /> : undefined}>
-        <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · {module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : "贸易文档真实保存与人工复核 · 文件未解析 / 模型识别未接入"}</p>
+        <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · {module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : "贸易文档 · 人工复核报告与历史导出 · 模型识别未接入"}</p>
         {context && enterprise && module === "marketing" && <MarketingTasksPanel api={scopedMarketingApi} sessionKey={context.host.sessionKey!}
           enterprise={{ id: enterprise.id, name: enterprise.name, canEdit: enterprise.rights.operate, canExport: enterprise.rights.export }}
           onExport={exportMarketing} generation={{ api: marketingGenerationApi, onExport: exportMarketingResult }} />}
         {context && enterprise && module === "trade" && <TradeDocumentsPanel api={tradeApi} upload={uploadTrade} onDownload={downloadTrade}
           enterprise={{ id: enterprise.id, name: enterprise.name }} permissions={enterprise.rights} sessionKey={context.host.sessionKey!}
-          />}
+          reports={{ api: tradeReportsApi, onExport: downloadTrade }} />}
       </ITradeShell>
     </div>
     {!snapshot && !checking && <Link className={styles.loginLink} href="/ai-itrade/login">使用 AIJ 账号登录</Link>}

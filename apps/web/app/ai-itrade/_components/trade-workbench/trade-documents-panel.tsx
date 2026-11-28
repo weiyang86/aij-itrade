@@ -4,9 +4,10 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { TradeDocumentsSession } from "./documents-model";
 import type { TradeDocumentsPanelProps } from "./documents-types";
 import { TradeWorkbench } from "./trade-workbench";
+import { TradeReportsPanel } from "./trade-reports-panel";
 import styles from "./trade-workbench.module.css";
 
-function ScopedDocumentsPanel({ enterprise, api, upload, onDownload, permissions }: TradeDocumentsPanelProps) {
+function ScopedDocumentsPanel({ enterprise, api, upload, onDownload, permissions, reports, sessionKey }: TradeDocumentsPanelProps) {
   const session = useMemo(() => new TradeDocumentsSession(api, enterprise.id, upload, onDownload), [api, enterprise.id, upload, onDownload]);
   const state = useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
   useEffect(() => { if (permissions.view) void session.load(); return session.invalidate; }, [session, permissions.view]);
@@ -62,6 +63,7 @@ function ScopedDocumentsPanel({ enterprise, api, upload, onDownload, permissions
           onClick={() => session.restore(version)}>将版本 {version.revision} 载入草稿</button>
       </li>)}</ul>}
     </section>
+    {reports && state.active && <TradeReportsPanel {...reports} document={state.active} documentsApi={api} permissions={permissions} sessionKey={sessionKey} />}
   </div>;
 }
 

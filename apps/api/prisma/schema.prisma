@@ -644,6 +644,22 @@ model ITradeMarketingResultVersion {
   @@map("ai_itrade_marketing_result_version")
 }
 
+// Original record/version/member FKs and statement-level immutability live in the additive SQL.
+model ITradeTradeDocumentReport {
+  id String @id
+  recordId String @map("record_id")
+  sourceRevision Int @map("source_revision")
+  formatVersion Int @map("format_version")
+  format String
+  snapshot Json
+  createdBy String @map("created_by")
+  createdAt DateTime @map("created_at") @db.Timestamptz(6)
+
+  @@unique([recordId, sourceRevision, formatVersion], map: "ai_itrade_trade_report_source_key")
+  @@index([recordId, createdAt(sort: Desc), id], map: "ai_itrade_trade_document_report_history_idx")
+  @@map("ai_itrade_trade_document_report")
+}
+
 model ITradeTradeDocument {
   recordId String @id @map("record_id")
   fileAssetId String? @map("file_asset_id")

@@ -99,3 +99,5 @@ B6模块集成d907fa2，179/180/181分别Done，I-179/180/181完成；父112仍I
 以上为开工历史。A865-182候选859c35f已STOP/released，总控I-182 task_f7b753b01abb，正式IT-011-A/run-Uf4DHI PASS并有三次实际模型/原Trace及53真实营销HTTP证据，见IT-011-A-integration.md；182按独立桥接范围CODE_VERIFIED，130/115/112等父范围/依赖不变。B865-183候选8ab36c7和C865-184候选28c988e亦STOP/released，B实际API53及C报告682检查通过，正在正式模块门禁和原生页面/截图，尚不据此关闭183/184。D只读2c45a52、E报告验收脚本03e02ed亦STOP/released；共3产品实现片段、1独立验收脚本片段，不自动扩大后续模块。共享及Schema/迁移/DB由root串行接收，实际有42迁移，未reset、无push部署。
 
 B865-183正式IT-018-C/run-IIjjcz PASS：17 API目标、原营销与下载围栏回归、完整API/Web类型和lint、54真实HTTP及3次供应商调用。原生页面另1真实生成、Tab/Enter审阅保存/JSON内容一致、重登恢复；两模块跨身份真实200迟到下载均0，最终原生10组及1440/390布局14项通过。见IT-018-C-integration.md。B按独立完整范围CODE_VERIFIED，root正在精确提交；C正式IT-024-A在验，不据此关闭父卡。
+
+B已集成093d746，183按独立完整范围Done，I-183已完成。C865-184正式IT-024-A/run-eK2C44 PASS：13 API、45 Web/原文档/围栏目标、完整API/Web类型/lint、682真实检查与6登录；原生旧版本报告保存/JSON下载、重登重读、跨身份迟到下载0及1440/390通过。见IT-024-A-integration.md；root精确接收C第42迁移/独立模块/原SDK宿主，184仅按本卡CODE_VERIFIED，145/147等完整父范围不变。所有B7 Writer均已STOP/released，后续若扩大P2须另冻结来源与范围，不以只读审计报告冒充已装Admin台账。
