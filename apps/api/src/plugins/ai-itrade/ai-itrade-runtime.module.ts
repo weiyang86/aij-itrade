@@ -4,6 +4,8 @@ import { ClientAuthService } from "../../client-auth/client-auth.service";
 import { WorkspaceContextService } from "../../client-workspaces/workspace-context.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { PluginRuntimeAccessService } from "../../plugin-runtime/plugin-runtime-access.service";
+import { AiCenterRunService } from "../aij-ai/ai-center-run.service";
+import { ITradeMarketingModelService } from "./model-execution";
 import { ITradeBusinessAccessService } from "./business-access";
 import { MarketingTasksController } from "./marketing-tasks/marketing-tasks.controller";
 import { MarketingTasksService } from "./marketing-tasks/marketing-tasks.service";
@@ -23,6 +25,14 @@ import { ITradeEnterpriseService } from "./enterprise-service";
   controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController],
   providers: [ITradeHostService, ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard, ITradeEnterpriseRepository, ITradeEnterpriseService, MarketingTasksService, TradeDocumentsService, ITradeBusinessFiles,
     { provide: "ITRADE_BUSINESS_FILES", useExisting: ITradeBusinessFiles }, {
+    provide: "ITRADE_MARKETING_MODEL",
+    inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],
+    useFactory: (prisma: PrismaService, modules: ModuleRef, plugins: PluginRuntimeAccessService) =>
+      new ITradeMarketingModelService(prisma, {
+        submit: (member, workspace, agent, input, correlationId) => modules.get(AiCenterRunService, { strict: false }).submit(member, workspace, agent, input, correlationId),
+        read: (member, workspace, id) => modules.get(AiCenterRunService, { strict: false }).read(member, workspace, id),
+      }, plugins),
+  }, {
     provide: "ITRADE_BUSINESS_ACCESS",
     inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],
     useFactory: (prisma: PrismaService, modules: ModuleRef, plugins: PluginRuntimeAccessService) =>

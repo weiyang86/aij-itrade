@@ -11,6 +11,7 @@ import type { PrismaService } from "../../../prisma/prisma.service";
 import { evaluateEnterpriseScope } from "../enterprise-scope/enterprise-scope";
 import type { EnterpriseRole, ServerVerifiedEnterpriseContext } from "../enterprise-scope/types";
 import type { BusinessAccessPort, BusinessAction, BusinessScope, BusinessSelection } from "./types";
+import { markFailureAudited, type ITradeEntryAudit } from "../entry-audit";
 
 const permission = {
   view: "workspace.context.read",
@@ -20,6 +21,15 @@ const permission = {
 const events = {
   create: "operate", list: "view", read: "view", update: "operate",
   versions: "view", export: "export", download: "export",
+} as const;
+const childEvents = {
+  "marketing-task": {
+    "generation-request": "operate", "generation-refresh": "operate", "generation-settle": "operate",
+    "generation-list": "view", "generation-read": "view", "result-update": "operate", "result-export": "export",
+  },
+  "trade-document": {
+    "report-create": "operate", "report-list": "view", "report-read": "view", "report-export": "export",
+  },
 } as const;
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 type Enterprise = { id: string; project_id: string; workspace_id: string; status: string; synthetic: boolean };
@@ -47,9 +57,11 @@ function selectionFor(action: BusinessAction, input: BusinessSelection): Busines
   }
   const prefix = input.kind;
   const suffix = input.event.slice(prefix.length + 1);
-  if (!input.event.startsWith(prefix + ".") || !Object.hasOwn(events, suffix)
+  const children: Readonly<Record<string, BusinessAction>> = childEvents[prefix];
+  const eventAction = Object.hasOwn(events, suffix) ? events[suffix as keyof typeof events] : Object.hasOwn(children, suffix) ? children[suffix] : undefined;
+  if (!input.event.startsWith(prefix + ".") || eventAction === undefined
     || (input.kind === "marketing-task" && suffix === "download") || (input.kind === "trade-document" && suffix === "export")
-    || events[suffix as keyof typeof events] !== action
+    || eventAction !== action
     || (suffix === "create" ? input.create !== true || input.recordId !== undefined
       : input.create === true || (suffix === "list" ? input.recordId !== undefined : input.recordId === undefined))) {
     throw new BadRequestException("Invalid business event");
@@ -68,6 +80,20 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     private readonly auth: Pick<ClientAuthService, "assertSessionInTransaction">,
     private readonly workspaces: Pick<WorkspaceContextService, "assertWritePermissionInTransaction">,
     private readonly plugins: Pick<PluginRuntimeAccessService, "projectId" | "assertEnabledInTransaction">) {}
+
+  /** Complete the same AuditLog owner for guard/DTO failures that precede a business transaction. */
+  async auditEntryRejection(request: ClientRequest, descriptor: ITradeEntryAudit) {
+    const input = request as ClientRequest & { body?: Record<string, unknown>; query?: Record<string, unknown>; params?: Record<string, unknown> };
+    const enterpriseId = input.body?.enterpriseId ?? input.query?.enterpriseId;
+    const recordId = input.params?.recordId;
+    let chosen: BusinessSelection | undefined;
+    try { chosen = selectionFor(descriptor.action, { enterpriseId: enterpriseId as string, recordId: recordId as string, kind: descriptor.kind, event: descriptor.event }); }
+    catch { /* Invalid selections are never promoted into trusted scope metadata. */ }
+    const data = this.auditData(request, chosen, "failed", request.client?.id, undefined, chosen?.recordId);
+    await this.prisma.auditLog.create({ data: { ...data, action: descriptor.event,
+      method: request.method ?? data.method, resourceType: descriptor.kind } });
+    markFailureAudited(request);
+  }
 
   async run<T>(request: ClientRequest, action: BusinessAction, input: BusinessSelection,
     operation: (scope: BusinessScope) => Promise<T>): Promise<T> {
@@ -115,6 +141,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
           ...this.auditData(request, selection, "failed", identity?.sub, auditScope),
           errorMessage: "Business request failed (" + safeError.getStatus() + ")",
         } });
+        markFailureAudited(request);
       } catch { throw unavailable(); }
       throw safeError;
     }
@@ -133,7 +160,8 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     return {
       module: "ai-itrade-business", action: selection?.event ?? "business.rejected", status,
       userId: memberId, workspaceId: scope?.workspaceId,
-      method: selection?.event.endsWith(".create") ? "POST" : selection?.event.endsWith(".update") ? "PATCH" : "GET",
+      method: selection && ["create", "generation-request", "generation-refresh", "generation-settle", "report-create"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
+        : selection && ["update", "result-update"].some(verb => selection.event.endsWith("." + verb)) ? "PATCH" : "GET",
       path: "/api/client/plugins/ai-itrade/business",
       resourceType: selection?.kind ?? "business", resourceId,
       requestSummary: {

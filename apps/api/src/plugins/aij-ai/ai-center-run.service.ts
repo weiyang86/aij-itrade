@@ -21,6 +21,7 @@ import { AiExecutionTraceService } from './ai-execution-trace.service';
 import { AiPersonalAgentSnapshotsService } from './ai-personal-agent-snapshots.service';
 import { AiPersonalAgentMemoryContextService, type PersonalAgentMemoryContext } from './ai-personal-agent-memory-context.service';
 import { AI_CENTER_CONFIG_KEY } from './ai-center-policy';
+import { assertPrivateAiSnapshot, privateAiAgentCodes } from './ai-center-private-agents';
 import { personalAgentId, personalAgentObject, personalAgentRevision } from './ai-personal-agents.dto';
 import { redactAiExternalText } from './deepseek-provider';
 import type { ClientClaims } from '../../client-auth/client-auth.security';
@@ -56,7 +57,7 @@ export class AiCenterRunService implements OnModuleInit {
             throw new NotFoundException('AI Skill unavailable');
         return { agent, model, provider, skills: skills as AiAgentSnapshot['skills'] };
     }
-    async agents(memberId: string, workspaceId: string) { await this.context(memberId, workspaceId, P.aiExecute); return this.prisma.$transaction(async (tx) => { const c = await this.configuration.current(tx); return c.catalog.agents.filter(a => a.enabled && a.published).map(a => { const s = this.snapshot(c.catalog, a.code); return { code: a.code, name: a.name, revision: a.revision, inputFields: a.inputFields, outputFormat: a.outputFormat, capability: s.model.capability, maximumEstimatedCostNanos: this.budget.estimate(s.model).toString() }; }); }); }
+    async agents(memberId: string, workspaceId: string) { await this.context(memberId, workspaceId, P.aiExecute); return this.prisma.$transaction(async (tx) => { const c = await this.configuration.current(tx); const privateCodes = privateAiAgentCodes(this.config.get<string>('AI_CENTER_PRIVATE_AGENT_CODES')); return c.catalog.agents.filter(a => a.enabled && a.published && !privateCodes.includes(a.code)).map(a => { const s = this.snapshot(c.catalog, a.code); return { code: a.code, name: a.name, revision: a.revision, inputFields: a.inputFields, outputFormat: a.outputFormat, capability: s.model.capability, maximumEstimatedCostNanos: this.budget.estimate(s.model).toString() }; }); }); }
     /** Lifecycle, identity and grant locks live in the SAME admission/dispatch transaction. */
     private async admissionContext(tx: Prisma.TransactionClient, member: string, workspace: string, personal: boolean, workflow = false, permission: string = P.aiExecute) {
         const project = await this.plugins.projectId(tx);
@@ -78,6 +79,11 @@ export class AiCenterRunService implements OnModuleInit {
     }
     submit(memberId: string, workspaceId: string, agentCode: string, raw: unknown, correlationId?: string) {
         return this.submitSource(memberId, workspaceId, agentCode, raw, correlationId);
+    }
+    submitLegacy(memberId: string, workspaceId: string, agentCode: string, raw: unknown, correlationId?: string) {
+        if (privateAiAgentCodes(this.config.get<string>('AI_CENTER_PRIVATE_AGENT_CODES')).includes(agentCode))
+            throw new NotFoundException('AI Agent unavailable');
+        return this.submit(memberId, workspaceId, agentCode, raw, correlationId);
     }
     submitPersonal(memberId: string, workspaceId: string, id: string, raw: unknown, correlationId?: string) {
         personalAgentId(id);
@@ -241,6 +247,7 @@ export class AiCenterRunService implements OnModuleInit {
             if (!isDeepStrictEqual(Object.keys(body.input).sort(), [...s.agent.inputFields].sort())) throw new BadRequestException('Agent input fields do not match');
             const input = Object.fromEntries(Object.entries(body.input).map(([k, v]) => [k, redactAiExternalText(v)]));
             compileAgent(s, input, memory?.context);
+            assertPrivateAiSnapshot(this.config.get<string>('AI_CENTER_PRIVATE_AGENT_CODES'), this.config.get<string>('AI_CENTER_PRIVATE_SNAPSHOT_HASHES'), s.agent.code, s);
             this.provider.assertLive(s, this.configuration.approvedBases());
             if (!await this.secrets.configuredTrusted(tx, s.provider.credentialRef)) throw new ServiceUnavailableException('AI credentials unavailable');
             const id = randomUUID(), jobId = randomUUID();
@@ -262,9 +269,11 @@ export class AiCenterRunService implements OnModuleInit {
         await this.context(memberId, workspaceId, P.aiRead);
         const projectId = await this.prisma.$transaction(tx => this.plugins.projectId(tx));
         const row = await this.prisma.aiAgentRun.findFirst({
-            where: { ...reference, projectId, workspaceId, memberId }, select: { id: true, snapshot: true }
+            where: { ...reference, projectId, workspaceId, memberId }, select: { id: true, snapshot: true, agentCode: true }
         });
         if (!row) throw new NotFoundException('AI run unavailable');
+        if (privateAiAgentCodes(this.config.get<string>('AI_CENTER_PRIVATE_AGENT_CODES')).includes(row.agentCode))
+            throw new NotFoundException('AI run unavailable');
         const source = row.snapshot && typeof row.snapshot === 'object' && !Array.isArray(row.snapshot) ? row.snapshot.source : undefined;
         const markerPresent = source && typeof source === 'object' && !Array.isArray(source) && (Object.hasOwn(source, 'workflowOrigin') || Object.hasOwn(source, 'documentOrigin'));
         if (markerPresent || await this.prisma.aiPersonalWorkflowRunOrigin.findUnique({ where: { runId: row.id }, select: { runId: true } }) || await this.prisma.aiPersonalDocumentRunOrigin.findUnique({ where: { runId: row.id }, select: { runId: true } }))
@@ -348,6 +357,7 @@ export class AiCenterRunService implements OnModuleInit {
     }
     /** Called only inside authorized TXs, after Job -> Run and before any Agent lock. */
     private async validateSnapshot(tx: Prisma.TransactionClient, current: { version: number; catalog: AiCenterCatalog }, run: AiAgentRun, s: AiAgentSnapshot, readClaims?: ClientClaims): Promise<PersonalAgentMemoryContext | undefined> {
+        assertPrivateAiSnapshot(this.config.get<string>('AI_CENTER_PRIVATE_AGENT_CODES'), this.config.get<string>('AI_CENTER_PRIVATE_SNAPSHOT_HASHES'), s.agent.code, s);
         const marker = workflowMarker(run.snapshot);
         const documentMarker = documentGenerationMarker(run.snapshot);
         if (this.documentOrigins) await this.documentOrigins.assertOriginCurrent(tx, run, readClaims);

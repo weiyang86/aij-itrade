@@ -1,17 +1,33 @@
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException } from "@nestjs/common";
+import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Optional } from "@nestjs/common";
+import { ModuleRef } from "@nestjs/core";
+import type { ClientRequest } from "../../client-auth/client-auth.security";
+import type { ITradeBusinessAccessService } from "./business-access/business-access.service";
+import { entryAudit, failureAudited } from "./entry-audit";
 import type { ServerResponse } from "node:http";
 
 @Catch()
 export class ITradeExceptionFilter implements ExceptionFilter {
-  catch(error: unknown, host: ArgumentsHost) {
+  constructor(@Optional() private readonly modules?: ModuleRef) {}
+  async catch(error: unknown, host: ArgumentsHost) {
     const http = host.switchToHttp(), response = http.getResponse<ServerResponse>();
+    const request = http.getRequest<ClientRequest>(), descriptor = entryAudit(request);
+    if (descriptor && !failureAudited(request) && this.modules) {
+      try { await this.modules.get<ITradeBusinessAccessService>("ITRADE_BUSINESS_ACCESS", { strict: false }).auditEntryRejection(request, descriptor); }
+      catch { /* Database failure never turns an authentication/validation rejection into success. */ }
+    }
     const rawStatus = error instanceof HttpException ? error.getStatus() : 503;
-    const status = [400, 401, 403, 404, 409, 503].includes(rawStatus) ? rawStatus : 503;
+    const status = [400, 401, 403, 404, 409, 410, 429, 503].includes(rawStatus) ? rawStatus : 503;
     const body = error instanceof HttpException ? error.getResponse() : null;
     const configurationCode = body && typeof body === "object" && "code" in body &&
       ["ADMIN_AUTH_NOT_CONFIGURED", "CLIENT_AUTH_NOT_CONFIGURED"].includes(String(body.code)) ? String(body.code) : null;
     const fileCode = status === 404 && body && typeof body === "object" && "code" in body && body.code === "FILE_UNAVAILABLE" ? "FILE_UNAVAILABLE" : null;
-    const code = configurationCode ?? fileCode ?? ({ 400: "SCOPE_REQUIRED", 401: "SESSION_REQUIRED", 403: "ACCESS_DENIED", 404: "PLUGIN_DISABLED", 409: "VERSION_CONFLICT", 503: "HOST_UNAVAILABLE" }[status] ?? "HOST_UNAVAILABLE");
+    const businessCodes: Readonly<Record<number, readonly string[]>> = {
+      409: ["MARKETING_SOURCE_CHANGED", "MARKETING_REQUEST_CONFLICT", "MARKETING_RESULT_CHANGED"],
+      410: ["MODEL_CONTENT_EXPIRED"], 429: ["MODEL_RATE_LIMITED"],
+      503: ["MARKETING_MODEL_UNAVAILABLE", "MODEL_UNAVAILABLE"],
+    };
+    const businessCode = body && typeof body === "object" && "code" in body && businessCodes[status]?.includes(String(body.code)) ? String(body.code) : null;
+    const code = configurationCode ?? fileCode ?? businessCode ?? ({ 400: "SCOPE_REQUIRED", 401: "SESSION_REQUIRED", 403: "ACCESS_DENIED", 404: "PLUGIN_DISABLED", 409: "VERSION_CONFLICT", 410: "CONTENT_EXPIRED", 429: "RATE_LIMITED", 503: "HOST_UNAVAILABLE" }[status] ?? "HOST_UNAVAILABLE");
     response.statusCode = status;
     response.setHeader("Cache-Control", "private, no-store");
     response.setHeader("Content-Type", "application/json; charset=utf-8");

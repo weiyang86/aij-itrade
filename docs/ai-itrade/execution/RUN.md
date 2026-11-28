@@ -91,3 +91,9 @@ B4收口：E06a030d、Fb77115c均已正式接收；5实现片段和172只读核�
 营销必要修复df158d2，正式IT-018-B/run-IExCeQ（原66HTTP+2围栏）PASS；文档C正式IT-022-B/run-tX8dj1 PASS（11API/29Web/完整API及Web类型/lint/73真实HTTP），原生浏览器7项PASS含真实PDF上传关联保存下载字节一致、两模块真实200响应延迟并切账号后旧下载0且未超时。原生页面文本/人工字段版本2刷新重读和1440/390通过。独立D及后续复核task_bee5ef22006c均STOP/released，发现/修复证据见IT-022-B-integration.md；正在串行提交C及收口原能力回归，尚不将批次写成已结束。
 
 B6模块集成d907fa2，179/180/181分别Done，I-179/180/181完成；父112仍In Progress，113/141/145等Backlog且blockedBy未变。最终底座IT-004/run-LtwMeg19通过，账号启停经新增记录精确范围验收适配后IT-006-B/run-GbtPsr（26helper/17React/完整类型/40真实HTTP）通过；自然限流429失败保留，未清桶或降低门禁。当前仅总控task_77dc66130520做最终HEAD运行/截图/Linear证据收口，结束为OWNER_CHECK_PENDING，保留服务；最终SHA与截图索引见.artifacts/itrade-test/B6-closeout.json，不自动续批。
+
+## B7（2026-11-28 11:37:21–17:37:21）
+
+负责人新批授权，起点e019fda911850b493007611dce27e122fbf95e6b；≤6小时/16有效工程小时/6实现片段。真实营销生成为P0，贸易人工复核报告P1，Admin明确企业范围后的两类台账P2。原父卡依赖及完整范围保持，沿用B6邮箱业务门禁。254/256席位仅2空位，A task_fa63b8422bc3 / ctx_2a4961b6a71e / ITRADE-B7-MODEL-BRIDGE，B task_ae2da4cc3372 / ctx_aea4438c3d47 / ITRADE-B7-MARKETING-GENERATION已并行ready，目前满席；STOP释放后接C/D，不关闭其他项目终端。边界、模型结构合同、配置冲突和费用上限见[BATCH-20261128-B7.md](BATCH-20261128-B7.md)。此为开工状态，尚无B7新模块验收通过；Linear网络fetch failed暂未写入，无push/部署。
+
+以上为开工历史。A865-182候选859c35f已STOP/released，总控I-182 task_f7b753b01abb，正式IT-011-A/run-Uf4DHI PASS并有三次实际模型/原Trace及53真实营销HTTP证据，见IT-011-A-integration.md；182按独立桥接范围CODE_VERIFIED，130/115/112等父范围/依赖不变。B865-183候选8ab36c7和C865-184候选28c988e亦STOP/released，B实际API53及C报告682检查通过，正在正式模块门禁和原生页面/截图，尚不据此关闭183/184。D只读2c45a52、E报告验收脚本03e02ed亦STOP/released；共3产品实现片段、1独立验收脚本片段，不自动扩大后续模块。共享及Schema/迁移/DB由root串行接收，实际有42迁移，未reset、无push部署。

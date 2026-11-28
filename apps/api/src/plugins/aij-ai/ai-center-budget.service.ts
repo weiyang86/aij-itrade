@@ -1,4 +1,5 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import type { AiCenterCatalog, AiCenterModel } from '@aij/contracts';
@@ -6,6 +7,14 @@ import { AiBudgetExceededException, type AiProviderUsage } from './ai-provider';
 /** Internal estimate/reservation owner is shared with AI evaluation, never a provider invoice. */
 @Injectable()
 export class AiCenterBudgetService {
+    constructor(@Optional() private readonly config?: ConfigService) { }
+    /** Optional evaluation ceiling uses the existing durable reservations, including uncertain attempts. */
+    private requestLimit() {
+        const raw = this.config?.get<string>('AI_CENTER_MAX_REQUESTS');
+        if (raw === undefined) return undefined;
+        if (!/^[1-9][0-9]{0,3}$/.test(raw)) throw new ServiceUnavailableException('AI request ceiling is invalid');
+        return Number(raw);
+    }
     estimate(model: AiCenterModel, usage?: AiProviderUsage) {
         if (model.capability === 'image')
             return BigInt(model.imageNanos);
@@ -22,6 +31,11 @@ export class AiCenterBudgetService {
         const row = await tx.aiEvaluationBudgetRun.upsert({ where: { projectId_runKey: { projectId, runKey } }, create: { projectId, runKey, kind: 'application', limitNanos: limit, policyHash: createHash('sha256').update(projectId + runKey).digest('hex') }, update: {} });
         await tx.$queryRaw `SELECT id FROM ai_evaluation_budget_run WHERE id=${row.id} FOR UPDATE`;
         const current = await tx.aiEvaluationBudgetRun.findUniqueOrThrow({ where: { id: row.id } });
+        const requestLimit = this.requestLimit();
+        // Same project budget lock as reservation insertion: concurrent admissions cannot overshoot.
+        // Replayed idempotent runs return before reserve; failed/unknown reservations still consume a slot.
+        if (requestLimit !== undefined && await tx.aiEvaluationBudgetReservation.count({ where: { runId: row.id } }) >= requestLimit)
+            throw new AiBudgetExceededException();
         const workspace = await tx.aiAgentRun.aggregate({ where: { projectId, workspaceId, createdAt: { gte: start } }, _sum: { estimatedCostNanos: true } });
         if (current.kind !== 'application' || current.usedNanos + amount > limit || (workspace._sum.estimatedCostNanos ?? 0n) + amount > BigInt(catalog.workspaceMonthlyBudgetNanos))
             throw new AiBudgetExceededException();
