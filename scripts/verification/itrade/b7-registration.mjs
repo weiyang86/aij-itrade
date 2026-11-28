@@ -3,6 +3,16 @@ const live = { writes: ['.artifacts/itrade-test/', '.local-data/ai-itrade/test/'
 const environment = { id: 'node-and-pinned-package-manager', command: [process.execPath, 'scripts/verification/itrade/baseline-check.mjs', 'environment'], files: ['package.json', 'pnpm-lock.yaml'], verification: ['Node24及锁定pnpm；业务仓独立安装'], effects };
 const step = (id, command, files, verification, actualEffects = effects) => ({ id, kind: 'check', command, files, verification: [verification], effects: actualEffects });
 export const b7Registration = {
+  'IT-018-D': {
+    title: 'IT-B7-B AI营销文案生成与结果版本完整闭环',
+    prerequisites: [environment, { id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'], files: ['scripts/ai-itrade/test-database.mjs'], verification: ['仅本项目55440测试库；权限负向样例逐次保护并精确恢复，不重复收费生成'], effects: live }],
+    steps: [
+      step('generation-model-permission-and-prior-client-targets', [process.execPath, '--test', 'apps/web/app/ai-itrade/_components/marketing-workbench/marketing-generation.test.mjs', 'apps/web/app/ai-itrade/_components/marketing-workbench/marketing-tasks.test.mjs', 'apps/web/app/ai-itrade/_components/marketing-workbench/marketing-workbench.test.mjs', 'apps/web/app/ai-itrade/_host/side-effect-fence.test.mjs'], ['apps/web/app/ai-itrade/_components/marketing-workbench/marketing-generation-state.ts'], '48目标含原模型execute/read的独立UI控制、撤权不抹审阅、原任务与下载围栏；未变API及真实模型复用IT-018-C/run-IIjjcz'),
+      step('generation-permission-full-web-types', ['pnpm', '--filter', '@aij/web', 'typecheck'], ['apps/web/app/ai-itrade/_host/business-workspace-host.tsx'], '完整Web类型，权限只来自原服务端host.permissions'),
+      step('generation-original-permission-real-ui-and-api', [process.execPath, 'scripts/ai-itrade/verify-b7-model-permissions.mjs', '--execute'], ['scripts/ai-itrade/verify-b7-model-permissions.mjs'], '真实撤原执行grant后页面禁用且审阅保留、专用合成任务API403、原Run/预算数量不增；精确恢复后继续审阅，不点生成、供应商请求0', live),
+      step('generation-permission-scoped-lint', ['pnpm', 'exec', 'eslint', 'apps/web/app/ai-itrade/_components/marketing-workbench', 'apps/web/app/ai-itrade/_host/business-workspace-host.tsx', 'scripts/ai-itrade/verify-b7-model-permissions.mjs', 'scripts/verification/itrade/b7-registration.mjs', '--max-warnings=0'], ['apps/web/app/ai-itrade/_components/marketing-workbench/marketing-generation-panel.tsx'], '必要UI权限修复和真实拒绝验收定向lint')
+    ]
+  },
   'IT-018-C': {
     title: 'IT-B7-B AI营销文案生成与结果版本完整闭环',
     prerequisites: [environment, { id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'], files: ['scripts/ai-itrade/test-database.mjs'], verification: ['仅55440/ai_itrade_test及本项目身份/容器/卷；每次写入和HTTP前重新保护'], effects: live }],

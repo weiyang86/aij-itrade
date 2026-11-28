@@ -60,6 +60,30 @@ function text(node) {
 }
 const find = (f, type, label, patch) => nodes(MarketingGenerationView(props(f, patch)), node => node.type === type && (!label || text(node) === label))[0];
 
+test("original model permissions disable charge/read actions while preserving business review input", async () => {
+  const f = savedFixture(); await f.controller.start();
+  f.controller.edit("Unsaved review must remain");
+  f.controller.setModelPermissions(false, false);
+  assert.equal(f.controller.getSnapshot().editor, "Unsaved review must remain");
+  assert.equal(find(f, "button", "新生成一份文案", { executeAllowed: false }).props.disabled, true);
+  assert.match(html(f, { executeAllowed: false }), /没有底座模型执行权限/);
+  await f.controller.generate(); await f.controller.refresh();
+  assert.equal(f.calls.filter(x => x.name === "submit" || x.name === "refresh").length, 0);
+  await f.controller.save(); assert.equal(f.calls.filter(x => x.name === "save").length, 1);
+  f.controller.setModelPermissions(true, true); await f.controller.generate();
+  assert.equal(f.calls.filter(x => x.name === "submit").length, 1);
+});
+test("queued run requires original run-read permission even when business operate remains allowed", async () => {
+  const queued = row({ status: "queued", resultRevision: 0 });
+  const f = fixture({ list: async () => ({ items: [queued], total: 1, page: 1, pageSize: 20 }),
+    detail: async () => ({ generation: queued, versions: [] }) }, { readRunAllowed: false });
+  await f.controller.start(); await f.controller.refresh();
+  assert.equal(f.calls.some(x => x.name === "refresh"), false);
+  assert.equal(find(f, "button", "刷新生成状态", { readRunAllowed: false }).props.disabled, true);
+  f.controller.setModelPermissions(true, true); await f.controller.refresh();
+  assert.equal(f.calls.filter(x => x.name === "refresh").length, 1);
+});
+
 test("SDK adapter uses encoded existing routes, exact payloads and the original fence on all responses", async () => {
   const calls = [], fence = new SideEffectFence(); fence.activate();
   const api = createMarketingGenerationApi(async (...args) => { calls.push(args); return {}; }, fence);

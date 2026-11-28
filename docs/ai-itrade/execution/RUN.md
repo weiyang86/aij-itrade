@@ -107,3 +107,5 @@ C集成b2d5073后发现桌面facts受全局100px列影响，184临时重开，ro
 185候选201af69、186候选f56466d均已明确STOP/released。root先补185原共享依赖并审查第43最小迁移重复deploy。原manifest拒绝不合法三段业务权限后，保留原校验、修正为marketing-ledger.view/trade-ledger.view，窄目标停用本批未开放的旧两条元数据并留原审计，未改无关授权。185正式IT-007-B/run-PWuOXf PASS：正常类型执行39目标、完整API类型/lint、43真实检查（36范围请求唯一原Admin业务审计），SuperAdmin无grant、撤权/停用/401/403/404/400/503及真实退出重登通过。见IT-007-B-integration.md，I-185待本卡SHA回读后完成；G尚不开放用户入口。
 
 185已集成aa35ee8并Done，I-185完成。186在该真实前置后接线，正式IT-005-F/run-qsvwQO PASS（17 API/10 Web/完整类型/lint/50真实HTTP，含原锁等待撤权、PG epoch核验与43CID唯一原审计），原生20组/8双宽截图、旧详情200跨账号迟到不显示且未超时、原登录重读通过。后端两个菜单显式登记并重复零变化，9菜单检查及实际点击两个入口通过，见IT-005-F-integration.md。早期未知字段200、UTC显示及Orca窄屏点击坐标问题保留失败/修复证据。186仅只读台账CODE_VERIFIED，父127/156等不变；本批六片段满额，后续仅必要修复与收口。
+
+186集成87626c1，待183必要UI修复恢复前置后回写Done。183收口重开后从原host.permissions同步模型execute/read按钮，不重置同身份未保存审阅；正式IT-018-D/run-Mp9Ju2 PASS（48目标/完整Web类型/lint/5真实UI及API权限检查），原grant撤销后生成禁用/审阅保留、API403且原Run/预留8→8，精确恢复后继续操作，供应商新增请求0。见IT-018-C-integration.md补记。本批模型7次实际调用均成功，输入1111/输出831 tokens，原owner保守计提0.00887 CNY，供应商金额未报告；原内部快照拒绝另1保守预留槽，未触达上游，不计作第8次真实调用。

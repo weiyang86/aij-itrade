@@ -100,7 +100,8 @@ export function BusinessWorkspaceHost({ module = "marketing" }: { module?: "mark
         <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · {module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : "贸易文档 · 人工复核报告与历史导出 · 模型识别未接入"}</p>
         {context && enterprise && module === "marketing" && <MarketingTasksPanel api={scopedMarketingApi} sessionKey={context.host.sessionKey!}
           enterprise={{ id: enterprise.id, name: enterprise.name, canEdit: enterprise.rights.operate, canExport: enterprise.rights.export }}
-          onExport={exportMarketing} generation={{ api: marketingGenerationApi, onExport: exportMarketingResult }} />}
+          onExport={exportMarketing} generation={{ api: marketingGenerationApi, onExport: exportMarketingResult,
+            executeAllowed: context.host.permissions.includes("workspace.ai.execute"), readRunAllowed: context.host.permissions.includes("workspace.ai.read") }} />}
         {context && enterprise && module === "trade" && <TradeDocumentsPanel api={tradeApi} upload={uploadTrade} onDownload={downloadTrade}
           enterprise={{ id: enterprise.id, name: enterprise.name }} permissions={enterprise.rights} sessionKey={context.host.sessionKey!}
           reports={{ api: tradeReportsApi, onExport: downloadTrade }} />}

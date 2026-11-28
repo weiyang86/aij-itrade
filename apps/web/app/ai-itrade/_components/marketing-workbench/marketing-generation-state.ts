@@ -11,6 +11,7 @@ export type MarketingGenerationState = Readonly<{
 }>;
 type Options = {
   api: MarketingGenerationApi; task: SavedMarketingTask; canOperate: boolean; canExport: boolean;
+  executeAllowed?: boolean; readRunAllowed?: boolean;
   onExport?: (value: MarketingResultExport) => void | Promise<void>;
   requestKey?: () => string;
 };
@@ -58,6 +59,7 @@ export function marketingGenerationFailure(error: unknown): string {
 /** Only UI state. Server history is the recovery source; there is no browser persistence or AI simulation. */
 export function createMarketingGenerationController(options: Options) {
   const { api, task, canOperate, canExport } = options;
+  let executeAllowed = options.executeAllowed !== false, readRunAllowed = options.readRunAllowed !== false;
   let state: MarketingGenerationState = { page: { items: [], total: 0, page: 1, pageSize: 20 }, detail: null,
     language: task.draft.languages[0] ?? "", selectedRevision: null, editor: "", dirty: false, pendingSelection: null,
     pending: null, listStatus: "loading", error: null, notice: null, uncertainRequest: false, conflict: false };
@@ -120,6 +122,7 @@ export function createMarketingGenerationController(options: Options) {
     language(value: string) {
       if (!disposed && !state.pending && !state.uncertainRequest && canOperate && task.draft.languages.includes(value)) set({ language: value });
     },
+    setModelPermissions(execute: boolean, read: boolean) { executeAllowed = execute; readRunAllowed = read; },
     edit(text: string) {
       const row = state.detail?.generation;
       if (disposed || state.pending || !canOperate || !row?.requestedByCurrentMember || !row.sourceIsCurrent || row.status !== "succeeded"
@@ -156,7 +159,7 @@ export function createMarketingGenerationController(options: Options) {
       finally { if (op.active()) set({ pending: null }); }
     },
     async generate() {
-      if (disposed || state.pending || state.dirty || !canOperate || state.conflict || !task.draft.languages.includes(state.language)) return;
+      if (disposed || state.pending || state.dirty || !canOperate || !executeAllowed || state.conflict || !task.draft.languages.includes(state.language)) return;
       if (!state.uncertainRequest && state.detail && ["queued", "running"].includes(state.detail.generation.status)) return;
       retryKey ??= (options.requestKey ?? (() => crypto.randomUUID()))();
       const op = begin("generate");
@@ -185,7 +188,7 @@ export function createMarketingGenerationController(options: Options) {
     },
     async refresh() {
       const row = state.detail?.generation;
-      if (disposed || state.pending || !canOperate || !row?.requestedByCurrentMember || !row.sourceIsCurrent || state.dirty || state.conflict) return;
+      if (disposed || state.pending || !canOperate || !readRunAllowed || !row?.requestedByCurrentMember || !row.sourceIsCurrent || state.dirty || state.conflict) return;
       const op = begin("refresh");
       try { const value = detail(await api.refresh(task.enterpriseId, task.id, row.id, op.signal), task, row.id); if (op.active()) accept(value); }
       catch (error) { if (op.active()) failure(error); }

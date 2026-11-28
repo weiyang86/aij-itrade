@@ -7,7 +7,8 @@ import type { SavedMarketingTask } from "./marketing-tasks-api";
 import type { MarketingTasksEnterprise } from "./marketing-tasks-panel";
 import styles from "./marketing-workbench.module.css";
 
-export type MarketingGenerationIntegration = { api: MarketingGenerationApi; onExport?: (value: MarketingResultExport) => void | Promise<void> };
+export type MarketingGenerationIntegration = { api: MarketingGenerationApi; onExport?: (value: MarketingResultExport) => void | Promise<void>;
+  executeAllowed?: boolean; readRunAllowed?: boolean };
 export type MarketingGenerationPanelProps = MarketingGenerationIntegration & {
   sessionKey: string; enterprise: MarketingTasksEnterprise; task: SavedMarketingTask | null;
   sourceDirty: boolean; sourceBusy?: boolean; readOnly?: boolean;
@@ -15,11 +16,13 @@ export type MarketingGenerationPanelProps = MarketingGenerationIntegration & {
 type ViewProps = {
   task: SavedMarketingTask; enterprise: MarketingTasksEnterprise; sourceDirty: boolean; sourceBusy?: boolean; readOnly?: boolean;
   exportAvailable: boolean; state: MarketingGenerationState; controller: MarketingGenerationController;
+  executeAllowed?: boolean; readRunAllowed?: boolean;
 };
 export const marketingGenerationStatus = { queued: "等待执行", running: "正在生成", succeeded: "生成完成", failed: "生成失败" } as const;
 
 /** Pure view uses native controls; text content is always rendered escaped. */
-export function MarketingGenerationView({ task, enterprise, sourceDirty, sourceBusy, readOnly, exportAvailable, state, controller }: ViewProps) {
+export function MarketingGenerationView({ task, enterprise, sourceDirty, sourceBusy, readOnly, exportAvailable, state, controller,
+  executeAllowed = true, readRunAllowed = true }: ViewProps) {
   const busy = !!state.pending, blocked = busy || !!state.pendingSelection;
   const row = state.detail?.generation;
   const canOperate = enterprise.canEdit && !readOnly;
@@ -37,13 +40,15 @@ export function MarketingGenerationView({ task, enterprise, sourceDirty, sourceB
       <label className={styles.field}>生成语言<select value={state.language} disabled={blocked || !canOperate || state.uncertainRequest || active}
         onChange={event => controller.language(event.currentTarget.value)}>{task.draft.languages.map(value => <option key={value}>{value}</option>)}</select></label>
       <div className={styles.actions}><button type="button" className={styles.primary}
-        disabled={blocked || !canOperate || sourceDirty || sourceBusy || state.dirty || state.conflict || (active && !state.uncertainRequest)}
+        disabled={blocked || !canOperate || !executeAllowed || sourceDirty || sourceBusy || state.dirty || state.conflict || (active && !state.uncertainRequest)}
         onClick={() => void controller.generate()}>{state.pending === "generate" ? "正在提交…" : state.uncertainRequest ? "用原请求重试" : row?.outcomeUncertain ? "确认新调用（可能重复计费）" : row?.status === "failed" ? "重新生成文案" : row ? "新生成一份文案" : "生成营销文案"}</button></div>
     </div>
     <p className={styles.navigationHint}>每次新生成会创建独立请求；执行状态不明时沿用原请求重试。刷新页面或重新登录后，可从服务器历史恢复。</p>
     {sourceDirty && <p className={styles.notice} role="status">任务有未保存输入，请先保存任务，再使用新保存版本生成文案。</p>}
     {sourceBusy && <p className={styles.notice} role="status">正在处理源任务，请稍候再生成或保存文案。</p>}
     {!canOperate && <p className={styles.notice}>当前为只读模式，可查看已授权记录；导出仍需独立导出权限。</p>}
+    {!executeAllowed && <p className={styles.notice}>当前没有底座模型执行权限，不能发起新生成；已保存文案仍按业务权限查看和审阅。</p>}
+    {!readRunAllowed && active && <p className={styles.notice}>当前没有底座模型运行读取权限，不能刷新执行状态；原请求记录保持不变。</p>}
     {busy && <p className={styles.notice} role="status">{state.pending === "save" ? "正在保存审阅结果…" : state.pending === "export"
       ? "正在校验导出权限并读取选定结果版本…" : "正在读取或更新服务器生成记录…"}</p>}
     {state.error && <p className={styles.taskError} role="alert">{state.error}</p>}
@@ -73,7 +78,7 @@ export function MarketingGenerationView({ task, enterprise, sourceDirty, sourceB
           <p className={styles.navigationHint}>源任务版本 {row.sourceRevision} · 生成请求 {row.id} · {row.promptVersion}</p>
           {!row.sourceIsCurrent && <p className={styles.notice}>此结果属于历史源版本 {row.sourceRevision}。仍可查看和授权导出；请载入并保存当前任务后重新生成。</p>}
           {active && <div className={styles.notice} role="status"><p>请求已持久化。刷新状态将读取服务器绑定的执行记录。</p>
-            <button type="button" className={styles.secondary} disabled={blocked || sourceBusy || !canOperate || !row.requestedByCurrentMember || !row.sourceIsCurrent || state.conflict}
+            <button type="button" className={styles.secondary} disabled={blocked || sourceBusy || !canOperate || !readRunAllowed || !row.requestedByCurrentMember || !row.sourceIsCurrent || state.conflict}
               onClick={() => void controller.refresh()}>刷新生成状态</button></div>}
           {row.outcomeUncertain ? <p className={styles.taskError} role="alert">原模型结果不确定，费用可能已经发生，未创建结果版本。原请求和调用记录已保留；请核查后再确认新调用，可能再次计费。</p>
             : row.status === "failed" && <p className={styles.taskError} role="alert">模型执行失败，未创建结果版本。重新生成将发起一次新调用并可能产生费用，原调用记录仍由模型服务保留。</p>}
@@ -103,9 +108,11 @@ export function MarketingGenerationView({ task, enterprise, sourceDirty, sourceB
 
 function GenerationSession(props: MarketingGenerationPanelProps & { task: SavedMarketingTask }) {
   const [controller] = useState(() => createMarketingGenerationController({ api: props.api, task: props.task,
-    canOperate: props.enterprise.canEdit && !props.readOnly, canExport: props.enterprise.canExport, onExport: props.onExport }));
+    canOperate: props.enterprise.canEdit && !props.readOnly, canExport: props.enterprise.canExport, onExport: props.onExport,
+    executeAllowed: props.executeAllowed, readRunAllowed: props.readRunAllowed }));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
+  useEffect(() => { controller.setModelPermissions(props.executeAllowed !== false, props.readRunAllowed !== false); }, [controller, props.executeAllowed, props.readRunAllowed]);
   return <MarketingGenerationView {...props} task={props.task} exportAvailable={!!props.onExport} controller={controller} state={state} />;
 }
 
