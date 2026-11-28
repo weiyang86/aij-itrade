@@ -93,7 +93,15 @@ try {
   const fresh = await client(target, 'new-login-after-enable'); assert.ok(fresh.cookie);
   const home = await withTestDatabase(async db => (await db.query('SELECT home_enterprise_id FROM ai_itrade_member_home WHERE project_id=$1 AND member_id=$2', [base.projectId, target.id])).rows[0]);
   const workspace = await request('fresh-session-gets-own-assigned-records', '/client/plugins/ai-itrade/enterprise-context?enterpriseId=' + home.home_enterprise_id, 200, { headers: { cookie: fresh.cookie } });
-  assert.equal(workspace.data.records.length, 2);
+  const expectedRecords = await withTestDatabase(async db => (await db.query(`
+    SELECT r.id,r.source_ref FROM ai_itrade_scoped_record r
+    WHERE r.project_id=$1 AND r.enterprise_id=$2 AND r.status='active'
+      AND (r.owner_member_id=$3 OR EXISTS (SELECT 1 FROM ai_itrade_record_assignment a
+        WHERE a.project_id=r.project_id AND a.enterprise_id=r.enterprise_id AND a.record_id=r.id AND a.member_id=$3))`, [base.projectId, home.home_enterprise_id, target.id])).rows);
+  // Keep the original two B3 fixtures exact, while also checking every persisted B6 record.
+  assert.equal(expectedRecords.filter(row => row.source_ref.startsWith('urn:ai-itrade:synthetic:b3-c1:v1:')).length, 2);
+  assert.deepEqual(workspace.data.records.map(row => row.id).sort(), expectedRecords.map(row => row.id).sort());
+  assert.ok(workspace.data.records.every(row => ['own', 'assigned'].includes(row.access)));
   // Negative verification/status fixtures use an already namespace-bound synthetic member, and restore exact metadata.
   const baseline = await state(target.id);
   try {
