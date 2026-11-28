@@ -244,6 +244,8 @@ model MemberUser {
   itradeRecordAssignments ITradeRecordAssignment[]
   itradeUpdatedMarketingTasks ITradeMarketingTask[] @relation("ITradeMarketingUpdater")
   itradeMarketingVersions ITradeMarketingTaskVersion[] @relation("ITradeMarketingVersionActor")
+  itradeUpdatedTradeDocuments ITradeTradeDocument[] @relation("ITradeDocumentUpdater")
+  itradeTradeDocumentVersions ITradeTradeDocumentVersion[] @relation("ITradeDocumentVersionActor")
 }
 
 model ClientAuthSession {
@@ -552,6 +554,7 @@ model ITradeScopedRecord {
   owner       MemberUser @relation("ITradeRecordOwner", fields: [ownerMemberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   assignments ITradeRecordAssignment[]
   marketingTask ITradeMarketingTask?
+  tradeDocument ITradeTradeDocument?
 
   @@unique([projectId, sourceKey], map: "ai_itrade_scoped_record_project_source_key")
   @@unique([projectId, enterpriseId, id], map: "ai_itrade_scoped_record_scope_id_key")
@@ -600,6 +603,37 @@ model ITradeMarketingTaskVersion {
 
   @@id([recordId, revision])
   @@map("ai_itrade_marketing_task_version")
+}
+
+model ITradeTradeDocument {
+  recordId String @id @map("record_id")
+  fileAssetId String? @map("file_asset_id")
+  sourceMode String @map("source_mode")
+  revision Int
+  draft Json
+  step Int
+  updatedBy String @map("updated_by")
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  record ITradeScopedRecord @relation(fields: [recordId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  file FileAsset? @relation(fields: [fileAssetId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  updater MemberUser @relation("ITradeDocumentUpdater", fields: [updatedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  versions ITradeTradeDocumentVersion[]
+
+  @@map("ai_itrade_trade_document")
+}
+
+model ITradeTradeDocumentVersion {
+  recordId String @map("record_id")
+  revision Int
+  draft Json
+  step Int
+  actorMemberId String @map("actor_member_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  document ITradeTradeDocument @relation(fields: [recordId], references: [recordId], onDelete: Restrict, onUpdate: Cascade)
+  actor MemberUser @relation("ITradeDocumentVersionActor", fields: [actorMemberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([recordId, revision])
+  @@map("ai_itrade_trade_document_version")
 }
 
 model PaymentOrder {
@@ -1005,6 +1039,7 @@ model AuditLog {
 // AF-009: file metadata and plugin state only; provenance section 9.
 // Paths/URLs have no environment defaults; validation belongs to the future storage service.
 model FileAsset {
+  itradeDocuments ITradeTradeDocument[]
   personalScriptRuns AiPersonalScriptRun[]
   id           String    @id @default(cuid())
   originalName String    @map("original_name")

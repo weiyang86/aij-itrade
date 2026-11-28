@@ -1,5 +1,34 @@
 # TradeWorkbench · IT-022-A 候选片段
 
+## B6-C 持久化扩展（当前候选）
+
+正式任务 `IT-B6-C 企业贸易文档管理与人工复核持久化闭环`（865-181）；基线 `e6917136fd272e1f0ce043a5efdb0509a291f923`。Run `run_ea85fb033593`，Task `task_a2eda9e3b63b`，Dispatch `ctx_57e9a7006fd5`；独立 Writer C，注册 worktree `ITRADE-B6-TRADE-DOCUMENTS`。以下 B5 内容为历史基线；原 TradeWorkbench 默认行为保留，新增的 `persistence/sourceLocked` 只由真实文档面板启用。B6 仅接原文、人工复核、保存、版本和原文件取回；识别、经营分析、风险与报告生成仍禁用。没有 fake OCR、摘要、风险、默认提取字段或 localStorage。
+
+`TradeDocumentsPanel` 直接复用 B5 TradeWorkbench、数据编辑模型、文件选择限制及 CSS。Root 在既有宿主 Client Component 内传入稳定 `api`、可选 `upload`、服务端企业选择 `enterprise`、后端权限结果 `permissions` 与登录会话隔离键 `sessionKey`；不从 Server Component 跨边界传普通函数。企业/账号切换会卸载旧面板、取消迟到响应并清空旧草稿；已保存内容从服务端列表/详情重新读取。未保存的本页人工草稿不会冒充服务端版本，刷新或重新登录后不会恢复未保存内容。
+
+```tsx
+import { TradeDocumentsPanel } from "./trade-workbench";
+import type { TradeDocumentsApi, TradeFileDescriptor } from "./trade-workbench";
+
+// These ports are implemented by the existing client host, not by this component.
+// api must unwrap the real response envelope and reject with {status, code} on failure.
+// upload must complete the existing /api/client/files multipart request and return FileAsset metadata.
+// download must await real authenticated bytes, then perform the browser save before resolving.
+declare const api: TradeDocumentsApi;
+declare const upload: (file: File) => Promise<TradeFileDescriptor>;
+// Root supplies server-authorized enterprise, sessionKey and permissions in its existing client host.
+```
+
+端口精确类型见 `documents-types.ts`：list(enterpriseId,page,pageSize)、create(body)、read(enterpriseId,id)、update(id,body)、versions(enterpriseId,id)、download(enterpriseId,id)。API 前缀 `/api/client/plugins/ai-itrade/trade-documents`；query/body、DTO 与 SQL 合同见 [API README](../../../../../api/src/plugins/ai-itrade/trade-documents/README.md)。Root 负责既有同源 cookie/CSRF 请求、上传和取回字节；面板没有另建会话、权限或文件 owner。无上传端口时选择禁用，文本仍可保存。
+
+保存以 await 后的服务端响应更新已保存版本，等待中禁止重复写入；失败保留本页草稿。文件上传与企业关联分两步，上传成功后保留真实 fileId；关联失败显示“已上传但未关联”，可再次保存同一 ID，不自动重传文件。已保存记录与待关联文件不能切换原来源或替换 fileId；新建下一份前需先保存或明确放弃本页草稿。原文件不在浏览器解析；文件模式 text 可空并显示未解析，支持在“查看原文”内人工转录/更正。
+
+409 保留本页内容并禁用继续保存，需明确“放弃本页草稿并读取最新版本”；401/403 清空本页私有缓存，提示重新登录或刷新授权。历史版本“载入草稿”不会写服务器，随后保存使用当前读取版本的 expectedRevision 并新增版本。保存后可刷新列表重读；页面/登录恢复靠服务端列表，不靠浏览器本地缓存。列表分页、详情、历史、文件与保存各有真实等待/失败状态，服务端权限仍是最终真值。
+
+已读当前 `apps/web/AGENTS.md` 与本工作区 Next 16.4.5 本地文档 `use-client`、Server/Client Components、CSS；没有新包、锁或公共样式修改。B6 新增 12 个异步状态/React SSR 目标测试，原 B5 13 个测试保留；两侧局部 strict 与定向 lint，最终结果与完整命令见 API README。未运行服务/HTTP/浏览器/重型构建，root 独占真实 1440/390 页面、字节、权限与 DB 验收；本候选不关闭 TRD02/145。
+
+---
+
 正式任务：IT-022-A AI 贸易文档工作台受控组件与交互验收（865-177，145独立子片段）。仅在当前目录实现受控视图，不安装业务路由、菜单或权限，不改变 145 前置。候选不是正式集成通过或负责人接收。
 
 ## 来源与边界

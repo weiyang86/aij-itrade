@@ -1,0 +1,34 @@
+import type { TradeDraft, TradeStep } from "./types";
+
+export type ManualTradeDraft = Omit<TradeDraft, "fields"> & {
+  fields: readonly { id: string; label: string; value: string; provenance: "manual" }[];
+};
+export type TradeFileDescriptor = { id: string; originalName: string; mimeType: string; size: number; status: string };
+export type SavedTradeDocument = {
+  id: string; enterpriseId: string; ownerMemberId: string; revision: number; sourceMode: "text" | "file";
+  file: TradeFileDescriptor | null; draft: ManualTradeDraft; step: TradeStep; createdAt: string; updatedAt: string; synthetic: boolean;
+};
+export type SavedTradeVersion = { revision: number; draft: ManualTradeDraft; step: TradeStep; actorMemberId: string; createdAt: string };
+export type TradeDocumentsPage = { items: SavedTradeDocument[]; total: number; page: number; pageSize: number };
+export type CreateTradeDocumentInput = { enterpriseId: string; sourceMode: "text" | "file"; fileAssetId?: string; draft: ManualTradeDraft; step: TradeStep };
+export type UpdateTradeDocumentInput = { enterpriseId: string; expectedRevision: number; draft: ManualTradeDraft; step: TradeStep };
+export type TradeFileDownload = { blob: Blob; originalName: string };
+/** Retrieval returns data only; the session/host fence controls browser side effects. */
+export interface TradeDocumentsApi {
+  list(enterpriseId: string, page: number, pageSize: number): Promise<TradeDocumentsPage>;
+  create(input: CreateTradeDocumentInput): Promise<SavedTradeDocument>;
+  read(enterpriseId: string, id: string): Promise<SavedTradeDocument>;
+  update(id: string, input: UpdateTradeDocumentInput): Promise<SavedTradeDocument>;
+  versions(enterpriseId: string, id: string): Promise<SavedTradeVersion[]>;
+  download(enterpriseId: string, id: string): Promise<TradeFileDownload>;
+}
+export interface TradeDocumentsPanelProps {
+  /** Selected from the server-authorized enterprise context; never a free text tenant claim. */
+  enterprise: { id: string; name: string };
+  api: TradeDocumentsApi;
+  upload?: (file: File) => Promise<TradeFileDescriptor>;
+  onDownload?: (file: TradeFileDownload) => void;
+  permissions: { view: boolean; operate: boolean; export: boolean };
+  /** Host changes this on login/account changes to clear the previous session's in-memory drafts. */
+  sessionKey: string;
+}

@@ -10,18 +10,33 @@ import { EnterpriseSelector } from "../_components/enterprise-workspace";
 import { MarketingTasksPanel } from "../_components/marketing-workbench/marketing-tasks-panel";
 import { createMarketingTasksApi, downloadMarketingTaskSnapshot } from "../_components/marketing-workbench/marketing-tasks-api";
 import { SideEffectFence } from "./side-effect-fence";
+import { TradeDocumentsPanel } from "../_components/trade-workbench/trade-documents-panel";
+import { createTradeDocumentsApi, uploadBusinessFile, downloadTradeFile } from "./trade-documents-api";
+import type { TradeFileDownload } from "../_components/trade-workbench/documents-types";
 import styles from "./client-host.module.css";
 
 const marketingApi = createMarketingTasksApi(clientApi);
 type Snapshot = { directory: ITradeEnterpriseDirectory; context: ITradeEnterpriseContext };
 
 /** Reuses the real AIJ session and enterprise read paths. Cached UI is inert during revalidation. */
-export function BusinessWorkspaceHost() {
+export function BusinessWorkspaceHost({ module = "marketing" }: { module?: "marketing" | "trade" }) {
+  const activeHref = module === "marketing" ? "/ai-itrade/marketing" : "/ai-itrade/trade-documents";
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [checking, setChecking] = useState(true), [error, setError] = useState<ITradeHostError | null>(null);
   const sequence = useRef({ value: 0 }), previous = useRef<Snapshot | null>(null);
   const signingOut = useRef(false);
   const [fence] = useState(() => new SideEffectFence());
+  const [accessEvents] = useState(() => new EventTarget());
+  const accessDenied = useCallback(() => accessEvents.dispatchEvent(new Event("revalidate")), [accessEvents]);
+  const tradeApi = useMemo(() => createTradeDocumentsApi(fence, accessDenied), [fence, accessDenied]);
+  const downloadTrade = useCallback((value: TradeFileDownload) => fence.deliver(value, downloadTradeFile), [fence]);
+  const uploadTrade = useCallback(async (file: File) => {
+    try { return await uploadBusinessFile(file); }
+    catch (error) {
+      if (error && typeof error === "object" && "status" in error && [401, 403].includes(Number(error.status))) accessDenied();
+      throw error;
+    }
+  }, [accessDenied]);
   const scopedMarketingApi = useMemo(() => ({ ...marketingApi, exportSnapshot: async (...args: Parameters<typeof marketingApi.exportSnapshot>) => {
     const generation = fence.begin(); return fence.issue(await marketingApi.exportSnapshot(...args), generation);
   } }), [fence]);
@@ -43,12 +58,17 @@ export function BusinessWorkspaceHost() {
       const context = await loadEnterpriseContext(selected);
       if (version !== sequence.current.value) return;
       if (context.host.identity.id !== me.id || context.host.project.id !== directory.project.id || context.enterprise.id !== selected ||
-        !context.host.sessionKey || !context.host.navigationItems.some(item => item.href === "/ai-itrade/marketing")) throw Object.assign(new Error("Business access denied"), { status: 403 });
+        !context.host.sessionKey || !context.host.navigationItems.some(item => item.href === activeHref)) throw Object.assign(new Error("Business access denied"), { status: 403 });
       const current = { directory, context }; previous.current = current; fence.activate(); setSnapshot(current);
     } catch (failure) {
       if (version === sequence.current.value) { previous.current = null; setSnapshot(null); setError(hostError(failure)); }
     } finally { if (version === sequence.current.value) setChecking(false); }
-  }, [fence]);
+  }, [fence, activeHref]);
+  useEffect(() => {
+    const revalidate = () => { if (!signingOut.current) void load(); };
+    accessEvents.addEventListener("revalidate", revalidate);
+    return () => accessEvents.removeEventListener("revalidate", revalidate);
+  }, [load, accessEvents]);
   useEffect(() => {
     const control = sequence.current, timer = setTimeout(() => void load(), 0);
     const focused = () => { if (!signingOut.current) void load(); }; window.addEventListener("focus", focused);
@@ -67,15 +87,17 @@ export function BusinessWorkspaceHost() {
   return <div className={styles.host}>
     {checking && <p role="status" className={styles.previewNav}>正在重新核验会话与企业权限，操作暂不可用…</p>}
     <div inert={checking && !!snapshot} aria-busy={checking} style={checking && snapshot ? { visibility: "hidden" } : undefined}>
-      <ITradeShell data={context?.host ?? null} loading={!snapshot && checking} error={error} activeHref="/ai-itrade/marketing"
+      <ITradeShell data={context?.host ?? null} loading={!snapshot && checking} error={error} activeHref={activeHref}
         enterpriseScope={enterprise} onRetry={() => void load()} onSignOut={() => void signOut()}
         scopeControl={snapshot ? <EnterpriseSelector directory={{ loading: false, data: snapshot.directory, error: null }}
           context={{ loading: false, data: snapshot.context, error: null }} selectedEnterpriseId={snapshot.context.enterprise.id}
           onSelect={id => void load(id)} onRetry={() => void load()} /> : undefined}>
-        <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · 营销任务真实保存与版本恢复 · 模型生成未接入</p>
-        {context && enterprise && <MarketingTasksPanel api={scopedMarketingApi} sessionKey={context.host.sessionKey!}
+        <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · {module === "marketing" ? "营销任务真实保存与版本恢复 · 模型生成未接入" : "贸易文档真实保存与人工复核 · 文件未解析 / 模型识别未接入"}</p>
+        {context && enterprise && module === "marketing" && <MarketingTasksPanel api={scopedMarketingApi} sessionKey={context.host.sessionKey!}
           enterprise={{ id: enterprise.id, name: enterprise.name, canEdit: enterprise.rights.operate, canExport: enterprise.rights.export }}
           onExport={exportMarketing} />}
+        {context && enterprise && module === "trade" && <TradeDocumentsPanel api={tradeApi} upload={uploadTrade} onDownload={downloadTrade}
+          enterprise={{ id: enterprise.id, name: enterprise.name }} permissions={enterprise.rights} sessionKey={context.host.sessionKey!} />}
       </ITradeShell>
     </div>
     {!snapshot && !checking && <Link className={styles.loginLink} href="/ai-itrade/login">使用 AIJ 账号登录</Link>}

@@ -82,6 +82,7 @@
 .risks small { color: var(--tw-muted); }
 .footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 14px; padding-top: calc(1.2 * var(--tw-unit)); }
 .footer > span { color: var(--tw-muted); font-size: calc(.85 * var(--tw-unit)); }
+.documentStatus { display: grid; gap: 10px; margin: 14px 0; }
 @media (max-width: 1100px) { .workbench .steps button { display: grid; gap: 7px; } .steps small { display: none; } }
 @media (max-width: 760px) {
   .columns { grid-template-columns: minmax(0, 1fr); }

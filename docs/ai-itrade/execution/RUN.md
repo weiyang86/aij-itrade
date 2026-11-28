@@ -87,3 +87,5 @@ B4收口：E06a030d、Fb77115c均已正式接收；5实现片段和172只读核�
 负责人限定允许已验证邮箱路径建立独立业务安全门禁，原父卡依赖保持。865-179候选bf6b329明确STOP/released，正式IT-007-A/run-ffUFJj100目标/API完整类型/lint PASS，先行本地提交4973f9b；I-179等真实营销宿主集成后回读完成，完整113未Done。865-180候选a6d07d2明确STOP/released，正式IT-018-B/run-dVXqxA PASS：11API/22Web/完整Web类型/lint/66真实HTTP与PG并发/撤权/审计故障回滚；实际/ai-itrade/marketing普通用户页面创建/二次保存/reload版本2、1440/390与键盘焦点通过，待本卡SHA回读及批末回归。见IT-007-A-integration.md、IT-018-B-integration.md。
 
 865-181候选0e8260d刚交回STOP，后续总控精确装配与真实文件/版本/拒绝验收，尚未Done。D模型真实调用条件缺失，无费用请求；只读验收准备Task task_b6771ae2c46d/ctx_1eed09518f49独立运行，不新增业务大模块或伪造消息中心。B6预算18有效工程小时/最多8片段，上限前完成即收口，保留服务，OWNER_CHECK_PENDING不自动续批。
+
+营销必要修复df158d2，正式IT-018-B/run-IExCeQ（原66HTTP+2围栏）PASS；文档C正式IT-022-B/run-tX8dj1 PASS（11API/29Web/完整API及Web类型/lint/73真实HTTP），原生浏览器7项PASS含真实PDF上传关联保存下载字节一致、两模块真实200响应延迟并切账号后旧下载0且未超时。原生页面文本/人工字段版本2刷新重读和1440/390通过。独立D及后续复核task_bee5ef22006c均STOP/released，发现/修复证据见IT-022-B-integration.md；正在串行提交C及收口原能力回归，尚不将批次写成已结束。

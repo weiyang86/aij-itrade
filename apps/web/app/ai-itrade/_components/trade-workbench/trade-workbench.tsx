@@ -23,6 +23,9 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
   const selected = hasSource(value);
   const results = matchingTradeResults(value, props.results);
   const editable = !props.readOnly && !!onChange && status === "ready";
+  const persistence = props.persistence;
+  const saved = persistence?.state === "saved";
+  const savedLabel = saved ? `服务端已保存 · 版本 ${persistence.revision}` : persistence?.state === "saving" ? "正在保存到服务器" : "人工草稿 · 未保存";
   const change = (next: TradeWorkbenchValue) => { if (status === "ready" && onChange) onChange(next); };
   const editDraft = (update: Parameters<typeof updateTradeDraft>[1]) => {
     if (editable) change(updateTradeDraft(value, update));
@@ -30,7 +33,7 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
   const navigate = (step: TradeStep) => { const next = moveTradeStep(value, step); if (next !== value && step !== value.step) change(next); };
   const selectFiles = (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
-    if (!editable || !props.onFilesSelected) return;
+    if (!editable || !props.onFilesSelected || props.sourceLocked) return;
     const { accepted, rejected } = validateTradeFiles(Array.from(input.files ?? []));
     props.onFilesRejected?.(rejected);
     input.setCustomValidity(rejected.map(item => `${item.name}：${item.reason}`).join("\n"));
@@ -57,7 +60,7 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
         <label>字段 {index + 1} 内容<textarea value={field.value} maxLength={4000} readOnly={!editable}
           placeholder="填写字段内容" rows={2} onChange={event => { if (editable) change(correctTradeField(value, field.id, { value: event.currentTarget.value })); }} /></label>
         <div className={styles.fieldMeta}><span className={field.provenance === "manual" ? styles.manual : styles.provenance}>
-          {field.provenance === "manual" ? "人工录入 / 更正 · 未保存" : `宿主提供 · ${field.sourceLabel || "来源未注明，请核实"}`}</span>
+          {field.provenance === "manual" ? saved ? `人工内容 · 服务端版本 ${persistence.revision}` : "人工录入 / 更正 · 未保存" : `宿主提供 · ${field.sourceLabel || "来源未注明，请核实"}`}</span>
           <button type="button" className={styles.textButton} disabled={!editable} onClick={() => {
             if (editable) editDraft(draft => ({ ...draft, fields: draft.fields.filter(item => item.id !== field.id) }));
           }} aria-label={`移除字段 ${index + 1}`}>移除</button></div>
@@ -67,12 +70,15 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
       title={!editable ? "当前为只读状态" : !selected ? "请先选择文档或粘贴文本" : `最多 ${MAX_FIELDS} 个人工字段`}
       onClick={() => { if (editable && selected) change(addManualTradeField(value)); }}>添加人工字段</button>
   </>;
-  const original = source?.draft.text ? <pre className={styles.original} tabIndex={0} aria-label="原文内容">{source.draft.text}</pre>
-    : <Empty>{source ? "此文档尚无原文文本。文件尚未读取或解析。" : "选择文档或粘贴文本后，可在此查看原文。"}</Empty>;
+  const original = <>{source?.draft.text ? <pre className={styles.original} tabIndex={0} aria-label="原文内容">{source.draft.text}</pre>
+    : <Empty>{source ? "此文档尚无原文文本。文件尚未读取或解析。" : "选择文档或粘贴文本后，可在此查看原文。"}</Empty>}
+    {persistence && source && <label className={styles.textInput}>人工文本 / 更正<textarea value={source.draft.text}
+      maxLength={MAX_TEXT_LENGTH} rows={8} readOnly={!editable} onChange={event => editDraft(draft => ({ ...draft, text: event.currentTarget.value }))} />
+      <small>人工提供或转录，不代表 OCR 已执行。原文件可通过授权入口另行取回。</small></label>}</>;
 
   return <div className={styles.workbench}>
     <header className={styles.heading}><div><h1>AI 数字贸易</h1><p>贸易文档复核、经营分析与合规风险</p></div>
-      <span className={styles.badge}>{editable ? "人工草稿 · 未保存" : "只读查看"}</span></header>
+      <span className={styles.badge}>{persistence ? savedLabel : editable ? "人工草稿 · 未保存" : "只读查看"}</span></header>
     <nav aria-label="贸易文档处理步骤"><ol className={styles.steps}>
       {tradeSteps.map(item => <li key={item.step}><button type="button" disabled={!onChange || (item.step > 1 && !selected)}
         aria-current={value.step === item.step ? "step" : undefined} onClick={() => navigate(item.step)}
@@ -80,27 +86,27 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
         <span className={styles.stepNumber}>{item.step}</span><span><strong>{item.title}</strong><small>{item.detail}</small></span>
       </button></li>)}
     </ol></nav>
-    <p className={styles.help}>步骤切换仅用于查看与复核。识别、分析、保存和导出尚未接入，不会自动执行。</p>
+    <p className={styles.help}>{persistence ? "步骤切换仅用于查看与人工复核，不会执行识别或分析。请点击保存并等待服务器确认。" : "步骤切换仅用于查看与复核。识别、分析、保存和导出尚未接入，不会自动执行。"}</p>
     <div className={styles.columns}>
       <div className={styles.stage}>
         {value.step === 1 && <Card title="导入贸易资料">
           <div className={styles.modeSwitch} role="group" aria-label="资料输入方式">
             {(["document", "text"] as const).map(mode => <button key={mode} type="button" className={styles.button}
-              aria-pressed={value.inputMode === mode} disabled={!onChange} onClick={() => change({ ...value, inputMode: mode })}>
+              aria-pressed={value.inputMode === mode} disabled={!onChange || props.sourceLocked || !!persistence && !editable} onClick={() => { if (!props.sourceLocked) change({ ...value, inputMode: mode }); }}>
               {mode === "document" ? "选择文档" : "粘贴文本"}</button>)}
           </div>
           {value.inputMode === "document" ? <>
             <div className={styles.dropZone}><span className={styles.fileSymbol} aria-hidden="true">↥</span><strong>选择贸易文档</strong>
               <p>PDF、Office、文本或图片 · 单个文件不超过 20 MB</p>
               <label className={styles.fileLabel}>选择本地文件<input type="file" multiple accept={ACCEPTED_FILES}
-                disabled={!editable || !props.onFilesSelected} onChange={selectFiles} /></label>
-              <small>{props.onFilesSelected ? "仅将文件选择交给宿主，不会自动上传或解析。" : "文件选择入口尚未接入，可先粘贴文本。"}</small>
+                disabled={!editable || !props.onFilesSelected || props.sourceLocked} onChange={selectFiles} /></label>
+              <small>{persistence ? props.sourceLocked ? "原文件关联已固定。文件未解析，不会自动生成文本。" : props.onFilesSelected ? "文件将通过底座上传；保存后才关联到当前企业。" : "上传入口未接入，可先粘贴文本。" : props.onFilesSelected ? "仅将文件选择交给宿主，不会自动上传或解析。" : "文件选择入口尚未接入，可先粘贴文本。"}</small>
             </div>
             <h3 className={styles.subheading}>可选文档</h3>
             {value.documents.length ? <ul className={styles.documents}>
               {value.documents.map(document => <li key={document.id}><button type="button" disabled={!onChange}
                 aria-pressed={document.id === value.selectedDocumentId} onClick={() => change({ ...value, selectedDocumentId: document.id })}>
-                <strong>{document.name}</strong><small>{document.sizeLabel || "宿主提供的文档"} · 未在本组件上传</small>
+                <strong>{document.name}</strong><small>{document.sizeLabel || "宿主提供的文档"} · {persistence ? "真实文件引用 · 未解析" : "未在本组件上传"}</small>
               </button></li>)}
             </ul> : <Empty>尚未选择文档。也可以切换到粘贴文本。</Empty>}
           </> : <label className={styles.textInput}>贸易文档原文<textarea value={value.textDraft.text} maxLength={MAX_TEXT_LENGTH}
@@ -139,16 +145,18 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
           <Unavailable action="analyze" label="分析合规与物流风险" />
         </Card>}
         {value.step === 5 && <Card title="报告与处理记录">
-          <p className={styles.result}>当前资料：{source?.name || "待选择"}</p><p className={styles.help}>人工字段 {source?.draft.fields.filter(field => field.provenance === "manual").length ?? 0} 项 · 草稿未保存</p>
-          <Empty>暂无已保存报告或处理编号。步骤切换与人工编辑不会创建服务端记录。</Empty>
-          <Unavailable action="save" label="保存分析结果" /><Unavailable action="export" label="导出报告" />
+          <p className={styles.result}>当前资料：{source?.name || "待选择"}</p><p className={styles.help}>人工字段 {source?.draft.fields.filter(field => field.provenance === "manual").length ?? 0} 项 · {persistence ? savedLabel : "草稿未保存"}</p>
+          {persistence ? <><p className={styles.help}>保存的是原文与人工复核内容，尚无 AI 分析报告。</p><button type="button"
+            className={`${styles.button} ${styles.primary}`} disabled={!persistence.onSave} onClick={persistence.onSave}>保存人工复核</button></>
+            : <><Empty>暂无已保存报告或处理编号。步骤切换与人工编辑不会创建服务端记录。</Empty><Unavailable action="save" label="保存分析结果" /></>}
+          <Unavailable action="export" label="导出报告" />
         </Card>}
       </div>
       <aside className={styles.aside} aria-label="资料来源与处理状态">
         <Card title="本次处理"><dl className={styles.facts}>
           <div><dt>资料名称</dt><dd>{source?.name || "待选择"}</dd></div>
           <div><dt>文档类型</dt><dd>{documentTypes.find(type => type.value === source?.draft.documentType)?.label || "待指定"}</dd></div>
-          <div><dt>识别与分析</dt><dd>未在本组件执行</dd></div><div><dt>保存状态</dt><dd>未保存到服务器</dd></div>
+          <div><dt>识别与分析</dt><dd>未在本组件执行</dd></div><div><dt>保存状态</dt><dd>{persistence ? savedLabel : "未保存到服务器"}</dd></div>
         </dl></Card>
         <Card title="来源追溯"><p className={styles.help}>{source ? `${source.name} · 宿主提供原文 / 人工粘贴` : "尚无资料来源"}</p>
           {source?.draft.text ? <p className={styles.excerpt}>{source.draft.text.slice(0, 220)}{source.draft.text.length > 220 ? "…" : ""}</p>
@@ -157,7 +165,7 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
             if (selected) change({ ...value, step: 2, resultTab: "original" });
           }}>查看原文</button>
         </Card>
-        <div className={styles.notice}><strong>人工复核提示</strong><p>请核对原文、字段内容与来源。人工更正仅保留在宿主草稿中，提交与报告需等待服务接入。</p></div>
+        <div className={styles.notice}><strong>人工复核提示</strong><p>{persistence ? "请核对原文件、人工文本与字段。未保存更改仅在本页，刷新后请从服务端列表重新读取已保存版本。" : "请核对原文、字段内容与来源。人工更正仅保留在宿主草稿中，提交与报告需等待服务接入。"}</p></div>
       </aside>
     </div>
     <footer className={styles.footer}><button type="button" className={styles.button} disabled={!onChange || value.step === 1}

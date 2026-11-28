@@ -7,6 +7,9 @@ import { PluginRuntimeAccessService } from "../../plugin-runtime/plugin-runtime-
 import { ITradeBusinessAccessService } from "./business-access";
 import { MarketingTasksController } from "./marketing-tasks/marketing-tasks.controller";
 import { MarketingTasksService } from "./marketing-tasks/marketing-tasks.service";
+import { ITradeBusinessFiles } from "./business-files";
+import { TradeDocumentsController } from "./trade-documents/trade-documents.controller";
+import { TradeDocumentsService } from "./trade-documents/trade-documents.service";
 import { PluginRuntimeAccessModule } from "../../plugin-runtime/plugin-runtime-access.module";
 import { ITradeAdminController, ITradeClientController, ITradeEnterpriseController, ITradeHealthController } from "./ai-itrade.controller";
 import { ITradeHostService } from "./ai-itrade.service";
@@ -17,8 +20,9 @@ import { ITradeEnterpriseService } from "./enterprise-service";
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController],
-  providers: [ITradeHostService, ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard, ITradeEnterpriseRepository, ITradeEnterpriseService, MarketingTasksService, {
+  controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController],
+  providers: [ITradeHostService, ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard, ITradeEnterpriseRepository, ITradeEnterpriseService, MarketingTasksService, TradeDocumentsService, ITradeBusinessFiles,
+    { provide: "ITRADE_BUSINESS_FILES", useExisting: ITradeBusinessFiles }, {
     provide: "ITRADE_BUSINESS_ACCESS",
     inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],
     useFactory: (prisma: PrismaService, modules: ModuleRef, plugins: PluginRuntimeAccessService) =>

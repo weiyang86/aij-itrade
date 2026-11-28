@@ -49,4 +49,7 @@ export type TradeWorkbenchProps = {
   status?: { kind: "ready" | "loading" | "error"; message?: string };
   readOnly?: boolean;
   onRetry?: () => void;
+  /** Persistence host only: the source/association is immutable after upload or create. */
+  sourceLocked?: boolean;
+  persistence?: { state: "new" | "dirty" | "saving" | "saved"; revision?: number; onSave?: () => void };
 };
