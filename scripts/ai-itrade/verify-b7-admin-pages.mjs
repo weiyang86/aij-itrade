@@ -22,8 +22,10 @@ function control(page, role, label) {
 async function click(page, label) { await withTestDatabase(async () => {}); cmd(['click', '--page', page, '--element', control(page, 'button', label)]); }
 async function login(page, index) {
   await withTestDatabase(async () => {}); cmd(['goto', '--page', page, '--url', values.WEB_URL + '/admin']);
-  wait(page, 'fn', `!!document.querySelector('#admin-login_username')||[...document.querySelectorAll('button')].some(x=>x.textContent==='退出登录')`);
-  if (evaluate(page, `({exit:[...document.querySelectorAll('button')].some(x=>x.textContent==='退出登录')})`).exit) {
+  // The original shell renders a disabled logout while its real session is being checked.
+  // Wait for that check to settle; an expired session may still redirect to the login form.
+  wait(page, 'fn', `!!document.querySelector('#admin-login_username')||[...document.querySelectorAll('button')].some(x=>x.textContent==='退出登录'&&!x.disabled)`);
+  if (evaluate(page, `({exit:[...document.querySelectorAll('button')].some(x=>x.textContent==='退出登录'&&!x.disabled)})`).exit) {
     await click(page, '退出登录'); wait(page, 'selector', '#admin-login_username');
   }
   for (const [label, value] of [['用户名', base.admins[index].username], ['密码', base.admins[index].password]]) {
