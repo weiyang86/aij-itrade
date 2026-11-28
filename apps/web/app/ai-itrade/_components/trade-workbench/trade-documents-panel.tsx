@@ -5,9 +5,10 @@ import { TradeDocumentsSession } from "./documents-model";
 import type { TradeDocumentsPanelProps } from "./documents-types";
 import { TradeWorkbench } from "./trade-workbench";
 import { TradeReportsPanel } from "./trade-reports-panel";
+import { TradeRecognitionPanel } from "./recognition-panel";
 import styles from "./trade-workbench.module.css";
 
-function ScopedDocumentsPanel({ enterprise, api, upload, onDownload, permissions, reports, sessionKey }: TradeDocumentsPanelProps) {
+function ScopedDocumentsPanel({ enterprise, api, upload, onDownload, permissions, reports, recognition, sessionKey }: TradeDocumentsPanelProps) {
   const session = useMemo(() => new TradeDocumentsSession(api, enterprise.id, upload, onDownload), [api, enterprise.id, upload, onDownload]);
   const state = useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
   useEffect(() => { if (permissions.view) void session.load(); return session.invalidate; }, [session, permissions.view]);
@@ -42,6 +43,7 @@ function ScopedDocumentsPanel({ enterprise, api, upload, onDownload, permissions
         onClick={() => void session.open(state.active!.id, true)}>放弃本页草稿并读取最新版本</button>}
     </div>
     <TradeWorkbench value={state.value} onChange={permissions.operate ? session.change : session.browse} readOnly={busy || !permissions.operate}
+      recognitionAvailable={!!recognition}
       sourceLocked={!!state.active || !!state.pendingFile}
       onFilesSelected={upload && permissions.operate ? files => { void session.upload(files); } : undefined}
       persistence={{ state: state.busy === "save" ? "saving" : state.dirty ? "dirty" : state.active ? "saved" : "new",
@@ -63,6 +65,9 @@ function ScopedDocumentsPanel({ enterprise, api, upload, onDownload, permissions
           onClick={() => session.restore(version)}>将版本 {version.revision} 载入草稿</button>
       </li>)}</ul>}
     </section>
+    {recognition && state.active && <TradeRecognitionPanel {...recognition} key={`${sessionKey}:${enterprise.id}:${state.active.id}`}
+      document={state.active} sourceDirty={state.dirty} documentBusy={busy} permissions={permissions} sessionKey={sessionKey}
+      onReviewed={document => { const current = session.snapshot(); if (!current.dirty && !current.busy && current.active?.id === document.id) void session.open(document.id); }} />}
     {reports && state.active && <TradeReportsPanel {...reports} document={state.active} documentsApi={api} permissions={permissions} sessionKey={sessionKey} />}
   </div>;
 }

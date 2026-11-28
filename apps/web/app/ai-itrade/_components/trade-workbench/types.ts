@@ -51,5 +51,7 @@ export type TradeWorkbenchProps = {
   onRetry?: () => void;
   /** Persistence host only: the source/association is immutable after upload or create. */
   sourceLocked?: boolean;
+  /** The persistent host renders its original, authorized recognition panel below this editor. */
+  recognitionAvailable?: boolean;
   persistence?: { state: "new" | "dirty" | "saving" | "saved"; revision?: number; onSave?: () => void };
 };

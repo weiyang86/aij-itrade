@@ -129,8 +129,9 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
           </div>
           {value.resultTab === "fields" ? fields : value.resultTab === "original" ? original
             : results?.summary ? <><p className={styles.result}>{results.summary}</p><p className={styles.help}>来源：{results.sourceLabel}</p></>
-              : <Empty>暂无文档摘要。未调用识别或模型服务。</Empty>}
-          <Unavailable action="recognize" label="运行识别" />
+              : <Empty>{props.recognitionAvailable ? "本区显示当前人工文档版本。AI 摘要、原文引用和识别历史请查看下方 AI 贸易文本识别区。" : "暂无文档摘要。未调用识别或模型服务。"}</Empty>}
+          {props.recognitionAvailable ? <p className={styles.help}>文本识别已接入下方 AI 贸易文本识别区；保存原文后可按当前权限操作。文件 OCR 未接入。</p>
+            : <Unavailable action="recognize" label="运行识别" />}
         </Card>}
         {value.step === 3 && <Card title="经营分析结果">
           {results?.businessAnalysis ? <><p className={styles.result}>{results.businessAnalysis}</p><p className={styles.help}>来源：{results.sourceLabel}</p></>
