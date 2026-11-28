@@ -1,0 +1,254 @@
+import {
+  BadRequestException, ForbiddenException, HttpException, Injectable, NotFoundException,
+  ServiceUnavailableException, UnauthorizedException,
+} from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import type { ClientAuthService } from "../../../client-auth/client-auth.service";
+import type { ClientClaims, ClientRequest } from "../../../client-auth/client-auth.security";
+import type { WorkspaceContextService } from "../../../client-workspaces/workspace-context.service";
+import type { PluginRuntimeAccessService } from "../../../plugin-runtime/plugin-runtime-access.service";
+import type { PrismaService } from "../../../prisma/prisma.service";
+import { evaluateEnterpriseScope } from "../enterprise-scope/enterprise-scope";
+import type { EnterpriseRole, ServerVerifiedEnterpriseContext } from "../enterprise-scope/types";
+import type { BusinessAccessPort, BusinessAction, BusinessScope, BusinessSelection } from "./types";
+
+const permission = {
+  view: "workspace.context.read",
+  operate: "plugin.ai-itrade.enterprise.operate",
+  export: "plugin.ai-itrade.enterprise.export",
+} as const;
+const events = {
+  create: "operate", list: "view", read: "view", update: "operate",
+  versions: "view", export: "export", download: "export",
+} as const;
+const ID = /^[A-Za-z0-9_-]{1,128}$/;
+type Enterprise = { id: string; project_id: string; workspace_id: string; status: string; synthetic: boolean };
+type RecordScope = { id: string; project_id: string; enterprise_id: string; kind: string; status: string; owner_member_id: string };
+type Home = { home_enterprise_id: string };
+
+function deny(): never { throw new ForbiddenException("Enterprise access denied"); }
+function unavailable(): ServiceUnavailableException { return new ServiceUnavailableException("Business access unavailable"); }
+function role(code: string): EnterpriseRole {
+  if (code === "ai-itrade-admin") return "admin";
+  if (code === "ai-itrade-operator") return "operator";
+  if (code === "ai-itrade-user") return "user";
+  return deny();
+}
+function validId(value: unknown): value is string { return typeof value === "string" && ID.test(value); }
+function object(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function selectionFor(action: BusinessAction, input: BusinessSelection): BusinessSelection {
+  if (!object(input) || !Object.hasOwn(permission, action) || !validId(input.enterpriseId)
+    || (input.recordId !== undefined && !validId(input.recordId))
+    || (input.create !== undefined && typeof input.create !== "boolean")
+    || (input.kind !== "marketing-task" && input.kind !== "trade-document") || typeof input.event !== "string") {
+    throw new BadRequestException("Invalid business selection");
+  }
+  const prefix = input.kind;
+  const suffix = input.event.slice(prefix.length + 1);
+  if (!input.event.startsWith(prefix + ".") || !Object.hasOwn(events, suffix)
+    || (input.kind === "marketing-task" && suffix === "download") || (input.kind === "trade-document" && suffix === "export")
+    || events[suffix as keyof typeof events] !== action
+    || (suffix === "create" ? input.create !== true || input.recordId !== undefined
+      : input.create === true || (suffix === "list" ? input.recordId !== undefined : input.recordId === undefined))) {
+    throw new BadRequestException("Invalid business event");
+  }
+  // Snapshot only the frozen vocabulary; ignore any caller-supplied actor/owner/workspace/body.
+  return Object.freeze({ enterpriseId: input.enterpriseId, kind: input.kind, event: input.event,
+    ...(input.recordId === undefined ? {} : { recordId: input.recordId }), ...(input.create === true ? { create: true } : {}) });
+}
+
+/** Business adapter over the existing identity, workspace, lifecycle and 124 policy owners. */
+@Injectable()
+export class ITradeBusinessAccessService implements BusinessAccessPort {
+  // The composition root supplies these original owners (or lazy forwarding references to them).
+  // A factory keeps config-only hosts from eagerly constructing the email-auth module and its secrets.
+  constructor(private readonly prisma: Pick<PrismaService, "$transaction" | "auditLog">,
+    private readonly auth: Pick<ClientAuthService, "assertSessionInTransaction">,
+    private readonly workspaces: Pick<WorkspaceContextService, "assertWritePermissionInTransaction">,
+    private readonly plugins: Pick<PluginRuntimeAccessService, "projectId" | "assertEnabledInTransaction">) {}
+
+  async run<T>(request: ClientRequest, action: BusinessAction, input: BusinessSelection,
+    operation: (scope: BusinessScope) => Promise<T>): Promise<T> {
+    let selection: BusinessSelection | undefined;
+    let identity: ClientClaims | undefined;
+    let auditScope: Pick<BusinessScope, "workspaceId" | "projectId" | "memberId"> | undefined;
+    try {
+      const claims = request.clientClaims;
+      if (!request.client || !claims || !validId(claims.sub) || claims.sub !== request.client.id
+        || !validId(claims.sessionId) || !Number.isSafeInteger(claims.tokenVersion) || claims.tokenVersion < 0) {
+        throw new UnauthorizedException("Invalid client session");
+      }
+      identity = Object.freeze({ sub: claims.sub, sessionId: claims.sessionId, tokenVersion: claims.tokenVersion });
+      selection = selectionFor(action, input);
+      if (typeof operation !== "function") throw unavailable();
+      const chosen = selection, actor = identity;
+      return await this.prisma.$transaction(async tx => {
+        const scope = await this.authorize(tx, actor, action, chosen);
+        auditScope = scope;
+        const result = await operation(Object.freeze(scope));
+        // Recheck after actual work, under the same locks and transaction. No bytes leave run before commit.
+        const current = await this.authorize(tx, actor, action, chosen);
+        if (current.projectId !== scope.projectId || current.workspaceId !== scope.workspaceId
+          || current.enterpriseId !== scope.enterpriseId || current.role !== scope.role
+          || current.recordVisibility !== scope.recordVisibility || current.synthetic !== scope.synthetic) deny();
+        let resourceId = chosen.recordId;
+        if (chosen.create) {
+          if (!object(result) || !validId(result.id)) throw unavailable();
+          resourceId = result.id;
+          const record = await this.record(tx, scope, chosen.kind, resourceId, true);
+          if (record.owner_member_id !== actor.sub) deny();
+          await this.authorize(tx, actor, action, { ...chosen, create: false, recordId: resourceId });
+        }
+        await tx.auditLog.create({ data: this.auditData(request, chosen, "success", actor.sub, scope, resourceId) });
+        // Session expiry is clock-based; check once more after the audit write before returning.
+        await this.auth.assertSessionInTransaction(tx, actor);
+        await this.assertVerifiedEmail(tx, actor.sub);
+        return result;
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 5000, timeout: 10000 });
+    } catch (error) {
+      const safeError = this.safeError(error);
+      try {
+        // This executes only after $transaction has rolled back; never retain exception/body/token data.
+        await this.prisma.auditLog.create({ data: {
+          ...this.auditData(request, selection, "failed", identity?.sub, auditScope),
+          errorMessage: "Business request failed (" + safeError.getStatus() + ")",
+        } });
+      } catch { throw unavailable(); }
+      throw safeError;
+    }
+  }
+
+  private safeError(error: unknown): HttpException {
+    if (error instanceof UnauthorizedException) return new UnauthorizedException("Invalid client session");
+    if (error instanceof ForbiddenException) return new ForbiddenException("Enterprise access denied");
+    if (error instanceof NotFoundException) return new NotFoundException({ code: "FILE_UNAVAILABLE" });
+    if (error instanceof HttpException && [400, 409, 422].includes(error.getStatus())) return error;
+    return unavailable();
+  }
+
+  private auditData(request: ClientRequest, selection: BusinessSelection | undefined, status: "success" | "failed",
+    memberId?: string, scope?: Pick<BusinessScope, "workspaceId" | "projectId" | "memberId">, resourceId?: string): Prisma.AuditLogCreateInput {
+    return {
+      module: "ai-itrade-business", action: selection?.event ?? "business.rejected", status,
+      userId: memberId, workspaceId: scope?.workspaceId,
+      method: selection?.event.endsWith(".create") ? "POST" : selection?.event.endsWith(".update") ? "PATCH" : "GET",
+      path: "/api/client/plugins/ai-itrade/business",
+      resourceType: selection?.kind ?? "business", resourceId,
+      requestSummary: {
+        correlationId: typeof request.correlationId === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(request.correlationId)
+          ? request.correlationId : null,
+        ...(selection ? { enterpriseId: selection.enterpriseId } : {}),
+        ...(scope ? { projectId: scope.projectId } : {}),
+      },
+    };
+  }
+
+  private async authorize(tx: Prisma.TransactionClient, identity: ClientClaims, action: BusinessAction,
+    selection: BusinessSelection): Promise<BusinessScope> {
+    try { return await this.resolveScope(tx, identity, action, selection); }
+    catch (error) {
+      // A revoked session still yields 401 when business affiliation/grants were also removed.
+      if (error instanceof ForbiddenException) await this.auth.assertSessionInTransaction(tx, identity);
+      throw error;
+    }
+  }
+
+  private async resolveScope(tx: Prisma.TransactionClient, identity: ClientClaims, action: BusinessAction,
+    selection: BusinessSelection): Promise<BusinessScope> {
+    const projectId = await this.plugins.projectId(tx);
+    await this.plugins.assertEnabledInTransaction(tx, projectId, "ai-itrade");
+    const projects = await tx.$queryRaw<{ id: string }[]>`
+      SELECT p.id FROM public.project_profile p JOIN public.organization_profile o ON o.id=p.organization_id
+      WHERE p.id=${projectId} AND p.status='active' AND p.deleted_at IS NULL
+        AND o.status='active' AND o.deleted_at IS NULL FOR SHARE OF p,o`;
+    const installations = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM public.plugin_installation WHERE project_id=${projectId} AND plugin_code='ai-itrade'
+        AND status='enabled' FOR SHARE`;
+    if (projects.length !== 1 || installations.length !== 1) throw unavailable();
+    const homes = await tx.$queryRaw<Home[]>`
+      SELECT home_enterprise_id FROM public.ai_itrade_member_home
+      WHERE project_id=${projectId} AND member_id=${identity.sub} FOR SHARE`;
+    if (homes.length !== 1) deny();
+    const homeId = homes[0].home_enterprise_id;
+    const enterprises = await tx.$queryRaw<Enterprise[]>`
+      SELECT id,project_id,workspace_id,status,synthetic FROM public.ai_itrade_enterprise
+      WHERE project_id=${projectId} AND (id=${homeId} OR id=${selection.enterpriseId}) ORDER BY id FOR SHARE`;
+    const home = enterprises.find(row => row.id === homeId && row.status === "active");
+    const target = enterprises.find(row => row.id === selection.enterpriseId && row.status === "active");
+    if (!home || !target) deny();
+    // Same lifecycle -> membership advisory -> identity/role/grant -> business row order as existing owners.
+    // Lock both workspaces in a stable order, even when admin selects another explicitly granted enterprise.
+    const workspaces = [...new Set([home.workspace_id, target.workspace_id])].sort();
+    for (const workspaceId of workspaces) {
+      await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, workspaceId, permission.view);
+      if (workspaceId === target.workspace_id && action !== "view") {
+        await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, workspaceId, permission[action]);
+      }
+    }
+    await this.auth.assertSessionInTransaction(tx, identity);
+    await this.assertVerifiedEmail(tx, identity.sub);
+    const session = await tx.clientAuthSession.findUnique({ where: { id: identity.sessionId }, select: { issuedAt: true, expiresAt: true } });
+    if (!session) throw new UnauthorizedException("Invalid client session");
+    const homeMember = await this.member(tx, identity.sub, home.workspace_id);
+    if (target.workspace_id !== home.workspace_id) await this.member(tx, identity.sub, target.workspace_id);
+    const memberRole = role(homeMember.role.code);
+    const scope: BusinessScope = { tx, projectId, enterpriseId: target.id, workspaceId: target.workspace_id,
+      memberId: identity.sub, role: memberRole, recordVisibility: memberRole === "user" ? "own-or-assigned" : "enterprise",
+      synthetic: target.synthetic };
+    const interval = { active: true, validFrom: session.issuedAt.getTime(), expiresAt: session.expiresAt.getTime() };
+    const facts: ServerVerifiedEnterpriseContext = {
+      projectId, session: { ...interval, subjectId: identity.sub, projectId, role: memberRole },
+      membership: { ...interval, subjectId: identity.sub, projectId, enterpriseId: home.id },
+      enterprises: enterprises.map(row => ({ ...interval, enterpriseId: row.id, projectId: row.project_id, active: row.status === "active" })),
+      // Each listed action was just checked by the original workspace permission owner, under its locks.
+      grants: [{ ...interval, subjectId: identity.sub, projectId, enterpriseId: target.id, actions: [action] }],
+    };
+    let recordFact: ServerVerifiedEnterpriseContext["record"];
+    if (selection.recordId !== undefined) {
+      const record = await this.record(tx, scope, selection.kind, selection.recordId, action === "operate");
+      const assignments = await tx.$queryRaw<{ member_id: string }[]>`
+        SELECT member_id FROM public.ai_itrade_record_assignment WHERE record_id=${record.id}
+          AND project_id=${projectId} AND enterprise_id=${target.id} AND member_id=${identity.sub} FOR SHARE`;
+      recordFact = { recordId: record.id, projectId: record.project_id, enterpriseId: record.enterprise_id,
+        ownerSubjectId: record.owner_member_id, assigneeSubjectIds: assignments.map(row => row.member_id) };
+    }
+    const decision = evaluateEnterpriseScope({ ...facts, ...(recordFact ? { record: recordFact } : {}) }, { projectId, enterpriseId: target.id, action,
+      ...(selection.recordId === undefined ? {} : { recordId: selection.recordId }) }, Date.now());
+    if (!decision.allowed) {
+      // 124 deliberately requires a real record for user record access. Collection admission grants
+      // only a SQL visibility contract; create admission is conditional on a real self-owned row after work.
+      const admission = selection.recordId === undefined && memberRole === "user"
+        && decision.reason === "RECORD_SCOPE_REQUIRED" && (action === "view" || (action === "operate" && selection.create === true));
+      if (!admission) deny();
+    }
+    return scope;
+  }
+
+  private async member(tx: Prisma.TransactionClient, memberId: string, workspaceId: string) {
+    const member = await tx.clientWorkspaceMembership.findFirst({ where: {
+      memberId, workspaceId, status: "active", disabledAt: null, removedAt: null, deletedAt: null,
+      workspace: { is: { status: "active", deletedAt: null } }, role: { is: { status: "active", deletedAt: null } },
+    }, select: { role: { select: { code: true } } } });
+    if (!member) deny();
+    role(member.role.code);
+    return member;
+  }
+
+  private async assertVerifiedEmail(tx: Prisma.TransactionClient, memberId: string): Promise<void> {
+    // The original session owner already holds the MemberUser row's FOR SHARE lock through commit.
+    // This is an email-business prerequisite over that original row, not an auth-method/session copy.
+    const member = await tx.memberUser.findFirst({ where: { id: memberId, emailVerifiedAt: { not: null } }, select: { id: true } });
+    if (!member) deny();
+  }
+
+  private async record(tx: Prisma.TransactionClient, scope: BusinessScope, kind: BusinessSelection["kind"], id: string, write: boolean) {
+    const rows = await tx.$queryRaw<RecordScope[]>(Prisma.sql`
+      SELECT id,project_id,enterprise_id,kind,status,owner_member_id FROM public.ai_itrade_scoped_record
+      WHERE id=${id} AND project_id=${scope.projectId} AND enterprise_id=${scope.enterpriseId}
+        AND kind=${kind} AND status='active' ${write ? Prisma.sql`FOR UPDATE` : Prisma.sql`FOR SHARE`}`);
+    if (rows.length !== 1) deny();
+    return rows[0];
+  }
+}

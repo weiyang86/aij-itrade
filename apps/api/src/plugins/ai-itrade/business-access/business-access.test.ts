@@ -1,0 +1,386 @@
+import "reflect-metadata";
+import assert from "node:assert/strict";
+import test from "node:test";
+import { ForbiddenException, HttpException, NotFoundException, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import type { ClientRequest } from "../../../client-auth/client-auth.security";
+import { ITradeBusinessAccessService } from "./business-access.service";
+import type { BusinessAction, BusinessScope, BusinessSelection } from "./types";
+
+type Role = BusinessScope["role"];
+type Audit = Prisma.AuditLogCreateInput;
+type Row = { id: string; project_id: string; enterprise_id: string; kind: string; status: string; owner_member_id: string };
+const VIEW = "workspace.context.read", OPERATE = "plugin.ai-itrade.enterprise.operate", EXPORT = "plugin.ai-itrade.enterprise.export";
+const selection = (action: BusinessAction, enterpriseId = "A", recordId?: string): BusinessSelection => ({ enterpriseId,
+  kind: "marketing-task", event: action === "operate" ? "marketing-task.update" : action === "export" ? "marketing-task.export" : recordId ? "marketing-task.read" : "marketing-task.list",
+  ...(recordId ? { recordId } : {}) });
+const status = (code: number) => (error: unknown) => error instanceof HttpException && error.getStatus() === code;
+
+/** Targeted transactional substitute. It is not a PostgreSQL or HTTP acceptance fixture. */
+function harness(initialRole: Role = "admin") {
+  const request = { client: { id: "member", nickname: "Name", email: "a@example.invalid" },
+    clientClaims: { sub: "member", sessionId: "session", tokenVersion: 7 }, correlationId: "correlation" } as ClientRequest;
+  const state = {
+    role: initialRole, session: true, memberActive: true, emailVerified: true, home: "A" as string | null, enabled: true, project: true,
+    memberships: new Set(["workspace-A", "workspace-B"]), disabledRoles: new Set<string>(),
+    grants: new Map(["workspace-A", "workspace-B"].map(id => [id, new Set(initialRole === "user" ? [VIEW] : [VIEW, OPERATE, EXPORT])])),
+    inactive: new Set<string>(), targetRole: "ai-itrade-user", sessionChecks: 0, successAuditFails: false, failureAuditFails: false,
+    expiresAt: new Date(Date.now() + 60_000), audits: [] as Audit[], commits: 0, rollbacks: 0,
+    trace: [] as string[], queries: [] as { text: string; values: unknown[] }[], afterSuccessAudit: undefined as (() => void) | undefined,
+    rows: new Map<string, Row>(), assignments: new Map<string, string[]>(), writes: [] as string[],
+  };
+  function row(id: string, enterprise = "A", owner = "member", kind = "marketing-task") {
+    const value = { id, project_id: "project", enterprise_id: enterprise, kind, status: "active", owner_member_id: owner };
+    state.rows.set(id, value); return value;
+  }
+  row("own-A"); row("assigned-A", "A", "other"); row("other-A", "A", "other");
+  row("own-B", "B"); row("trade-A", "A", "member", "trade-document");
+  row("inactive-A").status = "disabled"; row("foreign-A").project_id = "foreign-project";
+  state.assignments.set("assigned-A", ["member"]);
+  const raw = async (strings: TemplateStringsArray | Prisma.Sql, ...params: unknown[]) => {
+    const sql = Array.isArray(strings) ? strings.join("?") : (strings as Prisma.Sql).sql;
+    const values = Array.isArray(strings) ? params : (strings as Prisma.Sql).values;
+    const text = sql.replace(/\s+/g, " "); state.queries.push({ text, values });
+    if (text.includes("public.project_profile")) return state.project ? [{ id: "project" }] : [];
+    if (text.includes("public.plugin_installation")) return state.enabled ? [{ id: "installation" }] : [];
+    if (text.includes("public.ai_itrade_member_home")) return state.home ? [{ home_enterprise_id: state.home }] : [];
+    if (text.includes("public.ai_itrade_enterprise")) return [...new Set([values[1], values[2]])]
+      .filter(id => id === "A" || id === "B").map(id => ({ id, project_id: "project", workspace_id: "workspace-" + id,
+        status: state.inactive.has(String(id)) ? "disabled" : "active", synthetic: id === "B" }));
+    if (text.includes("public.ai_itrade_scoped_record")) {
+      const record = state.rows.get(String(values[0]));
+      return record && record.project_id === values[1] && record.enterprise_id === values[2]
+        && record.kind === values[3] && record.status === "active" ? [{ ...record }] : [];
+    }
+    if (text.includes("public.ai_itrade_record_assignment")) return (state.assignments.get(String(values[0])) ?? [])
+      .filter(id => id === values[3]).map(member_id => ({ member_id }));
+    throw new Error("Unexpected SQL: " + text);
+  };
+  const tx = {
+    $queryRaw: raw,
+    clientAuthSession: { findUnique: async () => ({ issuedAt: new Date(0), expiresAt: state.expiresAt }) },
+    memberUser: { findFirst: async (query: unknown) => {
+      assert.deepEqual(query, { where: { id: "member", emailVerifiedAt: { not: null } }, select: { id: true } });
+      state.trace.push("verified-email"); return state.emailVerified ? { id: "member" } : null;
+    } },
+    clientWorkspaceMembership: { findFirst: async (query: { where: { workspaceId: string } }) =>
+      state.memberships.has(query.where.workspaceId) && !state.disabledRoles.has(query.where.workspaceId)
+        ? { role: { code: query.where.workspaceId === "workspace-" + state.home ? "ai-itrade-" + state.role : state.targetRole } } : null },
+    auditLog: { create: async ({ data }: { data: Audit }) => {
+      state.trace.push("success-audit");
+      if (state.successAuditFails) throw new Error("SECRET BODY credential");
+      state.audits.push(data); state.afterSuccessAudit?.(); return data;
+    } },
+  };
+  const prisma = {
+    $transaction: async <T>(operation: (client: typeof tx) => Promise<T>, options: unknown) => {
+      assert.deepEqual(options, { isolationLevel: "ReadCommitted", maxWait: 5000, timeout: 10000 });
+      const savedRows = structuredClone(state.rows), savedWrites = [...state.writes], savedAudits = [...state.audits];
+      try { const result = await operation(tx); state.commits++; state.trace.push("commit"); return result; }
+      catch (error) {
+        state.rows = savedRows; state.writes = savedWrites; state.audits = savedAudits;
+        state.rollbacks++; state.trace.push("rollback"); throw error;
+      }
+    },
+    auditLog: { create: async ({ data }: { data: Audit }) => {
+      assert.equal(state.trace.at(-1) === "rollback" || state.rollbacks === 0, true);
+      if (state.failureAuditFails) throw new Error("failure audit unavailable");
+      state.trace.push("failure-audit"); state.audits.push(data); return data;
+    } },
+  };
+  const auth = { assertSessionInTransaction: async (client: unknown, claims: unknown) => {
+    assert.equal(client, tx);
+    state.trace.push("session"); state.sessionChecks++;
+    if (!state.session || !state.memberActive || state.expiresAt.getTime() <= Date.now()
+      || JSON.stringify(claims) !== JSON.stringify({ sub: "member", sessionId: "session", tokenVersion: 7 })) {
+      throw new UnauthorizedException("secret-session");
+    }
+  } };
+  const workspaces = { assertWritePermissionInTransaction: async (client: unknown, member: string, workspace: string, permission: string) => {
+    assert.equal(client, tx); assert.equal(member, "member"); state.trace.push("permission:" + workspace + ":" + permission);
+    if (!state.memberActive || !state.memberships.has(workspace) || state.disabledRoles.has(workspace) || !state.grants.get(workspace)?.has(permission)) {
+      throw new ForbiddenException("secret-grant");
+    }
+  } };
+  const plugins = {
+    projectId: async (client: unknown) => { assert.equal(client, tx); if (!state.project) throw new ServiceUnavailableException(); return "project"; },
+    assertEnabledInTransaction: async (client: unknown, project: string, code: string) => {
+      assert.equal(client, tx); assert.equal(project, "project"); assert.equal(code, "ai-itrade");
+      state.trace.push("lifecycle"); if (!state.enabled) throw new ServiceUnavailableException();
+    },
+  };
+  const service = new ITradeBusinessAccessService(
+    prisma as unknown as ConstructorParameters<typeof ITradeBusinessAccessService>[0],
+    auth as unknown as ConstructorParameters<typeof ITradeBusinessAccessService>[1],
+    workspaces as unknown as ConstructorParameters<typeof ITradeBusinessAccessService>[2],
+    plugins as unknown as ConstructorParameters<typeof ITradeBusinessAccessService>[3]);
+  return { service, state, request, tx, row };
+}
+
+for (const role of ["admin", "operator", "user"] as const) {
+  for (const action of ["view", "operate", "export"] as const) {
+    for (const enterprise of ["A", "B"] as const) {
+      test(`${role}/${action}/${enterprise}: explicit enterprise and action grants`, async () => {
+        const h = harness(role), permitted = (enterprise === "A" || role === "admin") && (role !== "user" || action === "view");
+        const run = h.service.run(h.request, action, selection(action, enterprise, "own-" + enterprise), async scope => {
+          assert.equal(scope.tx, h.tx); assert.equal(scope.enterpriseId, enterprise); return { id: "own-" + enterprise };
+        });
+        if (permitted) { assert.deepEqual(await run, { id: "own-" + enterprise }); assert.equal(h.state.commits, 1); }
+        else { await assert.rejects(run, status(403)); assert.equal(h.state.commits, 0); }
+      });
+    }
+  }
+}
+
+test("user collection admission is an own-or-assigned SQL contract, without loading a record snapshot", async () => {
+  const h = harness("user");
+  const result = await h.service.run(h.request, "view", selection("view"), async scope => {
+    assert.equal(scope.recordVisibility, "own-or-assigned"); assert.equal(scope.role, "user");
+    assert.equal(Object.isFrozen(scope), true); return { items: [] };
+  });
+  assert.deepEqual(result, { items: [] });
+  assert.equal(h.state.queries.some(q => q.text.includes("public.ai_itrade_scoped_record")), false);
+  assert.equal(h.state.queries.some(q => /LIMIT\s+100[01]/i.test(q.text)), false);
+});
+
+for (const action of ["view", "operate", "export"] as const) {
+  for (const record of ["own-A", "assigned-A", "other-A"]) {
+    test(`user ${action}: ${record} obeys ownership/assignment even with explicit action grant`, async () => {
+      const h = harness("user"); h.state.grants.get("workspace-A")!.add(OPERATE).add(EXPORT);
+      const run = h.service.run(h.request, action, selection(action, "A", record), async () => "result");
+      if (record === "other-A") await assert.rejects(run, status(403));
+      else assert.equal(await run, "result");
+    });
+  }
+}
+
+for (const record of ["missing", "own-B", "trade-A", "inactive-A", "foreign-A"]) {
+  test(`forged/foreign/inactive record ${record} gives the same safe 403`, async () => {
+    const h = harness();
+    await assert.rejects(h.service.run(h.request, "view", selection("view", "A", record), async () => "no"), error => {
+      assert.equal(status(403)(error), true); assert.equal((error as Error).message, "Enterprise access denied"); return true;
+    });
+  });
+}
+
+for (const mutation of ["unknown-enterprise", "inactive-enterprise", "no-home", "no-membership", "disabled-role", "unknown-role", "revoked-grant"] as const) {
+  test(`denies ${mutation} without invoking business work`, async () => {
+    const h = harness(); let selected = selection("view");
+    if (mutation === "unknown-enterprise") selected = selection("view", "forged");
+    if (mutation === "inactive-enterprise") h.state.inactive.add("A");
+    if (mutation === "no-home") h.state.home = null;
+    if (mutation === "no-membership") h.state.memberships.delete("workspace-A");
+    if (mutation === "disabled-role") h.state.disabledRoles.add("workspace-A");
+    if (mutation === "unknown-role") h.state.role = "owner" as Role;
+    if (mutation === "revoked-grant") h.state.grants.get("workspace-A")!.delete(VIEW);
+    await assert.rejects(h.service.run(h.request, "view", selected, async () => assert.fail("must not run")), status(403));
+  });
+}
+
+test("admin has no automatic cross-enterprise grant", async () => {
+  const h = harness(); h.state.grants.delete("workspace-B");
+  await assert.rejects(h.service.run(h.request, "view", selection("view", "B"), async () => "no"), status(403));
+});
+
+for (const [action, missing] of [["view", VIEW], ["operate", OPERATE], ["export", EXPORT]] as const) {
+  test(`${action} requires its own explicit grant even for admin`, async () => {
+    const h = harness(); h.state.grants.get("workspace-A")!.delete(missing);
+    await assert.rejects(h.service.run(h.request, action, selection(action, "A", "own-A"), async () => "no"), status(403));
+  });
+}
+
+for (const mutation of ["anonymous", "principal-mismatch", "revoked", "expired", "revoked-without-home", "token-version", "forged-session", "disabled-member"] as const) {
+  test(`${mutation} returns 401 and no operation result`, async () => {
+    const h = harness();
+    if (mutation === "anonymous") delete h.request.client;
+    if (mutation === "principal-mismatch") h.request.client = { ...h.request.client!, id: "other" };
+    if (mutation === "revoked" || mutation === "revoked-without-home") h.state.session = false;
+    if (mutation === "revoked-without-home") h.state.home = null;
+    if (mutation === "expired") h.state.expiresAt = new Date(0);
+    if (mutation === "token-version") h.request.clientClaims = { ...h.request.clientClaims!, tokenVersion: 8 };
+    if (mutation === "forged-session") h.request.clientClaims = { ...h.request.clientClaims!, sessionId: "forged-session" };
+    if (mutation === "disabled-member") h.state.memberActive = false;
+    await assert.rejects(h.service.run(h.request, "view", selection("view"), async () => assert.fail("must not run")), status(401));
+  });
+}
+
+for (const mutation of ["session", "expiry", "membership", "role", "grant", "enterprise", "assignment", "owner", "role-downgrade"] as const) {
+  test(`post-operation ${mutation} recheck rolls back real callback work`, async () => {
+    const h = harness(mutation === "assignment" || mutation === "owner" ? "user" : "admin");
+    const id = mutation === "assignment" ? "assigned-A" : "own-A";
+    const run = h.service.run(h.request, "view", selection("view", "A", id), async () => {
+      h.state.writes.push("business-change");
+      if (mutation === "session") h.state.session = false;
+      if (mutation === "expiry") h.state.expiresAt = new Date(0);
+      if (mutation === "membership") h.state.memberships.delete("workspace-A");
+      if (mutation === "role") h.state.disabledRoles.add("workspace-A");
+      if (mutation === "grant") h.state.grants.get("workspace-A")!.delete(VIEW);
+      if (mutation === "enterprise") h.state.inactive.add("A");
+      if (mutation === "assignment") h.state.assignments.delete(id);
+      if (mutation === "owner") h.state.rows.get(id)!.owner_member_id = "other";
+      if (mutation === "role-downgrade") h.state.role = "user";
+      return Buffer.from("secret export bytes");
+    });
+    await assert.rejects(run, status(mutation === "session" || mutation === "expiry" ? 401 : 403));
+    assert.equal(h.state.commits, 0); assert.deepEqual(h.state.writes, []);
+    assert.deepEqual(h.state.audits.map(a => a.status), ["failed"]);
+  });
+}
+
+for (const role of ["admin", "operator", "user"] as const) {
+  for (const owner of ["member", "forged-owner"]) {
+    test(`${role} create requires actual self-owned ScopedRecord (${owner})`, async () => {
+      const h = harness(role); h.state.grants.get("workspace-A")!.add(OPERATE);
+      const run = h.service.run(h.request, "operate", { enterpriseId: "A", kind: "marketing-task", create: true, event: "marketing-task.create" }, async scope => {
+        assert.equal(scope.memberId, "member"); h.row("created-A", "A", owner); return { id: "created-A" };
+      });
+      if (owner === "member") { await run; assert.equal(h.state.audits[0].resourceId, "created-A"); }
+      else { await assert.rejects(run, status(403)); assert.equal(h.state.rows.has("created-A"), false); }
+    });
+  }
+}
+
+test("user create without explicit operate grant never invokes callback", async () => {
+  const h = harness("user");
+  await assert.rejects(h.service.run(h.request, "operate", { enterpriseId: "A", kind: "marketing-task", create: true, event: "marketing-task.create" },
+    async () => assert.fail("must not run")), status(403));
+});
+
+test("create cannot succeed with a DTO-only fake id", async () => {
+  const h = harness();
+  await assert.rejects(h.service.run(h.request, "operate", { enterpriseId: "A", kind: "marketing-task", create: true, event: "marketing-task.create" },
+    async () => ({ id: "fake" })), status(403));
+});
+
+test("success audit is inside the sole transaction; audit failure rolls back writes and withholds bytes", async () => {
+  const h = harness(); h.state.successAuditFails = true;
+  await assert.rejects(h.service.run(h.request, "export", selection("export", "A", "own-A"), async scope => {
+    assert.equal(scope.tx, h.tx); h.state.writes.push("export-counter"); return Buffer.from("SECRET BODY credential");
+  }), status(503));
+  assert.deepEqual(h.state.writes, []); assert.deepEqual(h.state.audits.map(a => a.status), ["failed"]);
+  assert.equal(h.state.trace.indexOf("rollback") < h.state.trace.indexOf("failure-audit"), true);
+  assert.equal(JSON.stringify(h.state.audits).includes("SECRET"), false);
+});
+
+test("failure audit outage never changes a denial into success", async () => {
+  const h = harness(); h.state.failureAuditFails = true;
+  await assert.rejects(h.service.run(h.request, "view", selection("view", "A", "other-missing"), async () => "no"), status(503));
+  assert.equal(h.state.commits, 0);
+});
+
+test("session expiry while writing success audit rolls back the audit and withholds export bytes", async () => {
+  const h = harness(); h.state.afterSuccessAudit = () => { h.state.expiresAt = new Date(0); };
+  await assert.rejects(h.service.run(h.request, "export", selection("export", "A", "own-A"), async () => Buffer.from("private bytes")), status(401));
+  assert.equal(h.state.commits, 0); assert.deepEqual(h.state.audits.map(a => a.status), ["failed"]);
+});
+
+test("unknown business failure keeps body and credentials out of both safe error and failure audit", async () => {
+  const h = harness();
+  await assert.rejects(h.service.run(h.request, "operate", selection("operate", "A", "own-A"), async () => {
+    h.state.writes.push("uncommitted"); throw new Error("SECRET BODY credential");
+  }), error => {
+    assert.equal(status(503)(error), true); assert.equal((error as Error).message.includes("SECRET"), false); return true;
+  });
+  assert.deepEqual(h.state.writes, []); assert.equal(JSON.stringify(h.state.audits).includes("SECRET"), false);
+});
+
+test("missing authorized file preserves a safe 404 after rollback without leaking storage details", async () => {
+  const h = harness();
+  await assert.rejects(h.service.run(h.request, "export", { enterpriseId: "A", kind: "trade-document", recordId: "trade-A", event: "trade-document.download" }, async () => {
+    throw new NotFoundException("SECRET private storage path");
+  }), error => {
+    assert.ok(error instanceof HttpException); assert.equal(error.getStatus(), 404);
+    assert.deepEqual(error.getResponse(), { code: "FILE_UNAVAILABLE" }); return true;
+  });
+  assert.equal(h.state.commits, 0); assert.equal(JSON.stringify(h.state.audits).includes("SECRET"), false);
+});
+
+test("claims are snapshotted; client-supplied actor/workspace and body are excluded from audit", async () => {
+  const h = harness();
+  const input = { ...selection("view"), actor: "forged", workspaceId: "forged", body: "SECRET BODY credential" };
+  await h.service.run(h.request, "view", input, async scope => {
+    h.request.clientClaims = { sub: "other", sessionId: "other", tokenVersion: 1 };
+    input.enterpriseId = "B"; assert.equal(scope.memberId, "member"); return "ok";
+  });
+  assert.equal(h.state.audits[0].userId, "member");
+  assert.equal(JSON.stringify(h.state.audits).includes("forged"), false);
+  assert.equal(JSON.stringify(h.state.audits).includes("SECRET"), false);
+});
+
+for (const input of [
+  { enterpriseId: "../forged" }, { kind: "wrong" }, { event: "client.injected" }, { event: "trade-document.list" },
+  { event: "marketing-task.export" }, { event: "marketing-task.create", create: true }, { recordId: "own-A" }, { create: true },
+]) {
+  test(`malformed/mismatched DTO ${JSON.stringify(input)} returns 400`, async () => {
+    const h = harness();
+    await assert.rejects(h.service.run(h.request, "view", { ...selection("view"), ...input } as BusinessSelection, async () => "no"), status(400));
+  });
+}
+
+test("trade event uses the same record-kind fence and export transaction", async () => {
+  const h = harness();
+  const bytes = await h.service.run(h.request, "export", { enterpriseId: "A", kind: "trade-document", recordId: "trade-A", event: "trade-document.download" },
+    async () => Buffer.from("document"));
+  assert.equal(bytes.toString(), "document"); assert.equal(h.state.audits[0].resourceId, "trade-A");
+  assert.equal(h.state.trace.at(-1), "commit");
+  assert.equal(h.state.trace.at(-2), "verified-email"); assert.equal(h.state.trace.at(-3), "session");
+  const recordQueries = h.state.queries.filter(q => q.text.includes("public.ai_itrade_scoped_record"));
+  assert.equal(recordQueries.every(q => q.text.includes("FOR SHARE") && q.values[3] === "trade-document"), true);
+});
+
+test("operate locks record for update; lifecycle precedes membership, and session is rechecked after audit", async () => {
+  const h = harness();
+  await h.service.run(h.request, "operate", selection("operate", "A", "own-A"), async () => "ok");
+  assert.equal(h.state.queries.filter(q => q.text.includes("public.ai_itrade_scoped_record")).every(q => q.text.includes("FOR UPDATE")), true);
+  assert.equal(h.state.trace[0], "lifecycle"); assert.equal(h.state.sessionChecks, 3);
+});
+
+for (const condition of ["project", "enabled"] as const) {
+  test(`missing runtime ${condition} fails closed with 503`, async () => {
+    const h = harness(); h.state[condition] = false;
+    await assert.rejects(h.service.run(h.request, "view", selection("view"), async () => "no"), status(503));
+  });
+}
+
+test("unverified original member email is denied before any business callback", async () => {
+  const h = harness(); h.state.emailVerified = false;
+  await assert.rejects(h.service.run(h.request, "view", selection("view"), async () => assert.fail("must not run")), status(403));
+});
+
+test("email verification removal in the callback rolls back business work", async () => {
+  const h = harness();
+  await assert.rejects(h.service.run(h.request, "operate", selection("operate", "A", "own-A"), async () => {
+    h.state.writes.push("business-change"); h.state.emailVerified = false; return "no";
+  }), status(403));
+  assert.deepEqual(h.state.writes, []); assert.equal(h.state.commits, 0);
+});
+
+test("email verification removal while writing audit also withholds result and rolls back success audit", async () => {
+  const h = harness(); h.state.afterSuccessAudit = () => { h.state.emailVerified = false; };
+  await assert.rejects(h.service.run(h.request, "export", selection("export", "A", "own-A"), async () => Buffer.from("private bytes")), status(403));
+  assert.deepEqual(h.state.audits.map(a => a.status), ["failed"]); assert.equal(h.state.commits, 0);
+});
+
+for (const [kind, event] of [["marketing-task", "marketing-task.download"], ["trade-document", "trade-document.export"],
+  ["marketing-task", "marketing.list"], ["trade-document", "trade.read"]] as const) {
+  test(`rejects unfrozen event ${event}`, async () => {
+    const h = harness();
+    await assert.rejects(h.service.run(h.request, "export", { enterpriseId: "A", kind, recordId: "own-A", event }, async () => "no"), status(400));
+  });
+}
+
+for (const event of ["marketing-task.versions", "trade-document.list", "trade-document.read", "trade-document.versions", "trade-document.create", "trade-document.update"]) {
+  test(`frozen B/C event ${event} enters the correct transaction`, async () => {
+    const h = harness(), kind = event.startsWith("marketing-task.") ? "marketing-task" : "trade-document";
+    const suffix = event.slice(kind.length + 1), create = suffix === "create";
+    const recordId = kind === "marketing-task" ? "own-A" : "trade-A";
+    const action = suffix === "create" || suffix === "update" ? "operate" : "view";
+    const input: BusinessSelection = { enterpriseId: "A", kind, event,
+      ...(create ? { create: true } : suffix === "list" ? {} : { recordId }) };
+    await h.service.run(h.request, action, input, async () => {
+      if (create) h.row("new-trade", "A", "member", kind);
+      return { id: create ? "new-trade" : recordId };
+    });
+    assert.equal(h.state.commits, 1); assert.equal(h.state.audits[0].action, event);
+  });
+}
