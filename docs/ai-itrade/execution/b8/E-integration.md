@@ -1,0 +1,9 @@
+# IT-B8-E 站内消息投递与本人收件箱闭环
+
+E候选801e7b4b4124caa2c2a22f9cdd2efe6801f312d0明确STOP并释放。本地代码候选接收，**完整卡部分验收，保持In Progress，不标Done**。原NotificationDelivery/Outbox/RuntimeJob为唯一投递真值，新增in_app Provider与原表收件箱；固定普通提醒不含企业文档、模型正文或任意链接。M独占原owner接线/AppModule/迁移45/本人页面和后端导航。
+
+正式代码门禁`IT-009-A/run-wLLq84` PASS，原Provider/范围/事务27及UI17目标、完整API/Web类型与定向lint通过。I真实53HTTP/488检查中：真实贸易人工复核同事务意图→原Outbox→原Job completed→原receipt UUID→本人列表/详情/未读/已读/重复已读/刷新重登恢复、匿名/真实AdminToken/既有其他用户UUID拒绝、停用及旧会话失效、插件停用、原审计故障零readAt写入均PASS。I状态为INCOMPLETE，只有真实异项目ClientToken与既有异项目通知资源两项NOT_RUN；所有临时对象REMOVED，不把它们反填通过。
+
+I工具首次实际运行暴露的是工具合同假设：原Foundation AuthExceptionFilter使用安全message和header CID、停用插件状态是installed、原账号启停DTO是target。按原源码修正工具，未改低认证/授权或原owner。一次rollback-only数据库探测确认22P02为错误枚举，真实状态和时间戳未改写；完整重跑原账号启停保留tokenVersion增量和撤销事实。
+
+L只读核验4dd16af证实同库没有现成第二原runtime身份路径：当前项目/namespace派生及数据库名保护禁止用另一个project配置指向ai_itrade_test。新增另一逻辑库/角色超出本批唯一DB目标；不绕过guard、不读取Foundation凭据。已有变异签名Token/port替身不冒充原服务实际发行的异项目Token。两项缺口后续明确授权后再补，115等父卡不关闭。本代码可在本项目本人范围访问，最终页面/运行SHA由M记录。

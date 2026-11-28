@@ -1,0 +1,28 @@
+.panel { box-sizing: border-box; width: 100%; min-width: 0; padding: 20px; border: 1px solid #dce5ee; border-radius: 8px; background: #fff; color: #1b334b; font: inherit; }
+.heading, .toolbar, .pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.heading { justify-content: space-between; }
+.title { margin: 0; font-size: 18px; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; }
+.note, .timestamp { color: #4b6178; font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
+.note { margin: 6px 0; }
+.toolbar { margin: 20px 0 8px; font-size: 14px; }
+.button, .select { box-sizing: border-box; min-height: 40px; max-width: 100%; border: 1px solid #bdcbd9; border-radius: 6px; padding: 8px 12px; font: inherit; font-size: 14px; background: #fff; color: #1b334b; }
+.button { cursor: pointer; }
+.button:hover:not(:disabled), .message:hover:not(:disabled) { background: #f2f7fc; }
+.button:disabled, .select:disabled, .message:disabled { opacity: .6; cursor: not-allowed; }
+.button:focus-visible, .select:focus-visible, .message:focus-visible { outline: 3px solid #1763a6; outline-offset: 3px; }
+.list { list-style: none; padding: 0; margin: 0; }
+.row { border-bottom: 1px solid #dce5ee; }
+.message { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 6px 12px; padding: 14px 4px; border: 0; background: #fff; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.message[aria-pressed="true"] { background: #f2f7fc; }
+.messageTitle { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.unread, .read { font-size: 12px; white-space: nowrap; }
+.unread { color: #1763a6; font-weight: 600; }
+.read { color: #4b6178; }
+.timestamp { grid-column: 1 / -1; }
+.pagination { justify-content: flex-end; margin-top: 18px; font-size: 13px; }
+.empty { padding: 28px 0; margin: 0; font-size: 14px; line-height: 1.7; color: #4b6178; }
+.error { padding: 12px; border: 1px solid #e8c9c9; border-radius: 6px; color: #a52d2d; line-height: 1.7; overflow-wrap: anywhere; }
+.error .button { margin-inline-start: 12px; }
+.detail { margin-top: 24px; padding: 18px; border: 1px solid #dce5ee; border-radius: 6px; background: #fafcfe; }
+.body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; font-size: 14px; }
+@media (max-width: 480px) { .panel { padding: 14px; } .detail { padding: 12px; } .pagination { justify-content: space-between; gap: 8px; } .heading { align-items: flex-start; } }
