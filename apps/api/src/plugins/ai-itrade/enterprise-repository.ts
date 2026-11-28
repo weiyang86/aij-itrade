@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { ModuleRef } from "@nestjs/core";
+import { createHash } from "node:crypto";
 import type { ClientRequest } from "../../client-auth/client-auth.security";
 import { WorkspaceContextService } from "../../client-workspaces/workspace-context.service";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -15,7 +16,7 @@ export class ITradeEnterpriseRepository {
     if (!claims || !request.client || claims.sub !== request.client.id) throw new UnauthorizedException();
     const now = new Date();
     const [member, session, project] = await Promise.all([
-      this.prisma.memberUser.findFirst({ where: { id: claims.sub, tokenVersion: claims.tokenVersion, status: "active", deletedAt: null }, select: { id: true, nickname: true } }),
+      this.prisma.memberUser.findFirst({ where: { id: claims.sub, tokenVersion: claims.tokenVersion, status: "active", deletedAt: null }, select: { id: true, nickname: true, emailVerifiedAt: true } }),
       this.prisma.clientAuthSession.findFirst({ where: { id: claims.sessionId, memberId: claims.sub, namespace: this.config.getOrThrow<string>("namespace"), status: "active", revokedAt: null, deletedAt: null, issuedAt: { lte: now }, expiresAt: { gt: now } }, select: { issuedAt: true, expiresAt: true } }),
       this.prisma.projectProfile.findFirst({ where: { code: this.config.getOrThrow<string>("projectId") + "-" + this.config.getOrThrow<string>("environment"), status: "active", deletedAt: null, organization: { status: "active", deletedAt: null } }, select: { id: true, name: true } })
     ]);
@@ -41,6 +42,7 @@ export class ITradeEnterpriseRepository {
       project, identity: { id: member.id, displayName: member.nickname },
       session: { active: true, validFrom: session.issuedAt.getTime(), expiresAt: session.expiresAt.getTime() },
       homeEnterpriseId: home?.homeEnterpriseId ?? null,
+      businessSessionKey: member.emailVerifiedAt ? createHash("sha256").update("ai-itrade-business-ui:" + claims.sessionId).digest("hex") : null,
       enterprises: enterprises.map(row => ({ id: row.id, projectId: row.projectId, workspaceId: row.workspaceId, workspaceName: row.workspace.name, code: row.code, name: row.name,
         active: row.status === "active" && row.workspace.status === "active" && row.workspace.deletedAt === null, synthetic: row.synthetic })),
       memberships,

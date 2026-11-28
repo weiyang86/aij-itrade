@@ -77,6 +77,11 @@
 .versionBody h3 { color: #163557; }
 .versionBody p { white-space: pre-wrap; line-height: 1.7; }
 .snapshot { margin-top: calc(1 * var(--marketing-unit)); font-size: calc(.9 * var(--marketing-unit)); }
+.taskToolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(.7 * var(--marketing-unit)); margin: calc(.7 * var(--marketing-unit)) 0; }
+.taskToolbar > *, .taskMessages { min-width: 0; }
+.taskMessages { display: grid; gap: calc(.5 * var(--marketing-unit)); margin-top: calc(.8 * var(--marketing-unit)); }
+.taskMessages .notice { margin: 0; }
+.taskError { margin: 0; padding: calc(.7 * var(--marketing-unit)); color: #ad2834; border: 1px solid #e7a9af; border-radius: calc(.4 * var(--marketing-unit)); background: #fff3f4; line-height: 1.6; }
 @media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } .aside { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
   .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); }

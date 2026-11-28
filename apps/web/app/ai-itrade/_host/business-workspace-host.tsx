@@ -1,0 +1,75 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ITradeEnterpriseContext, ITradeEnterpriseDirectory, ITradeHostError } from "@aij/contracts";
+import { clientApi } from "../../components/client-api.mjs";
+import { hostError, loadEnterpriseContext, loadEnterpriseDirectory } from "./adapters";
+import { ITradeShell } from "../_components/shell/ITradeShell";
+import { EnterpriseSelector } from "../_components/enterprise-workspace";
+import { MarketingTasksPanel } from "../_components/marketing-workbench/marketing-tasks-panel";
+import { createMarketingTasksApi, downloadMarketingTaskSnapshot } from "../_components/marketing-workbench/marketing-tasks-api";
+import styles from "./client-host.module.css";
+
+const marketingApi = createMarketingTasksApi(clientApi);
+type Snapshot = { directory: ITradeEnterpriseDirectory; context: ITradeEnterpriseContext };
+
+/** Reuses the real AIJ session and enterprise read paths. Cached UI is inert during revalidation. */
+export function BusinessWorkspaceHost() {
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [checking, setChecking] = useState(true), [error, setError] = useState<ITradeHostError | null>(null);
+  const sequence = useRef({ value: 0 }), previous = useRef<Snapshot | null>(null);
+  const signingOut = useRef(false);
+  const load = useCallback(async (requested?: string) => {
+    const version = ++sequence.current.value;
+    setChecking(true); setError(null);
+    try {
+      const me = await clientApi<{ id: string }>("/client/auth/me");
+      const directory = await loadEnterpriseDirectory();
+      if (version !== sequence.current.value) return;
+      if (directory.identity.id !== me.id) throw new Error("Identity changed during revalidation");
+      const old = previous.current;
+      const sameIdentity = old?.directory.identity.id === directory.identity.id && old.directory.project.id === directory.project.id;
+      if (!sameIdentity) setSnapshot(null);
+      const selected = requested ?? (sameIdentity ? old.context.enterprise.id : directory.homeEnterpriseId);
+      if (!selected || !directory.enterprises.some(row => row.id === selected && row.rights.view)) throw Object.assign(new Error("Enterprise access denied"), { status: 403 });
+      const context = await loadEnterpriseContext(selected);
+      if (version !== sequence.current.value) return;
+      if (context.host.identity.id !== me.id || context.host.project.id !== directory.project.id || context.enterprise.id !== selected ||
+        !context.host.sessionKey || !context.host.navigationItems.some(item => item.href === "/ai-itrade/marketing")) throw Object.assign(new Error("Business access denied"), { status: 403 });
+      const current = { directory, context }; previous.current = current; setSnapshot(current);
+    } catch (failure) {
+      if (version === sequence.current.value) { previous.current = null; setSnapshot(null); setError(hostError(failure)); }
+    } finally { if (version === sequence.current.value) setChecking(false); }
+  }, []);
+  useEffect(() => {
+    const control = sequence.current, timer = setTimeout(() => void load(), 0);
+    const focused = () => { if (!signingOut.current) void load(); }; window.addEventListener("focus", focused);
+    return () => { clearTimeout(timer); control.value++; window.removeEventListener("focus", focused); };
+  }, [load]);
+  async function signOut() {
+    signingOut.current = true;
+    sequence.current.value++; previous.current = null; setSnapshot(null); setChecking(true);
+    let failure: ITradeHostError = { code: "SESSION_REQUIRED", message: "已退出，请重新登录。", correlationId: null };
+    try { await clientApi("/client/auth/logout", { method: "POST" }); }
+    catch (error) { failure = hostError(error); }
+    finally { signingOut.current = false; setChecking(false); setError(failure); }
+  }
+  const context = snapshot?.context, enterprise = context?.enterprise;
+  return <div className={styles.host}>
+    {checking && <p role="status" className={styles.previewNav}>正在重新核验会话与企业权限，操作暂不可用…</p>}
+    <div inert={checking && !!snapshot} aria-busy={checking}>
+      <ITradeShell data={context?.host ?? null} loading={!snapshot && checking} error={error} activeHref="/ai-itrade/marketing"
+        enterpriseScope={enterprise} onRetry={() => void load()} onSignOut={() => void signOut()}
+        scopeControl={snapshot ? <EnterpriseSelector directory={{ loading: false, data: snapshot.directory, error: null }}
+          context={{ loading: false, data: snapshot.context, error: null }} selectedEnterpriseId={snapshot.context.enterprise.id}
+          onSelect={id => void load(id)} onRetry={() => void load()} /> : undefined}>
+        <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · 营销任务真实保存与版本恢复 · 模型生成未接入</p>
+        {context && enterprise && <MarketingTasksPanel api={marketingApi} sessionKey={context.host.sessionKey!}
+          enterprise={{ id: enterprise.id, name: enterprise.name, canEdit: enterprise.rights.operate, canExport: enterprise.rights.export }}
+          onExport={downloadMarketingTaskSnapshot} />}
+      </ITradeShell>
+    </div>
+    {!snapshot && !checking && <Link className={styles.loginLink} href="/ai-itrade/login">使用 AIJ 账号登录</Link>}
+  </div>;
+}

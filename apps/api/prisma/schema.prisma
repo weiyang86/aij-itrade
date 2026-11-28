@@ -242,6 +242,8 @@ model MemberUser {
   itradeHomes ITradeMemberHome[]
   itradeOwnedRecords ITradeScopedRecord[] @relation("ITradeRecordOwner")
   itradeRecordAssignments ITradeRecordAssignment[]
+  itradeUpdatedMarketingTasks ITradeMarketingTask[] @relation("ITradeMarketingUpdater")
+  itradeMarketingVersions ITradeMarketingTaskVersion[] @relation("ITradeMarketingVersionActor")
 }
 
 model ClientAuthSession {
@@ -549,6 +551,7 @@ model ITradeScopedRecord {
   enterprise  ITradeEnterprise @relation(fields: [projectId, enterpriseId], references: [projectId, id], onDelete: Restrict, onUpdate: Cascade)
   owner       MemberUser @relation("ITradeRecordOwner", fields: [ownerMemberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   assignments ITradeRecordAssignment[]
+  marketingTask ITradeMarketingTask?
 
   @@unique([projectId, sourceKey], map: "ai_itrade_scoped_record_project_source_key")
   @@unique([projectId, enterpriseId, id], map: "ai_itrade_scoped_record_scope_id_key")
@@ -568,6 +571,35 @@ model ITradeRecordAssignment {
 
   @@id([recordId, memberId])
   @@map("ai_itrade_record_assignment")
+}
+
+// Product details reference the existing record owner and membership truth.
+model ITradeMarketingTask {
+  recordId String @id @map("record_id")
+  revision Int
+  draft Json
+  step Int
+  updatedBy String @map("updated_by")
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  record ITradeScopedRecord @relation(fields: [recordId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  updater MemberUser @relation("ITradeMarketingUpdater", fields: [updatedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  versions ITradeMarketingTaskVersion[]
+
+  @@map("ai_itrade_marketing_task")
+}
+
+model ITradeMarketingTaskVersion {
+  recordId String @map("record_id")
+  revision Int
+  draft Json
+  step Int
+  actorMemberId String @map("actor_member_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  task ITradeMarketingTask @relation(fields: [recordId], references: [recordId], onDelete: Restrict, onUpdate: Cascade)
+  actor MemberUser @relation("ITradeMarketingVersionActor", fields: [actorMemberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([recordId, revision])
+  @@map("ai_itrade_marketing_task_version")
 }
 
 model PaymentOrder {

@@ -45,4 +45,6 @@ export type MarketingWorkbenchProps = {
   onStepChange?: (step: MarketingStep) => void;
   onVersionChange?: (versionId: string) => void;
   onRetry?: () => void;
+  /** Present only for the real persistence host; plan/content generation stays disabled. */
+  persistence?: { saving: boolean; revision?: number; onSave: () => void };
 };

@@ -81,3 +81,9 @@ B4收口：E06a030d、Fb77115c均已正式接收；5实现片段和172只读核�
 177集成c2f2af6并按组件范围Done。批末c2f2af6正式IT-004/run-Ie0XmP19、企业47（撤权恢复）、启停40（真实回滚/未验证不激活）均PASS。补测原密码重置页面发现Strict Mode消费空fragment覆盖Token，175临时重开；最小复用表单修复及正式IT-006-D/run-ryycDm PASS（原71/29HTTP/完整API类型与新增Web类型/7实际重置页面回归），未扩大四片段。详细失败和修复见175集成记录。
 
 175必要修复1eef08f后恢复Done，IT-004/run-lCQziY19通过；收口573cf7d重启后IT-004/run-jzT5pZ19与原密码重置真实7页面再次PASS。06:18截图复核营销详情受全局dl栅格干扰，178临时重开，组件内一条display隔离后IT-018-A/run-nExhzy及1440/390实际标签宽度检查PASS，仍原片段必要修复。最终HEAD/runtime/截图/工作区与Linear以.artifacts/itrade-test/B5-closeout.json为准，最终服务按实际HEAD保留，不续批。
+
+## B6（2026-11-28 08:39:12起，最迟14:39:12）
+
+负责人限定允许已验证邮箱路径建立独立业务安全门禁，原父卡依赖保持。865-179候选bf6b329明确STOP/released，正式IT-007-A/run-ffUFJj100目标/API完整类型/lint PASS，先行本地提交4973f9b；I-179等真实营销宿主集成后回读完成，完整113未Done。865-180候选a6d07d2明确STOP/released，正式IT-018-B/run-dVXqxA PASS：11API/22Web/完整Web类型/lint/66真实HTTP与PG并发/撤权/审计故障回滚；实际/ai-itrade/marketing普通用户页面创建/二次保存/reload版本2、1440/390与键盘焦点通过，待本卡SHA回读及批末回归。见IT-007-A-integration.md、IT-018-B-integration.md。
+
+865-181候选0e8260d刚交回STOP，后续总控精确装配与真实文件/版本/拒绝验收，尚未Done。D模型真实调用条件缺失，无费用请求；只读验收准备Task task_b6771ae2c46d/ctx_1eed09518f49独立运行，不新增业务大模块或伪造消息中心。B6预算18有效工程小时/最多8片段，上限前完成即收口，保留服务，OWNER_CHECK_PENDING不自动续批。

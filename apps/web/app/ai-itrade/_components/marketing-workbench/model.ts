@@ -77,3 +77,8 @@ export function selectMarketingEnterprise(props: MarketingWorkbenchProps, enterp
 export function selectMarketingVersion(props: MarketingWorkbenchProps, versionId: string) {
   if (marketingModel(props).versions.some(version => version.id === versionId)) props.onVersionChange?.(versionId);
 }
+
+export function saveMarketingTask(props: MarketingWorkbenchProps) {
+  const model = marketingModel(props);
+  if (model.canEdit && model.valid && props.persistence && !props.persistence.saving) props.persistence.onSave();
+}

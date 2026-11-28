@@ -12,6 +12,8 @@ export type ITradeHostContext = {
   permissions: string[];
   plugin: ITradePluginState;
   correlationId: string | null;
+  /** Opaque UI reset fingerprint of the existing session; never an authorization credential. */
+  sessionKey?: string;
 };
 export type ITradeHostHealth = {
   code: "ai-itrade";

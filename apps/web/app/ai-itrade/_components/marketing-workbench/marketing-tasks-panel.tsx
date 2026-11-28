@@ -1,0 +1,133 @@
+"use client";
+
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { MarketingWorkbench } from "./marketing-workbench";
+import type { MarketingEnterprise } from "./types";
+import type { MarketingTaskSnapshot, MarketingTasksApi } from "./marketing-tasks-api";
+import { createMarketingTasksController, type MarketingTasksController, type MarketingTasksState } from "./marketing-tasks-state";
+import styles from "./marketing-workbench.module.css";
+
+export type MarketingTasksEnterprise = MarketingEnterprise & { canExport: boolean };
+export type MarketingTasksPanelProps = {
+  api: MarketingTasksApi;
+  /** Must change with the authenticated member/session; prevents cross-account draft reuse. */
+  sessionKey: string;
+  enterprise: MarketingTasksEnterprise | null;
+  status?: "ready" | "loading" | "error";
+  errorMessage?: string;
+  onRetry?: () => void;
+  readOnly?: boolean;
+  initialTaskId?: string | null;
+  onExport?: (snapshot: MarketingTaskSnapshot) => void | Promise<void>;
+};
+
+type ViewProps = {
+  enterprise: MarketingTasksEnterprise; readOnly?: boolean; exportAvailable: boolean;
+  state: MarketingTasksState; controller: MarketingTasksController;
+};
+
+/** Pure view, kept separate so tests can execute the exact rendered event handlers. */
+export function MarketingTasksView({ enterprise, readOnly, exportAvailable, state, controller }: ViewProps) {
+  const busy = !!state.pending;
+  const blocked = busy || !!state.pendingSelection;
+  const canOperate = enterprise.canEdit && !readOnly;
+  const task = state.task?.enterpriseId === enterprise.id ? state.task : null;
+  const items = state.page.items.filter(item => item.enterpriseId === enterprise.id);
+  const versions = state.versions.filter(version => version.draft.enterpriseId === enterprise.id);
+  const selected = versions.find(version => version.revision === state.selectedRevision);
+  return <section className={styles.workbench} aria-label="营销任务保存与恢复" aria-busy={busy}>
+    <section className={styles.card} aria-label="已保存营销任务">
+      <div className={styles.taskToolbar}><h2 className={styles.cardTitle}>已保存营销任务</h2>
+        <div className={styles.actions}>
+          <button type="button" className={styles.secondary} disabled={blocked} onClick={() => void controller.refreshList()}>刷新任务列表</button>
+          <button type="button" className={styles.secondary} disabled={blocked || !canOperate} onClick={() => void controller.chooseTask(null)}>新建任务</button>
+        </div>
+      </div>
+      <label className={styles.field}>选择任务
+        <select value={task?.id ?? ""} disabled={blocked || (!items.length && !task)}
+          onChange={event => void controller.chooseTask(event.currentTarget.value)}>
+          <option value="" disabled>请选择已保存任务</option>
+          {task && !items.some(item => item.id === task.id) && <option value={task.id}>{task.draft.product} · 版本 {task.revision}</option>}
+          {items.map(item => <option key={item.id} value={item.id}>{item.draft.product} · 版本 {item.revision}</option>)}
+        </select>
+      </label>
+      <p className={styles.navigationHint} role="status">{state.listStatus === "loading" ? "正在读取服务器任务列表…"
+        : state.listStatus === "error" ? "任务列表读取失败，可重试；当前编辑区已保留。"
+          : state.page.total ? `共 ${state.page.total} 个可见任务，第 ${state.page.page} 页。`
+            : "暂无已保存任务，填写下方信息后保存第一个任务。"}</p>
+      <div className={styles.taskToolbar}>
+        <div className={styles.actions} aria-label="任务分页">
+          <button type="button" className={styles.secondary} disabled={blocked || state.page.page <= 1}
+            onClick={() => void controller.refreshList(state.page.page - 1)}>上一页</button>
+          <button type="button" className={styles.secondary} disabled={blocked || state.page.page * state.page.pageSize >= state.page.total}
+            onClick={() => void controller.refreshList(state.page.page + 1)}>下一页</button>
+        </div>
+        <button type="button" className={styles.secondary} disabled={blocked || !task}
+          onClick={() => task && void controller.chooseTask(task.id)}>载入服务器保存版本</button>
+      </div>
+      {state.dirty && <p className={styles.notice} role="status">当前有未保存输入或步骤，刷新、离开或重登后只能恢复服务器已保存的版本。</p>}
+      {state.pendingSelection && <div className={styles.notice} role="group" aria-label="确认替换未保存输入">
+        <p role="alert">当前有未保存内容，载入其他任务或开始新任务会替换编辑区。</p>
+        <div className={styles.actions}><button type="button" className={styles.secondary} onClick={() => controller.cancelSelection()}>保留当前输入</button>
+          <button type="button" className={styles.secondary} onClick={() => void controller.confirmSelection()}>放弃未保存输入并继续</button></div>
+      </div>}
+    </section>
+    <div className={styles.taskMessages}>
+      {busy && <p className={styles.notice} role="status">{state.pending === "save" ? "正在保存到服务器，请稍候…"
+        : state.pending === "export" ? "正在校验导出权限并读取已保存快照…" : "正在读取服务器记录，请稍候…"}</p>}
+      {state.error && <p className={styles.taskError} role="alert">{state.error}</p>}
+      {state.notice && <p className={styles.notice} role="status">{state.notice}</p>}
+    </div>
+    <MarketingWorkbench enterprises={[enterprise]} status="ready" draft={state.draft} step={state.step}
+      readOnly={!!readOnly || blocked} task={task ? { id: task.id, enterpriseId: task.enterpriseId, versions: [] } : null}
+      selectedVersionId={null} onDraftChange={draft => controller.changeDraft(draft)}
+      onStepChange={blocked ? undefined : step => controller.changeStep(step)}
+      persistence={{ saving: state.pending === "save", revision: task?.revision, onSave: () => void controller.save() }} />
+    <section className={styles.card} aria-label="保存版本与快照导出">
+      <div className={styles.taskToolbar}><h2 className={styles.cardTitle}>保存版本与快照导出</h2>
+        <div className={styles.actions}>
+          <button type="button" className={styles.secondary} disabled={blocked || !task} onClick={() => void controller.refreshVersions()}>重试版本记录</button>
+          <button type="button" className={styles.secondary} disabled={blocked || !task || !enterprise.canExport || !exportAvailable}
+            title={exportAvailable ? "导出服务器当前已保存版本，不含未保存输入" : "宿主尚未接入快照下载动作"}
+            onClick={() => void controller.exportSnapshot()}>导出已保存 JSON 快照</button>
+        </div>
+      </div>
+      <p className={styles.navigationHint}>这里记录已保存的输入与步骤；方案和内容生成服务尚未接入。导出需独立导出权限，不包含未保存输入。</p>
+      {task && <dl className={styles.summary}><div><dt>任务编号</dt><dd>{task.id}</dd></div>
+        <div><dt>所有者成员</dt><dd>{task.ownerMemberId}</dd></div><div><dt>最后保存时间</dt><dd>{task.updatedAt}</dd></div></dl>}
+      {versions.length ? <>
+        <ol className={styles.versions}>{versions.map(version => <li key={version.revision}>
+          <button type="button" disabled={blocked} aria-pressed={state.selectedRevision === version.revision}
+            onClick={() => controller.selectVersion(version.revision)}><strong>保存版本 {version.revision} · 步骤 {version.step}</strong>
+            <span>{version.draft.product}</span><small>{version.createdAt} · 成员 {version.actorMemberId}</small></button>
+        </li>)}</ol>
+        {selected && <details className={styles.snapshot} open><summary>保存版本 {selected.revision} 的输入快照</summary>
+          <dl className={styles.summary}>{[["企业", enterprise.name], ["产品", selected.draft.product], ["目标市场", selected.draft.markets.join("、")],
+            ["目标国家", selected.draft.countries.join("、")], ["内容语言", selected.draft.languages.join("、")], ["营销目标", selected.draft.goal]].map(([label, value]) =>
+            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+          <button type="button" className={styles.secondary} disabled={blocked || !canOperate}
+            onClick={() => controller.restoreVersion()}>将此版本恢复到编辑区</button>
+          <p className={styles.navigationHint}>此操作只替换编辑区；保存后才创建新的服务器版本。</p>
+        </details>}
+      </> : <p className={styles.muted}>暂无可显示的保存版本。</p>}
+    </section>
+  </section>;
+}
+
+function MarketingTasksSession(props: MarketingTasksPanelProps & { enterprise: MarketingTasksEnterprise }) {
+  const [controller] = useState(() => createMarketingTasksController({ api: props.api, enterpriseId: props.enterprise.id,
+    canOperate: props.enterprise.canEdit && !props.readOnly, canExport: props.enterprise.canExport,
+    initialTaskId: props.initialTaskId, onExport: props.onExport }));
+  const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
+  return <MarketingTasksView enterprise={props.enterprise} readOnly={props.readOnly} exportAvailable={!!props.onExport} state={state} controller={controller} />;
+}
+
+/** Mount from a Client host with its existing SDK and trusted enterprise context. */
+export function MarketingTasksPanel(props: MarketingTasksPanelProps) {
+  if ((props.status && props.status !== "ready") || !props.enterprise || !props.sessionKey) return <MarketingWorkbench
+    enterprises={[]} status={props.status ?? "ready"} errorMessage={props.errorMessage} onRetry={props.onRetry}
+    draft={{ enterpriseId: "", product: "", markets: [], countries: [], languages: [], goal: "" }} step={1} selectedVersionId={null} />;
+  const key = JSON.stringify([props.sessionKey, props.enterprise.id, props.enterprise.canEdit, props.enterprise.canExport, !!props.readOnly]);
+  return <MarketingTasksSession key={key} {...props} enterprise={props.enterprise} />;
+}

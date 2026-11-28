@@ -2,7 +2,7 @@
 
 import {
   changeMarketingDraft, MARKETING_OPTIONS, MARKETING_STEPS, marketingModel,
-  requestMarketingStep, selectMarketingEnterprise, selectMarketingVersion, SERVICE_UNAVAILABLE,
+  requestMarketingStep, saveMarketingTask, selectMarketingEnterprise, selectMarketingVersion, SERVICE_UNAVAILABLE,
 } from "./model";
 import type { MarketingDraft, MarketingStep, MarketingWorkbenchProps } from "./types";
 import styles from "./marketing-workbench.module.css";
@@ -117,11 +117,16 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
             </form> : props.step === 4 ? <div className={styles.empty}><strong>活动尚未发布</strong>
               <p>发布服务与审核流程尚未接入，当前没有活动链接或获客记录。</p></div> : <VersionContent props={props} />}
           </section>
-          <p className={styles.serviceNotice} role="note">{SERVICE_UNAVAILABLE}</p>
+          <p className={styles.serviceNotice} role="note">{props.persistence
+            ? "任务输入和当前步骤可保存到服务器。方案、内容生成、发布、线索和图像服务尚未接入。"
+            : SERVICE_UNAVAILABLE}</p>
           <div className={styles.actions} aria-label="营销操作">
             <button type="button" className={styles.secondary} disabled={props.step === 1 || !props.onStepChange}
               onClick={() => requestMarketingStep(props, (props.step - 1) as MarketingStep)}>上一步</button>
-            {props.step === 1 && <button type="button" className={styles.secondary} disabled title={SERVICE_UNAVAILABLE}>保存任务</button>}
+            {(props.step === 1 || props.persistence) && <button type="button" className={styles.secondary}
+              disabled={!props.persistence || props.persistence.saving || !model.canEdit || !model.valid}
+              title={props.persistence ? "保存当前输入与步骤到服务器" : SERVICE_UNAVAILABLE}
+              onClick={props.persistence ? () => saveMarketingTask(props) : undefined}>{props.persistence?.saving ? "正在保存…" : "保存任务"}</button>}
             <button type="button" className={styles.primary} disabled title={SERVICE_UNAVAILABLE}>
               {props.step === 1 ? "生成方案" : props.step === 2 ? "生成内容" : props.step === 3 ? "重新生成内容" : "发布活动"}</button>
             {props.step < 4 && <button type="button" className={styles.secondary} disabled={!model.valid || !props.onStepChange}
@@ -132,7 +137,7 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
         <aside className={styles.aside} aria-label="营销任务详情">
           <section className={styles.card}><h3 className={styles.cardTitle}>本次营销任务</h3>
             <dl className={styles.summary}><div><dt>任务编号</dt><dd>{model.task?.id || "未保存"}</dd></div>
-              <div><dt>状态</dt><dd>{model.task ? "宿主载入任务" : "未保存草稿"}</dd></div>
+              <div><dt>状态</dt><dd>{model.task ? props.persistence?.revision ? `已保存版本 ${props.persistence.revision}` : "宿主载入任务" : "未保存草稿"}</dd></div>
               <div><dt>内容版本数</dt><dd>{model.versions.length}</dd></div></dl>
           </section>
           <section className={styles.card}><h3 className={styles.cardTitle}>输入信息</h3>

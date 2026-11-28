@@ -1,0 +1,290 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+
+const require = createRequire(import.meta.url);
+require("ts-node").register({ project: fileURLToPath(new URL("./tsconfig.json", import.meta.url)), transpileOnly: true,
+  compilerOptions: { module: "commonjs", moduleResolution: "node", jsx: "react-jsx" } });
+require.extensions[".css"] = module => { module.exports = new Proxy({}, { get: (_target, key) => key === "__esModule" ? false : String(key) }); };
+const React = require("react");
+const { renderToStaticMarkup } = require("react-dom/server");
+const { MarketingTasksView, MarketingTasksPanel } = require("./marketing-tasks-panel.tsx");
+const { createMarketingTasksController } = require("./marketing-tasks-state.ts");
+const { createMarketingTasksApi } = require("./marketing-tasks-api.ts");
+const { saveMarketingTask } = require("./model.ts");
+
+const draft = () => ({ enterpriseId: "enterprise-A", product: "合成工业设备", markets: ["东南亚"], countries: ["越南"], languages: ["英语", "越南语"], goal: "获取潜在客户询盘" });
+const task = (id = "record-A", revision = 1, input = draft(), step = 2) => ({ id, revision, draft: structuredClone(input), step,
+  enterpriseId: input.enterpriseId, ownerMemberId: "trusted-owner", synthetic: true,
+  createdAt: "2026-11-28T00:00:00Z", updatedAt: "2026-11-28T00:01:00Z" });
+const version = value => ({ revision: value.revision, draft: structuredClone(value.draft), step: value.step, actorMemberId: "trusted-actor", createdAt: value.updatedAt });
+const tick = () => new Promise(resolve => setImmediate(resolve));
+function deferred() { let resolve; let reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; }
+function fixture(overrides = {}, options = {}) {
+  const calls = [];
+  const exports = [];
+  const implementations = {
+    list: async (_enterpriseId, page, pageSize) => ({ items: [], total: 0, page, pageSize }),
+    detail: async (_enterpriseId, id) => task(id),
+    create: async body => task("server-created", 1, body.draft, body.step),
+    update: async (id, body) => task(id, body.expectedRevision + 1, body.draft, body.step),
+    versions: async () => [version(task("server-created"))],
+    exportSnapshot: async (_enterpriseId, id) => ({ format: "ai-itrade-marketing-task/v1", exportedAt: "2026-11-28T00:02:00Z", task: task(id) }),
+    ...overrides,
+  };
+  const api = Object.fromEntries(Object.entries(implementations).map(([name, method]) => [name, (...args) => { calls.push({ name, args }); return method(...args); }]));
+  const controller = createMarketingTasksController({ api, enterpriseId: "enterprise-A", canOperate: true, canExport: true, onExport: value => { exports.push(value); }, ...options });
+  const enterprise = { id: "enterprise-A", name: "授权合成企业 A", canEdit: options.canOperate ?? true, canExport: options.canExport ?? true };
+  return { api, controller, calls, exports, enterprise };
+}
+function nodes(node, predicate, result = []) {
+  if (!node || typeof node !== "object") return result;
+  if (Array.isArray(node)) { node.forEach(child => nodes(child, predicate, result)); return result; }
+  if (typeof node.type === "function") return nodes(node.type(node.props), predicate, result);
+  if (predicate(node)) result.push(node);
+  nodes(node.props?.children, predicate, result);
+  return result;
+}
+function textOf(node) {
+  if (node == null || typeof node === "boolean") return "";
+  if (typeof node !== "object") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  return textOf(node.props?.children);
+}
+const props = (f, patch = {}) => ({ enterprise: f.enterprise, state: f.controller.getSnapshot(), controller: f.controller, exportAvailable: true, ...patch });
+const view = (f, patch) => MarketingTasksView(props(f, patch));
+const button = (f, text, patch) => nodes(view(f, patch), node => node.type === "button" && textOf(node) === text)[0];
+const html = f => renderToStaticMarkup(React.createElement(MarketingTasksView, props(f)));
+const savedFixture = (revision = 2, overrides = {}, options = {}) => fixture({
+  list: async (_enterpriseId, page, pageSize) => ({ items: [task("record-A", revision)], total: 1, page, pageSize }),
+  detail: async (_enterpriseId, id) => task(id, revision),
+  versions: async () => [version(task("record-A", revision))], ...overrides,
+}, options);
+
+test("adapter delegates all operations to the existing SDK with encoded enterprise/id and exact write payloads", async () => {
+  const calls = [];
+  const api = createMarketingTasksApi(async (...args) => { calls.push(args); return "SDK-result"; });
+  const signal = new AbortController().signal;
+  const body = { enterpriseId: "enterprise-A", draft: draft(), step: 3 };
+  await api.list("A&B", 2, 20, signal); await api.detail("A&B", "a/b", signal);
+  await api.create(body, signal); await api.update("a/b", { ...body, expectedRevision: 7 }, signal);
+  await api.versions("A&B", "a/b", signal); await api.exportSnapshot("A&B", "a/b", signal);
+  assert.deepEqual(calls.map(call => call[0]), [
+    "/client/plugins/ai-itrade/marketing-tasks?enterpriseId=A%26B&page=2&pageSize=20",
+    "/client/plugins/ai-itrade/marketing-tasks/a%2Fb?enterpriseId=A%26B",
+    "/client/plugins/ai-itrade/marketing-tasks", "/client/plugins/ai-itrade/marketing-tasks/a%2Fb",
+    "/client/plugins/ai-itrade/marketing-tasks/a%2Fb/versions?enterpriseId=A%26B",
+    "/client/plugins/ai-itrade/marketing-tasks/a%2Fb/export?enterpriseId=A%26B",
+  ]);
+  assert.deepEqual(JSON.parse(calls[2][1].body), body);
+  assert.deepEqual(JSON.parse(calls[3][1].body), { ...body, expectedRevision: 7 });
+  assert.equal(calls[2][1].method, "POST"); assert.equal(calls[3][1].method, "PATCH");
+  assert.ok(calls.every(call => call[1].signal === signal && !Object.hasOwn(call[1], "credentials")));
+});
+
+test("fresh mount and a new post-login controller recover the first real server task and persisted step/versions", async () => {
+  const latest = task("server-latest", 5, { ...draft(), product: "服务器已存产品" }, 4);
+  const overrides = {
+    list: async (_id, page, pageSize) => ({ items: [latest], total: 1, page, pageSize }),
+    detail: async () => latest, versions: async () => [version(latest)],
+  };
+  const f = fixture(overrides);
+  await f.controller.start();
+  assert.deepEqual(f.calls.map(call => call.name), ["list", "detail", "versions"]);
+  assert.equal(f.controller.getSnapshot().task.id, "server-latest");
+  assert.equal(f.controller.getSnapshot().step, 4); assert.equal(f.controller.getSnapshot().draft.product, "服务器已存产品");
+  assert.equal(f.controller.getSnapshot().dirty, false);
+  f.controller.changeDraft({ ...draft(), product: "未保存的新输入" });
+  f.controller.dispose();
+  const relogin = fixture(overrides);
+  await relogin.controller.start();
+  assert.equal(relogin.controller.getSnapshot().draft.product, "服务器已存产品");
+  assert.equal(relogin.controller.getSnapshot().selectedRevision, 5);
+  assert.ok(!html(relogin).includes("未保存的新输入"));
+});
+
+test("initialTaskId restores an explicit server task even when it is outside the current list page", async () => {
+  const f = fixture({ detail: async (_enterpriseId, id) => task(id, 7), versions: async () => [version(task("outside-page", 7))] }, { initialTaskId: "outside-page" });
+  await f.controller.start();
+  assert.equal(f.controller.getSnapshot().task.id, "outside-page");
+  assert.ok(html(f).includes("合成工业设备 · 版本 7"));
+  assert.equal(f.calls[1].args[1], "outside-page");
+});
+
+test("rendered save handler waits for the real promise; no task/version/success before response, duplicate save is suppressed", async () => {
+  const pending = deferred();
+  const saved = task("real-response-id", 1, draft(), 3);
+  const f = fixture({ create: () => pending.promise, versions: async () => [version(saved)] });
+  await f.controller.start();
+  f.controller.changeDraft(draft()); f.controller.changeStep(3);
+  assert.equal(button(f, "保存任务").props.disabled, false);
+  button(f, "保存任务").props.onClick();
+  assert.equal(f.controller.getSnapshot().pending, "save");
+  assert.equal(f.controller.getSnapshot().task, null); assert.deepEqual(f.controller.getSnapshot().versions, []);
+  assert.equal(f.controller.getSnapshot().notice, null);
+  assert.equal(button(f, "正在保存…").props.disabled, true);
+  assert.equal(button(f, "新建任务").props.disabled, true);
+  await f.controller.save();
+  assert.equal(f.calls.filter(call => call.name === "create").length, 1);
+  f.controller.changeDraft({ ...draft(), product: "cannot race pending save" });
+  assert.equal(f.controller.getSnapshot().draft.product, draft().product);
+  pending.resolve(saved); await tick();
+  assert.equal(f.controller.getSnapshot().task.id, "real-response-id");
+  assert.equal(f.controller.getSnapshot().selectedRevision, 1);
+  assert.match(f.controller.getSnapshot().notice, /已保存到服务器，版本 1/);
+  assert.equal(f.controller.getSnapshot().pending, null);
+});
+
+test("400/401/403/409/503 save failures retain exact input/step/revision and never create optimistic versions or expose raw errors", async () => {
+  for (const status of [400, 401, 403, 409, 503]) {
+    const f = savedFixture(2, { update: async () => { throw Object.assign(new Error("SECRET response body"), { status }); } });
+    await f.controller.start();
+    f.controller.changeDraft({ ...draft(), product: `未保存的输入-${status}` }); f.controller.changeStep(3);
+    const before = structuredClone(f.controller.getSnapshot());
+    await f.controller.save();
+    const after = f.controller.getSnapshot();
+    assert.deepEqual(after.draft, before.draft); assert.equal(after.step, 3); assert.equal(after.task.revision, 2);
+    assert.deepEqual(after.versions, before.versions); assert.equal(after.dirty, true);
+    assert.equal(after.notice, null); assert.ok(after.error); assert.ok(!html(f).includes("SECRET"));
+    assert.equal(f.calls.filter(call => call.name === "versions").length, 1);
+    if (status === 409) assert.match(after.error, /任务已被更新/);
+    if (status === 401) assert.match(after.error, /重新登录/);
+  }
+});
+
+test("revision updates send the loaded expectedRevision, and save survives a subsequent history read failure with honest status", async () => {
+  let historyReads = 0;
+  const f = savedFixture(4, { versions: async () => { if (++historyReads > 1) throw new Error("history unavailable"); return [version(task("record-A", 4))]; } });
+  await f.controller.start();
+  f.controller.changeDraft({ ...draft(), product: "修改后产品" });
+  await f.controller.save();
+  const call = f.calls.find(call => call.name === "update");
+  assert.equal(call.args[0], "record-A"); assert.equal(call.args[1].expectedRevision, 4);
+  assert.equal(f.controller.getSnapshot().task.revision, 5); assert.equal(f.controller.getSnapshot().dirty, false);
+  assert.match(f.controller.getSnapshot().notice, /已保存到服务器，版本 5/);
+  assert.match(f.controller.getSnapshot().error, /版本记录暂时无法加载/);
+});
+
+test("task switch asks before replacing unsaved inputs; cancel and detail failure preserve current editor", async () => {
+  const f = savedFixture(2, { detail: async (_id, id) => { if (id === "other") throw Object.assign(new Error("private"), { status: 403 }); return task(id, 2); } });
+  await f.controller.start();
+  f.controller.changeDraft({ ...draft(), product: "必须保留" });
+  await f.controller.chooseTask("other");
+  assert.equal(f.calls.filter(call => call.name === "detail").length, 1);
+  assert.ok(html(f).includes("确认替换未保存输入"));
+  button(f, "保留当前输入").props.onClick();
+  assert.equal(f.controller.getSnapshot().pendingSelection, null);
+  await f.controller.chooseTask("other");
+  button(f, "放弃未保存输入并继续").props.onClick(); await tick();
+  assert.equal(f.controller.getSnapshot().task.id, "record-A");
+  assert.equal(f.controller.getSnapshot().draft.product, "必须保留");
+  assert.equal(f.controller.getSnapshot().dirty, true);
+  assert.match(f.controller.getSnapshot().error, /无权/);
+});
+
+test("history selection is view-only; explicit restore only changes editor, next save creates a new revision", async () => {
+  const old = task("record-A", 1, { ...draft(), product: "历史产品" }, 1);
+  const current = task("record-A", 3);
+  let reads = 0;
+  const f = savedFixture(3, { versions: async () => ++reads === 1 ? [version(current), version(old)] : [version(task("record-A", 4, old.draft, 1)), version(current), version(old)] });
+  await f.controller.start();
+  const historyButton = nodes(view(f), node => node.type === "button" && textOf(node).includes("保存版本 1 · 步骤 1"))[0];
+  historyButton.props.onClick();
+  assert.equal(f.controller.getSnapshot().selectedRevision, 1);
+  assert.equal(f.controller.getSnapshot().draft.product, draft().product);
+  const count = f.calls.length;
+  button(f, "将此版本恢复到编辑区").props.onClick();
+  assert.equal(f.calls.length, count); assert.equal(f.controller.getSnapshot().task.revision, 3);
+  assert.equal(f.controller.getSnapshot().draft.product, "历史产品"); assert.equal(f.controller.getSnapshot().step, 1);
+  assert.equal(f.controller.getSnapshot().dirty, true);
+  await f.controller.save();
+  assert.equal(f.controller.getSnapshot().task.revision, 4);
+  assert.equal(f.calls.find(call => call.name === "update").args[1].expectedRevision, 3);
+});
+
+test("read-only/no-operate controllers reject writes and UI does not grant rights; export is independent", async () => {
+  const f = savedFixture(2, {}, { canOperate: false, canExport: true });
+  await f.controller.start();
+  f.controller.changeDraft({ ...draft(), product: "forbidden" });
+  await f.controller.save(); await f.controller.chooseTask(null); f.controller.restoreVersion();
+  assert.equal(f.controller.getSnapshot().draft.product, draft().product);
+  assert.equal(f.calls.some(call => ["create", "update"].includes(call.name)), false);
+  assert.equal(button(f, "保存任务").props.disabled, true);
+  assert.equal(button(f, "新建任务").props.disabled, true);
+  assert.equal(button(f, "将此版本恢复到编辑区").props.disabled, true);
+  await f.controller.exportSnapshot(); assert.equal(f.exports.length, 1);
+  const base = { enterprises: [{ id: "enterprise-A", name: "A", canEdit: true }], status: "ready", draft: draft(), step: 1,
+    selectedVersionId: null, onDraftChange() {}, persistence: { saving: false, onSave() { throw new Error("must not run"); } } };
+  for (const patch of [{ readOnly: true }, { onDraftChange: undefined }, { draft: { ...draft(), product: "" } }, { persistence: { ...base.persistence, saving: true } }]) {
+    saveMarketingTask({ ...base, ...patch });
+  }
+});
+
+test("export waits for real API then host download, uses saved snapshot rather than dirty input, and never succeeds on refusal", async () => {
+  const response = deferred(); const download = deferred(); const delivered = [];
+  const snapshot = { format: "ai-itrade-marketing-task/v1", exportedAt: "2026-11-28T00:02:00Z", task: task("record-A", 2) };
+  const f = savedFixture(2, { exportSnapshot: () => response.promise }, { onExport: value => { delivered.push(value); return download.promise; } });
+  await f.controller.start(); f.controller.changeDraft({ ...draft(), product: "尚未保存" });
+  const operation = f.controller.exportSnapshot();
+  assert.equal(delivered.length, 0); assert.equal(f.controller.getSnapshot().notice, null);
+  response.resolve(snapshot); await tick();
+  assert.deepEqual(delivered, [snapshot]); assert.equal(delivered[0].task.draft.product, draft().product);
+  assert.equal(f.controller.getSnapshot().notice, null);
+  download.resolve(); await operation;
+  assert.match(f.controller.getSnapshot().notice, /已导出服务器保存版本 2/);
+  assert.equal(f.controller.getSnapshot().draft.product, "尚未保存");
+  const denied = savedFixture(2, { exportSnapshot: async () => { throw { status: 403 }; } });
+  await denied.controller.start(); await denied.controller.exportSnapshot();
+  assert.equal(denied.exports.length, 0); assert.equal(denied.controller.getSnapshot().notice, null);
+  assert.match(denied.controller.getSnapshot().error, /无权/);
+  const failedDownload = savedFixture(2, {}, { onExport: async () => { throw new Error("SECRET download failure"); } });
+  await failedDownload.controller.start(); await failedDownload.controller.exportSnapshot();
+  assert.equal(failedDownload.controller.getSnapshot().notice, null);
+  assert.ok(failedDownload.controller.getSnapshot().error);
+  assert.ok(!html(failedDownload).includes("SECRET download failure"));
+  const noPort = savedFixture(2, {}, { onExport: undefined });
+  await noPort.controller.start(); await noPort.controller.exportSnapshot();
+  assert.equal(noPort.calls.some(call => call.name === "exportSnapshot"), false);
+  assert.equal(button(noPort, "导出已保存 JSON 快照", { exportAvailable: false }).props.disabled, true);
+});
+
+test("unmounted/session-switched controllers abort and discard late responses, including exports", async () => {
+  const response = deferred(); const f = fixture({ list: () => response.promise });
+  const start = f.controller.start();
+  f.controller.dispose();
+  assert.equal(f.calls[0].args[3].aborted, true);
+  response.resolve({ items: [task()], total: 1, page: 1, pageSize: 20 }); await start;
+  assert.equal(f.controller.getSnapshot().task, null); assert.deepEqual(f.controller.getSnapshot().page.items, []);
+  const exportResponse = deferred(); const exported = savedFixture(2, { exportSnapshot: () => exportResponse.promise });
+  await exported.controller.start(); const exportOperation = exported.controller.exportSnapshot();
+  exported.controller.dispose();
+  exportResponse.resolve({ format: "ai-itrade-marketing-task/v1", exportedAt: "2026-11-28T00:02:00Z", task: task("record-A", 2) });
+  await exportOperation; assert.equal(exported.exports.length, 0);
+});
+
+test("cross-enterprise responses and host loading/error/empty state never display protected task data", async () => {
+  const foreign = task("foreign", 1, { ...draft(), enterpriseId: "enterprise-B", product: "SECRET FOREIGN" });
+  const f = fixture({ list: async (_id, page, pageSize) => ({ items: [foreign], total: 1, page, pageSize }) });
+  await f.controller.start();
+  assert.equal(f.controller.getSnapshot().listStatus, "error"); assert.equal(f.controller.getSnapshot().task, null);
+  assert.ok(!html(f).includes("SECRET FOREIGN"));
+  for (const patch of [{ status: "loading" }, { status: "error", errorMessage: "企业授权读取失败" }, { enterprise: null }, { sessionKey: "" }]) {
+    const rendered = renderToStaticMarkup(React.createElement(MarketingTasksPanel, { api: f.api, sessionKey: "session-A", enterprise: f.enterprise, ...patch }));
+    assert.ok(!rendered.includes("SECRET FOREIGN")); assert.ok(!rendered.includes("trusted-owner"));
+  }
+  const empty = fixture(); await empty.controller.start();
+  assert.ok(html(empty).includes("暂无已保存任务"));
+  assert.ok(html(empty).includes('aria-label="任务分页"'));
+});
+
+test("live workbench preserves disabled generation/publish actions at all steps and native snapshot keyboard controls", async () => {
+  const f = savedFixture(2); await f.controller.start();
+  for (const step of [1, 2, 3, 4]) {
+    f.controller.changeStep(step);
+    const unavailable = nodes(view(f), node => node.type === "button" && ["生成方案", "生成内容", "重新生成内容", "发布活动"].includes(textOf(node)));
+    assert.equal(unavailable.length, 1); assert.equal(unavailable[0].props.disabled, true); assert.equal(unavailable[0].props.onClick, undefined);
+  }
+  assert.ok(nodes(view(f), node => node.type === "summary").some(node => textOf(node).includes("输入快照")));
+  assert.ok(html(f).includes('role="status"'));
+});

@@ -24,6 +24,15 @@ export class ITradeEnterpriseService {
   }
 
   context(request: ClientRequest, enterpriseId: string): Promise<ITradeEnterpriseContext> {
-    return this.read(request, "context.read", snapshot => resolveEnterpriseContext(snapshot, enterpriseId, Date.now(), request.correlationId ?? null), enterpriseId);
+    return this.read(request, "context.read", snapshot => {
+      const context = resolveEnterpriseContext(snapshot, enterpriseId, Date.now(), request.correlationId ?? null);
+      // Root opens each catalog entry only after its real module acceptance. This
+      // is navigation metadata over the original verified membership, never a write grant.
+      if (snapshot.businessSessionKey && context.enterprise.rights.view) {
+        context.host.sessionKey = snapshot.businessSessionKey;
+        context.host.navigationItems.push({ id: "marketing", label: "营销任务", href: "/ai-itrade/marketing", permission: "workspace.context.read" });
+      }
+      return context;
+    }, enterpriseId);
   }
 }
