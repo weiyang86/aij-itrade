@@ -1,7 +1,11 @@
+import { b8FeatureRegistration } from './b8-feature-registration.mjs';
+import { b8IntegrationRegistration } from './b8-integration-registration.mjs';
 const effects = { writes: ['.artifacts/'], services: [], testDatabase: false, uniqueWriter: false };
 const environment = { id: 'node-and-pinned-package-manager', command: [process.execPath, 'scripts/verification/itrade/baseline-check.mjs', 'environment'], files: ['package.json', 'pnpm-lock.yaml'], verification: ['Node24和锁定pnpm，业务仓独立依赖'], effects };
 const step = (id, command, files, verification) => ({ id, kind: 'check', command, files, verification: [verification], effects });
 export const b8Registration = {
+  ...b8FeatureRegistration,
+  ...b8IntegrationRegistration,
   'IT-011-B': {
     title: 'IT-B8-F 贸易模型桥接与原文档事务接入', prerequisites: [environment],
     steps: [

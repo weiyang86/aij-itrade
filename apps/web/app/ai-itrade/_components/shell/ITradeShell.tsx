@@ -11,7 +11,7 @@ import { shellBrandMark } from "./assets";
 import type { ITradeShellViewProps } from "./types";
 import styles from "./shell.module.css";
 
-const symbols: Record<string, ShellIconName> = { overview: "home", dashboard: "home", marketing: "marketing", trade: "trade", analysis: "analysis", communication: "chat", rag: "knowledge", lakehouse: "database", settings: "settings" };
+const symbols: Record<string, ShellIconName> = { overview: "home", dashboard: "home", marketing: "marketing", campaigns: "marketing", inbox: "bell", trade: "trade", analysis: "analysis", communication: "chat", rag: "knowledge", lakehouse: "database", settings: "settings" };
 
 export function ITradeShell(props: ITradeShellViewProps) {
   const state = shellState(props);

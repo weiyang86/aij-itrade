@@ -2,7 +2,17 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { parseArguments, source, types, validateSuggestion, manualReview, validateReference, same, scopedKey } from './contract.mjs';
+import { parseArguments, source, types, validateSuggestion, manualReview, validateReference, same, scopedKey, safeRejection } from './contract.mjs';
+
+test('expired cached sessions accept only original auth rejection while business errors retain CID contract', () => {
+  const auth = { success: false, data: null, message: 'Invalid credentials or authorization' };
+  assert.equal(safeRejection(auth, 'cid', '/client/auth/me'), true);
+  assert.equal(safeRejection(auth, 'cid', '/client/plugins/ai-itrade/trade-documents'), false);
+  assert.equal(safeRejection({ ...auth, data: { id: 'leak' } }, 'cid', '/client/auth/me'), false);
+  assert.equal(safeRejection({ ...auth, token: 'leak' }, 'cid', '/client/auth/me'), false);
+  assert.equal(safeRejection({ data: null, error: { correlationId: 'other' } }, 'cid', '/client/plugins/ai-itrade/trade-documents'), false);
+  assert.equal(safeRejection({ data: null, error: { correlationId: 'cid' } }, 'cid', '/client/plugins/ai-itrade/trade-documents'), true);
+});
 
 const suggestion = (quote, occurrence, start, end) => ({ documentType: 'contract', summary: 'Synthetic summary',
   fields: [{ id: 'amount', label: 'Amount', value: '12', quote, occurrence, start, end }] });

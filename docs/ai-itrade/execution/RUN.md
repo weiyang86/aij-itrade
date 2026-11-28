@@ -111,3 +111,11 @@ C集成b2d5073后发现桌面facts受全局100px列影响，184临时重开，ro
 186集成87626c1，待183必要UI修复恢复前置后回写Done。183收口重开后从原host.permissions同步模型execute/read按钮，不重置同身份未保存审阅；正式IT-018-D/run-Mp9Ju2 PASS（48目标/完整Web类型/lint/5真实UI及API权限检查），原grant撤销后生成禁用/审阅保留、API403且原Run/预留8→8，精确恢复后继续操作，供应商新增请求0。见IT-018-C-integration.md补记。本批模型7次实际调用均成功，输入1111/输出831 tokens，原owner保守计提0.00887 CNY，供应商金额未报告；原内部快照拒绝另1保守预留槽，未触达上游，不计作第8次真实调用。
 
 B7最终功能接收：183必要修复7c2c8f8后恢复Done，182/183/184/185/186均实际回读Done，五个真实集成Task completed；七位B7 Worker明确STOP/released，六实现片段上限已满。最新IT-004/run-tUqWW8双端19检查及IT-006-B/run-PZN28P原账号启停40HTTP/目标/适用完整类型通过；原邮箱/企业/个人文件/B6未变证据复用。总控task_6d30267702bf仅整理[BATCH-20261128-B7.md](BATCH-20261128-B7.md)、只读用量汇总与最终干净HEAD截图/运行索引，不新开业务片段。最终以.artifacts/itrade-test/B7-closeout.json的实际SHA、runtime、PASS、16截图为准；该索引未生成或FAIL时不冒称最终收口。112 In Progress，113/141/142/145/147/156 Backlog与原依赖保持；模型实际7次/内部0.00887元不是账单、供应商故障只目标模拟、SMS及其他未接能力如实保留。出口OWNER_CHECK_PENDING、服务保留，无push/部署、不自动续批。
+
+## B8（2026-11-28 20:16:28–2026-11-29 06:00）
+
+负责人授权无人值守有限批次，≤12实现片段/32有效工程小时；dev与运行均8ff93eb、开工工作区干净/ahead45。只2空位先实际启动A865-187 task_b2a0c1ee4764/ctx_6a3cd80e8198/ITRADE-B8-TRADE-RECOGNITION与D865-188 task_6cf1adce3acf/ctx_3c034d5a90a3/ITRADE-B8-CAMPAIGN-REVIEW，均8ff93eb、ready，当前256满席。A贸易三类约定文本识别/引用/人工新版本；D30分钟核验并定向复用原审核owner，缺失立即证据STOP、发布禁用，不伪造审核。详细合同/写入边界/预算/时间见[BATCH-20261128-B8.md](BATCH-20261128-B8.md)及b8/*-spec.md。原Foundation只读224a2d3、DB55440/ai_itrade_test目标身份通过、API ready200/SMTP4777运行；父卡依赖保留，尚无B8新模块验收通过、无新增模型收费请求。候选明确STOP后总控串行接收并补B/C或已就绪替代，不关其他项目终端。
+
+上述为开工历史。当前10实现片段A/E/F/B/G/H/I/J/K/M、D/L只读，全部B8 Worker明确STOP并回读exited/released。F862c197、A395c25f、H41d9b9e、B74e0236、E12fedb9、K4c54910、G7c8eb2d、J6bb8e38、Idbe82e3及D/L只读记录已按本地正式卡名提交。总控M task_514101b43922接收schema/47迁移/原授权与公共宿主，正式IT-004-D/run-TzHcSg PASS：三类贸易900检查/79真实请求、活动223检查、旧v1字节兼容、原生贸易10组/活动消息14组、完整类型和定向lint。见[b8/IT-004-D-integration.md](b8/IT-004-D-integration.md)。最终共享提交、clean HEAD重启、ready/页面与截图以B8-closeout.json为准。
+
+P0约定文本识别→人工更正新版本→含来源报告/下载完整切片已CODE_VERIFIED；活动草稿/标准模板/源保存版本/历史为完整独立切片，未开放审核发布。188真实审核owner硬缺口，保持Backlog；189/194虽有488检查/53真实请求及本人消息原生闭环，两项跨项目NOT_RUN，保持In Progress，115不Done。112/SMS及原父卡blockedBy均不变。原Foundation与非业务Admin不改。模型本批5真实调用4成功1unknown，1398/925tokens；原内部计提及预留0.03858元（unknown0.028384），供应商账单未报告，累计13/32槽、费用硬上限1元保持，不清历史、不新增推理重放。仅完成最终冒烟/提交/clean HEAD截图/Linear收口，出口OWNER_CHECK_PENDING，不扩展下一批、不push/部署，保留服务。

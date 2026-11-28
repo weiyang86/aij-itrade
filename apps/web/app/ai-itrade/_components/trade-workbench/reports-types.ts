@@ -34,7 +34,7 @@ export interface TradeReportsApi {
 }
 export type TradeReportsPort = { api: TradeReportsApi; onExport?: (file: TradeFileDownload) => void };
 export interface TradeReportsPanelProps extends TradeReportsPort {
-  document: Pick<SavedTradeDocument, "id" | "enterpriseId">;
+  document: Pick<SavedTradeDocument, "id" | "enterpriseId"> & { revision?: number };
   documentsApi: Pick<TradeDocumentsApi, "versions">;
   permissions: { view: boolean; operate: boolean; export: boolean };
   sessionKey: string;

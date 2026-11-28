@@ -26,6 +26,7 @@ const childEvents = {
   "marketing-task": {
     "generation-request": "operate", "generation-refresh": "operate", "generation-settle": "operate",
     "generation-list": "view", "generation-read": "view", "result-update": "operate", "result-export": "export",
+    "campaign-create": "operate", "campaign-list": "view", "campaign-read": "view", "campaign-update": "operate", "campaign-versions": "view",
   },
   "trade-document": {
     "report-create": "operate", "report-list": "view", "report-read": "view", "report-export": "export",
@@ -53,6 +54,7 @@ function object(value: unknown): value is Record<string, unknown> {
 function selectionFor(action: BusinessAction, input: BusinessSelection): BusinessSelection {
   if (!object(input) || !Object.hasOwn(permission, action) || !validId(input.enterpriseId)
     || (input.recordId !== undefined && !validId(input.recordId))
+    || (input.campaignId !== undefined && !validId(input.campaignId))
     || (input.create !== undefined && typeof input.create !== "boolean")
     || (input.kind !== "marketing-task" && input.kind !== "trade-document") || typeof input.event !== "string") {
     throw new BadRequestException("Invalid business selection");
@@ -61,15 +63,19 @@ function selectionFor(action: BusinessAction, input: BusinessSelection): Busines
   const suffix = input.event.slice(prefix.length + 1);
   const children: Readonly<Record<string, BusinessAction>> = childEvents[prefix];
   const eventAction = Object.hasOwn(events, suffix) ? events[suffix as keyof typeof events] : Object.hasOwn(children, suffix) ? children[suffix] : undefined;
+  const campaignItem = input.kind === "marketing-task" && ["campaign-read", "campaign-update", "campaign-versions"].includes(suffix);
+  const collection = suffix === "list" || (input.kind === "marketing-task" && suffix === "campaign-list");
   if (!input.event.startsWith(prefix + ".") || eventAction === undefined
     || (input.kind === "marketing-task" && suffix === "download") || (input.kind === "trade-document" && suffix === "export")
     || eventAction !== action
-    || (suffix === "create" ? input.create !== true || input.recordId !== undefined
-      : input.create === true || (suffix === "list" ? input.recordId !== undefined : input.recordId === undefined))) {
+    || (campaignItem ? input.campaignId === undefined || input.recordId !== undefined || input.create === true
+      : input.campaignId !== undefined || (suffix === "create" ? input.create !== true || input.recordId !== undefined
+        : input.create === true || (collection ? input.recordId !== undefined : input.recordId === undefined)))) {
     throw new BadRequestException("Invalid business event");
   }
   // Snapshot only the frozen vocabulary; ignore any caller-supplied actor/owner/workspace/body.
   return Object.freeze({ enterpriseId: input.enterpriseId, kind: input.kind, event: input.event,
+    ...(input.campaignId === undefined ? {} : { campaignId: input.campaignId }),
     ...(input.recordId === undefined ? {} : { recordId: input.recordId }), ...(input.create === true ? { create: true } : {}) });
 }
 
@@ -89,7 +95,8 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     const enterpriseId = input.body?.enterpriseId ?? input.query?.enterpriseId;
     const recordId = input.params?.recordId ?? (descriptor.event.startsWith("trade-document.recognition-") ? input.params?.id : undefined);
     let chosen: BusinessSelection | undefined;
-    try { chosen = selectionFor(descriptor.action, { enterpriseId: enterpriseId as string, recordId: recordId as string, kind: descriptor.kind, event: descriptor.event }); }
+    try { chosen = selectionFor(descriptor.action, { enterpriseId: enterpriseId as string, recordId: recordId as string,
+      ...(input.params?.campaignId === undefined ? {} : { campaignId: input.params.campaignId as string }), kind: descriptor.kind, event: descriptor.event }); }
     catch { /* Invalid selections are never promoted into trusted scope metadata. */ }
     const data = this.auditData(request, chosen, "failed", request.client?.id, undefined, chosen?.recordId);
     await this.prisma.auditLog.create({ data: { ...data, action: descriptor.event,
@@ -102,6 +109,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     let selection: BusinessSelection | undefined;
     let identity: ClientClaims | undefined;
     let auditScope: Pick<BusinessScope, "workspaceId" | "projectId" | "memberId"> | undefined;
+    let trustedResourceId: string | undefined;
     try {
       const claims = request.clientClaims;
       if (!request.client || !claims || !validId(claims.sub) || claims.sub !== request.client.id
@@ -113,15 +121,17 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
       if (typeof operation !== "function") throw unavailable();
       const chosen = selection, actor = identity;
       return await this.prisma.$transaction(async tx => {
-        const scope = await this.authorize(tx, actor, action, chosen);
+        const scope = await this.authorize(tx, actor, action, chosen, (resolved, parent) => {
+          auditScope = resolved; trustedResourceId = parent;
+        });
         auditScope = scope;
         const result = await operation(Object.freeze(scope));
         // Recheck after actual work, under the same locks and transaction. No bytes leave run before commit.
         const current = await this.authorize(tx, actor, action, chosen);
         if (current.projectId !== scope.projectId || current.workspaceId !== scope.workspaceId
           || current.enterpriseId !== scope.enterpriseId || current.role !== scope.role
-          || current.recordVisibility !== scope.recordVisibility || current.synthetic !== scope.synthetic) deny();
-        let resourceId = chosen.recordId;
+          || current.recordVisibility !== scope.recordVisibility || current.synthetic !== scope.synthetic || current.recordId !== scope.recordId) deny();
+        let resourceId = scope.recordId ?? chosen.recordId;
         if (chosen.create) {
           if (!object(result) || !validId(result.id)) throw unavailable();
           resourceId = result.id;
@@ -140,7 +150,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
       try {
         // This executes only after $transaction has rolled back; never retain exception/body/token data.
         await this.prisma.auditLog.create({ data: {
-          ...this.auditData(request, selection, "failed", identity?.sub, auditScope),
+          ...this.auditData(request, selection, "failed", identity?.sub, auditScope, trustedResourceId),
           errorMessage: "Business request failed (" + safeError.getStatus() + ")",
         } });
         markFailureAudited(request);
@@ -163,22 +173,24 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
       module: "ai-itrade-business", action: selection?.event ?? "business.rejected", status,
       userId: memberId, workspaceId: scope?.workspaceId,
       method: selection && ["create", "generation-request", "generation-refresh", "generation-settle", "report-create",
-        "recognition-request", "recognition-refresh", "recognition-settle", "recognition-review"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
-        : selection && ["update", "result-update"].some(verb => selection.event.endsWith("." + verb)) ? "PATCH" : "GET",
+        "recognition-request", "recognition-refresh", "recognition-settle", "recognition-review", "campaign-create"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
+        : selection && ["update", "result-update", "campaign-update"].some(verb => selection.event.endsWith("." + verb)) ? "PATCH" : "GET",
       path: "/api/client/plugins/ai-itrade/business",
-      resourceType: selection?.kind ?? "business", resourceId: resourceId ?? selection?.recordId,
+      resourceType: selection?.kind ?? "business", resourceId: resourceId ??
+        (status === "failed" && selection?.event === "marketing-task.campaign-create" && !scope ? undefined : selection?.recordId),
       requestSummary: {
         correlationId: typeof request.correlationId === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(request.correlationId)
           ? request.correlationId : null,
         ...(selection ? { enterpriseId: selection.enterpriseId } : {}),
+        ...(selection?.campaignId ? { campaignId: selection.campaignId } : {}),
         ...(scope ? { projectId: scope.projectId } : {}),
       },
     };
   }
 
   private async authorize(tx: Prisma.TransactionClient, identity: ClientClaims, action: BusinessAction,
-    selection: BusinessSelection): Promise<BusinessScope> {
-    try { return await this.resolveScope(tx, identity, action, selection); }
+    selection: BusinessSelection, onParent?: (scope: BusinessScope, recordId: string) => void): Promise<BusinessScope> {
+    try { return await this.resolveScope(tx, identity, action, selection, onParent); }
     catch (error) {
       // A revoked session still yields 401 when business affiliation/grants were also removed.
       if (error instanceof ForbiddenException) await this.auth.assertSessionInTransaction(tx, identity);
@@ -187,7 +199,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
   }
 
   private async resolveScope(tx: Prisma.TransactionClient, identity: ClientClaims, action: BusinessAction,
-    selection: BusinessSelection): Promise<BusinessScope> {
+    selection: BusinessSelection, onParent?: (scope: BusinessScope, recordId: string) => void): Promise<BusinessScope> {
     const projectId = await this.plugins.projectId(tx);
     await this.plugins.assertEnabledInTransaction(tx, projectId, "ai-itrade");
     const projects = await tx.$queryRaw<{ id: string }[]>`
@@ -234,6 +246,15 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     const scope: BusinessScope = { tx, projectId, enterpriseId: target.id, workspaceId: target.workspace_id,
       memberId: identity.sub, role: memberRole, recordVisibility: memberRole === "user" ? "own-or-assigned" : "enterprise",
       synthetic: target.synthetic };
+    if (selection.campaignId !== undefined) {
+      // Only a parent ID is read before its original ACL; bindings cannot change or disappear.
+      const parents = await tx.$queryRaw<{ recordId: string }[]>`SELECT source_record_id AS "recordId" FROM public.ai_itrade_campaign
+        WHERE id=${selection.campaignId} AND project_id=${projectId} AND enterprise_id=${target.id} AND status='draft'`;
+      if (parents.length !== 1 || !validId(parents[0].recordId)) throw new NotFoundException();
+      scope.recordId = parents[0].recordId;
+      onParent?.(scope, scope.recordId);
+      selection = { ...selection, recordId: scope.recordId };
+    }
     const interval = { active: true, validFrom: session.issuedAt.getTime(), expiresAt: session.expiresAt.getTime() };
     const facts: ServerVerifiedEnterpriseContext = {
       projectId, session: { ...interval, subjectId: identity.sub, projectId, role: memberRole },
@@ -250,6 +271,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
           AND project_id=${projectId} AND enterprise_id=${target.id} AND member_id=${identity.sub} FOR SHARE`;
       recordFact = { recordId: record.id, projectId: record.project_id, enterpriseId: record.enterprise_id,
         ownerSubjectId: record.owner_member_id, assigneeSubjectIds: assignments.map(row => row.member_id) };
+      if (selection.event === "marketing-task.campaign-create") onParent?.(scope, record.id);
     }
     const decision = evaluateEnterpriseScope({ ...facts, ...(recordFact ? { record: recordFact } : {}) }, { projectId, enterpriseId: target.id, action,
       ...(selection.recordId === undefined ? {} : { recordId: selection.recordId }) }, Date.now());

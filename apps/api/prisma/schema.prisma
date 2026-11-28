@@ -671,6 +671,82 @@ model ITradeTradeDocumentReport {
   @@map("ai_itrade_trade_document_report")
 }
 
+// B8 parsed business suggestions and manual-review source; AIJ Run/Trace remain execution and usage truth.
+// Original composite FKs and write-once source/output/review constraints are owned by the additive SQL.
+model ITradeCampaign {
+  id String @id
+  projectId String @map("project_id")
+  enterpriseId String @map("enterprise_id")
+  sourceRecordId String @map("source_record_id")
+  generationId String @map("generation_id")
+  resultRevision Int @map("result_revision")
+  sourceTaskRevision Int @map("source_task_revision")
+  sourceText String @map("source_text")
+  createdByMemberId String @map("created_by_member_id")
+  synthetic Boolean
+  status String @default("draft")
+  revision Int
+  idempotencyKey String @map("idempotency_key")
+  requestHash String @map("request_hash")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  @@unique([projectId, enterpriseId, createdByMemberId, idempotencyKey])
+  @@index([projectId, enterpriseId, createdAt(sort: Desc), id(sort: Desc)], map: "ai_itrade_campaign_list_idx")
+  @@index([projectId, enterpriseId, sourceRecordId], map: "ai_itrade_campaign_parent_idx")
+  @@map("ai_itrade_campaign")
+}
+
+model ITradeCampaignVersion {
+  campaignId String @map("campaign_id")
+  revision Int
+  template Json
+  actorMemberId String @map("actor_member_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  @@id([campaignId, revision])
+  @@map("ai_itrade_campaign_version")
+}
+
+model NotificationInAppMessage {
+  id String @id @db.Uuid
+  projectId String @map("project_id")
+  recipientId String @map("recipient_id")
+  messageId String @map("message_id") @db.VarChar(200)
+  idempotencyKey String @map("idempotency_key") @db.VarChar(200)
+  title String
+  body String
+  createdAt DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  readAt DateTime? @map("read_at") @db.Timestamptz(3)
+
+  // Original project/member FKs and fixed generic content/partial unread index are in additive SQL.
+  @@unique([projectId, idempotencyKey], map: "notification_in_app_project_idempotency_uq")
+  @@index([projectId, recipientId, createdAt(sort: Desc), id(sort: Desc)], map: "notification_in_app_recipient_created_idx")
+  @@map("notification_in_app_message")
+}
+
+model ITradeTradeRecognition {
+  id String @id
+  projectId String @map("project_id")
+  enterpriseId String @map("enterprise_id")
+  workspaceId String @map("workspace_id")
+  recordId String @map("record_id")
+  sourceRevision Int @map("source_revision")
+  requesterMemberId String @map("requester_member_id")
+  idempotencyKey String @unique(map: "ai_itrade_trade_recognition_idempotency_key_key") @map("idempotency_key")
+  promptVersion String @map("prompt_version")
+  aiRunId String? @map("ai_run_id")
+  traceId String? @map("trace_id")
+  suggestion Json?
+  parseErrorCode String? @map("parse_error_code")
+  review Json?
+  reviewedRevision Int? @map("reviewed_revision")
+  reviewerMemberId String? @map("reviewer_member_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@index([recordId, createdAt(sort: Desc), id(sort: Desc)], map: "ai_itrade_trade_recognition_history_idx")
+  @@map("ai_itrade_trade_recognition")
+}
+
 model ITradeTradeDocument {
   recordId String @id @map("record_id")
   fileAssetId String? @map("file_asset_id")

@@ -5,7 +5,7 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, renameSync, 
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { agentCode, promptVersion, contractSha, types, hash, same, scopedKey, source, validateSuggestion,
-  manualReview, validateReference, parseArguments } from './contract.mjs';
+  manualReview, validateReference, parseArguments, safeRejection } from './contract.mjs';
 
 async function execute({ liveModels }) {
   const localRoot = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -113,8 +113,8 @@ async function execute({ liveModels }) {
       check('bounded-response-' + name, bytes.length <= 2 ** 20);
       const body = JSON.parse(bytes.toString('utf8'));
       if (response.status >= 400) {
-        check('no-data-' + name, body.data === null && response.headers.get('content-disposition') === null
-          && body.error?.correlationId === correlationId);
+        check('no-data-' + name, safeRejection(body, correlationId, target)
+          && response.headers.get('content-disposition') === null);
       }
       row.status = 'PASS';
       return { data: body.data, response, body, bytes, correlationId };

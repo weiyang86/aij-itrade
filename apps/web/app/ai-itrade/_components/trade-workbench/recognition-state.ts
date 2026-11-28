@@ -136,8 +136,7 @@ export function createRecognitionController(options: Options) {
     },
     async refresh() {
       const row = state.detail?.recognition;
-      if (disposed || state.pending || !row?.requestedByCurrentMember || !access.operate || !access.readRun || access.documentBusy
-        || (!row.runId && !access.execute)) return;
+      if (disposed || state.pending || !row?.requestedByCurrentMember || !access.operate || !access.readRun || !access.execute || access.documentBusy) return;
       const op = begin("refresh");
       try { const value = detail(await api.refresh(document.enterpriseId, document.id, row.id, op.signal), document, row.id); if (op.active()) accept(value); }
       catch (error) { if (op.active()) failure(error); }

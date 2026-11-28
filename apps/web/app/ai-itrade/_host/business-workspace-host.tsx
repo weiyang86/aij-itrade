@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ITradeEnterpriseContext, ITradeEnterpriseDirectory, ITradeHostError } from "@aij/contracts";
 import { clientApi } from "../../components/client-api.mjs";
@@ -14,6 +15,10 @@ import { SideEffectFence } from "./side-effect-fence";
 import { TradeDocumentsPanel } from "../_components/trade-workbench/trade-documents-panel";
 import { createTradeDocumentsApi, uploadBusinessFile, downloadTradeFile } from "./trade-documents-api";
 import { createTradeReportsApi } from "./trade-reports-api";
+import { createTradeRecognitionApi } from "../_components/trade-workbench/recognition-api";
+import { ClientInbox, type InboxApi } from "../../components/client-inbox";
+import { CampaignWorkspaceContents } from "./b8-client-modules/campaign-workspace-contents";
+import { createCampaignApi } from "../_components/campaign-workbench/campaign-api";
 import type { TradeFileDownload } from "../_components/trade-workbench/documents-types";
 import styles from "./client-host.module.css";
 
@@ -21,8 +26,10 @@ const marketingApi = createMarketingTasksApi(clientApi);
 type Snapshot = { directory: ITradeEnterpriseDirectory; context: ITradeEnterpriseContext };
 
 /** Reuses the real AIJ session and enterprise read paths. Cached UI is inert during revalidation. */
-export function BusinessWorkspaceHost({ module = "marketing" }: { module?: "marketing" | "trade" }) {
-  const activeHref = module === "marketing" ? "/ai-itrade/marketing" : "/ai-itrade/trade-documents";
+export function BusinessWorkspaceHost({ module = "marketing" }: { module?: "marketing" | "trade" | "inbox" | "campaigns" }) {
+  const router = useRouter();
+  const activeHref = module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
+    : module === "campaigns" ? "/ai-itrade/campaigns" : "/ai-itrade/notifications";
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [checking, setChecking] = useState(true), [error, setError] = useState<ITradeHostError | null>(null);
   const sequence = useRef({ value: 0 }), previous = useRef<Snapshot | null>(null);
@@ -34,6 +41,19 @@ export function BusinessWorkspaceHost({ module = "marketing" }: { module?: "mark
   const exportMarketingResult = useCallback((value: MarketingResultExport) => deliverMarketingResultExport(fence, value), [fence]);
   const tradeApi = useMemo(() => createTradeDocumentsApi(fence, accessDenied), [fence, accessDenied]);
   const tradeReportsApi = useMemo(() => createTradeReportsApi(fence, accessDenied), [fence, accessDenied]);
+  const tradeRecognitionApi = useMemo(() => createTradeRecognitionApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const campaignApi = useMemo(() => createCampaignApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const inboxApi: InboxApi = useCallback(async <T,>(path: string, options?: RequestInit): Promise<T> => {
+    const version = fence.begin();
+    try { return fence.issue({ value: await clientApi<T>(path, options) }, version).value; }
+    catch (failure) {
+      fence.issue({}, version);
+      if (failure && typeof failure === "object" && "status" in failure && [401, 403].includes(Number(failure.status))) {
+        fence.invalidate(); accessDenied();
+      }
+      throw failure;
+    }
+  }, [fence, accessDenied]);
   const downloadTrade = useCallback((value: TradeFileDownload) => fence.deliver(value, downloadTradeFile), [fence]);
   const uploadTrade = useCallback(async (file: File) => {
     try { return await uploadBusinessFile(file); }
@@ -45,6 +65,19 @@ export function BusinessWorkspaceHost({ module = "marketing" }: { module?: "mark
   const scopedMarketingApi = useMemo(() => ({ ...marketingApi, exportSnapshot: async (...args: Parameters<typeof marketingApi.exportSnapshot>) => {
     const generation = fence.begin(); return fence.issue(await marketingApi.exportSnapshot(...args), generation);
   } }), [fence]);
+  const campaignTasksApi = useMemo(() => {
+    async function read<T extends object>(operation: () => Promise<T>): Promise<T> {
+      const version = fence.begin();
+      try { return fence.issue(await operation(), version); }
+      catch (failure) {
+        fence.issue({}, version);
+        if (failure && typeof failure === "object" && "status" in failure && [401, 403].includes(Number(failure.status))) { fence.invalidate(); accessDenied(); }
+        throw failure;
+      }
+    }
+    return { ...marketingApi, list: (...args: Parameters<typeof marketingApi.list>) => read(() => marketingApi.list(...args)),
+      detail: (...args: Parameters<typeof marketingApi.detail>) => read(() => marketingApi.detail(...args)) };
+  }, [fence, accessDenied]);
   const exportMarketing = useCallback((value: Parameters<typeof downloadMarketingTaskSnapshot>[0]) => fence.deliver(value, downloadMarketingTaskSnapshot), [fence]);
   const load = useCallback(async (requested?: string) => {
     fence.invalidate();
@@ -94,17 +127,27 @@ export function BusinessWorkspaceHost({ module = "marketing" }: { module?: "mark
     <div inert={checking && !!snapshot} aria-busy={checking} style={checking && snapshot ? { visibility: "hidden" } : undefined}>
       <ITradeShell data={context?.host ?? null} loading={!snapshot && checking} error={error} activeHref={activeHref}
         enterpriseScope={enterprise} onRetry={() => void load()} onSignOut={() => void signOut()}
+        onOpenNotices={context?.host.navigationItems.some(item => item.href === "/ai-itrade/notifications")
+          ? () => { router.push("/ai-itrade/notifications"); } : undefined}
         scopeControl={snapshot ? <EnterpriseSelector directory={{ loading: false, data: snapshot.directory, error: null }}
           context={{ loading: false, data: snapshot.context, error: null }} selectedEnterpriseId={snapshot.context.enterprise.id}
           onSelect={id => void load(id)} onRetry={() => void load()} /> : undefined}>
-        <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · {module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : "贸易文档 · 人工复核报告与历史导出 · 模型识别未接入"}</p>
+        <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · {module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
+          ? "本人站内提醒 · 不包含企业业务内容，业务记录仍需独立授权"
+          : module === "campaigns" ? "标准活动草稿与版本 · 审核、发布和公开留资尚未接入"
+          : "贸易文档 · 文本模型识别 · 人工复核、来源版本与报告导出（不含OCR或风险分析）"}</p>
+        {context && module === "inbox" && <ClientInbox api={inboxApi} identityKey={context.host.sessionKey!} onSessionExpired={accessDenied} />}
+        {context && enterprise && module === "campaigns" && <CampaignWorkspaceContents api={campaignApi} tasksApi={campaignTasksApi}
+          generationApi={marketingGenerationApi} identityKey={context.host.sessionKey!} enterprise={enterprise} permissions={enterprise.rights} />}
         {context && enterprise && module === "marketing" && <MarketingTasksPanel api={scopedMarketingApi} sessionKey={context.host.sessionKey!}
           enterprise={{ id: enterprise.id, name: enterprise.name, canEdit: enterprise.rights.operate, canExport: enterprise.rights.export }}
           onExport={exportMarketing} generation={{ api: marketingGenerationApi, onExport: exportMarketingResult,
             executeAllowed: context.host.permissions.includes("workspace.ai.execute"), readRunAllowed: context.host.permissions.includes("workspace.ai.read") }} />}
         {context && enterprise && module === "trade" && <TradeDocumentsPanel api={tradeApi} upload={uploadTrade} onDownload={downloadTrade}
           enterprise={{ id: enterprise.id, name: enterprise.name }} permissions={enterprise.rights} sessionKey={context.host.sessionKey!}
-          reports={{ api: tradeReportsApi, onExport: downloadTrade }} />}
+          reports={{ api: tradeReportsApi, onExport: downloadTrade }}
+          recognition={{ api: tradeRecognitionApi, executeAllowed: context.host.permissions.includes("workspace.ai.execute"),
+            readRunAllowed: context.host.permissions.includes("workspace.ai.read") }} />}
       </ITradeShell>
     </div>
     {!snapshot && !checking && <Link className={styles.loginLink} href="/ai-itrade/login">使用 AIJ 账号登录</Link>}

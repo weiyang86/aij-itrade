@@ -22,10 +22,13 @@ export class ITradeEnterpriseRepository {
     ]);
     if (!member || !session) throw new UnauthorizedException();
     if (!project) throw new ServiceUnavailableException("Project context unavailable");
-    const [home, enterprises, records] = await Promise.all([
+    const [home, enterprises, records, notification] = await Promise.all([
       this.prisma.iTradeMemberHome.findUnique({ where: { projectId_memberId: { projectId: project.id, memberId: member.id } } }),
       this.prisma.iTradeEnterprise.findMany({ where: { projectId: project.id }, include: { workspace: { select: { id: true, name: true, status: true, deletedAt: true } } }, orderBy: { code: "asc" }, take: 101 }),
-      this.prisma.iTradeScopedRecord.findMany({ where: { projectId: project.id }, include: { assignments: { select: { memberId: true } } }, orderBy: { sourceKey: "asc" }, take: 1001 })
+      this.prisma.iTradeScopedRecord.findMany({ where: { projectId: project.id }, include: { assignments: { select: { memberId: true } } }, orderBy: { sourceKey: "asc" }, take: 1001 }),
+      this.config.get<string[]>("enabledPlugins")?.includes("aij-notification")
+        ? this.prisma.pluginInstallation.findUnique({ where: { projectId_pluginCode: { projectId: project.id, pluginCode: "aij-notification" } }, select: { status: true } })
+        : Promise.resolve(null),
     ]);
     if (enterprises.length > 100 || records.length > 1000) throw new ServiceUnavailableException("Enterprise read window exceeded");
     const resolver = this.modules.get(WorkspaceContextService, { strict: false });
@@ -43,6 +46,7 @@ export class ITradeEnterpriseRepository {
       session: { active: true, validFrom: session.issuedAt.getTime(), expiresAt: session.expiresAt.getTime() },
       homeEnterpriseId: home?.homeEnterpriseId ?? null,
       businessSessionKey: member.emailVerifiedAt ? createHash("sha256").update("ai-itrade-business-ui:" + claims.sessionId).digest("hex") : null,
+      inAppNavigationEnabled: notification?.status === "enabled",
       enterprises: enterprises.map(row => ({ id: row.id, projectId: row.projectId, workspaceId: row.workspaceId, workspaceName: row.workspace.name, code: row.code, name: row.name,
         active: row.status === "active" && row.workspace.status === "active" && row.workspace.deletedAt === null, synthetic: row.synthetic })),
       memberships,

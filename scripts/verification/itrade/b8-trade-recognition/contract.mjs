@@ -10,6 +10,14 @@ export const hash = value => createHash('sha256').update(value).digest('hex');
 export const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object'
   ? value instanceof Date ? value.toISOString() : Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value;
 export const same = (a, b) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+export function safeRejection(body, correlationId, target) {
+  if (body?.data !== null) return false;
+  if (body.error?.correlationId === correlationId) return true;
+  // Foundation auth endpoints retain their original filter; the caller also checks the CID header.
+  return ['/client/auth/me', '/client/auth/login'].includes(target)
+    && same(Object.keys(body).sort(), ['data', 'message', 'success'])
+    && body.success === false && body.message === 'Invalid credentials or authorization';
+}
 export const scopedKey = (project, enterprise, workspace, record, member, key) =>
   hash(JSON.stringify([project, enterprise, workspace, record, member, key]));
 export function parseArguments(args) {

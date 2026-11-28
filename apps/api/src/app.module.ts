@@ -12,6 +12,7 @@ import { AdminClientDirectoryModule } from "./admin-clients/admin-client-directo
 import { AuditQueryModule } from "./audit-log/audit-query.module";
 import { ClientAuthModule } from "./client-auth/client-auth.module";
 import { ClientWorkspacesModule } from "./client-workspaces/client-workspaces.module";
+import { InAppRuntimeModule } from "./plugins/aij-notification/in-app-runtime.module";
 
 import { ConfigurationModule } from "./configuration/configuration.module";
 import { DictionariesModule } from "./dictionaries/dictionaries.module";
@@ -48,6 +49,7 @@ export class AppModule {
         ...(runtime.capabilities.clientAuth && runtime.capabilities.storage ? [ClientFilesModule] : []),
         ...(runtime.capabilities.clientAuth && !runtime.capabilities.storage ? [ClientAuthModule] : []),
         ...(runtime.capabilities.clientAuth ? [ClientWorkspacesModule] : []),
+        ...(runtime.capabilities.clientAuth && runtime.enabledPlugins.includes("aij-notification") ? [InAppRuntimeModule] : []),
         ...(runtime.capabilities.clientAuth && runtime.enabledPlugins.includes("aij-ai") ? [DocumentsModule] : []),
         ...(runtime.capabilities.auth && runtime.capabilities.database ? [AsyncRuntimeModule] : []),
         ...(runtime.capabilities.auth && runtime.capabilities.database ? [PluginManagementModule.forRoot(pluginCatalogOverride), IntegrationCenterModule] : []),

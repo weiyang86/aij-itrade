@@ -6,6 +6,8 @@ export type BusinessSelection = {
   enterpriseId: string;
   kind: "marketing-task" | "trade-document";
   recordId?: string;
+  /** Fixed campaign child selectors only. The original gate resolves the parent in its transaction. */
+  campaignId?: string;
   create?: boolean;
   /** Fixed by the server-side business method, never copied from an HTTP body. */
   event: string;
@@ -19,6 +21,7 @@ export type BusinessScope = {
   role: "admin" | "operator" | "user";
   recordVisibility: "enterprise" | "own-or-assigned";
   synthetic: boolean;
+  recordId?: string;
 };
 export interface BusinessAccessPort {
   run<T>(request: ClientRequest, action: BusinessAction, selection: BusinessSelection,

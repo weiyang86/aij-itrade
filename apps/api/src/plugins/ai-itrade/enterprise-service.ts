@@ -32,6 +32,8 @@ export class ITradeEnterpriseService {
         context.host.sessionKey = snapshot.businessSessionKey;
         context.host.navigationItems.push({ id: "marketing", label: "营销任务", href: "/ai-itrade/marketing", permission: "workspace.context.read" });
         context.host.navigationItems.push({ id: "trade", label: "贸易文档", href: "/ai-itrade/trade-documents", permission: "workspace.context.read" });
+        context.host.navigationItems.push({ id: "campaigns", label: "活动草稿", href: "/ai-itrade/campaigns", permission: "workspace.context.read" });
+        if (snapshot.inAppNavigationEnabled) context.host.navigationItems.push({ id: "inbox", label: "站内消息", href: "/ai-itrade/notifications", permission: "workspace.context.read" });
       }
       return context;
     }, enterpriseId);

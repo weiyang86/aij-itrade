@@ -28,6 +28,9 @@ function harness(initialRole: Role = "admin") {
     expiresAt: new Date(Date.now() + 60_000), audits: [] as Audit[], commits: 0, rollbacks: 0,
     trace: [] as string[], queries: [] as { text: string; values: unknown[] }[], afterSuccessAudit: undefined as (() => void) | undefined,
     rows: new Map<string, Row>(), assignments: new Map<string, string[]>(), writes: [] as string[],
+    campaigns: new Map([['campaign-own', { projectId: 'project', enterpriseId: 'A', recordId: 'own-A' }],
+      ['campaign-other', { projectId: 'project', enterpriseId: 'A', recordId: 'other-A' }],
+      ['campaign-foreign', { projectId: 'foreign', enterpriseId: 'A', recordId: 'own-A' }]]),
   };
   function row(id: string, enterprise = "A", owner = "member", kind = "marketing-task") {
     const value = { id, project_id: "project", enterprise_id: enterprise, kind, status: "active", owner_member_id: owner };
@@ -51,6 +54,10 @@ function harness(initialRole: Role = "admin") {
       const record = state.rows.get(String(values[0]));
       return record && record.project_id === values[1] && record.enterprise_id === values[2]
         && record.kind === values[3] && record.status === "active" ? [{ ...record }] : [];
+    }
+    if (text.includes("public.ai_itrade_campaign")) {
+      const campaign = state.campaigns.get(String(values[0]));
+      return campaign && campaign.projectId === values[1] && campaign.enterpriseId === values[2] ? [{ recordId: campaign.recordId }] : [];
     }
     if (text.includes("public.ai_itrade_record_assignment")) return (state.assignments.get(String(values[0])) ?? [])
       .filter(id => id === values[3]).map(member_id => ({ member_id }));
@@ -296,6 +303,59 @@ test("recognition refresh rechecks original execute/read grants before work and 
     h.state.writes.push("pending-result"); h.state.grants.get("workspace-A")!.delete("workspace.ai.execute"); return "late result";
   }), status(403));
   assert.deepEqual(h.state.writes, []); assert.equal(h.state.commits, 0);
+});
+
+test("campaign child resolves only trusted project/enterprise parent and uses the original record locks and audit", async () => {
+  const h = harness();
+  const chosen: BusinessSelection = { enterpriseId: 'A', kind: 'marketing-task', event: 'marketing-task.campaign-update', campaignId: 'campaign-own' };
+  await h.service.run(h.request, 'operate', chosen, async scope => {
+    assert.equal(scope.recordId, 'own-A'); assert.equal(scope.tx, h.tx); return 'updated';
+  });
+  const parentReads = h.state.queries.filter(q => q.text.includes('public.ai_itrade_campaign'));
+  assert.equal(parentReads.length, 2); assert.ok(parentReads.every(q => !q.text.includes('source_text') && !q.text.includes('template')));
+  assert.ok(h.state.queries.filter(q => q.text.includes('public.ai_itrade_scoped_record')).every(q => q.text.includes('FOR UPDATE')));
+  assert.equal(h.state.audits[0].resourceId, 'own-A'); assert.equal(h.state.audits[0].method, 'PATCH');
+});
+
+test("campaign collection admits SQL-scoped ordinary users, while child ACL and foreign bindings fail closed", async () => {
+  const h = harness('user');
+  await h.service.run(h.request, 'view', { enterpriseId: 'A', kind: 'marketing-task', event: 'marketing-task.campaign-list' }, async () => 'SQL scoped list');
+  for (const [campaignId, code] of [['campaign-other', 403], ['campaign-foreign', 404], ['missing', 404]] as const) {
+    await assert.rejects(h.service.run(h.request, 'view', { enterpriseId: 'A', kind: 'marketing-task', event: 'marketing-task.campaign-read', campaignId },
+      async () => assert.fail('no child body before ACL')), status(code));
+  }
+  assert.equal(h.state.audits.find(a => a.action === 'marketing-task.campaign-read' && a.status === 'failed')!.resourceId, 'other-A');
+});
+
+test("campaign mutation rechecks parent and records its association on post-operation authorization failure", async () => {
+  const h = harness();
+  await assert.rejects(h.service.run(h.request, 'operate', { enterpriseId: 'A', kind: 'marketing-task', event: 'marketing-task.campaign-update', campaignId: 'campaign-own' }, async () => {
+    h.state.writes.push('pending child'); h.state.grants.get('workspace-A')!.delete(OPERATE); return 'late';
+  }), status(403));
+  assert.deepEqual(h.state.writes, []); assert.equal(h.state.audits[0].resourceId, 'own-A'); assert.equal(h.state.audits[0].method, 'PATCH');
+});
+
+test("campaign create denied before parent authorization does not claim a trusted parent in audit", async () => {
+  const h = harness(); h.state.grants.get('workspace-A')!.delete(OPERATE);
+  await assert.rejects(h.service.run(h.request, 'operate', { enterpriseId: 'A', kind: 'marketing-task', event: 'marketing-task.campaign-create', recordId: 'own-A' },
+    async () => assert.fail('no create before permission')), status(403));
+  assert.equal(h.state.audits[0].resourceId, undefined); assert.equal(h.state.audits[0].method, 'POST');
+  const unassigned = harness('user'); unassigned.state.grants.get('workspace-A')!.add(OPERATE);
+  await assert.rejects(unassigned.service.run(unassigned.request, 'operate', { enterpriseId: 'A', kind: 'marketing-task', event: 'marketing-task.campaign-create', recordId: 'other-A' },
+    async () => assert.fail('no unassigned create')), status(403));
+  assert.equal(unassigned.state.audits[0].resourceId, 'other-A');
+});
+
+test("campaign selectors cannot change the vocabulary of another event or smuggle both parent and child", async () => {
+  for (const chosen of [
+    { ...selection('view', 'A', 'own-A'), campaignId: 'campaign-own' },
+    { enterpriseId: 'A', kind: 'marketing-task', event: 'marketing-task.campaign-read', recordId: 'own-A', campaignId: 'campaign-own' },
+    { enterpriseId: 'A', kind: 'marketing-task', event: 'marketing-task.campaign-list', campaignId: 'campaign-own' },
+    { enterpriseId: 'A', kind: 'trade-document', event: 'trade-document.recognition-read', campaignId: 'campaign-own' },
+  ]) {
+    const h = harness(); await assert.rejects(h.service.run(h.request, 'view', chosen as BusinessSelection, async () => assert.fail('invalid selector')), status(400));
+    assert.equal(h.state.queries.length, 0);
+  }
 });
 
 test("session expiry while writing success audit rolls back the audit and withholds export bytes", async () => {

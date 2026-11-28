@@ -40,7 +40,7 @@ function ScopedRecognitionPanel(props: Props) {
       {(state.uncertain || state.conflict) && <button type="button" className={styles.button}
         disabled={busy || documentBusy || !permissions.operate || !executeAllowed || !sourceReady || sourceDirty || state.dirty}
         onClick={() => void controller.newRequest()}>明确另建一次识别（可能重复计费）</button>}
-      <button type="button" className={styles.button} disabled={busy || documentBusy || !row?.requestedByCurrentMember || !permissions.operate || !readRunAllowed || (!row.runId && !executeAllowed)}
+      <button type="button" className={styles.button} disabled={busy || documentBusy || !row?.requestedByCurrentMember || !permissions.operate || !readRunAllowed || !executeAllowed}
         onClick={() => void controller.refresh()}>同步原运行结果 / 受控重试</button>
     </div>
     <p className={styles.help}>同步使用原 Run 或原幂等键；失败/不确定运行不会自动生成新付费请求。新建按钮由你明确发起下一次识别。</p>

@@ -59,7 +59,7 @@ function ScopedReportsPanel({ api, documentsApi, document, onExport, permissions
   const session = useMemo(() => new TradeReportsSession(api, documentsApi, document.enterpriseId, document.id, onExport),
     [api, documentsApi, document.enterpriseId, document.id, onExport]);
   const state = useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
-  useEffect(() => { if (permissions.view) void session.load(); return session.invalidate; }, [session, permissions.view]);
+  useEffect(() => { if (permissions.view) void session.load(); return session.invalidate; }, [session, permissions.view, document.revision]);
   return <TradeReportsView session={session} state={state} permissions={permissions} exportEnabled={!!onExport} />;
 }
 
