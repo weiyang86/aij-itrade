@@ -2,9 +2,16 @@ import type { TradeDraft, TradeStep } from "../trade-documents/types";
 
 export const REPORT_TITLE = "人工复核报告 / 未进行AI识别或风险分析";
 export const REPORT_FORMAT_VERSION = 1;
-export interface TradeReportSnapshot {
-  title: typeof REPORT_TITLE;
-  format: "json"; formatVersion: 1;
+export const AI_REPORT_TITLE = "人工复核报告 / 含AI识别来源，未进行风险分析";
+export const RECOGNITION_PROMPT_VERSION = "itrade-trade-recognition/v1";
+export type RecognitionDocumentType = "contract" | "invoice" | "packing-list";
+export type ReportReview = { documentType: RecognitionDocumentType; summary: string; fields: { id: string; label: string; value: string }[] };
+export type ReportSuggestion = { documentType: RecognitionDocumentType; summary: string;
+  fields: { id: string; label: string; value: string; quote: string; occurrence: number; start: number; end: number }[] };
+export type ReportRecognition = { id: string; runId: string; traceId: string; promptVersion: typeof RECOGNITION_PROMPT_VERSION;
+  sourceRevision: number; reviewedRevision: number; appliesToSelectedRevision: boolean; suggestion: ReportSuggestion; review: ReportReview };
+interface SnapshotContent {
+  format: "json";
   enterprise: { id: string; name: string; synthetic: boolean };
   source: { recordId: string; sourceRevision: number; sourceMode: "text" | "file";
     versionActorMemberId: string; versionCreatedAt: string; step: TradeStep;
@@ -13,9 +20,13 @@ export interface TradeReportSnapshot {
     originalFile: { recordId: string; access: "original-document-file-endpoint"; status: "requires-original-file-authorization" } | null };
   createdBy: string; createdAt: string;
 }
+export type TradeReportSnapshot = SnapshotContent & (
+  { title: typeof REPORT_TITLE; formatVersion: 1; recognition?: never }
+  | { title: typeof AI_REPORT_TITLE; formatVersion: 2; recognition: ReportRecognition }
+);
 export interface TradeReportSummary {
   id: string; recordId: string; enterpriseId: string; sourceRevision: number;
-  format: "json"; formatVersion: 1; title: typeof REPORT_TITLE; synthetic: boolean;
+  format: "json"; formatVersion: 1 | 2; title: typeof REPORT_TITLE | typeof AI_REPORT_TITLE; synthetic: boolean;
   createdBy: string; createdAt: string;
 }
 export interface TradeReportDto extends TradeReportSummary { snapshot: TradeReportSnapshot }

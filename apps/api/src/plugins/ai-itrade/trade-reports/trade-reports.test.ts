@@ -2,19 +2,21 @@ import "reflect-metadata";
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { ServerResponse } from "node:http";
-import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import type { BusinessAccess, BusinessScope, TradeDraft } from "../trade-documents/types";
 import { parseCreateReport, parseReportQuery } from "./dto";
-import { REPORT_TITLE, type TradeReportSnapshot } from "./types";
+import { AI_REPORT_TITLE, REPORT_TITLE, type TradeReportSnapshot } from "./types";
+import type { RecognitionSourceRow } from "./recognition-source";
 import { TradeReportsService } from "./trade-reports.service";
 import { TradeReportsController } from "./trade-reports.controller";
 
 // Target port/SQL substitutes only. Real original gate, PG constraints and HTTP are root acceptance.
 type Call = { sql: string; values: unknown[] };
-type Row = { id: string; recordId: string; sourceRevision: number; snapshot: TradeReportSnapshot; createdBy: string; createdAt: Date };
+type Row = { id: string; recordId: string; sourceRevision: number; formatVersion: number; snapshot: TradeReportSnapshot; createdBy: string; createdAt: Date };
+type Recognition = RecognitionSourceRow & { projectId: string; enterpriseId: string; recordId: string; workspaceId: string };
 const draft = (text = "已保存版本一原文"): TradeDraft => ({ documentType: "contract", text,
   fields: [{ id: "amount", label: "金额", value: "100 USD", provenance: "manual" }] });
 const request = { headers: { origin: "http://localhost:3655", "sec-fetch-site": "same-origin" } } as unknown as ClientRequest;
@@ -27,6 +29,7 @@ function bound(call: Call, marker: string) {
 function fixture() {
   const queries: Call[] = [], writes: Call[] = [], gates: { action: string; selection: Parameters<BusinessAccess["run"]>[2] }[] = [];
   const reports = new Map<string, Row>(), versions = new Map([[1, draft()], [2, draft("已保存版本二原文")]]);
+  const recognitions: Recognition[] = [];
   let exists = true, denied = false, fileMode = false;
   let commit = async () => {};
   const tx = {
@@ -40,17 +43,24 @@ function fixture() {
         return versions.has(revision) ? [{ recordId: "record-1", enterpriseId: "enterprise-1", enterpriseName: "创建时企业名称", synthetic: true,
           sourceMode: fileMode ? "file" : "text", draft: versions.get(revision), step: 2, revision, actorMemberId: "source-actor", createdAt: new Date("2026-11-27T00:00:00Z") }] : [];
       }
+      if (call.sql.includes("FROM ai_itrade_trade_recognition g")) return recognitions
+        .filter(row => row.projectId === bound(call, "g.project_id = ?") && row.enterpriseId === bound(call, "g.enterprise_id = ?")
+          && row.recordId === bound(call, "g.record_id = ?")
+          && row.review !== null && row.reviewedRevision <= Number(bound(call, "g.reviewed_revision <= ?")))
+        .sort((a, b) => b.reviewedRevision - a.reviewedRevision || b.id.localeCompare(a.id)).slice(0, 1)
+        .map(row => ({ ...row, bindingValid: row.bindingValid && row.workspaceId === bound(call, "g.workspace_id = ?") }));
       let rows = [...reports.values()].filter(row => row.recordId === bound(call, "p.record_id = ?"));
       if (call.sql.includes("p.id = ?")) rows = rows.filter(row => row.id === bound(call, "p.id = ?"));
       if (call.sql.includes("p.source_revision = ?")) rows = rows.filter(row => row.sourceRevision === bound(call, "p.source_revision = ?"));
+      if (call.sql.includes("p.format_version = ?")) rows = rows.filter(row => row.formatVersion === bound(call, "p.format_version = ?"));
       if (call.sql.includes("COUNT(*)")) return [{ total: BigInt(rows.length) }];
       return rows;
     },
     $executeRaw: async (sql: TemplateStringsArray, ...values: unknown[]) => {
       writes.push({ sql: sql.join("?"), values });
-      const [id, recordId, revision, , snapshot, createdBy, createdAt] = values;
+      const [id, recordId, revision, formatVersion, snapshot, createdBy, createdAt] = values;
       reports.set(String(id), { id: String(id), recordId: String(recordId), sourceRevision: Number(revision),
-        snapshot: JSON.parse(String(snapshot)), createdBy: String(createdBy), createdAt: createdAt as Date });
+        formatVersion: Number(formatVersion), snapshot: JSON.parse(String(snapshot)), createdBy: String(createdBy), createdAt: createdAt as Date });
       return 1;
     },
   };
@@ -63,13 +73,13 @@ function fixture() {
     catch (error) { reports.clear(); before.forEach((row, id) => reports.set(id, row)); throw error; }
   } };
   const service = new TradeReportsService(access, new ConfigService({ webUrl: "http://localhost:3655" }));
-  return { service, scope, reports, versions, queries, writes, gates, setExists: (value: boolean) => { exists = value; },
+  return { service, scope, reports, versions, recognitions, queries, writes, gates, setExists: (value: boolean) => { exists = value; },
     setDenied: () => { denied = true; }, setFile: () => { fileMode = true; }, setCommit: (value: () => Promise<void>) => { commit = value; } };
 }
 
 test("DTO strictly accepts only enterprise selector and safe integer saved source revision; query reuses B6", () => {
   assert.deepEqual(parseCreateReport(input()), input());
-  for (const field of ["snapshot", "ownerMemberId", "projectId", "fileAssetId", "createdBy", "format", "formatVersion"]) {
+  for (const field of ["snapshot", "recognition", "recognitionId", "suggestion", "review", "runId", "traceId", "ownerMemberId", "projectId", "fileAssetId", "createdBy", "format", "formatVersion"]) {
     assert.throws(() => parseCreateReport({ ...input(), [field]: "forged" }), BadRequestException);
   }
   for (const sourceRevision of [0, -1, 1.1, "1", null, Infinity, 2_147_483_648, undefined]) assert.throws(() => parseCreateReport({ ...input(), sourceRevision }), BadRequestException);
@@ -77,6 +87,125 @@ test("DTO strictly accepts only enterprise selector and safe integer saved sourc
   assert.equal(parseReportQuery({ enterpriseId: "enterprise-1", page: "2", pageSize: "10" }, true).page, 2);
   assert.throws(() => parseReportQuery({ enterpriseId: "enterprise-1", snapshot: {} }), BadRequestException);
   assert.throws(() => parseReportQuery({ enterpriseId: "enterprise-1", pageSize: "101" }, true), BadRequestException);
+});
+
+function accepted(overrides: Partial<Recognition> = {}): Recognition {
+  const original = draft("合同 金额 100 USD"), reviewed = draft(original.text);
+  reviewed.fields[0].value = "200 USD";
+  return { id: "recognition-1", projectId: "project-1", enterpriseId: "enterprise-1", recordId: "record-1", workspaceId: "workspace-1",
+    runId: "run-1", traceId: "trace-1", promptVersion: "itrade-trade-recognition/v1", sourceRevision: 1, reviewedRevision: 2,
+    suggestion: { documentType: "contract", summary: "模型摘要", fields: [{ id: "amount", label: "金额", value: "100 USD", quote: "100 USD", occurrence: 1, start: 6, end: 13 }] },
+    review: { documentType: "contract", summary: "人工摘要", fields: [{ id: "amount", label: "金额", value: "200 USD" }] },
+    sourceDraft: original, reviewedDraft: reviewed, bindingValid: true, reviewerMemberId: "reviewer-1", reviewedActorMemberId: "reviewer-1", parseErrorCode: null, ...overrides };
+}
+function withRecognition() {
+  const f = fixture(), row = accepted(); f.recognitions.push(row);
+  f.versions.set(1, row.sourceDraft as TradeDraft); f.versions.set(2, row.reviewedDraft as TradeDraft);
+  return f;
+}
+
+test("v2 creates immutable whitelisted AI/human snapshot and returns actual version/title in list/read/export", async () => {
+  const f = withRecognition(), report = await f.service.create(request, "record-1", input(2));
+  assert.equal(report.formatVersion, 2); assert.equal(report.title, AI_REPORT_TITLE);
+  assert.equal(report.snapshot.formatVersion, 2);
+  if (report.snapshot.formatVersion !== 2) throw new Error("Expected v2");
+  const r = report.snapshot.recognition;
+  assert.deepEqual(Object.keys(r), ["id", "runId", "traceId", "promptVersion", "sourceRevision", "reviewedRevision", "appliesToSelectedRevision", "suggestion", "review"]);
+  assert.equal(r.appliesToSelectedRevision, true); assert.equal(r.suggestion.fields[0].value, "100 USD");
+  assert.equal(r.review.fields[0].value, "200 USD"); assert.equal(report.snapshot.source.draft.fields[0].value, "200 USD");
+  const page = await f.service.list(request, "record-1", { enterpriseId: "enterprise-1" });
+  assert.equal(page.items[0].formatVersion, 2); assert.equal(page.items[0].title, AI_REPORT_TITLE);
+  const query = { enterpriseId: "enterprise-1" };
+  const file = await f.service.export(request, "record-1", report.id, query);
+  assert.equal(file.bytes.toString(), JSON.stringify(report, null, 2) + "\n");
+  assert.equal(file.originalName, `trade-review-${report.id}.json`);
+  Object.assign(f.recognitions[0], { privateSnapshot: { SecretRef: "hidden" }, rawHeaders: "hidden" });
+  const again = await f.service.create(request, "record-1", input(2));
+  assert.deepEqual(again, report); assert.equal(f.writes.length, 1);
+  (f.recognitions[0].review as { summary: string }).summary = "后续变动";
+  assert.equal((await f.service.export(request, "record-1", report.id, query)).bytes.toString(), file.bytes.toString());
+  assert.doesNotMatch(file.bytes.toString(), /SecretRef|rawHeaders|privateSnapshot|reviewerMemberId|sourceDraft|bindingValid/);
+});
+
+test("nearest accepted source is selected by reviewed revision; later human version is explicitly historical, older manual version stays v1", async () => {
+  const f = withRecognition();
+  const laterDraft = draft("合同 金额 100 USD"); laterDraft.fields[0].value = "300 USD";
+  f.versions.set(3, laterDraft);
+  const old = await f.service.create(request, "record-1", input(1)); assert.equal(old.formatVersion, 1);
+  const later = await f.service.create(request, "record-1", input(3));
+  assert.equal(later.snapshot.formatVersion, 2);
+  if (later.snapshot.formatVersion !== 2) throw new Error("Expected v2");
+  assert.equal(later.snapshot.recognition.reviewedRevision, 2); assert.equal(later.snapshot.recognition.appliesToSelectedRevision, false);
+  assert.equal(later.snapshot.source.draft.fields[0].value, "300 USD");
+  const newer = accepted({ id: "recognition-new", sourceRevision: 3, reviewedRevision: 4, sourceDraft: laterDraft });
+  f.recognitions.push(newer); f.versions.set(4, newer.reviewedDraft as TradeDraft);
+  const latest = await f.service.create(request, "record-1", input(4));
+  if (latest.snapshot.formatVersion !== 2) throw new Error("Expected v2");
+  assert.equal(latest.snapshot.recognition.id, "recognition-new");
+  assert.equal(latest.snapshot.recognition.appliesToSelectedRevision, true);
+});
+
+test("a corrupt nearest accepted source cannot fall back to an older valid recognition", async () => {
+  const f = withRecognition(); f.versions.set(4, draft());
+  f.recognitions.push(accepted({ id: "recognition-corrupt", sourceRevision: 3, reviewedRevision: 4, bindingValid: false }));
+  await assert.rejects(f.service.create(request, "record-1", input(4)), ConflictException);
+  assert.equal(f.writes.length, 0);
+});
+
+test("unreviewed suggestion, parse failures and foreign project/enterprise/record never become accepted report sources", async () => {
+  for (const change of [{ review: null }, { review: null, parseErrorCode: "RECOGNITION_OUTPUT_INVALID", suggestion: null },
+    { projectId: "foreign" }, { enterpriseId: "foreign" }, { recordId: "foreign" }, { reviewedRevision: 3 }]) {
+    const f = fixture(); f.recognitions.push(accepted(change));
+    assert.equal((await f.service.create(request, "record-1", input(2))).formatVersion, 1);
+  }
+  const f = withRecognition(); await f.service.create(request, "record-1", input(2));
+  const sql = f.queries.find(call => call.sql.includes("FROM ai_itrade_trade_recognition g"))!;
+  for (const clause of ["g.project_id = ?", "g.enterprise_id = ?", "g.record_id = ?", "g.workspace_id = ?", "ar.workspace_id = g.workspace_id", "ar.member_id = g.requester_member_id",
+    "ar.agent_code = 'itrade-trade-recognition-v1'", "t.job_id = ar.job_id", "t.project_id = g.project_id", "t.status = 'succeeded'", "ar.status = 'succeeded'", "ORDER BY g.reviewed_revision DESC"]) assert.ok(sql.sql.includes(clause), clause);
+});
+
+test("invalid accepted model/review/reference fails closed before INSERT, never silently becomes v1", async () => {
+  const base = accepted(), suggestion = base.suggestion as Record<string, unknown>, review = base.review as Record<string, unknown>;
+  const cases: Partial<Recognition>[] = [{ bindingValid: false }, { workspaceId: "foreign" }, { runId: null }, { traceId: null }, { promptVersion: "foreign" },
+    { parseErrorCode: "RECOGNITION_OUTPUT_INVALID" }, { sourceRevision: 2 }, { reviewerMemberId: null }, { reviewedActorMemberId: "foreign" },
+    { sourceDraft: draft("伪造原文") }, { reviewedDraft: draft("被篡改人工版") }, { suggestion: null }, { review: {} },
+    { suggestion: { ...suggestion, privateSnapshot: "forged" } }, { review: { ...review, fields: [{ id: "amount", label: "金额", value: "forged" }] } },
+    { suggestion: { ...suggestion, fields: [{ id: "amount", label: "金额", value: "100 USD", quote: "100 USD", occurrence: 2, start: 6, end: 13 }] } }];
+  for (const change of cases) {
+    const f = fixture(); f.recognitions.push(accepted(change));
+    await assert.rejects(f.service.create(request, "record-1", input(2)), ConflictException, JSON.stringify(change));
+    assert.equal(f.writes.length, 0); assert.equal(f.reports.size, 0);
+  }
+});
+
+test("different report format versions have independent idempotency and immutable old v1 bytes", async () => {
+  const f = fixture(); const query = { enterpriseId: "enterprise-1" };
+  const v1 = await f.service.create(request, "record-1", input(2));
+  const before = await f.service.export(request, "record-1", v1.id, query);
+  const row = accepted(); f.recognitions.push(row); f.versions.set(1, row.sourceDraft as TradeDraft); f.versions.set(2, row.reviewedDraft as TradeDraft);
+  const v2 = await f.service.create(request, "record-1", input(2));
+  assert.notEqual(v2.id, v1.id); assert.equal(v2.formatVersion, 2); assert.equal(f.reports.size, 2);
+  assert.equal((await f.service.create(request, "record-1", input(2))).id, v2.id);
+  assert.deepEqual((await f.service.list(request, "record-1", query)).items.map(row => row.formatVersion).sort(), [1, 2]);
+  assert.equal((await f.service.export(request, "record-1", v1.id, query)).bytes.toString(), before.bytes.toString());
+  // Exact legacy reconstruction, including JSON key insertion order (not a real B7 database hash claim).
+  const expected = { id: v1.id, recordId: "record-1", enterpriseId: "enterprise-1", sourceRevision: 2, format: "json", formatVersion: 1,
+    title: REPORT_TITLE, synthetic: true, createdBy: "member-1", createdAt: v1.createdAt, snapshot: {
+      title: REPORT_TITLE, format: "json", formatVersion: 1, enterprise: { id: "enterprise-1", name: "创建时企业名称", synthetic: true },
+      source: { recordId: "record-1", sourceRevision: 2, sourceMode: "text", versionActorMemberId: "source-actor", versionCreatedAt: "2026-11-27T00:00:00.000Z",
+        step: 2, draft: draft("已保存版本二原文"), originalFile: null }, createdBy: "member-1", createdAt: v1.createdAt } };
+  assert.equal(before.bytes.toString(), JSON.stringify(expected, null, 2) + "\n");
+});
+
+test("unknown/mismatched stored versions and illegal stored v2 source reject list/detail/export", async () => {
+  for (const mutate of [(row: Row) => { row.formatVersion = 3; }, (row: Row) => { row.snapshot.formatVersion = 1; },
+    (row: Row) => { if (row.snapshot.formatVersion === 2) row.snapshot.recognition.runId = "../foreign"; },
+    (row: Row) => { row.snapshot.title = REPORT_TITLE; }]) {
+    const f = withRecognition(), report = await f.service.create(request, "record-1", input(2)); mutate(f.reports.get(report.id)!);
+    await assert.rejects(f.service.list(request, "record-1", { enterpriseId: "enterprise-1" }), ConflictException);
+    await assert.rejects(f.service.read(request, "record-1", report.id, { enterpriseId: "enterprise-1" }), ConflictException);
+    await assert.rejects(f.service.export(request, "record-1", report.id, { enterpriseId: "enterprise-1" }), ConflictException);
+  }
 });
 
 test("selected historical source is saved exactly; source edits never mutate report, repeated create reuses original id/creator/time", async () => {

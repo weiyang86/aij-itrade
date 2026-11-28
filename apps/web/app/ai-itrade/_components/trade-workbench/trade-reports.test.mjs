@@ -10,10 +10,10 @@ require("ts-node").register({ project: fileURLToPath(new URL("./tsconfig.json", 
 require.extensions[".css"] = module => { module.exports = new Proxy({}, { get: (_target, name) => String(name) }); };
 const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
-const { TradeReportsSession } = require("./reports-model.ts");
+const { TradeReportsSession } = require("./reports-state.ts");
 const { TradeReportsPanel, TradeReportsView, TradeReportDetails } = require("./trade-reports-panel.tsx");
 const { SideEffectFence } = require("../../_host/side-effect-fence.ts");
-const { REPORT_TITLE } = require("./reports-types.ts");
+const { AI_REPORT_TITLE, REPORT_TITLE } = require("./reports-types.ts");
 
 // Target asynchronous API substitutes and SSR only; no real HTTP/page/PG acceptance claim.
 const draft = text => ({ documentType: "contract", text, fields: [{ id: "amount", label: "金额", value: "100 USD", provenance: "manual" }] });
@@ -24,6 +24,19 @@ function report(revision = 1, overrides = {}) {
     snapshot: { title: REPORT_TITLE, format: "json", formatVersion: 1, enterprise: { id: "enterprise-1", name: "创建时企业名称", synthetic: true },
       source: { recordId: "record-1", sourceRevision: revision, sourceMode: "text", versionActorMemberId: "source-actor", versionCreatedAt: "2026-11-27T00:00:00Z",
         step: 2, draft: draft(`源版本${revision}人工原文`), originalFile: null }, createdBy: "member-1", createdAt: "2026-11-28T00:00:00Z" }, ...overrides };
+}
+function aiReport(revision = 2) {
+  const value = report(revision);
+  value.title = AI_REPORT_TITLE; value.formatVersion = 2;
+  value.snapshot.title = AI_REPORT_TITLE; value.snapshot.formatVersion = 2;
+  value.snapshot.recognition = { id: "recognition-1", runId: "run-1", traceId: "trace-1", promptVersion: "itrade-trade-recognition/v1",
+    sourceRevision: 1, reviewedRevision: 2, appliesToSelectedRevision: revision === 2,
+    suggestion: { documentType: "contract", summary: "模型摘要", fields: [
+      { id: "amount", label: "金额", value: "100 USD", quote: "100 USD", occurrence: 1, start: 0, end: 7 },
+      { id: "removed", label: "旧字段", value: "不接受", quote: "原文", occurrence: 2, start: 10, end: 12 }] },
+    review: { documentType: "invoice", summary: "人工摘要", fields: [
+      { id: "amount", label: "复核金额", value: "200 USD" }, { id: "added", label: "人工新增", value: "300 USD" }] } };
+  return value;
 }
 function deferred() {
   let resolve, reject;
@@ -106,7 +119,7 @@ test("unmounted or switched document/session ignores late list/read/save respons
 });
 
 test("cross-enterprise/record/list/detail id responses never display foreign report", async () => {
-  for (const overrides of [{ enterpriseId: "foreign" }, { recordId: "foreign" }, { format: "pdf" }, { formatVersion: 2 }]) {
+  for (const overrides of [{ enterpriseId: "foreign" }, { recordId: "foreign" }, { format: "pdf" }, { formatVersion: 2 }, { formatVersion: 3 }]) {
     const f = fixture(); f.api.list = async () => ({ items: [report(1, overrides)], total: 1, page: 1, pageSize: 20 });
     await f.session.load(); assert.equal(f.session.snapshot().page.items.length, 0);
     f.api.read = async () => report(1, overrides); await f.session.open("report-1"); assert.equal(f.session.snapshot().active, null);
@@ -180,6 +193,52 @@ test("detail shows original saved enterprise/synthetic/source/manual field value
   const result = renderToStaticMarkup(React.createElement(TradeReportDetails, { report: value }));
   for (const text of [REPORT_TITLE, "创建时企业名称", "合成资料", "100 USD", "人工填写", "原文件受控引用", "独立核验", "&lt;script&gt;"]) assert.ok(result.includes(text), text);
   assert.ok(!result.includes("<script>")); assert.ok(!result.includes("已完成AI"));
-  const sources = ["reports-model.ts", "trade-reports-panel.tsx"].map(name => readFileSync(new URL(name, import.meta.url), "utf8")).join("\n");
+  const sources = ["reports-state.ts", "reports-source.ts", "trade-reports-panel.tsx"].map(name => readFileSync(new URL(name, import.meta.url), "utf8")).join("\n");
   assert.doesNotMatch(sources, /localStorage|sessionStorage|dangerouslySetInnerHTML|URL\.createObjectURL|fetch\(/);
+});
+
+test("v2 history/detail/create/download preserve server version and source with the original API and download fence", async () => {
+  const f = fixture(), value = aiReport();
+  f.api.create = async (id, input) => { f.calls.push(["create", id, input]); f.saved.set(2, value); return value; };
+  await f.session.load(); await f.session.save();
+  assert.equal(f.session.snapshot().active.formatVersion, 2); assert.equal(f.session.snapshot().page.items[0].title, AI_REPORT_TITLE);
+  assert.deepEqual(f.calls.find(call => call[0] === "create"), ["create", "record-1", { enterpriseId: "enterprise-1", sourceRevision: 2 }]);
+  await f.session.open("report-2"); assert.equal(f.session.snapshot().active.snapshot.recognition.runId, "run-1");
+  await f.session.download(); assert.equal(f.downloads.length, 1);
+  const result = html(f);
+  for (const text of [AI_REPORT_TITLE, "recognition-1", "run-1", "trace-1", "itrade-trade-recognition/v1", "模型摘要", "人工摘要", "100 USD", "200 USD", "300 USD", "未接受此字段", "人工新增", "原文引用", "第 2 次", "版本一致"]) assert.ok(result.includes(text), text);
+});
+
+test("later human revision explicitly displays historical relation without claiming a new recognition", async () => {
+  const value = aiReport(3); value.snapshot.source.draft.text = "人工后续改写";
+  const result = renderToStaticMarkup(React.createElement(TradeReportDetails, { report: value }));
+  for (const text of ["历史关联", "后续人工保存版本", "未重新识别", "人工后续改写", "模型摘要", "人工复核版本"]) assert.ok(result.includes(text), text);
+});
+
+test("unknown versions, version/title mismatches, invalid recognition/review/source references fail before active state", async () => {
+  const mutations = [value => { value.snapshot.formatVersion = 1; }, value => { value.snapshot.title = REPORT_TITLE; },
+    value => { delete value.snapshot.recognition; }, value => { value.snapshot.recognition.promptVersion = "foreign"; },
+    value => { value.snapshot.recognition.runId = "../foreign"; }, value => { value.snapshot.recognition.reviewedRevision = 3; },
+    value => { value.snapshot.recognition.appliesToSelectedRevision = false; }, value => { value.snapshot.recognition.suggestion.fields[0].occurrence = 0; },
+    value => { value.snapshot.recognition.suggestion.fields[0].end = 99; }, value => { value.snapshot.recognition.suggestion.rawHeaders = "hidden"; },
+    value => { value.snapshot.recognition.review.fields[0].quote = "not a review field"; }, value => { value.snapshot.recognition.suggestion.fields = []; }];
+  for (const mutate of mutations) {
+    const f = fixture(), value = aiReport(); mutate(value); f.api.read = async () => value;
+    await f.session.open("report-2"); assert.equal(f.session.snapshot().active, null); assert.ok(f.session.snapshot().error);
+  }
+});
+
+test("v1 and v2 same-source reports remain separately selectable and v2 text is escaped safely", async () => {
+  const f = fixture(), old = report(2), ai = aiReport(); ai.id = "report-v2";
+  ai.snapshot.recognition.suggestion.summary = "<script>model</script>";
+  ai.snapshot.recognition.review.fields[0].value = '<img src="x" onerror="bad()">';
+  f.api.list = async () => ({ items: [old, ai], total: 2, page: 1, pageSize: 20 });
+  f.api.read = async (_enterprise, _record, id) => id === old.id ? old : ai;
+  await f.session.load(); assert.equal(f.session.snapshot().page.total, 2);
+  await f.session.open(old.id); assert.equal(f.session.snapshot().active.formatVersion, 1);
+  await f.session.open(ai.id); assert.equal(f.session.snapshot().active.formatVersion, 2);
+  assert.equal(f.session.snapshot().sourceRevision, 2);
+  const result = html(f);
+  assert.ok(result.includes("&lt;script&gt;model&lt;/script&gt;")); assert.ok(result.includes("&lt;img"));
+  assert.doesNotMatch(result, /<script>|<img /);
 });

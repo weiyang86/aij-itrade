@@ -2,18 +2,28 @@ import type { ManualTradeDraft, SavedTradeDocument, TradeDocumentsApi, TradeFile
 import type { TradeStep } from "./types";
 
 export const REPORT_TITLE = "人工复核报告 / 未进行AI识别或风险分析";
+export const AI_REPORT_TITLE = "人工复核报告 / 含AI识别来源，未进行风险分析";
+export type ReportReview = { documentType: "contract" | "invoice" | "packing-list"; summary: string; fields: { id: string; label: string; value: string }[] };
+export type ReportSuggestion = { documentType: ReportReview["documentType"]; summary: string;
+  fields: { id: string; label: string; value: string; quote: string; occurrence: number; start: number; end: number }[] };
+export type ReportRecognition = { id: string; runId: string; traceId: string; promptVersion: "itrade-trade-recognition/v1";
+  sourceRevision: number; reviewedRevision: number; appliesToSelectedRevision: boolean; suggestion: ReportSuggestion; review: ReportReview };
 export type TradeReportSummary = {
   id: string; recordId: string; enterpriseId: string; sourceRevision: number;
-  format: "json"; formatVersion: 1; title: string; synthetic: boolean; createdBy: string; createdAt: string;
+  format: "json"; formatVersion: 1 | 2; title: string; synthetic: boolean; createdBy: string; createdAt: string;
 };
-export type TradeReport = TradeReportSummary & { snapshot: {
-  title: string; format: "json"; formatVersion: 1;
+type SnapshotContent = {
+  format: "json";
   enterprise: { id: string; name: string; synthetic: boolean };
   source: { recordId: string; sourceRevision: number; sourceMode: "text" | "file";
     versionActorMemberId: string; versionCreatedAt: string; step: TradeStep; draft: ManualTradeDraft;
     originalFile: { recordId: string; access: "original-document-file-endpoint"; status: "requires-original-file-authorization" } | null };
   createdBy: string; createdAt: string;
-} };
+};
+export type TradeReport = TradeReportSummary & { snapshot: SnapshotContent & (
+  { title: typeof REPORT_TITLE; formatVersion: 1; recognition?: never }
+  | { title: typeof AI_REPORT_TITLE; formatVersion: 2; recognition: ReportRecognition }
+) };
 export type TradeReportsPage = { items: TradeReportSummary[]; total: number; page: number; pageSize: number };
 /** Host uses the existing SDK and the SAME SideEffectFence as its business boundary. */
 export interface TradeReportsApi {

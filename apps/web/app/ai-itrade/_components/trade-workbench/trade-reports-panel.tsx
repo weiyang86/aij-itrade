@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import { TradeReportsSession, type ReportsState } from "./reports-model";
-import { REPORT_TITLE, type TradeReport, type TradeReportsPanelProps } from "./reports-types";
+import { TradeReportsSession, type ReportsState } from "./reports-state";
+import type { ReportRecognition, TradeReport, TradeReportsPanelProps } from "./reports-types";
 import styles from "./trade-workbench.module.css";
 
 export function TradeReportDetails({ report }: { report: TradeReport }) {
   const snapshot = report.snapshot, source = snapshot.source;
   return <section className={styles.card} aria-label="已保存报告详情">
-    <h3>{REPORT_TITLE}</h3>
+    <h3>{snapshot.title}</h3>
     <p>{snapshot.enterprise.name} · {snapshot.enterprise.synthetic ? "合成资料" : "企业资料"}</p>
     <dl className={styles.facts}>
       <div><dt>报告</dt><dd>{report.id} · JSON 格式版本 {report.formatVersion}</dd></div>
@@ -21,7 +21,37 @@ export function TradeReportDetails({ report }: { report: TradeReport }) {
     <h3>当时已保存的人工字段</h3>
     {source.draft.fields.length ? <dl className={styles.facts}>{source.draft.fields.map(field => <div key={field.id}>
       <dt>{field.label} · 人工填写</dt><dd className={styles.excerpt}>{field.value}</dd></div>)}</dl> : <p className={styles.empty}>此源版本没有人工字段。</p>}
+    {snapshot.formatVersion === 2 && <RecognitionDetails recognition={snapshot.recognition} />}
     {source.originalFile && <p className={styles.notice}>原文件受控引用：文档 {source.originalFile.recordId}。状态：需独立授权核验。报告不包含原文件字节；原文件状态与资格需通过上方“授权取回原文件”独立核验。</p>}
+  </section>;
+}
+
+function RecognitionDetails({ recognition: r }: { recognition: ReportRecognition }) {
+  const ids = Array.from(new Set([...r.suggestion.fields.map(field => field.id), ...r.review.fields.map(field => field.id)]));
+  return <section aria-label="已接受的AI识别来源">
+    <h3>AI识别来源与当时人工复核</h3>
+    <p className={styles.notice}>{r.appliesToSelectedRevision
+      ? "此AI建议已由人工接受，复核版本与选定报告源版本一致。"
+      : "历史关联：此AI建议仅在下述人工复核版本被接受；选定源版本为后续人工保存版本，未重新识别。"}</p>
+    <dl className={styles.facts}>
+      <div><dt>识别来源</dt><dd>{r.id}</dd></div>
+      <div><dt>原Run / Trace</dt><dd>{r.runId} / {r.traceId}</dd></div>
+      <div><dt>Prompt版本</dt><dd>{r.promptVersion}</dd></div>
+      <div><dt>识别源版本 / 人工复核版本</dt><dd>{r.sourceRevision} / {r.reviewedRevision}</dd></div>
+      <div><dt>模型建议文档类型 / 人工复核文档类型</dt><dd>{r.suggestion.documentType} / {r.review.documentType}</dd></div>
+      <div><dt>模型摘要建议</dt><dd className={styles.excerpt}>{r.suggestion.summary}</dd></div>
+      <div><dt>人工复核摘要</dt><dd className={styles.excerpt}>{r.review.summary || "未填写"}</dd></div>
+    </dl>
+    <h3>模型建议与人工值差异</h3>
+    <dl className={styles.facts}>{ids.map(id => {
+      const suggestion = r.suggestion.fields.find(field => field.id === id), review = r.review.fields.find(field => field.id === id);
+      return <div key={id}><dt>{review?.label ?? suggestion?.label} · {id}</dt><dd className={styles.excerpt}>
+        <p>模型建议：{suggestion ? `${suggestion.label}：${suggestion.value}` : "无此建议（人工新增）"}</p>
+        <p>人工复核：{review ? `${review.label}：${review.value}` : "未接受此字段"}</p>
+        <p>{suggestion && review && suggestion.value === review.value && suggestion.label === review.label ? "字段一致" : "人工复核有差异"}</p>
+        {suggestion && <p>原文引用：{suggestion.quote} · 第 {suggestion.occurrence} 次 · 位置 [{suggestion.start}, {suggestion.end})</p>}
+      </dd></div>;
+    })}</dl>
   </section>;
 }
 
@@ -41,8 +71,8 @@ export function TradeReportsView({ session, state, permissions, exportEnabled }:
   const selected = state.versions.find(version => version.revision === state.sourceRevision);
   return <section className={`${styles.workbench} ${styles.documentStatus}`} aria-label="企业文档人工复核报告" aria-busy={busy}>
     <section className={styles.card}>
-      <h2>{REPORT_TITLE}</h2>
-      <p className={styles.help}>仅使用服务端已保存的人工复核版本创建不可变报告。可选择旧版本；本页未保存草稿不进入报告。</p>
+      <h2>人工复核报告 / 未进行风险分析</h2>
+      <p className={styles.help}>使用服务端已保存的版本创建不可变报告；有已接受的AI建议时保留其来源与人工复核差异。可选择旧版本；本页未保存草稿不进入报告。</p>
       <label className={styles.typeInput}>选择已保存源版本
         <select value={state.sourceRevision ?? ""} disabled={busy || !state.versions.length} onChange={event => session.select(Number(event.target.value))}>
           {!state.versions.length && <option value="">暂无可用已保存版本</option>}
@@ -64,7 +94,7 @@ export function TradeReportsView({ session, state, permissions, exportEnabled }:
       <h3>人工复核报告历史</h3>
       {state.page.items.length ? <ul className={styles.documents}>{state.page.items.map(report => <li key={report.id}>
         <button type="button" disabled={busy} aria-pressed={state.active?.id === report.id} onClick={() => void session.open(report.id)}>
-          <strong>人工复核报告 · 源版本 {report.sourceRevision} · JSON</strong>
+          <strong>{report.title} · 源版本 {report.sourceRevision} · JSON v{report.formatVersion}</strong>
           <small>{report.createdAt} · {report.synthetic ? "合成资料" : "企业资料"} · {report.id}</small>
         </button></li>)}</ul> : !busy && <p className={styles.empty}>{state.error ? "报告历史尚未读取成功。" : "当前文档尚无已保存报告。"}</p>}
       <div className={styles.footer}>
