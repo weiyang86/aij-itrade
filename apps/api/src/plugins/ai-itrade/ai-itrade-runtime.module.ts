@@ -9,6 +9,8 @@ import { ITradeMarketingModelService } from "./model-execution";
 import { ITradeBusinessAccessService } from "./business-access";
 import { MarketingTasksController } from "./marketing-tasks/marketing-tasks.controller";
 import { MarketingTasksService } from "./marketing-tasks/marketing-tasks.service";
+import { MarketingGenerationController } from "./marketing-generation/marketing-generation.controller";
+import { MarketingGenerationService } from "./marketing-generation/marketing-generation.service";
 import { ITradeBusinessFiles } from "./business-files";
 import { TradeDocumentsController } from "./trade-documents/trade-documents.controller";
 import { TradeDocumentsService } from "./trade-documents/trade-documents.service";
@@ -22,8 +24,8 @@ import { ITradeEnterpriseService } from "./enterprise-service";
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController],
-  providers: [ITradeHostService, ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard, ITradeEnterpriseRepository, ITradeEnterpriseService, MarketingTasksService, TradeDocumentsService, ITradeBusinessFiles,
+  controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController],
+  providers: [ITradeHostService, ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard, ITradeEnterpriseRepository, ITradeEnterpriseService, MarketingTasksService, TradeDocumentsService, MarketingGenerationService, ITradeBusinessFiles,
     { provide: "ITRADE_BUSINESS_FILES", useExisting: ITradeBusinessFiles }, {
     provide: "ITRADE_MARKETING_MODEL",
     inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],

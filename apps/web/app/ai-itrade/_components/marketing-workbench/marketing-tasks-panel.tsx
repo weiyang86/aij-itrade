@@ -5,6 +5,7 @@ import { MarketingWorkbench } from "./marketing-workbench";
 import type { MarketingEnterprise } from "./types";
 import type { MarketingTaskSnapshot, MarketingTasksApi } from "./marketing-tasks-api";
 import { createMarketingTasksController, type MarketingTasksController, type MarketingTasksState } from "./marketing-tasks-state";
+import { MarketingGenerationPanel, type MarketingGenerationIntegration } from "./marketing-generation-panel";
 import styles from "./marketing-workbench.module.css";
 
 export type MarketingTasksEnterprise = MarketingEnterprise & { canExport: boolean };
@@ -19,15 +20,17 @@ export type MarketingTasksPanelProps = {
   readOnly?: boolean;
   initialTaskId?: string | null;
   onExport?: (snapshot: MarketingTaskSnapshot) => void | Promise<void>;
+  generation?: MarketingGenerationIntegration;
 };
 
 type ViewProps = {
   enterprise: MarketingTasksEnterprise; readOnly?: boolean; exportAvailable: boolean;
   state: MarketingTasksState; controller: MarketingTasksController;
+  generation?: MarketingGenerationIntegration; sessionKey?: string;
 };
 
 /** Pure view, kept separate so tests can execute the exact rendered event handlers. */
-export function MarketingTasksView({ enterprise, readOnly, exportAvailable, state, controller }: ViewProps) {
+export function MarketingTasksView({ enterprise, readOnly, exportAvailable, state, controller, generation, sessionKey }: ViewProps) {
   const busy = !!state.pending;
   const blocked = busy || !!state.pendingSelection;
   const canOperate = enterprise.canEdit && !readOnly;
@@ -79,6 +82,7 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
       {state.notice && <p className={styles.notice} role="status">{state.notice}</p>}
     </div>
     <MarketingWorkbench enterprises={[enterprise]} status="ready" draft={state.draft} step={state.step}
+      copyGenerationAvailable={!!generation}
       readOnly={!!readOnly || blocked} task={task ? { id: task.id, enterpriseId: task.enterpriseId, versions: [] } : null}
       selectedVersionId={null} onDraftChange={draft => controller.changeDraft(draft)}
       onStepChange={blocked ? undefined : step => controller.changeStep(step)}
@@ -92,7 +96,7 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
             onClick={() => void controller.exportSnapshot()}>导出已保存 JSON 快照</button>
         </div>
       </div>
-      <p className={styles.navigationHint}>这里记录已保存的输入与步骤；方案和内容生成服务尚未接入。导出需独立导出权限，不包含未保存输入。</p>
+      <p className={styles.navigationHint}>这里记录已保存的输入与步骤；{generation ? "文案生成与结果版本见下方。" : "方案和内容生成服务尚未接入。"}导出需独立导出权限，不包含未保存输入。</p>
       {task && <dl className={styles.summary}><div><dt>任务编号</dt><dd>{task.id}</dd></div>
         <div><dt>所有者成员</dt><dd>{task.ownerMemberId}</dd></div><div><dt>最后保存时间</dt><dd>{task.updatedAt}</dd></div></dl>}
       {versions.length ? <>
@@ -111,6 +115,8 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
         </details>}
       </> : <p className={styles.muted}>暂无可显示的保存版本。</p>}
     </section>
+    {generation && <MarketingGenerationPanel {...generation} sessionKey={sessionKey ?? ""} enterprise={enterprise}
+      task={task} sourceDirty={state.dirty} sourceBusy={blocked} readOnly={readOnly} />}
   </section>;
 }
 
@@ -120,7 +126,8 @@ function MarketingTasksSession(props: MarketingTasksPanelProps & { enterprise: M
     initialTaskId: props.initialTaskId, onExport: props.onExport }));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
-  return <MarketingTasksView enterprise={props.enterprise} readOnly={props.readOnly} exportAvailable={!!props.onExport} state={state} controller={controller} />;
+  return <MarketingTasksView enterprise={props.enterprise} readOnly={props.readOnly} exportAvailable={!!props.onExport} state={state} controller={controller}
+    generation={props.generation} sessionKey={props.sessionKey} />;
 }
 
 /** Mount from a Client host with its existing SDK and trusted enterprise context. */

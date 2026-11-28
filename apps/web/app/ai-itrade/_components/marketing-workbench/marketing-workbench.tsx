@@ -118,7 +118,8 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
               <p>发布服务与审核流程尚未接入，当前没有活动链接或获客记录。</p></div> : <VersionContent props={props} />}
           </section>
           <p className={styles.serviceNotice} role="note">{props.persistence
-            ? "任务输入和当前步骤可保存到服务器。方案、内容生成、发布、线索和图像服务尚未接入。"
+            ? props.copyGenerationAvailable ? "任务输入和当前步骤可保存到服务器。营销文案在下方生成与审阅；市场方案、发布、线索和图像服务尚未接入。"
+              : "任务输入和当前步骤可保存到服务器。方案、内容生成、发布、线索和图像服务尚未接入。"
             : SERVICE_UNAVAILABLE}</p>
           <div className={styles.actions} aria-label="营销操作">
             <button type="button" className={styles.secondary} disabled={props.step === 1 || !props.onStepChange}

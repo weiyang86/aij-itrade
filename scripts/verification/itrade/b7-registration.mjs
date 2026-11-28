@@ -1,7 +1,20 @@
 const effects = { writes: ['.artifacts/'], services: [], testDatabase: false, uniqueWriter: false };
+const live = { writes: ['.artifacts/itrade-test/', '.local-data/ai-itrade/test/'], services: ['owned AI-iTrade API:127.0.0.1:4776', 'owned test PostgreSQL:127.0.0.1:55440', 'authorized synthetic-only model, bounded original budget'], testDatabase: true, uniqueWriter: true };
 const environment = { id: 'node-and-pinned-package-manager', command: [process.execPath, 'scripts/verification/itrade/baseline-check.mjs', 'environment'], files: ['package.json', 'pnpm-lock.yaml'], verification: ['Node24及锁定pnpm；业务仓独立安装'], effects };
-const step = (id, command, files, verification) => ({ id, kind: 'check', command, files, verification: [verification], effects });
+const step = (id, command, files, verification, actualEffects = effects) => ({ id, kind: 'check', command, files, verification: [verification], effects: actualEffects });
 export const b7Registration = {
+  'IT-018-C': {
+    title: 'IT-B7-B AI营销文案生成与结果版本完整闭环',
+    prerequisites: [environment, { id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'], files: ['scripts/ai-itrade/test-database.mjs'], verification: ['仅55440/ai_itrade_test及本项目身份/容器/卷；每次写入和HTTP前重新保护'], effects: live }],
+    steps: [
+      step('generation-service-targets', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register', 'src/plugins/ai-itrade/marketing-generation/marketing-generation.test.ts'], ['apps/api/src/plugins/ai-itrade/marketing-generation/marketing-generation.service.ts'], '原模型owner合同、源版本/幂等/403/409、不确定结果保留及事务审计目标；替身不冒充模型实测'),
+      step('generation-client-and-b6-regression', [process.execPath, '--test', 'apps/web/app/ai-itrade/_components/marketing-workbench/marketing-generation.test.mjs', 'apps/web/app/ai-itrade/_components/marketing-workbench/marketing-tasks.test.mjs', 'apps/web/app/ai-itrade/_components/marketing-workbench/marketing-workbench.test.mjs', 'apps/web/app/ai-itrade/_host/side-effect-fence.test.mjs'], ['apps/web/app/ai-itrade/_components/marketing-workbench/marketing-generation-state.ts'], '真实等待/失败/版本编辑/冲突/未知结果不得自动重发、旧响应和原下载围栏回归'),
+      step('generation-full-api-types', ['pnpm', '--filter', '@aij/api', 'typecheck'], ['apps/api/src/plugins/ai-itrade/ai-itrade-runtime.module.ts'], '完整API源码及测试类型'),
+      step('generation-full-web-types', ['pnpm', '--filter', '@aij/web', 'typecheck'], ['apps/web/app/ai-itrade/_host/business-workspace-host.tsx'], '完整Web类型及原宿主SDK装配'),
+      step('generation-real-provider-and-http', [process.execPath, 'scripts/verification/itrade/marketing-generation-http.mjs', '--execute'], ['scripts/verification/itrade/marketing-generation-http.mjs'], '三次真实供应商调用与原Trace用量；审阅/版本/准确导出/重登，跨企业用户/撤权停用/401/403/409/审计故障回滚；实际金额未报告时不得填0', live),
+      step('generation-scoped-lint', ['pnpm', 'exec', 'eslint', 'apps/api/src/plugins/ai-itrade/marketing-generation', 'apps/web/app/ai-itrade/_components/marketing-workbench', 'apps/web/app/ai-itrade/_host/business-workspace-host.tsx', 'scripts/verification/itrade/marketing-generation-http.mjs', 'scripts/verification/itrade/b7-registration.mjs', '--max-warnings=0'], ['apps/api/prisma/migrations/20261128040000_ai_itrade_marketing_generation/migration.sql'], '模块、共享宿主、正式登记及真实验收定向lint；SQL由总控审查/目标保护执行两次')
+    ]
+  },
   'IT-011-A': {
     title: 'IT-B7-A 复用AIJ模型执行链的营销业务桥接', prerequisites: [environment],
     steps: [

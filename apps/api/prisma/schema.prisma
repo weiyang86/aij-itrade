@@ -605,6 +605,45 @@ model ITradeMarketingTaskVersion {
   @@map("ai_itrade_marketing_task_version")
 }
 
+// B7 business provenance/result publication; original AiAgentRun owns execution and cost.
+// Compound ownership/source FKs and immutability/deferred head constraints are in the additive SQL.
+model ITradeMarketingGeneration {
+  id String @id
+  projectId String @map("project_id")
+  enterpriseId String @map("enterprise_id")
+  workspaceId String @map("workspace_id")
+  recordId String @map("record_id")
+  sourceRevision Int @map("source_revision")
+  requesterMemberId String @map("requester_member_id")
+  language String
+  idempotencyKey String @unique(map: "ai_itrade_generation_idempotency_key") @map("idempotency_key")
+  promptVersion String @map("prompt_version")
+  aiRunId String? @map("ai_run_id")
+  status String @default("queued")
+  resultRevision Int @default(0) @map("result_revision")
+  errorCode String? @map("error_code")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([id, aiRunId, promptVersion], map: "ai_itrade_generation_run_prompt_key")
+  @@index([projectId, enterpriseId, recordId, createdAt(sort: Desc), id(sort: Desc)], map: "ai_itrade_marketing_generation_history_idx")
+  @@map("ai_itrade_marketing_generation")
+}
+
+model ITradeMarketingResultVersion {
+  generationId String @map("generation_id")
+  revision Int
+  text String
+  origin String
+  actorMemberId String @map("actor_member_id")
+  aiRunId String @map("ai_run_id")
+  promptVersion String @map("prompt_version")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([generationId, revision])
+  @@map("ai_itrade_marketing_result_version")
+}
+
 model ITradeTradeDocument {
   recordId String @id @map("record_id")
   fileAssetId String? @map("file_asset_id")
