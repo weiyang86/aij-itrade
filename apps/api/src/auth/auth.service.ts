@@ -67,6 +67,18 @@ export class AuthService {
     try { return await this.prisma.$transaction(tx => this.session(tx, claims)); }
     catch (error) { if (error instanceof UnauthorizedException) throw error; throw new ServiceUnavailableException("Authentication service unavailable"); }
   }
+  /** Reuse the original session owner inside a protected management transaction. */
+  async assertSessionInTransaction(tx: Prisma.TransactionClient, claims: AdminSessionClaims): Promise<void> {
+    await this.session(tx, claims);
+    const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM public.admin_auth_session
+      WHERE id=${claims.sessionId} AND user_id=${claims.sub} AND namespace=${this.config.getOrThrow<string>("namespace")}
+        AND transport=${claims.transport} AND revoked_at IS NULL AND issued_at<=clock_timestamp() AND expires_at>clock_timestamp()
+      FOR SHARE`;
+    if (rows.length !== 1) throw new UnauthorizedException("Invalid administrator session");
+    const current = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM public.admin_auth_session
+      WHERE id=${claims.sessionId} AND issued_at<=clock_timestamp() AND expires_at>clock_timestamp()`;
+    if (current.length !== 1) throw new UnauthorizedException("Invalid administrator session");
+  }
   private audit(tx: Prisma.TransactionClient, userId: string, action: string, path: string, correlationId?: string) {
     return tx.auditLog.create({ data: { module: "auth", action, status: action === "password_change_failed" ? "failed" : "success", resourceType: "admin-auth", userId, resourceId: userId,
       path, method: "POST", requestSummary: { correlationId: correlationId || "unavailable" } } });

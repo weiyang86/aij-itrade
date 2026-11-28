@@ -6,11 +6,13 @@ import { PermissionsGuard } from "../../common/guards/permissions.guard";
 import { WorkspaceContextGuard } from "../../client-workspaces/workspace-context.guard";
 import { ClientAuthGuard } from "../../client-auth/client-auth.guard";
 import { ITRADE_ENTRY_AUDIT, rememberEntryAudit, type ITradeEntryAudit } from "./entry-audit";
+import { ITRADE_ADMIN_LEDGER_ENTRY, rememberAdminEntry } from "./admin-entry-audit";
 
 @Injectable()
 export class ITradePrivateGuard implements CanActivate {
   canActivate(context: ExecutionContext) {
     rememberEntryAudit(context.switchToHttp().getRequest<object>(), Reflect.getMetadata(ITRADE_ENTRY_AUDIT, context.getHandler()) as ITradeEntryAudit | undefined);
+    rememberAdminEntry(context.switchToHttp().getRequest<object>(), Reflect.getMetadata(ITRADE_ADMIN_LEDGER_ENTRY, context.getHandler()));
     context.switchToHttp().getResponse<{ setHeader: (key: string, value: string) => void }>().setHeader("Cache-Control", "private, no-store");
     return true;
   }

@@ -1,0 +1,16 @@
+const effects = { writes: ['.artifacts/'], services: [], testDatabase: false, uniqueWriter: false };
+const live = { writes: ['.artifacts/itrade-test/', '.local-data/ai-itrade/test/'], services: ['owned API:127.0.0.1:4776', 'owned PostgreSQL:127.0.0.1:55440'], testDatabase: true, uniqueWriter: true };
+const environment = { id: 'node-and-pinned-package-manager', command: [process.execPath, 'scripts/verification/itrade/baseline-check.mjs', 'environment'], files: ['package.json', 'pnpm-lock.yaml'], verification: ['Node24及锁定pnpm，独立业务仓'], effects };
+const database = { id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'], files: ['scripts/ai-itrade/test-database.mjs'], verification: ['仅55440/ai_itrade_test及真实身份/容器/卷；每次请求写入前复检'], effects: live };
+const step = (id, command, files, verification, actualEffects = effects) => ({ id, kind: 'check', command, files, verification: [verification], effects: actualEffects, ...(actualEffects === live ? { timeoutMs: 300000 } : {}) });
+export const b7AdminRegistration = {
+  'IT-007-B': {
+    title: 'IT-B7-F Foundation显式Admin企业范围复用', prerequisites: [environment, database],
+    steps: [
+      step('original-admin-scope-owner-and-adapter-targets', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register', 'src/plugins/ai-itrade/admin-access/admin-business-access.test.ts'], ['apps/api/src/client-workspaces/admin-workspace-access.service.ts', 'apps/api/src/plugins/ai-itrade/admin-access/admin-business-access.service.ts'], '39原owner与适配目标，局部缺依赖已经补齐后以正常ts-node完整类型执行，不能用transpile-only冒充'),
+      step('admin-scope-full-api-types', ['pnpm', '--filter', '@aij/api', 'typecheck'], ['apps/api/src/auth/auth.service.ts', 'apps/api/src/client-workspaces/workspace-context.service.ts', 'apps/api/src/plugins/ai-itrade/ai-itrade-runtime.module.ts'], '完整API源码及测试类型，原会话方法/原当前项目方法/原grant模型及lazy组合'),
+      step('admin-scope-real-http', [process.execPath, 'scripts/verification/itrade/admin-scope-http.mjs', '--execute'], ['scripts/verification/itrade/admin-scope-http.mjs'], '原Admin会话/RBAC/显式grant与真实企业映射，SuperAdmin无grant也拒绝；匿名401/403/404/400/项目503/撤权停用/真实退出重登/ClientToken拒绝/审计故障与逐CID唯一原Admin业务审计', live),
+      step('admin-scope-scoped-lint', ['pnpm', 'exec', 'eslint', 'apps/api/src/plugins/ai-itrade/admin-access', 'apps/api/src/plugins/ai-itrade/admin-entry-audit.ts', 'apps/api/src/plugins/ai-itrade/ai-itrade-runtime.module.ts', 'apps/api/src/plugins/ai-itrade/ai-itrade.guards.ts', 'apps/api/src/plugins/ai-itrade/ai-itrade-exception.filter.ts', 'apps/api/src/plugins/ai-itrade/ai-itrade-plugin.ts', 'apps/api/src/client-workspaces/admin-workspace-access.service.ts', 'apps/api/src/audit-log/audit-project-context.ts', 'apps/api/src/auth/auth.service.ts', 'apps/api/src/client-workspaces/workspace-context.service.ts', 'scripts/workspace-admin-policy.cjs', 'scripts/ai-itrade/admin-ledger-resources.mjs', 'scripts/ai-itrade/retire-b7-invalid-permissions.mjs', 'scripts/verification/itrade/admin-scope-http.mjs', 'scripts/verification/itrade/b7-admin-registration.mjs', '--max-warnings=0'], ['apps/api/prisma/migrations/20261128060000_admin_workspace_scope/migration.sql'], '复用与最小共享适配/目标保护准备及真实验证定向lint；43迁移重复deploy，不重置授权')
+    ]
+  }
+};

@@ -479,6 +479,10 @@ Prisma 官方 6.19.3 闭包中的内部 @prisma/engines-version 版本为 7.1.1-
 同仓库注册Orca Worker五个新路径，无bootstrap或轻企源码复制。只使用Node内建类型/stream/fetch原传输，无新依赖、锁变化、网络owner或制品发布；协议模型/端点依据候选记录中的阿里云官方原生API文档。Root真实HTTP仅自有合成loopback，不是官方厂商成功调用。保留Node/Undici压缩尾部宽容的真实保证边界，不提供独立CRC证明；本库后续更换原传输须重验。
 
 
+## AI-iTrade B7：原显式 Admin Workspace 范围（2026-11-28）
+
+固定只读来源AIJ Foundation `224a2d3735ca20579b1fe2603bfb228b07a51c16`。定向逐字节复用 `apps/api/src/client-workspaces/admin-workspace-access.service.ts`、`apps/api/src/audit-log/audit-project-context.ts`、`scripts/workspace-admin-policy.cjs` 及其声明；原Auth事务会话方法、WorkspaceContext当前部署项目方法与AdminWorkspaceGrant模型/最小SQL按精确能力接入，未覆盖现有共享文件或整仓同步。业务adapter、失败入口审计桥接与独立台账是本业务组合，不复制身份、grant、文件或审计真值。源文件哈希、共享适配理由、43迁移重复部署及真实成功/拒绝证据见[IT-007-B](../ai-itrade/execution/IT-007-B-integration.md)及其候选来源记录。原来源许可与SOURCE_NOTICE的负责人决定/公开分发未授权边界继续有效，不推定MIT，不修改原仓文件、环境、库或进程。
+
 ## AF-197 文档生成依赖与中文字体来源（2026-11-07）
 
 本仓库注册Orca Worker的有界纯文本文档生成器、CLI与依赖闭包工具，由root接收843源码bootstrap之后的6文件总候选，不迁入bootstrap或其他产品源码。root仅新增docx9.15.2、pdfkit0.20.2及开发types0.17.7；21个新锁节点的官方registry元数据、tarball SHA512/SRI与实际安装package.json字节已逐一核对，既有792个锁包节点未改动，详见[依赖来源收据](../execution/AF-197-dependency-provenance.json)。这不是栈整体升级，实际运行仍Node24。

@@ -6,7 +6,9 @@ export const ITRADE_PROJECT_VIEW = "plugin.ai-itrade.project.view";
 export const iTradePluginManifest = definePluginManifest({
   manifestVersion: 2 as const, code: "ai-itrade", name: "AI-iTrade", version: "0.1.0", coreVersionRange: "^0.1.0",
   dependencies: {}, optionalDependencies: {},
-  permissions: [[ITRADE_PROJECT_VIEW, "AI-iTrade 项目概览", "project", "view", "/api/plugins/ai-itrade/admin/context"]],
+  permissions: [[ITRADE_PROJECT_VIEW, "AI-iTrade 项目概览", "project", "view", "/api/plugins/ai-itrade/admin/context"],
+    ["plugin.ai-itrade.marketing-ledger.view", "AI-iTrade 营销任务台账查看", "marketing-ledger", "view", "/api/plugins/ai-itrade/admin/ledger/marketing"],
+    ["plugin.ai-itrade.trade-ledger.view", "AI-iTrade 企业贸易文档台账查看", "trade-ledger", "view", "/api/plugins/ai-itrade/admin/ledger/trade"]],
   menus: [{ title: "AI-iTrade", path: "/admin/plugins/ai-itrade", parentPath: null, permissionCode: ITRADE_PROJECT_VIEW, sortOrder: 80, type: "menu" as const, icon: null }],
   frontendRoutes: [{ path: "/admin/plugins/ai-itrade", permissionCode: ITRADE_PROJECT_VIEW }, { path: "/ai-itrade" }],
   configSchema: {}, migrations: [], lifecycle: {}, events: [], jobs: [], featureFlags: []

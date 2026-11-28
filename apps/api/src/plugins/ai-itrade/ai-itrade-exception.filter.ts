@@ -1,8 +1,11 @@
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Optional } from "@nestjs/common";
+import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Optional, ServiceUnavailableException } from "@nestjs/common";
 import { ModuleRef } from "@nestjs/core";
 import type { ClientRequest } from "../../client-auth/client-auth.security";
 import type { ITradeBusinessAccessService } from "./business-access/business-access.service";
 import { entryAudit, failureAudited } from "./entry-audit";
+import { adminEntryAudit } from "./admin-entry-audit";
+import type { AdminRequest } from "../../auth/auth.types";
+import type { ITradeAdminBusinessAccess } from "./admin-access";
 import type { ServerResponse } from "node:http";
 
 @Catch()
@@ -11,6 +14,11 @@ export class ITradeExceptionFilter implements ExceptionFilter {
   async catch(error: unknown, host: ArgumentsHost) {
     const http = host.switchToHttp(), response = http.getResponse<ServerResponse>();
     const request = http.getRequest<ClientRequest>(), descriptor = entryAudit(request);
+    const adminDescriptor = adminEntryAudit(request);
+    if (adminDescriptor && !failureAudited(request) && this.modules) {
+      try { await this.modules.get<ITradeAdminBusinessAccess>("ITRADE_ADMIN_BUSINESS_ACCESS", { strict: false }).auditEntryRejection(http.getRequest<AdminRequest>(), adminDescriptor); }
+      catch { error = new ServiceUnavailableException("Audit unavailable"); }
+    }
     if (descriptor && !failureAudited(request) && this.modules) {
       try { await this.modules.get<ITradeBusinessAccessService>("ITRADE_BUSINESS_ACCESS", { strict: false }).auditEntryRejection(request, descriptor); }
       catch { /* Database failure never turns an authentication/validation rejection into success. */ }

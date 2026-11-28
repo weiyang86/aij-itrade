@@ -1,5 +1,13 @@
 import { Module } from "@nestjs/common";
 import { ModuleRef } from "@nestjs/core";
+import { ConfigService } from "@nestjs/config";
+import { AuthService } from "../../auth/auth.service";
+import { ManagementAccessService } from "../../rbac/management-access.service";
+import { PermissionsService } from "../../rbac/permissions.service";
+import { AdminWorkspaceAccessService } from "../../client-workspaces/admin-workspace-access.service";
+import { AuditProjectContext } from "../../audit-log/audit-project-context";
+import { ITradeAdminBusinessAccess } from "./admin-access";
+import { ITradeAdminScopeController } from "./admin-access/admin-scope.controller";
 import { ClientAuthService } from "../../client-auth/client-auth.service";
 import { WorkspaceContextService } from "../../client-workspaces/workspace-context.service";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -26,8 +34,24 @@ import { ITradeEnterpriseService } from "./enterprise-service";
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController],
+  controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController],
   providers: [ITradeHostService, ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard, ITradeEnterpriseRepository, ITradeEnterpriseService, MarketingTasksService, TradeDocumentsService, MarketingGenerationService, TradeReportsService, ITradeBusinessFiles,
+    AuditProjectContext,
+    {
+      provide: "ITRADE_ADMIN_BUSINESS_ACCESS",
+      inject: [PrismaService, ModuleRef, ConfigService, PluginRuntimeAccessService, AuditProjectContext],
+      useFactory: (prisma: PrismaService, modules: ModuleRef, config: ConfigService, plugins: PluginRuntimeAccessService, projects: AuditProjectContext) => {
+        // Resolve the original identity owners only for a protected Admin request, preserving config-only hosts.
+        let original: AdminWorkspaceAccessService | undefined;
+        const owner = () => original ??= new AdminWorkspaceAccessService(prisma,
+          modules.get(ManagementAccessService, { strict: false }), modules.get(PermissionsService, { strict: false }),
+          modules.get(AuthService, { strict: false }), config, modules.get(WorkspaceContextService, { strict: false }), projects);
+        return new ITradeAdminBusinessAccess(prisma, {
+          run: (...args) => owner().run(...args), scope: (...args) => owner().scope(...args),
+          assertInTransaction: (...args) => owner().assertInTransaction(...args),
+        }, plugins);
+      },
+    },
     { provide: "ITRADE_BUSINESS_FILES", useExisting: ITradeBusinessFiles }, {
     provide: "ITRADE_MARKETING_MODEL",
     inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],

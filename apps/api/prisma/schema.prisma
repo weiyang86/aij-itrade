@@ -93,6 +93,8 @@ model SysUser {
   paymentReconciliationReviews PaymentReconciliationDiscrepancy[] @relation("PaymentReconciliationReviewer")
 
   @@map("sys_user")
+
+  workspaceGrants AdminWorkspaceGrant[]
 }
 
 // AF-026 / UI1-01: core admin identity owner; distinct from client sessions.
@@ -246,6 +248,8 @@ model MemberUser {
   itradeMarketingVersions ITradeMarketingTaskVersion[] @relation("ITradeMarketingVersionActor")
   itradeUpdatedTradeDocuments ITradeTradeDocument[] @relation("ITradeDocumentUpdater")
   itradeTradeDocumentVersions ITradeTradeDocumentVersion[] @relation("ITradeDocumentVersionActor")
+
+  personalWorkspace ClientWorkspace? @relation("ClientWorkspacePersonalOwner")
 }
 
 model ClientAuthSession {
@@ -364,6 +368,11 @@ model ClientWorkspace {
   personalAiMemories AiPersonalMemory[]
   personalWorkflows AiPersonalWorkflow[]
   itradeEnterprises ITradeEnterprise[]
+
+  kind                   String @default("organization")
+  personalOwnerMemberId  String? @unique(map: "client_workspace_personal_owner_key") @map("personal_owner_member_id")
+  personalOwner MemberUser? @relation("ClientWorkspacePersonalOwner", fields: [personalOwnerMemberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  adminGrants AdminWorkspaceGrant[]
 }
 
 model ClientWorkspaceRole {
@@ -495,6 +504,8 @@ model ProjectProfile {
   @@map("project_profile")
   documentExports PersonalDocumentExport[]
   personalScriptVersions AiPersonalScriptVersion[]
+
+  adminWorkspaceGrants AdminWorkspaceGrant[]
 }
 
 // G18-02 / AF-104: payment ledger owns request/attempt state; payable ownership remains external.
@@ -1976,4 +1987,24 @@ model AiPersonalDocumentRunOrigin {
   @@index([projectId,workspaceId,memberId,runId],map:"document_run_origin_owner_idx")
   @@index([documentId,documentRevision,runId],map:"document_run_origin_document_idx")
   @@map("ai_personal_document_run_origin")
+}
+
+
+// Directed Foundation explicit Admin scope owner; source 224a2d3735ca20579b1fe2603bfb228b07a51c16
+model AdminWorkspaceGrant {
+  id String @id @default(cuid())
+  namespace String
+  projectId String @map("project_id")
+  sysUserId String @map("sys_user_id")
+  workspaceId String @map("workspace_id")
+  mode String
+  status String @default("active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  user SysUser @relation(fields: [sysUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  workspace ClientWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  project ProjectProfile @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@unique([namespace, projectId, sysUserId, workspaceId], map: "admin_workspace_grant_scope_key")
+  @@map("admin_workspace_grant")
 }

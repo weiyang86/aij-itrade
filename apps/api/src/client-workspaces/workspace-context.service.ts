@@ -1,4 +1,5 @@
-import { ForbiddenException, Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { ForbiddenException, Injectable, Optional, ServiceUnavailableException } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import type { ClientWorkspaceContext } from "../client-auth/client-auth.security";
@@ -8,7 +9,21 @@ const PERMISSION_CODE = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 
 @Injectable()
 export class WorkspaceContextService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly config?: ConfigService) {}
+
+  /** Lock deployment lifecycle before session/member/workspace locks. No tenant identity comes from HTTP. */
+  async assertCurrentProjectInTransaction(tx: Prisma.TransactionClient): Promise<void> {
+    if (!this.config) throw new ServiceUnavailableException("Workspace context unavailable");
+    const environment = this.config.getOrThrow<string>("environment");
+    const code = this.config.getOrThrow<string>("projectId") + "-" + environment;
+    const rows = await tx.$queryRaw<{ id: string }[]>`SELECT p.id FROM public.project_profile p
+      JOIN public.organization_profile o ON o.id=p.organization_id
+      WHERE p.code=${code} AND p.environment=${environment} AND p.status='active' AND p.deleted_at IS NULL
+        AND o.status='active' AND o.deleted_at IS NULL FOR SHARE OF p,o`;
+    if (rows.length !== 1) throw new ServiceUnavailableException("Workspace context unavailable");
+  }
+
+
 
   /** Caller owns the transaction and acquires any project/plugin lifecycle locks first. */
   async assertWritePermissionInTransaction(tx: Prisma.TransactionClient, memberId: string, workspaceId: string, permission: string): Promise<void> {
