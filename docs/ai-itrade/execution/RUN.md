@@ -89,3 +89,5 @@ B4收口：E06a030d、Fb77115c均已正式接收；5实现片段和172只读核�
 865-181候选0e8260d刚交回STOP，后续总控精确装配与真实文件/版本/拒绝验收，尚未Done。D模型真实调用条件缺失，无费用请求；只读验收准备Task task_b6771ae2c46d/ctx_1eed09518f49独立运行，不新增业务大模块或伪造消息中心。B6预算18有效工程小时/最多8片段，上限前完成即收口，保留服务，OWNER_CHECK_PENDING不自动续批。
 
 营销必要修复df158d2，正式IT-018-B/run-IExCeQ（原66HTTP+2围栏）PASS；文档C正式IT-022-B/run-tX8dj1 PASS（11API/29Web/完整API及Web类型/lint/73真实HTTP），原生浏览器7项PASS含真实PDF上传关联保存下载字节一致、两模块真实200响应延迟并切账号后旧下载0且未超时。原生页面文本/人工字段版本2刷新重读和1440/390通过。独立D及后续复核task_bee5ef22006c均STOP/released，发现/修复证据见IT-022-B-integration.md；正在串行提交C及收口原能力回归，尚不将批次写成已结束。
+
+B6模块集成d907fa2，179/180/181分别Done，I-179/180/181完成；父112仍In Progress，113/141/145等Backlog且blockedBy未变。最终底座IT-004/run-LtwMeg19通过，账号启停经新增记录精确范围验收适配后IT-006-B/run-GbtPsr（26helper/17React/完整类型/40真实HTTP）通过；自然限流429失败保留，未清桶或降低门禁。当前仅总控task_77dc66130520做最终HEAD运行/截图/Linear证据收口，结束为OWNER_CHECK_PENDING，保留服务；最终SHA与截图索引见.artifacts/itrade-test/B6-closeout.json，不自动续批。
