@@ -1,6 +1,7 @@
 import type { TradeDraft, TradeStep } from "./types";
 import type { TradeReportsPort } from "./reports-types";
 import type { TradeRecognitionPort } from "./recognition-types";
+import type { TradeAnalysisPort } from "./trade-analysis/types";
 
 export type ManualTradeDraft = Omit<TradeDraft, "fields"> & {
   fields: readonly { id: string; label: string; value: string; provenance: "manual" }[];
@@ -32,6 +33,7 @@ export interface TradeDocumentsPanelProps {
   onDownload?: (file: TradeFileDownload) => void;
   reports?: TradeReportsPort;
   recognition?: TradeRecognitionPort;
+  analysis?: TradeAnalysisPort;
   permissions: { view: boolean; operate: boolean; export: boolean };
   /** Host changes this on login/account changes to clear the previous session's in-memory drafts. */
   sessionKey: string;

@@ -1,4 +1,6 @@
-import type { ReportRecognition } from "./reports-types";
+import { ANALYSIS_REPORT_TITLE, type ReportAnalysis, type ReportRecognition, type TradeReport } from "./reports-types";
+import type { TradeDraft } from "./types";
+import { validateAnalysisReviewVersion, validateAnalysisSuggestion } from "./trade-analysis/source";
 
 const invalid = (): never => { throw new Error("Unexpected report recognition"); };
 function object(value: unknown, keys: readonly string[]) {
@@ -37,4 +39,27 @@ export function validateRecognition(raw: unknown, selectedRevision: number): ass
   if (value.promptVersion !== "itrade-trade-recognition/v1" || reviewed !== source + 1 || reviewed > selectedRevision
     || value.appliesToSelectedRevision !== (reviewed === selectedRevision)) return invalid();
   content(value.suggestion, true); content(value.review, false);
+}
+
+export function validateReportAnalysis(raw: unknown, selectedRevision: number, draft: TradeDraft): asserts raw is ReportAnalysis {
+  const value = object(raw, ["id", "sourceRevision", "runId", "traceId", "promptVersion", "suggestion", "review"]);
+  id(value.id); id(value.runId); id(value.traceId);
+  if (integer(value.sourceRevision, 1, 2_147_483_647) !== selectedRevision || value.promptVersion !== "itrade-trade-analysis/v1") return invalid();
+  const analysis = raw as ReportAnalysis;
+  validateAnalysisSuggestion(analysis.suggestion, draft);
+  validateAnalysisReviewVersion(analysis.review, analysis.suggestion);
+}
+
+export function validateAnalysisReport(report: TradeReport, enterpriseId: string, recordId: string, analysisId: string, analysisRevision: number) {
+  if (!report || report.format !== "json" || report.formatVersion !== 3 || report.title !== ANALYSIS_REPORT_TITLE
+    || report.enterpriseId !== enterpriseId || report.recordId !== recordId
+    || report.snapshot?.formatVersion !== 3 || report.snapshot.format !== "json" || report.snapshot.title !== report.title
+    || report.snapshot.enterprise.id !== enterpriseId || report.snapshot.source.recordId !== recordId
+    || report.snapshot.source.sourceRevision !== report.sourceRevision || report.snapshot.createdBy !== report.createdBy
+    || report.snapshot.createdAt !== report.createdAt) return invalid();
+  validateReportAnalysis(report.snapshot.analysis, report.sourceRevision, report.snapshot.source.draft);
+  if (report.snapshot.analysis.id !== analysisId || report.snapshot.analysis.review.revision !== analysisRevision
+    || (report.analysisId !== undefined && report.analysisId !== analysisId)
+    || (report.analysisRevision !== undefined && report.analysisRevision !== analysisRevision)) return invalid();
+  if (report.snapshot.recognition !== undefined) validateRecognition(report.snapshot.recognition, report.sourceRevision);
 }

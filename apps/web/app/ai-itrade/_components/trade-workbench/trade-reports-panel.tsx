@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { TradeReportsSession, type ReportsState } from "./reports-state";
 import type { ReportRecognition, TradeReport, TradeReportsPanelProps } from "./reports-types";
+import { AnalysisReportDetails } from "./trade-analysis/details";
 import styles from "./trade-workbench.module.css";
 
 export function TradeReportDetails({ report }: { report: TradeReport }) {
@@ -21,7 +22,8 @@ export function TradeReportDetails({ report }: { report: TradeReport }) {
     <h3>当时已保存的人工字段</h3>
     {source.draft.fields.length ? <dl className={styles.facts}>{source.draft.fields.map(field => <div key={field.id}>
       <dt>{field.label} · 人工填写</dt><dd className={styles.excerpt}>{field.value}</dd></div>)}</dl> : <p className={styles.empty}>此源版本没有人工字段。</p>}
-    {snapshot.formatVersion === 2 && <RecognitionDetails recognition={snapshot.recognition} />}
+    {snapshot.recognition && <RecognitionDetails recognition={snapshot.recognition} />}
+    {snapshot.formatVersion === 3 && <AnalysisReportDetails analysis={snapshot.analysis} />}
     {source.originalFile && <p className={styles.notice}>原文件受控引用：文档 {source.originalFile.recordId}。状态：需独立授权核验。报告不包含原文件字节；原文件状态与资格需通过上方“授权取回原文件”独立核验。</p>}
   </section>;
 }

@@ -1,6 +1,6 @@
 import type { SavedTradeVersion, TradeDocumentsApi, TradeFileDownload } from "./documents-types";
-import { AI_REPORT_TITLE, REPORT_TITLE, type TradeReport, type TradeReportsApi, type TradeReportsPage, type TradeReportSummary } from "./reports-types";
-import { validateRecognition } from "./reports-source";
+import { AI_REPORT_TITLE, ANALYSIS_REPORT_TITLE, REPORT_TITLE, type TradeReport, type TradeReportsApi, type TradeReportsPage, type TradeReportSummary } from "./reports-types";
+import { validateAnalysisReport, validateRecognition } from "./reports-source";
 
 export type ReportsState = {
   versions: SavedTradeVersion[]; sourceRevision: number | null; page: TradeReportsPage; active: TradeReport | null;
@@ -33,7 +33,9 @@ export class TradeReportsSession {
   private scoped(report: TradeReportSummary) {
     if (report.enterpriseId !== this.enterpriseId || report.recordId !== this.recordId || report.format !== "json"
       || !Number.isSafeInteger(report.sourceRevision) || report.sourceRevision < 1 || report.sourceRevision > 2_147_483_647
-      || ![1, 2].includes(report.formatVersion) || report.title !== (report.formatVersion === 1 ? REPORT_TITLE : AI_REPORT_TITLE)) throw new Error("Unexpected report scope");
+      || ![1, 2, 3].includes(report.formatVersion) || report.title !== ({ 1: REPORT_TITLE, 2: AI_REPORT_TITLE, 3: ANALYSIS_REPORT_TITLE })[report.formatVersion]
+      || ((report.analysisId !== undefined || report.analysisRevision !== undefined) && (report.formatVersion !== 3
+        || !/^[A-Za-z0-9_-]{1,128}$/.test(report.analysisId ?? "") || !Number.isSafeInteger(report.analysisRevision) || report.analysisRevision! < 1))) throw new Error("Unexpected report scope");
   }
   private detail(report: TradeReport, expectedId?: string) {
     this.scoped(report);
@@ -41,8 +43,12 @@ export class TradeReportsSession {
       || report.snapshot.source.recordId !== this.recordId || report.snapshot.source.sourceRevision !== report.sourceRevision
       || report.snapshot.format !== report.format || report.snapshot.formatVersion !== report.formatVersion
       || report.snapshot.title !== report.title || report.snapshot.createdBy !== report.createdBy || report.snapshot.createdAt !== report.createdAt) throw new Error("Unexpected report detail");
-    if (report.snapshot.formatVersion === 2) validateRecognition(report.snapshot.recognition, report.sourceRevision);
-    else if (report.snapshot.recognition !== undefined) throw new Error("Unexpected report source");
+    if (report.snapshot.formatVersion === 3) validateAnalysisReport(report, this.enterpriseId, this.recordId, report.snapshot.analysis.id, report.snapshot.analysis.review.revision);
+    else {
+      if (report.snapshot.formatVersion === 2) validateRecognition(report.snapshot.recognition, report.sourceRevision);
+      else if (report.snapshot.recognition !== undefined) throw new Error("Unexpected report source");
+      if (report.snapshot.analysis !== undefined) throw new Error("Unexpected analysis report source");
+    }
     return report;
   }
   private page(page: TradeReportsPage) { page.items.forEach(report => this.scoped(report)); return page; }

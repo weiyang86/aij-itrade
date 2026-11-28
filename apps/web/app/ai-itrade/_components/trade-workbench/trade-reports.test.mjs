@@ -13,7 +13,7 @@ const { renderToStaticMarkup } = require("react-dom/server");
 const { TradeReportsSession } = require("./reports-state.ts");
 const { TradeReportsPanel, TradeReportsView, TradeReportDetails } = require("./trade-reports-panel.tsx");
 const { SideEffectFence } = require("../../_host/side-effect-fence.ts");
-const { AI_REPORT_TITLE, REPORT_TITLE } = require("./reports-types.ts");
+const { AI_REPORT_TITLE, ANALYSIS_REPORT_TITLE, REPORT_TITLE } = require("./reports-types.ts");
 
 // Target asynchronous API substitutes and SSR only; no real HTTP/page/PG acceptance claim.
 const draft = text => ({ documentType: "contract", text, fields: [{ id: "amount", label: "金额", value: "100 USD", provenance: "manual" }] });
@@ -36,6 +36,18 @@ function aiReport(revision = 2) {
       { id: "removed", label: "旧字段", value: "不接受", quote: "原文", occurrence: 2, start: 10, end: 12 }] },
     review: { documentType: "invoice", summary: "人工摘要", fields: [
       { id: "amount", label: "复核金额", value: "200 USD" }, { id: "added", label: "人工新增", value: "300 USD" }] } };
+  return value;
+}
+function analysisReport(reviewRevision = 1, recognition = false) {
+  const value = recognition ? aiReport(2) : report(2);
+  value.id = `report-v3-review-${reviewRevision}`; value.title = ANALYSIS_REPORT_TITLE; value.formatVersion = 3;
+  value.analysisId = "analysis-1"; value.analysisRevision = reviewRevision;
+  value.snapshot.title = ANALYSIS_REPORT_TITLE; value.snapshot.formatVersion = 3;
+  value.snapshot.analysis = { id: "analysis-1", sourceRevision: 2, runId: "analysis-run", traceId: "analysis-trace", promptVersion: "itrade-trade-analysis/v1",
+    suggestion: { documentType: "contract", summary: "分析模型建议", items: [{ id: "analysis-item", kind: "logistics-check", title: "物流核对", detail: "核对单据内容",
+      quote: "人工原文", occurrence: 1, start: 4, end: 8 }] },
+    review: { revision: reviewRevision, summary: `人工分析版本${reviewRevision}`, items: [{ id: "analysis-item", kind: "logistics-check", title: "人工物流说明", detail: "仍待核实" }],
+      confirmedBy: "review-member", confirmedAt: "2026-11-29T00:00:00Z" } };
   return value;
 }
 function deferred() {
@@ -241,4 +253,44 @@ test("v1 and v2 same-source reports remain separately selectable and v2 text is 
   const result = html(f);
   assert.ok(result.includes("&lt;script&gt;model&lt;/script&gt;")); assert.ok(result.includes("&lt;img"));
   assert.doesNotMatch(result, /<script>|<img /);
+});
+
+test("mixed v1/v2/v3 history retains original report behavior and independent immutable human report versions", async () => {
+  const f = fixture(), values = [report(2), { ...aiReport(2), id: "report-v2" }, analysisReport(1), analysisReport(2, true)];
+  f.api.list = async () => ({ items: values, total: values.length, page: 1, pageSize: 20 });
+  f.api.read = async (_enterprise, _record, id) => values.find(value => value.id === id);
+  await f.session.load(); assert.equal(f.session.snapshot().page.total, 4);
+  for (const value of values) {
+    await f.session.open(value.id); assert.equal(f.session.snapshot().active.id, value.id);
+    assert.equal(f.session.snapshot().active.formatVersion, value.formatVersion);
+    await f.session.download();
+  }
+  assert.equal(f.downloads.length, 4); assert.equal(f.session.snapshot().sourceRevision, 2);
+  const result = html(f);
+  for (const text of [ANALYSIS_REPORT_TITLE, "analysis-run", "analysis-trace", "itrade-trade-analysis/v1", "人工分析版本2", "review-member", "待核实", "原文位置 [4, 8)", "AI识别来源与当时人工复核"]) assert.ok(result.includes(text), text);
+  const noSummaryIds = analysisReport(); delete noSummaryIds.analysisId; delete noSummaryIds.analysisRevision;
+  f.api.read = async () => noSummaryIds; await f.session.open(noSummaryIds.id); assert.equal(f.session.snapshot().active.id, noSummaryIds.id);
+});
+
+test("v3 source/quote/manual-revision/identity tampering is rejected without dropping prior selected report", async () => {
+  for (const alter of [value => value.snapshot.analysis.sourceRevision = 1, value => value.snapshot.analysis.promptVersion = "foreign",
+    value => value.snapshot.analysis.suggestion.items[0].quote = "fabricated", value => value.snapshot.analysis.suggestion.items[0].occurrence = 2,
+    value => value.snapshot.analysis.review.items[0].kind = "data-gap", value => value.analysisId = "foreign",
+    value => value.analysisRevision = 2, value => value.snapshot.analysis.review.revision = 0,
+    value => value.snapshot.analysis.runId = "../foreign", value => value.snapshot.analysis.review.confirmedBy = "",
+    value => value.snapshot.analysis.rawHeaders = "private", value => value.snapshot.formatVersion = 2]) {
+    const f = fixture(); await f.session.open("report-1"); const value = analysisReport(); alter(value);
+    f.api.read = async () => value; await f.session.open(value.id);
+    assert.equal(f.session.snapshot().active.id, "report-1"); assert.ok(f.session.snapshot().error);
+  }
+});
+
+test("v3 escaped manual content and old v1/v2 descriptions remain separate", () => {
+  const value = analysisReport(); value.snapshot.analysis.review.summary = "<script>manual</script>";
+  const result = renderToStaticMarkup(React.createElement(TradeReportDetails, { report: value }));
+  assert.ok(result.includes("&lt;script&gt;manual&lt;/script&gt;")); assert.doesNotMatch(result, /<script>|已完成风险|风险等级/);
+  for (const old of [report(), aiReport()]) {
+    const oldResult = renderToStaticMarkup(React.createElement(TradeReportDetails, { report: old }));
+    assert.ok(oldResult.includes(old.title)); assert.doesNotMatch(oldResult, /已保存贸易分析来源与人工版本/);
+  }
 });

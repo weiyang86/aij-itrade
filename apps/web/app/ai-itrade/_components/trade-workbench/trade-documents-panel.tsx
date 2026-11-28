@@ -6,9 +6,10 @@ import type { TradeDocumentsPanelProps } from "./documents-types";
 import { TradeWorkbench } from "./trade-workbench";
 import { TradeReportsPanel } from "./trade-reports-panel";
 import { TradeRecognitionPanel } from "./recognition-panel";
+import { SavedSourceAnalysisPanel } from "./trade-analysis/saved-source-panel";
 import styles from "./trade-workbench.module.css";
 
-function ScopedDocumentsPanel({ enterprise, api, upload, onDownload, permissions, reports, recognition, sessionKey }: TradeDocumentsPanelProps) {
+function ScopedDocumentsPanel({ enterprise, api, upload, onDownload, permissions, reports, recognition, analysis, sessionKey }: TradeDocumentsPanelProps) {
   const session = useMemo(() => new TradeDocumentsSession(api, enterprise.id, upload, onDownload), [api, enterprise.id, upload, onDownload]);
   const state = useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
   useEffect(() => { if (permissions.view) void session.load(); return session.invalidate; }, [session, permissions.view]);
@@ -68,6 +69,8 @@ function ScopedDocumentsPanel({ enterprise, api, upload, onDownload, permissions
     {recognition && state.active && <TradeRecognitionPanel {...recognition} key={`${sessionKey}:${enterprise.id}:${state.active.id}`}
       document={state.active} sourceDirty={state.dirty} documentBusy={busy} permissions={permissions} sessionKey={sessionKey}
       onReviewed={document => { const current = session.snapshot(); if (!current.dirty && !current.busy && current.active?.id === document.id) void session.open(document.id); }} />}
+    {analysis && state.active && <SavedSourceAnalysisPanel {...analysis} key={`analysis:${sessionKey}:${enterprise.id}:${state.active.id}`}
+      enterprise={enterprise} document={state.active} versions={state.versions} permissions={permissions} sessionKey={sessionKey} />}
     {reports && state.active && <TradeReportsPanel {...reports} document={state.active} documentsApi={api} permissions={permissions} sessionKey={sessionKey} />}
   </div>;
 }

@@ -1,0 +1,11 @@
+.panel { min-width: 0; overflow-wrap: anywhere; }
+.panel fieldset { min-width: 0; margin: 20px 0; border: 1px solid #d9e0e8; border-radius: 8px; padding: 16px; }
+.panel legend { max-width: 100%; padding: 0 6px; }
+.panel textarea, .panel input, .panel select { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; font: inherit; }
+.panel textarea { min-height: 88px; resize: vertical; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; }
+.panel label { display: grid; gap: 6px; margin-block: 12px; }
+.panel button { max-width: 100%; white-space: normal; }
+.panel button:focus-visible, .panel textarea:focus-visible, .panel select:focus-visible { outline: 3px solid #1d65d8; outline-offset: 3px; }
+.item { margin-block: 16px; padding-top: 12px; border-top: 1px solid #e2e8f0; }
+.item blockquote { margin-inline: 0; padding-left: 12px; border-left: 3px solid #d2dbe7; white-space: pre-wrap; }
+@media (max-width: 600px) { .panel fieldset { padding: 10px; } .panel button { min-height: 44px; } }
