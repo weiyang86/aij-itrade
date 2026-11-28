@@ -1,0 +1,12 @@
+export type LedgerKind = "marketing" | "trade";
+export type LedgerRequest = <T>(path: string, method?: string, body?: unknown) => Promise<T>;
+export type Enterprise = { id: string; name: string; synthetic: boolean };
+export type LedgerRecord = { id: string; title: string; enterpriseId: string; enterpriseName: string;
+  ownerMemberId: string; revision: number; synthetic: boolean; createdAt: string; updatedAt: string };
+export type Page<T> = { items: T[]; total: number; page: number; pageSize: number };
+export type HistoryItem = { id: string; type: "source-version" | "generation" | "result-version" | "report";
+  revision: number | null; sourceRevision: number; generationId: string | null; actorMemberId: string;
+  createdAt: string; body: Record<string, unknown> };
+export type LedgerDetail = { record: LedgerRecord; history: Page<HistoryItem> };
+export type AuditItem = { id: string; correlationId: string | null; action: string; status: string; actorId: string | null; createdAt: string };
+export type BusinessLedgerProps = { request: LedgerRequest; identityKey: string; allowedKinds: LedgerKind[] };

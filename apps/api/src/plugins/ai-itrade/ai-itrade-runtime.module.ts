@@ -8,6 +8,8 @@ import { AdminWorkspaceAccessService } from "../../client-workspaces/admin-works
 import { AuditProjectContext } from "../../audit-log/audit-project-context";
 import { ITradeAdminBusinessAccess } from "./admin-access";
 import { ITradeAdminScopeController } from "./admin-access/admin-scope.controller";
+import { AdminLedgerService } from "./admin-ledger/admin-ledger.service";
+import { MarketingLedgerController, TradeLedgerController } from "./admin-ledger/admin-ledger.controller";
 import { ClientAuthService } from "../../client-auth/client-auth.service";
 import { WorkspaceContextService } from "../../client-workspaces/workspace-context.service";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -34,9 +36,9 @@ import { ITradeEnterpriseService } from "./enterprise-service";
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController],
+  controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController],
   providers: [ITradeHostService, ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard, ITradeEnterpriseRepository, ITradeEnterpriseService, MarketingTasksService, TradeDocumentsService, MarketingGenerationService, TradeReportsService, ITradeBusinessFiles,
-    AuditProjectContext,
+    AuditProjectContext, AdminLedgerService,
     {
       provide: "ITRADE_ADMIN_BUSINESS_ACCESS",
       inject: [PrismaService, ModuleRef, ConfigService, PluginRuntimeAccessService, AuditProjectContext],

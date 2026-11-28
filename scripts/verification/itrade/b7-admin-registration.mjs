@@ -4,6 +4,17 @@ const environment = { id: 'node-and-pinned-package-manager', command: [process.e
 const database = { id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'], files: ['scripts/ai-itrade/test-database.mjs'], verification: ['仅55440/ai_itrade_test及真实身份/容器/卷；每次请求写入前复检'], effects: live };
 const step = (id, command, files, verification, actualEffects = effects) => ({ id, kind: 'check', command, files, verification: [verification], effects: actualEffects, ...(actualEffects === live ? { timeoutMs: 300000 } : {}) });
 export const b7AdminRegistration = {
+  'IT-005-F': {
+    title: 'IT-B7-G Admin营销与贸易记录台账', prerequisites: [environment, database],
+    steps: [
+      step('admin-ledger-api-and-namespace-targets', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register', 'src/plugins/ai-itrade/admin-ledger/admin-ledger.test.ts', 'src/plugins/ai-itrade/admin-ledger/plugin-routes.test.ts'], ['apps/api/src/plugins/ai-itrade/admin-ledger/admin-ledger.service.ts', 'apps/api/src/plugin-runtime/plugin-manifest.ts'], '17 API目标：原范围port/字段投影/版本/安全审计、只读Controller；业务宿主只增加两个精确路由，未知相邻/编码/其他插件拒绝'),
+      step('admin-ledger-react-and-stale-response-targets', [process.execPath, '--test', 'apps/web/app/admin/plugins/ai-itrade/_components/business-ledger/business-ledger.test.mjs'], ['apps/web/app/admin/plugins/ai-itrade/_components/business-ledger/state.ts'], '10状态/React目标：原PageHeading/Ant表格、授权目录、等待失败空/只读、身份/企业/kind与迟到响应'),
+      step('admin-ledger-full-api-types', ['pnpm', '--filter', '@aij/api', 'typecheck'], ['apps/api/src/plugins/ai-itrade/ai-itrade-runtime.module.ts'], '完整API源码及测试类型，绑定已验证原Admin范围owner'),
+      step('admin-ledger-full-web-types', ['pnpm', '--filter', '@aij/web', 'typecheck'], ['apps/web/app/admin/plugins/ai-itrade/records/ledger-host.tsx'], '完整Web类型，原AdminShell/useAdmin.request/session组合与两个固定权限叶子'),
+      step('admin-ledger-real-records-versions-audit-http', [process.execPath, 'scripts/verification/itrade/admin-ledger-http.mjs', '--execute'], ['scripts/verification/itrade/admin-ledger-http.mjs'], '真实两企业台账列表/历史/真实营销结果及报告元数据/原关联审计、401/403/404/400、撤权/停用/已等待请求在原Admin锁后重检、审计故障零结果、真实重登恢复', live),
+      step('admin-ledger-scoped-lint', ['pnpm', 'exec', 'eslint', 'apps/api/src/plugins/ai-itrade/admin-ledger', 'apps/api/src/plugins/ai-itrade/ai-itrade-runtime.module.ts', 'apps/api/src/plugins/ai-itrade/ai-itrade-plugin.ts', 'apps/api/src/menus/menu-availability.service.ts', 'apps/api/src/plugin-runtime/plugin-manifest.ts', 'apps/web/app/admin/plugins/ai-itrade/_components/business-ledger', 'apps/web/app/admin/plugins/ai-itrade/records', 'scripts/verification/itrade/admin-ledger-http.mjs', 'scripts/verification/itrade/b7-admin-registration.mjs', '--max-warnings=0'], ['apps/web/app/admin/plugins/ai-itrade/_components/business-ledger/business-ledger.module.css'], '业务插件/原菜单注册器的精确宿主路径装配及验收定向lint，非业务Admin未重做')
+    ]
+  },
   'IT-007-B': {
     title: 'IT-B7-F Foundation显式Admin企业范围复用', prerequisites: [environment, database],
     steps: [

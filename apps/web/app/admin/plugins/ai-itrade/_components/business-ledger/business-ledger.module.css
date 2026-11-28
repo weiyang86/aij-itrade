@@ -1,0 +1,14 @@
+.root { display: grid; gap: 20px; min-width: 0; }
+.root > * { min-width: 0; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.filters label { display: grid; gap: 6px; width: min(280px, 100%); }
+.sectionHeading { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.sectionHeading h2, .sectionHeading h3 { margin: 0; }
+.identifier { overflow-wrap: anywhere; font-size: 12px; }
+.recordButton { height: auto; white-space: normal; text-align: left; padding-inline: 0; }
+.savedContent { margin-block: 20px; overflow-wrap: anywhere; }
+.savedText { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.7; }
+@media (max-width: 600px) {
+  .filters label { width: 100%; }
+  .root :global(.ant-descriptions-item-content) { overflow-wrap: anywhere; }
+}

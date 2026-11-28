@@ -105,3 +105,5 @@ B已集成093d746，183按独立完整范围Done，I-183已完成。C865-184正�
 C集成b2d5073后发现桌面facts受全局100px列影响，184临时重开，root补一条组件内单列隔离并经正式IT-024-B/run-PDucjs PASS（45目标/完整Web类型/真实双宽14项8截图与事实行全宽/lint）。API/682HTTP未变证据复用。P0/P1完整，已在剩余预算冻结P2两条独立线：185 task_22073e34f87c/ctx_db25342156ca/ITRADE-B7-ADMIN-ACCESS复用原Foundation显式Admin范围；186 task_1d15dbf31cc2/ctx_5c0d6ecb9db4/ITRADE-B7-ADMIN-LEDGER按冻结port做两类只读台账，均起点b2d5073。186真实入口严格待185实际集成通过；本批第5/6片段上限已满，不新开实现。
 
 185候选201af69、186候选f56466d均已明确STOP/released。root先补185原共享依赖并审查第43最小迁移重复deploy。原manifest拒绝不合法三段业务权限后，保留原校验、修正为marketing-ledger.view/trade-ledger.view，窄目标停用本批未开放的旧两条元数据并留原审计，未改无关授权。185正式IT-007-B/run-PWuOXf PASS：正常类型执行39目标、完整API类型/lint、43真实检查（36范围请求唯一原Admin业务审计），SuperAdmin无grant、撤权/停用/401/403/404/400/503及真实退出重登通过。见IT-007-B-integration.md，I-185待本卡SHA回读后完成；G尚不开放用户入口。
+
+185已集成aa35ee8并Done，I-185完成。186在该真实前置后接线，正式IT-005-F/run-qsvwQO PASS（17 API/10 Web/完整类型/lint/50真实HTTP，含原锁等待撤权、PG epoch核验与43CID唯一原审计），原生20组/8双宽截图、旧详情200跨账号迟到不显示且未超时、原登录重读通过。后端两个菜单显式登记并重复零变化，9菜单检查及实际点击两个入口通过，见IT-005-F-integration.md。早期未知字段200、UTC显示及Orca窄屏点击坐标问题保留失败/修复证据。186仅只读台账CODE_VERIFIED，父127/156等不变；本批六片段满额，后续仅必要修复与收口。
