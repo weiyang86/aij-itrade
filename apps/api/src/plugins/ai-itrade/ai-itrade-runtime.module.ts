@@ -44,6 +44,12 @@ import { CampaignsController } from "./campaigns/campaigns.controller";
 import { CampaignsService } from "./campaigns/campaigns.service";
 import { CampaignReviewController } from "./campaign-review/campaign-review.controller";
 import { CampaignReviewService } from "./campaign-review/campaign-review.service";
+import { CampaignPublicationController, PublicCampaignController } from "./campaign-publication/campaign-publication.controller";
+import { CampaignPublicationService } from "./campaign-publication/campaign-publication.service";
+import { ITradePublicCampaignAccess } from "./campaign-public-access.service";
+import { LeadsController, PublicLeadsController } from "./leads/leads.controller";
+import { LeadsService } from "./leads/leads.service";
+import type { PublicLeadRequest } from "./leads/leads.ports";
 import { PluginRuntimeAccessModule } from "../../plugin-runtime/plugin-runtime-access.module";
 import { ITradeAdminController, ITradeClientController, ITradeEnterpriseController, ITradeHealthController } from "./ai-itrade.controller";
 import { ITradeHostService } from "./ai-itrade.service";
@@ -54,9 +60,21 @@ import { ITradeEnterpriseService } from "./enterprise-service";
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
+  controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
   providers: [ITradeHostService, ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard, ITradeEnterpriseRepository, ITradeEnterpriseService, MarketingTasksService, TradeDocumentsService, MarketingGenerationService, TradeReportsService, ITradeBusinessFiles,
     AuditProjectContext, AdminLedgerService, TradeRecognitionService, CampaignsService, CampaignReviewService, TradeAnalysisService, BusinessOverviewService, BusinessQuestionsService, ITradeQuestionSnapshotService,
+    CampaignPublicationService, LeadsService,
+    { provide: "ITRADE_CAMPAIGN_PUBLICATION_REVIEW", useExisting: CampaignReviewService },
+    { provide: "ITRADE_PUBLISHED_CAMPAIGN", useExisting: CampaignPublicationService },
+    { provide: "ITRADE_PUBLIC_CAMPAIGN_ACCESS", inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],
+      useFactory: (prisma: PrismaService, modules: ModuleRef, plugins: PluginRuntimeAccessService) => new ITradePublicCampaignAccess(prisma, plugins, {
+        assertWritePermissionInTransaction: (...args) => modules.get(WorkspaceContextService, { strict: false }).assertWritePermissionInTransaction(...args),
+      }) },
+    { provide: "ITRADE_LEAD_RATE_LIMIT", inject: [ModuleRef], useFactory: (modules: ModuleRef) => ({
+      assertAllowed: (request: PublicLeadRequest & { ip?: string; params?: { slug?: string }; socket?: { remoteAddress?: string } }) =>
+        modules.get(ClientAuthService, { strict: false }).assertPublicLeadRateLimit({ ip: request.ip ?? request.socket?.remoteAddress ?? "unavailable",
+          slug: request.params?.slug ?? "", correlationId: request.correlationId }),
+    }) },
     { provide: "ITRADE_QUESTION_SNAPSHOT", useExisting: ITradeQuestionSnapshotService },
     {
       provide: "ITRADE_BUSINESS_QUESTION_MODEL", inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],

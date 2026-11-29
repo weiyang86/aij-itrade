@@ -25,6 +25,8 @@ import { CampaignWorkspaceContents } from "./b8-client-modules/campaign-workspac
 import { createCampaignApi } from "../_components/campaign-workbench/campaign-api";
 import { CampaignReviewPanel } from "../_components/campaign-review/campaign-review";
 import { createCampaignReviewApi } from "../_components/campaign-review/campaign-review-api";
+import { CampaignPublicationPanel, createCampaignPublicationApi } from "../_components/campaign-publication";
+import { LeadManagementPanel, createLeadApi, type LeadExport } from "../_components/leads";
 import type { TradeFileDownload } from "../_components/trade-workbench/documents-types";
 import styles from "./client-host.module.css";
 
@@ -61,6 +63,13 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
   }), [fence]);
   const campaignApi = useMemo(() => createCampaignApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const campaignReviewApi = useMemo(() => createCampaignReviewApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const publicationApi = useMemo(() => createCampaignPublicationApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const leadsApi = useMemo(() => createLeadApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const exportLeads = useCallback((value: LeadExport) => fence.deliver(value, snapshot => {
+    const url = URL.createObjectURL(new Blob([snapshot.csv], { type: snapshot.contentType }));
+    const anchor = document.createElement("a"); anchor.href = url; anchor.download = snapshot.filename; anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }), [fence]);
   const inboxApi: InboxApi = useCallback(async <T,>(path: string, options?: RequestInit): Promise<T> => {
     const version = fence.begin();
     try { return fence.issue({ value: await clientApi<T>(path, options) }, version).value; }
@@ -152,7 +161,7 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           onSelect={id => void load(id)} onRetry={() => void load()} /> : undefined}>
         <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · {module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
           ? "本人站内提醒 · 不包含企业业务内容，业务记录仍需独立授权"
-          : module === "campaigns" ? "标准活动草稿与版本 · 独立企业审核 · 本地发布与留资待验收"
+          : module === "campaigns" ? "标准活动草稿与版本 · 独立企业审核 · 本地发布与授权线索跟进"
           : module === "overview" ? "业务处理概览 · 当前企业实际记录范围 · 不代表完整经营指标"
           : module === "questions" ? "五个预设业务问数 · 保存事实快照与待人工核实的模型叙述"
           : "贸易文档 · 文本识别、人工复核与分析建议 · 来源版本与报告导出（不含OCR或合规结论）"}</p>
@@ -167,6 +176,8 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           initialCampaignId={initialCampaignId} />
           <CampaignReviewPanel api={campaignReviewApi} enterprise={{ id: enterprise.id, name: enterprise.name, synthetic: enterprise.synthetic }}
             memberId={context.host.identity.id} sessionKey={context.host.sessionKey!} permissions={{ ...enterprise.rights, review: context.host.permissions.includes("plugin.ai-itrade.campaign.review") }} />
+          <CampaignPublicationPanel api={publicationApi} enterprise={enterprise} sessionKey={context.host.sessionKey!} permissions={enterprise.rights} />
+          <LeadManagementPanel api={leadsApi} enterprise={enterprise} sessionKey={context.host.sessionKey!} permissions={enterprise.rights} onExport={exportLeads} />
         </>}
         {context && enterprise && module === "marketing" && <MarketingTasksPanel api={scopedMarketingApi} sessionKey={context.host.sessionKey!}
           enterprise={{ id: enterprise.id, name: enterprise.name, canEdit: enterprise.rights.operate, canExport: enterprise.rights.export }}

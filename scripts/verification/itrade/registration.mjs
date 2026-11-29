@@ -9,6 +9,12 @@ import { b9Registration } from './b9-registration.mjs';
 import { b10Registration } from './b10-registration.mjs';
 import { b11Registration } from './b11-registration.mjs';
 
+// A new batch must never silently resolve to a historical task with the same ID.
+for (const id of Object.keys(b11Registration)) {
+  if ([b10Registration, b9Registration, b8Registration, b5Registration, b7ReportRegistration, b7AdminRegistration, b6Registration, b7Registration]
+    .some(batch => Object.hasOwn(batch, id))) throw new Error('Duplicate B11 verification task: ' + id);
+}
+
 const reporter = fileURLToPath(new URL('../reporter.mjs', import.meta.url));
 const effects = { writes: ['.artifacts/'], services: [], testDatabase: false, uniqueWriter: false };
 const testEffects = { writes: ['.artifacts/itrade-test/', '.local-data/ai-itrade/test/'], services: ['owned AI-iTrade test PostgreSQL:127.0.0.1:55440', 'owned AI-iTrade test API:127.0.0.1:4776'], testDatabase: true, uniqueWriter: true };

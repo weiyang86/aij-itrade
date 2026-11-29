@@ -29,6 +29,8 @@ const childEvents = {
     "generation-list": "view", "generation-read": "view", "result-update": "operate", "result-export": "export",
     "campaign-create": "operate", "campaign-list": "view", "campaign-read": "view", "campaign-update": "operate", "campaign-versions": "view",
     "campaign-review-submit": "operate", "campaign-review-list": "view", "campaign-review-read": "view", "campaign-review-decide": "operate",
+    "campaign-publication-publish": "operate", "campaign-publication-list": "view", "campaign-publication-read": "view", "campaign-publication-withdraw": "operate",
+    "lead-list": "view", "lead-read": "view", "lead-update": "operate", "lead-export": "export",
   },
   "trade-document": {
     "report-create": "operate", "report-list": "view", "report-read": "view", "report-export": "export",
@@ -64,6 +66,7 @@ function selectionFor(action: BusinessAction, input: BusinessSelection): Busines
   if (!object(input) || !Object.hasOwn(permission, action) || !validId(input.enterpriseId)
     || (input.recordId !== undefined && !validId(input.recordId))
     || (input.campaignId !== undefined && !validId(input.campaignId))
+    || (input.leadId !== undefined && !validId(input.leadId))
     || (input.create !== undefined && typeof input.create !== "boolean")
     || !["marketing-task", "trade-document", "business-question", "enterprise-knowledge"].includes(input.kind) || typeof input.event !== "string") {
     throw new BadRequestException("Invalid business selection");
@@ -75,28 +78,31 @@ function selectionFor(action: BusinessAction, input: BusinessSelection): Busines
   // a trusted enterprise/workspace/member transaction, never a fake ScopedRecord.
   if (prefix === "enterprise-knowledge") {
     if (!input.event.startsWith(prefix + ".") || !Object.hasOwn(children, suffix) || children[suffix] !== action
-      || input.recordId !== undefined || input.campaignId !== undefined || input.create !== undefined) {
+      || input.recordId !== undefined || input.campaignId !== undefined || input.leadId !== undefined || input.create !== undefined) {
       throw new BadRequestException("Invalid knowledge event");
     }
     return Object.freeze({ enterpriseId: input.enterpriseId, kind: input.kind, event: input.event });
   }
   const eventAction = Object.hasOwn(events, suffix) ? events[suffix as keyof typeof events] : Object.hasOwn(children, suffix) ? children[suffix] : undefined;
   const campaignItem = input.kind === "marketing-task" && ["campaign-read", "campaign-update", "campaign-versions",
-    "campaign-review-submit", "campaign-review-read", "campaign-review-decide"].includes(suffix);
-  const collection = suffix === "list" || (input.kind === "marketing-task" && ["campaign-list", "campaign-review-list"].includes(suffix))
+    "campaign-review-submit", "campaign-review-read", "campaign-review-decide", "campaign-publication-publish", "campaign-publication-read", "campaign-publication-withdraw"].includes(suffix);
+  const leadItem = input.kind === "marketing-task" && ["lead-read", "lead-update"].includes(suffix);
+  const collection = suffix === "list" || (input.kind === "marketing-task" && ["campaign-list", "campaign-review-list", "campaign-publication-list", "lead-list", "lead-export"].includes(suffix))
     || (input.kind === "trade-document" && ["overview-read", "overview-details"].includes(suffix));
   if (!input.event.startsWith(prefix + ".") || eventAction === undefined
     || (input.kind === "business-question" && !["create", "list", "read", "export", "refresh", "settle"].includes(suffix))
     || (input.kind === "marketing-task" && suffix === "download") || (input.kind === "trade-document" && suffix === "export")
     || eventAction !== action
-    || (campaignItem ? input.campaignId === undefined || input.recordId !== undefined || input.create === true
+    || (leadItem ? input.leadId === undefined || input.campaignId !== undefined || input.recordId !== undefined || input.create === true
+      : input.leadId !== undefined || (campaignItem ? input.campaignId === undefined || input.recordId !== undefined || input.create === true
       : input.campaignId !== undefined || (suffix === "create" ? input.create !== true || input.recordId !== undefined
-        : input.create === true || (collection ? input.recordId !== undefined : input.recordId === undefined)))) {
+        : input.create === true || (collection ? input.recordId !== undefined : input.recordId === undefined))))) {
     throw new BadRequestException("Invalid business event");
   }
   // Snapshot only the frozen vocabulary; ignore any caller-supplied actor/owner/workspace/body.
   return Object.freeze({ enterpriseId: input.enterpriseId, kind: input.kind, event: input.event,
     ...(input.campaignId === undefined ? {} : { campaignId: input.campaignId }),
+    ...(input.leadId === undefined ? {} : { leadId: input.leadId }),
     ...(input.recordId === undefined ? {} : { recordId: input.recordId }), ...(input.create === true ? { create: true } : {}) });
 }
 
@@ -117,7 +123,8 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     const recordId = input.params?.recordId ?? (/^trade-document\.(recognition|analysis)-/.test(descriptor.event) || descriptor.kind === "business-question" ? input.params?.id : undefined);
     let chosen: BusinessSelection | undefined;
     try { chosen = selectionFor(descriptor.action, { enterpriseId: enterpriseId as string, recordId: recordId as string,
-      ...(input.params?.campaignId === undefined ? {} : { campaignId: input.params.campaignId as string }), kind: descriptor.kind, event: descriptor.event }); }
+      ...((input.params?.campaignId ?? input.body?.campaignId ?? input.query?.campaignId) === undefined ? {} : { campaignId: (input.params?.campaignId ?? input.body?.campaignId ?? input.query?.campaignId) as string }),
+      ...(["marketing-task.lead-read", "marketing-task.lead-update"].includes(descriptor.event) ? { leadId: input.params?.id as string } : {}), kind: descriptor.kind, event: descriptor.event }); }
     catch { /* Invalid selections are never promoted into trusted scope metadata. */ }
     const data = this.auditData(request, chosen, "failed", request.client?.id, undefined, chosen?.recordId);
     await this.prisma.auditLog.create({ data: { ...data, action: descriptor.event,
@@ -196,8 +203,8 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
       method: selection && ["create", "generation-request", "generation-refresh", "generation-settle", "report-create",
         "recognition-request", "recognition-refresh", "recognition-settle", "recognition-review", "campaign-create",
         "analysis-request", "analysis-refresh", "analysis-settle", "analysis-review", "refresh", "settle",
-        "campaign-review-submit", "campaign-review-decide", "import", "question-submit", "query"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
-        : selection && ["update", "result-update", "campaign-update"].some(verb => selection.event.endsWith("." + verb)) ? "PATCH" : "GET",
+        "campaign-review-submit", "campaign-review-decide", "campaign-publication-publish", "campaign-publication-withdraw", "import", "question-submit", "query"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
+        : selection && ["update", "result-update", "campaign-update", "lead-update"].some(verb => selection.event.endsWith("." + verb)) ? "PATCH" : "GET",
       path: "/api/client/plugins/ai-itrade/business",
       resourceType: selection?.kind ?? "business", resourceId: resourceId ??
         (status === "failed" && selection?.event === "marketing-task.campaign-create" && !scope ? undefined : selection?.recordId),
@@ -206,6 +213,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
           ? request.correlationId : null,
         ...(selection ? { enterpriseId: selection.enterpriseId } : {}),
         ...(selection?.campaignId ? { campaignId: selection.campaignId } : {}),
+        ...(selection?.leadId ? { leadId: selection.leadId } : {}),
         ...(scope ? { projectId: scope.projectId } : {}),
       },
     };
@@ -289,6 +297,17 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
       // Only a parent ID is read before its original ACL; bindings cannot change or disappear.
       const parents = await tx.$queryRaw<{ recordId: string }[]>`SELECT source_record_id AS "recordId" FROM public.ai_itrade_campaign
         WHERE id=${selection.campaignId} AND project_id=${projectId} AND enterprise_id=${target.id} AND status='draft'`;
+      if (parents.length !== 1 || !validId(parents[0].recordId)) throw new NotFoundException();
+      scope.recordId = parents[0].recordId;
+      onParent?.(scope, scope.recordId);
+      selection = { ...selection, recordId: scope.recordId };
+    }
+    if (selection.leadId !== undefined) {
+      const parents = await tx.$queryRaw<{ recordId: string }[]>`SELECT l.source_record_id AS "recordId"
+        FROM public.ai_itrade_lead l JOIN public.ai_itrade_campaign_publication p ON p.id=l.publication_id
+          AND p.project_id=l.project_id AND p.enterprise_id=l.enterprise_id AND p.workspace_id=l.workspace_id
+          AND p.campaign_id=l.campaign_id AND p.source_record_id=l.source_record_id
+        WHERE l.id=${selection.leadId} AND l.project_id=${projectId} AND l.enterprise_id=${target.id} AND l.workspace_id=${target.workspace_id}`;
       if (parents.length !== 1 || !validId(parents[0].recordId)) throw new NotFoundException();
       scope.recordId = parents[0].recordId;
       onParent?.(scope, scope.recordId);

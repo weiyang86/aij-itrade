@@ -1,0 +1,3 @@
+.page { min-height: 100dvh; max-width: 960px; margin: 0 auto; padding: 40px 24px; color: #122c4f; overflow-wrap: anywhere; }
+.page :focus-visible { outline: 3px solid #2479de; outline-offset: 3px; }
+@media (max-width: 600px) { .page { padding: 20px 12px; } }

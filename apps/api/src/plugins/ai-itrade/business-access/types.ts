@@ -8,6 +8,8 @@ export type BusinessSelection = {
   recordId?: string;
   /** Fixed campaign child selectors only. The original gate resolves the parent in its transaction. */
   campaignId?: string;
+  /** Lead child is resolved to its original marketing parent in this transaction. */
+  leadId?: string;
   create?: boolean;
   /** Fixed by the server-side business method, never copied from an HTTP body. */
   event: string;

@@ -3,8 +3,58 @@ const database = { writes: ['.artifacts/itrade-test/'], services: ['owned ai-itr
 const prerequisite = { id: 'node-and-pinned-package-manager', command: [process.execPath, 'scripts/verification/itrade/baseline-check.mjs', 'environment'],
   files: ['package.json', 'pnpm-lock.yaml'], verification: ['Node24、锁定pnpm及独立项目依赖'], effects };
 const step = (id, command, files, verification, impact = effects) => ({ id, kind: 'check', command, files, verification: [verification], effects: impact });
+const publicPrerequisites = [prerequisite, { id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'],
+  files: ['scripts/ai-itrade/test-database.mjs'], verification: ['本项目55440身份/容器/卷保护；原owner证据重读'], effects: database }];
+const publicationEvidence = () => step('b11-publication-leads-real-http-native-persistence', [process.execPath, 'scripts/verification/itrade/b11-publication-evidence.mjs'],
+  ['scripts/verification/itrade/b11-publication-evidence.mjs'], '127真实HTTP、24检查、原生Tab/Enter发布留资跟进/下载/真退出重登、1440/390、原审计回滚及精确清理；复用证据不重复收费或重放写入', database);
 
 export const b11Registration = {
+  'IT-008-B': {
+    title: 'IT-B11-M2 审核发布与线索原权限串行装配', prerequisites: publicPrerequisites,
+    steps: [
+      step('b11-original-gate-public-actors-publication-lead-targets', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register',
+        'src/plugins/ai-itrade/business-access/business-access.test.ts', 'src/plugins/ai-itrade/campaign-public-access.test.ts',
+        'src/plugins/ai-itrade/campaign-publication/campaign-publication.test.ts', 'src/plugins/ai-itrade/leads/leads.test.ts'],
+      ['apps/api/src/plugins/ai-itrade/campaign-public-access.service.ts'], '163原Gate/公开实时主体/原父记录/模块目标；替身与真实证据分开'),
+      step('b11-publication-leads-lifecycle-component-targets', [process.execPath, '--test',
+        'apps/web/app/ai-itrade/_components/campaign-publication/campaign-publication.test.mjs', 'apps/web/app/ai-itrade/_components/leads/leads.test.mjs'],
+      ['apps/web/app/ai-itrade/_components/campaign-publication/state.ts'], '25组件目标，含开发effect replay卡住加载的实测回归及身份/下载fence'),
+      step('b11-publication-api-full-types', ['pnpm', '--filter', '@aij/api', 'typecheck'], ['apps/api/prisma/schema.prisma'], '完整API及测试类型'),
+      step('b11-publication-web-full-types', ['pnpm', '--filter', '@aij/web', 'typecheck'], ['apps/web/app/ai-itrade/_host/business-workspace-host.tsx'], '完整Web宿主类型'),
+      step('b11-publication-schema-validation', ['pnpm', '--filter', '@aij/api', 'prisma:validate'], ['apps/api/prisma/schema.prisma'], '仅编译Schema验证，无私有环境加载或数据库连接'),
+      step('b11-publication-shared-and-candidates-exact-lint', ['pnpm', 'exec', 'eslint',
+        'apps/api/src/plugins/ai-itrade/business-access', 'apps/api/src/plugins/ai-itrade/campaign-public-access.service.ts', 'apps/api/src/plugins/ai-itrade/campaign-public-access.test.ts',
+        'apps/api/src/plugins/ai-itrade/campaign-publication', 'apps/api/src/plugins/ai-itrade/leads', 'apps/api/src/plugins/ai-itrade/ai-itrade-exception.filter.ts',
+        'apps/api/src/plugins/ai-itrade/ai-itrade-runtime.module.ts', 'apps/api/src/client-auth/client-auth.service.ts',
+        'apps/web/app/ai-itrade/_components/campaign-publication', 'apps/web/app/ai-itrade/_components/leads',
+        'apps/web/app/ai-itrade/_host/business-workspace-host.tsx', 'apps/web/app/ai-itrade/public/campaigns',
+        'scripts/ai-itrade/b9-test-http.mjs', 'scripts/ai-itrade/b11-publication-denials.mjs', 'scripts/ai-itrade/b11-publication-acceptance',
+        'scripts/verification/itrade/b11-registration.mjs', 'scripts/verification/itrade/b11-publication-evidence.mjs', '--max-warnings=0'],
+      ['scripts/verification/itrade/b11-registration.mjs'], '本片共享改动及接收B/C/V精确lint'),
+      publicationEvidence(),
+    ],
+  },
+  'IT-020-F': {
+    title: 'IT-B11-B 审核版本标准活动发布与撤回', prerequisites: publicPrerequisites,
+    steps: [step('b11-publication-api-targets', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register', 'src/plugins/ai-itrade/campaign-publication/campaign-publication.test.ts'],
+      ['apps/api/src/plugins/ai-itrade/campaign-publication/campaign-publication.service.ts'], '9发布精确批准/版本/同键/公开白名单目标'),
+    step('b11-publication-ui-targets', [process.execPath, '--test', 'apps/web/app/ai-itrade/_components/campaign-publication/campaign-publication.test.mjs'],
+      ['apps/web/app/ai-itrade/_components/campaign-publication/state.ts'], '10发布交互/当前批准/旧响应/未知结果与effect replay目标'), publicationEvidence()],
+  },
+  'IT-020-G': {
+    title: 'IT-B11-C 活动留资与授权线索跟进导出', prerequisites: publicPrerequisites,
+    steps: [step('b11-lead-api-targets', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register', 'src/plugins/ai-itrade/leads/leads.test.ts'],
+      ['apps/api/src/plugins/ai-itrade/leads/leads.service.ts'], '16去重/CAS/原父范围/CSV与失败回滚目标'),
+    step('b11-lead-ui-targets', [process.execPath, '--test', 'apps/web/app/ai-itrade/_components/leads/leads.test.mjs'],
+      ['apps/web/app/ai-itrade/_components/leads/state.ts'], '15真实表单/同意/版本/身份下载保护目标'), publicationEvidence()],
+  },
+  'IT-004-I': {
+    title: 'IT-B11-V 营销发布留资真实验收工具', prerequisites: [prerequisite],
+    steps: [step('b11-publication-acceptance-tool-safety', [process.execPath, '--test', 'scripts/ai-itrade/b11-publication-acceptance/safety.test.mjs'],
+      ['scripts/ai-itrade/b11-publication-acceptance/main.mjs'], '10纯导入/显式执行/原连接/精确补偿及失败不能PASS工具边界；不触发真实执行'),
+    step('b11-publication-acceptance-tool-lint', ['pnpm', 'exec', 'eslint', 'scripts/ai-itrade/b11-publication-acceptance', '--max-warnings=0'],
+      ['scripts/ai-itrade/b11-publication-acceptance/main.mjs'], '工具精确lint')],
+  },
   'IT-020-E': {
     title: 'IT-B11-A 企业营销版本独立审核闭环', prerequisites: [prerequisite, {
       id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'],

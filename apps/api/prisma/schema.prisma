@@ -750,6 +750,84 @@ model ITradeCampaignReviewDecision {
   @@map("ai_itrade_campaign_review_decision")
 }
 
+// Business composite foreign keys and append-only triggers live in the reviewed SQL migration.
+model ITradeCampaignPublication {
+  id String @id
+  projectId String @map("project_id")
+  enterpriseId String @map("enterprise_id")
+  workspaceId String @map("workspace_id")
+  campaignId String @map("campaign_id")
+  campaignRevision Int @map("campaign_revision")
+  reviewId String @unique @map("review_id")
+  sourceRecordId String @map("source_record_id")
+  generationId String @map("generation_id")
+  sourceTaskRevision Int @map("source_task_revision")
+  resultRevision Int @map("result_revision")
+  templateHash String @map("template_hash")
+  template Json
+  synthetic Boolean
+  publishedByMemberId String @map("published_by_member_id")
+  publicSlug String @unique @map("public_slug")
+  status String
+  revision Int
+  idempotencyKey String @map("idempotency_key")
+  requestHash String @map("request_hash")
+  publishedAt DateTime @default(now()) @map("published_at") @db.Timestamptz(6)
+  withdrawnAt DateTime? @map("withdrawn_at") @db.Timestamptz(6)
+  withdrawnByMemberId String? @map("withdrawn_by_member_id")
+  withdrawIdempotencyKey String? @map("withdraw_idempotency_key")
+  withdrawRequestHash String? @map("withdraw_request_hash")
+  @@unique([projectId, enterpriseId, id])
+  @@unique([projectId, enterpriseId, publishedByMemberId, idempotencyKey])
+  @@unique([projectId, enterpriseId, withdrawnByMemberId, withdrawIdempotencyKey])
+  @@index([projectId, enterpriseId, publishedAt(sort: Desc), id(sort: Desc)], map: "ai_itrade_campaign_publication_list_idx")
+  @@map("ai_itrade_campaign_publication")
+}
+
+model ITradeLead {
+  id String @id
+  projectId String @map("project_id")
+  enterpriseId String @map("enterprise_id")
+  workspaceId String @map("workspace_id")
+  publicationId String @map("publication_id")
+  campaignId String @map("campaign_id")
+  sourceRecordId String @map("source_record_id")
+  normalizationVersion Int @default(1) @map("normalization_version")
+  normalizedEmail String @map("normalized_email")
+  contactName String @map("contact_name")
+  email String
+  company String @default("")
+  phone String @default("")
+  message String @default("")
+  consent Boolean
+  consentAt DateTime @default(now()) @map("consent_at") @db.Timestamptz(6)
+  status String @default("new")
+  note String @default("")
+  revision Int @default(1)
+  synthetic Boolean
+  correlationId String? @map("correlation_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  @@unique([projectId, publicationId, normalizedEmail])
+  @@unique([projectId, enterpriseId, id])
+  @@index([projectId, enterpriseId, createdAt(sort: Desc), id(sort: Desc)], map: "ai_itrade_lead_list_idx")
+  @@map("ai_itrade_lead")
+}
+
+model ITradeLeadChange {
+  id String @id
+  projectId String @map("project_id")
+  enterpriseId String @map("enterprise_id")
+  leadId String @map("lead_id")
+  revision Int
+  status String
+  note String
+  actorMemberId String @map("actor_member_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  @@unique([leadId, revision])
+  @@map("ai_itrade_lead_change")
+}
+
 model NotificationInAppMessage {
   id String @id @db.Uuid
   projectId String @map("project_id")

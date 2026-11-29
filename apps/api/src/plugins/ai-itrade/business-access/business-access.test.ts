@@ -50,6 +50,46 @@ test("review permission does not extend a user's parent record visibility", asyn
   assert.equal(h.state.commits, 0);
 });
 
+test("publication child selectors retain original parent ACL and lead resolution is server-owned", async () => {
+  const h = harness("user"); h.state.grants.get("workspace-A")!.add(OPERATE);
+  for (const [event, action, child] of [
+    ["campaign-publication-publish", "operate", { campaignId: "campaign-own" }],
+    ["campaign-publication-read", "view", { campaignId: "campaign-own" }],
+    ["campaign-publication-withdraw", "operate", { campaignId: "campaign-own" }],
+    ["lead-read", "view", { leadId: "lead-own" }],
+    ["lead-update", "operate", { leadId: "lead-assigned" }],
+  ] as const) {
+    await h.service.run(h.request, action, { enterpriseId: "A", kind: "marketing-task", event: "marketing-task." + event, ...child }, async scope => {
+      assert.ok(["own-A", "assigned-A"].includes(scope.recordId!)); return "trusted parent";
+    });
+  }
+  await assert.rejects(h.service.run(h.request, "view", { enterpriseId: "A", kind: "marketing-task", event: "marketing-task.lead-read", leadId: "lead-other" }, async () => "foreign"), status(403));
+  await assert.rejects(h.service.run(h.request, "view", { enterpriseId: "A", kind: "marketing-task", event: "marketing-task.lead-read", leadId: "missing" }, async () => "missing"), status(404));
+  await assert.rejects(h.service.run(h.request, "view", { enterpriseId: "B", kind: "marketing-task", event: "marketing-task.lead-read", leadId: "lead-own" }, async () => "cross-enterprise"), status(404));
+});
+
+test("lead collections cannot smuggle parent selectors or elevate an export grant", async () => {
+  const h = harness("user");
+  for (const suffix of ["lead-list", "campaign-publication-list"]) await h.service.run(h.request, "view", {
+    enterpriseId: "A", kind: "marketing-task", event: "marketing-task." + suffix,
+  }, async scope => { assert.equal(scope.recordVisibility, "own-or-assigned"); return []; });
+  for (const forged of [
+    { event: "marketing-task.lead-list", leadId: "lead-own" },
+    { event: "marketing-task.lead-read", leadId: "lead-own", recordId: "own-A" },
+    { event: "marketing-task.campaign-publication-read", campaignId: "campaign-own", leadId: "lead-own" },
+    { event: "marketing-task.read", leadId: "lead-own", recordId: "own-A" },
+  ]) await assert.rejects(h.service.run(h.request, "view", { enterpriseId: "A", kind: "marketing-task", ...forged }, async () => "invalid"), status(400));
+  await assert.rejects(h.service.run(h.request, "export", { enterpriseId: "A", kind: "marketing-task", event: "marketing-task.lead-export" }, async () => "no grant"), status(403));
+});
+
+test("lead authorization is rechecked after work and rolls back on withdrawn assignment", async () => {
+  const h = harness("user"); h.state.grants.get("workspace-A")!.add(OPERATE);
+  await assert.rejects(h.service.run(h.request, "operate", { enterpriseId: "A", kind: "marketing-task", event: "marketing-task.lead-update", leadId: "lead-assigned" }, async () => {
+    h.state.writes.push("lead and change"); h.state.assignments.delete("assigned-A"); return "late";
+  }), status(403));
+  assert.deepEqual(h.state.writes, []); assert.equal(h.state.commits, 0);
+});
+
 test("review submit/read/list retain the exact child and collection selection contracts", async () => {
   const h = harness("user"); h.state.grants.get("workspace-A")!.add(OPERATE);
   for (const [suffix, action] of [["submit", "operate"], ["read", "view"]] as const) {
@@ -186,6 +226,7 @@ function harness(initialRole: Role = "admin") {
     campaigns: new Map([['campaign-own', { projectId: 'project', enterpriseId: 'A', recordId: 'own-A' }],
       ['campaign-other', { projectId: 'project', enterpriseId: 'A', recordId: 'other-A' }],
       ['campaign-foreign', { projectId: 'foreign', enterpriseId: 'A', recordId: 'own-A' }]]),
+    leads: new Map([['lead-own', 'own-A'], ['lead-assigned', 'assigned-A'], ['lead-other', 'other-A']]),
   };
   function row(id: string, enterprise = "A", owner = "member", kind = "marketing-task") {
     const value = { id, project_id: "project", enterprise_id: enterprise, kind, status: "active", owner_member_id: owner };
@@ -209,6 +250,10 @@ function harness(initialRole: Role = "admin") {
       const record = state.rows.get(String(values[0]));
       return record && record.project_id === values[1] && record.enterprise_id === values[2]
         && record.kind === values[3] && record.status === "active" ? [{ ...record }] : [];
+    }
+    if (text.includes("public.ai_itrade_lead")) {
+      const parent = state.leads.get(String(values[0]));
+      return parent && values[1] === 'project' && values[2] === 'A' && values[3] === 'workspace-A' ? [{ recordId: parent }] : [];
     }
     if (text.includes("public.ai_itrade_campaign")) {
       const campaign = state.campaigns.get(String(values[0]));

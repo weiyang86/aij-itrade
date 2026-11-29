@@ -24,11 +24,12 @@ export async function createB9TestHttp() {
     assert.match(name, /^[A-Za-z0-9_-]{1,70}$/); const correlationId = invocation + '_' + name;
     assert.ok(!requests.some(row => row.correlationId === correlationId));
     await withTestDatabase(async () => {});
+    const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
     const response = await fetch(values.NEXT_PUBLIC_API_URL + path, { method, redirect: 'error', signal: AbortSignal.timeout(30000),
-      headers: { origin: values.WEB_URL, 'content-type': 'application/json', 'x-correlation-id': correlationId, ...headers },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+      headers: { origin: values.WEB_URL, ...(multipart ? {} : { 'content-type': 'application/json' }), 'x-correlation-id': correlationId, ...headers },
+      ...(body === undefined ? {} : { body: multipart ? body : JSON.stringify(body) }) });
     const row = { name, method, path: path.split('?')[0], correlationId, status: response.status, expected, pass: false }; requests.push(row);
-    if (response.status === 429) throw new Error('ORIGINAL_RATE_LIMIT_' + (response.headers.get('retry-after') ?? 'UNKNOWN'));
+    if (response.status === 429 && expected !== 429) throw new Error('ORIGINAL_RATE_LIMIT_' + (response.headers.get('retry-after') ?? 'UNKNOWN'));
     assert.ok((Array.isArray(expected) ? expected : [expected]).includes(response.status), name + ': HTTP ' + response.status);
     assert.equal(response.headers.get('x-correlation-id'), correlationId);
     const buffer = Buffer.from(await response.arrayBuffer()); assert.ok(buffer.length <= 2 ** 20);

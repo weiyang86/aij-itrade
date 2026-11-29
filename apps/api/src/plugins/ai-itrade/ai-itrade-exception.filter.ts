@@ -6,6 +6,7 @@ import { entryAudit, failureAudited } from "./entry-audit";
 import { adminEntryAudit } from "./admin-entry-audit";
 import type { AdminRequest } from "../../auth/auth.types";
 import type { ITradeAdminBusinessAccess } from "./admin-access";
+import type { ITradePublicCampaignAccess } from "./campaign-public-access.service";
 import type { ServerResponse } from "node:http";
 
 @Catch()
@@ -13,8 +14,12 @@ export class ITradeExceptionFilter implements ExceptionFilter {
   constructor(@Optional() private readonly modules?: ModuleRef) {}
   async catch(error: unknown, host: ArgumentsHost) {
     const http = host.switchToHttp(), response = http.getResponse<ServerResponse>();
-    const request = http.getRequest<ClientRequest>(), descriptor = entryAudit(request);
+    const request = http.getRequest<ClientRequest & { path?: string }>(), descriptor = entryAudit(request);
     const adminDescriptor = adminEntryAudit(request);
+    if (/^\/(?:api\/)?public\/plugins\/ai-itrade\/campaigns(?:\/|$)/.test(request.path ?? "") && !failureAudited(request) && this.modules) {
+      try { await this.modules.get<ITradePublicCampaignAccess>("ITRADE_PUBLIC_CAMPAIGN_ACCESS", { strict: false }).auditEntryRejection(request); }
+      catch { error = new ServiceUnavailableException("Audit unavailable"); }
+    }
     if (adminDescriptor && !failureAudited(request) && this.modules) {
       try { await this.modules.get<ITradeAdminBusinessAccess>("ITRADE_ADMIN_BUSINESS_ACCESS", { strict: false }).auditEntryRejection(http.getRequest<AdminRequest>(), adminDescriptor); }
       catch { error = new ServiceUnavailableException("Audit unavailable"); }

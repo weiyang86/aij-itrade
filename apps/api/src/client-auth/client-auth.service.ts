@@ -57,6 +57,22 @@ export class ClientAuthService {
   private reserveLogin(identity: string, ip: string) {
     return this.reserveKeys([{ scope: "login_identity", keyHash: this.hash("login_identity", identity), limit: 5 }, { scope: "login_ip", keyHash: this.hash("login_ip", ip), limit: 30 }]);
   }
+  /** Plugin public forms reuse the original persistent HMAC reservation owner;
+   * isolated scopes never consume, clear or relax authentication buckets. */
+  async assertPublicLeadRateLimit(input: { ip: string; slug: string; correlationId?: string }): Promise<void> {
+    await this.ensureDatabase();
+    if (!input.ip || input.ip.length > 256 || !/^[A-Za-z0-9_-]{32}$/.test(input.slug)) throw new BadRequestException("Invalid public form");
+    const allowed = await this.reserveKeys([
+      { scope: "itrade_lead_ip", keyHash: this.hash("itrade_lead_ip", input.ip), limit: 60 },
+      { scope: "itrade_lead_form_ip", keyHash: this.hash("itrade_lead_form_ip", input.slug + ":" + input.ip), limit: 20 },
+    ]);
+    if (!allowed) {
+      await this.prisma.auditLog.create({ data: { module: "ai-itrade-business", action: "marketing-task.lead-rate-limited", status: "failed",
+        method: "POST", path: "/api/public/plugins/ai-itrade/campaigns/:slug/leads", resourceType: "public-lead",
+        requestSummary: { correlationId: typeof input.correlationId === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(input.correlationId) ? input.correlationId : null } } });
+      throw new HttpException("Too many public form attempts", 429);
+    }
+  }
   private passwordChangeKeys(memberId: string, ip: string): RateKey[] {
     return [{ scope: "password_change_identity", keyHash: this.hash("password_change_identity", memberId), limit: 5 }, { scope: "password_change_ip", keyHash: this.hash("password_change_ip", ip), limit: 30 }];
   }
