@@ -10,6 +10,8 @@ import { DEFINITIONS, metricRows, TABLES } from "./metrics";
 import { recognitionRows, validRecognitions, type RecognitionRow } from "./recognitions";
 import { METRIC_IDS, type BusinessOverview, type BusinessOverviewDetails, type MetricId, type OverviewItem, type OverviewMetadata, type OverviewWindow } from "./types";
 import type { QuestionSnapshot } from "../question-runtime/types";
+import { DEFINITIONS_V2, TABLES_V2, isExtensionMetric, metricIdV2, readExtensionMetric } from "../business-overview-extension/metrics";
+import { METRIC_IDS_V2, type BusinessOverviewV2, type BusinessOverviewDetailsV2 } from "../business-overview-extension/types";
 
 type StoredItem = Omit<OverviewItem, "href" | "createdAt"> & { createdAt: Date | string };
 type MetricPage = { total: number; items: StoredItem[] };
@@ -77,15 +79,47 @@ export class BusinessOverviewService {
     });
   }
 
+  /** Root strips and strictly validates the HTTP v=2 selector; input retains the original query contract. */
+  overviewV2(request: ClientRequest, input: unknown): Promise<BusinessOverviewV2> {
+    return this.access.run(request, "view", { enterpriseId: enterpriseSelection(input), kind: "trade-document", event: "trade-document.overview-read" }, async s => {
+      const q = overviewQuery(input, new Date(Date.now()));
+      const installed = await this.installed(s, TABLES_V2);
+      const available = METRIC_IDS_V2.filter(id => DEFINITIONS_V2[id].tables.every(table => installed.has(table)));
+      const cohort = available.length ? await lockCohort(s) : [];
+      const metrics: BusinessOverviewV2["metrics"] = [];
+      for (const id of METRIC_IDS_V2) {
+        const { label, definition, timeField, dedupKey } = DEFINITIONS_V2[id], common = { id, label, definition, timeField, dedupKey };
+        if (!available.includes(id)) metrics.push({ ...common, value: null, status: "unavailable", reason: "DATA_SOURCE_NOT_INSTALLED" });
+        else {
+          const page = isExtensionMetric(id) ? await readExtensionMetric(s, cohort, id, q) : await this.readMetric(s, cohort, id, q);
+          metrics.push({ ...common, value: page.total, status: "ready" });
+        }
+      }
+      return { ...this.metadata(s, q), schemaVersion: 2, metrics };
+    });
+  }
+
+  detailsV2(request: ClientRequest, selectedMetric: string, input: unknown): Promise<BusinessOverviewDetailsV2> {
+    return this.access.run(request, "view", { enterpriseId: enterpriseSelection(input), kind: "trade-document", event: "trade-document.overview-details" }, async s => {
+      const id = metricIdV2(selectedMetric), q = overviewQuery(input, new Date(Date.now()), true);
+      const installed = await this.installed(s, TABLES_V2);
+      if (!DEFINITIONS_V2[id].tables.every(table => installed.has(table))) throw metricUnavailable();
+      const cohort = await lockCohort(s), pagination = { page: q.page, pageSize: q.pageSize };
+      const page = isExtensionMetric(id) ? await readExtensionMetric(s, cohort, id, q, pagination)
+        : await this.readMetric(s, cohort, id, q, pagination).then(value => ({ total: value.total, items: value.items.map(item) }));
+      return { ...this.metadata(s, q), schemaVersion: 2, metricId: id, items: page.items, total: page.total, ...pagination };
+    });
+  }
+
   private metadata(s: BusinessScope, w: OverviewWindow): OverviewMetadata {
     return { enterpriseId: s.enterpriseId, asOf: w.asOf, from: w.from, to: w.to, days: w.days, timeZone: "Asia/Shanghai",
       recordVisibility: s.recordVisibility, synthetic: s.synthetic };
   }
-  private async installed(s: BusinessScope): Promise<Set<string>> {
+  private async installed(s: BusinessScope, required: readonly string[] = TABLES): Promise<Set<string>> {
     const tables = await s.tx.$queryRaw<{ name: string; installed: boolean }[]>(Prisma.sql`
       SELECT name, to_regclass('public.' || name) IS NOT NULL AS installed
-      FROM unnest(ARRAY[${Prisma.join(TABLES)}]::text[]) AS sources(name)`);
-    if (tables.length !== TABLES.length || tables.some(row => !TABLES.includes(row.name))) throw unavailable();
+      FROM unnest(ARRAY[${Prisma.join(required)}]::text[]) AS sources(name)`);
+    if (tables.length !== required.length || tables.some(row => !required.includes(row.name))) throw unavailable();
     return new Set(tables.filter(row => row.installed).map(row => row.name));
   }
   private async readMetric(s: BusinessScope, cohort: readonly CohortRecord[], id: MetricId, w: OverviewWindow,
