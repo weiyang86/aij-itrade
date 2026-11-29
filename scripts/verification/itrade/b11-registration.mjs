@@ -18,6 +18,15 @@ const knowledgeApiTests = ['src/plugins/ai-itrade/enterprise-knowledge/enterpris
 const knowledgeOwnerTests = ['src/plugins/aij-ai/knowledge-application/owner.test.ts'];
 const knowledgeRuntimeTests = ['src/plugins/ai-itrade/enterprise-knowledge-runtime/model.test.ts', 'src/plugins/ai-itrade/enterprise-knowledge-runtime/runtime.test.ts'];
 export const b11Registration = {
+  'IT-004-K': { title: 'IT-B11-M 营销与资料库共享装配及串行集成验收', prerequisites: publicPrerequisites, steps: [
+    publicationEvidence(), knowledgeEvidence(),
+    step('b11-final-original-citation-regression', [process.execPath, '--test', 'scripts/verification/knowledge-citations.test.mjs'],
+      ['apps/web/app/components/client-knowledge-citation.tsx'], '原通用引用18项离线目标，不连接其他数据库'),
+    step('b11-final-service-and-stop-evidence', [process.execPath, 'scripts/verification/itrade/b11-final-evidence.mjs'],
+      ['scripts/verification/itrade/b11-final-evidence.mjs'], '19双端冒烟+20真实通用导入/既有模块/停用旧会话回归，8开发Writer退出释放；只重读不重复登录和收费', database),
+    step('b11-final-tool-lint', ['pnpm', 'exec', 'eslint', 'scripts/ai-itrade/b11-final-regression.mjs',
+      'scripts/verification/itrade/b11-final-evidence.mjs', 'scripts/verification/itrade/b11-registration.mjs', '--max-warnings=0'],
+      ['scripts/ai-itrade/b11-final-regression.mjs'], '最终根片精确lint') ] },
   'IT-024-D': { title: 'IT-B11-D 企业资料管理与来源问答装配', prerequisites: publicPrerequisites,
     steps: [knowledgeTargets(knowledgeApiTests), knowledgeUi(), knowledgeEvidence()] },
   'IT-024-E': { title: 'IT-B11-D2 原知识owner企业私有资料与版本桥接', prerequisites: publicPrerequisites,
