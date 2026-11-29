@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { PLAN, BASE, METRICS, validateReference, assertBinding, assertDetail, publicRequest } from './plan.mjs';
 
 export async function runAcceptance(r) {
-  const { h } = r, checks = [], details = new Map();
+  const { h } = r, checks = [], details = new Map(), exportCoverage = { adminAttachment: 0, userDenied: 0 };
   let stage = 'private-reference', status = 'FAIL', before;
   const check = (name, metadata = {}) => checks.push({ name, status: 'PASS', ...metadata });
   async function routes(member, prefix, slot, enterpriseId, expected, page = 1) {
@@ -57,16 +57,28 @@ export async function runAcceptance(r) {
       for (const m of overview.metrics) { assert.equal(m.status, 'ready'); assert.equal(m.value, recalculated.counts[m.id]); }
       check(name + '_original_metrics_run_trace_sources', { id: slot.id, runId: slot.runId, traceId: detail.question.traceId,
         metrics: detail.snapshot.metrics.map(({ id, value }) => ({ id, value })), sourceCount: detail.snapshot.sourceRecordIds.length });
+      stage = name + '_export_context';
+      const { data: context } = await h.client(slot.member, stage, '/client/plugins/ai-itrade/enterprise-context' + query, 200);
+      assert.equal(context.enterprise.id, slot.enterpriseId); assert.ok(['admin', 'operator', 'user'].includes(context.enterprise.role));
+      const allowed = context.enterprise.rights.export, role = context.enterprise.role; assert.equal(typeof allowed, 'boolean');
       stage = name + '_export';
-      const file = await h.client(slot.member, name + '_export', BASE + '/' + slot.id + '/export' + query, 200, { bytes: true });
-      assert.match(file.response.headers.get('content-disposition') ?? '', /^attachment; filename="business-question\.json"$/);
-      assert.match(file.response.headers.get('content-type') ?? '', /^application\/json(?:;|$)/);
-      assert.match(file.response.headers.get('cache-control') ?? '', /private.*no-store/);
-      assert.equal(file.response.headers.get('x-content-type-options'), 'nosniff');
-      const exported = JSON.parse(file.buffer.toString('utf8'));
-      assert.equal(exported.format, 'ai-itrade-business-question/v1');
-      assert.deepEqual(exported.question, detail.question); assert.deepEqual(exported.snapshot, detail.snapshot); assert.deepEqual(exported.answer, detail.answer);
-      check(stage, { attachment: true });
+      if (allowed) {
+        const file = await h.client(slot.member, stage, BASE + '/' + slot.id + '/export' + query, 200, { bytes: true });
+        assert.match(file.response.headers.get('content-disposition') ?? '', /^attachment; filename="business-question\.json"$/);
+        assert.match(file.response.headers.get('content-type') ?? '', /^application\/json(?:;|$)/);
+        assert.match(file.response.headers.get('cache-control') ?? '', /private.*no-store/);
+        assert.equal(file.response.headers.get('x-content-type-options'), 'nosniff');
+        const exported = JSON.parse(file.buffer.toString('utf8'));
+        assert.equal(exported.format, 'ai-itrade-business-question/v1');
+        assert.deepEqual(exported.question, detail.question); assert.deepEqual(exported.snapshot, detail.snapshot); assert.deepEqual(exported.answer, detail.answer);
+        check(name + '_export_allowed', { id: slot.id, role, exportAllowed: true, expected: 200, attachment: true });
+        if (role === 'admin') exportCoverage.adminAttachment++;
+      } else {
+        const denied = await h.client(slot.member, stage, BASE + '/' + slot.id + '/export' + query, 403);
+        assert.equal(denied.response.headers.get('content-disposition'), null); assert.equal(denied.data, null);
+        check(name + '_export_denied', { id: slot.id, role, exportAllowed: false, expected: 403, attachment: false });
+        if (role === 'user') exportCoverage.userDenied++;
+      }
       // A successful, fully bound row is REQUIRED immediately before either POST. No refresh/admission path exists here.
       stage = name + '_replay_preflight'; assertBinding(await r.binding(slot), slot, h);
       stage = name + '_replay';
@@ -80,6 +92,8 @@ export async function runAcceptance(r) {
       check(stage, { expected: 409 });
       assert.deepEqual(await r.accounting(), before, 'Original AI owners changed; stop, never retry with another key');
     }
+    stage = 'export-permission-coverage'; assert.ok(exportCoverage.adminAttachment >= 1 && exportCoverage.userDenied >= 1);
+    check(stage, exportCoverage);
     const owned = slots.find(s => s.id === a.assignment.slotId), query = '?enterpriseId=' + owned.enterpriseId;
     stage = 'other_owner_list';
     const peerHistory = await r.history({ ...owned, member: a.ownerPeerMember });

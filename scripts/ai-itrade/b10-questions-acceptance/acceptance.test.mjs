@@ -12,10 +12,10 @@ function fixture() {
   const h = { owner: { instanceId: 'instance' }, projectId: 'project', root: '/repo', requests: [],
     actor: index => ({ id: 'member_' + index }), login: async index => { events.push('login_' + index); } };
   const ref = { instanceId: 'instance', projectId: 'project', slots: Object.keys(QUESTIONS).map((questionId, i) => ({
-    questionId, id: 'question_' + i, enterpriseId: 'enterprise', member: 0, runId: 'run_' + i, requestKey: privateKey + '_' + i,
+    questionId, id: 'question_' + i, enterpriseId: 'enterprise', member: i === 4 ? 3 : 0, runId: 'run_' + i, requestKey: privateKey + '_' + i,
   })), acceptance: { ownerPeerMember: 1, crossEnterpriseMember: 2, crossEnterpriseId: 'other_enterprise', forgedEnterpriseId: 'forged',
     membership: { slotId: 'question_0', memberId: 'member_0' },
-    assignment: { slotId: 'question_0', sourceRecordId: 'source', memberId: 'member_0' } } };
+    assignment: { slotId: 'question_4', sourceRecordId: 'source', memberId: 'member_3' } } };
   const details = ref.slots.map(slot => ({ question: { id: slot.id, enterpriseId: slot.enterpriseId, questionId: slot.questionId, runId: slot.runId,
     traceId: 'trace_' + slot.questionId, days: QUESTIONS[slot.questionId].days, status: 'succeeded', errorCode: null },
   snapshot: { enterpriseId: 'enterprise', days: QUESTIONS[slot.questionId].days, synthetic: true, timeZone: 'Asia/Shanghai',
@@ -23,20 +23,27 @@ function fixture() {
     from: new Date(Date.parse('2026-11-29T00:00:00.000Z') - QUESTIONS[slot.questionId].days * 86400000).toISOString(),
     metrics: QUESTIONS[slot.questionId].metrics.map(id => ({ id, value: 1, status: 'ready' })), sources: [], sourceRecordIds: ['source'] },
   answer: { summary: '待人工核实', observations: QUESTIONS[slot.questionId].metrics.map(metricId => ({ metricId, value: 1, text: '请核实原记录' })), nextChecks: [] } }));
-  let failure, accountingChanged = false;
+  const exportRights = new Map(ref.slots.map(s => [s.questionId, { role: s.member === 3 ? 'user' : 'admin', allowed: s.member !== 3 }]));
+  let failure, accountingChanged = false, deniedAttachment = false;
   async function request(member, name, path, expected, options = {}) {
     events.push(name);
     const status = failure?.name === name ? failure.status : expected;
     h.requests.push({ name, method: options.method ?? 'GET', path: path.split('?')[0], status, expected,
       correlationId: 'cid_' + name, pass: status === expected, cookie: 'PRIVATE_COOKIE', requestKey: privateKey });
     assert.equal(status, expected);
-    if (expected >= 400) return { data: null, response: { status } };
+    if (expected >= 400) return { data: null, response: { status, headers: { get: () => deniedAttachment && name === 'q5_export' ? 'attachment; filename="leaked.json"' : null } } };
+    if (name.endsWith('_export_context')) {
+      const rights = exportRights.get(name.split('_')[0]);
+      return { data: { enterprise: { id: 'enterprise', role: rights.role, rights: { export: rights.allowed } } } };
+    }
     if (name.includes('_replay')) {
       const slot = ref.slots.find(s => s.requestKey === options.body.requestKey); assert.ok(slot);
       assert.equal(options.body.questionId, slot.questionId); return { data: structuredClone(details[ref.slots.indexOf(slot)]) };
     }
-    if (name.includes('_history') || name === 'other_owner_list') return { data: { total: member === 1 ? 0 : 5,
-      items: member === 1 ? [] : details.map(d => d.question), page: 1, pageSize: 100 } };
+    if (name.includes('_history') || name === 'other_owner_list') {
+      const own = details.filter((_d, i) => ref.slots[i].member === member).map(d => d.question);
+      return { data: { total: own.length, items: own, page: 1, pageSize: 100 } };
+    }
     const slot = ref.slots.find(s => path.includes('/' + s.id + '?') || path.includes('/' + s.id + '/'));
     const detail = slot ? details[ref.slots.indexOf(slot)] : details[Number(name.slice(1, 2)) - 1];
     if (name.includes('_overview')) return { data: { ...detail.snapshot, metrics: METRICS.map(id => ({ id, value: 1, status: 'ready' })) } };
@@ -54,12 +61,13 @@ function fixture() {
       idempotencyKey: bindingHash(h.projectId, slot.enterpriseId, h.actor(slot.member).id, slot.requestKey), questionId: slot.questionId,
       promptVersion: 'itrade-business-questions/v1', snapshot: details[ref.slots.findIndex(s => s.id === slot.id)].snapshot,
       answer: details[ref.slots.findIndex(s => s.id === slot.id)].answer }),
-    originalRun: async () => {}, history: async slot => slot.member === 1 ? [] : ref.slots.map(s => s.id),
+    originalRun: async () => {}, history: async slot => ref.slots.filter(s => s.member === slot.member).map(s => s.id),
     recompute: async () => ({ counts: Object.fromEntries(METRICS.map(id => [id, 1])), sourceRecordIds: ['source'] }),
     temporaryMembership: async (_ref, action, phase) => { events.push('membership_apply'); try { await action(); } finally { phase('restore'); events.push('membership_restore'); phase('restored'); } },
     temporaryAssignment: async (_ref, action, phase) => { events.push('assignment_apply'); try { await action(); } finally { phase('restore'); events.push('assignment_restore'); phase('restored'); } },
     writeEvidence: async evidence => { r.evidence = evidence; } };
-  return { r, ref, events, privateKey, fail: (name, status) => { failure = { name, status }; }, changeAccounting: () => { accountingChanged = true; } };
+  return { r, ref, events, privateKey, exportRights, leakDeniedAttachment: () => { deniedAttachment = true; },
+    fail: (name, status) => { failure = { name, status }; }, changeAccounting: () => { accountingChanged = true; } };
 }
 
 test('import and no-execute CLI work with filesystem permission limited to this directory', () => {
@@ -82,6 +90,7 @@ test('matrix distinguishes gate403, owner404, unauthenticated401, conflict409 an
   assert.equal(PLAN.find(p => p.id === 'cross-enterprise').expected, 403);
   for (const id of ['membership-revoked', 'source-assignment-revoked']) assert.deepEqual(PLAN.find(p => p.id === id).routes, ['list', 'detail', 'export']);
   assert.equal(PLAN.find(p => p.id === 'same-key-other-question').expected, 409);
+  assert.deepEqual(PLAN.find(p => p.id === 'own-export-permissions').expected, { allowed: 200, denied: 403 });
 });
 test('missing reference, request key, Run or explicit assignment source fails closed', () => {
   const { ref, r } = fixture(); validateReference(ref, r.h);
@@ -140,7 +149,31 @@ test('complete matrix exercises existing-key-only POST, metrics, original trace,
     assert.ok(result.requests.some(q => q.name === prefix + '_revoked_' + route && q.status === 403));
   }
   assert.ok(result.requests.some(q => q.name === 'other_owner_detail' && q.status === 404));
+  assert.ok(result.checks.some(c => c.name === 'q1_export_allowed' && c.role === 'admin' && c.attachment === true));
+  assert.ok(result.checks.some(c => c.name === 'q5_export_denied' && c.role === 'user' && c.expected === 403 && c.attachment === false));
+  assert.equal(result.requests.filter(q => q.name.endsWith('_export_context')).length, 5);
   assert.ok(!JSON.stringify(result).includes(privateKey)); assert.ok(!JSON.stringify(result).includes('PRIVATE_COOKIE'));
+});
+test('export status must match real context rights; rejection cannot carry attachment', async () => {
+  for (const [name, status] of [['q1_export', 403], ['q5_export', 200]]) {
+    const { r, fail, events } = fixture(); fail(name, status);
+    const result = await runAcceptance(r); assert.equal(result.status, 'FAIL'); assert.equal(result.stage, name);
+    assert.equal(result.lastRequest.status, status); assert.ok(!events.includes('membership_apply'));
+  }
+  const { r, leakDeniedAttachment } = fixture(); leakDeniedAttachment();
+  const result = await runAcceptance(r); assert.equal(result.status, 'FAIL'); assert.equal(result.stage, 'q5_export');
+});
+test('rights are read from context for every slot; missing boolean or either required export cohort fails', async () => {
+  for (const [questionId, rights, stage] of [
+    ['q5', { role: 'user', allowed: true }, 'export-permission-coverage'],
+    ['q1', { role: 'admin', allowed: undefined }, 'q1_export_context'],
+  ]) {
+    const { r, exportRights } = fixture(); exportRights.set(questionId, rights);
+    const result = await runAcceptance(r); assert.equal(result.status, 'FAIL'); assert.equal(result.stage, stage);
+  }
+  const { r, exportRights } = fixture();
+  for (const [key, rights] of exportRights) if (rights.role === 'admin') exportRights.set(key, { ...rights, role: 'operator' });
+  const result = await runAcceptance(r); assert.equal(result.status, 'FAIL'); assert.equal(result.stage, 'export-permission-coverage');
 });
 test('first failed request stops later requests; revocation failure still restores and records last status', async () => {
   const { r, fail, events } = fixture(); fail('membership_revoked_detail', 200);
