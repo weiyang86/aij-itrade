@@ -708,6 +708,48 @@ model ITradeCampaignVersion {
   @@map("ai_itrade_campaign_version")
 }
 
+// B11 campaign-specific application/decision, not a generic workflow owner.
+// Composite source bindings, no-self-review and append-only invariants are in the reviewed SQL.
+model ITradeCampaignReview {
+  id String @id
+  projectId String @map("project_id")
+  enterpriseId String @map("enterprise_id")
+  campaignId String @map("campaign_id")
+  campaignRevision Int @map("campaign_revision")
+  sourceRecordId String @map("source_record_id")
+  generationId String @map("generation_id")
+  sourceTaskRevision Int @map("source_task_revision")
+  resultRevision Int @map("result_revision")
+  templateHash String @map("template_hash")
+  template Json
+  synthetic Boolean
+  createdByMemberId String @map("created_by_member_id")
+  submittedByMemberId String @map("submitted_by_member_id")
+  submittedAt DateTime @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  idempotencyKey String @map("idempotency_key")
+  requestHash String @map("request_hash")
+  @@unique([campaignId, campaignRevision])
+  @@unique([projectId, enterpriseId, submittedByMemberId, idempotencyKey])
+  @@unique([projectId, enterpriseId, id])
+  @@index([projectId, enterpriseId, submittedAt(sort: Desc), id(sort: Desc)], map: "ai_itrade_campaign_review_list_idx")
+  @@map("ai_itrade_campaign_review")
+}
+
+model ITradeCampaignReviewDecision {
+  reviewId String @id @map("review_id")
+  projectId String @map("project_id")
+  enterpriseId String @map("enterprise_id")
+  decisionRevision Int @map("decision_revision")
+  decision String
+  reason String
+  reviewerMemberId String @map("reviewer_member_id")
+  decidedAt DateTime @default(now()) @map("decided_at") @db.Timestamptz(6)
+  idempotencyKey String @map("idempotency_key")
+  requestHash String @map("request_hash")
+  @@unique([projectId, enterpriseId, reviewerMemberId, idempotencyKey])
+  @@map("ai_itrade_campaign_review_decision")
+}
+
 model NotificationInAppMessage {
   id String @id @db.Uuid
   projectId String @map("project_id")

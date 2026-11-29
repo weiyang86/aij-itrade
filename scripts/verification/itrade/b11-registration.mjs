@@ -5,6 +5,28 @@ const prerequisite = { id: 'node-and-pinned-package-manager', command: [process.
 const step = (id, command, files, verification, impact = effects) => ({ id, kind: 'check', command, files, verification: [verification], effects: impact });
 
 export const b11Registration = {
+  'IT-020-E': {
+    title: 'IT-B11-A 企业营销版本独立审核闭环', prerequisites: [prerequisite, {
+      id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'],
+      files: ['scripts/ai-itrade/test-database.mjs'], verification: ['本项目55440身份/容器/卷保护'], effects: database,
+    }],
+    steps: [
+      step('b11-review-targets-and-original-transactional-gate', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register',
+        'src/plugins/ai-itrade/business-access/business-access.test.ts', 'src/plugins/ai-itrade/campaign-review/campaign-review.test.ts'],
+      ['apps/api/src/plugins/ai-itrade/campaign-review/campaign-review.service.ts'], '原Gate及审核目标，替身与真实证据分开'),
+      step('b11-review-component-native-form-and-fence-targets', [process.execPath, '--test', 'apps/web/app/ai-itrade/_components/campaign-review/campaign-review.test.mjs'],
+        ['apps/web/app/ai-itrade/_components/campaign-review/campaign-review.tsx'], '15组件目标，含同身份自审禁止、拒绝后显式重检与原fence/409/表单'),
+      step('b11-review-api-full-types', ['pnpm', '--filter', '@aij/api', 'typecheck'], ['apps/api/prisma/schema.prisma'], '完整API与测试类型'),
+      step('b11-review-web-full-types', ['pnpm', '--filter', '@aij/web', 'typecheck'], ['apps/web/app/ai-itrade/_host/business-workspace-host.tsx'], '完整Web及宿主类型'),
+      step('b11-review-exact-scope-lint', ['pnpm', 'exec', 'eslint', 'apps/api/src/plugins/ai-itrade/campaign-review',
+        'apps/api/src/plugins/ai-itrade/ai-itrade-runtime.module.ts', 'apps/web/app/ai-itrade/_components/campaign-review',
+        'apps/web/app/ai-itrade/_host/business-workspace-host.tsx', 'scripts/ai-itrade/b11-review-http.mjs', 'scripts/ai-itrade/b11-review-denials.mjs',
+        'scripts/verification/itrade/b11-review-evidence.mjs', '--max-warnings=0'], ['scripts/verification/itrade/b11-review-evidence.mjs'], 'A与root实际集成精确lint'),
+      step('b11-review-real-http-pg-and-native-evidence', [process.execPath, 'scripts/verification/itrade/b11-review-evidence.mjs'],
+        ['scripts/verification/itrade/b11-review-evidence.mjs', 'apps/api/prisma/migrations/20261129203000_ai_itrade_campaign_review/migration.sql'],
+        '49真实HTTP、同身份自审/跨范围/撤权/停用/旧会话、原审计失败真实回滚/PG不可变、原生TabEnter与1440/390；复用证据不重复创建/登录', database),
+    ],
+  },
   'IT-008-A': {
     title: 'IT-B11-M1 业务审核与知识范围门禁装配', prerequisites: [prerequisite, {
       id: 'test-database-target', command: [process.execPath, 'scripts/ai-itrade/test-database.mjs', 'check'],

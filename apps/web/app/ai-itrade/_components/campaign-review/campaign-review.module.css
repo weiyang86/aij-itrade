@@ -1,0 +1,26 @@
+.panel { color: #17233b; padding: 24px; background: #f5f7fa; border: 1px solid #dbe2ea; border-radius: 12px; }
+.panel h2, .panel h3 { margin: 0 0 12px; }
+.panel p { line-height: 1.6; }
+.eyebrow { color: #51637c; font-size: 12px; letter-spacing: .08em; }
+.layout { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); gap: 20px; align-items: start; margin-top: 20px; }
+.main { display: grid; gap: 20px; min-width: 0; }
+.card { min-width: 0; padding: 20px; border: 1px solid #dbe2ea; border-radius: 8px; background: white; }
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.list { list-style: none; padding: 0; display: grid; gap: 10px; }
+.list button { width: 100%; text-align: left; display: grid; gap: 6px; overflow-wrap: anywhere; }
+.panel button { min-height: 40px; padding: 8px 12px; cursor: pointer; border: 1px solid #bac6d5; border-radius: 5px; color: inherit; background: white; font: inherit; }
+.panel button:disabled { cursor: default; opacity: .55; }
+.panel button[aria-pressed="true"] { border-color: #126a69; background: #eff9f7; }
+.panel .primary { background: #165e66; color: white; margin-top: 12px; }
+.panel :is(button,input,textarea,summary):focus-visible { outline: 3px solid #2e6ebb; outline-offset: 3px; }
+.field { display: grid; gap: 8px; margin: 14px 0; }
+.field input, .field textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 10px; border: 1px solid #9facbd; border-radius: 5px; background: #fff; color: #17233b; }
+.panel fieldset { margin: 16px 0; border: 1px solid #dbe2ea; }
+.panel fieldset > label:not(.field) { display: inline-flex; gap: 8px; margin: 8px 20px 8px 0; align-items: center; }
+.metadata { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; font-size: 13px; line-height: 1.6; }
+.metadata div { min-width: 0; margin: 0; }
+.metadata dt { color: #51637c; }
+.metadata dd { margin: 0; overflow-wrap: anywhere; }
+.error { color: #922d25; background: #fff1ef; padding: 12px; }
+.panel blockquote { margin: 16px 0; border-left: 3px solid #66928e; padding: 4px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .panel { padding: 16px; } .layout { grid-template-columns: minmax(0, 1fr); } .card { padding: 16px; } }

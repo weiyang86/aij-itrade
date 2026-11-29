@@ -143,3 +143,5 @@ B8收口实际回读：187/190/191/192/193/195/196/197八张独立卡Done；189/
 ## B11（2026-11-29 20:01:26–2026-11-30 06:00）
 
 负责人授权≤12片/28有效工程小时，≥8小时预留总控集成验证；允许原campaign业务owner内专用ClientMember独立审核，不新建通用审批/权限/身份/审计真值。起点dev29f5c757干净/ahead72，B10集成task_448734872ff0作代码前置，负责人接收状态保留。254/256两空席先并行启动A865-210 task_0f93d1dc5975/ctx_2265447dc54f/ITRADE-B11-CAMPAIGN-REVIEW与D865-211 task_0b64fabc4a5f/ctx_27dfaad75848/ITRADE-B11-ENTERPRISE-KNOWLEDGE，两位ready、现256/256；均29f5c757，写入独立新目录，候选STOP后及时补B/C。总控865-212/task_36bc2af87095独占dev/原owner桥接/权限/DB/宿主/正式验证。原B3两unverifiable不接管，B10均exited/released。详见[BATCH-20261129-B11.md](BATCH-20261129-B11.md)、[b11/CONTRACT.md](b11/CONTRACT.md)。DB身份55440/ai_itrade_test及API ready200实读通过，未写DB/未新增模型请求；尚无B11候选或新模块验收通过。父卡依赖不删，不push/部署，不自动续批。
+
+上述为开工历史。约21:00 M1 b4e6c0b正式IT-008-A PASS/213独立Done；A0268ef7明确STOP/released并完成root正式IT-020-E/run-SFfVJc、49真实HTTP/42检查、实际审计失败回滚/PG不可变/角色会话拒绝、原生TabEnter与两宽，待精确本卡提交回读。B214与C215已依M1滚动实现交候选，D211组件/port待原owner，D2 216/task_460ae1a2e0d5/ctx_1e9335ada290独立helper实际ready。第52迁移重复deploy通过、最小合成资源重复apply零变化，模型新增0/原24槽不变。详细候选/源码/未测/门禁见B11批次及A-integration.md；发布留资/资料问答完整模块不提前Done。父依赖/OWNER_CHECK_PENDING/无push部署保持。

@@ -23,6 +23,8 @@ import type { QuestionExport } from "../_components/business-questions/types";
 import { ClientInbox, type InboxApi } from "../../components/client-inbox";
 import { CampaignWorkspaceContents } from "./b8-client-modules/campaign-workspace-contents";
 import { createCampaignApi } from "../_components/campaign-workbench/campaign-api";
+import { CampaignReviewPanel } from "../_components/campaign-review/campaign-review";
+import { createCampaignReviewApi } from "../_components/campaign-review/campaign-review-api";
 import type { TradeFileDownload } from "../_components/trade-workbench/documents-types";
 import styles from "./client-host.module.css";
 
@@ -58,6 +60,7 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }), [fence]);
   const campaignApi = useMemo(() => createCampaignApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const campaignReviewApi = useMemo(() => createCampaignReviewApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const inboxApi: InboxApi = useCallback(async <T,>(path: string, options?: RequestInit): Promise<T> => {
     const version = fence.begin();
     try { return fence.issue({ value: await clientApi<T>(path, options) }, version).value; }
@@ -149,7 +152,7 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           onSelect={id => void load(id)} onRetry={() => void load()} /> : undefined}>
         <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · {module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
           ? "本人站内提醒 · 不包含企业业务内容，业务记录仍需独立授权"
-          : module === "campaigns" ? "标准活动草稿与版本 · 审核、发布和公开留资尚未接入"
+          : module === "campaigns" ? "标准活动草稿与版本 · 独立企业审核 · 本地发布与留资待验收"
           : module === "overview" ? "业务处理概览 · 当前企业实际记录范围 · 不代表完整经营指标"
           : module === "questions" ? "五个预设业务问数 · 保存事实快照与待人工核实的模型叙述"
           : "贸易文档 · 文本识别、人工复核与分析建议 · 来源版本与报告导出（不含OCR或合规结论）"}</p>
@@ -159,9 +162,12 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           permissions={enterprise.rights} executeAllowed={context.host.permissions.includes("workspace.ai.execute")}
           readRunAllowed={context.host.permissions.includes("workspace.ai.read")} onExport={exportQuestion} />}
         {context && module === "inbox" && <ClientInbox api={inboxApi} identityKey={context.host.sessionKey!} onSessionExpired={accessDenied} />}
-        {context && enterprise && module === "campaigns" && <CampaignWorkspaceContents api={campaignApi} tasksApi={campaignTasksApi}
+        {context && enterprise && module === "campaigns" && <><CampaignWorkspaceContents api={campaignApi} tasksApi={campaignTasksApi}
           generationApi={marketingGenerationApi} identityKey={context.host.sessionKey!} enterprise={enterprise} permissions={enterprise.rights}
-          initialCampaignId={initialCampaignId} />}
+          initialCampaignId={initialCampaignId} />
+          <CampaignReviewPanel api={campaignReviewApi} enterprise={{ id: enterprise.id, name: enterprise.name, synthetic: enterprise.synthetic }}
+            memberId={context.host.identity.id} sessionKey={context.host.sessionKey!} permissions={{ ...enterprise.rights, review: context.host.permissions.includes("plugin.ai-itrade.campaign.review") }} />
+        </>}
         {context && enterprise && module === "marketing" && <MarketingTasksPanel api={scopedMarketingApi} sessionKey={context.host.sessionKey!}
           enterprise={{ id: enterprise.id, name: enterprise.name, canEdit: enterprise.rights.operate, canExport: enterprise.rights.export }}
           initialTaskId={initialRecordId} onExport={exportMarketing} generation={{ api: marketingGenerationApi, onExport: exportMarketingResult,

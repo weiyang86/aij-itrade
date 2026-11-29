@@ -1,0 +1,1 @@
+实际宿主目视发现：全局dl双列会把新组件metadata子div挤成约100px窄列；独立fixture不一定出现。新业务组件请在局部module.css显式重置dl display/grid-template-columns为单列行容器、子div min-width:0，保留dd overflow-wrap，不改globals.css。A已修复并复验，HTML input pattern也要按浏览器Unicode v语法转义字面-，不能只靠JS旧正则有效。此条不授权扩写共享路径，作为实际宿主兼容输入。

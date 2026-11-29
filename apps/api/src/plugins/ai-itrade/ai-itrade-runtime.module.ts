@@ -42,6 +42,8 @@ import { ITradeQuestionSnapshotService } from "./question-runtime/overview-snaps
 import { ITradeBusinessQuestionModelService } from "./model-execution/business-question-model.service";
 import { CampaignsController } from "./campaigns/campaigns.controller";
 import { CampaignsService } from "./campaigns/campaigns.service";
+import { CampaignReviewController } from "./campaign-review/campaign-review.controller";
+import { CampaignReviewService } from "./campaign-review/campaign-review.service";
 import { PluginRuntimeAccessModule } from "../../plugin-runtime/plugin-runtime-access.module";
 import { ITradeAdminController, ITradeClientController, ITradeEnterpriseController, ITradeHealthController } from "./ai-itrade.controller";
 import { ITradeHostService } from "./ai-itrade.service";
@@ -52,9 +54,9 @@ import { ITradeEnterpriseService } from "./enterprise-service";
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
+  controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
   providers: [ITradeHostService, ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard, ITradeEnterpriseRepository, ITradeEnterpriseService, MarketingTasksService, TradeDocumentsService, MarketingGenerationService, TradeReportsService, ITradeBusinessFiles,
-    AuditProjectContext, AdminLedgerService, TradeRecognitionService, CampaignsService, TradeAnalysisService, BusinessOverviewService, BusinessQuestionsService, ITradeQuestionSnapshotService,
+    AuditProjectContext, AdminLedgerService, TradeRecognitionService, CampaignsService, CampaignReviewService, TradeAnalysisService, BusinessOverviewService, BusinessQuestionsService, ITradeQuestionSnapshotService,
     { provide: "ITRADE_QUESTION_SNAPSHOT", useExisting: ITradeQuestionSnapshotService },
     {
       provide: "ITRADE_BUSINESS_QUESTION_MODEL", inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],
