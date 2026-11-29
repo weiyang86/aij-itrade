@@ -31,6 +31,7 @@ const childEvents = {
     "campaign-review-submit": "operate", "campaign-review-list": "view", "campaign-review-read": "view", "campaign-review-decide": "operate",
     "campaign-publication-publish": "operate", "campaign-publication-list": "view", "campaign-publication-read": "view", "campaign-publication-withdraw": "operate",
     "lead-list": "view", "lead-read": "view", "lead-update": "operate", "lead-export": "export",
+    "collaboration-read": "view", "collaboration-members": "view", "collaboration-assign": "operate", "collaboration-revoke": "operate",
   },
   "trade-document": {
     "report-create": "operate", "report-list": "view", "report-read": "view", "report-export": "export",
@@ -205,7 +206,9 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
         "recognition-request", "recognition-refresh", "recognition-settle", "recognition-review", "campaign-create",
         "analysis-request", "analysis-refresh", "analysis-settle", "analysis-review", "refresh", "settle",
         "campaign-review-submit", "campaign-review-decide", "campaign-publication-publish", "campaign-publication-withdraw", "import", "question-submit", "query"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
-        : selection && ["update", "result-update", "campaign-update", "lead-update"].some(verb => selection.event.endsWith("." + verb)) ? "PATCH" : "GET",
+        : selection?.event === "marketing-task.collaboration-assign" ? "PUT"
+          : selection?.event === "marketing-task.collaboration-revoke" ? "DELETE"
+            : selection && ["update", "result-update", "campaign-update", "lead-update"].some(verb => selection.event.endsWith("." + verb)) ? "PATCH" : "GET",
       path: "/api/client/plugins/ai-itrade/business",
       resourceType: selection?.kind ?? "business", resourceId: resourceId ??
         (status === "failed" && selection?.event === "marketing-task.campaign-create" && !scope ? undefined : selection?.recordId),
@@ -267,6 +270,12 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     if (selection.event === "marketing-task.campaign-review-decide") {
       await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "plugin.ai-itrade.campaign.review");
     }
+    if (selection.event.startsWith("marketing-task.collaboration-")) {
+      // Reading the delegation UI also needs explicit maintenance authority;
+      // enterprise view or an assignment never grants the right to re-delegate.
+      await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, permission.operate);
+      await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "plugin.ai-itrade.marketing.assign");
+    }
     if (selection.kind === "enterprise-knowledge") {
       const management = ["list", "read", "create", "import", "update", "versions", "version-read"].includes(selection.event.slice("enterprise-knowledge.".length));
       await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id,
@@ -291,6 +300,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     const homeMember = await this.member(tx, identity.sub, home.workspace_id);
     if (target.workspace_id !== home.workspace_id) await this.member(tx, identity.sub, target.workspace_id);
     const memberRole = role(homeMember.role.code);
+    if (selection.event.startsWith("marketing-task.collaboration-") && memberRole === "user") deny();
     const scope: BusinessScope = { tx, projectId, enterpriseId: target.id, workspaceId: target.workspace_id,
       memberId: identity.sub, role: memberRole, recordVisibility: memberRole === "user" ? "own-or-assigned" : "enterprise",
       synthetic: target.synthetic };
@@ -325,6 +335,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     let recordFact: ServerVerifiedEnterpriseContext["record"];
     if (selection.recordId !== undefined) {
       const record = await this.record(tx, scope, selection.kind, selection.recordId, action === "operate");
+      if (selection.event.startsWith("marketing-task.collaboration-")) scope.recordId = record.id;
       const assignments = await tx.$queryRaw<{ member_id: string }[]>`
         SELECT member_id FROM public.ai_itrade_record_assignment WHERE record_id=${record.id}
           AND project_id=${projectId} AND enterprise_id=${target.id} AND member_id=${identity.sub} FOR SHARE`;

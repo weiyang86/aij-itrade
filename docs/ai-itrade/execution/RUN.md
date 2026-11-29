@@ -165,3 +165,13 @@ M3 865-221/task_edd8e6183a36正式IT-008-C/run-TgB8f6 PASS，184 API/Gate/owner/
 详细逐卡SHA、成功/拒绝、原历史工具NOT_RUN、费用/计提、进度估算与服务复现停止见[b11/M-integration.md](b11/M-integration.md)。产品工程约55%（50–60%），去重叶卡关闭率单独按最终Linear实读；完整父卡/blockedBy和负责人接收保持。模型本批4真实成功/1308+562tokens、新内部0.007112元、累计28/32槽/含预留0.097054元、历史unknown保留/供应商账单未报告。
 
 最终提交、干净工作区、实际运行SHA/ready/页面及1440/390截图以忽略.artifacts/itrade-test/B11-final.json PASS为准；尚无该索引时不提前宣称最终环境收口。最终出口OWNER_CHECK_PENDING，保留4775/4776、SMTP4777、PG55440，不push/部署/自动续批。
+
+
+## B12（2026-11-30 06:29:50–10:30）
+
+负责人授权≤8片/12有效工程小时、≥4小时root预留。起点7489ffa干净/ahead84，B11 task_36bc2af87095作代码前置，负责人接收保持。254/256仅两空席，实际并行A865-224/task_ac8f3550396b/ctx_4022488f322c/ITRADE-B12-MARKETING-COLLAB、B865-222/task_2fd22e73ae2c/ctx_1a4bd5b07fc6/ITRADE-B12-EIGHT-METRICS，均7489ffa/ready，当前256/256。root865-223/task_ae5bfa9b62fd独占公共装配与真实验收。已冻结b12/CONTRACT.md C1；A原分派/显式权限，B八指标v2准确发布记录与线索口径、旧六指标/五问保持。DB55440身份保护、SMTP4777运行、API ready200实读通过；未B12 DB写/模型请求/候选通过。C/D待A/B稳定接收后滚动补，不虚报启动。B3 unknown不接管，不push部署/扩批，最终OWNER_CHECK_PENDING。详见BATCH-20261130-B12.md。
+
+
+## M1共享安全合同
+
+865-225/task_5ebf9445059e正式IT-008-D/run-iazX4I PASS：原Gate四协作事件/明确assign与operate AND、普通用户拒转授/前后重检/准确PUT-DELETE审计、完整API类型及精确lint。原保护资源apply首次2项/重复0，限A企业唯一合成维护身份，未覆盖或恢复旧授权。见[b12/M1-integration.md](b12/M1-integration.md)。本片共享准备不代表A/B业务接口或页面通过，仍待Worker候选STOP与真实验收。当前模型28/32及原1元硬限实读，新增0；C/D尚未启动。

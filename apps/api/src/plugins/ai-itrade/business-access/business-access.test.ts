@@ -12,10 +12,39 @@ type Audit = Prisma.AuditLogCreateInput;
 type Row = { id: string; project_id: string; enterprise_id: string; kind: string; status: string; owner_member_id: string };
 const VIEW = "workspace.context.read", OPERATE = "plugin.ai-itrade.enterprise.operate", EXPORT = "plugin.ai-itrade.enterprise.export";
 const REVIEW = "plugin.ai-itrade.campaign.review";
+const ASSIGN = "plugin.ai-itrade.marketing.assign";
 const selection = (action: BusinessAction, enterpriseId = "A", recordId?: string): BusinessSelection => ({ enterpriseId,
   kind: "marketing-task", event: action === "operate" ? "marketing-task.update" : action === "export" ? "marketing-task.export" : recordId ? "marketing-task.read" : "marketing-task.list",
   ...(recordId ? { recordId } : {}) });
 const status = (code: number) => (error: unknown) => error instanceof HttpException && error.getStatus() === code;
+
+for (const [suffix, action] of [["read", "view"], ["members", "view"], ["assign", "operate"], ["revoke", "operate"]] as const) {
+  test(`collaboration ${suffix} requires original operate AND explicit current-enterprise assign and parent scope`, async () => {
+    const s: BusinessSelection = { enterpriseId: "A", kind: "marketing-task", recordId: "own-A", event: "marketing-task.collaboration-" + suffix };
+    const h = harness();
+    await assert.rejects(h.service.run(h.request, action, s, async () => assert.fail("No implicit maintenance")), status(403));
+    h.state.grants.get("workspace-B")!.add(ASSIGN);
+    await assert.rejects(h.service.run(h.request, action, s, async () => "wrong enterprise"), status(403));
+    h.state.grants.get("workspace-A")!.add(ASSIGN); h.state.grants.get("workspace-A")!.delete(OPERATE);
+    await assert.rejects(h.service.run(h.request, action, s, async () => "view cannot delegate"), status(403));
+    h.state.grants.get("workspace-A")!.add(OPERATE);
+    await h.service.run(h.request, action, s, async scope => { assert.equal(scope.recordId, "own-A"); return "authorized maintenance"; });
+    assert.equal(h.state.audits.at(-1)?.method, suffix === "assign" ? "PUT" : suffix === "revoke" ? "DELETE" : "GET");
+    h.row("foreign-B", "B", "member");
+    await assert.rejects(h.service.run(h.request, action, { ...s, recordId: "foreign-B" }, async () => "cross-enterprise"), status(403));
+    const user = harness("user"); for (const p of [OPERATE, ASSIGN]) user.state.grants.get("workspace-A")!.add(p);
+    await assert.rejects(user.service.run(user.request, action, s, async () => "ordinary users cannot re-delegate"), status(403));
+    const malformed = harness();
+    await assert.rejects(malformed.service.run(malformed.request, action, { ...s, recordId: undefined }, async () => "must have real parent"), status(400));
+  });
+}
+test("collaboration grant revocation before original final fence rolls assignment work back", async () => {
+  const h = harness(); h.state.grants.get("workspace-A")!.add(ASSIGN);
+  await assert.rejects(h.service.run(h.request, "operate", { enterpriseId: "A", kind: "marketing-task", recordId: "own-A", event: "marketing-task.collaboration-assign" }, async () => {
+    h.state.writes.push("existing assignment owner"); h.state.grants.get("workspace-A")!.delete(ASSIGN);
+  }), status(403));
+  assert.deepEqual(h.state.writes, []); assert.equal(h.state.commits, 0);
+});
 
 test("campaign review requires explicit current-enterprise authority in addition to operate", async () => {
   const chosen: BusinessSelection = { enterpriseId: "A", kind: "marketing-task", event: "marketing-task.campaign-review-decide", campaignId: "campaign-own" };
