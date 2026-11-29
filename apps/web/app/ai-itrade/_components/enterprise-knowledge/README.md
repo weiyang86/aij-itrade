@@ -1,0 +1,13 @@
+# Enterprise knowledge controlled slice
+
+Source: business SHA `29f5c7576ac38a953eef5c35276038c0809deeac`. Reuses original knowledge document/question types, `knowledgeQuestionDisplay`, `KnowledgeCitationDetails`, `@aij/ui` PageHeading, Ant Design and existing business overview styles. API delegates through original ClientApi and SideEffectFence; no auth shell, SDK, storage, document body owner or model implementation is added. Original repository license/provenance applies.
+
+Root imports `EnterpriseKnowledgePanel` and `createEnterpriseKnowledgeApi`. Supply authorized `enterprise`, opaque `sessionKey`, effective `permissions{view,operate,manage,query}`, and the original SDK client/fence adapter. Change sessionKey on any trusted identity/session/role/enterprise-access change; never pass a credential. `manage` and `query` are original Workspace knowledge permissions AND business access. Root still enforces all permissions server-side.
+
+`questionsEnabled` is false unless explicitly true after real acceptance. List/history and manual refresh do not create model calls. Root must implement the original owner bridge in `apps/api/src/plugins/ai-itrade/enterprise-knowledge/owner.port.ts`; there is no fallback to shared Workspace endpoints. Exact routes and required original-owner patches are in sibling API `OWNER-PATCH.md`.
+
+State lives in memory. A keyed child resets before rendering a different identity/scope/permissions; pending responses abort and cannot restore old data. Blur/hidden/pagehide clear private data and require deliberate reload. The native file input stays mounted across picker blur; a selected file can initiate a new server-authorized import, without restoring previous private state. 401/403 purge all private content, 404/409/410 remove old sources/answers, and 409 preserves the draft. A fresh CAS version is adopted only by explicit user action after reading and manually merging the current text.
+
+Source positions are owner-provided UTF-16 offsets into current saved text, end exclusive. The UI verifies offsets against source slices and SHA-256 before opening source content. Current `updatedAt` is a version token, not an immutable historical snapshot. CSV locations address the owner's parsed `Row N` text. No PDF/OCR/vector claims.
+
+Run local strict and tests via this directory's `tsconfig.json` and `enterprise-knowledge.test.mjs`. The browser test builds only this UI slice, serves exactly two synthetic files on an ephemeral loopback port, then closes its own tab/server. Its collaborator is synthetic and does not prove real auth, database or model acceptance. Build the existing contracts/sdk/ui packages first when testing a fresh independent checkout.

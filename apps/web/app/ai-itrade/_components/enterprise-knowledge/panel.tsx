@@ -1,0 +1,165 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { Alert, Button, Empty, Input, Modal, Select, Spin } from "antd";
+import { PageHeading } from "@aij/ui";
+import { knowledgeQuestionDisplay } from "../../../components/client-knowledge-questions";
+import { KnowledgeCitationDetails } from "../../../components/client-knowledge-citation";
+import base from "../business-overview/business-overview.module.css";
+import { formatTime, questionStatus } from "./model";
+import { createEnterpriseKnowledgeController, type EnterpriseKnowledgeController, type EnterpriseKnowledgeState } from "./state";
+import type { EnterpriseKnowledgeProps, KnowledgeEvidence } from "./types";
+import styles from "./styles.module.css";
+import { KnowledgeDocumentHistory } from "./document-history";
+
+function Locations({ evidence }: { evidence: Pick<KnowledgeEvidence, "locations"> }) {
+  return <ol className={styles.locations}>{evidence.locations.map(location => <li key={`${location.start}:${location.end}`}>
+    <span>文本位置 {location.start}–{location.end}（UTF-16，末位不含）</span><p>{location.text}</p>
+  </li>)}</ol>;
+}
+function Pagination({ page, total, disabled, onPage, label }: { page: number; total: number; disabled: boolean; onPage: (page: number) => void; label: string }) {
+  return <nav className={base.pagination} aria-label={label}>
+    <Button disabled={disabled || page <= 1} onClick={() => onPage(page - 1)}>上一页</Button>
+    <span>第 {page} 页 / {Math.max(1, Math.ceil(total / 20))} 页 · 共 {total} 条</span>
+    <Button disabled={disabled || page * 20 >= total} onClick={() => onPage(page + 1)}>下一页</Button>
+  </nav>;
+}
+
+export function EnterpriseKnowledgeView({ props, state: s, controller: c }: {
+  props: EnterpriseKnowledgeProps; state: EnterpriseKnowledgeState; controller: EnterpriseKnowledgeController;
+}) {
+  const busy = !!s.pending, blocked = busy || s.denied || s.suspended;
+  const manage = props.permissions.manage, write = manage && props.permissions.operate;
+  const canQuestion = props.questionsEnabled === true && props.permissions.operate && props.permissions.query;
+  const importId = `enterprise-knowledge-import-${props.enterprise?.id}`;
+  const display = s.question ? knowledgeQuestionDisplay({ ...s.question, citations: [...s.question.citations] }) : null;
+  return <section className={`${base.workbench} ${styles.workbench}`} aria-label="企业资料与来源问答" aria-busy={busy}>
+    <PageHeading className={base.heading} eyebrow="AI-iTrade / 企业资料" title="企业资料与来源问答"
+      description={`${props.enterprise?.name ?? "未选择企业"} · 管理本人资料，核对回答依据`} />
+    <p className={base.hint}>当前仅展示本人的资料与问题。检索按词项匹配；CSV 展示解析后的 Row N 字段文本。原文更新时间表示当前版本。</p>
+    {props.enterprise?.synthetic && <p className={base.synthetic}>当前为合成测试企业，样例内容不代表真实业务。</p>}
+    {!write && <Alert type="info" showIcon title="资料只读" description="导入、创建和编辑还需企业操作与知识管理权限。" />}
+    {s.error && <div role="alert"><Alert type="error" showIcon title={s.error} /></div>}
+    {s.notice && <p role="status" className={base.hint}>{s.notice}</p>}
+    {busy && <div role="status" aria-live="polite"><Spin size="small" /> 正在核验并读取资料…</div>}
+    {s.suspended && <Button onClick={() => void c.resume()}>重新加载当前企业资料</Button>}
+    <input id={importId} type="file" aria-label="导入文本或CSV资料" hidden accept=".txt,.md,.csv,text/plain,text/markdown,text/csv" disabled={busy || s.denied || !write}
+      onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file && document.visibilityState === "visible") void c.importFile(file, true); }} />
+    {!s.denied && !s.suspended && <>
+      {manage ? <section className={base.panel} aria-label="本人资料管理">
+        <div className={base.detailHeading}><h2>本人资料</h2><div className={styles.actions}>
+          <Select aria-label="资料状态" value={s.status} disabled={blocked} options={[{ value: "all", label: "全部状态" }, { value: "active", label: "有效" }, { value: "inactive", label: "已停用" }]}
+            onChange={value => void c.loadDocuments(1, value)} />
+          <Button disabled={blocked} onClick={() => void c.loadDocuments()}>刷新资料</Button>
+          <Button disabled={blocked || !write || !!s.draft} onClick={c.newDocument}>新建文本资料</Button>
+          <Button disabled={blocked || !write} onClick={() => document.getElementById(importId)?.click()}>导入文本 / CSV</Button>
+        </div></div>
+        <p className={base.hint}>UTF-8 .txt / .md / .csv，最多 50KiB。停用的资料不会用于检索和回答。</p>
+        {s.documents ? <>
+          {s.documents.items.length ? <ul className={base.records}>{s.documents.items.map(item => <li key={item.id}>
+            <div><strong>{item.title}</strong><small>{item.documentCode} · {item.status === "active" ? "有效" : "已停用"}</small>
+              <small>当前版本：{formatTime(item.updatedAt)}{item.sourceFilename ? ` · ${item.sourceFilename}` : ""}</small></div>
+            <div className={styles.actions}><Button disabled={blocked} onClick={() => void c.openDocument(item.id)}>查看原文</Button>
+              <Button disabled={blocked || !write || !!s.draft} onClick={() => void c.openDocument(item.id, true)}>编辑 / 停用</Button></div>
+          </li>)}</ul> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有本人资料，可新建文本或导入合成样例" />}
+          <Pagination label="资料分页" page={s.documents.page} total={s.documents.total} disabled={blocked} onPage={page => void c.loadDocuments(page)} />
+        </> : !busy && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请刷新资料列表" />}
+      </section> : <Alert type="info" showIcon title="资料管理未授权" description="知识查询权限仍可用于下方词项检索。" />}
+
+      {s.draft && <section className={base.panel} aria-label="编辑资料">
+        <h2>{s.draft.id ? "编辑资料" : "新建文本资料"}</h2>
+        <form className={styles.form} onSubmit={event => { event.preventDefault(); void c.save(); }}>
+          <label>资料编号<Input aria-label="资料编号" value={s.draft.documentCode} disabled={blocked || !!s.draft.id} maxLength={80}
+            onChange={event => c.changeDraft({ documentCode: event.target.value })} placeholder="例如 synthetic-support" /></label>
+          <label>标题<Input aria-label="资料标题" value={s.draft.title} disabled={blocked} maxLength={160} onChange={event => c.changeDraft({ title: event.target.value })} /></label>
+          <label>正文<Input.TextArea aria-label="资料正文" value={s.draft.content} disabled={blocked} maxLength={50000} rows={9} onChange={event => c.changeDraft({ content: event.target.value })} /></label>
+          {s.draft.id && <label>状态<Select aria-label="编辑资料状态" value={s.draft.status} disabled={blocked} options={[{ value: "active", label: "有效" }, { value: "inactive", label: "停用" }]}
+            onChange={status => c.changeDraft({ status })} /></label>}
+          {s.draft.expectedUpdatedAt && <p className={base.hint}>编辑基准版本：{formatTime(s.draft.expectedUpdatedAt)}</p>}
+          <div className={styles.actions}><Button type="primary" htmlType="submit" disabled={blocked || !write || !s.draft.title.trim() || !s.draft.content.trim() || !s.draft.documentCode.trim()}>保存资料</Button>
+            <Button disabled={blocked} onClick={c.closeDraft}>取消编辑</Button>
+            {s.draft.id && <Button disabled={blocked} onClick={() => void c.readLatest()}>读取当前原文以合并</Button>}</div>
+          {s.document && s.document.id === s.draft.id && <aside className={styles.latest}>
+            <h3>重新读取的原文 · {formatTime(s.document.updatedAt)}</h3><pre>{s.document.content}</pre>
+            <Button disabled={blocked} onClick={c.adoptLatestVersion}>已人工合并，采用此版本标识</Button>
+          </aside>}
+        </form>
+      </section>}
+
+      {props.permissions.query && <section className={base.panel} aria-label="词项检索">
+        <h2>词项检索与来源</h2>
+        <form className={styles.form} onSubmit={event => { event.preventDefault(); void c.search(); }}>
+          <label>检索内容<Input aria-label="检索内容" value={s.query} disabled={blocked} maxLength={500} onChange={event => c.setQuery(event.target.value)} placeholder="例如：售后响应时限" /></label>
+          <Button htmlType="submit" disabled={blocked || !s.query.trim()}>检索本人资料</Button>
+        </form>
+        {s.search?.result === "REFUSED" && <Alert type="info" showIcon title="没有足够依据" description="请补充资料或缩小问题范围；本次没有调用模型。" />}
+        {s.search?.citations.map(evidence => <article key={evidence.documentId} className={styles.evidence}>
+          <h3>{evidence.title}</h3><p className={base.hint}>{evidence.documentCode} · 当前版本 {formatTime(evidence.updatedAt)} · 词项覆盖 {Math.round(evidence.evidenceCoverage * 100)}%</p>
+          <p>{evidence.excerpt}</p><Locations evidence={evidence} />
+          <Button disabled={blocked} onClick={() => void c.source(evidence)}>重新核验并查看来源</Button>
+        </article>)}
+      </section>}
+
+      {props.permissions.query && <section className={base.panel} aria-label="本人来源问答">
+        <h2>来源问答</h2>
+        {!props.questionsEnabled && <Alert type="info" showIcon title="问答暂未开放" description="资料管理和词项检索可用；模型问答需完成来源与权限校验后开放。" />}
+        <form className={styles.form} onSubmit={event => { event.preventDefault(); void c.submitQuestion(); }}>
+          <label>你的问题<Input.TextArea aria-label="你的问题" rows={3} maxLength={500} value={s.questionQuery} disabled={blocked || !canQuestion || !!s.questionBinding}
+            onChange={event => c.setQuestionQuery(event.target.value)} /></label>
+          <div className={styles.actions}><Button type="primary" htmlType="submit" disabled={blocked || !canQuestion || !s.questionQuery.trim()}>{s.questionBinding ? "重试原请求" : "提交问题"}</Button>
+            <Button disabled={blocked || !canQuestion || !s.questionBinding} onClick={c.newQuestion}>另提新问题</Button>
+            <Button disabled={blocked} onClick={() => void c.loadHistory(1)}>加载本人问题历史</Button></div>
+        </form>
+        <p className={base.hint}>问题与回答保留七天。失败或状态未知时沿用原请求键；刷新结果只读取同一任务。</p>
+        {s.history && <>
+          {!s.history.items.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="七天内暂无本人问题" />}
+          <ul className={base.records}>{s.history.items.map(item => <li key={item.id}><div><strong>{item.query}</strong><small>{questionStatus[item.status]} · {formatTime(item.createdAt)}</small></div>
+            <Button disabled={blocked} onClick={() => void c.openQuestion(item.id)}>查看问题</Button></li>)}</ul>
+          <Pagination label="问题历史分页" page={s.history.page} total={s.history.total} disabled={blocked} onPage={page => void c.loadHistory(page)} />
+        </>}
+        {s.question && display && <article className={styles.evidence} aria-live="polite">
+          <div className={base.detailHeading}><h3>{display.label}</h3><Button disabled={blocked} onClick={() => void c.openQuestion(s.question!.id)}>刷新同一任务</Button></div>
+          <p>{display.message}</p>{display.answer && <p className={styles.answer}>{display.answer}</p>}
+          {s.question.citations.map(evidence => <article className={styles.evidence} key={evidence.documentId}><h4>{evidence.title}</h4><p>{evidence.excerpt}</p><Locations evidence={evidence} />
+            <Button disabled={blocked} onClick={() => void c.citation(evidence)}>查看当前引用来源</Button></article>)}
+        </article>}
+      </section>}
+    </>}
+
+    {s.document && !s.draft && <Modal title="当前保存原文" open onCancel={c.closeSource} destroyOnHidden width={720} footer={<Button onClick={c.closeSource}>关闭原文</Button>}>
+      <h3>{s.document.title}</h3><p>{s.document.documentCode} · {s.document.status === "active" ? "有效" : "已停用"}</p>
+      <p>当前版本：{formatTime(s.document.updatedAt)}</p><p className={base.hint}>以下为当前保存文本；可按当前权限重读不可变历史版本。</p><pre className={styles.text}>{s.document.content}</pre>
+      <KnowledgeDocumentHistory key={JSON.stringify([props.sessionKey, props.enterprise!.id, s.document.id, s.document.updatedAt])}
+        api={props.api} enterpriseId={props.enterprise!.id} documentId={s.document.id} />
+    </Modal>}
+    {s.source && <Modal title="重新核验的当前来源" open onCancel={c.closeSource} destroyOnHidden width={720} footer={<Button onClick={c.closeSource}>关闭来源</Button>}>
+      {s.source.questionId ? <KnowledgeCitationDetails source={{ ...s.source, questionId: s.source.questionId }} immutableHistoryAvailable /> : <>
+        <h3>{s.source.title}</h3><p>{s.source.documentCode}</p><p>当前版本：{formatTime(s.source.updatedAt)}</p>
+        <p className={styles.hash}>当前文本 SHA-256：{s.source.checksum}</p><p>引用摘录：{s.source.excerpt}</p><pre className={styles.text}>{s.source.content}</pre>
+      </>}
+      <Locations evidence={s.source} />
+    </Modal>}
+  </section>;
+}
+
+function Connected({ props }: { props: EnterpriseKnowledgeProps }) {
+  const [controller] = useState(() => createEnterpriseKnowledgeController({ api: props.api, enterpriseId: props.enterprise!.id, permissions: props.permissions, questionsEnabled: props.questionsEnabled }));
+  const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  useLayoutEffect(() => { controller.setApi(props.api); }, [controller, props.api]);
+  useLayoutEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
+  useEffect(() => {
+    const clear = () => controller.clearPrivate();
+    const visibility = () => { if (document.visibilityState !== "visible") clear(); };
+    window.addEventListener("blur", clear); window.addEventListener("pagehide", clear); document.addEventListener("visibilitychange", visibility);
+    return () => { window.removeEventListener("blur", clear); window.removeEventListener("pagehide", clear); document.removeEventListener("visibilitychange", visibility); };
+  }, [controller]);
+  return <EnterpriseKnowledgeView props={props} state={state} controller={controller} />;
+}
+
+/** Host controls authorized enterprise, effective permissions and identity lifecycle. No second auth shell. */
+export function EnterpriseKnowledgePanel(props: EnterpriseKnowledgeProps) {
+  if (!props.enterprise) return <Empty description="请先选择已授权企业" />;
+  if (!props.permissions.view) return <Alert type="warning" showIcon title="当前没有企业资料访问权限" />;
+  const key = JSON.stringify([props.sessionKey, props.enterprise.id, props.permissions.view, props.permissions.operate, props.permissions.manage, props.permissions.query, props.questionsEnabled === true]);
+  return <Connected key={key} props={props} />;
+}

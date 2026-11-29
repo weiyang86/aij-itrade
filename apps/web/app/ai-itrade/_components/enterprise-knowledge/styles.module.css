@@ -1,0 +1,14 @@
+.workbench { display: grid; gap: 20px; }
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.form { display: grid; gap: 14px; margin: 16px 0; }
+.form > label { display: grid; gap: 7px; min-width: 0; font-size: 14px; line-height: 1.7; }
+.form > button { justify-self: start; }
+.evidence { border-top: 1px solid #dce2ea; margin-top: 20px; padding-top: 16px; overflow-wrap: anywhere; }
+.evidence h3,.evidence h4 { margin: 0 0 8px; }
+.evidence p,.answer { white-space: pre-wrap; line-height: 1.8; }
+.locations { padding-left: 22px; color: #536377; font-size: 12px; line-height: 1.8; }
+.locations p { color: #263647; white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0 12px; }
+.latest { padding: 16px; background: #f4f7fb; border-left: 3px solid #225ea8; }
+.latest pre,.text { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; font: inherit; line-height: 1.8; }
+.hash { overflow-wrap: anywhere; font-size: 12px; }
+@media (max-width: 550px) { .actions { align-items: stretch; } .actions > * { max-width: 100%; } .workbench { gap: 14px; } .latest { padding: 10px; } }
