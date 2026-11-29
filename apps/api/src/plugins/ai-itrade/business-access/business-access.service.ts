@@ -42,7 +42,8 @@ const childEvents = {
   },
   "enterprise-knowledge": {
     list: "view", read: "view", query: "view", source: "view", "question-list": "view", "question-read": "view", citation: "view",
-    create: "operate", import: "operate", update: "operate", "question-submit": "operate",
+    create: "operate", import: "operate", update: "operate", "question-submit": "operate", "question-refresh": "operate", "question-settle": "operate",
+    versions: "view", "version-read": "view",
   },
 } as const;
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -191,7 +192,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     if (error instanceof UnauthorizedException) return new UnauthorizedException("Invalid client session");
     if (error instanceof ForbiddenException) return new ForbiddenException("Enterprise access denied");
     if (error instanceof NotFoundException) return new NotFoundException({ code: "FILE_UNAVAILABLE" });
-    if (error instanceof HttpException && [400, 409, 422].includes(error.getStatus())) return error;
+    if (error instanceof HttpException && [400, 409, 410, 422].includes(error.getStatus())) return error;
     return unavailable();
   }
 
@@ -267,10 +268,10 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
       await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "plugin.ai-itrade.campaign.review");
     }
     if (selection.kind === "enterprise-knowledge") {
-      const management = ["list", "read", "create", "import", "update"].includes(selection.event.slice("enterprise-knowledge.".length));
+      const management = ["list", "read", "create", "import", "update", "versions", "version-read"].includes(selection.event.slice("enterprise-knowledge.".length));
       await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id,
         management ? "workspace.knowledge.manage" : "workspace.knowledge.query");
-      if (selection.event === "enterprise-knowledge.question-submit") {
+      if (["enterprise-knowledge.question-submit", "enterprise-knowledge.question-refresh", "enterprise-knowledge.question-settle"].includes(selection.event)) {
         await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "workspace.ai.execute");
         await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "workspace.ai.read");
       }

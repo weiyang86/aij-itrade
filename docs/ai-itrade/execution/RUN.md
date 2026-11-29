@@ -147,3 +147,12 @@ B8收口实际回读：187/190/191/192/193/195/196/197八张独立卡Done；189/
 上述为开工历史。约21:00 M1 b4e6c0b正式IT-008-A PASS/213独立Done；A0268ef7明确STOP/released并完成root正式IT-020-E/run-SFfVJc、49真实HTTP/42检查、实际审计失败回滚/PG不可变/角色会话拒绝、原生TabEnter与两宽，待精确本卡提交回读。B214与C215已依M1滚动实现交候选，D211组件/port待原owner，D2 216/task_460ae1a2e0d5/ctx_1e9335ada290独立helper实际ready。第52迁移重复deploy通过、最小合成资源重复apply零变化，模型新增0/原24槽不变。详细候选/源码/未测/门禁见B11批次及A-integration.md；发布留资/资料问答完整模块不提前Done。父依赖/OWNER_CHECK_PENDING/无push部署保持。
 
 约21:45最新：A已8c81cf6/I-210 completed/210Done。B/C/V STOP/released后M2 865-219/task_181887810355串行装配通过，54迁移重复、原Gate/真实公开主体与限流、127真实HTTP/24组、原生发布留资跟进下载/真退出重登/1440与390通过；B/C本卡及共享SHA回读后再完成I214 task_c3879853a813→I215 task_51a921d4f7b0及对应独立Done。D/D2/E STOP/released待原owner/模型真实装配；R865-220/task_06e94108c318/ctx_cd8e092c23ef实际ready，在注册ITRADE-B11-KNOWLEDGE-ACCEPTANCE独立工具目录，起始8c81cf6。12/12实现片段含M3/M最终预留均已排满，不扩展P2/新模块。新增模型0、原24/32和1元硬限保留，资料问答未宣称通过；详见B11批次和M2-integration。最终HEAD服务、截图及OWNER_CHECK_PENDING仍需实际收口。
+
+
+## 企业资料与来源问答正式门禁（约22:35）
+
+M3 865-221/task_edd8e6183a36正式IT-008-C/run-TgB8f6 PASS，184 API/Gate/owner/runtime及11组件目标、完整API/Web类型、Schema及精确lint。D96da9bc/D2cae3b07/E2a1697f/R287c443按正式任务原名逐卡本地提交；各正式IT-024-D/IT-024-E/IT-011-D/IT-004-J PASS。真实171 HTTP/28组补充、原生Enter第四次来源问答、原文v1-v4、引用、真退出重登和答案恢复通过；详见[b11/M3-integration.md](b11/M3-integration.md)。
+
+原AiKnowledgeService/Question/版本/AiCenter/Job/Run/Trace/Budget/原审计唯一owner，generic私有旁路排除、失效来源历史过滤、撤权/成员暂停403及原7天过期410/原清理已实测。三主题合成问答+一次原生共4次真实供应商调用成功，累计28/32，新增内部计提0.007112元、供应商金额未报告，unknown历史保留。仅词项检索，不声称向量/OCR/PDF/行业库。当前12/12片段全部使用，P2不启动；剩余仅预留总控M最终回归、最终干净HEAD服务、同SHA两宽截图、Linear和OWNER_CHECK_PENDING。正式通过不等于负责人接收，原父卡/blockedBy保持。
+
+额外历史AF118/119套件因未提供其TEST_DATABASE_URL在连接前拒绝，不给它其他目标、不建其他库；旧离线lifecycle loader未适配已有引用依赖，未到业务断言，记NOT_RUN/待适配，不冒称旧全套通过。原引用18离线目标PASS，最终以本项目55440原HTTP补通用导入回归。

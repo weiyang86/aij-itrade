@@ -14,7 +14,8 @@ import { currentKnowledgeCitation, knowledgeCitationId } from "./knowledge-citat
 import { AI_KNOWLEDGE_RETRIEVAL_POLICY, knowledgeTerms, retrieveKnowledgeEvidence } from "./ai-knowledge-retrieval";
 import { AiModelExecutionService } from "./ai-execution.service";
 import { AI_PLUGIN_CODE } from "./ai-provider";
-import { KnowledgeCsvError, parseKnowledgeCsv } from "./knowledge-csv-parser";
+import { parseKnowledgeImport } from "./knowledge-import";
+import { AiKnowledgeApplicationOwner } from "./knowledge-application";
 import { KnowledgeWebImportBodyPipe, type ImportKnowledgeWebDto } from "./ai-knowledge-web-import.dto";
 import type { ClientClaims } from "../../client-auth/client-auth.security";
 import { ClientAuthService } from "../../client-auth/client-auth.service";
@@ -30,6 +31,12 @@ export const AI_KNOWLEDGE_EXPIRY_INTERVAL_MS = 60 * 60 * 1000;
 
 @Injectable()
 export class AiKnowledgeService implements OnModuleInit {
+  private applicationOwner?: AiKnowledgeApplicationOwner;
+  /** Same original document/question owner; caller supplies its already-authorized transaction. */
+  application() {
+    if (!this.clientAuth) throw new ServiceUnavailableException("Knowledge session owner unavailable");
+    return this.applicationOwner ??= new AiKnowledgeApplicationOwner(this.clientAuth, this.workspaceContext, this.pluginAccess, parseKnowledgeImport);
+  }
   constructor(
     private readonly prisma: PrismaService,
     private readonly workspaceContext: WorkspaceContextService,
@@ -162,10 +169,10 @@ export class AiKnowledgeService implements OnModuleInit {
         // Fence deletion/update until the scoped metadata projection has been materialized.
         const locked = await tx.$queryRaw<{ id: string }[]>`
           SELECT id FROM public.ai_knowledge_document
-          WHERE id = ${id} AND workspace_id = ${workspaceId} AND deleted_at IS NULL FOR SHARE`;
+          WHERE id = ${id} AND workspace_id = ${workspaceId} AND deleted_at IS NULL AND application_code IS NULL FOR SHARE`;
         if (!locked.length) throw new NotFoundException("WEB_SOURCE_UNAVAILABLE");
         const row = await tx.aiKnowledgeDocument.findFirst({
-          where: { id, workspaceId, deletedAt: null },
+          where: { id, workspaceId, deletedAt: null, applicationCode: null },
           select: { id: true, content: true, sourceFilename: true, sourceChecksum: true,
             sourceUrl: true, sourceFinalUrl: true, sourceTextChecksum: true, sourceExtractionVersion: true }
         });
@@ -232,30 +239,10 @@ export class AiKnowledgeService implements OnModuleInit {
 
   async importDocument(memberId: string, workspaceId: string, dto: ImportAiKnowledgeDocumentDto, file: ClientUploadFile | undefined, correlationId?: string) {
     await this.assertMembership(memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeManage);
-    if (!file || !Buffer.isBuffer(file.buffer) || file.size !== file.buffer.length || !file.size || file.size > 50 * 1024 ||
-        typeof file.originalname !== "string") throw new BadRequestException("A UTF-8 knowledge file up to 50KiB is required");
-    // Only a display filename is retained, never a client filesystem path or raw file object.
-    const leaf = file.originalname.replaceAll("\\", "/").split("/").at(-1) || "";
-    // eslint-disable-next-line no-control-regex
-    const filename = leaf.replace(/[\u0000-\u001f\u007f]/g, "").trim();
-    if (!/\.(txt|md|csv)$/i.test(filename) || filename.length > 160) throw new BadRequestException("Only .txt, .md and .csv knowledge files are supported");
-    const csv = /\.csv$/i.test(filename);
-    const allowedMime = csv ? ["text/csv", "application/octet-stream", ""] : ["text/plain", "text/markdown", "application/octet-stream", ""];
-    if (!allowedMime.includes(file.mimetype)) throw new BadRequestException("Knowledge file MIME type is not supported");
-    let content: string;
-    try { content = new TextDecoder("utf-8", { fatal: true }).decode(file.buffer); }
-    catch { throw new BadRequestException("Knowledge file must use valid UTF-8"); }
-    // eslint-disable-next-line no-control-regex
-    if (!content.trim() || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(content)) throw new BadRequestException("Knowledge file contains invalid text");
-    if (csv) {
-      try { content = parseKnowledgeCsv(content); }
-      catch (error) {
-        if (error instanceof KnowledgeCsvError) throw new BadRequestException(error.message);
-        throw error;
-      }
-    }
+    const parsed = parseKnowledgeImport(file);
+    const { content } = parsed;
     return this.createDocument(memberId, workspaceId, { ...dto, content }, correlationId,
-      { filename, checksum: createHash("sha256").update(file.buffer).digest("hex") });
+      { filename: parsed.sourceFilename, checksum: parsed.sourceChecksum });
   }
 
   async listDocuments(memberId: string, workspaceId: string, query: AiKnowledgeDocumentPageDto) {
@@ -264,6 +251,7 @@ export class AiKnowledgeService implements OnModuleInit {
       const where = {
         workspaceId,
         deletedAt: null,
+        applicationCode: null,
         ...(query.status === "all" ? {} : { status: query.status })
       } as const;
       const [total, items] = await this.prisma.$transaction([
@@ -299,13 +287,13 @@ export class AiKnowledgeService implements OnModuleInit {
       return await this.prisma.$transaction(async tx => {
         await this.assertWriteAccessInTransaction(tx, memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeManage);
         const current = await tx.aiKnowledgeDocument.findFirst({
-          where: { id, workspaceId, deletedAt: null },
+          where: { id, workspaceId, deletedAt: null, applicationCode: null },
           select: { id: true, workspaceId: true, status: true, updatedAt: true }
         });
         if (!current) throw new NotFoundException("Knowledge document unavailable");
         if (current.updatedAt.getTime() !== expectedUpdatedAt.getTime()) throw new ConflictException("Knowledge document version conflict");
         const updated = await tx.aiKnowledgeDocument.updateMany({
-          where: { id, workspaceId, deletedAt: null, updatedAt: current.updatedAt },
+          where: { id, workspaceId, deletedAt: null, applicationCode: null, updatedAt: current.updatedAt },
           data: {
             ...(hasTitle ? { title: dto.title!.trim() } : {}),
             ...(hasContent ? { content: dto.content!.trim() } : {}),
@@ -314,7 +302,7 @@ export class AiKnowledgeService implements OnModuleInit {
         });
         if (updated.count !== 1) throw new ConflictException("Knowledge document version conflict");
         const document = await tx.aiKnowledgeDocument.findFirstOrThrow({
-          where: { id, workspaceId, deletedAt: null },
+          where: { id, workspaceId, deletedAt: null, applicationCode: null },
           select: { id: true, workspaceId: true, documentCode: true, title: true, content: true, status: true, sourceFilename: true, sourceChecksum: true, createdAt: true, updatedAt: true }
         });
         await tx.auditLog.create({ data: {
@@ -351,16 +339,16 @@ export class AiKnowledgeService implements OnModuleInit {
       return await this.prisma.$transaction(async tx => {
         const projectId = await this.assertWriteAccessInTransaction(tx, memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery);
         const found = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM public.ai_knowledge_question
-          WHERE id=${questionId} AND workspace_id=${workspaceId} AND member_id=${memberId} AND deleted_at IS NULL FOR SHARE`;
+          WHERE id=${questionId} AND workspace_id=${workspaceId} AND member_id=${memberId} AND deleted_at IS NULL AND application_code IS NULL FOR SHARE`;
         if (found.length !== 1) throw new NotFoundException("CITATION_UNAVAILABLE");
         const question = await tx.aiKnowledgeQuestion.findFirst({
-          where: { id: questionId, workspaceId, memberId, deletedAt: null },
+          where: { id: questionId, workspaceId, memberId, deletedAt: null, applicationCode: null },
           select: { id: true, workspaceId: true, memberId: true, status: true, query: true, citations: true,
             createdAt: true, updatedAt: true, deletedAt: true, contentPurgedAt: true }
         });
-        await tx.$queryRaw`SELECT id FROM public.ai_knowledge_document WHERE id=${documentId} AND workspace_id=${workspaceId} FOR SHARE`;
+        await tx.$queryRaw`SELECT id FROM public.ai_knowledge_document WHERE id=${documentId} AND workspace_id=${workspaceId} AND application_code IS NULL FOR SHARE`;
         const document = await tx.aiKnowledgeDocument.findFirst({
-          where: { id: documentId, workspaceId },
+          where: { id: documentId, workspaceId, applicationCode: null },
           select: { id: true, workspaceId: true, documentCode: true, title: true, content: true,
             status: true, updatedAt: true, deletedAt: true }
         });
@@ -397,6 +385,7 @@ export class AiKnowledgeService implements OnModuleInit {
           workspaceId,
           status: "active",
           deletedAt: null,
+          applicationCode: null,
           OR: terms.map(term => ({ content: { contains: term, mode: "insensitive" as const } }))
         },
         orderBy: [{ documentCode: "asc" }, { id: "asc" }],
@@ -443,7 +432,7 @@ export class AiKnowledgeService implements OnModuleInit {
     if (!query || Buffer.byteLength(query, "utf8") > 2000) throw new BadRequestException("Knowledge question is invalid");
     const idempotencyKeyHash = this.questionFingerprint(workspaceId + "\0" + dto.idempotencyKey);
     const requestFingerprint = this.questionFingerprint(query);
-    const existing = await this.prisma.aiKnowledgeQuestion.findUnique({ where: { workspaceId_idempotencyKeyHash: { workspaceId, idempotencyKeyHash } } });
+    const existing = await this.prisma.aiKnowledgeQuestion.findFirst({ where: { workspaceId, idempotencyKeyHash, applicationCode: null } });
     if (existing) return this.assertSameRequest(existing, requestFingerprint);
 
     const evidence = await this.queryDocuments(memberId, workspaceId, { query });
@@ -451,7 +440,7 @@ export class AiKnowledgeService implements OnModuleInit {
     try {
       return await this.prisma.$transaction(async tx => {
         const projectId = await this.assertWriteAccessInTransaction(tx, memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery);
-        const previous = await tx.aiKnowledgeQuestion.findUnique({ where: { workspaceId_idempotencyKeyHash: { workspaceId, idempotencyKeyHash } } });
+        const previous = await tx.aiKnowledgeQuestion.findFirst({ where: { workspaceId, idempotencyKeyHash, applicationCode: null } });
         if (previous) return this.assertSameRequest(previous, requestFingerprint);
         const question = await tx.aiKnowledgeQuestion.create({ data: {
           workspaceId,
@@ -481,7 +470,7 @@ export class AiKnowledgeService implements OnModuleInit {
     } catch (error) {
       if (error instanceof HttpException) throw error;
       if ((error as { code?: unknown })?.code === "P2002") {
-        const concurrent = await this.prisma.aiKnowledgeQuestion.findUnique({ where: { workspaceId_idempotencyKeyHash: { workspaceId, idempotencyKeyHash } } });
+        const concurrent = await this.prisma.aiKnowledgeQuestion.findFirst({ where: { workspaceId, idempotencyKeyHash, applicationCode: null } });
         if (concurrent) return this.assertSameRequest(concurrent, requestFingerprint);
         throw new ConflictException("Knowledge question could not be queued");
       }
@@ -492,16 +481,16 @@ export class AiKnowledgeService implements OnModuleInit {
   async getQuestion(memberId: string, workspaceId: string, id: string) {
     await this.assertMembership(memberId, workspaceId, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery);
     if (!/^[a-z0-9]{20,32}$/.test(id)) throw new BadRequestException("Knowledge question is invalid");
-    let row = await this.prisma.aiKnowledgeQuestion.findFirst({ where: { id, workspaceId, deletedAt: null }, include: { runtimeJob: true } });
+    let row = await this.prisma.aiKnowledgeQuestion.findFirst({ where: { id, workspaceId, deletedAt: null, applicationCode: null }, include: { runtimeJob: true } });
     if (!row) throw new NotFoundException("Knowledge question unavailable");
     this.assertQuestionNotExpired(row);
     if ((row.status === AiKnowledgeQuestionStatus.queued || row.status === AiKnowledgeQuestionStatus.running) &&
         row.runtimeJob && ["dead", "failed", "cancelled", "completed"].includes(row.runtimeJob.status)) {
       await this.prisma.aiKnowledgeQuestion.updateMany({
-        where: { id: row.id, status: { in: [AiKnowledgeQuestionStatus.queued, AiKnowledgeQuestionStatus.running] } },
+        where: { id: row.id, applicationCode: null, status: { in: [AiKnowledgeQuestionStatus.queued, AiKnowledgeQuestionStatus.running] } },
         data: { status: AiKnowledgeQuestionStatus.failed, failureCode: "EXECUTION_RESULT_UNAVAILABLE" }
       });
-      row = await this.prisma.aiKnowledgeQuestion.findFirstOrThrow({ where: { id, workspaceId, deletedAt: null }, include: { runtimeJob: true } });
+      row = await this.prisma.aiKnowledgeQuestion.findFirstOrThrow({ where: { id, workspaceId, deletedAt: null, applicationCode: null }, include: { runtimeJob: true } });
     }
     return this.publicQuestion(row);
   }
@@ -510,7 +499,7 @@ export class AiKnowledgeService implements OnModuleInit {
     if (!job.payload || typeof job.payload !== "object" || Array.isArray(job.payload) ||
         typeof (job.payload as Record<string, unknown>).questionId !== "string") throw new Error("AI_KNOWLEDGE_JOB_INVALID");
     const questionId = (job.payload as Record<string, string>).questionId;
-    const row = await this.prisma.aiKnowledgeQuestion.findFirst({ where: { id: questionId, runtimeJobId: job.id, deletedAt: null } });
+    const row = await this.prisma.aiKnowledgeQuestion.findFirst({ where: { id: questionId, runtimeJobId: job.id, deletedAt: null, applicationCode: null } });
     if (!row) throw new Error("AI_KNOWLEDGE_QUESTION_UNAVAILABLE");
     if (this.isQuestionExpired(row.createdAt)) {
       await this.expireRunningQuestion(row.id);

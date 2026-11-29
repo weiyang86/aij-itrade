@@ -50,6 +50,11 @@ import { ITradePublicCampaignAccess } from "./campaign-public-access.service";
 import { LeadsController, PublicLeadsController } from "./leads/leads.controller";
 import { LeadsService } from "./leads/leads.service";
 import type { PublicLeadRequest } from "./leads/leads.ports";
+import { EnterpriseKnowledgeController, EnterpriseKnowledgeService } from "./enterprise-knowledge";
+import { ITradeKnowledgeOwnerBridge } from "./enterprise-knowledge-owner.bridge";
+import { EnterpriseKnowledgeRuntimeService } from "./enterprise-knowledge-runtime/enterprise-knowledge-runtime.service";
+import { EnterpriseKnowledgeRuntimeController } from "./enterprise-knowledge-runtime/enterprise-knowledge-runtime.controller";
+import { ITradeEnterpriseKnowledgeModelService } from "./enterprise-knowledge-runtime/enterprise-knowledge-model.service";
 import { PluginRuntimeAccessModule } from "../../plugin-runtime/plugin-runtime-access.module";
 import { ITradeAdminController, ITradeClientController, ITradeEnterpriseController, ITradeHealthController } from "./ai-itrade.controller";
 import { ITradeHostService } from "./ai-itrade.service";
@@ -60,10 +65,17 @@ import { ITradeEnterpriseService } from "./enterprise-service";
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
+  controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
   providers: [ITradeHostService, ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard, ITradeEnterpriseRepository, ITradeEnterpriseService, MarketingTasksService, TradeDocumentsService, MarketingGenerationService, TradeReportsService, ITradeBusinessFiles,
     AuditProjectContext, AdminLedgerService, TradeRecognitionService, CampaignsService, CampaignReviewService, TradeAnalysisService, BusinessOverviewService, BusinessQuestionsService, ITradeQuestionSnapshotService,
-    CampaignPublicationService, LeadsService,
+    CampaignPublicationService, LeadsService, EnterpriseKnowledgeService, EnterpriseKnowledgeRuntimeService,
+    { provide: "ITRADE_ENTERPRISE_KNOWLEDGE_OWNER", inject: [ModuleRef], useFactory: (modules: ModuleRef) => new ITradeKnowledgeOwnerBridge(modules) },
+    { provide: "ITRADE_KNOWLEDGE_RUNTIME_OWNER", useExisting: "ITRADE_ENTERPRISE_KNOWLEDGE_OWNER" },
+    { provide: "ITRADE_KNOWLEDGE_RUNTIME_MODEL", inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],
+      useFactory: (prisma: PrismaService, modules: ModuleRef, plugins: PluginRuntimeAccessService) => new ITradeEnterpriseKnowledgeModelService(prisma, {
+        submit: (member, workspace, agent, input, correlationId) => modules.get(AiCenterRunService, { strict: false }).submit(member, workspace, agent, input, correlationId),
+        read: (member, workspace, id) => modules.get(AiCenterRunService, { strict: false }).read(member, workspace, id),
+      }, plugins) },
     { provide: "ITRADE_CAMPAIGN_PUBLICATION_REVIEW", useExisting: CampaignReviewService },
     { provide: "ITRADE_PUBLISHED_CAMPAIGN", useExisting: CampaignPublicationService },
     { provide: "ITRADE_PUBLIC_CAMPAIGN_ACCESS", inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],

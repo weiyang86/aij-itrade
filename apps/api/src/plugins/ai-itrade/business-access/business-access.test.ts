@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ForbiddenException, HttpException, NotFoundException, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
+import { ForbiddenException, GoneException, HttpException, NotFoundException, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import { ITradeBusinessAccessService } from "./business-access.service";
@@ -155,6 +155,30 @@ test("knowledge vocabulary rejects export, other prefixes, action substitution a
     ["view", "enterprise-knowledge.question-refresh"], ["view", "trade-document.list"]] as const) {
     await assert.rejects(h.service.run(h.request, action, { enterpriseId: "A", kind: "enterprise-knowledge", event }, async () => "no"), status(400));
   }
+});
+
+test("knowledge immutable versions need management and expiry stays 410 through the public Gate", async () => {
+  const h = harness(); h.state.grants.get("workspace-A")!.add("workspace.knowledge.query");
+  for (const event of ["versions", "version-read"]) {
+    const selected: BusinessSelection = { enterpriseId: "A", kind: "enterprise-knowledge", event: "enterprise-knowledge." + event };
+    await assert.rejects(h.service.run(h.request, "view", selected, async () => "no management"), status(403));
+    h.state.grants.get("workspace-A")!.add("workspace.knowledge.manage");
+    await h.service.run(h.request, "view", selected, async () => "immutable source");
+    h.state.grants.get("workspace-A")!.delete("workspace.knowledge.manage");
+  }
+  await assert.rejects(h.service.run(h.request, "view", { enterpriseId: "A", kind: "enterprise-knowledge", event: "enterprise-knowledge.question-read" },
+    async () => { throw new GoneException("KNOWLEDGE_QUESTION_EXPIRED"); }), status(410));
+});
+
+for (const event of ["question-refresh", "question-settle"]) test(`knowledge ${event} rechecks original model permissions`, async () => {
+  const h = harness(); h.state.grants.get("workspace-A")!.add("workspace.knowledge.query");
+  const selected: BusinessSelection = { enterpriseId: "A", kind: "enterprise-knowledge", event: "enterprise-knowledge." + event };
+  await assert.rejects(h.service.run(h.request, "operate", selected, async () => "denied"), status(403));
+  for (const p of ["workspace.ai.execute", "workspace.ai.read"]) h.state.grants.get("workspace-A")!.add(p);
+  await assert.rejects(h.service.run(h.request, "operate", selected, async () => {
+    h.state.writes.push("late answer"); h.state.grants.get("workspace-A")!.delete("workspace.ai.execute"); return "late";
+  }), status(403));
+  assert.deepEqual(h.state.writes, []); assert.equal(h.state.commits, 0);
 });
 
 test("question create uses real self-owned ScopedRecord and original operate/execute/read grants", async () => {

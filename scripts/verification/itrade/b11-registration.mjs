@@ -8,7 +8,40 @@ const publicPrerequisites = [prerequisite, { id: 'test-database-target', command
 const publicationEvidence = () => step('b11-publication-leads-real-http-native-persistence', [process.execPath, 'scripts/verification/itrade/b11-publication-evidence.mjs'],
   ['scripts/verification/itrade/b11-publication-evidence.mjs'], '127真实HTTP、24检查、原生Tab/Enter发布留资跟进/下载/真退出重登、1440/390、原审计回滚及精确清理；复用证据不重复收费或重放写入', database);
 
+const knowledgeEvidence = () => step('b11-knowledge-real-http-and-original-owner', [process.execPath, 'scripts/verification/itrade/b11-knowledge-evidence.mjs'],
+  ['scripts/verification/itrade/b11-knowledge-evidence.mjs'], '171真实HTTP及原生第四次问答、Run/Trace/来源/版本/撤权/原7天清理/重登；仅重读证据', database);
+const knowledgeTargets = files => step('b11-original-knowledge-targets', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register', ...files],
+  files.map(file => 'apps/api/' + file), '原owner/模型/Gate精确目标，模拟与真实证据分开');
+const knowledgeUi = () => step('b11-knowledge-component-targets', [process.execPath, '--test', 'apps/web/app/ai-itrade/_components/enterprise-knowledge/enterprise-knowledge.test.mjs'],
+  ['apps/web/app/ai-itrade/_components/enterprise-knowledge/model.ts'], '11组件目标含真实pending证据适配/未知结果/身份保护');
+const knowledgeApiTests = ['src/plugins/ai-itrade/enterprise-knowledge/enterprise-knowledge.test.ts'];
+const knowledgeOwnerTests = ['src/plugins/aij-ai/knowledge-application/owner.test.ts'];
+const knowledgeRuntimeTests = ['src/plugins/ai-itrade/enterprise-knowledge-runtime/model.test.ts', 'src/plugins/ai-itrade/enterprise-knowledge-runtime/runtime.test.ts'];
 export const b11Registration = {
+  'IT-024-D': { title: 'IT-B11-D 企业资料管理与来源问答装配', prerequisites: publicPrerequisites,
+    steps: [knowledgeTargets(knowledgeApiTests), knowledgeUi(), knowledgeEvidence()] },
+  'IT-024-E': { title: 'IT-B11-D2 原知识owner企业私有资料与版本桥接', prerequisites: publicPrerequisites,
+    steps: [knowledgeTargets(knowledgeOwnerTests), knowledgeEvidence()] },
+  'IT-011-D': { title: 'IT-B11-E 企业来源问答原模型三阶段接线', prerequisites: publicPrerequisites,
+    steps: [knowledgeTargets(knowledgeRuntimeTests), knowledgeEvidence()] },
+  'IT-004-J': { title: 'IT-B11-R 企业资料与来源问答真实验收工具', prerequisites: [prerequisite], steps: [
+    step('b11-knowledge-tool-boundaries', [process.execPath, '--test', 'scripts/ai-itrade/b11-knowledge-acceptance/acceptance.test.mjs'],
+      ['scripts/ai-itrade/b11-knowledge-acceptance/main.mjs'], '12纯导入/显式执行/有界请求/失败不能PASS目标，不执行真实请求'),
+    step('b11-knowledge-tool-lint', ['pnpm', 'exec', 'eslint', 'scripts/ai-itrade/b11-knowledge-acceptance', '--max-warnings=0'],
+      ['scripts/ai-itrade/b11-knowledge-acceptance/main.mjs'], '工具精确lint') ] },
+  'IT-008-C': { title: 'IT-B11-M3 企业资料原owner与来源问答串行装配', prerequisites: publicPrerequisites, steps: [
+    knowledgeTargets(['src/plugins/ai-itrade/business-access/business-access.test.ts', ...knowledgeApiTests, ...knowledgeOwnerTests, ...knowledgeRuntimeTests]), knowledgeUi(),
+    step('b11-knowledge-full-api-types', ['pnpm', '--filter', '@aij/api', 'typecheck'], ['apps/api/prisma/schema.prisma'], '完整API及测试类型'),
+    step('b11-knowledge-full-web-types', ['pnpm', '--filter', '@aij/web', 'typecheck'], ['apps/web/app/ai-itrade/_host/business-workspace-host.tsx'], '完整Web类型'),
+    step('b11-knowledge-schema', ['pnpm', '--filter', '@aij/api', 'prisma:validate'], ['apps/api/prisma/schema.prisma'], 'Schema验证，无私有环境加载'),
+    step('b11-knowledge-shared-lint', ['pnpm', 'exec', 'eslint', 'apps/api/src/plugins/ai-itrade/enterprise-knowledge',
+      'apps/api/src/plugins/ai-itrade/enterprise-knowledge-runtime', 'apps/api/src/plugins/aij-ai/knowledge-application', 'apps/api/src/plugins/aij-ai/knowledge-import.ts',
+      'apps/api/src/plugins/aij-ai/ai-knowledge.service.ts', 'apps/api/src/plugins/aij-ai/ai-evaluation.service.ts', 'apps/api/src/plugins/ai-itrade/business-access',
+      'apps/api/src/plugins/ai-itrade/enterprise-knowledge-owner.bridge.ts', 'apps/api/src/plugins/ai-itrade/enterprise-service.ts', 'apps/api/src/plugins/ai-itrade/ai-itrade-runtime.module.ts',
+      'apps/web/app/ai-itrade/_components/enterprise-knowledge', 'apps/web/app/ai-itrade/_host/business-workspace-host.tsx', 'apps/web/app/ai-itrade/enterprise-knowledge',
+      'apps/web/app/components/client-knowledge-citation.tsx', 'scripts/ai-itrade/b11-knowledge-denials.mjs', 'scripts/ai-itrade/b11-knowledge-model-configuration.mjs',
+      'scripts/ai-itrade/b9-test-http.mjs', 'scripts/verification/itrade/b11-registration.mjs', 'scripts/verification/itrade/b11-knowledge-evidence.mjs', '--max-warnings=0'],
+      ['scripts/verification/itrade/b11-registration.mjs'], '本片共享及候选精确lint'), knowledgeEvidence() ] },
   'IT-008-B': {
     title: 'IT-B11-M2 审核发布与线索原权限串行装配', prerequisites: publicPrerequisites,
     steps: [

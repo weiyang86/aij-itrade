@@ -33,7 +33,7 @@ export class AiEvaluationService {
     const record = await this.prisma.$transaction(async tx => {
       const projectId = await this.plugins.projectId(tx);
       await this.plugins.assertEnabledInTransaction(tx, projectId, "aij-ai");
-      const question = await tx.aiKnowledgeQuestion.findFirst({ where: { id: input.questionId, workspaceId, deletedAt: null } });
+      const question = await tx.aiKnowledgeQuestion.findFirst({ where: { id: input.questionId, workspaceId, deletedAt: null, applicationCode: null } });
       if (!question) throw new NotFoundException("Evaluation source unavailable");
       this.assertUnexpired(question);
       if (!["answered", "refused", "failed"].includes(question.status)) throw new ConflictException("Evaluation source is not terminal");

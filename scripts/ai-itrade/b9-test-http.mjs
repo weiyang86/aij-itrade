@@ -37,9 +37,21 @@ export async function createB9TestHttp() {
     assert.match(response.headers.get('content-type') ?? '', /^application\/json(?:;|$)/);
     const result = JSON.parse(buffer.toString('utf8'));
     if (response.status >= 400) {
-      assert.equal(result.data, null); assert.equal(response.headers.get('content-disposition'), null);
-      if (!path.startsWith('/client/auth/') && !path.startsWith('/auth/')) assert.equal(result.error?.correlationId, correlationId);
-      else assert.ok(result.error?.correlationId === correlationId || (result.success === false && typeof result.message === 'string'));
+      assert.equal(response.headers.get('content-disposition'), null);
+      if (path.startsWith('/client/ai/knowledge/')) {
+        // Original AuthExceptionFilter owns generic knowledge rejections. Its
+        // exact safe envelope plus original CID header differs from plugin errors.
+        assert.deepEqual(Object.keys(result).sort(), ['data', 'message', 'success']);
+        assert.equal(result.success, false); assert.equal(result.data, null);
+        const message = response.status === 401 ? 'Invalid credentials or authorization' : response.status === 403 ? 'Permission denied'
+          : response.status === 409 ? 'Management state conflict' : response.status === 410 ? 'Resource expired' : response.status === 404 ? 'Resource not found'
+            : response.status === 503 ? 'Service unavailable' : 'Invalid request';
+        assert.equal(result.message, message);
+      } else {
+        assert.equal(result.data, null);
+        if (!path.startsWith('/client/auth/') && !path.startsWith('/auth/')) assert.equal(result.error?.correlationId, correlationId);
+        else assert.ok(result.error?.correlationId === correlationId || (result.success === false && typeof result.message === 'string'));
+      }
     }
     if (path.startsWith('/client/plugins/ai-itrade/')) assert.match(response.headers.get('cache-control') ?? '', /private.*no-store/);
     row.pass = true; return { data: result.data, response, correlationId };

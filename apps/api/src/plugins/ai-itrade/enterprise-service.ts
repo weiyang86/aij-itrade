@@ -1,4 +1,5 @@
-import { HttpException, Injectable } from "@nestjs/common";
+import { HttpException, Injectable, Optional } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import type { ITradeEnterpriseContext, ITradeEnterpriseDirectory } from "@aij/contracts";
 import type { ClientRequest } from "../../client-auth/client-auth.security";
 import { resolveEnterpriseContext, resolveEnterpriseDirectory } from "./enterprise-context/enterprise-context";
@@ -6,7 +7,7 @@ import { ITradeEnterpriseRepository } from "./enterprise-repository";
 
 @Injectable()
 export class ITradeEnterpriseService {
-  constructor(private readonly repository: ITradeEnterpriseRepository) {}
+  constructor(private readonly repository: ITradeEnterpriseRepository, @Optional() private readonly config?: ConfigService) {}
 
   private async read<T>(request: ClientRequest, action: "directory.read" | "context.read", build: (snapshot: Awaited<ReturnType<ITradeEnterpriseRepository["snapshot"]>>) => T, enterpriseId?: string): Promise<T> {
     let result: T;
@@ -34,7 +35,14 @@ export class ITradeEnterpriseService {
         context.host.navigationItems.push({ id: "business-questions", label: "预设业务问数", href: "/ai-itrade/business-questions", permission: "workspace.context.read" });
         context.host.navigationItems.push({ id: "marketing", label: "营销任务", href: "/ai-itrade/marketing", permission: "workspace.context.read" });
         context.host.navigationItems.push({ id: "trade", label: "贸易文档", href: "/ai-itrade/trade-documents", permission: "workspace.context.read" });
-        context.host.navigationItems.push({ id: "campaigns", label: "活动草稿", href: "/ai-itrade/campaigns", permission: "workspace.context.read" });
+        context.host.navigationItems.push({ id: "campaigns", label: "活动与线索", href: "/ai-itrade/campaigns", permission: "workspace.context.read" });
+        // Root enables this isolated-test rollout only after original-owner
+        // CRUD/source/three real model runs pass. It never grants knowledge access.
+        if (this.config?.get<string>("AI_ITRADE_KNOWLEDGE_QUESTIONS_ENABLED") === "true"
+          && context.host.permissions.some(p => ["workspace.knowledge.manage", "workspace.knowledge.query"].includes(p))) {
+          context.host.navigationItems.push({ id: "knowledge", label: "企业资料与问答", href: "/ai-itrade/enterprise-knowledge",
+            permission: context.host.permissions.includes("workspace.knowledge.query") ? "workspace.knowledge.query" : "workspace.knowledge.manage" });
+        }
         if (snapshot.inAppNavigationEnabled) context.host.navigationItems.push({ id: "inbox", label: "站内消息", href: "/ai-itrade/notifications", permission: "workspace.context.read" });
       }
       return context;

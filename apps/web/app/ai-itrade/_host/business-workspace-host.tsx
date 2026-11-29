@@ -27,6 +27,7 @@ import { CampaignReviewPanel } from "../_components/campaign-review/campaign-rev
 import { createCampaignReviewApi } from "../_components/campaign-review/campaign-review-api";
 import { CampaignPublicationPanel, createCampaignPublicationApi } from "../_components/campaign-publication";
 import { LeadManagementPanel, createLeadApi, type LeadExport } from "../_components/leads";
+import { EnterpriseKnowledgePanel, createEnterpriseKnowledgeApi } from "../_components/enterprise-knowledge";
 import type { TradeFileDownload } from "../_components/trade-workbench/documents-types";
 import styles from "./client-host.module.css";
 
@@ -34,13 +35,14 @@ const marketingApi = createMarketingTasksApi(clientApi);
 type Snapshot = { directory: ITradeEnterpriseDirectory; context: ITradeEnterpriseContext };
 
 /** Reuses the real AIJ session and enterprise read paths. Cached UI is inert during revalidation. */
-export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, initialCampaignId, initialEnterpriseId }: {
-  module?: "marketing" | "trade" | "inbox" | "campaigns" | "overview" | "questions";
+export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, initialCampaignId, initialEnterpriseId, knowledgeQuestionsEnabled = false }: {
+  module?: "marketing" | "trade" | "inbox" | "campaigns" | "overview" | "questions" | "knowledge";
   initialRecordId?: string; initialCampaignId?: string; initialEnterpriseId?: string;
+  knowledgeQuestionsEnabled?: boolean;
 }) {
   const router = useRouter();
   const activeHref = module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
-    : module === "campaigns" ? "/ai-itrade/campaigns" : module === "overview" ? "/ai-itrade/business-overview" : module === "questions" ? "/ai-itrade/business-questions" : "/ai-itrade/notifications";
+    : module === "campaigns" ? "/ai-itrade/campaigns" : module === "overview" ? "/ai-itrade/business-overview" : module === "questions" ? "/ai-itrade/business-questions" : module === "knowledge" ? "/ai-itrade/enterprise-knowledge" : "/ai-itrade/notifications";
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [checking, setChecking] = useState(true), [error, setError] = useState<ITradeHostError | null>(null);
   const sequence = useRef({ value: 0 }), previous = useRef<Snapshot | null>(null);
@@ -65,6 +67,7 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
   const campaignReviewApi = useMemo(() => createCampaignReviewApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const publicationApi = useMemo(() => createCampaignPublicationApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const leadsApi = useMemo(() => createLeadApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const knowledgeApi = useMemo(() => createEnterpriseKnowledgeApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const exportLeads = useCallback((value: LeadExport) => fence.deliver(value, snapshot => {
     const url = URL.createObjectURL(new Blob([snapshot.csv], { type: snapshot.contentType }));
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = snapshot.filename; anchor.click();
@@ -164,6 +167,7 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           : module === "campaigns" ? "标准活动草稿与版本 · 独立企业审核 · 本地发布与授权线索跟进"
           : module === "overview" ? "业务处理概览 · 当前企业实际记录范围 · 不代表完整经营指标"
           : module === "questions" ? "五个预设业务问数 · 保存事实快照与待人工核实的模型叙述"
+          : module === "knowledge" ? "本人企业资料 · 原文历史 · 词项检索与来源问答（不含向量检索或OCR）"
           : "贸易文档 · 文本识别、人工复核与分析建议 · 来源版本与报告导出（不含OCR或合规结论）"}</p>
         {context && enterprise && module === "overview" && <BusinessOverview api={overviewApi} enterprise={enterprise} sessionKey={context.host.sessionKey!}
           onOpenRecord={record => { const target = new URL(record.href, window.location.origin); target.searchParams.set("enterpriseId", enterprise.id); router.push(`${target.pathname}${target.search}`); }} />}
@@ -171,6 +175,10 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           permissions={enterprise.rights} executeAllowed={context.host.permissions.includes("workspace.ai.execute")}
           readRunAllowed={context.host.permissions.includes("workspace.ai.read")} onExport={exportQuestion} />}
         {context && module === "inbox" && <ClientInbox api={inboxApi} identityKey={context.host.sessionKey!} onSessionExpired={accessDenied} />}
+        {context && enterprise && module === "knowledge" && <EnterpriseKnowledgePanel api={knowledgeApi} enterprise={enterprise}
+          sessionKey={context.host.sessionKey!} permissions={{ ...enterprise.rights,
+            manage: context.host.permissions.includes("workspace.knowledge.manage"), query: context.host.permissions.includes("workspace.knowledge.query") }}
+          questionsEnabled={knowledgeQuestionsEnabled && context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read")} />}
         {context && enterprise && module === "campaigns" && <><CampaignWorkspaceContents api={campaignApi} tasksApi={campaignTasksApi}
           generationApi={marketingGenerationApi} identityKey={context.host.sessionKey!} enterprise={enterprise} permissions={enterprise.rights}
           initialCampaignId={initialCampaignId} />

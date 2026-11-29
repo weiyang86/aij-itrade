@@ -1398,6 +1398,9 @@ model FileAsset {
 // G19: workspace-owned knowledge source content. aij-ai is the sole data owner;
 // ClientWorkspace remains the tenant boundary and its membership owns access.
 model AiKnowledgeDocument {
+  applicationCode String? @map("application_code")
+  applicationScopeId String? @map("application_scope_id")
+  revision Int @default(1)
 sourceUrl               String? @map("source_url") @db.VarChar(2048)
 sourceFinalUrl          String? @map("source_final_url") @db.VarChar(2048)
 sourceTextChecksum      String? @map("source_text_checksum") @db.Char(64)
@@ -1425,7 +1428,26 @@ sourceExtractionVersion String? @map("source_extraction_version") @db.VarChar(64
 }
 
 // AF-110: aij-ai owns customer question/result state; workspace auth, AsyncRuntime and trace/cost remain separate owners.
+// Original knowledge owner history; SQL owns immutable trigger and strict FKs.
+model AiKnowledgeDocumentVersion {
+  documentId String @map("document_id")
+  revision Int
+  title String
+  content String
+  status String
+  sourceFilename String? @map("source_filename")
+  sourceChecksum String? @map("source_checksum") @db.Char(64)
+  actorMemberId String @map("actor_member_id")
+  createdAt DateTime @map("created_at") @db.Timestamp(3)
+  @@id([documentId, revision])
+  @@map("ai_knowledge_document_version")
+}
+
 model AiKnowledgeQuestion {
+  applicationCode String? @map("application_code")
+  applicationScopeId String? @map("application_scope_id")
+  applicationContext Json? @map("application_context")
+  aiRunId String? @map("ai_run_id")
   id                 String                    @id @default(cuid())
   workspaceId        String                    @map("workspace_id")
   memberId           String                    @map("member_id")
