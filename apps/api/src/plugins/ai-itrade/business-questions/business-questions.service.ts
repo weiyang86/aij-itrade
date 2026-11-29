@@ -224,7 +224,8 @@ export class BusinessQuestionsService {
             AND t.project_id = ${scope.projectId} AND t.capability_code = 'text.generate' FOR SHARE OF ar, t`;
         if (traces.length !== 1 || (result.status === "succeeded" && traces[0].status !== "succeeded")) throw conflict();
       }
-      const terminal = current.status === "succeeded" || (current.status === "failed" && current.errorCode !== "MODEL_OUTCOME_UNCERTAIN");
+      const terminal = current.status === "succeeded" || (current.status === "failed"
+        && current.errorCode !== "MODEL_OUTCOME_UNCERTAIN" && current.errorCode !== "QUESTION_OUTPUT_INVALID");
       if (terminal) { answer = saved.answer; status = current.status; errorCode = current.errorCode; }
       else if (current.status === "running" && status === "queued") status = "running";
       one(await scope.tx.$executeRaw`UPDATE ai_itrade_business_question SET ai_run_id = ${result.runId},

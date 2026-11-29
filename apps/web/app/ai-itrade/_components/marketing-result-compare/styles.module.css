@@ -21,7 +21,7 @@
 .error { color: #9d2525; background: #fff0ef; }
 .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .column { min-width: 0; }
-.metadata { margin: 12px 0; font-size: calc(.8 * var(--unit)); line-height: 1.6; }
+.metadata { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 12px 0; font-size: calc(.8 * var(--unit)); line-height: 1.6; }
 .metadata > div { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 8px; }
 .metadata dt { color: #56708c; }
 .metadata dd { margin: 0; min-width: 0; }

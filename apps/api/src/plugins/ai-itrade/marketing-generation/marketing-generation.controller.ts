@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Header, Param, Patch, Post, Query, Req, SetMetadata, Type, UseFilters, UseGuards, ValidationPipe } from "@nestjs/common";
+import { Body, Controller, Get, Header, Param, Patch, Post, Query, Req, Res, SetMetadata, Type, UseFilters, UseGuards, ValidationPipe } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import type { ServerResponse } from "node:http";
 import { requireBrowserOrigin } from "../../../auth/browser-session";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import { PluginEnabledGuard, PLUGIN_ROUTE_CODE } from "../../../plugin-runtime/plugin-enabled.guard";
@@ -50,9 +51,10 @@ export class MarketingGenerationController {
   }
   @Get(":recordId/requests/:id/versions/:revision/export") @Header("Cache-Control", "private, no-store")
   @SetMetadata(ITRADE_ENTRY_AUDIT, { kind: "marketing-task", action: "export", event: "marketing-task.result-export" })
-  @Header("Content-Disposition", 'attachment; filename="marketing-result.json"')
-  exportVersion(@Req() request: ClientRequest, @Param("recordId") recordId: string, @Param("id") id: string, @Param("revision") revision: string,
-    @Query(strict(MarketingEnterpriseQueryDto)) query: object) {
-    return this.generation.exportVersion(request, recordId, id, revision, query);
+  async exportVersion(@Req() request: ClientRequest, @Param("recordId") recordId: string, @Param("id") id: string, @Param("revision") revision: string,
+    @Query(strict(MarketingEnterpriseQueryDto)) query: object, @Res({ passthrough: true }) response: ServerResponse) {
+    const value = await this.generation.exportVersion(request, recordId, id, revision, query);
+    response.setHeader("Content-Disposition", 'attachment; filename="marketing-result.json"');
+    return value;
   }
 }

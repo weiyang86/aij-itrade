@@ -33,7 +33,7 @@ export function AdminEnterpriseOverviewView({ state, store, onOpenLedger }: {
   const enterprises = [...new Map(kinds.flatMap(kind => state.directories[kind].enterprises).map(row => [row.id, row])).values()];
   const enterprise = enterprises.find(row => row.id === state.enterpriseId);
   return <div className={styles.root}>
-    <PageHeading eyebrow="AI-iTrade · 授权企业" title="企业业务记录概览" description="按当前 Admin 授权查看企业的有效记录，并进入原只读台账。"
+    <PageHeading className={styles.heading} eyebrow="AI-iTrade · 授权企业" title="企业业务记录概览" description="按当前 Admin 授权查看企业的有效记录，并进入原只读台账。"
       actions={<Button onClick={() => void store.refresh()} loading={state.loading}>重新验证访问</Button>} />
     <Alert type="info" showIcon title="当前有效记录总量" description="数量来自所选企业各功能台账的服务器总数，不限定时间窗。历史版本与报告元数据在原记录详情中查看。" />
     <div className={styles.filters}>

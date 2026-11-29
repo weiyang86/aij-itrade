@@ -16,6 +16,35 @@ const selection = (action: BusinessAction, enterpriseId = "A", recordId?: string
   ...(recordId ? { recordId } : {}) });
 const status = (code: number) => (error: unknown) => error instanceof HttpException && error.getStatus() === code;
 
+test("question create uses real self-owned ScopedRecord and original operate/execute/read grants", async () => {
+  const chosen: BusinessSelection = { enterpriseId: "A", kind: "business-question", event: "business-question.create", create: true };
+  const noModel = harness();
+  await assert.rejects(noModel.service.run(noModel.request, "operate", chosen, async () => assert.fail("No admission")), status(403));
+  const h = harness("user"); for (const p of [OPERATE, "workspace.ai.execute", "workspace.ai.read"]) h.state.grants.get("workspace-A")!.add(p);
+  await h.service.run(h.request, "operate", chosen, async scope => {
+    assert.equal(scope.recordVisibility, "own-or-assigned"); h.row("question-own", "A", "member", "business-question"); return { id: "question-own" };
+  });
+  assert.equal(h.state.audits.at(-1)?.resourceId, "question-own"); assert.equal(h.state.audits.at(-1)?.resourceType, "business-question");
+  const forged = harness(); for (const p of ["workspace.ai.execute", "workspace.ai.read"]) forged.state.grants.get("workspace-A")!.add(p);
+  await assert.rejects(forged.service.run(forged.request, "operate", chosen, async () => {
+    forged.row("question-other", "A", "other", "business-question"); return { id: "question-other" };
+  }), status(403));
+});
+for (const suffix of ["refresh", "settle"] as const) test(`question ${suffix} rechecks model permissions and preserves audit vocabulary`, async () => {
+  const h = harness(); h.row("question-own", "A", "member", "business-question");
+  for (const p of ["workspace.ai.execute", "workspace.ai.read"]) h.state.grants.get("workspace-A")!.add(p);
+  await assert.rejects(h.service.run(h.request, "operate", { enterpriseId: "A", kind: "business-question", recordId: "question-own", event: "business-question." + suffix }, async () => {
+    h.state.writes.push("question-answer"); h.state.grants.get("workspace-A")!.delete("workspace.ai.read"); return "late";
+  }), status(403));
+  assert.equal(h.state.commits, 0); assert.deepEqual(h.state.writes, []); assert.equal(h.state.audits.at(-1)?.method, "POST");
+});
+test("question gate rejects inherited unsupported record operations and kind spoofing", async () => {
+  const h = harness(); h.row("question-own", "A", "member", "business-question");
+  for (const suffix of ["update", "versions", "download"]) await assert.rejects(h.service.run(h.request, suffix === "update" ? "operate" : "view",
+    { enterpriseId: "A", kind: "business-question", recordId: "question-own", event: "business-question." + suffix }, async () => "no"), status(400));
+  await assert.rejects(h.service.run(h.request, "view", { enterpriseId: "A", kind: "trade-document", recordId: "question-own", event: "trade-document.read" }, async () => "no"), status(403));
+});
+
 for (const suffix of ["request", "refresh", "settle"] as const) {
   test(`analysis ${suffix} requires original execute/read and rechecks revocation before commit`, async () => {
     const chosen: BusinessSelection = { enterpriseId: "A", kind: "trade-document", recordId: "trade-A", event: "trade-document.analysis-" + suffix };

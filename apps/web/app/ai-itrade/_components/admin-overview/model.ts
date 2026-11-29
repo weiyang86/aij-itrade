@@ -1,4 +1,5 @@
 import type { ITradeLoadState, ITradeProjectOverview } from "@aij/contracts";
+import type { ReactNode } from "react";
 
 export const overviewStats = [
   ["enabledAccounts", "已启用演示账号", "accounts"],
@@ -63,6 +64,8 @@ export type ITradeAdminOverviewDisplay = {
   hostFilteredActions?: readonly { id: string; disabledReason?: string }[];
 };
 export type ITradeAdminOverviewProps = ITradeLoadState<ITradeProjectOverview> & {
+  /** Separate enterprise grant owner; does not change project visibility or global statistics. */
+  enterpriseBusiness?: ReactNode;
   /** Presentation only; full adds empty cards, never business-data authorization. */
   layout?: "full" | "auto";
   /** Change for every identity/authorization/request snapshot; use no secrets here. */

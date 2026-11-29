@@ -6,6 +6,7 @@ import { createMarketingGenerationController, type MarketingGenerationController
 import type { SavedMarketingTask } from "./marketing-tasks-api";
 import type { MarketingTasksEnterprise } from "./marketing-tasks-panel";
 import styles from "./marketing-workbench.module.css";
+import { MarketingResultCompare } from "../marketing-result-compare";
 
 export type MarketingGenerationIntegration = { api: MarketingGenerationApi; onExport?: (value: MarketingResultExport) => void | Promise<void>;
   executeAllowed?: boolean; readRunAllowed?: boolean };
@@ -113,7 +114,13 @@ function GenerationSession(props: MarketingGenerationPanelProps & { task: SavedM
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
   useEffect(() => { controller.setModelPermissions(props.executeAllowed !== false, props.readRunAllowed !== false); }, [controller, props.executeAllowed, props.readRunAllowed]);
-  return <MarketingGenerationView {...props} task={props.task} exportAvailable={!!props.onExport} controller={controller} state={state} />;
+  return <>
+    <MarketingGenerationView {...props} task={props.task} exportAvailable={!!props.onExport} controller={controller} state={state} />
+    <MarketingResultCompare api={props.api} sessionKey={props.sessionKey}
+      enterprise={{ ...props.enterprise, canEdit: props.enterprise.canEdit && !props.readOnly }} taskId={props.task.id}
+      generationId={state.detail?.generation.id ?? null} currentSourceRevision={props.task.revision}
+      sourceDirty={props.sourceDirty || state.dirty} sourceBusy={props.sourceBusy || !!state.pending} onExport={props.onExport} />
+  </>;
 }
 
 /** Identity/enterprise/source revision changes unmount the prior async interaction owner. */

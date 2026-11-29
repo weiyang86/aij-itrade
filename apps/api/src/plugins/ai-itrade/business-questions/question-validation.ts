@@ -11,7 +11,19 @@ const id = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]
 const time = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v)
   && Number.isFinite(Date.parse(v)) && new Date(v).toISOString() === v;
 const claims = /[\p{Nd}]|收入|营收|利润|增长|增幅|效率|法律|合法|违法|合规结论|revenue|profit|growth|efficien|legal|lawful/iu;
-function narrative(v: unknown, max: number): v is string { return text(v, max) && !claims.test(v); }
+function narrative(v: unknown, max: number): v is string {
+  if (!text(v, max)) return false;
+  if (/[\p{Nd}]/u.test(v)) return false;
+  if (/\bfrom\b|\bto\b|起止.{0,12}相同|时间窗.{0,12}相同/iu.test(v)) return false;
+  // A forbidden inference may be named only in an explicit disclaimer in the
+  // same clause. Commas and contrast words cannot carry that negation forward.
+  return v.split(/[。！？；，,;!?]/u).every(clause => {
+    if (!claims.test(clause)) return true;
+    const negative = /不代表|不等于|不构成|(?:不能|无法|不得|不可|不应)(?:据此)?(?:判断|推断|推算|推导|解读为|证明|得出|当作|视为|说明|用于跨期)/u.exec(clause);
+    return !!negative && !/但是|然而|反而|实际|仍然|不过|却/u.test(clause)
+      && !claims.test(clause.slice(0, negative.index));
+  });
+}
 
 // Minimal adaptation of B9 analysis-output.ts at 411580a: reject duplicate JSON keys before normalization.
 function rejectDuplicateKeys(raw: string) {
@@ -93,9 +105,10 @@ export function questionAnswer(value: unknown, snapshot: QuestionSnapshot): Ques
 }
 
 export function questionModelProjection(snapshot: QuestionSnapshot): string {
-  const result = JSON.stringify({ asOf: snapshot.asOf, from: snapshot.from, to: snapshot.to, timeZone: snapshot.timeZone, days: snapshot.days,
-    metrics: snapshot.metrics.map(m => ({ id: m.id, label: m.label, value: m.value, definition: m.definition, timeField: m.timeField, dedupKey: m.dedupKey })),
-    sources: snapshot.sources.map(s => ({ metricId: s.metricId, kind: s.kind, title: s.title, createdAt: s.createdAt })) });
-  if (result.length > 7000 || Buffer.byteLength(result, "utf8") > 7000) throw new ServiceUnavailableException({ code: "QUESTION_INPUT_TOO_LARGE" });
+  const result = JSON.stringify({ timeZone: snapshot.timeZone, days: snapshot.days,
+    metrics: snapshot.metrics.map(m => ({ id: m.id, label: m.label, value: m.value, definition: m.definition, timeField: m.timeField, dedupKey: m.dedupKey })) });
+  // Original AIJ input field cap is 2000 characters. All facts/definitions remain;
+  // record-level references stay in the immutable authorized snapshot, never sent externally.
+  if (result.length > 2000 || Buffer.byteLength(result, "utf8") > 7000) throw new ServiceUnavailableException({ code: "QUESTION_INPUT_TOO_LARGE" });
   return result;
 }

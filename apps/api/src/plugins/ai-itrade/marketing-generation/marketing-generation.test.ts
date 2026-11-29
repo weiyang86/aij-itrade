@@ -6,6 +6,7 @@ import { BadRequestException, ConflictException, ForbiddenException, HttpExcepti
 import { ConfigService } from "@nestjs/config";
 import type { Prisma } from "@prisma/client";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
+import type { ServerResponse } from "node:http";
 import type { BusinessScope, ITradeBusinessAccess } from "../marketing-tasks/business-access.port";
 import { MarketingEnterpriseQueryDto, marketingInput } from "../marketing-tasks/marketing-tasks.dto";
 import { SaveMarketingResultDto, SubmitMarketingGenerationDto } from "./marketing-generation.dto";
@@ -248,4 +249,20 @@ test("controller rejects wrong Origin/cross-site before every mutation", () => {
     assert.throws(() => controller.saveResult(req, "record-A", "generation-A", {}), ForbiddenException);
   }
   assert.deepEqual(calls, []);
+});
+
+test("export download header appears only after original authorization and audit commit", async () => {
+  const headers: unknown[] = [], response = { setHeader: (...args: unknown[]) => headers.push(args) } as unknown as ServerResponse;
+  let release!: () => void;
+  const commit = new Promise<void>(resolve => { release = resolve; });
+  const value = { synthetic: true };
+  const service = { exportVersion: async () => { await commit; return value; } } as unknown as MarketingGenerationService;
+  const controller = new MarketingGenerationController(service, new ConfigService({}));
+  const pending = controller.exportVersion(request, "record-A", "generation-A", "1", {}, response);
+  await new Promise(resolve => setImmediate(resolve)); assert.deepEqual(headers, []);
+  release(); assert.equal(await pending, value); assert.equal(headers.length, 1);
+  headers.length = 0;
+  const denied = new MarketingGenerationController({ exportVersion: async () => { throw new ForbiddenException(); } } as unknown as MarketingGenerationService, new ConfigService({}));
+  await assert.rejects(denied.exportVersion(request, "record-A", "generation-A", "1", {}, response), ForbiddenException);
+  assert.deepEqual(headers, []);
 });

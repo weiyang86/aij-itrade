@@ -58,7 +58,7 @@ export function ITradeAdminOverview(props: ITradeAdminOverviewProps) {
   return <div className={styles.overview}>
     <header className={styles.pageHead}><div><h1>{model.data.project.name}</h1><p>国际数字贸易项目 · AIJ 业务插件</p></div><span className={styles.badge}>项目概览</span></header>
     {model.synthetic && <p className={styles.preview} role="note"><strong>测试数据预览，不代表真实授权或统计</strong> · 所有数值、企业和操作均为合成测试数据。</p>}
-    <div className={styles.identity}><strong>{model.identityDisplay}</strong><span>{model.data.currentScope.name} · {model.authorizationPending ? "业务数据授权待接入" : model.restricted ? "受限访问范围" : "项目范围"}</span></div>
+    <div className={styles.identity}><strong>{model.identityDisplay}</strong><span>{model.data.currentScope.name} · {props.enterpriseBusiness ? "企业业务按显式授权单独核验" : model.authorizationPending ? "业务数据授权待接入" : model.restricted ? "受限访问范围" : "项目范围"}</span></div>
     <nav className={styles.tabs} aria-label="AI-iTrade 插件栏目">
       {overviewSections.map(([id, label]) => id === "overview" ? <span className={styles.activeTab} aria-current="page" key={id}>{label}</span>
         : <button type="button" className={styles.tab} key={id} disabled title="本卡仅提供项目概览，此栏目尚未装配">{label}</button>)}
@@ -67,7 +67,7 @@ export function ITradeAdminOverview(props: ITradeAdminOverviewProps) {
     <div className={styles.panels}>
       {(!model.restricted || full) && <>
         <Panel title="主环境概览" description={`${model.data.project.name} · ${model.environmentLabel}`} tools={tools("environment")}>
-          {model.restricted && <p className={styles.scopeNote} role="note">{model.authorizationPending ? "当前仅确认管理入口权限；业务数据授权、统计与操作记录尚未接入，不据此推断当前管理员的企业范围。" : "当前为受限访问范围；统计与操作记录未接入，完整布局不代表项目数据授权。"}</p>}
+          {model.restricted && <p className={styles.scopeNote} role="note">{props.enterpriseBusiness ? "项目全局统计尚未接入；下方企业业务按当前账号各项功能的显式授权分别读取。" : model.authorizationPending ? "当前仅确认管理入口权限；业务数据授权、统计与操作记录尚未接入，不据此推断当前管理员的企业范围。" : "当前为受限访问范围；统计与操作记录未接入，完整布局不代表项目数据授权。"}</p>}
           <div className={styles.stats}>{stats.map(stat => <div className={styles.stat} key={stat.id}>
             <StatIcon kind={stat.icon} /><div><span>{stat.label}{testLabel}</span><strong className={stat.value === null ? styles.unconnected : undefined}>{formatCount(stat.value)}{stat.id === "enabledChannels" && stat.value !== null ? " / 3" : ""}</strong></div>
           </div>)}</div>
@@ -75,7 +75,7 @@ export function ITradeAdminOverview(props: ITradeAdminOverviewProps) {
         </Panel>
         <div className={styles.overviewGrid}>
           <Panel title={`业务记录${testLabel}`} description="按客户端实际操作产生的数据汇总；缺失数据保持未接入。" tools={tools("business")}>
-            <dl className={styles.summary}>{businessCounts.map(item => <div key={item.id}><dt>{item.label}{testLabel}</dt><dd>{formatCount(item.value)}</dd></div>)}</dl>
+            {props.enterpriseBusiness ?? <dl className={styles.summary}>{businessCounts.map(item => <div key={item.id}><dt>{item.label}{testLabel}</dt><dd>{formatCount(item.value)}</dd></div>)}</dl>}
           </Panel>
           <Panel title={`最近操作${testLabel}`} description="查看本项目配置变更和业务留痕。" tools={tools("operations")}>
             {model.recentOperations === null ? <p className={styles.empty}>操作记录未接入。</p> : !model.recentOperations.length ? <p className={styles.empty}>暂无处理记录。</p>

@@ -2,7 +2,7 @@ import type { BusinessAction } from './business-access/types';
 
 /** Server route metadata only; neither body nor headers can set these descriptors. */
 export const ITRADE_ENTRY_AUDIT = 'itrade:entry-audit';
-export type ITradeEntryAudit = { kind: 'marketing-task' | 'trade-document'; action: BusinessAction; event: string };
+export type ITradeEntryAudit = { kind: 'marketing-task' | 'trade-document' | 'business-question'; action: BusinessAction; event: string };
 const routes = new WeakMap<object, ITradeEntryAudit>();
 const failed = new WeakSet<object>();
 export function rememberEntryAudit(request: object, descriptor: ITradeEntryAudit | undefined) {

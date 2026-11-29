@@ -1,2 +1,5 @@
 import { AdminBusinessLedgerHost } from "../ledger-host";
-export default function Page() { return <AdminBusinessLedgerHost kind="trade" testMode={process.env.APP_ENV === "test"} />; }
+import { routeId, type RecordRouteProps } from "../../../../../ai-itrade/_host/record-route";
+export default async function Page({ searchParams }: RecordRouteProps) {
+  return <AdminBusinessLedgerHost kind="trade" testMode={process.env.APP_ENV === "test"} initialEnterpriseId={routeId((await searchParams).enterpriseId)} />;
+}

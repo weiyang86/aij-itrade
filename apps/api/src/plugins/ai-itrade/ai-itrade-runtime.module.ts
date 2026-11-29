@@ -36,6 +36,10 @@ import { TradeAnalysisService } from "./trade-analysis/trade-analysis.service";
 import { ITradeAnalysisModelService } from "./model-execution/trade-analysis-model.service";
 import { BusinessOverviewService } from "./business-overview/business-overview.service";
 import { BusinessOverviewController } from "./business-overview.controller";
+import { BusinessQuestionsController } from "./business-questions/business-questions.controller";
+import { BusinessQuestionsService } from "./business-questions/business-questions.service";
+import { ITradeQuestionSnapshotService } from "./question-runtime/overview-snapshot.service";
+import { ITradeBusinessQuestionModelService } from "./model-execution/business-question-model.service";
 import { CampaignsController } from "./campaigns/campaigns.controller";
 import { CampaignsService } from "./campaigns/campaigns.service";
 import { PluginRuntimeAccessModule } from "../../plugin-runtime/plugin-runtime-access.module";
@@ -48,9 +52,18 @@ import { ITradeEnterpriseService } from "./enterprise-service";
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, TradeAnalysisController, BusinessOverviewController],
+  controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
   providers: [ITradeHostService, ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard, ITradeEnterpriseRepository, ITradeEnterpriseService, MarketingTasksService, TradeDocumentsService, MarketingGenerationService, TradeReportsService, ITradeBusinessFiles,
-    AuditProjectContext, AdminLedgerService, TradeRecognitionService, CampaignsService, TradeAnalysisService, BusinessOverviewService,
+    AuditProjectContext, AdminLedgerService, TradeRecognitionService, CampaignsService, TradeAnalysisService, BusinessOverviewService, BusinessQuestionsService, ITradeQuestionSnapshotService,
+    { provide: "ITRADE_QUESTION_SNAPSHOT", useExisting: ITradeQuestionSnapshotService },
+    {
+      provide: "ITRADE_BUSINESS_QUESTION_MODEL", inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],
+      useFactory: (prisma: PrismaService, modules: ModuleRef, plugins: PluginRuntimeAccessService) =>
+        new ITradeBusinessQuestionModelService(prisma, {
+          submit: (member, workspace, agent, input, correlationId) => modules.get(AiCenterRunService, { strict: false }).submit(member, workspace, agent, input, correlationId),
+          read: (member, workspace, id) => modules.get(AiCenterRunService, { strict: false }).read(member, workspace, id),
+        }, plugins),
+    },
     { provide: "ITRADE_ANALYSIS_REPORT_READER", useExisting: TradeAnalysisService },
     { provide: "ITRADE_TRADE_DOCUMENT_WRITER", useExisting: TradeDocumentsService },
     {

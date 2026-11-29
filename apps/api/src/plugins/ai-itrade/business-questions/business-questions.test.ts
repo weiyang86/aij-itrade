@@ -12,6 +12,7 @@ import { CreateQuestionDto, QuestionListDto, questionInput } from "./business-qu
 import { BusinessQuestionsService } from "./business-questions.service";
 import { QUESTION_PROMPT_VERSION, type BusinessScope, type QuestionBusinessAccessPort, type QuestionModelInput, type QuestionModelPort, type QuestionModelResult, type QuestionSnapshotPort } from "./ports";
 import { questionAnswer, questionModelProjection, questionSnapshot } from "./question-validation";
+import { redactAiExternalText } from "../../aij-ai/deepseek-provider";
 import { QUESTIONS, QUESTION_IDS, type QuestionId, type QuestionSnapshot } from "./types";
 
 const req = { headers: { origin: "http://localhost:3655", "sec-fetch-site": "same-origin" }, correlationId: "cid-safe" } as unknown as ClientRequest;
@@ -145,6 +146,27 @@ test("snapshot refuses unavailable/partial/oversized evidence; projection exclud
   assert.throws(() => questionModelProjection(big), ServiceUnavailableException);
 });
 
+test("explicit bounded disclaimers are allowed while positive or mixed unsupported claims still reject", () => {
+  const s = snapshot();
+  for (const summary of ["不能据此判断转化、产出效率或增长。", "不能当作转化漏斗或增长对比。", "处理量不代表收入、增长或效率。", "不构成漏斗或增长比较，也不能据此推断收入、转化或业务成效。", "时间窗口内计数不能用于跨期增长对比。"]) {
+    assert.equal(questionAnswer({ ...output(s), summary }, s).summary, summary);
+  }
+  for (const summary of ["收入增长。", "不能据此判断转化，但是利润增长。", "不代表收入，但效率提升。", "不能当作转化漏斗或增长对比，实际增长良好。", "不能忽略收入增长。", "记录数量为１２。"]) {
+    assert.throws(() => questionAnswer({ ...output(s), summary }, s));
+  }
+});
+
+test("provider projection respects original field cap and redaction preserves every transmitted fact", () => {
+  for (const q of QUESTION_IDS) {
+    const saved = snapshot(q), projected = questionModelProjection(saved);
+    assert.ok(projected.length <= 2000); assert.equal(redactAiExternalText(projected), projected);
+    const parsed = JSON.parse(projected);
+    assert.equal(parsed.days, saved.days); assert.equal(parsed.timeZone, saved.timeZone);
+    assert.deepEqual(parsed.metrics.map((m: { id: string; value: number }) => [m.id, m.value]), saved.metrics.map(m => [m.id, m.value]));
+    for (const key of ["asOf", "from", "to", "sources", "sourceRecordIds"]) assert.equal(Object.hasOwn(parsed, key), false);
+  }
+});
+
 test("create persists legal self-owned parent, immutable snapshot and original Run after network outside Gate", async () => {
   const f = fixture(), detail = await f.service.create(req, create());
   assert.equal(detail.question.status, "succeeded"); assert.equal(detail.question.runId, "run-original"); assert.equal(detail.question.traceId, "trace-original");
@@ -207,8 +229,22 @@ test("saved sources reauthorize on every read/list/export/refresh and before mod
 test("invalid successful JSON fails business output with original Run/Trace retained and cannot later overwrite it", async () => {
   const f = fixture(); f.setNext({ text: "not JSON" }); const first = await f.service.create(req, create());
   assert.equal(first.question.status, "failed"); assert.equal(first.question.errorCode, "QUESTION_OUTPUT_INVALID"); assert.equal(first.question.runId, "run-original"); assert.equal(first.answer, null);
-  f.setNext({}); const refreshed = await f.service.refresh(req, first.question.id, query);
+  const refreshed = await f.service.refresh(req, first.question.id, query);
   assert.equal(refreshed.question.status, "failed"); assert.equal(refreshed.answer, null); assert.equal(f.modelCalls[1].kind, "read");
+});
+
+test("explicit corrected-validator revalidation reads the same original Run without changing snapshot or an accepted answer", async () => {
+  const f = fixture(), first = await f.service.create(req, create());
+  const row = f.rows.get(first.question.id)!;
+  // Legacy business-only false rejection; original model output has not changed.
+  row.status = "failed"; row.errorCode = "QUESTION_OUTPUT_INVALID"; row.answer = null;
+  const savedSnapshot = JSON.stringify(row.snapshot);
+  const accepted = await f.service.refresh(req, first.question.id, query);
+  assert.equal(accepted.question.status, "succeeded"); assert.deepEqual(accepted.answer, output());
+  assert.equal(JSON.stringify(row.snapshot), savedSnapshot); assert.equal(f.snapshotReads(), 1);
+  assert.deepEqual(f.modelCalls.map(c => c.kind), ["submit", "read"]); assert.equal(f.modelCalls[1].input, "run-original");
+  f.setNext({ text: JSON.stringify({ ...output(), summary: "另一个不同的建议。" }) });
+  assert.deepEqual((await f.service.refresh(req, first.question.id, query)).answer, accepted.answer);
 });
 
 test("original queued/running/unknown outcomes refresh only their bound Run and do not regress", async () => {

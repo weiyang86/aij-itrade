@@ -9,6 +9,7 @@ import { metricId, overviewQuery } from "./input";
 import { DEFINITIONS, metricRows, TABLES } from "./metrics";
 import { recognitionRows, validRecognitions, type RecognitionRow } from "./recognitions";
 import { METRIC_IDS, type BusinessOverview, type BusinessOverviewDetails, type MetricId, type OverviewItem, type OverviewMetadata, type OverviewWindow } from "./types";
+import type { QuestionSnapshot } from "../question-runtime/types";
 
 type StoredItem = Omit<OverviewItem, "href" | "createdAt"> & { createdAt: Date | string };
 type MetricPage = { total: number; items: StoredItem[] };
@@ -26,6 +27,26 @@ function item(row: StoredItem): OverviewItem {
 @Injectable()
 export class BusinessOverviewService {
   constructor(@Inject(ITRADE_BUSINESS_ACCESS) private readonly access: BusinessAccessPort) {}
+
+  /** Trusted internal caller already holds the ORIGINAL gate transaction. Never a controller input. */
+  async questionSnapshotInScope(s: BusinessScope, days: 7 | 30 | 90, selected: readonly MetricId[]): Promise<QuestionSnapshot> {
+    const q = overviewQuery({ enterpriseId: s.enterpriseId, days: String(days) }, new Date(Date.now()));
+    const installed = await this.installed(s);
+    if (!selected.length || new Set(selected).size !== selected.length || selected.some(id => !METRIC_IDS.includes(id)
+      || !DEFINITIONS[id].tables.every(table => installed.has(table)))) throw metricUnavailable();
+    const cohort = await lockCohort(s), metrics: BusinessOverview["metrics"] = [], sources: QuestionSnapshot["sources"] = [];
+    const ids = new Set<string>();
+    for (const id of selected) {
+      const page = await this.readMetric(s, cohort, id, q, { page: 1, pageSize: 501 });
+      if (page.total > 500 || page.items.length !== page.total) throw new ServiceUnavailableException({ code: "QUESTION_SOURCE_LIMIT_EXCEEDED" });
+      metrics.push({ id, label: DEFINITIONS[id].label, definition: DEFINITIONS[id].definition,
+        timeField: DEFINITIONS[id].timeField, dedupKey: DEFINITIONS[id].dedupKey, status: "ready", value: page.total });
+      for (const row of page.items) ids.add(row.recordId);
+      for (const row of page.items.slice(0, 2)) if (sources.length < 10) sources.push({ ...item(row), title: row.title.slice(0, 160), metricId: id });
+    }
+    if (ids.size > 500) throw new ServiceUnavailableException({ code: "QUESTION_SOURCE_LIMIT_EXCEEDED" });
+    return { ...this.metadata(s, q), metrics, sources, sourceRecordIds: [...ids].sort() };
+  }
 
   overview(request: ClientRequest, input: unknown): Promise<BusinessOverview> {
     return this.access.run(request, "view", { enterpriseId: enterpriseSelection(input), kind: "trade-document", event: "trade-document.overview-read" }, async s => {

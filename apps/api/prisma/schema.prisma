@@ -772,6 +772,29 @@ model ITradeTradeAnalysis {
   @@map("ai_itrade_trade_analysis")
 }
 
+// B10 saved personal answer and immutable source snapshot only. Original composite
+// record/Run/Trace ownership and terminal invariants are enforced in additive SQL.
+model ITradeBusinessQuestion {
+  recordId String @id @map("record_id")
+  projectId String @map("project_id")
+  enterpriseId String @map("enterprise_id")
+  workspaceId String @map("workspace_id")
+  memberId String @map("member_id")
+  questionId String @map("question_id")
+  idempotencyKey String @unique @map("idempotency_key")
+  promptVersion String @map("prompt_version")
+  snapshot Json
+  status String
+  aiRunId String? @map("ai_run_id")
+  traceId String? @map("trace_id")
+  answer Json?
+  errorCode String? @map("error_code")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  @@index([projectId, enterpriseId, workspaceId, memberId, createdAt(sort: Desc), recordId(sort: Desc)], map: "ai_itrade_business_question_history_idx")
+  @@map("ai_itrade_business_question")
+}
+
 model ITradeTradeAnalysisReview {
   analysisId String @map("analysis_id")
   revision Int
