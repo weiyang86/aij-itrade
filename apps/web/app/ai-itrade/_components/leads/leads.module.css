@@ -1,0 +1,4 @@
+/* The original host also styles dl; explicitly retain one-column metadata rows inside this plugin. */
+.metadata { display: grid; grid-template-columns: minmax(0, 1fr); }
+.metadata > div { min-width: 0; }
+.metadata dd { min-width: 0; overflow-wrap: anywhere; }
