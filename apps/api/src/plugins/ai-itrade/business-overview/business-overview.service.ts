@@ -1,0 +1,88 @@
+import { Inject, Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import type { ClientRequest } from "../../../client-auth/client-auth.security";
+import type { BusinessScope, BusinessAccessPort } from "../business-access/types";
+import { ITRADE_BUSINESS_ACCESS } from "../marketing-tasks/business-access.port";
+import { enterpriseSelection } from "../trade-documents/dto";
+import { lockCohort, type CohortRecord } from "./cohort";
+import { metricId, overviewQuery } from "./input";
+import { DEFINITIONS, metricRows, TABLES } from "./metrics";
+import { recognitionRows, validRecognitions, type RecognitionRow } from "./recognitions";
+import { METRIC_IDS, type BusinessOverview, type BusinessOverviewDetails, type MetricId, type OverviewItem, type OverviewMetadata, type OverviewWindow } from "./types";
+
+type StoredItem = Omit<OverviewItem, "href" | "createdAt"> & { createdAt: Date | string };
+type MetricPage = { total: number; items: StoredItem[] };
+const unavailable = () => new ServiceUnavailableException({ code: "BUSINESS_OVERVIEW_UNAVAILABLE" });
+const metricUnavailable = () => new ServiceUnavailableException({ code: "BUSINESS_OVERVIEW_METRIC_UNAVAILABLE" });
+function item(row: StoredItem): OverviewItem {
+  const record = encodeURIComponent(row.recordId);
+  const href = row.kind === "campaign" ? `/ai-itrade/campaigns?campaignId=${encodeURIComponent(row.id)}&recordId=${record}`
+    : row.kind === "marketing" ? `/ai-itrade/marketing?recordId=${record}` : `/ai-itrade/trade-documents?recordId=${record}`;
+  // Explicit projection: recognition suggestions/source text and SQL internals never leave this service.
+  return { id: row.id, recordId: row.recordId, kind: row.kind, title: row.title, createdAt: new Date(row.createdAt).toISOString(), href };
+}
+
+/** Read-only business projections. The existing gate alone owns identity, authorization, audit and transaction commit. */
+@Injectable()
+export class BusinessOverviewService {
+  constructor(@Inject(ITRADE_BUSINESS_ACCESS) private readonly access: BusinessAccessPort) {}
+
+  overview(request: ClientRequest, input: unknown): Promise<BusinessOverview> {
+    return this.access.run(request, "view", { enterpriseId: enterpriseSelection(input), kind: "trade-document", event: "trade-document.overview-read" }, async s => {
+      const q = overviewQuery(input, new Date(Date.now()));
+      const installed = await this.installed(s);
+      const available = METRIC_IDS.filter(id => DEFINITIONS[id].tables.every(table => installed.has(table)));
+      const cohort = available.length ? await lockCohort(s) : [];
+      const metrics: BusinessOverview["metrics"] = [];
+      // Keep all statements on the original gate transaction, in lock order; no nested transactions/model calls.
+      for (const id of METRIC_IDS) {
+        const { label, definition, timeField, dedupKey } = DEFINITIONS[id];
+        const common = { id, label, definition, timeField, dedupKey };
+        if (!available.includes(id)) metrics.push({ ...common, value: null, status: "unavailable", reason: "DATA_SOURCE_NOT_INSTALLED" });
+        else metrics.push({ ...common, value: (await this.readMetric(s, cohort, id, q)).total, status: "ready" });
+      }
+      return { ...this.metadata(s, q), metrics };
+    });
+  }
+
+  details(request: ClientRequest, selectedMetric: string, input: unknown): Promise<BusinessOverviewDetails> {
+    return this.access.run(request, "view", { enterpriseId: enterpriseSelection(input), kind: "trade-document", event: "trade-document.overview-details" }, async s => {
+      const id = metricId(selectedMetric), q = overviewQuery(input, new Date(Date.now()), true);
+      const installed = await this.installed(s);
+      if (!DEFINITIONS[id].tables.every(table => installed.has(table))) throw metricUnavailable();
+      const cohort = await lockCohort(s);
+      const page = await this.readMetric(s, cohort, id, q, { page: q.page, pageSize: q.pageSize });
+      return { ...this.metadata(s, q), metricId: id, items: page.items.map(item), total: page.total, page: q.page, pageSize: q.pageSize };
+    });
+  }
+
+  private metadata(s: BusinessScope, w: OverviewWindow): OverviewMetadata {
+    return { enterpriseId: s.enterpriseId, asOf: w.asOf, from: w.from, to: w.to, days: w.days, timeZone: "Asia/Shanghai",
+      recordVisibility: s.recordVisibility, synthetic: s.synthetic };
+  }
+  private async installed(s: BusinessScope): Promise<Set<string>> {
+    const tables = await s.tx.$queryRaw<{ name: string; installed: boolean }[]>(Prisma.sql`
+      SELECT name, to_regclass('public.' || name) IS NOT NULL AS installed
+      FROM unnest(ARRAY[${Prisma.join(TABLES)}]::text[]) AS sources(name)`);
+    if (tables.length !== TABLES.length || tables.some(row => !TABLES.includes(row.name))) throw unavailable();
+    return new Set(tables.filter(row => row.installed).map(row => row.name));
+  }
+  private async readMetric(s: BusinessScope, cohort: readonly CohortRecord[], id: MetricId, w: OverviewWindow,
+    pagination?: { page: number; pageSize: number }): Promise<MetricPage> {
+    if (!cohort.length) return { total: 0, items: [] };
+    if (id === "recognized-documents") {
+      const rows = validRecognitions(await s.tx.$queryRaw<RecognitionRow[]>(recognitionRows(s, cohort, w)));
+      const start = pagination ? (pagination.page - 1) * pagination.pageSize : 0;
+      return { total: rows.length, items: pagination ? rows.slice(start, start + pagination.pageSize) : [] };
+    }
+    // A single SQL snapshot computes both total and page, including pages beyond the last item.
+    const [result] = await s.tx.$queryRaw<MetricPage[]>(Prisma.sql`
+      WITH visible AS (${metricRows(s, cohort, id, w)})
+      SELECT (SELECT count(*)::int FROM visible) AS total,
+        (SELECT COALESCE(jsonb_agg(p ORDER BY p."createdAt" DESC, p.id DESC), '[]'::jsonb)
+          FROM (SELECT * FROM visible ORDER BY "createdAt" DESC, id DESC
+            LIMIT ${pagination?.pageSize ?? 0} OFFSET ${pagination ? (pagination.page - 1) * pagination.pageSize : 0}) p) AS items`);
+    if (!result || !Number.isSafeInteger(result.total) || result.total < 0 || !Array.isArray(result.items)) throw unavailable();
+    return result;
+  }
+}
