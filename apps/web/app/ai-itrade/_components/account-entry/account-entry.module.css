@@ -1,0 +1,10 @@
+.entry { min-width: 0; width: 100%; color: #52708c; font: inherit; }
+.links { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: .34rem .65rem; min-width: 0; margin: .83rem 0 .69rem; font-size: .92rem; }
+.action { min-width: 0; max-width: 100%; color: #095fca; font-weight: 650; text-decoration: underline; text-underline-offset: .17rem; overflow-wrap: anywhere; }
+.action[href]:hover { color: #055bd1; }
+.action[href]:focus-visible { outline: 2px solid #4292ff; outline-offset: 3px; border-radius: .12rem; }
+.action[aria-disabled="true"] { color: #4e6986; cursor: default; text-decoration: none; }
+.note, .status { margin: 0; color: #4e6986; text-align: center; font-size: .8rem; line-height: 1.45; overflow-wrap: anywhere; }
+.note { padding-top: .65rem; border-top: 1px solid #e5eef8; }
+.status:not(:empty) { margin-top: .4rem; }
+.status:empty { display: none; }
