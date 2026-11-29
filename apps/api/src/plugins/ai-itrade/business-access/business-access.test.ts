@@ -11,10 +11,111 @@ type Role = BusinessScope["role"];
 type Audit = Prisma.AuditLogCreateInput;
 type Row = { id: string; project_id: string; enterprise_id: string; kind: string; status: string; owner_member_id: string };
 const VIEW = "workspace.context.read", OPERATE = "plugin.ai-itrade.enterprise.operate", EXPORT = "plugin.ai-itrade.enterprise.export";
+const REVIEW = "plugin.ai-itrade.campaign.review";
 const selection = (action: BusinessAction, enterpriseId = "A", recordId?: string): BusinessSelection => ({ enterpriseId,
   kind: "marketing-task", event: action === "operate" ? "marketing-task.update" : action === "export" ? "marketing-task.export" : recordId ? "marketing-task.read" : "marketing-task.list",
   ...(recordId ? { recordId } : {}) });
 const status = (code: number) => (error: unknown) => error instanceof HttpException && error.getStatus() === code;
+
+test("campaign review requires explicit current-enterprise authority in addition to operate", async () => {
+  const chosen: BusinessSelection = { enterpriseId: "A", kind: "marketing-task", event: "marketing-task.campaign-review-decide", campaignId: "campaign-own" };
+  const h = harness();
+  await assert.rejects(h.service.run(h.request, "operate", chosen, async () => assert.fail("Admin is not an implicit reviewer")), status(403));
+  h.state.grants.get("workspace-B")!.add(REVIEW);
+  await assert.rejects(h.service.run(h.request, "operate", chosen, async () => assert.fail("Other enterprise grant is not enough")), status(403));
+  h.state.grants.get("workspace-A")!.add(REVIEW);
+  assert.equal(await h.service.run(h.request, "operate", chosen, async scope => {
+    assert.equal(scope.recordId, "own-A"); return "explicit reviewer";
+  }), "explicit reviewer");
+  assert.equal(h.state.audits.at(-1)?.method, "POST");
+  assert.equal(h.state.audits.at(-1)?.resourceId, "own-A");
+});
+
+test("revoked review authority rolls back a decision and its success audit", async () => {
+  const h = harness(); h.state.grants.get("workspace-A")!.add(REVIEW);
+  await assert.rejects(h.service.run(h.request, "operate", {
+    enterpriseId: "A", kind: "marketing-task", event: "marketing-task.campaign-review-decide", campaignId: "campaign-own",
+  }, async () => {
+    h.state.writes.push("decision"); h.state.grants.get("workspace-A")!.delete(REVIEW); return "late approval";
+  }), status(403));
+  assert.deepEqual(h.state.writes, []); assert.equal(h.state.commits, 0);
+  assert.deepEqual(h.state.audits.map(a => a.status), ["failed"]);
+});
+
+test("review permission does not extend a user's parent record visibility", async () => {
+  const h = harness("user"); for (const grant of [OPERATE, REVIEW]) h.state.grants.get("workspace-A")!.add(grant);
+  await assert.rejects(h.service.run(h.request, "operate", {
+    enterpriseId: "A", kind: "marketing-task", event: "marketing-task.campaign-review-decide", campaignId: "campaign-other",
+  }, async () => assert.fail("Reviewer is still outside the original record scope")), status(403));
+  assert.equal(h.state.commits, 0);
+});
+
+test("review submit/read/list retain the exact child and collection selection contracts", async () => {
+  const h = harness("user"); h.state.grants.get("workspace-A")!.add(OPERATE);
+  for (const [suffix, action] of [["submit", "operate"], ["read", "view"]] as const) {
+    await h.service.run(h.request, action, { enterpriseId: "A", kind: "marketing-task",
+      event: "marketing-task.campaign-review-" + suffix, campaignId: "campaign-own" }, async scope => {
+      assert.equal(scope.recordId, "own-A"); return "own source";
+    });
+  }
+  await h.service.run(h.request, "view", { enterpriseId: "A", kind: "marketing-task", event: "marketing-task.campaign-review-list" },
+    async scope => { assert.equal(scope.recordVisibility, "own-or-assigned"); return "scoped query"; });
+  await assert.rejects(h.service.run(h.request, "view", {
+    enterpriseId: "A", kind: "marketing-task", event: "marketing-task.campaign-review-list", campaignId: "campaign-own",
+  }, async () => "invalid"), status(400));
+});
+
+test("knowledge collection admission requires original knowledge grants and trusted mapped scope", async () => {
+  const h = harness("user");
+  const selection: BusinessSelection = { enterpriseId: "A", kind: "enterprise-knowledge", event: "enterprise-knowledge.list" };
+  await assert.rejects(h.service.run(h.request, "view", selection, async () => "no knowledge grant"), status(403));
+  h.state.grants.get("workspace-A")!.add("workspace.knowledge.manage");
+  await h.service.run(h.request, "view", selection, async scope => {
+    assert.equal(scope.memberId, "member"); assert.equal(scope.enterpriseId, "A");
+    assert.equal(scope.workspaceId, "workspace-A"); assert.equal(scope.recordId, undefined);
+    assert.equal(scope.recordVisibility, "own-or-assigned"); return "owner must filter author before pagination";
+  });
+  assert.equal(h.state.audits.at(-1)?.resourceType, "enterprise-knowledge");
+});
+
+test("knowledge query permission does not imply document management or operation", async () => {
+  const h = harness("user"); h.state.grants.get("workspace-A")!.add("workspace.knowledge.query");
+  await h.service.run(h.request, "view", { enterpriseId: "A", kind: "enterprise-knowledge", event: "enterprise-knowledge.query" }, async () => "own evidence");
+  await assert.rejects(h.service.run(h.request, "view", { enterpriseId: "A", kind: "enterprise-knowledge", event: "enterprise-knowledge.read" }, async () => "no"), status(403));
+  await assert.rejects(h.service.run(h.request, "operate", { enterpriseId: "A", kind: "enterprise-knowledge", event: "enterprise-knowledge.create" }, async () => "no"), status(403));
+});
+
+test("knowledge own-document mutation rechecks original manage and cannot fabricate a ScopedRecord", async () => {
+  const h = harness("user"); for (const grant of [OPERATE, "workspace.knowledge.manage"]) h.state.grants.get("workspace-A")!.add(grant);
+  const selected: BusinessSelection = { enterpriseId: "A", kind: "enterprise-knowledge", event: "enterprise-knowledge.create" };
+  await assert.rejects(h.service.run(h.request, "operate", selected, async () => {
+    h.state.writes.push("private original-owner document"); h.state.grants.get("workspace-A")!.delete("workspace.knowledge.manage"); return "late";
+  }), status(403));
+  assert.deepEqual(h.state.writes, []); assert.equal(h.state.commits, 0);
+  for (const forged of [{ create: true }, { recordId: "own-A" }, { campaignId: "campaign-own" }]) {
+    const malformed = harness();
+    await assert.rejects(malformed.service.run(malformed.request, "operate", { ...selected, ...forged }, async () => "no"), status(400));
+  }
+});
+
+test("knowledge question admission requires execute/read and preserves rollback on revocation", async () => {
+  const h = harness(); h.state.grants.get("workspace-A")!.add("workspace.knowledge.query");
+  const selected: BusinessSelection = { enterpriseId: "A", kind: "enterprise-knowledge", event: "enterprise-knowledge.question-submit" };
+  await assert.rejects(h.service.run(h.request, "operate", selected, async () => assert.fail("Not a model permission bypass")), status(403));
+  for (const p of ["workspace.ai.execute", "workspace.ai.read"]) h.state.grants.get("workspace-A")!.add(p);
+  await assert.rejects(h.service.run(h.request, "operate", selected, async () => {
+    h.state.writes.push("original owner queue intent"); h.state.memberships.delete("workspace-A"); return "late";
+  }), status(403));
+  assert.deepEqual(h.state.writes, []); assert.equal(h.state.commits, 0); assert.equal(h.state.audits.at(-1)?.method, "POST");
+});
+
+test("knowledge vocabulary rejects export, other prefixes, action substitution and forged selectors", async () => {
+  const h = harness();
+  for (const [action, event] of [["export", "enterprise-knowledge.export"], ["operate", "enterprise-knowledge.query"],
+    ["view", "enterprise-knowledge.question-refresh"], ["view", "trade-document.list"]] as const) {
+    await assert.rejects(h.service.run(h.request, action, { enterpriseId: "A", kind: "enterprise-knowledge", event }, async () => "no"), status(400));
+  }
+});
 
 test("question create uses real self-owned ScopedRecord and original operate/execute/read grants", async () => {
   const chosen: BusinessSelection = { enterpriseId: "A", kind: "business-question", event: "business-question.create", create: true };

@@ -28,6 +28,7 @@ const childEvents = {
     "generation-request": "operate", "generation-refresh": "operate", "generation-settle": "operate",
     "generation-list": "view", "generation-read": "view", "result-update": "operate", "result-export": "export",
     "campaign-create": "operate", "campaign-list": "view", "campaign-read": "view", "campaign-update": "operate", "campaign-versions": "view",
+    "campaign-review-submit": "operate", "campaign-review-list": "view", "campaign-review-read": "view", "campaign-review-decide": "operate",
   },
   "trade-document": {
     "report-create": "operate", "report-list": "view", "report-read": "view", "report-export": "export",
@@ -36,6 +37,10 @@ const childEvents = {
     "analysis-request": "operate", "analysis-refresh": "operate", "analysis-settle": "operate", "analysis-review": "operate",
     "analysis-list": "view", "analysis-read": "view", "analysis-reviews": "view", "analysis-review-read": "view",
     "overview-read": "view", "overview-details": "view",
+  },
+  "enterprise-knowledge": {
+    list: "view", read: "view", query: "view", source: "view", "question-list": "view", "question-read": "view", citation: "view",
+    create: "operate", import: "operate", update: "operate", "question-submit": "operate",
   },
 } as const;
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -60,15 +65,25 @@ function selectionFor(action: BusinessAction, input: BusinessSelection): Busines
     || (input.recordId !== undefined && !validId(input.recordId))
     || (input.campaignId !== undefined && !validId(input.campaignId))
     || (input.create !== undefined && typeof input.create !== "boolean")
-    || !["marketing-task", "trade-document", "business-question"].includes(input.kind) || typeof input.event !== "string") {
+    || !["marketing-task", "trade-document", "business-question", "enterprise-knowledge"].includes(input.kind) || typeof input.event !== "string") {
     throw new BadRequestException("Invalid business selection");
   }
   const prefix = input.kind;
   const suffix = input.event.slice(prefix.length + 1);
   const children: Readonly<Record<string, BusinessAction>> = childEvents[prefix];
+  // The knowledge owner retains document IDs and author ACLs. Admission supplies
+  // a trusted enterprise/workspace/member transaction, never a fake ScopedRecord.
+  if (prefix === "enterprise-knowledge") {
+    if (!input.event.startsWith(prefix + ".") || !Object.hasOwn(children, suffix) || children[suffix] !== action
+      || input.recordId !== undefined || input.campaignId !== undefined || input.create !== undefined) {
+      throw new BadRequestException("Invalid knowledge event");
+    }
+    return Object.freeze({ enterpriseId: input.enterpriseId, kind: input.kind, event: input.event });
+  }
   const eventAction = Object.hasOwn(events, suffix) ? events[suffix as keyof typeof events] : Object.hasOwn(children, suffix) ? children[suffix] : undefined;
-  const campaignItem = input.kind === "marketing-task" && ["campaign-read", "campaign-update", "campaign-versions"].includes(suffix);
-  const collection = suffix === "list" || (input.kind === "marketing-task" && suffix === "campaign-list")
+  const campaignItem = input.kind === "marketing-task" && ["campaign-read", "campaign-update", "campaign-versions",
+    "campaign-review-submit", "campaign-review-read", "campaign-review-decide"].includes(suffix);
+  const collection = suffix === "list" || (input.kind === "marketing-task" && ["campaign-list", "campaign-review-list"].includes(suffix))
     || (input.kind === "trade-document" && ["overview-read", "overview-details"].includes(suffix));
   if (!input.event.startsWith(prefix + ".") || eventAction === undefined
     || (input.kind === "business-question" && !["create", "list", "read", "export", "refresh", "settle"].includes(suffix))
@@ -180,7 +195,8 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
       userId: memberId, workspaceId: scope?.workspaceId,
       method: selection && ["create", "generation-request", "generation-refresh", "generation-settle", "report-create",
         "recognition-request", "recognition-refresh", "recognition-settle", "recognition-review", "campaign-create",
-        "analysis-request", "analysis-refresh", "analysis-settle", "analysis-review", "refresh", "settle"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
+        "analysis-request", "analysis-refresh", "analysis-settle", "analysis-review", "refresh", "settle",
+        "campaign-review-submit", "campaign-review-decide", "import", "question-submit", "query"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
         : selection && ["update", "result-update", "campaign-update"].some(verb => selection.event.endsWith("." + verb)) ? "PATCH" : "GET",
       path: "/api/client/plugins/ai-itrade/business",
       resourceType: selection?.kind ?? "business", resourceId: resourceId ??
@@ -237,6 +253,20 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
         await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, workspaceId, permission[action]);
       }
     }
+    // Review is an explicit conjunction over the original RBAC owner. Neither
+    // administrator/operate nor another enterprise's review grant implies it.
+    if (selection.event === "marketing-task.campaign-review-decide") {
+      await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "plugin.ai-itrade.campaign.review");
+    }
+    if (selection.kind === "enterprise-knowledge") {
+      const management = ["list", "read", "create", "import", "update"].includes(selection.event.slice("enterprise-knowledge.".length));
+      await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id,
+        management ? "workspace.knowledge.manage" : "workspace.knowledge.query");
+      if (selection.event === "enterprise-knowledge.question-submit") {
+        await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "workspace.ai.execute");
+        await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "workspace.ai.read");
+      }
+    }
     // Recognition refresh is an active model operation, even when its Run already exists.
     // Reuse the original grant owner both before work and again before committing results.
     if (["trade-document.recognition-request", "trade-document.recognition-refresh", "trade-document.recognition-settle",
@@ -288,7 +318,8 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
       // 124 deliberately requires a real record for user record access. Collection admission grants
       // only a SQL visibility contract; create admission is conditional on a real self-owned row after work.
       const admission = selection.recordId === undefined && memberRole === "user"
-        && decision.reason === "RECORD_SCOPE_REQUIRED" && (action === "view" || (action === "operate" && selection.create === true));
+        && decision.reason === "RECORD_SCOPE_REQUIRED" && (action === "view" || (action === "operate" &&
+          (selection.create === true || selection.kind === "enterprise-knowledge")));
       if (!admission) deny();
     }
     return scope;

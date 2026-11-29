@@ -4,7 +4,7 @@ import type { ClientRequest } from "../../../client-auth/client-auth.security";
 export type BusinessAction = "view" | "operate" | "export";
 export type BusinessSelection = {
   enterpriseId: string;
-  kind: "marketing-task" | "trade-document" | "business-question";
+  kind: "marketing-task" | "trade-document" | "business-question" | "enterprise-knowledge";
   recordId?: string;
   /** Fixed campaign child selectors only. The original gate resolves the parent in its transaction. */
   campaignId?: string;

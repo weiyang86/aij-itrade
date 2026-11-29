@@ -1,0 +1,1 @@
+A合同已接收并冻结，继续实现。实际基址以原风格 /client/plugins/ai-itrade/campaign-reviews 为准（C1简写路径由root订正）。root现在扩展原Gate固定词汇、campaign parent解析、原RBAC review权限同事务前后重检。保留campaign draft状态和不可变申请/决定方案；current来源规则按你报的当前task revision/generation result revision绑定执行，B只能发布current approved。源码/SQL最终交接时明确hash规范和列名，root/B据此接线。无需等待root逐项许可，目标检查后候选明确STOP。
