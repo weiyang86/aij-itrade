@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Header, Param, Put, Query, Req, SetMetadata, Type, UseFilters, UseGuards, ValidationPipe } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Header, Param, Put, Query, Req, SetMetadata, UseFilters, UseGuards } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { requireBrowserOrigin } from "../../../auth/browser-session";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
@@ -6,10 +6,10 @@ import { PluginEnabledGuard, PLUGIN_ROUTE_CODE } from "../../../plugin-runtime/p
 import { ITradeExceptionFilter } from "../ai-itrade-exception.filter";
 import { ITradeEnterpriseClientGuard, ITradePrivateGuard } from "../ai-itrade.guards";
 import { ITRADE_ENTRY_AUDIT } from "../entry-audit";
-import { CollaborationMutationDto, CollaborationQueryDto } from "./collaboration.dto";
+import { CollaborationMutationDto, CollaborationQueryDto, collaborationInput } from "./collaboration.dto";
 import { MarketingCollaborationService } from "./collaboration.service";
 
-const strict = (expectedType: Type<object>) => new ValidationPipe({ expectedType, whitelist: true, forbidNonWhitelisted: true, transform: true });
+const strict = <T extends CollaborationQueryDto>(expectedType: new () => T) => ({ transform: (input: unknown) => collaborationInput(expectedType, input) });
 @Controller("client/plugins/ai-itrade/marketing-tasks/:recordId/collaboration")
 @UseFilters(ITradeExceptionFilter)
 @UseGuards(ITradePrivateGuard, ITradeEnterpriseClientGuard, PluginEnabledGuard)

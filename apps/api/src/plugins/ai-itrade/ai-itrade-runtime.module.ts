@@ -22,6 +22,7 @@ import { ITradeMarketingModelService, ITradeTradeModelService } from "./model-ex
 import { ITradeBusinessAccessService } from "./business-access";
 import { MarketingTasksController } from "./marketing-tasks/marketing-tasks.controller";
 import { MarketingTasksService } from "./marketing-tasks/marketing-tasks.service";
+import { MarketingCollaborationController, MarketingCollaborationService } from "./marketing-collaboration";
 import { MarketingGenerationController } from "./marketing-generation/marketing-generation.controller";
 import { MarketingGenerationService } from "./marketing-generation/marketing-generation.service";
 import { TradeReportsController } from "./trade-reports/trade-reports.controller";
@@ -65,8 +66,8 @@ import { ITradeEnterpriseService } from "./enterprise-service";
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
-  providers: [ITradeHostService, ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard, ITradeEnterpriseRepository, ITradeEnterpriseService, MarketingTasksService, TradeDocumentsService, MarketingGenerationService, TradeReportsService, ITradeBusinessFiles,
+  controllers: [MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
+  providers: [MarketingCollaborationService, ITradeHostService, ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard, ITradeEnterpriseRepository, ITradeEnterpriseService, MarketingTasksService, TradeDocumentsService, MarketingGenerationService, TradeReportsService, ITradeBusinessFiles,
     AuditProjectContext, AdminLedgerService, TradeRecognitionService, CampaignsService, CampaignReviewService, TradeAnalysisService, BusinessOverviewService, BusinessQuestionsService, ITradeQuestionSnapshotService,
     CampaignPublicationService, LeadsService, EnterpriseKnowledgeService, EnterpriseKnowledgeRuntimeService,
     { provide: "ITRADE_ENTERPRISE_KNOWLEDGE_OWNER", inject: [ModuleRef], useFactory: (modules: ModuleRef) => new ITradeKnowledgeOwnerBridge(modules) },

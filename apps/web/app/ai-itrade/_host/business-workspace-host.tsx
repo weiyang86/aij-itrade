@@ -17,7 +17,9 @@ import { createTradeDocumentsApi, uploadBusinessFile, downloadTradeFile } from "
 import { createTradeReportsApi } from "./trade-reports-api";
 import { createTradeRecognitionApi } from "../_components/trade-workbench/recognition-api";
 import { createTradeAnalysisApi } from "../_components/trade-workbench/trade-analysis/api";
-import { BusinessOverview, createBusinessOverviewApi } from "../_components/business-overview";
+import { BusinessOverviewV2, createBusinessOverviewApiV2 } from "../_components/business-overview-extension";
+import { createMarketingCollaborationApi } from "../_components/marketing-collaboration";
+import { MarketingCollaborationHost } from "./marketing-collaboration-host";
 import { BusinessQuestionsPanel, createBusinessQuestionsApi } from "../_components/business-questions";
 import type { QuestionExport } from "../_components/business-questions/types";
 import { ClientInbox, type InboxApi } from "../../components/client-inbox";
@@ -35,13 +37,13 @@ const marketingApi = createMarketingTasksApi(clientApi);
 type Snapshot = { directory: ITradeEnterpriseDirectory; context: ITradeEnterpriseContext };
 
 /** Reuses the real AIJ session and enterprise read paths. Cached UI is inert during revalidation. */
-export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, initialCampaignId, initialEnterpriseId, knowledgeQuestionsEnabled = false }: {
-  module?: "marketing" | "trade" | "inbox" | "campaigns" | "overview" | "questions" | "knowledge";
-  initialRecordId?: string; initialCampaignId?: string; initialEnterpriseId?: string;
+export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, initialCampaignId, initialPublicationId, initialLeadId, initialEnterpriseId, knowledgeQuestionsEnabled = false }: {
+  module?: "marketing" | "trade" | "inbox" | "campaigns" | "overview" | "questions" | "knowledge" | "collaboration";
+  initialRecordId?: string; initialCampaignId?: string; initialPublicationId?: string; initialLeadId?: string; initialEnterpriseId?: string;
   knowledgeQuestionsEnabled?: boolean;
 }) {
   const router = useRouter();
-  const activeHref = module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
+  const activeHref = module === "collaboration" ? "/ai-itrade/marketing-collaboration" : module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
     : module === "campaigns" ? "/ai-itrade/campaigns" : module === "overview" ? "/ai-itrade/business-overview" : module === "questions" ? "/ai-itrade/business-questions" : module === "knowledge" ? "/ai-itrade/enterprise-knowledge" : "/ai-itrade/notifications";
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [checking, setChecking] = useState(true), [error, setError] = useState<ITradeHostError | null>(null);
@@ -56,7 +58,8 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
   const tradeReportsApi = useMemo(() => createTradeReportsApi(fence, accessDenied), [fence, accessDenied]);
   const tradeRecognitionApi = useMemo(() => createTradeRecognitionApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const tradeAnalysisApi = useMemo(() => createTradeAnalysisApi(clientApi, fence, accessDenied, tradeReportsApi), [fence, accessDenied, tradeReportsApi]);
-  const overviewApi = useMemo(() => createBusinessOverviewApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const overviewApi = useMemo(() => createBusinessOverviewApiV2(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const collaborationApi = useMemo(() => createMarketingCollaborationApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const questionsApi = useMemo(() => createBusinessQuestionsApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const exportQuestion = useCallback((value: QuestionExport) => fence.deliver(value, snapshot => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json;charset=utf-8" }));
@@ -165,12 +168,19 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
         <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · {module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
           ? "本人站内提醒 · 不包含企业业务内容，业务记录仍需独立授权"
           : module === "campaigns" ? "标准活动草稿与版本 · 独立企业审核 · 本地发布与授权线索跟进"
+          : module === "collaboration" ? "营销任务范围分派与撤销 · 不附送操作、审核或导出权限"
           : module === "overview" ? "业务处理概览 · 当前企业实际记录范围 · 不代表完整经营指标"
           : module === "questions" ? "五个预设业务问数 · 保存事实快照与待人工核实的模型叙述"
           : module === "knowledge" ? "本人企业资料 · 原文历史 · 词项检索与来源问答（不含向量检索或OCR）"
           : "贸易文档 · 文本识别、人工复核与分析建议 · 来源版本与报告导出（不含OCR或合规结论）"}</p>
-        {context && enterprise && module === "overview" && <BusinessOverview api={overviewApi} enterprise={enterprise} sessionKey={context.host.sessionKey!}
-          onOpenRecord={record => { const target = new URL(record.href, window.location.origin); target.searchParams.set("enterpriseId", enterprise.id); router.push(`${target.pathname}${target.search}`); }} />}
+        {context && enterprise && module === "overview" && <BusinessOverviewV2 api={overviewApi} enterprise={enterprise} sessionKey={context.host.sessionKey!}
+          onOpenRecord={record => { const target = new URL(record.href, window.location.origin); target.searchParams.set("enterpriseId", enterprise.id);
+            if ("campaignId" in record) target.searchParams.set("campaignId", record.campaignId);
+            router.push(`${target.pathname}${target.search}`); }} />}
+        {context && enterprise && module === "collaboration" && <MarketingCollaborationHost key={JSON.stringify([context.host.sessionKey, enterprise.id])}
+          api={collaborationApi} tasksApi={campaignTasksApi} enterprise={enterprise} sessionKey={context.host.sessionKey!}
+          memberId={context.host.identity.id} initialRecordId={initialRecordId}
+          permissions={{ ...enterprise.rights, assign: context.host.permissions.includes("plugin.ai-itrade.marketing.assign") }} />}
         {context && enterprise && module === "questions" && <BusinessQuestionsPanel api={questionsApi} enterprise={enterprise} sessionKey={context.host.sessionKey!}
           permissions={enterprise.rights} executeAllowed={context.host.permissions.includes("workspace.ai.execute")}
           readRunAllowed={context.host.permissions.includes("workspace.ai.read")} onExport={exportQuestion} />}
@@ -184,8 +194,10 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           initialCampaignId={initialCampaignId} />
           <CampaignReviewPanel api={campaignReviewApi} enterprise={{ id: enterprise.id, name: enterprise.name, synthetic: enterprise.synthetic }}
             memberId={context.host.identity.id} sessionKey={context.host.sessionKey!} permissions={{ ...enterprise.rights, review: context.host.permissions.includes("plugin.ai-itrade.campaign.review") }} />
-          <CampaignPublicationPanel api={publicationApi} enterprise={enterprise} sessionKey={context.host.sessionKey!} permissions={enterprise.rights} />
-          <LeadManagementPanel api={leadsApi} enterprise={enterprise} sessionKey={context.host.sessionKey!} permissions={enterprise.rights} onExport={exportLeads} />
+          <CampaignPublicationPanel api={publicationApi} enterprise={enterprise} sessionKey={context.host.sessionKey!} permissions={enterprise.rights}
+            initialPublication={initialPublicationId && initialCampaignId ? { id: initialPublicationId, campaignId: initialCampaignId } : undefined} />
+          <LeadManagementPanel api={leadsApi} enterprise={enterprise} sessionKey={context.host.sessionKey!} permissions={enterprise.rights} onExport={exportLeads}
+            initialLeadId={initialLeadId} />
         </>}
         {context && enterprise && module === "marketing" && <MarketingTasksPanel api={scopedMarketingApi} sessionKey={context.host.sessionKey!}
           enterprise={{ id: enterprise.id, name: enterprise.name, canEdit: enterprise.rights.operate, canExport: enterprise.rights.export }}

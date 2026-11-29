@@ -68,7 +68,11 @@ export function createPublicationController(options: {
   const controller = {
     getSnapshot: () => state,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    start() { disposed = false; return controller.refresh(); },
+    start(initial?: Pick<CampaignPublication, "id" | "campaignId">) {
+      disposed = false;
+      const loading = controller.refresh(), turn = epoch;
+      return loading.then(() => { if (!disposed && turn === epoch && view && initial) return controller.open(initial); });
+    },
     dispose() { disposed = true; epoch++; abort?.abort(); retry = null; set({ pending: null }); },
     setApi(next: CampaignPublicationApi) { api = next; },
     setPermissions(nextView: boolean, nextOperate: boolean) {
@@ -93,7 +97,7 @@ export function createPublicationController(options: {
           notice: state.selectedReviewId ? "已重读服务器版本；当前选择已保留，请核对批准版本。" : null }); }
       });
     },
-    open(p: CampaignPublication) {
+    open(p: Pick<CampaignPublication, "id" | "campaignId">) {
       if (state.uncertain) return Promise.resolve();
       return run("detail", async (signal, active) => {
         const value = publication(await api.detail(options.enterpriseId, p.campaignId, p.id, signal), p.id);

@@ -8,6 +8,7 @@ import styles from "./styles.module.css";
 export type CampaignPublicationPanelProps = {
   enterprise: { id: string; name: string; synthetic: boolean } | null; sessionKey: string;
   permissions: { view: boolean; operate: boolean }; api: CampaignPublicationApi;
+  initialPublication?: { id: string; campaignId: string };
 };
 /** Single fixed plain-text layout; C mounts its actual lead form via children. */
 export function PublicCampaignTemplate({ data, children }: { data: PublicCampaignData; children?: ReactNode }) {
@@ -68,12 +69,16 @@ function ActivePanel(props: CampaignPublicationPanelProps & { enterprise: NonNul
   const [controller] = useState(() => createPublicationController({ api: props.api, enterpriseId: props.enterprise.id,
     canView: props.permissions.view, canOperate: props.permissions.operate }));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
-  useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
+  const initialId = props.initialPublication?.id, initialCampaignId = props.initialPublication?.campaignId;
+  useEffect(() => {
+    void controller.start(initialId && initialCampaignId ? { id: initialId, campaignId: initialCampaignId } : undefined);
+    return () => controller.dispose();
+  }, [controller, initialId, initialCampaignId]);
   useEffect(() => controller.setPermissions(props.permissions.view, props.permissions.operate), [controller, props.permissions.view, props.permissions.operate]);
   useEffect(() => controller.setApi(props.api), [controller, props.api]);
   return <CampaignPublicationPanelView props={props} state={state} controller={controller} />;
 }
 export function CampaignPublicationPanel(props: CampaignPublicationPanelProps) {
   if (!props.enterprise || !props.permissions.view) return <section className={styles.panel} aria-label="活动发布与撤回"><h2>活动发布与撤回</h2><p role="status">请选择有权查看的企业。</p></section>;
-  return <ActivePanel key={JSON.stringify([props.sessionKey,props.enterprise.id])} {...props} enterprise={props.enterprise} />;
+  return <ActivePanel key={JSON.stringify([props.sessionKey,props.enterprise.id,props.initialPublication?.id,props.initialPublication?.campaignId])} {...props} enterprise={props.enterprise} />;
 }

@@ -10,6 +10,7 @@ import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import type { BusinessScope, ITradeBusinessAccess } from "./business-access.port";
 import { CreateMarketingTaskDto, MARKETING_TASK_OPTIONS, MarketingTaskListDto, UpdateMarketingTaskDto, marketingInput } from "./marketing-tasks.dto";
 import { MarketingTasksController } from "./marketing-tasks.controller";
+import type { ServerResponse } from "node:http";
 import { MarketingTasksService } from "./marketing-tasks.service";
 
 const request = { headers: { origin: "http://127.0.0.1:3655", "sec-fetch-site": "same-origin" }, correlationId: "test-cid" } as ClientRequest;
@@ -211,4 +212,15 @@ test("controller reuses exact browser Origin and cross-site rejection before eit
   assert.deepEqual(called, []);
   controller.create(request, body()); controller.update(request, "record-A", { ...body(), expectedRevision: 1 });
   assert.deepEqual(called, ["create", "update"]);
+});
+
+test("export attachment headers are issued only after successful authorized export", async () => {
+  const headers: unknown[][] = [];
+  const response = { setHeader: (...args: unknown[]) => headers.push(args) } as unknown as ServerResponse;
+  const make = (operation: () => Promise<unknown>) => new MarketingTasksController({ exportSnapshot: operation } as unknown as MarketingTasksService, new ConfigService());
+  const snapshot = { format: "ai-itrade-marketing-task/v1" };
+  await assert.rejects(make(async () => { throw new ForbiddenException(); }).exportSnapshot(request, "record-A", {}, response), ForbiddenException);
+  assert.equal(headers.length, 0);
+  assert.equal(await make(async () => snapshot).exportSnapshot(request, "record-A", {}, response), snapshot);
+  assert.deepEqual(headers, [["Content-Disposition", "attachment; filename=\"marketing-task.json\""]]);
 });

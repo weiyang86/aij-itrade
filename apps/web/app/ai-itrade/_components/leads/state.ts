@@ -65,7 +65,11 @@ export function createLeadController(options: { api: LeadApi; enterpriseId: stri
   const controller = {
     getSnapshot: () => state,
     subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
-    start() { disposed = false; return controller.list(1); },
+    start(initialLeadId?: string) {
+      disposed = false;
+      const loading = controller.list(1), turn = epoch;
+      return loading.then(() => { if (!disposed && turn === epoch && permissions.view && initialLeadId) return controller.open(initialLeadId); });
+    },
     dispose() { disposed = true; stop(); state = initial(); listeners.clear(); },
     setApi(next: LeadApi, sink: (value: LeadExport) => void) { api = next; onExport = sink; },
     setPermissions(next: LeadPermissions) {

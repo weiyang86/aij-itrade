@@ -175,3 +175,7 @@ M3 865-221/task_edd8e6183a36正式IT-008-C/run-TgB8f6 PASS，184 API/Gate/owner/
 ## M1共享安全合同
 
 865-225/task_5ebf9445059e正式IT-008-D/run-iazX4I PASS：原Gate四协作事件/明确assign与operate AND、普通用户拒转授/前后重检/准确PUT-DELETE审计、完整API类型及精确lint。原保护资源apply首次2项/重复0，限A企业唯一合成维护身份，未覆盖或恢复旧授权。见[b12/M1-integration.md](b12/M1-integration.md)。本片共享准备不代表A/B业务接口或页面通过，仍待Worker候选STOP与真实验收。当前模型28/32及原1元硬限实读，新增0；C/D尚未启动。
+
+## B12 A/B代码稳定接收
+
+A/B均STOP/released，e109882→0cdcdad、1a72abf→0f71809；代码集成Task task_c51a17346c0e、最终M task_ae5bfa9b62fd保持。正式IT-031-A/run-XeOrgl、IT-031-B/run-RgLckv、IT-004-L/run-IW1V6r PASS，414真实HTTP、9组八项窗口/范围及新增指标原SQL复算，原分派/派生读取跟进/重登/撤销/并发CAS/原审计通过。原生页面与必要拒绝补充仍继续，不提前产品Done；后继C865-226/D865-227准备待实际派工。详见[b12/M-code-integration.md](b12/M-code-integration.md)。

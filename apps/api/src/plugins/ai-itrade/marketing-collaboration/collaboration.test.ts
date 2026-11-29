@@ -81,6 +81,10 @@ test("strict DTO and actual ValidationPipe reject authority/extra fields and mal
   const pipe = new ValidationPipe({ expectedType: CollaborationMutationDto, whitelist: true, forbidNonWhitelisted: true, transform: true });
   await assert.rejects(pipe.transform({ ...valid, assignments: [] }, { type: "body" }), BadRequestException);
   assert.deepEqual({ ...collaborationInput(CollaborationQueryDto, query) }, query);
+  for (const extra of [JSON.parse('{"constructor":"ignored-by-transformer"}'), JSON.parse('{"__proto__":{"role":"admin"}}')]) {
+    assert.throws(() => collaborationInput(CollaborationMutationDto, { ...valid, ...extra }), BadRequestException);
+    assert.throws(() => collaborationInput(CollaborationQueryDto, { ...query, ...extra }), BadRequestException);
+  }
   const f = fixture();
   assert.throws(() => f.service.read(request, "bad/path", query), BadRequestException);
   assert.throws(() => f.service.assign(request, "record-A", "bad/member", valid), BadRequestException);

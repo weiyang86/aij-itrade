@@ -11,6 +11,7 @@ export type LeadManagementPanelProps = {
   permissions: LeadPermissions; api: LeadApi;
   /** Root's original SideEffectFence sink, consuming the unchanged receipt before Blob download. */
   onExport: (value: LeadExport) => void;
+  initialLeadId?: string;
 };
 export function LeadManagementView({ props, state: s, controller: c }: { props: LeadManagementPanelProps; state: LeadState; controller: LeadController }) {
   const detail = s.detail, lead = detail?.lead;
@@ -65,7 +66,7 @@ export function LeadManagementView({ props, state: s, controller: c }: { props: 
 function LeadSession(props: LeadManagementPanelProps & { enterprise: { id: string; name: string; synthetic?: boolean } }) {
   const [controller] = useState(() => createLeadController({ api: props.api, enterpriseId: props.enterprise.id, permissions: props.permissions, onExport: props.onExport }));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
-  useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
+  useEffect(() => { void controller.start(props.initialLeadId); return () => controller.dispose(); }, [controller, props.initialLeadId]);
   useEffect(() => { controller.setApi(props.api, props.onExport); }, [controller, props.api, props.onExport]);
   const { view, operate, export: canExport } = props.permissions;
   useEffect(() => { controller.setPermissions({ view, operate, export: canExport }); }, [controller, view, operate, canExport]);
@@ -73,5 +74,5 @@ function LeadSession(props: LeadManagementPanelProps & { enterprise: { id: strin
 }
 export function LeadManagementPanel(props: LeadManagementPanelProps) {
   if (!props.enterprise || !props.sessionKey) return <section className={styles.workbench}><h2>活动线索跟进</h2><p>请选择已授权企业。</p></section>;
-  return <LeadSession key={JSON.stringify([props.sessionKey, props.enterprise.id])} {...props} enterprise={props.enterprise} />;
+  return <LeadSession key={JSON.stringify([props.sessionKey, props.enterprise.id, props.initialLeadId])} {...props} enterprise={props.enterprise} />;
 }

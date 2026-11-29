@@ -37,6 +37,16 @@ function publicFixture(submit = async () => ({ received: true })) {
   return { controller, calls };
 }
 
+test("initial lead uses the original authorized detail endpoint and an unmounted startup cannot load private data", async () => {
+  const f = fixture(); await f.controller.start("lead-A");
+  assert.equal(f.controller.getSnapshot().detail.lead.id, "lead-A");
+  assert.deepEqual(f.calls.find(call => call.name === "detail").args.slice(0, 2), ["enterprise-A", "lead-A"]);
+  const old = deferred(), stale = fixture({ list: () => old.promise });
+  const pending = stale.controller.start("lead-A"); stale.controller.dispose();
+  old.resolve({ items: [], total: 0, page: 1, pageSize: 20 }); await pending;
+  assert.equal(stale.calls.filter(call => call.name === "detail").length, 0);
+});
+
 test("SDK adapters forward exact protected and public routes/body, preserve signals, and strip runtime authority extras", async () => {
   const calls = [], fence = new SideEffectFence(); fence.activate();
   const api = createLeadApi(async (...args) => { calls.push(args); return {}; }, fence), signal = new AbortController().signal;

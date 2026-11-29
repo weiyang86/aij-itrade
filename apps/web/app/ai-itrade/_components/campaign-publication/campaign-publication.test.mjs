@@ -44,6 +44,16 @@ test("development effect replay restarts loading and an aborted first response c
   assert.equal(f.controller.getSnapshot().publications.items[0].id, "publication-A");
 });
 
+test("exact initial publication loads beyond the first page; disposed or superseded startup never opens it", async () => {
+  const f = fixture(); await f.controller.start({ id: "publication-A", campaignId: "campaign-A" });
+  assert.equal(f.controller.getSnapshot().selected.id, "publication-A");
+  assert.deepEqual(f.calls.find(call => call.key === "detail").args.slice(0, 3), ["enterprise-A", "campaign-A", "publication-A"]);
+  const old = deferred(), stale = fixture({ list: () => old.promise });
+  const pending = stale.controller.start({ id: "publication-A", campaignId: "campaign-A" }); stale.controller.dispose();
+  old.resolve({ items: [], total: 0, page: 1, pageSize: 20 }); await pending;
+  assert.equal(stale.calls.filter(call => call.key === "detail").length, 0);
+});
+
 test("adapter uses original ClientApi routes, exact DTO, query encoding and AbortSignal", async () => {
   const calls = [], fence = new SideEffectFence(); fence.activate();
   const api = createCampaignPublicationApi(async (...args) => { calls.push(args); return {}; }, fence);

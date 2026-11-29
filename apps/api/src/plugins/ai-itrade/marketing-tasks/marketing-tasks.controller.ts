@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Header, Param, Patch, Post, Query, Req, SetMetadata, Type, UseFilters, UseGuards, ValidationPipe } from "@nestjs/common";
+import { Body, Controller, Get, Header, Param, Patch, Post, Query, Req, Res, SetMetadata, Type, UseFilters, UseGuards, ValidationPipe } from "@nestjs/common";
+import type { ServerResponse } from "node:http";
 import { ConfigService } from "@nestjs/config";
 import { requireBrowserOrigin } from "../../../auth/browser-session";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
@@ -32,9 +33,11 @@ export class MarketingTasksController {
     return this.tasks.versions(request, id, query);
   }
   @Get(":id/export") @Header("Cache-Control", "private, no-store")
-  @Header("Content-Disposition", 'attachment; filename="marketing-task.json"')
-  exportSnapshot(@Req() request: ClientRequest, @Param("id") id: string, @Query(strict(MarketingEnterpriseQueryDto)) query: object) {
-    return this.tasks.exportSnapshot(request, id, query);
+  async exportSnapshot(@Req() request: ClientRequest, @Param("id") id: string, @Query(strict(MarketingEnterpriseQueryDto)) query: object,
+    @Res({ passthrough: true }) response: ServerResponse) {
+    const snapshot = await this.tasks.exportSnapshot(request, id, query);
+    response.setHeader("Content-Disposition", 'attachment; filename="marketing-task.json"');
+    return snapshot;
   }
   @Get(":id") @Header("Cache-Control", "private, no-store")
   detail(@Req() request: ClientRequest, @Param("id") id: string, @Query(strict(MarketingEnterpriseQueryDto)) query: object) {
