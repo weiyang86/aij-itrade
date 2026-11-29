@@ -1,0 +1,32 @@
+/* Reuse B9's page, controls, panel, focus, pagination and range styling. Only question-specific layout lives here. */
+.questions { display: grid; gap: 18px; }
+.questions h2 { margin: 0 0 12px; font-size: 18px; }
+.questions h3 { margin: 20px 0 12px; font-size: 16px; }
+.questions h4 { font-size: 14px; }
+.questions p,.questions li { line-height: 1.7; }
+.questions section,.questions div { min-width: 0; }
+.choices { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.choices button { display: flex; gap: 10px; text-align: left; align-items: baseline; }
+.choices button span { color: #607086; font-size: 12px; }
+.choices button[aria-pressed=true],.history button[aria-pressed=true] { background: #edf4ff; border-color: #225ea8; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.questions .primary:not(:disabled) { background: #225ea8; border-color: #225ea8; color: #fff; }
+.columns { display: grid; grid-template-columns: minmax(240px,1fr) minmax(0,2fr); gap: 16px; align-items: start; }
+.history,.sources { list-style: none; padding: 0; margin: 0; }
+.history li { margin: 8px 0; }
+.history button { display: grid; gap: 8px; width: 100%; text-align: left; overflow-wrap: anywhere; }
+.history span,.sources small { font-size: 12px; color: #607086; }
+.sources li { padding: 12px 0; border-bottom: 1px solid #e5eaf0; }
+.sources small { display: block; margin-top: 4px; }
+.sources a { display: inline-block; min-height: 32px; color: #225ea8; text-decoration: underline; }
+.facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 12px 0; }
+.facts div { background: #f5f7fa; padding: 12px; border-radius: 5px; }
+.facts dt { font-size: 13px; color: #607086; }
+.facts dd { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 8px 0 0; }
+.definitions { margin: 16px 0; font-size: 12px; color: #607086; }
+.definitions summary { cursor: pointer; min-height: 32px; }
+.answer { border-left: 3px solid #a9b5c5; padding-left: 14px; font-size: 14px; }
+.answer ul { padding-left: 20px; }
+.status { font-weight: 600; }
+@media (max-width: 900px) { .columns { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 550px) { .choices { grid-template-columns: minmax(0,1fr); } .actions button { flex: 1 1 auto; } .facts { grid-template-columns: minmax(0,1fr); } }
