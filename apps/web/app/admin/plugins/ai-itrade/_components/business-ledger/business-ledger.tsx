@@ -16,11 +16,11 @@ const text = (value: unknown): string => value == null ? "—" : Array.isArray(v
 /** Client host passes useAdmin.request and a key derived from its actual session identity. */
 export function BusinessLedger(props: BusinessLedgerProps) {
   const kinds = [...new Set(props.allowedKinds.filter(kind => kind === "marketing" || kind === "trade"))];
-  return <LedgerSession key={JSON.stringify([props.identityKey, kinds])} {...props} allowedKinds={kinds} />;
+  return <LedgerSession key={JSON.stringify([props.identityKey, kinds, props.initialEnterpriseId])} {...props} allowedKinds={kinds} />;
 }
-function LedgerSession({ request, allowedKinds }: BusinessLedgerProps) {
+function LedgerSession({ request, allowedKinds, initialEnterpriseId }: BusinessLedgerProps) {
   // useAdmin refreshes its request closure periodically; retain selection within the same identity.
-  const [store] = useState(() => createBusinessLedgerStore(request, allowedKinds));
+  const [store] = useState(() => createBusinessLedgerStore(request, allowedKinds, initialEnterpriseId));
   useEffect(() => { store.setRequest(request); }, [request, store]);
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   useEffect(() => {
@@ -102,15 +102,21 @@ export function BusinessLedgerView({ state, store, allowedKinds }: { state: Ledg
 }
 function HistoryBody({ row, kind }: { row: HistoryItem; kind: LedgerKind }) {
   const b = row.body;
+  const reference = (value: unknown): Record<string, unknown> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+  const recognition = reference(b.recognition), analysis = reference(b.analysis);
   const fields = row.type === "source-version" ? kind === "marketing"
     ? [["产品", b.product], ["目标市场", b.markets], ["国家", b.countries], ["语言", b.languages], ["目标", b.goal]]
     : [["文档类型", b.documentType]] : row.type === "report"
-      ? [["报告 ID", b.reportId], ["格式", b.format], ["格式版本", b.formatVersion]]
+      ? [["报告 ID", b.reportId], ["格式", b.format], ["格式版本", b.formatVersion],
+        ...(b.recognition ? [["识别来源 ID", recognition.id], ["识别源版本", recognition.sourceRevision], ["识别人工复核版本", recognition.reviewedRevision],
+          ["识别 Run ID", recognition.runId], ["识别 Trace ID", recognition.traceId], ["识别提示词版本", recognition.promptVersion]] : []),
+        ...(b.analysis ? [["分析来源 ID", analysis.id], ["分析源版本", analysis.sourceRevision], ["分析人工版本", analysis.revision],
+          ["分析 Run ID", analysis.runId], ["分析 Trace ID", analysis.traceId], ["分析提示词版本", analysis.promptVersion], ["人工确认成员 ID", analysis.confirmedBy]] : [])]
       : [["语言", b.language], ["状态", b.outcomeUncertain === true ? "结果不确定" : b.status], ["Run ID", b.runId], ["提示词版本", b.promptVersion], ["来源", b.origin]];
   return <article className={styles.savedContent} aria-label="选中保存版本">
     <Space wrap><h3>{historyLabels[row.type]}{row.revision ? ` v${row.revision}` : ""}</h3><Tag>源版本 v{row.sourceRevision}</Tag></Space>
     <Descriptions bordered size="small" column={1} items={fields.map(([label, value]) => ({ key: String(label), label: String(label), children: text(value) }))} />
-    {typeof b.text === "string" && <pre className={styles.savedText}>{b.text}</pre>}
+    {row.type !== "report" && typeof b.text === "string" && <pre className={styles.savedText}>{b.text}</pre>}
     {kind === "trade" && row.type === "source-version" && Array.isArray(b.fields) && <Descriptions bordered size="small" column={1}
       items={b.fields.map((field: { id: string; label: string; value: string }) => ({ key: field.id, label: field.label, children: field.value }))} />}
   </article>;

@@ -4,6 +4,7 @@ import type { AdminRequest } from "../../../auth/auth.types";
 import { ITRADE_ADMIN_BUSINESS_ACCESS, LEDGER_PERMISSION, type AdminBusinessAccess, type AdminBusinessScope, type LedgerKind } from "./access.port";
 import { directoryQuery, ledgerKind, ledgerQuery, recordId } from "./dto";
 import { detailJoin, enterpriseJoin, headProjection, history, recordKind, visible } from "./queries";
+import { reportMetadata } from "./report-metadata";
 
 type Head = { id: string; title: string; enterpriseId: string; enterpriseName: string; ownerMemberId: string;
   synthetic: boolean; revision: number; createdAt: Date | string; updatedAt: Date | string };
@@ -49,7 +50,7 @@ export class AdminLedgerService {
       const result = pageResult(rows, q.page, q.pageSize);
       return { record: head(record), history: { ...result, items: result.items.map(row => ({ id: row.id, type: row.type,
         revision: row.revision, sourceRevision: row.sourceRevision, generationId: row.generationId,
-        actorMemberId: row.actorMemberId, createdAt: iso(row.createdAt), body: row.body })) } };
+        actorMemberId: row.actorMemberId, createdAt: iso(row.createdAt), body: row.type === "report" ? reportMetadata(row.body, row.sourceRevision) : row.body })) } };
     });
   }
   audit(request: AdminRequest, kind: LedgerKind, id: string, input: unknown) {

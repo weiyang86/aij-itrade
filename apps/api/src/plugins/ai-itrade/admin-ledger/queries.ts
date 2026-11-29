@@ -21,6 +21,72 @@ const tradeBody = Prisma.sql`jsonb_build_object('documentType', v.draft->'docume
   'fields', (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', f->'id', 'label', f->'label',
     'value', f->'value', 'provenance', f->'provenance')), '[]'::jsonb) FROM jsonb_array_elements(v.draft->'fields') f))`;
 
+// References come from the saved report, then bind to their original owners. Never select snapshot/file content.
+const recognitionMetadata = Prisma.sql`LEFT JOIN LATERAL (
+  SELECT jsonb_build_object('id', g.id, 'sourceRevision', g.source_revision, 'reviewedRevision', g.reviewed_revision,
+    'runId', g.ai_run_id, 'traceId', g.trace_id, 'promptVersion', g.prompt_version) AS metadata
+  FROM ai_itrade_trade_recognition g
+  JOIN ai_itrade_trade_document_version sv ON sv.record_id = g.record_id AND sv.revision = g.source_revision
+  JOIN ai_itrade_trade_document_version rv ON rv.record_id = g.record_id AND rv.revision = g.reviewed_revision
+    AND rv.actor_member_id = g.reviewer_member_id
+  JOIN ai_agent_run ar ON ar.id = g.ai_run_id AND ar.project_id = g.project_id AND ar.workspace_id = g.workspace_id
+    AND ar.member_id = g.requester_member_id AND ar.agent_code = 'itrade-trade-recognition-v1' AND ar.status = 'succeeded'
+  JOIN ai_execution_trace t ON t.id = g.trace_id AND t.job_id = ar.job_id AND t.project_id = g.project_id
+    AND t.capability_code = 'text.generate' AND t.status = 'succeeded'
+  WHERE g.id = p.snapshot #>> '{recognition,id}' AND g.record_id = r.id
+    AND g.project_id = r.project_id AND g.enterprise_id = r.enterprise_id AND g.workspace_id = e.workspace_id
+    AND g.review IS NOT NULL AND g.parse_error_code IS NULL AND g.reviewed_revision = g.source_revision + 1
+    AND g.reviewed_revision <= p.source_revision AND g.prompt_version = 'itrade-trade-recognition/v1'
+    AND p.snapshot #>> '{recognition,runId}' = g.ai_run_id AND p.snapshot #>> '{recognition,traceId}' = g.trace_id
+    AND p.snapshot #>> '{recognition,promptVersion}' = g.prompt_version
+    AND p.snapshot #> '{recognition,sourceRevision}' = to_jsonb(g.source_revision)
+    AND p.snapshot #> '{recognition,reviewedRevision}' = to_jsonb(g.reviewed_revision)
+) rec ON true`;
+function reportJoins() {
+  return Prisma.sql`FROM ai_itrade_trade_document_report p JOIN ai_itrade_trade_document_version v
+    ON v.record_id = p.record_id AND v.revision = p.source_revision
+    JOIN ai_itrade_scoped_record r ON r.id = p.record_id ${enterpriseJoin} ${detailJoin("trade")}`;
+}
+const savedReportBinding = Prisma.sql`p.snapshot->>'format' = p.format AND p.snapshot->'formatVersion' = to_jsonb(p.format_version)
+  AND p.snapshot #>> '{enterprise,id}' = r.enterprise_id AND p.snapshot #>> '{source,recordId}' = r.id
+  AND p.snapshot #> '{source,sourceRevision}' = to_jsonb(v.revision)`;
+function tradeReports(scope: AdminBusinessScope, id: string) {
+  const where = Prisma.sql`${visible(scope, "trade")} AND r.id = ${id} AND p.format = 'json'`;
+  return Prisma.sql`SELECT 'report:' || p.id, 'report', NULL::int, p.source_revision, NULL::text, p.created_by, p.created_at,
+      jsonb_build_object('reportId', p.id, 'format', p.format, 'formatVersion', p.format_version)
+    ${reportJoins()} WHERE ${where} AND p.format_version = 1
+    UNION ALL
+    SELECT 'report:' || p.id, 'report', NULL::int, p.source_revision, NULL::text, p.created_by, p.created_at,
+      jsonb_build_object('reportId', p.id, 'format', p.format, 'formatVersion', p.format_version, 'recognition', rec.metadata)
+    ${reportJoins()} ${recognitionMetadata}
+    WHERE ${where} AND p.format_version = 2 AND ${savedReportBinding} AND rec.metadata IS NOT NULL
+      AND p.analysis_id IS NULL AND p.analysis_revision IS NULL
+    UNION ALL
+    SELECT 'report:' || p.id, 'report', NULL::int, p.source_revision, NULL::text, p.created_by, p.created_at,
+      jsonb_build_object('reportId', p.id, 'format', p.format, 'formatVersion', p.format_version,
+        'recognition', rec.metadata, 'analysis', jsonb_build_object('id', g.id, 'revision', av.revision,
+          'sourceRevision', g.source_revision, 'runId', g.ai_run_id, 'traceId', g.trace_id,
+          'promptVersion', g.prompt_version, 'confirmedBy', av.confirmed_by))
+    ${reportJoins()}
+    JOIN ai_itrade_trade_analysis g ON g.id = p.analysis_id AND g.record_id = r.id AND g.project_id = r.project_id
+      AND g.enterprise_id = r.enterprise_id AND g.workspace_id = e.workspace_id AND g.source_revision = v.revision
+    JOIN ai_itrade_trade_analysis_review av ON av.analysis_id = g.id AND av.revision = p.analysis_revision
+      AND av.revision <= g.review_revision
+    JOIN ai_agent_run ar ON ar.id = g.ai_run_id AND ar.project_id = g.project_id AND ar.workspace_id = g.workspace_id
+      AND ar.member_id = g.requester_member_id AND ar.agent_code = 'itrade-trade-analysis-v1' AND ar.status = 'succeeded'
+    JOIN ai_execution_trace t ON t.id = g.trace_id AND t.job_id = ar.job_id AND t.project_id = g.project_id
+      AND t.capability_code = 'text.generate' AND t.status = 'succeeded'
+    ${recognitionMetadata}
+    WHERE ${where} AND p.format_version = 3 AND ${savedReportBinding} AND g.parse_error_code IS NULL
+      AND g.prompt_version = 'itrade-trade-analysis/v1' AND p.snapshot #>> '{analysis,id}' = g.id
+      AND p.snapshot #> '{analysis,sourceRevision}' = to_jsonb(g.source_revision)
+      AND p.snapshot #> '{analysis,review,revision}' = to_jsonb(av.revision)
+      AND p.snapshot #>> '{analysis,review,confirmedBy}' = av.confirmed_by
+      AND p.snapshot #>> '{analysis,runId}' = g.ai_run_id AND p.snapshot #>> '{analysis,traceId}' = g.trace_id
+      AND p.snapshot #>> '{analysis,promptVersion}' = g.prompt_version
+      AND (NOT (p.snapshot ? 'recognition') OR rec.metadata IS NOT NULL)`;
+}
+
 /** Each UNION arm independently rebinds record/project/enterprise/Workspace and saved source. */
 export function history(scope: AdminBusinessScope, kind: LedgerKind, id: string) {
   const source = kind === "marketing" ? Prisma.sql`ai_itrade_marketing_task_version` : Prisma.sql`ai_itrade_trade_document_version`;
@@ -29,13 +95,7 @@ export function history(scope: AdminBusinessScope, kind: LedgerKind, id: string)
     ${kind === "marketing" ? marketingBody : tradeBody} AS body
     FROM ${source} v JOIN ai_itrade_scoped_record r ON r.id = v.record_id ${enterpriseJoin} ${detailJoin(kind)}
     WHERE ${visible(scope, kind)} AND r.id = ${id}`;
-  if (kind === "trade") return Prisma.sql`${base} UNION ALL
-    SELECT 'report:' || p.id, 'report', NULL::int, p.source_revision, NULL::text, p.created_by, p.created_at,
-      jsonb_build_object('reportId', p.id, 'format', p.format, 'formatVersion', p.format_version)
-    FROM ai_itrade_trade_document_report p JOIN ai_itrade_trade_document_version v
-      ON v.record_id = p.record_id AND v.revision = p.source_revision
-    JOIN ai_itrade_scoped_record r ON r.id = p.record_id ${enterpriseJoin} ${detailJoin(kind)}
-    WHERE ${visible(scope, kind)} AND r.id = ${id} AND p.format = 'json' AND p.format_version = 1`;
+  if (kind === "trade") return Prisma.sql`${base} UNION ALL ${tradeReports(scope, id)}`;
   const generationScope = Prisma.sql`${visible(scope, kind)} AND r.id = ${id} AND g.record_id = r.id
     AND g.project_id = r.project_id AND g.enterprise_id = r.enterprise_id AND g.workspace_id = e.workspace_id`;
   return Prisma.sql`${base} UNION ALL

@@ -9,6 +9,7 @@ import { LEDGER_PERMISSION, type AdminBusinessAccess, type AdminBusinessScope, t
 import { AdminLedgerService } from "./admin-ledger.service";
 import { ITRADE_ADMIN_LEDGER_ENTRY, MarketingLedgerController, TradeLedgerController } from "./admin-ledger.controller";
 import { directoryQuery, LedgerQuery, ledgerQuery } from "./dto";
+import { reportMetadata } from "./report-metadata";
 
 const request = { user: { id: "sys-A" } } as AdminRequest;
 const q = { enterpriseId: "enterprise-A" };
@@ -87,18 +88,38 @@ for (const kind of ["marketing", "trade"] as const) {
     assert.equal(JSON.stringify(result).includes("PRIVATE"), false);
     assert.match(f.calls[0].sql, /FOR SHARE OF r, d/);
     const history = f.calls[1];
-    const arms = kind === "marketing" ? 3 : 2;
+    const arms = kind === "marketing" ? 3 : 4;
     assert.equal((history.sql.match(/r\.status = 'active'/g) ?? []).length, arms);
     assert.equal((history.sql.match(/e\.workspace_id = \?/g) ?? []).length, arms);
     assert.equal(history.values.filter(value => value === "record-A").length, arms);
     assert.equal(history.values.filter(value => value === "enterprise-A").length, arms);
-    assert.ok(!history.sql.includes("snapshot")); assert.ok(!history.sql.includes("idempotency_key"));
+    assert.ok(!history.sql.includes("idempotency_key"));
     if (kind === "marketing") {
+      assert.ok(!history.sql.includes("snapshot"));
       assert.match(history.sql, /v\.revision = g\.source_revision/); assert.match(history.sql, /g\.workspace_id = e\.workspace_id/);
       assert.match(history.sql, /g\.ai_run_id = z\.ai_run_id/); assert.match(history.sql, /g\.prompt_version = z\.prompt_version/);
       assert.match(history.sql, /ar\.status = 'unknown'/); assert.match(history.sql, /ar\.member_id = g\.requester_member_id/);
       assert.match(history.sql, /ar\.project_id = g\.project_id/); assert.match(history.sql, /ar\.workspace_id = g\.workspace_id/);
-    } else { assert.match(history.sql, /v\.revision = p\.source_revision/); assert.match(history.sql, /p\.format_version = 1/); }
+    } else {
+      assert.match(history.sql, /v\.revision = p\.source_revision/);
+      for (const version of [1, 2, 3]) assert.ok(history.sql.includes(`p.format_version = ${version}`));
+      assert.match(history.sql, /av\.revision = p\.analysis_revision/);
+      assert.match(history.sql, /g\.source_revision = v\.revision/);
+      assert.match(history.sql, /g\.workspace_id = e\.workspace_id/);
+      assert.match(history.sql, /g\.project_id = r\.project_id/);
+      assert.match(history.sql, /g\.enterprise_id = r\.enterprise_id/);
+      assert.match(history.sql, /rv\.revision = g\.reviewed_revision/);
+      assert.match(history.sql, /sv\.revision = g\.source_revision/);
+      assert.match(history.sql, /ar\.member_id = g\.requester_member_id/);
+      assert.match(history.sql, /t\.job_id = ar\.job_id/);
+      assert.match(history.sql, /\{analysis,review,revision\}/);
+      assert.match(history.sql, /\{recognition,reviewedRevision\}/);
+      assert.ok(!history.sql.includes("p.snapshot,") && !history.sql.includes("p.snapshot AS"));
+      for (const forbidden of ["file_asset", "object_key", "storage_path", "download", "export", "suggestion", "draft->'text'"]) {
+        // The existing source-version arm retains its source text; report arms never select it.
+        assert.ok(!history.sql.split("UNION ALL").slice(1).join(" ").includes(forbidden));
+      }
+    }
     assert.equal(f.selections[0].recordId, "record-A");
   });
   test(`${kind} foreign enterprise/kind/record fails before any history or audit query`, async () => {
@@ -128,6 +149,37 @@ test("invalid kind/record never reach the grant port or SQL", async () => {
   assert.throws(() => f.service.list(request, "other" as LedgerKind, q), BadRequestException);
   assert.throws(() => f.service.detail(request, "marketing", "x' UNION", q), BadRequestException);
   assert.equal(f.selections.length, 0); assert.equal(f.calls.length, 0);
+});
+
+const recognitionRef = { id: "recognition-A", sourceRevision: 1, reviewedRevision: 2, runId: "recognition-run",
+  traceId: "recognition-trace", promptVersion: "itrade-trade-recognition/v1" };
+const analysisRef = { id: "analysis-A", revision: 1, sourceRevision: 3, runId: "analysis-run", traceId: "analysis-trace",
+  promptVersion: "itrade-trade-analysis/v1", confirmedBy: "member-A" };
+test("v1/v2/v3 report history whitelists saved references, preserving older source/manual versions without file or JSON leakage", async () => {
+  for (const formatVersion of [1, 2, 3]) {
+    const body = { reportId: "report-A", format: "json", formatVersion, recognition: { ...recognitionRef, privatePath: "SECRET" },
+      analysis: { ...analysisRef, exportUrl: "SECRET" }, snapshot: { secret: "SECRET" }, storagePath: "SECRET" };
+    const item = { id: "report:report-A", type: "report", revision: null, sourceRevision: 3, generationId: null,
+      actorMemberId: "member-A", createdAt: row().createdAt, body };
+    const f = fixture([[row()], [{ total: 1, items: [item] }]]);
+    const result = await f.service.detail(request, "trade", "record-A", q), report = result.history.items[0];
+    assert.equal(report.sourceRevision, 3); assert.equal(report.body.formatVersion, formatVersion);
+    assert.equal(JSON.stringify(result).includes("SECRET"), false);
+    assert.deepEqual(Object.keys(report.body).sort(), formatVersion === 1 ? ["format", "formatVersion", "reportId"]
+      : formatVersion === 2 ? ["format", "formatVersion", "recognition", "reportId"] : ["analysis", "format", "formatVersion", "recognition", "reportId"]);
+    if (formatVersion >= 2) assert.deepEqual(report.body.recognition, recognitionRef);
+    if (formatVersion === 3) assert.deepEqual(report.body.analysis, analysisRef);
+  }
+});
+test("malformed report references fail closed instead of inventing history or accepting another selected source", () => {
+  const base = { reportId: "report-A", format: "json", formatVersion: 3, analysis: analysisRef };
+  for (const body of [null, { ...base, formatVersion: 4 }, { ...base, formatVersion: "3" }, { ...base, format: "pdf" },
+    { ...base, reportId: "../private" }, { ...base, analysis: { ...analysisRef, sourceRevision: 4 } },
+    { ...base, analysis: { ...analysisRef, revision: 0 } }, { ...base, analysis: { ...analysisRef, promptVersion: "foreign" } },
+    { ...base, formatVersion: 2 }, { ...base, recognition: { ...recognitionRef, reviewedRevision: 4 } },
+    { ...base, recognition: { ...recognitionRef, runId: "../secret" } }]) {
+    assert.throws(() => reportMetadata(body, 3), ServiceUnavailableException);
+  }
 });
 test("storage/owner commit failures do not return fabricated empty pages or data", async () => {
   for (const reply of [new Error("DB_SECRET"), [], [{ total: 0, items: null }]]) {

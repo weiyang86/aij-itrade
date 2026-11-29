@@ -14,7 +14,7 @@ const statusOf = (error: unknown) => {
   return value.status ?? value.statusCode ?? 0;
 };
 /** Pure state owner, supplied only the host's original Admin request. Every request is read-only. */
-export function createBusinessLedgerStore(request: LedgerRequest, allowedKinds: readonly LedgerKind[]) {
+export function createBusinessLedgerStore(request: LedgerRequest, allowedKinds: readonly LedgerKind[], initialEnterpriseId?: string) {
   let send = request;
   let state = blank(allowedKinds[0] ?? null), active = true, scope = 0, listTicket = 0, detailTicket = 0, auditTicket = 0;
   const listeners = new Set<() => void>();
@@ -49,7 +49,10 @@ export function createBusinessLedgerStore(request: LedgerRequest, allowedKinds: 
     try {
       const result = await send<{ projectId: string; enterprises: Enterprise[] }>(path(kind) + "/enterprises");
       if (!current(version)) return;
-      publish({ enterprises: result.enterprises, enterpriseId: result.enterprises[0]?.id ?? "", directoryLoading: false });
+      const enterpriseId = initialEnterpriseId === undefined ? result.enterprises[0]?.id ?? ""
+        : result.enterprises.find(enterprise => enterprise.id === initialEnterpriseId)?.id ?? "";
+      publish({ enterprises: result.enterprises, enterpriseId, directoryLoading: false,
+        error: initialEnterpriseId !== undefined && !enterpriseId ? "目标企业不在当前类别的授权目录中，无法打开该企业台账。" : null });
       if (state.enterpriseId) await list();
     } catch (error) { if (current(version)) { publish({ directoryLoading: false }); fail(error); } }
   }

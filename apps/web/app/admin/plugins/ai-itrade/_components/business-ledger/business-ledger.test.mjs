@@ -30,7 +30,7 @@ const page = (items = [], page = 1) => ({ items, total: items.length, page, page
 const history = (patch = {}) => ({ id: "source:1", type: "source-version", revision: 1, sourceRevision: 1, generationId: null,
   actorMemberId: "member-A", createdAt: row().createdAt, body: { product: "原保存产品", languages: ["英语"], goal: "询盘" }, ...patch });
 const detail = (record = row(), items = [history()]) => ({ record, history: page(items) });
-function fixture(handler, kinds = ["marketing", "trade"]) {
+function fixture(handler, kinds = ["marketing", "trade"], initialEnterpriseId) {
   const calls = [];
   const request = async (...args) => {
     calls.push(args); const [path] = args;
@@ -39,7 +39,7 @@ function fixture(handler, kinds = ["marketing", "trade"]) {
     if (path.includes("/record-")) return path.includes("/audit") ? page([]) : detail();
     return page([row(new URL(path, "http://test").searchParams.get("enterpriseId"))]);
   };
-  return { store: createBusinessLedgerStore(request, kinds), request, calls, kinds };
+  return { store: createBusinessLedgerStore(request, kinds, initialEnterpriseId), request, calls, kinds };
 }
 const html = f => renderToStaticMarkup(React.createElement(BusinessLedgerView, { state: f.store.getSnapshot(), store: f.store, allowedKinds: f.kinds }));
 
@@ -117,6 +117,31 @@ test("periodic host request closure updates preserve enterprise/details and use 
   assert.equal(f.store.getSnapshot().enterpriseId, "B");
   await f.store.list(2); assert.equal(f.store.getSnapshot().enterpriseId, "B");
   assert.deepEqual(calls, ["/plugins/ai-itrade/admin/ledger/marketing?enterpriseId=B&page=2&pageSize=20"]);
+});
+test("initial enterprise selects the exact per-kind directory match; a denied target never silently opens another enterprise", async () => {
+  const f = fixture(undefined, ["marketing"], "B"); await f.store.start();
+  assert.equal(f.store.getSnapshot().enterpriseId, "B");
+  assert.equal(f.calls[1][0], "/plugins/ai-itrade/admin/ledger/marketing?enterpriseId=B&page=1&pageSize=20");
+  const g = fixture(path => path.includes("/trade/enterprises") ? { enterprises: [enterprises[0]] } : undefined, ["marketing", "trade"], "B");
+  await g.store.start(); await g.store.setKind("trade");
+  assert.equal(g.store.getSnapshot().enterpriseId, ""); assert.equal(g.store.getSnapshot().list, null);
+  assert.match(html(g), /目标企业不在当前类别的授权目录/);
+  assert.equal(g.calls.filter(call => call[0].includes("/trade?")).length, 0);
+  const denied = fixture(undefined, ["trade"], "FOREIGN"); await denied.store.start();
+  assert.equal(denied.calls.length, 1); assert.equal(denied.store.getSnapshot().enterpriseId, "");
+  const first = BusinessLedger({ request: f.request, identityKey: "same", allowedKinds: ["trade"], initialEnterpriseId: "A" });
+  const second = BusinessLedger({ request: f.request, identityKey: "same", allowedKinds: ["trade"], initialEnterpriseId: "B" });
+  assert.notEqual(first.key, second.key);
+});
+test("report v2/v3 metadata shows original recognition and analysis references without introducing download controls", async () => {
+  const refs = { id: "original-source", sourceRevision: 1, reviewedRevision: 2, revision: 1, runId: "original-run", traceId: "original-trace",
+    promptVersion: "saved-prompt", confirmedBy: "original-confirmer" };
+  const f = fixture(path => path.includes("/record-A?") ? detail(row(), [history({ id: "report:v3", type: "report", sourceRevision: 3,
+    body: { reportId: "report-v3", format: "json", formatVersion: 3, recognition: refs, analysis: refs } })]) : undefined, ["trade"]);
+  await f.store.start(); await f.store.detail("record-A");
+  const markup = html(f);
+  for (const value of ["report-v3", "original-run", "original-trace", "saved-prompt", "original-confirmer", "识别人工复核版本", "分析人工版本"]) assert.ok(markup.includes(value));
+  assert.ok(!markup.includes("下载") && !markup.includes("导出链接"));
 });
 test("latest pagination/detail request wins and close discards late detail", async () => {
   const wait = deferred(); let hold = false;
