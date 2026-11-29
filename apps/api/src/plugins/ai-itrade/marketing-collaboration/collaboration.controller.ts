@@ -1,0 +1,35 @@
+import { Body, Controller, Delete, Get, Header, Param, Put, Query, Req, SetMetadata, Type, UseFilters, UseGuards, ValidationPipe } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { requireBrowserOrigin } from "../../../auth/browser-session";
+import type { ClientRequest } from "../../../client-auth/client-auth.security";
+import { PluginEnabledGuard, PLUGIN_ROUTE_CODE } from "../../../plugin-runtime/plugin-enabled.guard";
+import { ITradeExceptionFilter } from "../ai-itrade-exception.filter";
+import { ITradeEnterpriseClientGuard, ITradePrivateGuard } from "../ai-itrade.guards";
+import { ITRADE_ENTRY_AUDIT } from "../entry-audit";
+import { CollaborationMutationDto, CollaborationQueryDto } from "./collaboration.dto";
+import { MarketingCollaborationService } from "./collaboration.service";
+
+const strict = (expectedType: Type<object>) => new ValidationPipe({ expectedType, whitelist: true, forbidNonWhitelisted: true, transform: true });
+@Controller("client/plugins/ai-itrade/marketing-tasks/:recordId/collaboration")
+@UseFilters(ITradeExceptionFilter)
+@UseGuards(ITradePrivateGuard, ITradeEnterpriseClientGuard, PluginEnabledGuard)
+@SetMetadata(PLUGIN_ROUTE_CODE, "ai-itrade")
+export class MarketingCollaborationController {
+  constructor(private readonly service: MarketingCollaborationService, private readonly config: ConfigService) {}
+  @Get() @Header("Cache-Control", "private, no-store")
+  @SetMetadata(ITRADE_ENTRY_AUDIT, { kind: "marketing-task", action: "view", event: "marketing-task.collaboration-read" })
+  read(@Req() r: ClientRequest, @Param("recordId") id: string, @Query(strict(CollaborationQueryDto)) q: object) { return this.service.read(r, id, q); }
+  @Get("members") @Header("Cache-Control", "private, no-store")
+  @SetMetadata(ITRADE_ENTRY_AUDIT, { kind: "marketing-task", action: "view", event: "marketing-task.collaboration-members" })
+  members(@Req() r: ClientRequest, @Param("recordId") id: string, @Query(strict(CollaborationQueryDto)) q: object) { return this.service.members(r, id, q); }
+  @Put("members/:memberId") @Header("Cache-Control", "private, no-store")
+  @SetMetadata(ITRADE_ENTRY_AUDIT, { kind: "marketing-task", action: "operate", event: "marketing-task.collaboration-assign" })
+  assign(@Req() r: ClientRequest, @Param("recordId") id: string, @Param("memberId") member: string, @Body(strict(CollaborationMutationDto)) b: object) {
+    requireBrowserOrigin(r, this.config.getOrThrow<string>("webUrl")); return this.service.assign(r, id, member, b);
+  }
+  @Delete("members/:memberId") @Header("Cache-Control", "private, no-store")
+  @SetMetadata(ITRADE_ENTRY_AUDIT, { kind: "marketing-task", action: "operate", event: "marketing-task.collaboration-revoke" })
+  revoke(@Req() r: ClientRequest, @Param("recordId") id: string, @Param("memberId") member: string, @Body(strict(CollaborationMutationDto)) b: object) {
+    requireBrowserOrigin(r, this.config.getOrThrow<string>("webUrl")); return this.service.revoke(r, id, member, b);
+  }
+}

@@ -1,0 +1,24 @@
+import { BadRequestException } from "@nestjs/common";
+import { plainToInstance } from "class-transformer";
+import { IsString, Matches, validateSync } from "class-validator";
+
+export class CollaborationQueryDto {
+  @IsString() @Matches(/^[A-Za-z0-9_-]{1,128}$/)
+  enterpriseId!: string;
+}
+export class CollaborationMutationDto extends CollaborationQueryDto {
+  @IsString() @Matches(/^[a-f0-9]{64}$/)
+  expectedRevision!: string;
+}
+export function collaborationInput<T extends CollaborationQueryDto>(type: new () => T, input: unknown): T {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new BadRequestException("Invalid collaboration request");
+  const value = plainToInstance(type, input);
+  if (validateSync(value, { whitelist: true, forbidNonWhitelisted: true, forbidUnknownValues: true }).length) {
+    throw new BadRequestException("Invalid collaboration request");
+  }
+  return value;
+}
+export function collaborationId(value: string): string {
+  if (typeof value !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(value)) throw new BadRequestException("Invalid collaboration request");
+  return value;
+}
