@@ -20,7 +20,7 @@ export function validateAnalysisSummary(row: AnalysisSummary, enterpriseId: stri
 export function validateAnalysisReview(value: AnalysisReview, suggestion?: AnalysisSuggestion) {
   if (!value) invalid();
   text(value.summary, 1200, true);
-  if (!Array.isArray(value.items) || value.items.length > 6 || new Set(value.items.map(item => item.id)).size !== value.items.length) invalid();
+  if (!Array.isArray(value.items) || value.items.length < 1 || value.items.length > 6 || new Set(value.items.map(item => item.id)).size !== value.items.length) invalid();
   if (suggestion && value.items.length !== suggestion.items.length) invalid();
   for (const item of value.items) {
     if (!validId(item.id) || !["observation", "data-gap", "logistics-check"].includes(item.kind)) invalid();

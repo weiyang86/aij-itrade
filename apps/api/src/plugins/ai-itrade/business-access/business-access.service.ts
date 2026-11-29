@@ -32,6 +32,9 @@ const childEvents = {
     "report-create": "operate", "report-list": "view", "report-read": "view", "report-export": "export",
     "recognition-request": "operate", "recognition-refresh": "operate", "recognition-settle": "operate",
     "recognition-review": "operate", "recognition-list": "view", "recognition-read": "view",
+    "analysis-request": "operate", "analysis-refresh": "operate", "analysis-settle": "operate", "analysis-review": "operate",
+    "analysis-list": "view", "analysis-read": "view", "analysis-reviews": "view", "analysis-review-read": "view",
+    "overview-read": "view", "overview-details": "view",
   },
 } as const;
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -64,7 +67,8 @@ function selectionFor(action: BusinessAction, input: BusinessSelection): Busines
   const children: Readonly<Record<string, BusinessAction>> = childEvents[prefix];
   const eventAction = Object.hasOwn(events, suffix) ? events[suffix as keyof typeof events] : Object.hasOwn(children, suffix) ? children[suffix] : undefined;
   const campaignItem = input.kind === "marketing-task" && ["campaign-read", "campaign-update", "campaign-versions"].includes(suffix);
-  const collection = suffix === "list" || (input.kind === "marketing-task" && suffix === "campaign-list");
+  const collection = suffix === "list" || (input.kind === "marketing-task" && suffix === "campaign-list")
+    || (input.kind === "trade-document" && ["overview-read", "overview-details"].includes(suffix));
   if (!input.event.startsWith(prefix + ".") || eventAction === undefined
     || (input.kind === "marketing-task" && suffix === "download") || (input.kind === "trade-document" && suffix === "export")
     || eventAction !== action
@@ -93,7 +97,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
   async auditEntryRejection(request: ClientRequest, descriptor: ITradeEntryAudit) {
     const input = request as ClientRequest & { body?: Record<string, unknown>; query?: Record<string, unknown>; params?: Record<string, unknown> };
     const enterpriseId = input.body?.enterpriseId ?? input.query?.enterpriseId;
-    const recordId = input.params?.recordId ?? (descriptor.event.startsWith("trade-document.recognition-") ? input.params?.id : undefined);
+    const recordId = input.params?.recordId ?? (/^trade-document\.(recognition|analysis)-/.test(descriptor.event) ? input.params?.id : undefined);
     let chosen: BusinessSelection | undefined;
     try { chosen = selectionFor(descriptor.action, { enterpriseId: enterpriseId as string, recordId: recordId as string,
       ...(input.params?.campaignId === undefined ? {} : { campaignId: input.params.campaignId as string }), kind: descriptor.kind, event: descriptor.event }); }
@@ -173,7 +177,8 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
       module: "ai-itrade-business", action: selection?.event ?? "business.rejected", status,
       userId: memberId, workspaceId: scope?.workspaceId,
       method: selection && ["create", "generation-request", "generation-refresh", "generation-settle", "report-create",
-        "recognition-request", "recognition-refresh", "recognition-settle", "recognition-review", "campaign-create"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
+        "recognition-request", "recognition-refresh", "recognition-settle", "recognition-review", "campaign-create",
+        "analysis-request", "analysis-refresh", "analysis-settle", "analysis-review"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
         : selection && ["update", "result-update", "campaign-update"].some(verb => selection.event.endsWith("." + verb)) ? "PATCH" : "GET",
       path: "/api/client/plugins/ai-itrade/business",
       resourceType: selection?.kind ?? "business", resourceId: resourceId ??
@@ -232,7 +237,8 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     }
     // Recognition refresh is an active model operation, even when its Run already exists.
     // Reuse the original grant owner both before work and again before committing results.
-    if (["trade-document.recognition-request", "trade-document.recognition-refresh", "trade-document.recognition-settle"].includes(selection.event)) {
+    if (["trade-document.recognition-request", "trade-document.recognition-refresh", "trade-document.recognition-settle",
+      "trade-document.analysis-request", "trade-document.analysis-refresh", "trade-document.analysis-settle"].includes(selection.event)) {
       await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "workspace.ai.execute");
       await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "workspace.ai.read");
     }

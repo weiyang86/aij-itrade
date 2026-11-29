@@ -16,6 +16,31 @@ const selection = (action: BusinessAction, enterpriseId = "A", recordId?: string
   ...(recordId ? { recordId } : {}) });
 const status = (code: number) => (error: unknown) => error instanceof HttpException && error.getStatus() === code;
 
+for (const suffix of ["request", "refresh", "settle"] as const) {
+  test(`analysis ${suffix} requires original execute/read and rechecks revocation before commit`, async () => {
+    const chosen: BusinessSelection = { enterpriseId: "A", kind: "trade-document", recordId: "trade-A", event: "trade-document.analysis-" + suffix };
+    const missing = harness();
+    await assert.rejects(missing.service.run(missing.request, "operate", chosen, async () => assert.fail("No admission")), status(403));
+    const h = harness(); h.state.grants.get("workspace-A")!.add("workspace.ai.execute"); h.state.grants.get("workspace-A")!.add("workspace.ai.read");
+    await assert.rejects(h.service.run(h.request, "operate", chosen, async () => {
+      h.state.writes.push("late-analysis"); h.state.grants.get("workspace-A")!.delete("workspace.ai.read"); return "no";
+    }), status(403));
+    assert.equal(h.state.commits, 0); assert.deepEqual(h.state.writes, []);
+    assert.equal(h.state.audits.at(-1)?.method, "POST");
+  });
+}
+for (const event of ["trade-document.overview-read", "trade-document.overview-details"]) {
+  test(`overview collection ${event} retains trusted own-or-assigned scope and rejects a forged record selection`, async () => {
+    const h = harness("user"), chosen: BusinessSelection = { enterpriseId: "A", kind: "trade-document", event };
+    await h.service.run(h.request, "view", chosen, async scope => {
+      assert.equal(scope.recordVisibility, "own-or-assigned"); assert.equal(scope.memberId, "member"); assert.equal(scope.enterpriseId, "A"); return "scoped SQL only";
+    });
+    await assert.rejects(h.service.run(h.request, "view", { ...chosen, recordId: "trade-A" }, async () => "no"), status(400));
+    h.state.memberships.delete("workspace-A");
+    await assert.rejects(h.service.run(h.request, "view", chosen, async () => "no"), status(403));
+  });
+}
+
 /** Targeted transactional substitute. It is not a PostgreSQL or HTTP acceptance fixture. */
 function harness(initialRole: Role = "admin") {
   const request = { client: { id: "member", nickname: "Name", email: "a@example.invalid" },

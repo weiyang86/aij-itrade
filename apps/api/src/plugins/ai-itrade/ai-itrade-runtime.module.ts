@@ -31,6 +31,11 @@ import { TradeDocumentsController } from "./trade-documents/trade-documents.cont
 import { TradeDocumentsService } from "./trade-documents/trade-documents.service";
 import { TradeRecognitionController } from "./trade-recognition/trade-recognition.controller";
 import { TradeRecognitionService } from "./trade-recognition/trade-recognition.service";
+import { TradeAnalysisController } from "./trade-analysis/trade-analysis.controller";
+import { TradeAnalysisService } from "./trade-analysis/trade-analysis.service";
+import { ITradeAnalysisModelService } from "./model-execution/trade-analysis-model.service";
+import { BusinessOverviewService } from "./business-overview/business-overview.service";
+import { BusinessOverviewController } from "./business-overview.controller";
 import { CampaignsController } from "./campaigns/campaigns.controller";
 import { CampaignsService } from "./campaigns/campaigns.service";
 import { PluginRuntimeAccessModule } from "../../plugin-runtime/plugin-runtime-access.module";
@@ -43,10 +48,19 @@ import { ITradeEnterpriseService } from "./enterprise-service";
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController],
+  controllers: [ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, TradeAnalysisController, BusinessOverviewController],
   providers: [ITradeHostService, ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard, ITradeEnterpriseRepository, ITradeEnterpriseService, MarketingTasksService, TradeDocumentsService, MarketingGenerationService, TradeReportsService, ITradeBusinessFiles,
-    AuditProjectContext, AdminLedgerService, TradeRecognitionService, CampaignsService,
+    AuditProjectContext, AdminLedgerService, TradeRecognitionService, CampaignsService, TradeAnalysisService, BusinessOverviewService,
+    { provide: "ITRADE_ANALYSIS_REPORT_READER", useExisting: TradeAnalysisService },
     { provide: "ITRADE_TRADE_DOCUMENT_WRITER", useExisting: TradeDocumentsService },
+    {
+      provide: "ITRADE_TRADE_ANALYSIS_MODEL", inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],
+      useFactory: (prisma: PrismaService, modules: ModuleRef, plugins: PluginRuntimeAccessService) =>
+        new ITradeAnalysisModelService(prisma, {
+          submit: (member, workspace, agent, input, correlationId) => modules.get(AiCenterRunService, { strict: false }).submit(member, workspace, agent, input, correlationId),
+          read: (member, workspace, id) => modules.get(AiCenterRunService, { strict: false }).read(member, workspace, id),
+        }, plugins),
+    },
     {
       provide: "ITRADE_RECOGNITION_NOTIFIER", inject: [ModuleRef, ConfigService],
       useFactory: (modules: ModuleRef, config: ConfigService) => ({

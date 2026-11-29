@@ -505,7 +505,9 @@ export async function execute({ fixtureMutations = false, auditFault = false } =
 // These opt-ins run ONLY on root's already verified synthetic fixtures, through h.sql's target guard.
 async function fixtureChecks({ h, refs, rows, read, request, q, analysis, scopeFor, mark, temporaryObjects }) {
   const slot = refs.slots[0], s = await scopeFor(1, slot.enterpriseId), userId = h.actor(2).id;
-  demand(h.fixture.memberships.some(m => m.id === s.membershipId && m.memberId === s.memberId && m.roleId === s.roleId && m.workspaceId === s.workspaceId));
+  // Original memberships may predate the idempotent enterprise fixture and retain
+  // their original generated IDs. The authoritative row was already read above.
+  demand(key(s.membershipId) && h.fixture.memberships.some(m => m.memberId === s.memberId && m.roleId === s.roleId && m.workspaceId === s.workspaceId));
   const overview = (index, name, expected) => request(index, name, prefix + '/business-overview' + q(slot.enterpriseId), expected,
     undefined, 'trade-document.overview-read');
   const fixedWindow = windowFor(90, new Date().toISOString());

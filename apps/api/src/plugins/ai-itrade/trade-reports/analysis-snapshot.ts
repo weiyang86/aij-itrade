@@ -33,7 +33,7 @@ function id(value: unknown): string { const result = text(value, 128); return /^
 function integer(value: unknown, min: number): number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= min && value <= 2_147_483_647 ? value : invalid();
 }
-function items(value: unknown): unknown[] { return Array.isArray(value) && value.length <= 6 ? value : invalid(); }
+function items(value: unknown): unknown[] { return Array.isArray(value) && value.length >= 1 && value.length <= 6 ? value : invalid(); }
 function item(raw: Record<string, unknown>, ids: Set<string>): Item {
   const key = id(raw.id);
   if (ids.has(key) || (raw.kind !== "observation" && raw.kind !== "data-gap" && raw.kind !== "logistics-check")) return invalid();

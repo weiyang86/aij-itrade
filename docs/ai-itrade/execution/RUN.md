@@ -121,3 +121,13 @@ B7最终功能接收：183必要修复7c2c8f8后恢复Done，182/183/184/185/186
 P0约定文本识别→人工更正新版本→含来源报告/下载完整切片已CODE_VERIFIED；活动草稿/标准模板/源保存版本/历史为完整独立切片，未开放审核发布。188真实审核owner硬缺口，保持Backlog；189/194虽有488检查/53真实请求及本人消息原生闭环，两项跨项目NOT_RUN，保持In Progress，115不Done。112/SMS及原父卡blockedBy均不变。原Foundation与非业务Admin不改。模型本批5真实调用4成功1unknown，1398/925tokens；原内部计提及预留0.03858元（unknown0.028384），供应商账单未报告，累计13/32槽、费用硬上限1元保持，不清历史、不新增推理重放。仅完成最终冒烟/提交/clean HEAD截图/Linear收口，出口OWNER_CHECK_PENDING，不扩展下一批、不push/部署，保留服务。
 
 B8收口实际回读：187/190/191/192/193/195/196/197八张独立卡Done；189/194部分完成、188阻塞保持。M task_514101b43922 completed，功能集成32737504aab9767802f74991b289deb1d92ae675；clean runtime/ready与8张双宽截图已PASS。Linear91卡42Done；剔除8父卡后83叶卡41Done（49.4%），产品工程估计35%（30%–40%），非UAT/合同验收。最后仅收口文档提交后按实际干净HEAD重启，再生成B8-closeout.json；最终SHA/PID/截图以该索引实际读回为准。所有B8 Writer明确STOP且Orca回读exited/released，10实现片段，无新增下一批；OWNER_CHECK_PENDING，保留自有服务。
+
+## B9（2026-11-29 07:05:28–10:30）
+
+负责人有限批次授权：P0贸易分析建议/人工版本/报告，P1当前企业业务处理概览；最多6片/10有效工程小时。起点6fcc009168a861767fe5f922a244d3cc8abf7b03干净/ahead59。原B3两历史unverifiable不接管，B8 Writer已exited/released；254/256两空位先并行A865-198 task_22f9016b3e62/ctx_49d0914bbb1b/ITRADE-B9-TRADE-ANALYSIS、B865-199 task_f033d342d19a/ctx_11f5d04ff2ec/ITRADE-B9-ANALYSIS-UI，均6fcc009、ready，现256满席。C865-200/task_2dd6f6b364e5、D865-201/task_a92aa6b3fb58已冻结合同待席，不称已启动；root M865-202/task_06c18e92171f独占共享装配。详见[BATCH-20261129-B9.md](BATCH-20261129-B9.md)、[b9/CONTRACT.md](b9/CONTRACT.md)。B8集成task_514101b43922作代码前置，原父卡/blockedBy/负责人验收保持。
+
+07:19初步原模型桥接IT-011-C/run-2PpDeH PASS（固定analysis Agent/输入UTF8/字段JSON/Trace/unknown及原贸易营销投影、完整API类型/lint），新增analysis/overview原BusinessAccess固定事件及撤权重检目标112/112通过；均非业务真实联调通过。原owner读回槽13/32、原累计计提含预留0.04745元、硬上限1元，unknown历史保留。B9最多新增10请求/不提高原累计上限，当前新增收费0。新Agent私有allowlist/snapshot已定向prepare，DB/JWT/Cookie/SMTP/storage/端口及所有旧snapshot逐项不变；只重启自有test-host后发布原catalog，真实模块仍待Worker候选STOP与正式验收。
+
+上述为开工历史。B9已滚动接收A84bb529/B424e898/C5349f96/D273e8a6/E2ca950a，全部Writer明确STOP/released；root M task_06c18e92171f共享装配正式IT-004-E/run-ShCBOr PASS。贸易三类真实分析/精确来源→人工追加版本→原Report v3/授权下载，以及当前企业六项业务处理指标/独立复算/真实明细跳转已完整实测；739HTTP/26组、原生13组/两宽、PG撤分派竞争5项及旧v1/v2字节兼容PASS。细节与失败保留见[b9/IT-004-E-integration.md](b9/IT-004-E-integration.md)、[BATCH-20261129-B9.md](BATCH-20261129-B9.md)。49迁移重复通过，模型新增3成功/1845+1255tokens/内部0.01373元，原累计16/32槽、0.06118元含历史预留、1元硬上限不变，供应商账单未报告。
+
+六片额度已满（最后片用于必要HTTP验收工具拆分），不启动版本对比或新批次。仅完成最终本地共享提交→干净HEAD自有Web/API重启→ready/页面→最终6张截图/证据索引/Linear真实回写。最终SHA、PID、实际结束时间和所有逐卡状态以 `.artifacts/itrade-test/B9-final.json` PASS及`B9-linear-status.json`实际读回为准；索引未成功前不称最终服务交付。原112/113/146/147/153/155等父卡/blockedBy不变；短信、可信审核owner、收件箱两跨项目NOT_RUN保留。产品工程估计40%（35%–45%），工单关闭率另外按去重叶卡计算。OWNER_CHECK_PENDING，保留4775/4776/4777及55440服务，无push/部署、原Foundation只读。

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { ForbiddenException, Inject, Injectable, NotFoundException, Optional, ServiceUnavailableException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
@@ -8,12 +8,15 @@ import { parseDraft } from "../trade-documents/dto";
 import { enterpriseSelection, identifier, parseCreateReport, parseReportQuery } from "./dto";
 import { AI_REPORT_TITLE, REPORT_TITLE, type TradeReportDto, type TradeReportSnapshot, type TradeReportSummary } from "./types";
 import { acceptedRecognition, invalidReport, projectRecognition, type RecognitionSourceRow } from "./recognition-source";
+import { ANALYSIS_REPORT_TITLE, buildAnalysisReportSnapshot } from "./analysis-snapshot";
+import type { TradeAnalysisService } from "../trade-analysis/trade-analysis.service";
 
 type Source = { recordId: string; enterpriseId: string; enterpriseName: string; synthetic: boolean;
   sourceMode: "text" | "file"; draft: TradeDraft; step: TradeStep; revision: number; actorMemberId: string; createdAt: Date };
-type ReportRow = { id: string; recordId: string; sourceRevision: number; formatVersion: number; snapshot: TradeReportSnapshot; createdBy: string; createdAt: Date };
+type ReportRow = { id: string; recordId: string; sourceRevision: number; formatVersion: number; snapshot: TradeReportSnapshot;
+  analysisId?: string | null; analysisRevision?: number | null; createdBy: string; createdAt: Date };
 const projection = Prisma.sql`p.id, p.record_id AS "recordId", p.source_revision AS "sourceRevision", p.format_version AS "formatVersion", p.snapshot,
-  p.created_by AS "createdBy", p.created_at AS "createdAt"`;
+  p.created_by AS "createdBy", p.created_at AS "createdAt", p.analysis_id AS "analysisId", p.analysis_revision AS "analysisRevision"`;
 /** B6 SQL visibility defense, in addition to the original gate's live authorization. */
 function visibility(scope: BusinessScope) {
   return Prisma.sql`r.project_id = ${scope.projectId} AND r.enterprise_id = ${scope.enterpriseId}
@@ -26,15 +29,20 @@ function summary(row: ReportRow, scope: BusinessScope): TradeReportSummary {
   validateSnapshot(row, scope);
   return { id: row.id, recordId: row.recordId, enterpriseId: scope.enterpriseId, sourceRevision: row.sourceRevision,
     format: "json", formatVersion: row.snapshot.formatVersion, title: row.snapshot.title, synthetic: row.snapshot.enterprise.synthetic,
-    createdBy: row.createdBy, createdAt: row.createdAt.toISOString() };
+    createdBy: row.createdBy, createdAt: row.createdAt.toISOString(),
+    ...(row.snapshot.formatVersion === 3 ? { analysisId: row.snapshot.analysis.id, analysisRevision: row.snapshot.analysis.review.revision } : {}) };
 }
 function validateSnapshot(row: ReportRow, scope: BusinessScope) {
   const s = row.snapshot;
-  if (!s || ![1, 2].includes(row.formatVersion) || s.formatVersion !== row.formatVersion || s.format !== "json"
+  if (!s || ![1, 2, 3].includes(row.formatVersion) || s.formatVersion !== row.formatVersion || s.format !== "json"
     || s.enterprise?.id !== scope.enterpriseId || s.source?.recordId !== row.recordId || s.source.sourceRevision !== row.sourceRevision
     || s.createdBy !== row.createdBy || s.createdAt !== row.createdAt.toISOString()
     || (s.source.sourceMode !== "text" && s.source.sourceMode !== "file")) return invalidReport();
-  if (s.formatVersion === 1) {
+  if (s.formatVersion !== 3 && (row.analysisId != null || row.analysisRevision != null || "analysis" in s)) return invalidReport();
+  if (s.formatVersion === 3) {
+    if (s.title !== ANALYSIS_REPORT_TITLE || row.analysisId !== s.analysis?.id || row.analysisRevision !== s.analysis?.review.revision) return invalidReport();
+    buildAnalysisReportSnapshot(s, s.analysis);
+  } else if (s.formatVersion === 1) {
     if (s.title !== REPORT_TITLE || s.recognition !== undefined) return invalidReport();
   } else {
     if (s.title !== AI_REPORT_TITLE) return invalidReport();
@@ -54,7 +62,8 @@ function detail(row: ReportRow, scope: BusinessScope): TradeReportDto {
     createdBy: row.createdBy, createdAt: row.createdAt.toISOString(),
   };
   // Preserve the original v1 insertion order exactly, including nested source keys.
-  const snapshot: TradeReportSnapshot = s.formatVersion === 1
+  const snapshot: TradeReportSnapshot = s.formatVersion === 3 ? buildAnalysisReportSnapshot({ format: "json", ...content,
+    ...(s.recognition ? { recognition: s.recognition } : {}) }, s.analysis) : s.formatVersion === 1
     ? { title: s.title, format: "json", formatVersion: 1, ...content }
     : { title: s.title, format: "json", formatVersion: 2, ...content, recognition: projectRecognition(s.recognition, row.sourceRevision) };
   return { ...head, snapshot };
@@ -62,7 +71,8 @@ function detail(row: ReportRow, scope: BusinessScope): TradeReportDto {
 
 @Injectable()
 export class TradeReportsService {
-  constructor(@Inject("ITRADE_BUSINESS_ACCESS") private readonly access: BusinessAccess, private readonly config: ConfigService) {}
+  constructor(@Inject("ITRADE_BUSINESS_ACCESS") private readonly access: BusinessAccess, private readonly config: ConfigService,
+    @Optional() @Inject("ITRADE_ANALYSIS_REPORT_READER") private readonly analyses?: Pick<TradeAnalysisService, "readConfirmedInScope">) {}
   private selection(input: unknown, recordId: string, event: "report-create" | "report-list" | "report-read" | "report-export") {
     return { enterpriseId: enterpriseSelection(input), kind: "trade-document" as const, recordId, event: "trade-document." + event };
   }
@@ -119,10 +129,14 @@ export class TradeReportsService {
           AND g.review IS NOT NULL AND (g.reviewed_revision IS NULL OR g.reviewed_revision <= ${body.sourceRevision})
         ORDER BY g.reviewed_revision DESC, g.created_at DESC, g.id DESC LIMIT 1`;
       const recognition = recognitions[0] ? acceptedRecognition(recognitions[0], body.sourceRevision) : null;
-      const formatVersion = recognition ? 2 : 1;
+      const selectedAnalysis = body.analysisId !== undefined
+        ? await this.confirmedAnalysis(scope, recordId, body.analysisId, body.analysisRevision!, sources[0]) : null;
+      const formatVersion = selectedAnalysis ? 3 : recognition ? 2 : 1;
       const existing = await scope.tx.$queryRaw<ReportRow[]>(Prisma.sql`SELECT ${projection}
         FROM ai_itrade_trade_document_report p WHERE p.record_id = ${recordId}
-          AND p.source_revision = ${body.sourceRevision} AND p.format_version = ${formatVersion} AND p.format = 'json'`);
+          AND p.source_revision = ${body.sourceRevision} AND p.format_version = ${formatVersion} AND p.format = 'json'
+          AND (${selectedAnalysis === null}::boolean OR (p.analysis_id = ${selectedAnalysis?.id ?? null}
+            AND p.analysis_revision = ${selectedAnalysis?.review.revision ?? null}))`);
       if (existing[0]) return detail(existing[0], scope);
       const source = sources[0], createdAt = new Date(), id = randomUUID();
       const content = {
@@ -134,14 +148,22 @@ export class TradeReportsService {
           originalFile: source.sourceMode === "file" ? { recordId, access: "original-document-file-endpoint" as const, status: "requires-original-file-authorization" as const } : null },
         createdBy: scope.memberId, createdAt: createdAt.toISOString(),
       };
-      const snapshot: TradeReportSnapshot = recognition
+      const snapshot: TradeReportSnapshot = selectedAnalysis ? buildAnalysisReportSnapshot({ ...content, ...(recognition ? { recognition } : {}) }, selectedAnalysis) : recognition
         ? { title: AI_REPORT_TITLE, formatVersion: 2, ...content, recognition }
         : { title: REPORT_TITLE, formatVersion: 1, ...content };
       await scope.tx.$executeRaw`INSERT INTO ai_itrade_trade_document_report
-        (id, record_id, source_revision, format_version, format, snapshot, created_by, created_at)
-        VALUES (${id}, ${recordId}, ${source.revision}, ${formatVersion}, 'json', ${JSON.stringify(snapshot)}::jsonb, ${scope.memberId}, ${createdAt})`;
+        (id, record_id, source_revision, format_version, format, snapshot, created_by, created_at, analysis_id, analysis_revision)
+        VALUES (${id}, ${recordId}, ${source.revision}, ${formatVersion}, 'json', ${JSON.stringify(snapshot)}::jsonb, ${scope.memberId}, ${createdAt},
+          ${selectedAnalysis?.id ?? null}, ${selectedAnalysis?.review.revision ?? null})`;
       return detail(await this.report(scope, recordId, id), scope);
     });
+  }
+  private async confirmedAnalysis(scope: BusinessScope, recordId: string, analysisId: string, reviewRevision: number, source: Source) {
+    if (!this.analyses) throw new ServiceUnavailableException({ code: "TRADE_REPORT_ANALYSIS_UNAVAILABLE" });
+    const { source: boundSource, ...projection } = await this.analyses.readConfirmedInScope(scope, recordId, analysisId, reviewRevision);
+    if (boundSource.revision !== source.revision || projection.sourceRevision !== source.revision
+      || JSON.stringify(parseDraft(boundSource.draft)) !== JSON.stringify(parseDraft(source.draft))) return invalidReport();
+    return projection;
   }
   list(request: ClientRequest, recordId: string, query: unknown) {
     return this.access.run(request, "view", this.selection(query, recordId, "report-list"), async scope => {

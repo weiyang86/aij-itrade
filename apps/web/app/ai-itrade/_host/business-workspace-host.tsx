@@ -16,6 +16,8 @@ import { TradeDocumentsPanel } from "../_components/trade-workbench/trade-docume
 import { createTradeDocumentsApi, uploadBusinessFile, downloadTradeFile } from "./trade-documents-api";
 import { createTradeReportsApi } from "./trade-reports-api";
 import { createTradeRecognitionApi } from "../_components/trade-workbench/recognition-api";
+import { createTradeAnalysisApi } from "../_components/trade-workbench/trade-analysis/api";
+import { BusinessOverview, createBusinessOverviewApi } from "../_components/business-overview";
 import { ClientInbox, type InboxApi } from "../../components/client-inbox";
 import { CampaignWorkspaceContents } from "./b8-client-modules/campaign-workspace-contents";
 import { createCampaignApi } from "../_components/campaign-workbench/campaign-api";
@@ -26,10 +28,13 @@ const marketingApi = createMarketingTasksApi(clientApi);
 type Snapshot = { directory: ITradeEnterpriseDirectory; context: ITradeEnterpriseContext };
 
 /** Reuses the real AIJ session and enterprise read paths. Cached UI is inert during revalidation. */
-export function BusinessWorkspaceHost({ module = "marketing" }: { module?: "marketing" | "trade" | "inbox" | "campaigns" }) {
+export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, initialCampaignId, initialEnterpriseId }: {
+  module?: "marketing" | "trade" | "inbox" | "campaigns" | "overview";
+  initialRecordId?: string; initialCampaignId?: string; initialEnterpriseId?: string;
+}) {
   const router = useRouter();
   const activeHref = module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
-    : module === "campaigns" ? "/ai-itrade/campaigns" : "/ai-itrade/notifications";
+    : module === "campaigns" ? "/ai-itrade/campaigns" : module === "overview" ? "/ai-itrade/business-overview" : "/ai-itrade/notifications";
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [checking, setChecking] = useState(true), [error, setError] = useState<ITradeHostError | null>(null);
   const sequence = useRef({ value: 0 }), previous = useRef<Snapshot | null>(null);
@@ -42,6 +47,8 @@ export function BusinessWorkspaceHost({ module = "marketing" }: { module?: "mark
   const tradeApi = useMemo(() => createTradeDocumentsApi(fence, accessDenied), [fence, accessDenied]);
   const tradeReportsApi = useMemo(() => createTradeReportsApi(fence, accessDenied), [fence, accessDenied]);
   const tradeRecognitionApi = useMemo(() => createTradeRecognitionApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const tradeAnalysisApi = useMemo(() => createTradeAnalysisApi(clientApi, fence, accessDenied, tradeReportsApi), [fence, accessDenied, tradeReportsApi]);
+  const overviewApi = useMemo(() => createBusinessOverviewApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const campaignApi = useMemo(() => createCampaignApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const inboxApi: InboxApi = useCallback(async <T,>(path: string, options?: RequestInit): Promise<T> => {
     const version = fence.begin();
@@ -91,7 +98,7 @@ export function BusinessWorkspaceHost({ module = "marketing" }: { module?: "mark
       const old = previous.current;
       const sameIdentity = old?.directory.identity.id === directory.identity.id && old.directory.project.id === directory.project.id;
       if (!sameIdentity) setSnapshot(null);
-      const selected = requested ?? (sameIdentity ? old.context.enterprise.id : directory.homeEnterpriseId);
+      const selected = requested ?? (sameIdentity ? old.context.enterprise.id : initialEnterpriseId ?? directory.homeEnterpriseId);
       if (!selected || !directory.enterprises.some(row => row.id === selected && row.rights.view)) throw Object.assign(new Error("Enterprise access denied"), { status: 403 });
       const context = await loadEnterpriseContext(selected);
       if (version !== sequence.current.value) return;
@@ -101,7 +108,7 @@ export function BusinessWorkspaceHost({ module = "marketing" }: { module?: "mark
     } catch (failure) {
       if (version === sequence.current.value) { previous.current = null; setSnapshot(null); setError(hostError(failure)); }
     } finally { if (version === sequence.current.value) setChecking(false); }
-  }, [fence, activeHref]);
+  }, [fence, activeHref, initialEnterpriseId]);
   useEffect(() => {
     const revalidate = () => { if (!signingOut.current) void load(); };
     accessEvents.addEventListener("revalidate", revalidate);
@@ -135,18 +142,24 @@ export function BusinessWorkspaceHost({ module = "marketing" }: { module?: "mark
         <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · {module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
           ? "本人站内提醒 · 不包含企业业务内容，业务记录仍需独立授权"
           : module === "campaigns" ? "标准活动草稿与版本 · 审核、发布和公开留资尚未接入"
-          : "贸易文档 · 文本模型识别 · 人工复核、来源版本与报告导出（不含OCR或风险分析）"}</p>
+          : module === "overview" ? "业务处理概览 · 当前企业实际记录范围 · 不代表完整经营指标"
+          : "贸易文档 · 文本识别、人工复核与分析建议 · 来源版本与报告导出（不含OCR或合规结论）"}</p>
+        {context && enterprise && module === "overview" && <BusinessOverview api={overviewApi} enterprise={enterprise} sessionKey={context.host.sessionKey!}
+          onOpenRecord={record => { const target = new URL(record.href, window.location.origin); target.searchParams.set("enterpriseId", enterprise.id); router.push(`${target.pathname}${target.search}`); }} />}
         {context && module === "inbox" && <ClientInbox api={inboxApi} identityKey={context.host.sessionKey!} onSessionExpired={accessDenied} />}
         {context && enterprise && module === "campaigns" && <CampaignWorkspaceContents api={campaignApi} tasksApi={campaignTasksApi}
-          generationApi={marketingGenerationApi} identityKey={context.host.sessionKey!} enterprise={enterprise} permissions={enterprise.rights} />}
+          generationApi={marketingGenerationApi} identityKey={context.host.sessionKey!} enterprise={enterprise} permissions={enterprise.rights}
+          initialCampaignId={initialCampaignId} />}
         {context && enterprise && module === "marketing" && <MarketingTasksPanel api={scopedMarketingApi} sessionKey={context.host.sessionKey!}
           enterprise={{ id: enterprise.id, name: enterprise.name, canEdit: enterprise.rights.operate, canExport: enterprise.rights.export }}
-          onExport={exportMarketing} generation={{ api: marketingGenerationApi, onExport: exportMarketingResult,
+          initialTaskId={initialRecordId} onExport={exportMarketing} generation={{ api: marketingGenerationApi, onExport: exportMarketingResult,
             executeAllowed: context.host.permissions.includes("workspace.ai.execute"), readRunAllowed: context.host.permissions.includes("workspace.ai.read") }} />}
         {context && enterprise && module === "trade" && <TradeDocumentsPanel api={tradeApi} upload={uploadTrade} onDownload={downloadTrade}
-          enterprise={{ id: enterprise.id, name: enterprise.name }} permissions={enterprise.rights} sessionKey={context.host.sessionKey!}
+          enterprise={{ id: enterprise.id, name: enterprise.name }} permissions={enterprise.rights} sessionKey={context.host.sessionKey!} initialRecordId={initialRecordId}
           reports={{ api: tradeReportsApi, onExport: downloadTrade }}
           recognition={{ api: tradeRecognitionApi, executeAllowed: context.host.permissions.includes("workspace.ai.execute"),
+            readRunAllowed: context.host.permissions.includes("workspace.ai.read") }}
+          analysis={{ api: tradeAnalysisApi, executeAllowed: context.host.permissions.includes("workspace.ai.execute"),
             readRunAllowed: context.host.permissions.includes("workspace.ai.read") }} />}
       </ITradeShell>
     </div>

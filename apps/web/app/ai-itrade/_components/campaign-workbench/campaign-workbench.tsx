@@ -12,6 +12,7 @@ export type CampaignWorkbenchProps = {
   /** Only host-authorized task + successful saved result versions. Never local mock output. */
   sources: readonly CampaignSource[];
   sourceStatus?: "loading" | "ready" | "error";
+  initialCampaignId?: string;
 };
 const labels = { heading: "标题", body: "正文", ctaText: "行动文案" } as const;
 const limits = { heading: 160, body: 20000, ctaText: 80 } as const;
@@ -102,7 +103,11 @@ function CampaignSession(props: CampaignWorkbenchProps & { enterprise: { id: str
   const [controller] = useState(() => createCampaignController({ api: props.api, enterpriseId: props.enterprise.id,
     sources: props.sources, canView: props.permissions.view, canOperate: props.permissions.operate }));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
-  useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
+  useEffect(() => {
+    let active = true;
+    void controller.start().then(() => { if (active && props.initialCampaignId) void controller.open(props.initialCampaignId); });
+    return () => { active = false; controller.dispose(); };
+  }, [controller, props.initialCampaignId]);
   useEffect(() => { controller.setPermissions(props.permissions.view, props.permissions.operate); }, [controller, props.permissions.view, props.permissions.operate]);
   useEffect(() => { controller.setSources(props.sources); }, [controller, props.sources]);
   useEffect(() => { controller.setApi(props.api); }, [controller, props.api]);

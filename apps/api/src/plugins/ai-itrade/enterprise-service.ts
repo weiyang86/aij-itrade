@@ -30,6 +30,7 @@ export class ITradeEnterpriseService {
       // is navigation metadata over the original verified membership, never a write grant.
       if (snapshot.businessSessionKey && context.enterprise.rights.view) {
         context.host.sessionKey = snapshot.businessSessionKey;
+        context.host.navigationItems.push({ id: "business-overview", label: "业务处理概览", href: "/ai-itrade/business-overview", permission: "workspace.context.read" });
         context.host.navigationItems.push({ id: "marketing", label: "营销任务", href: "/ai-itrade/marketing", permission: "workspace.context.read" });
         context.host.navigationItems.push({ id: "trade", label: "贸易文档", href: "/ai-itrade/trade-documents", permission: "workspace.context.read" });
         context.host.navigationItems.push({ id: "campaigns", label: "活动草稿", href: "/ai-itrade/campaigns", permission: "workspace.context.read" });

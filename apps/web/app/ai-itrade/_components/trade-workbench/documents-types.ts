@@ -34,6 +34,7 @@ export interface TradeDocumentsPanelProps {
   reports?: TradeReportsPort;
   recognition?: TradeRecognitionPort;
   analysis?: TradeAnalysisPort;
+  initialRecordId?: string;
   permissions: { view: boolean; operate: boolean; export: boolean };
   /** Host changes this on login/account changes to clear the previous session's in-memory drafts. */
   sessionKey: string;

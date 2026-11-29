@@ -663,10 +663,12 @@ model ITradeTradeDocumentReport {
   formatVersion Int @map("format_version")
   format String
   snapshot Json
+  analysisId String? @map("analysis_id")
+  analysisRevision Int? @map("analysis_revision")
   createdBy String @map("created_by")
   createdAt DateTime @map("created_at") @db.Timestamptz(6)
 
-  @@unique([recordId, sourceRevision, formatVersion], map: "ai_itrade_trade_report_source_key")
+  // Legacy (format 1/2) and analysis (format 3) partial unique indexes are enforced in SQL.
   @@index([recordId, createdAt(sort: Desc), id], map: "ai_itrade_trade_document_report_history_idx")
   @@map("ai_itrade_trade_document_report")
 }
@@ -745,6 +747,39 @@ model ITradeTradeRecognition {
 
   @@index([recordId, createdAt(sort: Desc), id(sort: Desc)], map: "ai_itrade_trade_recognition_history_idx")
   @@map("ai_itrade_trade_recognition")
+}
+
+// B9 business projection only; Run/Trace/budget remain with AIJ. Composite bindings and
+// append-only CAS/head consistency are enforced by the reviewed additive SQL.
+model ITradeTradeAnalysis {
+  id String @id
+  projectId String @map("project_id")
+  enterpriseId String @map("enterprise_id")
+  workspaceId String @map("workspace_id")
+  recordId String @map("record_id")
+  sourceRevision Int @map("source_revision")
+  requesterMemberId String @map("requester_member_id")
+  idempotencyKey String @unique(map: "ai_itrade_trade_analysis_idempotency_key_key") @map("idempotency_key")
+  promptVersion String @map("prompt_version")
+  aiRunId String? @map("ai_run_id")
+  traceId String? @map("trace_id")
+  suggestion Json?
+  parseErrorCode String? @map("parse_error_code")
+  reviewRevision Int @default(0) @map("review_revision")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  @@index([recordId, createdAt(sort: Desc), id(sort: Desc)], map: "ai_itrade_trade_analysis_history_idx")
+  @@map("ai_itrade_trade_analysis")
+}
+
+model ITradeTradeAnalysisReview {
+  analysisId String @map("analysis_id")
+  revision Int
+  content Json
+  confirmedBy String @map("confirmed_by")
+  confirmedAt DateTime @default(now()) @map("confirmed_at") @db.Timestamptz(6)
+  @@id([analysisId, revision])
+  @@map("ai_itrade_trade_analysis_review")
 }
 
 model ITradeTradeDocument {

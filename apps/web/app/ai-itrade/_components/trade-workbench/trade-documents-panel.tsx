@@ -9,10 +9,14 @@ import { TradeRecognitionPanel } from "./recognition-panel";
 import { SavedSourceAnalysisPanel } from "./trade-analysis/saved-source-panel";
 import styles from "./trade-workbench.module.css";
 
-function ScopedDocumentsPanel({ enterprise, api, upload, onDownload, permissions, reports, recognition, analysis, sessionKey }: TradeDocumentsPanelProps) {
+function ScopedDocumentsPanel({ enterprise, api, upload, onDownload, permissions, reports, recognition, analysis, sessionKey, initialRecordId }: TradeDocumentsPanelProps) {
   const session = useMemo(() => new TradeDocumentsSession(api, enterprise.id, upload, onDownload), [api, enterprise.id, upload, onDownload]);
   const state = useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
-  useEffect(() => { if (permissions.view) void session.load(); return session.invalidate; }, [session, permissions.view]);
+  useEffect(() => {
+    let active = true;
+    if (permissions.view) void session.load().then(() => { if (active && initialRecordId) void session.open(initialRecordId); });
+    return () => { active = false; session.invalidate(); };
+  }, [session, permissions.view, initialRecordId]);
   if (!permissions.view) return <div className={styles.notice} role="alert">当前账号没有此企业贸易文档的查看权限。</div>;
   const busy = !!state.busy;
   return <div className={styles.workbench} aria-busy={busy}>

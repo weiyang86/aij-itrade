@@ -15,7 +15,7 @@ import { TradeReportsController } from "./trade-reports.controller";
 
 // Target port/SQL substitutes only. Real original gate, PG constraints and HTTP are root acceptance.
 type Call = { sql: string; values: unknown[] };
-type Row = { id: string; recordId: string; sourceRevision: number; formatVersion: number; snapshot: TradeReportSnapshot; createdBy: string; createdAt: Date };
+type Row = { id: string; recordId: string; sourceRevision: number; formatVersion: number; snapshot: TradeReportSnapshot; createdBy: string; createdAt: Date; analysisId?: string | null; analysisRevision?: number | null };
 type Recognition = RecognitionSourceRow & { projectId: string; enterpriseId: string; recordId: string; workspaceId: string };
 const draft = (text = "已保存版本一原文"): TradeDraft => ({ documentType: "contract", text,
   fields: [{ id: "amount", label: "金额", value: "100 USD", provenance: "manual" }] });
@@ -26,7 +26,7 @@ function bound(call: Call, marker: string) {
   assert.notEqual(index, -1, marker);
   return call.values[call.sql.slice(0, index).split("?").length - 1];
 }
-function fixture() {
+function fixture(analyses?: ConstructorParameters<typeof TradeReportsService>[2]) {
   const queries: Call[] = [], writes: Call[] = [], gates: { action: string; selection: Parameters<BusinessAccess["run"]>[2] }[] = [];
   const reports = new Map<string, Row>(), versions = new Map([[1, draft()], [2, draft("已保存版本二原文")]]);
   const recognitions: Recognition[] = [];
@@ -53,14 +53,16 @@ function fixture() {
       if (call.sql.includes("p.id = ?")) rows = rows.filter(row => row.id === bound(call, "p.id = ?"));
       if (call.sql.includes("p.source_revision = ?")) rows = rows.filter(row => row.sourceRevision === bound(call, "p.source_revision = ?"));
       if (call.sql.includes("p.format_version = ?")) rows = rows.filter(row => row.formatVersion === bound(call, "p.format_version = ?"));
+      if (call.sql.includes("p.analysis_id = ?") && bound(call, "p.analysis_id = ?") != null) rows = rows.filter(row => row.analysisId === bound(call, "p.analysis_id = ?") && row.analysisRevision === bound(call, "p.analysis_revision = ?"));
       if (call.sql.includes("COUNT(*)")) return [{ total: BigInt(rows.length) }];
       return rows;
     },
     $executeRaw: async (sql: TemplateStringsArray, ...values: unknown[]) => {
       writes.push({ sql: sql.join("?"), values });
-      const [id, recordId, revision, formatVersion, snapshot, createdBy, createdAt] = values;
+      const [id, recordId, revision, formatVersion, snapshot, createdBy, createdAt, analysisId, analysisRevision] = values;
       reports.set(String(id), { id: String(id), recordId: String(recordId), sourceRevision: Number(revision),
-        formatVersion: Number(formatVersion), snapshot: JSON.parse(String(snapshot)), createdBy: String(createdBy), createdAt: createdAt as Date });
+        formatVersion: Number(formatVersion), snapshot: JSON.parse(String(snapshot)), createdBy: String(createdBy), createdAt: createdAt as Date,
+        analysisId: analysisId as string | null, analysisRevision: analysisRevision as number | null });
       return 1;
     },
   };
@@ -72,10 +74,53 @@ function fixture() {
     try { const result = await operation(scope); await commit(); return result; }
     catch (error) { reports.clear(); before.forEach((row, id) => reports.set(id, row)); throw error; }
   } };
-  const service = new TradeReportsService(access, new ConfigService({ webUrl: "http://localhost:3655" }));
+  const service = new TradeReportsService(access, new ConfigService({ webUrl: "http://localhost:3655" }), analyses);
   return { service, scope, reports, versions, recognitions, queries, writes, gates, setExists: (value: boolean) => { exists = value; },
     setDenied: () => { denied = true; }, setFile: () => { fileMode = true; }, setCommit: (value: () => Promise<void>) => { commit = value; } };
 }
+
+function analysisReader() {
+  const item = { id: "amount-check", kind: "observation" as const, title: "人工核对", detail: "请按原文核实" };
+  const value = { id: "analysis-1", sourceRevision: 1, runId: "run-1", traceId: "trace-1", promptVersion: "itrade-trade-analysis/v1" as const,
+    source: { revision: 1, draft: draft() }, suggestion: { documentType: "contract" as const, summary: "待人工核实",
+      items: [{ ...item, quote: "已保存", occurrence: 1, start: 0, end: 3 }] },
+    review: { revision: 1, summary: "人工确认摘要", items: [item], confirmedBy: "member-1", confirmedAt: "2026-11-29T00:00:00.000Z" } };
+  const calls: unknown[][] = [];
+  return { value, calls, port: { readConfirmedInScope: async (...args: Parameters<NonNullable<ConstructorParameters<typeof TradeReportsService>[2]>["readConfirmedInScope"]>) => {
+    calls.push(args); return structuredClone(value);
+  } } };
+}
+
+test("v3 uses original authorized transaction, exact saved source, immutable review and original export owner", async () => {
+  const reader = analysisReader(), f = fixture(reader.port), body = { ...input(), analysisId: "analysis-1", analysisRevision: 1 };
+  const result = await f.service.create(request, "record-1", body);
+  assert.equal(result.snapshot.formatVersion, 3); assert.equal(result.analysisId, "analysis-1");
+  assert.equal(reader.calls[0][0], f.scope); assert.deepEqual(reader.calls[0].slice(1), ["record-1", "analysis-1", 1]);
+  assert.equal("source" in (result.snapshot.formatVersion === 3 ? result.snapshot.analysis : {}), false);
+  assert.equal((await f.service.create(request, "record-1", body)).id, result.id); assert.equal(f.writes.length, 1);
+  const exported = await f.service.export(request, "record-1", result.id, { enterpriseId: "enterprise-1" });
+  assert.deepEqual(JSON.parse(exported.bytes.toString()), result);
+  reader.value.review.revision = 2; reader.value.review.summary = "下一人工版本";
+  const second = await f.service.create(request, "record-1", { ...body, analysisRevision: 2 });
+  assert.notEqual(second.id, result.id);
+  assert.deepEqual(await f.service.read(request, "record-1", result.id, { enterpriseId: "enterprise-1" }), result);
+});
+
+test("v3 refuses source revision or field mismatch without writes; no substitution of current saved revision", async () => {
+  for (const mismatch of ["revision", "fields"] as const) {
+    const reader = analysisReader(), f = fixture(reader.port);
+    if (mismatch === "revision") reader.value.source.revision = 2;
+    else reader.value.source.draft.fields[0].value = "forged";
+    await assert.rejects(f.service.create(request, "record-1", { ...input(), analysisId: "analysis-1", analysisRevision: 1 }), ConflictException);
+    assert.equal(f.writes.length, 0);
+  }
+});
+
+test("v3 report write rolls back when original gate audit commit fails", async () => {
+  const reader = analysisReader(), f = fixture(reader.port); f.setCommit(async () => { throw new Error("original audit failed"); });
+  await assert.rejects(f.service.create(request, "record-1", { ...input(), analysisId: "analysis-1", analysisRevision: 1 }), /original audit failed/);
+  assert.equal(f.reports.size, 0);
+});
 
 test("DTO strictly accepts only enterprise selector and safe integer saved source revision; query reuses B6", () => {
   assert.deepEqual(parseCreateReport(input()), input());

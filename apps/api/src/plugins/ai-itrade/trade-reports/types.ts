@@ -1,4 +1,5 @@
 import type { TradeDraft, TradeStep } from "../trade-documents/types";
+import type { AnalysisReportSnapshot } from "./analysis-snapshot";
 
 export const REPORT_TITLE = "人工复核报告 / 未进行AI识别或风险分析";
 export const REPORT_FORMAT_VERSION = 1;
@@ -23,10 +24,12 @@ interface SnapshotContent {
 export type TradeReportSnapshot = SnapshotContent & (
   { title: typeof REPORT_TITLE; formatVersion: 1; recognition?: never }
   | { title: typeof AI_REPORT_TITLE; formatVersion: 2; recognition: ReportRecognition }
+  | AnalysisReportSnapshot
 );
 export interface TradeReportSummary {
   id: string; recordId: string; enterpriseId: string; sourceRevision: number;
-  format: "json"; formatVersion: 1 | 2; title: typeof REPORT_TITLE | typeof AI_REPORT_TITLE; synthetic: boolean;
+  format: "json"; formatVersion: 1 | 2 | 3; title: typeof REPORT_TITLE | typeof AI_REPORT_TITLE | AnalysisReportSnapshot["title"]; synthetic: boolean;
+  analysisId?: string; analysisRevision?: number;
   createdBy: string; createdAt: string;
 }
 export interface TradeReportDto extends TradeReportSummary { snapshot: TradeReportSnapshot }

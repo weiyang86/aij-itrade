@@ -13,6 +13,7 @@ export type CampaignWorkspaceContentsProps = {
   enterprise: { id: string; name: string; synthetic: boolean };
   permissions: { view: boolean; operate: boolean };
   identityKey: string; api: CampaignApi; tasksApi: MarketingTasksApi; generationApi: MarketingGenerationApi;
+  initialCampaignId?: string;
 };
 
 /** Native buttons, selects and disclosure keep selection usable with keyboard alone. */
@@ -81,7 +82,8 @@ export function CampaignWorkspaceView({ props, state, controller }: {
   return <>
     <CampaignSourcesView props={props} state={state} controller={controller} />
     <CampaignWorkbench api={props.api} identityKey={props.identityKey} enterprise={props.enterprise} permissions={props.permissions}
-      sources={props.permissions.view ? state.sources : []} sourceStatus={state.pending ? "loading" : state.error ? "error" : "ready"} />
+      sources={props.permissions.view ? state.sources : []} sourceStatus={state.pending ? "loading" : state.error ? "error" : "ready"}
+      initialCampaignId={props.initialCampaignId} />
   </>;
 }
 function CampaignWorkspaceSession(props: CampaignWorkspaceContentsProps) {
