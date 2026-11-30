@@ -1,0 +1,206 @@
+{
+  "directory": {
+    "success": true,
+    "data": {
+      "projectId": "project-sample",
+      "enterprises": [
+        {
+          "id": "enterprise-sample",
+          "name": "Sample enterprise",
+          "synthetic": true
+        }
+      ]
+    },
+    "message": "ok"
+  },
+  "campaigns": {
+    "success": true,
+    "data": {
+      "items": [
+        {
+          "id": "campaign-sample",
+          "enterpriseId": "enterprise-sample",
+          "marketingTaskId": "task-sample",
+          "taskCurrentRevision": 3,
+          "sourceTaskRevision": 2,
+          "generationId": "generation-sample",
+          "resultRevision": 2,
+          "revision": 1,
+          "status": "draft",
+          "heading": "Sample campaign",
+          "synthetic": true,
+          "createdAt": "2026-12-01T00:00:00.000Z",
+          "updatedAt": "2026-12-01T00:00:00.000Z",
+          "review": {
+            "id": "review-sample",
+            "campaignRevision": 1,
+            "decision": "approved",
+            "submittedAt": "2026-12-01T00:00:00.000Z",
+            "decidedAt": "2026-12-01T00:01:00.000Z",
+            "reviewerMemberId": "member-reviewer-sample"
+          },
+          "publication": {
+            "id": "publication-sample",
+            "campaignRevision": 1,
+            "reviewId": "review-sample",
+            "historicalState": "published",
+            "publishedAt": "2026-12-01T00:02:00.000Z",
+            "withdrawnAt": null,
+            "currentValidity": "unknown",
+            "reason": "unavailable"
+          }
+        }
+      ],
+      "total": 1,
+      "page": 1,
+      "pageSize": 20
+    },
+    "message": "ok"
+  },
+  "campaignsEmpty": {
+    "success": true,
+    "data": {
+      "items": [],
+      "total": 0,
+      "page": 1,
+      "pageSize": 20
+    },
+    "message": "ok"
+  },
+  "campaignDetail": {
+    "success": true,
+    "data": {
+      "campaign": {
+        "id": "campaign-sample",
+        "enterpriseId": "enterprise-sample",
+        "marketingTaskId": "task-sample",
+        "taskCurrentRevision": 3,
+        "sourceTaskRevision": 2,
+        "generationId": "generation-sample",
+        "resultRevision": 2,
+        "revision": 1,
+        "status": "draft",
+        "heading": "Sample campaign",
+        "synthetic": true,
+        "createdAt": "2026-12-01T00:00:00.000Z",
+        "updatedAt": "2026-12-01T00:00:00.000Z",
+        "review": {
+          "id": "review-sample",
+          "campaignRevision": 1,
+          "decision": "approved",
+          "submittedAt": "2026-12-01T00:00:00.000Z",
+          "decidedAt": "2026-12-01T00:01:00.000Z",
+          "reviewerMemberId": "member-reviewer-sample"
+        },
+        "publication": {
+          "id": "publication-sample",
+          "campaignRevision": 1,
+          "reviewId": "review-sample",
+          "historicalState": "published",
+          "publishedAt": "2026-12-01T00:02:00.000Z",
+          "withdrawnAt": null,
+          "currentValidity": "unknown",
+          "reason": "unavailable"
+        }
+      },
+      "template": {
+        "heading": "Sample campaign",
+        "body": "Saved campaign version body",
+        "ctaText": "Contact"
+      },
+      "sourceResult": {
+        "generationId": "generation-sample",
+        "resultRevision": 2,
+        "text": "Saved selected result version"
+      }
+    },
+    "message": "ok"
+  },
+  "leads": {
+    "success": true,
+    "data": {
+      "items": [
+        {
+          "id": "lead-sample",
+          "enterpriseId": "enterprise-sample",
+          "campaignId": "campaign-sample",
+          "publicationId": "publication-sample",
+          "marketingTaskId": "task-sample",
+          "synthetic": true,
+          "status": "contacted",
+          "revision": 2,
+          "createdAt": "2026-12-01T00:03:00.000Z",
+          "updatedAt": "2026-12-01T00:04:00.000Z",
+          "maskedName": "***",
+          "maskedEmail": "***@***",
+          "maskedPhone": null,
+          "followup": {
+            "state": "contacted",
+            "actorMemberId": "member-sample",
+            "changedAt": "2026-12-01T00:04:00.000Z"
+          }
+        }
+      ],
+      "total": 1,
+      "page": 1,
+      "pageSize": 20
+    },
+    "message": "ok"
+  },
+  "leadsEmpty": {
+    "success": true,
+    "data": {
+      "items": [],
+      "total": 0,
+      "page": 1,
+      "pageSize": 20
+    },
+    "message": "ok"
+  },
+  "leadDetail": {
+    "success": true,
+    "data": {
+      "lead": {
+        "id": "lead-sample",
+        "enterpriseId": "enterprise-sample",
+        "campaignId": "campaign-sample",
+        "publicationId": "publication-sample",
+        "marketingTaskId": "task-sample",
+        "synthetic": true,
+        "status": "contacted",
+        "revision": 2,
+        "createdAt": "2026-12-01T00:03:00.000Z",
+        "updatedAt": "2026-12-01T00:04:00.000Z",
+        "maskedName": "***",
+        "maskedEmail": "***@***",
+        "maskedPhone": null,
+        "followup": {
+          "state": "contacted",
+          "actorMemberId": "member-sample",
+          "changedAt": "2026-12-01T00:04:00.000Z"
+        }
+      }
+    },
+    "message": "ok"
+  },
+  "audit": {
+    "success": true,
+    "data": {
+      "items": [],
+      "total": 0,
+      "page": 1,
+      "pageSize": 20
+    },
+    "message": "ok"
+  },
+  "unavailable": {
+    "success": false,
+    "data": null,
+    "message": "HOST_UNAVAILABLE",
+    "error": {
+      "code": "HOST_UNAVAILABLE",
+      "message": "HOST_UNAVAILABLE",
+      "correlationId": "cid-sample"
+    }
+  }
+}

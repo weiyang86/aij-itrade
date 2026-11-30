@@ -1,0 +1,11 @@
+{
+  "base": "ff0360e6624081508352d0d44870e4f47defe025",
+  "producerTask": "task_9f9f876f9b3c",
+  "classification": "Synthetic SQL rows through actual producer serializers; not database or HTTP evidence",
+  "sources": {
+    "contracts.ts": "5382e0d6072f45cd3b479420aadae7f41e19405db9911824d82698ad3c120376",
+    "serializers.ts": "1c093ce8a11179a402e518d8bce198722cd036ddf8e9a3833036ee491a701003",
+    "contract.samples.ts": "23d2f178e25bbb6f9a3e8c1b7160cfde091b175fc390f537f178f7a0b0d7a0b6",
+    ".artifacts/producer-samples.json": "971732ccf189b3242783f7bbf63fd64664e00f901c8e679c42658913c4431be5"
+  }
+}
