@@ -46,6 +46,36 @@ test("collaboration grant revocation before original final fence rolls assignmen
   assert.deepEqual(h.state.writes, []); assert.equal(h.state.commits, 0);
 });
 
+for (const [suffix, action] of [["read", "view"], ["members", "view"], ["assign", "operate"], ["revoke", "operate"]] as const) {
+  test(`trade collaboration ${suffix} keeps explicit trade assign separate from marketing and ordinary users`, async () => {
+    const h = harness(), code = "plugin.ai-itrade.trade-document.assign";
+    const s: BusinessSelection = { enterpriseId: "A", kind: "trade-document", recordId: "trade-A", event: "trade-document.collaboration-" + suffix };
+    h.state.grants.get("workspace-A")!.add(ASSIGN);
+    await assert.rejects(h.service.run(h.request, action, s, async () => "marketing permission is insufficient"), status(403));
+    h.state.grants.get("workspace-B")!.add(code);
+    await assert.rejects(h.service.run(h.request, action, s, async () => "other enterprise"), status(403));
+    h.state.grants.get("workspace-A")!.add(code);
+    await h.service.run(h.request, action, s, async scope => { assert.equal(scope.recordId, "trade-A"); return "trade parent admitted"; });
+    assert.equal(h.state.audits.at(-1)?.method, suffix === "assign" ? "PUT" : suffix === "revoke" ? "DELETE" : "GET");
+    const user = harness("user"); for (const p of [code, OPERATE]) user.state.grants.get("workspace-A")!.add(p);
+    await assert.rejects(user.service.run(user.request, action, s, async () => "cannot re-delegate"), status(403));
+    h.state.grants.get("workspace-A")!.delete(OPERATE);
+    await assert.rejects(h.service.run(h.request, action, s, async () => "assign does not imply operate"), status(403));
+  });
+}
+
+test("shared question admission requires model execute/read while directory access stays query-only", async () => {
+  const h = harness(); h.state.grants.get("workspace-A")!.add("workspace.knowledge.query");
+  const selection: BusinessSelection = { enterpriseId: "A", kind: "enterprise-knowledge", event: "enterprise-knowledge.shared-operate" };
+  h.state.grants.get("workspace-A")!.delete("workspace.ai.execute");
+  await assert.rejects(h.service.run(h.request, "operate", selection, async () => "no implicit execution"), status(403));
+  await h.service.run(h.request, "view", { ...selection, event: "enterprise-knowledge.shared-view" }, async () => "query allowed");
+  h.state.grants.get("workspace-A")!.add("workspace.ai.execute"); h.state.grants.get("workspace-A")!.add("workspace.ai.read");
+  await h.service.run(h.request, "operate", selection, async () => "original model conjunction");
+  h.state.grants.get("workspace-A")!.delete("workspace.ai.read");
+  await assert.rejects(h.service.run(h.request, "operate", selection, async () => "read also required"), status(403));
+});
+
 test("campaign review requires explicit current-enterprise authority in addition to operate", async () => {
   const chosen: BusinessSelection = { enterpriseId: "A", kind: "marketing-task", event: "marketing-task.campaign-review-decide", campaignId: "campaign-own" };
   const h = harness();

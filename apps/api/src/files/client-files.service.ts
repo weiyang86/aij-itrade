@@ -8,6 +8,11 @@ import { CLIENT_FILE_MEDIA_TYPES, CLIENT_FILE_UPLOAD_LIMIT_BYTES, ClientUploadFi
 import { FileContentError, FileContentService } from "./file-content.service";
 
 const mediaTypes = new Set<string>(CLIENT_FILE_MEDIA_TYPES);
+/** Original personal-file scope, reused by trusted business composition. A
+ * business record assignment does not transfer the FileAsset's personal owner. */
+export function clientFileAssetScope(projectId: string, memberId: string, id: string) {
+  return { id, projectId, workspaceId: null, pluginCode: null, ownerType: "user", ownerId: memberId, status: "active", deletedAt: null };
+}
 const mimeExtensions: Readonly<Record<string, string>> = Object.freeze({
   "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "application/pdf": ".pdf", "text/plain": ".txt"
 });
@@ -87,16 +92,7 @@ export class ClientFilesService {
   }
 
   private scope(id: string, member: ClientPrincipal) {
-    return {
-      id,
-      projectId: this.config.getOrThrow<string>("projectId"),
-      workspaceId: null,
-      pluginCode: null,
-      ownerType: "user",
-      ownerId: member.id,
-      status: "active",
-      deletedAt: null
-    };
+    return clientFileAssetScope(this.config.getOrThrow<string>("projectId"), member.id, id);
   }
 
   private async ownedActiveFile(id: string, member: ClientPrincipal) {

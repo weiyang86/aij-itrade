@@ -1,3 +1,6 @@
+import { SharedKnowledgeQuestionsController, SharedKnowledgeQuestionsService } from "./shared-knowledge-questions";
+import { ITradeSharedKnowledgeQuestionsOwner } from "./shared-knowledge-questions-owner.bridge";
+import { TradeCollaborationController, TradeCollaborationService } from "./trade-collaboration";
 import { Module } from "@nestjs/common";
 import { AiCenterAdministrativeReadOwner } from "../aij-ai/ai-center-administrative-read";
 import { ITradeAdminModelOwnerBridge } from "./admin-model-owner.bridge";
@@ -75,10 +78,15 @@ import { ITradeEnterpriseService } from "./enterprise-service";
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
-  providers: [KnowledgeSharingService, SqlKnowledgeSharingRepository, TradeNewsService, AdminModelOperationsService, MarketingCollaborationService, ITradeHostService, ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard, ITradeEnterpriseRepository, ITradeEnterpriseService, MarketingTasksService, TradeDocumentsService, MarketingGenerationService, TradeReportsService, ITradeBusinessFiles,
+  controllers: [SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
+  providers: [SharedKnowledgeQuestionsService, TradeCollaborationService, KnowledgeSharingService, SqlKnowledgeSharingRepository, TradeNewsService, AdminModelOperationsService, MarketingCollaborationService, ITradeHostService, ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard, ITradeEnterpriseRepository, ITradeEnterpriseService, MarketingTasksService, TradeDocumentsService, MarketingGenerationService, TradeReportsService, ITradeBusinessFiles,
     AuditProjectContext, AdminLedgerService, TradeRecognitionService, CampaignsService, CampaignReviewService, TradeAnalysisService, BusinessOverviewService, BusinessQuestionsService, ITradeQuestionSnapshotService,
     CampaignPublicationService, LeadsService, EnterpriseKnowledgeService, EnterpriseKnowledgeRuntimeService,
+    { provide: "ITRADE_SHARED_KNOWLEDGE_QUESTIONS_OWNER", inject: ["ITRADE_BUSINESS_ACCESS", "ITRADE_ENTERPRISE_KNOWLEDGE_OWNER", EnterpriseKnowledgeRuntimeService, SqlKnowledgeSharingRepository, KnowledgeSharingService, ModuleRef],
+      useFactory: (access: ITradeBusinessAccessService, owner: ITradeKnowledgeOwnerBridge, runtime: EnterpriseKnowledgeRuntimeService, repository: SqlKnowledgeSharingRepository, sharing: KnowledgeSharingService, modules: ModuleRef) =>
+        new ITradeSharedKnowledgeQuestionsOwner(access, owner, runtime, repository, sharing, {
+          permissionsInTransaction: (...args) => modules.get(WorkspaceContextService, { strict: false }).permissionsInTransaction(...args),
+        }) },
     { provide: "ITRADE_KNOWLEDGE_SHARING_REPOSITORY", useExisting: SqlKnowledgeSharingRepository },
     { provide: "ITRADE_KNOWLEDGE_SHARING_ACCESS", inject: ["ITRADE_BUSINESS_ACCESS", ModuleRef, "ITRADE_ENTERPRISE_KNOWLEDGE_OWNER"],
       useFactory: (access: ITradeBusinessAccessService, modules: ModuleRef, owner: ITradeKnowledgeOwnerBridge) => new ITradeKnowledgeSharingAccess(access, {

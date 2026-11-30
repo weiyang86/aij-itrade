@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException, ServiceUnavailableEx
 import { ConfigService } from "@nestjs/config";
 import { ModuleRef } from "@nestjs/core";
 import { FileContentError, FileContentService } from "../../files/file-content.service";
+import { clientFileAssetScope } from "../../files/client-files.service";
 import type { BusinessScope } from "./business-access";
 
 /** Composition adapter: FileAsset and the existing verified storage reader remain the only file truth. */
@@ -9,14 +10,13 @@ import type { BusinessScope } from "./business-access";
 export class ITradeBusinessFiles {
   constructor(private readonly config: ConfigService, private readonly modules: ModuleRef) {}
 
-  private async asset(scope: BusinessScope, id: string, owner: string) {
+  private async asset(scope: BusinessScope, id: string) {
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) throw new ForbiddenException();
     const rows = await scope.tx.$queryRaw<{ id: string }[]>`
       SELECT id FROM public.file_asset WHERE id=${id} FOR SHARE`;
     if (rows.length !== 1) throw new NotFoundException({ code: "FILE_UNAVAILABLE" });
     const asset = await scope.tx.fileAsset.findFirst({ where: {
-      id, projectId: this.config.getOrThrow<string>("projectId"), ownerType: "user", ownerId: owner,
-      uploaderId: owner, workspaceId: null, pluginCode: null, status: "active", deletedAt: null,
+      ...clientFileAssetScope(this.config.getOrThrow<string>("projectId"), scope.memberId, id), uploaderId: scope.memberId,
     } });
     if (!asset) throw new ForbiddenException("File association denied");
     return asset;
@@ -31,9 +31,15 @@ export class ITradeBusinessFiles {
   }
 
   async inspectForAttach(scope: BusinessScope, fileAssetId: string) {
-    const asset = await this.asset(scope, fileAssetId, scope.memberId);
+    const asset = await this.asset(scope, fileAssetId);
     await this.bytes(asset);
     return { id: asset.id, originalName: asset.originalName, mimeType: asset.mimeType, size: asset.size, status: asset.status };
+  }
+
+  async readOwnForImport(scope: BusinessScope, fileAssetId: string) {
+    const asset = await this.asset(scope, fileAssetId);
+    return { asset: { id: asset.id, originalName: asset.originalName, mimeType: asset.mimeType, size: asset.size,
+      checksum: asset.checksum, status: asset.status }, bytes: await this.bytes(asset) };
   }
 
   async download(scope: BusinessScope, recordId: string, fileAssetId: string) {
@@ -44,7 +50,7 @@ export class ITradeBusinessFiles {
         AND r.kind='trade-document' AND r.status='active' AND d.file_asset_id=${fileAssetId} AND d.source_mode='file'
       FOR SHARE OF r,d`;
     if (rows.length !== 1) throw new ForbiddenException("File association denied");
-    const asset = await this.asset(scope, fileAssetId, rows[0].owner_member_id);
+    const asset = await this.asset(scope, fileAssetId);
     return { bytes: await this.bytes(asset), mimeType: asset.mimeType, originalName: asset.originalName };
   }
 }

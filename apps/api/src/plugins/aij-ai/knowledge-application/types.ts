@@ -6,7 +6,17 @@ import type { ClientUploadFile } from "../../../files/client-files.dto";
 export type KnowledgeOwnerContext = {
   tx: Prisma.TransactionClient; projectId: string; enterpriseId: string; workspaceId: string; memberId: string;
   claims: ClientClaims; correlationId?: string; visibility: "own";
+  /** Trusted composition only. Never deserialized from HTTP. The original owner
+   * keeps questions/answers; the caller revalidates the current release in this transaction. */
+  resolvePublishedSource?: (reference: KnowledgePublishedSource) => Promise<KnowledgePublishedVersion>;
 };
+export type KnowledgePublishedSource = Readonly<{
+  publicationId: string; documentId: string; revision: number; sourceDigest: string; authorMemberId: string;
+}>;
+export type KnowledgePublishedVersion = Readonly<{
+  documentId: string; documentCode: string; sourceRevision: number; sourceDigest: string;
+  authorMemberId: string; title: string; content: string; savedAt: string;
+}>;
 export type KnowledgeDocument = Readonly<{
   id: string; workspaceId: string; documentCode: string; title: string; content: string;
   status: "active" | "inactive"; sourceFilename?: string | null; sourceChecksum?: string | null;

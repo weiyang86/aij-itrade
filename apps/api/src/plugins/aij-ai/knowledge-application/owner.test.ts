@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { Prisma } from "@prisma/client";
 import { ForbiddenException, HttpException, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { AiKnowledgeApplicationOwner } from "./owner";
 import { applicationEvidence, knowledgeLocations } from "./evidence";
 import { knowledgeTerms, retrieveKnowledgeEvidence } from "../ai-knowledge-retrieval";
@@ -213,6 +214,54 @@ async function submitted(h: Harness, key = "key-1") {
   return h.call(() => h.owner.submitQuestion(h.context, { query: "solar battery warranty", idempotencyKey: key }));
 }
 const fails = (status: number) => (error: unknown) => error instanceof HttpException && error.getStatus() === status;
+
+test("published questions retain exact immutable evidence across private drafts and deny withdrawn or untrusted reads", async () => {
+  const h = harness();
+  const content = "Solar battery warranty lasts ten years. Solar battery repairs take five days.";
+  const ref = { publicationId: "17c67d17-d877-418e-aec4-561313645403", documentId: id(50), revision: 3,
+    sourceDigest: createHash("sha256").update(content).digest("hex"), authorMemberId: "another-author" };
+  let published = true, calls = 0;
+  const context: KnowledgeOwnerContext = { ...h.context, resolvePublishedSource: async reference => {
+    calls++; assert.deepEqual(reference, ref); if (!published) throw new NotFoundException("Release withdrawn");
+    return { documentId: ref.documentId, documentCode: "approved-source", sourceRevision: ref.revision, sourceDigest: ref.sourceDigest,
+      authorMemberId: ref.authorMemberId, title: "Approved solar warranty", content, savedAt: "2026-11-29T11:00:00.000Z" };
+  } };
+  const input = { query: "solar battery warranty", idempotencyKey: "published-1", source: ref };
+  const q = await h.call(() => h.owner.submitPublishedQuestion(context, input));
+  assert.equal(q.status, "queued"); assert.equal(q.citations[0].documentId, ref.documentId);
+  assert.equal(h.documents.length, 0, "does not copy shared body into a private document");
+  assert.equal(h.questions.length, 1); assert.equal((await h.owner.submitPublishedQuestion(context, input)).idempotentReplay, true);
+  assert.equal((await h.owner.prepareQuestion(context, q.id)).sources[0].revision, 3);
+  await assert.rejects(h.owner.readQuestion(h.context, q.id), fails(404));
+  await h.owner.bindRun(context, q.id, { runId: "original-run", jobId: "original-job", promptVersion: "original-v1" });
+  await h.owner.settleQuestion(context, q.id, { runId: "original-run", traceId: "original-trace", status: "answered", answer: "Ten years." });
+  assert.equal((await h.owner.citation(context, q.id, ref.documentId)).content, content);
+  assert.equal((await h.owner.readQuestion(context, q.id)).answer, "Ten years.");
+  assert.ok(calls >= 7, "all original read/bind/settle/citation calls revalidate release");
+  published = false;
+  await assert.rejects(h.owner.readQuestion(context, q.id), fails(404));
+  await assert.rejects(h.owner.citation(context, q.id, ref.documentId), fails(404));
+  await assert.rejects(h.owner.submitPublishedQuestion(context, input), fails(404));
+  assert.equal(h.questions[0].aiRunId, "original-run", "withdrawal never erases consumed original runtime");
+});
+
+test("published refusal still binds release, digest substitution rejects, and original audit rollback is retained", async () => {
+  const h = harness(), content = "Solar battery warranty lasts ten years.";
+  const ref = { publicationId: "17c67d17-d877-418e-aec4-561313645403", documentId: id(51), revision: 1,
+    sourceDigest: createHash("sha256").update(content).digest("hex"), authorMemberId: "another-author" };
+  let valid = true;
+  const context: KnowledgeOwnerContext = { ...h.context, resolvePublishedSource: async () => ({ documentId: ref.documentId,
+    documentCode: "approved-source", sourceRevision: 1, sourceDigest: ref.sourceDigest, authorMemberId: ref.authorMemberId,
+    title: "Approved source", content: valid ? content : "substituted", savedAt: "2026-11-29T11:00:00.000Z" }) };
+  const input = { query: "unrelated market", idempotencyKey: "published-refusal", source: ref };
+  h.auditValid = false;
+  await assert.rejects(h.call(() => h.owner.submitPublishedQuestion(context, input)), /AUDIT_UNAVAILABLE/);
+  assert.equal(h.questions.length, 0); h.auditValid = true;
+  const q = await h.call(() => h.owner.submitPublishedQuestion(context, input));
+  assert.equal(q.status, "refused"); assert.deepEqual(q.citations, []);
+  valid = false; await assert.rejects(h.owner.readQuestion(context, q.id), fails(404));
+  assert.equal(h.questions[0].aiRunId, null);
+});
 
 test("selected-source intent excludes another matching private source and binds idempotency to the saved version", async () => {
   const h = harness(), first = await create(h, "selected"), second = await create(h, "another", "Solar battery warranty includes a separate private price.");

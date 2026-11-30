@@ -10,6 +10,7 @@ import { b10Registration } from './b10-registration.mjs';
 import { b11Registration } from './b11-registration.mjs';
 import { b12Registration } from './b12-registration.mjs';
 import { b13Registration } from './b13-registration.mjs';
+import { b14Registration } from './b14-registration.mjs';
 
 // A new batch must never silently resolve to a historical task with the same ID.
 for (const id of Object.keys(b11Registration)) {
@@ -23,6 +24,11 @@ for (const id of Object.keys(b12Registration)) {
     .some(batch => Object.hasOwn(batch, id))) throw new Error('Duplicate B12 verification task: ' + id);
 }
 const effects = { writes: ['.artifacts/'], services: [], testDatabase: false, uniqueWriter: false };
+for (const id of Object.keys(b14Registration)) {
+  if ([b13Registration, b12Registration, b11Registration, b10Registration, b9Registration, b8Registration, b5Registration,
+    b7ReportRegistration, b7AdminRegistration, b6Registration, b7Registration].some(batch => Object.hasOwn(batch, id)))
+    throw new Error('Duplicate B14 verification task: ' + id);
+}
 for (const id of Object.keys(b13Registration)) {
   if ([b12Registration, b11Registration, b10Registration, b9Registration, b8Registration, b5Registration,
     b7ReportRegistration, b7AdminRegistration, b6Registration, b7Registration].some(batch => Object.hasOwn(batch, id)))
@@ -37,6 +43,7 @@ const prerequisite = {
 };
 export const itradeRegistration = {
   ...b13Registration,
+  ...b14Registration,
   ...b12Registration,
   ...b11Registration,
   ...b10Registration,

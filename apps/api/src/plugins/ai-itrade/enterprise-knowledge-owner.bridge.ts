@@ -1,13 +1,45 @@
 import type { ModuleRef } from "@nestjs/core";
 import { AiKnowledgeService } from "../aij-ai/ai-knowledge.service";
 import type { AiKnowledgeApplicationOwner } from "../aij-ai/knowledge-application";
+import type { KnowledgeOwnerContext } from "../aij-ai/knowledge-application";
+import { NotFoundException } from "@nestjs/common";
+import { WorkspaceContextService } from "../../client-workspaces/workspace-context.service";
+import type { KnowledgeSharingRepository, OriginalKnowledgeSourcePort, SharingContext } from "./knowledge-sharing/ports";
 
 /** Lazy forwarding only. Original AiKnowledgeService owns all document/question
  * data and uses the caller's transaction. No generic HTTP-method forwarding. */
 export class ITradeKnowledgeOwnerBridge {
   constructor(private readonly modules: ModuleRef) {}
   private owner() { return this.modules.get(AiKnowledgeService, { strict: false }).application(); }
+  private released(c: KnowledgeOwnerContext): KnowledgeOwnerContext {
+    return { ...c, resolvePublishedSource: async reference => {
+      const metadata = this.modules.get<KnowledgeSharingRepository>("ITRADE_KNOWLEDGE_SHARING_REPOSITORY", { strict: false });
+      const sources = this.modules.get<OriginalKnowledgeSourcePort>("ITRADE_ORIGINAL_KNOWLEDGE_SOURCE", { strict: false });
+      const permissions = await this.modules.get(WorkspaceContextService, { strict: false }).permissionsInTransaction(c.tx, c.memberId, c.workspaceId);
+      const scope: SharingContext = { ...c, permissions, event: "source" };
+      const p = await metadata.publication(scope, reference.publicationId);
+      if (!p || p.documentId !== reference.documentId || p.sourceRevision !== reference.revision || p.sourceDigest !== reference.sourceDigest ||
+          p.projectId !== c.projectId || p.enterpriseId !== c.enterpriseId || p.workspaceId !== c.workspaceId || !p.current || p.status !== "published" || p.withdrawnAt !== null)
+        throw new NotFoundException("Knowledge release unavailable");
+      const r = await metadata.request(scope, p.requestId);
+      if (!r || r.authorMemberId !== reference.authorMemberId) throw new NotFoundException("Knowledge release unavailable");
+      // The original source adapter checks exact approval, live release and actor
+      // permissions before/after reading the immutable version, in this same tx.
+      await sources.readVersion(scope, r, { kind: "publication", request: r, publication: p });
+      // Source -> publication row order. A shared row lock keeps withdrawal or
+      // replacement from committing through this read/result transaction, while
+      // readers remain compatible (no exclusive lock before question row locks).
+      const locked = await c.tx.$queryRaw<{ id: string }[]>`SELECT id FROM public.ai_itrade_knowledge_share_publication
+        WHERE id=${p.id}::uuid AND project_id=${c.projectId} AND enterprise_id=${c.enterpriseId} AND workspace_id=${c.workspaceId}
+          AND current AND status='published' AND withdrawn_at IS NULL FOR SHARE`;
+      if (locked.length !== 1) throw new NotFoundException("Knowledge release unavailable");
+      return sources.readVersion(scope, r, { kind: "publication", request: r, publication: p });
+    } };
+  }
   assertAvailable() { if (!this.owner()) throw new Error("Original knowledge owner unavailable"); }
+  publishedVersion(c: KnowledgeOwnerContext, reference: Parameters<NonNullable<KnowledgeOwnerContext["resolvePublishedSource"]>>[0]) {
+    return this.released(c).resolvePublishedSource!(reference);
+  }
   list(...args: Parameters<AiKnowledgeApplicationOwner["list"]>) { return this.owner().list(...args); }
   create(...args: Parameters<AiKnowledgeApplicationOwner["create"]>) { return this.owner().create(...args); }
   importFile(...args: Parameters<AiKnowledgeApplicationOwner["importFile"]>) { return this.owner().importFile(...args); }
@@ -23,10 +55,13 @@ export class ITradeKnowledgeOwnerBridge {
   documentVersion(...args: Parameters<AiKnowledgeApplicationOwner["documentVersion"]>) { return this.owner().documentVersion(...args); }
   submitQuestion(...args: Parameters<AiKnowledgeApplicationOwner["submitQuestion"]>) { return this.owner().submitQuestion(...args); }
   submitSelectedQuestion(...args: Parameters<AiKnowledgeApplicationOwner["submitSelectedQuestion"]>) { return this.owner().submitSelectedQuestion(...args); }
+  submitPublishedQuestion(c: KnowledgeOwnerContext, input: Parameters<AiKnowledgeApplicationOwner["submitPublishedQuestion"]>[1]) {
+    return this.owner().submitPublishedQuestion(this.released(c), input);
+  }
   listQuestions(...args: Parameters<AiKnowledgeApplicationOwner["listQuestions"]>) { return this.owner().listQuestions(...args); }
-  readQuestion(...args: Parameters<AiKnowledgeApplicationOwner["readQuestion"]>) { return this.owner().readQuestion(...args); }
-  citation(...args: Parameters<AiKnowledgeApplicationOwner["citation"]>) { return this.owner().citation(...args); }
-  prepareQuestion(...args: Parameters<AiKnowledgeApplicationOwner["prepareQuestion"]>) { return this.owner().prepareQuestion(...args); }
-  bindRun(...args: Parameters<AiKnowledgeApplicationOwner["bindRun"]>) { return this.owner().bindRun(...args); }
-  settleQuestion(...args: Parameters<AiKnowledgeApplicationOwner["settleQuestion"]>) { return this.owner().settleQuestion(...args); }
+  readQuestion(c: KnowledgeOwnerContext, id: string) { return this.owner().readQuestion(this.released(c), id); }
+  citation(c: KnowledgeOwnerContext, questionId: string, documentId: string) { return this.owner().citation(this.released(c), questionId, documentId); }
+  prepareQuestion(c: KnowledgeOwnerContext, id: string) { return this.owner().prepareQuestion(this.released(c), id); }
+  bindRun(c: KnowledgeOwnerContext, id: string, input: Parameters<AiKnowledgeApplicationOwner["bindRun"]>[2]) { return this.owner().bindRun(this.released(c), id, input); }
+  settleQuestion(c: KnowledgeOwnerContext, id: string, input: Parameters<AiKnowledgeApplicationOwner["settleQuestion"]>[2]) { return this.owner().settleQuestion(this.released(c), id, input); }
 }
