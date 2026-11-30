@@ -20,6 +20,9 @@ import { createTradeAnalysisApi } from "../_components/trade-workbench/trade-ana
 import { BusinessOverviewV2, createBusinessOverviewApiV2 } from "../_components/business-overview-extension";
 import { createMarketingCollaborationApi } from "../_components/marketing-collaboration";
 import { MarketingCollaborationHost } from "./marketing-collaboration-host";
+import { TradeCollaborationHost } from "./trade-collaboration-host";
+import { createTradeCollaborationApi } from "../_components/trade-collaboration";
+import { SharedKnowledgeQuestionsPanel, createSharedKnowledgeQuestionsApi, type SharedKnowledgeExport } from "../_components/shared-knowledge-questions";
 import { BusinessQuestionsPanel, createBusinessQuestionsApi } from "../_components/business-questions";
 import type { QuestionExport } from "../_components/business-questions/types";
 import { ClientInbox, type InboxApi } from "../../components/client-inbox";
@@ -40,12 +43,12 @@ type Snapshot = { directory: ITradeEnterpriseDirectory; context: ITradeEnterpris
 
 /** Reuses the real AIJ session and enterprise read paths. Cached UI is inert during revalidation. */
 export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, initialCampaignId, initialPublicationId, initialLeadId, initialEnterpriseId, knowledgeQuestionsEnabled = false }: {
-  module?: "marketing" | "trade" | "inbox" | "campaigns" | "overview" | "questions" | "knowledge" | "collaboration" | "trade-news" | "knowledge-sharing";
+  module?: "marketing" | "trade" | "inbox" | "campaigns" | "overview" | "questions" | "knowledge" | "collaboration" | "trade-news" | "knowledge-sharing" | "shared-knowledge-questions" | "trade-collaboration";
   initialRecordId?: string; initialCampaignId?: string; initialPublicationId?: string; initialLeadId?: string; initialEnterpriseId?: string;
   knowledgeQuestionsEnabled?: boolean;
 }) {
   const router = useRouter();
-  const activeHref = module === "knowledge-sharing" ? "/ai-itrade/knowledge-sharing" : module === "trade-news" ? "/ai-itrade/trade-news" : module === "collaboration" ? "/ai-itrade/marketing-collaboration" : module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
+  const activeHref = module === "shared-knowledge-questions" ? "/ai-itrade/shared-knowledge-questions" : module === "trade-collaboration" ? "/ai-itrade/trade-collaboration" : module === "knowledge-sharing" ? "/ai-itrade/knowledge-sharing" : module === "trade-news" ? "/ai-itrade/trade-news" : module === "collaboration" ? "/ai-itrade/marketing-collaboration" : module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
     : module === "campaigns" ? "/ai-itrade/campaigns" : module === "overview" ? "/ai-itrade/business-overview" : module === "questions" ? "/ai-itrade/business-questions" : module === "knowledge" ? "/ai-itrade/enterprise-knowledge" : "/ai-itrade/notifications";
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [checking, setChecking] = useState(true), [error, setError] = useState<ITradeHostError | null>(null);
@@ -62,6 +65,13 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
   const tradeAnalysisApi = useMemo(() => createTradeAnalysisApi(clientApi, fence, accessDenied, tradeReportsApi), [fence, accessDenied, tradeReportsApi]);
   const overviewApi = useMemo(() => createBusinessOverviewApiV2(clientApi, fence, accessDenied), [fence, accessDenied]);
   const collaborationApi = useMemo(() => createMarketingCollaborationApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const tradeCollaborationApi = useMemo(() => createTradeCollaborationApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const sharedQuestionsApi = useMemo(() => createSharedKnowledgeQuestionsApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const exportSharedQuestion = useCallback((value: SharedKnowledgeExport) => fence.deliver(value, data => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    try { anchor.href = url; anchor.download = "shared-knowledge-question.json"; anchor.click(); } finally { URL.revokeObjectURL(url); }
+  }), [fence]);
   const questionsApi = useMemo(() => createBusinessQuestionsApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const exportQuestion = useCallback((value: QuestionExport) => fence.deliver(value, snapshot => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json;charset=utf-8" }));
@@ -182,6 +192,8 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           : module === "questions" ? "五个预设业务问数 · 保存事实快照与待人工核实的模型叙述"
           : module === "trade-news" ? "三类合成资料样例 · 准确来源版本问答 · 非实时新闻、行情或法规"
           : module === "knowledge-sharing" ? "本企业知识共享 · 独立复核与准确版本发布 · 词项检索（非向量检索）"
+          : module === "shared-knowledge-questions" ? "已批准共享版本 · 有来源模型问答 · 原七天保留与逐请求授权"
+          : module === "trade-collaboration" ? "贸易文档范围分派 · 撤销立即重检 · 原文件资格独立验证"
           : module === "knowledge" ? "本人企业资料 · 原文历史 · 词项检索与来源问答（不含向量检索或OCR）"
           : "贸易文档 · 文本识别、人工复核与分析建议 · 来源版本与报告导出（不含OCR或合规结论）"}</p>
         {context && enterprise && module === "overview" && <BusinessOverviewV2 api={overviewApi} enterprise={enterprise} sessionKey={context.host.sessionKey!}
@@ -192,6 +204,15 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           api={collaborationApi} tasksApi={campaignTasksApi} enterprise={enterprise} sessionKey={context.host.sessionKey!}
           memberId={context.host.identity.id} initialRecordId={initialRecordId}
           permissions={{ ...enterprise.rights, assign: context.host.permissions.includes("plugin.ai-itrade.marketing.assign") }} />}
+        {context && enterprise && module === "trade-collaboration" && <TradeCollaborationHost key={JSON.stringify([context.host.sessionKey, enterprise.id])}
+          api={tradeCollaborationApi} documentsApi={tradeApi} enterprise={enterprise} sessionKey={context.host.sessionKey!}
+          memberId={context.host.identity.id} initialRecordId={initialRecordId}
+          permissions={{ ...enterprise.rights, assign: context.host.permissions.includes("plugin.ai-itrade.trade-document.assign") }} />}
+        {context && enterprise && module === "shared-knowledge-questions" && <SharedKnowledgeQuestionsPanel api={sharedQuestionsApi} enterprise={enterprise}
+          sessionKey={context.host.sessionKey!} memberId={context.host.identity.id} permissions={{ ...enterprise.rights,
+            view: enterprise.rights.view && context.host.permissions.includes("workspace.knowledge.query"),
+            operate: enterprise.rights.operate && context.host.permissions.includes("workspace.knowledge.query") && context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read") }}
+          onExport={exportSharedQuestion} />}
         {context && enterprise && module === "questions" && <BusinessQuestionsPanel api={questionsApi} enterprise={enterprise} sessionKey={context.host.sessionKey!}
           permissions={enterprise.rights} executeAllowed={context.host.permissions.includes("workspace.ai.execute")}
           readRunAllowed={context.host.permissions.includes("workspace.ai.read")} onExport={exportQuestion} />}

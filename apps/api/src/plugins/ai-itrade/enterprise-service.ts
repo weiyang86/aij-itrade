@@ -39,6 +39,10 @@ export class ITradeEnterpriseService {
           context.host.navigationItems.push({ id: "marketing-collaboration", label: "营销任务协作", href: "/ai-itrade/marketing-collaboration", permission: "plugin.ai-itrade.marketing.assign" });
         }
         context.host.navigationItems.push({ id: "trade", label: "贸易文档", href: "/ai-itrade/trade-documents", permission: "workspace.context.read" });
+        if (this.config?.get<string>("AI_ITRADE_TRADE_COLLABORATION_ENABLED") === "true" && context.enterprise.rights.operate
+          && context.enterprise.role !== "user" && context.host.permissions.includes("plugin.ai-itrade.trade-document.assign")) {
+          context.host.navigationItems.push({ id: "trade-collaboration", label: "贸易文档协作", href: "/ai-itrade/trade-collaboration", permission: "plugin.ai-itrade.trade-document.assign" });
+        }
         context.host.navigationItems.push({ id: "campaigns", label: "活动与线索", href: "/ai-itrade/campaigns", permission: "workspace.context.read" });
         // Root enables this isolated-test rollout only after original-owner
         // CRUD/source/three real model runs pass. It never grants knowledge access.
@@ -54,6 +58,9 @@ export class ITradeEnterpriseService {
           context.host.permissions.some(p => ["workspace.knowledge.manage", "workspace.knowledge.query"].includes(p))) {
           context.host.navigationItems.push({ id: "knowledge-sharing", label: "企业知识共享", href: "/ai-itrade/knowledge-sharing",
             permission: context.host.permissions.includes("workspace.knowledge.manage") ? "workspace.knowledge.manage" : "workspace.knowledge.query" });
+        }
+        if (this.config?.get<string>("AI_ITRADE_SHARED_KNOWLEDGE_QUESTIONS_ENABLED") === "true" && context.host.permissions.includes("workspace.knowledge.query")) {
+          context.host.navigationItems.push({ id: "shared-knowledge-questions", label: "共享知识问答", href: "/ai-itrade/shared-knowledge-questions", permission: "workspace.knowledge.query" });
         }
         if (snapshot.inAppNavigationEnabled) context.host.navigationItems.push({ id: "inbox", label: "站内消息", href: "/ai-itrade/notifications", permission: "workspace.context.read" });
       }

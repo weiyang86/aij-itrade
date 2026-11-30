@@ -4,6 +4,8 @@ Run `run_ea85fb033593`；业务仓 `/Volumes/Lexar/日常工作/2026/AI-iTrade/a
 
 B14 IMPLEMENTING：2026-11-30实际开工15:13:16/硬截止21:13:16 CST，起点干净2ed4d8a；A/C先并行，模型默认不可用已确认停止并在同Task/worktree恢复，B/D待两席释放滚动。root M1 task_96c6c9aea71e、集成task_e54a24dea695。详见[BATCH-20261130-B14.md](BATCH-20261130-B14.md)、[合同](b14/CONTRACT.md)。尚无B14完整功能验收结论；B13 OWNER_CHECK_PENDING保持，不反填接收、不push部署续批。
 
+B14 16:14检查点：A/C核心真实HTTP及共同会话/成员/来源失效通过；两真实共享问答Run可追踪，A原生历史/引用/JSON已打开。M1 cb0284a、D f95449b，A/C/D候选已STOP，D只读复核也STOP/released；B Task task_ad086c75fa1f正在独立pdf-knowledge目录实施。当前M宿主候选非批次收口，B与最终两宽/干净运行证据未完成，不提前Done。见[b14/M-integration.md](b14/M-integration.md)。
+
 B13本地独立范围：三类有日期合成贸易资讯问答、本企业知识独立复核/发布/撤回与词项检索、复用Foundation的Admin运行/Trace/关联审计。四实现Worker依次C/D→A/B，均STOP/exited/released，六片实现含root M1/M，全部适用正式门禁和真实成功/拒绝/原生两宽检查通过。起点2063b08，实际开工09:35:01、硬截止15:35:01 CST；集成Task `task_0a043fc1c4bf`，最终CODE_VERIFIED/干净运行SHA与Linear状态见忽略 `.artifacts/itrade-test/B13-final.json` PASS。未有PASS封口不声明最终环境完成。出口OWNER_CHECK_PENDING，B12负责人接收保留，不push/部署/自动续批。详见[BATCH-20261130-B13.md](BATCH-20261130-B13.md)、[b13/M-integration.md](b13/M-integration.md)；合同[b13/CONTRACT.md](b13/CONTRACT.md)。共享模型问答、向量、实时资讯、完整Admin配置及完整父卡未冒称完成。
 
 当前B12收口索引：[BATCH-20261130-B12.md](BATCH-20261130-B12.md)、[b12/M-integration.md](b12/M-integration.md)。两项业务功能（营销协作分派/撤销、八项真实处理概览）及五语验证/原账号入口复用已通过各自正式门禁；四Worker明确STOP/exited/released。最终干净HEAD、实际运行/ready、双端冒烟、同SHA两宽截图和Linear状态以忽略`.artifacts/itrade-test/B12-final.json` PASS为准。出口OWNER_CHECK_PENDING，原父卡依赖和B11负责人待接收保持，不自动续批。下文按时间保留历史状态，不将历史“未通过”误当当前结论。
