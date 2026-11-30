@@ -6,6 +6,13 @@ const c = 'apps/web/app/ai-itrade/_components/business-review-center';
 const b = 'apps/web/app/admin/plugins/ai-itrade/_components/admin-access-review';
 const d = 'scripts/ai-itrade/b16-acceptance';
 export const b16Registration = {
+  'IT-004-R': { title: 'IT-B16-M Admin访问复核与客户端审核中心集成验收', prerequisites, steps: [
+    check('real-owner-http-native-and-original-full-type-evidence', [process.execPath, 'scripts/verification/itrade/b16-module-evidence.mjs'],
+      ['scripts/verification/itrade/b16-module-evidence.mjs'], 'Compose selected real core, owner drift/clock/concurrency/atomicity, original authority, native relogin and regression matrices; preserve initial failures; reuse unchanged full-type gates'),
+    check('final-root-evidence-tool-lint', ['pnpm','exec','eslint','scripts/ai-itrade/b16-regression-http.mjs','scripts/ai-itrade/b16-model-accounting.mjs',
+      'scripts/ai-itrade/b16-final-check.mjs','scripts/verification/itrade/b16-module-evidence.mjs','scripts/verification/itrade/b16-registration.mjs','--max-warnings=0'],
+      ['scripts/verification/itrade/b16-registration.mjs'], 'Exact final tools and registration lint; clean runtime and same-HEAD PNG seal performed after commit'),
+  ] },
   'IT-008-O': { title: 'IT-B16-E 宿主实测缺陷修复', prerequisites, steps: [
     check('original-denial-audit-and-clock-regression', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register', 'src/plugins/ai-itrade/b16-grant-bridge.test.ts'],
       ['apps/api/src/plugins/ai-itrade/b16-grant-bridge.test.ts'], 'Original direct expansion403 now has separately authorized failed audit; original CAS revoke, internal capability, atomicity and final clock remain'),

@@ -2,7 +2,7 @@
 
 Run `run_ea85fb033593`；业务仓 `/Volumes/Lexar/日常工作/2026/AI-iTrade/aij-itrade`；负责人授权本地开发、候选提交、dev串行集成与Linear实证回写，无push/发布。
 
-B16进行中：实际开工2026-11-30 23:31:01、硬截止2026-12-01 05:31:01 CST；起点99d5997，B15负责人OWNER_CHECK_PENDING保持。A/C→明确STOP释放→B/D两席滚动，四位Writer均已STOP且closed_agent_terminal/released。候选代码及正式门禁：A IT-008-L/run-AHuJJq，C IT-030-A/run-X8JyMF，B IT-008-M/run-uQDOBG，D IT-004-Q/run-Fc7wmi，root M1 IT-008-N/run-LgIF3p PASS；原grant服务复用224a2d3来源，metadata迁移保护部署两次62项。核心Admin原grant/台账成功、原CAS撤权后拒绝、两类客户端原申请批准/退回实际HTTP已通过；授权漂移/审计回滚/原生页面及最终封口尚在执行，不提前Done。总控M1 task_673a37eb524b、M task_40bebe06c411，详见[B16](BATCH-20261130-B16.md)、[合同](b16/CONTRACT.md)、[M1](b16/M1-integration.md)。
+B16收口索引：两个完整独立模块（SysUser企业只读grant申请/独立复核/原grant生效与撤销保护，ClientMember营销/知识原owner审核中心）实际HTTP、持久化、原审计、原生重登/切企/双宽交互通过。正式IT-004-R/run-iEGMR8 PASS，7/8片，四Writer及只读复核STOP/exited/released，模型新增0、原39/44保持。最终总控task_40bebe06c411、实际干净运行SHA/同HEAD四图及Linear独立卡Done仅以忽略`.artifacts/itrade-test/B16-final.json` PASS和实际状态回读为准；无PASS不声明最终收口。出口OWNER_CHECK_PENDING，B15负责人状态/完整父卡依赖保留，无push/部署/下一批。详见[B16批次](BATCH-20261130-B16.md)、[合同](b16/CONTRACT.md)、[最终M记录](b16/M-integration.md)。
 
 B15收口索引：2026-11-30 19:26:54开工、硬截止12-01 01:26:54 CST，起点干净d85b617。四项独立功能（行业主题样例目录/导入/原版本溯源，Admin显式企业/关联账号只读台账，原插件配置保存/生效，本人偏好/五语门户）已实测CODE_VERIFIED、865-241/242/245/246 Done；共享865-243/task_10e262b70b98 CODE_VERIFIED。最终总控task_8c9452adb02b、865-244在干净服务/同SHA两宽/ready封口后CODE_VERIFIED，实际最终SHA以忽略`.artifacts/itrade-test/B15-final.json` PASS为准，无PASS不宣称环境已收口。正式IT-004-P/run-EUS8fu与M1完整双端类型等PASS；7/8实现片，所有已知B15 Writer/修复/复核STOP/exited/released；原39/44模型槽、新请求0、费用与unknown保持。详见[批次](BATCH-20261130-B15.md)、[合同](b15/CONTRACT.md)、[最终M记录](b15/M-integration.md)。出口OWNER_CHECK_PENDING，B14负责人接收、完整父卡/blockedBy保留，不push/部署/自动续批。以下各批检查点按历史保留。
 
