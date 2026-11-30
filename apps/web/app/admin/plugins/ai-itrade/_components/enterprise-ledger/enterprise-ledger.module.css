@@ -1,0 +1,12 @@
+.root { display: grid; gap: 20px; min-width: 0; }
+.root > * { min-width: 0; }
+.heading { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 20px; }
+.heading h2 { margin: 0; }
+.identifier { overflow-wrap: anywhere; font-size: 12px; }
+.destinations { margin-block: 20px; }
+.root :global(.ant-descriptions-item-content) { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .heading { align-items: start; }
+  .heading > * { max-width: 100%; }
+  .root :global(.ant-table-wrapper) { max-width: 100%; }
+}

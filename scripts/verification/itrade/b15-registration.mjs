@@ -4,6 +4,18 @@ const prerequisites = [check('node-and-pinned-package-manager', [process.execPat
   ['package.json', 'pnpm-lock.yaml'], 'Actual Node24, pinned pnpm and independent project dependencies')];
 
 export const b15Registration = {
+  'IT-040-A': { title: 'IT-B15-B Admin授权企业与关联账号服务台账', prerequisites, steps: [
+    check('enterprise-ledger-original-grant-and-wire-contract', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register',
+      'src/plugins/ai-itrade/enterprise-ledger/enterprise-ledger.test.ts'], ['apps/api/src/plugins/ai-itrade/enterprise-ledger/enterprise-ledger.test.ts'],
+    'Original Foundation grant/session/RBAC ports, actual serializer→frontend validator, account privacy and same-snapshot queries; substitute targets are not HTTP proof'),
+    check('enterprise-ledger-ui-state-contract', [process.execPath, '--test', 'apps/web/app/admin/plugins/ai-itrade/_components/enterprise-ledger/enterprise-ledger.test.mjs'],
+      ['apps/web/app/admin/plugins/ai-itrade/_components/enterprise-ledger/enterprise-ledger.test.mjs'], 'Pagination/identity/late response/error and original Admin component contracts'),
+    check('enterprise-ledger-scoped-web-strict', ['pnpm', 'exec', 'tsc', '-p', 'apps/web/app/admin/plugins/ai-itrade/_components/enterprise-ledger/tsconfig.json'],
+      ['apps/web/app/admin/plugins/ai-itrade/_components/enterprise-ledger/tsconfig.json'], 'Strict reusable Admin component types'),
+    check('enterprise-ledger-full-api-types', ['pnpm', '--filter', '@aij/api', 'exec', 'tsc', '--noEmit'], ['apps/api/tsconfig.json'], 'Applicable full API types'),
+    check('enterprise-ledger-scoped-lint', ['pnpm', 'exec', 'eslint', 'apps/api/src/plugins/ai-itrade/enterprise-ledger',
+      'apps/web/app/admin/plugins/ai-itrade/_components/enterprise-ledger', '--max-warnings=0'], ['apps/api/src/plugins/ai-itrade/enterprise-ledger/index.ts'], 'Scoped candidate API/UI lint'),
+  ] },
   'IT-008-K': { title: 'IT-B15-M1 原owner门禁配置与目录公共装配', prerequisites, steps: [
     check('original-knowledge-owner-and-structured-csv', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register',
       'src/plugins/aij-ai/knowledge-csv-rows.test.ts', 'src/plugins/aij-ai/knowledge-application/owner.test.ts'],
