@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import Image from "next/image";
 import { callingCodes, emailMaxLength, LoginFormModel, nextLoginMethod, passwordLimits } from "./model";
 import type { LoginFormOptions } from "./model";
@@ -26,10 +26,12 @@ function Glyph({ name }: { name: "email" | "phone" | "marketing" | "trade" | "an
 }
 
 /** Form/card only. All real authentication and session confirmation belong to its host. */
-export function ITradeLoginForm(props: LoginFormOptions) {
+type AccountActions = { accountActions?: (pending: boolean) => ReactNode };
+export function ITradeLoginForm(props: LoginFormOptions & AccountActions) {
+  const { accountActions, ...formOptions } = props;
   // Keep credentials inert until React can intercept submit (no native GET fallback).
   const hydrated = useSyncExternalStore(subscribeHydration, clientHydrated, serverHydrated);
-  const [model] = useState(() => new LoginFormModel(props));
+  const [model] = useState(() => new LoginFormModel(formOptions));
   const state = useSyncExternalStore(model.subscribe, model.getSnapshot, model.getSnapshot);
   const id = useId();
   const identifierRef = useRef<HTMLInputElement>(null);
@@ -134,13 +136,15 @@ export function ITradeLoginForm(props: LoginFormOptions) {
         <p className={styles.srOnly} role="status" aria-live="polite" aria-atomic="true">{state.pending ? "正在提交登录请求，请稍候。" : state.notice || Object.values(state.fieldErrors).filter(Boolean).join(" ")}</p>
       </form>
     </div>
-    <div className={styles.alternate}><span>还没有账号？</span><button type="button" disabled aria-describedby={`${id}-actions-help`}>立即注册</button><button type="button" disabled aria-describedby={`${id}-actions-help`}>忘记密码</button></div>
-    <p className={styles.actionNote} id={`${id}-actions-help`}>注册与密码找回尚未开放，请联系管理员。</p>
+    {accountActions ? accountActions(state.pending) : <>
+      <div className={styles.alternate}><span>还没有账号？</span><button type="button" disabled aria-describedby={`${id}-actions-help`}>立即注册</button><button type="button" disabled aria-describedby={`${id}-actions-help`}>忘记密码</button></div>
+      <p className={styles.actionNote} id={`${id}-actions-help`}>注册与密码找回尚未开放，请联系管理员。</p>
+    </>}
   </section>;
 }
 
 /** Standalone composition for the coordinator's route; no transport or simulated login. */
-export function ITradeLoginPreview(props: LoginFormOptions) {
+export function ITradeLoginPreview(props: LoginFormOptions & AccountActions) {
   const id = useId();
   return <main className={styles.page} lang="zh-CN">
     <header className={styles.header}>

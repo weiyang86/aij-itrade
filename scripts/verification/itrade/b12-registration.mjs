@@ -8,6 +8,19 @@ const step = (id, command, files, v, impact = effects) => ({ id, kind: 'check', 
 const businessEvidence = () => step('b12-real-business-http-sql-and-original-audit', [process.execPath, 'scripts/verification/itrade/b12-evidence.mjs', 'business'],
   ['scripts/ai-itrade/b12-business-acceptance.mjs'], '真实分派/派生读写/重登/撤销、三窗口八项及两新增独立SQL复算；重读证据不重放写入，原生页面另验');
 export const b12Registration = {
+  'IT-031-C': { title: 'IT-B12-C 五语言营销任务与结果版本验收', prerequisites: [prerequisite, target], steps: [
+    step('b12-five-language-targets', [process.execPath, '--test', 'scripts/ai-itrade/b12-language-acceptance/acceptance.test.mjs'],
+      ['scripts/ai-itrade/b12-language-acceptance/acceptance.mjs'], '14纯plan/有界请求/原预算/断点/版本/导出端口目标；不是模型实测'),
+    step('b12-five-language-original-real-runs', [process.execPath, 'scripts/verification/itrade/b12-extended-evidence.mjs', 'languages'],
+      ['scripts/ai-itrade/b12-language-acceptance/root-ports.mjs'], '五个真实Run/Trace与保存编辑v2/原导出/原账本重读；专业母语质量未测', database),
+  ] },
+  'IT-031-D': { title: 'IT-B12-D 原邮箱账号门户入口复用装配', prerequisites: [prerequisite, target], steps: [
+    step('b12-original-account-entry-and-login-targets', [process.execPath, '--test', 'apps/web/app/ai-itrade/_components/account-entry/account-entry.test.mjs',
+      'apps/web/app/ai-itrade/_components/email-login/email-login.test.mjs', 'apps/web/app/ai-itrade/_components/login-form/login-form.test.mjs'],
+      ['apps/web/app/ai-itrade/_host/email-login-host.tsx'], '原账号页面/固定链接/禁止任意URL/真实内部pending插槽与旧认证目标'),
+    step('b12-original-account-real-smtp-and-session', [process.execPath, 'scripts/verification/itrade/b12-extended-evidence.mjs', 'account'],
+      ['scripts/ai-itrade/b12-account-acceptance.mjs'], '原生注册/找回表单产生真实本地收件，原API一次性Token/新密码/旧会话/原审计；不自动授权Workspace', database),
+  ] },
   'IT-031-A': { title: 'IT-B12-A 营销任务协作分派与撤销闭环', prerequisites: [prerequisite, target], steps: [
     step('b12-collaboration-original-gate-and-service', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register',
       'src/plugins/ai-itrade/business-access/business-access.test.ts', 'src/plugins/ai-itrade/marketing-collaboration/collaboration.test.ts',
@@ -42,6 +55,18 @@ export const b12Registration = {
     step('b12-model-readonly-budget-plan', [process.execPath, 'scripts/ai-itrade/b12-model-configuration.mjs', 'plan'],
       ['scripts/ai-itrade/b12-model-configuration.mjs'], '只读原预算、历史unknown、定向请求cap方案/每次最坏预留准入；不发模型', database),
     businessEvidence(),
+    step('b12-original-owner-denials-and-immutable-boundaries', [process.execPath, 'scripts/verification/itrade/b12-extended-evidence.mjs', 'denials'],
+      ['scripts/ai-itrade/b12-business-denials.mjs', 'scripts/ai-itrade/b12-overview-boundaries.mjs'], '原库真审计回滚/并发锁/失效成员/停用旧会话及只读边界；不可变造数未测明确保留', database),
+    step('b12-account-and-language-full-web-types', ['pnpm', '--filter', '@aij/web', 'typecheck'],
+      ['apps/web/app/ai-itrade/_components/email-login/email-login.tsx'], 'D共享插槽与完整Web类型'),
+    step('b12-final-extended-tools-lint', ['pnpm', 'exec', 'eslint', 'scripts/ai-itrade/b12-business-denials.mjs', 'scripts/ai-itrade/b12-overview-boundaries.mjs',
+      'scripts/ai-itrade/b12-rollout.mjs', 'scripts/ai-itrade/b12-account-acceptance.mjs', 'scripts/ai-itrade/b12-language-acceptance',
+      'scripts/ai-itrade/b12-native-language.mjs', 'scripts/ai-itrade/b12-native-final.mjs', 'scripts/ai-itrade/b12-language-denials.mjs',
+      'scripts/ai-itrade/b12-final-regression.mjs', 'scripts/verification/itrade/b12-extended-evidence.mjs', 'apps/web/app/ai-itrade/_components/account-entry',
+      'apps/web/app/ai-itrade/_components/login-form/login-form.tsx', 'apps/web/app/ai-itrade/_components/email-login/email-login.tsx',
+      'apps/web/app/ai-itrade/_host/email-login-host.tsx', '--max-warnings=0'], ['scripts/verification/itrade/b12-extended-evidence.mjs'], '后继与必要拒绝/配置工具定向lint'),
+    step('b12-final-original-owner-read-regression', [process.execPath, 'scripts/verification/itrade/b12-extended-evidence.mjs', 'regression'],
+      ['scripts/ai-itrade/b12-final-regression.mjs'], '授权及拒绝导出、六八项兼容、既有业务及本人文件读路径、临时验收夹具已清理；只重读证据'),
   ] },
   'IT-008-D': { title: 'IT-B12-M1 营销协作原权限门禁装配', prerequisites: [prerequisite, target], steps: [
     step('b12-original-gate-collaboration-targets', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register', 'src/plugins/ai-itrade/business-access/business-access.test.ts'],
