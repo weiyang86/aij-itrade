@@ -25,6 +25,7 @@ try {
     browser(['goto', '--page', page, '--url', url]);
     browser(['viewport', '--page', page, '--width', String(width), '--height', width === 390 ? '844' : '1000', ...(width === 390 ? ['--mobile'] : [])]);
     browser(['wait', '--page', page, '--selector', '[aria-label="AI 营销文案与结果版本"] textarea', '--timeout', '15000']);
+    browser(['viewport', '--page', page, '--width', String(width), '--height', width === 390 ? '844' : '1000', ...(width === 390 ? ['--mobile'] : [])]);
     const snapshot = browser(['snapshot', '--page', page, '--interactive']);
     const editor = Object.entries(snapshot.refs).find(([, value]) => value.role === 'textbox' && value.name === '审阅文案');
     assert.ok(editor); browser(['focus', '--page', page, '--element', '@' + editor[0]]);

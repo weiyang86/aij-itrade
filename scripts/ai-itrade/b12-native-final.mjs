@@ -31,6 +31,9 @@ try {
     browser(['wait', '--page', c.page, ...(c.selector ? ['--selector', c.selector] : ['--text', c.text]), '--timeout', '15000']);
     browser(['wait', '--page', c.page, '--text', c.text, '--timeout', '15000']);
     browser(['scroll', '--page', c.page, '--direction', 'up', '--amount', '20000']);
+    // Cold Next navigation can complete after goto and reset Orca's viewport again.
+    // Reapply after real content is ready, then verify the actual CSS viewport.
+    browser(['viewport', '--page', c.page, '--width', String(width), '--height', width === 390 ? '844' : '1000', ...(width === 390 ? ['--mobile'] : [])]);
     const read = browser(['eval', '--page', c.page, '--expression', '({url:location.href,width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,text:document.body.innerText})']);
     const dom = JSON.parse(read.result);
     assert.equal(dom.width, width); assert.ok(dom.scrollWidth <= width + 1); assert.ok(dom.text.includes(c.text));
