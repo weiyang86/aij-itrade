@@ -1,4 +1,5 @@
 "use client";
+import { PdfKnowledgePanel, createPdfKnowledgeApi } from "../_components/pdf-knowledge";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -43,12 +44,12 @@ type Snapshot = { directory: ITradeEnterpriseDirectory; context: ITradeEnterpris
 
 /** Reuses the real AIJ session and enterprise read paths. Cached UI is inert during revalidation. */
 export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, initialCampaignId, initialPublicationId, initialLeadId, initialEnterpriseId, knowledgeQuestionsEnabled = false }: {
-  module?: "marketing" | "trade" | "inbox" | "campaigns" | "overview" | "questions" | "knowledge" | "collaboration" | "trade-news" | "knowledge-sharing" | "shared-knowledge-questions" | "trade-collaboration";
+  module?: "pdf-knowledge" | "marketing" | "trade" | "inbox" | "campaigns" | "overview" | "questions" | "knowledge" | "collaboration" | "trade-news" | "knowledge-sharing" | "shared-knowledge-questions" | "trade-collaboration";
   initialRecordId?: string; initialCampaignId?: string; initialPublicationId?: string; initialLeadId?: string; initialEnterpriseId?: string;
   knowledgeQuestionsEnabled?: boolean;
 }) {
   const router = useRouter();
-  const activeHref = module === "shared-knowledge-questions" ? "/ai-itrade/shared-knowledge-questions" : module === "trade-collaboration" ? "/ai-itrade/trade-collaboration" : module === "knowledge-sharing" ? "/ai-itrade/knowledge-sharing" : module === "trade-news" ? "/ai-itrade/trade-news" : module === "collaboration" ? "/ai-itrade/marketing-collaboration" : module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
+  const activeHref = module === "pdf-knowledge" ? "/ai-itrade/pdf-knowledge" : module === "shared-knowledge-questions" ? "/ai-itrade/shared-knowledge-questions" : module === "trade-collaboration" ? "/ai-itrade/trade-collaboration" : module === "knowledge-sharing" ? "/ai-itrade/knowledge-sharing" : module === "trade-news" ? "/ai-itrade/trade-news" : module === "collaboration" ? "/ai-itrade/marketing-collaboration" : module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
     : module === "campaigns" ? "/ai-itrade/campaigns" : module === "overview" ? "/ai-itrade/business-overview" : module === "questions" ? "/ai-itrade/business-questions" : module === "knowledge" ? "/ai-itrade/enterprise-knowledge" : "/ai-itrade/notifications";
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [checking, setChecking] = useState(true), [error, setError] = useState<ITradeHostError | null>(null);
@@ -66,6 +67,7 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
   const overviewApi = useMemo(() => createBusinessOverviewApiV2(clientApi, fence, accessDenied), [fence, accessDenied]);
   const collaborationApi = useMemo(() => createMarketingCollaborationApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const tradeCollaborationApi = useMemo(() => createTradeCollaborationApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const pdfApi = useMemo(() => createPdfKnowledgeApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const sharedQuestionsApi = useMemo(() => createSharedKnowledgeQuestionsApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const exportSharedQuestion = useCallback((value: SharedKnowledgeExport) => fence.deliver(value, data => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" }));
@@ -114,6 +116,15 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
       throw error;
     }
   }, [accessDenied]);
+  const uploadPdf = useCallback(async (file: File) => {
+    const version = fence.begin();
+    try { return fence.issue(await uploadBusinessFile(file), version); }
+    catch (failure) {
+      fence.issue({}, version);
+      if (failure && typeof failure === "object" && "status" in failure && [401,403].includes(Number(failure.status))) { fence.invalidate(); accessDenied(); }
+      throw failure;
+    }
+  }, [fence, accessDenied]);
   const scopedMarketingApi = useMemo(() => ({ ...marketingApi, exportSnapshot: async (...args: Parameters<typeof marketingApi.exportSnapshot>) => {
     const generation = fence.begin(); return fence.issue(await marketingApi.exportSnapshot(...args), generation);
   } }), [fence]);
@@ -194,6 +205,7 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           : module === "knowledge-sharing" ? "本企业知识共享 · 独立复核与准确版本发布 · 词项检索（非向量检索）"
           : module === "shared-knowledge-questions" ? "已批准共享版本 · 有来源模型问答 · 原七天保留与逐请求授权"
           : module === "trade-collaboration" ? "贸易文档范围分派 · 撤销立即重检 · 原文件资格独立验证"
+          : module === "pdf-knowledge" ? "本人文字PDF · 真实提取与页码 · 原文件及知识版本逐请求校验"
           : module === "knowledge" ? "本人企业资料 · 原文历史 · 词项检索与来源问答（不含向量检索或OCR）"
           : "贸易文档 · 文本识别、人工复核与分析建议 · 来源版本与报告导出（不含OCR或合规结论）"}</p>
         {context && enterprise && module === "overview" && <BusinessOverviewV2 api={overviewApi} enterprise={enterprise} sessionKey={context.host.sessionKey!}
@@ -208,6 +220,9 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           api={tradeCollaborationApi} documentsApi={tradeApi} enterprise={enterprise} sessionKey={context.host.sessionKey!}
           memberId={context.host.identity.id} initialRecordId={initialRecordId}
           permissions={{ ...enterprise.rights, assign: context.host.permissions.includes("plugin.ai-itrade.trade-document.assign") }} />}
+        {context && enterprise && module === "pdf-knowledge" && <PdfKnowledgePanel api={pdfApi} enterprise={enterprise}
+          sessionKey={context.host.sessionKey!} memberId={context.host.identity.id} upload={uploadPdf}
+          permissions={{ ...enterprise.rights, manage: context.host.permissions.includes("workspace.knowledge.manage") }} />}
         {context && enterprise && module === "shared-knowledge-questions" && <SharedKnowledgeQuestionsPanel api={sharedQuestionsApi} enterprise={enterprise}
           sessionKey={context.host.sessionKey!} memberId={context.host.identity.id} permissions={{ ...enterprise.rights,
             view: enterprise.rights.view && context.host.permissions.includes("workspace.knowledge.query"),

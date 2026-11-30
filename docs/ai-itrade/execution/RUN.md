@@ -2,7 +2,7 @@
 
 Run `run_ea85fb033593`；业务仓 `/Volumes/Lexar/日常工作/2026/AI-iTrade/aij-itrade`；负责人授权本地开发、候选提交、dev串行集成与Linear实证回写，无push/发布。
 
-B14 IMPLEMENTING：2026-11-30实际开工15:13:16/硬截止21:13:16 CST，起点干净2ed4d8a；A/C先并行，模型默认不可用已确认停止并在同Task/worktree恢复，B/D待两席释放滚动。root M1 task_96c6c9aea71e、集成task_e54a24dea695。详见[BATCH-20261130-B14.md](BATCH-20261130-B14.md)、[合同](b14/CONTRACT.md)。尚无B14完整功能验收结论；B13 OWNER_CHECK_PENDING保持，不反填接收、不push部署续批。
+B14 IMPLEMENTING：2026-11-30实际开工15:13:16/硬截止21:13:16 CST，起点干净2ed4d8a。17:11已有A共享问答、C贸易协作完整独立范围Done；B文字PDF真实HTTP/原生与正式门禁PASS，等待干净运行两宽截图后标Done。D实际PDF合同已补齐，发现的进程槽/分页/焦点问题均修复复测。root M1 task_96c6c9aea71e、集成task_e54a24dea695。详见[BATCH-20261130-B14.md](BATCH-20261130-B14.md)、[合同](b14/CONTRACT.md)、[最新M检查点](b14/M-integration.md)。批次仍执行，B13 OWNER_CHECK_PENDING保持，不反填接收、不push部署续批。
 
 B14 16:14检查点：A/C核心真实HTTP及共同会话/成员/来源失效通过；两真实共享问答Run可追踪，A原生历史/引用/JSON已打开。M1 cb0284a、D f95449b，A/C/D候选已STOP，D只读复核也STOP/released；B Task task_ad086c75fa1f正在独立pdf-knowledge目录实施。当前M宿主候选非批次收口，B与最终两宽/干净运行证据未完成，不提前Done。见[b14/M-integration.md](b14/M-integration.md)。
 

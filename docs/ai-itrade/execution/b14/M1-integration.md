@@ -29,3 +29,5 @@ DB未reset、未改授权或迁移；未真实模型调用；Foundation无写入
 原filter和SDK增加安全机器码合同，SDK构建及8项目标PASS；只读错误header、不读取/暴露供应商或错误正文。完整API及测试类型PASS，定向lint PASS。正式IT-008-H再次PASS `.artifacts/verification/IT-008-H/run-yD6Nwk`，B模块正式IT-008-J/run-sQ9bvO PASS。HTTP记录B14-pdf-http.json（50请求）和B14-pdf-security-http.json（17请求）；这些不替代最终页面/同SHA收口。
 
 安全工具首轮把原text状态列误当enum，补偿SQL失败已记录；精确恢复本次临时停用的唯一合成来源，再修正SQL并完整重跑17请求PASS。没有恢复历史停用/撤权记录。模型本批累计3次真实运行，新增内部计提0.003252元，累计39/44槽、含预留0.112208元；历史未结0.028384元保留，供应商实际金额未报告。PDF仅1次原知识问答，首次运行异步running不是失败/成功结论，恢复只GET原问题，未重复付费请求。
+
+17:08 D只读复核P2分页竞态已修：count/items用同一MATERIALIZED SQL快照，目录资格对齐原FileAsset的ownerType/ownerId/workspace/plugin。新增单快照目标PASS，实际前端validator消费真实分页/空高页及原文件DELETE并发12请求PASS，未放松验证。IT-008-H/run-PZYMg8再次PASS，含该目标、SDK8项及完整API/test类型；实际桥接lint另PASS。D原发现保留，不反填当时通过。

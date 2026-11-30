@@ -126,10 +126,17 @@ export class ITradePdfKnowledgeOwner implements PdfKnowledgeOwner {
         WHERE d.id=p.document_id AND d.workspace_id=p.workspace_id AND d.application_code='ai-itrade' AND d.application_scope_id=p.enterprise_id
         AND d.created_by_member_id=p.member_id AND d.status='active' AND d.deleted_at IS NULL)
         AND EXISTS (SELECT 1 FROM public.file_asset f WHERE f.id=p.file_asset_id AND f.project_id=${this.fileProjectId()}
-          AND f.uploader_id=p.member_id AND f.status='active' AND f.deleted_at IS NULL AND f.checksum=p.checksum)`;
-      const [{total}] = await s.tx.$queryRaw<{total:number}[]>(Prisma.sql`SELECT count(*)::int AS total FROM public.ai_itrade_pdf_knowledge_import p WHERE ${eligible}`);
-      const rows=await s.tx.$queryRaw<Row[]>(Prisma.sql`SELECT ${columns} FROM public.ai_itrade_pdf_knowledge_import p WHERE ${eligible}
-        ORDER BY p.created_at DESC,p.id DESC LIMIT ${query.pageSize} OFFSET ${(query.page-1)*query.pageSize}`);
+          AND f.uploader_id=p.member_id AND f.owner_type='user' AND f.owner_id=p.member_id
+          AND f.workspace_id IS NULL AND f.plugin_code IS NULL
+          AND f.status='active' AND f.deleted_at IS NULL AND f.checksum=p.checksum)`;
+      // One statement gives count AND items the same READ COMMITTED snapshot.
+      // A personal-file deletion does not take the business Gate locks; two
+      // statements could otherwise return total=1/items=[] to a strict client.
+      const [{total,items:rows}] = await s.tx.$queryRaw<{total:number;items:Row[]}[]>(Prisma.sql`
+        WITH eligible AS MATERIALIZED (SELECT ${columns} FROM public.ai_itrade_pdf_knowledge_import p WHERE ${eligible}),
+          page_rows AS (SELECT * FROM eligible ORDER BY "createdAt" DESC,id DESC LIMIT ${query.pageSize} OFFSET ${(query.page-1)*query.pageSize})
+        SELECT (SELECT count(*)::int FROM eligible) AS total,
+          COALESCE((SELECT jsonb_agg(to_jsonb(page_rows) ORDER BY "createdAt" DESC,id DESC) FROM page_rows),'[]'::jsonb) AS items`);
       const items:PdfImport[]=[]; for(const row of rows) items.push(this.metadata(await this.wire(s,row)));
       return {...query,total,items};
     });
