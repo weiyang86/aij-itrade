@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Alert, Button, Empty, Input, Modal, Select, Spin } from "antd";
 import { PageHeading } from "@aij/ui";
 import base from "../business-overview/business-overview.module.css";
@@ -8,6 +8,7 @@ import { createPdfController, type PdfController, type PdfState } from "./state"
 import styles from "./styles.module.css";
 
 export function PdfKnowledgeView({ props, state: s, controller }: { props: PdfKnowledgeProps; state: PdfState; controller: PdfController }) {
+  const refreshHeading = useRef<HTMLDivElement>(null);
   const busy = !!s.pending, blocked = busy || s.denied || s.suspended;
   const canWrite = props.permissions.operate && props.permissions.manage;
   const range = s.source?.pages[s.sourcePage - 1];
@@ -17,7 +18,7 @@ export function PdfKnowledgeView({ props, state: s, controller }: { props: PdfKn
     <p className={base.hint}>文字 PDF 最多 5MB、20 页、50000 个 UTF-16 字符，正文还受原知识库 64KiB UTF-8 上限约束。不支持扫描件和加密文件。</p>
     {s.error && <div role="alert"><Alert type="error" showIcon title={s.error} /></div>}
     {s.notice && <p role="status">{s.notice}</p>}
-    {busy && <p role="status"><Spin size="small" /> 正在{s.pending}…</p>}
+    {busy && <div role="status"><Spin size="small" /> 正在{s.pending}…</div>}
     {s.suspended && <Button onClick={() => void controller.resume()}>重新加载当前企业</Button>}
     {!s.denied && !s.suspended && <>
       <section className={base.panel} aria-label="导入本人PDF">
@@ -41,7 +42,7 @@ export function PdfKnowledgeView({ props, state: s, controller }: { props: PdfKn
         </form>
       </section>
       <section className={base.panel} aria-label="本人PDF导入记录">
-        <div className={base.detailHeading}><h2>本人导入记录</h2><Button disabled={blocked} onClick={() => void controller.load()}>刷新记录</Button></div>
+        <div className={base.detailHeading} ref={refreshHeading}><h2>本人导入记录</h2><Button disabled={blocked} onClick={() => void controller.load()}>刷新记录</Button></div>
         {s.selected && !s.source && <p role="status">{s.selected.title} · 原知识版本 {s.selected.sourceRevision} · {s.selected.pageCount} 页 <Button disabled={blocked} onClick={() => void controller.open(s.selected!.id)}>核验原文与页码</Button></p>}
         {s.list && <>{s.list.items.length ? <ul className={base.records}>{s.list.items.map(item => <li key={item.id}>
           <div><strong>{item.title}</strong><small>{item.documentCode} · {item.file.originalName}</small><small>原知识版本 {item.sourceRevision} · {item.pageCount} 页 · {new Date(item.createdAt).toLocaleString("zh-CN")}</small></div>
@@ -53,8 +54,10 @@ export function PdfKnowledgeView({ props, state: s, controller }: { props: PdfKn
         </>}
       </section>
     </>}
-    {s.source && range && <Modal title="已核验的原知识不可变版本" open width={760} destroyOnHidden onCancel={controller.closeSource}
+    <Modal title="已核验的原知识不可变版本" open={!!s.source && !!range} width={760} destroyOnHidden onCancel={controller.closeSource}
+      afterClose={() => refreshHeading.current?.querySelector("button")?.focus()}
       footer={<Button onClick={controller.closeSource}>关闭原文</Button>}>
+      {s.source && range && <>
       <h3>{s.source.title}</h3><p>{s.source.documentCode} · 原知识版本 {s.source.sourceRevision} · 共 {s.source.pageCount} 页</p>
       <p>原文件：{s.source.file.originalName} · {s.source.file.size.toLocaleString()} 字节</p>
       <p className={styles.hash}>原文件 SHA-256：{s.source.file.checksum}</p>
@@ -63,7 +66,8 @@ export function PdfKnowledgeView({ props, state: s, controller }: { props: PdfKn
         options={s.source.pages.map(page => ({ value: page.page, label: `第 ${page.page} 页` }))} /></label>
       <p>UTF-16 位置 {range.start}–{range.end}（末位不含）</p>
       {range.start === range.end ? <p>本页未提取到文字。</p> : <pre className={styles.text}>{s.source.content.slice(range.start, range.end)}</pre>}
-    </Modal>}
+      </>}
+    </Modal>
   </section>;
 }
 function Connected({ props }: { props: PdfKnowledgeProps }) {
