@@ -74,7 +74,7 @@ export const b15Registration = {
       'apps/web/app/ai-itrade/_host/personal-settings-host.tsx', 'apps/web/app/ai-itrade/_host/client-host.tsx', 'apps/web/app/ai-itrade/_components/shell',
       'apps/web/app/ai-itrade/_components/marketing-workbench/marketing-tasks-state.ts', 'apps/web/app/ai-itrade/_components/marketing-workbench/marketing-tasks-panel.tsx',
       'apps/web/app/ai-itrade/_components/marketing-workbench/marketing-tasks.test.mjs', 'apps/web/app/admin/plugins/ai-itrade/plugin-settings', 'apps/web/app/ai-itrade/settings',
-      'scripts/ai-itrade/b9-test-http.mjs', 'scripts/ai-itrade/b15-settings-http.mjs',
+      'scripts/ai-itrade/b9-test-http.mjs', 'scripts/ai-itrade/b15-settings-http.mjs', 'scripts/ai-itrade/b15-settings-menu.mjs',
       'apps/web/app/admin/plugins/ai-itrade/enterprise-ledger', 'apps/api/src/menus/menu-availability.service.ts',
       'apps/api/src/plugin-runtime/plugin-manifest.ts', 'apps/api/src/plugins/ai-itrade/ai-itrade-plugin.ts', 'apps/api/src/plugins/ai-itrade/admin-ledger/plugin-routes.test.ts',
       'scripts/ai-itrade/b15-resources.mjs', 'scripts/ai-itrade/b15-enterprise-ledger-http.mjs', 'scripts/ai-itrade/b15-enterprise-ledger-reconcile.mjs',

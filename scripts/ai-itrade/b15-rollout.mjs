@@ -5,10 +5,10 @@ import { resolve } from 'node:path';
 import { parseEnv, isDeepStrictEqual } from 'node:util';
 import { loadTestState, paths, root } from './test-config.mjs';
 import { withTestDatabase } from './test-database.mjs';
-const [action] = process.argv.slice(2);
-assert.ok(['plan', 'enable'].includes(action)); assert.equal(process.argv.length,3);
-const keys = ['AI_ITRADE_INDUSTRY_CATALOG_ENABLED'];
-const proofs = ['B15-A-http.json'];
+const [action, option] = process.argv.slice(2);
+assert.ok(['plan', 'enable'].includes(action)); assert.ok(option === undefined || option === '--preferences'); assert.equal(process.argv.length, option ? 4 : 3);
+const keys = ['AI_ITRADE_INDUSTRY_CATALOG_ENABLED', ...(option ? ['AI_ITRADE_PERSONAL_PREFERENCES_ENABLED'] : [])];
+const proofs = ['B15-A-http.json', ...(option ? ['B15-C-http.json', 'B15-D-http.json'] : [])];
 try {
   for (const file of proofs) assert.equal(JSON.parse(readFileSync(resolve(root, '.artifacts/itrade-test', file), 'utf8')).status, 'PASS');
   const { values } = loadTestState();

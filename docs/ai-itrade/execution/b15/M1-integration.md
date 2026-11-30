@@ -23,3 +23,5 @@ C865-245与D865-246已在A/B STOP释放席位后滚动启动。D指出早期API�
 22:00正式IT-008-K/run-o81YAT PASS：7个root原owner桥接/时钟/默认来源目标、C9+D9实际生产合同、18个Shell/营销目标、10工具安全与4精确原manifest目标、30原知识/CSV目标、完整API/Web类型及全部本卡定向lint。保持真实验收API冻结窗口，准备从此干净检查点启动。后端和前端修复再次只读复核已并行发出，真实HTTP/页面才作为C/D最终通过依据。
 
 22:07只读复核回收：前后端复核均明确STOP且资源已释放。修正主入口focus临时清空企业context导致的prefs binding重建，可信个人identity同会话保持；已知me/portal身份不一致立即走denied清空旧fence。正式IT-008-K/run-9NhBE2 PASS，含完整双端类型及定向lint。原测试宿主已按身份保护停止，将从此干净检查点重启执行C/D真实HTTP。
+
+22:14 C/D真实HTTP/SQL在22add31通过58请求、C5/D4检查组，全部临时权限/配置/成员/插件标记和审计故障触发器精确清理。首次启动时API编译未就绪导致ready阶段fetch failed，0业务请求，保留startup-attempt；实际ready后重跑通过。原权限失效、generic绕过403、CAS409、审计回滚、损坏配置503、本人无企业依赖、停用旧会话401、重新登录持久化均实测。随后审查并目标保护登记C菜单，原admin.config.manage不增权/Workspace grant零变更，重复changes=[]；只启用已通过证据的本人设置导航flag，其他私有test配置逐项不变。菜单/rollout工具正式门禁见B15-M1-rollout-formal.log，页面两宽和focus保存仍待，不先Done。
