@@ -1,0 +1,25 @@
+.center { min-width: 0; }
+.center :focus { outline: 3px solid #1d68ca; outline-offset: 3px; }
+.types { display: flex; gap: 8px; flex-wrap: wrap; margin: 20px 0; }
+.types button[aria-pressed=true], .center .primary { color: #fff; background: #225ea8; border-color: #225ea8; }
+.layout { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr); gap: 20px; align-items: start; }
+.records { display: grid; gap: 10px; list-style: none; padding: 0; margin: 18px 0; }
+.records button { display: grid; gap: 8px; width: 100%; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.records button[aria-pressed=true] { border-color: #225ea8; background: #edf4ff; }
+.records small { color: #607086; }
+.metadata { display: grid; gap: 12px; font-size: 13px; line-height: 1.7; }
+.metadata dt { color: #607086; }
+.metadata dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.content { font: inherit; line-height: 1.8; padding: 16px; background: #f6f8fb; border: 1px solid #dce2ea; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.status { font-weight: 600; line-height: 1.7; }
+.decision { margin: 20px 0; padding: 12px 16px; border-left: 3px solid #225ea8; background: #edf4ff; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fields { border: 1px solid #dce2ea; border-radius: 6px; margin: 20px 0 12px; min-width: 0; padding: 16px; }
+.choices { display: flex; flex-wrap: wrap; gap: 24px; }
+.choices label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
+.field { display: grid; gap: 10px; margin-top: 14px; font-size: 13px; }
+.field textarea { width: 100%; min-width: 0; resize: vertical; font: inherit; line-height: 1.7; padding: 10px; border: 1px solid #a9b5c5; border-radius: 5px; color: inherit; background: white; }
+.error, .notice { padding: 12px 16px; line-height: 1.7; overflow-wrap: anywhere; }
+.error { color: #8b2d24; background: #fff0ee; }
+.notice { color: #284d75; background: #edf4ff; }
+@media (max-width: 850px) { .layout { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
+@media (max-width: 550px) { .fields { padding: 12px; } .types button { flex: 1; } .content { padding: 12px; } }
