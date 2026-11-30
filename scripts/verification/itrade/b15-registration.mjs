@@ -4,6 +4,16 @@ const prerequisites = [check('node-and-pinned-package-manager', [process.execPat
   ['package.json', 'pnpm-lock.yaml'], 'Actual Node24, pinned pnpm and independent project dependencies')];
 
 export const b15Registration = {
+  'IT-010-G': { title: 'IT-B15-D 客户端个人偏好与五语门户导航', prerequisites, steps: [
+    check('personal-preferences-api-contract', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register', 'src/plugins/ai-itrade/personal-preferences/personal-preferences.test.ts'],
+      ['apps/api/src/plugins/ai-itrade/personal-preferences/personal-preferences.test.ts'], 'Strict self scope, language whitelist, actual serialized DTO and CAS/audit contract; real owner validation follows in M1'),
+    check('personal-preferences-ui-contract', [process.execPath, '--test', 'apps/web/app/ai-itrade/_components/personal-preferences/preferences.test.mjs'],
+      ['apps/web/app/ai-itrade/_components/personal-preferences/preferences.test.mjs'], 'Five locale dictionaries, real producer→consumer, conflict/input and identity/late-response fences'),
+    check('personal-preferences-api-strict', ['pnpm', 'exec', 'tsc', '-p', 'apps/api/src/plugins/ai-itrade/personal-preferences/tsconfig.json'], ['apps/api/src/plugins/ai-itrade/personal-preferences/tsconfig.json'], 'Scoped API strict'),
+    check('personal-preferences-web-strict', ['pnpm', 'exec', 'tsc', '-p', 'apps/web/app/ai-itrade/_components/personal-preferences/tsconfig.json'], ['apps/web/app/ai-itrade/_components/personal-preferences/tsconfig.json'], 'Scoped Web strict'),
+    check('personal-preferences-lint', ['pnpm', 'exec', 'eslint', 'apps/api/src/plugins/ai-itrade/personal-preferences', 'apps/web/app/ai-itrade/_components/personal-preferences', '--max-warnings=0'],
+      ['apps/api/src/plugins/ai-itrade/personal-preferences/index.ts'], 'Exact candidate scope lint'),
+  ] },
   'IT-038-B': { title: 'IT-B15-C Admin插件配置保存重读与客户端生效', prerequisites, steps: [
     check('plugin-settings-api-contract', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register', 'src/plugins/ai-itrade/plugin-settings/plugin-settings.test.ts'],
       ['apps/api/src/plugins/ai-itrade/plugin-settings/plugin-settings.test.ts'], 'Strict whitelist/CAS/owner projection and actual wire producer; not persistence or session-owner proof'),

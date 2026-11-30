@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "lib": ["dom", "dom.iterable", "esnext"], "strict": true, "noEmit": true,
+    "skipLibCheck": true, "esModuleInterop": true, "module": "esnext", "moduleResolution": "bundler",
+    "isolatedModules": true, "jsx": "react-jsx", "baseUrl": "../../../../../..",
+    "paths": { "@aij/sdk": ["packages/sdk/src/index.ts"], "@aij/contracts": ["packages/contracts/src/index.ts"] }
+  },
+  "include": ["./*.ts", "./*.tsx"], "exclude": ["node_modules", "**/._*"]
+}
