@@ -85,24 +85,38 @@ export class PdfKnowledgeParser {
     return new Promise((resolve, reject) => {
       const child = spawn(process.execPath, ["--max-old-space-size=96", "--input-type=module", "-e", CHILD, ...args],
         { env: {}, stdio: ["pipe", "pipe", "pipe"], shell: false, windowsHide: true });
-      let output = "", settled = false;
+      let output = "", settled = false, spawned = child.pid !== undefined;
+      let failure: unknown;
       const finish = (error?: unknown, result?: PdfExtraction) => {
         if (settled) return;
         settled = true; clearTimeout(timer);
         if (error) reject(error); else resolve(result!);
       };
-      const stop = (code: PdfRejectionCode) => { child.kill("SIGKILL"); finish(new PdfRejection(code)); };
-      const timer = setTimeout(() => stop("PDF_TIMEOUT"), 10000);
+      const stop = (error: unknown) => {
+        if (settled || failure) return;
+        failure = error; output = ""; clearTimeout(timer);
+        // A kill request (including false/throw/error) is not exit evidence. Keep
+        // this promise and its parser slot until close confirms process/stdio cleanup.
+        try { child.kill("SIGKILL"); } catch { /* Unknown liveness: still await close. */ }
+      };
+      const timer = setTimeout(() => stop(new PdfRejection("PDF_TIMEOUT")), 10000);
       child.stdout.setEncoding("utf8");
       child.stdout.on("data", (chunk: string) => {
+        if (settled || failure) return;
         output += chunk;
-        if (Buffer.byteLength(output) > 512 * 1024) stop("PDF_RESOURCE_LIMIT");
+        if (Buffer.byteLength(output) > 512 * 1024) stop(new PdfRejection("PDF_RESOURCE_LIMIT"));
       });
       child.stderr.on("data", () => { /* Consume without retaining diagnostics or document data. */ });
       child.stdin.on("error", () => { /* Close/error handler reports a safe bounded reason. */ });
-      child.on("error", () => finish(new ServiceUnavailableException("PDF parser unavailable")));
-      child.on("close", code => {
+      child.once("spawn", () => { spawned = true; });
+      child.on("error", () => {
+        const error = new ServiceUnavailableException("PDF parser unavailable");
+        if (!spawned && child.pid === undefined) return finish(failure ?? error); // Confirmed spawn failure: no live child.
+        stop(error); // A running child's error can describe kill failure, not exit.
+      });
+      child.once("close", code => {
         if (settled) return;
+        if (failure) return finish(failure);
         if (code !== 0) return finish(new PdfRejection("PDF_RESOURCE_LIMIT"));
         try {
           const parsed = JSON.parse(output) as { ok: boolean; code?: PdfRejectionCode; result?: PdfExtraction };

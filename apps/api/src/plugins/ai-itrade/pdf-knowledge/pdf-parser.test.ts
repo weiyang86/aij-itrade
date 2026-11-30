@@ -5,6 +5,9 @@ import PDFDocument from "pdfkit";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createRequire } from "node:module";
+import childProcess, { type ChildProcessWithoutNullStreams } from "node:child_process";
+import { EventEmitter } from "node:events";
+import { PassThrough } from "node:stream";
 import { transpileModule, ModuleKind, ScriptTarget } from "typescript";
 import { PdfKnowledgeParser, PDF_PARSER_VERSION, effectivePdfLimits, PDF_HARD_LIMITS } from "./pdf-parser";
 import { PdfRejection, type PdfRejectionCode } from "./pdf-error";
@@ -17,6 +20,79 @@ export async function syntheticPdf(pages: readonly string[], options: PDFKit.PDF
   pages.forEach((text, i) => { if (i) pdf.addPage(); if (text) pdf.text(text); }); pdf.end(); return done;
 }
 const rejects = (code: PdfRejectionCode) => (error: unknown) => error instanceof PdfRejection && error.code === code;
+const busy = (error: unknown) => {
+  const e = error as { getStatus(): number; getResponse(): { code: string } };
+  return e.getStatus() === 429 && e.getResponse().code === "PDF_BUSY";
+};
+const drain = () => new Promise<void>(resolve => setImmediate(resolve));
+function controlledChild(pid: number | undefined = 1000000) {
+  // Lifecycle unit double only. Real PDF.js bytes and real OS child reaping are tested below.
+  const child = Object.assign(new EventEmitter(), { pid: pid as number | undefined, stdin: new PassThrough(), stdout: new PassThrough(), stderr: new PassThrough(),
+    kills: [] as string[], kill(signal: string) { child.kills.push(signal); return false; } });
+  return child;
+}
+const successfulOutput = () => JSON.stringify({ ok: true, result: { content: "closed", pages: [{ page: 1, start: 0, end: 6 }], pageCount: 1, parserVersion: PDF_PARSER_VERSION } });
+for (const reason of ["timeout", "overflow"] as const) {
+  test(`${reason}: kill without close retains both slots, preserves reason and makes cleanup idempotent`, async context => {
+    const children: ReturnType<typeof controlledChild>[] = [];
+    context.mock.method(childProcess, "spawn", (() => {
+      const child = controlledChild(); children.push(child); return child;
+    }) as unknown as typeof childProcess.spawn);
+    context.mock.timers.enable({ apis: ["setTimeout"] });
+    const parser = new PdfKnowledgeParser(), bytes = Buffer.from("%PDF-lifecycle-unit");
+    let settled = 0;
+    const code = reason === "timeout" ? "PDF_TIMEOUT" : "PDF_RESOURCE_LIMIT";
+    const first = assert.rejects(parser.extract(bytes), rejects(code)).then(() => { settled++; });
+    const second = assert.rejects(parser.extract(bytes), rejects(code)).then(() => { settled++; });
+    // Exercise an uncertain kill that throws as well as one returning false.
+    children[1].kill = signal => { children[1].kills.push(signal); throw new Error("kill status unknown"); };
+    try {
+      if (reason === "timeout") context.mock.timers.tick(10000);
+      else children.forEach(child => child.stdout.emit("data", "x".repeat(512 * 1024 + 1)));
+      // A kill error, an exit event, more output or another deadline cannot release
+      // a slot or change the first rejection reason while close is unconfirmed.
+      children.forEach(child => { child.emit("error", new Error("kill failed")); child.emit("exit", null, "SIGKILL"); child.stdout.emit("data", "ignored"); });
+      context.mock.timers.tick(10000); await drain();
+      assert.equal(settled, 0);
+      assert.deepEqual(children.map(child => child.kills), [["SIGKILL"], ["SIGKILL"]]);
+      await assert.rejects(parser.extract(bytes), busy); assert.equal(children.length, 2);
+      children[0].emit("close", null, "SIGKILL"); await first;
+      assert.equal(settled, 1);
+      const replacement = parser.extract(bytes); assert.equal(children.length, 3);
+      await assert.rejects(parser.extract(bytes), busy);
+      children[1].emit("close", null, "SIGKILL"); await second;
+      children[2].stdout.emit("data", successfulOutput()); children[2].emit("close", 0, null);
+      assert.equal((await replacement).content, "closed");
+      // Duplicate late errors/close must not decrement active a second time.
+      children[0].emit("error", new Error("late error")); children[0].emit("close", null, "SIGKILL");
+      const next = parser.extract(bytes), last = parser.extract(bytes);
+      await assert.rejects(parser.extract(bytes), busy);
+      children.slice(3).forEach(child => { child.stdout.emit("data", successfulOutput()); child.emit("close", 0, null); });
+      await Promise.all([next, last]);
+    } finally { children.forEach(child => child.emit("close", null, "SIGKILL")); }
+    await Promise.all([first, second]);
+  });
+}
+test("only a confirmed spawn failure releases without close; a running error retains its slot", async context => {
+  const failedSpawn = controlledChild(); failedSpawn.pid = undefined;
+  const running = controlledChild(), children = [failedSpawn, running];
+  context.mock.method(childProcess, "spawn", (() => {
+    const child = children.shift() ?? controlledChild(); return child;
+  }) as unknown as typeof childProcess.spawn);
+  const parser = new PdfKnowledgeParser(), bytes = Buffer.from("%PDF-lifecycle-unit");
+  const unavailable = (error: unknown) => (error as { getStatus(): number }).getStatus() === 503;
+  const failed = assert.rejects(parser.extract(bytes), unavailable), stopped = assert.rejects(parser.extract(bytes), unavailable);
+  await assert.rejects(parser.extract(bytes), busy);
+  failedSpawn.emit("error", new Error("spawn ENOENT")); await failed;
+  running.emit("spawn"); running.pid = undefined; // The remembered spawn event still proves it may be live.
+  running.emit("error", new Error("running child error")); await drain();
+  assert.deepEqual(running.kills, ["SIGKILL"]);
+  const replacement = controlledChild(); children.push(replacement);
+  const replacing = parser.extract(bytes);
+  await assert.rejects(parser.extract(bytes), busy);
+  running.emit("close", null, "SIGKILL"); await stopped;
+  replacement.stdout.emit("data", successfulOutput()); replacement.emit("close", 0, null); await replacing;
+});
 test("real PDF.js extracts generated contract, bill and invoice bytes with exact page ranges", async () => {
   const parser = new PdfKnowledgeParser();
   for (const [kind, pages] of [
@@ -95,11 +171,21 @@ test("real bytes enforce original lower bounds and module hard bounds", async ()
 });
 test("10 second deadline kills real child, releases slot; module concurrency is bounded", async context => {
   const parser = new PdfKnowledgeParser(), bytes = await syntheticPdf(["Timeout test"]);
+  const realSpawn = childProcess.spawn, children: { child: ChildProcessWithoutNullStreams; closed: boolean }[] = [];
+  context.mock.method(childProcess, "spawn", ((...args: Parameters<typeof childProcess.spawn>) => {
+    const child = Reflect.apply(realSpawn, childProcess, args) as ChildProcessWithoutNullStreams;
+    const tracked = { child, closed: false }; children.push(tracked);
+    child.once("close", () => { tracked.closed = true; }); return child;
+  }) as typeof childProcess.spawn);
   context.mock.timers.enable({ apis: ["setTimeout"] });
   const first = parser.extract(bytes), second = parser.extract(bytes);
-  await assert.rejects(parser.extract(bytes), error => (error as { getStatus(): number }).getStatus() === 429);
+  await assert.rejects(parser.extract(bytes), busy);
   const results = Promise.all([assert.rejects(first, rejects("PDF_TIMEOUT")), assert.rejects(second, rejects("PDF_TIMEOUT"))]);
   context.mock.timers.tick(10000); await results;
+  for (const tracked of children) {
+    assert.ok(tracked.child.pid); assert.equal(tracked.child.killed, true);
+    assert.equal(tracked.closed, true); assert.equal(tracked.child.signalCode, "SIGKILL");
+  }
   context.mock.timers.reset();
   assert.equal((await parser.extract(bytes)).content, "Timeout test");
 });
