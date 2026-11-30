@@ -1,0 +1,431 @@
+{
+  "provenance": "REAL shared PdfKnowledgeParser + synthetic PDFKit bytes + production trade serializer/global interceptor/exception filter; owner/DB/HTTP not integrated",
+  "requests": {
+    "preview": {
+      "enterpriseId": "b17-enterprise-1",
+      "fileAssetId": "b17-fixture-file",
+      "documentType": "contract"
+    },
+    "create": {
+      "enterpriseId": "b17-enterprise-1",
+      "fileAssetId": "b17-fixture-file",
+      "documentType": "contract",
+      "expectedChecksum": "06b789c2996cba19006cd64e42053e4e74a82f97c61d36dac08ec7aace526d50",
+      "idempotencyKey": "b17-retry-1"
+    }
+  },
+  "preview": {
+    "content": "Synthetic trade contract B17\n\nInvoice amount USD 1250",
+    "pages": [
+      {
+        "page": 1,
+        "start": 0,
+        "end": 28
+      },
+      {
+        "page": 2,
+        "start": 30,
+        "end": 53
+      }
+    ],
+    "pageCount": 2,
+    "parserVersion": "pdfjs-dist@6.5.438",
+    "file": {
+      "id": "b17-fixture-file",
+      "originalName": "synthetic-trade.pdf",
+      "mimeType": "application/pdf",
+      "size": 1839,
+      "checksum": "06b789c2996cba19006cd64e42053e4e74a82f97c61d36dac08ec7aace526d50"
+    },
+    "documentType": "contract"
+  },
+  "list": {
+    "items": [
+      {
+        "id": "b17-import-1",
+        "recordId": "b17-trade-record-1",
+        "enterpriseId": "b17-enterprise-1",
+        "sourceRevision": 1,
+        "documentType": "contract",
+        "file": {
+          "id": "b17-fixture-file",
+          "originalName": "synthetic-trade.pdf",
+          "mimeType": "application/pdf",
+          "size": 1839,
+          "checksum": "06b789c2996cba19006cd64e42053e4e74a82f97c61d36dac08ec7aace526d50"
+        },
+        "parserVersion": "pdfjs-dist@6.5.438",
+        "pageCount": 2,
+        "pages": [
+          {
+            "page": 1,
+            "start": 0,
+            "end": 28
+          },
+          {
+            "page": 2,
+            "start": 30,
+            "end": 53
+          }
+        ],
+        "createdAt": "2026-12-01T00:00:00.000Z",
+        "synthetic": true,
+        "idempotentReplay": false
+      }
+    ],
+    "total": 1,
+    "page": 1,
+    "pageSize": 20
+  },
+  "empty": {
+    "items": [],
+    "total": 0,
+    "page": 1,
+    "pageSize": 20
+  },
+  "summary": {
+    "id": "b17-import-1",
+    "recordId": "b17-trade-record-1",
+    "enterpriseId": "b17-enterprise-1",
+    "sourceRevision": 1,
+    "documentType": "contract",
+    "file": {
+      "id": "b17-fixture-file",
+      "originalName": "synthetic-trade.pdf",
+      "mimeType": "application/pdf",
+      "size": 1839,
+      "checksum": "06b789c2996cba19006cd64e42053e4e74a82f97c61d36dac08ec7aace526d50"
+    },
+    "parserVersion": "pdfjs-dist@6.5.438",
+    "pageCount": 2,
+    "pages": [
+      {
+        "page": 1,
+        "start": 0,
+        "end": 28
+      },
+      {
+        "page": 2,
+        "start": 30,
+        "end": 53
+      }
+    ],
+    "createdAt": "2026-12-01T00:00:00.000Z",
+    "synthetic": true,
+    "idempotentReplay": false
+  },
+  "detail": {
+    "id": "b17-import-1",
+    "recordId": "b17-trade-record-1",
+    "enterpriseId": "b17-enterprise-1",
+    "sourceRevision": 1,
+    "documentType": "contract",
+    "file": {
+      "id": "b17-fixture-file",
+      "originalName": "synthetic-trade.pdf",
+      "mimeType": "application/pdf",
+      "size": 1839,
+      "checksum": "06b789c2996cba19006cd64e42053e4e74a82f97c61d36dac08ec7aace526d50"
+    },
+    "parserVersion": "pdfjs-dist@6.5.438",
+    "pageCount": 2,
+    "pages": [
+      {
+        "page": 1,
+        "start": 0,
+        "end": 28
+      },
+      {
+        "page": 2,
+        "start": 30,
+        "end": 53
+      }
+    ],
+    "createdAt": "2026-12-01T00:00:00.000Z",
+    "synthetic": true,
+    "idempotentReplay": false,
+    "content": "Synthetic trade contract B17\n\nInvoice amount USD 1250"
+  },
+  "envelopes": {
+    "preview": {
+      "success": true,
+      "data": {
+        "content": "Synthetic trade contract B17\n\nInvoice amount USD 1250",
+        "pages": [
+          {
+            "page": 1,
+            "start": 0,
+            "end": 28
+          },
+          {
+            "page": 2,
+            "start": 30,
+            "end": 53
+          }
+        ],
+        "pageCount": 2,
+        "parserVersion": "pdfjs-dist@6.5.438",
+        "file": {
+          "id": "b17-fixture-file",
+          "originalName": "synthetic-trade.pdf",
+          "mimeType": "application/pdf",
+          "size": 1839,
+          "checksum": "06b789c2996cba19006cd64e42053e4e74a82f97c61d36dac08ec7aace526d50"
+        },
+        "documentType": "contract"
+      },
+      "message": "ok"
+    },
+    "list": {
+      "success": true,
+      "data": {
+        "items": [
+          {
+            "id": "b17-import-1",
+            "recordId": "b17-trade-record-1",
+            "enterpriseId": "b17-enterprise-1",
+            "sourceRevision": 1,
+            "documentType": "contract",
+            "file": {
+              "id": "b17-fixture-file",
+              "originalName": "synthetic-trade.pdf",
+              "mimeType": "application/pdf",
+              "size": 1839,
+              "checksum": "06b789c2996cba19006cd64e42053e4e74a82f97c61d36dac08ec7aace526d50"
+            },
+            "parserVersion": "pdfjs-dist@6.5.438",
+            "pageCount": 2,
+            "pages": [
+              {
+                "page": 1,
+                "start": 0,
+                "end": 28
+              },
+              {
+                "page": 2,
+                "start": 30,
+                "end": 53
+              }
+            ],
+            "createdAt": "2026-12-01T00:00:00.000Z",
+            "synthetic": true,
+            "idempotentReplay": false
+          }
+        ],
+        "total": 1,
+        "page": 1,
+        "pageSize": 20
+      },
+      "message": "ok"
+    },
+    "empty": {
+      "success": true,
+      "data": {
+        "items": [],
+        "total": 0,
+        "page": 1,
+        "pageSize": 20
+      },
+      "message": "ok"
+    },
+    "summary": {
+      "success": true,
+      "data": {
+        "id": "b17-import-1",
+        "recordId": "b17-trade-record-1",
+        "enterpriseId": "b17-enterprise-1",
+        "sourceRevision": 1,
+        "documentType": "contract",
+        "file": {
+          "id": "b17-fixture-file",
+          "originalName": "synthetic-trade.pdf",
+          "mimeType": "application/pdf",
+          "size": 1839,
+          "checksum": "06b789c2996cba19006cd64e42053e4e74a82f97c61d36dac08ec7aace526d50"
+        },
+        "parserVersion": "pdfjs-dist@6.5.438",
+        "pageCount": 2,
+        "pages": [
+          {
+            "page": 1,
+            "start": 0,
+            "end": 28
+          },
+          {
+            "page": 2,
+            "start": 30,
+            "end": 53
+          }
+        ],
+        "createdAt": "2026-12-01T00:00:00.000Z",
+        "synthetic": true,
+        "idempotentReplay": false
+      },
+      "message": "ok"
+    },
+    "detail": {
+      "success": true,
+      "data": {
+        "id": "b17-import-1",
+        "recordId": "b17-trade-record-1",
+        "enterpriseId": "b17-enterprise-1",
+        "sourceRevision": 1,
+        "documentType": "contract",
+        "file": {
+          "id": "b17-fixture-file",
+          "originalName": "synthetic-trade.pdf",
+          "mimeType": "application/pdf",
+          "size": 1839,
+          "checksum": "06b789c2996cba19006cd64e42053e4e74a82f97c61d36dac08ec7aace526d50"
+        },
+        "parserVersion": "pdfjs-dist@6.5.438",
+        "pageCount": 2,
+        "pages": [
+          {
+            "page": 1,
+            "start": 0,
+            "end": 28
+          },
+          {
+            "page": 2,
+            "start": 30,
+            "end": 53
+          }
+        ],
+        "createdAt": "2026-12-01T00:00:00.000Z",
+        "synthetic": true,
+        "idempotentReplay": false,
+        "content": "Synthetic trade contract B17\n\nInvoice amount USD 1250"
+      },
+      "message": "ok"
+    }
+  },
+  "errors": {
+    "session": {
+      "status": 401,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "SESSION_REQUIRED",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "SESSION_REQUIRED",
+        "error": {
+          "code": "SESSION_REQUIRED",
+          "message": "SESSION_REQUIRED",
+          "correlationId": "b17-contract-sample"
+        }
+      }
+    },
+    "denied": {
+      "status": 403,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "ACCESS_DENIED",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "ACCESS_DENIED",
+        "error": {
+          "code": "ACCESS_DENIED",
+          "message": "ACCESS_DENIED",
+          "correlationId": "b17-contract-sample"
+        }
+      }
+    },
+    "file": {
+      "status": 404,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "FILE_UNAVAILABLE",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "FILE_UNAVAILABLE",
+        "error": {
+          "code": "FILE_UNAVAILABLE",
+          "message": "FILE_UNAVAILABLE",
+          "correlationId": "b17-contract-sample"
+        }
+      }
+    },
+    "conflict": {
+      "status": 409,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "VERSION_CONFLICT",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "VERSION_CONFLICT",
+        "error": {
+          "code": "VERSION_CONFLICT",
+          "message": "VERSION_CONFLICT",
+          "correlationId": "b17-contract-sample"
+        }
+      }
+    },
+    "unavailable": {
+      "status": 503,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "PDF_OWNER_UNAVAILABLE",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "PDF_OWNER_UNAVAILABLE",
+        "error": {
+          "code": "PDF_OWNER_UNAVAILABLE",
+          "message": "PDF_OWNER_UNAVAILABLE",
+          "correlationId": "b17-contract-sample"
+        }
+      }
+    },
+    "textBytes": {
+      "status": 400,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "PDF_CONTENT_BYTES_LIMIT",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "PDF_CONTENT_BYTES_LIMIT",
+        "error": {
+          "code": "PDF_CONTENT_BYTES_LIMIT",
+          "message": "PDF_CONTENT_BYTES_LIMIT",
+          "correlationId": "b17-contract-sample"
+        }
+      }
+    },
+    "busy": {
+      "status": 429,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "PDF_BUSY",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "PDF_BUSY",
+        "error": {
+          "code": "PDF_BUSY",
+          "message": "PDF_BUSY",
+          "correlationId": "b17-contract-sample"
+        }
+      }
+    }
+  }
+}
