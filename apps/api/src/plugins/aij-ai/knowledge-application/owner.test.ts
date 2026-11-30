@@ -64,6 +64,8 @@ function harness() {
     }
     if (statement.text.includes("deleted_at IS NULL") && row.deletedAt !== null) return false;
     if (statement.text.includes("status = 'active'") && row.status !== "active") return false;
+    if ("content" in row && statement.text.includes("/* own-content-sha256 */")
+      && createHash("sha256").update(row.content, "utf8").digest("hex") !== statement.values.at(-1)) return false;
     if ("content" in row && statement.text.includes("content ILIKE")) {
       const terms = [...statement.text.matchAll(/content ILIKE \$(\d+)/g)].map(match => String(statement.values[Number(match[1]) - 1]).slice(1, -1).toLowerCase());
       if (!terms.some(term => row.content.toLowerCase().includes(term))) return false;
@@ -214,6 +216,40 @@ async function submitted(h: Harness, key = "key-1") {
   return h.call(() => h.owner.submitQuestion(h.context, { query: "solar battery warranty", idempotencyKey: key }));
 }
 const fails = (status: number) => (error: unknown) => error instanceof HttpException && error.getStatus() === status;
+
+test("private checksum lookup reuses original active author/enterprise/workspace scope and actual revision", async () => {
+  const h = harness(), first = await create(h), checksum = createHash("sha256").update(first.content).digest("hex");
+  assert.deepEqual(await h.owner.findByChecksum(h.context, checksum), { documentId: first.id, revision: 1 });
+  assert.equal(await h.owner.findByChecksum(h.context, "0".repeat(64)), null);
+  assert.equal(await h.owner.findByChecksum({ ...h.context, enterpriseId: "other-enterprise" }, checksum), null);
+  assert.equal(await h.owner.findByChecksum({ ...h.context, workspaceId: "other-workspace" }, checksum), null);
+  h.documents.push({ ...h.documents[0], id: id(999), createdByMemberId: "other-member" });
+  h.documents[0].status = "inactive";
+  assert.equal(await h.owner.findByChecksum(h.context, checksum), null, "another author's identical body never leaks through deduplication");
+  h.documents[0].status = "active"; h.documents[0].deletedAt = h.now;
+  assert.equal(await h.owner.findByChecksum(h.context, checksum), null);
+});
+
+test("private checksum lookup enforces original permissions, live session, lifecycle and audit failures", async () => {
+  for (const mode of ["permission", "session", "plugin", "audit"] as const) {
+    const h = harness(), doc = await create(h), checksum = createHash("sha256").update(doc.content).digest("hex");
+    if (mode === "permission") h.permissionValid = false;
+    if (mode === "session") h.sessionValid = false;
+    if (mode === "plugin") h.enabled = false;
+    if (mode === "audit") h.auditValid = false;
+    await assert.rejects(h.call(() => h.owner.findByChecksum(h.context, checksum)), mode === "audit" ? /AUDIT_UNAVAILABLE/ : fails(mode === "permission" ? 403 : mode === "session" ? 401 : 404));
+  }
+});
+
+test("private checksum lookup rejects malformed hash before SQL and checks authorization again before returning", async () => {
+  const h = harness(), doc = await create(h), checksum = createHash("sha256").update(doc.content).digest("hex");
+  const count = h.statements.length;
+  await assert.rejects(h.owner.findByChecksum(h.context, "not-a-hash"), fails(400));
+  assert.equal(h.statements.length, count);
+  const audits = h.audits.length; h.revokeAfter = 3;
+  await assert.rejects(h.call(() => h.owner.findByChecksum(h.context, checksum)), fails(401));
+  assert.equal(h.audits.length, audits);
+});
 
 test("published questions retain exact immutable evidence across private drafts and deny withdrawn or untrusted reads", async () => {
   const h = harness();

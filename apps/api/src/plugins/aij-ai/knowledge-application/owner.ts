@@ -201,6 +201,19 @@ export class AiKnowledgeApplicationOwner {
   async create(context: KnowledgeOwnerContext, input: KnowledgeDocumentInput): Promise<KnowledgeDocument> {
     return this.run(context, CLIENT_WORKSPACE_PERMISSION.knowledgeManage, () => this.createInTransaction(context, input));
   }
+  /** Import deduplication only: exact active private content, inside the caller's original transaction. */
+  async findByChecksum(context: KnowledgeOwnerContext, checksum: string): Promise<{ documentId: string; revision: number } | null> {
+    if (!/^[a-f0-9]{64}$/.test(checksum)) throw new BadRequestException("KNOWLEDGE_CHECKSUM_INVALID");
+    return this.run(context, CLIENT_WORKSPACE_PERMISSION.knowledgeManage, async () => {
+      const [row] = await context.tx.$queryRaw<DocumentRow[]>(Prisma.sql`SELECT ${documentColumns}
+        FROM public.ai_knowledge_document WHERE ${this.documentScope(context)} AND status = 'active'
+        AND /* own-content-sha256 */ encode(sha256(convert_to(content, 'UTF8')), 'hex') = ${checksum}
+        ORDER BY id LIMIT 1 FOR SHARE`);
+      if (!row) return null;
+      await this.audit(context, "ai_knowledge_document_read", row.id, "document", { revision: row.revision });
+      return { documentId: row.id, revision: row.revision };
+    });
+  }
   async importFile(context: KnowledgeOwnerContext, input: { documentCode: string; title: string }, file: ClientUploadFile): Promise<KnowledgeDocument> {
     return this.run(context, CLIENT_WORKSPACE_PERMISSION.knowledgeManage, async () => {
       const parsed = this.parseImport(file);

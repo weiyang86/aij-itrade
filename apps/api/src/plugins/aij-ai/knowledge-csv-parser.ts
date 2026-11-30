@@ -6,8 +6,13 @@ export const KNOWLEDGE_CSV_LIMITS = Object.freeze({
 
 export class KnowledgeCsvError extends Error {}
 
+export type KnowledgeCsvRows = Readonly<{
+  headers: readonly string[];
+  rows: readonly (readonly string[])[];
+}>;
+
 /** Strict comma CSV, scanned once by Unicode code point; no formula evaluation. */
-export function parseKnowledgeCsv(input: string): string {
+function scanKnowledgeCsv(input: string): KnowledgeCsvRows & { content: string } {
   const limits = KNOWLEDGE_CSV_LIMITS;
   const fail = (message: string): never => { throw new KnowledgeCsvError(message); };
   if (Buffer.byteLength(input, "utf8") > limits.bytes) fail("CSV exceeds 50KiB");
@@ -16,6 +21,7 @@ export function parseKnowledgeCsv(input: string): string {
   let state: "start" | "bare" | "quoted" | "closed" = "start";
   let pending = false, rows = 0, contentCharacters = 0;
   const sections: string[] = [];
+  const dataRows: string[][] = [];
   const append = (value: string) => {
     cellCharacters += 1;
     if (cellCharacters > (headers ? limits.cellCharacters : limits.headerCharacters)) fail("CSV cell or header is too long");
@@ -41,6 +47,7 @@ export function parseKnowledgeCsv(input: string): string {
       contentCharacters += [...section].length;
       if (contentCharacters > limits.contentCharacters) fail("CSV generated content exceeds 50000 characters");
       sections.push(section);
+      dataRows.push([...row]);
     }
     row = []; pending = false;
   };
@@ -76,5 +83,14 @@ export function parseKnowledgeCsv(input: string): string {
   if (state === "quoted") fail("CSV contains an unclosed quote");
   if (pending) finishRow();
   if (!headers || !rows) fail("CSV requires a header and at least one data row");
-  return sections.join("");
+  return { headers: Object.freeze([...headers!]), rows: Object.freeze(dataRows.map(cells => Object.freeze(cells))), content: sections.join("") };
+}
+
+/** Original knowledge import formatting remains byte-compatible. */
+export function parseKnowledgeCsv(input: string): string { return scanKnowledgeCsv(input).content; }
+
+/** Structured consumers share the original grammar, validation and all resource limits. */
+export function parseKnowledgeCsvRows(input: string): KnowledgeCsvRows {
+  const { headers, rows } = scanKnowledgeCsv(input);
+  return { headers, rows };
 }

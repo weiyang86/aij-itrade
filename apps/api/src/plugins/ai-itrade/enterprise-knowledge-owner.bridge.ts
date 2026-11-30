@@ -42,6 +42,7 @@ export class ITradeKnowledgeOwnerBridge {
   }
   list(...args: Parameters<AiKnowledgeApplicationOwner["list"]>) { return this.owner().list(...args); }
   create(...args: Parameters<AiKnowledgeApplicationOwner["create"]>) { return this.owner().create(...args); }
+  findByChecksum(...args: Parameters<AiKnowledgeApplicationOwner["findByChecksum"]>) { return this.owner().findByChecksum(...args); }
   importFile(...args: Parameters<AiKnowledgeApplicationOwner["importFile"]>) { return this.owner().importFile(...args); }
   importExtractedFile(...args: Parameters<AiKnowledgeApplicationOwner["importExtractedFile"]>) { return this.owner().importExtractedFile(...args); }
   read(...args: Parameters<AiKnowledgeApplicationOwner["read"]>) { return this.owner().read(...args); }
