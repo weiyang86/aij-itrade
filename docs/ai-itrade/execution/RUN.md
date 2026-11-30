@@ -2,6 +2,8 @@
 
 Run `run_ea85fb033593`；业务仓 `/Volumes/Lexar/日常工作/2026/AI-iTrade/aij-itrade`；负责人授权本地开发、候选提交、dev串行集成与Linear实证回写，无push/发布。
 
+B13已获负责人新批授权，实际2026-11-30 09:35:01–15:35:01 CST。dev2063b08干净起点，两空席并行C865-228/task_605ec36eed48/ctx_c69bd6be524a/ITRADE-B13-TRADE-NEWS与D865-229/task_c864d44fc865/ctx_1557e04a7a84/ITRADE-B13-ADMIN-MODEL均ready；root865-230/task_0a043fc1c4bf串行共享装配和验收，A/B知识共享待STOP腾席。合同[b13/CONTRACT.md](b13/CONTRACT.md)、实际派工[BATCH-20261130-B13.md](BATCH-20261130-B13.md)。B12 CODE_VERIFIED可作前置、OWNER_CHECK_PENDING保留；本批未验收，不自动Done、无push部署或续批。
+
 当前B12收口索引：[BATCH-20261130-B12.md](BATCH-20261130-B12.md)、[b12/M-integration.md](b12/M-integration.md)。两项业务功能（营销协作分派/撤销、八项真实处理概览）及五语验证/原账号入口复用已通过各自正式门禁；四Worker明确STOP/exited/released。最终干净HEAD、实际运行/ready、双端冒烟、同SHA两宽截图和Linear状态以忽略`.artifacts/itrade-test/B12-final.json` PASS为准。出口OWNER_CHECK_PENDING，原父卡依赖和B11负责人待接收保持，不自动续批。下文按时间保留历史状态，不将历史“未通过”误当当前结论。
 
 本地起点 `4fbb1d4630f7d3fba88772ef407a99d43c718f1f`；业务origin未配置，Foundation remote只读。旧Foundation主仓规则按本轮指令定向覆盖，原仓只读。

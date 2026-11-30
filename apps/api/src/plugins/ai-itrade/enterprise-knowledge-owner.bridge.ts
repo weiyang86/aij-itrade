@@ -17,6 +17,7 @@ export class ITradeKnowledgeOwnerBridge {
   documentVersions(...args: Parameters<AiKnowledgeApplicationOwner["documentVersions"]>) { return this.owner().documentVersions(...args); }
   documentVersion(...args: Parameters<AiKnowledgeApplicationOwner["documentVersion"]>) { return this.owner().documentVersion(...args); }
   submitQuestion(...args: Parameters<AiKnowledgeApplicationOwner["submitQuestion"]>) { return this.owner().submitQuestion(...args); }
+  submitSelectedQuestion(...args: Parameters<AiKnowledgeApplicationOwner["submitSelectedQuestion"]>) { return this.owner().submitSelectedQuestion(...args); }
   listQuestions(...args: Parameters<AiKnowledgeApplicationOwner["listQuestions"]>) { return this.owner().listQuestions(...args); }
   readQuestion(...args: Parameters<AiKnowledgeApplicationOwner["readQuestion"]>) { return this.owner().readQuestion(...args); }
   citation(...args: Parameters<AiKnowledgeApplicationOwner["citation"]>) { return this.owner().citation(...args); }

@@ -41,6 +41,24 @@ export class EnterpriseKnowledgeRuntimeService {
   }
   submitQuestion(request: ClientRequest, raw: unknown) { return this.submit(request, raw); }
 
+  /** Internal business composition. Original runtime/controller still keep their frozen wire contract. */
+  async submitSelected(request: ClientRequest, raw: {
+    enterpriseId: string; query: string; idempotencyKey: string; documentId: string; revision: number;
+  }): Promise<KnowledgeRuntimeQuestion> {
+    if (!raw || !exactKeys(record(raw) ?? {}, ["enterpriseId", "query", "idempotencyKey", "documentId", "revision"]) ||
+        typeof raw.documentId !== "string" || !/^[a-z0-9]{20,32}$(?![\s\S])/.test(raw.documentId) || !Number.isSafeInteger(raw.revision) || raw.revision < 1)
+      knowledgeFailure(400, "KNOWLEDGE_REQUEST_INVALID");
+    const input = requestInput({ enterpriseId: raw.enterpriseId, query: raw.query, idempotencyKey: raw.idempotencyKey }, true);
+    const identity = this.identity(request);
+    if (!this.owner.submitSelectedQuestion) knowledgeFailure(503, "KNOWLEDGE_SELECTED_SOURCE_UNAVAILABLE");
+    const state = await this.run(identity, input.enterpriseId, "question-submit", async c => {
+      const question = await this.owner.submitSelectedQuestion!(c, { query: input.query, idempotencyKey: input.idempotencyKey,
+        documentId: raw.documentId, revision: raw.revision });
+      return this.state(c, question);
+    });
+    return this.advance(identity, state, true, "question-refresh");
+  }
+
   async read(request: ClientRequest, rawId: string, raw: unknown): Promise<KnowledgeRuntimeQuestion> {
     const input = requestInput(raw), qid = questionId(rawId), identity = this.identity(request);
     const state = await this.load(identity, input.enterpriseId, qid, "question-read");

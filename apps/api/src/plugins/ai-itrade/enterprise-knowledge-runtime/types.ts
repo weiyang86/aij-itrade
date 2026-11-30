@@ -42,6 +42,7 @@ export type SettleKnowledgeQuestion = {
 };
 export interface KnowledgeRuntimeOwner {
   submitQuestion(context: KnowledgeOwnerContext, input: { query: string; idempotencyKey: string }): Promise<KnowledgeQuestion>;
+  submitSelectedQuestion?(context: KnowledgeOwnerContext, input: { query: string; idempotencyKey: string; documentId: string; revision: number }): Promise<KnowledgeQuestion>;
   readQuestion(context: KnowledgeOwnerContext, id: string): Promise<KnowledgeQuestion>;
   prepareQuestion(context: KnowledgeOwnerContext, id: string): Promise<PreparedKnowledgeQuestion>;
   bindRun(context: KnowledgeOwnerContext, id: string, input: BindKnowledgeRun): Promise<KnowledgeQuestion>;

@@ -213,6 +213,43 @@ async function submitted(h: Harness, key = "key-1") {
 }
 const fails = (status: number) => (error: unknown) => error instanceof HttpException && error.getStatus() === status;
 
+test("selected-source intent excludes another matching private source and binds idempotency to the saved version", async () => {
+  const h = harness(), first = await create(h, "selected"), second = await create(h, "another", "Solar battery warranty includes a separate private price.");
+  const input = { query: "solar battery warranty", idempotencyKey: "selected-1", documentId: first.id, revision: 1 };
+  const q = await h.call(() => h.owner.submitSelectedQuestion(h.context, input));
+  assert.deepEqual(q.citations.map(row => row.documentId), [first.id]);
+  assert.equal(JSON.stringify(q).includes("private price"), false);
+  assert.equal((await h.owner.submitSelectedQuestion(h.context, input)).idempotentReplay, true);
+  await assert.rejects(h.owner.submitSelectedQuestion(h.context, { ...input, documentId: second.id }), fails(409));
+  await assert.rejects(h.owner.submitQuestion(h.context, { query: input.query, idempotencyKey: input.idempotencyKey }), fails(409));
+  assert.equal(h.questions.length, 1);
+  assert.equal((await h.owner.prepareQuestion(h.context, q.id)).sources[0].revision, 1);
+});
+
+test("selected-source requires exact active own source and revision before creating the original question", async () => {
+  const h = harness(), doc = await create(h);
+  const input = { query: "solar battery warranty", idempotencyKey: "selected-2", documentId: doc.id, revision: 1 };
+  for (const revision of [0, 1.5, Number.NaN]) await assert.rejects(h.owner.submitSelectedQuestion(h.context, { ...input, revision }), fails(400));
+  await assert.rejects(h.owner.submitSelectedQuestion(h.context, { ...input, revision: 2 }), fails(409));
+  h.documents[0].createdByMemberId = "foreign-member";
+  await assert.rejects(h.owner.submitSelectedQuestion(h.context, input), fails(404));
+  h.documents[0].createdByMemberId = member; h.documents[0].status = "inactive";
+  await assert.rejects(h.owner.submitSelectedQuestion(h.context, input), fails(404));
+  assert.equal(h.questions.length, 0);
+});
+
+test("selected-source refusal uses original owner retention and audit rollback, never a generated answer", async () => {
+  const h = harness(), doc = await create(h);
+  const input = { query: "unrelated market", idempotencyKey: "selected-3", documentId: doc.id, revision: 1 };
+  h.auditValid = false;
+  await assert.rejects(h.call(() => h.owner.submitSelectedQuestion(h.context, input)), /AUDIT_UNAVAILABLE/);
+  assert.equal(h.questions.length, 0); h.auditValid = true;
+  const q = await h.call(() => h.owner.submitSelectedQuestion(h.context, input));
+  assert.equal(q.status, "refused"); assert.equal(q.answer, null); assert.equal(h.questions[0].aiRunId, null);
+  h.now = new Date(q.createdAt); h.now = new Date(h.now.getTime() + KNOWLEDGE_CITATION_RETENTION_MS);
+  await assert.rejects(h.owner.readQuestion(h.context, q.id), fails(410));
+});
+
 test("original lexical rules, joined sentence locations, UTF-16 and CSV parsed row positions", () => {
   const content = "😀 Solar battery warranty. Unrelated note.\nSolar battery repair!";
   const row = { id: id(1), documentCode: "one", title: "source", content, updatedAt: new Date() };

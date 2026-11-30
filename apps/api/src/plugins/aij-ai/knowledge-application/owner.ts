@@ -315,9 +315,22 @@ export class AiKnowledgeApplicationOwner {
       idempotentReplay: replay, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() };
   }
   async submitQuestion(context: KnowledgeOwnerContext, input: { query: string; idempotencyKey: string }): Promise<KnowledgeQuestion> {
+    return this.submitQuestionWithSource(context, input);
+  }
+  /** Original owner, explicit saved source only. Business adapters never supply trusted text. */
+  async submitSelectedQuestion(context: KnowledgeOwnerContext, input: {
+    query: string; idempotencyKey: string; documentId: string; revision: number;
+  }): Promise<KnowledgeQuestion> {
+    identifier(input.documentId);
+    if (!Number.isSafeInteger(input.revision) || input.revision < 1) throw new BadRequestException("KNOWLEDGE_VERSION_INVALID");
+    return this.submitQuestionWithSource(context, input, { documentId: input.documentId, revision: input.revision });
+  }
+  private async submitQuestionWithSource(context: KnowledgeOwnerContext, input: { query: string; idempotencyKey: string },
+    selected?: { documentId: string; revision: number }): Promise<KnowledgeQuestion> {
     const query = queryInput(input.query);
     if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(input.idempotencyKey)) throw new BadRequestException("KNOWLEDGE_KEY_INVALID");
     return this.run(context, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery, async () => {
+      const fingerprint = selected ? digest(JSON.stringify([query, selected.documentId, selected.revision])) : digest(query);
       const key = digest(JSON.stringify([context.workspaceId, KNOWLEDGE_APPLICATION_CODE, context.enterpriseId, context.memberId, input.idempotencyKey]));
       // Serialize same-key creation without trying to recover a poisoned PostgreSQL tx after P2002.
       await context.tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"knowledge-application:" + key}, 0))`;
@@ -325,16 +338,22 @@ export class AiKnowledgeApplicationOwner {
         WHERE ${this.questionScope(context)} AND idempotency_key_hash = ${key} FOR UPDATE`);
       if (previous) {
         const checked = await this.validatedQuestion(context, previous);
-        if (previous.requestFingerprint !== digest(query)) throw new ConflictException("KNOWLEDGE_KEY_CONFLICT");
+        if (previous.requestFingerprint !== fingerprint) throw new ConflictException("KNOWLEDGE_KEY_CONFLICT");
         return this.questionWire(previous, checked.evidence, true);
       }
-      const { evidence, documents } = await this.evidence(context, query);
+      let prepared: { evidence: KnowledgeSearch; documents: DocumentRow[] };
+      if (selected) {
+        const source = await this.document(context, selected.documentId, true);
+        if (source.revision !== selected.revision) return changed();
+        prepared = { evidence: applicationEvidence(query, [source]), documents: [source] };
+      } else prepared = await this.evidence(context, query);
+      const { evidence, documents } = prepared;
       const meta: ApplicationContext = { schemaVersion: 1, projectId: context.projectId, enterpriseId: context.enterpriseId,
         claims: { sub: context.claims.sub, sessionId: context.claims.sessionId, tokenVersion: context.claims.tokenVersion }, promptVersion: null,
         sources: evidence.citations.map(item => ({ documentId: item.documentId, revision: documents.find(doc => doc.id === item.documentId)!.revision,
           updatedAt: item.updatedAt, locations: item.locations.map(({ start, end }) => ({ start, end })) })) };
       const created = await context.tx.aiKnowledgeQuestion.create({ data: {
-        workspaceId: context.workspaceId, memberId: context.memberId, idempotencyKeyHash: key, requestFingerprint: digest(query), query,
+        workspaceId: context.workspaceId, memberId: context.memberId, idempotencyKeyHash: key, requestFingerprint: fingerprint, query,
         status: evidence.result === "EVIDENCE_FOUND" ? "queued" : "refused", refusalCode: evidence.refusalCode,
         citations: evidence.citations.map(item => ({ ...item, locations: item.locations.map(location => ({ ...location })) }))
       }, select: { id: true } });

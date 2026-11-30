@@ -9,6 +9,7 @@ import { b9Registration } from './b9-registration.mjs';
 import { b10Registration } from './b10-registration.mjs';
 import { b11Registration } from './b11-registration.mjs';
 import { b12Registration } from './b12-registration.mjs';
+import { b13Registration } from './b13-registration.mjs';
 
 // A new batch must never silently resolve to a historical task with the same ID.
 for (const id of Object.keys(b11Registration)) {
@@ -22,6 +23,11 @@ for (const id of Object.keys(b12Registration)) {
     .some(batch => Object.hasOwn(batch, id))) throw new Error('Duplicate B12 verification task: ' + id);
 }
 const effects = { writes: ['.artifacts/'], services: [], testDatabase: false, uniqueWriter: false };
+for (const id of Object.keys(b13Registration)) {
+  if ([b12Registration, b11Registration, b10Registration, b9Registration, b8Registration, b5Registration,
+    b7ReportRegistration, b7AdminRegistration, b6Registration, b7Registration].some(batch => Object.hasOwn(batch, id)))
+    throw new Error('Duplicate B13 verification task: ' + id);
+}
 const testEffects = { writes: ['.artifacts/itrade-test/', '.local-data/ai-itrade/test/'], services: ['owned AI-iTrade test PostgreSQL:127.0.0.1:55440', 'owned AI-iTrade test API:127.0.0.1:4776'], testDatabase: true, uniqueWriter: true };
 const prerequisite = {
   id: 'node-and-pinned-package-manager',
@@ -30,6 +36,7 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  ...b13Registration,
   ...b12Registration,
   ...b11Registration,
   ...b10Registration,

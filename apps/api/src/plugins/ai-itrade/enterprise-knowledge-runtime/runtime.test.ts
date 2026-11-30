@@ -15,6 +15,22 @@ const qid = "c1234567890123456789012345";
 const scope = { projectId: "project", workspaceId: "workspace", enterpriseId: "enterprise", memberId: "member" };
 const claims = { sub: "member", sessionId: "session", tokenVersion: 1 };
 const date = "2026-11-29T00:00:00.000Z";
+test("selected-source internal runtime delegates exact source then uses the original phased execution", async () => {
+  const h = fixture();
+  let selected = 0;
+  h.owner.submitSelectedQuestion = async (context, input) => {
+    selected++; assert.equal(input.documentId, qid); assert.equal(input.revision, 1);
+    return h.owner.submitQuestion(context, { query: input.query, idempotencyKey: input.idempotencyKey });
+  };
+  const q = await h.service.submitSelected(h.request, { enterpriseId: scope.enterpriseId, query: "交付与支持条款是什么？",
+    idempotencyKey: "selected-runtime", documentId: qid, revision: 1 });
+  assert.equal(selected, 1); assert.equal(q.id, qid); assert.ok(h.events.includes("model-submit"));
+  await assert.rejects(h.service.submitSelected(h.request, { enterpriseId: scope.enterpriseId, query: "x",
+    idempotencyKey: "x", documentId: qid, revision: 0 }), status(400));
+  delete h.owner.submitSelectedQuestion;
+  await assert.rejects(h.service.submitSelected(h.request, { enterpriseId: scope.enterpriseId, query: "x",
+    idempotencyKey: "x", documentId: qid, revision: 1 }), status(503));
+});
 function prepared(): PreparedKnowledgeQuestion {
   return { questionId: qid, query: "交付与支持条款是什么？", aiRunId: null, runtimeJobId: null, promptVersion: null,
     evidence: { result: "EVIDENCE_FOUND", refusalCode: null, evidenceCoverage: 1, citations: [{ documentId: "private-document", documentCode: "private-code",
