@@ -4,6 +4,16 @@ const prerequisites = [check('node-and-pinned-package-manager', [process.execPat
   ['package.json', 'pnpm-lock.yaml'], 'Actual Node24, pinned pnpm and independent project dependencies')];
 
 export const b15Registration = {
+  'IT-038-B': { title: 'IT-B15-C Admin插件配置保存重读与客户端生效', prerequisites, steps: [
+    check('plugin-settings-api-contract', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register', 'src/plugins/ai-itrade/plugin-settings/plugin-settings.test.ts'],
+      ['apps/api/src/plugins/ai-itrade/plugin-settings/plugin-settings.test.ts'], 'Strict whitelist/CAS/owner projection and actual wire producer; not persistence or session-owner proof'),
+    check('plugin-settings-ui-contract', [process.execPath, '--test', 'apps/web/app/admin/plugins/ai-itrade/_components/plugin-settings/plugin-settings.test.mjs'],
+      ['apps/web/app/admin/plugins/ai-itrade/_components/plugin-settings/plugin-settings.test.mjs'], 'Real serializer→frontend adapter, identity reset and explicit conflict handling'),
+    check('plugin-settings-api-strict', ['pnpm', 'exec', 'tsc', '-p', 'apps/api/src/plugins/ai-itrade/plugin-settings/tsconfig.json'], ['apps/api/src/plugins/ai-itrade/plugin-settings/tsconfig.json'], 'Scoped strict API'),
+    check('plugin-settings-web-strict', ['pnpm', 'exec', 'tsc', '-p', 'apps/web/app/admin/plugins/ai-itrade/_components/plugin-settings/tsconfig.json'], ['apps/web/app/admin/plugins/ai-itrade/_components/plugin-settings/tsconfig.json'], 'Scoped strict Web'),
+    check('plugin-settings-lint', ['pnpm', 'exec', 'eslint', 'apps/api/src/plugins/ai-itrade/plugin-settings', 'apps/web/app/admin/plugins/ai-itrade/_components/plugin-settings', '--max-warnings=0'],
+      ['apps/api/src/plugins/ai-itrade/plugin-settings/index.ts'], 'Exact candidate scope lint'),
+  ] },
   'IT-012-A': { title: 'IT-B15-A 行业主题样例资料导入与版本溯源', prerequisites, steps: [
     check('catalog-original-owner-and-version-contract', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register', 'src/plugins/ai-itrade/industry-catalog/industry-catalog.test.ts'],
       ['apps/api/src/plugins/ai-itrade/industry-catalog/industry-catalog.test.ts'], 'Original owner delegation, idempotency/dedup/invalid rows and exact immutable source revision including title-only updates'),
