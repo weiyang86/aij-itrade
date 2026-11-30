@@ -8,6 +8,7 @@ export type DocumentsState = {
   busy: "list" | "read" | "save" | "upload" | "versions" | "download" | null;
   error: string; notice: string; conflict: boolean;
 };
+export type TradeRestoreBoundary = Readonly<{ enterpriseId: string; recordId: string | null; revision: number | null; generation: number }>;
 const blank = (): TradeWorkbenchValue => ({ ...createEmptyTradeWorkbenchValue(), inputMode: "text" });
 function documentValue(document: Pick<SavedTradeDocument, "id" | "file" | "sourceMode" | "draft" | "step">): TradeWorkbenchValue {
   const value = blank();
@@ -128,10 +129,23 @@ export class TradeDocumentsSession {
     if (!active) return Promise.resolve();
     return this.run("versions", () => this.api.versions(this.enterpriseId, active.id), versions => { this.patch({ versions }); });
   };
-  restore = (version: SavedTradeVersion) => {
-    if (!this.state.active || this.state.busy) return;
+  restoreBoundary = (): TradeRestoreBoundary => Object.freeze({ enterpriseId: this.enterpriseId,
+    recordId: this.state.active?.id ?? null, revision: this.state.active?.revision ?? null, generation: this.generation });
+  /** A UI lease only. Server authorization/CAS remain the original API owner. */
+  restoreSelected = (version: SavedTradeVersion, boundary: TradeRestoreBoundary, operateAllowed: boolean): boolean => {
+    const live = this.restoreBoundary();
+    if (!operateAllowed || Object.keys(live).some(key => live[key as keyof TradeRestoreBoundary] !== boundary[key as keyof TradeRestoreBoundary])) return false;
+    return this.restore(version);
+  };
+  restore = (version: SavedTradeVersion): boolean => {
+    if (!this.state.active || this.state.busy || this.state.dirty || this.state.conflict) return false;
+    // Versions have no record ID in the original DTO. Accept only an exact
+    // snapshot still present in this current record's authorized history.
+    const selected = this.state.versions.find(row => row.revision === version.revision && JSON.stringify(row) === JSON.stringify(version));
+    if (!selected) return false;
     this.patch({ value: documentValue({ ...this.state.active, draft: version.draft, step: version.step }), dirty: true, error: "",
       notice: `版本 ${version.revision} 已载入本页人工草稿，尚未保存。保存后将新增版本。` });
+    return true;
   };
   download = () => {
     const active = this.state.active;

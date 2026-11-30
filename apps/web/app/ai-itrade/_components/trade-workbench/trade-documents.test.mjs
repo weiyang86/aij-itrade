@@ -250,3 +250,36 @@ test("persistence extension keeps file original accessible for manual transcript
   assert.ok(html.includes("不代表 OCR 已执行")); assert.ok(html.includes("文件尚未读取或解析"));
   assert.match(html, /disabled=""[^>]*title="识别服务尚未接入/);
 });
+
+test("B14 restore boundary accepts an exact current history snapshot and saves a NEW revision only on explicit save", async () => {
+  const f=fixture(); await f.session.open("record-1"); await f.session.versions();
+  const version=f.session.snapshot().versions[0], immutable=JSON.stringify(version), boundary=f.session.restoreBoundary();
+  assert.equal(f.session.restoreSelected(version,boundary,false),false);
+  assert.equal(f.session.restoreSelected({...version,draft:draft("not the server snapshot")},boundary,true),false);
+  assert.equal(f.session.restoreSelected(version,boundary,true),true);
+  assert.equal(f.calls.some(c=>c[0]==="update"),false); assert.equal(f.session.snapshot().dirty,true);
+  assert.equal(f.session.restoreSelected(version,boundary,true),false,"a second confirmation cannot overwrite loaded input");
+  await f.session.save();
+  const update=f.calls.find(c=>c[0]==="update");assert.equal(update[1],"record-1");assert.equal(update[2].expectedRevision,1);
+  assert.equal(f.session.snapshot().active.revision,2);assert.equal(JSON.stringify(version),immutable);
+});
+
+test("B14 retained A confirmation cannot load into B, dirty input or an invalidated session", async () => {
+  const f=fixture();await f.session.open("record-1");await f.session.versions();
+  const a=f.session.snapshot().versions[0],old=f.session.restoreBoundary();
+  f.setDocument(saved({id:"record-B",revision:3,draft:draft("B CURRENT")}));await f.session.open("record-B",true);await f.session.versions();
+  assert.equal(f.session.restoreSelected(a,old,true),false);assert.equal(activeSource(f.session.snapshot().value).draft.text,"B CURRENT");
+  const b=f.session.snapshot().versions[0],current=f.session.restoreBoundary();edit(f.session,"UNSAVED input");
+  assert.equal(f.session.restoreSelected(b,current,true),false);assert.equal(activeSource(f.session.snapshot().value).draft.text,"UNSAVED input");
+  f.session.discard();await f.session.versions();const latest=f.session.restoreBoundary();f.session.invalidate();
+  assert.equal(f.session.restoreSelected(b,latest,true),false);assert.equal(f.calls.filter(c=>c[0]==="update").length,0);
+});
+
+test("B14 invalidated late version response is discarded and 409 keeps manual input", async () => {
+  const f=fixture();await f.session.open("record-1");const waiting=deferred();f.api.versions=()=>waiting.promise;
+  const pending=f.session.versions();f.session.invalidate();waiting.resolve([{revision:9,draft:draft("OLD"),step:2,actorMemberId:"member",createdAt:"2026-11-28T00:00:00Z"}]);await pending;
+  assert.deepEqual(f.session.snapshot().versions,[]);
+  edit(f.session,"UNSAVED conflict");f.api.update=async()=>{throw {status:409};};await f.session.save();
+  assert.equal(f.session.snapshot().conflict,true);assert.equal(activeSource(f.session.snapshot().value).draft.text,"UNSAVED conflict");
+  assert.equal(f.session.restoreSelected({revision:1,draft:draft(),step:2},f.session.restoreBoundary(),true),false);
+});

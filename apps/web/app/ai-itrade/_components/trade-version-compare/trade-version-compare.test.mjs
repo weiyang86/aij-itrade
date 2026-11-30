@@ -156,9 +156,10 @@ test("stale host current revision and duplicate version numbers refuse restorati
 
 test("existing restore loads only unsaved manual draft; original save sends expectedRevision and old versions remain unchanged (in-memory port)", async () => {
   const f = fixture(), updates = [], old = JSON.stringify(f.props.versions);
-  const session = new TradeDocumentsSession({ read: async () => f.props.current,
+  const session = new TradeDocumentsSession({ read: async () => f.props.current, versions: async () => f.props.versions,
     update: async (id, body) => { updates.push({ id, body }); return { ...f.props.current, revision: 3, draft: body.draft, step: body.step }; } }, "enterprise-A");
-  await session.open("doc-A"); update(f, { onLoadDraft: value => { session.restore(value); return true; } }); load(f);
+  await session.open("doc-A"); await session.versions(); const boundary = session.restoreBoundary();
+  update(f, { onLoadDraft: value => session.restoreSelected(value, boundary, true) }); load(f);
   f.controller.confirm(f.controller.getSnapshot().confirmation);
   assert.equal(session.snapshot().dirty, true); assert.equal(session.snapshot().active.revision, 2);
   assert.equal(activeSource(session.snapshot().value).draft.text, "Saved 1"); assert.equal(updates.length, 0);

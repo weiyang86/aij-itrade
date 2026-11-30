@@ -1,17 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { TradeDocumentsSession } from "./documents-model";
-import type { TradeDocumentsPanelProps } from "./documents-types";
+import type { SavedTradeVersion, TradeDocumentsPanelProps } from "./documents-types";
 import { TradeWorkbench } from "./trade-workbench";
 import { TradeReportsPanel } from "./trade-reports-panel";
 import { TradeRecognitionPanel } from "./recognition-panel";
 import { SavedSourceAnalysisPanel } from "./trade-analysis/saved-source-panel";
+import { TradeVersionCompare } from "../trade-version-compare";
 import styles from "./trade-workbench.module.css";
 
 function ScopedDocumentsPanel({ enterprise, api, upload, onDownload, permissions, reports, recognition, analysis, sessionKey, initialRecordId }: TradeDocumentsPanelProps) {
   const session = useMemo(() => new TradeDocumentsSession(api, enterprise.id, upload, onDownload), [api, enterprise.id, upload, onDownload]);
   const state = useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
+  const operate = useRef(permissions.operate);
+  const saveButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => { operate.current = permissions.operate; return () => { operate.current = false; }; }, [permissions.operate]);
+  const restoreBoundary = session.restoreBoundary();
+  const loadManualDraft = (version: SavedTradeVersion) => {
+    const accepted = session.restoreSelected(version, restoreBoundary, operate.current);
+    if (accepted) queueMicrotask(() => { if (operate.current && !saveButton.current?.disabled) saveButton.current?.focus(); });
+    return accepted;
+  };
   useEffect(() => {
     let active = true;
     if (permissions.view) void session.load().then(() => { if (active && initialRecordId) void session.open(initialRecordId); });
@@ -57,7 +67,7 @@ function ScopedDocumentsPanel({ enterprise, api, upload, onDownload, permissions
       <h2>服务端已保存版本</h2>
       <p className={styles.help}>{state.active ? `记录 ${state.active.id} · 当前读取版本 ${state.active.revision}` : "尚未创建企业文档记录。"}</p>
       <div className={styles.modeSwitch}>
-        <button type="button" className={`${styles.button} ${styles.primary}`} disabled={busy || !permissions.operate || !state.dirty || state.conflict}
+        <button type="button" ref={saveButton} className={`${styles.button} ${styles.primary}`} disabled={busy || !permissions.operate || !state.dirty || state.conflict}
           onClick={() => void session.save()}>保存人工复核</button>
         <button type="button" className={styles.button} disabled={busy || !state.active} onClick={() => void session.versions()}>读取历史版本</button>
         <button type="button" className={styles.button} disabled={busy || !state.active?.file || !permissions.export || !onDownload} onClick={() => void session.download()}>授权取回原文件</button>
@@ -67,9 +77,12 @@ function ScopedDocumentsPanel({ enterprise, api, upload, onDownload, permissions
         <p>版本 {version.revision} · {version.createdAt} · 操作成员 {version.actorMemberId}</p>
         <p className={styles.excerpt}>{version.draft.text.slice(0, 160) || "无文本 / 文件未解析"} · {version.draft.fields.length} 个人工字段</p>
         <button type="button" className={styles.button} disabled={busy || !permissions.operate || state.dirty}
-          onClick={() => session.restore(version)}>将版本 {version.revision} 载入草稿</button>
+          onClick={() => loadManualDraft(version)}>将版本 {version.revision} 载入草稿</button>
       </li>)}</ul>}
     </section>
+    <TradeVersionCompare enterpriseId={enterprise.id} sessionKey={sessionKey} current={state.active} versions={state.versions}
+      permissions={permissions} busy={busy} dirty={state.dirty} conflict={state.conflict}
+      onLoadDraft={loadManualDraft} />
     {recognition && state.active && <TradeRecognitionPanel {...recognition} key={`${sessionKey}:${enterprise.id}:${state.active.id}`}
       document={state.active} sourceDirty={state.dirty} documentBusy={busy} permissions={permissions} sessionKey={sessionKey}
       onReviewed={document => { const current = session.snapshot(); if (!current.dirty && !current.busy && current.active?.id === document.id) void session.open(document.id); }} />}

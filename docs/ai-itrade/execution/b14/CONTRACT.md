@@ -31,3 +31,11 @@ B候选e2c2691、解析进程必要修复ac7fe1a（均明确STOP）；原FileAss
 原Gate的pdf-list/read/source需view+原knowledge.manage，pdf-import需operate+manage；始终本人原文件资格，不增加共享文件权限。准入事务读取原文件→事务外真实PDF.js→提交事务重新验证同一会话、企业、成员、文件/checksum→原知识importExtractedFile+版本+关联元数据+原审计同事务。原文件审计实现使用当前事务，避免隔离运行时单连接池内再取连接；失败事务由原Gate留下拒绝审计。元数据append-only，key同scope唯一并绑定文件、checksum、编号和标题；重放也重检当前文件和原知识资格。
 
 PDF.js6.5.438硬限5MB/20页/50000 UTF-16字符/原知识64KiB UTF-8，10秒子进程截止、最多2并发；SIGKILL请求不视为退出，close或确证spawn失败前继续占槽。仅文字提取，不OCR。安全错误码由原filter白名单写入`X-AIJ-Error-Code`并CORS暴露，原SDK只保留有界机器码，不展示错误正文或配置值。
+
+## E1 条件扩展，17:17从91da158冻结
+
+A/B/C已通过独立完整范围及干净运行截图，剩余约4小时/预算充足，启动第7片865-240。Task task_31565778ba2d/ctx_49b87bb4712b，Orca注册worktree ITRADE-B14-TRADE-COMPARE，从干净已验证本地91da158创建。Worker仅新trade-version-compare目录和E-candidate.md；root原TradeDocumentsPanel/model、registry和真实验收串行接收。只读D task_86fdf4c7273f/ctx_b528fd2481e2、task_0fc3107fbc80/ctx_447decf250bc不写实现，不算新增实现片。
+
+复用原SavedTradeDocument/SavedTradeVersion、compareSavedText、原session.restore/save及报告，不新增API/编辑器/模型调用。受控props enterpriseId/sessionKey/current/versions/permissions(view,operate)/busy/dirty/conflict/onLoadDraft。onLoadDraft由原void合同收紧为boolean，只有宿主实际接收true才显示载入；旧版只是载入人工草稿，明确点击原“保存人工复核”才以当前expectedRevision新增版本。原版本、FileAsset和旧模型/报告状态不改。
+
+原版本DTO没有record/enterprise绑定。D复核发现原restore仅查active/busy；root补restoreBoundary的enterprise/record/currentRevision/generation与最终同步restoreSelected，再查当前versions精确snapshot、dirty/busy/conflict和最新operate ref，卸载拒绝旧回调。原历史按钮也走同一保护。D以原源码12项目标只读复核PASS，root19目标PASS；这些是端口测试，不冒称原生权限卸载时序已通过。E组件仍需清空旧scope确认并正确处理false。
