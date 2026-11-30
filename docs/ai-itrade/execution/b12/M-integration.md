@@ -41,6 +41,7 @@ C额外34HTTP/6组覆盖五语匿名401、跨用户/跨企业403、伪造企业4
 - 截图必须打开PNG目视，单纯无横向溢出不等于视觉验收；固定侧栏长截图曾出现拼接伪影，最终改为真实视口截图。Token确认HTTP与原生表单分开记录；母语专业质量NOT_RUN。
 - 最终原生截图helper首次对Orca eval结果重复JSON解析产生SyntaxError，页面未发生业务写入；修为与五语helper一致的单次解析并补lint，初次失败另保留B12-native-final-parser-failure.json，最终运行SHA与截图索引重新生成。
 - 冷启动导航曾在内容就绪前重置Orca视口，390检查读到实际1108而拒绝验收。补为内容就绪后重新设置并读回真实CSS宽度；未改页面CSS或降低390断言。初次失败保留B12-native-final-viewport-failure.json。
+- Admin截图helper曾将region的aria-label当作可见文本等待而超时，实际页面及27/29原台账数量正常；改为等待真实已加载台账控件和可见说明，失败保留accessible-label-failure.json。新增只读--check供工具先校验，--final仍强制干净HEAD与同SHA截图。
 - SMS/手机号可信绑定、原AF118/119历史数据库套件、旧离线知识loader白名单和跨项目消息缺口引用B11，不连接其他库、不重新长时间盘点。不宣称本批全套历史回归或完整父卡验收。
 
 必要产品修正：A在DTO转换前严格拒绝constructor/__proto__等多余JSON键，不能被class-transformer丢弃后当合法；原营销任务Controller仅在授权导出实际成功后设置Content-Disposition，403不带下载附件头。均有目标及真实HTTP证据；账号入口UI插槽只在client组件间传递，不进入原认证模型。
