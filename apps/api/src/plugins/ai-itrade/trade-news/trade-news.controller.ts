@@ -10,7 +10,7 @@ import { TradeNewsService } from "./trade-news.service";
 
 const entry = (event: string, action: "view" | "operate" | "export" = "view") => applyDecorators(
   Header("Cache-Control", "private, no-store"), Header("X-Content-Type-Options", "nosniff"),
-  SetMetadata(ITRADE_ENTRY_AUDIT, { kind: "trade-news", action, event: `trade-news.${event}` }));
+  SetMetadata(ITRADE_ENTRY_AUDIT, { kind: "enterprise-knowledge", action, event: `enterprise-knowledge.news-${action}`, operation: event }));
 /** Root registers after original Gate fixed vocabulary + real owner adapter are ready. */
 @Controller("client/plugins/ai-itrade/trade-news")
 @UseFilters(ITradeExceptionFilter)

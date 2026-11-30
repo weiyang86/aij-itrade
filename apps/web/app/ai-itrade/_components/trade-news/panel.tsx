@@ -1,7 +1,7 @@
 "use client";
 
 import { Alert, Button, Empty, Input, Modal, Spin } from "antd";
-import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { KnowledgeCitationDetails } from "../../../components/client-knowledge-citation";
 import { questionStatus, formatTime } from "../enterprise-knowledge/model";
 import { createTradeNewsController, type TradeNewsController, type TradeNewsState } from "./state";
@@ -14,6 +14,7 @@ function Pager({ page, total, disabled, onPage, label }: { page: number; total: 
 }
 export function TradeNewsView({ props, state: s, controller: c }: { props: TradeNewsProps; state: TradeNewsState; controller: TradeNewsController }) {
   const blocked = !!s.busy || s.denied, result = s.result, q = result?.question;
+  const sourceTrigger = useRef<HTMLButtonElement>(null);
   return <section className={styles.root} aria-label="贸易资讯与有来源问答">
     <header><p className={styles.eyebrow}>TRADE NEWS</p><h2>贸易资讯与有来源问答</h2><p>{props.enterprise?.name} · 本人资料范围</p></header>
     <Alert type="info" showIcon title="合成资料样例" description="三个入口均使用服务端已登记的合成资料，不实时抓取，不代表现行法规、市场行情或政策结论。问答保留七天，实际使用前请人工核实。" />
@@ -21,7 +22,7 @@ export function TradeNewsView({ props, state: s, controller: c }: { props: Trade
     {s.error && <Alert role="alert" type="error" showIcon title={s.error} />}
     {s.busy && <div role="status" aria-live="polite"><Spin size="small" /> {s.busy === "submit" ? "正在向原知识服务提交问题，请勿重复操作…" : "正在重新核验并读取…"}</div>}
     <div className={styles.grid}>
-      <main className={styles.stack}>
+      <div className={styles.stack}>
         <section className={styles.card} aria-label="资讯来源与问题">
           <h3>贸易资讯问答</h3>
           <div className={styles.actions} aria-label="资讯类别">{Object.entries(categories).map(([key, label]) => <Button key={key}
@@ -60,11 +61,11 @@ export function TradeNewsView({ props, state: s, controller: c }: { props: Trade
             {q.status === "answered" && q.answer && <p className={styles.answer}>{q.answer}</p>}
             {q.citations.map(citation => <article className={styles.citation} key={citation.documentId}><h4>来源依据 · {citation.title}</h4><p>{citation.excerpt}</p>
               <ol>{citation.locations.map(l => <li key={l.start}><span>UTF-16 字符位置 {l.start}–{l.end}（末位不含）</span><blockquote>{l.text}</blockquote></li>)}</ol></article>)}
-            <div className={styles.actions}><Button disabled={blocked || !q.citations.length} onClick={() => void c.openSource()}>重新核验原文位置</Button>
+            <div className={styles.actions}><Button ref={sourceTrigger} disabled={blocked || !q.citations.length} onClick={() => void c.openSource()}>重新核验原文位置</Button>
               {props.permissions.export && <Button disabled={blocked || !props.onExport} onClick={() => void c.exportQuestion()}>按当前权限取回 JSON</Button>}</div>
           </>}
         </section>
-      </main>
+      </div>
       <aside className={styles.card} aria-label="资讯问答历史"><h3>资讯问答历史</h3><p className={styles.hint}>本人 · 七天内 · 当前权限有效</p>
         <Button disabled={blocked} onClick={() => void c.loadHistory(1)}>刷新历史</Button>
         {s.history && !s.history.items.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无当前可用的本人问答" />}
@@ -73,16 +74,21 @@ export function TradeNewsView({ props, state: s, controller: c }: { props: Trade
         {s.history && <Pager label="问答历史分页" page={s.history.page} total={s.history.total} disabled={blocked} onPage={n => void c.loadHistory(n)} />}
       </aside>
     </div>
-    {s.original && <Modal title="重新核验的保存来源" open destroyOnHidden width={760} onCancel={c.closeSource} footer={<Button onClick={c.closeSource}>关闭原文</Button>}>
+    <Modal title="重新核验的保存来源" open={!!s.original} destroyOnHidden width={760} onCancel={c.closeSource}
+      afterClose={() => sourceTrigger.current?.focus({ preventScroll: true })} footer={<Button onClick={c.closeSource}>关闭原文</Button>}>
+      {s.original && <>
       <p>{categories[s.original.source.category]} · 合成样例 · {s.original.source.sampleDate} · V{s.original.source.sourceRevision}</p>
       <KnowledgeCitationDetails source={{ ...s.original.original, questionId: s.original.original.questionId! }} immutableHistoryAvailable />
       <ol>{s.original.original.locations.map(l => <li key={l.start}><p>UTF-16 位置 {l.start}–{l.end}（末位不含）</p><blockquote>{l.text}</blockquote></li>)}</ol>
-    </Modal>}
+      </>}
+    </Modal>
   </section>;
 }
 function Connected({ props }: { props: TradeNewsProps }) {
-  const controller = useMemo(() => createTradeNewsController({ api: props.api, enterpriseId: props.enterprise!.id,
-    permissions: props.permissions, onExport: props.onExport }), [props.api, props.enterprise, props.permissions, props.onExport]);
+  const { api, onExport } = props, enterpriseId = props.enterprise!.id;
+  const { view, operate, export: canExport } = props.permissions;
+  const controller = useMemo(() => createTradeNewsController({ api, enterpriseId,
+    permissions: { view, operate, export: canExport }, onExport }), [api, enterpriseId, view, operate, canExport, onExport]);
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   useLayoutEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
   useEffect(() => {

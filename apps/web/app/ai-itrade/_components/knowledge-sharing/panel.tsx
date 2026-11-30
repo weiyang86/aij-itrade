@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { Alert, Button, Empty, Input, Modal, Select, Spin, Tag } from "antd";
 import { PageHeading } from "@aij/ui";
 import base from "../business-overview/business-overview.module.css";
@@ -39,7 +39,12 @@ export function KnowledgeSharingView({ props, state: s, controller: c }: {
   const apply = p.manage && p.operate, review = p.review && p.operate, publish = p.publish && p.operate && p.manage;
   const d = s.detail, selfReview = !!d && (d.authorMemberId === props.memberId || d.applicantMemberId === props.memberId);
   const currentPrivate = d && s.sources?.items.find(item => item.documentId === d.documentId);
-  return <section className={`${base.workbench} ${styles.workbench}`} aria-label="企业知识共享审核与检索" aria-busy={busy}>
+  const root = useRef<HTMLElement>(null), trigger = useRef<HTMLElement | null>(null), requestControl = useRef<HTMLButtonElement>(null);
+  const rememberFocus = () => { trigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; };
+  const restoreFocus = () => (trigger.current?.isConnected ? trigger.current : root.current)?.focus({ preventScroll: true });
+  // A decision can remove its focused button. Keep keyboard focus inside the still-open dialog.
+  useEffect(() => { if (s.requestId && d?.revision !== undefined && !busy) requestControl.current?.focus({ preventScroll: true }); }, [s.requestId, d?.revision, busy]);
+  return <section ref={root} tabIndex={-1} className={`${base.workbench} ${styles.workbench}`} aria-label="企业知识共享审核与检索" aria-busy={busy}>
     <PageHeading className={base.heading} eyebrow="AI-iTrade / 企业知识" title="企业知识共享"
       description={`${props.enterprise?.name ?? "未选择企业"} · 审核准确版本，单独发布，再检索来源`} />
     <ol className={styles.steps} aria-label="共享流程">
@@ -67,7 +72,7 @@ export function KnowledgeSharingView({ props, state: s, controller: c }: {
           <Pagination label="本人版本分页" page={s.sources.page} total={s.sources.total} disabled={blocked} onPage={n => void c.loadSources(n)} />
         </> : !busy && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="刷新以读取本人可申请的服务器版本" />}
         {s.selected && <aside className={styles.selected}><Version source={s.selected} /></aside>}
-        <form className={styles.form} onSubmit={event => { event.preventDefault(); void c.apply(); }}>
+        <form className={styles.form} onSubmit={event => { event.preventDefault(); rememberFocus(); void c.apply(); }}>
           <label>共享用途<Input.TextArea aria-label="共享用途" value={s.purpose} rows={3} disabled={writing || unavailable || !apply}
             onChange={event => c.setPurpose(event.target.value)} placeholder="说明本企业成员需要使用这份资料的原因" /></label>
           <p>共享范围：<strong>仅 {props.enterprise?.name} 内具有知识查询权限的成员</strong></p>
@@ -88,7 +93,7 @@ export function KnowledgeSharingView({ props, state: s, controller: c }: {
           {s.requests.items.length ? <ul className={base.records}>{s.requests.items.map(item => <li key={item.id}>
             <div><strong>{item.source.title}</strong><small>V{item.sourceRevision} · 申请修订 {item.revision} · {formatTime(item.createdAt)}</small>
               <small>{requestStatus[item.status]} · {publicationStatus(item.publication)}</small><small>用途：{item.purpose}</small></div>
-            <Button disabled={writing || unavailable} onClick={() => void c.openRequest(item.id)}>查看准确版本与进度</Button>
+            <Button disabled={writing || unavailable} onClick={() => { rememberFocus(); void c.openRequest(item.id); }}>查看准确版本与进度</Button>
           </li>)}</ul> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={s.queue === "review" ? "当前没有待审核申请" : "暂无本人申请，提交后可在这里恢复进度"} />}
           <Pagination label="申请分页" page={s.requests.page} total={s.requests.total} disabled={blocked} onPage={n => void c.loadRequests(s.queue, n)} />
         </> : !busy && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="刷新申请列表以恢复服务器保存的进度" />}
@@ -98,10 +103,11 @@ export function KnowledgeSharingView({ props, state: s, controller: c }: {
         <section className={base.panel} aria-label="本企业已发布目录">
           <div className={base.detailHeading}><h2>本企业已发布目录</h2><Button disabled={blocked} onClick={() => void c.loadPublished()}>刷新发布状态</Button></div>
           <p className={base.hint}>只列当前有效的发布版本。来源撤回、替换、停用或删除后，旧结果再次访问会被拒绝。</p>
-          {s.published ? s.published.length ? <ul className={base.records}>{s.published.map(item => <li key={item.id}><div>
+          {s.published ? <>{s.published.items.length ? <ul className={base.records}>{s.published.items.map(item => <li key={item.id}><div>
             <strong>{item.source.title}</strong><small>{item.source.documentCode} · 已发布 V{item.sourceRevision} · 发布修订 {item.revision}</small>
             <small>用途：{item.purpose}</small><small>发布成员：{item.publishedByMemberId} · {formatTime(item.publishedAt)}</small>
-          </div></li>)}</ul> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="当前没有可检索的发布版本，请等待审核与单独发布" />
+          </div></li>)}</ul> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="当前没有可检索的发布版本，请等待审核与单独发布" />}
+            <Pagination label="发布目录分页" page={s.published.page} total={s.published.total} disabled={blocked} onPage={n => void c.loadPublished(n)} /></>
             : !busy && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="刷新以读取当前发布目录" />}
         </section>
         <section className={base.panel} aria-label="已发布知识词项检索">
@@ -116,15 +122,15 @@ export function KnowledgeSharingView({ props, state: s, controller: c }: {
           {s.search?.citations.map(item => <article className={styles.evidence} key={item.publicationId}>
             <h3>{item.title}</h3><p className={base.hint}>{item.documentCode} · 已发布 V{item.sourceRevision} · 词项覆盖 {Math.round(item.evidenceCoverage * 100)}%</p>
             <p>{item.excerpt}</p><Locations locations={item.locations} />
-            <Button disabled={writing || unavailable} onClick={() => void c.openSource(item)}>重新核验并查看准确来源</Button>
+            <Button disabled={writing || unavailable} onClick={() => { rememberFocus(); void c.openSource(item); }}>重新核验并查看准确来源</Button>
           </article>)}
         </section>
       </div> : <Alert type="info" showIcon title="知识查询未授权" description="已发布目录和共享来源仍需本企业原知识查询权限，管理员身份不会自动获得访问。" />}
     </>}
 
-    {!!s.requestId && !s.denied && !s.suspended && <Modal title="共享申请 · 准确版本复核" open width={880} keyboard={!writing} mask={{ closable: !writing }}
-      closable={!writing} onCancel={c.closeRequest} destroyOnHidden footer={<div className={styles.actions}>
-        <Button disabled={busy} onClick={() => void c.openRequest()}>重新读取此申请与准确版本</Button><Button disabled={writing} onClick={c.closeRequest}>关闭申请</Button>
+    <Modal title="共享申请 · 准确版本复核" open={!!s.requestId && !s.denied && !s.suspended} width={880} keyboard={!writing} mask={{ closable: !writing }}
+      closable={!writing} onCancel={c.closeRequest} afterClose={restoreFocus} destroyOnHidden footer={<div className={styles.actions}>
+        <Button ref={requestControl} disabled={busy} onClick={() => void c.openRequest()}>重新读取此申请与准确版本</Button><Button disabled={writing} onClick={c.closeRequest}>关闭申请</Button>
       </div>}>
       {s.error && <div role="alert"><Alert type="error" showIcon title={s.error} /></div>}
       {s.notice && <p role="status">{s.notice}</p>}
@@ -165,16 +171,16 @@ export function KnowledgeSharingView({ props, state: s, controller: c }: {
         </section>}
         {d.status === "returned" && <p className={base.hint}>此申请已退回。按理由修订并保存私有资料后，从本人服务器版本重新申请。</p>}
       </div> : !busy && <p>旧详情已收起。输入已保留，请重新读取准确版本。</p>}
-    </Modal>}
+    </Modal>
 
-    {!!s.citation && !s.denied && !s.suspended && <Modal title="重新核验的已发布来源" open width={880} onCancel={c.closeSource} destroyOnHidden footer={<div className={styles.actions}>
+    <Modal title="重新核验的已发布来源" open={!!s.citation && !s.denied && !s.suspended} width={880} onCancel={c.closeSource} afterClose={restoreFocus} destroyOnHidden footer={<div className={styles.actions}>
       <Button disabled={busy || !s.citation} onClick={() => s.citation && void c.openSource(s.citation)}>再次核验发布状态</Button><Button onClick={c.closeSource}>关闭来源</Button>
     </div>}>
       {busy && <div role="status"><Spin size="small" /> 正在重新核验来源…</div>}
       {s.source && <><Version source={s.source} /><p className={styles.identifier}>发布编号：{s.source.publicationId} · 申请编号：{s.source.requestId}</p>
         <p className={base.hint}>这是本次读取时有效的准确发布版本。撤回或替换后再次访问会被拒绝，窗口失焦后会收起旧来源。</p>
         <h3>真实词项位置</h3><Locations locations={s.source.locations} /><h3>准确版本原文</h3><pre className={styles.text}>{s.source.content}</pre></>}
-    </Modal>}
+    </Modal>
   </section>;
 }
 

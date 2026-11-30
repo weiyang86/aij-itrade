@@ -27,3 +27,7 @@ A在独立knowledge-sharing服务/Repository/port目录提交SQL建议及目标�
 ## 验收/预算
 
 每模块真实保存/刷新/重登/来源与历史、401/403或原404、跨企业跨用户/伪造归属/失效成员/撤权停用、幂等/CAS/审计失败回滚/CID及旧响应下载保护。1440/390原生开页，内容/CSS真正就绪、读回CSS视口并打开PNG目视。Worker仅目标/局部strict/定向lint，root正式verify:task+适用完整类型/DB/HTTP/模型；有效未变证据复用，不重复付费或重型构建。真实HTTP冻结API源码、先ready、不清限流。数据库仅55440/ai_itrade_test，写前原目标保护。最多8新增模型/0.15元新计提预留/累计1元，原unknown不清、cap受控≤44。出口OWNER_CHECK_PENDING，不push部署续批。
+
+## 接收后的合同细化
+
+三模块仍沿C1边界。资讯question按原owner NFKC/trim归一；拒答也绑定selectedSource并受当前来源/版本和七天保留期约束；原Run pending读取仅重读/reconcile原运行，不新起调用。Admin分页count+items、详情Run+Trace分别单SQL快照，仍每请求复核当前SysUser、项目与原权限；供应商金额未报告保持null。共享manage用于本人版本/申请/发布，query用于共享目录/检索，独立review仍明确operate+review+原来源读取合同；普通query成员无需额外operate。真实停用/撤回/删除及旧私有接口不能旁路。共享LLM尚未装配，仅交词项证据，未将条件功能冒充完成。实际代码修复、失败证据、门禁与未测见M-integration。

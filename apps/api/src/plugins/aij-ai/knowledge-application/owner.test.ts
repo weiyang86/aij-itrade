@@ -49,7 +49,8 @@ function harness() {
   };
   const whereParam = (statement: Prisma.Sql, column: string, operation = "=") => {
     // Keep outer-table predicate simulation separate from correlated source SQL.
-    const where = statement.text.slice(statement.text.indexOf("WHERE")).split("AND NOT EXISTS")[0];
+    const where = statement.text.slice(statement.text.indexOf("WHERE")).split("AND NOT EXISTS")[0]
+      .split("AND (application_context->'selectedSource'")[0];
     const match = where.match(new RegExp("\\b" + column + "\\s*" + operation + "\\s*\\$(\\d+)", "i"));
     return match ? statement.values[Number(match[1]) - 1] : undefined;
   };
@@ -248,6 +249,26 @@ test("selected-source refusal uses original owner retention and audit rollback, 
   assert.equal(q.status, "refused"); assert.equal(q.answer, null); assert.equal(h.questions[0].aiRunId, null);
   h.now = new Date(q.createdAt); h.now = new Date(h.now.getTime() + KNOWLEDGE_CITATION_RETENTION_MS);
   await assert.rejects(h.owner.readQuestion(h.context, q.id), fails(410));
+});
+
+test("an explicitly selected source remains bound even when evidence refuses, including original read and replay", async () => {
+  for (const invalidation of ["revision", "inactive", "deleted", "author"] as const) {
+    const h = harness(), doc = await create(h);
+    const input = { query: "unrelated market", idempotencyKey: "selected-refusal-binding", documentId: doc.id, revision: 1 };
+    const q = await h.call(() => h.owner.submitSelectedQuestion(h.context, input));
+    assert.equal(q.status, "refused"); assert.deepEqual(q.citations, []);
+    assert.deepEqual((h.questions[0].applicationContext as Record<string, unknown>).selectedSource,
+      { documentId: doc.id, revision: 1, updatedAt: doc.updatedAt });
+    const source = h.documents[0];
+    if (invalidation === "revision") { source.revision++; source.updatedAt = new Date(source.updatedAt.getTime() + 1); }
+    if (invalidation === "inactive") source.status = "inactive";
+    if (invalidation === "deleted") source.deletedAt = h.now;
+    if (invalidation === "author") source.createdByMemberId = "other-author";
+    const status = invalidation === "revision" ? 409 : 404;
+    await assert.rejects(h.owner.readQuestion(h.context, q.id), fails(status));
+    await assert.rejects(h.owner.submitSelectedQuestion(h.context, input), fails(status));
+    assert.equal(h.questions[0].aiRunId, null);
+  }
 });
 
 test("original lexical rules, joined sentence locations, UTF-16 and CSV parsed row positions", () => {

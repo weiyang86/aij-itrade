@@ -103,7 +103,7 @@ test("mismatched/malformed export and server rejection cannot download cached de
 });
 test("rendering keeps unknown/failed and null costs truthful, safe links optional, and tables keyboard-scrollable", async () => {
   const f = fixture(); await f.store.read("run-A"); const rendered = html(f);
-  for (const value of ["结果不确定", "保留预留", "3500000", "未报告", "未建立可信业务映射", "未提供可访问的关联审计", "暂无匹配的持久化运行"]) assert.match(rendered, new RegExp(value));
+  for (const value of ["结果不确定", "保留预留", "0.003500 元", "未报告", "未建立可信业务映射", "未提供可访问的关联审计", "暂无匹配的持久化运行"]) assert.match(rendered, new RegExp(value));
   assert.match(rendered, /tabindex="0"/); assert.match(rendered, /关联 Trace 元数据/); assert.match(rendered, /未提供安全引用|未提供安全|未提供/);
   for (const href of ["https://evil", "//evil", "javascript:alert(1)", "/admin/plugins/ai-itrade/records/trade?enterpriseId=A&next=//evil"]) assert.equal(safeSourceHref(href), null);
   const href = "/admin/plugins/ai-itrade/records/marketing?enterpriseId=enterprise-A";

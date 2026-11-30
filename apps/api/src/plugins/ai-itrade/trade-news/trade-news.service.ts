@@ -37,7 +37,7 @@ export class TradeNewsService {
     const value = projectQuestion(await this.run(r, d.enterpriseId, c => this.owner!.submit(c, {
       sourceDocumentId: d.sourceDocumentId, sourceRevision: d.sourceRevision, question: d.question, idempotencyKey: d.idempotencyKey,
     })));
-    if (value.source.sourceDocumentId !== d.sourceDocumentId || value.source.sourceRevision !== d.sourceRevision || value.query !== d.question) {
+    if (value.source.sourceDocumentId !== d.sourceDocumentId || value.source.sourceRevision !== d.sourceRevision || value.query !== d.question.trim().normalize("NFKC")) {
       throw new ServiceUnavailableException({ code: "TRADE_NEWS_OWNER_SUBMISSION_MISMATCH" });
     }
     return value;

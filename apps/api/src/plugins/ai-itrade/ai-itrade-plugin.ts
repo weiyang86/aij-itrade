@@ -8,13 +8,17 @@ export const iTradePluginManifest = definePluginManifest({
   dependencies: {}, optionalDependencies: {},
   permissions: [[ITRADE_PROJECT_VIEW, "AI-iTrade 项目概览", "project", "view", "/api/plugins/ai-itrade/admin/context"],
     ["plugin.ai-itrade.marketing-ledger.view", "AI-iTrade 营销任务台账查看", "marketing-ledger", "view", "/api/plugins/ai-itrade/admin/ledger/marketing"],
-    ["plugin.ai-itrade.trade-ledger.view", "AI-iTrade 企业贸易文档台账查看", "trade-ledger", "view", "/api/plugins/ai-itrade/admin/ledger/trade"]],
+    ["plugin.ai-itrade.trade-ledger.view", "AI-iTrade 企业贸易文档台账查看", "trade-ledger", "view", "/api/plugins/ai-itrade/admin/ledger/trade"],
+    ["plugin.ai-itrade.model-operations.export", "AI-iTrade 脱敏运行元数据导出", "model-operations", "export", "/api/plugins/ai-itrade/admin/model-operations/runs/:id/export"]],
   menus: [{ title: "AI-iTrade", path: "/admin/plugins/ai-itrade", parentPath: null, permissionCode: ITRADE_PROJECT_VIEW, sortOrder: 80, type: "menu" as const, icon: null },
     { title: "AI-iTrade 营销任务台账查看", path: "/admin/plugins/ai-itrade/records/marketing", parentPath: null, permissionCode: "plugin.ai-itrade.marketing-ledger.view", sortOrder: 81, type: "menu" as const, icon: null },
     { title: "AI-iTrade 企业贸易文档台账查看", path: "/admin/plugins/ai-itrade/records/trade", parentPath: null, permissionCode: "plugin.ai-itrade.trade-ledger.view", sortOrder: 82, type: "menu" as const, icon: null }],
   frontendRoutes: [{ path: "/admin/plugins/ai-itrade", permissionCode: ITRADE_PROJECT_VIEW }, { path: "/ai-itrade" },
     { path: "/admin/plugins/ai-itrade/records/marketing", permissionCode: "plugin.ai-itrade.marketing-ledger.view" },
-    { path: "/admin/plugins/ai-itrade/records/trade", permissionCode: "plugin.ai-itrade.trade-ledger.view" }],
+    { path: "/admin/plugins/ai-itrade/records/trade", permissionCode: "plugin.ai-itrade.trade-ledger.view" },
+    // Page availability only. The original AdminShell/API require admin.runtime.read;
+    // its original core permission is not re-declared as a plugin permission.
+    { path: "/admin/plugins/ai-itrade/model-operations" }],
   configSchema: {}, migrations: [], lifecycle: {}, events: [], jobs: [], featureFlags: []
 });
 

@@ -67,15 +67,14 @@ export async function detail(v: unknown, enterpriseId: string, expectedId: strin
   const result = request(v, enterpriseId, expectedId) as SharingRequestDetail;
   await verifyBody(result.source, signal); return result;
 }
-export function published(v: unknown, enterpriseId: string): SharingPublishedItem[] {
-  if (!Array.isArray(v)) return invalid();
-  const result = v.map(raw => {
+export function published(v: unknown, enterpriseId: string, expectedPage = 1): SharingPage<SharingPublishedItem> {
+  const result = page(v, expectedPage, raw => {
     const p = publication(raw);
     if (!object(raw) || raw.enterpriseId !== enterpriseId || !text(raw.purpose) || !raw.purpose.trim() || p.status !== "published" || !p.current
       || !sameVersion(metadata(raw.source), p)) return invalid();
     return raw as unknown as SharingPublishedItem;
-  });
-  if (new Set(result.map(p => p.documentId)).size !== result.length || new Set(result.map(p => p.id)).size !== result.length) return invalid();
+  }, p => p.id);
+  if (new Set(result.items.map(p => p.documentId)).size !== result.items.length) return invalid();
   return result;
 }
 function locations(v: unknown, content?: string): SharingLocation[] {

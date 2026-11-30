@@ -44,7 +44,10 @@ const childEvents = {
   "enterprise-knowledge": {
     list: "view", read: "view", query: "view", source: "view", "question-list": "view", "question-read": "view", citation: "view",
     create: "operate", import: "operate", update: "operate", "question-submit": "operate", "question-refresh": "operate", "question-settle": "operate",
-    versions: "view", "version-read": "view",
+    versions: "view", "version-read": "view", "news-view": "view", "news-operate": "operate", "news-export": "export",
+    "sharing-sources": "view", "sharing-apply": "operate", "sharing-mine": "view", "sharing-review": "operate",
+    "sharing-read": "view", "sharing-decision": "operate", "sharing-publish": "operate", "sharing-withdraw": "operate",
+    "sharing-published": "view", "sharing-query": "view", "sharing-source": "view",
   },
 } as const;
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -205,7 +208,8 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
       method: selection && ["create", "generation-request", "generation-refresh", "generation-settle", "report-create",
         "recognition-request", "recognition-refresh", "recognition-settle", "recognition-review", "campaign-create",
         "analysis-request", "analysis-refresh", "analysis-settle", "analysis-review", "refresh", "settle",
-        "campaign-review-submit", "campaign-review-decide", "campaign-publication-publish", "campaign-publication-withdraw", "import", "question-submit", "query"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
+        "campaign-review-submit", "campaign-review-decide", "campaign-publication-publish", "campaign-publication-withdraw", "import", "question-submit", "query",
+        "news-operate", "sharing-apply", "sharing-decision", "sharing-publish", "sharing-withdraw", "sharing-query"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
         : selection?.event === "marketing-task.collaboration-assign" ? "PUT"
           : selection?.event === "marketing-task.collaboration-revoke" ? "DELETE"
             : selection && ["update", "result-update", "campaign-update", "lead-update"].some(verb => selection.event.endsWith("." + verb)) ? "PATCH" : "GET",
@@ -237,6 +241,9 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     selection: BusinessSelection, onParent?: (scope: BusinessScope, recordId: string) => void): Promise<BusinessScope> {
     const projectId = await this.plugins.projectId(tx);
     await this.plugins.assertEnabledInTransaction(tx, projectId, "ai-itrade");
+    // Same AI lifecycle -> membership order as the original generic knowledge writer.
+    // Also fences empty shared lists/refusals, which may never read a source body.
+    if (selection.kind === "enterprise-knowledge") await this.plugins.assertEnabledInTransaction(tx, projectId, "aij-ai");
     const projects = await tx.$queryRaw<{ id: string }[]>`
       SELECT p.id FROM public.project_profile p JOIN public.organization_profile o ON o.id=p.organization_id
       WHERE p.id=${projectId} AND p.status='active' AND p.deleted_at IS NULL
@@ -277,10 +284,14 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
       await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "plugin.ai-itrade.marketing.assign");
     }
     if (selection.kind === "enterprise-knowledge") {
-      const management = ["list", "read", "create", "import", "update", "versions", "version-read"].includes(selection.event.slice("enterprise-knowledge.".length));
-      await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id,
+      const verb = selection.event.slice("enterprise-knowledge.".length);
+      const management = ["list", "read", "create", "import", "update", "versions", "version-read",
+        "sharing-sources", "sharing-apply", "sharing-mine", "sharing-publish", "sharing-withdraw"].includes(verb);
+      // The source authority resolves own manage OR independent operate+review+query for a request detail.
+      // It rechecks the exact immutable binding under this same transaction; no role-name shortcut.
+      if (verb !== "sharing-read") await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id,
         management ? "workspace.knowledge.manage" : "workspace.knowledge.query");
-      if (["enterprise-knowledge.question-submit", "enterprise-knowledge.question-refresh", "enterprise-knowledge.question-settle"].includes(selection.event)) {
+      if (["enterprise-knowledge.question-submit", "enterprise-knowledge.question-refresh", "enterprise-knowledge.question-settle", "enterprise-knowledge.news-operate"].includes(selection.event)) {
         await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "workspace.ai.execute");
         await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "workspace.ai.read");
       }

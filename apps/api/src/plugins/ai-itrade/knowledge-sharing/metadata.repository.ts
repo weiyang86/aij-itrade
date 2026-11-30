@@ -31,17 +31,20 @@ const publicationScope = (s: SharingScope) => Prisma.sql`p.project_id=${s.projec
 const sourceJoin = Prisma.sql`JOIN public.ai_knowledge_document d ON d.id=r.document_id AND d.workspace_id=r.workspace_id
   AND d.application_code='ai-itrade' AND d.application_scope_id=r.enterprise_id AND d.created_by_member_id=r.author_member_id
   AND d.status='active' AND d.deleted_at IS NULL
+  JOIN public.member_user source_author ON source_author.id=d.created_by_member_id AND source_author.status='active' AND source_author.deleted_at IS NULL
+  JOIN public.client_workspace_membership source_membership ON source_membership.member_id=source_author.id AND source_membership.workspace_id=d.workspace_id
+    AND source_membership.status='active' AND source_membership.deleted_at IS NULL AND source_membership.disabled_at IS NULL AND source_membership.removed_at IS NULL
   JOIN public.ai_knowledge_document_version v ON v.document_id=r.document_id AND v.revision=r.source_revision AND v.status='active'`;
 
 /** Stateless SQL metadata adapter. It neither opens transactions nor reads/stores original content. */
 @Injectable()
 export class SqlKnowledgeSharingRepository implements KnowledgeSharingRepository {
   async idempotencyLock(s: SharingScope, kind: "apply" | "publish" | "withdraw", key: string) {
-    await s.tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${JSON.stringify(["ai-itrade.knowledge-sharing.idempotency", s.projectId, s.enterpriseId, s.workspaceId, s.memberId, kind, key])},0))`;
+    await s.tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${JSON.stringify(["ai-itrade.knowledge-sharing.idempotency", s.projectId, s.enterpriseId, s.workspaceId, s.memberId, kind, key])},0))`;
   }
   async documentLock(s: SharingScope, documentId: string) {
     // Root already holds original enterprise/member/source locks. One namespace and stable per-document lock for ALL transitions/read pointers.
-    await s.tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${JSON.stringify(["ai-itrade.knowledge-sharing", s.projectId, s.enterpriseId, s.workspaceId, documentId])},0))`;
+    await s.tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${JSON.stringify(["ai-itrade.knowledge-sharing", s.projectId, s.enterpriseId, s.workspaceId, documentId])},0))`;
   }
   async request(s: SharingScope, id: string, lock = false) {
     const rows = await s.tx.$queryRaw<DbRequest[]>(Prisma.sql`SELECT ${requestColumns} FROM public.ai_itrade_knowledge_share_request r

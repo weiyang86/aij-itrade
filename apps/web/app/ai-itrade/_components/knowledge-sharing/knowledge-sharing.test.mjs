@@ -43,7 +43,7 @@ function fixture(overrides = {}, patch = {}) {
   const api = { sources: async () => page([metadata()]), requests: async () => page([request()]), apply: async () => request(), read: async () => request(),
     decide: async () => approved(), publish: async () => released(), withdraw: async () => released({ revision: 80, publication: publication({ status: "withdrawn", current: false,
       revision: 902, withdrawnByMemberId: "member-publisher", withdrawnAt: time, withdrawalReason: "合成撤回理由" }) }),
-    published: async () => published(), query: async () => evidence(), source: async () => source(), ...overrides };
+    published: async () => page(published()), query: async () => evidence(), source: async () => source(), ...overrides };
   const props = { api, enterprise: { id: enterpriseId, name: "合成企业A", synthetic: true }, sessionKey: "opaque-lifecycle-A", memberId,
     permissions: { view: true, operate: true, manage: true, query: true, review: true, publish: true }, ...patch };
   const c = createKnowledgeSharingController({ ...props, enterpriseId: props.enterprise.id, requestKey: () => `stable-key-${++sequence}` });
@@ -61,13 +61,14 @@ test("wire adapter freezes exact routes, scope, request revision, whitelist, no-
   await api.decide("id /?", { enterpriseId, expectedRevision: 38, decision: "return", reason: "合成理由", memberId: "forged" }, s);
   await api.publish("request-1", { enterpriseId, expectedRevision: 38, idempotencyKey: "publish-key", revision: 901 }, s);
   await api.withdraw("request-1", { enterpriseId, expectedRevision: 55, idempotencyKey: "withdraw-key", reason: "合成撤回", sourceRevision: 7 }, s);
-  await api.published(enterpriseId, s); await api.query(enterpriseId, "售后", s); await api.source(enterpriseId, "pub /?", "售后 /?", s);
+  await api.published(enterpriseId, 2, s); await api.query(enterpriseId, "售后", s); await api.source(enterpriseId, "pub /?", "售后 /?", s);
   assert.match(calls[0][0], /sources\?enterpriseId=enterprise\+A&page=2&pageSize=20$/);
   assert.match(calls[1][0], /queue=review&page=3&pageSize=20$/); assert.match(calls[3][0], /id%20%2F%3F\?enterpriseId=/);
   assert.deepEqual(JSON.parse(calls[2][1].body), { enterpriseId, documentId: "csource", sourceRevision: 7, purpose: "合成用途", idempotencyKey: "same-key" });
   assert.deepEqual(JSON.parse(calls[4][1].body), { enterpriseId, expectedRevision: 38, decision: "return", reason: "合成理由" });
   assert.deepEqual(JSON.parse(calls[5][1].body), { enterpriseId, expectedRevision: 38, idempotencyKey: "publish-key" });
   assert.deepEqual(JSON.parse(calls[6][1].body), { enterpriseId, expectedRevision: 55, idempotencyKey: "withdraw-key", reason: "合成撤回" });
+  assert.match(calls[7][0], /published\?enterpriseId=enterprise-A&page=2&pageSize=20$/);
   assert.match(calls[9][0], /publications\/pub%20%2F%3F\/source\?enterpriseId=enterprise-A&query=/);
   calls.forEach(([, init]) => { assert.equal(init.signal, s); assert.equal(init.cache, "no-store"); assert.equal(init.workspaceId, undefined); });
 });
@@ -75,7 +76,7 @@ test("wire adapter freezes exact routes, scope, request revision, whitelist, no-
 test("original fence discards late successes and late denials without revoking a new session", async () => {
   for (const denial of [false, true]) {
     const wait = deferred(), fence = new SideEffectFence(); fence.activate(); let denied = 0;
-    const pending = createKnowledgeSharingApi(() => wait.promise, fence, () => denied++).published(enterpriseId);
+    const pending = createKnowledgeSharingApi(() => wait.promise, fence, () => denied++).published(enterpriseId, 1);
     fence.invalidate(); fence.activate();
     if (denial) wait.reject({ status: 403 }); else wait.resolve([]);
     await assert.rejects(pending, error => error.code === "UI_RESPONSE_STALE");
@@ -85,12 +86,12 @@ test("original fence discards late successes and late denials without revoking a
 
 test("real denial invalidates original fence, while client cancellation never becomes 401", async () => {
   const fence = new SideEffectFence(); fence.activate(); let denied = 0;
-  await assert.rejects(createKnowledgeSharingApi(async () => { throw { status: 403 }; }, fence, () => denied++).published(enterpriseId));
+  await assert.rejects(createKnowledgeSharingApi(async () => { throw { status: 403 }; }, fence, () => denied++).published(enterpriseId, 1));
   assert.equal(denied, 1); assert.throws(() => fence.begin()); fence.activate();
-  await assert.rejects(createKnowledgeSharingApi(async () => { throw { status: 401, name: "AbortError" }; }, fence, () => denied++).published(enterpriseId));
+  await assert.rejects(createKnowledgeSharingApi(async () => { throw { status: 401, name: "AbortError" }; }, fence, () => denied++).published(enterpriseId, 1));
   assert.equal(denied, 1); assert.doesNotThrow(() => fence.begin());
   const denial = { status: 403 };
-  await assert.rejects(createKnowledgeSharingApi(async () => { throw denial; }, fence, () => { throw new Error("host callback failed"); }).published(enterpriseId),
+  await assert.rejects(createKnowledgeSharingApi(async () => { throw denial; }, fence, () => { throw new Error("host callback failed"); }).published(enterpriseId, 1),
     error => error === denial); // A host callback failure must not turn a real denial into a generic error.
 });
 
@@ -226,7 +227,7 @@ test("source content/digest/positions and publication bindings must match the ex
   }
   assert.throws(() => model.request(request({ sourceDigest: "0".repeat(64) }), enterpriseId));
   assert.throws(() => model.request(approved({ decision: { decision: "approve", reason: "", reviewerMemberId: memberId, decidedAt: time } }), enterpriseId));
-  assert.throws(() => model.published([{ ...published()[0], current: false }], enterpriseId));
+  assert.throws(() => model.published(page([{ ...published()[0], current: false }]), enterpriseId));
   assert.throws(() => model.search(evidence({ result: "REFUSED", refusalCode: "INSUFFICIENT_EVIDENCE" })));
 });
 
@@ -251,7 +252,7 @@ test("query edits and source switching discard late success and late denial", as
 
 test("new query input cancels initialization instead of being overwritten by automatic reads", async () => {
   const wait = deferred(); let laterReads = 0;
-  const f = fixture({ sources: async () => wait.promise, requests: async () => { laterReads++; return page([]); }, published: async () => { laterReads++; return []; } });
+  const f = fixture({ sources: async () => wait.promise, requests: async () => { laterReads++; return page([]); }, published: async () => { laterReads++; return page([]); } });
   const starting = f.c.start(); f.c.setQuery("新输入"); wait.resolve(page([metadata()])); await starting;
   assert.equal(laterReads, 0); assert.equal(f.c.getSnapshot().query, "新输入"); assert.equal(f.c.getSnapshot().sources, null);
 });
@@ -274,7 +275,7 @@ test("session disposal and visibility suspension erase server data and fence del
   }
   const f = fixture(); await f.c.start(); f.c.setPurpose("未提交用途"); f.c.setQuery("未提交查询"); f.c.clearPrivate();
   assert.equal(f.c.getSnapshot().sources, null); assert.equal(f.c.getSnapshot().published, null); assert.equal(f.c.getSnapshot().purpose, "未提交用途");
-  assert.equal(f.c.getSnapshot().query, "未提交查询"); assert.equal(f.c.getSnapshot().suspended, true); await f.c.resume(); assert.equal(f.c.getSnapshot().published.length, 1);
+  assert.equal(f.c.getSnapshot().query, "未提交查询"); assert.equal(f.c.getSnapshot().suspended, true); await f.c.resume(); assert.equal(f.c.getSnapshot().published.items.length, 1);
 });
 
 test("client cancellation preserves inputs; a real 401/403 clears all private state", async () => {
@@ -292,9 +293,23 @@ test("unexpected mutation results cannot claim published success", async () => {
 });
 
 test("SSR labels real term evidence and escapes all untrusted text without a fake answer", async () => {
-  const f = fixture({ published: async () => [{ ...published()[0], source: metadata({ title: "<img src=x onerror=alert(1)>合成" }) }] });
+  const f = fixture({ published: async () => page([{ ...published()[0], source: metadata({ title: "<img src=x onerror=alert(1)>合成" }) }]) });
   await f.c.start(); f.c.setQuery("售后"); await f.c.search(); const markup = html(f);
   assert.match(markup, /&lt;script&gt;/); assert.match(markup, /&lt;img/); assert.doesNotMatch(markup, /<script>|<img src=x/);
   assert.match(markup, /批准的资料均不可检索/); assert.match(markup, /共享模型问答尚未接入/);
   assert.match(markup, /原文位置 0–/); assert.match(markup, /仅限本企业/);
+});
+
+test("published directory consumes the server paginated envelope, preserves total and switches pages", async () => {
+  const requested = [], response = n => ({ ...page(published(), n), total: 21 });
+  const f = fixture({ published: async (scope, n) => { assert.equal(scope, enterpriseId); requested.push(n); return response(n); } },
+    { permissions: { view: true, query: true, manage: false, operate: false, review: false, publish: false } });
+  await f.c.start(); assert.equal(f.c.getSnapshot().error, ""); assert.equal(f.c.getSnapshot().published.total, 21);
+  await f.c.loadPublished(2); assert.deepEqual(requested, [1, 2]);
+  assert.equal(f.c.getSnapshot().published.page, 2); assert.match(html(f), /发布目录分页/);
+  await f.c.loadPublished(0); assert.deepEqual(requested, [1, 2]);
+  assert.throws(() => model.published(published(), enterpriseId)); // The former array contract must fail.
+  assert.throws(() => model.published(response(2), enterpriseId, 1));
+  assert.throws(() => model.published(page([{ ...published()[0], enterpriseId: "other-enterprise" }]), enterpriseId));
+  assert.throws(() => model.published({ ...response(1), items: [published()[0], published()[0]] }, enterpriseId));
 });

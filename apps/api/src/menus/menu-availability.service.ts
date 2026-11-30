@@ -5,6 +5,7 @@ export type MenuPage = Readonly<{ path: string; pluginCode: string | null }>;
 // Actual app route only. New core/plugin pages must be registered by their delivery owner.
 export const MENU_PAGES: readonly MenuPage[] = Object.freeze([
   Object.freeze({ path: "/admin/plugins/ai-itrade", pluginCode: "ai-itrade" }),
+  Object.freeze({ path: "/admin/plugins/ai-itrade/model-operations", pluginCode: "ai-itrade" }),
   Object.freeze({ path: "/admin/plugins/ai-itrade/records/marketing", pluginCode: "ai-itrade" }),
   Object.freeze({ path: "/admin/plugins/ai-itrade/records/trade", pluginCode: "ai-itrade" }),
   ...["/", "/admin", "/auth/admin-users", "/auth/roles", "/auth/dictionaries", "/auth/configuration", "/auth/secrets", "/auth/audit-logs", "/auth/files", "/auth/clients", "/auth/integrations"].map(path => Object.freeze({ path, pluginCode: null })),

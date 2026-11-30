@@ -1,4 +1,5 @@
-.root { display: grid; gap: 16px; min-width: 0; }
+.root { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; max-width: 100%; }
+.root > * { min-width: 0; max-width: 100%; }
 .scroll { min-width: 0; max-width: 100%; overflow-x: auto; }
 .details { display: grid; gap: 16px; min-width: 0; }
 .heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }

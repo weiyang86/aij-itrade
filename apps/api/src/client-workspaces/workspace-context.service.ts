@@ -110,4 +110,19 @@ export class WorkspaceContextService {
       throw new ServiceUnavailableException("Workspace context unavailable");
     }
   }
+
+  /** Same-transaction permission snapshot for subordinate business adapters. Original membership and grants stay locked. */
+  async permissionsInTransaction(tx: Prisma.TransactionClient, memberId: string, workspaceId: string): Promise<readonly string[]> {
+    await this.assertWritePermissionInTransaction(tx, memberId, workspaceId, "workspace.context.read");
+    const rows = await tx.$queryRaw<{ code: string }[]>`
+      SELECT p.code FROM public.client_workspace_membership m
+      JOIN public.client_workspace_role r ON r.id=m.role_id AND r.workspace_id=m.workspace_id
+      JOIN public.client_workspace_role_permission g ON g.role_id=r.id
+      JOIN public.client_workspace_permission p ON p.id=g.permission_id
+      WHERE m.member_id=${memberId} AND m.workspace_id=${workspaceId} AND m.status='active'
+        AND m.disabled_at IS NULL AND m.removed_at IS NULL AND m.deleted_at IS NULL
+        AND r.status='active' AND r.deleted_at IS NULL AND g.deleted_at IS NULL AND p.status='active' AND p.deleted_at IS NULL
+      ORDER BY p.code FOR SHARE OF m,r,g,p`;
+    return Object.freeze([...new Set(rows.map(row => row.code))]);
+  }
 }

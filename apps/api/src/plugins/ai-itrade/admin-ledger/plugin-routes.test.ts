@@ -16,3 +16,9 @@ test("Only the two exact business ledger routes extend the existing iTrade host 
   assert.throws(() => definePluginManifest({ ...manifest, code: "other", frontendRoutes: [{ path: "/admin/plugins/ai-itrade/records/marketing" }] }));
   assert.doesNotThrow(() => definePluginManifest({ ...manifest, frontendRoutes: [{ path: "/plugins/ai-itrade/known" }] }));
 });
+test("B13 registers one exact model metadata workbench without widening the admin namespace", () => {
+  assert.doesNotThrow(() => definePluginManifest({ ...manifest, frontendRoutes: [{ path: "/admin/plugins/ai-itrade/model-operations" }] }));
+  for (const path of ["/admin/plugins/ai-itrade/model-operations/secret", "/admin/plugins/ai-itrade/model-operations?all=true", "/admin/plugins/other/model-operations"]) {
+    assert.throws(() => definePluginManifest({ ...manifest, frontendRoutes: [{ path }] }));
+  }
+});

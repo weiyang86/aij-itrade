@@ -47,6 +47,14 @@ export class ITradeEnterpriseService {
           context.host.navigationItems.push({ id: "knowledge", label: "企业资料与问答", href: "/ai-itrade/enterprise-knowledge",
             permission: context.host.permissions.includes("workspace.knowledge.query") ? "workspace.knowledge.query" : "workspace.knowledge.manage" });
         }
+        if (this.config?.get<string>("AI_ITRADE_TRADE_NEWS_ENABLED") === "true" && context.host.permissions.includes("workspace.knowledge.query")) {
+          context.host.navigationItems.push({ id: "trade-news", label: "贸易资讯样例问答", href: "/ai-itrade/trade-news", permission: "workspace.knowledge.query" });
+        }
+        if (this.config?.get<string>("AI_ITRADE_KNOWLEDGE_SHARING_ENABLED") === "true" &&
+          context.host.permissions.some(p => ["workspace.knowledge.manage", "workspace.knowledge.query"].includes(p))) {
+          context.host.navigationItems.push({ id: "knowledge-sharing", label: "企业知识共享", href: "/ai-itrade/knowledge-sharing",
+            permission: context.host.permissions.includes("workspace.knowledge.manage") ? "workspace.knowledge.manage" : "workspace.knowledge.query" });
+        }
         if (snapshot.inAppNavigationEnabled) context.host.navigationItems.push({ id: "inbox", label: "站内消息", href: "/ai-itrade/notifications", permission: "workspace.context.read" });
       }
       return context;

@@ -1,4 +1,13 @@
 import { Module } from "@nestjs/common";
+import { AiCenterAdministrativeReadOwner } from "../aij-ai/ai-center-administrative-read";
+import { ITradeAdminModelOwnerBridge } from "./admin-model-owner.bridge";
+import { AdminModelOperationsController } from "./admin-model-operations/admin-model-operations.controller";
+import { AdminModelOperationsService } from "./admin-model-operations/admin-model-operations.service";
+import { ITradeTradeNewsOwnerBridge } from "./trade-news-owner.bridge";
+import { TradeNewsController } from "./trade-news/trade-news.controller";
+import { TradeNewsService } from "./trade-news/trade-news.service";
+import { KnowledgeSharingController, KnowledgeSharingService, SqlKnowledgeSharingRepository } from "./knowledge-sharing";
+import { ITradeKnowledgeSharingAccess, ITradeOriginalSharingSources } from "./knowledge-sharing-owner.bridge";
 import { ModuleRef } from "@nestjs/core";
 import { ConfigService } from "@nestjs/config";
 import { AuthService } from "../../auth/auth.service";
@@ -66,10 +75,27 @@ import { ITradeEnterpriseService } from "./enterprise-service";
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
-  providers: [MarketingCollaborationService, ITradeHostService, ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard, ITradeEnterpriseRepository, ITradeEnterpriseService, MarketingTasksService, TradeDocumentsService, MarketingGenerationService, TradeReportsService, ITradeBusinessFiles,
+  controllers: [KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
+  providers: [KnowledgeSharingService, SqlKnowledgeSharingRepository, TradeNewsService, AdminModelOperationsService, MarketingCollaborationService, ITradeHostService, ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard, ITradeEnterpriseRepository, ITradeEnterpriseService, MarketingTasksService, TradeDocumentsService, MarketingGenerationService, TradeReportsService, ITradeBusinessFiles,
     AuditProjectContext, AdminLedgerService, TradeRecognitionService, CampaignsService, CampaignReviewService, TradeAnalysisService, BusinessOverviewService, BusinessQuestionsService, ITradeQuestionSnapshotService,
     CampaignPublicationService, LeadsService, EnterpriseKnowledgeService, EnterpriseKnowledgeRuntimeService,
+    { provide: "ITRADE_KNOWLEDGE_SHARING_REPOSITORY", useExisting: SqlKnowledgeSharingRepository },
+    { provide: "ITRADE_KNOWLEDGE_SHARING_ACCESS", inject: ["ITRADE_BUSINESS_ACCESS", ModuleRef, "ITRADE_ENTERPRISE_KNOWLEDGE_OWNER"],
+      useFactory: (access: ITradeBusinessAccessService, modules: ModuleRef, owner: ITradeKnowledgeOwnerBridge) => new ITradeKnowledgeSharingAccess(access, {
+        permissionsInTransaction: (...args) => modules.get(WorkspaceContextService, { strict: false }).permissionsInTransaction(...args),
+      }, () => owner.assertAvailable()) },
+    { provide: "ITRADE_ORIGINAL_KNOWLEDGE_SOURCE", inject: ["ITRADE_ENTERPRISE_KNOWLEDGE_OWNER", SqlKnowledgeSharingRepository],
+      useFactory: (owner: ITradeKnowledgeOwnerBridge, repository: SqlKnowledgeSharingRepository) => new ITradeOriginalSharingSources(owner, repository) },
+    { provide: "ITRADE_TRADE_NEWS_OWNER", inject: ["ITRADE_BUSINESS_ACCESS", "ITRADE_ENTERPRISE_KNOWLEDGE_OWNER", EnterpriseKnowledgeRuntimeService],
+      useFactory: (access: ITradeBusinessAccessService, owner: ITradeKnowledgeOwnerBridge, runtime: EnterpriseKnowledgeRuntimeService) =>
+        new ITradeTradeNewsOwnerBridge(access, owner, runtime) },
+    { provide: "ITRADE_ADMIN_MODEL_OPERATIONS_OWNER", inject: [PrismaService, ModuleRef, PluginRuntimeAccessService, "ITRADE_ADMIN_BUSINESS_ACCESS"],
+      useFactory: (prisma: PrismaService, modules: ModuleRef, plugins: PluginRuntimeAccessService, business: ITradeAdminBusinessAccess) =>
+        new ITradeAdminModelOwnerBridge(new AiCenterAdministrativeReadOwner(prisma, {
+          database: operation => modules.get(ManagementAccessService, { strict: false }).database(operation),
+        }, { authorizeInTransaction: (...args) => modules.get(PermissionsService, { strict: false }).authorizeInTransaction(...args) }, {
+          assertSessionInTransaction: (...args) => modules.get(AuthService, { strict: false }).assertSessionInTransaction(...args),
+        }, plugins), business) },
     { provide: "ITRADE_ENTERPRISE_KNOWLEDGE_OWNER", inject: [ModuleRef], useFactory: (modules: ModuleRef) => new ITradeKnowledgeOwnerBridge(modules) },
     { provide: "ITRADE_KNOWLEDGE_RUNTIME_OWNER", useExisting: "ITRADE_ENTERPRISE_KNOWLEDGE_OWNER" },
     { provide: "ITRADE_KNOWLEDGE_RUNTIME_MODEL", inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],

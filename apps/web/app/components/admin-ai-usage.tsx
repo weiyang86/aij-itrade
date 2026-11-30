@@ -8,7 +8,7 @@ import { useAdmin } from "./admin-shell";
 import { AI_CENTER_CONFIGURATION_PERMISSION } from "./admin-ai-policy";
 
 type Usage={month:string;currency:string;costKind:string;monthlyLimitNanos:string;workspaceMonthlyLimitNanos:string;usedAndReservedNanos:string;agents:{agentCode:string;status:string;count:number;estimatedCostNanos:string}[];models:{providerCode:string;modelCode:string;status:string;count:number;promptTokens:number;completionTokens:number;cachedTokens:number;imageCount:number}[];recent:{id:string;agentCode:string;agentRevision:number;catalogVersion:number;status:string;budgetStatus:string;estimatedCostNanos:string;failureCode:string|null;createdAt:string;completedAt:string|null}[]};
-const yuan=(v:string)=>Number(BigInt(v))/1e9;
+export const yuan=(v:string)=>Number(BigInt(v))/1e9;
 const STATUS:Record<string,string>={queued:"排队中",running:"执行中",succeeded:"成功",failed:"失败",unknown:"结果不确定",reserved:"保留预留",settled:"已结算估算",released:"已释放"};
 export function AdminAiUsage(){
  const {request,can}=useAdmin();const [data,setData]=useState<Usage|null>(null),[error,setError]=useState(""),[revision,setRevision]=useState(0),[loading,setLoading]=useState(true);

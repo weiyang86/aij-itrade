@@ -14,8 +14,8 @@
 .selected { margin: 14px 0; padding: 14px 16px; background: #f4f7fb; border-left: 3px solid #225ea8; overflow-wrap: anywhere; }
 .selected h3 { font-size: 14px; margin: 0 0 8px; }
 .selected p, .evidence p, .detail p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; }
-.metadata { display: grid; gap: 10px; margin: 14px 0; font-size: 13px; line-height: 1.7; }
-.metadata > div { display: grid; grid-template-columns: 125px minmax(0, 1fr); gap: 12px; }
+.metadata { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 14px 0; font-size: 13px; line-height: 1.7; }
+.metadata > div { display: grid; grid-template-columns: 125px minmax(0, 1fr); gap: 12px; min-width: 0; }
 .metadata dt { color: #536377; }
 .metadata dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .digest { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }

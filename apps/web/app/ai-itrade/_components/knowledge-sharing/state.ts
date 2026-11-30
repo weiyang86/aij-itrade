@@ -5,7 +5,7 @@ export type KnowledgeSharingState = Readonly<{
   sources: SharingPage<SharingSourceMetadata> | null; sourcePage: number; selected: SharingSourceMetadata | null; purpose: string;
   requests: SharingPage<SharingRequest> | null; queue: "mine" | "review"; requestPage: number;
   detail: SharingRequestDetail | null; requestId: string | null; reason: string; withdrawalReason: string;
-  published: SharingPublishedItem[] | null; query: string; searchedQuery: string; search: SharingSearch | null;
+  published: SharingPage<SharingPublishedItem> | null; query: string; searchedQuery: string; search: SharingSearch | null;
   source: SharingPublishedSource | null; citation: SharingCitation | null;
   pending: string | null; error: string; notice: string; denied: boolean; suspended: boolean;
 }>;
@@ -163,11 +163,11 @@ export function createKnowledgeSharingController(options: {
           notice: "已撤回。旧检索结果和已打开来源已收起；再次访问须重新核验。" });
       });
     },
-    loadPublished() {
-      if (!canQuery() || writing()) return Promise.resolve();
+    loadPublished(page = 1) {
+      if (!canQuery() || writing() || !Number.isSafeInteger(page) || page < 1) return Promise.resolve();
       set({ published: null, search: null, source: null, citation: null });
       return run("published", async (signal, active) => {
-        const result = validate.published(await api!.published(options.enterpriseId, signal), options.enterpriseId);
+        const result = validate.published(await api!.published(options.enterpriseId, page, signal), options.enterpriseId, page);
         if (active()) set({ published: result });
       });
     },

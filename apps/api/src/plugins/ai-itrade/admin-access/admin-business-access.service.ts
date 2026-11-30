@@ -135,6 +135,15 @@ export class ITradeAdminBusinessAccess implements ITradeAdminBusinessAccessPort 
     }
   }
 
+  /** Same original grant owner in a caller-owned transaction; no nested transaction or identity conversion. */
+  async assertRecordInTransaction(request: AdminRequest, tx: Prisma.TransactionClient, projectId: string,
+    input: ITradeAdminSelection): Promise<void> {
+    const actor = sessionFor(request), selection = selectionFor(input);
+    const enterprise = await this.enterprise(tx, projectId, selection.enterpriseId);
+    await this.assertScope({ tx, projectId, workspaceId: enterprise.workspace_id, enterpriseId: enterprise.id,
+      actorSysUserId: actor.sub, correlationId: request.correlationId ?? randomUUID() }, actor, selection);
+  }
+
   private async enterprise(tx: Prisma.TransactionClient, projectId: string, enterpriseId: string): Promise<Enterprise> {
     const rows = await tx.$queryRaw<Enterprise[]>`
       SELECT id,project_id,workspace_id,name,synthetic FROM public.ai_itrade_enterprise

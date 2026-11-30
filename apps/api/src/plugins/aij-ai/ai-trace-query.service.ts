@@ -24,7 +24,7 @@ function shapeProjection(value: Prisma.JsonValue | null) {
 
 function safeCode(value: string | null) { return value && /^[a-z][a-z0-9]*(?:[._:-][a-z0-9]+)*$/.test(value) ? value : null; }
 
-function safeItem(row: {
+export function projectAiTraceMetadata(row: {
   id: string; attempt: number; capabilityCode: string; providerCode: string | null; modelCode: string | null;
   status: string; failureCategory: string | null; inputShape: Prisma.JsonValue; outputShape: Prisma.JsonValue | null;
   promptTokens: number | null; completionTokens: number | null; cachedTokens: number | null; costAmountNanos: bigint | null;
@@ -91,7 +91,7 @@ export class AiTraceQueryService {
         resourceType: "ai_execution_trace", status: "success", method: "GET", path: "/api/admin/ai/traces",
         requestSummary: { redacted: true, fields: auditFields }
       } });
-      return { items: rows.map(safeItem), total, page: query.page, pageSize: query.pageSize };
+      return { items: rows.map(projectAiTraceMetadata), total, page: query.page, pageSize: query.pageSize };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 5000 }));
   }
 }

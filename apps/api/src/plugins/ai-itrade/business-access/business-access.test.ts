@@ -167,6 +167,24 @@ test("knowledge own-document mutation rechecks original manage and cannot fabric
   }
 });
 
+test("knowledge lifecycle precedes membership even for an empty shared result, and disabled AI rejects before callback", async () => {
+  const h = harness(); h.state.grants.get("workspace-A")!.add("workspace.knowledge.query");
+  const selected: BusinessSelection = { enterpriseId: "A", kind: "enterprise-knowledge", event: "enterprise-knowledge.sharing-published" };
+  assert.deepEqual(await h.service.run(h.request, "view", selected, async () => []), []);
+  assert.ok(h.state.trace.indexOf("ai-lifecycle") < h.state.trace.findIndex(value => value.startsWith("permission:")));
+  h.state.aiEnabled = false;
+  await assert.rejects(h.service.run(h.request, "view", selected, async () => assert.fail("Empty page is still protected")), status(503));
+});
+
+test("sharing management admission does not silently require the independent query permission", async () => {
+  const h = harness(); h.state.grants.get("workspace-A")!.add("workspace.knowledge.manage");
+  assert.equal(h.state.grants.get("workspace-A")!.has("workspace.knowledge.query"), false);
+  for (const [action, event] of [["view", "sources"], ["operate", "apply"], ["view", "mine"], ["operate", "publish"], ["operate", "withdraw"]] as const) {
+    const result = await h.service.run(h.request, action, { enterpriseId: "A", kind: "enterprise-knowledge", event: "enterprise-knowledge.sharing-" + event }, async () => "admitted-to-service-AND-checks");
+    assert.equal(result, "admitted-to-service-AND-checks");
+  }
+});
+
 test("knowledge question admission requires execute/read and preserves rollback on revocation", async () => {
   const h = harness(); h.state.grants.get("workspace-A")!.add("workspace.knowledge.query");
   const selected: BusinessSelection = { enterpriseId: "A", kind: "enterprise-knowledge", event: "enterprise-knowledge.question-submit" };
@@ -269,7 +287,7 @@ function harness(initialRole: Role = "admin") {
   const request = { client: { id: "member", nickname: "Name", email: "a@example.invalid" },
     clientClaims: { sub: "member", sessionId: "session", tokenVersion: 7 }, correlationId: "correlation" } as ClientRequest;
   const state = {
-    role: initialRole, session: true, memberActive: true, emailVerified: true, home: "A" as string | null, enabled: true, project: true,
+    role: initialRole, session: true, memberActive: true, emailVerified: true, home: "A" as string | null, enabled: true, aiEnabled: true, project: true,
     memberships: new Set(["workspace-A", "workspace-B"]), disabledRoles: new Set<string>(),
     grants: new Map(["workspace-A", "workspace-B"].map(id => [id, new Set(initialRole === "user" ? [VIEW] : [VIEW, OPERATE, EXPORT])])),
     inactive: new Set<string>(), targetRole: "ai-itrade-user", sessionChecks: 0, successAuditFails: false, failureAuditFails: false,
@@ -365,8 +383,9 @@ function harness(initialRole: Role = "admin") {
   const plugins = {
     projectId: async (client: unknown) => { assert.equal(client, tx); if (!state.project) throw new ServiceUnavailableException(); return "project"; },
     assertEnabledInTransaction: async (client: unknown, project: string, code: string) => {
-      assert.equal(client, tx); assert.equal(project, "project"); assert.equal(code, "ai-itrade");
-      state.trace.push("lifecycle"); if (!state.enabled) throw new ServiceUnavailableException();
+      assert.equal(client, tx); assert.equal(project, "project"); assert.ok(["ai-itrade", "aij-ai"].includes(code));
+      state.trace.push(code === "ai-itrade" ? "lifecycle" : "ai-lifecycle");
+      if (!state.enabled || (code === "aij-ai" && !state.aiEnabled)) throw new ServiceUnavailableException();
     },
   };
   const service = new ITradeBusinessAccessService(

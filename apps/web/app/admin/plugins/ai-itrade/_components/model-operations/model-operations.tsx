@@ -4,7 +4,7 @@ import { PageHeading } from "@aij/ui";
 import { Alert, Button, Descriptions, Empty, Form, Input, Select, Space, Spin, Table, Tabs, Tag } from "antd";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { AdminAiUsage } from "../../../../../components/admin-ai-usage";
+import { AdminAiUsage, yuan } from "../../../../../components/admin-ai-usage";
 import { AdminAiTraces } from "../../../../../components/admin-ai-traces";
 import { AdminAuditLogs } from "../../../../../components/admin-audit-logs";
 import { createModelOperationsStore, safeSourceHref, type ModelOperationsStore } from "./state";
@@ -15,7 +15,7 @@ const statusLabels: Record<string, string> = { queued: "排队中", running: "�
 const budgetLabels = { reserved: "保留预留", settled: "内部估算已结算", released: "已释放", unknown: "未知" };
 const date = (value: string | null) => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString("zh-CN", { hour12: false }) : "—";
 const shape = (value: TraceShape) => value ? [value.kind, value.length, value.fieldCount && `${value.fieldCount} 项`].filter(Boolean).join(" · ") : "—";
-const cost = (value: string | null) => value === null ? "未记录" : `${value} 纳单位 CNY`;
+const cost = (value: string | null) => value === null ? "未记录" : `${yuan(value).toFixed(6)} 元`;
 
 /** Must be rendered by the original AdminShell client host; original tabs use useAdmin. */
 export function ModelOperations(props: ModelOperationsProps) {

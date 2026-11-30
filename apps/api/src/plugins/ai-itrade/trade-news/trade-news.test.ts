@@ -20,7 +20,7 @@ const source = (): TradeNewsSource => ({ sourceDocumentId: did, sourceRevision: 
   documentCode: "synthetic-news", title: "合成资讯", updatedAt: stamp, synthetic: true });
 const evidence = () => ({ documentId: did, documentCode: "synthetic-news", title: "合成资讯", updatedAt: stamp, excerpt: content,
   evidenceCoverage: 1, locations: [{ start: 0, end: content.length, text: content }] });
-const question = (status: TradeNewsQuestion["question"]["status"] = "answered"): TradeNewsQuestion => ({ source: source(), query: "需要核实什么？", question: {
+const question = (status: TradeNewsQuestion["question"]["status"] = "answered"): TradeNewsQuestion => ({ source: source(), query: "需要核实什么？".normalize("NFKC"), question: {
   id: qid, status, answer: status === "answered" ? "请核实交付周期。" : null, citations: status === "refused" ? [] : [evidence()],
   refusalCode: status === "refused" ? "INSUFFICIENT_EVIDENCE" : null, failureCode: null, idempotentReplay: false, createdAt: stamp, updatedAt: stamp } });
 const request = () => ({ client: { id: "member-A" }, clientClaims: { sub: "member-A", sessionId: "session-A", tokenVersion: 2 }, correlationId: "cid-test",
@@ -64,6 +64,11 @@ test("missing/incomplete real owner fails construction with clear configuration 
   assert.throws(() => new TradeNewsService(), /ITRADE_TRADE_NEWS_OWNER_NOT_CONFIGURED/);
   assert.throws(() => new TradeNewsService({} as TradeNewsOwner), /ITRADE_TRADE_NEWS_OWNER_NOT_CONFIGURED/);
 });
+test("original owner normalization of Unicode punctuation and whitespace is accepted without inventing an error", async () => {
+  const f = fixture();
+  const result = await f.service.submit(request(), { ...submit(), question: "  需要核实什么？  " });
+  assert.equal(result.query, "需要核实什么?"); assert.equal(result.question.status, "answered");
+});
 test("six operations delegate immutable claims + request to required owner, with own visibility and no client scope", async () => {
   const f = fixture(), r = request(), s = f.service;
   await s.sources(r, { ...enterprise, category: "newspaper" }); await s.submit(r, submit()); await s.list(r, enterprise);
@@ -104,7 +109,9 @@ test("controller preserves original client guards, no-store/audit metadata, orig
   assert.deepEqual(Reflect.getMetadata("__guards__", TradeNewsController), [ITradePrivateGuard, ITradeEnterpriseClientGuard, PluginEnabledGuard]);
   for (const name of ["sources", "submit", "list", "read", "source", "export"] as const) {
     const handler = TradeNewsController.prototype[name];
-    assert.equal(Reflect.getMetadata(ITRADE_ENTRY_AUDIT, handler).kind, "trade-news");
+    const descriptor = Reflect.getMetadata(ITRADE_ENTRY_AUDIT, handler);
+    assert.equal(descriptor.kind, "enterprise-knowledge");
+    assert.equal(descriptor.event, "enterprise-knowledge.news-" + (name === "submit" ? "operate" : name === "export" ? "export" : "view"));
     assert.ok(Reflect.getMetadata("__headers__", handler).some((h: { name: string; value: string }) => h.name === "Cache-Control" && h.value === "private, no-store"));
   }
   const r = request(); r.headers.origin = "https://foreign.example";

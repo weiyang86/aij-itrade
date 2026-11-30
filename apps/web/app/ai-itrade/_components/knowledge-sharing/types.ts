@@ -43,7 +43,7 @@ export interface KnowledgeSharingApi {
   decide(id: string, input: SharingDecisionInput, signal?: AbortSignal): Promise<SharingRequestDetail>;
   publish(id: string, input: SharingPublishInput, signal?: AbortSignal): Promise<SharingRequestDetail>;
   withdraw(id: string, input: SharingWithdrawInput, signal?: AbortSignal): Promise<SharingRequestDetail>;
-  published(enterpriseId: string, signal?: AbortSignal): Promise<SharingPublishedItem[]>;
+  published(enterpriseId: string, page: number, signal?: AbortSignal): Promise<SharingPage<SharingPublishedItem>>;
   query(enterpriseId: string, query: string, signal?: AbortSignal): Promise<SharingSearch>;
   source(enterpriseId: string, publicationId: string, query: string, signal?: AbortSignal): Promise<SharingPublishedSource>;
 }

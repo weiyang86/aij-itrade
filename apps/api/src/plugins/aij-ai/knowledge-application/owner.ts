@@ -29,6 +29,7 @@ type CapturedSource = { documentId: string; revision: number; updatedAt: string;
 type ApplicationContext = {
   schemaVersion: 1; projectId: string; enterpriseId: string; claims: ClientClaims;
   sources: CapturedSource[]; promptVersion: string | null;
+  selectedSource?: { documentId: string; revision: number; updatedAt: string };
 };
 const documentColumns = Prisma.sql`id, workspace_id AS "workspaceId", document_code AS "documentCode", title, content, status,
   source_filename AS "sourceFilename", source_checksum AS "sourceChecksum", created_at AS "createdAt", updated_at AS "updatedAt", revision`;
@@ -88,9 +89,17 @@ function metadata(value: unknown): ApplicationContext {
     sources.push({ documentId: source.documentId, revision: Number(source.revision), updatedAt: source.updatedAt, locations });
   }
   if (new Set(sources.map(source => source.documentId)).size !== sources.length) return unavailable();
+  let selectedSource: ApplicationContext["selectedSource"];
+  if (value.selectedSource !== undefined) {
+    const source = value.selectedSource;
+    if (!record(source) || typeof source.documentId !== "string" || !/^[a-z0-9]{20,32}$/.test(source.documentId) ||
+      !Number.isSafeInteger(source.revision) || Number(source.revision) < 1 || typeof source.updatedAt !== "string" ||
+      !Number.isFinite(Date.parse(source.updatedAt))) return unavailable();
+    selectedSource = { documentId: source.documentId, revision: Number(source.revision), updatedAt: source.updatedAt };
+  }
   return { schemaVersion: 1, projectId: value.projectId, enterpriseId: value.enterpriseId,
     claims: { sub: value.claims.sub, sessionId: value.claims.sessionId, tokenVersion: Number(value.claims.tokenVersion) },
-    sources, promptVersion: value.promptVersion };
+    sources, promptVersion: value.promptVersion, ...(selectedSource ? { selectedSource } : {}) };
 }
 
 /** A subordinate helper of AiKnowledgeService, constructed by that original owner.
@@ -203,6 +212,58 @@ export class AiKnowledgeApplicationOwner {
   async read(context: KnowledgeOwnerContext, id: string): Promise<KnowledgeDocument> {
     return this.run(context, CLIENT_WORKSPACE_PERMISSION.knowledgeManage, async () => documentWire(await this.document(context, id)));
   }
+  /** Read-only saved-source admission for business selectors; original query permission and private namespace remain authoritative. */
+  async selectedSourceMetadata(context: KnowledgeOwnerContext, id: string, revision: number) {
+    return this.run(context, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery, async () => {
+      const row = await this.document(context, id, true);
+      if (row.revision !== revision) return changed();
+      return { documentId: row.id, revision: row.revision, documentCode: row.documentCode, title: row.title, updatedAt: row.updatedAt.toISOString() };
+    });
+  }
+  assertQueryAccess(context: KnowledgeOwnerContext) {
+    return this.run(context, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery, async () => undefined);
+  }
+  listVersionSources(context: KnowledgeOwnerContext, page: { page: number; pageSize: number }) {
+    pageInput(page);
+    return this.run(context, CLIENT_WORKSPACE_PERMISSION.knowledgeManage, async () => {
+      const where = Prisma.sql`${this.documentScope(context)} AND status='active'`;
+      const [{ total }] = await context.tx.$queryRaw<{ total: number }[]>(Prisma.sql`SELECT count(*)::int AS total FROM public.ai_knowledge_document WHERE ${where}`);
+      const rows = await context.tx.$queryRaw<DocumentRow[]>(Prisma.sql`SELECT ${documentColumns} FROM public.ai_knowledge_document
+        WHERE ${where} ORDER BY id OFFSET ${(page.page - 1) * page.pageSize} LIMIT ${page.pageSize} FOR SHARE`);
+      return { ...page, total, items: rows.map(row => ({ documentId: row.id, documentCode: row.documentCode, title: row.title,
+        sourceRevision: row.revision, sourceDigest: digest(row.content), authorMemberId: context.memberId, savedAt: row.updatedAt.toISOString() })) };
+    });
+  }
+  /** Internal original-owner version read. The trusted composition supplies a live release/review authority in this SAME transaction.
+   * Real actor claims are retained; private generic routes never call this method and visibility remains own.
+   */
+  readAuthorizedVersion(context: KnowledgeOwnerContext, reference: { documentId: string; sourceRevision: number; sourceDigest?: string; authorMemberId: string; currentOnly?: boolean },
+    permission: "workspace.knowledge.manage" | "workspace.knowledge.query", assertAuthority: () => Promise<void>) {
+    identifier(reference.documentId);
+    if (!Number.isSafeInteger(reference.sourceRevision) || reference.sourceRevision < 1 || typeof assertAuthority !== "function" ||
+      ![CLIENT_WORKSPACE_PERMISSION.knowledgeManage, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery].includes(permission)) throw new BadRequestException("KNOWLEDGE_VERSION_INVALID");
+    return this.run(context, permission, async () => {
+      await assertAuthority();
+      const rows = await context.tx.$queryRaw<{ id: string; documentCode: string; revision: number }[]>`
+        SELECT d.id,d.document_code AS "documentCode",d.revision FROM public.ai_knowledge_document d
+        JOIN public.member_user u ON u.id=d.created_by_member_id
+        JOIN public.client_workspace_membership m ON m.member_id=u.id AND m.workspace_id=d.workspace_id
+        WHERE d.id=${reference.documentId} AND d.workspace_id=${context.workspaceId}
+          AND d.application_code=${KNOWLEDGE_APPLICATION_CODE} AND d.application_scope_id=${context.enterpriseId}
+          AND d.created_by_member_id=${reference.authorMemberId} AND d.status='active' AND d.deleted_at IS NULL
+          AND u.status='active' AND u.deleted_at IS NULL AND m.status='active' AND m.deleted_at IS NULL
+          AND m.disabled_at IS NULL AND m.removed_at IS NULL FOR SHARE OF d,u,m`;
+      if (rows.length !== 1) return unavailable();
+      if (reference.currentOnly && rows[0].revision !== reference.sourceRevision) return changed();
+      const [row] = await context.tx.$queryRaw<VersionRow[]>(Prisma.sql`SELECT ${versionColumns} FROM public.ai_knowledge_document_version
+        WHERE document_id=${reference.documentId} AND revision=${reference.sourceRevision} AND status='active'`);
+      if (!row) return unavailable();
+      if (reference.sourceDigest !== undefined && reference.sourceDigest !== digest(row.content)) return changed();
+      await assertAuthority();
+      return { documentId: row.documentId, documentCode: rows[0].documentCode, sourceRevision: row.revision,
+        title: row.title, content: row.content, sourceDigest: digest(row.content), authorMemberId: reference.authorMemberId, savedAt: row.createdAt.toISOString() };
+    });
+  }
   async update(context: KnowledgeOwnerContext, id: string, input: KnowledgeDocumentPatch): Promise<KnowledgeDocument> {
     const expected = versionTime(input.expectedUpdatedAt);
     if (input.title === undefined && input.content === undefined && input.status === undefined) throw new BadRequestException("KNOWLEDGE_UPDATE_EMPTY");
@@ -301,6 +362,12 @@ export class AiKnowledgeApplicationOwner {
       if (row.revision !== source.revision || row.updatedAt.toISOString() !== source.updatedAt) return changed();
       documents.push(row);
     }
+    if (meta.selectedSource) {
+      const selected = meta.selectedSource;
+      const source = documents.find(row => row.id === selected.documentId) ?? await this.document(context, selected.documentId, true);
+      if (source.revision !== selected.revision || source.updatedAt.toISOString() !== selected.updatedAt) return changed();
+      if (!documents.some(row => row.id === source.id)) documents.push(source);
+    }
     const evidence = applicationEvidence(row.query, documents);
     if ((meta.sources.length === 0 && row.status !== "refused") || !isDeepStrictEqual(row.citations, evidence.citations)) return unavailable();
     const refs = evidence.citations.map(item => ({ documentId: item.documentId, revision: documents.find(doc => doc.id === item.documentId)!.revision,
@@ -351,7 +418,9 @@ export class AiKnowledgeApplicationOwner {
       const meta: ApplicationContext = { schemaVersion: 1, projectId: context.projectId, enterpriseId: context.enterpriseId,
         claims: { sub: context.claims.sub, sessionId: context.claims.sessionId, tokenVersion: context.claims.tokenVersion }, promptVersion: null,
         sources: evidence.citations.map(item => ({ documentId: item.documentId, revision: documents.find(doc => doc.id === item.documentId)!.revision,
-          updatedAt: item.updatedAt, locations: item.locations.map(({ start, end }) => ({ start, end })) })) };
+          updatedAt: item.updatedAt, locations: item.locations.map(({ start, end }) => ({ start, end })) })),
+        ...(selected ? { selectedSource: { documentId: selected.documentId, revision: selected.revision,
+          updatedAt: documents[0].updatedAt.toISOString() } } : {}) };
       const created = await context.tx.aiKnowledgeQuestion.create({ data: {
         workspaceId: context.workspaceId, memberId: context.memberId, idempotencyKeyHash: key, requestFingerprint: fingerprint, query,
         status: evidence.result === "EVIDENCE_FOUND" ? "queued" : "refused", refusalCode: evidence.refusalCode,
@@ -379,6 +448,12 @@ export class AiKnowledgeApplicationOwner {
         AND application_context->'claims'->>'sub'=${context.memberId}
         AND jsonb_typeof(application_context->'sources')='array'
         AND (status='refused' OR jsonb_array_length(application_context->'sources')>0)
+        AND (application_context->'selectedSource' IS NULL OR EXISTS (SELECT 1 FROM public.ai_knowledge_document selected
+          WHERE selected.id=application_context->'selectedSource'->>'documentId' AND selected.workspace_id=${context.workspaceId}
+            AND selected.application_code=${KNOWLEDGE_APPLICATION_CODE} AND selected.application_scope_id=${context.enterpriseId}
+            AND selected.created_by_member_id=${context.memberId} AND selected.deleted_at IS NULL AND selected.status='active'
+            AND selected.revision::text=application_context->'selectedSource'->>'revision'
+            AND to_char(selected.updated_at,'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')=application_context->'selectedSource'->>'updatedAt'))
         AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(application_context->'sources')='array'
           THEN application_context->'sources' ELSE '[]'::jsonb END) saved_source
           WHERE NOT EXISTS (SELECT 1 FROM public.ai_knowledge_document d

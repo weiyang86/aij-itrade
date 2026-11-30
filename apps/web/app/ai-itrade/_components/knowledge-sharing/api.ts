@@ -40,7 +40,10 @@ export function createKnowledgeSharingApi(request: ClientApi, fence: SideEffectF
     decide: (id, i, signal) => post(`${item(id)}/decision`, { enterpriseId: i.enterpriseId, expectedRevision: i.expectedRevision, decision: i.decision, reason: i.reason }, signal),
     publish: (id, i, signal) => post(`${item(id)}/publish`, { enterpriseId: i.enterpriseId, expectedRevision: i.expectedRevision, idempotencyKey: i.idempotencyKey }, signal),
     withdraw: (id, i, signal) => post(`${item(id)}/withdraw`, { enterpriseId: i.enterpriseId, expectedRevision: i.expectedRevision, idempotencyKey: i.idempotencyKey, reason: i.reason }, signal),
-    published: (enterpriseId, signal) => call(`${base}/published?${params(enterpriseId)}`, { signal }),
+    published(enterpriseId, page, signal) {
+      const q = params(enterpriseId); q.set("page", String(page)); q.set("pageSize", "20");
+      return call(`${base}/published?${q}`, { signal });
+    },
     query: (enterpriseId, query, signal) => post(`${base}/query`, { enterpriseId, query }, signal),
     source(enterpriseId, id, query, signal) {
       const q = params(enterpriseId); q.set("query", query);
