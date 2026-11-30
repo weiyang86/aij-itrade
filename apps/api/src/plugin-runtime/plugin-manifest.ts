@@ -422,7 +422,7 @@ function validateFeatureFlags(value: unknown, pluginCode: string, issues: string
 
 function safePluginRoute(path: string, pluginCode: string): boolean {
   if (pluginCode === "ai-itrade" && ["/admin/plugins/ai-itrade", "/ai-itrade",
-    "/admin/plugins/ai-itrade/model-operations",
+    "/admin/plugins/ai-itrade/model-operations", "/admin/plugins/ai-itrade/enterprise-ledger",
     "/admin/plugins/ai-itrade/records/marketing", "/admin/plugins/ai-itrade/records/trade"].includes(path)) return true;
   const prefix = `/plugins/${pluginCode}/`;
   return path.startsWith(prefix) && !path.includes("\\") && !path.includes("%") && !/[?#]/.test(path) &&

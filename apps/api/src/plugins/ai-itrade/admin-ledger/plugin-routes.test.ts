@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { definePluginManifest } from "../../../plugin-runtime/plugin-manifest";
+import { iTradePluginManifest } from "../ai-itrade-plugin";
 const manifest = { manifestVersion: 2 as const, code: "ai-itrade", name: "AI-iTrade", version: "0.1.0", coreVersionRange: "^0.1.0",
   dependencies: {}, optionalDependencies: {}, permissions: [], menus: [], frontendRoutes: [], configSchema: {},
   migrations: [], lifecycle: {}, events: [], jobs: [], featureFlags: [] };
@@ -21,4 +22,10 @@ test("B13 registers one exact model metadata workbench without widening the admi
   for (const path of ["/admin/plugins/ai-itrade/model-operations/secret", "/admin/plugins/ai-itrade/model-operations?all=true", "/admin/plugins/other/model-operations"]) {
     assert.throws(() => definePluginManifest({ ...manifest, frontendRoutes: [{ path }] }));
   }
+});
+test("B15 admits only the delivered exact enterprise directory route", () => {
+  assert.ok(iTradePluginManifest.frontendRoutes.some(route => route.path === "/admin/plugins/ai-itrade/enterprise-ledger"));
+  assert.doesNotThrow(() => definePluginManifest({ ...manifest, frontendRoutes: [{ path: "/admin/plugins/ai-itrade/enterprise-ledger" }] }));
+  for (const path of ["/admin/plugins/ai-itrade/enterprise-ledger/all", "/admin/plugins/ai-itrade/enterprise-ledger?all=true", "/admin/plugins/other/enterprise-ledger"])
+    assert.throws(() => definePluginManifest({ ...manifest, frontendRoutes: [{ path }] }));
 });

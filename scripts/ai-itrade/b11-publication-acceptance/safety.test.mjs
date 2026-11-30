@@ -99,6 +99,7 @@ test('existing original assignment cannot be overwritten, deleted, or treated as
 test('fault setup rejects unsafe CID before opening a database connection', () => {
   let opened = false;
   assert.throws(() => temporaryAuditFault(() => { opened = true; }, ["cid'); DROP TABLE audit_log;--"], []));
+  assert.throws(() => temporaryAuditFault(() => { opened = true; }, ['safe_cid'], [], { module: "other'; DROP TABLE audit_log;--" }));
   assert.equal(opened, false);
 });
 

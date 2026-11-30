@@ -71,8 +71,9 @@ export function temporaryAssignment(withTestDatabase, binding, cleanup) {
   };
 }
 
-export function temporaryAuditFault(withTestDatabase, correlationIds, cleanup) {
+export function temporaryAuditFault(withTestDatabase, correlationIds, cleanup, { module = 'ai-itrade-business' } = {}) {
   assert.ok(correlationIds.length > 0 && correlationIds.every(cid => /^[A-Za-z0-9_-]{1,128}$/.test(cid)));
+  assert.ok(['ai-itrade-business', 'ai-itrade-admin'].includes(module));
   const name = identifier('b11v_audit_' + randomUUID().replaceAll('-', '').slice(0, 24));
   const row = { name: 'cid-scoped-audit-fault', objectName: name, correlationIds: [...correlationIds], status: 'NOT_CREATED' };
   cleanup.push(row);
@@ -92,7 +93,7 @@ export function temporaryAuditFault(withTestDatabase, correlationIds, cleanup) {
         attempted = true; row.status = 'CLEANUP_REQUIRED';
         await db.query(`CREATE FUNCTION public.${name}() RETURNS trigger LANGUAGE plpgsql AS $$
           BEGIN
-            IF NEW.module='ai-itrade-business' AND NEW.status='success'
+            IF NEW.module='${module}' AND NEW.status='success'
               AND (NEW.request_summary->>'correlationId')=ANY(TG_ARGV) THEN
               RAISE EXCEPTION 'B11 scoped acceptance audit fault' USING ERRCODE='P0001';
             END IF;
