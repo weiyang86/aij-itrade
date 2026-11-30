@@ -42,6 +42,7 @@ export const b15Registration = {
       'apps/api/src/plugins/aij-ai/knowledge-csv-parser.ts', 'apps/api/src/plugins/aij-ai/knowledge-csv-rows.test.ts',
       'apps/api/src/plugins/aij-ai/knowledge-application/owner.ts', 'apps/api/src/plugins/aij-ai/knowledge-application/owner.test.ts',
       'apps/api/src/plugins/ai-itrade/enterprise-knowledge-owner.bridge.ts', 'apps/api/src/plugins/ai-itrade/ai-itrade-runtime.module.ts',
+      'apps/api/src/plugins/ai-itrade/enterprise-service.ts', 'apps/web/app/ai-itrade/_host/business-workspace-host.tsx', 'apps/web/app/ai-itrade/industry-catalog', 'scripts/ai-itrade/b15-catalog-http.mjs',
       'apps/web/app/admin/plugins/ai-itrade/enterprise-ledger', 'apps/api/src/menus/menu-availability.service.ts',
       'apps/api/src/plugin-runtime/plugin-manifest.ts', 'apps/api/src/plugins/ai-itrade/ai-itrade-plugin.ts', 'apps/api/src/plugins/ai-itrade/admin-ledger/plugin-routes.test.ts',
       'scripts/ai-itrade/b15-resources.mjs', 'scripts/ai-itrade/b15-enterprise-ledger-http.mjs', 'scripts/ai-itrade/b15-enterprise-ledger-reconcile.mjs',

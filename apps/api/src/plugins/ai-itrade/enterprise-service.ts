@@ -65,6 +65,9 @@ export class ITradeEnterpriseService {
         if (this.config?.get<string>("AI_ITRADE_PDF_KNOWLEDGE_ENABLED") === "true" && context.host.permissions.includes("workspace.knowledge.manage")) {
           context.host.navigationItems.push({ id: "pdf-knowledge", label: "文字PDF资料", href: "/ai-itrade/pdf-knowledge", permission: "workspace.knowledge.manage" });
         }
+        if (this.config?.get<string>("AI_ITRADE_INDUSTRY_CATALOG_ENABLED") === "true" && context.host.permissions.includes("workspace.knowledge.manage")) {
+          context.host.navigationItems.push({ id: "industry-catalog", label: "行业主题样例资料", href: "/ai-itrade/industry-catalog", permission: "workspace.knowledge.manage" });
+        }
         if (snapshot.inAppNavigationEnabled) context.host.navigationItems.push({ id: "inbox", label: "站内消息", href: "/ai-itrade/notifications", permission: "workspace.context.read" });
       }
       return context;
