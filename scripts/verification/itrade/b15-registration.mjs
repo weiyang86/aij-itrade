@@ -22,10 +22,12 @@ export const b15Registration = {
     ['apps/api/src/plugins/aij-ai/knowledge-csv-rows.test.ts', 'apps/api/src/plugins/aij-ai/knowledge-application/owner.test.ts'],
     'Original CSV limits/quoted cells and byte-compatible legacy text; private active author/enterprise/version dedup and live original authorization/audit; not SQL/HTTP proof'),
     check('full-api-types', ['pnpm', '--filter', '@aij/api', 'exec', 'tsc', '--noEmit'], ['apps/api/tsconfig.json'], 'Applicable full API types'),
+    check('mounted-host-full-web-types', ['pnpm', '--filter', '@aij/web', 'exec', 'tsc', '--noEmit'], ['apps/web/tsconfig.json'], 'Applicable full Web types for the real reused Admin host'),
     check('original-owner-and-registration-lint', ['pnpm', 'exec', 'eslint',
       'apps/api/src/plugins/aij-ai/knowledge-csv-parser.ts', 'apps/api/src/plugins/aij-ai/knowledge-csv-rows.test.ts',
       'apps/api/src/plugins/aij-ai/knowledge-application/owner.ts', 'apps/api/src/plugins/aij-ai/knowledge-application/owner.test.ts',
-      'apps/api/src/plugins/ai-itrade/enterprise-knowledge-owner.bridge.ts', 'scripts/verification/itrade/b15-registration.mjs', '--max-warnings=0'],
+      'apps/api/src/plugins/ai-itrade/enterprise-knowledge-owner.bridge.ts', 'apps/api/src/plugins/ai-itrade/ai-itrade-runtime.module.ts',
+      'apps/web/app/admin/plugins/ai-itrade/enterprise-ledger', 'scripts/ai-itrade/b15-resources.mjs', 'scripts/verification/itrade/b15-registration.mjs', '--max-warnings=0'],
     ['scripts/verification/itrade/b15-registration.mjs'], 'Scoped lint of original owner additions; root will extend for subsequent integrated bridges'),
   ] },
 };

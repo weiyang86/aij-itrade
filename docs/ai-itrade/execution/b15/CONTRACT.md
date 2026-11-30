@@ -4,6 +4,8 @@
 
 通用：原统一response envelope；列表data `{items,total,page,pageSize}`，pageSize20，ISO日期、字符串ID、明确null。400输入、401匿名/旧会话、403权限、404防枚举、409版本/幂等冲突、503能力未就绪。前端消费实际服务端序列化样本，真实空/非空/分页/详情/错误分别验。所有用户输入不作权限或归属真值。原审计、CID、身份变化/旧响应/下载保护保持。
 
+C2运行路径纠正：原客户端Cookie Path为/api/client，B14原控制器均为client/plugins/ai-itrade；C1早期A/D漏client前缀是总控合同错误。A/D实际API统一/api/client/plugins/ai-itrade/{industry-catalog,personal-preferences}，SDK请求/client/plugins/...；D原Writer已获修改指令，A已STOP由root接收时串行修正。不得扩大CookiePath、持久化/复制Token或另造认证传输。Admin路径保持原/api/admin/plugins/...。
+
 ## A / 865-241 行业主题样例资料导入与版本溯源
 
 唯一允许 `apps/api/src/plugins/ai-itrade/industry-catalog/`、`apps/web/app/ai-itrade/_components/industry-catalog/`、`docs/ai-itrade/execution/b15/A-candidate.md`；可在独立目录提交schema-proposal.sql。不得改原知识/CSV parser/公共Gate/路由/schema/锁/registry/env/DB。
@@ -39,3 +41,7 @@ C只新plugin-settings API/UI：原ScopedConfig/ConfigurationChange、PluginLife
 D只新personal-preferences API/UI/locale：先查原偏好owner，否则最小本人偏好关联。zh/en/id/th/vi，门户导航/顶栏/设置文案；默认业务语言仅新任务初始值，旧任务不变，用户输入不被迟到偏好覆盖。root装配ClientShell/营销默认值，不能localStorage冒充持久化或另造账号/会话。
 
 C/D启动前root用实际原owner补齐typed合同、Linear/Task/写入路径，保持各≤2h及本批总额。A/B阻塞不应互相等待；未满足真实前置不提前开放路由。所有Worker候选后明确STOP；未知存活不接管。DB仅55440/ai_itrade_test，root每次写前核验身份/容器/卷，审查迁移并重复验证，无reset。模型默认新增0，保留39/44、1元硬限与unknown。无push/部署/自动续批。
+
+C冻结补充：865-245/task_65eda8c94ad3/ctx_c1c45f89f894，注册ITRADE-B15-PLUGIN-SETTINGS，从d85b617。API/UI仅plugin-settings目录。原配置单键itrade.portal.settings，project/pluginCode=ai-itrade、string型JSON（白名单三个字段、原owner持久化版本审计），root加可信同事务session/lifecycle fence；生命周期只读canChangeLifecycle=false，避免未经验证的开关。displayName仅门户显示覆盖，语言仅新任务默认，hiddenClientModules只隐藏既有授权入口不增权。原ConfigurationService/ScopedConfig/ConfigurationChange唯一真值。
+
+D冻结补充：865-246/task_ce7ecf690ca4/ctx_6bc8e4d12731，注册ITRADE-B15-PERSONAL-PREFERENCES，从d85b617。仅personal-preferences API/UI/词典，最小project+member偏好关联由root迁移，原身份/会话/项目/审计不复制。本人偏好不需要伪造企业/Workspace选择；原Auth/session/账号active/plugin前后重检同一事务。GET无个人行为revision0/UIzh/项目业务默认，PUT expectedRevision/zh|en|id|th|vi，CAS/审计原事务。优先级：旧任务/已改草稿>个人默认>项目默认>zh；词典只门户导航/顶栏/设置，不冒称全站专业本地化。

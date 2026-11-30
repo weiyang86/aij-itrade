@@ -1,4 +1,6 @@
 import { PdfKnowledgeController, PdfKnowledgeService, PdfKnowledgeParser } from "./pdf-knowledge";
+import { EnterpriseLedgerController, EnterpriseLedgerService, EnterpriseLedgerEntryGuard, EnterpriseLedgerExceptionFilter,
+  FoundationEnterpriseLedgerAccess, ENTERPRISE_LEDGER_ACCESS } from "./enterprise-ledger";
 import { ITradePdfKnowledgeOwner } from "./pdf-knowledge-owner.bridge";
 import { SharedKnowledgeQuestionsController, SharedKnowledgeQuestionsService } from "./shared-knowledge-questions";
 import { ITradeSharedKnowledgeQuestionsOwner } from "./shared-knowledge-questions-owner.bridge";
@@ -80,10 +82,23 @@ import { ITradeEnterpriseService } from "./enterprise-service";
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
+  controllers: [EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
   providers: [PdfKnowledgeService, PdfKnowledgeParser, SharedKnowledgeQuestionsService, TradeCollaborationService, KnowledgeSharingService, SqlKnowledgeSharingRepository, TradeNewsService, AdminModelOperationsService, MarketingCollaborationService, ITradeHostService, ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard, ITradeEnterpriseRepository, ITradeEnterpriseService, MarketingTasksService, TradeDocumentsService, MarketingGenerationService, TradeReportsService, ITradeBusinessFiles,
     AuditProjectContext, AdminLedgerService, TradeRecognitionService, CampaignsService, CampaignReviewService, TradeAnalysisService, BusinessOverviewService, BusinessQuestionsService, ITradeQuestionSnapshotService,
     CampaignPublicationService, LeadsService, EnterpriseKnowledgeService, EnterpriseKnowledgeRuntimeService,
+    EnterpriseLedgerService, EnterpriseLedgerEntryGuard, EnterpriseLedgerExceptionFilter,
+    { provide: ENTERPRISE_LEDGER_ACCESS,
+      inject: [PrismaService, ModuleRef, ConfigService, PluginRuntimeAccessService, AuditProjectContext],
+      useFactory: (prisma: PrismaService, modules: ModuleRef, config: ConfigService, plugins: PluginRuntimeAccessService, projects: AuditProjectContext) => {
+        let original: AdminWorkspaceAccessService | undefined;
+        const owner = () => original ??= new AdminWorkspaceAccessService(prisma,
+          modules.get(ManagementAccessService, { strict: false }), modules.get(PermissionsService, { strict: false }),
+          modules.get(AuthService, { strict: false }), config, modules.get(WorkspaceContextService, { strict: false }), projects);
+        return new FoundationEnterpriseLedgerAccess(prisma, {
+          run: (...args) => owner().run(...args), scope: (...args) => owner().scope(...args),
+          assertInTransaction: (...args) => owner().assertInTransaction(...args),
+        }, plugins);
+      } },
     { provide: "ITRADE_PDF_KNOWLEDGE_OWNER", inject: ["ITRADE_BUSINESS_ACCESS", "ITRADE_ENTERPRISE_KNOWLEDGE_OWNER", ITradeBusinessFiles, ConfigService],
       useFactory: (access: ITradeBusinessAccessService, owner: ITradeKnowledgeOwnerBridge, files: ITradeBusinessFiles, config: ConfigService) =>
         new ITradePdfKnowledgeOwner(access, owner, files, () => config.getOrThrow<string>("projectId")) },
