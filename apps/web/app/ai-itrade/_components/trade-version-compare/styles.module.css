@@ -3,8 +3,8 @@
 .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; min-width: 0; }
 .column, .columns > * { min-width: 0; }
 .label { display: grid; gap: 6px; }
-.metadata { display: grid; gap: 6px; margin: 10px 0; font-size: .85em; }
-.metadata > div { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; }
+.metadata { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 10px 0; font-size: .85em; }
+.metadata > div { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; min-width: 0; }
 .metadata dt { color: var(--tw-muted); }
 .metadata dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
