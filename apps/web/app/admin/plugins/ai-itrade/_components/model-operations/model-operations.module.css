@@ -1,0 +1,8 @@
+.root { display: grid; gap: 16px; min-width: 0; }
+.scroll { min-width: 0; max-width: 100%; overflow-x: auto; }
+.details { display: grid; gap: 16px; min-width: 0; }
+.heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0 16px; }
+.identifier { font-size: 12px; overflow-wrap: anywhere; }
+.root h2, .root h3 { margin: 0; }
+@media (max-width: 480px) { .filters { grid-template-columns: 1fr; } }
