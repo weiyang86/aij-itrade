@@ -13,6 +13,8 @@ export const iTradePluginManifest = definePluginManifest({
     // The actual Admin API is registered by the root metadata owner. The optional
     // generic plugin API-path field stays absent; its namespace is not widened.
     ["plugin.ai-itrade.enterprise-ledger.view", "AI-iTrade 企业与关联账号台账查看", "enterprise-ledger", "view"],
+    ["plugin.ai-itrade.campaign-ledger.view", "AI-iTrade 活动台账查看", "campaign-ledger", "view"],
+    ["plugin.ai-itrade.lead-ledger.view", "AI-iTrade 脱敏线索台账查看", "lead-ledger", "view"],
     ["plugin.ai-itrade.admin-access.view", "B16 plugin.ai-itrade.admin-access.view", "admin-access", "view"],
     ["plugin.ai-itrade.admin-access.request", "B16 plugin.ai-itrade.admin-access.request", "admin-access", "request"],
     ["plugin.ai-itrade.admin-access.review", "B16 plugin.ai-itrade.admin-access.review", "admin-access", "review"]],
@@ -22,6 +24,8 @@ export const iTradePluginManifest = definePluginManifest({
   frontendRoutes: [{ path: "/admin/plugins/ai-itrade", permissionCode: ITRADE_PROJECT_VIEW }, { path: "/ai-itrade" },
     { path: "/admin/plugins/ai-itrade/records/marketing", permissionCode: "plugin.ai-itrade.marketing-ledger.view" },
     { path: "/admin/plugins/ai-itrade/records/trade", permissionCode: "plugin.ai-itrade.trade-ledger.view" },
+    { path: "/admin/plugins/ai-itrade/records/campaigns", permissionCode: "plugin.ai-itrade.campaign-ledger.view" },
+    { path: "/admin/plugins/ai-itrade/records/leads", permissionCode: "plugin.ai-itrade.lead-ledger.view" },
     // Page availability only. The original AdminShell/API require admin.runtime.read;
     // its original core permission is not re-declared as a plugin permission.
     { path: "/admin/plugins/ai-itrade/model-operations" },

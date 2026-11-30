@@ -4,6 +4,8 @@ import type { AdminRequest } from "../../../auth/auth.types";
 export const ITRADE_ADMIN_PERMISSIONS = Object.freeze({
   marketing: "plugin.ai-itrade.marketing-ledger.view",
   trade: "plugin.ai-itrade.trade-ledger.view",
+  campaign: "plugin.ai-itrade.campaign-ledger.view",
+  lead: "plugin.ai-itrade.lead-ledger.view",
 } as const);
 export const ITRADE_ADMIN_ACTIONS = Object.freeze(["directory", "list", "detail", "version", "audit-read"] as const);
 export type ITradeAdminPermission = typeof ITRADE_ADMIN_PERMISSIONS[keyof typeof ITRADE_ADMIN_PERMISSIONS];

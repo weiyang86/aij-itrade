@@ -74,7 +74,13 @@ export class TradeDocumentsService {
   create(request: ClientRequest, input: unknown): Promise<TradeDocumentDto> {
     return this.access.run(request, "operate", this.selection(input, "trade-document.create", undefined, true), async scope => {
       this.origin(request);
+      return this.createInTransaction(scope, input);
+    });
+  }
+  /** Trusted composition only: caller owns the original operate/create Gate transaction and audit. */
+  async createInTransaction(scope: BusinessScope, input: unknown): Promise<TradeDocumentDto> {
       const body = parseCreate(input);
+      if (body.enterpriseId !== scope.enterpriseId) throw new ForbiddenException();
       const file = body.sourceMode === "file" ? await this.files.inspectForAttach(scope, body.fileAssetId!) : null;
       const id = randomUUID();
       const title = Array.from(file?.originalName ?? body.draft.text.split(/\r?\n/)[0])
@@ -89,7 +95,6 @@ export class TradeDocumentsService {
       await scope.tx.$executeRaw`INSERT INTO ai_itrade_trade_document_version (record_id, revision, draft, step, actor_member_id, created_at)
         VALUES (${id}, 1, ${JSON.stringify(body.draft)}::jsonb, ${body.step}, ${scope.memberId}, CURRENT_TIMESTAMP)`;
       return dto(await this.readLocked(scope, id, true));
-    });
   }
   read(request: ClientRequest, id: string, query: unknown): Promise<TradeDocumentDto> {
     return this.access.run(request, "view", this.selection(query, "trade-document.read", id), async scope => {

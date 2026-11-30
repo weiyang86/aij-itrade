@@ -18,6 +18,17 @@ const selection = (action: BusinessAction, enterpriseId = "A", recordId?: string
   ...(recordId ? { recordId } : {}) });
 const status = (code: number) => (error: unknown) => error instanceof HttpException && error.getStatus() === code;
 
+test("PDF read collections admit only the original view scope and never create or arbitrary record operation authority", async () => {
+  for (const suffix of ["preview", "list", "read", "source"]) {
+    const h = harness("user"), input: BusinessSelection = { enterpriseId: "A", kind: "trade-document", event: "trade-document.pdf-" + suffix };
+    const result = await h.service.run(h.request, "view", input, async s => ({ memberId: s.memberId, visibility: s.recordVisibility }));
+    assert.deepEqual(result, { memberId: "member", visibility: "own-or-assigned" });
+    await assert.rejects(h.service.run(h.request, "operate", input, async () => "not an operation"), status(400));
+    await assert.rejects(h.service.run(h.request, "view", { ...input, create: true }, async () => "not a create"), status(400));
+    await assert.rejects(h.service.run(h.request, "view", { ...input, recordId: "trade-A" }, async () => "not a record route"), status(400));
+  }
+});
+
 for (const [suffix, action] of [["read", "view"], ["members", "view"], ["assign", "operate"], ["revoke", "operate"]] as const) {
   test(`collaboration ${suffix} requires original operate AND explicit current-enterprise assign and parent scope`, async () => {
     const s: BusinessSelection = { enterpriseId: "A", kind: "marketing-task", recordId: "own-A", event: "marketing-task.collaboration-" + suffix };

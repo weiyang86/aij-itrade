@@ -1,0 +1,11 @@
+# IT-B17-M1 原owner与PDF台账公共装配
+
+Linear865-258，Task task_fe2d4c834445，root唯一Writer，第5/8片；起点ff0360e，A89b150a/Cd4089b9已精确接收。正式IT-022-G/run-w5dD6H PASS：原scope/owner/桥接210项目标回归、完整API源码和测试类型、实际config-only原宿主启动、定向lint。A/C正式门禁另见候选记录；前端B/D及完整HTTP/native仍由M，不提前Done整模块。
+
+原TradeDocumentsService新增createInTransaction，普通create仍同实现，新增scope.enterpriseId等值保护；保持原三表创建/归属/版本/FileAsset验证。root PDF适配仅保存元数据，原FileAsset与trade_document_version唯一正文/文件真值。prepare(view Gate内原operate校验/本人FileAsset)在解析前结束事务，preview解析后再次prepare重检；commit原operate/create Gate回调以recordId作为内部id让原create后验审查，不把metadata id冒充业务记录；原writer、metadata、文件审计、业务审计同tx。每个历史/重放/列表取准确sourceRevision、独立文件资格、checksum和页码校验。原识别6000字符且6000UTF8字节更低限制，5MB/20页；原文件方法增加可选metadata断言，超大PDF在读存储字节前拒绝，旧调用不变。
+
+原BusinessAccess仅新增四个固定pdf只读collection事件；不能传recordId/create或operate扩大权限。新查询只返回本人且当前文件有权的准确源版本；原用户/分派/企业范围保持。原AdminBusinessAccess新增两个独立只读功能permission，显式grant仍原owner；C真实campaign/lead子ID与active marketing parent同范围校验，无ClientMember借身。为保持原发布member→parent锁序，新子范围存在性查询不抢先持parent SHARE；原Publication.withPublishedInTransaction从原公开入口定向抽出同一SQL/actors校验，两入口共用，currentValidity不靠status猜测。原目录按固定kind调用原Guard，未改共享handler或用权限并集。拒绝/审计仍原owner；没有联系人明文或导出授权。
+
+受审metadata迁移20261201070000_ai_itrade_trade_pdf_import来自A建议：原project/enterprise/Workspace/member/file/record/version FK，归属/文件状态插入约束，唯一幂等与sourceRevision绑定、不可更新/删除/清空；无正文/文件副本。仅55440/ai_itrade_test原guard核验DB/user/sessionUser/专属容器卷后deploy，首次及重复均63项PASS，未reset/复制其他库/恢复历史授权。原Foundation只读，未新增依赖或改锁文件。
+
+manifest仅新增两类只读权限及campaigns/leads两个实际Admin路由可用性；尚未登记用户菜单或客户端PDF导航，等待真实HTTP/页面后由M开放。模型原owner保持39/44槽、1元硬限、unknown/预留，当前新增0。模型真实验收、合成最小权限登记、原生页面和最终干净服务另由M。

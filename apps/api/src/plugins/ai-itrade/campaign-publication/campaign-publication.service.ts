@@ -4,7 +4,7 @@ import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import type { CampaignTemplate } from "../campaigns/campaigns.dto";
 import { marketingRecordId } from "../marketing-tasks/marketing-tasks.dto";
 import { CampaignPublicationListDto, CampaignPublicationQueryDto, PublishCampaignDto, WithdrawCampaignPublicationDto, campaignPublicationInput, type CampaignPublication, type CampaignPublicationPage, type PublicCampaign } from "./campaign-publication.dto";
-import { ITRADE_BUSINESS_ACCESS, ITRADE_CAMPAIGN_PUBLICATION_REVIEW, ITRADE_PUBLIC_CAMPAIGN_ACCESS, type CampaignPublicationBusinessAccess, type CampaignPublicationEvent, type CampaignPublicationReview, type CampaignPublicationScope, type CampaignReview, type PublicCampaignAccess, type PublicCampaignRequest, type PublishedCampaignScope } from "./campaign-publication.ports";
+import { ITRADE_BUSINESS_ACCESS, ITRADE_CAMPAIGN_PUBLICATION_REVIEW, ITRADE_PUBLIC_CAMPAIGN_ACCESS, type CampaignPublicationBusinessAccess, type CampaignPublicationEvent, type CampaignPublicationReview, type CampaignPublicationScope, type CampaignReview, type PublicCampaignAccess, type PublicCampaignAccessScope, type PublicCampaignRequest, type PublishedCampaignScope } from "./campaign-publication.ports";
 
 type Stored = {
   id: string; project_id: string; enterprise_id: string; workspace_id: string; campaign_id: string; campaign_revision: number;
@@ -126,7 +126,16 @@ export class CampaignPublicationService {
   /** C writes leads ONLY in this callback. Locks remain held through C + root AuditLog/commit. */
   withPublished<T>(request: PublicCampaignRequest, slug: string, operation: (scope: PublishedCampaignScope) => Promise<T>): Promise<T> {
     if (typeof slug !== "string" || !/^[A-Za-z0-9_-]{32}$/.test(slug)) return Promise.reject(missing());
-    return this.publicAccess.run(request, async s => {
+    return this.publicAccess.run(request, s => this.withPublishedInTransaction(s, slug, operation)).catch((error: unknown) => {
+      if (error instanceof HttpException && [401, 403, 404].includes(error.getStatus())) throw missing();
+      throw error;
+    });
+  }
+
+  /** Original validity rules, same caller transaction. No ClientMember impersonation or nested public Gate. */
+  async withPublishedInTransaction<T>(s: PublicCampaignAccessScope, slug: string,
+    operation: (scope: PublishedCampaignScope) => Promise<T>): Promise<T> {
+      if (typeof slug !== "string" || !/^[A-Za-z0-9_-]{32}$/.test(slug)) throw missing();
       // Resolve immutable bindings without locks, then take original membership
       // advisory locks BEFORE the parent share lock, matching private Gate order.
       // The authoritative query below locks and rechecks the entire binding.
@@ -170,10 +179,6 @@ export class CampaignPublicationService {
         publicationId: p.id, campaignId: p.campaign_id, sourceRecordId: p.source_record_id, sourceOwnerMemberId: p.source_owner_member_id,
         synthetic: p.synthetic, template: Object.freeze({ heading: p.template.heading, body: p.template.body, ctaText: p.template.ctaText }),
         publishedAt: new Date(p.published_at).toISOString() });
-    }).catch((error: unknown) => {
-      if (error instanceof HttpException && [401, 403, 404].includes(error.getStatus())) throw missing();
-      throw error;
-    });
   }
 
   private selection(enterpriseId: string, event: CampaignPublicationEvent, campaignId?: string) {

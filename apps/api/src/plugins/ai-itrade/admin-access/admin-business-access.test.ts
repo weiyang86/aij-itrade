@@ -14,6 +14,19 @@ import { failureAudited } from "../entry-audit";
 import { ITradeAdminBusinessAccess, ITRADE_ADMIN_PERMISSIONS } from "./index";
 
 const MARKETING = ITRADE_ADMIN_PERMISSIONS.marketing, TRADE = ITRADE_ADMIN_PERMISSIONS.trade;
+
+test("campaign and lead projections require their own original functional permission plus explicit enterprise grant", async () => {
+  for (const code of [ITRADE_ADMIN_PERMISSIONS.campaign, ITRADE_ADMIN_PERMISSIONS.lead]) {
+    const h = harness();
+    await assert.rejects(h.list("A", code), status(403));
+    h.state.permissions.add(code); h.state.activeCodes.push(code);
+    assert.equal((await h.list("A", code)).enterpriseId, "A");
+    const other = code === ITRADE_ADMIN_PERMISSIONS.campaign ? ITRADE_ADMIN_PERMISSIONS.lead : ITRADE_ADMIN_PERMISSIONS.campaign;
+    await assert.rejects(h.list("A", other), status(403));
+    h.state.grants.delete("ws-A");
+    await assert.rejects(h.list("A", code), status(404));
+  }
+});
 const READ = "admin.workspace.read", MANAGE = "admin.workspace.manage";
 const status = (code: number) => (error: unknown) => error instanceof HttpException && error.getStatus() === code;
 type Grant = { workspaceId: string; mode: string; status: string; deletedAt: Date | null; namespace: string; projectId: string; sysUserId: string };

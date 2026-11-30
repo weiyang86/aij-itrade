@@ -34,6 +34,7 @@ const childEvents = {
     "collaboration-read": "view", "collaboration-members": "view", "collaboration-assign": "operate", "collaboration-revoke": "operate",
   },
   "trade-document": {
+    "pdf-preview": "view", "pdf-list": "view", "pdf-read": "view", "pdf-source": "view",
     "collaboration-read": "view", "collaboration-members": "view", "collaboration-assign": "operate", "collaboration-revoke": "operate",
     "report-create": "operate", "report-list": "view", "report-read": "view", "report-export": "export",
     "recognition-request": "operate", "recognition-refresh": "operate", "recognition-settle": "operate",
@@ -96,7 +97,7 @@ function selectionFor(action: BusinessAction, input: BusinessSelection): Busines
     "campaign-review-submit", "campaign-review-read", "campaign-review-decide", "campaign-publication-publish", "campaign-publication-read", "campaign-publication-withdraw"].includes(suffix);
   const leadItem = input.kind === "marketing-task" && ["lead-read", "lead-update"].includes(suffix);
   const collection = suffix === "list" || (input.kind === "marketing-task" && ["campaign-list", "campaign-review-list", "campaign-publication-list", "lead-list", "lead-export"].includes(suffix))
-    || (input.kind === "trade-document" && ["overview-read", "overview-details"].includes(suffix));
+    || (input.kind === "trade-document" && ["overview-read", "overview-details", "pdf-preview", "pdf-list", "pdf-read", "pdf-source"].includes(suffix));
   if (!input.event.startsWith(prefix + ".") || eventAction === undefined
     || (input.kind === "business-question" && !["create", "list", "read", "export", "refresh", "settle"].includes(suffix))
     || (input.kind === "marketing-task" && suffix === "download") || (input.kind === "trade-document" && suffix === "export")

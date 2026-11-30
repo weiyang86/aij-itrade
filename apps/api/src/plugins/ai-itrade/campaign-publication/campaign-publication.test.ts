@@ -151,3 +151,18 @@ test("safe template permits literal text, forbids executable/URL fields and disa
   assert.equal(safePublicationTemplate(template), true);
   for (const value of [null, [], { ...template, href: "/admin" }, { ...template, body: "\x00" }, { ...template, heading: "x".repeat(161) }]) assert.equal(safePublicationTemplate(value), false);
 });
+
+test("Admin trusted same-tx validity reuses the original public rules without opening another Gate", async () => {
+  const f = fixture({ queries: publicQueries() });
+  const result = await f.service.withPublishedInTransaction({ tx: f.scope.tx, projectId: f.scope.projectId }, slug, async s => {
+    assert.equal(s.tx, f.scope.tx); return { id: s.publicationId, source: s.sourceRecordId };
+  });
+  assert.deepEqual(result, { id: "publication-A", source: "task-A" });
+  assert.equal(f.publicTransactions, 0); assert.equal(f.actors.length, 2); assert.equal(f.writes.length, 0);
+  assert.ok(f.calls[1].text.includes("d.reviewer_member_id<>a.submitted_by_member_id"));
+  const revoked = fixture({ queries: publicQueries(), actorError: new ForbiddenException() });
+  await rejectsStatus(revoked.service.withPublishedInTransaction(revoked.scope, slug, async () => "must not return"), 403);
+  const malformed = fixture();
+  await rejectsStatus(malformed.service.withPublishedInTransaction(malformed.scope, "../bad", async () => "must not return"), 404);
+  assert.equal(malformed.calls.length, 0);
+});

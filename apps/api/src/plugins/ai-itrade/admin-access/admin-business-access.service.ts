@@ -18,10 +18,10 @@ type Choice = Readonly<ITradeAdminSelection & { permission: ITradeAdminPermissio
 const validId = (value: unknown): value is string => typeof value === "string" && ID.test(value);
 const unavailable = () => new ServiceUnavailableException("Admin business access unavailable");
 const permissionFor = (value: unknown): ITradeAdminPermission => {
-  if (value !== ITRADE_ADMIN_PERMISSIONS.marketing && value !== ITRADE_ADMIN_PERMISSIONS.trade) {
+  if (!Object.values(ITRADE_ADMIN_PERMISSIONS).some(permission => value === permission)) {
     throw new BadRequestException("Invalid admin business permission");
   }
-  return value;
+  return value as ITradeAdminPermission;
 };
 function selectionFor(input: ITradeAdminSelection): Choice {
   if (!input || typeof input !== "object" || Array.isArray(input)
@@ -159,6 +159,23 @@ export class ITradeAdminBusinessAccess implements ITradeAdminBusinessAccessPort 
     const enterprise = await this.enterprise(scope.tx, scope.projectId, scope.enterpriseId);
     if (enterprise.workspace_id !== scope.workspaceId) throw new ForbiddenException("Enterprise access denied");
     if (selection.recordId !== undefined) {
+      if (selection.permission === ITRADE_ADMIN_PERMISSIONS.campaign || selection.permission === ITRADE_ADMIN_PERMISSIONS.lead) {
+        // Read existence only: original publication validity takes membership locks before parent locks.
+        // Taking a parent SHARE lock here first could deadlock the original mutation lock order.
+        const rows = selection.permission === ITRADE_ADMIN_PERMISSIONS.campaign
+          ? await scope.tx.$queryRaw<{ id: string }[]>`SELECT c.id FROM public.ai_itrade_campaign c
+              JOIN public.ai_itrade_scoped_record r ON r.id=c.source_record_id AND r.project_id=c.project_id AND r.enterprise_id=c.enterprise_id
+              WHERE c.id=${selection.recordId} AND c.project_id=${scope.projectId} AND c.enterprise_id=${scope.enterpriseId}
+                AND r.kind='marketing-task' AND r.status='active'`
+          : await scope.tx.$queryRaw<{ id: string }[]>`SELECT l.id FROM public.ai_itrade_lead l
+              JOIN public.ai_itrade_campaign c ON c.id=l.campaign_id AND c.project_id=l.project_id AND c.enterprise_id=l.enterprise_id
+                AND c.source_record_id=l.source_record_id
+              JOIN public.ai_itrade_scoped_record r ON r.id=l.source_record_id AND r.project_id=l.project_id AND r.enterprise_id=l.enterprise_id
+              WHERE l.id=${selection.recordId} AND l.project_id=${scope.projectId} AND l.enterprise_id=${scope.enterpriseId}
+                AND l.workspace_id=${scope.workspaceId} AND r.kind='marketing-task' AND r.status='active'`;
+        if (rows.length !== 1) throw new NotFoundException("Record unavailable");
+        return;
+      }
       const kind = selection.permission === ITRADE_ADMIN_PERMISSIONS.marketing ? "marketing-task" : "trade-document";
       const rows = await scope.tx.$queryRaw<{ id: string }[]>`
         SELECT id FROM public.ai_itrade_scoped_record WHERE id=${selection.recordId}
@@ -173,7 +190,9 @@ export class ITradeAdminBusinessAccess implements ITradeAdminBusinessAccessPort 
     return { module: "ai-itrade-admin", action: "ledger." + (selection?.action ?? "rejected"), status,
       userId: actor, workspaceId: scope?.workspaceId, method: "GET", path: "/api/admin/plugins/ai-itrade/ledgers",
       resourceType: selection?.permission === ITRADE_ADMIN_PERMISSIONS.marketing ? "marketing-task"
-        : selection?.permission === ITRADE_ADMIN_PERMISSIONS.trade ? "trade-document" : "admin-business",
+        : selection?.permission === ITRADE_ADMIN_PERMISSIONS.trade ? "trade-document"
+          : selection?.permission === ITRADE_ADMIN_PERMISSIONS.campaign ? "marketing-campaign"
+            : selection?.permission === ITRADE_ADMIN_PERMISSIONS.lead ? "marketing-task-lead" : "admin-business",
       resourceId: selection?.recordId,
       requestSummary: { correlationId, ...(selection ? { permission: selection.permission } : {}),
         ...(selection?.enterpriseId ? { enterpriseId: selection.enterpriseId } : {}),

@@ -36,8 +36,10 @@ export class ITradeBusinessFiles {
     return { id: asset.id, originalName: asset.originalName, mimeType: asset.mimeType, size: asset.size, status: asset.status };
   }
 
-  async readOwnForImport(scope: BusinessScope, fileAssetId: string) {
+  async readOwnForImport(scope: BusinessScope, fileAssetId: string,
+    assertMetadata?: (asset: { mimeType: string; size: number; status: string }) => void) {
     const asset = await this.asset(scope, fileAssetId);
+    assertMetadata?.(asset); // A stricter importing owner rejects oversized input before loading storage bytes.
     return { asset: { id: asset.id, originalName: asset.originalName, mimeType: asset.mimeType, size: asset.size,
       checksum: asset.checksum, status: asset.status }, bytes: await this.bytes(asset) };
   }

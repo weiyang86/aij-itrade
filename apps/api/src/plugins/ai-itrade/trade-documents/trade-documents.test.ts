@@ -127,6 +127,17 @@ test("file creation awaits real attachment validation and a rejected file leaves
   assert.equal(denied.writes.length, 0); assert.equal(denied.queries.length, 0);
 });
 
+test("trusted PDF composition uses the supplied original tx without a nested Gate and rejects mismatched enterprise", async () => {
+  const f = fixture();
+  const result = await f.service.createInTransaction(f.scope, { ...input(), sourceMode: "file", fileAssetId: "file-1" });
+  assert.equal(f.gateCalls.length, 0); assert.equal(f.writes.length, 3);
+  assert.equal(result.file?.id, "file-1"); assert.equal(result.draft.text, draft().text);
+  assert.equal(result.revision, 1); assert.equal(result.ownerMemberId, f.scope.memberId);
+  const denied = fixture();
+  await assert.rejects(denied.service.createInTransaction(denied.scope, { ...input(), enterpriseId: "other" }), ForbiddenException);
+  assert.equal(denied.writes.length, 0); assert.equal(denied.counts().inspected, 0);
+});
+
 test("all list SQL includes project/enterprise/kind and owner-or-assignment filtering before pagination", async () => {
   const f = fixture();
   const result = await f.service.list(request, { enterpriseId: "enterprise-1", page: "2", pageSize: "7" });
