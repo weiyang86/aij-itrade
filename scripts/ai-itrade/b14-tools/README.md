@@ -28,7 +28,11 @@ C 消费原 `tradeCollaborationContractSamples` 前，必须运行 C 现有 `T1 
 
 ## B PDF 实际合同接入
 
-B 尚无本片可引用的实际 producer/client 合同。不得用自造 PDF 对象、伪 parser、字符数组或 `true` 常量替代；当前整体 **NOT_RUN，退出码 2**，A/C/error 仍分别显示 PASS。缺 A 或 B 是 NOT_RUN，断言失败是 FAIL/1，全部实际绑定通过才是 PASS/0，禁止用 `|| true` 消除门禁。
+B14已接收真实PDF绑定 `pdf-binding.mjs`，显式运行下列命令可检查实际B producer/parser及client/filter/SDK。未传绑定仍保留 **NOT_RUN/2**，不能静默跳过；这不是HTTP或数据库证据。原文件下载合同与PDF原文JSON查看分别说明，详见D-pdf-review.md。
+
+```sh
+node scripts/ai-itrade/b14-tools/contracts.mjs --pdf-binding scripts/ai-itrade/b14-tools/pdf-binding.mjs
+```
 
 root 接收 B 后，在 root 专属模块导出 `runPdfContracts({root})`，通过 `--pdf-binding /absolute/root-module.mjs` 接入。该函数必须消费 B 实际服务端序列化/解析样本和实际客户端 adapter/validator，成功返回：
 

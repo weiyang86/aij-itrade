@@ -53,3 +53,9 @@ pnpm exec eslint scripts/ai-itrade/b14-tools/pdf-binding.mjs --max-warnings=0
 - 未运行正式 verify:task、DB、真实 HTTP/模型、原生页面、压力/RSS/外部资源攻击或生产环境；没有将进程隔离称为 OS RSS/网络沙箱。本片目标与 lint 通过只是工具候选，root 后续实际验收和负责人接收保持原边界。
 
 交接：只暂存本次两个新增文件，候选标题逐字 `IT-B14-D 共享问答PDF与贸易协作契约验收工具`。候选提交后明确 **Writer STOP**；root 接收后以其真实集成 Task ID 作为下游依赖，不自动 push/改队列/续跑。
+
+## Root接收补充（不改写复核时的结论）
+
+候选38c5037→a44d352，明确STOP后接收。正式IT-004-O/run-DMCv59 PASS：实际三模块producer→client、filter→SDK安全原因及工具自测/定向lint。PDF绑定现已可由README命令显式运行；默认缺绑定仍NOT_RUN，不隐藏失败。原独立63项HTTP计划未按同一执行器整体运行，保持HTTP_PLAN_ONLY/NOT_RUN；root分别执行真实共享/贸易/安全/PDF的聚焦矩阵，不能将工具计划数量计成通过数量。
+
+上述P2由root改为同一MATERIALIZED SQL count/items，并补原文件资格谓词；端口目标和12请求实际分页/原文件删除并发均PASS，严格client validator未改。原文档保存、三PDF解析/检索、17请求生命周期拒绝、真实UI上传及损坏原因、一次原模型来源问答分别记录在B-integration.md与忽略运行证据，不冒充本Worker执行。该工具卡不算第四个业务模块。
