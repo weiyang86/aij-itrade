@@ -1,0 +1,11 @@
+.workbench { display: grid; gap: 20px; }
+.form { display: grid; gap: 14px; margin: 16px 0; }
+.form label,.columns > label { display: grid; gap: 7px; min-width: 0; font-size: 14px; line-height: 1.7; }
+.form > button { justify-self: start; }
+.columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.hash { overflow-wrap: anywhere; font-size: 12px; line-height: 1.7; }
+.text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.8; max-height: 60vh; overflow: auto; }
+.evidence { border-top: 1px solid #dce2ea; padding-top: 16px; margin-top: 20px; overflow-wrap: anywhere; }
+.evidence p { white-space: pre-wrap; line-height: 1.8; }
+@media (max-width:550px) { .columns { grid-template-columns: minmax(0,1fr); } .actions { align-items: stretch; flex-direction: column; } }

@@ -4,6 +4,17 @@ const prerequisites = [check('node-and-pinned-package-manager', [process.execPat
   ['package.json', 'pnpm-lock.yaml'], 'Actual Node24, pinned pnpm and independent project dependencies')];
 
 export const b15Registration = {
+  'IT-012-A': { title: 'IT-B15-A 行业主题样例资料导入与版本溯源', prerequisites, steps: [
+    check('catalog-original-owner-and-version-contract', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register', 'src/plugins/ai-itrade/industry-catalog/industry-catalog.test.ts'],
+      ['apps/api/src/plugins/ai-itrade/industry-catalog/industry-catalog.test.ts'], 'Original owner delegation, idempotency/dedup/invalid rows and exact immutable source revision including title-only updates'),
+    check('catalog-ui-and-wire-contract', [process.execPath, '--test', 'apps/web/app/ai-itrade/_components/industry-catalog/industry-catalog.test.mjs'],
+      ['apps/web/app/ai-itrade/_components/industry-catalog/industry-catalog.test.mjs'], 'Actual producer serialization→frontend contract, client cookie path, failed input and identity fences'),
+    check('catalog-scoped-web-strict', ['pnpm', 'exec', 'tsc', '-p', 'apps/web/app/ai-itrade/_components/industry-catalog/tsconfig.json'],
+      ['apps/web/app/ai-itrade/_components/industry-catalog/tsconfig.json'], 'Strict independent catalog components'),
+    check('catalog-full-api-types', ['pnpm', '--filter', '@aij/api', 'exec', 'tsc', '--noEmit'], ['apps/api/tsconfig.json'], 'Applicable full API types'),
+    check('catalog-scoped-lint', ['pnpm', 'exec', 'eslint', 'apps/api/src/plugins/ai-itrade/industry-catalog', 'apps/web/app/ai-itrade/_components/industry-catalog', '--max-warnings=0'],
+      ['apps/api/src/plugins/ai-itrade/industry-catalog/index.ts'], 'Exact candidate scope lint'),
+  ] },
   'IT-040-A': { title: 'IT-B15-B Admin授权企业与关联账号服务台账', prerequisites, steps: [
     check('enterprise-ledger-original-grant-and-wire-contract', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register',
       'src/plugins/ai-itrade/enterprise-ledger/enterprise-ledger.test.ts'], ['apps/api/src/plugins/ai-itrade/enterprise-ledger/enterprise-ledger.test.ts'],
