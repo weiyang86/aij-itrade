@@ -51,6 +51,7 @@ export function PluginSettingsView({ state, store, enabled, connected, revalidat
     <PageHeading eyebrow="AI-iTrade · 插件配置" title="门户显示与业务默认值"
       description="调整当前项目的门户显示名、默认业务语言和已有入口的可见性。保存后，门户重新读取时生效。" />
     {!connected && <Alert type="warning" showIcon title="插件配置接口尚未接入，读取和保存暂不可用。" />}
+    {snapshot?.source === "default" && <Alert type="info" title="尚未保存门户配置" description="显示名默认使用适合安全显示的原项目名称；不适合时明确使用产品默认 AI-iTrade，不截断或改写原项目身份。" />}
     {connected && !enabled && <Alert type="warning" showIcon title="当前账号没有配置管理权限，请联系管理员。" />}
     {state.error && <Alert type="error" showIcon role="alert" title={state.error} />}
     {state.success && <div role="status"><Alert type="success" showIcon title={state.success} /></div>}

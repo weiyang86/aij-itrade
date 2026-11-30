@@ -1,5 +1,6 @@
 // Source scoped resolution adapted to trusted runtime identity and atomic version/audit writes.
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
+import { ModuleRef } from "@nestjs/core";
 import { ConfigService } from "@nestjs/config";
 import { Prisma, ScopedConfig } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
@@ -9,9 +10,16 @@ import { CONFIG_SCHEMA, ConfigScope, assertTrustedScope, chooseConfigCandidate, 
 import { ScopedConfigQueryDto, UpdateProjectProfileDto, UpsertScopedConfigDto } from "./dto";
 import { SECRET_PERMISSION } from "../../../../scripts/secret-policy.cjs";
 import { SecretRefPort } from "../secret-center/secret-ref";
+import { AuthService } from "../auth/auth.service";
+import type { AdminRequest } from "../auth/auth.types";
+import { PermissionsService } from "../rbac/permissions.service";
+import { PluginRuntimeAccessService } from "../plugin-runtime/plugin-runtime-access.service";
+import { PLUGIN_SETTINGS_CONFIG_KEY, type PluginSettingsOwnerSave, type PluginSettingsOwnerSnapshot } from "../plugins/ai-itrade/plugin-settings/owner.port";
+import { deserializePluginSettings, serializePluginSettings, validProjectDisplayName } from "../plugins/ai-itrade/plugin-settings/contract";
+import { projectPluginSettingsOwnerSnapshot } from "../plugins/ai-itrade/plugin-settings/plugin-settings.service";
 @Injectable()
 export class ConfigurationService {
-  constructor(private readonly prisma: PrismaService, private readonly access: ManagementAccessService, private readonly runtime: ConfigService, private readonly secrets: SecretRefPort) {}
+  constructor(private readonly prisma: PrismaService, private readonly access: ManagementAccessService, private readonly runtime: ConfigService, private readonly secrets: SecretRefPort, @Optional() private readonly modules?: ModuleRef) {}
   private async context(tx: Prisma.TransactionClient, allowDisabled = false) {
     const code = this.runtime.getOrThrow<string>("projectId") + "-" + this.runtime.getOrThrow<string>("environment");
     const profile = await tx.projectProfile.findFirst({ where: { code, deletedAt: null, organization: { deletedAt: null } }, include: { organization: true } });
@@ -46,6 +54,7 @@ export class ConfigurationService {
     });
   }
   resolve(key: string) {
+    if (key === PLUGIN_SETTINGS_CONFIG_KEY) throw new ForbiddenException("Use the protected plugin settings entry");
     const def = definitionFor(key); return this.read(async tx => {
       const c = await this.context(tx), rows = await tx.scopedConfig.findMany({ where: { configKey: key, status: "active", deletedAt: null, OR: this.targetsFor(key, c) } });
       const row = chooseConfigCandidate(rows); return row ? { ...await this.safe(row, tx), source: row.scope } : { configKey: key, source: "default", sensitive: def.sensitive, value: def.defaultValue };
@@ -79,6 +88,7 @@ export class ConfigurationService {
     });
   }
   upsert(key: string, dto: UpsertScopedConfigDto, operator: string, correlationId?: string) {
+    if (key === PLUGIN_SETTINGS_CONFIG_KEY) throw new ForbiddenException("Use the protected plugin settings entry");
     const def = definitionFor(key); parseTypedConfig(key, dto.configValue, dto.valueType);
     if (dto.isPublic && !def.public) throw new BadRequestException("Configuration cannot be public");
     if (def.projectOnly && dto.scope !== "project") throw new BadRequestException("AI configuration must be project scoped");
@@ -86,15 +96,80 @@ export class ConfigurationService {
       if (dto.scope === "global" && !actor.isSuperAdmin) throw new ForbiddenException("Global configuration requires system administrator");
       const c = await this.context(tx); assertTrustedScope(dto.scope, dto.scopeId, c); const scopeId = scopeIdFor(dto.scope, c);
       if (def.sensitive && !await this.secrets.configuredTrusted(tx, dto.configValue)) throw new BadRequestException("Reference is not configured");
-      const pluginCode = def.pluginCode ?? "";
-      const where = { scope_scopeId_pluginCode_configKey: { scope: dto.scope, scopeId, pluginCode, configKey: key } }, previous = await tx.scopedConfig.findUnique({ where });
-      if (previous?.deletedAt || (previous?.version ?? 0) !== dto.expectedVersion) throw new ConflictException("Configuration version conflict");
-      const data = { configValue: dto.configValue, valueType: dto.valueType, isPublic: dto.isPublic, sensitive: def.sensitive, status: dto.status };
-      const row = previous ? await tx.scopedConfig.update({ where: { id: previous.id, version: dto.expectedVersion }, data: { ...data, version: { increment: 1 } } }) : await tx.scopedConfig.create({ data: { ...data, configKey: key, name: key, scope: dto.scope, scopeId, pluginCode } });
-      const audit = await this.access.audit(tx, actor.id, row.id, "scoped_config_updated", "configuration", "scoped_config", correlationId, ["configValue", "isPublic", "status", "version"]);
-      await tx.configurationChange.create({ data: { configId: row.id, configVersion: row.version, auditLogId: audit.id, operatorId: actor.id, scope: dto.scope, scopeId, pluginCode, configKey: key, changeMetadata: { previousVersion: previous?.version ?? 0, valueType: row.valueType, sensitive: def.sensitive } } });
+      const row = await this.writeScopedConfig(tx, actor.id, key, dto, scopeId, correlationId);
       return this.safe(row, tx);
     });
+  }
+  /** Shared original CAS/audit/change primitive. No caller opens another config transaction. */
+  private async writeScopedConfig(tx: Prisma.TransactionClient, actorId: string, key: string, dto: UpsertScopedConfigDto, scopeId: string, correlationId?: string) {
+    const def = definitionFor(key), pluginCode = def.pluginCode ?? "";
+    const where = { scope_scopeId_pluginCode_configKey: { scope: dto.scope, scopeId, pluginCode, configKey: key } }, previous = await tx.scopedConfig.findUnique({ where });
+    if (previous?.deletedAt || (previous?.version ?? 0) !== dto.expectedVersion) throw new ConflictException("Configuration version conflict");
+    const data = { configValue: dto.configValue, valueType: dto.valueType, isPublic: dto.isPublic, sensitive: def.sensitive, status: dto.status };
+    const row = previous ? await tx.scopedConfig.update({ where: { id: previous.id, version: dto.expectedVersion }, data: { ...data, version: { increment: 1 } } }) : await tx.scopedConfig.create({ data: { ...data, configKey: key, name: key, scope: dto.scope, scopeId, pluginCode } });
+    const audit = await this.access.audit(tx, actorId, row.id, "scoped_config_updated", "configuration", "scoped_config", correlationId, ["configValue", "isPublic", "status", "version"]);
+    await tx.configurationChange.create({ data: { configId: row.id, configVersion: row.version, auditLogId: audit.id, operatorId: actorId, scope: dto.scope, scopeId, pluginCode, configKey: key, changeMetadata: { previousVersion: previous?.version ?? 0, valueType: row.valueType, sensitive: def.sensitive } } });
+    return row;
+  }
+  private portalModules() {
+    if (!this.modules) throw new ServiceUnavailableException("Plugin settings owner unavailable");
+    return { auth: this.modules.get(AuthService, { strict: false }), permissions: this.modules.get(PermissionsService, { strict: false }), plugins: this.modules.get(PluginRuntimeAccessService, { strict: false }) };
+  }
+  private async portalSnapshot(tx: Prisma.TransactionClient, c: Awaited<ReturnType<ConfigurationService["context"]>>): Promise<PluginSettingsOwnerSnapshot> {
+    const row = await tx.scopedConfig.findUnique({ where: { scope_scopeId_pluginCode_configKey: { scope: "project", scopeId: c.projectId, pluginCode: "ai-itrade", configKey: PLUGIN_SETTINGS_CONFIG_KEY } } });
+    const installation = await tx.pluginInstallation.findUnique({ where: { projectId_pluginCode: { projectId: c.projectId, pluginCode: "ai-itrade" } } });
+    if (!installation || installation.status !== "enabled") throw new ServiceUnavailableException("Plugin settings owner unavailable");
+    let auditLogId: string | null = null;
+    if (row) {
+      if (row.deletedAt || row.status !== "active" || row.valueType !== "string" || row.isPublic || row.sensitive || row.version < 1 || Buffer.byteLength(row.configValue, "utf8") > 4096) throw new ServiceUnavailableException("Plugin settings owner unavailable");
+      const change = await tx.configurationChange.findUnique({ where: { configId_configVersion: { configId: row.id, configVersion: row.version } }, include: { auditLog: true } });
+      if (!change || change.deletedAt || change.status !== "recorded" || change.scope !== "project" || change.scopeId !== c.projectId || change.pluginCode !== "ai-itrade" || change.configKey !== PLUGIN_SETTINGS_CONFIG_KEY || !change.operatorId || !change.auditLogId || change.auditLog?.module !== "configuration" || change.auditLog.action !== "scoped_config_updated" || change.auditLog.status !== "success" || change.auditLog.resourceId !== row.id || change.auditLog.userId !== change.operatorId) throw new ServiceUnavailableException("Plugin settings owner unavailable");
+      auditLogId = change.auditLogId;
+    }
+    // Explicit product display default only when no override exists. Never truncate,
+    // rename ProjectProfile, or fall back from a corrupt existing configuration.
+    const snapshot = { projectDisplayName: validProjectDisplayName(c.profile.name) ? c.profile.name : "AI-iTrade", configValue: row?.configValue ?? null, version: row?.version ?? 0, updatedAt: row?.updatedAt ?? null, auditLogId, canEdit: true,
+      lifecycle: { status: installation.status, version: installation.version, updatedAt: installation.updatedAt } } as const;
+    projectPluginSettingsOwnerSnapshot(snapshot); // Reject malformed projections BEFORE commit.
+    return snapshot;
+  }
+  private portalAdmin<T>(request: AdminRequest, operation: (tx: Prisma.TransactionClient, c: Awaited<ReturnType<ConfigurationService["context"]>>) => Promise<T>) {
+    const claims = request.adminSession;
+    if (!claims || !request.user?.id || request.user.id !== claims.sub || !claims.sessionId || !["cookie", "bearer"].includes(claims.transport)) throw new UnauthorizedException("Administrator session required");
+    const owners = this.portalModules();
+    return this.access.write(claims.sub, [CONFIGURATION_PERMISSION], async tx => {
+      const c = await this.context(tx);
+      const check = async () => {
+        await owners.auth.assertSessionInTransaction(tx, claims);
+        await owners.permissions.authorizeInTransaction(tx, claims.sub, [CONFIGURATION_PERMISSION]);
+        if ((await this.context(tx)).projectId !== c.projectId || await owners.plugins.projectId(tx) !== c.projectId) throw new ForbiddenException("Project scope changed");
+        await owners.plugins.assertEnabledInTransaction(tx, c.projectId, "ai-itrade");
+      };
+      await check(); const result = await operation(tx, c); await check();
+      // Permission/project/plugin awaits may cross the session expiry boundary.
+      // The original real-clock session assertion is the final await before commit.
+      await owners.auth.assertSessionInTransaction(tx, claims); return result;
+    });
+  }
+  readITradePortalSettings(request: AdminRequest) { return this.portalAdmin(request, (tx, c) => this.portalSnapshot(tx, c)); }
+  saveITradePortalSettings(request: AdminRequest, input: PluginSettingsOwnerSave) {
+    if (!Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 0 || input.expectedVersion >= 2147483647 || typeof input.configValue !== "string" || Buffer.byteLength(input.configValue, "utf8") > 4096) throw new BadRequestException("Invalid plugin settings");
+    try { if (serializePluginSettings(deserializePluginSettings(input.configValue)) !== input.configValue) throw new Error(); } catch { throw new BadRequestException("Invalid plugin settings"); }
+    return this.portalAdmin(request, async (tx, c) => {
+      await this.portalSnapshot(tx, c); // Never reactivate a deleted/disabled/corrupt row.
+      await this.writeScopedConfig(tx, request.user!.id, PLUGIN_SETTINGS_CONFIG_KEY, { scope: "project", scopeId: c.projectId, configValue: input.configValue, expectedVersion: input.expectedVersion, valueType: "string", isPublic: false, status: "active" }, c.projectId, request.correlationId);
+      const snapshot = await this.portalSnapshot(tx, c);
+      if (snapshot.version !== input.expectedVersion + 1 || snapshot.configValue !== input.configValue) throw new ServiceUnavailableException("Plugin settings owner unavailable");
+      return snapshot;
+    });
+  }
+  /** Trusted in-process projection only; caller owns the live client transaction/fences. */
+  async readITradePortalSettingsInTransaction(tx: Prisma.TransactionClient, trustedProjectId: string) {
+    const c = await this.context(tx), owners = this.portalModules();
+    if (c.projectId !== trustedProjectId || await owners.plugins.projectId(tx) !== trustedProjectId) throw new ForbiddenException("Project scope changed");
+    await owners.plugins.assertEnabledInTransaction(tx, c.projectId, "ai-itrade");
+    const projected = projectPluginSettingsOwnerSnapshot(await this.portalSnapshot(tx, c));
+    return { settings: projected.settings, version: projected.version, source: projected.source };
   }
   updateProfile(dto: UpdateProjectProfileDto, operator: string, correlationId?: string) {
     return this.access.write(operator, [CONFIGURATION_PERMISSION], async (tx, actor) => {

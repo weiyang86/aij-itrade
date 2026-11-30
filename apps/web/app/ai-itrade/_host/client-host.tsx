@@ -2,6 +2,7 @@
 
 import type { ITradeEnterpriseContext, ITradeEnterpriseDirectory, ITradeHostError, ITradeLoadState } from "@aij/contracts";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { clientApi } from "../../components/client-api.mjs";
 import { hostError, loadEnterpriseContext, loadEnterpriseDirectory } from "./adapters";
@@ -10,6 +11,9 @@ import { SyntheticShellPreview } from "../_components/shell/preview-fixture";
 import { WorkbenchGallery } from "./workbench-gallery";
 import { EnterpriseSelector, EnterpriseWorkspace } from "../_components/enterprise-workspace";
 import styles from "./client-host.module.css";
+import { usePortalSession } from "./portal-session";
+import { hiddenPortalNavigationIds } from "./portal-display";
+import { preferenceLanguageOptions } from "../_components/personal-preferences/dictionary";
 
 type View = { directory: ITradeLoadState<ITradeEnterpriseDirectory>; context: ITradeLoadState<ITradeEnterpriseContext>; selectedEnterpriseId: string | null };
 const pending = { loading: true, data: null, error: null } as const;
@@ -17,7 +21,9 @@ const empty = { loading: false, data: null, error: null } as const;
 const denied: ITradeHostError = { code: "ACCESS_DENIED", message: "当前企业的授权已失效，请重新验证或联系管理员。", correlationId: null };
 
 export function ITradeClientHost({ preview = false, allowPreview = false }: { preview?: boolean; allowPreview?: boolean }) {
+  const router = useRouter();
   const [view, setView] = useState<View>({ directory: pending, context: pending, selectedEnterpriseId: null });
+  const portal = usePortalSession(view.context.data ? { projectId: view.context.data.host.project.id, memberId: view.context.data.host.identity.id, sessionKey: view.context.data.host.sessionKey! } : null);
   const [previewIdentity, setPreviewIdentity] = useState<string | null>(null);
   const generation = useRef({ value: 0 });
   const signingOut = useRef(false);
@@ -69,6 +75,7 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
     return () => { clearTimeout(initial); control.value++; window.removeEventListener("focus", focused); };
   }, [load]);
   async function signOut() {
+    portal.clear();
     const version = ++generation.current.value;
     signingOut.current = true; last.current = null;
     setPreviewIdentity(null);
@@ -89,6 +96,10 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
   if (preview && (host.data || (host.loading && previewIdentity))) return <div className={styles.host}><SyntheticShellPreview key={previewIdentity ?? "initial"}><WorkbenchGallery /></SyntheticShellPreview><Link className={styles.previewReturn} href="/ai-itrade">返回真实工作台</Link></div>;
   return <div className={styles.host}>
     <ITradeShell {...host} activeHref="/ai-itrade" onRetry={onRetry} onSignOut={() => void signOut()}
+      locale={portal.locale} portalDisplayName={portal.session?.context.portal.settings.projectDisplayName}
+      hiddenNavigationIds={hiddenPortalNavigationIds(portal.session?.context.portal.settings)}
+      language={portal.session ? { value: portal.locale, options: preferenceLanguageOptions } : undefined}
+      onOpenLanguageSettings={portal.session && !portal.blocked ? () => router.push("/ai-itrade/settings") : undefined}
       enterpriseScope={view.context.data?.enterprise} scopeControl={<EnterpriseSelector {...enterpriseProps} />}>
       {allowPreview && <div className={styles.previewNav}><span>真实会话与授权 · 纯合成测试企业/记录 · 经营指标未接入</span><Link href="/ai-itrade/preview">查看原型测试预览</Link></div>}
       <EnterpriseWorkspace {...enterpriseProps} />

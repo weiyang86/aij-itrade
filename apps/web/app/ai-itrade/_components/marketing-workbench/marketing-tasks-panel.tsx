@@ -19,6 +19,7 @@ export type MarketingTasksPanelProps = {
   onRetry?: () => void;
   readOnly?: boolean;
   initialTaskId?: string | null;
+  defaultBusinessLanguage?: string;
   onExport?: (snapshot: MarketingTaskSnapshot) => void | Promise<void>;
   generation?: MarketingGenerationIntegration;
 };
@@ -123,9 +124,10 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
 function MarketingTasksSession(props: MarketingTasksPanelProps & { enterprise: MarketingTasksEnterprise }) {
   const [controller] = useState(() => createMarketingTasksController({ api: props.api, enterpriseId: props.enterprise.id,
     canOperate: props.enterprise.canEdit && !props.readOnly, canExport: props.enterprise.canExport,
-    initialTaskId: props.initialTaskId, onExport: props.onExport }));
+    initialTaskId: props.initialTaskId, onExport: props.onExport, defaultBusinessLanguage: props.defaultBusinessLanguage }));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
+  useEffect(() => { controller.setDefaultBusinessLanguage(props.defaultBusinessLanguage); }, [controller, props.defaultBusinessLanguage]);
   return <MarketingTasksView enterprise={props.enterprise} readOnly={props.readOnly} exportAvailable={!!props.onExport} state={state} controller={controller}
     generation={props.generation} sessionKey={props.sessionKey} />;
 }

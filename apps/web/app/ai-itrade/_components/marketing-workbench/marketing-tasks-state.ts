@@ -12,10 +12,12 @@ export type MarketingTasksState = Readonly<{
 export type MarketingTasksControllerOptions = {
   api: MarketingTasksApi; enterpriseId: string; canOperate: boolean; canExport: boolean;
   initialTaskId?: string | null;
+  defaultBusinessLanguage?: string;
   onExport?: (snapshot: MarketingTaskSnapshot) => void | Promise<void>;
 };
 
-const emptyDraft = (enterpriseId: string): MarketingDraft => ({ enterpriseId, product: "", markets: [], countries: [], languages: [], goal: "" });
+const languageLabels: Readonly<Record<string, string>> = { zh: "中文", en: "英语", id: "印尼语", th: "泰语", vi: "越南语" };
+const emptyDraft = (enterpriseId: string, language?: string): MarketingDraft => ({ enterpriseId, product: "", markets: [], countries: [], languages: language ? [language] : [], goal: "" });
 const copyDraft = (draft: MarketingDraft): MarketingDraft => ({ ...draft, markets: [...draft.markets], countries: [...draft.countries], languages: [...draft.languages] });
 const validDate = (value: unknown) => typeof value === "string" && Number.isFinite(Date.parse(value));
 function validInput(draft: MarketingDraft, enterpriseId: string, step: number) {
@@ -49,7 +51,8 @@ export function marketingTaskFailure(error: unknown): string {
 /** In-memory interaction owner only. Persistence/recovery always calls the injected server API. */
 export function createMarketingTasksController(options: MarketingTasksControllerOptions) {
   const { api, enterpriseId, canOperate, canExport } = options;
-  let state: MarketingTasksState = { draft: emptyDraft(enterpriseId), step: 1, task: null,
+  let preferredLanguage = options.defaultBusinessLanguage ? languageLabels[options.defaultBusinessLanguage] : undefined;
+  let state: MarketingTasksState = { draft: emptyDraft(enterpriseId, preferredLanguage), step: 1, task: null,
     page: { items: [], total: 0, page: 1, pageSize: 20 }, versions: [], selectedRevision: null,
     pending: null, listStatus: "loading", error: null, notice: null, dirty: false, pendingSelection: null };
   const listeners = new Set<() => void>();
@@ -82,7 +85,7 @@ export function createMarketingTasksController(options: MarketingTasksController
     if (disposed || state.pending) return;
     if (id === null) {
       if (!canOperate) return;
-      set({ task: null, draft: emptyDraft(enterpriseId), step: 1, versions: [], selectedRevision: null,
+      set({ task: null, draft: emptyDraft(enterpriseId, preferredLanguage), step: 1, versions: [], selectedRevision: null,
         dirty: false, pendingSelection: null, error: null, notice: "已开始新任务，填写后保存。" });
       return;
     }
@@ -117,6 +120,13 @@ export function createMarketingTasksController(options: MarketingTasksController
       if (operation.active() && id) await load(id);
     },
     dispose() { disposed = true; generation++; abort?.abort(); },
+    setDefaultBusinessLanguage(code?: string) {
+      const label = code ? languageLabels[code] : undefined;
+      if (!label || label === preferredLanguage) return;
+      preferredLanguage = label;
+      // Saved tasks and every manual draft field/array/order remain authoritative.
+      if (!disposed && !state.task && !state.dirty) set({ draft: { ...state.draft, languages: [label] } });
+    },
     changeDraft(draft: MarketingDraft) {
       if (disposed || state.pending || !canOperate || draft.enterpriseId !== enterpriseId) return;
       const next = copyDraft(draft);

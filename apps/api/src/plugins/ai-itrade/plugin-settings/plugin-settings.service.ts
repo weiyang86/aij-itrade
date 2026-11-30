@@ -11,7 +11,7 @@ function date(value: Date | string | null): string | null {
   if (!Number.isFinite(parsed.getTime())) throw new Error("Invalid owner date");
   return parsed.toISOString();
 }
-function project(snapshot: PluginSettingsOwnerSnapshot): PluginSettingsSnapshot {
+export function projectPluginSettingsOwnerSnapshot(snapshot: PluginSettingsOwnerSnapshot): PluginSettingsSnapshot {
   try {
     const settings = snapshot.configValue === null
       ? parsePluginSettings({ projectDisplayName: snapshot.projectDisplayName, defaultBusinessLanguage: "zh", hiddenClientModules: [] })
@@ -32,13 +32,13 @@ export class PluginSettingsService {
   constructor(@Inject(ITRADE_PLUGIN_SETTINGS_OWNER) private readonly owner: PluginSettingsOwner) {}
   async read(request: AdminRequest, query: unknown = {}) {
     requireAdminRequest(request); noPluginSettingsQuery(query);
-    return project(await this.owner.read(request));
+    return projectPluginSettingsOwnerSnapshot(await this.owner.read(request));
   }
   async save(request: AdminRequest, input: unknown, query: unknown = {}) {
     requireAdminRequest(request); noPluginSettingsQuery(query);
     const { expectedVersion, ...settings } = pluginSettingsDto(input);
     const configValue = serializePluginSettings(settings);
-    const result = project(await this.owner.save(request, { expectedVersion, configValue }));
+    const result = projectPluginSettingsOwnerSnapshot(await this.owner.save(request, { expectedVersion, configValue }));
     if (result.version !== expectedVersion + 1 || serializePluginSettings(result.settings) !== configValue) throw new ServiceUnavailableException("Plugin settings owner unavailable");
     return result;
   }

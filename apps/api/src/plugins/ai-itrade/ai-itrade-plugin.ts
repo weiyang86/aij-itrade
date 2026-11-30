@@ -22,7 +22,9 @@ export const iTradePluginManifest = definePluginManifest({
     // Page availability only. The original AdminShell/API require admin.runtime.read;
     // its original core permission is not re-declared as a plugin permission.
     { path: "/admin/plugins/ai-itrade/model-operations" },
-    { path: "/admin/plugins/ai-itrade/enterprise-ledger", permissionCode: "plugin.ai-itrade.enterprise-ledger.view" }],
+    { path: "/admin/plugins/ai-itrade/enterprise-ledger", permissionCode: "plugin.ai-itrade.enterprise-ledger.view" },
+    // Uses the existing core admin.config.manage, never a second configuration permission.
+    { path: "/admin/plugins/ai-itrade/plugin-settings" }],
   configSchema: {}, migrations: [], lifecycle: {}, events: [], jobs: [], featureFlags: []
 });
 

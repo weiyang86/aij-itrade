@@ -5,7 +5,8 @@ export const PLUGIN_SETTINGS_PERMISSION = "admin.config.manage";
 export const PLUGIN_SETTINGS_CONFIG_KEY = "itrade.portal.settings";
 export type PluginSettingsLifecycleStatus = "uninstalled" | "installed" | "enabled" | "failed";
 export type PluginSettingsOwnerSnapshot = Readonly<{
-  /** Real current ProjectProfile display name; only used when no override exists. */
+  /** Unconfigured display default: original project name when valid for this UI,
+   * otherwise explicit product default AI-iTrade. Original project identity is never renamed. */
   projectDisplayName: string;
   configValue: string | null;
   version: number;

@@ -38,7 +38,7 @@ export async function createB9TestHttp() {
     const result = JSON.parse(buffer.toString('utf8'));
     if (response.status >= 400) {
       assert.equal(response.headers.get('content-disposition'), null);
-      if (path.startsWith('/client/ai/knowledge/')) {
+      if (path.startsWith('/client/ai/knowledge/') || /^\/admin\/scoped-configs\/itrade\.portal\.settings(?:\/resolved)?$/.test(path)) {
         // Original AuthExceptionFilter owns generic knowledge rejections. Its
         // exact safe envelope plus original CID header differs from plugin errors.
         assert.deepEqual(Object.keys(result).sort(), ['data', 'message', 'success']);

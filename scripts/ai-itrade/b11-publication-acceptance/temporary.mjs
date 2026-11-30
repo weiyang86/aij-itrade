@@ -73,7 +73,7 @@ export function temporaryAssignment(withTestDatabase, binding, cleanup) {
 
 export function temporaryAuditFault(withTestDatabase, correlationIds, cleanup, { module = 'ai-itrade-business' } = {}) {
   assert.ok(correlationIds.length > 0 && correlationIds.every(cid => /^[A-Za-z0-9_-]{1,128}$/.test(cid)));
-  assert.ok(['ai-itrade-business', 'ai-itrade-admin'].includes(module));
+  assert.ok(['ai-itrade-business', 'ai-itrade-admin', 'ai-itrade', 'configuration'].includes(module));
   const name = identifier('b11v_audit_' + randomUUID().replaceAll('-', '').slice(0, 24));
   const row = { name: 'cid-scoped-audit-fault', objectName: name, correlationIds: [...correlationIds], status: 'NOT_CREATED' };
   cleanup.push(row);

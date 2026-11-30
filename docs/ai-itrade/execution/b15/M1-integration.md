@@ -15,3 +15,9 @@ C865-245与D865-246已在A/B STOP释放席位后滚动启动。D指出早期API�
 20:50第三检查点：B真实HTTP35请求/6检查组及19条逐CID原owner审计PASS（运行代码5fd705a）。最小权限/菜单登记均重复changes=[]，原grant变更0。保留两次工具失败：初次审计故障错指business模块而未触发；修正admin模块后真实503回滚成功，随后汇总断言误要求认证401也有业务Service审计。逐CID回读原RBAC permission_denied及业务success/failed纠正了工具断言，没有修改产品预期；两个故障触发器/函数均核验不存在，精确临时标记清理完成。原生页面初开、键盘进入详情成功；补原MenuAvailability精确路径后菜单可见，插件permission可选API字段保持省略，不放宽通用API命名空间。一次开发热更新因该可选字段误填产生启动拒绝，已纠正并保留日志/失败截图，未标页面通过。正式IT-008-K/run-TJbmc7 PASS（含真实manifest加载、精确路由、工具安全、原owner目标、完整双端类型及lint）。本检查点不表示A/C/D已集成或M1整体Done，最终干净HEAD服务/截图仍待执行。
 
 21:00第四检查点：A固定18fda867→4ef7aec后，root将独立Service接入唯一ITRADE_BUSINESS_ACCESS、原ITradeKnowledgeOwnerBridge和同一原CSV scanner结构行导出。审查最小迁移20261130210000：只建批次/行元数据，新增原企业project/id/workspace唯一索引及复合FK，member FK指原身份，document/revision指原知识不可变版本，不保存正文/标题。每次写入经原55440目标/连接身份/容器/卷保护；deploy及重复deploy均MIGRATIONS_VERIFIED/60，既有迁移checksum无改写。实际SQL业务行为仍待HTTP。原BusinessWorkspaceHost新增受控目录组件，后端导航依旧由原会话/企业/知识权限决定，测试rollout默认关闭，不提前开放。正式IT-008-K/run-MhKivZ PASS（完整双端类型及公共装配lint）。随后从本检查点干净提交重启并冻结API，执行A真实验收，不把安装迁移算功能完成。
+
+21:58 C/D公共候选：原ConfigurationService新增专用单键入口并抽取复用原CAS/audit/change私有原语；generic路径封闭、保存前后投影在原事务内，ModuleRef延迟引用唯一原Auth/RBAC/PluginRuntime实例。个人access为原项目/org锁→插件→原ClientAuth→配置投影→偏好和Audit→原会话末尾核验，不制造Workspace/企业授权。最小本人偏好迁移20261130213000及重复均61项checksum通过，未改Prisma原身份/会话表。
+
+两位并行只读复核确认并整改：Admin末尾权限/plugin等待可能跨过会话过期，最后再作原Auth真实时钟检查并补定向回滚目标；无配置长项目名采用明确AI-iTrade显示默认而不截断/改原身份。前端同身份focus不再失效正在使用的prefs fence，统一SDK拒绝清root身份；首次挂表单前冻结可选壳决议防迟到换根丢草稿；顶栏复用唯一个人设置CAS表单，去掉第二保存流程。原营销标签与五语code由状态owner仅新任务映射，16目标覆盖旧任务/额外语言与手动顺序保持；Shell只过滤原授权导航的显示，直接授权路由不误拒绝。详见C3合同。首轮公共正式门禁所有目标和双端类型通过但工具lint两个未使用变量失败（run-4dVKAN），保留失败，删除未使用项后重跑；真实C/D成功拒绝及两端实际生效仍待，不Done/M1不完结。
+
+22:00正式IT-008-K/run-o81YAT PASS：7个root原owner桥接/时钟/默认来源目标、C9+D9实际生产合同、18个Shell/营销目标、10工具安全与4精确原manifest目标、30原知识/CSV目标、完整API/Web类型及全部本卡定向lint。保持真实验收API冻结窗口，准备从此干净检查点启动。后端和前端修复再次只读复核已并行发出，真实HTTP/页面才作为C/D最终通过依据。

@@ -45,3 +45,13 @@ C/D启动前root用实际原owner补齐typed合同、Linear/Task/写入路径，
 C冻结补充：865-245/task_65eda8c94ad3/ctx_c1c45f89f894，注册ITRADE-B15-PLUGIN-SETTINGS，从d85b617。API/UI仅plugin-settings目录。原配置单键itrade.portal.settings，project/pluginCode=ai-itrade、string型JSON（白名单三个字段、原owner持久化版本审计），root加可信同事务session/lifecycle fence；生命周期只读canChangeLifecycle=false，避免未经验证的开关。displayName仅门户显示覆盖，语言仅新任务默认，hiddenClientModules只隐藏既有授权入口不增权。原ConfigurationService/ScopedConfig/ConfigurationChange唯一真值。
 
 D冻结补充：865-246/task_ce7ecf690ca4/ctx_6bc8e4d12731，注册ITRADE-B15-PERSONAL-PREFERENCES，从d85b617。仅personal-preferences API/UI/词典，最小project+member偏好关联由root迁移，原身份/会话/项目/审计不复制。本人偏好不需要伪造企业/Workspace选择；原Auth/session/账号active/plugin前后重检同一事务。GET无个人行为revision0/UIzh/项目业务默认，PUT expectedRevision/zh|en|id|th|vi，CAS/审计原事务。优先级：旧任务/已改草稿>个人默认>项目默认>zh；词典只门户导航/顶栏/设置，不冒称全站专业本地化。
+
+## C3 root公共接线与复核整改
+
+C/D固定候选0b369c83→f146acd、9c0d7fa6→94fede2；原Writer均STOP/exited/released。C单键由原ConfigurationService内部共用CAS/audit/change原语保存，generic resolve/upsert明确禁止该键，通用256字符DTO不放宽。原ManagementAccess事务中项目、真实SysUser/session、admin.config.manage与插件前后重检；末尾最后一个await为原Auth真实时钟核验，不能在权限/plugin等待中跨过过期边界仍提交。当前配置必须有精确版本对应的原ConfigurationChange及成功Audit，损坏/停用/删除不退默认。无配置显示名使用适合该门户安全显示的原项目名，否则明确产品默认AI-iTrade并在UI说明；不截断、不改ProjectProfile真实身份。生命周期仅enabled时页面可用、只读，不开放启停。
+
+本人配置消费由原ClientAuth/PluginRuntimeAccess和同一Prisma事务组合，GET /api/client/plugins/ai-itrade/portal-settings只回项目/本人/不透明UI key及三项白名单配置；prefs GET/PUT仍原C2路径。个人偏好不要求也不产生Workspace/企业权限，原项目/账号/会话/插件与原审计同事务，61项迁移经原保护入口及重复通过。显示过滤只作用于Shell已授权导航，完整后端授权目录保留作当前页准入，hidden不等于撤权。代码营销/贸易/知识模块ID与原nav ID由root明确映射。
+
+五语只门户导航、顶栏、账号菜单、本人设置。顶栏语言入口统一打开原个人设置表单，复用唯一CAS/409显式处理，不另设即时保存者或自动换版本重试。原营销状态owner只给未修改的新任务将五语code映射为原中文语言标签；旧任务与手动草稿（含阿拉伯语等额外语言）数组/顺序保持，不把偏好revision加进Panel身份key。
+
+同身份focus重验只隐藏/inert而保留正在读写的表单及草稿；真实身份变更或当前SDK401/403才清root session/fence/locale。个人revision单调接收；失败重验不被迟到onApplied误解除。设置首次挂表单前决定真实可选企业壳或独立个人布局，迟到壳不换根；身份key变化才卸载。以上在正式门禁后仍需真实HTTP/页面/短SQL锁下pending-save+focus、换号和1440/390，不能以源码复核替代。

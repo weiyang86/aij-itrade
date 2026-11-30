@@ -62,6 +62,27 @@ const savedFixture = (revision = 2, overrides = {}, options = {}) => fixture({
   versions: async () => [version(task("record-A", revision))], ...overrides,
 }, options);
 
+test("B15 maps a late five-language default only onto an untouched new task", async () => {
+  const f = fixture(); await f.controller.start();
+  f.controller.setDefaultBusinessLanguage("en"); assert.deepEqual(f.controller.getSnapshot().draft.languages, ["英语"]);
+  f.controller.setDefaultBusinessLanguage("vi"); assert.deepEqual(f.controller.getSnapshot().draft.languages, ["越南语"]);
+  assert.equal(f.calls.some(call => ["create", "update"].includes(call.name)), false);
+});
+test("B15 preserves every saved language and order, including languages outside the preference whitelist", async () => {
+  const saved = task("record-A", 1, { ...draft(), languages: ["阿拉伯语", "西班牙语", "英语"] });
+  const f = fixture({ list: async (_e, page, pageSize) => ({ items: [saved], total: 1, page, pageSize }), detail: async () => saved, versions: async () => [version(saved)] }, { defaultBusinessLanguage: "vi" });
+  await f.controller.start(); f.controller.setDefaultBusinessLanguage("zh");
+  assert.deepEqual(f.controller.getSnapshot().draft.languages, saved.draft.languages);
+  assert.deepEqual(saved.draft.languages, ["阿拉伯语", "西班牙语", "英语"]);
+});
+test("B15 never overwrites a manual draft; the new preference is used by the next explicitly confirmed new task", async () => {
+  const f = fixture(); await f.controller.start();
+  f.controller.changeDraft({ ...draft(), languages: ["泰语", "葡萄牙语"] });
+  f.controller.setDefaultBusinessLanguage("vi"); assert.deepEqual(f.controller.getSnapshot().draft.languages, ["泰语", "葡萄牙语"]);
+  await f.controller.chooseTask(null); assert.ok(f.controller.getSnapshot().pendingSelection);
+  await f.controller.confirmSelection(); assert.deepEqual(f.controller.getSnapshot().draft.languages, ["越南语"]);
+});
+
 test("adapter delegates all operations to the existing SDK with encoded enterprise/id and exact write payloads", async () => {
   const calls = [];
   const api = createMarketingTasksApi(async (...args) => { calls.push(args); return "SDK-result"; });

@@ -39,6 +39,9 @@ import { TradeNewsPanel, createTradeNewsApi, type TradeNewsExport } from "../_co
 import { KnowledgeSharingPanel, createKnowledgeSharingApi } from "../_components/knowledge-sharing";
 import type { TradeFileDownload } from "../_components/trade-workbench/documents-types";
 import styles from "./client-host.module.css";
+import { usePortalSession } from "./portal-session";
+import { hiddenPortalNavigationIds } from "./portal-display";
+import { portalText, preferenceLanguageOptions } from "../_components/personal-preferences/dictionary";
 
 const marketingApi = createMarketingTasksApi(clientApi);
 type Snapshot = { directory: ITradeEnterpriseDirectory; context: ITradeEnterpriseContext };
@@ -54,6 +57,7 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
   const activeHref = module === "industry-catalog" ? "/ai-itrade/industry-catalog" : module === "pdf-knowledge" ? "/ai-itrade/pdf-knowledge" : module === "shared-knowledge-questions" ? "/ai-itrade/shared-knowledge-questions" : module === "trade-collaboration" ? "/ai-itrade/trade-collaboration" : module === "knowledge-sharing" ? "/ai-itrade/knowledge-sharing" : module === "trade-news" ? "/ai-itrade/trade-news" : module === "collaboration" ? "/ai-itrade/marketing-collaboration" : module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
     : module === "campaigns" ? "/ai-itrade/campaigns" : module === "overview" ? "/ai-itrade/business-overview" : module === "questions" ? "/ai-itrade/business-questions" : module === "knowledge" ? "/ai-itrade/enterprise-knowledge" : "/ai-itrade/notifications";
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const portal = usePortalSession(snapshot ? { projectId: snapshot.context.host.project.id, memberId: snapshot.context.host.identity.id, sessionKey: snapshot.context.host.sessionKey! } : null);
   const [checking, setChecking] = useState(true), [error, setError] = useState<ITradeHostError | null>(null);
   const sequence = useRef({ value: 0 }), previous = useRef<Snapshot | null>(null);
   const signingOut = useRef(false);
@@ -179,6 +183,7 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
     return () => { clearTimeout(timer); control.value++; fence.invalidate(); window.removeEventListener("focus", focused); };
   }, [load, fence]);
   async function signOut() {
+    portal.clear();
     signingOut.current = true;
     fence.invalidate();
     sequence.current.value++; previous.current = null; setSnapshot(null); setChecking(true);
@@ -192,13 +197,18 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
     {checking && <p role="status" className={styles.previewNav}>正在重新核验会话与企业权限，操作暂不可用…</p>}
     <div inert={checking && !!snapshot} aria-busy={checking} style={checking && snapshot ? { visibility: "hidden" } : undefined}>
       <ITradeShell data={context?.host ?? null} loading={!snapshot && checking} error={error} activeHref={activeHref}
+        locale={portal.locale} portalDisplayName={portal.session?.context.portal.settings.projectDisplayName}
+        hiddenNavigationIds={hiddenPortalNavigationIds(portal.session?.context.portal.settings)}
+        language={portal.session ? { value: portal.locale, options: preferenceLanguageOptions } : undefined}
+        onOpenLanguageSettings={portal.session && !portal.blocked ? () => router.push("/ai-itrade/settings") : undefined}
         enterpriseScope={enterprise} onRetry={() => void load()} onSignOut={() => void signOut()}
         onOpenNotices={context?.host.navigationItems.some(item => item.href === "/ai-itrade/notifications")
           ? () => { router.push("/ai-itrade/notifications"); } : undefined}
         scopeControl={snapshot ? <EnterpriseSelector directory={{ loading: false, data: snapshot.directory, error: null }}
           context={{ loading: false, data: snapshot.context, error: null }} selectedEnterpriseId={snapshot.context.enterprise.id}
           onSelect={id => void load(id)} onRetry={() => void load()} /> : undefined}>
-        <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · {module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
+        {portal.error && <div role="alert"><p>{portalText(portal.locale, portal.error)}</p><Link href="/ai-itrade/settings">{portalText(portal.locale, "preferences.title")}</Link></div>}
+        <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · {module === "industry-catalog" ? "行业主题合成样例 · 原资料批次与准确版本来源" : module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
           ? "本人站内提醒 · 不包含企业业务内容，业务记录仍需独立授权"
           : module === "campaigns" ? "标准活动草稿与版本 · 独立企业审核 · 本地发布与授权线索跟进"
           : module === "collaboration" ? "营销任务范围分派与撤销 · 不附送操作、审核或导出权限"
@@ -260,6 +270,7 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
             initialLeadId={initialLeadId} />
         </>}
         {context && enterprise && module === "marketing" && <MarketingTasksPanel api={scopedMarketingApi} sessionKey={context.host.sessionKey!}
+          defaultBusinessLanguage={portal.session?.preferences.defaultBusinessLanguage}
           enterprise={{ id: enterprise.id, name: enterprise.name, canEdit: enterprise.rights.operate, canExport: enterprise.rights.export }}
           initialTaskId={initialRecordId} onExport={exportMarketing} generation={{ api: marketingGenerationApi, onExport: exportMarketingResult,
             executeAllowed: context.host.permissions.includes("workspace.ai.execute"), readRunAllowed: context.host.permissions.includes("workspace.ai.read") }} />}

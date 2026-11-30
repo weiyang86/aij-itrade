@@ -29,3 +29,8 @@ test("B15 admits only the delivered exact enterprise directory route", () => {
   for (const path of ["/admin/plugins/ai-itrade/enterprise-ledger/all", "/admin/plugins/ai-itrade/enterprise-ledger?all=true", "/admin/plugins/other/enterprise-ledger"])
     assert.throws(() => definePluginManifest({ ...manifest, frontendRoutes: [{ path }] }));
 });
+test("B15 portal settings reuses the core permission without widening plugin routes", () => {
+  assert.ok(iTradePluginManifest.frontendRoutes.some(route => route.path === "/admin/plugins/ai-itrade/plugin-settings"));
+  for (const path of ["/admin/plugins/ai-itrade/plugin-settings/secret", "/admin/plugins/ai-itrade/plugin-settings?all=true", "/admin/plugins/other/plugin-settings"])
+    assert.throws(() => definePluginManifest({ ...manifest, frontendRoutes: [{ path }] }));
+});

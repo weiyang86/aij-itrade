@@ -1,0 +1,9 @@
+import type { PluginSettings } from "../../admin/plugins/ai-itrade/_components/plugin-settings/contract";
+const navigationId: Record<PluginSettings["hiddenClientModules"][number], string> = {
+  "marketing-tasks": "marketing", "trade-documents": "trade", "enterprise-knowledge": "knowledge",
+  "business-overview": "business-overview", "business-questions": "business-questions", "marketing-collaboration": "marketing-collaboration",
+  "trade-collaboration": "trade-collaboration", campaigns: "campaigns", "trade-news": "trade-news", "knowledge-sharing": "knowledge-sharing",
+  "shared-knowledge-questions": "shared-knowledge-questions", "pdf-knowledge": "pdf-knowledge", inbox: "inbox",
+};
+/** Presentation only. The original full authorized directory remains the route-admission input. */
+export const hiddenPortalNavigationIds = (settings?: PluginSettings) => settings?.hiddenClientModules.map(id => navigationId[id]) ?? [];
