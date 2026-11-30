@@ -11,3 +11,5 @@ Linear865-241；原Task task_8da26dc74871/ctx_fea6036052f6，候选9421be05；�
 21:04在干净已提交a81ece75、API真正READY并冻结源码后，真实54请求/6组PASS：三合成行业/主题、原知识准确版本、CSV引号换行、逐行invalid、部分失败/全部重复、同键409、并发同键仅一批、标题单改后旧v1源准确而检索不混拼、新v2重新关联、匿名401/无管理403/跨企业403/跨用户404/失效成员403、原Gate成功审计故障503且知识版本/目录元数据全回滚、源停用拒绝、账号停用后旧会话401且重启用不恢复旧会话、真实重登和SQL批次数复算。实际服务端值均经过前端validator；模型新增0。证据.artifacts/itrade-test/B15-A-http.json，故障触发器精确移除，无恢复历史撤权。原保护入口迁移及重复均60项checksum一致。
 
 原测试rollout消费真实PASS证据后仅定向启用AI_ITRADE_INDUSTRY_CATALOG_ENABLED，其他私有配置逐键保持。原生页面1440/390、来源弹窗、键盘/刷新验收仍待，尚未Done。
+
+21:10原生验收通过：运行ae51e784c167bf02d32f7b76f7e52a7c43fb19a0、干净HEAD；真实邮箱表单登录后在行业目录填入纯合成b15-native-2107并以Enter提交，真实保存/批次逐行结果/准确v1与SHA-256原文弹窗可读；Escape关闭、刷新后批次仍在。1440/390页面与390来源弹窗PNG已目视，长ID/checksum换行可读、无加载态，导航后各次重设CSS viewport，PNG物理宽另存。图片见.artifacts/itrade-test/screenshots/B15-catalog-{1440,390}.png及B15-catalog-source-390.png，JSON记录同运行SHA。URL http://127.0.0.1:4775/ai-itrade/industry-catalog 。Linear865-241按本独立完整范围Done；正式行业成果/父131、139及批次OWNER_CHECK_PENDING不变。原生页面顶部公共模块说明复用旧贸易描述为轻微文案待M1纠正，不影响资料真值/操作/来源。
