@@ -11,6 +11,7 @@ import { AdminWorkspaceAccessService } from "../../client-workspaces/admin-works
 import { AdminWorkspaceGrantsService } from "../../client-workspaces/admin-workspace-grants.service";
 import { adminWorkspaceGrantVersion } from "../../client-workspaces/admin-workspace-grants.helpers";
 import type { AdminGrantMutationContext } from "../../client-workspaces/admin-workspace-grants.policy";
+import { ReviewedGrantRequired } from "../../client-workspaces/admin-workspace-grants.policy";
 import { WorkspaceContextService } from "../../client-workspaces/workspace-context.service";
 import { AuditProjectContext } from "../../audit-log/audit-project-context";
 import { PluginRuntimeAccessService } from "../../plugin-runtime/plugin-runtime-access.service";
@@ -53,7 +54,7 @@ export class ITradeAdminAccessReviewOwner implements AdminAccessReviewAccessPort
           WHERE project_id=${c.projectId} AND workspace_id=${c.workspaceId} LIMIT 1`;
         if (!mapped.length || mode === null) return; // Immediate original revocation remains available.
         if (before && before.mode === mode && before.status === "active" && before.deletedAt === null) return;
-        throw new ForbiddenException("Reviewed enterprise access required");
+        throw new ReviewedGrantRequired();
       },
       assertReviewedRead: async (tx, c) => {
         const live = this.live.get(tx);

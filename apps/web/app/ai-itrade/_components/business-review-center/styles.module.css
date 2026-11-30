@@ -7,7 +7,8 @@
 .records button { display: grid; gap: 8px; width: 100%; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .records button[aria-pressed=true] { border-color: #225ea8; background: #edf4ff; }
 .records small { color: #607086; }
-.metadata { display: grid; gap: 12px; font-size: 13px; line-height: 1.7; }
+.metadata { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; font-size: 13px; line-height: 1.7; }
+.metadata > div { min-width: 0; }
 .metadata dt { color: #607086; }
 .metadata dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .content { font: inherit; line-height: 1.8; padding: 16px; background: #f6f8fb; border: 1px solid #dce2ea; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -22,4 +23,4 @@
 .error { color: #8b2d24; background: #fff0ee; }
 .notice { color: #284d75; background: #edf4ff; }
 @media (max-width: 850px) { .layout { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
-@media (max-width: 550px) { .fields { padding: 12px; } .types button { flex: 1; } .content { padding: 12px; } }
+@media (max-width: 550px) { .metadata { grid-template-columns: minmax(0, 1fr); } .fields { padding: 12px; } .types button { flex: 1; } .content { padding: 12px; } }

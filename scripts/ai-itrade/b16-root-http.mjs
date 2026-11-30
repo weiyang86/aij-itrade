@@ -42,7 +42,8 @@ export async function createB16RootHttp() {
   async function credentials(actor) {
     if (actor === 'anonymous') return {};
     assert.match(actor, /^(admins|clients)\.[A-Za-z]+$/);
-    const [kind, key] = actor.split('.'), account = kind === 'admins' ? actors.admins[key] : clients[key]; assert.ok(account);
+    const [kind, key] = actor.split('.'), account = kind === 'admins'
+      ? key === 'baseSupervisor' ? base.admins[0] : actors.admins[key] : clients[key]; assert.ok(account);
     const cacheKey = kind + ':' + account.id, session = cache.sessions[cacheKey];
     if (!checked.has(cacheKey) && session) {
       const probe = await raw({ name: 'probe_' + key + '_' + kind, path: kind === 'admins' ? '/auth/me' : '/client/auth/me' }, session);
@@ -70,7 +71,7 @@ export async function createB16RootHttp() {
     return { status: result.status, headers: result.headers, envelope: result.envelope, correlationId: result.correlationId };
   }
   const fixture = { ...binding, enterprises: actors.enterprises,
-    admins: Object.fromEntries(Object.entries(actors.admins).map(([k, v]) => [k, { id: v.id }])),
+    admins: { ...Object.fromEntries(Object.entries(actors.admins).map(([k, v]) => [k, { id: v.id }])), baseSupervisor: { id: base.admins[0].id } },
     clients: Object.fromEntries(Object.entries(clients).map(([k, v]) => [k, { id: v.id }])), marketing: {}, knowledge: {},
   };
   return { binding, fixture, calls, http, assertOwnership, sql: (statement, parameters = []) => withTestDatabase(db => db.query(statement, parameters)),

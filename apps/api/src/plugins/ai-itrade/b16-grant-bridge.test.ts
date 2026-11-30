@@ -70,7 +70,8 @@ test("reviewed original writer requires a live internal decision context; no pub
 test("original direct AI-iTrade grant expansion is denied, while original CAS revoke remains immediately available", async () => {
   const f = fixture(), writer = f.owner.originalGrantWriter();
   for (const mode of ["read", "manage"] as const) await assert.rejects(writer.update(claims, "workspace-A", target, { mode, expectedVersion: null }), ForbiddenException);
-  assert.equal(f.grant(), null); assert.equal(f.state.writes.length, 0);
+  assert.equal(f.grant(), null); assert.ok(f.state.writes.every(w => w === "original-audit"));
+  assert.equal(f.state.writes.length, 2, "Each rejected expansion leaves one separately authorized original audit");
   f.setGrant({ id: "original-grant", namespace: "ai-itrade:test", projectId: "project-A", workspaceId: "workspace-A", sysUserId: target,
     mode: "read", status: "active", deletedAt: null, createdAt: new Date(0), updatedAt: new Date(0) });
   const version = adminWorkspaceGrantVersion(f.grant()!);

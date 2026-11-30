@@ -1,4 +1,9 @@
 import type { AdminWorkspaceGrant, Prisma } from "@prisma/client";
+import { ForbiddenException } from "@nestjs/common";
+/** Specific host-policy refusal, audited by the original owner after rollback. */
+export class ReviewedGrantRequired extends ForbiddenException {
+  constructor() { super("Reviewed enterprise access required"); }
+}
 import type { AdminSessionClaims } from "../auth/auth.types";
 
 /** A composition policy supplements the original grant owner; it owns no grants or identities.

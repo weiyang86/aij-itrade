@@ -6,6 +6,7 @@ import { AdminWorkspaceAccessService } from "./admin-workspace-access.service";
 import type { AdminWorkspaceGrantQueryDto, UpdateAdminWorkspaceGrantDto } from "./admin-workspace-grants.dto";
 import { adminWorkspaceGrantState, adminWorkspaceGrantVersion, adminWorkspaceGrantView, nextAdminWorkspaceGrantTime } from "./admin-workspace-grants.helpers";
 import type { AdminGrantMutationContext, AdminWorkspaceGrantMutationPolicy } from "./admin-workspace-grants.policy";
+import { ReviewedGrantRequired } from "./admin-workspace-grants.policy";
 
 // Only this service's CAS failure qualifies for a separately authorized rejection audit.
 class GrantVersionConflict extends ConflictException {
@@ -31,7 +32,7 @@ export class AdminWorkspaceGrantsService {
     if (identity.length !== 1 || identity[0].database !== "ai_itrade_test" || identity[0].user !== "ai_itrade_test") throw new ForbiddenException("Synthetic test target denied");
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('aij-admin-users-write'))`;
     const project = await tx.projectProfile.findFirst({ where: { id: context.projectId, code: "ai-itrade-test", environment: "test", status: "active", deletedAt: null } });
-    const user = await tx.sysUser.findFirst({ where: { id: context.sysUserId, username: { in: ["itrade-b16-requester", "itrade-b16-reviewer"] },
+    const user = await tx.sysUser.findFirst({ where: { id: context.sysUserId, username: { in: ["itrade-b16-requester", "itrade-b16-reviewer", "itrade-b16-driftrequester"] },
       status: "active", deletedAt: null, isSuperAdmin: false }, select: { id: true, username: true } });
     const mapping = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM public.ai_itrade_enterprise
       WHERE project_id=${context.projectId} AND workspace_id=${context.workspaceId} AND status='active' AND synthetic=true FOR SHARE`;
@@ -130,7 +131,8 @@ export class AdminWorkspaceGrantsService {
     return target;
   }
 
-  private async auditVersionConflict(claims: AdminSessionClaims, workspaceId: string, sysUserId: string, correlationId?: string) {
+  private async auditRejectedMutation(claims: AdminSessionClaims, workspaceId: string, sysUserId: string, correlationId?: string,
+    reasonCode: "VERSION_CONFLICT" | "REVIEW_REQUIRED" = "VERSION_CONFLICT") {
     // The failed write has rolled back. Establish trusted scope again under the same owner/locks.
     await this.access.run(claims, workspaceId, true, async (tx, { projectId }) => {
       const target = await this.target(tx, claims.sub, sysUserId), namespace = this.config.getOrThrow<string>("namespace");
@@ -140,7 +142,7 @@ export class AdminWorkspaceGrantsService {
       const state = current ? adminWorkspaceGrantState(current) : null;
       await tx.auditLog.create({ data: { module: "client-workspaces", action: "workspace_admin_grant_rejected", resourceType: "admin_workspace_grant", resourceId: current?.id ?? null,
         userId: claims.sub, method: "PATCH", path: "/api/admin/workspaces/:workspaceId/admin-grants/:sysUserId", status: "failed",
-        requestSummary: { correlationId: correlationId || "unavailable", projectId, workspaceId, namespace, reasonCode: "VERSION_CONFLICT",
+        requestSummary: { correlationId: correlationId || "unavailable", projectId, workspaceId, namespace, reasonCode,
           workspaceGrantChange: { version: 1, targetSysUserId: target.id, before: state, after: state } } } });
     }, ["admin.workspace.grant.manage"]);
   }
@@ -178,8 +180,9 @@ export class AdminWorkspaceGrantsService {
         return { ...adminWorkspaceGrantView(after), unchanged: false };
       }, ["admin.workspace.grant.manage"]);
     } catch (error) {
-      if (error instanceof GrantVersionConflict) {
-        try { await this.auditVersionConflict(claims, workspaceId, sysUserId, correlationId); }
+      if (error instanceof GrantVersionConflict || error instanceof ReviewedGrantRequired) {
+        try { await this.auditRejectedMutation(claims, workspaceId, sysUserId, correlationId,
+          error instanceof ReviewedGrantRequired ? "REVIEW_REQUIRED" : "VERSION_CONFLICT"); }
         catch { /* Reauthorization or persistence can fail; never replace the original conflict. */ }
       }
       throw error;

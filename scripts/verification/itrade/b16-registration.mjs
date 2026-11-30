@@ -6,6 +6,18 @@ const c = 'apps/web/app/ai-itrade/_components/business-review-center';
 const b = 'apps/web/app/admin/plugins/ai-itrade/_components/admin-access-review';
 const d = 'scripts/ai-itrade/b16-acceptance';
 export const b16Registration = {
+  'IT-008-O': { title: 'IT-B16-E 宿主实测缺陷修复', prerequisites, steps: [
+    check('original-denial-audit-and-clock-regression', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register', 'src/plugins/ai-itrade/b16-grant-bridge.test.ts'],
+      ['apps/api/src/plugins/ai-itrade/b16-grant-bridge.test.ts'], 'Original direct expansion403 now has separately authorized failed audit; original CAS revoke, internal capability, atomicity and final clock remain'),
+    check('scoped-contract-and-fault-safety', [process.execPath, '--test', 'scripts/ai-itrade/b16-acceptance/safety.test.mjs', 'scripts/ai-itrade/b11-publication-acceptance/safety.test.mjs'],
+      ['scripts/ai-itrade/b11-publication-acceptance/temporary.mjs'], 'New original grant audit fault module is from a strict enum; target guard and root loader safety retained'),
+    check('api-types-after-original-policy-fix', ['pnpm', '--filter', '@aij/api', 'typecheck'], ['apps/api/tsconfig.json'], 'Applicable full source/test API types after narrow original-owner policy change'),
+    check('exact-fix-and-verification-tool-lint', ['pnpm', 'exec', 'eslint', 'apps/api/src/client-workspaces/admin-workspace-grants.policy.ts',
+      'apps/api/src/client-workspaces/admin-workspace-grants.service.ts', 'apps/api/src/plugins/ai-itrade/admin-access-review-owner.bridge.ts',
+      'apps/api/src/plugins/ai-itrade/b16-grant-bridge.test.ts', 'scripts/ai-itrade/b16-root-http.mjs', 'scripts/ai-itrade/b16-owner-http.mjs',
+      'scripts/ai-itrade/b16-authority-http.mjs', 'scripts/ai-itrade/b11-publication-acceptance/temporary.mjs', 'scripts/verification/itrade/b16-registration.mjs', '--max-warnings=0'],
+    ['scripts/verification/itrade/b16-registration.mjs'], 'Exact E original owner and guarded actual-HTTP/fault tools lint; CSS inspected in real desktop/narrow host'),
+  ] },
   'IT-008-M': { title: 'IT-B16-B Admin企业访问授权复核页面', prerequisites, steps: [
     check('actual-producer-and-original-admin-ui-state', [process.execPath, '--test', b + '/admin-access-review.test.mjs'], [b + '/admin-access-review.test.mjs'], 'Pinned original A serializer wire samples, explicit SysUser capability, page/modal/identity/expiry/conflict and focus contracts'),
     check('admin-ui-scoped-strict', ['pnpm', 'exec', 'tsc', '-p', b + '/tsconfig.json'], [b + '/tsconfig.json'], 'Candidate strict types'),
