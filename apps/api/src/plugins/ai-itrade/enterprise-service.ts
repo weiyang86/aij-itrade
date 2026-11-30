@@ -44,6 +44,11 @@ export class ITradeEnterpriseService {
           context.host.navigationItems.push({ id: "trade-collaboration", label: "贸易文档协作", href: "/ai-itrade/trade-collaboration", permission: "plugin.ai-itrade.trade-document.assign" });
         }
         context.host.navigationItems.push({ id: "campaigns", label: "活动与线索", href: "/ai-itrade/campaigns", permission: "workspace.context.read" });
+        if (this.config?.get<string>("AI_ITRADE_BUSINESS_REVIEWS_ENABLED") === "true") {
+          // Original marketing list admits viewers; knowledge review queue additionally
+          // requires operate + query + explicit review. Detail/decision owners recheck.
+          context.host.navigationItems.push({ id: "reviews", label: "业务审核中心", href: "/ai-itrade/reviews", permission: "workspace.context.read" });
+        }
         // Root enables this isolated-test rollout only after original-owner
         // CRUD/source/three real model runs pass. It never grants knowledge access.
         if (this.config?.get<string>("AI_ITRADE_KNOWLEDGE_QUESTIONS_ENABLED") === "true"

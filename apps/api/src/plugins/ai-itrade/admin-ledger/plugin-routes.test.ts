@@ -34,3 +34,9 @@ test("B15 portal settings reuses the core permission without widening plugin rou
   for (const path of ["/admin/plugins/ai-itrade/plugin-settings/secret", "/admin/plugins/ai-itrade/plugin-settings?all=true", "/admin/plugins/other/plugin-settings"])
     assert.throws(() => definePluginManifest({ ...manifest, frontendRoutes: [{ path }] }));
 });
+test("B16 admits only the exact independently reviewed enterprise access page", () => {
+  const path = "/admin/plugins/ai-itrade/admin-access-review";
+  assert.ok(iTradePluginManifest.frontendRoutes.some(route => route.path === path && route.permissionCode === "plugin.ai-itrade.admin-access.view"));
+  for (const other of [path + "/all", path + "?all=true", "/admin/plugins/other/admin-access-review"])
+    assert.throws(() => definePluginManifest({ ...manifest, frontendRoutes: [{ path: other }] }));
+});

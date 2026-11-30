@@ -16,11 +16,11 @@ export class AdminWorkspaceAccessService {
     private readonly auth: AuthService, private readonly config: ConfigService, private readonly contexts: WorkspaceContextService, private readonly projects: AuditProjectContext) {}
   scope(operator: string, projectId: string):Prisma.AdminWorkspaceGrantWhereInput { return {sysUserId:operator,projectId,namespace:this.config.getOrThrow<string>("namespace"),status:"active",deletedAt:null,
     mode:{in:["read","manage"]},workspace:{is:{kind:"organization",status:"active",deletedAt:null,personalOwnerMemberId:null}}}; }
-  run<T>(claims: AdminSessionClaims, workspaceId: string | null, write: boolean, operation:(tx:Prisma.TransactionClient, context:{projectId:string;canManage:boolean})=>Promise<T>, extraPermissions:string[]=[]):Promise<T> {
+  run<T>(claims: AdminSessionClaims, workspaceId: string | null, write: boolean, operation:(tx:Prisma.TransactionClient, context:{projectId:string;canManage:boolean})=>Promise<T>, extraPermissions:string[]=[], beforeCommit?:(tx:Prisma.TransactionClient)=>Promise<void>):Promise<T> {
     if (!claims || (workspaceId!==null && !/^[A-Za-z0-9_-]{1,128}$/.test(workspaceId))) throw new ForbiddenException("Organization access denied");
     return this.access.database(()=>this.prisma.$transaction(async tx=>{
       const context=await this.assertInTransaction(tx,claims,workspaceId,write,extraPermissions);
-      const value=await operation(tx,context);await this.auth.assertSessionInTransaction(tx,claims);return value;
+      const value=await operation(tx,context);await this.auth.assertSessionInTransaction(tx,claims);if(beforeCommit)await beforeCommit(tx);return value;
     },{maxWait:3000,timeout:5000}));
   }
   /** Original authorization owner, usable inside the original Runtime transaction. */

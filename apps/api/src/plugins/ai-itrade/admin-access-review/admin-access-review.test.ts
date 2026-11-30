@@ -124,6 +124,14 @@ function harness() {
     data: () => data, row: (id: string) => data.rows.get(id)! };
 }
 
+test("original project:environment namespace survives the real port boundary", async () => {
+  const h = harness(); h.state.namespace = "ai-itrade:test";
+  const r = await h.create();
+  assert.equal(r.state, "pending");
+  assert.equal(h.row(r.id).namespace, "ai-itrade:test");
+  assert.equal((await h.decide(r.id)).state, "approved");
+});
+
 test("strict DTO rejects all authority/mode/identity injection and noncanonical inputs", () => {
   assert.deepEqual(createRequest(createBody), createBody);
   for (const key of ["projectId", "namespace", "workspaceId", "actorSysUserId", "applicantSysUserId", "mode", "requestedMode", "sessionId", "targetSnapshot", "grant"]) {

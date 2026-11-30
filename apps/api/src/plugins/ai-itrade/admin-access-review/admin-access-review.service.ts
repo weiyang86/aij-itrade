@@ -126,7 +126,10 @@ export class AdminAccessReviewService {
   }
   private validId(input: unknown): input is string { try { entityId(input); return true; } catch { return false; } }
   private scope(scope: ReviewScope, enterpriseId: string): void {
-    if (!scope || !scope.tx || scope.enterpriseId !== enterpriseId || !this.validId(scope.projectId) || !this.validId(scope.namespace)
+    // Original Runtime namespaces are project:environment (e.g. ai-itrade:test),
+    // not entity IDs. Their trusted value comes from the original access owner.
+    if (!scope || !scope.tx || scope.enterpriseId !== enterpriseId || !this.validId(scope.projectId)
+      || typeof scope.namespace !== "string" || !/^[A-Za-z0-9_:-]{1,128}$/.test(scope.namespace)
       || !this.validId(scope.workspaceId) || !this.validId(scope.actorSysUserId) || scope.actorSession?.sub !== scope.actorSysUserId
       || !this.validId(scope.actorSession.sessionId) || !Number.isSafeInteger(scope.actorSession.tokenVersion) || scope.actorSession.tokenVersion < 0
       || !["cookie", "bearer"].includes(scope.actorSession.transport) || !fingerprint(scope.actorAuthorityFingerprint)

@@ -12,6 +12,7 @@ import { b12Registration } from './b12-registration.mjs';
 import { b13Registration } from './b13-registration.mjs';
 import { b14Registration } from './b14-registration.mjs';
 import { b15Registration } from './b15-registration.mjs';
+import { b16Registration } from './b16-registration.mjs';
 
 // A new batch must never silently resolve to a historical task with the same ID.
 for (const id of Object.keys(b11Registration)) {
@@ -48,6 +49,7 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  ...b16Registration,
   ...b15Registration,
   ...b13Registration,
   ...b14Registration,

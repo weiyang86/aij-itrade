@@ -37,6 +37,7 @@ import { LeadManagementPanel, createLeadApi, type LeadExport } from "../_compone
 import { EnterpriseKnowledgePanel, createEnterpriseKnowledgeApi } from "../_components/enterprise-knowledge";
 import { TradeNewsPanel, createTradeNewsApi, type TradeNewsExport } from "../_components/trade-news";
 import { KnowledgeSharingPanel, createKnowledgeSharingApi } from "../_components/knowledge-sharing";
+import { BusinessReviewCenter, createBusinessReviewApi } from "../_components/business-review-center";
 import type { TradeFileDownload } from "../_components/trade-workbench/documents-types";
 import styles from "./client-host.module.css";
 import { usePortalSession } from "./portal-session";
@@ -48,13 +49,13 @@ type Snapshot = { directory: ITradeEnterpriseDirectory; context: ITradeEnterpris
 
 /** Reuses the real AIJ session and enterprise read paths. Cached UI is inert during revalidation. */
 export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, initialCampaignId, initialPublicationId, initialLeadId, initialEnterpriseId, knowledgeQuestionsEnabled = false, industryCatalogEnabled = false }: {
-  module?: "industry-catalog" | "pdf-knowledge" | "marketing" | "trade" | "inbox" | "campaigns" | "overview" | "questions" | "knowledge" | "collaboration" | "trade-news" | "knowledge-sharing" | "shared-knowledge-questions" | "trade-collaboration";
+  module?: "reviews" | "industry-catalog" | "pdf-knowledge" | "marketing" | "trade" | "inbox" | "campaigns" | "overview" | "questions" | "knowledge" | "collaboration" | "trade-news" | "knowledge-sharing" | "shared-knowledge-questions" | "trade-collaboration";
   initialRecordId?: string; initialCampaignId?: string; initialPublicationId?: string; initialLeadId?: string; initialEnterpriseId?: string;
   knowledgeQuestionsEnabled?: boolean;
   industryCatalogEnabled?: boolean;
 }) {
   const router = useRouter();
-  const activeHref = module === "industry-catalog" ? "/ai-itrade/industry-catalog" : module === "pdf-knowledge" ? "/ai-itrade/pdf-knowledge" : module === "shared-knowledge-questions" ? "/ai-itrade/shared-knowledge-questions" : module === "trade-collaboration" ? "/ai-itrade/trade-collaboration" : module === "knowledge-sharing" ? "/ai-itrade/knowledge-sharing" : module === "trade-news" ? "/ai-itrade/trade-news" : module === "collaboration" ? "/ai-itrade/marketing-collaboration" : module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
+  const activeHref = module === "reviews" ? "/ai-itrade/reviews" : module === "industry-catalog" ? "/ai-itrade/industry-catalog" : module === "pdf-knowledge" ? "/ai-itrade/pdf-knowledge" : module === "shared-knowledge-questions" ? "/ai-itrade/shared-knowledge-questions" : module === "trade-collaboration" ? "/ai-itrade/trade-collaboration" : module === "knowledge-sharing" ? "/ai-itrade/knowledge-sharing" : module === "trade-news" ? "/ai-itrade/trade-news" : module === "collaboration" ? "/ai-itrade/marketing-collaboration" : module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
     : module === "campaigns" ? "/ai-itrade/campaigns" : module === "overview" ? "/ai-itrade/business-overview" : module === "questions" ? "/ai-itrade/business-questions" : module === "knowledge" ? "/ai-itrade/enterprise-knowledge" : "/ai-itrade/notifications";
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const portal = usePortalSession(snapshot ? { projectId: snapshot.context.host.project.id, memberId: snapshot.context.host.identity.id, sessionKey: snapshot.context.host.sessionKey! } : null);
@@ -92,6 +93,7 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
   const publicationApi = useMemo(() => createCampaignPublicationApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const leadsApi = useMemo(() => createLeadApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const sharingApi = useMemo(() => createKnowledgeSharingApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const reviewsApi = useMemo(() => createBusinessReviewApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const tradeNewsApi = useMemo(() => createTradeNewsApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const exportTradeNews = useCallback((value: TradeNewsExport) => fence.deliver(value, data => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" }));
@@ -208,7 +210,7 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           context={{ loading: false, data: snapshot.context, error: null }} selectedEnterpriseId={snapshot.context.enterprise.id}
           onSelect={id => void load(id)} onRetry={() => void load()} /> : undefined}>
         {portal.error && <div role="alert"><p>{portalText(portal.locale, portal.error)}</p><Link href="/ai-itrade/settings">{portalText(portal.locale, "preferences.title")}</Link></div>}
-        <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · {module === "industry-catalog" ? "行业主题合成样例 · 原资料批次与准确版本来源" : module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
+        <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · {module === "reviews" ? "营销与知识申请 · 原业务独立审核 · 批准不等于发布" : module === "industry-catalog" ? "行业主题合成样例 · 原资料批次与准确版本来源" : module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
           ? "本人站内提醒 · 不包含企业业务内容，业务记录仍需独立授权"
           : module === "campaigns" ? "标准活动草稿与版本 · 独立企业审核 · 本地发布与授权线索跟进"
           : module === "collaboration" ? "营销任务范围分派与撤销 · 不附送操作、审核或导出权限"
@@ -221,6 +223,15 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           : module === "pdf-knowledge" ? "本人文字PDF · 真实提取与页码 · 原文件及知识版本逐请求校验"
           : module === "knowledge" ? "本人企业资料 · 原文历史 · 词项检索与来源问答（不含向量检索或OCR）"
           : "贸易文档 · 文本识别、人工复核与分析建议 · 来源版本与报告导出（不含OCR或合规结论）"}</p>
+        {context && enterprise && module === "reviews" && <BusinessReviewCenter api={reviewsApi}
+          identity={{ projectId: context.host.project.id, memberId: context.host.identity.id, sessionKey: context.host.sessionKey! }}
+          enterprise={enterprise} capabilities={{
+            marketing: { read: enterprise.rights.view, operate: enterprise.rights.operate,
+              review: context.host.permissions.includes("plugin.ai-itrade.campaign.review") },
+            knowledge: { read: enterprise.rights.operate && context.host.permissions.includes("workspace.knowledge.query")
+                && context.host.permissions.includes("plugin.ai-itrade.knowledge-sharing.review"),
+              operate: enterprise.rights.operate, review: context.host.permissions.includes("plugin.ai-itrade.knowledge-sharing.review") },
+          }} />}
         {context && enterprise && module === "overview" && <BusinessOverviewV2 api={overviewApi} enterprise={enterprise} sessionKey={context.host.sessionKey!}
           onOpenRecord={record => { const target = new URL(record.href, window.location.origin); target.searchParams.set("enterpriseId", enterprise.id);
             if ("campaignId" in record) target.searchParams.set("campaignId", record.campaignId);

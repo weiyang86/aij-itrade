@@ -8,7 +8,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { LoginDto } from "./dto/login.dto";
 import type { AdminPrincipal, AdminSessionClaims } from "./auth.types";
 import { ADMIN_PASSWORD_COST, isAdminPassword } from "../../../../scripts/admin-policy.cjs";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { ChangePasswordDto } from "./dto/change-password.dto";
 import { readApplicationEnvironment } from "../../../../scripts/runtime-environment.cjs";
 import { csrfToken } from "./browser-session";
@@ -78,6 +78,20 @@ export class AuthService {
     const current = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM public.admin_auth_session
       WHERE id=${claims.sessionId} AND issued_at<=clock_timestamp() AND expires_at>clock_timestamp()`;
     if (current.length !== 1) throw new UnauthorizedException("Invalid administrator session");
+  }
+  /** Original identity owner, one final real-clock statement for every review participant. */
+  async assertSessionsInTransaction(tx: Prisma.TransactionClient, participants: readonly AdminSessionClaims[]): Promise<void> {
+    if (!participants.length || participants.length > 10) throw new UnauthorizedException("Invalid administrator session");
+    const claims = [...new Map(participants.map(c => [JSON.stringify([c.sub,c.sessionId,c.tokenVersion,c.transport]),c])).values()];
+    for (const c of claims) await this.assertSessionInTransaction(tx,c);
+    const expected = Prisma.join(claims.map(c => Prisma.sql`(${c.sessionId}::text,${c.sub}::text,${c.tokenVersion}::integer,${c.transport}::text)`));
+    const rows = await tx.$queryRaw<{id:string}[]>(Prisma.sql`SELECT s.id FROM public.admin_auth_session s
+      JOIN public.sys_user u ON u.id=s.user_id JOIN (VALUES ${expected}) p(id,user_id,token_version,transport)
+        ON p.id=s.id AND p.user_id=s.user_id AND p.token_version=u.token_version AND p.transport=s.transport
+      WHERE s.namespace=${this.config.getOrThrow<string>("namespace")} AND s.revoked_at IS NULL
+        AND s.issued_at<=clock_timestamp() AND s.expires_at>clock_timestamp()
+        AND u.status='active' AND u.deleted_at IS NULL FOR SHARE OF s,u`);
+    if(rows.length!==claims.length)throw new UnauthorizedException("Invalid administrator session");
   }
   private audit(tx: Prisma.TransactionClient, userId: string, action: string, path: string, correlationId?: string) {
     return tx.auditLog.create({ data: { module: "auth", action, status: action === "password_change_failed" ? "failed" : "success", resourceType: "admin-auth", userId, resourceId: userId,

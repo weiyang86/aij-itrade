@@ -1,3 +1,9 @@
+import { AdminAccessReviewService } from "./admin-access-review/admin-access-review.service";
+import { ADMIN_ACCESS_REVIEW_ACCESS, ADMIN_ACCESS_REVIEW_GRANTS } from "./admin-access-review/ports";
+import { ITradeAdminAccessReviewOwner } from "./admin-access-review-owner.bridge";
+import { AdminAccessReviewController, AdminAccessReviewExceptionFilter } from "./admin-access-review.controller";
+import { AdminWorkspaceGrantsController } from "../../client-workspaces/admin-workspace-grants.controller";
+import { AdminWorkspaceGrantsService } from "../../client-workspaces/admin-workspace-grants.service";
 import { PdfKnowledgeController, PdfKnowledgeService, PdfKnowledgeParser } from "./pdf-knowledge";
 import { IndustryCatalogController, IndustryCatalogService, SqlIndustryCatalogRepository, ITRADE_INDUSTRY_CATALOG_OWNER, ITRADE_INDUSTRY_CATALOG_PARSER, ITRADE_INDUSTRY_CATALOG_REPOSITORY } from "./industry-catalog";
 import { parseKnowledgeCsvRows } from "../aij-ai/knowledge-csv-parser";
@@ -89,8 +95,18 @@ import { ITradeEnterpriseService } from "./enterprise-service";
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
-  providers: [PluginSettingsService, PersonalPreferencesService, PersonalPreferencesRepository,
+  controllers: [AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
+  providers: [AdminAccessReviewService, AdminAccessReviewExceptionFilter,
+    { provide: ITradeAdminAccessReviewOwner, inject: [PrismaService, ModuleRef, ConfigService, PluginRuntimeAccessService, AuditProjectContext],
+      useFactory: (prisma: PrismaService, modules: ModuleRef, config: ConfigService, plugins: PluginRuntimeAccessService, projects: AuditProjectContext) =>
+        new ITradeAdminAccessReviewOwner(prisma, modules, config, plugins, projects) },
+    { provide: ADMIN_ACCESS_REVIEW_ACCESS, useExisting: ITradeAdminAccessReviewOwner },
+    { provide: ADMIN_ACCESS_REVIEW_GRANTS, useExisting: ITradeAdminAccessReviewOwner },
+    { provide: AdminWorkspaceGrantsService, inject: [ITradeAdminAccessReviewOwner], useFactory: (owner: ITradeAdminAccessReviewOwner) => ({
+      list: (...args: Parameters<AdminWorkspaceGrantsService["list"]>) => owner.originalGrantWriter().list(...args),
+      update: (...args: Parameters<AdminWorkspaceGrantsService["update"]>) => owner.originalGrantWriter().update(...args),
+    }) },
+    PluginSettingsService, PersonalPreferencesService, PersonalPreferencesRepository,
     { provide: ITRADE_PLUGIN_SETTINGS_OWNER, inject: [ModuleRef], useFactory: (modules: ModuleRef) => ({
       read: (request: Parameters<ConfigurationService["readITradePortalSettings"]>[0]) => modules.get(ConfigurationService, { strict: false }).readITradePortalSettings(request),
       save: (...args: Parameters<ConfigurationService["saveITradePortalSettings"]>) => modules.get(ConfigurationService, { strict: false }).saveITradePortalSettings(...args),

@@ -9,6 +9,7 @@ export const preferenceLanguageOptions = [
 
 const zh = {
   "nav.industry-catalog": "行业主题样例资料",
+  "nav.reviews": "业务审核中心",
   "nav.overview": "工作区概览", "nav.dashboard": "经营工作台", "nav.business-overview": "业务处理概览",
   "nav.business-questions": "预设业务问数", "nav.marketing": "营销任务", "nav.marketing-collaboration": "营销任务协作",
   "nav.trade": "贸易文档", "nav.trade-collaboration": "贸易文档协作", "nav.campaigns": "活动与线索",
@@ -50,6 +51,7 @@ export type PortalDictionary = Readonly<Record<PortalMessageKey, string>>;
 
 const en: PortalDictionary = {
   "nav.industry-catalog": "Industry sample resources",
+  "nav.reviews": "Business reviews",
   "nav.overview": "Workspace overview", "nav.dashboard": "Business workspace", "nav.business-overview": "Business activity",
   "nav.business-questions": "Business questions", "nav.marketing": "Marketing tasks", "nav.marketing-collaboration": "Marketing collaboration",
   "nav.trade": "Trade documents", "nav.trade-collaboration": "Trade collaboration", "nav.campaigns": "Campaigns and leads",
@@ -88,6 +90,7 @@ const en: PortalDictionary = {
 };
 const id: PortalDictionary = {
   "nav.industry-catalog": "Sumber contoh industri",
+  "nav.reviews": "Pusat peninjauan",
   "nav.overview": "Ringkasan ruang kerja", "nav.dashboard": "Ruang kerja bisnis", "nav.business-overview": "Aktivitas bisnis",
   "nav.business-questions": "Pertanyaan bisnis", "nav.marketing": "Tugas pemasaran", "nav.marketing-collaboration": "Kolaborasi pemasaran",
   "nav.trade": "Dokumen perdagangan", "nav.trade-collaboration": "Kolaborasi perdagangan", "nav.campaigns": "Kampanye dan prospek",
@@ -126,6 +129,7 @@ const id: PortalDictionary = {
 };
 const th: PortalDictionary = {
   "nav.industry-catalog": "แหล่งข้อมูลตัวอย่างอุตสาหกรรม",
+  "nav.reviews": "ศูนย์ตรวจสอบ",
   "nav.overview": "ภาพรวมพื้นที่ทำงาน", "nav.dashboard": "พื้นที่ทำงานธุรกิจ", "nav.business-overview": "กิจกรรมทางธุรกิจ",
   "nav.business-questions": "คำถามทางธุรกิจ", "nav.marketing": "งานการตลาด", "nav.marketing-collaboration": "ทำงานการตลาดร่วมกัน",
   "nav.trade": "เอกสารการค้า", "nav.trade-collaboration": "ทำงานเอกสารการค้าร่วมกัน", "nav.campaigns": "แคมเปญและลูกค้าเป้าหมาย",
@@ -164,6 +168,7 @@ const th: PortalDictionary = {
 };
 const vi: PortalDictionary = {
   "nav.industry-catalog": "Tài liệu mẫu ngành",
+  "nav.reviews": "Trung tâm xét duyệt",
   "nav.overview": "Tổng quan không gian làm việc", "nav.dashboard": "Không gian kinh doanh", "nav.business-overview": "Hoạt động kinh doanh",
   "nav.business-questions": "Câu hỏi kinh doanh", "nav.marketing": "Nhiệm vụ tiếp thị", "nav.marketing-collaboration": "Cộng tác tiếp thị",
   "nav.trade": "Chứng từ thương mại", "nav.trade-collaboration": "Cộng tác chứng từ", "nav.campaigns": "Chiến dịch và khách hàng tiềm năng",
@@ -209,7 +214,7 @@ export function portalText(locale: unknown, key: PortalMessageKey, values: Reado
   return value.replace(/\{([A-Za-z][A-Za-z0-9]*)\}/g, (token, name: string) => Object.hasOwn(values, name) ? String(values[name]) : token);
 }
 export const portalNavigationIds = ["overview", "dashboard", "business-overview", "business-questions", "marketing", "marketing-collaboration",
-  "trade", "trade-collaboration", "campaigns", "analysis", "communication", "rag", "lakehouse", "knowledge", "trade-news",
+  "trade", "trade-collaboration", "campaigns", "reviews", "analysis", "communication", "rag", "lakehouse", "knowledge", "trade-news",
   "knowledge-sharing", "shared-knowledge-questions", "pdf-knowledge", "industry-catalog", "inbox", "personal-files", "settings"] as const;
 /** Changes labels only; never adds a route, permission or identity. Unknown IDs retain server text. */
 export function localizePortalNavigation<T extends ITradeNavigationItem>(items: readonly T[], locale: unknown): T[] {
