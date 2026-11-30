@@ -4,6 +4,13 @@ const prerequisites = [check('node-and-pinned-package-manager', [process.execPat
   ['package.json', 'pnpm-lock.yaml'], 'Actual Node24, pinned pnpm and independent project dependencies')];
 
 export const b15Registration = {
+  'IT-004-P': { title: 'IT-B15-M 四模块串行集成与完整闭环验收', prerequisites, steps: [
+    check('actual-four-module-http-native-and-original-type-evidence', [process.execPath, 'scripts/verification/itrade/b15-module-evidence.mjs'],
+      ['scripts/verification/itrade/b15-module-evidence.mjs'], 'Actual success/refusal/persistence/audit/native/focus/five-locale evidence; reuse unchanged product full-type gate; final same-HEAD runtime seal separate'),
+    check('final-root-tools-lint', ['pnpm', 'exec', 'eslint', 'scripts/ai-itrade/b15-regression-http.mjs', 'scripts/ai-itrade/b15-final-check.mjs',
+      'scripts/verification/itrade/b15-module-evidence.mjs', 'scripts/verification/itrade/b15-registration.mjs', '--max-warnings=0'],
+      ['scripts/verification/itrade/b15-registration.mjs'], 'Scoped final evidence/guarded readback tools lint; no product code change after M1 full types'),
+  ] },
   'IT-010-G': { title: 'IT-B15-D 客户端个人偏好与五语门户导航', prerequisites, steps: [
     check('personal-preferences-api-contract', ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register', 'src/plugins/ai-itrade/personal-preferences/personal-preferences.test.ts'],
       ['apps/api/src/plugins/ai-itrade/personal-preferences/personal-preferences.test.ts'], 'Strict self scope, language whitelist, actual serialized DTO and CAS/audit contract; real owner validation follows in M1'),

@@ -1,0 +1,25 @@
+// Root read-only final seal: actual clean runtime, target DB, reviewed same-HEAD images and retained real proofs.
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {withTestDatabase} from './test-database.mjs';
+assert.deepEqual(process.argv.slice(2),['--execute']);
+const read=name=>JSON.parse(readFileSync('.artifacts/itrade-test/'+name,'utf8'));
+const git=args=>execFileSync('git',args,{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();
+const head=git(['rev-parse','HEAD']);assert.equal(git(['branch','--show-current']),'dev');assert.equal(git(['status','--porcelain']),'');
+const runtime=read('runtime.json');assert.equal(runtime.repository,process.cwd());assert.equal(runtime.sourceSha,head);assert.equal(runtime.database,'ai_itrade_test');assert.equal(runtime.databasePort,55440);
+assert.ok(execFileSync('ps',['-p',String(runtime.managerPid),'-o','args='],{encoding:'utf8'}).includes('scripts/ai-itrade/test-host.mjs serve'));
+const database=await withTestDatabase(async(db,identity)=>{const migrations=(await db.query("SELECT migration_name FROM _prisma_migrations WHERE migration_name IN('20261130210000_ai_itrade_industry_catalog','20261130213000_ai_itrade_personal_preferences') AND finished_at IS NOT NULL AND rolled_back_at IS NULL ORDER BY migration_name")).rows;assert.equal(migrations.length,2);assert.equal((await db.query("SELECT tgname FROM pg_trigger WHERE NOT tgisinternal AND tgname LIKE 'b11v_audit_%'")).rowCount,0);return{identity,migrations:migrations.map(x=>x.migration_name),originalGuard:true,temporaryAuditFaults:0};});
+const ready=await fetch('http://127.0.0.1:4776/api/ready',{redirect:'error',signal:AbortSignal.timeout(5000)});assert.equal(ready.status,200);const readiness=await ready.json();assert.equal(readiness.data.reason,'READY');
+const paths=['/ai-itrade','/admin/plugins/ai-itrade','/ai-itrade/industry-catalog','/admin/plugins/ai-itrade/enterprise-ledger','/admin/plugins/ai-itrade/plugin-settings','/ai-itrade/settings'];
+for(const path of paths){const r=await fetch('http://127.0.0.1:4775'+path,{redirect:'error',signal:AbortSignal.timeout(15000)});assert.equal(r.status,200);await r.body?.cancel();}
+const proofs=['B15-A-http.json','B15-B-http.json','B15-C-http.json','B15-D-http.json','B15-CD-native-conflicts.json','B15-D-native-preferences.json','B15-D-native-identity.json','B15-CD-native-observed.json','B15-regression-http.json'];
+for(const name of proofs){const e=read(name);assert.equal(e.status,'PASS',name);if(e.requests)assert.ok(e.requests.every(x=>x.pass),name);}
+const screenshots=read('B15-screenshots-final.json').screenshots;
+for(const label of['catalog','enterprise-ledger','plugin-settings','personal-settings'])for(const width of[1440,390]){const s=screenshots.find(x=>x.label===label&&x.width===width);assert.ok(s);assert.equal(s.sourceSha,head);assert.equal(s.visualReview,'PASS');assert.equal(createHash('sha256').update(readFileSync(s.path)).digest('hex'),s.sha256);}
+const workers=read('B15-workers-final.json').result.workers.filter(x=>String(x.workspace).includes('B15'));assert.ok(workers.length>=4);assert.ok(workers.every(x=>['succeeded','stopped'].includes(x.state)&&x.liveness==='exited'));
+const owner=read('B15-model-owner-readback.json'),observed=read('B15-CD-native-observed.json');assert.equal(owner.status,'PASS');assert.equal(owner.budget.cumulativeSlots,39);assert.equal(owner.configuredRequestLimit,44);assert.equal(observed.sql.newModel.total,0);
+assert.equal(git(['rev-parse','HEAD']),head);assert.equal(git(['status','--porcelain']),'');
+const result={status:'PASS',batch:'B15',exit:'OWNER_CHECK_PENDING',startedAt:'2026-11-30T11:26:54Z',deadline:'2026-11-30T17:26:54Z',sealedAt:new Date().toISOString(),sourceSha:head,worktree:{branch:'dev',clean:true},runtime,database,readiness:readiness.data,urls:paths.map(x=>'http://127.0.0.1:4775'+x),modules:['industry-catalog','enterprise-ledger-readonly','plugin-settings-whitelist','self-preferences-and-five-locale-portal'],proofs,screenshots,workers,model:{newRequests:0,newInputTokens:0,newOutputTokens:0,newInternalChargeNanos:'0',originalOwner:owner,unknownAndReservationsPreserved:true,supplierBill:'UNREPORTED'},limitations:['No owner formal acceptance, push, deployment or next batch','Three synthetic industries are sample catalogs, not accepted vertical databases','Admin enterprise/account ledger is read-only; export has no trusted contract','Settings lifecycle is read-only and has no secret/budget/environment controls','Five-locale scope is navigation/topbar/account/settings, not all business pages or professional translation','SMS/vector/OCR/platform credentials and full parent scopes remain open']};
+writeFileSync('.artifacts/itrade-test/B15-final.json',JSON.stringify(result,null,2)+'\n',{mode:0o600});console.log(JSON.stringify({status:result.status,exit:result.exit,sourceSha:head,clean:true,modules:result.modules,screenshots:screenshots.length,newModelRequests:0}));

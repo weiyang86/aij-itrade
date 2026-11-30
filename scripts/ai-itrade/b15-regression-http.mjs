@@ -1,0 +1,21 @@
+// Focused unchanged-owner readback. No inference, account mutations or historical proof overwrite.
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createB9TestHttp} from './b9-test-http.mjs';
+assert.deepEqual(process.argv.slice(2),['--execute']);
+const h=await createB9TestHttp(),p='/client/plugins/ai-itrade',a='/plugins/ai-itrade/admin',q='?enterpriseId='+h.fixture.enterprises[0].id,checks=[];
+let stage='ready';
+try{
+ await h.anonymous('b15_regression_ready','/ready',200);for(const i of[0,1,2])await h.login(i);
+ stage='original_sessions_and_scope';assert.equal((await h.client(0,'b15_regression_me','/client/auth/me',200)).data.id,h.actor(0).id);
+ const context=(await h.client(0,'b15_regression_context',p+'/enterprise-context'+q,200)).data;assert.ok(context.host.navigationItems.some(x=>x.href==='/ai-itrade/marketing'));
+ for(const[name,path]of[['marketing',p+'/marketing-tasks'+q],['trade',p+'/trade-documents'+q],['questions',p+'/business-questions'+q],['knowledge',p+'/enterprise-knowledge/documents'+q],['files','/client/files?page=1&pageSize=20'],['inbox','/client/notifications/in-app?page=1&pageSize=20&filter=all']])assert.ok(Array.isArray((await h.client(0,'b15_regression_'+name,path,200)).data.items));
+ const six=(await h.client(0,'b15_regression_six',p+'/business-overview'+q+'&days=30',200)).data,eight=(await h.client(0,'b15_regression_eight',p+'/business-overview'+q+'&days=30&v=2',200)).data;assert.equal(six.metrics.length,6);assert.equal(eight.metrics.length,8);assert.equal(eight.schemaVersion,2);checks.push({name:stage,status:'PASS'});
+ stage='retained_original_sources_and_answers';const news=JSON.parse(readFileSync(h.directory+'/B13-news-fixtures.json','utf8')).samples[0];assert.equal((await h.client(0,'b15_regression_news',p+'/trade-news/questions/'+news.questionId+q,200)).data.question.status,'answered');
+ const shared=JSON.parse(readFileSync(h.directory+'/B14-shared-reference.json','utf8'));const answer=(await h.client(shared.readerActor,'b15_regression_shared',p+'/shared-knowledge-questions/questions/'+shared.questionId+q,200)).data;assert.equal(answer.question.status,'answered');assert.equal(answer.source.sourceRevision,shared.exactSourceRevision);
+ const pdf=JSON.parse(readFileSync('.artifacts/itrade-test/B14-pdf-question-http.json','utf8'));assert.equal((await h.client(0,'b15_regression_pdf',p+'/enterprise-knowledge/questions/'+pdf.questionId+q,200)).data.status,'answered');checks.push({name:stage,status:'PASS'});
+ stage='admin_original_scope_and_configuration';for(const kind of['marketing','trade']){const ledger=(await h.admin('b15_regression_ledger_'+kind,a+'/ledger/'+kind+q,200)).data;const count=(await h.sql("SELECT count(*)::int AS total FROM ai_itrade_scoped_record WHERE project_id=$1 AND enterprise_id=$2 AND kind=$3 AND status='active'",[h.projectId,h.fixture.enterprises[0].id,kind==='marketing'?'marketing-task':'trade-document'])).rows[0];assert.equal(ledger.total,count.total);}
+ assert.ok(Array.isArray((await h.admin('b15_regression_model_metadata',a+'/model-operations/runs?pageSize=100',200)).data.items));assert.ok((await h.admin('b15_regression_portal_config','/admin/plugins/ai-itrade/plugin-settings',200)).data.version>0);checks.push({name:stage,status:'PASS'});
+ stage='original_rejections';await h.anonymous('b15_regression_anon',p+'/enterprise-context'+q,401);await h.client(0,'b15_regression_client_not_admin',a+'/context',401);await h.client(2,'b15_regression_foreign_enterprise',p+'/marketing-tasks?enterpriseId='+h.fixture.enterprises[1].id,403);checks.push({name:stage,status:'PASS'});
+ const result={status:'PASS',checks,requests:h.requests,inferenceRequests:0,businessMutations:0,sourceSha:JSON.parse(readFileSync('.artifacts/itrade-test/runtime.json','utf8')).sourceSha};writeFileSync('.artifacts/itrade-test/B15-regression-http.json',JSON.stringify(result,null,2));console.log(JSON.stringify({status:'PASS',checks:checks.length,requests:h.requests.length}));
+}catch(error){writeFileSync('.artifacts/itrade-test/B15-regression-http-failure.json',JSON.stringify({status:'FAIL',stage,reason:error.message,checks,requests:h.requests},null,2));console.error(JSON.stringify({status:'FAIL',stage,reason:error.message}));process.exitCode=1;}
