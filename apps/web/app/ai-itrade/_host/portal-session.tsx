@@ -33,7 +33,7 @@ export function usePortalSession(expected?: PreferenceIdentity | null) {
     try {
       const me = await clientApi<{ id: string }>("/client/auth/me"), portal = context(await clientApi<unknown>("/client/plugins/ai-itrade/portal-settings", { cache: "no-store" }));
       if (version !== sequence.current.value) return;
-      if (me.id !== portal.memberId || expectedMemberId && (expectedMemberId !== portal.memberId || expectedProjectId !== portal.projectId)) throw new Error("Portal identity changed");
+      if (me.id !== portal.memberId || expectedMemberId && (expectedMemberId !== portal.memberId || expectedProjectId !== portal.projectId)) { denied(); return; }
       const identity = { projectId: portal.projectId, memberId: portal.memberId, sessionKey: portal.sessionKey };
       const prior = current.current;
       const same = prior?.binding === binding && prior.identity.projectId === identity.projectId && prior.identity.memberId === identity.memberId && prior.identity.sessionKey === identity.sessionKey;

@@ -14,6 +14,7 @@ import styles from "./client-host.module.css";
 import { usePortalSession } from "./portal-session";
 import { hiddenPortalNavigationIds } from "./portal-display";
 import { preferenceLanguageOptions } from "../_components/personal-preferences/dictionary";
+import type { PreferenceIdentity } from "../_components/personal-preferences/types";
 
 type View = { directory: ITradeLoadState<ITradeEnterpriseDirectory>; context: ITradeLoadState<ITradeEnterpriseContext>; selectedEnterpriseId: string | null };
 const pending = { loading: true, data: null, error: null } as const;
@@ -23,7 +24,8 @@ const denied: ITradeHostError = { code: "ACCESS_DENIED", message: "当前企业�
 export function ITradeClientHost({ preview = false, allowPreview = false }: { preview?: boolean; allowPreview?: boolean }) {
   const router = useRouter();
   const [view, setView] = useState<View>({ directory: pending, context: pending, selectedEnterpriseId: null });
-  const portal = usePortalSession(view.context.data ? { projectId: view.context.data.host.project.id, memberId: view.context.data.host.identity.id, sessionKey: view.context.data.host.sessionKey! } : null);
+  const [portalIdentity, setPortalIdentity] = useState<PreferenceIdentity | null>(null);
+  const portal = usePortalSession(portalIdentity);
   const [previewIdentity, setPreviewIdentity] = useState<string | null>(null);
   const generation = useRef({ value: 0 });
   const signingOut = useRef(false);
@@ -38,7 +40,7 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
       if (version !== generation.current.value) return;
       if (directory.identity.id !== me.id) throw new Error("Identity changed during revalidation");
       const sameIdentity = previous?.identity === directory.identity.id && previous.project === directory.project.id;
-      if (!sameIdentity) setPreviewIdentity(null);
+      if (!sameIdentity) { setPreviewIdentity(null); setPortalIdentity(null); }
       const selected = preserve && sameIdentity ? previous.selected : requested ?? directory.homeEnterpriseId;
       const allowed = directory.enterprises.some(row => row.id === selected && row.rights.view);
       const directoryState = { loading: false, data: directory, error: null };
@@ -53,6 +55,7 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
         const context = await loadEnterpriseContext(selected);
         if (version !== generation.current.value) return;
         if (context.host.identity.id !== directory.identity.id || context.host.project.id !== directory.project.id || context.enterprise.id !== selected) throw new Error("Enterprise snapshot changed");
+        setPortalIdentity(context.host.sessionKey ? { projectId: context.host.project.id, memberId: context.host.identity.id, sessionKey: context.host.sessionKey } : null);
         setPreviewIdentity(`${directory.project.id}:${directory.identity.id}`);
         setView({ directory: directoryState, context: { loading: false, data: context, error: null }, selectedEnterpriseId: selected });
       } catch (error) {
@@ -60,6 +63,7 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
       }
     } catch (error) {
       if (version === generation.current.value) {
+        setPortalIdentity(null);
         setPreviewIdentity(null);
         last.current = null;
         const failure = { loading: false, data: null, error: hostError(error) };
@@ -76,6 +80,7 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
   }, [load]);
   async function signOut() {
     portal.clear();
+    setPortalIdentity(null);
     const version = ++generation.current.value;
     signingOut.current = true; last.current = null;
     setPreviewIdentity(null);
@@ -105,5 +110,6 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
       <EnterpriseWorkspace {...enterpriseProps} />
     </ITradeShell>
     {!host.loading && !host.data && <Link className={styles.loginLink} href="/ai-itrade/login">使用 AIJ 账号登录</Link>}
+    {!host.loading && !host.data && view.directory.data && <Link className={styles.loginLink} href="/ai-itrade/settings">个人设置（无需选择企业）</Link>}
   </div>;
 }
