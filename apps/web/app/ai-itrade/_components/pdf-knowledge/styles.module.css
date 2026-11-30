@@ -1,0 +1,7 @@
+.form { display: grid; gap: 16px; max-width: 680px; }
+.form label { display: grid; gap: 8px; }
+.form input[type="file"] { max-width: 100%; }
+.form button { justify-self: start; }
+.hash { overflow-wrap: anywhere; font-size: 12px; color: #596579; }
+.text { max-height: 52vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; font-family: inherit; padding: 16px; background: #f6f8fa; }
+@media (max-width: 600px) { .form { width: 100%; } }
