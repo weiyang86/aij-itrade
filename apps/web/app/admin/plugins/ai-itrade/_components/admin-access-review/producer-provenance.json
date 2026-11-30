@@ -1,0 +1,19 @@
+{
+  "producerCommit": "ca0251a6ffacc74ddf6386c6d37ad93830abb20a",
+  "producerWorktree": "/Users/lei/orca/workspaces/aij-itrade/ITRADE-B16-ADMIN-ACCESS-REVIEW",
+  "producerModule": "apps/api/src/plugins/ai-itrade/admin-access-review",
+  "sources": {
+    "dto.ts": "04815a95c3aa67f512057d519327159cdcf1964c810d78765e68c70697ecde49",
+    "projector.ts": "43b482ca4fd3bc1b42b8b629ef5c1253f9f674fe9e93ee2e7aca8b171168b894",
+    ".artifacts/wire-samples.json": "95be8aacc8720e557b8f8585675ad756e170c5bc6e36c77f5d3a972c5ad53d81"
+  },
+  "sampleCopy": "fixtures/producer-wire-samples.json",
+  "sampleKind": "Actual DTO/projector-generated synthetic sample, not database or HTTP evidence",
+  "controller": "No controller.ts exists in producer candidate; root owns controller/envelope/guards/CSRF mounting per A-candidate.md",
+  "uiReuse": {
+    "businessBaseline": "99d5997ad5c3b5b9e982abb84627c84ef18df5ca",
+    "paths": ["packages/ui/src/index.ts", "apps/web/app/components/admin-api.ts", "apps/web/app/components/admin-shell.tsx", "apps/web/app/admin/plugins/ai-itrade/_components/plugin-settings", "apps/web/app/admin/plugins/ai-itrade/_components/enterprise-ledger"],
+    "reuse": "Migrated Foundation PageHeading, AntD/common admin-table-panel, original request injection, identity-keyed external store and scoped verification conventions; no replacement shell, authentication, grant or theme",
+    "license": "Existing repository/source notices retained; no new publication or license grant inferred"
+  }
+}
