@@ -25,3 +25,5 @@ C865-245与D865-246已在A/B STOP释放席位后滚动启动。D指出早期API�
 22:07只读复核回收：前后端复核均明确STOP且资源已释放。修正主入口focus临时清空企业context导致的prefs binding重建，可信个人identity同会话保持；已知me/portal身份不一致立即走denied清空旧fence。正式IT-008-K/run-9NhBE2 PASS，含完整双端类型及定向lint。原测试宿主已按身份保护停止，将从此干净检查点重启执行C/D真实HTTP。
 
 22:14 C/D真实HTTP/SQL在22add31通过58请求、C5/D4检查组，全部临时权限/配置/成员/插件标记和审计故障触发器精确清理。首次启动时API编译未就绪导致ready阶段fetch failed，0业务请求，保留startup-attempt；实际ready后重跑通过。原权限失效、generic绕过403、CAS409、审计回滚、损坏配置503、本人无企业依赖、停用旧会话401、重新登录持久化均实测。随后审查并目标保护登记C菜单，原admin.config.manage不增权/Workspace grant零变更，重复changes=[]；只启用已通过证据的本人设置导航flag，其他私有test配置逐项不变。菜单/rollout工具正式门禁见B15-M1-rollout-formal.log，页面两宽和focus保存仍待，不先Done。
+
+22:35 M1公共范围CODE_VERIFIED。正式IT-008-K/run-hFLzh3 PASS，原owner全部目标、完整双端类型及定向lint；随后无API/宿主实现改动。C/D真实58请求、原生五语/新任务默认、品牌/显示隐藏及恢复、同身份focus保存、真实409核对和换号/重登隔离均通过；配置v9、个人v11与原审计SQL回读一致。来源与逐项结果见C/D记录，全部四个实现Writer和复核均明确STOP/exited/released。菜单与权限登记没有恢复历史撤权，原Workspace grant零变更。通用Admin直接复用Foundation原壳/会话/CSRF/配置/RBAC/审计，未修改原Foundation。M1只关闭自身公共装配，不代表负责人正式接收或完整父卡Done；最终干净服务、同HEAD全套截图和批次收口由M task_8c9452adb02b负责。
