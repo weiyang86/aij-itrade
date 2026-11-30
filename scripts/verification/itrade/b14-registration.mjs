@@ -6,6 +6,19 @@ const environment = [{ id: 'node-and-pinned-package-manager', command: [process.
 const tests = (id, files) => step(id, ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register', ...files],
   files.map(file => 'apps/api/' + file), 'Target owner/service tests; substitutes are not HTTP or model proof');
 export const b14Registration = {
+  'IT-022-E': { title: 'IT-B14-E 贸易人工版本对比与恢复为新版本', prerequisites: environment, steps: [
+    step('saved-trade-version-comparison-and-atomic-restore', [process.execPath, '--test',
+      'apps/web/app/ai-itrade/_components/trade-version-compare/trade-version-compare.test.mjs',
+      'apps/web/app/ai-itrade/_components/trade-workbench/trade-documents.test.mjs'],
+      ['apps/web/app/ai-itrade/_components/trade-version-compare/state.ts', 'apps/web/app/ai-itrade/_components/trade-workbench/documents-model.ts'],
+      'Actual shared types/bounded diff + latest restore boundary/CAS, no replacement editor or save flow'),
+    step('trade-version-scoped-strict', ['pnpm', 'exec', 'tsc', '-p', 'apps/web/app/ai-itrade/_components/trade-version-compare/tsconfig.json', '--noEmit'],
+      ['apps/web/app/ai-itrade/_components/trade-version-compare/tsconfig.json'], 'Strict component and imported original types'),
+    step('trade-version-and-host-scoped-lint', ['pnpm', 'exec', 'eslint', 'apps/web/app/ai-itrade/_components/trade-version-compare',
+      'apps/web/app/ai-itrade/_components/trade-workbench/documents-model.ts', 'apps/web/app/ai-itrade/_components/trade-workbench/trade-documents-panel.tsx',
+      'apps/web/app/ai-itrade/_components/trade-workbench/trade-documents.test.mjs', '--max-warnings=0'],
+      ['apps/web/app/ai-itrade/_components/trade-workbench/trade-documents-panel.tsx'], 'Scoped UI and original restore-host lint'),
+  ] },
   'IT-004-O': { title: 'IT-B14-D 共享问答PDF与贸易协作契约验收工具', prerequisites: environment, steps: [
     step('actual-three-module-contracts', [process.execPath, 'scripts/ai-itrade/b14-tools/contracts.mjs', '--pdf-binding', 'scripts/ai-itrade/b14-tools/pdf-binding.mjs'],
       ['scripts/ai-itrade/b14-tools/contracts.mjs', 'scripts/ai-itrade/b14-tools/pdf-binding.mjs'], 'Actual service/DTO/filter/SDK/client targets; explicit port-only, no HTTP/model claims'),
@@ -31,6 +44,7 @@ export const b14Registration = {
       'scripts/ai-itrade/b14-shared-questions-http.mjs', 'scripts/ai-itrade/b14-trade-collaboration-http.mjs',
       'scripts/ai-itrade/b14-pdf-http.mjs', 'scripts/ai-itrade/b14-pdf-security-http.mjs', 'scripts/ai-itrade/b14-pdf-question-http.mjs',
       'scripts/ai-itrade/b14-pdf-pagination-http.mjs', 'apps/api/src/plugins/ai-itrade/pdf-knowledge-owner.bridge.ts', 'apps/api/test/b14-pdf-pagination.test.ts',
+      'scripts/ai-itrade/b14-trade-versions-http.mjs', 'scripts/ai-itrade/b14-trade-versions-readback.mjs', 'scripts/ai-itrade/b14-regression-http.mjs',
       'apps/web/app/ai-itrade/pdf-knowledge/page.tsx', 'scripts/verification/itrade/b14-module-evidence.mjs',
       'scripts/verification/itrade/b14-ac-evidence.mjs', 'scripts/verification/itrade/b14-registration.mjs', '--max-warnings=0'],
       ['scripts/verification/itrade/b14-registration.mjs'], 'Original host and original APIs/controlled private configuration tools lint'),

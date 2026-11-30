@@ -34,3 +34,12 @@ A共享来源问答、B文字PDF、C贸易分派均有实际成功、持久重�
 先前Node SDK错误丢失的缺口已在原安全header/有界SDK补齐，真实损坏文件页面确认原因。单连接池审计P2024及同范围分页竞态均已修复；不清限流、不扩池、不增权或改断言。全部失败证据保留。
 
 下一步从本次干净提交HEAD重启、ready及真实页面就绪后补B1440/390目视截图；然后按剩余预算决定明确授权的贸易版本对比/恢复独立片段。集成Task task_e54a24dea695仍为批次总控活动任务，最终服务/同SHA截图与Linear实证回写未封口，不能将检查点冒充最终批次完成。
+# B14 最终封口索引
+
+四项独立范围共享问答/PDF/贸易协作/人工版本比较已通过相应门禁与真实接口/原生交互；最终干净HEAD、实际运行、同SHA10张目视截图及Linear回读由忽略`.artifacts/itrade-test/B14-final.json` PASS封口，出口OWNER_CHECK_PENDING。后续历史检查点保留，不将当时待办误作最终未测。B13负责人接收未反填。
+
+E候选2e877268→ada19ab，root宿主/原子恢复保护4e6a249；正式IT-022-E/run-zkZBzj PASS（14+19目标、strict、lint），总控四模块IT-004-N/run-ZFrBWb PASS（完整Web/API/test类型、四模块真实HTTP/原生证据与lint）。E原API26、原生V4重登与报告下载、读回/普通用户分派恢复V5/撤销20请求通过，全部旧版本及旧V2报告字节保持，409与拒绝真实成立。B14-regression-http.json聚焦28请求PASS，原能力查询/范围/台账SQL复算与原模型记录不退回，无新推理。
+
+模型本批3请求，输入862/输出191，计提新增0.003252元；累计39/44及0.112208元含预留，历史unknown/未结0.028384元保留，供应商账单未报告。Run/Trace分别80e52928-d195-4588-b449-4cbba69f3922/9c3fd0b3-e6c3-4f62-b010-b4f32156ae2a，8f15f224-11f6-4ddb-8b15-bdf577fb1080/90a6e56a-aa1d-47eb-ba63-2ad659c7af38，d7f4d821-6714-4a3c-9b68-b095085dafbc/9feff1b6-855a-4d49-bebd-e0d81b83b469。无新的模型/文件/审计真值。
+
+所有B14 Worker均明确STOP/exited；E精确Orca release，初始不支持模型的两个退出资源也已release。D旧资源ownership_transferred保留回执，历史B3未知存活未接管。无push/部署/原Foundation写入；原test服务保留。详BATCH-20261130-B14.md的操作、提交、未测/缺口与服务停止方法。只对应独立卡Done，父卡和负责人验收不代签；没有扩展下一批。
