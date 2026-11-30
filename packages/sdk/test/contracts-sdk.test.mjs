@@ -86,6 +86,19 @@ test("SDK rejects malformed or unsuccessful response envelopes", async t => {
   }
 });
 
+test("SDK retains only a bounded machine code header without exposing rejection bodies", async t => {
+  const previous = globalThis.fetch; t.after(() => { globalThis.fetch = previous; });
+  const api = createClientApi(() => "http://127.0.0.1/api");
+  for (const code of ["PDF_ENCRYPTED", "PDF_NO_TEXT", "PDF_TIMEOUT", "PDF_BUSY"]) {
+    globalThis.fetch = async () => new globalThis.Response("private provider body never surfaced", { status: 400, headers: { "x-aij-error-code": code } });
+    await assert.rejects(api("/pdf"), e => e instanceof ClientRequestFailure && e.code === code && e.status === 400 && !e.message.includes("private"));
+  }
+  for (const code of ["secret-with-punctuation", "x".repeat(200), "PDF_ERROR secret detail"]) {
+    globalThis.fetch = async () => new globalThis.Response("private body", { status: 503, headers: { "x-aij-error-code": code } });
+    await assert.rejects(api("/pdf"), e => e instanceof ClientRequestFailure && e.status === 503 && e.code === undefined);
+  }
+});
+
 test("SDK keeps status-specific safe message mapping", () => {
   for (const [status, expected] of [[400, /检查输入/], [401, /重新登录/], [404, /刷新页面/], [409, /冲突/], [500, /稍后重试/]]) {
     assert.match(clientRequestMessage(new ClientRequestFailure(status)), expected);

@@ -208,6 +208,14 @@ export class AiKnowledgeApplicationOwner {
         { sourceFilename: parsed.sourceFilename, sourceChecksum: parsed.sourceChecksum });
     });
   }
+  /** Trusted extraction composition only, not a new HTTP parser or file store.
+   * The caller must validate the original FileAsset before/after extraction. */
+  async importExtractedFile(context: KnowledgeOwnerContext, input: KnowledgeDocumentInput,
+    source: { sourceFilename: string; sourceChecksum: string }): Promise<KnowledgeDocument> {
+    if (!text(source.sourceFilename, 640) || source.sourceFilename.length > 160 || source.sourceFilename.includes("\0") ||
+        !/^[a-f0-9]{64}$/.test(source.sourceChecksum)) throw new BadRequestException("KNOWLEDGE_IMPORT_INVALID");
+    return this.run(context, CLIENT_WORKSPACE_PERMISSION.knowledgeManage, () => this.createInTransaction(context, input, source));
+  }
   async list(context: KnowledgeOwnerContext, query: KnowledgeList): Promise<KnowledgePage<KnowledgeDocument>> {
     pageInput(query);
     if (!["active", "inactive", "all"].includes(query.status)) throw new BadRequestException("KNOWLEDGE_STATUS_INVALID");

@@ -6,11 +6,13 @@ export type ClientApi = <T = unknown>(path: string, options?: ClientApiOptions) 
 
 export class ClientRequestFailure extends Error {
   readonly status: number;
+  readonly code?: string;
 
-  constructor(status: number) {
+  constructor(status: number, code?: string) {
     super("Client request failed");
     this.name = "ClientRequestFailure";
     this.status = status;
+    if (typeof code === "string" && /^[A-Z][A-Z0-9_]{0,63}$/.test(code)) this.code = code;
   }
 }
 
@@ -30,7 +32,12 @@ export function createClientApi(resolveBaseUrl: () => string | undefined): Clien
       cache: "no-store",
       signal: options.signal ?? AbortSignal.timeout(8000)
     });
-    if (!response.ok) { await response.body?.cancel().catch(() => {}); throw new ClientRequestFailure(response.status); }
+    if (!response.ok) {
+      // A bounded machine code from the trusted API header; never read or expose
+      // arbitrary error bodies, provider text, headers or credentials.
+      const code = response.headers.get("x-aij-error-code") ?? undefined;
+      await response.body?.cancel().catch(() => {}); throw new ClientRequestFailure(response.status, code);
+    }
     if (responseKind === "binary") {
       try { return await readClientBinaryResponse(response, maxResponseBytes, options.signal ?? undefined) as T; }
       catch { throw new ClientRequestFailure(503); }

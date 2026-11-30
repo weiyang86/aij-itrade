@@ -19,3 +19,13 @@ PDF.js精确依赖6.5.438，Node >=22.13或24，Apache-2.0，新增lock差异仅
 正式`AIJ_VERIFY_WRITER=IT-008-H pnpm verify:task -- IT-008-H` PASS，证据`.artifacts/verification/IT-008-H/run-XmPmYA`：Node/锁定pnpm/隔离依赖、实际55440身份/容器/卷、原owner/Runtime/Gate/营销贸易协作及文件边界目标、完整API及测试类型、真实PDF探针、原预算只读plan和定向lint。之前注册缺target guard ID、缺唯一Writer声明及SharingScope类型不匹配均保留FAIL记录，已按真实要求修复，未降低断言。适用Web完整类型另通过，最终宿主属于M接收。
 
 DB未reset、未改授权或迁移；未真实模型调用；Foundation无写入。待B解析port/实际SQL建议后再审查并目标保护执行。下一步M真实HTTP、原生1440/390、拒绝矩阵、最终干净HEAD重启与Linear回写。公共代码提交不代签负责人接收，出口OWNER_CHECK_PENDING。
+
+## 17:01 PDF公共接线补充（保留上文历史阶段）
+
+审查B SQL后新增20261130164000迁移：仅原FileAsset/原知识不可变版本的外键关联、scope/key唯一、解析版本和页码，禁止UPDATE/DELETE；无正文或文件复制。每次通过原目标保护核验ai_itrade_test/ai_itrade_test身份、55440容器及卷，59份迁移deploy及重复deploy均MIGRATIONS_VERIFIED，既有数据兼容，无reset。真实并发同key只产生一个知识文档；审计失败时知识与关联均回滚。历史失效、跨用户/企业、伪造正文/归属、已停用来源/成员及撤权均真实拒绝。
+
+新增pdf-knowledge-owner.bridge只组合原Gate、文件读取、FileAccessAuditService和AiKnowledgeApplicationOwner。原知识owner新增内部可信importExtractedFile入口，保留原来源文件名/checksum及导入审计；不新增HTTP解析、存储或身份。首次HTTP发现原文件审计在Gate事务内另取连接导致P2024（测试池1连接/2秒），改为原审计实现接受当前TransactionClient；未扩大连接池或改变私有隔离，临时诊断全部移除。原Gate仍在事务结束后保留失败审计。
+
+原filter和SDK增加安全机器码合同，SDK构建及8项目标PASS；只读错误header、不读取/暴露供应商或错误正文。完整API及测试类型PASS，定向lint PASS。正式IT-008-H再次PASS `.artifacts/verification/IT-008-H/run-yD6Nwk`，B模块正式IT-008-J/run-sQ9bvO PASS。HTTP记录B14-pdf-http.json（50请求）和B14-pdf-security-http.json（17请求）；这些不替代最终页面/同SHA收口。
+
+安全工具首轮把原text状态列误当enum，补偿SQL失败已记录；精确恢复本次临时停用的唯一合成来源，再修正SQL并完整重跑17请求PASS。没有恢复历史停用/撤权记录。模型本批累计3次真实运行，新增内部计提0.003252元，累计39/44槽、含预留0.112208元；历史未结0.028384元保留，供应商实际金额未报告。PDF仅1次原知识问答，首次运行异步running不是失败/成功结论，恢复只GET原问题，未重复付费请求。

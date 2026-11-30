@@ -50,6 +50,7 @@ const childEvents = {
     "sharing-read": "view", "sharing-decision": "operate", "sharing-publish": "operate", "sharing-withdraw": "operate",
     "sharing-published": "view", "sharing-query": "view", "sharing-source": "view",
     "shared-view": "view", "shared-operate": "operate", "shared-export": "export",
+    "pdf-list": "view", "pdf-read": "view", "pdf-source": "view", "pdf-import": "operate",
   },
 } as const;
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -211,7 +212,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
         "recognition-request", "recognition-refresh", "recognition-settle", "recognition-review", "campaign-create",
         "analysis-request", "analysis-refresh", "analysis-settle", "analysis-review", "refresh", "settle",
         "campaign-review-submit", "campaign-review-decide", "campaign-publication-publish", "campaign-publication-withdraw", "import", "question-submit", "query",
-        "news-operate", "shared-operate", "sharing-apply", "sharing-decision", "sharing-publish", "sharing-withdraw", "sharing-query"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
+        "news-operate", "shared-operate", "pdf-import", "sharing-apply", "sharing-decision", "sharing-publish", "sharing-withdraw", "sharing-query"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
         : selection?.event.endsWith(".collaboration-assign") ? "PUT"
           : selection?.event.endsWith(".collaboration-revoke") ? "DELETE"
             : selection && ["update", "result-update", "campaign-update", "lead-update"].some(verb => selection.event.endsWith("." + verb)) ? "PATCH" : "GET",
@@ -290,7 +291,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     if (selection.kind === "enterprise-knowledge") {
       const verb = selection.event.slice("enterprise-knowledge.".length);
       const management = ["list", "read", "create", "import", "update", "versions", "version-read",
-        "sharing-sources", "sharing-apply", "sharing-mine", "sharing-publish", "sharing-withdraw"].includes(verb);
+        "pdf-list", "pdf-read", "pdf-source", "pdf-import", "sharing-sources", "sharing-apply", "sharing-mine", "sharing-publish", "sharing-withdraw"].includes(verb);
       // The source authority resolves own manage OR independent operate+review+query for a request detail.
       // It rechecks the exact immutable binding under this same transaction; no role-name shortcut.
       if (verb !== "sharing-read") await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id,

@@ -6,6 +6,13 @@ const environment = [{ id: 'node-and-pinned-package-manager', command: [process.
 const tests = (id, files) => step(id, ['pnpm', '--filter', '@aij/api', 'exec', 'node', '--test', '-r', 'ts-node/register', ...files],
   files.map(file => 'apps/api/' + file), 'Target owner/service tests; substitutes are not HTTP or model proof');
 export const b14Registration = {
+  'IT-008-J': { title: 'IT-B14-B 文字PDF资料导入与页码来源闭环', prerequisites: environment, steps: [
+    tests('real-parser-controller-and-rejections', ['src/plugins/ai-itrade/pdf-knowledge/pdf-parser.test.ts', 'src/plugins/ai-itrade/pdf-knowledge/pdf-knowledge.test.ts']),
+    step('pdf-client-contract-and-identity-targets', [process.execPath, '--test', 'apps/web/app/ai-itrade/_components/pdf-knowledge/pdf-knowledge.test.mjs'],
+      ['apps/web/app/ai-itrade/_components/pdf-knowledge/pdf-knowledge.test.mjs'], 'Actual DTO serialization -> client adapter/state; UTF16, errors and identity fences'),
+    step('pdf-scoped-lint', ['pnpm', 'exec', 'eslint', 'apps/api/src/plugins/ai-itrade/pdf-knowledge',
+      'apps/web/app/ai-itrade/_components/pdf-knowledge', '--max-warnings=0'], ['apps/api/src/plugins/ai-itrade/pdf-knowledge/pdf-parser.ts'], 'Parser/service/UI scoped lint'),
+  ] },
   'IT-004-N': { title: 'IT-B14-M 共享装配与串行集成验收', prerequisites: environment, steps: [
     step('current-shared-host-web-types', ['pnpm', '--filter', '@aij/web', 'typecheck'], ['apps/web/app/ai-itrade/_host/business-workspace-host.tsx'], 'Current candidate full Web types; PDF/final environment separate'),
     step('current-shared-host-api-types', ['pnpm', '--filter', '@aij/api', 'typecheck'], ['apps/api/src/plugins/ai-itrade/enterprise-service.ts'], 'Current candidate full API/test types'),

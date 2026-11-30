@@ -23,3 +23,11 @@ Base `/client/plugins/ai-itrade/trade-documents/:recordId/collaboration`。GET s
 B解析合同待席位后15分钟内按原owner冻结，真实PDF≤原更低限制且硬≤5MB/20页/5万字符，实际页码与UTF-16位置；扫描/加密/损坏/超时/超限明确拒绝，不OCR冒称。原文件与知识唯一owner，依赖root审查官方版本/许可证后串行接收。
 
 D消费实际服务端DTO/序列化样本，覆盖非空/空/分页/详情/错误/下载，先HTTP成功再独立验证页面成功。仅工具非模块。最终共同门禁真实持久化/刷新/重登、跨企业跨用户/撤权停用、审计/CID/事务、1440/390目视、键盘与状态，不复跑无关付费历史套件。原父卡和负责人待接收保留。
+
+## B1 实际接收与公共接线合同
+
+B候选e2c2691、解析进程必要修复ac7fe1a（均明确STOP）；原FileAsset项目代码`ai-itrade`与业务ProjectProfile UUID分别验证，不能互换。`/client/plugins/ai-itrade/pdf-knowledge/imports` GET返回`items/total/page/pageSize`，POST仅enterpriseId/fileAssetId/documentCode/title/idempotencyKey；GET `/:id`、`/:id/source`同enterpriseId。导入记录含原文件校验值、知识ID/准确revision、解析器版本、页数、UTF-16区间及操作者时间，不复制正文或字节。source从原知识不可变版本读取。
+
+原Gate的pdf-list/read/source需view+原knowledge.manage，pdf-import需operate+manage；始终本人原文件资格，不增加共享文件权限。准入事务读取原文件→事务外真实PDF.js→提交事务重新验证同一会话、企业、成员、文件/checksum→原知识importExtractedFile+版本+关联元数据+原审计同事务。原文件审计实现使用当前事务，避免隔离运行时单连接池内再取连接；失败事务由原Gate留下拒绝审计。元数据append-only，key同scope唯一并绑定文件、checksum、编号和标题；重放也重检当前文件和原知识资格。
+
+PDF.js6.5.438硬限5MB/20页/50000 UTF-16字符/原知识64KiB UTF-8，10秒子进程截止、最多2并发；SIGKILL请求不视为退出，close或确证spawn失败前继续占槽。仅文字提取，不OCR。安全错误码由原filter白名单写入`X-AIJ-Error-Code`并CORS暴露，原SDK只保留有界机器码，不展示错误正文或配置值。

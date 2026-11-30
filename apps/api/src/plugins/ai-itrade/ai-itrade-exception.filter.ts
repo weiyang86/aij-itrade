@@ -8,6 +8,7 @@ import type { AdminRequest } from "../../auth/auth.types";
 import type { ITradeAdminBusinessAccess } from "./admin-access";
 import type { ITradePublicCampaignAccess } from "./campaign-public-access.service";
 import type { ServerResponse } from "node:http";
+import { PDF_REJECTION_CODES } from "./pdf-knowledge/pdf-error";
 
 @Catch()
 export class ITradeExceptionFilter implements ExceptionFilter {
@@ -35,14 +36,16 @@ export class ITradeExceptionFilter implements ExceptionFilter {
       ["ADMIN_AUTH_NOT_CONFIGURED", "CLIENT_AUTH_NOT_CONFIGURED"].includes(String(body.code)) ? String(body.code) : null;
     const fileCode = status === 404 && body && typeof body === "object" && "code" in body && body.code === "FILE_UNAVAILABLE" ? "FILE_UNAVAILABLE" : null;
     const businessCodes: Readonly<Record<number, readonly string[]>> = {
+      400: PDF_REJECTION_CODES,
       409: ["MARKETING_SOURCE_CHANGED", "MARKETING_REQUEST_CONFLICT", "MARKETING_RESULT_CHANGED"],
-      410: ["MODEL_CONTENT_EXPIRED"], 429: ["MODEL_RATE_LIMITED"],
-      503: ["MARKETING_MODEL_UNAVAILABLE", "MODEL_UNAVAILABLE"],
+      410: ["MODEL_CONTENT_EXPIRED"], 429: ["MODEL_RATE_LIMITED", "PDF_BUSY"],
+      503: ["MARKETING_MODEL_UNAVAILABLE", "MODEL_UNAVAILABLE", "PDF_OWNER_UNAVAILABLE"],
     };
     const businessCode = body && typeof body === "object" && "code" in body && businessCodes[status]?.includes(String(body.code)) ? String(body.code) : null;
     const code = configurationCode ?? fileCode ?? businessCode ?? ({ 400: "SCOPE_REQUIRED", 401: "SESSION_REQUIRED", 403: "ACCESS_DENIED", 404: "PLUGIN_DISABLED", 409: "VERSION_CONFLICT", 410: "CONTENT_EXPIRED", 429: "RATE_LIMITED", 503: "HOST_UNAVAILABLE" }[status] ?? "HOST_UNAVAILABLE");
     response.statusCode = status;
     response.setHeader("Cache-Control", "private, no-store");
+    response.setHeader("X-AIJ-Error-Code", code);
     response.setHeader("Content-Type", "application/json; charset=utf-8");
     response.end(JSON.stringify({ success: false, data: null, message: code, error: {
       code, message: code, correlationId: http.getRequest<{ correlationId?: string }>().correlationId ?? null
