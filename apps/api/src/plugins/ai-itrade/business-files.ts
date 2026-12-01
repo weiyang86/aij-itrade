@@ -40,8 +40,15 @@ export class ITradeBusinessFiles {
     assertMetadata?: (asset: { mimeType: string; size: number; status: string }) => void) {
     const asset = await this.asset(scope, fileAssetId);
     assertMetadata?.(asset); // A stricter importing owner rejects oversized input before loading storage bytes.
+    const bytes = await this.bytes(asset);
+    // Storage I/O is not authority. Resolve the same original namespace/member
+    // qualification again before returning content after an asynchronous read.
+    const current = await this.asset(scope, fileAssetId);
+    for (const key of ["id", "status", "mimeType", "size", "checksum", "projectId", "workspaceId", "pluginCode", "ownerType", "ownerId", "uploaderId"] as const) {
+      if (current[key] !== asset[key]) throw new ForbiddenException("File association changed");
+    }
     return { asset: { id: asset.id, originalName: asset.originalName, mimeType: asset.mimeType, size: asset.size,
-      checksum: asset.checksum, status: asset.status }, bytes: await this.bytes(asset) };
+      checksum: asset.checksum, status: asset.status }, bytes };
   }
 
   async download(scope: BusinessScope, recordId: string, fileAssetId: string) {

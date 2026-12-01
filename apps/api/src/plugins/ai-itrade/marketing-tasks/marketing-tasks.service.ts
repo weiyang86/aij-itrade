@@ -1,5 +1,6 @@
 import { ConflictException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { Prisma } from "@prisma/client";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import { ITRADE_BUSINESS_ACCESS, type BusinessScope, type ITradeBusinessAccess } from "./business-access.port";
 import { CreateMarketingTaskDto, MarketingEnterpriseQueryDto, marketingInput, marketingRecordId, MarketingTaskListDto, UpdateMarketingTaskDto,
@@ -8,6 +9,16 @@ import { CreateMarketingTaskDto, MarketingEnterpriseQueryDto, marketingInput, ma
 type TaskRow = Omit<MarketingTaskDto, "createdAt" | "updatedAt"> & { createdAt: Date | string; updatedAt: Date | string };
 type VersionRow = Omit<MarketingTaskVersionDto, "createdAt"> & { createdAt: Date | string };
 const enterpriseWide = (scope: BusinessScope) => scope.role !== "user" && scope.recordVisibility === "enterprise";
+/** Original task collection/detail predicate, also supplied to scoped title search.
+ * Fixed r alias and bound values only; this is not admission or an independent Gate. */
+export function marketingTaskVisibility(scope: BusinessScope): Prisma.Sql {
+  return Prisma.sql`r.project_id = ${scope.projectId} AND r.enterprise_id = ${scope.enterpriseId}
+    AND r.kind = 'marketing-task' AND r.status = 'active'
+    AND (${enterpriseWide(scope)}::boolean OR r.owner_member_id = ${scope.memberId} OR EXISTS (
+      SELECT 1 FROM ai_itrade_record_assignment a WHERE a.record_id = r.id
+        AND a.project_id = r.project_id AND a.enterprise_id = r.enterprise_id AND a.member_id = ${scope.memberId}
+    ))`;
+}
 const oneRow = (count: number) => { if (count !== 1) throw new ServiceUnavailableException("Marketing task storage unavailable"); };
 const iso = (value: Date | string) => new Date(value).toISOString();
 function taskDto(row: TaskRow): MarketingTaskDto {
@@ -24,21 +35,16 @@ export class MarketingTasksService {
     const q = marketingInput(MarketingTaskListDto, input);
     return this.access.run(request, "view", { enterpriseId: q.enterpriseId, kind: "marketing-task", event: "marketing-task.list" }, async scope => {
       // One statement gives the count and page the same snapshot, including an empty/out-of-range page.
-      const [result] = await scope.tx.$queryRaw<{ total: number; items: TaskRow[] }[]>`
+      const [result] = await scope.tx.$queryRaw<{ total: number; items: TaskRow[] }[]>(Prisma.sql`
         WITH visible AS (
           SELECT r.id, r.enterprise_id AS "enterpriseId", r.owner_member_id AS "ownerMemberId",
             t.revision, t.draft, t.step, r.created_at AS "createdAt", t.updated_at AS "updatedAt", r.synthetic
           FROM ai_itrade_scoped_record r JOIN ai_itrade_marketing_task t ON t.record_id = r.id
-          WHERE r.project_id = ${scope.projectId} AND r.enterprise_id = ${scope.enterpriseId}
-            AND r.kind = 'marketing-task' AND r.status = 'active'
-            AND (${enterpriseWide(scope)}::boolean OR r.owner_member_id = ${scope.memberId} OR EXISTS (
-              SELECT 1 FROM ai_itrade_record_assignment a WHERE a.record_id = r.id
-                AND a.project_id = r.project_id AND a.enterprise_id = r.enterprise_id AND a.member_id = ${scope.memberId}
-            ))
+          WHERE ${marketingTaskVisibility(scope)}
         )
         SELECT (SELECT count(*)::int FROM visible) AS total,
           (SELECT COALESCE(jsonb_agg(p ORDER BY p."updatedAt" DESC, p.id DESC), '[]'::jsonb)
-            FROM (SELECT * FROM visible ORDER BY "updatedAt" DESC, id DESC LIMIT ${q.pageSize} OFFSET ${(q.page - 1) * q.pageSize}) p) AS items`;
+            FROM (SELECT * FROM visible ORDER BY "updatedAt" DESC, id DESC LIMIT ${q.pageSize} OFFSET ${(q.page - 1) * q.pageSize}) p) AS items`);
       if (!result) throw new ServiceUnavailableException("Marketing task storage unavailable");
       return { items: result.items.map(taskDto), total: result.total, page: q.page, pageSize: q.pageSize };
     });
@@ -75,14 +81,9 @@ export class MarketingTasksService {
     marketingRecordId(id);
     return this.access.run(request, "operate", { enterpriseId: body.enterpriseId, kind: "marketing-task", recordId: id, event: "marketing-task.update" }, async scope => {
       // Shared lock order: gate's identity/grant locks → ScopedRecord → task. Never lock task first.
-      const locked = await scope.tx.$queryRaw<{ id: string }[]>`
+      const locked = await scope.tx.$queryRaw<{ id: string }[]>(Prisma.sql`
         SELECT r.id FROM ai_itrade_scoped_record r WHERE r.id = ${id}
-          AND r.project_id = ${scope.projectId} AND r.enterprise_id = ${scope.enterpriseId}
-          AND r.kind = 'marketing-task' AND r.status = 'active'
-          AND (${enterpriseWide(scope)}::boolean OR r.owner_member_id = ${scope.memberId} OR EXISTS (
-            SELECT 1 FROM ai_itrade_record_assignment a WHERE a.record_id = r.id
-              AND a.project_id = r.project_id AND a.enterprise_id = r.enterprise_id AND a.member_id = ${scope.memberId}
-          )) FOR UPDATE OF r`;
+          AND ${marketingTaskVisibility(scope)} FOR UPDATE OF r`);
       if (locked.length !== 1) throw new NotFoundException("Marketing task unavailable");
       const draft = JSON.stringify(body.draft);
       const updated = await scope.tx.$queryRaw<{ revision: number }[]>`
@@ -126,16 +127,11 @@ export class MarketingTasksService {
   }
 
   private async read(scope: BusinessScope, id: string): Promise<MarketingTaskDto> {
-    const rows = await scope.tx.$queryRaw<TaskRow[]>`
+    const rows = await scope.tx.$queryRaw<TaskRow[]>(Prisma.sql`
       SELECT r.id, r.enterprise_id AS "enterpriseId", r.owner_member_id AS "ownerMemberId",
         t.revision, t.draft, t.step, r.created_at AS "createdAt", t.updated_at AS "updatedAt", r.synthetic
       FROM ai_itrade_scoped_record r JOIN ai_itrade_marketing_task t ON t.record_id = r.id
-      WHERE r.id = ${id} AND r.project_id = ${scope.projectId} AND r.enterprise_id = ${scope.enterpriseId}
-        AND r.kind = 'marketing-task' AND r.status = 'active'
-        AND (${enterpriseWide(scope)}::boolean OR r.owner_member_id = ${scope.memberId} OR EXISTS (
-          SELECT 1 FROM ai_itrade_record_assignment a WHERE a.record_id = r.id
-            AND a.project_id = r.project_id AND a.enterprise_id = r.enterprise_id AND a.member_id = ${scope.memberId}
-        ))`;
+      WHERE r.id = ${id} AND ${marketingTaskVisibility(scope)}`);
     if (rows.length !== 1) throw new NotFoundException("Marketing task unavailable");
     return taskDto(rows[0]);
   }

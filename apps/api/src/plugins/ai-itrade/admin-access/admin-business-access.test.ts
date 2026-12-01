@@ -148,12 +148,50 @@ function harness() {
     auth as unknown as ConstructorParameters<typeof AdminWorkspaceAccessService>[3], config,
     contexts as unknown as ConstructorParameters<typeof AdminWorkspaceAccessService>[5], new AuditProjectContext(config));
   const plugins = new PluginRuntimeAccessService(db, config);
-  const service = new ITradeAdminBusinessAccess(db, owner, plugins);
+  const service = new ITradeAdminBusinessAccess(db, owner, plugins, permissions);
   const list = (enterpriseId = "A", permission: string = MARKETING) => service.run(request, { enterpriseId, permission, action: "list" }, async scope => {
     assert.equal(scope.tx, tx); return { enterpriseId: scope.enterpriseId, actor: scope.actorSysUserId };
   });
   return { state, request, owner, service, tx, list, config };
 }
+
+const AUDIT_CODES = ["admin.log.read", "plugin.ai-itrade.business-audit.view"];
+function enableAudit(h: ReturnType<typeof harness>) {
+  AUDIT_CODES.forEach(code => { h.state.permissions.add(code); h.state.activeCodes.push(code); });
+}
+test("business audit requires both original audit permissions as well as domain and explicit grant", async () => {
+  for (const missing of [...AUDIT_CODES, MARKETING]) {
+    const h = harness(); enableAudit(h); h.state.permissions.delete(missing);
+    await assert.rejects(h.service.runBusinessAudit(h.request, { enterpriseId: "A", permission: MARKETING, action: "list" },
+      async () => assert.fail("Denied audit must not enter query")), status(403));
+    assert.equal(h.state.committed, 0);
+  }
+  const h = harness(); enableAudit(h); h.state.grants.clear();
+  await assert.rejects(h.service.runBusinessAudit(h.request, { enterpriseId: "A", permission: MARKETING, action: "list" },
+    async () => assert.fail("Audit permissions cannot replace grant")), status(404));
+});
+test("business audit checks permissions after query and after success audit before committing", async () => {
+  for (const phase of ["query", "audit"] as const) for (const code of AUDIT_CODES) {
+    const h = harness(); enableAudit(h);
+    if (phase === "audit") h.state.afterAudit = () => { h.state.permissions.delete(code); };
+    await assert.rejects(h.service.runBusinessAudit(h.request, { enterpriseId: "A", permission: MARKETING, action: "list" }, async scope => {
+      assert.equal(scope.tx, h.tx); if (phase === "query") h.state.permissions.delete(code); return { private: true };
+    }), status(403));
+    assert.equal(h.state.committed, 0); assert.equal(h.state.audits.filter(row => row.status === "success").length, 0);
+  }
+});
+test("empty enterprise audit directory still checks both permissions before and after audit", async () => {
+  const good = harness(); enableAudit(good); good.state.grants.clear();
+  assert.deepEqual((await good.service.directoryBusinessAudit(good.request, MARKETING)).enterprises, []);
+  assert.equal(good.state.committed, 1);
+  for (const phase of ["entry", "audit"] as const) for (const code of AUDIT_CODES) {
+    const h = harness(); enableAudit(h); h.state.grants.clear();
+    if (phase === "entry") h.state.permissions.delete(code);
+    else h.state.afterAudit = () => { h.state.permissions.delete(code); };
+    await assert.rejects(h.service.directoryBusinessAudit(h.request, MARKETING), status(403));
+    assert.equal(h.state.committed, 0); assert.equal(h.state.audits.filter(row => row.status === "success").length, 0);
+  }
+});
 
 test("directory and list share exact active enterprise mapping; read grants admit no manage capability", async () => {
   const h = harness();

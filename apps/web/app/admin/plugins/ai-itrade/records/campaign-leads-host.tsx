@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Alert } from "antd";
 import { AdminShell, useAdmin } from "../../../../components/admin-shell";
 import { AdminCampaignLeads, createAdminCampaignLeadsApi, type LedgerKind, type SourceReference } from "../_components/admin-campaign-leads";
+import { businessAuditUrl, hasBusinessAuditMenu } from "../business-audit/navigation";
 const permissions = { campaign: "plugin.ai-itrade.campaign-ledger.view", lead: "plugin.ai-itrade.lead-ledger.view" } as const;
 type Props = { kind: LedgerKind; testMode: boolean; initialEnterpriseId?: string; initialRecordId?: string };
 export function AdminCampaignLeadsHost(props: Props) {
@@ -27,6 +28,8 @@ function Ledger({ kind, testMode, initialEnterpriseId, initialRecordId }: Props)
     <AdminCampaignLeads api={api} identityKey={JSON.stringify([session.user.id, session.csrfToken, [...rights.effectivePermissions].sort()])}
       allowedKinds={allowedKinds} canViewCampaigns={can(permissions.campaign)} canViewLeads={can(permissions.lead)}
       initialKind={kind} initialEnterpriseId={initialEnterpriseId} initialRecordId={initialRecordId}
+      onBusinessAudit={can("admin.log.read") && can("plugin.ai-itrade.business-audit.view") && hasBusinessAuditMenu(menus)
+        ? (enterpriseId, cid) => router.push(businessAuditUrl(kind === "campaign" ? "marketing-campaign" : "marketing-task-lead", enterpriseId, cid)) : undefined}
       canOpenSource={canOpenSource} onOpenSource={openSource} />
   </>;
 }

@@ -110,6 +110,8 @@ export function AdminCampaignLeadsView({ props, state, store }: { props: AdminCa
             {s.auditLoading ? <div role="status"><Spin size="small" /> 正在读取审计…</div> : !s.audit?.items.length ? <Empty description={s.auditError ? "审计读取失败，可重试" : "此记录暂无可见审计元数据"} /> : <ul className={styles.mobileRows}>{s.audit.items.map(a => <li key={a.id} className={styles.mobileRow}>
               <strong className={styles.wrap}>{a.action} · {a.status}</strong><span>{time(a.createdAt)}</span>
               <span className={styles.identifier}>审计 {a.id} · 关联 {a.correlationId ?? "未记录"} · 操作者 {a.actorId ?? "未记录"}</span>
+              {a.correlationId && props.onBusinessAudit && a.action.startsWith("marketing-task.") && <Button size="small"
+                onClick={() => props.onBusinessAudit?.((s.detail && "campaign" in s.detail ? s.detail.campaign.enterpriseId : (s.detail as LeadDetail).lead.enterpriseId), a.correlationId!)}>按CID查询企业业务审计</Button>}
             </li>)}</ul>}
             <Pagination className={styles.pagination} simple hideOnSinglePage current={s.auditPage} pageSize={20} total={s.audit?.total ?? 0} showSizeChanger={false}
               disabled={!ready || s.auditLoading || s.detailLoading} onChange={p => void store.audit(kind, p)} />

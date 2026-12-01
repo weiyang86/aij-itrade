@@ -13,13 +13,14 @@ type DocumentRow = Omit<TradeDocumentDto, "file" | "createdAt" | "updatedAt"> & 
 const projection = Prisma.sql`r.id, r.enterprise_id AS "enterpriseId", r.owner_member_id AS "ownerMemberId", r.synthetic,
   r.created_at AS "createdAt", d.updated_at AS "updatedAt", d.revision, d.source_mode AS "sourceMode", d.draft, d.step,
   d.file_asset_id AS "fileAssetId", f.original_name AS "originalName", f.mime_type AS "mimeType", f.size, f.status AS "fileStatus"`;
-function visibility(scope: BusinessScope) {
+export function tradeDocumentVisibility(scope: BusinessScope) {
   return Prisma.sql`r.project_id = ${scope.projectId} AND r.enterprise_id = ${scope.enterpriseId}
     AND r.kind = 'trade-document' AND r.status = 'active' AND r.synthetic = ${scope.synthetic}
     AND (${scope.role !== "user" && scope.recordVisibility === "enterprise"}::boolean OR r.owner_member_id = ${scope.memberId}
       OR EXISTS (SELECT 1 FROM ai_itrade_record_assignment a WHERE a.project_id = r.project_id
         AND a.enterprise_id = r.enterprise_id AND a.record_id = r.id AND a.member_id = ${scope.memberId}))`;
 }
+const visibility = tradeDocumentVisibility;
 function dto(row: DocumentRow): TradeDocumentDto {
   return { id: row.id, enterpriseId: row.enterpriseId, ownerMemberId: row.ownerMemberId, revision: row.revision,
     sourceMode: row.sourceMode, draft: row.draft, step: row.step, synthetic: row.synthetic,
@@ -136,6 +137,16 @@ export class TradeDocumentsService {
         FROM ai_itrade_trade_document_version WHERE record_id = ${id} ORDER BY revision DESC`;
       return rows.map(row => ({ ...row, createdAt: row.createdAt.toISOString() }));
     });
+  }
+  /** Exact immutable version for a caller already inside the original record Gate. */
+  async versionInScope(scope: BusinessScope, id: string, revision: number): Promise<TradeVersionDto> {
+    if (!Number.isSafeInteger(revision) || revision < 1) throw new NotFoundException();
+    await this.readLocked(scope, id);
+    const rows = await scope.tx.$queryRaw<(Omit<TradeVersionDto, "createdAt"> & { createdAt: Date })[]>`
+      SELECT revision, draft, step, actor_member_id AS "actorMemberId", created_at AS "createdAt"
+      FROM ai_itrade_trade_document_version WHERE record_id=${id} AND revision=${revision}`;
+    if (rows.length !== 1) throw new NotFoundException();
+    return { ...rows[0], createdAt: rows[0].createdAt.toISOString() };
   }
   download(request: ClientRequest, id: string, query: unknown) {
     return this.access.run(request, "export", this.selection(query, "trade-document.download", id), async scope => {

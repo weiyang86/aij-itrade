@@ -68,4 +68,5 @@ export type AdminCampaignLeadsProps = Authority & {
   /** Trusted root callback must enforce the source's own permission. No wire URLs are rendered. */
   onOpenSource?: (source: SourceReference) => void;
   canOpenSource?: (source: SourceReference) => boolean;
+  onBusinessAudit?: (enterpriseId: string, correlationId: string) => void;
 };

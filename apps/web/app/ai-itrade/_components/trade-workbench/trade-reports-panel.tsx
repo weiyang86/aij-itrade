@@ -57,17 +57,18 @@ function RecognitionDetails({ recognition: r }: { recognition: ReportRecognition
   </section>;
 }
 
-function ScopedReportsPanel({ api, documentsApi, document, onExport, permissions }: TradeReportsPanelProps) {
+function ScopedReportsPanel({ api, documentsApi, document, onExport, permissions, renderEvidence }: TradeReportsPanelProps) {
   const session = useMemo(() => new TradeReportsSession(api, documentsApi, document.enterpriseId, document.id, onExport),
     [api, documentsApi, document.enterpriseId, document.id, onExport]);
   const state = useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
   useEffect(() => { if (permissions.view) void session.load(); return session.invalidate; }, [session, permissions.view, document.revision]);
-  return <TradeReportsView session={session} state={state} permissions={permissions} exportEnabled={!!onExport} />;
+  return <TradeReportsView session={session} state={state} permissions={permissions} exportEnabled={!!onExport} renderEvidence={renderEvidence} />;
 }
 
 /** Pure view also lets target tests render real waiting/failure/read-only states without network I/O. */
-export function TradeReportsView({ session, state, permissions, exportEnabled }: {
+export function TradeReportsView({ session, state, permissions, exportEnabled, renderEvidence }: {
   session: TradeReportsSession; state: ReportsState; permissions: TradeReportsPanelProps["permissions"]; exportEnabled: boolean;
+  renderEvidence?: TradeReportsPanelProps["renderEvidence"];
 }) {
   const busy = !!state.busy;
   const selected = state.versions.find(version => version.revision === state.sourceRevision);
@@ -109,6 +110,7 @@ export function TradeReportsView({ session, state, permissions, exportEnabled }:
       <TradeReportDetails report={state.active} />
       <button type="button" className={styles.button} disabled={busy || !permissions.export || !exportEnabled} onClick={() => void session.download()}>下载选定人工复核报告 JSON</button>
       {!permissions.export && <p className={styles.help}>当前没有导出权限；历史报告仍需每次重新核验导出资格。</p>}
+      {renderEvidence?.(state.active)}
     </>}
   </section>;
 }

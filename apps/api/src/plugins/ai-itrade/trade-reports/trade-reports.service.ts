@@ -180,14 +180,43 @@ export class TradeReportsService {
   }
   read(request: ClientRequest, recordId: string, reportId: string, query: unknown) {
     return this.access.run(request, "view", this.selection(query, recordId, "report-read"), async scope => {
-      parseReportQuery(query); await this.lockDocument(scope, recordId);
-      return detail(await this.report(scope, recordId, reportId), scope);
+      parseReportQuery(query); return this.readInScope(scope, recordId, reportId);
     });
+  }
+  /** Composition in the caller's original BusinessAccess transaction. The caller owns
+   * current view/export admission and the commit-before-response audit fence. */
+  async readInScope(scope: BusinessScope, recordId: string, reportId: string): Promise<TradeReportDto> {
+    identifier(recordId); identifier(reportId);
+    await this.lockDocument(scope, recordId);
+    return detail(await this.report(scope, recordId, reportId), scope);
+  }
+  /** The same original recognition binding used to produce v2 reports, selected
+   * by its immutable ID rather than substituting the latest accepted result. */
+  async recognitionSourceInScope(scope: BusinessScope, recordId: string, recognitionId: string): Promise<RecognitionSourceRow> {
+    identifier(recognitionId); await this.lockDocument(scope, recordId);
+    const rows = await scope.tx.$queryRaw<RecognitionSourceRow[]>`SELECT g.id, g.ai_run_id AS "runId",
+      g.trace_id AS "traceId", g.prompt_version AS "promptVersion", g.source_revision AS "sourceRevision",
+      g.reviewed_revision AS "reviewedRevision", g.suggestion, g.review, g.parse_error_code AS "parseErrorCode",
+      g.reviewer_member_id AS "reviewerMemberId", rv.actor_member_id AS "reviewedActorMemberId",
+      sv.draft AS "sourceDraft", rv.draft AS "reviewedDraft",
+      (g.workspace_id = ${scope.workspaceId} AND ar.id IS NOT NULL AND ar.status = 'succeeded' AND t.id IS NOT NULL AND t.status = 'succeeded'
+        AND sv.record_id IS NOT NULL AND rv.record_id IS NOT NULL) AS "bindingValid"
+      FROM ai_itrade_trade_recognition g
+      JOIN ai_itrade_scoped_record r ON r.id=g.record_id AND r.project_id=g.project_id AND r.enterprise_id=g.enterprise_id
+      LEFT JOIN ai_itrade_trade_document_version sv ON sv.record_id=g.record_id AND sv.revision=g.source_revision
+      LEFT JOIN ai_itrade_trade_document_version rv ON rv.record_id=g.record_id AND rv.revision=g.reviewed_revision
+      LEFT JOIN ai_agent_run ar ON ar.id=g.ai_run_id AND ar.project_id=g.project_id
+        AND ar.workspace_id=g.workspace_id AND ar.member_id=g.requester_member_id AND ar.agent_code='itrade-trade-recognition-v1'
+      LEFT JOIN ai_execution_trace t ON t.id=g.trace_id AND t.job_id=ar.job_id AND t.project_id=g.project_id AND t.capability_code='text.generate'
+      WHERE g.project_id=${scope.projectId} AND g.enterprise_id=${scope.enterpriseId} AND g.record_id=${recordId} AND g.id=${recognitionId}`;
+    if (rows.length !== 1) throw new NotFoundException();
+    acceptedRecognition(rows[0], rows[0].reviewedRevision);
+    return rows[0];
   }
   export(request: ClientRequest, recordId: string, reportId: string, query: unknown) {
     return this.access.run(request, "export", this.selection(query, recordId, "report-export"), async scope => {
-      parseReportQuery(query); await this.lockDocument(scope, recordId);
-      const report = detail(await this.report(scope, recordId, reportId), scope);
+      parseReportQuery(query);
+      const report = await this.readInScope(scope, recordId, reportId);
       return { bytes: Buffer.from(JSON.stringify(report, null, 2) + "\n", "utf8"), originalName: `trade-review-${report.id}.json` };
     });
   }

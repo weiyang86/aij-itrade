@@ -1,6 +1,7 @@
 import type { ManualTradeDraft, SavedTradeDocument, TradeDocumentsApi, TradeFileDownload } from "./documents-types";
 import type { TradeStep } from "./types";
 import type { AnalysisReviewVersion, AnalysisSuggestion } from "./trade-analysis/types";
+import type { ReactNode } from "react";
 
 export const REPORT_TITLE = "人工复核报告 / 未进行AI识别或风险分析";
 export const AI_REPORT_TITLE = "人工复核报告 / 含AI识别来源，未进行风险分析";
@@ -38,7 +39,8 @@ export interface TradeReportsApi {
   read(enterpriseId: string, recordId: string, reportId: string): Promise<TradeReport>;
   export(enterpriseId: string, recordId: string, reportId: string): Promise<TradeFileDownload>;
 }
-export type TradeReportsPort = { api: TradeReportsApi; onExport?: (file: TradeFileDownload) => void };
+export type TradeReportsPort = { api: TradeReportsApi; onExport?: (file: TradeFileDownload) => void;
+  renderEvidence?: (report: TradeReport) => ReactNode };
 export interface TradeReportsPanelProps extends TradeReportsPort {
   document: Pick<SavedTradeDocument, "id" | "enterpriseId"> & { revision?: number };
   documentsApi: Pick<TradeDocumentsApi, "versions">;

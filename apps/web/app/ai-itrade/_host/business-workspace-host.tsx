@@ -1,4 +1,6 @@
 "use client";
+import { BusinessSearchPanel, createBusinessSearchApi, searchText, searchUrl, type SearchQuery } from "../_components/business-search";
+import { TradePdfEvidencePanel, createTradePdfEvidenceApi } from "../_components/trade-pdf-evidence";
 import { TradePdfImportPanel, createTradePdfImportApi } from "../_components/trade-pdf-import";
 import { PdfKnowledgePanel, createPdfKnowledgeApi } from "../_components/pdf-knowledge";
 import { IndustryCatalogPanel, createIndustryCatalogApi } from "../_components/industry-catalog";
@@ -49,16 +51,18 @@ const marketingApi = createMarketingTasksApi(clientApi);
 type Snapshot = { directory: ITradeEnterpriseDirectory; context: ITradeEnterpriseContext };
 
 /** Reuses the real AIJ session and enterprise read paths. Cached UI is inert during revalidation. */
-export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, initialCampaignId, initialPublicationId, initialLeadId, initialEnterpriseId, knowledgeQuestionsEnabled = false, industryCatalogEnabled = false }: {
-  module?: "trade-pdf" | "reviews" | "industry-catalog" | "pdf-knowledge" | "marketing" | "trade" | "inbox" | "campaigns" | "overview" | "questions" | "knowledge" | "collaboration" | "trade-news" | "knowledge-sharing" | "shared-knowledge-questions" | "trade-collaboration";
+export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, initialCampaignId, initialPublicationId, initialLeadId, initialEnterpriseId, initialSearchQuery, knowledgeQuestionsEnabled = false, industryCatalogEnabled = false }: {
+  module?: "search" | "trade-pdf" | "reviews" | "industry-catalog" | "pdf-knowledge" | "marketing" | "trade" | "inbox" | "campaigns" | "overview" | "questions" | "knowledge" | "collaboration" | "trade-news" | "knowledge-sharing" | "shared-knowledge-questions" | "trade-collaboration";
   initialRecordId?: string; initialCampaignId?: string; initialPublicationId?: string; initialLeadId?: string; initialEnterpriseId?: string;
+  initialSearchQuery?: Partial<SearchQuery>;
   knowledgeQuestionsEnabled?: boolean;
   industryCatalogEnabled?: boolean;
 }) {
   const router = useRouter();
-  const activeHref = module === "trade-pdf" ? "/ai-itrade/trade-pdf" : module === "reviews" ? "/ai-itrade/reviews" : module === "industry-catalog" ? "/ai-itrade/industry-catalog" : module === "pdf-knowledge" ? "/ai-itrade/pdf-knowledge" : module === "shared-knowledge-questions" ? "/ai-itrade/shared-knowledge-questions" : module === "trade-collaboration" ? "/ai-itrade/trade-collaboration" : module === "knowledge-sharing" ? "/ai-itrade/knowledge-sharing" : module === "trade-news" ? "/ai-itrade/trade-news" : module === "collaboration" ? "/ai-itrade/marketing-collaboration" : module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
+  const activeHref = module === "search" ? "/ai-itrade/search" : module === "trade-pdf" ? "/ai-itrade/trade-pdf" : module === "reviews" ? "/ai-itrade/reviews" : module === "industry-catalog" ? "/ai-itrade/industry-catalog" : module === "pdf-knowledge" ? "/ai-itrade/pdf-knowledge" : module === "shared-knowledge-questions" ? "/ai-itrade/shared-knowledge-questions" : module === "trade-collaboration" ? "/ai-itrade/trade-collaboration" : module === "knowledge-sharing" ? "/ai-itrade/knowledge-sharing" : module === "trade-news" ? "/ai-itrade/trade-news" : module === "collaboration" ? "/ai-itrade/marketing-collaboration" : module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
     : module === "campaigns" ? "/ai-itrade/campaigns" : module === "overview" ? "/ai-itrade/business-overview" : module === "questions" ? "/ai-itrade/business-questions" : module === "knowledge" ? "/ai-itrade/enterprise-knowledge" : "/ai-itrade/notifications";
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [headerSearch, setHeaderSearch] = useState({ key: "", value: "" });
   const portal = usePortalSession(snapshot ? { projectId: snapshot.context.host.project.id, memberId: snapshot.context.host.identity.id, sessionKey: snapshot.context.host.sessionKey! } : null);
   const [checking, setChecking] = useState(true), [error, setError] = useState<ITradeHostError | null>(null);
   const sequence = useRef({ value: 0 }), previous = useRef<Snapshot | null>(null);
@@ -66,6 +70,8 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
   const [fence] = useState(() => new SideEffectFence());
   const [accessEvents] = useState(() => new EventTarget());
   const accessDenied = useCallback(() => accessEvents.dispatchEvent(new Event("revalidate")), [accessEvents]);
+  const businessSearchApi = useMemo(() => createBusinessSearchApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const pdfEvidenceApi = useMemo(() => createTradePdfEvidenceApi(clientApi, fence, downloadTradeFile, accessDenied), [fence, accessDenied]);
   const marketingGenerationApi = useMemo(() => createMarketingGenerationApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const exportMarketingResult = useCallback((value: MarketingResultExport) => deliverMarketingResultExport(fence, value), [fence]);
   const tradeApi = useMemo(() => createTradeDocumentsApi(fence, accessDenied), [fence, accessDenied]);
@@ -197,10 +203,16 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
     finally { signingOut.current = false; setChecking(false); setError(failure); }
   }
   const context = snapshot?.context, enterprise = context?.enterprise;
+  const searchKey = JSON.stringify([context?.host.sessionKey, enterprise?.id]);
+  const searchEnabled = !!context?.host.navigationItems.some(item => item.href === "/ai-itrade/search") && !checking;
   return <div className={styles.host}>
     {checking && <p role="status" className={styles.previewNav}>正在重新核验会话与企业权限，操作暂不可用…</p>}
     <div inert={checking && !!snapshot} aria-busy={checking} style={checking && snapshot ? { visibility: "hidden" } : undefined}>
       <ITradeShell data={context?.host ?? null} loading={!snapshot && checking} error={error} activeHref={activeHref}
+        search={searchEnabled && enterprise ? { value: headerSearch.key === searchKey ? headerSearch.value : "",
+          onChange: value => setHeaderSearch({ key: searchKey, value }), onSubmit: value => {
+            const q = searchText(value); router.push(searchUrl({ enterpriseId: enterprise.id, ...(q ? { q } : {}) }));
+          } } : undefined}
         locale={portal.locale} portalDisplayName={portal.session?.context.portal.settings.projectDisplayName}
         hiddenNavigationIds={hiddenPortalNavigationIds(portal.session?.context.portal.settings)}
         language={portal.session ? { value: portal.locale, options: preferenceLanguageOptions } : undefined}
@@ -212,7 +224,7 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           context={{ loading: false, data: snapshot.context, error: null }} selectedEnterpriseId={snapshot.context.enterprise.id}
           onSelect={id => void load(id)} onRetry={() => void load()} /> : undefined}>
         {portal.error && <div role="alert"><p>{portalText(portal.locale, portal.error)}</p><Link href="/ai-itrade/settings">{portalText(portal.locale, "preferences.title")}</Link></div>}
-        <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · {module === "trade-pdf" ? "贸易文字PDF · 准确页码/源版本 · 原识别复核报告" : module === "reviews" ? "营销与知识申请 · 原业务独立审核 · 批准不等于发布" : module === "industry-catalog" ? "行业主题合成样例 · 原资料批次与准确版本来源" : module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
+        <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · {module === "search" ? "仅当前企业营销任务/贸易文档标题 · 原授权记录定位" : module === "trade-pdf" ? "贸易文字PDF · 准确页码/源版本 · 原识别复核报告" : module === "reviews" ? "营销与知识申请 · 原业务独立审核 · 批准不等于发布" : module === "industry-catalog" ? "行业主题合成样例 · 原资料批次与准确版本来源" : module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
           ? "本人站内提醒 · 不包含企业业务内容，业务记录仍需独立授权"
           : module === "campaigns" ? "标准活动草稿与版本 · 独立企业审核 · 本地发布与授权线索跟进"
           : module === "collaboration" ? "营销任务范围分派与撤销 · 不附送操作、审核或导出权限"
@@ -225,6 +237,10 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           : module === "pdf-knowledge" ? "本人文字PDF · 真实提取与页码 · 原文件及知识版本逐请求校验"
           : module === "knowledge" ? "本人企业资料 · 原文历史 · 词项检索与来源问答（不含向量检索或OCR）"
           : "贸易文档 · 文本识别、人工复核与分析建议 · 来源版本与报告导出（不含OCR或合规结论）"}</p>
+        {context && enterprise && module === "search" && <BusinessSearchPanel key={searchKey} api={businessSearchApi}
+          identityKey={searchKey} enterpriseId={enterprise.id} initialQuery={enterprise.id === initialEnterpriseId ? initialSearchQuery : undefined}
+          onQueryChange={query => { if (!checking) window.history.replaceState(null, "", searchUrl({ enterpriseId: enterprise.id, ...query })); }}
+          onOpen={target => { if (!checking && target.enterpriseId === enterprise.id) router.push(target.href); }} />}
         {context && enterprise && module === "reviews" && <BusinessReviewCenter api={reviewsApi}
           identity={{ projectId: context.host.project.id, memberId: context.host.identity.id, sessionKey: context.host.sessionKey! }}
           enterprise={enterprise} capabilities={{
@@ -293,7 +309,10 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
             executeAllowed: context.host.permissions.includes("workspace.ai.execute"), readRunAllowed: context.host.permissions.includes("workspace.ai.read") }} />}
         {context && enterprise && module === "trade" && <TradeDocumentsPanel api={tradeApi} upload={uploadTrade} onDownload={downloadTrade}
           enterprise={{ id: enterprise.id, name: enterprise.name }} permissions={enterprise.rights} sessionKey={context.host.sessionKey!} initialRecordId={initialRecordId}
-          reports={{ api: tradeReportsApi, onExport: downloadTrade }}
+          reports={{ api: tradeReportsApi, onExport: downloadTrade, renderEvidence: report => <TradePdfEvidencePanel api={pdfEvidenceApi}
+            identityKey={searchKey} enterpriseId={enterprise.id} recordId={report.recordId} reportId={report.id} permissions={enterprise.rights}
+            unsupportedMessage={report.snapshot.formatVersion !== 2 ? "证据包仅支持含已接受AI识别的原JSON v2人工复核报告。"
+              : report.snapshot.source.sourceMode !== "file" ? "本报告为文本来源，未绑定文字PDF。" : undefined} /> }}
           recognition={{ api: tradeRecognitionApi, executeAllowed: context.host.permissions.includes("workspace.ai.execute"),
             readRunAllowed: context.host.permissions.includes("workspace.ai.read") }}
           analysis={{ api: tradeAnalysisApi, executeAllowed: context.host.permissions.includes("workspace.ai.execute"),

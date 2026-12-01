@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import type { PermissionsService } from "../../../rbac/permissions.service";
+import { BUSINESS_AUDIT_PERMISSION, PLATFORM_AUDIT_PERMISSION } from "../enterprise-business-audit/contracts";
 import { BadRequestException, ForbiddenException, HttpException, Injectable, NotFoundException,
   ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
@@ -52,7 +54,14 @@ function sessionFor(request: AdminRequest): AdminSessionClaims {
 export class ITradeAdminBusinessAccess implements ITradeAdminBusinessAccessPort {
   constructor(private readonly prisma: Pick<PrismaService, "auditLog">,
     private readonly access: Pick<AdminWorkspaceAccessService, "run" | "scope" | "assertInTransaction">,
-    private readonly plugins: Pick<PluginRuntimeAccessService, "assertEnabledInTransaction">) {}
+    private readonly plugins: Pick<PluginRuntimeAccessService, "assertEnabledInTransaction">,
+    private readonly auditPermissions?: Pick<PermissionsService, "authorizeInTransaction">) {}
+
+  private async assertAuditPermissions(tx: Prisma.TransactionClient, actor: string, enabled: boolean) {
+    if (!enabled) return;
+    if (!this.auditPermissions) throw unavailable();
+    await this.auditPermissions.authorizeInTransaction(tx, actor, [PLATFORM_AUDIT_PERMISSION, BUSINESS_AUDIT_PERMISSION]);
+  }
 
   /** Guard/DTO failures use the same original AuditLog owner and the server route descriptor. */
   async auditEntryRejection(request: AdminRequest, descriptor: AdminEntryAudit): Promise<void> {
@@ -68,6 +77,15 @@ export class ITradeAdminBusinessAccess implements ITradeAdminBusinessAccessPort 
 
   async run<T>(request: AdminRequest, input: ITradeAdminSelection,
     operation: (scope: ITradeAdminScope) => Promise<T>): Promise<T> {
+    return this.runProtected(request, input, operation, false);
+  }
+  /** Only the root audit adapter selects this fixed policy, never an HTTP permission array. */
+  runBusinessAudit<T>(request: AdminRequest, input: ITradeAdminSelection,
+    operation: (scope: ITradeAdminScope) => Promise<T>): Promise<T> {
+    return this.runProtected(request, input, operation, true);
+  }
+  private async runProtected<T>(request: AdminRequest, input: ITradeAdminSelection,
+    operation: (scope: ITradeAdminScope) => Promise<T>, businessAudit: boolean): Promise<T> {
     let claims: AdminSessionClaims | undefined, selection: Choice | undefined, scope: ITradeAdminScope | undefined;
     const correlationId = validId(request.correlationId) ? request.correlationId : randomUUID();
     try {
@@ -78,15 +96,16 @@ export class ITradeAdminBusinessAccess implements ITradeAdminBusinessAccessPort 
       // Null starts only the original protected transaction, never a business scope. Resolve the
       // enterprise from its trusted project, then require its real Workspace grant before callback.
       return await this.access.run(actor, null, false, async (tx, context) => {
+        await this.assertAuditPermissions(tx, actor.sub, businessAudit);
         await this.plugins.assertEnabledInTransaction(tx, context.projectId, "ai-itrade");
         const enterprise = await this.enterprise(tx, context.projectId, chosen.enterpriseId);
         scope = Object.freeze({ tx, projectId: context.projectId, workspaceId: enterprise.workspace_id,
           enterpriseId: enterprise.id, actorSysUserId: actor.sub, correlationId });
-        await this.assertScope(scope, actor, chosen);
+        await this.assertScope(scope, actor, chosen, businessAudit);
         const result = await operation(scope);
-        await this.assertScope(scope, actor, chosen);
+        await this.assertScope(scope, actor, chosen, businessAudit);
         await tx.auditLog.create({ data: this.auditData(correlationId, "success", actor.sub, chosen, scope) });
-        await this.assertScope(scope, actor, chosen);
+        await this.assertScope(scope, actor, chosen, businessAudit);
         // Original run performs its final clock-based session check after this callback and audit.
         return result;
       }, [chosen.permission]);
@@ -96,6 +115,12 @@ export class ITradeAdminBusinessAccess implements ITradeAdminBusinessAccessPort 
   }
 
   async directory(request: AdminRequest, permission: string): Promise<ITradeAdminDirectory> {
+    return this.directoryProtected(request, permission, false);
+  }
+  directoryBusinessAudit(request: AdminRequest, permission: string): Promise<ITradeAdminDirectory> {
+    return this.directoryProtected(request, permission, true);
+  }
+  private async directoryProtected(request: AdminRequest, permission: string, businessAudit: boolean): Promise<ITradeAdminDirectory> {
     let claims: AdminSessionClaims | undefined, selectedPermission: ITradeAdminPermission | undefined;
     const correlationId = validId(request.correlationId) ? request.correlationId : randomUUID();
     try {
@@ -103,6 +128,7 @@ export class ITradeAdminBusinessAccess implements ITradeAdminBusinessAccessPort 
       selectedPermission = permissionFor(permission);
       const actor = claims, required = selectedPermission;
       return await this.access.run(actor, null, false, async (tx, context) => {
+        await this.assertAuditPermissions(tx, actor.sub, businessAudit);
         await this.plugins.assertEnabledInTransaction(tx, context.projectId, "ai-itrade");
         // The original owner's scope is the only grant predicate, including for SuperAdmin.
         const grants = await tx.adminWorkspaceGrant.findMany({
@@ -116,16 +142,17 @@ export class ITradeAdminBusinessAccess implements ITradeAdminBusinessAccessPort 
         for (const row of rows) {
           await this.assertScope({ tx, projectId: context.projectId, workspaceId: row.workspace_id,
             enterpriseId: row.id, actorSysUserId: actor.sub, correlationId }, actor,
-          { enterpriseId: row.id, permission: required, action: "list" });
+          { enterpriseId: row.id, permission: required, action: "list" }, businessAudit);
         }
         await tx.auditLog.create({ data: this.auditData(correlationId, "success", actor.sub,
           { permission: required, action: "directory" }, { projectId: context.projectId }) });
         await this.plugins.assertEnabledInTransaction(tx, context.projectId, "ai-itrade");
         await this.access.assertInTransaction(tx, actor, null, false, [required]);
+        await this.assertAuditPermissions(tx, actor.sub, businessAudit);
         for (const row of rows) {
           await this.assertScope({ tx, projectId: context.projectId, workspaceId: row.workspace_id,
             enterpriseId: row.id, actorSysUserId: actor.sub, correlationId }, actor,
-          { enterpriseId: row.id, permission: required, action: "list" });
+            { enterpriseId: row.id, permission: required, action: "list" }, businessAudit);
         }
         return { projectId: context.projectId, enterprises: rows.map(row => ({ id: row.id, name: row.name, synthetic: row.synthetic })) };
       }, [required]);
@@ -152,7 +179,8 @@ export class ITradeAdminBusinessAccess implements ITradeAdminBusinessAccessPort 
     return rows[0];
   }
 
-  private async assertScope(scope: ITradeAdminScope, actor: AdminSessionClaims, selection: Choice): Promise<void> {
+  private async assertScope(scope: ITradeAdminScope, actor: AdminSessionClaims, selection: Choice, businessAudit = false): Promise<void> {
+    await this.assertAuditPermissions(scope.tx, actor.sub, businessAudit);
     const current = await this.access.assertInTransaction(scope.tx, actor, scope.workspaceId, false, [selection.permission]);
     if (current.projectId !== scope.projectId) throw new ForbiddenException("Enterprise access denied");
     await this.plugins.assertEnabledInTransaction(scope.tx, scope.projectId, "ai-itrade");

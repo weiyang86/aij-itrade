@@ -24,9 +24,9 @@ function fixture(replies: Reply[], overrides: Partial<BusinessScope> = {}) {
   const calls: Call[] = [];
   const selections: { action: string; selection: Parameters<ITradeBusinessAccess["run"]>[2]; request: ClientRequest }[] = [];
   let committed = 0;
-  const invoke = async (kind: Call["kind"], strings: TemplateStringsArray, ...values: unknown[]) => {
-    assert.ok(Object.isFrozen(strings), "Prisma receives a real tagged template, never client SQL");
-    const call = { kind, sql: strings.join("?"), values };
+  const invoke = async (kind: Call["kind"], strings: TemplateStringsArray | Prisma.Sql, ...values: unknown[]) => {
+    assert.ok("sql" in strings || Object.isFrozen(strings), "Prisma receives bound Sql or a real tagged template, never unsafe SQL");
+    const call = "sql" in strings ? { kind, sql: strings.sql, values: [...strings.values] } : { kind, sql: strings.join("?"), values };
     calls.push(call);
     assert.ok(replies.length, `Unexpected ${kind}: ${call.sql}`);
     const result = replies.shift();

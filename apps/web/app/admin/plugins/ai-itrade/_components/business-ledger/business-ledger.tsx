@@ -18,7 +18,7 @@ export function BusinessLedger(props: BusinessLedgerProps) {
   const kinds = [...new Set(props.allowedKinds.filter(kind => kind === "marketing" || kind === "trade"))];
   return <LedgerSession key={JSON.stringify([props.identityKey, kinds, props.initialEnterpriseId, props.initialRecordId])} {...props} allowedKinds={kinds} />;
 }
-function LedgerSession({ request, allowedKinds, initialEnterpriseId, initialRecordId }: BusinessLedgerProps) {
+function LedgerSession({ request, allowedKinds, initialEnterpriseId, initialRecordId, onBusinessAudit }: BusinessLedgerProps) {
   // useAdmin refreshes its request closure periodically; retain selection within the same identity.
   const [store] = useState(() => createBusinessLedgerStore(request, allowedKinds, initialEnterpriseId, initialRecordId));
   useEffect(() => { store.setRequest(request); }, [request, store]);
@@ -27,9 +27,9 @@ function LedgerSession({ request, allowedKinds, initialEnterpriseId, initialReco
     const timer = setTimeout(() => void store.start(), 0);
     return () => { clearTimeout(timer); store.dispose(); };
   }, [store]);
-  return <BusinessLedgerView state={state} store={store} allowedKinds={allowedKinds} />;
+  return <BusinessLedgerView state={state} store={store} allowedKinds={allowedKinds} onBusinessAudit={onBusinessAudit} />;
 }
-export function BusinessLedgerView({ state, store, allowedKinds }: { state: LedgerState; store: BusinessLedgerStore; allowedKinds: LedgerKind[] }) {
+export function BusinessLedgerView({ state, store, allowedKinds, onBusinessAudit }: { state: LedgerState; store: BusinessLedgerStore; allowedKinds: LedgerKind[]; onBusinessAudit?: BusinessLedgerProps["onBusinessAudit"] }) {
   const selectedHistory = state.detail?.history.items.find(row => row.id === state.historyId);
   return <div className={styles.root}>
     <PageHeading eyebrow="AI-iTrade · 业务记录" title="营销与贸易记录" description="查看明确授权企业的已保存记录、版本与关联处理记录。" actions={
@@ -94,6 +94,8 @@ export function BusinessLedgerView({ state, store, allowedKinds }: { state: Ledg
               { title: "关联 ID", dataIndex: "correlationId", key: "cid" }, { title: "动作", dataIndex: "action", key: "action" },
               { title: "状态", dataIndex: "status", key: "status" }, { title: "操作身份 ID", dataIndex: "actorId", key: "actor" },
               { title: "时间", key: "time", render: (_, row) => date(row.createdAt) },
+              { title: "业务审计", key: "business-audit", render: (_, row) => row.correlationId && onBusinessAudit && /^(marketing-task|trade-document)\./.test(row.action)
+                ? <Button size="small" onClick={() => onBusinessAudit(state.detail!.record, row.correlationId!)}>按对象/CID查询</Button> : null },
             ]} />
         </>}
       </section>}

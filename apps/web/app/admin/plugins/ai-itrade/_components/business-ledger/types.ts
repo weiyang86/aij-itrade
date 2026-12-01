@@ -9,4 +9,5 @@ export type HistoryItem = { id: string; type: "source-version" | "generation" | 
   createdAt: string; body: Record<string, unknown> };
 export type LedgerDetail = { record: LedgerRecord; history: Page<HistoryItem> };
 export type AuditItem = { id: string; correlationId: string | null; action: string; status: string; actorId: string | null; createdAt: string };
-export type BusinessLedgerProps = { request: LedgerRequest; identityKey: string; allowedKinds: LedgerKind[]; initialEnterpriseId?: string; initialRecordId?: string };
+export type BusinessLedgerProps = { request: LedgerRequest; identityKey: string; allowedKinds: LedgerKind[]; initialEnterpriseId?: string; initialRecordId?: string;
+  onBusinessAudit?: (record: LedgerRecord, correlationId: string) => void };

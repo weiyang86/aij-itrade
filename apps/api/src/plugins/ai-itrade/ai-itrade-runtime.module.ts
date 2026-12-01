@@ -7,6 +7,14 @@ import { AdminWorkspaceGrantsService } from "../../client-workspaces/admin-works
 import { PdfKnowledgeController, PdfKnowledgeService, PdfKnowledgeParser } from "./pdf-knowledge";
 import { TradePdfImportController, TradePdfImportService, ITRADE_TRADE_PDF_OWNER } from "./trade-pdf-import";
 import { ITradeTradePdfOwner } from "./trade-pdf-owner.bridge";
+import { TradePdfEvidenceController, TradePdfEvidenceService, ITRADE_TRADE_PDF_EVIDENCE_OWNER } from "./trade-pdf-evidence";
+import { ITradeTradePdfEvidenceOwner } from "./trade-pdf-evidence-owner.bridge";
+import { EnterpriseBusinessAuditController, EnterpriseBusinessAuditService, ITRADE_ENTERPRISE_BUSINESS_AUDIT_OWNER } from "./enterprise-business-audit";
+import { ITradeEnterpriseBusinessAuditOwner } from "./enterprise-business-audit-owner.bridge";
+import { AuditQueryService } from "../../audit-log/audit-query.service";
+import { BusinessSearchController, BusinessSearchService, ITRADE_BUSINESS_SEARCH_OWNERS, type BusinessSearchKind } from "./business-search";
+import { marketingTaskVisibility } from "./marketing-tasks/marketing-tasks.service";
+import { tradeDocumentVisibility } from "./trade-documents/trade-documents.service";
 import type { BusinessAccessPort } from "./business-access";
 import { AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController } from "./admin-campaign-leads/admin-campaign-leads.controller";
 import { AdminCampaignLeadsService } from "./admin-campaign-leads/admin-campaign-leads.service";
@@ -102,8 +110,20 @@ import { ITradeEnterpriseService } from "./enterprise-service";
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [TradePdfImportController, AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
-  providers: [AdminAccessReviewService, AdminAccessReviewExceptionFilter,
+  controllers: [EnterpriseBusinessAuditController, TradePdfEvidenceController, BusinessSearchController, TradePdfImportController, AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
+  providers: [BusinessSearchService, AdminAccessReviewService, AdminAccessReviewExceptionFilter,
+    EnterpriseBusinessAuditService,
+    { provide: ITRADE_ENTERPRISE_BUSINESS_AUDIT_OWNER, inject: ["ITRADE_ADMIN_BUSINESS_ACCESS", ModuleRef],
+      useFactory: (access: ITradeAdminBusinessAccess, modules: ModuleRef) =>
+        new ITradeEnterpriseBusinessAuditOwner(access, () => modules.get(AuditQueryService, { strict: false })) },
+    TradePdfEvidenceService,
+    { provide: ITRADE_TRADE_PDF_EVIDENCE_OWNER, inject: ["ITRADE_BUSINESS_ACCESS", TradeReportsService, ITRADE_TRADE_PDF_OWNER, TradeDocumentsService],
+      useFactory: (access: BusinessAccessPort, reports: TradeReportsService, pdf: ITradeTradePdfOwner, documents: TradeDocumentsService) =>
+        new ITradeTradePdfEvidenceOwner(access, reports, pdf, documents) },
+    { provide: ITRADE_BUSINESS_SEARCH_OWNERS, useValue: {
+      visibility: (scope: BusinessScope, kind: BusinessSearchKind) => kind === "marketing-task"
+        ? marketingTaskVisibility(scope) : tradeDocumentVisibility(scope),
+    } },
     TradePdfImportService, AdminCampaignLeadsService,
     { provide: ITRADE_ADMIN_PUBLICATION_VALIDITY, inject: [CampaignPublicationService],
       useFactory: (owner: CampaignPublicationService) => new ITradeAdminPublicationValidity(owner) },
@@ -245,7 +265,7 @@ import { ITradeEnterpriseService } from "./enterprise-service";
         return new ITradeAdminBusinessAccess(prisma, {
           run: (...args) => owner().run(...args), scope: (...args) => owner().scope(...args),
           assertInTransaction: (...args) => owner().assertInTransaction(...args),
-        }, plugins);
+        }, plugins, { authorizeInTransaction: (...args) => modules.get(PermissionsService, { strict: false }).authorizeInTransaction(...args) });
       },
     },
     { provide: "ITRADE_BUSINESS_FILES", useExisting: ITradeBusinessFiles }, {

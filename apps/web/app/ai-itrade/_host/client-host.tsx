@@ -15,6 +15,7 @@ import { usePortalSession } from "./portal-session";
 import { hiddenPortalNavigationIds } from "./portal-display";
 import { preferenceLanguageOptions } from "../_components/personal-preferences/dictionary";
 import type { PreferenceIdentity } from "../_components/personal-preferences/types";
+import { searchText, searchUrl } from "../_components/business-search/model";
 
 type View = { directory: ITradeLoadState<ITradeEnterpriseDirectory>; context: ITradeLoadState<ITradeEnterpriseContext>; selectedEnterpriseId: string | null };
 const pending = { loading: true, data: null, error: null } as const;
@@ -27,6 +28,7 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
   const [portalIdentity, setPortalIdentity] = useState<PreferenceIdentity | null>(null);
   const portal = usePortalSession(portalIdentity);
   const [previewIdentity, setPreviewIdentity] = useState<string | null>(null);
+  const [search, setSearch] = useState({ key: "", value: "" });
   const generation = useRef({ value: 0 });
   const signingOut = useRef(false);
   const last = useRef<{ identity: string; project: string; selected: string | null } | null>(null);
@@ -95,12 +97,16 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
   const onRetry = () => void load();
   const enterpriseProps = { ...view, onSelect: (id: string) => void load(id), onRetry };
   const host = { loading: view.context.loading, data: view.context.data?.host ?? null, error: view.context.error };
+  const searchKey = JSON.stringify([host.data?.sessionKey, view.context.data?.enterprise.id]);
   // Keep synthetic draft components mounted while a focus-triggered real session
   // check is pending (for example after a native file picker). Rejection still
   // removes the preview, and a changed trusted identity/project remounts it.
   if (preview && (host.data || (host.loading && previewIdentity))) return <div className={styles.host}><SyntheticShellPreview key={previewIdentity ?? "initial"}><WorkbenchGallery /></SyntheticShellPreview><Link className={styles.previewReturn} href="/ai-itrade">返回真实工作台</Link></div>;
   return <div className={styles.host}>
     <ITradeShell {...host} activeHref="/ai-itrade" onRetry={onRetry} onSignOut={() => void signOut()}
+      search={!host.loading && view.context.data && host.data?.navigationItems.some(item => item.href === "/ai-itrade/search")
+        ? { value: search.key === searchKey ? search.value : "", onChange: value => setSearch({ key: searchKey, value }),
+          onSubmit: value => { const q = searchText(value); router.push(searchUrl({ enterpriseId: view.context.data!.enterprise.id, ...(q ? { q } : {}) })); } } : undefined}
       locale={portal.locale} portalDisplayName={portal.session?.context.portal.settings.projectDisplayName}
       hiddenNavigationIds={hiddenPortalNavigationIds(portal.session?.context.portal.settings)}
       language={portal.session ? { value: portal.locale, options: preferenceLanguageOptions } : undefined}

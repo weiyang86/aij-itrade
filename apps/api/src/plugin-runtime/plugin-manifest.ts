@@ -424,7 +424,7 @@ function safePluginRoute(path: string, pluginCode: string): boolean {
   if (pluginCode === "ai-itrade" && ["/admin/plugins/ai-itrade", "/ai-itrade",
     "/admin/plugins/ai-itrade/model-operations", "/admin/plugins/ai-itrade/enterprise-ledger", "/admin/plugins/ai-itrade/plugin-settings", "/admin/plugins/ai-itrade/admin-access-review",
     "/admin/plugins/ai-itrade/records/marketing", "/admin/plugins/ai-itrade/records/trade",
-    "/admin/plugins/ai-itrade/records/campaigns", "/admin/plugins/ai-itrade/records/leads"].includes(path)) return true;
+    "/admin/plugins/ai-itrade/records/campaigns", "/admin/plugins/ai-itrade/records/leads", "/admin/plugins/ai-itrade/business-audit"].includes(path)) return true;
   const prefix = `/plugins/${pluginCode}/`;
   return path.startsWith(prefix) && !path.includes("\\") && !path.includes("%") && !/[?#]/.test(path) &&
     !path.split("/").some(segment => segment === "." || segment === "..") && !path.includes("//") && !hasControlCharacter(path);

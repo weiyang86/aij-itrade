@@ -1,5 +1,5 @@
 // Source AdminService.listOperationLogs pagination/filter mechanism; existing writers remain the only write owners.
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { AUDIT_PERMISSION } from "../../../../scripts/audit-policy.cjs";
 import { PrismaService } from "../prisma/prisma.service";
@@ -8,6 +8,10 @@ import { PermissionsService } from "../rbac/permissions.service";
 import { projectAudit } from "./audit-redaction";
 import { AuditQueryDto } from "./dto";
 import { createHash } from "node:crypto";
+import { businessAuditListSql, businessAuditDetailSql } from "../plugins/ai-itrade/enterprise-business-audit/queries";
+import { BUSINESS_AUDIT_PERMISSION, type AuditOwnerPage, type AuditOwnerRow, type BusinessAuditKind } from "../plugins/ai-itrade/enterprise-business-audit/contracts";
+import type { BusinessAuditTrustedScope } from "../plugins/ai-itrade/enterprise-business-audit/owner.port";
+import type { BusinessAuditQuery } from "../plugins/ai-itrade/enterprise-business-audit/dto";
 @Injectable()
 export class AuditQueryService {
   constructor(private readonly prisma: PrismaService, private readonly access: ManagementAccessService, private readonly permissions: PermissionsService) {}
@@ -34,5 +38,23 @@ export class AuditQueryService {
   }
   detail(id: string, operator: string) {
     return this.read(operator, async tx => { const row = await tx.auditLog.findFirst({ where: { id, workspaceId: null } }); if (!row) throw new NotFoundException("Audit record unavailable"); return projectAudit(row); });
+  }
+  /** Enterprise-only projection in the caller's original grant/session transaction.
+   * Typed fixed selectors replace arbitrary where; platform list/detail stay unchanged. */
+  async listEnterpriseInTransaction(scope: BusinessAuditTrustedScope, kind: BusinessAuditKind, query: BusinessAuditQuery): Promise<AuditOwnerPage> {
+    const required = [AUDIT_PERMISSION, BUSINESS_AUDIT_PERMISSION];
+    await this.permissions.authorizeInTransaction(scope.tx, scope.actorSysUserId, required);
+    const rows = await scope.tx.$queryRaw<AuditOwnerPage[]>(businessAuditListSql(scope, kind, query));
+    if (rows.length !== 1) throw new ServiceUnavailableException("Business audit unavailable");
+    await this.permissions.authorizeInTransaction(scope.tx, scope.actorSysUserId, required);
+    return rows[0];
+  }
+  async detailEnterpriseInTransaction(scope: BusinessAuditTrustedScope, kind: BusinessAuditKind, query: BusinessAuditQuery, id: string): Promise<AuditOwnerRow | null> {
+    const required = [AUDIT_PERMISSION, BUSINESS_AUDIT_PERMISSION];
+    await this.permissions.authorizeInTransaction(scope.tx, scope.actorSysUserId, required);
+    const rows = await scope.tx.$queryRaw<AuditOwnerRow[]>(businessAuditDetailSql(scope, kind, query, id));
+    if (rows.length > 1) throw new ServiceUnavailableException("Business audit unavailable");
+    await this.permissions.authorizeInTransaction(scope.tx, scope.actorSysUserId, required);
+    return rows[0] ?? null;
   }
 }

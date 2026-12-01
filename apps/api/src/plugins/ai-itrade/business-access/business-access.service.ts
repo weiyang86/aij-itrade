@@ -35,6 +35,7 @@ const childEvents = {
   },
   "trade-document": {
     "pdf-preview": "view", "pdf-list": "view", "pdf-read": "view", "pdf-source": "view",
+    "pdf-evidence-read": "view", "pdf-evidence-export": "export",
     "collaboration-read": "view", "collaboration-members": "view", "collaboration-assign": "operate", "collaboration-revoke": "operate",
     "report-create": "operate", "report-list": "view", "report-read": "view", "report-export": "export",
     "recognition-request": "operate", "recognition-refresh": "operate", "recognition-settle": "operate",
@@ -129,7 +130,8 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
   async auditEntryRejection(request: ClientRequest, descriptor: ITradeEntryAudit) {
     const input = request as ClientRequest & { body?: Record<string, unknown>; query?: Record<string, unknown>; params?: Record<string, unknown> };
     const enterpriseId = input.body?.enterpriseId ?? input.query?.enterpriseId;
-    const recordId = input.params?.recordId ?? (/^trade-document\.(recognition|analysis)-/.test(descriptor.event) || descriptor.kind === "business-question" ? input.params?.id : undefined);
+    const recordId = input.params?.recordId ?? (/^trade-document\.pdf-evidence-(read|export)$/.test(descriptor.event)
+      ? input.query?.recordId : /^trade-document\.(recognition|analysis)-/.test(descriptor.event) || descriptor.kind === "business-question" ? input.params?.id : undefined);
     let chosen: BusinessSelection | undefined;
     try { chosen = selectionFor(descriptor.action, { enterpriseId: enterpriseId as string, recordId: recordId as string,
       ...((input.params?.campaignId ?? input.body?.campaignId ?? input.query?.campaignId) === undefined ? {} : { campaignId: (input.params?.campaignId ?? input.body?.campaignId ?? input.query?.campaignId) as string }),

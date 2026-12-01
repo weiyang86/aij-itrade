@@ -135,6 +135,17 @@ export class ITradeTradePdfOwner implements TradePdfOwner {
   }
   read(request: ClientRequest, id: string, q: { enterpriseId: string }) { return this.readSource(request, id, q, "read"); }
   source(request: ClientRequest, id: string, q: { enterpriseId: string }) { return this.readSource(request, id, q, "source"); }
+  /** Internal composition only, under the caller's live original record Gate. It
+   * retains this owner's member/file qualification, exact source and checksum checks. */
+  async sourceForRecordInScope(scope: PdfScope, recordId: string, sourceRevision: number, pdfImportId?: string): Promise<TradePdfStoredSource> {
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(recordId) || !Number.isSafeInteger(sourceRevision) || sourceRevision < 1
+      || (pdfImportId !== undefined && !/^[A-Za-z0-9_-]{1,128}$/.test(pdfImportId))) throw missing();
+    const rows = await scope.tx.$queryRaw<Row[]>(Prisma.sql`SELECT ${columns} FROM public.ai_itrade_trade_pdf_import p
+      WHERE ${this.where(scope)} AND p.record_id=${recordId} AND p.source_revision=${sourceRevision}
+        ${pdfImportId === undefined ? Prisma.empty : Prisma.sql`AND p.id::text=${pdfImportId}`}`);
+    if (rows.length !== 1) throw missing();
+    return this.wire(scope, rows[0]);
+  }
   private readSource(request: ClientRequest, id: string, q: { enterpriseId: string }, event: "read" | "source") {
     this.claims(request);
     return this.access.run(request, "view", { enterpriseId: q.enterpriseId, kind: "trade-document", event: "trade-document.pdf-" + event },
