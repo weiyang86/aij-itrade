@@ -49,6 +49,7 @@ export class ITradeKnowledgeOwnerBridge {
   selectedSourceMetadata(...args: Parameters<AiKnowledgeApplicationOwner["selectedSourceMetadata"]>) { return this.owner().selectedSourceMetadata(...args); }
   assertQueryAccess(...args: Parameters<AiKnowledgeApplicationOwner["assertQueryAccess"]>) { return this.owner().assertQueryAccess(...args); }
   listVersionSources(...args: Parameters<AiKnowledgeApplicationOwner["listVersionSources"]>) { return this.owner().listVersionSources(...args); }
+  listQueryableVersionSources(...args: Parameters<AiKnowledgeApplicationOwner["listQueryableVersionSources"]>) { return this.owner().listQueryableVersionSources(...args); }
   readAuthorizedVersion(...args: Parameters<AiKnowledgeApplicationOwner["readAuthorizedVersion"]>) { return this.owner().readAuthorizedVersion(...args); }
   update(...args: Parameters<AiKnowledgeApplicationOwner["update"]>) { return this.owner().update(...args); }
   query(...args: Parameters<AiKnowledgeApplicationOwner["query"]>) { return this.owner().query(...args); }

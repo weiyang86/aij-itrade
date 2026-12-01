@@ -255,8 +255,15 @@ export class AiKnowledgeApplicationOwner {
     return this.run(context, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery, async () => undefined);
   }
   listVersionSources(context: KnowledgeOwnerContext, page: { page: number; pageSize: number }) {
+    return this.versionSources(context, page, CLIENT_WORKSPACE_PERMISSION.knowledgeManage);
+  }
+  /** Metadata for the existing query scope; never broadens the private author predicate. */
+  listQueryableVersionSources(context: KnowledgeOwnerContext, page: { page: number; pageSize: number }) {
+    return this.versionSources(context, page, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery);
+  }
+  private versionSources(context: KnowledgeOwnerContext, page: { page: number; pageSize: number }, permission: string) {
     pageInput(page);
-    return this.run(context, CLIENT_WORKSPACE_PERMISSION.knowledgeManage, async () => {
+    return this.run(context, permission, async () => {
       const where = Prisma.sql`${this.documentScope(context)} AND status='active'`;
       const [{ total }] = await context.tx.$queryRaw<{ total: number }[]>(Prisma.sql`SELECT count(*)::int AS total FROM public.ai_knowledge_document WHERE ${where}`);
       const rows = await context.tx.$queryRaw<DocumentRow[]>(Prisma.sql`SELECT ${documentColumns} FROM public.ai_knowledge_document

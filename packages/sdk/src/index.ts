@@ -7,12 +7,14 @@ export type ClientApi = <T = unknown>(path: string, options?: ClientApiOptions) 
 export class ClientRequestFailure extends Error {
   readonly status: number;
   readonly code?: string;
+  readonly correlationId?: string;
 
-  constructor(status: number, code?: string) {
+  constructor(status: number, code?: string, correlationId?: string) {
     super("Client request failed");
     this.name = "ClientRequestFailure";
     this.status = status;
     if (typeof code === "string" && /^[A-Z][A-Z0-9_]{0,63}$/.test(code)) this.code = code;
+    if (typeof correlationId === "string" && /^[A-Za-z0-9._:-]{1,128}$/.test(correlationId)) this.correlationId = correlationId;
   }
 }
 
@@ -36,7 +38,8 @@ export function createClientApi(resolveBaseUrl: () => string | undefined): Clien
       // A bounded machine code from the trusted API header; never read or expose
       // arbitrary error bodies, provider text, headers or credentials.
       const code = response.headers.get("x-aij-error-code") ?? undefined;
-      await response.body?.cancel().catch(() => {}); throw new ClientRequestFailure(response.status, code);
+      const correlationId = response.headers.get("x-correlation-id") ?? undefined;
+      await response.body?.cancel().catch(() => {}); throw new ClientRequestFailure(response.status, code, correlationId);
     }
     if (responseKind === "binary") {
       try { return await readClientBinaryResponse(response, maxResponseBytes, options.signal ?? undefined) as T; }

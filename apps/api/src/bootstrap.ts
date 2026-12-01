@@ -63,7 +63,7 @@ export async function createApplication(options: { testBrowserOrigin?: string; p
   });
   if (runtime.trustProxyHops > 0) app.getHttpAdapter().getInstance().set("trust proxy", runtime.trustProxyHops);
   app.setGlobalPrefix("api");
-  app.enableCors({ origin, credentials: true, exposedHeaders: ["X-AIJ-Error-Code", "Content-Disposition", "X-Content-Type-Options", "X-AIJ-Document-Id", "X-AIJ-Document-Revision", "X-AIJ-Export-Id", "X-AIJ-Checksum-Sha256", "X-AIJ-Renderer-Version", "Content-Length", "X-AIJ-Script-Run-Id", "X-AIJ-Script-Version-Id", "X-AIJ-Asset-Id"] });
+  app.enableCors({ origin, credentials: true, exposedHeaders: ["X-Correlation-ID", "X-AIJ-Error-Code", "Content-Disposition", "X-Content-Type-Options", "X-AIJ-Document-Id", "X-AIJ-Document-Revision", "X-AIJ-Export-Id", "X-AIJ-Checksum-Sha256", "X-AIJ-Renderer-Version", "Content-Length", "X-AIJ-Script-Run-Id", "X-AIJ-Script-Version-Id", "X-AIJ-Asset-Id"] });
   app.use((request: IncomingMessage & { correlationId?: string }, response: ServerResponse, next: () => void) => { correlateRequest(request, response); next(); });
   // Same JSON limit/raw-body contract as the host; verify duplicate workflow keys before parsing.
   // Nest's rawBody option replaces a verify hook, so explicitly preserve the buffer here.

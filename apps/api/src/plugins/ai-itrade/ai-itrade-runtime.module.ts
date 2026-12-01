@@ -107,12 +107,42 @@ import { ITradeHostService } from "./ai-itrade.service";
 import { ITradeAdminGuard, ITradeClientGuard, ITradeEnterpriseClientGuard, ITradePrivateGuard } from "./ai-itrade.guards";
 import { ITradeEnterpriseRepository } from "./enterprise-repository";
 import { ITradeEnterpriseService } from "./enterprise-service";
+import { KnowledgeIndexController, KnowledgeIndexService, SqlKnowledgeIndexRepository, ITRADE_KNOWLEDGE_INDEX_REPOSITORY, ITRADE_KNOWLEDGE_INDEX_SOURCES } from "./knowledge-index";
+import { MarketingPlanController, MarketingPlanService, MarketingPlanRepository, ITRADE_MARKETING_PLAN_STORE, ITRADE_MARKETING_PLAN_SOURCES, ITRADE_MARKETING_PLAN_MODEL } from "./marketing-plan";
+import { ITradeSavedKnowledgeSources } from "./saved-knowledge-sources.bridge";
+import { ITradeKnowledgeIndexSources } from "./knowledge-index-source.bridge";
+import { ITradeMarketingPlanSources } from "./marketing-plan-source.bridge";
+import { ITradeMarketingPlanModelService } from "./model-execution/marketing-plan-model.service";
 
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [CatalogCorrectionsController, EnterpriseBusinessAuditController, TradePdfEvidenceController, BusinessSearchController, TradePdfImportController, AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
+  controllers: [KnowledgeIndexController, MarketingPlanController, CatalogCorrectionsController, EnterpriseBusinessAuditController, TradePdfEvidenceController, BusinessSearchController, TradePdfImportController, AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
   providers: [BusinessSearchService, AdminAccessReviewService, AdminAccessReviewExceptionFilter,
+    KnowledgeIndexService, MarketingPlanService,
+    { provide: ITRADE_KNOWLEDGE_INDEX_REPOSITORY, useFactory: () => new SqlKnowledgeIndexRepository() },
+    { provide: ITRADE_MARKETING_PLAN_STORE, useFactory: () => new MarketingPlanRepository() },
+    { provide: ITradeSavedKnowledgeSources, inject: ["ITRADE_ENTERPRISE_KNOWLEDGE_OWNER", SqlKnowledgeSharingRepository, ModuleRef, ConfigService],
+      useFactory: (owner: ITradeKnowledgeOwnerBridge, publications: SqlKnowledgeSharingRepository, modules: ModuleRef, config: ConfigService) =>
+        new ITradeSavedKnowledgeSources(owner, publications, {
+          permissionsInTransaction: (...args) => modules.get(WorkspaceContextService, { strict: false }).permissionsInTransaction(...args),
+          assertWritePermissionInTransaction: (...args) => modules.get(WorkspaceContextService, { strict: false }).assertWritePermissionInTransaction(...args),
+        }, () => config.getOrThrow<string>("projectId")) },
+    { provide: ITRADE_KNOWLEDGE_INDEX_SOURCES, inject: [ITradeSavedKnowledgeSources, "ITRADE_ENTERPRISE_KNOWLEDGE_OWNER", ModuleRef],
+      useFactory: (saved: ITradeSavedKnowledgeSources, owner: ITradeKnowledgeOwnerBridge, modules: ModuleRef) =>
+        new ITradeKnowledgeIndexSources(saved, owner, {
+          permissionsInTransaction: (...args) => modules.get(WorkspaceContextService, { strict: false }).permissionsInTransaction(...args),
+          assertWritePermissionInTransaction: (...args) => modules.get(WorkspaceContextService, { strict: false }).assertWritePermissionInTransaction(...args),
+        }) },
+    { provide: ITRADE_MARKETING_PLAN_SOURCES, inject: [ITradeSavedKnowledgeSources, ModuleRef],
+      useFactory: (saved: ITradeSavedKnowledgeSources, modules: ModuleRef) => new ITradeMarketingPlanSources(saved, {
+        permissionsInTransaction: (...args) => modules.get(WorkspaceContextService, { strict: false }).permissionsInTransaction(...args),
+      }) },
+    { provide: ITRADE_MARKETING_PLAN_MODEL, inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],
+      useFactory: (prisma: PrismaService, modules: ModuleRef, plugins: PluginRuntimeAccessService) => new ITradeMarketingPlanModelService(prisma, {
+        submit: (member, workspace, agent, input, cid) => modules.get(AiCenterRunService, { strict: false }).submit(member, workspace, agent, input, cid),
+        read: (member, workspace, id) => modules.get(AiCenterRunService, { strict: false }).read(member, workspace, id),
+      }, plugins) },
     EnterpriseBusinessAuditService,
     { provide: ITRADE_ENTERPRISE_BUSINESS_AUDIT_OWNER, inject: ["ITRADE_ADMIN_BUSINESS_ACCESS", ModuleRef],
       useFactory: (access: ITradeAdminBusinessAccess, modules: ModuleRef) =>

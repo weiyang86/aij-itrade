@@ -217,6 +217,20 @@ async function submitted(h: Harness, key = "key-1") {
 }
 const fails = (status: number) => (error: unknown) => error instanceof HttpException && error.getStatus() === status;
 
+test("query-only source metadata retains original private author/enterprise/workspace scope and omits bodies", async () => {
+  const h = harness(), document = await create(h);
+  h.documents.push({ ...h.documents[0], id: id(900), createdByMemberId: "another-author" });
+  h.permissions.length = 0;
+  const result = await h.owner.listQueryableVersionSources(h.context, { page: 1, pageSize: 20 });
+  assert.equal(result.total, 1); assert.equal(result.items[0].documentId, document.id);
+  assert.equal(Object.hasOwn(result.items[0], "content"), false);
+  assert.ok(h.permissions.length >= 2 && h.permissions.every(p => p === "workspace.knowledge.query"));
+  assert.equal((await h.owner.listQueryableVersionSources({ ...h.context, enterpriseId: "other" }, { page: 1, pageSize: 20 })).total, 0);
+  assert.equal((await h.owner.listQueryableVersionSources({ ...h.context, workspaceId: "other" }, { page: 1, pageSize: 20 })).total, 0);
+  h.permissionValid = false;
+  await assert.rejects(h.owner.listQueryableVersionSources(h.context, { page: 1, pageSize: 20 }), fails(403));
+});
+
 test("private checksum lookup reuses original active author/enterprise/workspace scope and actual revision", async () => {
   const h = harness(), first = await create(h), checksum = createHash("sha256").update(first.content).digest("hex");
   assert.deepEqual(await h.owner.findByChecksum(h.context, checksum), { documentId: first.id, revision: 1 });

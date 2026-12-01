@@ -11,6 +11,21 @@ import {
   createClientApi
 } from "@aij/sdk";
 
+test("SDK retains only the bounded correlation header and never reads a rejection body", async t => {
+  const previous = globalThis.fetch; t.after(() => { globalThis.fetch = previous; });
+  const api = createClientApi(() => "http://127.0.0.1/api");
+  for (const correlationId of ["b20-cid-123", "trace:call_12.3"]) {
+    globalThis.fetch = async () => new globalThis.Response("private rejected body", { status: 409,
+      headers: { "x-correlation-id": correlationId, "x-aij-error-code": "VERSION_CONFLICT" } });
+    await assert.rejects(api("/conflict"), e => e instanceof ClientRequestFailure && e.status === 409 &&
+      e.correlationId === correlationId && e.code === "VERSION_CONFLICT" && !e.message.includes("private"));
+  }
+  for (const correlationId of ["bad CID with spaces", "x".repeat(129)]) {
+    globalThis.fetch = async () => new globalThis.Response("private", { status: 503, headers: { "x-correlation-id": correlationId } });
+    await assert.rejects(api("/invalid-cid"), e => e instanceof ClientRequestFailure && e.correlationId === undefined);
+  }
+});
+
 test("contracts exports a stable success envelope and rejects malformed envelopes", async t => {
   const envelope = createSuccessEnvelope({ value: 7 });
   assert.deepEqual(envelope, { success: true, data: { value: 7 }, message: "ok" });

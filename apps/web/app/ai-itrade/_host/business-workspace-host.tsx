@@ -15,6 +15,7 @@ import { hostError, loadEnterpriseContext, loadEnterpriseDirectory } from "./ada
 import { ITradeShell } from "../_components/shell/ITradeShell";
 import { EnterpriseSelector } from "../_components/enterprise-workspace";
 import { MarketingTasksPanel } from "../_components/marketing-workbench/marketing-tasks-panel";
+import { createMarketingPlanApi } from "../_components/marketing-plan";
 import { createMarketingTasksApi, downloadMarketingTaskSnapshot } from "../_components/marketing-workbench/marketing-tasks-api";
 import { createMarketingGenerationApi, deliverMarketingResultExport, type MarketingResultExport } from "../_components/marketing-workbench/marketing-generation-api";
 import { SideEffectFence } from "./side-effect-fence";
@@ -39,6 +40,7 @@ import { createCampaignReviewApi } from "../_components/campaign-review/campaign
 import { CampaignPublicationPanel, createCampaignPublicationApi } from "../_components/campaign-publication";
 import { LeadManagementPanel, createLeadApi, type LeadExport } from "../_components/leads";
 import { EnterpriseKnowledgePanel, createEnterpriseKnowledgeApi } from "../_components/enterprise-knowledge";
+import { KnowledgeIndexPanel, createKnowledgeIndexApi } from "../_components/knowledge-index";
 import { TradeNewsPanel, createTradeNewsApi, type TradeNewsExport } from "../_components/trade-news";
 import { KnowledgeSharingPanel, createKnowledgeSharingApi } from "../_components/knowledge-sharing";
 import { BusinessReviewCenter, createBusinessReviewApi } from "../_components/business-review-center";
@@ -76,6 +78,9 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
   const businessSearchApi = useMemo(() => createBusinessSearchApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const pdfEvidenceApi = useMemo(() => createTradePdfEvidenceApi(clientApi, fence, downloadTradeFile, accessDenied), [fence, accessDenied]);
   const marketingGenerationApi = useMemo(() => createMarketingGenerationApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const marketingPlanApi = useMemo(() => createMarketingPlanApi(clientApi, fence,
+    value => downloadTradeFile({ blob: new Blob([JSON.stringify(value, null, 2)], { type: "application/json;charset=utf-8" }),
+      originalName: `marketing-plan-${value.plan.planId}-r${value.version.revision}.json` }), accessDenied), [fence, accessDenied]);
   const exportMarketingResult = useCallback((value: MarketingResultExport) => deliverMarketingResultExport(fence, value), [fence]);
   const tradeApi = useMemo(() => createTradeDocumentsApi(fence, accessDenied), [fence, accessDenied]);
   const tradeReportsApi = useMemo(() => createTradeReportsApi(fence, accessDenied), [fence, accessDenied]);
@@ -113,6 +118,7 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
     try { anchor.href = url; anchor.download = "trade-news.json"; anchor.click(); } finally { URL.revokeObjectURL(url); }
   }), [fence]);
   const knowledgeApi = useMemo(() => createEnterpriseKnowledgeApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const knowledgeIndexApi = useMemo(() => createKnowledgeIndexApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const exportLeads = useCallback((value: LeadExport) => fence.deliver(value, snapshot => {
     const url = URL.createObjectURL(new Blob([snapshot.csv], { type: snapshot.contentType }));
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = snapshot.filename; anchor.click();
@@ -297,10 +303,15 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
         {context && enterprise && module === "trade-news" && <TradeNewsPanel api={tradeNewsApi} enterprise={enterprise}
           sessionKey={context.host.sessionKey!} memberId={context.host.identity.id} permissions={{ ...enterprise.rights,
             operate: enterprise.rights.operate && context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read") }} onExport={exportTradeNews} />}
-        {context && enterprise && module === "knowledge" && <EnterpriseKnowledgePanel api={knowledgeApi} enterprise={enterprise}
+        {context && enterprise && module === "knowledge" && <><a href="#knowledge-index">进入分块词项索引与来源定位</a>
+          <EnterpriseKnowledgePanel api={knowledgeApi} enterprise={enterprise}
           sessionKey={context.host.sessionKey!} permissions={{ ...enterprise.rights,
             manage: context.host.permissions.includes("workspace.knowledge.manage"), query: context.host.permissions.includes("workspace.knowledge.query") }}
-          questionsEnabled={knowledgeQuestionsEnabled && context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read")} />}
+          questionsEnabled={knowledgeQuestionsEnabled && context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read")} />
+          <section id="knowledge-index" aria-label="持久化分块词项索引"><KnowledgeIndexPanel api={knowledgeIndexApi}
+            enterprise={enterprise} sessionKey={context.host.sessionKey!} permissions={{ view: enterprise.rights.view,
+              operate: enterprise.rights.operate, manage: context.host.permissions.includes("workspace.knowledge.manage"),
+              query: context.host.permissions.includes("workspace.knowledge.query") }} /></section></>}
         {context && enterprise && module === "campaigns" && <><CampaignWorkspaceContents api={campaignApi} tasksApi={campaignTasksApi}
           generationApi={marketingGenerationApi} identityKey={context.host.sessionKey!} enterprise={enterprise} permissions={enterprise.rights}
           initialCampaignId={initialCampaignId} />
@@ -315,7 +326,10 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           defaultBusinessLanguage={portal.session?.preferences.defaultBusinessLanguage}
           enterprise={{ id: enterprise.id, name: enterprise.name, canEdit: enterprise.rights.operate, canExport: enterprise.rights.export }}
           initialTaskId={initialRecordId} onExport={exportMarketing} generation={{ api: marketingGenerationApi, onExport: exportMarketingResult,
-            executeAllowed: context.host.permissions.includes("workspace.ai.execute"), readRunAllowed: context.host.permissions.includes("workspace.ai.read") }} />}
+            executeAllowed: context.host.permissions.includes("workspace.ai.execute"), readRunAllowed: context.host.permissions.includes("workspace.ai.read") }}
+          plan={{ api: marketingPlanApi, rights: { canView: enterprise.rights.view, canOperate: enterprise.rights.operate,
+            canExport: enterprise.rights.export, canExecute: context.host.permissions.includes("workspace.ai.execute"),
+            canReadRun: context.host.permissions.includes("workspace.ai.read") } }} />}
         {context && enterprise && module === "trade" && <TradeDocumentsPanel api={tradeApi} upload={uploadTrade} onDownload={downloadTrade}
           enterprise={{ id: enterprise.id, name: enterprise.name }} permissions={enterprise.rights} sessionKey={context.host.sessionKey!} initialRecordId={initialRecordId}
           reports={{ api: tradeReportsApi, onExport: downloadTrade, renderEvidence: report => <TradePdfEvidencePanel api={pdfEvidenceApi}

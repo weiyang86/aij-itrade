@@ -1,0 +1,38 @@
+// Root-only original native review/save/download. This tool cannot submit model requests.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { createB9TestHttp } from './b9-test-http.mjs';
+assert.deepEqual(process.argv.slice(2), ['--execute']);
+const h = await createB9TestHttp(), ref = JSON.parse(readFileSync(resolve(h.directory, 'B20-plan-reference.json'), 'utf8'));
+const page = 'c6ab103d-976d-45fb-bbcb-17433e60e9a3', path = '/client/plugins/ai-itrade/marketing-tasks/' + ref.recordId + '/plans';
+const qs = '?enterpriseId=' + ref.enterpriseId;
+const cmd = args => { const v = JSON.parse(execFileSync('orca', [...args, '--json'], { encoding: 'utf8', timeout: 45000, maxBuffer: 3e6 })); assert.equal(v.ok, true, v.error?.code); return v.result; };
+const control = (role, name) => { const s = cmd(['snapshot', '--page', page, '--interactive']); assert.equal(s.url, ref.nativeUrl);
+  const found = Object.entries(s.refs).find(([, v]) => v.role === role && v.name === name); assert.ok(found, name); return '@' + found[0]; };
+const get = async suffix => (await h.client(0, 'native_read_' + (++sequence), path + suffix + qs, 200)).data;
+const hash = x => createHash('sha256').update(JSON.stringify(x)).digest('hex');
+let sequence = 0;
+const list = await get(''), successful = list.items.filter(x => x.status === 'succeeded'); assert.equal(successful.length, 1);
+const planId = successful[0].planId, before = await get('/' + planId);
+assert.equal(before.plan.resultRevision, 1);
+const original = before.versions[0], originalHash = hash(original);
+assert.equal(original.origin, 'generated'); assert.ok(original.content.observations.length);
+for (const o of original.content.observations) assert.equal(ref.sourceContent.slice(o.start, o.end), o.quote);
+const corrected = '合成资料明确写明产品为模块化纺织样品；用途仍需人工核实。';
+cmd(['fill', '--page', page, '--element', control('textbox', '事实 1 的表述'), '--value', corrected, '--expect-url', ref.nativeUrl]);
+cmd(['focus', '--page', page, '--element', control('button', '保存审阅为新方案版本'), '--expect-url', ref.nativeUrl]);
+cmd(['keypress', '--page', page, '--key', 'Enter', '--expect-url', ref.nativeUrl]);
+cmd(['wait', '--page', page, '--text', '方案版本 2', '--timeout', '15000']);
+const after = await get('/' + planId); assert.equal(after.plan.resultRevision, 2);
+assert.equal(hash(after.versions.find(v => v.revision === 1)), originalHash);
+assert.equal(after.versions[0].content.observations[0].text, corrected);
+assert.equal(after.versions[0].origin, 'edited');
+const download = cmd(['click', '--page', page, '--element', control('button', '导出选定保存版本 JSON'), '--expect-url', ref.nativeUrl]);
+h.persist('B20-plan-success-reference.json', { ...ref, planId, originalHash, original, corrected, latestRevision: 2 });
+const result = { status: 'PASS', page, planId, actualNativeReview: true, keyboardSave: true, originalGeneratedVersionUnchanged: true,
+  savedRevision: 2, originalHash, download: download.effects?.downloads ?? [], nativeDownloadAction: true, requests: h.requests, newModelRequests: 0 };
+writeFileSync(resolve(h.root, '.artifacts/itrade-test/B20-native-review.json'), JSON.stringify(result, null, 2), { mode: 0o600 });
+console.log(JSON.stringify({ status: result.status, planId, savedRevision: 2, downloads: result.download, newModelRequests: 0 }));

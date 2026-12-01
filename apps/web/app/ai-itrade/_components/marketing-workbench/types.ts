@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 export type MarketingStep = 1 | 2 | 3 | 4;
 
 /** Already authorized by the host; these props never grant server permissions. */
@@ -48,4 +49,7 @@ export type MarketingWorkbenchProps = {
   /** Present only for the real persistence host; plan/content generation stays disabled. */
   persistence?: { saving: boolean; revision?: number; onSave: () => void };
   copyGenerationAvailable?: boolean;
+  /** Real sourced-plan owner supplied by the task host; no model call on navigation. */
+  planStage?: ReactNode;
+  onOpenPlan?: () => void;
 };

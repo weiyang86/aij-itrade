@@ -6,6 +6,7 @@ import type { MarketingEnterprise } from "./types";
 import type { MarketingTaskSnapshot, MarketingTasksApi } from "./marketing-tasks-api";
 import { createMarketingTasksController, type MarketingTasksController, type MarketingTasksState } from "./marketing-tasks-state";
 import { MarketingGenerationPanel, type MarketingGenerationIntegration } from "./marketing-generation-panel";
+import { MarketingPlanPanel, type MarketingPlanApi, type PlanRights } from "../marketing-plan";
 import styles from "./marketing-workbench.module.css";
 
 export type MarketingTasksEnterprise = MarketingEnterprise & { canExport: boolean };
@@ -22,16 +23,18 @@ export type MarketingTasksPanelProps = {
   defaultBusinessLanguage?: string;
   onExport?: (snapshot: MarketingTaskSnapshot) => void | Promise<void>;
   generation?: MarketingGenerationIntegration;
+  plan?: { api: MarketingPlanApi | null; rights: PlanRights };
 };
 
 type ViewProps = {
   enterprise: MarketingTasksEnterprise; readOnly?: boolean; exportAvailable: boolean;
   state: MarketingTasksState; controller: MarketingTasksController;
   generation?: MarketingGenerationIntegration; sessionKey?: string;
+  plan?: MarketingTasksPanelProps["plan"];
 };
 
 /** Pure view, kept separate so tests can execute the exact rendered event handlers. */
-export function MarketingTasksView({ enterprise, readOnly, exportAvailable, state, controller, generation, sessionKey }: ViewProps) {
+export function MarketingTasksView({ enterprise, readOnly, exportAvailable, state, controller, generation, sessionKey, plan }: ViewProps) {
   const busy = !!state.pending;
   const blocked = busy || !!state.pendingSelection;
   const canOperate = enterprise.canEdit && !readOnly;
@@ -84,6 +87,9 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
     </div>
     <MarketingWorkbench enterprises={[enterprise]} status="ready" draft={state.draft} step={state.step}
       copyGenerationAvailable={!!generation}
+      planStage={plan ? <MarketingPlanPanel api={plan.api} rights={plan.rights} sessionKey={sessionKey ?? ""}
+        enterprise={enterprise} task={task} sourceDirty={state.dirty} sourceBusy={blocked} readOnly={readOnly} /> : undefined}
+      onOpenPlan={plan && task && !blocked ? () => controller.changeStep(2) : undefined}
       readOnly={!!readOnly || blocked} task={task ? { id: task.id, enterpriseId: task.enterpriseId, versions: [] } : null}
       selectedVersionId={null} onDraftChange={draft => controller.changeDraft(draft)}
       onStepChange={blocked ? undefined : step => controller.changeStep(step)}
@@ -129,7 +135,7 @@ function MarketingTasksSession(props: MarketingTasksPanelProps & { enterprise: M
   useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
   useEffect(() => { controller.setDefaultBusinessLanguage(props.defaultBusinessLanguage); }, [controller, props.defaultBusinessLanguage]);
   return <MarketingTasksView enterprise={props.enterprise} readOnly={props.readOnly} exportAvailable={!!props.onExport} state={state} controller={controller}
-    generation={props.generation} sessionKey={props.sessionKey} />;
+    generation={props.generation} plan={props.plan} sessionKey={props.sessionKey} />;
 }
 
 /** Mount from a Client host with its existing SDK and trusted enterprise context. */

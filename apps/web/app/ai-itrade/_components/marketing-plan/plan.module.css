@@ -1,5 +1,6 @@
 /* Original marketing-workbench tokens, typography and controls remain authoritative. */
 .panel { padding-top: 0; }
+.panel aside[aria-label="方案请求历史"] { align-self: start; align-content: start; }
 .panel textarea, .panel button, .panel select { font: inherit; }
 .panel button, .panel select { min-height: 44px; }
 .sources { display: grid; gap: .5rem; margin: 1rem 0; padding: 3px; border: 0; min-width: 0; max-height: 384px; overflow-y: auto; }

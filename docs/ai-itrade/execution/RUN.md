@@ -207,3 +207,15 @@ B17 M代码/实测：贸易真实文字PDF到原识别/人工新版本/原JSON v
 B19实际接收：D本人失败行修正→原knowledge owner保存/去重→独立尝试/准确来源→刷新/真实重登完整切片通过，D3d79d3b、Q工具78c750e，两个Writer STOP/exited/released。正式D IT-012-B/run-25v6BE、Q IT-004-U/run-HHUwaH、root M IT-004-V/run-x1CldH PASS；65迁移及重复部署、60真实HTTP/7组、原batch/row全字节不改、当前撤权/来源停用和审计原子回滚、原生键盘确认/失败输入保留及刷新重登通过；完整类型/精确lint通过。仅一个业务功能，A/B索引及C营销方案未实施。最终root SHA、干净运行、同HEAD1440/390目视截图、Linear/叶卡率及OWNER_CHECK_PENDING以B19-final.json实际PASS为准；无最终PASS不声明环境收口。详细范围/未测/服务方法见b19/M-integration.md，模型仍0新增、原42/44及1元硬限不变。
 
 B19末次PNG发现加载态p/Spin-div嵌套错误，root修复后追加IT-004-W/run-3GnPD4 PASS（原前端目标/完整Web类型/精确lint），折入M同名提交；旧3f500c6图保留为修复前证据。最终新干净HEAD、实际READY、新页面零console错误及重新目视1440/390后方可封口，原HTTP/后端未变证据复用。
+
+## B20启动（2026-12-01 22:56:15–2026-12-02 04:56:15 CST）
+
+新有限批次，原dev447e79a干净/ahead158，前置B19 task_aee755d028ab CODE_VERIFIED、OWNER_CHECK_PENDING保留。上限6h/8片/18有效工程小时，至少6h预留总控。两空席实际先A865-270/task_fc31e73401cc/ctx_915af0bfd4f7/注册ITRADE-B20-A、C865-271/task_5b08e3bbb42d/ctx_062694edd820/注册ITRADE-B20-C，均来源447e79a；256/256。A仅knowledge-index后端，C仅marketing-plan后端。B865-272/task_03f40144bf2b、D865-273/task_364525b32a92已登记待对应STOP释放后补位，未冒称已启动。总控M task_2761a0b34a88独占共享owner、dev/DB/模型/验收。详b20/CONTRACT及各spec，20分钟内实际DTO/原来源回调合同冻结。
+
+DB55440/ai_itrade_test身份保护通过；API4776实际READY、SMTP4777运行。模型实读42/44、used+reserve0.119120元、未结0.028384元，新调用0；B20最多2次/增量0.05元、累计44/1元保持。新方案Prompt仅准备原受控allowlist元数据，未发推理；正式发布、真实生成和完整模块尚待验证。原source CUID与新index UUID分别保留；原query-only本人源元数据扩展27目标测试通过。无push/部署/自动续批；父卡范围和前置保持。
+
+B20实际集成：A/C明确STOP并释放后滚动B/D，四Writer均succeeded/exited/released，逐卡本地提交d0056a2/fa1c1e5/6b4e3f7/7dcb9fa。完成真实持久分块词项索引/准确原文PDF页码与原营销步骤2有来源文本方案两个业务模块；不把四候选或工具当四模块。IT-013-A/run-Zp7cJj、IT-014-B/run-vicWpL、IT-019-A/run-M1jZv1、IT-019-B/run-jCLIfk、root IT-004-X/run-rRlYc9 PASS；原owner/Gate/SDK/营销回归、完整类型及精确lint通过。66迁移重复执行通过，真实HTTP/原生刷新重登/拒绝/CAS/审计回滚与精确清理证据见b20/M-integration.md。
+
+原模型42→44/44，新增两请求/1004+670tokens，内部新增0.007368元，累计含预留0.126488元/未结0.028384元，账单未报告。第一次extra note严格拒绝无成功版本，第二次原生生成及人工v2/v3/v4/旧版本下载通过；不清unknown或换新月账本。最终干净HEAD运行、READY、1440/390逐张目视/console、Linear末次真实状态及SHA以B20-final.json PASS为准；未最终PASS不声明收口。详BATCH-20261202-B20.md，OWNER_CHECK_PENDING保留，父卡不自动Done，无push/部署/续批。
+
+B20末次冷启动复现P2024，原单连接池/2秒取连接窗口在多个授权查询时耗尽，非权限拒绝；本业务仓PrismaService有界改为4连接，DB目标/身份/超时及原检查保持。真实七查询并发全200、索引/方案并发各201/409、原v1不变并追加v5，零模型调用；补修计第7片。IT-004-X/run-x6LEl7完整PASS，原hZwY8R工具lint失败保留。修复并入M同名本地提交，最终以新的干净HEAD/真实READY及重拍目视PNG封口，旧SHA截图不复用。

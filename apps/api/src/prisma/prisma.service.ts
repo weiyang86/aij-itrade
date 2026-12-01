@@ -29,7 +29,11 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
       url = selected[mode === "test" ? "TEST_DATABASE_URL" : "DATABASE_URL"]!;
     }
     const connection = new URL(url);
-    connection.searchParams.set("connection_limit", "1");
+    // This business host loads independently authorized panels concurrently.
+    // A one-connection pool can exhaust its 2s acquisition window while an
+    // original source transaction rechecks several versions (P2024). Keep a
+    // small fixed pool; URL identity/target and every transaction guard remain.
+    connection.searchParams.set("connection_limit", "4");
     connection.searchParams.set("connect_timeout", "2");
     connection.searchParams.set("pool_timeout", "2");
     super({ datasources: { db: { url: connection.href } }, errorFormat: "minimal", log: [] });

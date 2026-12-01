@@ -27,6 +27,8 @@ const childEvents = {
   "marketing-task": {
     "generation-request": "operate", "generation-refresh": "operate", "generation-settle": "operate",
     "generation-list": "view", "generation-read": "view", "result-update": "operate", "result-export": "export",
+    "plan-sources": "view", "plan-list": "view", "plan-read": "view", "plan-export": "export",
+    "plan-submit": "operate", "plan-refresh": "operate", "plan-settle": "operate", "plan-version-save": "operate",
     "campaign-create": "operate", "campaign-list": "view", "campaign-read": "view", "campaign-update": "operate", "campaign-versions": "view",
     "campaign-review-submit": "operate", "campaign-review-list": "view", "campaign-review-read": "view", "campaign-review-decide": "operate",
     "campaign-publication-publish": "operate", "campaign-publication-list": "view", "campaign-publication-read": "view", "campaign-publication-withdraw": "operate",
@@ -53,6 +55,8 @@ const childEvents = {
     "sharing-published": "view", "sharing-query": "view", "sharing-source": "view",
     "shared-view": "view", "shared-operate": "operate", "shared-export": "export",
     "pdf-list": "view", "pdf-read": "view", "pdf-source": "view", "pdf-import": "operate",
+    "index-sources": "view", "index-build": "operate", "index-list": "view", "index-read": "view",
+    "index-chunks": "view", "index-search": "view", "index-source": "view",
   },
 } as const;
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -215,7 +219,8 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
         "recognition-request", "recognition-refresh", "recognition-settle", "recognition-review", "campaign-create",
         "analysis-request", "analysis-refresh", "analysis-settle", "analysis-review", "refresh", "settle",
         "campaign-review-submit", "campaign-review-decide", "campaign-publication-publish", "campaign-publication-withdraw", "import", "question-submit", "query",
-        "news-operate", "shared-operate", "pdf-import", "sharing-apply", "sharing-decision", "sharing-publish", "sharing-withdraw", "sharing-query"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
+        "news-operate", "shared-operate", "pdf-import", "index-build", "plan-submit", "plan-refresh", "plan-settle", "plan-version-save",
+        "sharing-apply", "sharing-decision", "sharing-publish", "sharing-withdraw", "sharing-query"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
         : selection?.event.endsWith(".collaboration-assign") ? "PUT"
           : selection?.event.endsWith(".collaboration-revoke") ? "DELETE"
             : selection && ["update", "result-update", "campaign-update", "lead-update"].some(verb => selection.event.endsWith("." + verb)) ? "PATCH" : "GET",
@@ -308,7 +313,8 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     // Reuse the original grant owner both before work and again before committing results.
     if (["trade-document.recognition-request", "trade-document.recognition-refresh", "trade-document.recognition-settle",
       "trade-document.analysis-request", "trade-document.analysis-refresh", "trade-document.analysis-settle",
-      "business-question.create", "business-question.refresh", "business-question.settle"].includes(selection.event)) {
+      "business-question.create", "business-question.refresh", "business-question.settle",
+      "marketing-task.plan-submit", "marketing-task.plan-refresh", "marketing-task.plan-settle"].includes(selection.event)) {
       await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "workspace.ai.execute");
       await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "workspace.ai.read");
     }
