@@ -1,0 +1,314 @@
+{
+  "provenance": "Synthetic storage rows + production input/serializer/global interceptor/exception filter; DB/HTTP/authorization not exercised",
+  "request": {
+    "enterpriseId": "enterprise-A",
+    "kind": "marketing-task",
+    "q": "  １００%_\\'报价  ",
+    "page": "1",
+    "pageSize": "2"
+  },
+  "normalized": {
+    "enterpriseId": "enterprise-A",
+    "kind": "marketing-task",
+    "q": "100%_\\'报价",
+    "page": 1,
+    "pageSize": 2
+  },
+  "list": {
+    "items": [
+      {
+        "id": "task-B",
+        "enterpriseId": "enterprise-A",
+        "kind": "marketing-task",
+        "title": "100%_\\'报价 <script>示例</script>",
+        "revision": 3,
+        "updatedAt": "2026-12-01T01:00:00.000Z",
+        "synthetic": true
+      },
+      {
+        "id": "task-A",
+        "enterpriseId": "enterprise-A",
+        "kind": "marketing-task",
+        "title": "100%_\\'报价 第二条",
+        "revision": 1,
+        "updatedAt": "2026-12-01T00:00:00.000Z",
+        "synthetic": true
+      }
+    ],
+    "total": 3,
+    "page": 1,
+    "pageSize": 2
+  },
+  "defaultList": {
+    "items": [
+      {
+        "id": "task-B",
+        "enterpriseId": "enterprise-A",
+        "kind": "marketing-task",
+        "title": "100%_\\'报价 <script>示例</script>",
+        "revision": 3,
+        "updatedAt": "2026-12-01T01:00:00.000Z",
+        "synthetic": true
+      },
+      {
+        "id": "task-A",
+        "enterpriseId": "enterprise-A",
+        "kind": "marketing-task",
+        "title": "100%_\\'报价 第二条",
+        "revision": 1,
+        "updatedAt": "2026-12-01T00:00:00.000Z",
+        "synthetic": true
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "pageSize": 20
+  },
+  "empty": {
+    "items": [],
+    "total": 0,
+    "page": 1,
+    "pageSize": 20
+  },
+  "lastPage": {
+    "items": [
+      {
+        "id": "task-0",
+        "enterpriseId": "enterprise-A",
+        "kind": "marketing-task",
+        "title": "100%_\\'报价 第二条",
+        "revision": 1,
+        "updatedAt": "2026-11-30T00:00:00.000Z",
+        "synthetic": true
+      }
+    ],
+    "total": 3,
+    "page": 2,
+    "pageSize": 2
+  },
+  "outOfRange": {
+    "items": [],
+    "total": 3,
+    "page": 10000,
+    "pageSize": 2
+  },
+  "trade": {
+    "items": [
+      {
+        "id": "trade-A",
+        "enterpriseId": "enterprise-A",
+        "kind": "trade-document",
+        "title": "100%_\\'报价 <script>示例</script>",
+        "revision": 3,
+        "updatedAt": "2026-12-01T01:00:00.000Z",
+        "synthetic": true
+      }
+    ],
+    "total": 1,
+    "page": 1,
+    "pageSize": 20
+  },
+  "item": {
+    "id": "task-B",
+    "enterpriseId": "enterprise-A",
+    "kind": "marketing-task",
+    "title": "100%_\\'报价 <script>示例</script>",
+    "revision": 3,
+    "updatedAt": "2026-12-01T01:00:00.000Z",
+    "synthetic": true
+  },
+  "envelopes": {
+    "list": {
+      "success": true,
+      "data": {
+        "items": [
+          {
+            "id": "task-B",
+            "enterpriseId": "enterprise-A",
+            "kind": "marketing-task",
+            "title": "100%_\\'报价 <script>示例</script>",
+            "revision": 3,
+            "updatedAt": "2026-12-01T01:00:00.000Z",
+            "synthetic": true
+          },
+          {
+            "id": "task-A",
+            "enterpriseId": "enterprise-A",
+            "kind": "marketing-task",
+            "title": "100%_\\'报价 第二条",
+            "revision": 1,
+            "updatedAt": "2026-12-01T00:00:00.000Z",
+            "synthetic": true
+          }
+        ],
+        "total": 3,
+        "page": 1,
+        "pageSize": 2
+      },
+      "message": "ok"
+    },
+    "defaultList": {
+      "success": true,
+      "data": {
+        "items": [
+          {
+            "id": "task-B",
+            "enterpriseId": "enterprise-A",
+            "kind": "marketing-task",
+            "title": "100%_\\'报价 <script>示例</script>",
+            "revision": 3,
+            "updatedAt": "2026-12-01T01:00:00.000Z",
+            "synthetic": true
+          },
+          {
+            "id": "task-A",
+            "enterpriseId": "enterprise-A",
+            "kind": "marketing-task",
+            "title": "100%_\\'报价 第二条",
+            "revision": 1,
+            "updatedAt": "2026-12-01T00:00:00.000Z",
+            "synthetic": true
+          }
+        ],
+        "total": 2,
+        "page": 1,
+        "pageSize": 20
+      },
+      "message": "ok"
+    },
+    "empty": {
+      "success": true,
+      "data": {
+        "items": [],
+        "total": 0,
+        "page": 1,
+        "pageSize": 20
+      },
+      "message": "ok"
+    },
+    "lastPage": {
+      "success": true,
+      "data": {
+        "items": [
+          {
+            "id": "task-0",
+            "enterpriseId": "enterprise-A",
+            "kind": "marketing-task",
+            "title": "100%_\\'报价 第二条",
+            "revision": 1,
+            "updatedAt": "2026-11-30T00:00:00.000Z",
+            "synthetic": true
+          }
+        ],
+        "total": 3,
+        "page": 2,
+        "pageSize": 2
+      },
+      "message": "ok"
+    },
+    "outOfRange": {
+      "success": true,
+      "data": {
+        "items": [],
+        "total": 3,
+        "page": 10000,
+        "pageSize": 2
+      },
+      "message": "ok"
+    },
+    "trade": {
+      "success": true,
+      "data": {
+        "items": [
+          {
+            "id": "trade-A",
+            "enterpriseId": "enterprise-A",
+            "kind": "trade-document",
+            "title": "100%_\\'报价 <script>示例</script>",
+            "revision": 3,
+            "updatedAt": "2026-12-01T01:00:00.000Z",
+            "synthetic": true
+          }
+        ],
+        "total": 1,
+        "page": 1,
+        "pageSize": 20
+      },
+      "message": "ok"
+    }
+  },
+  "errors": {
+    "invalid": {
+      "status": 400,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "SCOPE_REQUIRED",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "SCOPE_REQUIRED",
+        "error": {
+          "code": "SCOPE_REQUIRED",
+          "message": "SCOPE_REQUIRED",
+          "correlationId": "b18-search-contract"
+        }
+      }
+    },
+    "session": {
+      "status": 401,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "SESSION_REQUIRED",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "SESSION_REQUIRED",
+        "error": {
+          "code": "SESSION_REQUIRED",
+          "message": "SESSION_REQUIRED",
+          "correlationId": "b18-search-contract"
+        }
+      }
+    },
+    "denied": {
+      "status": 403,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "ACCESS_DENIED",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "ACCESS_DENIED",
+        "error": {
+          "code": "ACCESS_DENIED",
+          "message": "ACCESS_DENIED",
+          "correlationId": "b18-search-contract"
+        }
+      }
+    },
+    "unavailable": {
+      "status": 503,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "HOST_UNAVAILABLE",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "HOST_UNAVAILABLE",
+        "error": {
+          "code": "HOST_UNAVAILABLE",
+          "message": "HOST_UNAVAILABLE",
+          "correlationId": "b18-search-contract"
+        }
+      }
+    }
+  }
+}

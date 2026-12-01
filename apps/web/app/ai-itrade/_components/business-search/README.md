@@ -1,0 +1,11 @@
+# Controlled business search
+
+Mount `BusinessSearchPanel` inside the existing authenticated client host/Shell. Supply `identityKey`, `enterpriseId`, `api`, optional `initialQuery`, optional `onQueryChange` and `onOpen`. `identityKey` is an ephemeral host binding, never authorization. The initial query is consumed only for the first binding; identity, enterprise or API replacement clears draft, query, results and errors and aborts old requests. The view hides old data immediately when props change, before effect cleanup.
+
+Create and memoize `api` with `createBusinessSearchApi(originalClientApi, sameOriginalSideEffectFence, originalOnDenied)`; keep it stable across ordinary parent renders. The SDK retains cookies and the original success envelope. Late successes and late 401/403 are checked against the original fence generation. The unchanged page receipt must be consumed by `api.open` before `onOpen` navigates, so stale pages cannot navigate. Do not clone or map an issued page before this step.
+
+`onOpen` receives validated `{href,enterpriseId,recordId,kind,revision}`. The confirmed original paths are `/ai-itrade/marketing` and `/ai-itrade/trade-documents`, with enterpriseId/recordId/revision query metadata. The revision is a search-time navigation hint; original detail APIs reauthorize and reload the current record. Root must use the host's existing live context checks before `router.push(target.href)`.
+
+`searchUrl({enterpriseId,kind?,q?,page?,pageSize?})` validates and encodes root's `/ai-itrade/search` navigation selectors. `searchText` returns a normalized valid keyword or null; omit q to open the empty prompt. Empty input never sends a search. Enter submits, the selector changes one kind, and bounded previous/next controls paginate. Changing the input or kind clears old results. Failure retains input and uses bounded text, without arbitrary server error content.
+
+Only the authorized title is rendered as result text, with revision, ISO date and synthetic marker. No source body, file metadata or contact content is used. Styling is contained in this directory and leaves the original Shell unchanged. Server-rendered tests check safe text, native form/labels, focus and mobile layout intent; actual 1440/390 browser and keyboard checks remain root integration work.
