@@ -25,16 +25,19 @@ const workers=read('B21-workers-final.json').result.workers.filter(w=>wanted.has
 const database=await withTestDatabase(async(_db,identity)=>identity);
 const smtp=JSON.parse(execFileSync(process.execPath,['scripts/ai-itrade/test-smtp.mjs','status'],{encoding:'utf8'}));assert.equal(smtp.status,'RUNNING');assert.equal(smtp.port,4777);
 const commits=execFileSync('git',['log','--format=%H%x09%s','e459d468457a0556fc4336b1405230d57bf96b1b..HEAD'],{encoding:'utf8'}).trim().split('\n').map(line=>{const[sha,title]=line.split('\t');return {sha,title};});
-assert.equal(commits.length,5);assert.equal(commits[0].title,'IT-B21-M 分块问答与方案文案共享装配及真实验收');
+assert.equal(commits.length,6);assert.equal(commits[0].title,'IT-B21-E 知识工作区按入口装配与冷启动修复');
+assert.ok(commits.some(c=>c.title==='IT-B21-M 分块问答与方案文案共享装配及真实验收'));
+const eText=readFileSync(resolve(root,'.artifacts/itrade-test/B21-formal-E.log'),'utf8');
+const formalE=eText.trim().split('\n').map(line=>{try{return JSON.parse(line);}catch{return null;}}).filter(x=>x?.taskId==='IT-014-D').at(-1);assert.equal(formalE.status,'PASS');
 const startedAt='2026-12-01T19:53:32Z',deadline='2026-12-01T23:30:00Z',hours=(Date.now()-Date.parse(startedAt))/3600000;
 assert.ok(Date.now()<=Date.parse(deadline));assert.ok(hours+5<=10);
 const result={status:'PASS',batch:'B21',exitState:'OWNER_CHECK_PENDING',startedAt,deadline,closedAt:new Date().toISOString(),sourceSha:sha,clean:true,branch:'dev',runtime,ready,database,smtp,writerStops:workers,commits,
-  integrationTask:'task_c489d2da80ec',verification:{M:formalM.evidenceDirectory},
+  integrationTask:'task_c489d2da80ec',repairTask:'task_794e3890eeac',verification:{M:formalM.evidenceDirectory,E:formalE.evidenceDirectory},
   modules:[{name:'持久分块词项检索驱动原知识问答',url:read('B21-native-client.json').knowledgeUrl},
     {name:'保存方案驱动原文案生成与人工版本',url:read('B21-native-client.json').marketingUrl},
     {name:'Admin企业业务审计脱敏CSV导出',url:read('B21-native-audit.json').url}],
   model,screenshots:screenshots.shots,console:screenshots.consoles,linear,
-  budget:{fragments:6,maximumFragments:7,rootWallClockHours:hours,engineeringHoursConservativeUpperBound:hours+5,maximumEngineeringHours:10,rootBudgetReservedHours:3,
+  budget:{fragments:7,maximumFragments:7,rootWallClockHours:hours,engineeringHoursConservativeUpperBound:hours+5,maximumEngineeringHours:10,rootBudgetReservedHours:3,
     basis:'Root elapsed plus four Worker 75-minute upper bounds; overestimates actual work and does not claim waiting as output.'},
   progress:{productEngineeringEstimate:0.74,range:[0.72,0.76],basis:'Frozen-scope engineering judgment after three integration slices; not owner acceptance, full-scope re-audit or statistical confidence.',
     deduplicatedLeafDoneRate:linear.doneLeaves/linear.leaves,leafDone:linear.doneLeaves,leaves:linear.leaves,actualParentIdDedup:true},

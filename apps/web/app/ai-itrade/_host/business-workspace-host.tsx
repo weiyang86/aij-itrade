@@ -70,6 +70,14 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
     : module === "campaigns" ? "/ai-itrade/campaigns" : module === "overview" ? "/ai-itrade/business-overview" : module === "questions" ? "/ai-itrade/business-questions" : module === "knowledge" ? "/ai-itrade/enterprise-knowledge" : "/ai-itrade/notifications";
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [headerSearch, setHeaderSearch] = useState({ key: "", value: "" });
+  const [knowledgeView, setKnowledgeView] = useState<"library" | "index" | "questions">("library");
+  useEffect(() => {
+    if (module !== "knowledge") return;
+    const select = () => setKnowledgeView(window.location.hash === "#knowledge-index" ? "index"
+      : window.location.hash === "#indexed-knowledge-questions" ? "questions" : "library");
+    select(); window.addEventListener("hashchange", select);
+    return () => window.removeEventListener("hashchange", select);
+  }, [module]);
   const portal = usePortalSession(snapshot ? { projectId: snapshot.context.host.project.id, memberId: snapshot.context.host.identity.id, sessionKey: snapshot.context.host.sessionKey! } : null);
   const [checking, setChecking] = useState(true), [error, setError] = useState<ITradeHostError | null>(null);
   const sequence = useRef({ value: 0 }), previous = useRef<Snapshot | null>(null);
@@ -307,20 +315,26 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
         {context && enterprise && module === "trade-news" && <TradeNewsPanel api={tradeNewsApi} enterprise={enterprise}
           sessionKey={context.host.sessionKey!} memberId={context.host.identity.id} permissions={{ ...enterprise.rights,
             operate: enterprise.rights.operate && context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read") }} onExport={exportTradeNews} />}
-        {context && enterprise && module === "knowledge" && <><a href="#knowledge-index">进入分块词项索引与来源定位</a>
-          <EnterpriseKnowledgePanel api={knowledgeApi} enterprise={enterprise}
+        {context && enterprise && module === "knowledge" && <>
+          <h1>企业资料与来源问答</h1>
+          <nav aria-label="知识功能入口" style={{ display: "flex", flexWrap: "wrap", gap: 16, marginBlock: 16 }}>
+            <a href="#knowledge-library" aria-current={knowledgeView === "library" ? "page" : undefined}>本人资料与原问答</a>
+            <a href="#knowledge-index" aria-current={knowledgeView === "index" ? "page" : undefined}>分块词项索引与来源定位</a>
+            <a href="#indexed-knowledge-questions" aria-current={knowledgeView === "questions" ? "page" : undefined}>持久分块来源问答</a>
+          </nav>
+          {knowledgeView === "library" && <EnterpriseKnowledgePanel api={knowledgeApi} enterprise={enterprise}
           sessionKey={context.host.sessionKey!} permissions={{ ...enterprise.rights,
             manage: context.host.permissions.includes("workspace.knowledge.manage"), query: context.host.permissions.includes("workspace.knowledge.query") }}
-          questionsEnabled={knowledgeQuestionsEnabled && context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read")} />
-          <section id="knowledge-index" aria-label="持久化分块词项索引"><KnowledgeIndexPanel api={knowledgeIndexApi}
+          questionsEnabled={knowledgeQuestionsEnabled && context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read")} />}
+          {knowledgeView === "index" && <section id="knowledge-index" aria-label="持久化分块词项索引"><KnowledgeIndexPanel api={knowledgeIndexApi}
             enterprise={enterprise} sessionKey={context.host.sessionKey!} permissions={{ view: enterprise.rights.view,
               operate: enterprise.rights.operate, manage: context.host.permissions.includes("workspace.knowledge.manage"),
-              query: context.host.permissions.includes("workspace.knowledge.query") }} /></section>
-          <section id="indexed-knowledge-questions" aria-label="持久分块来源问答"><IndexedKnowledgeQuestionsPanel
+              query: context.host.permissions.includes("workspace.knowledge.query") }} /></section>}
+          {knowledgeView === "questions" && <section id="indexed-knowledge-questions" aria-label="持久分块来源问答"><IndexedKnowledgeQuestionsPanel
             api={knowledgeQuestionsEnabled ? indexedQuestionsApi : null} enterprise={enterprise} sessionKey={context.host.sessionKey!}
             memberId={context.host.identity.id} permissions={{ view: enterprise.rights.view, operate: enterprise.rights.operate,
               query: context.host.permissions.includes("workspace.knowledge.query"),
-              modelExecute: context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read") }} /></section></>}
+              modelExecute: context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read") }} /></section>}</>}
         {context && enterprise && module === "campaigns" && <><CampaignWorkspaceContents api={campaignApi} tasksApi={campaignTasksApi}
           generationApi={marketingGenerationApi} identityKey={context.host.sessionKey!} enterprise={enterprise} permissions={enterprise.rights}
           initialCampaignId={initialCampaignId} />

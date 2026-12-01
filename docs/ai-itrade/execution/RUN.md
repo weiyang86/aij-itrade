@@ -227,7 +227,7 @@ B20末次冷启动复现P2024，原单连接池/2秒取连接窗口在多个授�
 
 原模型44→48/48，4个Run/Trace/1874tokens，内部新增0.006274元、累计含预留0.132762元、旧未结0.028384元不变，供应商金额未报告。第四次为总控工具误判合成账号执行权限触发，已回报并保留，不冒称拒绝或必要重试，无第五次调用。后续新生成须另获额度授权。原索引v4历史在重建v5后可读，新B21共享发布真实撤回后旧问答/引用拒绝。
 
-Linear A865-274/B865-275在最终完整出口后Done；C/D/M受免费Issue额度限制，使用真实Orca/本地记录及父卡证据，不伪造ID/关闭完整父卡/删除blockedBy。6片≤7，工程保守上界root墙钟+5h≤10h，root预留3h。OWNER_CHECK_PENDING及B20负责人接收保持，无push/部署/续批。以下为实际开工状态，保留不回填。
+Linear A865-274/B865-275在最终完整出口后Done；C/D/M/E受免费Issue额度限制，使用真实Orca/本地记录及父卡证据，不伪造ID/关闭完整父卡/删除blockedBy。7片≤7，最后E为知识页按hash只挂载对应原面板的冷启动修复，不改四连接池/超时/授权；工程保守上界root墙钟+5h≤10h，root预留3h。OWNER_CHECK_PENDING及B20负责人接收保持，无push/部署/续批。以下为实际开工状态，保留不回填。
 
 原dev e459d468干净/ahead163，B20 task_2761a0b34a88 CODE_VERIFIED及OWNER_CHECK_PENDING保持。254/256两空席实际启动A865-274/task_2b577bb214ab/ctx_3d5fad53234d/ITRADE-B21-A、B865-275/task_00bd109caba1/ctx_c17195127c5c/ITRADE-B21-B，均e459d468 ready；root task_c489d2da80ec独占dev/shared/DB/model/验收。C task_ad6ac09029d7、D task_bc772ed6e016就绪待席，未称已启动。Linear C创建400免费Issue上限，保留错误证据，不删除/升级绕过；C/D用正式Orca与本地记录。
 
