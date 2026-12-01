@@ -41,6 +41,8 @@ import { CampaignPublicationPanel, createCampaignPublicationApi } from "../_comp
 import { LeadManagementPanel, createLeadApi, type LeadExport } from "../_components/leads";
 import { EnterpriseKnowledgePanel, createEnterpriseKnowledgeApi } from "../_components/enterprise-knowledge";
 import { KnowledgeIndexPanel, createKnowledgeIndexApi } from "../_components/knowledge-index";
+import { IndexedKnowledgeQuestionsPanel, createIndexedKnowledgeQuestionsApi } from "../_components/indexed-knowledge-questions";
+import { createMarketingPlanGenerationApi } from "../_components/marketing-plan-generation";
 import { TradeNewsPanel, createTradeNewsApi, type TradeNewsExport } from "../_components/trade-news";
 import { KnowledgeSharingPanel, createKnowledgeSharingApi } from "../_components/knowledge-sharing";
 import { BusinessReviewCenter, createBusinessReviewApi } from "../_components/business-review-center";
@@ -119,6 +121,8 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
   }), [fence]);
   const knowledgeApi = useMemo(() => createEnterpriseKnowledgeApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const knowledgeIndexApi = useMemo(() => createKnowledgeIndexApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const indexedQuestionsApi = useMemo(() => createIndexedKnowledgeQuestionsApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const planGenerationApi = useMemo(() => createMarketingPlanGenerationApi(clientApi, fence, undefined, accessDenied), [fence, accessDenied]);
   const exportLeads = useCallback((value: LeadExport) => fence.deliver(value, snapshot => {
     const url = URL.createObjectURL(new Blob([snapshot.csv], { type: snapshot.contentType }));
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = snapshot.filename; anchor.click();
@@ -311,7 +315,12 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           <section id="knowledge-index" aria-label="持久化分块词项索引"><KnowledgeIndexPanel api={knowledgeIndexApi}
             enterprise={enterprise} sessionKey={context.host.sessionKey!} permissions={{ view: enterprise.rights.view,
               operate: enterprise.rights.operate, manage: context.host.permissions.includes("workspace.knowledge.manage"),
-              query: context.host.permissions.includes("workspace.knowledge.query") }} /></section></>}
+              query: context.host.permissions.includes("workspace.knowledge.query") }} /></section>
+          <section id="indexed-knowledge-questions" aria-label="持久分块来源问答"><IndexedKnowledgeQuestionsPanel
+            api={knowledgeQuestionsEnabled ? indexedQuestionsApi : null} enterprise={enterprise} sessionKey={context.host.sessionKey!}
+            memberId={context.host.identity.id} permissions={{ view: enterprise.rights.view, operate: enterprise.rights.operate,
+              query: context.host.permissions.includes("workspace.knowledge.query"),
+              modelExecute: context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read") }} /></section></>}
         {context && enterprise && module === "campaigns" && <><CampaignWorkspaceContents api={campaignApi} tasksApi={campaignTasksApi}
           generationApi={marketingGenerationApi} identityKey={context.host.sessionKey!} enterprise={enterprise} permissions={enterprise.rights}
           initialCampaignId={initialCampaignId} />
@@ -323,6 +332,7 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
             initialLeadId={initialLeadId} />
         </>}
         {context && enterprise && module === "marketing" && <MarketingTasksPanel api={scopedMarketingApi} sessionKey={context.host.sessionKey!}
+          planGeneration={{ api: planGenerationApi }}
           defaultBusinessLanguage={portal.session?.preferences.defaultBusinessLanguage}
           enterprise={{ id: enterprise.id, name: enterprise.name, canEdit: enterprise.rights.operate, canExport: enterprise.rights.export }}
           initialTaskId={initialRecordId} onExport={exportMarketing} generation={{ api: marketingGenerationApi, onExport: exportMarketingResult,

@@ -52,4 +52,6 @@ export type MarketingWorkbenchProps = {
   /** Real sourced-plan owner supplied by the task host; no model call on navigation. */
   planStage?: ReactNode;
   onOpenPlan?: () => void;
+  contentStage?: ReactNode;
+  onOpenContent?: () => void;
 };

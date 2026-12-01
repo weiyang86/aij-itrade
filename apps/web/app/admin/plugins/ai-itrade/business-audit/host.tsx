@@ -1,5 +1,6 @@
 "use client";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import { AuditExportControls } from "./export-controls";
 import { useRouter } from "next/navigation";
 import { Alert } from "antd";
 import { createClientApi } from "@aij/sdk";
@@ -22,6 +23,7 @@ function BoundSession({ initialSelectors, testMode }: { initialSelectors: AuditS
   const alive = useRef(true);
   useLayoutEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const api = useMemo(() => createEnterpriseBusinessAuditApi(originalApi), []);
+  const rejected = useCallback(() => { void refresh(); }, [refresh]);
   const menuPaths = new Set<string>();
   function visit(nodes: typeof menus) { for (const item of nodes) { if (item.path) menuPaths.add(item.path); visit(item.children); } }
   visit(menus);
@@ -37,11 +39,13 @@ function BoundSession({ initialSelectors, testMode }: { initialSelectors: AuditS
     router.push(sourceLedgerHref(source));
   }
   return <>
-    {testMode && <Alert type="info" title="本地隔离测试 · 原企业业务审计安全元数据 · 不包含正文、联系人或原始请求 · 无审计导出" />}
+    {testMode && <Alert type="info" title="本地隔离测试 · 原企业业务审计安全元数据 · 不包含正文、联系人或原始请求 · 导出须另有明确权限" />}
     <EnterpriseBusinessAudit api={api} identityKey={JSON.stringify([session.user.id, session.csrfToken, permissions.effectivePermissions])}
       canReadAudit={can("admin.log.read")} canViewBusinessAudit={can("plugin.ai-itrade.business-audit.view")}
       allowedKinds={AUDIT_KINDS.filter(kind => can(AUDIT_KIND_PERMISSIONS[kind]))} initialSelectors={initialSelectors}
       onSelectionChange={query => window.history.replaceState(null, "", "/admin/plugins/ai-itrade/business-audit?" + query)}
-      onAccessRejected={() => { void refresh(); }} canOpenSource={canOpen} onOpenSource={open} />
+      onAccessRejected={rejected} canOpenSource={canOpen} onOpenSource={open}
+      renderExport={value => <AuditExportControls key={JSON.stringify([session.user.id, session.csrfToken, value])}
+        {...value} request={originalApi} canExport={can("plugin.ai-itrade.business-audit.export")} onDenied={rejected} />} />
   </>;
 }

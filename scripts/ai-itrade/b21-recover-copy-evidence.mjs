@@ -1,0 +1,22 @@
+// Read-only adoption after the native collector's trace-column error; no provider or retry.
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { root, directory, privateJson } from './test-config.mjs';
+import { withTestDatabase } from './test-database.mjs';
+assert.deepEqual(process.argv.slice(2), ['--read-only']);
+const refFile=resolve(root,'.artifacts/itrade-test/B21-reference.json'), ref=JSON.parse(readFileSync(refFile,'utf8'));
+const intentFile=resolve(directory,'B21-native-plan-copy-intent.json'), intent=JSON.parse(readFileSync(intentFile,'utf8'));
+assert.ok(intent.generationId && intent.body); assert.equal(intent.planId,ref.planId);
+const url='http://127.0.0.1:4776/api/client/plugins/ai-itrade/marketing-tasks/'+ref.recordId+'/plan-generations/'+intent.generationId+'?enterpriseId='+ref.enterpriseId;
+const expression='(async()=>{const r=await fetch('+JSON.stringify(url)+',{credentials:"include",cache:"no-store"});return {status:r.status,body:await r.json()};})()';
+const response=JSON.parse(execFileSync('orca',['eval','--page','a408d674-1907-46e0-aa5f-81f0b3f0878e','--expression',expression,'--json'],{encoding:'utf8',maxBuffer:2e6}));
+let v=response.result.result;if(typeof v==='string')v=JSON.parse(v);assert.equal(v.status,200);
+const value=v.body.data;assert.equal(value.generation.status,'succeeded');assert.equal(value.planBinding.planRevision,ref.planRevision);
+const original=await withTestDatabase(async db=>(await db.query('SELECT g.ai_run_id,t.id AS trace_id FROM ai_itrade_marketing_generation g JOIN ai_agent_run r ON r.id=g.ai_run_id JOIN ai_execution_trace t ON t.job_id=r.job_id WHERE g.id=$1',[intent.generationId])).rows[0]);
+assert.ok(original.ai_run_id&&original.trace_id);
+ref.linkedGeneration={id:intent.generationId,body:intent.body,result:value,runId:original.ai_run_id,traceId:original.trace_id};
+writeFileSync(refFile,JSON.stringify(ref,null,2),{mode:0o600});intent.state='ORIGINAL_RESULT_SAVED';privateJson(intentFile,intent);
+const result={status:'PASS',actualNativeSubmission:true,submissionMethod:'button focus + Enter',generationId:intent.generationId,planId:ref.planId,planRevision:ref.planRevision,sourceRevision:value.generation.sourceRevision,runId:original.ai_run_id,traceId:original.trace_id,collectorRecoveredReadOnly:true};
+writeFileSync(resolve(root,'.artifacts/itrade-test/B21-native-plan-copy.json'),JSON.stringify(result,null,2),{mode:0o600});console.log(JSON.stringify(result));

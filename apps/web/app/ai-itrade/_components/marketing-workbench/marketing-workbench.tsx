@@ -114,7 +114,7 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
                 onChange={event => changeMarketingDraft(props, { goal: event.currentTarget.value })}>
                 <option value="" disabled>请选择营销目标</option>{MARKETING_OPTIONS.goals.map(goal => <option key={goal}>{goal}</option>)}
               </select>{model.errors.goal && <small className={styles.error}>{model.errors.goal}</small>}</label>
-            </form> : props.step === 2 && props.planStage ? props.planStage : props.step === 4 ? <div className={styles.empty}><strong>活动尚未发布</strong>
+            </form> : props.step === 2 && props.planStage ? props.planStage : props.step === 3 && props.contentStage ? props.contentStage : props.step === 4 ? <div className={styles.empty}><strong>活动尚未发布</strong>
               <p>发布服务与审核流程尚未接入，当前没有活动链接或获客记录。</p></div> : <VersionContent props={props} />}
           </section>
           <p className={styles.serviceNotice} role="note">{props.persistence
@@ -130,10 +130,10 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
               title={props.persistence ? "保存当前输入与步骤到服务器" : SERVICE_UNAVAILABLE}
               onClick={props.persistence ? () => saveMarketingTask(props) : undefined}>{props.persistence?.saving ? "正在保存…" : "保存任务"}</button>}
             <button type="button" className={styles.primary}
-              disabled={props.step !== 1 || !props.onOpenPlan || !model.valid}
-              onClick={props.step === 1 ? props.onOpenPlan : undefined}
-              title={props.step === 1 && props.onOpenPlan ? "进入真实方案步骤；选择来源并确认后才执行模型" : SERVICE_UNAVAILABLE}>
-              {props.step === 1 ? props.onOpenPlan ? "进入方案步骤" : "生成方案" : props.step === 2 ? "生成内容" : props.step === 3 ? "重新生成内容" : "发布活动"}</button>
+              disabled={!model.valid || (props.step === 1 ? !props.onOpenPlan : props.step === 2 ? !props.onOpenContent : true)}
+              onClick={props.step === 1 ? props.onOpenPlan : props.step === 2 ? props.onOpenContent : undefined}
+              title={props.step === 1 && props.onOpenPlan ? "进入真实方案步骤；选择来源并确认后才执行模型" : props.step === 2 && props.onOpenContent ? "进入准确保存方案的文案步骤，确认生成后才执行模型" : SERVICE_UNAVAILABLE}>
+              {props.step === 1 ? props.onOpenPlan ? "进入方案步骤" : "生成方案" : props.step === 2 && props.onOpenContent ? "进入方案文案步骤" : props.step === 2 ? "生成内容" : props.step === 3 ? "重新生成内容" : "发布活动"}</button>
             {props.step < 4 && <button type="button" className={styles.secondary} disabled={!model.valid || !props.onStepChange}
               onClick={() => requestMarketingStep(props, (props.step + 1) as MarketingStep)}>下一步</button>}
           </div>

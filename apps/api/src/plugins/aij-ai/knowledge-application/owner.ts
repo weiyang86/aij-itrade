@@ -11,8 +11,9 @@ import type { PluginRuntimeAccessService } from "../../../plugin-runtime/plugin-
 import { AI_KNOWLEDGE_RETRIEVAL_POLICY, knowledgeTerms } from "../ai-knowledge-retrieval";
 import { KNOWLEDGE_CITATION_RETENTION_MS } from "../knowledge-citation";
 import { applicationEvidence } from "./evidence";
+import { indexedApplicationEvidence, indexedReference } from "./indexed-evidence";
 import type { BindKnowledgeRun, KnowledgeDocument, KnowledgeDocumentInput, KnowledgeDocumentPatch, KnowledgeDocumentVersion, KnowledgeEvidence, KnowledgeList, KnowledgeOwnerContext, KnowledgePage, KnowledgeQuestion, KnowledgeQuestionSummary, KnowledgeSearch, KnowledgeSource, ParseKnowledgeImport, PreparedKnowledgeQuestion, SettleKnowledgeQuestion } from "./types";
-import type { KnowledgePublishedSource } from "./types";
+import type { KnowledgeIndexedSource, KnowledgePublishedSource } from "./types";
 
 export const KNOWLEDGE_APPLICATION_CODE = "ai-itrade";
 type DocumentRow = {
@@ -32,6 +33,7 @@ type ApplicationContext = {
   sources: CapturedSource[]; promptVersion: string | null;
   selectedSource?: { documentId: string; revision: number; updatedAt: string };
   publishedSource?: KnowledgePublishedSource;
+  indexedSource?: KnowledgeIndexedSource;
 };
 const documentColumns = Prisma.sql`id, workspace_id AS "workspaceId", document_code AS "documentCode", title, content, status,
   source_filename AS "sourceFilename", source_checksum AS "sourceChecksum", created_at AS "createdAt", updated_at AS "updatedAt", revision`;
@@ -107,9 +109,12 @@ function metadata(value: unknown): ApplicationContext {
         typeof p.sourceDigest !== "string" || !/^[a-f0-9]{64}$/.test(p.sourceDigest) || typeof p.authorMemberId !== "string" || !p.authorMemberId) return unavailable();
     publishedSource = { publicationId: p.publicationId, documentId: p.documentId, revision: Number(p.revision), sourceDigest: p.sourceDigest, authorMemberId: p.authorMemberId };
   }
+  const indexedSource = value.indexedSource === undefined ? undefined : indexedReference(value.indexedSource);
+  if (indexedSource && (selectedSource || publishedSource)) return unavailable();
   return { schemaVersion: 1, projectId: value.projectId, enterpriseId: value.enterpriseId,
     claims: { sub: value.claims.sub, sessionId: value.claims.sessionId, tokenVersion: Number(value.claims.tokenVersion) },
-    sources, promptVersion: value.promptVersion, ...(selectedSource ? { selectedSource } : {}), ...(publishedSource ? { publishedSource } : {}) };
+    sources, promptVersion: value.promptVersion, ...(selectedSource ? { selectedSource } : {}), ...(publishedSource ? { publishedSource } : {}),
+    ...(indexedSource ? { indexedSource } : {}) };
 }
 
 /** A subordinate helper of AiKnowledgeService, constructed by that original owner.
@@ -406,6 +411,13 @@ export class AiKnowledgeApplicationOwner {
     const meta = metadata(row.applicationContext);
     if (meta.projectId !== context.projectId || meta.enterpriseId !== context.enterpriseId || meta.claims.sub !== context.memberId) return unavailable();
     if (execution) await this.clientAuth.assertSessionInTransaction(context.tx, meta.claims);
+    if (meta.indexedSource) {
+      const prepared = await this.indexedEvidence(context, row.query, meta.indexedSource);
+      const refs = this.capturedSources(prepared.evidence, prepared.documents);
+      if (!prepared.evidence.citations.length || !isDeepStrictEqual(row.citations, prepared.evidence.citations) || !isDeepStrictEqual(meta.sources, refs)) return unavailable();
+      await this.assertNotExpired(context, row);
+      return { meta, ...prepared };
+    }
     const documents: DocumentRow[] = [];
     const published = meta.publishedSource ? await this.publishedDocument(context, meta.publishedSource) : undefined;
     // Stable lock order. Every saved source is checked even for a single citation/list/replay.
@@ -453,12 +465,32 @@ export class AiKnowledgeApplicationOwner {
       claims: context.claims, sources: [], promptVersion: null, publishedSource: input.source }).publishedSource!;
     return this.submitQuestionWithSource(context, input, undefined, source);
   }
+  /** Original persistence with trusted, reauthorized derived ranges; no HTTP body text. */
+  submitIndexedQuestion(context: KnowledgeOwnerContext, input: { query: string; idempotencyKey: string; source: KnowledgeIndexedSource }) {
+    return this.submitQuestionWithSource(context, input, undefined, undefined, indexedReference(input.source));
+  }
+  private capturedSources(evidence: KnowledgeSearch, documents: readonly DocumentRow[]): CapturedSource[] {
+    return evidence.citations.map(item => ({ documentId: item.documentId, revision: documents.find(d => d.id === item.documentId)!.revision,
+      updatedAt: item.updatedAt, locations: item.locations.map(({ start, end }) => ({ start, end })) }));
+  }
+  private async indexedEvidence(context: KnowledgeOwnerContext, query: string, raw: KnowledgeIndexedSource) {
+    const reference = indexedReference(raw);
+    if (!context.resolveIndexedSource) return unavailable();
+    const resolved = await context.resolveIndexedSource(reference), s = resolved?.source;
+    if (!s || digest(s.content) !== reference.sourceDigest || s.sourceDigest !== reference.sourceDigest || !text(s.content, 64 * 1024) ||
+      !text(s.title, 640) || !isDeepStrictEqual(resolved.ranges, reference.chunks.map(({ start, end }) => ({ start, end })))) return unavailable();
+    identifier(s.documentId);
+    const stamp = versionTime(s.savedAt);
+    const document: DocumentRow = { id: s.documentId, documentCode: s.documentCode, title: s.title, content: s.content, revision: s.sourceRevision,
+      workspaceId: context.workspaceId, status: "active", createdAt: stamp, updatedAt: stamp, sourceFilename: null, sourceChecksum: s.sourceDigest };
+    return { evidence: indexedApplicationEvidence(query, document, resolved.ranges), documents: [document] };
+  }
   private async submitQuestionWithSource(context: KnowledgeOwnerContext, input: { query: string; idempotencyKey: string },
-    selected?: { documentId: string; revision: number }, published?: KnowledgePublishedSource): Promise<KnowledgeQuestion> {
+    selected?: { documentId: string; revision: number }, published?: KnowledgePublishedSource, indexed?: KnowledgeIndexedSource): Promise<KnowledgeQuestion> {
     const query = queryInput(input.query);
     if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(input.idempotencyKey)) throw new BadRequestException("KNOWLEDGE_KEY_INVALID");
     return this.run(context, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery, async () => {
-      const fingerprint = published ? digest(JSON.stringify([query, published])) : selected ? digest(JSON.stringify([query, selected.documentId, selected.revision])) : digest(query);
+      const fingerprint = indexed ? digest(JSON.stringify([query, indexed])) : published ? digest(JSON.stringify([query, published])) : selected ? digest(JSON.stringify([query, selected.documentId, selected.revision])) : digest(query);
       const key = digest(JSON.stringify([context.workspaceId, KNOWLEDGE_APPLICATION_CODE, context.enterpriseId, context.memberId, input.idempotencyKey]));
       // Serialize same-key creation without trying to recover a poisoned PostgreSQL tx after P2002.
       await context.tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"knowledge-application:" + key}, 0))`;
@@ -470,7 +502,8 @@ export class AiKnowledgeApplicationOwner {
         return this.questionWire(previous, checked.evidence, true);
       }
       let prepared: { evidence: KnowledgeSearch; documents: DocumentRow[] };
-      if (published) {
+      if (indexed) prepared = await this.indexedEvidence(context, query, indexed);
+      else if (published) {
         const source = await this.publishedDocument(context, published);
         prepared = { evidence: applicationEvidence(query, [source]), documents: [source] };
       } else if (selected) {
@@ -484,7 +517,7 @@ export class AiKnowledgeApplicationOwner {
         sources: evidence.citations.map(item => ({ documentId: item.documentId, revision: documents.find(doc => doc.id === item.documentId)!.revision,
           updatedAt: item.updatedAt, locations: item.locations.map(({ start, end }) => ({ start, end })) })),
         ...(selected ? { selectedSource: { documentId: selected.documentId, revision: selected.revision,
-          updatedAt: documents[0].updatedAt.toISOString() } } : {}), ...(published ? { publishedSource: published } : {}) };
+          updatedAt: documents[0].updatedAt.toISOString() } } : {}), ...(published ? { publishedSource: published } : {}), ...(indexed ? { indexedSource: indexed } : {}) };
       const created = await context.tx.aiKnowledgeQuestion.create({ data: {
         workspaceId: context.workspaceId, memberId: context.memberId, idempotencyKeyHash: key, requestFingerprint: fingerprint, query,
         status: evidence.result === "EVIDENCE_FOUND" ? "queued" : "refused", refusalCode: evidence.refusalCode,
@@ -508,6 +541,7 @@ export class AiKnowledgeApplicationOwner {
       // entry unusable. Each included answer is revalidated under locks below.
       const where = Prisma.sql`${this.questionScope(context)} AND content_purged_at IS NULL AND created_at > ${cutoff}
         AND application_context->'publishedSource' IS NULL
+        AND application_context->'indexedSource' IS NULL
         AND application_context->>'projectId'=${context.projectId}
         AND application_context->>'enterpriseId'=${context.enterpriseId}
         AND application_context->'claims'->>'sub'=${context.memberId}
@@ -542,6 +576,30 @@ export class AiKnowledgeApplicationOwner {
     return this.run(context, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery, async () => {
       const row = await this.question(context, id), checked = await this.validatedQuestion(context, row);
       return this.questionWire(row, checked.evidence);
+    });
+  }
+  async indexedQuestionReference(context: KnowledgeOwnerContext, id: string) {
+    return this.run(context, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery, async () => {
+      const row = await this.question(context, id), checked = await this.validatedQuestion(context, row);
+      if (!checked.meta.indexedSource) return unavailable();
+      return { reference: checked.meta.indexedSource, query: row.query };
+    });
+  }
+  async listIndexedQuestions(context: KnowledgeOwnerContext, query: { page: number; pageSize: number }): Promise<KnowledgePage<KnowledgeQuestionSummary>> {
+    pageInput(query);
+    return this.run(context, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery, async () => {
+      const cutoff = new Date((await this.now(context)).getTime() - KNOWLEDGE_CITATION_RETENTION_MS);
+      const rows = await context.tx.$queryRaw<QuestionRow[]>(Prisma.sql`SELECT ${questionColumns} FROM public.ai_knowledge_question
+        WHERE ${this.questionScope(context)} AND application_context->'indexedSource' IS NOT NULL
+          AND content_purged_at IS NULL AND created_at>${cutoff} ORDER BY created_at DESC,id ASC LIMIT 201 FOR UPDATE`);
+      if (rows.length > 200) throw new ConflictException("KNOWLEDGE_INDEX_HISTORY_LIMIT");
+      const visible: KnowledgeQuestionSummary[] = [];
+      for (const row of rows) {
+        try { await this.validatedQuestion(context, row); }
+        catch (error) { if (error instanceof ForbiddenException || error instanceof NotFoundException || error instanceof ConflictException || error instanceof GoneException) continue; throw error; }
+        visible.push({ id: row.id, query: row.query, status: row.status, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() });
+      }
+      return { ...query, total: visible.length, items: visible.slice((query.page - 1) * query.pageSize, query.page * query.pageSize) };
     });
   }
   async citation(context: KnowledgeOwnerContext, questionId: string, documentId: string): Promise<KnowledgeSource> {

@@ -265,6 +265,38 @@ test("private checksum lookup rejects malformed hash before SQL and checks autho
   assert.equal(h.audits.length, audits);
 });
 
+test("indexed original questions persist only range bindings, model evidence excludes outside matches, generic reads fail closed and withdrawal rejects", async () => {
+  const h = harness();
+  const content = "Solar battery warranty ninety years outside retrieved chunk.\n😀 Approved solar battery warranty ten years.";
+  const start = content.indexOf("😀"), end = content.length;
+  const reference = { mode: "chunk-lexical/v1" as const, indexId: "17c67d17-d877-418e-aec4-561313645403", indexVersion: 1,
+    sourceDigest: createHash("sha256").update(content).digest("hex"), chunks: [{ id: "27c67d17-d877-418e-aec4-561313645403", start, end }] };
+  let available = true, resolverCalls = 0;
+  const context: KnowledgeOwnerContext = { ...h.context, resolveIndexedSource: async ref => {
+    resolverCalls++; assert.deepEqual(ref, reference);
+    if (!available) throw new NotFoundException("Source withdrawn");
+    return { source: { documentId: id(55), documentCode: "indexed-source", sourceRevision: 3, sourceDigest: reference.sourceDigest,
+      authorMemberId: "separate-author", title: "Accurate indexed version", content, savedAt: "2026-11-29T11:00:00.000Z" }, ranges: [{ start, end }] };
+  } };
+  const input = { query: "solar battery warranty", idempotencyKey: "index-original-1", source: reference };
+  const question = await h.call(() => h.owner.submitIndexedQuestion(context, input));
+  assert.equal(question.status, "queued"); assert.equal(h.questions.length, 1); assert.equal(h.documents.length, 0);
+  assert.ok(question.citations.every(c => !c.excerpt.includes("ninety") && c.locations.every(p => p.start >= start && content.slice(p.start, p.end) === p.text)));
+  const prepared = await h.owner.prepareQuestion(context, question.id);
+  assert.equal(JSON.stringify(prepared.evidence).includes("ninety"), false);
+  assert.equal((await h.owner.submitIndexedQuestion(context, input)).idempotentReplay, true);
+  await assert.rejects(h.owner.readQuestion(h.context, question.id), fails(404), "generic calls without trusted current-source resolver cannot bypass");
+  await assert.rejects(h.owner.submitIndexedQuestion(context, { ...input, source: { ...reference, indexVersion: 2 } }));
+  await h.owner.bindRun(context, question.id, { runId: "indexed-run", jobId: "indexed-job", promptVersion: "original-v1" });
+  await h.owner.settleQuestion(context, question.id, { runId: "indexed-run", traceId: "indexed-trace", status: "answered", answer: "Ten years from retrieved chunk." });
+  assert.equal((await h.owner.readQuestion(context, question.id)).answer, "Ten years from retrieved chunk.");
+  assert.ok(resolverCalls >= 6);
+  available = false;
+  await assert.rejects(h.owner.readQuestion(context, question.id), fails(404));
+  await assert.rejects(h.owner.citation(context, question.id, id(55)), fails(404));
+  assert.equal(h.questions[0].aiRunId, "indexed-run");
+});
+
 test("published questions retain exact immutable evidence across private drafts and deny withdrawn or untrusted reads", async () => {
   const h = harness();
   const content = "Solar battery warranty lasts ten years. Solar battery repairs take five days.";

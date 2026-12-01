@@ -57,6 +57,7 @@ const childEvents = {
     "pdf-list": "view", "pdf-read": "view", "pdf-source": "view", "pdf-import": "operate",
     "index-sources": "view", "index-build": "operate", "index-list": "view", "index-read": "view",
     "index-chunks": "view", "index-search": "view", "index-source": "view",
+    "indexed-question-view": "view", "indexed-question-operate": "operate",
   },
 } as const;
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -304,7 +305,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
       // It rechecks the exact immutable binding under this same transaction; no role-name shortcut.
       if (verb !== "sharing-read") await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id,
         management ? "workspace.knowledge.manage" : "workspace.knowledge.query");
-      if (["enterprise-knowledge.question-submit", "enterprise-knowledge.question-refresh", "enterprise-knowledge.question-settle", "enterprise-knowledge.news-operate", "enterprise-knowledge.shared-operate"].includes(selection.event)) {
+      if (["enterprise-knowledge.indexed-question-operate", "enterprise-knowledge.question-submit", "enterprise-knowledge.question-refresh", "enterprise-knowledge.question-settle", "enterprise-knowledge.news-operate", "enterprise-knowledge.shared-operate"].includes(selection.event)) {
         await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "workspace.ai.execute");
         await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "workspace.ai.read");
       }

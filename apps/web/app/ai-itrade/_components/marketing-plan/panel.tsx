@@ -155,6 +155,11 @@ function PlanSession(props: MarketingPlanPanelProps) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
   useEffect(() => { if (controller.bind(props)) void controller.start(); }, [controller, props]);
+  const notifySelection = props.onSelectionChange;
+  useEffect(() => {
+    const version = state.detail?.versions.find(v => v.revision === state.selectedRevision);
+    notifySelection?.(state.detail && version ? { plan: state.detail.plan, version } : null, { dirty: state.dirty, pending: !!state.pending });
+  }, [notifySelection, state.detail, state.selectedRevision, state.dirty, state.pending]);
   return <MarketingPlanView props={props} state={state} controller={controller} />;
 }
 /** Mount only inside the original Client MarketingTasksPanel plan step with actual saved task and host identity. */

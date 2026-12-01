@@ -40,6 +40,18 @@ export class EnterpriseKnowledgeRuntimeService {
     return this.advance(identity, state, true, "question-refresh");
   }
   submitQuestion(request: ClientRequest, raw: unknown) { return this.submit(request, raw); }
+  /** Trusted retrieval preparation remains in the same original authorization transaction. */
+  async submitIndexed(request: ClientRequest, raw: { enterpriseId: string; query: string; idempotencyKey: string },
+    resolve: (c: KnowledgeOwnerContext) => Promise<import("../../aij-ai/knowledge-application").KnowledgeIndexedSource>): Promise<KnowledgeRuntimeQuestion> {
+    const input = requestInput(raw, true), identity = this.identity(request);
+    if (!this.owner.submitIndexedQuestion) knowledgeFailure(503, "KNOWLEDGE_INDEXED_SOURCE_UNAVAILABLE");
+    const state = await this.run(identity, input.enterpriseId, "question-submit", async c => {
+      const source = await resolve(c);
+      const question = await this.owner.submitIndexedQuestion!(c, { query: input.query, idempotencyKey: input.idempotencyKey, source });
+      return this.state(c, question);
+    });
+    return this.advance(identity, state, true, "question-refresh");
+  }
 
   /** Internal business composition. Original runtime/controller still keep their frozen wire contract. */
   async submitSelected(request: ClientRequest, raw: {

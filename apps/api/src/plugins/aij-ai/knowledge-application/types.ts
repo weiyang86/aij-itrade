@@ -9,7 +9,17 @@ export type KnowledgeOwnerContext = {
   /** Trusted composition only. Never deserialized from HTTP. The original owner
    * keeps questions/answers; the caller revalidates the current release in this transaction. */
   resolvePublishedSource?: (reference: KnowledgePublishedSource) => Promise<KnowledgePublishedVersion>;
+  /** Trusted original-owner retrieval composition, never populated from HTTP. */
+  resolveIndexedSource?: (reference: KnowledgeIndexedSource) => Promise<KnowledgeIndexedVersion>;
 };
+export type KnowledgeIndexedSource = Readonly<{
+  mode: "chunk-lexical/v1"; indexId: string; indexVersion: number; sourceDigest: string;
+  chunks: readonly Readonly<{ id: string; start: number; end: number }>[];
+}>;
+export type KnowledgeIndexedVersion = Readonly<{
+  source: KnowledgePublishedVersion;
+  ranges: readonly Readonly<{ start: number; end: number }>[];
+}>;
 export type KnowledgePublishedSource = Readonly<{
   publicationId: string; documentId: string; revision: number; sourceDigest: string; authorMemberId: string;
 }>;

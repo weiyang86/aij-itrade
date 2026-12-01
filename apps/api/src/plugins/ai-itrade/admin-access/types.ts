@@ -7,7 +7,7 @@ export const ITRADE_ADMIN_PERMISSIONS = Object.freeze({
   campaign: "plugin.ai-itrade.campaign-ledger.view",
   lead: "plugin.ai-itrade.lead-ledger.view",
 } as const);
-export const ITRADE_ADMIN_ACTIONS = Object.freeze(["directory", "list", "detail", "version", "audit-read"] as const);
+export const ITRADE_ADMIN_ACTIONS = Object.freeze(["directory", "list", "detail", "version", "audit-read", "audit-export"] as const);
 export type ITradeAdminPermission = typeof ITRADE_ADMIN_PERMISSIONS[keyof typeof ITRADE_ADMIN_PERMISSIONS];
 export type ITradeAdminAction = typeof ITRADE_ADMIN_ACTIONS[number];
 export type ITradeAdminSelection = { enterpriseId: string; permission: string; action: string; recordId?: string };

@@ -12,7 +12,8 @@ export class ITradeKnowledgeOwnerBridge {
   constructor(private readonly modules: ModuleRef) {}
   private owner() { return this.modules.get(AiKnowledgeService, { strict: false }).application(); }
   private released(c: KnowledgeOwnerContext): KnowledgeOwnerContext {
-    return { ...c, resolvePublishedSource: async reference => {
+    return { ...c, resolveIndexedSource: reference => this.modules.get<{ resolve(context: KnowledgeOwnerContext, ref: typeof reference): Promise<import("../aij-ai/knowledge-application").KnowledgeIndexedVersion> }>(
+      "ITRADE_INDEXED_KNOWLEDGE_SOURCE_RESOLVER", { strict: false }).resolve(c, reference), resolvePublishedSource: async reference => {
       const metadata = this.modules.get<KnowledgeSharingRepository>("ITRADE_KNOWLEDGE_SHARING_REPOSITORY", { strict: false });
       const sources = this.modules.get<OriginalKnowledgeSourcePort>("ITRADE_ORIGINAL_KNOWLEDGE_SOURCE", { strict: false });
       const permissions = await this.modules.get(WorkspaceContextService, { strict: false }).permissionsInTransaction(c.tx, c.memberId, c.workspaceId);
@@ -61,6 +62,11 @@ export class ITradeKnowledgeOwnerBridge {
   submitPublishedQuestion(c: KnowledgeOwnerContext, input: Parameters<AiKnowledgeApplicationOwner["submitPublishedQuestion"]>[1]) {
     return this.owner().submitPublishedQuestion(this.released(c), input);
   }
+  submitIndexedQuestion(c: KnowledgeOwnerContext, input: Parameters<AiKnowledgeApplicationOwner["submitIndexedQuestion"]>[1]) {
+    return this.owner().submitIndexedQuestion(this.released(c), input);
+  }
+  indexedQuestionReference(c: KnowledgeOwnerContext, id: string) { return this.owner().indexedQuestionReference(this.released(c), id); }
+  listIndexedQuestions(c: KnowledgeOwnerContext, query: { page: number; pageSize: number }) { return this.owner().listIndexedQuestions(this.released(c), query); }
   listQuestions(...args: Parameters<AiKnowledgeApplicationOwner["listQuestions"]>) { return this.owner().listQuestions(...args); }
   readQuestion(c: KnowledgeOwnerContext, id: string) { return this.owner().readQuestion(this.released(c), id); }
   citation(c: KnowledgeOwnerContext, questionId: string, documentId: string) { return this.owner().citation(this.released(c), questionId, documentId); }

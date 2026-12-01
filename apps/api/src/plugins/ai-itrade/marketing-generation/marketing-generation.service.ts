@@ -1,4 +1,6 @@
-import { BadRequestException, ConflictException, HttpException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, ConflictException, HttpException, Inject, Injectable, NotFoundException, Optional, ServiceUnavailableException } from "@nestjs/common";
+import { ITRADE_GENERATION_PLAN_BINDINGS, type BoundGenerationPlan, type GenerationPlanBindings } from "../marketing-generation-plan.bridge";
+import type { PlanGenerationBinding, PlanGenerationDetail, PlanGenerationExport, PlanGenerationPage, PlanGenerationQuery, PlanGenerationListQuery, SavePlanGeneration, SubmitPlanGeneration } from "../marketing-plan-generation/owner.port";
 import { createHash, randomUUID } from "node:crypto";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import { ITRADE_BUSINESS_ACCESS, type BusinessScope, type ITradeBusinessAccess } from "../marketing-tasks/business-access.port";
@@ -8,6 +10,7 @@ import { ITRADE_MARKETING_MODEL, MARKETING_PROMPT_VERSION, type MarketingModelCo
 
 type StoredRequest = Omit<MarketingGenerationSummary, "createdAt" | "updatedAt" | "requestedByCurrentMember"> & {
   requesterMemberId: string; workspaceId: string; idempotencyKey: string; createdAt: Date | string; updatedAt: Date | string;
+  plan?: BoundGenerationPlan | null;
 };
 type StoredVersion = Omit<MarketingResultVersion, "createdAt"> & { createdAt: Date | string };
 type Source = { revision: number; draft: MarketingTaskDraftDto };
@@ -23,15 +26,18 @@ const bindingConflict = () => new ConflictException({ code: "MARKETING_REQUEST_C
 @Injectable()
 export class MarketingGenerationService {
   constructor(@Inject(ITRADE_BUSINESS_ACCESS) private readonly access: ITradeBusinessAccess,
-    @Inject(ITRADE_MARKETING_MODEL) private readonly model: MarketingModelPort) {}
+    @Inject(ITRADE_MARKETING_MODEL) private readonly model: MarketingModelPort,
+    @Optional() @Inject(ITRADE_GENERATION_PLAN_BINDINGS) private readonly planBindings?: GenerationPlanBindings) {}
 
-  async submit(request: ClientRequest, recordId: string, input: unknown): Promise<MarketingGenerationDetail> {
+  async submit(request: ClientRequest, recordId: string, input: unknown, trustedPlan?: SubmitPlanGeneration): Promise<MarketingGenerationDetail> {
     marketingRecordId(recordId);
     const body = marketingInput(SubmitMarketingGenerationDto, input);
     const prepared = await this.access.run(request, "operate", this.selection(body.enterpriseId, recordId, "generation-request"), async scope => {
       const source = await this.source(scope, recordId);
       if (source.revision !== body.expectedSourceRevision) throw sourceConflict();
       if (!source.draft.languages.includes(body.language)) throw new BadRequestException("Language must be in the saved task version");
+      const selectedPlan = trustedPlan ? await this.planBindings?.prepare(scope, request, recordId, trustedPlan) : null;
+      if (trustedPlan && !selectedPlan) throw storage();
       // JSON tuple avoids delimiter ambiguity. Retries after uncertain transport use exactly the same key.
       const idempotencyKey = createHash("sha256").update(JSON.stringify([
         scope.projectId, scope.enterpriseId, recordId, scope.memberId, source.revision, body.requestKey,
@@ -48,7 +54,9 @@ export class MarketingGenerationService {
         SELECT id FROM ai_itrade_marketing_generation WHERE idempotency_key = ${idempotencyKey}
           AND project_id = ${scope.projectId} AND enterprise_id = ${scope.enterpriseId} AND record_id = ${recordId}`;
       if (rows.length !== 1) throw storage();
-      const row = await this.readRequest(scope, recordId, rows[0].id);
+      const row = await this.readRequest(scope, recordId, rows[0].id, request);
+      if (selectedPlan) row.plan = await this.planBindings!.bind(scope, request, row, selectedPlan, inserted);
+      else if (row.plan) throw bindingConflict();
       if (row.idempotencyKey !== idempotencyKey || row.language !== body.language || row.sourceRevision !== source.revision || row.requesterMemberId !== scope.memberId) throw bindingConflict();
       return this.prepare(request, scope, row, source);
     });
@@ -60,7 +68,7 @@ export class MarketingGenerationService {
     marketingRecordId(recordId); marketingRecordId(id);
     const q = marketingInput(MarketingEnterpriseQueryDto, input);
     const prepared = await this.access.run(request, "operate", this.selection(q.enterpriseId, recordId, "generation-refresh"), async scope => {
-      const row = await this.readRequest(scope, recordId, id);
+      const row = await this.readRequest(scope, recordId, id, request);
       if (row.requesterMemberId !== scope.memberId || row.workspaceId !== scope.workspaceId) throw bindingConflict();
       const source = await this.source(scope, recordId);
       if (source.revision !== row.sourceRevision) throw sourceConflict();
@@ -70,8 +78,12 @@ export class MarketingGenerationService {
   }
 
   list(request: ClientRequest, recordId: string, input: unknown): Promise<MarketingGenerationPage> {
+    return this.listScoped(request, recordId, input);
+  }
+  private listScoped(request: ClientRequest, recordId: string, input: unknown, onlyPlan = false): Promise<MarketingGenerationPage> {
     marketingRecordId(recordId);
     const q = marketingInput(MarketingTaskListDto, input);
+    const fetchSize = this.planBindings ? 501 : q.pageSize, offset = this.planBindings ? 0 : (q.page - 1) * q.pageSize;
     return this.access.run(request, "view", this.selection(q.enterpriseId, recordId, "generation-list"), async scope => {
       await this.source(scope, recordId);
       const [page] = await scope.tx.$queryRaw<{ total: number; items: StoredRequest[] }[]>`
@@ -90,8 +102,20 @@ export class MarketingGenerationService {
                 AND a.enterprise_id = r.enterprise_id AND a.member_id = ${scope.memberId})))
         SELECT (SELECT count(*)::int FROM visible) AS total,
           (SELECT COALESCE(jsonb_agg(p ORDER BY p."createdAt" DESC, p.id DESC), '[]'::jsonb)
-            FROM (SELECT * FROM visible ORDER BY "createdAt" DESC, id DESC LIMIT ${q.pageSize} OFFSET ${(q.page - 1) * q.pageSize}) p) AS items`;
+            FROM (SELECT * FROM visible ORDER BY "createdAt" DESC, id DESC LIMIT ${fetchSize} OFFSET ${offset}) p) AS items`;
       if (!page) throw storage();
+      if (this.planBindings) {
+        if (page.items.length > 500) throw new ConflictException("MARKETING_GENERATION_HISTORY_LIMIT");
+        const visible = [];
+        for (const row of page.items) {
+          try { row.plan = await this.planBindings.read(scope, request, row); }
+          catch (error) { if (error instanceof HttpException && [403, 404, 409].includes(error.getStatus())) continue; throw error; }
+          if (onlyPlan && !row.plan) continue;
+          visible.push({ ...this.summary(row, scope), ...(onlyPlan && row.plan ? { planBinding: row.plan.binding } : {}) });
+        }
+        return { items: visible.slice((q.page - 1) * q.pageSize, q.page * q.pageSize), total: visible.length, page: q.page, pageSize: q.pageSize };
+      }
+      if (onlyPlan) throw storage();
       return { items: page.items.map(row => this.summary(row, scope)), total: page.total, page: q.page, pageSize: q.pageSize };
     });
   }
@@ -99,14 +123,14 @@ export class MarketingGenerationService {
   detail(request: ClientRequest, recordId: string, id: string, input: unknown): Promise<MarketingGenerationDetail> {
     marketingRecordId(recordId); marketingRecordId(id);
     const q = marketingInput(MarketingEnterpriseQueryDto, input);
-    return this.access.run(request, "view", this.selection(q.enterpriseId, recordId, "generation-read"), scope => this.readDetail(scope, recordId, id));
+    return this.access.run(request, "view", this.selection(q.enterpriseId, recordId, "generation-read"), scope => this.readDetail(scope, recordId, id, request));
   }
 
   saveResult(request: ClientRequest, recordId: string, id: string, input: unknown): Promise<MarketingGenerationDetail> {
     marketingRecordId(recordId); marketingRecordId(id);
     const body = marketingInput(SaveMarketingResultDto, input);
     return this.access.run(request, "operate", this.selection(body.enterpriseId, recordId, "result-update"), async scope => {
-      const row = await this.readRequest(scope, recordId, id);
+      const row = await this.readRequest(scope, recordId, id, request);
       if (row.requesterMemberId !== scope.memberId || row.workspaceId !== scope.workspaceId) throw bindingConflict();
       const source = await this.source(scope, recordId);
       if (source.revision !== row.sourceRevision) throw sourceConflict();
@@ -118,7 +142,7 @@ export class MarketingGenerationService {
         UPDATE ai_itrade_marketing_generation SET result_revision = result_revision + 1, updated_at = CURRENT_TIMESTAMP
         WHERE id = ${id} AND record_id = ${recordId} AND project_id = ${scope.projectId} AND enterprise_id = ${scope.enterpriseId}
           AND requester_member_id = ${scope.memberId} AND ai_run_id = ${row.runId} AND result_revision = ${body.expectedResultRevision}`);
-      return this.readDetail(scope, recordId, id);
+      return this.readDetail(scope, recordId, id, request);
     });
   }
 
@@ -128,14 +152,14 @@ export class MarketingGenerationService {
     const q = marketingInput(MarketingEnterpriseQueryDto, input);
     // Nothing is sent to a response inside run: audit failure rolls back and produces no export payload.
     return this.access.run(request, "export", this.selection(q.enterpriseId, recordId, "result-export"), async scope => {
-      const row = await this.readRequest(scope, recordId, id);
+      const row = await this.readRequest(scope, recordId, id, request);
       const versions = await this.versions(scope, row, Number(revision));
       if (versions.length !== 1) throw new NotFoundException("Marketing result unavailable");
       const sources = await scope.tx.$queryRaw<Source[]>`
         SELECT revision, draft FROM ai_itrade_marketing_task_version WHERE record_id = ${recordId} AND revision = ${row.sourceRevision}`;
       if (sources.length !== 1 || sources[0].draft?.enterpriseId !== scope.enterpriseId) throw storage();
       return { format: "ai-itrade-marketing-result/v1" as const, exportedAt: new Date().toISOString(),
-        generation: this.summary(row, scope), source: sources[0], version: versions[0] };
+        generation: this.summary(row, scope), source: sources[0], version: versions[0], ...(row.plan ? { planBinding: row.plan.binding } : {}) };
     });
   }
 
@@ -150,7 +174,7 @@ export class MarketingGenerationService {
       ...(typeof request.correlationId === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(request.correlationId) ? { correlationId: request.correlationId } : {}) });
     return { context, row, input: Object.freeze({ idempotencyKey: row.idempotencyKey, input: Object.freeze({
       product: source.draft.product, markets: source.draft.markets.join("、"), countries: source.draft.countries.join("、"),
-      language: row.language, goal: source.draft.goal,
+      language: row.language, goal: row.plan?.goal ?? source.draft.goal,
     }) }) };
   }
 
@@ -177,12 +201,12 @@ export class MarketingGenerationService {
       || (result.status === "succeeded" && (typeof result.text !== "string" || !result.text.trim() || result.text.length > 20000))) throw storage();
     return this.access.run(request, "operate", this.selection(row.enterpriseId, row.recordId, "generation-settle"), async scope => {
       if (scope.projectId !== context.projectId || scope.workspaceId !== context.workspaceId || scope.memberId !== context.memberId) throw bindingConflict();
-      const current = await this.readRequest(scope, row.recordId, row.id);
+      const current = await this.readRequest(scope, row.recordId, row.id, request);
       if (current.requesterMemberId !== scope.memberId || current.workspaceId !== context.workspaceId || current.idempotencyKey !== row.idempotencyKey || current.sourceRevision !== row.sourceRevision
         || current.language !== row.language || (current.runId !== null && current.runId !== result.runId)) throw bindingConflict();
       const source = await this.source(scope, row.recordId);
       if (source.revision !== row.sourceRevision) throw sourceConflict();
-      if (current.status === "succeeded" || current.status === "failed") return this.readDetail(scope, row.recordId, row.id);
+      if (current.status === "succeeded" || current.status === "failed") return this.readDetail(scope, row.recordId, row.id, request);
       // Concurrent polls cannot regress running to queued. The gate serializes through the original ScopedRecord lock.
       const status = current.status === "running" && result.status === "queued" ? "running" : result.status;
       one(await scope.tx.$executeRaw`
@@ -192,7 +216,7 @@ export class MarketingGenerationService {
           AND requester_member_id = ${scope.memberId} AND source_revision = ${row.sourceRevision}
           AND (ai_run_id IS NULL OR ai_run_id = ${result.runId}) AND result_revision = 0`);
       if (status === "succeeded") await this.appendVersion(scope, { ...current, runId: result.runId }, 1, result.text!.trim(), "generated");
-      return this.readDetail(scope, row.recordId, row.id);
+      return this.readDetail(scope, row.recordId, row.id, request);
     });
   }
 
@@ -211,7 +235,7 @@ export class MarketingGenerationService {
     return rows[0];
   }
 
-  private async readRequest(scope: BusinessScope, recordId: string, id: string): Promise<StoredRequest> {
+  private async readRequest(scope: BusinessScope, recordId: string, id: string, request: ClientRequest): Promise<StoredRequest> {
     const rows = await scope.tx.$queryRaw<StoredRequest[]>`
       SELECT g.id, g.record_id AS "recordId", g.enterprise_id AS "enterpriseId", g.source_revision AS "sourceRevision",
         (t.revision = g.source_revision) AS "sourceIsCurrent", g.language, g.status, g.result_revision AS "resultRevision",
@@ -226,6 +250,7 @@ export class MarketingGenerationService {
           SELECT 1 FROM ai_itrade_record_assignment a WHERE a.record_id = r.id AND a.project_id = r.project_id
             AND a.enterprise_id = r.enterprise_id AND a.member_id = ${scope.memberId}))`;
     if (rows.length !== 1) throw new NotFoundException("Marketing generation unavailable");
+    if (this.planBindings) rows[0].plan = await this.planBindings.read(scope, request, rows[0]);
     return rows[0];
   }
 
@@ -237,9 +262,33 @@ export class MarketingGenerationService {
       errorCode: row.errorCode, outcomeUncertain: row.outcomeUncertain === true, createdAt: iso(row.createdAt), updatedAt: iso(row.updatedAt) };
   }
 
-  private async readDetail(scope: BusinessScope, recordId: string, id: string): Promise<MarketingGenerationDetail> {
-    const row = await this.readRequest(scope, recordId, id);
-    return { generation: this.summary(row, scope), versions: await this.versions(scope, row) };
+  private async readDetail(scope: BusinessScope, recordId: string, id: string, request: ClientRequest): Promise<MarketingGenerationDetail> {
+    const row = await this.readRequest(scope, recordId, id, request);
+    return { generation: this.summary(row, scope), versions: await this.versions(scope, row), ...(row.plan ? { planBinding: row.plan.binding } : {}) };
+  }
+
+  private requirePlan<T extends object>(value: T): T & { planBinding: PlanGenerationBinding } {
+    if (!("planBinding" in value) || !value.planBinding || typeof value.planBinding !== "object") throw new NotFoundException("Marketing plan generation unavailable");
+    return value as T & { planBinding: PlanGenerationBinding };
+  }
+  async submitFromPlan(request: ClientRequest, recordId: string, body: SubmitPlanGeneration): Promise<PlanGenerationDetail> {
+    return this.requirePlan(await this.submit(request, recordId, { enterpriseId: body.enterpriseId, expectedSourceRevision: body.expectedSourceRevision,
+      language: body.language, requestKey: body.requestKey }, body));
+  }
+  async listFromPlan(request: ClientRequest, recordId: string, query: PlanGenerationListQuery): Promise<PlanGenerationPage> {
+    return await this.listScoped(request, recordId, query, true) as PlanGenerationPage;
+  }
+  async detailFromPlan(request: ClientRequest, recordId: string, id: string, query: PlanGenerationQuery): Promise<PlanGenerationDetail> {
+    return this.requirePlan(await this.detail(request, recordId, id, query));
+  }
+  async refreshFromPlan(request: ClientRequest, recordId: string, id: string, query: PlanGenerationQuery): Promise<PlanGenerationDetail> {
+    return this.requirePlan(await this.refresh(request, recordId, id, query));
+  }
+  async saveFromPlan(request: ClientRequest, recordId: string, id: string, body: SavePlanGeneration): Promise<PlanGenerationDetail> {
+    return this.requirePlan(await this.saveResult(request, recordId, id, body));
+  }
+  async exportFromPlan(request: ClientRequest, recordId: string, id: string, revision: string, query: PlanGenerationQuery): Promise<PlanGenerationExport> {
+    return this.requirePlan(await this.exportVersion(request, recordId, id, revision, query));
   }
 
   private async versions(scope: BusinessScope, row: StoredRequest, revision = 0): Promise<MarketingResultVersion[]> {

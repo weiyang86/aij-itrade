@@ -109,8 +109,11 @@ export function history(scope: AdminBusinessScope, kind: LedgerKind, id: string)
       AND ar.workspace_id = g.workspace_id AND ar.member_id = g.requester_member_id WHERE ${generationScope}
     UNION ALL
     SELECT 'result:' || g.id || ':' || z.revision, 'result-version', z.revision, g.source_revision, g.id,
-      z.actor_member_id, z.created_at, jsonb_build_object('text', z.text, 'origin', z.origin, 'runId', z.ai_run_id,
-        'promptVersion', z.prompt_version, 'language', g.language)
+      z.actor_member_id, z.created_at, CASE WHEN EXISTS (SELECT 1 FROM ai_itrade_marketing_generation_plan_binding protected_plan
+        WHERE protected_plan.generation_id=g.id) THEN
+          jsonb_build_object('origin',z.origin,'runId',z.ai_run_id,'promptVersion',z.prompt_version,'language',g.language,'contentRestricted',true)
+        ELSE jsonb_build_object('text', z.text, 'origin', z.origin, 'runId', z.ai_run_id,
+          'promptVersion', z.prompt_version, 'language', g.language) END
     FROM ai_itrade_marketing_result_version z JOIN ai_itrade_marketing_generation g ON g.id = z.generation_id
       AND g.ai_run_id = z.ai_run_id AND g.prompt_version = z.prompt_version
     JOIN ai_itrade_marketing_task_version v ON v.record_id = g.record_id AND v.revision = g.source_revision

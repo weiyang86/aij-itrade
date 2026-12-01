@@ -11,6 +11,9 @@ import { TradePdfEvidenceController, TradePdfEvidenceService, ITRADE_TRADE_PDF_E
 import { ITradeTradePdfEvidenceOwner } from "./trade-pdf-evidence-owner.bridge";
 import { EnterpriseBusinessAuditController, EnterpriseBusinessAuditService, ITRADE_ENTERPRISE_BUSINESS_AUDIT_OWNER } from "./enterprise-business-audit";
 import { ITradeEnterpriseBusinessAuditOwner } from "./enterprise-business-audit-owner.bridge";
+import { EnterpriseAuditExportController } from "./enterprise-audit-export.controller";
+import { EnterpriseAuditExportService, ITRADE_ENTERPRISE_AUDIT_EXPORT_OWNER } from "./enterprise-audit-export";
+import { ITradeEnterpriseAuditExportOwner } from "./enterprise-audit-export-owner.bridge";
 import { AuditQueryService } from "../../audit-log/audit-query.service";
 import { BusinessSearchController, BusinessSearchService, ITRADE_BUSINESS_SEARCH_OWNERS, type BusinessSearchKind } from "./business-search";
 import { marketingTaskVisibility } from "./marketing-tasks/marketing-tasks.service";
@@ -113,13 +116,25 @@ import { ITradeSavedKnowledgeSources } from "./saved-knowledge-sources.bridge";
 import { ITradeKnowledgeIndexSources } from "./knowledge-index-source.bridge";
 import { ITradeMarketingPlanSources } from "./marketing-plan-source.bridge";
 import { ITradeMarketingPlanModelService } from "./model-execution/marketing-plan-model.service";
+import { IndexedKnowledgeQuestionsController, IndexedKnowledgeQuestionsService, ITRADE_INDEXED_KNOWLEDGE_QUESTIONS_OWNER } from "./indexed-knowledge-questions";
+import { ITradeIndexedKnowledgeQuestionsOwner } from "./indexed-knowledge-questions-owner.bridge";
+import { MarketingPlanGenerationController, MarketingPlanGenerationService, ITRADE_PLAN_GENERATION_OWNER } from "./marketing-plan-generation";
+import { ITRADE_GENERATION_PLAN_BINDINGS, ITradeGenerationPlanBindings } from "./marketing-generation-plan.bridge";
 
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [KnowledgeIndexController, MarketingPlanController, CatalogCorrectionsController, EnterpriseBusinessAuditController, TradePdfEvidenceController, BusinessSearchController, TradePdfImportController, AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
+  controllers: [EnterpriseAuditExportController, IndexedKnowledgeQuestionsController, MarketingPlanGenerationController, KnowledgeIndexController, MarketingPlanController, CatalogCorrectionsController, EnterpriseBusinessAuditController, TradePdfEvidenceController, BusinessSearchController, TradePdfImportController, AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
   providers: [BusinessSearchService, AdminAccessReviewService, AdminAccessReviewExceptionFilter,
     KnowledgeIndexService, MarketingPlanService,
+    IndexedKnowledgeQuestionsService, MarketingPlanGenerationService,
+    { provide: ITradeIndexedKnowledgeQuestionsOwner, inject: ["ITRADE_BUSINESS_ACCESS", KnowledgeIndexService, "ITRADE_ENTERPRISE_KNOWLEDGE_OWNER", EnterpriseKnowledgeRuntimeService],
+      useFactory: (access: BusinessAccessPort, indexes: KnowledgeIndexService, knowledge: ITradeKnowledgeOwnerBridge, runtime: EnterpriseKnowledgeRuntimeService) =>
+        new ITradeIndexedKnowledgeQuestionsOwner(access, indexes, knowledge, runtime) },
+    { provide: ITRADE_INDEXED_KNOWLEDGE_QUESTIONS_OWNER, useExisting: ITradeIndexedKnowledgeQuestionsOwner },
+    { provide: "ITRADE_INDEXED_KNOWLEDGE_SOURCE_RESOLVER", useExisting: ITradeIndexedKnowledgeQuestionsOwner },
+    { provide: ITRADE_GENERATION_PLAN_BINDINGS, inject: [MarketingPlanService], useFactory: (plans: MarketingPlanService) => new ITradeGenerationPlanBindings(plans) },
+    { provide: ITRADE_PLAN_GENERATION_OWNER, useExisting: MarketingGenerationService },
     { provide: ITRADE_KNOWLEDGE_INDEX_REPOSITORY, useFactory: () => new SqlKnowledgeIndexRepository() },
     { provide: ITRADE_MARKETING_PLAN_STORE, useFactory: () => new MarketingPlanRepository() },
     { provide: ITradeSavedKnowledgeSources, inject: ["ITRADE_ENTERPRISE_KNOWLEDGE_OWNER", SqlKnowledgeSharingRepository, ModuleRef, ConfigService],
@@ -144,6 +159,10 @@ import { ITradeMarketingPlanModelService } from "./model-execution/marketing-pla
         read: (member, workspace, id) => modules.get(AiCenterRunService, { strict: false }).read(member, workspace, id),
       }, plugins) },
     EnterpriseBusinessAuditService,
+    EnterpriseAuditExportService,
+    { provide: ITRADE_ENTERPRISE_AUDIT_EXPORT_OWNER, inject: ["ITRADE_ADMIN_BUSINESS_ACCESS", ModuleRef],
+      useFactory: (access: ITradeAdminBusinessAccess, modules: ModuleRef) =>
+        new ITradeEnterpriseAuditExportOwner(access, () => modules.get(AuditQueryService, { strict: false })) },
     { provide: ITRADE_ENTERPRISE_BUSINESS_AUDIT_OWNER, inject: ["ITRADE_ADMIN_BUSINESS_ACCESS", ModuleRef],
       useFactory: (access: ITradeAdminBusinessAccess, modules: ModuleRef) =>
         new ITradeEnterpriseBusinessAuditOwner(access, () => modules.get(AuditQueryService, { strict: false })) },

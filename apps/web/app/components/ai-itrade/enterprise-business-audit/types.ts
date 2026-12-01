@@ -1,4 +1,5 @@
 import type { ClientApi } from "@aij/sdk";
+import type { ReactNode } from "react";
 
 export const AUDIT_KINDS = ["marketing-task", "trade-document", "marketing-campaign", "marketing-task-lead"] as const;
 export type AuditKind = typeof AUDIT_KINDS[number];
@@ -37,4 +38,5 @@ export type EnterpriseBusinessAuditProps = AuditAuthority & {
   canOpenSource?: (source: AuditSource) => boolean;
   /** The host rechecks the original source API before navigating to the fixed ledger URL. */
   onOpenSource?: (source: AuditSource, signal: AbortSignal) => Promise<void>;
+  renderExport?: (value: { kind: AuditKind | null; query: AuditQuery | null; draft: AuditDraft; ready: boolean }) => ReactNode;
 };

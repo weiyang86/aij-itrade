@@ -1,4 +1,5 @@
-import { ConflictException, HttpException, Inject, Injectable, NotFoundException, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ConflictException, HttpException, Inject, Injectable, NotFoundException, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
+import type { KnowledgeIndexedSource } from "../../aij-ai/knowledge-application";
 import { randomUUID } from "node:crypto";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import { AI_KNOWLEDGE_RETRIEVAL_POLICY, knowledgeTerms, retrieveKnowledgeEvidence } from "../../aij-ai/ai-knowledge-retrieval";
@@ -189,23 +190,59 @@ export class KnowledgeIndexService {
       for (const row of await this.candidates(c, true)) {
         let source: ResolvedSource;
         try { source = await this.bound(c, row); } catch (error) { if (hidden(error)) continue; throw error; }
-        for (const chunk of await this.chunksFor(c, row)) {
-          const view = projectChunk(chunk, row, source);
-          // Persisted lexical units prefilter; exact original normalized substring policy remains final owner.
-          const vocabulary = chunk.terms.join("\0");
-          if (!terms.some(t => vocabulary.includes(t))) continue;
-          const content = source.content.slice(chunk.start, chunk.end);
-          const evidence = retrieveKnowledgeEvidence(d.query, [{ id: chunk.id, documentCode: row.source.documentId, title: source.title, content }]);
-          if (evidence.result !== "EVIDENCE_FOUND") continue;
-          const normalized = content.normalize("NFKC").toLowerCase();
-          items.push({ ...view, excerpt: evidence.citations[0].excerpt,
-            matchingTerms: terms.filter(t => normalized.includes(t)), evidenceCoverage: evidence.evidenceCoverage });
-          if (items.length > AI_KNOWLEDGE_RETRIEVAL_POLICY.maximumCandidates) throw new ServiceUnavailableException({ code: "KNOWLEDGE_INDEX_SEARCH_LIMIT" });
-        }
+        items.push(...this.matchingChunks(row, source, await this.chunksFor(c, row), d.query));
+        if (items.length > AI_KNOWLEDGE_RETRIEVAL_POLICY.maximumCandidates) throw new ServiceUnavailableException({ code: "KNOWLEDGE_INDEX_SEARCH_LIMIT" });
       }
       items.sort((a, b) => b.evidenceCoverage - a.evidenceCoverage || b.matchingTerms.length - a.matchingTerms.length
         || a.source.documentId.localeCompare(b.source.documentId) || a.indexId.localeCompare(b.indexId) || a.ordinal - b.ordinal);
       return projectPage(items, d);
     });
+  }
+  private matchingChunks(row: IndexRecord, source: ResolvedSource, chunks: readonly StoredChunk[], query: string): SearchHit[] {
+    const terms = knowledgeTerms(query);
+    if (terms.length < AI_KNOWLEDGE_RETRIEVAL_POLICY.minimumMatchedTerms || terms.length > AI_KNOWLEDGE_RETRIEVAL_POLICY.maximumQueryTerms) return [];
+    const items: SearchHit[] = [];
+    for (const chunk of chunks) {
+      const view = projectChunk(chunk, row, source);
+      if (!terms.some(t => chunk.terms.join("\0").includes(t))) continue;
+      const content = source.content.slice(chunk.start, chunk.end);
+      const evidence = retrieveKnowledgeEvidence(query, [{ id: chunk.id, documentCode: row.source.documentId, title: source.title, content }]);
+      if (evidence.result !== "EVIDENCE_FOUND") continue;
+      const normalized = content.normalize("NFKC").toLowerCase();
+      items.push({ ...view, excerpt: evidence.citations[0].excerpt, matchingTerms: terms.filter(t => normalized.includes(t)), evidenceCoverage: evidence.evidenceCoverage });
+    }
+    return items.sort((a, b) => b.evidenceCoverage - a.evidenceCoverage || b.matchingTerms.length - a.matchingTerms.length || a.ordinal - b.ordinal);
+  }
+  /** Internal original transaction composition. No public source/body trust or nested transaction. */
+  async questionIndexes(c: IndexContext, page: { page: number; pageSize: number }) {
+    await this.sourcesPort.assertAccess(c, "query");
+    const items = [];
+    for (const row of await this.candidates(c, true)) {
+      if (row.state !== "ready" || !row.active) continue;
+      try { await this.bound(c, row); items.push(projectIndex(row, false)); }
+      catch (error) { if (!hidden(error)) throw error; }
+    }
+    return projectPage(items, page);
+  }
+  async prepareQuestionSource(c: IndexContext, id: string, query: string) {
+    indexId(id); await this.sourcesPort.assertAccess(c, "query");
+    const row = await this.row(c, id), source = await this.bound(c, row), chunks = await this.chunksFor(c, row);
+    if (!row.active) throw new ConflictException("KNOWLEDGE_INDEX_NOT_ACTIVE");
+    const hits = this.matchingChunks(row, source, chunks, query).slice(0, 4);
+    if (!hits.length) throw new BadRequestException({ code: "INSUFFICIENT_EVIDENCE" });
+    const reference: KnowledgeIndexedSource = { mode: "chunk-lexical/v1", indexId: row.id, indexVersion: row.indexVersion, sourceDigest: row.contentDigest,
+      chunks: hits.map(h => ({ id: h.id, start: h.start, end: h.end })) };
+    return { reference, ...await this.resolveQuestionSource(c, reference) };
+  }
+  async resolveQuestionSource(c: IndexContext, reference: KnowledgeIndexedSource) {
+    await this.sourcesPort.assertAccess(c, "query");
+    const row = await this.row(c, reference.indexId), source = await this.bound(c, row), chunks = await this.chunksFor(c, row);
+    if (row.indexVersion !== reference.indexVersion || row.contentDigest !== reference.sourceDigest) return conflict();
+    const selected = reference.chunks.map(ref => {
+      const chunk = chunks.find(v => v.id === ref.id && v.start === ref.start && v.end === ref.end);
+      if (!chunk) throw new NotFoundException("Knowledge input chunk unavailable");
+      return chunk;
+    });
+    return { index: projectIndex(row, false), source, inputChunks: selected.map(chunk => projectChunkSource(chunk, row, source)) };
   }
 }

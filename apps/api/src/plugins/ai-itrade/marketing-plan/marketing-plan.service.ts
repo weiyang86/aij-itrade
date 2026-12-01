@@ -197,6 +197,17 @@ export class MarketingPlanService {
     return { plan: serializeMarketingPlan(row, scope.memberId, auth.task.currentRevision, await this.sources.capabilities(scope)),
       versions: await this.validatedVersions(scope, row, auth) };
   }
+  /** Trusted original generation composition inside its existing transaction; not a new HTTP read. */
+  async generationSource(scope: PlanSourceContext, recordId: string, planId: string, revision: number, current: boolean) {
+    const row = await this.store.read(scope, recordId, planId), auth = await this.authorized(scope, row, current);
+    if (row.status !== "succeeded" || !row.runId || !Number.isSafeInteger(revision) || revision < 1) throw conflict("MARKETING_PLAN_NOT_READY");
+    const versions = await this.validatedVersions(scope, row, auth, revision);
+    if (versions.length !== 1) throw new NotFoundException("Marketing plan version unavailable");
+    const [digest] = await scope.tx.$queryRaw<{ digest: string }[]>`SELECT encode(sha256(convert_to(content::text, 'UTF8')), 'hex') AS digest
+      FROM public.ai_itrade_marketing_plan_version WHERE plan_id=${row.id} AND revision=${revision}`;
+    if (!digest) throw new NotFoundException("Marketing plan version unavailable");
+    return { task: auth.task, plan: row, version: versions[0], versionDigest: digest.digest };
+  }
   private async validatedVersions(scope: BusinessScope, row: StoredPlan, auth: Authorized, revision?: number) {
     const values = await this.store.versions(scope, row, revision);
     if (values.length > 1000 || (revision === undefined && values.length !== row.resultRevision)) throw unavailable();

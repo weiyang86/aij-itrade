@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { MarketingWorkbench } from "./marketing-workbench";
 import type { MarketingEnterprise } from "./types";
 import type { MarketingTaskSnapshot, MarketingTasksApi } from "./marketing-tasks-api";
 import { createMarketingTasksController, type MarketingTasksController, type MarketingTasksState } from "./marketing-tasks-state";
 import { MarketingGenerationPanel, type MarketingGenerationIntegration } from "./marketing-generation-panel";
 import { MarketingPlanPanel, type MarketingPlanApi, type PlanRights } from "../marketing-plan";
+import { MarketingPlanGenerationPanel, type MarketingPlanGenerationApi, type SavedPlanSelection } from "../marketing-plan-generation";
+import { sameMarketingInput } from "./model";
 import styles from "./marketing-workbench.module.css";
 
 export type MarketingTasksEnterprise = MarketingEnterprise & { canExport: boolean };
@@ -24,6 +26,7 @@ export type MarketingTasksPanelProps = {
   onExport?: (snapshot: MarketingTaskSnapshot) => void | Promise<void>;
   generation?: MarketingGenerationIntegration;
   plan?: { api: MarketingPlanApi | null; rights: PlanRights };
+  planGeneration?: { api: MarketingPlanGenerationApi };
 };
 
 type ViewProps = {
@@ -31,14 +34,20 @@ type ViewProps = {
   state: MarketingTasksState; controller: MarketingTasksController;
   generation?: MarketingGenerationIntegration; sessionKey?: string;
   plan?: MarketingTasksPanelProps["plan"];
+  planGeneration?: MarketingTasksPanelProps["planGeneration"];
+  planFlow?: { selection: SavedPlanSelection | null; planDirty: boolean; planBusy: boolean; copyDirty: boolean; copyBusy: boolean;
+    onPlanSelection: NonNullable<import("../marketing-plan/types").MarketingPlanPanelProps["onSelectionChange"]>;
+    onCopyInteraction: (state: Readonly<{ dirty: boolean; pending: boolean }>) => void };
 };
 
 /** Pure view, kept separate so tests can execute the exact rendered event handlers. */
-export function MarketingTasksView({ enterprise, readOnly, exportAvailable, state, controller, generation, sessionKey, plan }: ViewProps) {
+export function MarketingTasksView({ enterprise, readOnly, exportAvailable, state, controller, generation, sessionKey, plan, planGeneration, planFlow }: ViewProps) {
   const busy = !!state.pending;
-  const blocked = busy || !!state.pendingSelection;
+  const sourceBlocked = busy || !!state.pendingSelection;
+  const blocked = sourceBlocked || !!planFlow?.copyDirty || !!planFlow?.copyBusy || !!planFlow?.planDirty || !!planFlow?.planBusy;
   const canOperate = enterprise.canEdit && !readOnly;
   const task = state.task?.enterpriseId === enterprise.id ? state.task : null;
+  const sourceInputDirty = !task || !sameMarketingInput(state.draft, task.draft);
   const items = state.page.items.filter(item => item.enterpriseId === enterprise.id);
   const versions = state.versions.filter(version => version.draft.enterpriseId === enterprise.id);
   const selected = versions.find(version => version.revision === state.selectedRevision);
@@ -87,9 +96,16 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
     </div>
     <MarketingWorkbench enterprises={[enterprise]} status="ready" draft={state.draft} step={state.step}
       copyGenerationAvailable={!!generation}
-      planStage={plan ? <MarketingPlanPanel api={plan.api} rights={plan.rights} sessionKey={sessionKey ?? ""}
-        enterprise={enterprise} task={task} sourceDirty={state.dirty} sourceBusy={blocked} readOnly={readOnly} /> : undefined}
+      planStage={plan ? <fieldset disabled={!!planFlow?.copyDirty || !!planFlow?.copyBusy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+        <MarketingPlanPanel api={plan.api} rights={plan.rights} sessionKey={sessionKey ?? ""}
+          enterprise={enterprise} task={task} sourceDirty={sourceInputDirty} sourceBusy={sourceBlocked} readOnly={readOnly}
+          onSelectionChange={planFlow?.onPlanSelection} /></fieldset> : undefined}
+      contentStage={planGeneration && planFlow ? <MarketingPlanGenerationPanel api={planGeneration.api} enterprise={enterprise}
+        sessionKey={sessionKey ?? ""} task={task} selection={planFlow.selection} sourceDirty={sourceInputDirty} sourceBusy={sourceBlocked}
+        planDirty={planFlow.planDirty} planBusy={planFlow.planBusy} readOnly={readOnly}
+        executeAllowed={generation?.executeAllowed} readRunAllowed={generation?.readRunAllowed} onInteractionChange={planFlow.onCopyInteraction} /> : undefined}
       onOpenPlan={plan && task && !blocked ? () => controller.changeStep(2) : undefined}
+      onOpenContent={planGeneration && planFlow?.selection && !sourceInputDirty && !blocked ? () => controller.changeStep(3) : undefined}
       readOnly={!!readOnly || blocked} task={task ? { id: task.id, enterpriseId: task.enterpriseId, versions: [] } : null}
       selectedVersionId={null} onDraftChange={draft => controller.changeDraft(draft)}
       onStepChange={blocked ? undefined : step => controller.changeStep(step)}
@@ -132,10 +148,20 @@ function MarketingTasksSession(props: MarketingTasksPanelProps & { enterprise: M
     canOperate: props.enterprise.canEdit && !props.readOnly, canExport: props.enterprise.canExport,
     initialTaskId: props.initialTaskId, onExport: props.onExport, defaultBusinessLanguage: props.defaultBusinessLanguage }));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  const taskKey = JSON.stringify([props.sessionKey, props.enterprise.id, state.task?.id, state.task?.revision]);
+  const [choice, setChoice] = useState<{ key: string; selection: SavedPlanSelection | null; dirty: boolean; pending: boolean } | null>(null);
+  const [copy, setCopy] = useState<{ key: string; dirty: boolean; pending: boolean } | null>(null);
+  const onPlanSelection = useCallback((selection: SavedPlanSelection | null, interaction: Readonly<{ dirty: boolean; pending: boolean }>) => {
+    setChoice({ key: taskKey, selection, ...interaction });
+  }, [taskKey]);
+  const onCopyInteraction = useCallback((interaction: Readonly<{ dirty: boolean; pending: boolean }>) => setCopy({ key: taskKey, ...interaction }), [taskKey]);
+  const currentChoice = choice?.key === taskKey ? choice : null, currentCopy = copy?.key === taskKey ? copy : null;
   useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
   useEffect(() => { controller.setDefaultBusinessLanguage(props.defaultBusinessLanguage); }, [controller, props.defaultBusinessLanguage]);
   return <MarketingTasksView enterprise={props.enterprise} readOnly={props.readOnly} exportAvailable={!!props.onExport} state={state} controller={controller}
-    generation={props.generation} plan={props.plan} sessionKey={props.sessionKey} />;
+    generation={props.generation} plan={props.plan} planGeneration={props.planGeneration} sessionKey={props.sessionKey}
+    planFlow={{ selection: currentChoice?.selection ?? null, planDirty: !!currentChoice?.dirty, planBusy: !!currentChoice?.pending,
+      copyDirty: !!currentCopy?.dirty, copyBusy: !!currentCopy?.pending, onPlanSelection, onCopyInteraction }} />;
 }
 
 /** Mount from a Client host with its existing SDK and trusted enterprise context. */

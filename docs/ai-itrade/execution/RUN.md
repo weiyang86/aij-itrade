@@ -219,3 +219,16 @@ B20实际集成：A/C明确STOP并释放后滚动B/D，四Writer均succeeded/exi
 原模型42→44/44，新增两请求/1004+670tokens，内部新增0.007368元，累计含预留0.126488元/未结0.028384元，账单未报告。第一次extra note严格拒绝无成功版本，第二次原生生成及人工v2/v3/v4/旧版本下载通过；不清unknown或换新月账本。最终干净HEAD运行、READY、1440/390逐张目视/console、Linear末次真实状态及SHA以B20-final.json PASS为准；未最终PASS不声明收口。详BATCH-20261202-B20.md，OWNER_CHECK_PENDING保留，父卡不自动Done，无push/部署/续批。
 
 B20末次冷启动复现P2024，原单连接池/2秒取连接窗口在多个授权查询时耗尽，非权限拒绝；本业务仓PrismaService有界改为4连接，DB目标/身份/超时及原检查保持。真实七查询并发全200、索引/方案并发各201/409、原v1不变并追加v5，零模型调用；补修计第7片。IT-004-X/run-x6LEl7完整PASS，原hZwY8R工具lint失败保留。修复并入M同名本地提交，最终以新的干净HEAD/真实READY及重拍目视PNG封口，旧SHA截图不复用。
+
+
+## B21启动（2026-12-02 03:53:32–07:30 CST）
+
+**B21接收索引**：三独立功能为分块驱动原问答、保存方案驱动原文案、企业审计脱敏CSV；D为工具。两席A/B后C/D，四Writer明确STOP且succeeded/exited/released。67迁移重复、真实HTTP/原生刷新重登/人工版本下载/来源与权限撤销/审计回滚、原owner/宿主、完整类型和定向lint通过，详b21/M-integration.md。最终SHA、逐卡提交、clean/runtime.sourceSha/READY、10张1440/390目视PNG、console和Linear真实状态以B21-final.json PASS为准，未PASS不声明最终环境。
+
+原模型44→48/48，4个Run/Trace/1874tokens，内部新增0.006274元、累计含预留0.132762元、旧未结0.028384元不变，供应商金额未报告。第四次为总控工具误判合成账号执行权限触发，已回报并保留，不冒称拒绝或必要重试，无第五次调用。后续新生成须另获额度授权。原索引v4历史在重建v5后可读，新B21共享发布真实撤回后旧问答/引用拒绝。
+
+Linear A865-274/B865-275在最终完整出口后Done；C/D/M受免费Issue额度限制，使用真实Orca/本地记录及父卡证据，不伪造ID/关闭完整父卡/删除blockedBy。6片≤7，工程保守上界root墙钟+5h≤10h，root预留3h。OWNER_CHECK_PENDING及B20负责人接收保持，无push/部署/续批。以下为实际开工状态，保留不回填。
+
+原dev e459d468干净/ahead163，B20 task_2761a0b34a88 CODE_VERIFIED及OWNER_CHECK_PENDING保持。254/256两空席实际启动A865-274/task_2b577bb214ab/ctx_3d5fad53234d/ITRADE-B21-A、B865-275/task_00bd109caba1/ctx_c17195127c5c/ITRADE-B21-B，均e459d468 ready；root task_c489d2da80ec独占dev/shared/DB/model/验收。C task_ad6ac09029d7、D task_bc772ed6e016就绪待席，未称已启动。Linear C创建400免费Issue上限，保留错误证据，不删除/升级绕过；C/D用正式Orca与本地记录。
+
+15分钟合同及早期真实owner端口已冻结，见BATCH-20261202-B21.md、b21/CONTRACT.md及各spec。DB55440/ai_itrade_test、SMTP4777、API READY通过；原模型44槽/含预留0.126488元、旧未结0.028384元实读，原受控入口仅准备cap48，累计1元/本批0.05元保持，未新模型请求。目标为分块真正驱动原问答、方案真正驱动原文案及安全企业审计导出；未完整实测不Done。无push/部署/续批，父卡/blockedBy不变。

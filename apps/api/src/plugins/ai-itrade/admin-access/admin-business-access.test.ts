@@ -159,6 +159,30 @@ const AUDIT_CODES = ["admin.log.read", "plugin.ai-itrade.business-audit.view"];
 function enableAudit(h: ReturnType<typeof harness>) {
   AUDIT_CODES.forEach(code => { h.state.permissions.add(code); h.state.activeCodes.push(code); });
 }
+test("export has a fixed extra permission, cannot enter through ordinary read, and rechecks after audit", async () => {
+  const code = "plugin.ai-itrade.business-audit.export";
+  const selection = { enterpriseId: "A", permission: MARKETING, action: "audit-export" };
+  const h = harness(); enableAudit(h);
+  await assert.rejects(h.service.runBusinessAuditExport(h.request, selection, async () => "csv"), status(403));
+  await assert.rejects(h.service.directoryBusinessAuditExport(h.request, MARKETING), status(403));
+  h.state.permissions.add(code); h.state.activeCodes.push(code);
+  await assert.rejects(h.service.run(h.request, selection, async () => assert.fail("No read bypass")), status(400));
+  await assert.rejects(h.service.runBusinessAudit(h.request, selection, async () => assert.fail("No audit-read bypass")), status(400));
+  assert.equal(await h.service.runBusinessAuditExport(h.request, selection, async () => "csv"), "csv");
+  h.state.afterAudit = () => { h.state.permissions.delete(code); };
+  const committed = h.state.committed;
+  await assert.rejects(h.service.runBusinessAuditExport(h.request, selection, async () => "csv"), status(403));
+  assert.equal(h.state.committed, committed);
+  h.state.grants.clear();
+  await assert.rejects(h.service.directoryBusinessAuditExport(h.request, MARKETING), status(403));
+});
+test("export overflow remains an explicit safe conflict and returns no value", async () => {
+  const h = harness(); enableAudit(h);
+  h.state.permissions.add("plugin.ai-itrade.business-audit.export"); h.state.activeCodes.push("plugin.ai-itrade.business-audit.export");
+  await assert.rejects(h.service.runBusinessAuditExport(h.request, { enterpriseId: "A", permission: MARKETING, action: "audit-export" },
+    async () => { throw new HttpException("SECRET raw projection", 409); }), e => status(409)(e) && !String(e).includes("SECRET"));
+  assert.equal(h.state.committed, 0);
+});
 test("business audit requires both original audit permissions as well as domain and explicit grant", async () => {
   for (const missing of [...AUDIT_CODES, MARKETING]) {
     const h = harness(); enableAudit(h); h.state.permissions.delete(missing);

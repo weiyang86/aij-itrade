@@ -45,4 +45,5 @@ export type PlanRights = Readonly<{ canView: boolean; canOperate: boolean; canEx
 export type MarketingPlanPanelProps = Readonly<{
   api: MarketingPlanApi | null; sessionKey: string; enterprise: (MarketingEnterprise & { canExport: boolean }) | null;
   task: SavedMarketingTask | null; rights: PlanRights; sourceDirty: boolean; sourceBusy?: boolean; readOnly?: boolean;
+  onSelectionChange?: (selection: Readonly<{ plan: PlanSummary; version: PlanVersion }> | null, interaction: Readonly<{ dirty: boolean; pending: boolean }>) => void;
 }>;
