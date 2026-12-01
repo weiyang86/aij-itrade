@@ -1,0 +1,26 @@
+.workbench { display: grid; gap: 20px; }
+.workbench > p { margin: 0; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.heading { margin: 0 0 16px; font-size: 18px; line-height: 1.5; }
+.sources { min-width: 0; padding: 3px; margin: 0; border: 0; max-height: 384px; overflow-y: auto; }
+.columns ul { max-height: 480px; overflow-y: auto; }
+.sourceChoice { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid #e5eaf0; cursor: pointer; align-items: flex-start; }
+.sourceChoice input { margin: 5px 0; min-width: 18px; min-height: 18px; accent-color: #225ea8; }
+.sourceChoice > span { min-width: 0; display: grid; gap: 6px; font-size: 13px; line-height: 1.7; }
+.sourceChoice:has(input:checked) { background: #edf4ff; }
+.identifier { display: block; overflow-wrap: anywhere; word-break: break-word; font-size: 12px; line-height: 1.7; color: #607086; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.binding { margin-top: 14px; padding: 12px; background: #f5f7fa; font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.binding p { margin: 3px 0; }
+.search { display: flex; gap: 12px; align-items: end; }
+.search label { flex: 1; min-width: 0; display: grid; gap: 8px; font-size: 13px; }
+.excerpt { font-size: 13px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; margin: 10px 0; }
+.sourceBody { min-width: 0; overflow-wrap: anywhere; }
+.sourceBody label { display: grid; gap: 8px; }
+.sourceBody select { width: 100%; min-width: 0; min-height: 42px; border: 1px solid #a9b5c5; background: #fff; color: #1c2836; padding: 8px; border-radius: 5px; }
+.sourceBody :focus-visible { outline: 3px solid #1d68ca; outline-offset: 3px; }
+.text { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; max-height: 55vh; overflow: auto; font: inherit; line-height: 1.9; background: #f5f7fa; padding: 16px; border: 1px solid #dce2ea; border-radius: 6px; }
+.text mark { color: #473000; background: #ffe39b; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 900px) { .columns { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 550px) { .workbench { gap: 14px; } .search { align-items: stretch; flex-direction: column; } .actions { flex-direction: column; } .sourceChoice { gap: 10px; } .text { padding: 12px; } }
