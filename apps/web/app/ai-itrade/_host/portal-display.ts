@@ -6,4 +6,4 @@ const navigationId: Record<PluginSettings["hiddenClientModules"][number], string
   "shared-knowledge-questions": "shared-knowledge-questions", "pdf-knowledge": "pdf-knowledge", inbox: "inbox",
 };
 /** Presentation only. The original full authorized directory remains the route-admission input. */
-export const hiddenPortalNavigationIds = (settings?: PluginSettings) => settings?.hiddenClientModules.map(id => navigationId[id]) ?? [];
+export const hiddenPortalNavigationIds = (settings?: PluginSettings) => settings?.hiddenClientModules.flatMap(id => id === "trade-documents" ? [navigationId[id], "trade-pdf"] : [navigationId[id]]) ?? [];

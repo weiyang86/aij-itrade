@@ -24,7 +24,7 @@ campaign.campaign.id='C'.repeat(128);campaign.template.heading='贸易活动 · 
 const page=(items,p)=>({items,total:items.length?p===1?21:21:0,page:p,pageSize:20});
 const api=createAdminCampaignLeadsApi(async path=>{calls.push(path);await new Promise(r=>setTimeout(r,120));
  if(mode==='403')throw{status:403};if(mode==='503')throw{status:503};
- if(path.includes('/enterprises?'))return structuredClone(samples.directory.data);
+ if(path.endsWith('-enterprises'))return structuredClone(samples.directory.data);
  if(path.includes('/audit?'))return page([],Number(new URL('http://fixture'+path).searchParams.get('page')));
  if(path.includes('/campaigns?'))return page(mode==='empty'?[]:[campaign.campaign],Number(new URL('http://fixture'+path).searchParams.get('page')));
  if(path.includes('/leads?'))return page(mode==='empty'?[]:[lead.lead],Number(new URL('http://fixture'+path).searchParams.get('page')));

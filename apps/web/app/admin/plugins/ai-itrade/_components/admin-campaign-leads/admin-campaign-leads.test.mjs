@@ -63,13 +63,13 @@ test("actual producer serializer execution matches frozen consumer sample (synth
 });
 test("SDK uses exact per-feature directory, list, detail and audit original request routes", async () => {
   const calls = [], api = sdk(async path => {
-    calls.push(path); return path.includes("/enterprises?") ? wire.directory : path.includes("/audit?") ? wire.audit
+    calls.push(path); return path.endsWith("-enterprises") ? wire.directory : path.includes("/audit?") ? wire.audit
       : path.includes("/campaigns?") ? wire.campaigns : path.includes("/leads?") ? wire.leads
       : path.includes("/campaigns/") ? wire.campaignDetail : wire.leadDetail;
   });
   await api.enterprises("campaign"); await api.enterprises("lead"); await api.campaigns(e, 1); await api.leads(e, 1);
   await api.campaign(e, c); await api.lead(e, l); await api.audit("campaign", e, c, 1); await api.audit("lead", e, l, 1);
-  assert.deepEqual(calls, [`${base}/enterprises?kind=campaign`, `${base}/enterprises?kind=lead`,
+  assert.deepEqual(calls, [`${base}/campaign-enterprises`, `${base}/lead-enterprises`,
     `${base}/campaigns?enterpriseId=${e}&page=1&pageSize=20`, `${base}/leads?enterpriseId=${e}&page=1&pageSize=20`,
     `${base}/campaigns/${c}?enterpriseId=${e}`, `${base}/leads/${l}?enterpriseId=${e}`,
     `${base}/campaigns/${c}/audit?enterpriseId=${e}&page=1&pageSize=20`, `${base}/leads/${l}/audit?enterpriseId=${e}&page=1&pageSize=20`]);

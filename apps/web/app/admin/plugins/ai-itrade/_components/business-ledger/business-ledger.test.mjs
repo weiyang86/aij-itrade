@@ -30,7 +30,7 @@ const page = (items = [], page = 1) => ({ items, total: items.length, page, page
 const history = (patch = {}) => ({ id: "source:1", type: "source-version", revision: 1, sourceRevision: 1, generationId: null,
   actorMemberId: "member-A", createdAt: row().createdAt, body: { product: "原保存产品", languages: ["英语"], goal: "询盘" }, ...patch });
 const detail = (record = row(), items = [history()]) => ({ record, history: page(items) });
-function fixture(handler, kinds = ["marketing", "trade"], initialEnterpriseId) {
+function fixture(handler, kinds = ["marketing", "trade"], initialEnterpriseId, initialRecordId) {
   const calls = [];
   const request = async (...args) => {
     calls.push(args); const [path] = args;
@@ -39,7 +39,7 @@ function fixture(handler, kinds = ["marketing", "trade"], initialEnterpriseId) {
     if (path.includes("/record-")) return path.includes("/audit") ? page([]) : detail();
     return page([row(new URL(path, "http://test").searchParams.get("enterpriseId"))]);
   };
-  return { store: createBusinessLedgerStore(request, kinds, initialEnterpriseId), request, calls, kinds };
+  return { store: createBusinessLedgerStore(request, kinds, initialEnterpriseId, initialRecordId), request, calls, kinds };
 }
 const html = f => renderToStaticMarkup(React.createElement(BusinessLedgerView, { state: f.store.getSnapshot(), store: f.store, allowedKinds: f.kinds }));
 
@@ -168,4 +168,19 @@ test("host with no allowed kind makes zero requests; responsive rules and keyboa
   assert.ok(!markup.includes("下载") && !markup.includes("保存修改"));
   const css = readFileSync(new URL("./business-ledger.module.css", import.meta.url), "utf8");
   assert.match(css, /min-width: 0/); assert.match(css, /max-width: 600px/); assert.match(css, /overflow-wrap: anywhere/);
+});
+
+test("scoped source deep link can read a record outside the current page but never a foreign enterprise response", async () => {
+  const f = fixture(path => path.includes("/record-off-page?") ? detail(row("A", "record-off-page")) : undefined, ["marketing"], "A", "record-off-page");
+  await f.store.start(); assert.equal(f.store.getSnapshot().detail.record.id, "record-off-page");
+  assert.ok(f.calls.some(([path]) => path.includes("/record-off-page?enterpriseId=A")));
+  const bad = fixture(path => path.includes("/record-off-page?") ? detail(row("B", "record-off-page")) : undefined, ["marketing"], "A", "record-off-page");
+  await bad.store.start(); assert.equal(bad.store.getSnapshot().detail, null); assert.ok(bad.store.getSnapshot().error);
+});
+test("source deep link does not fall back to another enterprise or retain denied/stale detail", async () => {
+  const absent = fixture(undefined, ["marketing"], "FOREIGN", "record-off-page"); await absent.store.start();
+  assert.equal(absent.calls.length, 1); assert.equal(absent.store.getSnapshot().detail, null);
+  const wait = deferred(), late = fixture(path => path.includes("/record-off-page?") ? wait.promise : undefined, ["marketing"], "A", "record-off-page");
+  const start = late.store.start(); await tick(); late.store.dispose(); wait.resolve(detail(row("A", "record-off-page"))); await start;
+  assert.equal(late.store.getSnapshot().detail, null);
 });

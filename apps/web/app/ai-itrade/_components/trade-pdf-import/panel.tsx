@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "reac
 import { documentTypes } from "./model";
 import { createTradePdfController, type TradePdfController, type TradePdfState } from "./state";
 import type { TradePdfDocumentType, TradePdfImportProps, TradePdfPreview } from "./types";
+import { PdfRecognitionEvidence } from "./recognition-evidence";
 import styles from "../trade-workbench/trade-workbench.module.css";
 
 function PageText({ value, page, disabled, onPage, label }: { value: Pick<TradePdfPreview, "content" | "pages" | "pageCount">; page: number;
@@ -71,6 +72,7 @@ export function TradePdfImportView({ props, state: s, controller }: { props: Tra
           <p>{s.source.file.originalName} · {documentTypes[s.source.documentType]}</p><p className={styles.help}>SHA-256：{s.source.file.checksum}</p>
           <p className={styles.help}>解析器 {s.source.parserVersion} · 导入时间 {s.source.createdAt}</p>
           <PageText value={s.source} page={s.sourcePage} disabled={blocked} onPage={controller.sourcePage} label="已保存原PDF页码" />
+          {props.api && props.recognitionReader && <PdfRecognitionEvidence key={JSON.stringify([props.identityKey, props.enterprise?.id, s.source.id])} source={s.source} pdf={props.api} reader={props.recognitionReader} />}
           <div className={styles.modeSwitch}><button type="button" className={styles.button} disabled={blocked} onClick={() => void controller.open(s.source!.id)}>重新核验来源</button>
             <button type="button" className={styles.button} disabled={busy} onClick={controller.closeSource}>收起来源</button></div>
         </section>}

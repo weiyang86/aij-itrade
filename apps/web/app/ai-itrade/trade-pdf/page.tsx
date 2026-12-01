@@ -1,0 +1,5 @@
+import { BusinessWorkspaceHost } from "../_host/business-workspace-host";
+import { routeId, type RecordRouteProps } from "../_host/record-route";
+export default async function Page({searchParams}: RecordRouteProps) {
+  return <BusinessWorkspaceHost module="trade-pdf" initialEnterpriseId={routeId((await searchParams).enterpriseId)} />;
+}

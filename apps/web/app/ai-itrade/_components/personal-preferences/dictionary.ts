@@ -9,6 +9,7 @@ export const preferenceLanguageOptions = [
 
 const zh = {
   "nav.industry-catalog": "行业主题样例资料",
+  "nav.trade-pdf": "贸易文字PDF",
   "nav.reviews": "业务审核中心",
   "nav.overview": "工作区概览", "nav.dashboard": "经营工作台", "nav.business-overview": "业务处理概览",
   "nav.business-questions": "预设业务问数", "nav.marketing": "营销任务", "nav.marketing-collaboration": "营销任务协作",
@@ -51,6 +52,7 @@ export type PortalDictionary = Readonly<Record<PortalMessageKey, string>>;
 
 const en: PortalDictionary = {
   "nav.industry-catalog": "Industry sample resources",
+  "nav.trade-pdf": "Trade PDF documents",
   "nav.reviews": "Business reviews",
   "nav.overview": "Workspace overview", "nav.dashboard": "Business workspace", "nav.business-overview": "Business activity",
   "nav.business-questions": "Business questions", "nav.marketing": "Marketing tasks", "nav.marketing-collaboration": "Marketing collaboration",
@@ -90,6 +92,7 @@ const en: PortalDictionary = {
 };
 const id: PortalDictionary = {
   "nav.industry-catalog": "Sumber contoh industri",
+  "nav.trade-pdf": "Dokumen PDF perdagangan",
   "nav.reviews": "Pusat peninjauan",
   "nav.overview": "Ringkasan ruang kerja", "nav.dashboard": "Ruang kerja bisnis", "nav.business-overview": "Aktivitas bisnis",
   "nav.business-questions": "Pertanyaan bisnis", "nav.marketing": "Tugas pemasaran", "nav.marketing-collaboration": "Kolaborasi pemasaran",
@@ -129,6 +132,7 @@ const id: PortalDictionary = {
 };
 const th: PortalDictionary = {
   "nav.industry-catalog": "แหล่งข้อมูลตัวอย่างอุตสาหกรรม",
+  "nav.trade-pdf": "เอกสาร PDF การค้า",
   "nav.reviews": "ศูนย์ตรวจสอบ",
   "nav.overview": "ภาพรวมพื้นที่ทำงาน", "nav.dashboard": "พื้นที่ทำงานธุรกิจ", "nav.business-overview": "กิจกรรมทางธุรกิจ",
   "nav.business-questions": "คำถามทางธุรกิจ", "nav.marketing": "งานการตลาด", "nav.marketing-collaboration": "ทำงานการตลาดร่วมกัน",
@@ -168,6 +172,7 @@ const th: PortalDictionary = {
 };
 const vi: PortalDictionary = {
   "nav.industry-catalog": "Tài liệu mẫu ngành",
+  "nav.trade-pdf": "Tài liệu PDF thương mại",
   "nav.reviews": "Trung tâm xét duyệt",
   "nav.overview": "Tổng quan không gian làm việc", "nav.dashboard": "Không gian kinh doanh", "nav.business-overview": "Hoạt động kinh doanh",
   "nav.business-questions": "Câu hỏi kinh doanh", "nav.marketing": "Nhiệm vụ tiếp thị", "nav.marketing-collaboration": "Cộng tác tiếp thị",

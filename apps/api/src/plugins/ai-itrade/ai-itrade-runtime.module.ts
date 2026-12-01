@@ -8,7 +8,7 @@ import { PdfKnowledgeController, PdfKnowledgeService, PdfKnowledgeParser } from 
 import { TradePdfImportController, TradePdfImportService, ITRADE_TRADE_PDF_OWNER } from "./trade-pdf-import";
 import { ITradeTradePdfOwner } from "./trade-pdf-owner.bridge";
 import type { BusinessAccessPort } from "./business-access";
-import { AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, CampaignLeadsDirectoryGuard } from "./admin-campaign-leads/admin-campaign-leads.controller";
+import { AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController } from "./admin-campaign-leads/admin-campaign-leads.controller";
 import { AdminCampaignLeadsService } from "./admin-campaign-leads/admin-campaign-leads.service";
 import { ITRADE_ADMIN_PUBLICATION_VALIDITY } from "./admin-campaign-leads/access.port";
 import { ITradeAdminPublicationValidity } from "./admin-publication-validity.bridge";
@@ -104,7 +104,7 @@ import { ITradeEnterpriseService } from "./enterprise-service";
   imports: [PluginRuntimeAccessModule],
   controllers: [TradePdfImportController, AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
   providers: [AdminAccessReviewService, AdminAccessReviewExceptionFilter,
-    TradePdfImportService, AdminCampaignLeadsService, CampaignLeadsDirectoryGuard,
+    TradePdfImportService, AdminCampaignLeadsService,
     { provide: ITRADE_ADMIN_PUBLICATION_VALIDITY, inject: [CampaignPublicationService],
       useFactory: (owner: CampaignPublicationService) => new ITradeAdminPublicationValidity(owner) },
     { provide: ITRADE_TRADE_PDF_OWNER, inject: ["ITRADE_BUSINESS_ACCESS", ITradeBusinessFiles, TradeDocumentsService, ConfigService, ModuleRef],

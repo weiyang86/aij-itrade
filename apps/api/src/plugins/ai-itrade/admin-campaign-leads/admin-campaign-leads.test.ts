@@ -11,6 +11,7 @@ import type { AuthService } from "../../../auth/auth.service";
 import type { AdminRequest } from "../../../auth/auth.types";
 import { PERMISSIONS_KEY } from "../../../common/decorators/permissions.decorator";
 import { JwtAuthGuard } from "../../../common/guards/jwt-auth.guard";
+import { AdminAuthorizationGuard } from "../../../common/guards/admin-authorization.guard";
 import { PermissionsGuard } from "../../../common/guards/permissions.guard";
 import type { PermissionsService } from "../../../rbac/permissions.service";
 import { ITradeExceptionFilter } from "../ai-itrade-exception.filter";
@@ -18,7 +19,7 @@ import { ITradeAdminGuard } from "../ai-itrade.guards";
 import { ITRADE_ADMIN_LEDGER_ENTRY } from "../admin-entry-audit";
 import type { AdminBusinessAccess, AdminBusinessScope, AdminPublicationValidity } from "./access.port";
 import { AdminCampaignLeadsService } from "./admin-campaign-leads.service";
-import { AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, CampaignLeadsDirectoryGuard } from "./admin-campaign-leads.controller";
+import { AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController } from "./admin-campaign-leads.controller";
 import { CAMPAIGN_LEADS_PERMISSION } from "./contracts";
 import { producerSamples, sampleCampaignRow, sampleLeadRow } from "./contract.samples";
 import { auditKind, campaignQuery, directoryKind, enterpriseQuery, leadQuery, pageQuery, recordId } from "./dto";
@@ -220,25 +221,23 @@ test("only GET routes expose individual feature permission and original guard/fi
   assert.deepEqual(Object.getOwnPropertyNames(AdminCampaignLeadsController.prototype).sort(), ["constructor", "campaigns", "campaign", "leads", "lead", "campaignAudit", "leadAudit"].sort());
 });
 
-test("directory adapts selected permission through ORIGINAL ITradeAdminGuard/PermissionsGuard with independent request metadata", async () => {
+test("static feature directories pass original GLOBAL then local guards and reject the other feature", async () => {
+  let allowed = CAMPAIGN_LEADS_PERMISSION.campaign as string, authentications = 0;
   const seen: string[][] = [];
-  const permissions = new PermissionsGuard(new Reflector(), { async requirePermissions(_id, codes) { seen.push(codes); } } as PermissionsService);
-  let anonymous = false;
-  const modules = { get(token: unknown) {
-    if (token === JwtAuthGuard) return { async canActivate() { if (anonymous) throw new UnauthorizedException(); return true; } };
-    if (token === PermissionsGuard) return permissions;
-    if (token === ITradeAdminGuard) return original;
-    throw new Error("Unexpected dependency");
-  } } as ModuleRef;
-  const original = new ITradeAdminGuard(new ConfigService({ capabilities: { auth: true } }), modules);
-  const guard = new CampaignLeadsDirectoryGuard(modules), handler = AdminCampaignLeadsDirectoryController.prototype.directory;
-  const context = (kind: unknown) => ({ switchToHttp: () => ({ getRequest: () => ({ ...request, query: { kind } }) }),
-    getHandler: () => handler, getClass: () => AdminCampaignLeadsDirectoryController }) as unknown as ExecutionContext;
-  await Promise.all([guard.canActivate(context("campaign")), guard.canActivate(context("lead"))]);
-  assert.deepEqual(seen, [[CAMPAIGN_LEADS_PERMISSION.campaign], [CAMPAIGN_LEADS_PERMISSION.lead]]);
-  assert.equal(Reflect.getMetadata(PERMISSIONS_KEY, handler), undefined, "shared handler never mutates");
-  await assert.rejects(guard.canActivate(context(["lead"])), status(400));
-  anonymous = true; await assert.rejects(guard.canActivate(context("lead")), status(401));
+  const permissions = new PermissionsGuard(new Reflector(), { async requirePermissions(_id, codes) {
+    seen.push(codes); if (codes.some(c => c !== allowed)) throw new ForbiddenException();
+  } } as PermissionsService);
+  const jwt = { async canActivate() { authentications++; return true; } } as unknown as JwtAuthGuard;
+  const global = new AdminAuthorizationGuard(new Reflector(), jwt, permissions);
+  const context = (name: "campaigns" | "leads") => ({ switchToHttp: () => ({ getRequest: () => request }),
+    getHandler: () => AdminCampaignLeadsDirectoryController.prototype[name], getClass: () => AdminCampaignLeadsDirectoryController }) as unknown as ExecutionContext;
+  await global.canActivate(context("campaigns"));
+  await assert.rejects(global.canActivate(context("leads")), status(403));
+  allowed = CAMPAIGN_LEADS_PERMISSION.lead;
+  await global.canActivate(context("leads"));
+  await assert.rejects(global.canActivate(context("campaigns")), status(403));
+  assert.equal(authentications, 4);
+  assert.deepEqual(seen, [[CAMPAIGN_LEADS_PERMISSION.campaign], [CAMPAIGN_LEADS_PERMISSION.lead], [CAMPAIGN_LEADS_PERMISSION.lead], [CAMPAIGN_LEADS_PERMISSION.campaign]]);
 });
 
 test("ORIGINAL JWT/admin guards reject anonymous, ClientMember and other-product claims before any identity or permission lookup", async () => {

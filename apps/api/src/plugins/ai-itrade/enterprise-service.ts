@@ -39,6 +39,9 @@ export class ITradeEnterpriseService {
           context.host.navigationItems.push({ id: "marketing-collaboration", label: "营销任务协作", href: "/ai-itrade/marketing-collaboration", permission: "plugin.ai-itrade.marketing.assign" });
         }
         context.host.navigationItems.push({ id: "trade", label: "贸易文档", href: "/ai-itrade/trade-documents", permission: "workspace.context.read" });
+        if (this.config?.get<string>("AI_ITRADE_TRADE_PDF_ENABLED") === "true") {
+          context.host.navigationItems.push({ id: "trade-pdf", label: "贸易文字PDF", href: "/ai-itrade/trade-pdf", permission: "workspace.context.read" });
+        }
         if (this.config?.get<string>("AI_ITRADE_TRADE_COLLABORATION_ENABLED") === "true" && context.enterprise.rights.operate
           && context.enterprise.role !== "user" && context.host.permissions.includes("plugin.ai-itrade.trade-document.assign")) {
           context.host.navigationItems.push({ id: "trade-collaboration", label: "贸易文档协作", href: "/ai-itrade/trade-collaboration", permission: "plugin.ai-itrade.trade-document.assign" });

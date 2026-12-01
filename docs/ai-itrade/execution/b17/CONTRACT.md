@@ -12,3 +12,5 @@ C/D root冻结API：/api/admin/plugins/ai-itrade/campaign-leads；enterprises(ki
 
 Root源码细化：原Recognition实际6000字符且6000UTF8字节双限；导入上限取此更低值，原5MB/20页保持。prepare(create)采用原view Gate内再校验原enterprise.operate权限及本人FileAsset，避免伪造create返回；真正commit采用原operate/create Gate，回调内部id=原recordId供原create后验检查，外层只投射PDF DTO。preview解析后再次原prepare重检才返回内容。新只读pdf-preview/list/read/source受控collection事件只返回本人且当前FileAsset有权的原版本。
 当前Dispatch为A ctx_52b383893c72（STOP/released，候选5b2f52e、root89b150a）、C ctx_9e3e79c9a814（STOP/released，patch已接收、root d4089b9）；B ctx_a8b6cb971175、D ctx_f20881dad1ea已ready。C原真实serializer/data contracts已冻结，联系人一律脱敏；目录按独立kind调用原Guard，非静态权限并集。
+
+B17真实集成修订：原全局Admin守卫先于局部kind适配执行，目录改为GET /campaign-enterprises与/lead-enterprises，各自静态声明原功能权限；旧动态enterprises URL关闭，不豁免global守卫。root SDK/测试同步且真实独立撤权PASS。原主体DTO保持。PDF来源页增加只读已有识别字段/实际PDF页码联动，原来源前后重验，无新推理；原源版本/文件/页码权威不变。

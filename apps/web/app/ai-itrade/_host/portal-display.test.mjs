@@ -24,3 +24,8 @@ test('actual portal shell localizes five navigation/topbar languages and applies
  }
  assert.equal(data.project.name,'原项目身份');assert.equal(data.project.id,'project-A');
 });
+
+test("hiding the trade module also hides its PDF entry without changing authorization",()=>{
+ const hidden=hiddenPortalNavigationIds({hiddenClientModules:["trade-documents"]});
+ assert.deepEqual(hidden,["trade","trade-pdf"]);assert.deepEqual(data.permissions,["workspace.context.read"]);
+});

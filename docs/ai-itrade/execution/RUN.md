@@ -195,3 +195,5 @@ M3 865-221/task_edd8e6183a36正式IT-008-C/run-TgB8f6 PASS，184 API/Gate/owner/
 A/B均STOP/released，e109882→0cdcdad、1a72abf→0f71809；代码集成Task task_c51a17346c0e、最终M task_ae5bfa9b62fd保持。正式IT-031-A/run-XeOrgl、IT-031-B/run-RgLckv、IT-004-L/run-IW1V6r PASS，414真实HTTP、9组八项窗口/范围及新增指标原SQL复算，原分派/派生读取跟进/重登/撤销/并发CAS/原审计通过。原生页面与必要拒绝补充仍继续，不提前产品Done；后继C865-226/D865-227准备待实际派工。详见[b12/M-code-integration.md](b12/M-code-integration.md)。
 
 B17 E追加修复：865-260 / task_6accecc0488d，原FileAsset配置项目键按原ProjectProfile映射，迁移64部署/重复及24项rollback-only约束拒绝、三PDF真实上传/导入和审计回滚PASS；verify:task IT-022-I run-7NjuUZ PASS。Worker明确STOP/released；完整模块与页面由B17-M继续验收，负责人OWNER_CHECK_PENDING。
+
+B17 M代码/实测：贸易真实文字PDF到原识别/人工新版本/原JSON v2报告，及Admin显式企业活动/脱敏线索只读台账完整通过；静态功能目录保留原global权限守卫。IT-004-S/run-2uc0rr PASS，模型新增3/原42槽、内部新增0.006912元，原预留不清。详b17/M-integration.md；最终干净运行与同HEAD截图以B17-final.json PASS为准，出口OWNER_CHECK_PENDING、无push部署续批，父卡不自动Done。

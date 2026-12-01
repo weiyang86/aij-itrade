@@ -16,11 +16,11 @@ const text = (value: unknown): string => value == null ? "—" : Array.isArray(v
 /** Client host passes useAdmin.request and a key derived from its actual session identity. */
 export function BusinessLedger(props: BusinessLedgerProps) {
   const kinds = [...new Set(props.allowedKinds.filter(kind => kind === "marketing" || kind === "trade"))];
-  return <LedgerSession key={JSON.stringify([props.identityKey, kinds, props.initialEnterpriseId])} {...props} allowedKinds={kinds} />;
+  return <LedgerSession key={JSON.stringify([props.identityKey, kinds, props.initialEnterpriseId, props.initialRecordId])} {...props} allowedKinds={kinds} />;
 }
-function LedgerSession({ request, allowedKinds, initialEnterpriseId }: BusinessLedgerProps) {
+function LedgerSession({ request, allowedKinds, initialEnterpriseId, initialRecordId }: BusinessLedgerProps) {
   // useAdmin refreshes its request closure periodically; retain selection within the same identity.
-  const [store] = useState(() => createBusinessLedgerStore(request, allowedKinds, initialEnterpriseId));
+  const [store] = useState(() => createBusinessLedgerStore(request, allowedKinds, initialEnterpriseId, initialRecordId));
   useEffect(() => { store.setRequest(request); }, [request, store]);
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   useEffect(() => {

@@ -6,7 +6,7 @@ export function createAdminCampaignLeadsApi(request: AdminRequest): CampaignLead
   const scope = (e: string) => `enterpriseId=${encodeURIComponent(C.id(e))}`;
   const pages = (p: number) => `page=${C.pageNumber(p)}&pageSize=20`;
   return {
-    async enterprises(k) { return C.directory(await request<unknown>(`${ADMIN_CAMPAIGN_LEADS_PATH}/enterprises?kind=${C.kind(k)}`)); },
+    async enterprises(k) { return C.directory(await request<unknown>(`${ADMIN_CAMPAIGN_LEADS_PATH}/${C.kind(k)}-enterprises`)); },
     async campaigns(e, p) { return C.page(await request<unknown>(`${ADMIN_CAMPAIGN_LEADS_PATH}/campaigns?${scope(e)}&${pages(p)}`), p, v => C.campaign(v, e)); },
     async campaign(e, r) { return C.campaignDetail(await request<unknown>(`${ADMIN_CAMPAIGN_LEADS_PATH}/campaigns/${C.id(r)}?${scope(e)}`), e, r); },
     async leads(e, p) { return C.page(await request<unknown>(`${ADMIN_CAMPAIGN_LEADS_PATH}/leads?${scope(e)}&${pages(p)}`), p, v => C.lead(v, e)); },

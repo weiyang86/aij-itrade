@@ -26,6 +26,7 @@ export type TradePdfImportProps = Readonly<{
   identityKey: string;
   permissions: { view: boolean; operate: boolean };
   api?: TradePdfImportApi;
+  recognitionReader?: Pick<import("../trade-workbench/recognition-types").TradeRecognitionApi, "list" | "detail">;
   /** Existing original /client/files upload port, fenced by the host. */
   upload?: (file: File) => Promise<TradeFileDescriptor>;
   existingFiles?: readonly TradeFileDescriptor[];

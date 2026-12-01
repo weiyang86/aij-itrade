@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const json = name => JSON.parse(readFileSync('.artifacts/itrade-test/' + name, 'utf8'));
+for (const name of ['B17-pdf-http.json', 'B17-pdf-recognition-http.json', 'B17-admin-http.json', 'B17-security-http.json', 'B17-native-core.json']) assert.equal(json(name).status, 'PASS', name);
+const models = json('B17-model-accounting.json'); assert.equal(models.budget.newSlots, 3); assert.equal(models.budget.cumulativeSlots, 42);
+assert.ok(BigInt(models.budget.newChargedAndReservedNanos) <= 100000000n); assert.equal(models.traces.length, 3);
+assert.ok(models.traces.every(x => x.status === 'succeeded' && x.providerAttempted && x.traceId));
+const recognition = json('B17-pdf-recognition-http.json'); assert.equal(recognition.slots.length, 3);
+assert.ok(recognition.slots.every(s => s.evidence.length && s.evidence.every(f => f.pages.length === 1) && s.runId && s.traceId && s.reportId));
+const security = json('B17-security-http.json'); assert.equal(security.temporaryStatesExactlyRestored, true); assert.equal(security.temporaryTriggersRemoved, true);
+assert.equal(json('B17-admin-fixtures-repeat.json').changes.length, 0); assert.equal(json('B17-rollout-repeat.json').changes.length, 0);
+assert.equal(json('B17-admin-fixtures-first.json').enterpriseGrantsModified, 0);
+console.log(JSON.stringify({ status: 'PASS', modules: 2, pdfModelRuns: 3, native: 'REAL_UI', finalSameHeadSeal: 'SEPARATE_REQUIRED', supplierBill: models.supplierBill }));

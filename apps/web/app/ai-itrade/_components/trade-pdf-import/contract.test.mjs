@@ -153,3 +153,24 @@ test("read-only, empty, loading, unavailable and safe-text views remain honest",
   const safe = fixture({ preview: async () => ({ ...samples.preview, content, pageCount: 1, pages: [{ page: 1, start: 0, end: content.length }] }) });
   safe.c.selectFile(upload); await safe.c.extract(); assert.match(html(safe), /&lt;img/); assert.doesNotMatch(html(safe), /<img/);
 });
+
+// Root integration: actual PDF producer text and ORIGINAL recognition parser; transport ports are test doubles.
+const {loadPdfRecognitionEvidence}=require("./recognition-evidence.tsx");
+const {parseRecognitionOutput}=require(resolve(repository,"apps/api/src/plugins/ai-itrade/trade-recognition/recognition-output.ts"));
+function evidencePorts(patch={}) {
+ const source=samples.detail,quote=source.content.slice(source.pages[1].start,source.pages[1].end);
+ const suggestion=parseRecognitionOutput(JSON.stringify({documentType:source.documentType,summary:"Synthetic evidence",fields:[{id:"amount",label:"Amount",value:"USD 1250",quote,occurrence:1}]}),source.content,source.documentType);
+ const recognition={id:"recognition-synthetic",recordId:source.recordId,enterpriseId:source.enterpriseId,sourceRevision:source.sourceRevision,status:"succeeded",parseErrorCode:null,runId:"run-synthetic"};
+ let reads=0;
+ return {source,pdf:{source:async()=>{reads++;return patch.source?patch.source(reads):source;}},reader:{list:async()=>({items:[recognition]}),detail:async()=>patch.detail??({recognition,suggestion,traceId:"trace-synthetic"})},reads:()=>reads};
+}
+test("PDF evidence maps original server-computed quote offsets to actual producer page two without model admission",async()=>{
+ const f=evidencePorts();const v=await loadPdfRecognitionEvidence(f.source,f.pdf,f.reader,new AbortController().signal);
+ assert.deepEqual(v.fields[0].pages,[2]);assert.equal(v.fields[0].quote,f.source.content.slice(v.fields[0].start,v.fields[0].end));assert.equal(f.reads(),2);
+});
+test("PDF evidence rejects foreign recognition, changed source, final source revocation and cancellation",async()=>{
+ const foreign=evidencePorts({detail:{recognition:{id:"other"},suggestion:{fields:[]}}});await assert.rejects(loadPdfRecognitionEvidence(foreign.source,foreign.pdf,foreign.reader,new AbortController().signal));
+ const changed=evidencePorts({source:()=>({...samples.detail,content:"changed"})});await assert.rejects(loadPdfRecognitionEvidence(changed.source,changed.pdf,changed.reader,new AbortController().signal));
+ const revoked=evidencePorts({source:n=>{if(n===2)throw {status:403};return samples.detail;}});await assert.rejects(loadPdfRecognitionEvidence(revoked.source,revoked.pdf,revoked.reader,new AbortController().signal));
+ const abort=new AbortController(),cancelled=evidencePorts({source:n=>{if(n===2)abort.abort();return samples.detail;}});await assert.rejects(loadPdfRecognitionEvidence(cancelled.source,cancelled.pdf,cancelled.reader,abort.signal));
+});

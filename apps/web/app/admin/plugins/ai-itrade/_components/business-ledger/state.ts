@@ -14,7 +14,7 @@ const statusOf = (error: unknown) => {
   return value.status ?? value.statusCode ?? 0;
 };
 /** Pure state owner, supplied only the host's original Admin request. Every request is read-only. */
-export function createBusinessLedgerStore(request: LedgerRequest, allowedKinds: readonly LedgerKind[], initialEnterpriseId?: string) {
+export function createBusinessLedgerStore(request: LedgerRequest, allowedKinds: readonly LedgerKind[], initialEnterpriseId?: string, initialRecordId?: string) {
   let send = request;
   let state = blank(allowedKinds[0] ?? null), active = true, scope = 0, listTicket = 0, detailTicket = 0, auditTicket = 0;
   const listeners = new Set<() => void>();
@@ -54,10 +54,12 @@ export function createBusinessLedgerStore(request: LedgerRequest, allowedKinds: 
       publish({ enterprises: result.enterprises, enterpriseId, directoryLoading: false,
         error: initialEnterpriseId !== undefined && !enterpriseId ? "目标企业不在当前类别的授权目录中，无法打开该企业台账。" : null });
       if (state.enterpriseId) await list();
+      if (current(version) && state.enterpriseId && initialRecordId && /^[A-Za-z0-9_-]{1,128}$/.test(initialRecordId)) await detail(initialRecordId, 1, true);
     } catch (error) { if (current(version)) { publish({ directoryLoading: false }); fail(error); } }
   }
-  async function detail(id: string, page = 1) {
-    if (!active || !state.kind || !state.enterpriseId || !state.list?.items.some(row => row.id === id)
+  async function detail(id: string, page = 1, initialTarget = false) {
+    if (!active || !state.kind || !state.enterpriseId || (!state.list?.items.some(row => row.id === id)
+      && !(initialTarget && id === initialRecordId && /^[A-Za-z0-9_-]{1,128}$/.test(id)))
       || !Number.isInteger(page) || page < 1 || page > 1000000) return;
     const version = scope, ticket = ++detailTicket, kind = state.kind, enterpriseId = state.enterpriseId;
     auditTicket++;
