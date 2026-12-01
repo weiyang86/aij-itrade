@@ -1,0 +1,33 @@
+/* Original marketing-workbench tokens, typography and controls remain authoritative. */
+.panel { padding-top: 0; }
+.panel textarea, .panel button, .panel select { font: inherit; }
+.panel button, .panel select { min-height: 44px; }
+.sources { display: grid; gap: .5rem; margin: 1rem 0; padding: 3px; border: 0; min-width: 0; max-height: 384px; overflow-y: auto; }
+.source { display: flex; align-items: flex-start; gap: .6rem; padding: .75rem; border: 1px solid #dce8f6; border-radius: .4rem; background: #f7faff; min-width: 0; }
+.source:has(input:checked) { border-color: #1976d8; background: #eaf3ff; }
+.source input { flex: 0 0 auto; width: 20px; height: 20px; margin: .2rem 0; accent-color: #1976d8; }
+.source span { min-width: 0; }
+.source strong, .source small { display: block; overflow-wrap: anywhere; }
+.source strong { font-size: .94rem; }
+.source small { font-size: .8rem; line-height: 1.6; color: #536d8c; margin-top: .2rem; }
+.sources:disabled { opacity: .75; }
+.selected, .sourceDetails { list-style: none; margin: .8rem 0; padding: 0; display: grid; gap: .5rem; }
+.selected li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-width: 0; font-size: .85rem; }
+.selected li span { overflow-wrap: anywhere; min-width: 0; }
+.selected button { flex: 0 0 auto; }
+.submit { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin-top: 1rem; }
+.section { border-top: 1px solid #dce8f6; padding-top: 1rem; min-width: 0; }
+.section h4 { font-size: 1rem; color: #244e78; margin: 0 0 .5rem; }
+.fact { display: grid; gap: .45rem; margin: .85rem 0 1rem; min-width: 0; }
+.quote { margin: 0; padding: .65rem .8rem; border-left: 3px solid #1976d8; background: #f7faff; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; font-size: .92rem; }
+.citation { margin: 0; color: #345676; font-size: .8rem; line-height: 1.6; }
+.editRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .5rem; margin: .65rem 0; }
+.sourceDetails li { display: grid; gap: .3rem; font-size: .85rem; overflow-wrap: anywhere; padding: .5rem 0; border-bottom: 1px solid #ebf1f9; }
+.visuallyHidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (max-width: 640px) {
+  .panel { width: 100%; }
+  .panel textarea, .panel select { font-size: 16px; }
+  .editRow { grid-template-columns: minmax(0, 1fr); }
+  .editRow > button { justify-self: start; }
+  .submit > button { width: 100%; }
+}
