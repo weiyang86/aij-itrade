@@ -1,0 +1,357 @@
+{
+  "sources": {
+    "items": [
+      {
+        "source": {
+          "kind": "private",
+          "documentId": "cknowledgeindexsource00001",
+          "sourceRevision": 1,
+          "publicationId": null
+        },
+        "title": "合成退款与交付资料",
+        "contentDigest": "16c7b770f6076b5ff3487060f5483fc7ecbd1f7b0d6b250523ba1d2113393d97",
+        "authorMemberId": "member-A",
+        "fileId": null,
+        "fileChecksum": null,
+        "parserVersion": null,
+        "pages": []
+      }
+    ],
+    "total": 1,
+    "page": 1,
+    "pageSize": 20
+  },
+  "built": {
+    "id": "321db600-8ac0-40a6-a11f-071e74ab8dcc",
+    "source": {
+      "kind": "private",
+      "documentId": "cknowledgeindexsource00001",
+      "sourceRevision": 1,
+      "publicationId": null
+    },
+    "title": "合成退款与交付资料",
+    "contentDigest": "16c7b770f6076b5ff3487060f5483fc7ecbd1f7b0d6b250523ba1d2113393d97",
+    "indexVersion": 1,
+    "chunkerVersion": "itrade-utf16/v1",
+    "state": "ready",
+    "active": true,
+    "chunkCount": 2,
+    "failureCode": null,
+    "createdAt": "2026-12-01T15:31:09.524Z",
+    "updatedAt": "2026-12-01T15:31:09.540Z",
+    "capabilities": {
+      "query": true,
+      "rebuild": true
+    },
+    "idempotentReplay": false
+  },
+  "replay": {
+    "id": "321db600-8ac0-40a6-a11f-071e74ab8dcc",
+    "source": {
+      "kind": "private",
+      "documentId": "cknowledgeindexsource00001",
+      "sourceRevision": 1,
+      "publicationId": null
+    },
+    "title": "合成退款与交付资料",
+    "contentDigest": "16c7b770f6076b5ff3487060f5483fc7ecbd1f7b0d6b250523ba1d2113393d97",
+    "indexVersion": 1,
+    "chunkerVersion": "itrade-utf16/v1",
+    "state": "ready",
+    "active": true,
+    "chunkCount": 2,
+    "failureCode": null,
+    "createdAt": "2026-12-01T15:31:09.524Z",
+    "updatedAt": "2026-12-01T15:31:09.540Z",
+    "capabilities": {
+      "query": true,
+      "rebuild": true
+    },
+    "idempotentReplay": true
+  },
+  "indexes": {
+    "items": [
+      {
+        "id": "321db600-8ac0-40a6-a11f-071e74ab8dcc",
+        "source": {
+          "kind": "private",
+          "documentId": "cknowledgeindexsource00001",
+          "sourceRevision": 1,
+          "publicationId": null
+        },
+        "title": "合成退款与交付资料",
+        "contentDigest": "16c7b770f6076b5ff3487060f5483fc7ecbd1f7b0d6b250523ba1d2113393d97",
+        "indexVersion": 1,
+        "chunkerVersion": "itrade-utf16/v1",
+        "state": "ready",
+        "active": true,
+        "chunkCount": 2,
+        "failureCode": null,
+        "createdAt": "2026-12-01T15:31:09.524Z",
+        "updatedAt": "2026-12-01T15:31:09.540Z",
+        "capabilities": {
+          "query": true,
+          "rebuild": true
+        }
+      }
+    ],
+    "total": 1,
+    "page": 1,
+    "pageSize": 20
+  },
+  "detail": {
+    "id": "321db600-8ac0-40a6-a11f-071e74ab8dcc",
+    "source": {
+      "kind": "private",
+      "documentId": "cknowledgeindexsource00001",
+      "sourceRevision": 1,
+      "publicationId": null
+    },
+    "title": "合成退款与交付资料",
+    "contentDigest": "16c7b770f6076b5ff3487060f5483fc7ecbd1f7b0d6b250523ba1d2113393d97",
+    "indexVersion": 1,
+    "chunkerVersion": "itrade-utf16/v1",
+    "state": "ready",
+    "active": true,
+    "chunkCount": 2,
+    "failureCode": null,
+    "createdAt": "2026-12-01T15:31:09.524Z",
+    "updatedAt": "2026-12-01T15:31:09.540Z",
+    "capabilities": {
+      "query": true,
+      "rebuild": true
+    }
+  },
+  "chunks": {
+    "items": [
+      {
+        "id": "64013105-e986-5460-86c6-bbbaf216ef17",
+        "indexId": "321db600-8ac0-40a6-a11f-071e74ab8dcc",
+        "indexVersion": 1,
+        "source": {
+          "kind": "private",
+          "documentId": "cknowledgeindexsource00001",
+          "sourceRevision": 1,
+          "publicationId": null
+        },
+        "title": "合成退款与交付资料",
+        "ordinal": 1,
+        "start": 0,
+        "end": 800,
+        "pages": [],
+        "paragraphs": [
+          1,
+          2
+        ],
+        "excerpt": "合成售后资料：退款期限为30天，退款申请需要订单号。\n\n交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核"
+      },
+      {
+        "id": "fb5152cf-ea7e-5316-95f4-589b2c053157",
+        "indexId": "321db600-8ac0-40a6-a11f-071e74ab8dcc",
+        "indexVersion": 1,
+        "source": {
+          "kind": "private",
+          "documentId": "cknowledgeindexsource00001",
+          "sourceRevision": 1,
+          "publicationId": null
+        },
+        "title": "合成退款与交付资料",
+        "ordinal": 2,
+        "start": 680,
+        "end": 1128,
+        "pages": [],
+        "paragraphs": [
+          2
+        ],
+        "excerpt": "期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人"
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "pageSize": 20
+  },
+  "chunkSource": {
+    "id": "64013105-e986-5460-86c6-bbbaf216ef17",
+    "indexId": "321db600-8ac0-40a6-a11f-071e74ab8dcc",
+    "indexVersion": 1,
+    "source": {
+      "kind": "private",
+      "documentId": "cknowledgeindexsource00001",
+      "sourceRevision": 1,
+      "publicationId": null
+    },
+    "title": "合成退款与交付资料",
+    "ordinal": 1,
+    "start": 0,
+    "end": 800,
+    "pages": [],
+    "paragraphs": [
+      1,
+      2
+    ],
+    "excerpt": "合成售后资料：退款期限为30天，退款申请需要订单号。\n\n交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核",
+    "content": "合成售后资料：退款期限为30天，退款申请需要订单号。\n\n交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付周期需要人工核实。交付",
+    "contentDigest": "16c7b770f6076b5ff3487060f5483fc7ecbd1f7b0d6b250523ba1d2113393d97",
+    "fileId": null,
+    "fileChecksum": null,
+    "parserVersion": null
+  },
+  "search": {
+    "items": [
+      {
+        "id": "64013105-e986-5460-86c6-bbbaf216ef17",
+        "indexId": "321db600-8ac0-40a6-a11f-071e74ab8dcc",
+        "indexVersion": 1,
+        "source": {
+          "kind": "private",
+          "documentId": "cknowledgeindexsource00001",
+          "sourceRevision": 1,
+          "publicationId": null
+        },
+        "title": "合成退款与交付资料",
+        "ordinal": 1,
+        "start": 0,
+        "end": 800,
+        "pages": [],
+        "paragraphs": [
+          1,
+          2
+        ],
+        "excerpt": "合成售后资料：退款期限为30天，退款申请需要订单号。",
+        "matchingTerms": [
+          "退款",
+          "款期",
+          "期限"
+        ],
+        "evidenceCoverage": 0.5
+      }
+    ],
+    "total": 1,
+    "page": 1,
+    "pageSize": 20
+  },
+  "emptySearch": {
+    "items": [],
+    "total": 0,
+    "page": 1,
+    "pageSize": 20
+  },
+  "indexPage2": {
+    "items": [],
+    "total": 1,
+    "page": 2,
+    "pageSize": 20
+  },
+  "failedBuild": {
+    "id": "5af04c51-98e8-48c1-b131-9a2002608041",
+    "source": {
+      "kind": "private",
+      "documentId": "cknowledgeindexsource00001",
+      "sourceRevision": 1,
+      "publicationId": null
+    },
+    "title": "合成退款与交付资料",
+    "contentDigest": "a6ef35e156d996bbf0001599dba2eb6028690ff55a79178f16a473a469f64592",
+    "indexVersion": 1,
+    "chunkerVersion": "itrade-utf16/v1",
+    "state": "failed",
+    "active": false,
+    "chunkCount": 0,
+    "failureCode": "SOURCE_LIMIT",
+    "createdAt": "2026-12-01T15:31:09.545Z",
+    "updatedAt": "2026-12-01T15:31:09.545Z",
+    "capabilities": {
+      "query": true,
+      "rebuild": true
+    },
+    "idempotentReplay": false
+  },
+  "sharedQueryOnly": {
+    "sources": {
+      "items": [
+        {
+          "source": {
+            "kind": "shared",
+            "documentId": "cknowledgeindexsource00001",
+            "sourceRevision": 1,
+            "publicationId": "24681357-2468-4468-8468-246813579abc"
+          },
+          "title": "合成退款与交付资料",
+          "contentDigest": "16c7b770f6076b5ff3487060f5483fc7ecbd1f7b0d6b250523ba1d2113393d97",
+          "authorMemberId": "member-B",
+          "fileId": null,
+          "fileChecksum": null,
+          "parserVersion": null,
+          "pages": []
+        }
+      ],
+      "total": 1,
+      "page": 1,
+      "pageSize": 20
+    },
+    "indexes": {
+      "items": [
+        {
+          "id": "e7432690-b162-4c11-be24-71a072384c50",
+          "source": {
+            "kind": "shared",
+            "documentId": "cknowledgeindexsource00001",
+            "sourceRevision": 1,
+            "publicationId": "24681357-2468-4468-8468-246813579abc"
+          },
+          "title": "合成退款与交付资料",
+          "contentDigest": "16c7b770f6076b5ff3487060f5483fc7ecbd1f7b0d6b250523ba1d2113393d97",
+          "indexVersion": 1,
+          "chunkerVersion": "itrade-utf16/v1",
+          "state": "ready",
+          "active": true,
+          "chunkCount": 2,
+          "failureCode": null,
+          "createdAt": "2026-12-01T15:31:09.542Z",
+          "updatedAt": "2026-12-01T15:31:09.542Z",
+          "capabilities": {
+            "query": true,
+            "rebuild": false
+          }
+        }
+      ],
+      "total": 1,
+      "page": 1,
+      "pageSize": 20
+    },
+    "search": {
+      "items": [
+        {
+          "id": "082fe258-16a2-5b29-a32d-44fa1c582f93",
+          "indexId": "e7432690-b162-4c11-be24-71a072384c50",
+          "indexVersion": 1,
+          "source": {
+            "kind": "shared",
+            "documentId": "cknowledgeindexsource00001",
+            "sourceRevision": 1,
+            "publicationId": "24681357-2468-4468-8468-246813579abc"
+          },
+          "title": "合成退款与交付资料",
+          "ordinal": 1,
+          "start": 0,
+          "end": 800,
+          "pages": [],
+          "paragraphs": [
+            1,
+            2
+          ],
+          "excerpt": "合成售后资料：退款期限为30天，退款申请需要订单号。",
+          "matchingTerms": [
+            "退款",
+            "款期",
+            "期限"
+          ],
+          "evidenceCoverage": 0.5
+        }
+      ],
+      "total": 1,
+      "page": 1,
+      "pageSize": 20
+    }
+  }
+}
