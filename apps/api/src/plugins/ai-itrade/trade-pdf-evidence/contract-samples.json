@@ -1,0 +1,344 @@
+{
+  "provenance": "REAL original B17 saved PDF producer + original recognition parser/acceptedRecognition + evidence serializer/global interceptor/filter; synthetic owner/DB/HTTP not integrated",
+  "selectors": {
+    "enterpriseId": "b17-enterprise-1",
+    "recordId": "b17-trade-record-1",
+    "reportId": "b17-report-1"
+  },
+  "manifest": {
+    "schema": "ai-itrade-trade-pdf-evidence/v1",
+    "synthetic": true,
+    "disclaimer": "合成数据的软件证据包，仅用于核验系统保存的来源与人工修订；不构成法律、贸易合规或真实性证明。",
+    "enterpriseId": "b17-enterprise-1",
+    "recordId": "b17-trade-record-1",
+    "report": {
+      "id": "b17-report-1",
+      "formatVersion": 2,
+      "originalBytesSha256": "492ed6abda9d001337599a2fd7efb87a716391fe759e046004c9d751ee2a005d"
+    },
+    "pdfImportId": "b17-import-1",
+    "sourceRevision": 1,
+    "reviewedRevision": 2,
+    "manualRevision": 2,
+    "pageCount": 2,
+    "fieldCount": 1,
+    "correctionCount": 1,
+    "evidenceDigest": {
+      "algorithm": "sha256",
+      "canonicalization": "sorted-object-keys/v1",
+      "value": "6ae468720b9b0a8759f4bbd3b572a96763a29ddd5a0562ad17fa36449d9ff9e6"
+    },
+    "download": {
+      "contentType": "application/json",
+      "originalName": "evidence-b17-report-1.json",
+      "byteLength": 2685
+    }
+  },
+  "envelope": {
+    "success": true,
+    "data": {
+      "schema": "ai-itrade-trade-pdf-evidence/v1",
+      "synthetic": true,
+      "disclaimer": "合成数据的软件证据包，仅用于核验系统保存的来源与人工修订；不构成法律、贸易合规或真实性证明。",
+      "enterpriseId": "b17-enterprise-1",
+      "recordId": "b17-trade-record-1",
+      "report": {
+        "id": "b17-report-1",
+        "formatVersion": 2,
+        "originalBytesSha256": "492ed6abda9d001337599a2fd7efb87a716391fe759e046004c9d751ee2a005d"
+      },
+      "pdfImportId": "b17-import-1",
+      "sourceRevision": 1,
+      "reviewedRevision": 2,
+      "manualRevision": 2,
+      "pageCount": 2,
+      "fieldCount": 1,
+      "correctionCount": 1,
+      "evidenceDigest": {
+        "algorithm": "sha256",
+        "canonicalization": "sorted-object-keys/v1",
+        "value": "6ae468720b9b0a8759f4bbd3b572a96763a29ddd5a0562ad17fa36449d9ff9e6"
+      },
+      "download": {
+        "contentType": "application/json",
+        "originalName": "evidence-b17-report-1.json",
+        "byteLength": 2685
+      }
+    },
+    "message": "ok"
+  },
+  "bundle": {
+    "schema": "ai-itrade-trade-pdf-evidence/v1",
+    "synthetic": true,
+    "disclaimer": "合成数据的软件证据包，仅用于核验系统保存的来源与人工修订；不构成法律、贸易合规或真实性证明。",
+    "enterpriseId": "b17-enterprise-1",
+    "recordId": "b17-trade-record-1",
+    "report": {
+      "id": "b17-report-1",
+      "formatVersion": 2,
+      "originalBytesSha256": "492ed6abda9d001337599a2fd7efb87a716391fe759e046004c9d751ee2a005d"
+    },
+    "source": {
+      "pdfImportId": "b17-import-1",
+      "pdfCreatedAt": "2026-12-01T00:00:00.000Z",
+      "revision": 1,
+      "actorMemberId": "b17-member-1",
+      "createdAt": "2026-12-01T00:00:00.000Z",
+      "documentType": "contract",
+      "text": "Synthetic trade contract B17\n\nInvoice amount USD 1250",
+      "textChecksum": "22a07d553be70737a0da0540072e9332926ddaee794ebe478299309992d8a736",
+      "offsetUnit": "UTF-16",
+      "file": {
+        "id": "b17-fixture-file",
+        "originalName": "synthetic-trade.pdf",
+        "mimeType": "application/pdf",
+        "size": 1839,
+        "checksum": "06b789c2996cba19006cd64e42053e4e74a82f97c61d36dac08ec7aace526d50"
+      },
+      "parserVersion": "pdfjs-dist@6.5.438",
+      "pageCount": 2,
+      "pages": [
+        {
+          "page": 1,
+          "start": 0,
+          "end": 28
+        },
+        {
+          "page": 2,
+          "start": 30,
+          "end": 53
+        }
+      ]
+    },
+    "recognition": {
+      "id": "b17-recognition-1",
+      "runId": "b17-run-1",
+      "traceId": "b17-trace-1",
+      "promptVersion": "itrade-trade-recognition/v1",
+      "sourceRevision": 1,
+      "reviewedRevision": 2,
+      "appliesToSelectedRevision": true,
+      "documentType": "contract",
+      "summary": "合成贸易金额，待人工核对",
+      "fields": [
+        {
+          "id": "amount",
+          "label": "Amount",
+          "value": "USD 1250",
+          "quote": "Invoice amount USD 1250",
+          "occurrence": 1,
+          "start": 30,
+          "end": 53,
+          "offsetUnit": "UTF-16",
+          "actualPages": [
+            2
+          ]
+        }
+      ]
+    },
+    "manual": {
+      "selectedVersion": {
+        "revision": 2,
+        "draft": {
+          "documentType": "contract",
+          "text": "Synthetic trade contract B17\n\nInvoice amount USD 1250",
+          "fields": [
+            {
+              "id": "amount",
+              "label": "Amount",
+              "value": "USD 1200",
+              "provenance": "manual"
+            }
+          ]
+        },
+        "step": 3,
+        "actorMemberId": "b17-member-1",
+        "createdAt": "2026-12-01T00:01:00.000Z"
+      },
+      "recognitionReviewedVersion": {
+        "revision": 2,
+        "draft": {
+          "documentType": "contract",
+          "text": "Synthetic trade contract B17\n\nInvoice amount USD 1250",
+          "fields": [
+            {
+              "id": "amount",
+              "label": "Amount",
+              "value": "USD 1200",
+              "provenance": "manual"
+            }
+          ]
+        },
+        "step": 3,
+        "actorMemberId": "b17-member-1",
+        "createdAt": "2026-12-01T00:01:00.000Z"
+      },
+      "review": {
+        "documentType": "contract",
+        "summary": "人工金额修订",
+        "fields": [
+          {
+            "id": "amount",
+            "label": "Amount",
+            "value": "USD 1200"
+          }
+        ]
+      },
+      "corrections": [
+        {
+          "id": "amount",
+          "kind": "changed",
+          "suggested": {
+            "id": "amount",
+            "label": "Amount",
+            "value": "USD 1250"
+          },
+          "reviewed": {
+            "id": "amount",
+            "label": "Amount",
+            "value": "USD 1200"
+          },
+          "saved": {
+            "id": "amount",
+            "label": "Amount",
+            "value": "USD 1200"
+          }
+        }
+      ]
+    },
+    "evidenceDigest": {
+      "algorithm": "sha256",
+      "canonicalization": "sorted-object-keys/v1",
+      "value": "6ae468720b9b0a8759f4bbd3b572a96763a29ddd5a0562ad17fa36449d9ff9e6"
+    }
+  },
+  "downloadText": "{\"disclaimer\":\"合成数据的软件证据包，仅用于核验系统保存的来源与人工修订；不构成法律、贸易合规或真实性证明。\",\"enterpriseId\":\"b17-enterprise-1\",\"evidenceDigest\":{\"algorithm\":\"sha256\",\"canonicalization\":\"sorted-object-keys/v1\",\"value\":\"6ae468720b9b0a8759f4bbd3b572a96763a29ddd5a0562ad17fa36449d9ff9e6\"},\"manual\":{\"corrections\":[{\"id\":\"amount\",\"kind\":\"changed\",\"reviewed\":{\"id\":\"amount\",\"label\":\"Amount\",\"value\":\"USD 1200\"},\"saved\":{\"id\":\"amount\",\"label\":\"Amount\",\"value\":\"USD 1200\"},\"suggested\":{\"id\":\"amount\",\"label\":\"Amount\",\"value\":\"USD 1250\"}}],\"recognitionReviewedVersion\":{\"actorMemberId\":\"b17-member-1\",\"createdAt\":\"2026-12-01T00:01:00.000Z\",\"draft\":{\"documentType\":\"contract\",\"fields\":[{\"id\":\"amount\",\"label\":\"Amount\",\"provenance\":\"manual\",\"value\":\"USD 1200\"}],\"text\":\"Synthetic trade contract B17\\n\\nInvoice amount USD 1250\"},\"revision\":2,\"step\":3},\"review\":{\"documentType\":\"contract\",\"fields\":[{\"id\":\"amount\",\"label\":\"Amount\",\"value\":\"USD 1200\"}],\"summary\":\"人工金额修订\"},\"selectedVersion\":{\"actorMemberId\":\"b17-member-1\",\"createdAt\":\"2026-12-01T00:01:00.000Z\",\"draft\":{\"documentType\":\"contract\",\"fields\":[{\"id\":\"amount\",\"label\":\"Amount\",\"provenance\":\"manual\",\"value\":\"USD 1200\"}],\"text\":\"Synthetic trade contract B17\\n\\nInvoice amount USD 1250\"},\"revision\":2,\"step\":3}},\"recognition\":{\"appliesToSelectedRevision\":true,\"documentType\":\"contract\",\"fields\":[{\"actualPages\":[2],\"end\":53,\"id\":\"amount\",\"label\":\"Amount\",\"occurrence\":1,\"offsetUnit\":\"UTF-16\",\"quote\":\"Invoice amount USD 1250\",\"start\":30,\"value\":\"USD 1250\"}],\"id\":\"b17-recognition-1\",\"promptVersion\":\"itrade-trade-recognition/v1\",\"reviewedRevision\":2,\"runId\":\"b17-run-1\",\"sourceRevision\":1,\"summary\":\"合成贸易金额，待人工核对\",\"traceId\":\"b17-trace-1\"},\"recordId\":\"b17-trade-record-1\",\"report\":{\"formatVersion\":2,\"id\":\"b17-report-1\",\"originalBytesSha256\":\"492ed6abda9d001337599a2fd7efb87a716391fe759e046004c9d751ee2a005d\"},\"schema\":\"ai-itrade-trade-pdf-evidence/v1\",\"source\":{\"actorMemberId\":\"b17-member-1\",\"createdAt\":\"2026-12-01T00:00:00.000Z\",\"documentType\":\"contract\",\"file\":{\"checksum\":\"06b789c2996cba19006cd64e42053e4e74a82f97c61d36dac08ec7aace526d50\",\"id\":\"b17-fixture-file\",\"mimeType\":\"application/pdf\",\"originalName\":\"synthetic-trade.pdf\",\"size\":1839},\"offsetUnit\":\"UTF-16\",\"pageCount\":2,\"pages\":[{\"end\":28,\"page\":1,\"start\":0},{\"end\":53,\"page\":2,\"start\":30}],\"parserVersion\":\"pdfjs-dist@6.5.438\",\"pdfCreatedAt\":\"2026-12-01T00:00:00.000Z\",\"pdfImportId\":\"b17-import-1\",\"revision\":1,\"text\":\"Synthetic trade contract B17\\n\\nInvoice amount USD 1250\",\"textChecksum\":\"22a07d553be70737a0da0540072e9332926ddaee794ebe478299309992d8a736\"},\"synthetic\":true}\n",
+  "errors": {
+    "session": {
+      "status": 401,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "SESSION_REQUIRED",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "SESSION_REQUIRED",
+        "error": {
+          "code": "SESSION_REQUIRED",
+          "message": "SESSION_REQUIRED",
+          "correlationId": "b18-d-synthetic"
+        }
+      }
+    },
+    "denied": {
+      "status": 403,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "ACCESS_DENIED",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "ACCESS_DENIED",
+        "error": {
+          "code": "ACCESS_DENIED",
+          "message": "ACCESS_DENIED",
+          "correlationId": "b18-d-synthetic"
+        }
+      }
+    },
+    "file": {
+      "status": 404,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "FILE_UNAVAILABLE",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "FILE_UNAVAILABLE",
+        "error": {
+          "code": "FILE_UNAVAILABLE",
+          "message": "FILE_UNAVAILABLE",
+          "correlationId": "b18-d-synthetic"
+        }
+      }
+    },
+    "binding": {
+      "status": 409,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "PDF_EVIDENCE_BINDING_INVALID",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "PDF_EVIDENCE_BINDING_INVALID",
+        "error": {
+          "code": "PDF_EVIDENCE_BINDING_INVALID",
+          "message": "PDF_EVIDENCE_BINDING_INVALID",
+          "correlationId": "b18-d-synthetic"
+        }
+      }
+    },
+    "unsupported": {
+      "status": 409,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "PDF_EVIDENCE_UNSUPPORTED_REPORT",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "PDF_EVIDENCE_UNSUPPORTED_REPORT",
+        "error": {
+          "code": "PDF_EVIDENCE_UNSUPPORTED_REPORT",
+          "message": "PDF_EVIDENCE_UNSUPPORTED_REPORT",
+          "correlationId": "b18-d-synthetic"
+        }
+      }
+    },
+    "source": {
+      "status": 422,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "PDF_EVIDENCE_UNSUPPORTED_SOURCE",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "PDF_EVIDENCE_UNSUPPORTED_SOURCE",
+        "error": {
+          "code": "PDF_EVIDENCE_UNSUPPORTED_SOURCE",
+          "message": "PDF_EVIDENCE_UNSUPPORTED_SOURCE",
+          "correlationId": "b18-d-synthetic"
+        }
+      }
+    },
+    "audit": {
+      "status": 503,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "HOST_UNAVAILABLE",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "HOST_UNAVAILABLE",
+        "error": {
+          "code": "HOST_UNAVAILABLE",
+          "message": "HOST_UNAVAILABLE",
+          "correlationId": "b18-d-synthetic"
+        }
+      }
+    }
+  }
+}
