@@ -1,0 +1,439 @@
+{
+  "provenance": "Synthetic owner rows through production original projection/export serializer/global envelope/exception filter; no DB or live HTTP evidence",
+  "base": "/api/admin/plugins/ai-itrade/business-audit",
+  "query": {
+    "enterpriseId": "enterprise-sample",
+    "from": "2026-11-24T00:00:00.000Z",
+    "to": "2026-12-01T00:00:00.000Z"
+  },
+  "byKind": {
+    "marketing-task": {
+      "value": {
+        "filename": "business-audit-marketing-task-enterprise-sample.csv",
+        "contentType": "text/csv;charset=utf-8",
+        "csv": "﻿\"id\",\"createdAt\",\"module\",\"action\",\"status\",\"actorId\",\"resourceId\",\"correlationId\"\r\n\"audit-failed-marketing-task\",\"2026-11-30T08:30:00.000Z\",\"ai-itrade-business\",\"marketing-task.update\",\"failed\",\"\",\"marketing-task-sample\",\"\"\r\n\"audit-marketing-task\",\"2026-11-30T08:30:00.000Z\",\"ai-itrade-business\",\"marketing-task.update\",\"success\",\"original-actor-sample\",\"marketing-task-sample\",\"cid-sample\"\r\n",
+        "total": 2,
+        "scope": {
+          "enterpriseId": "enterprise-sample",
+          "kind": "marketing-task",
+          "from": "2026-11-24T00:00:00.000Z",
+          "to": "2026-12-01T00:00:00.000Z"
+        }
+      },
+      "empty": {
+        "filename": "business-audit-marketing-task-enterprise-sample.csv",
+        "contentType": "text/csv;charset=utf-8",
+        "csv": "﻿\"id\",\"createdAt\",\"module\",\"action\",\"status\",\"actorId\",\"resourceId\",\"correlationId\"\r\n",
+        "total": 0,
+        "scope": {
+          "enterpriseId": "enterprise-sample",
+          "kind": "marketing-task",
+          "from": "2026-11-24T00:00:00.000Z",
+          "to": "2026-12-01T00:00:00.000Z"
+        }
+      },
+      "directory": {
+        "projectId": "project-sample",
+        "enterprises": [
+          {
+            "id": "enterprise-sample",
+            "name": "Synthetic enterprise",
+            "synthetic": true
+          }
+        ],
+        "kind": "marketing-task"
+      },
+      "envelope": {
+        "success": true,
+        "data": {
+          "filename": "business-audit-marketing-task-enterprise-sample.csv",
+          "contentType": "text/csv;charset=utf-8",
+          "csv": "﻿\"id\",\"createdAt\",\"module\",\"action\",\"status\",\"actorId\",\"resourceId\",\"correlationId\"\r\n\"audit-failed-marketing-task\",\"2026-11-30T08:30:00.000Z\",\"ai-itrade-business\",\"marketing-task.update\",\"failed\",\"\",\"marketing-task-sample\",\"\"\r\n\"audit-marketing-task\",\"2026-11-30T08:30:00.000Z\",\"ai-itrade-business\",\"marketing-task.update\",\"success\",\"original-actor-sample\",\"marketing-task-sample\",\"cid-sample\"\r\n",
+          "total": 2,
+          "scope": {
+            "enterpriseId": "enterprise-sample",
+            "kind": "marketing-task",
+            "from": "2026-11-24T00:00:00.000Z",
+            "to": "2026-12-01T00:00:00.000Z"
+          }
+        },
+        "message": "ok"
+      },
+      "emptyEnvelope": {
+        "success": true,
+        "data": {
+          "filename": "business-audit-marketing-task-enterprise-sample.csv",
+          "contentType": "text/csv;charset=utf-8",
+          "csv": "﻿\"id\",\"createdAt\",\"module\",\"action\",\"status\",\"actorId\",\"resourceId\",\"correlationId\"\r\n",
+          "total": 0,
+          "scope": {
+            "enterpriseId": "enterprise-sample",
+            "kind": "marketing-task",
+            "from": "2026-11-24T00:00:00.000Z",
+            "to": "2026-12-01T00:00:00.000Z"
+          }
+        },
+        "message": "ok"
+      },
+      "directoryEnvelope": {
+        "success": true,
+        "data": {
+          "projectId": "project-sample",
+          "enterprises": [
+            {
+              "id": "enterprise-sample",
+              "name": "Synthetic enterprise",
+              "synthetic": true
+            }
+          ],
+          "kind": "marketing-task"
+        },
+        "message": "ok"
+      }
+    },
+    "trade-document": {
+      "value": {
+        "filename": "business-audit-trade-document-enterprise-sample.csv",
+        "contentType": "text/csv;charset=utf-8",
+        "csv": "﻿\"id\",\"createdAt\",\"module\",\"action\",\"status\",\"actorId\",\"resourceId\",\"correlationId\"\r\n\"audit-failed-trade-document\",\"2026-11-30T08:30:00.000Z\",\"ai-itrade-business\",\"trade-document.update\",\"failed\",\"\",\"trade-document-sample\",\"\"\r\n\"audit-trade-document\",\"2026-11-30T08:30:00.000Z\",\"ai-itrade-business\",\"trade-document.update\",\"success\",\"original-actor-sample\",\"trade-document-sample\",\"cid-sample\"\r\n",
+        "total": 2,
+        "scope": {
+          "enterpriseId": "enterprise-sample",
+          "kind": "trade-document",
+          "from": "2026-11-24T00:00:00.000Z",
+          "to": "2026-12-01T00:00:00.000Z"
+        }
+      },
+      "empty": {
+        "filename": "business-audit-trade-document-enterprise-sample.csv",
+        "contentType": "text/csv;charset=utf-8",
+        "csv": "﻿\"id\",\"createdAt\",\"module\",\"action\",\"status\",\"actorId\",\"resourceId\",\"correlationId\"\r\n",
+        "total": 0,
+        "scope": {
+          "enterpriseId": "enterprise-sample",
+          "kind": "trade-document",
+          "from": "2026-11-24T00:00:00.000Z",
+          "to": "2026-12-01T00:00:00.000Z"
+        }
+      },
+      "directory": {
+        "projectId": "project-sample",
+        "enterprises": [
+          {
+            "id": "enterprise-sample",
+            "name": "Synthetic enterprise",
+            "synthetic": true
+          }
+        ],
+        "kind": "trade-document"
+      },
+      "envelope": {
+        "success": true,
+        "data": {
+          "filename": "business-audit-trade-document-enterprise-sample.csv",
+          "contentType": "text/csv;charset=utf-8",
+          "csv": "﻿\"id\",\"createdAt\",\"module\",\"action\",\"status\",\"actorId\",\"resourceId\",\"correlationId\"\r\n\"audit-failed-trade-document\",\"2026-11-30T08:30:00.000Z\",\"ai-itrade-business\",\"trade-document.update\",\"failed\",\"\",\"trade-document-sample\",\"\"\r\n\"audit-trade-document\",\"2026-11-30T08:30:00.000Z\",\"ai-itrade-business\",\"trade-document.update\",\"success\",\"original-actor-sample\",\"trade-document-sample\",\"cid-sample\"\r\n",
+          "total": 2,
+          "scope": {
+            "enterpriseId": "enterprise-sample",
+            "kind": "trade-document",
+            "from": "2026-11-24T00:00:00.000Z",
+            "to": "2026-12-01T00:00:00.000Z"
+          }
+        },
+        "message": "ok"
+      },
+      "emptyEnvelope": {
+        "success": true,
+        "data": {
+          "filename": "business-audit-trade-document-enterprise-sample.csv",
+          "contentType": "text/csv;charset=utf-8",
+          "csv": "﻿\"id\",\"createdAt\",\"module\",\"action\",\"status\",\"actorId\",\"resourceId\",\"correlationId\"\r\n",
+          "total": 0,
+          "scope": {
+            "enterpriseId": "enterprise-sample",
+            "kind": "trade-document",
+            "from": "2026-11-24T00:00:00.000Z",
+            "to": "2026-12-01T00:00:00.000Z"
+          }
+        },
+        "message": "ok"
+      },
+      "directoryEnvelope": {
+        "success": true,
+        "data": {
+          "projectId": "project-sample",
+          "enterprises": [
+            {
+              "id": "enterprise-sample",
+              "name": "Synthetic enterprise",
+              "synthetic": true
+            }
+          ],
+          "kind": "trade-document"
+        },
+        "message": "ok"
+      }
+    },
+    "marketing-campaign": {
+      "value": {
+        "filename": "business-audit-marketing-campaign-enterprise-sample.csv",
+        "contentType": "text/csv;charset=utf-8",
+        "csv": "﻿\"id\",\"createdAt\",\"module\",\"action\",\"status\",\"actorId\",\"resourceId\",\"correlationId\"\r\n\"audit-failed-marketing-campaign\",\"2026-11-30T08:30:00.000Z\",\"ai-itrade-business\",\"marketing-task.campaign-update\",\"failed\",\"\",\"task-sample\",\"\"\r\n\"audit-marketing-campaign\",\"2026-11-30T08:30:00.000Z\",\"ai-itrade-business\",\"marketing-task.campaign-update\",\"success\",\"original-actor-sample\",\"task-sample\",\"cid-sample\"\r\n",
+        "total": 2,
+        "scope": {
+          "enterpriseId": "enterprise-sample",
+          "kind": "marketing-campaign",
+          "from": "2026-11-24T00:00:00.000Z",
+          "to": "2026-12-01T00:00:00.000Z"
+        }
+      },
+      "empty": {
+        "filename": "business-audit-marketing-campaign-enterprise-sample.csv",
+        "contentType": "text/csv;charset=utf-8",
+        "csv": "﻿\"id\",\"createdAt\",\"module\",\"action\",\"status\",\"actorId\",\"resourceId\",\"correlationId\"\r\n",
+        "total": 0,
+        "scope": {
+          "enterpriseId": "enterprise-sample",
+          "kind": "marketing-campaign",
+          "from": "2026-11-24T00:00:00.000Z",
+          "to": "2026-12-01T00:00:00.000Z"
+        }
+      },
+      "directory": {
+        "projectId": "project-sample",
+        "enterprises": [
+          {
+            "id": "enterprise-sample",
+            "name": "Synthetic enterprise",
+            "synthetic": true
+          }
+        ],
+        "kind": "marketing-campaign"
+      },
+      "envelope": {
+        "success": true,
+        "data": {
+          "filename": "business-audit-marketing-campaign-enterprise-sample.csv",
+          "contentType": "text/csv;charset=utf-8",
+          "csv": "﻿\"id\",\"createdAt\",\"module\",\"action\",\"status\",\"actorId\",\"resourceId\",\"correlationId\"\r\n\"audit-failed-marketing-campaign\",\"2026-11-30T08:30:00.000Z\",\"ai-itrade-business\",\"marketing-task.campaign-update\",\"failed\",\"\",\"task-sample\",\"\"\r\n\"audit-marketing-campaign\",\"2026-11-30T08:30:00.000Z\",\"ai-itrade-business\",\"marketing-task.campaign-update\",\"success\",\"original-actor-sample\",\"task-sample\",\"cid-sample\"\r\n",
+          "total": 2,
+          "scope": {
+            "enterpriseId": "enterprise-sample",
+            "kind": "marketing-campaign",
+            "from": "2026-11-24T00:00:00.000Z",
+            "to": "2026-12-01T00:00:00.000Z"
+          }
+        },
+        "message": "ok"
+      },
+      "emptyEnvelope": {
+        "success": true,
+        "data": {
+          "filename": "business-audit-marketing-campaign-enterprise-sample.csv",
+          "contentType": "text/csv;charset=utf-8",
+          "csv": "﻿\"id\",\"createdAt\",\"module\",\"action\",\"status\",\"actorId\",\"resourceId\",\"correlationId\"\r\n",
+          "total": 0,
+          "scope": {
+            "enterpriseId": "enterprise-sample",
+            "kind": "marketing-campaign",
+            "from": "2026-11-24T00:00:00.000Z",
+            "to": "2026-12-01T00:00:00.000Z"
+          }
+        },
+        "message": "ok"
+      },
+      "directoryEnvelope": {
+        "success": true,
+        "data": {
+          "projectId": "project-sample",
+          "enterprises": [
+            {
+              "id": "enterprise-sample",
+              "name": "Synthetic enterprise",
+              "synthetic": true
+            }
+          ],
+          "kind": "marketing-campaign"
+        },
+        "message": "ok"
+      }
+    },
+    "marketing-task-lead": {
+      "value": {
+        "filename": "business-audit-marketing-task-lead-enterprise-sample.csv",
+        "contentType": "text/csv;charset=utf-8",
+        "csv": "﻿\"id\",\"createdAt\",\"module\",\"action\",\"status\",\"actorId\",\"resourceId\",\"correlationId\"\r\n\"audit-failed-marketing-task-lead\",\"2026-11-30T08:30:00.000Z\",\"ai-itrade-business\",\"marketing-task.lead-follow-up\",\"failed\",\"\",\"marketing-task-lead-sample\",\"\"\r\n\"audit-marketing-task-lead\",\"2026-11-30T08:30:00.000Z\",\"ai-itrade-business\",\"marketing-task.lead-follow-up\",\"success\",\"original-actor-sample\",\"marketing-task-lead-sample\",\"cid-sample\"\r\n",
+        "total": 2,
+        "scope": {
+          "enterpriseId": "enterprise-sample",
+          "kind": "marketing-task-lead",
+          "from": "2026-11-24T00:00:00.000Z",
+          "to": "2026-12-01T00:00:00.000Z"
+        }
+      },
+      "empty": {
+        "filename": "business-audit-marketing-task-lead-enterprise-sample.csv",
+        "contentType": "text/csv;charset=utf-8",
+        "csv": "﻿\"id\",\"createdAt\",\"module\",\"action\",\"status\",\"actorId\",\"resourceId\",\"correlationId\"\r\n",
+        "total": 0,
+        "scope": {
+          "enterpriseId": "enterprise-sample",
+          "kind": "marketing-task-lead",
+          "from": "2026-11-24T00:00:00.000Z",
+          "to": "2026-12-01T00:00:00.000Z"
+        }
+      },
+      "directory": {
+        "projectId": "project-sample",
+        "enterprises": [
+          {
+            "id": "enterprise-sample",
+            "name": "Synthetic enterprise",
+            "synthetic": true
+          }
+        ],
+        "kind": "marketing-task-lead"
+      },
+      "envelope": {
+        "success": true,
+        "data": {
+          "filename": "business-audit-marketing-task-lead-enterprise-sample.csv",
+          "contentType": "text/csv;charset=utf-8",
+          "csv": "﻿\"id\",\"createdAt\",\"module\",\"action\",\"status\",\"actorId\",\"resourceId\",\"correlationId\"\r\n\"audit-failed-marketing-task-lead\",\"2026-11-30T08:30:00.000Z\",\"ai-itrade-business\",\"marketing-task.lead-follow-up\",\"failed\",\"\",\"marketing-task-lead-sample\",\"\"\r\n\"audit-marketing-task-lead\",\"2026-11-30T08:30:00.000Z\",\"ai-itrade-business\",\"marketing-task.lead-follow-up\",\"success\",\"original-actor-sample\",\"marketing-task-lead-sample\",\"cid-sample\"\r\n",
+          "total": 2,
+          "scope": {
+            "enterpriseId": "enterprise-sample",
+            "kind": "marketing-task-lead",
+            "from": "2026-11-24T00:00:00.000Z",
+            "to": "2026-12-01T00:00:00.000Z"
+          }
+        },
+        "message": "ok"
+      },
+      "emptyEnvelope": {
+        "success": true,
+        "data": {
+          "filename": "business-audit-marketing-task-lead-enterprise-sample.csv",
+          "contentType": "text/csv;charset=utf-8",
+          "csv": "﻿\"id\",\"createdAt\",\"module\",\"action\",\"status\",\"actorId\",\"resourceId\",\"correlationId\"\r\n",
+          "total": 0,
+          "scope": {
+            "enterpriseId": "enterprise-sample",
+            "kind": "marketing-task-lead",
+            "from": "2026-11-24T00:00:00.000Z",
+            "to": "2026-12-01T00:00:00.000Z"
+          }
+        },
+        "message": "ok"
+      },
+      "directoryEnvelope": {
+        "success": true,
+        "data": {
+          "projectId": "project-sample",
+          "enterprises": [
+            {
+              "id": "enterprise-sample",
+              "name": "Synthetic enterprise",
+              "synthetic": true
+            }
+          ],
+          "kind": "marketing-task-lead"
+        },
+        "message": "ok"
+      }
+    }
+  },
+  "errors": {
+    "invalid": {
+      "status": 400,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "SCOPE_REQUIRED",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "SCOPE_REQUIRED",
+        "error": {
+          "code": "SCOPE_REQUIRED",
+          "message": "SCOPE_REQUIRED",
+          "correlationId": "cid-sample"
+        }
+      }
+    },
+    "session": {
+      "status": 401,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "SESSION_REQUIRED",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "SESSION_REQUIRED",
+        "error": {
+          "code": "SESSION_REQUIRED",
+          "message": "SESSION_REQUIRED",
+          "correlationId": "cid-sample"
+        }
+      }
+    },
+    "denied": {
+      "status": 403,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "ACCESS_DENIED",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "ACCESS_DENIED",
+        "error": {
+          "code": "ACCESS_DENIED",
+          "message": "ACCESS_DENIED",
+          "correlationId": "cid-sample"
+        }
+      }
+    },
+    "overflow": {
+      "status": 409,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "VERSION_CONFLICT",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "VERSION_CONFLICT",
+        "error": {
+          "code": "VERSION_CONFLICT",
+          "message": "VERSION_CONFLICT",
+          "correlationId": "cid-sample"
+        }
+      }
+    },
+    "unavailable": {
+      "status": 503,
+      "headers": {
+        "Cache-Control": "private, no-store",
+        "X-AIJ-Error-Code": "HOST_UNAVAILABLE",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "data": null,
+        "message": "HOST_UNAVAILABLE",
+        "error": {
+          "code": "HOST_UNAVAILABLE",
+          "message": "HOST_UNAVAILABLE",
+          "correlationId": "cid-sample"
+        }
+      }
+    }
+  }
+}
