@@ -6,11 +6,9 @@ import { CatalogEnterpriseDto, CatalogListDto, CATALOG_MAX_BYTES, catalogId, imp
 import { ITRADE_INDUSTRY_CATALOG_OWNER, ITRADE_INDUSTRY_CATALOG_PARSER, ITRADE_INDUSTRY_CATALOG_REPOSITORY,
   type CatalogRecord, type IndustryCatalogOwner, type IndustryCatalogParser, type IndustryCatalogRepository } from "./ports";
 import { INDUSTRIES, THEMES, type BatchSummary, type CatalogBatch, type CatalogDirectory, type CatalogMatch, type CatalogRow, type CatalogSource } from "./types";
+import { normalizeCatalogField as normalized, catalogFieldsValid } from "./fields";
 
 export const catalogDigest = (text: string): string => createHash("sha256").update(text, "utf8").digest("hex");
-const normalized = (text: string) => text.replaceAll("\r\n", "\n").trim().normalize("NFC");
-const validText = (text: string, bytes: number) => !!text && Buffer.from(text, "utf8").toString("utf8") === text && Buffer.byteLength(text, "utf8") <= bytes &&
-  [...text].every(char => { const code = char.codePointAt(0)!; return (code >= 32 || code === 9 || code === 10) && (code < 127 || code > 159); });
 /** Explicit serializer prevents idempotency keys or scope columns leaking in responses. */
 export function summaryWire(record: BatchSummary): BatchSummary {
   return { id: record.id, industry: record.industry, theme: record.theme, format: record.format, inputDigest: record.inputDigest,
@@ -91,7 +89,7 @@ export class IndustryCatalogService {
       for (const [index, values] of inputRows.entries()) {
         const [documentCode, title, content] = values.map(normalized);
         const base = { id: randomUUID(), rowNumber: index + 1, inputDigest: catalogDigest(JSON.stringify(values)) };
-        if (!/^[a-z0-9][a-z0-9._-]{1,79}$(?![\s\S])/.test(documentCode) || !validText(title, 640) || title.length > 160 || !validText(content, CATALOG_MAX_BYTES) || content.length > 50000) {
+        if (!catalogFieldsValid([documentCode, title, content])) {
           rows.push({ ...base, status: "invalid", documentId: null, revision: null, checksum: null, errorCode: "INVALID_DOCUMENT_FIELDS" });
           continue;
         }
