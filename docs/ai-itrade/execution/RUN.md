@@ -2,7 +2,7 @@
 
 Run `run_ea85fb033593`；业务仓 `/Volumes/Lexar/日常工作/2026/AI-iTrade/aij-itrade`；负责人授权本地开发、候选提交、dev串行集成与Linear实证回写，无push/发布。
 
-B18进行中：2026-12-01 09:26:11开工，15:26:11 CST硬截止，起点干净af3a0bb。当前企业搜索、SysUser企业业务审计、贸易PDF JSON证据包三模块；四Writer滚动C/D→A/B均STOP/exited/released。独立卡865-261～264本地候选已按正式原名接收，root公共装配865-265/task_d5a73c190284正式IT-022-J/run-QkaZOf PASS（240原owner+91宿主+实际DTO、完整双端类型及lint）。真实HTTP44+36+63请求PASS，新增模型0、原42/44及预算/unknown保留。最终M为865-266/task_5db5fbbec3be；真实原生交互、1440/390及干净同HEAD最终封口仍待M完成，不提前Done或负责人接收。详见[B18](BATCH-20261201-B18.md)、[合同](b18/CONTRACT.md)、[M1](b18/M1-integration.md)。B17已CODE_VERIFIED及OWNER_CHECK_PENDING保留；下行B17“进行中”为历史检查点。
+B18收口索引：2026-12-01 09:26:11开工、15:26:11 CST硬截止，起点干净af3a0bb。当前企业搜索、SysUser企业业务审计及原PDF JSON证据包三功能，四Writer滚动C/D→A/B均STOP/exited/released；六片计划内。M1 865-265/task_d5a73c190284 CODE_VERIFIED，7a796c1，IT-022-J/run-QkaZOf（240原owner+91宿主+实际DTO、完整双端类型/lint）；最终IT-004-T/run-K4BLJ5 PASS、真实HTTP143请求及原生分页/键盘/来源/刷新重登通过。最终M为865-266/task_5db5fbbec3be，实际干净运行SHA、同HEAD1440/390逐张目视、ready和Linear六独立范围Done须以忽略`.artifacts/itrade-test/B18-final.json` PASS为准；无PASS不声明最终环境完成。新增模型0、原42/44及预算/unknown保留。产品工程粗估约70%（68%～72%），实际parentId叶卡率另报。详见[B18](BATCH-20261201-B18.md)、[合同](b18/CONTRACT.md)、[M1](b18/M1-integration.md)、[M](b18/M-integration.md)。出口OWNER_CHECK_PENDING，B17负责人/完整父卡前置保留，无push/部署/续批；下行B17“进行中”为历史检查点。
 
 B17进行中：2026-12-01 06:28:15开工、12:28:15硬截止，base干净ff0360e。两个完整模块：贸易文字PDF到原识别/更正/报告；Admin原活动/线索只读台账。两空席A/C已实际ready，原默认模型拒绝后确认STOP/release并同Task/worktree恢复已验证模型；B/D待席位滚动，原负责人/父卡依赖保留。root M1 task_fe2d4c834445、M task_e789b4511266；≤8片18有效h，新增模型≤3次/0.10元且原44槽/1元硬限保持。详见[B17](BATCH-20261201-B17.md)、[合同](b17/CONTRACT.md)。未完成真实集成验收不提前Done。
 

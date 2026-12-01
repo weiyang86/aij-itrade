@@ -8,7 +8,7 @@
 .panel input, .panel select, .panel button { font: inherit; box-sizing: border-box; }
 .panel input, .panel select { width: 100%; min-width: 0; height: 40px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; background: white; color: inherit; }
 .panel button { min-height: 40px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 16px; background: white; color: #175cd3; cursor: pointer; }
-.form > button { background: #175cd3; color: white; border-color: #175cd3; }
+.panel .form > button { background: #175cd3; color: white; border-color: #175cd3; }
 .panel button:disabled { cursor: default; opacity: .5; }
 .panel :is(button, input, select):focus-visible { outline: 3px solid #84adff; outline-offset: 3px; }
 .help { font-size: 13px; margin: 12px 0 20px; }

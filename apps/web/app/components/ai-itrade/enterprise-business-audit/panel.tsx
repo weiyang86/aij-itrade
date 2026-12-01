@@ -114,7 +114,7 @@ export function EnterpriseBusinessAuditView({ props, state: s, store }: {
       {s.detailLoading && <div role="status"><Spin size="small" /> 正在读取安全详情…</div>}
       <Notice message={s.detailError} />
       {s.detail && <><AuditDetails row={s.detail} />
-        <Space className={styles.source} direction="vertical"><Button disabled={!!sourceDenial || s.sourceLoading} loading={s.sourceLoading}
+        <Space className={styles.source} orientation="vertical"><Button disabled={!!sourceDenial || s.sourceLoading} loading={s.sourceLoading}
           onClick={() => void store.openSource()}>打开原{AUDIT_KIND_LABELS[s.detail.source?.kind ?? s.kind!]}台账记录</Button>
           {sourceDenial && <span className="admin-help">{sourceDenial}</span>}
           <Notice message={s.sourceError} />
