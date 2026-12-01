@@ -70,7 +70,8 @@ export function IndustryCatalogView({ props, state: s, controller: c }: { props:
         <h2>{batchLabels[s.batch.status]}</h2><p className={base.hint}>{time(s.batch.createdAt)} · 共 {s.batch.totalRows} 行{s.batch.idempotentReplay ? " · 同一请求结果" : ""}</p>
         <ul className={base.records}>{s.batch.rows.map(row => <li key={row.id}><div><strong>第 {row.rowNumber} 行 · {rowLabels[row.status]}</strong>
           {row.status === "invalid" ? <small>请检查编号、标题与正文；该行没有建立知识资料。</small> : <><small>{row.documentId} · 准确原版本 v{row.revision}</small><small className={styles.hash}>SHA-256 {row.checksum}</small></>}</div>
-          {row.documentId && <Button disabled={blocked || !manage} onClick={() => void c.source(row)}>核验并查看原版本</Button>}</li>)}</ul>
+          {row.documentId && <Button disabled={blocked || !manage} onClick={() => void c.source(row)}>核验并查看原版本</Button>}
+          {row.status === "invalid" && props.onCorrectionRow && <Button disabled={blocked || !write} onClick={() => props.onCorrectionRow?.(row.id)}>修正失败行</Button>}</li>)}</ul>
       </section>}
       {props.permissions.query && <section className={base.panel} aria-label="检索目录来源">
         <h2>检索目录来源</h2><p className={base.hint}>沿用本人原资料的词项检索；仅显示当前仍与目录版本一致的来源。后续修订不会改变已导入的历史版本。</p>

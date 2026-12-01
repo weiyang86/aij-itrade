@@ -19,3 +19,5 @@ root串行将原字段纯规则提取到industry-catalog/fields.ts，原导入�
 原生页面PASS：原批次按钮选行、键盘确认、失败输入保留、再次明确确认成功、准确来源、刷新、真实退出重登。原会话/账号停用、失效成员及历史B18其他模块的未变Gate证据复用，未重跑全部历史认证；删除来源/进行中撤权竞态由原owner及本卡目标测试覆盖，未冒称本批新增真实删除/竞态实测。无模型请求。最终干净HEAD的运行/双宽PNG另由B19-final.json封口。
 
 入口 `/ai-itrade/industry-catalog`，取修正结果URL的enterpriseId/correctionRowId仅是服务器重授权的选择器。未接通的新知识索引/向量/营销洞察不在本卡完成范围；131/139及其他父卡依赖保持。负责人出口OWNER_CHECK_PENDING。
+
+最终PNG目视发现加载态p包住Spin的div，React报告两个同源HTML嵌套错误。root M在已交接范围内将容器改为div，追加正式IT-004-W/run-3GnPD4 PASS（原前端目标、完整Web类型、精确lint）；后端/HTTP/保存逻辑未改，既有证据复用。原3f500c6截图保留为修复前证据，最终必须用修复后的干净HEAD重启/新页面读零错误并重拍，不拿旧PNG通过。

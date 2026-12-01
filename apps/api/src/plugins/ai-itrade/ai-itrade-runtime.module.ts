@@ -21,6 +21,7 @@ import { AdminCampaignLeadsService } from "./admin-campaign-leads/admin-campaign
 import { ITRADE_ADMIN_PUBLICATION_VALIDITY } from "./admin-campaign-leads/access.port";
 import { ITradeAdminPublicationValidity } from "./admin-publication-validity.bridge";
 import { IndustryCatalogController, IndustryCatalogService, SqlIndustryCatalogRepository, ITRADE_INDUSTRY_CATALOG_OWNER, ITRADE_INDUSTRY_CATALOG_PARSER, ITRADE_INDUSTRY_CATALOG_REPOSITORY } from "./industry-catalog";
+import { CatalogCorrectionsController, CatalogCorrectionsService, SqlCatalogCorrectionsRepository, ITRADE_CATALOG_CORRECTIONS_REPOSITORY } from "./catalog-corrections";
 import { parseKnowledgeCsvRows } from "../aij-ai/knowledge-csv-parser";
 import { ConfigurationService } from "../../configuration/configuration.service";
 import { PluginSettingsController, PluginSettingsService, ITRADE_PLUGIN_SETTINGS_OWNER } from "./plugin-settings";
@@ -110,7 +111,7 @@ import { ITradeEnterpriseService } from "./enterprise-service";
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [EnterpriseBusinessAuditController, TradePdfEvidenceController, BusinessSearchController, TradePdfImportController, AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
+  controllers: [CatalogCorrectionsController, EnterpriseBusinessAuditController, TradePdfEvidenceController, BusinessSearchController, TradePdfImportController, AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
   providers: [BusinessSearchService, AdminAccessReviewService, AdminAccessReviewExceptionFilter,
     EnterpriseBusinessAuditService,
     { provide: ITRADE_ENTERPRISE_BUSINESS_AUDIT_OWNER, inject: ["ITRADE_ADMIN_BUSINESS_ACCESS", ModuleRef],
@@ -151,6 +152,8 @@ import { ITradeEnterpriseService } from "./enterprise-service";
       useFactory: (prisma: PrismaService, modules: ModuleRef, plugins: PluginRuntimeAccessService) => new ITradePersonalPreferencesAccess(prisma, {
         assertSessionInTransaction: (...args) => modules.get(ClientAuthService, { strict: false }).assertSessionInTransaction(...args),
       }, plugins, { readITradePortalSettingsInTransaction: (...args) => modules.get(ConfigurationService, { strict: false }).readITradePortalSettingsInTransaction(...args) }) },
+    CatalogCorrectionsService,
+    { provide: ITRADE_CATALOG_CORRECTIONS_REPOSITORY, useFactory: () => new SqlCatalogCorrectionsRepository() },
     IndustryCatalogService,
     { provide: ITRADE_INDUSTRY_CATALOG_OWNER, useExisting: "ITRADE_ENTERPRISE_KNOWLEDGE_OWNER" },
     { provide: ITRADE_INDUSTRY_CATALOG_PARSER, useValue: { parseRows: parseKnowledgeCsvRows } },

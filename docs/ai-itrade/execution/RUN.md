@@ -199,3 +199,11 @@ A/B均STOP/released，e109882→0cdcdad、1a72abf→0f71809；代码集成Task t
 B17 E追加修复：865-260 / task_6accecc0488d，原FileAsset配置项目键按原ProjectProfile映射，迁移64部署/重复及24项rollback-only约束拒绝、三PDF真实上传/导入和审计回滚PASS；verify:task IT-022-I run-7NjuUZ PASS。Worker明确STOP/released；完整模块与页面由B17-M继续验收，负责人OWNER_CHECK_PENDING。
 
 B17 M代码/实测：贸易真实文字PDF到原识别/人工新版本/原JSON v2报告，及Admin显式企业活动/脱敏线索只读台账完整通过；静态功能目录保留原global权限守卫。IT-004-S/run-2uc0rr PASS，模型新增3/原42槽、内部新增0.006912元，原预留不清。详b17/M-integration.md；最终干净运行与同HEAD截图以B17-final.json PASS为准，出口OWNER_CHECK_PENDING、无push部署续批，父卡不自动Done。
+
+## B19（2026-12-01 15:46:07–21:46:07 CST）
+
+原dev a05226e/B18 task_5db5fbbec3be CODE_VERIFIED及OWNER_CHECK_PENDING保留。开工后Lexar掉载，未实施即记录外部存储阻塞；19:58负责人恢复挂载，重新核验原HEAD/工作区，AppleDouble伴随元数据可逆隔离后Git连通性通过，原项目孤儿API/SMTP经精确归属核验恢复，20:05 API READY。硬截止不顺延，已过T+4不新开A/B/C大实现，仅D865-267 task_fc3bc6d78081/ctx_058149a25921与Q865-269 task_d3a0305443ee/ctx_ace38a7ce3f3从a05226e两注册worktree并行候选/工具，root865-268/task_aee755d028ab独占共享和真实验收。详[BATCH-20261201-B19.md](BATCH-20261201-B19.md)、b19/CONTRACT.md；此处为恢复派工状态，不代表D业务完整通过。55440目标及Node24/锁pnpm保持，模型原42/44/含预留0.119120元、新增0实读通过，不清unknown或预留。父卡不提前Done，不push/部署/自动续批。
+
+B19实际接收：D本人失败行修正→原knowledge owner保存/去重→独立尝试/准确来源→刷新/真实重登完整切片通过，D3d79d3b、Q工具78c750e，两个Writer STOP/exited/released。正式D IT-012-B/run-25v6BE、Q IT-004-U/run-HHUwaH、root M IT-004-V/run-x1CldH PASS；65迁移及重复部署、60真实HTTP/7组、原batch/row全字节不改、当前撤权/来源停用和审计原子回滚、原生键盘确认/失败输入保留及刷新重登通过；完整类型/精确lint通过。仅一个业务功能，A/B索引及C营销方案未实施。最终root SHA、干净运行、同HEAD1440/390目视截图、Linear/叶卡率及OWNER_CHECK_PENDING以B19-final.json实际PASS为准；无最终PASS不声明环境收口。详细范围/未测/服务方法见b19/M-integration.md，模型仍0新增、原42/44及1元硬限不变。
+
+B19末次PNG发现加载态p/Spin-div嵌套错误，root修复后追加IT-004-W/run-3GnPD4 PASS（原前端目标/完整Web类型/精确lint），折入M同名提交；旧3f500c6图保留为修复前证据。最终新干净HEAD、实际READY、新页面零console错误及重新目视1440/390后方可封口，原HTTP/后端未变证据复用。

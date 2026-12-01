@@ -4,6 +4,7 @@ import { TradePdfEvidencePanel, createTradePdfEvidenceApi } from "../_components
 import { TradePdfImportPanel, createTradePdfImportApi } from "../_components/trade-pdf-import";
 import { PdfKnowledgePanel, createPdfKnowledgeApi } from "../_components/pdf-knowledge";
 import { IndustryCatalogPanel, createIndustryCatalogApi } from "../_components/industry-catalog";
+import { CatalogCorrectionsPanel, createCatalogCorrectionsApi } from "../_components/catalog-corrections";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -51,12 +52,14 @@ const marketingApi = createMarketingTasksApi(clientApi);
 type Snapshot = { directory: ITradeEnterpriseDirectory; context: ITradeEnterpriseContext };
 
 /** Reuses the real AIJ session and enterprise read paths. Cached UI is inert during revalidation. */
-export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, initialCampaignId, initialPublicationId, initialLeadId, initialEnterpriseId, initialSearchQuery, knowledgeQuestionsEnabled = false, industryCatalogEnabled = false }: {
+export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, initialCampaignId, initialPublicationId, initialLeadId, initialEnterpriseId, initialCorrectionRowId, initialSearchQuery, knowledgeQuestionsEnabled = false, industryCatalogEnabled = false, catalogCorrectionsEnabled = false }: {
   module?: "search" | "trade-pdf" | "reviews" | "industry-catalog" | "pdf-knowledge" | "marketing" | "trade" | "inbox" | "campaigns" | "overview" | "questions" | "knowledge" | "collaboration" | "trade-news" | "knowledge-sharing" | "shared-knowledge-questions" | "trade-collaboration";
   initialRecordId?: string; initialCampaignId?: string; initialPublicationId?: string; initialLeadId?: string; initialEnterpriseId?: string;
   initialSearchQuery?: Partial<SearchQuery>;
+  initialCorrectionRowId?: string;
   knowledgeQuestionsEnabled?: boolean;
   industryCatalogEnabled?: boolean;
+  catalogCorrectionsEnabled?: boolean;
 }) {
   const router = useRouter();
   const activeHref = module === "search" ? "/ai-itrade/search" : module === "trade-pdf" ? "/ai-itrade/trade-pdf" : module === "reviews" ? "/ai-itrade/reviews" : module === "industry-catalog" ? "/ai-itrade/industry-catalog" : module === "pdf-knowledge" ? "/ai-itrade/pdf-knowledge" : module === "shared-knowledge-questions" ? "/ai-itrade/shared-knowledge-questions" : module === "trade-collaboration" ? "/ai-itrade/trade-collaboration" : module === "knowledge-sharing" ? "/ai-itrade/knowledge-sharing" : module === "trade-news" ? "/ai-itrade/trade-news" : module === "collaboration" ? "/ai-itrade/marketing-collaboration" : module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
@@ -84,6 +87,7 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
   const tradePdfApi = useMemo(() => createTradePdfImportApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const pdfApi = useMemo(() => createPdfKnowledgeApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const catalogApi = useMemo(() => createIndustryCatalogApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const correctionsApi = useMemo(() => createCatalogCorrectionsApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const sharedQuestionsApi = useMemo(() => createSharedKnowledgeQuestionsApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const exportSharedQuestion = useCallback((value: SharedKnowledgeExport) => fence.deliver(value, data => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" }));
@@ -269,9 +273,14 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
         {context && enterprise && module === "pdf-knowledge" && <PdfKnowledgePanel api={pdfApi} enterprise={enterprise}
           sessionKey={context.host.sessionKey!} memberId={context.host.identity.id} upload={uploadPdf}
           permissions={{ ...enterprise.rights, manage: context.host.permissions.includes("workspace.knowledge.manage") }} />}
-        {context && enterprise && module === "industry-catalog" && <IndustryCatalogPanel api={catalogApi} enterprise={enterprise}
+        {context && enterprise && module === "industry-catalog" && <><IndustryCatalogPanel api={catalogApi} enterprise={enterprise}
           sessionKey={context.host.sessionKey!} enabled={industryCatalogEnabled}
-          permissions={{ ...enterprise.rights, manage: context.host.permissions.includes("workspace.knowledge.manage"), query: context.host.permissions.includes("workspace.knowledge.query") }} />}
+          onCorrectionRow={catalogCorrectionsEnabled ? rowId => router.push("/ai-itrade/industry-catalog?" + new URLSearchParams({ enterpriseId: enterprise.id, correctionRowId: rowId })) : undefined}
+          permissions={{ ...enterprise.rights, manage: context.host.permissions.includes("workspace.knowledge.manage"), query: context.host.permissions.includes("workspace.knowledge.query") }} />
+          {catalogCorrectionsEnabled && <CatalogCorrectionsPanel api={correctionsApi} enterprise={enterprise}
+            rowId={initialEnterpriseId === enterprise.id ? initialCorrectionRowId ?? null : null} sessionKey={context.host.sessionKey!}
+            enabled={industryCatalogEnabled && catalogCorrectionsEnabled}
+            permissions={{ ...enterprise.rights, manage: context.host.permissions.includes("workspace.knowledge.manage") }} />}</>}
         {context && enterprise && module === "shared-knowledge-questions" && <SharedKnowledgeQuestionsPanel api={sharedQuestionsApi} enterprise={enterprise}
           sessionKey={context.host.sessionKey!} memberId={context.host.identity.id} permissions={{ ...enterprise.rights,
             view: enterprise.rights.view && context.host.permissions.includes("workspace.knowledge.query"),

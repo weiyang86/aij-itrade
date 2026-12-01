@@ -24,4 +24,6 @@ export type IndustryCatalogProps = {
   sessionKey: string; permissions: { view: boolean; operate: boolean; manage: boolean; query: boolean };
   /** Host opens only after bridge, migration, Gate and HTTP checks. Closed by default. */
   enabled?: boolean;
+  /** Root composes the independently authorized correction owner for invalid rows only. */
+  onCorrectionRow?: (rowId: string) => void;
 };

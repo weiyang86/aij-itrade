@@ -18,7 +18,7 @@ export function CatalogCorrectionsView({ props, state: s, controller: c }: { pro
     {!props.permissions.operate && <Alert type="info" showIcon title="当前为只读访问" description="提交修正需要企业操作与知识管理权限。" />}
     {s.error && <div role="alert"><Alert type="error" showIcon title={s.error} /></div>}
     {s.notice && <p role="status" className={base.hint}>{s.notice}</p>}
-    {busy && <p role="status"><Spin size="small" /> 正在核验原资料与修正历史…</p>}
+    {busy && <div role="status"><Spin size="small" /> 正在核验原资料与修正历史…</div>}
     {s.suspended && <Button disabled={busy || props.enabled !== true} onClick={() => void c.resume()}>重新加载当前企业</Button>}
     {!s.denied && !s.suspended && s.detail && <>
       <p>原批次 <code>{s.detail.row.batchId}</code> · 第 {s.detail.row.rowNumber} 行 · 原状态：字段无效</p>
