@@ -1,0 +1,3 @@
+C runtime接线决策：真实模型不应计算UTF16偏移，避免仅有两次额度浪费在模型计数错误。请将MODEL WIRE的observations字段改为{text,sourceId,sourceRevision,quote,occurrence:1..20}；复用原trade-analysis/analysis-output的精确quote+重叠occurrence定位逻辑，由服务器在准确源版本定位start/end并构造既有PlanContent。持久化/API/人工编辑的PlanContent仍保留start/end，必须slice复算完全一致。空/找不到quote、重复键、错source/revision/越界occurrence拒绝成功保存。模型不能决定权限。
+
+这不改变D的最终生产DTO。请添加针对模型quote出现多次/emoji前缀/错引用的目标测试。Root固定Prompt将与此模型wire一致登记，必要真实生成优先一个小中文任务和1份准确合成来源。不要为了稳定而返回固定方案或手工模型结果。
