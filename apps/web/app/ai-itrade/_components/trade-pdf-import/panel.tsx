@@ -55,22 +55,23 @@ export function TradePdfImportView({ props, state: s, controller }: { props: Tra
         {s.preview && <section className={styles.card} aria-label="待确认的原PDF文字">
           <h2>2. 核对提取文字，明确确认导入</h2>
           <p>{s.preview.file.originalName} · {documentTypes[s.preview.documentType]} · {s.preview.pageCount} 页</p>
-          <p className={styles.help}>SHA-256：{s.preview.file.checksum}</p>
+          <details className={styles.trace}><summary>原文件校验追溯</summary><p className={styles.help}>SHA-256：{s.preview.file.checksum}</p></details>
           <PageText value={s.preview} page={s.previewPage} disabled={blocked} onPage={controller.previewPage} label="预览原PDF页码" />
           <p className={styles.help}>预览尚未创建贸易记录。确认时由服务端重新读取原文件、校验和与解析结果。</p>
           <button type="button" className={`${styles.button} ${styles.primary}`} disabled={writeBlocked || s.conflict || !!s.imported} onClick={() => void controller.confirm()}>
             {s.imported ? "已导入原贸易记录" : s.binding ? "使用同一请求重试确认导入" : "确认导入原贸易文档"}</button>
         </section>}
         {record && <section className={styles.card} aria-label="原贸易文档入口">
-          <h2>继续原识别、复核与报告流程</h2><p>原记录 {record.recordId} · PDF 导入源版本 {record.sourceRevision}</p>
+          <h2>继续原识别、复核与报告流程</h2><p>PDF 导入源版本 {record.sourceRevision}</p>
+          <details className={styles.trace}><summary>导入记录追溯</summary><p>原记录 {record.recordId}</p></details>
           <p className={styles.help}>{record.synthetic ? "此记录标记为合成测试数据。" : ""}导入成功不代表已识别、已人工复核或已保存报告。原流程保留版本历史与报告保存真值。</p>
           <button type="button" className={`${styles.button} ${styles.primary}`} disabled={blocked || (!s.source && s.conflict) || !props.onOpenRecord} onClick={controller.openOriginal}>打开原记录：识别 / 复核 / 历史 / 报告</button>
           {!props.onOpenRecord && <p className={styles.help}>原记录入口尚未接线。</p>}
         </section>}
         {s.source && <section className={styles.card} aria-label="已重新核验的贸易源版本">
           <h2>原贸易不可变源版本 {s.source.sourceRevision}</h2>
-          <p>{s.source.file.originalName} · {documentTypes[s.source.documentType]}</p><p className={styles.help}>SHA-256：{s.source.file.checksum}</p>
-          <p className={styles.help}>解析器 {s.source.parserVersion} · 导入时间 {s.source.createdAt}</p>
+          <p>{s.source.file.originalName} · {documentTypes[s.source.documentType]}</p><p className={styles.help}>导入时间 {s.source.createdAt}</p>
+          <details className={styles.trace}><summary>原文件校验追溯</summary><p className={styles.help}>SHA-256：{s.source.file.checksum}</p><p className={styles.help}>解析器 {s.source.parserVersion}</p></details>
           <PageText value={s.source} page={s.sourcePage} disabled={blocked} onPage={controller.sourcePage} label="已保存原PDF页码" />
           {props.api && props.recognitionReader && <PdfRecognitionEvidence key={JSON.stringify([props.identityKey, props.enterprise?.id, s.source.id])} source={s.source} pdf={props.api} reader={props.recognitionReader} />}
           <div className={styles.modeSwitch}><button type="button" className={styles.button} disabled={blocked} onClick={() => void controller.open(s.source!.id)}>重新核验来源</button>

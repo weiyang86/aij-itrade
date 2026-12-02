@@ -35,6 +35,8 @@ export interface TradeDocumentsPanelProps {
   recognition?: TradeRecognitionPort;
   analysis?: TradeAnalysisPort;
   initialRecordId?: string;
+  /** Opens the original PDF import host. This callback must not upload, parse or create a record. */
+  onOpenPdfImport?: () => void;
   permissions: { view: boolean; operate: boolean; export: boolean };
   /** Host changes this on login/account changes to clear the previous session's in-memory drafts. */
   sessionKey: string;

@@ -12,11 +12,12 @@ export function TradeReportDetails({ report }: { report: TradeReport }) {
     <h3>{snapshot.title}</h3>
     <p>{snapshot.enterprise.name} · {snapshot.enterprise.synthetic ? "合成资料" : "企业资料"}</p>
     <dl className={styles.facts}>
-      <div><dt>报告</dt><dd>{report.id} · JSON 格式版本 {report.formatVersion}</dd></div>
-      <div><dt>源文档与人工复核版本</dt><dd>{source.recordId} · 版本 {source.sourceRevision} · {source.sourceMode === "file" ? "原文件关联" : "粘贴文本"} · {source.draft.documentType}</dd></div>
-      <div><dt>报告创建</dt><dd>{report.createdAt} · 成员 {report.createdBy}</dd></div>
-      <div><dt>源版本保存</dt><dd>{source.versionCreatedAt} · 成员 {source.versionActorMemberId}</dd></div>
+      <div><dt>源文档与人工复核版本</dt><dd>版本 {source.sourceRevision} · {source.sourceMode === "file" ? "原文件关联" : "粘贴文本"} · {source.draft.documentType}</dd></div>
+      <div><dt>报告创建</dt><dd>{report.createdAt}</dd></div>
+      <div><dt>源版本保存</dt><dd>{source.versionCreatedAt}</dd></div>
     </dl>
+    <details className={styles.trace}><summary>报告技术追溯</summary><p>报告 {report.id} · JSON 格式版本 {report.formatVersion}</p>
+      <p>文档 {source.recordId} · 创建成员 {report.createdBy} · 源版本成员 {source.versionActorMemberId}</p></details>
     <h3>当时已保存的原文 / 人工转录</h3>
     <pre className={styles.original}>{source.draft.text || "无文本 / 文件未解析"}</pre>
     <h3>当时已保存的人工字段</h3>
@@ -24,7 +25,8 @@ export function TradeReportDetails({ report }: { report: TradeReport }) {
       <dt>{field.label} · 人工填写</dt><dd className={styles.excerpt}>{field.value}</dd></div>)}</dl> : <p className={styles.empty}>此源版本没有人工字段。</p>}
     {snapshot.recognition && <RecognitionDetails recognition={snapshot.recognition} />}
     {snapshot.formatVersion === 3 && <AnalysisReportDetails analysis={snapshot.analysis} />}
-    {source.originalFile && <p className={styles.notice}>原文件受控引用：文档 {source.originalFile.recordId}。状态：需独立授权核验。报告不包含原文件字节；原文件状态与资格需通过上方“授权取回原文件”独立核验。</p>}
+    {source.originalFile && <><p className={styles.notice}>原文件状态与授权资格需独立核验。报告不包含原文件字节；请通过来源区“授权取回原文件”核验状态与资格。</p>
+      <details className={styles.trace}><summary>原文件受控引用</summary><p>文档 {source.originalFile.recordId}</p></details></>}
   </section>;
 }
 
@@ -35,10 +37,12 @@ function RecognitionDetails({ recognition: r }: { recognition: ReportRecognition
     <p className={styles.notice}>{r.appliesToSelectedRevision
       ? "此AI建议已由人工接受，复核版本与选定报告源版本一致。"
       : "历史关联：此AI建议仅在下述人工复核版本被接受；选定源版本为后续人工保存版本，未重新识别。"}</p>
-    <dl className={styles.facts}>
+    <details className={styles.trace}><summary>识别来源技术追溯</summary><dl className={styles.facts}>
       <div><dt>识别来源</dt><dd>{r.id}</dd></div>
       <div><dt>原Run / Trace</dt><dd>{r.runId} / {r.traceId}</dd></div>
       <div><dt>Prompt版本</dt><dd>{r.promptVersion}</dd></div>
+    </dl></details>
+    <dl className={styles.facts}>
       <div><dt>识别源版本 / 人工复核版本</dt><dd>{r.sourceRevision} / {r.reviewedRevision}</dd></div>
       <div><dt>模型建议文档类型 / 人工复核文档类型</dt><dd>{r.suggestion.documentType} / {r.review.documentType}</dd></div>
       <div><dt>模型摘要建议</dt><dd className={styles.excerpt}>{r.suggestion.summary}</dd></div>
@@ -47,7 +51,7 @@ function RecognitionDetails({ recognition: r }: { recognition: ReportRecognition
     <h3>模型建议与人工值差异</h3>
     <dl className={styles.facts}>{ids.map(id => {
       const suggestion = r.suggestion.fields.find(field => field.id === id), review = r.review.fields.find(field => field.id === id);
-      return <div key={id}><dt>{review?.label ?? suggestion?.label} · {id}</dt><dd className={styles.excerpt}>
+      return <div key={id}><dt>{review?.label ?? suggestion?.label}</dt><dd className={styles.excerpt}>
         <p>模型建议：{suggestion ? `${suggestion.label}：${suggestion.value}` : "无此建议（人工新增）"}</p>
         <p>人工复核：{review ? `${review.label}：${review.value}` : "未接受此字段"}</p>
         <p>{suggestion && review && suggestion.value === review.value && suggestion.label === review.label ? "字段一致" : "人工复核有差异"}</p>
@@ -98,7 +102,7 @@ export function TradeReportsView({ session, state, permissions, exportEnabled, r
       {state.page.items.length ? <ul className={styles.documents}>{state.page.items.map(report => <li key={report.id}>
         <button type="button" disabled={busy} aria-pressed={state.active?.id === report.id} onClick={() => void session.open(report.id)}>
           <strong>{report.title} · 源版本 {report.sourceRevision} · JSON v{report.formatVersion}</strong>
-          <small>{report.createdAt} · {report.synthetic ? "合成资料" : "企业资料"} · {report.id}</small>
+          <small>{report.createdAt} · {report.synthetic ? "合成资料" : "企业资料"}</small>
         </button></li>)}</ul> : !busy && <p className={styles.empty}>{state.error ? "报告历史尚未读取成功。" : "当前文档尚无已保存报告。"}</p>}
       <div className={styles.footer}>
         <button type="button" className={styles.button} disabled={busy || state.page.page <= 1} onClick={() => void session.history(state.page.page - 1)}>报告上一页</button>

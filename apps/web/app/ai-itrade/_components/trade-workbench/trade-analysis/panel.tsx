@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { TradeReportDetails } from "../trade-reports-panel";
 import { analysisKindLabel } from "./details";
 import { analysisInputIssue } from "./source";
@@ -10,12 +10,12 @@ import styles from "../trade-workbench.module.css";
 import local from "./analysis.module.css";
 
 const statusLabel = { queued: "原运行排队中", running: "原运行执行中", succeeded: "原运行成功", failed: "原运行失败", unknown: "原运行不确定（可能已计费）" };
-function SavedReview({ review }: { review: AnalysisReviewVersion }) {
+function SavedReview({ review, view }: { review: AnalysisReviewVersion; view?: AnalysisPanelProps["view"] }) {
   return <section aria-label="已保存人工分析版本">
     <h3>已保存人工版本 {review.revision}</h3>
-    <p>{review.confirmedBy} · {review.confirmedAt}</p>
+    <p>{review.confirmedAt}</p><details className={styles.trace}><summary>人工版本追溯</summary><p>确认成员 {review.confirmedBy}</p></details>
     <p className={styles.excerpt}>{review.summary || "未填写摘要"}</p>
-    {review.items.map(item => <div className={local.item} key={item.id}><h4>{analysisKindLabel[item.kind]} · 待核实 · {item.title}</h4>
+    {review.items.filter(item => !view || (view === "risk" ? item.kind === "logistics-check" : item.kind !== "logistics-check")).map(item => <div className={local.item} key={item.id}><h4>{analysisKindLabel[item.kind]} · 待核实 · {item.title}</h4>
       <p className={styles.excerpt}>{item.detail}</p></div>)}
   </section>;
 }
@@ -27,12 +27,15 @@ export function AnalysisView({ controller, state, ...props }: AnalysisPanelProps
   if (!document) return <section className={styles.card}><h2>贸易分析建议</h2><p>请先选择服务端已保存的贸易文档。</p></section>;
   const busy = !!state.pending, detail = state.detail, row = detail?.analysis, editor = state.editor;
   const issue = analysisInputIssue(document.draft), review = state.selectedReview ?? detail?.review;
+  const riskView = props.view === "risk";
+  const visible = (kind: string) => !props.view || (riskView ? kind === "logistics-check" : kind !== "logistics-check");
   const editable = !!detail?.suggestion && row?.status === "succeeded" && !row.parseErrorCode && permissions.operate && !busy;
   const setItem = (index: number, key: "title" | "detail", value: string) => {
     if (editor) controller.edit({ ...editor, items: editor.items.map((item, position) => position === index ? { ...item, [key]: value } : item) });
   };
   return <section className={`${styles.card} ${local.panel}`} aria-label="贸易分析建议与人工确认" aria-busy={busy}>
-    <h2>贸易分析建议 · 人工确认</h2>
+    <h2>{riskView ? "合规与物流核对 · 待人工核实" : "贸易分析建议 · 人工确认"}</h2>
+    {riskView && <p className={styles.notice}>本步骤展示同一次贸易分析中的物流核对条目与原文依据。没有风险分级或完整合规结论；无条目也不代表没有风险。人工保存保留全部分析条目。</p>}
     <p className={styles.help}>{enterprise.name} · {document.synthetic ? "合成资料" : "企业资料"}。仅分析服务端已保存版本；待人工核实，不构成合规结论。</p>
     <p>下次请求源版本 {document.revision}。本页未保存的文档草稿不会进入分析。</p>
     {issue && <p role="alert">{issue}</p>}
@@ -40,10 +43,10 @@ export function AnalysisView({ controller, state, ...props }: AnalysisPanelProps
     {!readRunAllowed && <p role="alert">当前账号缺少模型运行读取权限。</p>}
     {!permissions.operate && <p role="status">当前为只读，可读取分析和已保存人工版本。</p>}
     <div className={styles.modeSwitch}>
-      <button type="button" className={styles.button} disabled={busy || !permissions.operate || !executeAllowed || !readRunAllowed || !!issue || state.dirty || state.conflict}
+      <button type="button" hidden={riskView} className={`${styles.button} ${!state.dirty ? styles.primary : ""}`} disabled={busy || !permissions.operate || !executeAllowed || !readRunAllowed || !!issue || state.dirty || state.conflict}
         aria-label={state.uncertain ? "使用原幂等键重试贸易分析" : "新建一次贸易分析（可能计费）"}
         onClick={() => void controller.submit()}>{state.uncertain ? "使用原请求重试（同幂等键）" : "新建一次分析（可能计费）"}</button>
-      {(state.uncertain || state.conflict) && <button type="button" className={styles.button}
+      {(state.uncertain || state.conflict) && <button type="button" hidden={riskView} className={styles.button}
         disabled={busy || !permissions.operate || !executeAllowed || !readRunAllowed || !!issue || state.dirty}
         onClick={() => void controller.newRequest()}>明确另建一次分析（可能重复计费）</button>}
       <button type="button" className={styles.button} aria-label="读取贸易分析历史" disabled={busy} onClick={() => void controller.list(1)}>读取分析历史</button>
@@ -68,24 +71,26 @@ export function AnalysisView({ controller, state, ...props }: AnalysisPanelProps
       {(!row.sourceIsCurrent || row.sourceRevision !== document.revision) && <p role="status">此分析绑定历史源版本；不会覆盖当前文档或其他人工版本。</p>}
       <pre className={styles.original}>{detail.source.draft.text}</pre>
       <dl className={styles.facts}>{detail.source.draft.fields.map(field => <div key={field.id}><dt>{field.label} · 已保存字段</dt><dd>{field.value}</dd></div>)}</dl>
-      <p>原 Run {row.runId ?? "待绑定"} · Trace {detail.traceId ?? "尚未取得"} · {row.promptVersion}</p>
+      <details className={styles.trace}><summary>分析技术追溯</summary><p>分析记录 {row.id} · 原 Run {row.runId ?? "待绑定"} · Trace {detail.traceId ?? "尚未取得"} · {row.promptVersion}</p>
+        <p>固定条目 {detail.suggestion?.items.map(item => item.id).join("、") || "尚无可用建议"}</p></details>
       <p>{row.status ? statusLabel[row.status] : "请求已保存，原运行尚未绑定"}</p>
       {row.parseErrorCode && <p role="alert">原模型输出未通过严格证据校验（{row.parseErrorCode}），没有可采用建议；原运行与消耗仍保留。</p>}
       {row.status === "succeeded" && !detail.suggestion && !row.parseErrorCode && <p>原运行已成功，请同步原 Run 以校验建议。</p>}
       {detail.suggestion && <section aria-label="不可变模型分析建议"><h3>原模型分析建议 · 待人工核实</h3><p className={styles.excerpt}>{detail.suggestion.summary}</p>
-        {detail.suggestion.items.map(item => <div className={local.item} key={item.id}>
+        {riskView && !detail.suggestion.items.some(item => visible(item.kind)) && <p className={styles.empty}>此分析没有物流核对条目。请结合原文人工核查；这不表示没有风险。</p>}
+        {detail.suggestion.items.filter(item => visible(item.kind)).map(item => <div className={local.item} key={item.id}>
           <h4>{analysisKindLabel[item.kind]} · 待核实 · {item.title}</h4><p className={styles.excerpt}>{item.detail}</p>
           <blockquote>{item.quote}</blockquote><small>原文位置 [{item.start}, {item.end}) · 第 {item.occurrence} 处</small>
         </div>)}</section>}
       {editor && <fieldset disabled={!editable}><legend>人工确认草稿 · 下次保存为人工版本 {row.reviewRevision + 1}</legend>
         <label>人工摘要<textarea aria-label="人工分析摘要" maxLength={1200} value={editor.summary} onChange={event => controller.edit({ ...editor, summary: event.target.value })} /></label>
-        {editor.items.map((item, index) => <div className={local.item} key={item.id}>
-          <p>{analysisKindLabel[item.kind]} · 待核实 · 固定条目 {item.id}</p>
+        {editor.items.map((item, index) => <div className={local.item} key={item.id} hidden={!visible(item.kind)}>
+          <p>{analysisKindLabel[item.kind]} · 待核实</p>
           <label>条目标题<input aria-label={`人工分析条目标题 ${item.id}`} maxLength={120} value={item.title} onChange={event => setItem(index, "title", event.target.value)} /></label>
           <label>人工核对说明<textarea aria-label={`人工分析核对说明 ${item.id}`} maxLength={500} value={item.detail} onChange={event => setItem(index, "detail", event.target.value)} /></label>
         </div>)}
       </fieldset>}
-      <div className={styles.modeSwitch}><button type="button" className={styles.button} aria-label="确认并追加人工分析版本" disabled={!editable || state.conflict} onClick={() => void controller.save()}>确认并追加人工版本</button>
+      <div className={styles.modeSwitch}><button type="button" className={`${styles.button} ${riskView || state.dirty ? styles.primary : ""}`} aria-label="确认并追加人工分析版本" disabled={!editable || state.conflict} onClick={() => void controller.save()}>确认并追加人工版本</button>
         <button type="button" className={styles.button} disabled={busy || !state.dirty} onClick={controller.discard}>放弃本页未保存人工输入</button>
         <button type="button" className={styles.button} aria-label="读取最新分析并保留未保存输入" disabled={busy} onClick={() => void controller.open(row.id)}>读取最新分析（保留输入）</button>
         <button type="button" className={styles.button} disabled={busy || !row.reviewRevision} onClick={() => void controller.reviews()}>读取人工保存版本历史</button></div>
@@ -97,7 +102,7 @@ export function AnalysisView({ controller, state, ...props }: AnalysisPanelProps
           <span>共 {state.reviewPage.total} 个人工版本</span><button type="button" className={styles.button} disabled={busy || state.reviewPage.page * state.reviewPage.pageSize >= state.reviewPage.total}
             onClick={() => void controller.reviews(state.reviewPage.page + 1)}>人工版本下一页</button></div>
       </section>}
-      {review && <><SavedReview review={review} /><button type="button" className={styles.button}
+      {review && <><SavedReview review={review} view={props.view} /><button type="button" className={styles.button}
         aria-label={`保存人工分析版本 ${review.revision} 的贸易分析建议报告`} disabled={busy || !permissions.operate || !api.createReport || state.dirty} onClick={() => void controller.report()}>保存人工版本 {review.revision} 的贸易分析建议报告</button>
         {!api.createReport && <p>原报告服务尚未接入，当前不能保存分析报告。</p>}
       </>}
@@ -107,10 +112,12 @@ export function AnalysisView({ controller, state, ...props }: AnalysisPanelProps
 }
 
 function ScopedAnalysisPanel(props: AnalysisPanelProps & { document: NonNullable<AnalysisPanelProps["document"]> }) {
-  const { api, document, enterprise, permissions, executeAllowed, readRunAllowed, onReportCreated } = props;
+  const { api, document, enterprise, permissions, executeAllowed, readRunAllowed, onReportCreated, onActivityChange } = props;
   const [controller] = useState(() => createAnalysisController({ api, document, enterpriseId: enterprise.id, onReportCreated,
     access: { view: permissions.view, operate: permissions.operate, execute: executeAllowed, readRun: readRunAllowed } }));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  useLayoutEffect(() => { onActivityChange?.({ dirty: state.dirty, busy: !!state.pending }); }, [onActivityChange, state.dirty, state.pending]);
+  useLayoutEffect(() => () => { onActivityChange?.({ dirty: false, busy: false }); }, [onActivityChange]);
   useEffect(() => controller.update(document, { view: permissions.view, operate: permissions.operate, execute: executeAllowed, readRun: readRunAllowed }, api),
     [controller, api, document, permissions.view, permissions.operate, executeAllowed, readRunAllowed]);
   useEffect(() => { void controller.start(); return controller.dispose; }, [controller]);

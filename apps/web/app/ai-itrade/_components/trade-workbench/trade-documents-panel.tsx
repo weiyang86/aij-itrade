@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { TradeDocumentsSession } from "./documents-model";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { TradeDocumentsSession, type DocumentsState } from "./documents-model";
 import type { SavedTradeVersion, TradeDocumentsPanelProps } from "./documents-types";
+import type { TradePanelActivity } from "./types";
 import { TradeWorkbench } from "./trade-workbench";
 import { TradeReportsPanel } from "./trade-reports-panel";
 import { TradeRecognitionPanel } from "./recognition-panel";
@@ -10,89 +11,161 @@ import { SavedSourceAnalysisPanel } from "./trade-analysis/saved-source-panel";
 import { TradeVersionCompare } from "../trade-version-compare";
 import styles from "./trade-workbench.module.css";
 
-function ScopedDocumentsPanel({ enterprise, api, upload, onDownload, permissions, reports, recognition, analysis, sessionKey, initialRecordId }: TradeDocumentsPanelProps) {
+type Activity = { recognition: TradePanelActivity; analysis: TradePanelActivity };
+const idle = { dirty: false, busy: false };
+type ViewProps = TradeDocumentsPanelProps & {
+  session: TradeDocumentsSession; state: DocumentsState; activity: Activity;
+  saveButton?: RefObject<HTMLButtonElement | null>;
+  onLoadDraft: (version: SavedTradeVersion) => boolean;
+  onRecognitionActivity?: (activity: TradePanelActivity) => void;
+  onAnalysisActivity?: (activity: TradePanelActivity) => void;
+  mountedPanels?: { recognition: boolean; analysis: boolean; reports: boolean };
+};
+
+/** Pure assembly of the original panels. The sessions remain the only service-state owners. */
+export function TradeDocumentsView({ enterprise, api, upload, onDownload, permissions, reports, recognition, analysis, sessionKey,
+  onOpenPdfImport, session, state, activity, saveButton, onLoadDraft, onRecognitionActivity, onAnalysisActivity, mountedPanels }: ViewProps) {
+  if (!permissions.view) return <div className={styles.notice} role="alert">当前账号没有此企业贸易文档的查看权限。</div>;
+  const busy = !!state.busy;
+  const nestedDirty = activity.recognition.dirty || activity.analysis.dirty;
+  const nestedBusy = activity.recognition.busy || activity.analysis.busy;
+  const locked = busy || nestedDirty || nestedBusy;
+  const canSave = permissions.operate && !busy && !nestedBusy && state.dirty && !state.conflict;
+  const canImport = !!onOpenPdfImport && permissions.operate && !locked && !state.dirty && !state.active && !state.pendingFile;
+  const nextAction = state.conflict ? "版本冲突：本页输入仍保留，请先处理下方冲突提示。"
+    : state.dirty ? "先保存本页原文与人工字段，等待服务器确认后再继续。"
+    : !permissions.operate ? "当前为只读，可浏览已保存版本、识别、分析和报告。"
+    : ({ 1: "选择已有资料，或导入并保存一份新的贸易资料。", 2: "核对原文与人工字段；AI 识别需在本步骤明确发起。",
+      3: "对已保存源版本发起分析，核对建议并保存人工版本。", 4: "结合原文核对物流建议；本步骤沿用同一次分析。",
+      5: "选择已保存源版本，保存或下载原报告；未保存输入不会进入报告。" } as const)[state.value.step];
+  const versions = <details className={`${styles.card} ${styles.trace}`}>
+    <summary>历史版本与差异对比</summary>
+    <p className={styles.help}>历史版本只载入人工草稿；明确保存后才新增版本。</p>
+    <button type="button" className={styles.button} disabled={busy || !state.active} onClick={() => void session.versions()}>读取历史版本</button>
+    {state.versions.length > 0 && <ul className={styles.documents}>{state.versions.map(version => <li key={version.revision}>
+      <p>版本 {version.revision} · {version.createdAt}</p>
+      <p className={styles.excerpt}>{version.draft.text.slice(0, 160) || "无文本 / 文件未解析"} · {version.draft.fields.length} 个人工字段</p>
+      <details className={styles.trace}><summary>版本追溯</summary><p>操作成员 {version.actorMemberId}</p></details>
+      <button type="button" className={styles.button} disabled={locked || !permissions.operate || state.dirty || state.conflict}
+        onClick={() => onLoadDraft(version)}>将版本 {version.revision} 载入草稿</button>
+    </li>)}</ul>}
+    <TradeVersionCompare enterpriseId={enterprise.id} sessionKey={sessionKey} current={state.active} versions={state.versions}
+      permissions={permissions} busy={locked} dirty={state.dirty} conflict={state.conflict} onLoadDraft={onLoadDraft} />
+  </details>;
+  return <div className={styles.workbench} aria-busy={busy}>
+    <details className={`${styles.card} ${styles.recordPicker}`} open={!state.active}>
+      <summary><span className={styles.recordTitle} title={enterprise.name}>{enterprise.name} · 已保存贸易文档</span> <span className={styles.badge}>{state.page.total} 份</span></summary>
+      <div className={styles.modeSwitch}>
+        <button type="button" className={styles.button} disabled={busy} onClick={() => void session.load()}>刷新服务端列表</button>
+        <button type="button" className={styles.button} disabled={locked || !permissions.operate} onClick={session.newDocument}>新建文档</button>
+        <button type="button" className={styles.button} disabled={busy || nestedBusy || !state.dirty} onClick={session.discard}>放弃本页未保存草稿</button>
+      </div>
+      {state.page.items.length ? <ul className={`${styles.documents} ${styles.recordList}`}>{state.page.items.map(document => <li key={document.id}>
+        <button type="button" disabled={locked} aria-pressed={state.active?.id === document.id} onClick={() => void session.open(document.id)}>
+          <strong>{document.file?.originalName ?? (document.draft.text.slice(0, 80) || "人工贸易文档")}</strong>
+          <small>{document.sourceMode === "file" ? "原文件" : "粘贴文本"} · 版本 {document.revision} · {document.updatedAt} · {document.synthetic ? "合成资料" : "企业资料"}</small>
+        </button></li>)}</ul> : <p className={styles.empty}>{state.busy === "list" ? "正在读取服务端列表…" : state.error ? "列表尚未读取成功，请重试。" : "当前列表为空。可粘贴文本或上传真实文件后保存。"}</p>}
+      <div className={styles.footer}><button type="button" className={styles.button} disabled={busy || state.page.page <= 1}
+        onClick={() => void session.load(state.page.page - 1)}>上一页</button>
+        <span>第 {state.page.page} 页 · 共 {state.page.total} 份</span>
+        <button type="button" className={styles.button} disabled={busy || state.page.page * state.page.pageSize >= state.page.total}
+          onClick={() => void session.load(state.page.page + 1)}>下一页</button></div>
+    </details>
+    <div className={styles.documentStatus} aria-live="polite">
+      {state.pendingFile && <p className={styles.notice}>文件已上传但未关联。请保存到当前企业，重试无需再次上传。</p>}
+      {state.error && <p className={styles.notice} role="alert">{state.error}</p>}
+      {state.notice && <p className={styles.notice} role="status">{state.pendingFile ? state.notice.replace(`（${state.pendingFile.id}）`, "") : state.notice}</p>}
+      {(nestedDirty || nestedBusy) && <p className={styles.notice} role="status">识别或分析区{nestedBusy ? "仍有请求进行中" : "有未保存人工输入"}，切换记录暂不可用。可切换步骤返回原区继续保存或明确放弃。</p>}
+      {busy && <p role="status">{({ list: "正在读取列表…", read: "正在读取已保存版本…", save: "正在保存，请等待服务器确认…",
+        upload: "正在上传原文件…", versions: "正在读取版本…", download: "正在授权取回原文件…" } as const)[state.busy!]}</p>}
+      {state.conflict && state.active && <button type="button" className={styles.button} disabled={locked}
+        onClick={() => void session.open(state.active!.id, true)}>放弃本页草稿并读取最新版本</button>}
+    </div>
+    <TradeWorkbench value={state.value} onChange={permissions.operate ? session.change : session.browse} onBrowse={session.browse}
+      readOnly={busy || nestedBusy || !permissions.operate} recognitionAvailable={!!recognition}
+      sourceLocked={!!state.active || !!state.pendingFile}
+      onFilesSelected={upload && permissions.operate ? files => { void session.upload(files); } : undefined}
+      persistence={{ state: state.busy === "save" ? "saving" : state.dirty ? "dirty" : state.active ? "saved" : "new",
+        revision: state.active?.revision, onSave: canSave ? () => { void session.save(); } : undefined }}
+      workflow={{ nextAction,
+        primaryAction: <button type="button" ref={saveButton} className={`${styles.button} ${state.dirty ? styles.primary : ""}`} disabled={!canSave}
+          onClick={() => void session.save()}>保存人工复核</button>,
+        importTools: <div className={styles.importEntry}><div><h3>PDF 原文提取</h3><p className={styles.help}>可提取文本的 PDF 使用独立导入流程，确认后才创建记录。下方文件关联与人工文本不会自动执行提取或 OCR。</p></div>
+          <button type="button" className={styles.button} disabled={!canImport}
+            title={!onOpenPdfImport ? "PDF 导入宿主尚未装配" : !canImport ? "请先保存或放弃草稿，并新建一份未固定来源的资料" : "打开 PDF 导入，不会自动上传或解析"}
+            onClick={() => { if (canImport) onOpenPdfImport?.(); }}>打开 PDF 导入</button></div>,
+        review: recognition && state.active && mountedPanels?.recognition !== false ? <TradeRecognitionPanel {...recognition} key={`${sessionKey}:${enterprise.id}:${state.active.id}`} document={state.active}
+          sourceDirty={state.dirty} documentBusy={busy} permissions={permissions} sessionKey={sessionKey} onActivityChange={onRecognitionActivity}
+          onReviewed={document => { const current = session.snapshot(); if (!current.dirty && !current.busy && current.active?.id === document.id) void session.open(document.id); }} />
+          : <p className={styles.empty}>{state.active ? "AI 文本识别入口尚未装配；仍可人工复核。" : "先保存资料，再读取识别历史或明确发起识别。"}</p>,
+        versions,
+        analysis: analysis && state.active && mountedPanels?.analysis !== false ? <SavedSourceAnalysisPanel {...analysis} key={`analysis:${sessionKey}:${enterprise.id}:${state.active.id}`} enterprise={enterprise} document={state.active}
+          versions={state.versions} permissions={permissions} sessionKey={sessionKey} view={state.value.step === 4 ? "risk" : "business"} onActivityChange={onAnalysisActivity} />
+          : <section className={styles.card}><h2>经营分析与物流核对</h2><p className={styles.empty}>{state.active ? "分析入口尚未装配。没有分析结果不代表没有风险。" : "请先保存资料，再对已保存源版本发起分析。"}</p></section>,
+        reports: reports && state.active && mountedPanels?.reports !== false ? <TradeReportsPanel {...reports} document={state.active} documentsApi={api} permissions={permissions} sessionKey={sessionKey} />
+          : <section className={styles.card}><h2>报告与处理记录</h2><p className={styles.empty}>{state.active ? "报告入口尚未装配。" : "先保存资料，再选择服务端源版本创建报告。"}</p></section>,
+        sourceStatus: <><dl className={`${styles.facts} ${styles.sourceMetadata}`}><div><dt>企业</dt><dd>{enterprise.name}</dd></div>
+          <div><dt>来源</dt><dd>{state.active?.sourceMode === "file" || state.pendingFile ? "原文件关联" : "人工粘贴文本"}</dd></div>
+          <div><dt>当前读取版本</dt><dd>{state.active ? `版本 ${state.active.revision}` : "尚未保存"}</dd></div>
+          {state.active && <div><dt>最近保存</dt><dd>{state.active.updatedAt}</dd></div>}</dl>
+          {!permissions.operate && <p className={styles.help}>当前为只读，不能保存或发起处理。</p>}
+          <details className={styles.trace}><summary>文档技术追溯</summary><p>记录 {state.active?.id ?? "尚未创建"}</p>
+            <p>文件引用 {state.active?.file?.id ?? state.pendingFile?.id ?? "无"}</p></details></>,
+        sourceActions: <div className={styles.sourceActions}><button type="button" className={styles.button}
+          onClick={() => session.browse({ ...state.value, step: 2 })} disabled={busy}>历史版本与差异对比</button>
+          <button type="button" className={styles.button} disabled={busy || !state.active?.file || !permissions.export || !onDownload}
+            onClick={() => void session.download()}>授权取回原文件</button></div>,
+      }} />
+  </div>;
+}
+
+function ScopedDocumentsPanel(props: TradeDocumentsPanelProps) {
+  const { enterprise, api, upload, onDownload, permissions, initialRecordId } = props;
   const session = useMemo(() => new TradeDocumentsSession(api, enterprise.id, upload, onDownload), [api, enterprise.id, upload, onDownload]);
   const state = useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
+  const sourceKey = JSON.stringify([state.active?.id, state.active?.revision]);
+  const [visited, setVisited] = useState<{ key: string; steps: number[] }>({ key: "", steps: [] });
+  if (visited.key !== sourceKey || !visited.steps.includes(state.value.step)) {
+    setVisited(visited.key === sourceKey ? { key: sourceKey, steps: [...visited.steps, state.value.step] }
+      : { key: sourceKey, steps: [state.value.step] });
+  }
+  const hasVisited = (step: number) => state.value.step === step || visited.key === sourceKey && visited.steps.includes(step);
+  const [activity, setActivity] = useState<Activity>({ recognition: idle, analysis: idle });
+  const activityRef = useRef(activity);
   const operate = useRef(permissions.operate);
   const saveButton = useRef<HTMLButtonElement>(null);
+  const updateActivity = useCallback((owner: keyof Activity, next: TradePanelActivity) => {
+    activityRef.current = { ...activityRef.current, [owner]: next };
+    setActivity(current => current[owner].dirty === next.dirty && current[owner].busy === next.busy ? current : { ...current, [owner]: next });
+  }, []);
+  const onRecognitionActivity = useCallback((next: TradePanelActivity) => updateActivity("recognition", next), [updateActivity]);
+  const onAnalysisActivity = useCallback((next: TradePanelActivity) => updateActivity("analysis", next), [updateActivity]);
   useLayoutEffect(() => { operate.current = permissions.operate; return () => { operate.current = false; }; }, [permissions.operate]);
   const restoreBoundary = session.restoreBoundary();
   const loadManualDraft = (version: SavedTradeVersion) => {
+    if (Object.values(activityRef.current).some(item => item.dirty || item.busy)) return false;
     const accepted = session.restoreSelected(version, restoreBoundary, operate.current);
     if (accepted) queueMicrotask(() => { if (operate.current && !saveButton.current?.disabled) saveButton.current?.focus(); });
     return accepted;
   };
   useEffect(() => {
     let active = true;
-    if (permissions.view) void session.load().then(() => { if (active && initialRecordId) void session.open(initialRecordId); });
+    if (permissions.view) void session.load().then(() => {
+      if (active && initialRecordId && !Object.values(activityRef.current).some(item => item.dirty || item.busy)) void session.open(initialRecordId);
+    });
     return () => { active = false; session.invalidate(); };
   }, [session, permissions.view, initialRecordId]);
-  if (!permissions.view) return <div className={styles.notice} role="alert">当前账号没有此企业贸易文档的查看权限。</div>;
-  const busy = !!state.busy;
-  return <div className={styles.workbench} aria-busy={busy}>
-    <section className={styles.card} aria-label="企业贸易文档管理">
-      <h2>{enterprise.name} · 已保存贸易文档</h2>
-      <div className={styles.modeSwitch}>
-        <button type="button" className={styles.button} disabled={busy} onClick={() => void session.load()}>刷新服务端列表</button>
-        <button type="button" className={styles.button} disabled={busy || !permissions.operate} onClick={session.newDocument}>新建文档</button>
-        <button type="button" className={styles.button} disabled={busy || !state.dirty} onClick={session.discard}>放弃本页未保存草稿</button>
-      </div>
-      {state.page.items.length ? <ul className={styles.documents}>{state.page.items.map(document => <li key={document.id}>
-        <button type="button" disabled={busy} aria-pressed={state.active?.id === document.id} onClick={() => void session.open(document.id)}>
-          <strong>{document.file?.originalName ?? (document.draft.text.slice(0, 80) || "人工贸易文档")}</strong>
-          <small>版本 {document.revision} · {document.updatedAt} · {document.synthetic ? "合成资料" : "企业资料"}</small>
-        </button></li>)}</ul> : <p className={styles.empty}>{state.busy === "list" ? "正在读取服务端列表…" : "当前列表为空。可粘贴文本或上传真实文件后保存。"}</p>}
-      <div className={styles.footer}><button type="button" className={styles.button} disabled={busy || state.page.page <= 1}
-        onClick={() => void session.load(state.page.page - 1)}>上一页</button>
-        <span>第 {state.page.page} 页 · 共 {state.page.total} 份</span>
-        <button type="button" className={styles.button} disabled={busy || state.page.page * state.page.pageSize >= state.page.total}
-          onClick={() => void session.load(state.page.page + 1)}>下一页</button></div>
-    </section>
-    <div className={styles.documentStatus} aria-live="polite">
-      {state.pendingFile && <p className={styles.notice}>文件已上传但未关联 · 文件引用 {state.pendingFile.id}。请保存到当前企业，重试无需再次上传。</p>}
-      {state.error && <p className={styles.notice} role="alert">{state.error}</p>}
-      {state.notice && <p className={styles.notice} role="status">{state.notice}</p>}
-      {busy && <p role="status">{({ list: "正在读取列表…", read: "正在读取已保存版本…", save: "正在保存，请等待服务器确认…",
-        upload: "正在上传原文件…", versions: "正在读取版本…", download: "正在授权取回原文件…" } as const)[state.busy!]}</p>}
-      {state.conflict && state.active && <button type="button" className={styles.button} disabled={busy}
-        onClick={() => void session.open(state.active!.id, true)}>放弃本页草稿并读取最新版本</button>}
-    </div>
-    <TradeWorkbench value={state.value} onChange={permissions.operate ? session.change : session.browse} readOnly={busy || !permissions.operate}
-      recognitionAvailable={!!recognition}
-      sourceLocked={!!state.active || !!state.pendingFile}
-      onFilesSelected={upload && permissions.operate ? files => { void session.upload(files); } : undefined}
-      persistence={{ state: state.busy === "save" ? "saving" : state.dirty ? "dirty" : state.active ? "saved" : "new",
-        revision: state.active?.revision, onSave: permissions.operate && !busy && state.dirty && !state.conflict ? () => { void session.save(); } : undefined }} />
-    <section className={styles.card} aria-label="服务端版本与原文件">
-      <h2>服务端已保存版本</h2>
-      <p className={styles.help}>{state.active ? `记录 ${state.active.id} · 当前读取版本 ${state.active.revision}` : "尚未创建企业文档记录。"}</p>
-      <div className={styles.modeSwitch}>
-        <button type="button" ref={saveButton} className={`${styles.button} ${styles.primary}`} disabled={busy || !permissions.operate || !state.dirty || state.conflict}
-          onClick={() => void session.save()}>保存人工复核</button>
-        <button type="button" className={styles.button} disabled={busy || !state.active} onClick={() => void session.versions()}>读取历史版本</button>
-        <button type="button" className={styles.button} disabled={busy || !state.active?.file || !permissions.export || !onDownload} onClick={() => void session.download()}>授权取回原文件</button>
-      </div>
-      {state.active?.sourceMode === "file" && !state.active.draft.text && <p className={styles.help}>文件未解析。当前只有真实原文件关联；可人工转录文本和字段。</p>}
-      {state.versions.length > 0 && <ul className={styles.documents}>{state.versions.map(version => <li key={version.revision}>
-        <p>版本 {version.revision} · {version.createdAt} · 操作成员 {version.actorMemberId}</p>
-        <p className={styles.excerpt}>{version.draft.text.slice(0, 160) || "无文本 / 文件未解析"} · {version.draft.fields.length} 个人工字段</p>
-        <button type="button" className={styles.button} disabled={busy || !permissions.operate || state.dirty}
-          onClick={() => loadManualDraft(version)}>将版本 {version.revision} 载入草稿</button>
-      </li>)}</ul>}
-    </section>
-    <TradeVersionCompare enterpriseId={enterprise.id} sessionKey={sessionKey} current={state.active} versions={state.versions}
-      permissions={permissions} busy={busy} dirty={state.dirty} conflict={state.conflict}
-      onLoadDraft={loadManualDraft} />
-    {recognition && state.active && <TradeRecognitionPanel {...recognition} key={`${sessionKey}:${enterprise.id}:${state.active.id}`}
-      document={state.active} sourceDirty={state.dirty} documentBusy={busy} permissions={permissions} sessionKey={sessionKey}
-      onReviewed={document => { const current = session.snapshot(); if (!current.dirty && !current.busy && current.active?.id === document.id) void session.open(document.id); }} />}
-    {analysis && state.active && <SavedSourceAnalysisPanel {...analysis} key={`analysis:${sessionKey}:${enterprise.id}:${state.active.id}`}
-      enterprise={enterprise} document={state.active} versions={state.versions} permissions={permissions} sessionKey={sessionKey} />}
-    {reports && state.active && <TradeReportsPanel {...reports} document={state.active} documentsApi={api} permissions={permissions} sessionKey={sessionKey} />}
-  </div>;
+  return <TradeDocumentsView {...props} session={session} state={state} activity={activity} saveButton={saveButton} onLoadDraft={loadManualDraft}
+    mountedPanels={{ recognition: hasVisited(2), analysis: hasVisited(3) || hasVisited(4), reports: hasVisited(5) }}
+    onRecognitionActivity={onRecognitionActivity} onAnalysisActivity={onAnalysisActivity}
+    onOpenPdfImport={props.onOpenPdfImport ? () => {
+      const current = session.snapshot();
+      if (operate.current && !current.busy && !current.dirty && !current.active && !current.pendingFile
+        && !Object.values(activityRef.current).some(item => item.dirty || item.busy)) props.onOpenPdfImport?.();
+    } : undefined} />;
 }
 
-/** Mount inside the host's client boundary with stable API/upload ports and authorized enterprise input. */
+/** Identity/enterprise changes intentionally clear private drafts and cancel late responses. */
 export function TradeDocumentsPanel(props: TradeDocumentsPanelProps) {
   if (!props.permissions.view) return <div className={styles.notice} role="alert">当前账号没有此企业贸易文档的查看权限。</div>;
   return <ScopedDocumentsPanel key={`${props.sessionKey}:${props.enterprise.id}`} {...props} />;

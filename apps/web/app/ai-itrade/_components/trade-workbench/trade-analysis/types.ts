@@ -1,4 +1,4 @@
-import type { TradeDraft } from "../types";
+import type { TradeDraft, TradePanelActivity } from "../types";
 import type { TradeReport, TradeReportsApi } from "../reports-types";
 
 export const ANALYSIS_PROMPT_VERSION = "itrade-trade-analysis/v1";
@@ -33,4 +33,7 @@ export interface TradeAnalysisApi {
 export type TradeAnalysisPort = { api: TradeAnalysisApi; executeAllowed: boolean; readRunAllowed: boolean;
   onReportCreated?: (report: TradeReport) => void };
 export type AnalysisPanelProps = TradeAnalysisPort & { enterprise: { id: string; name: string }; document: AnalysisDocument | null;
-  permissions: { view: boolean; operate: boolean; export: boolean }; sessionKey: string };
+  permissions: { view: boolean; operate: boolean; export: boolean }; sessionKey: string;
+  /** Presentation only: both stages share this controller, immutable source and editor. */
+  view?: "business" | "risk";
+  onActivityChange?: (activity: TradePanelActivity) => void };

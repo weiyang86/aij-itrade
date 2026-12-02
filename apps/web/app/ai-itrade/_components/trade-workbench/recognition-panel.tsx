@@ -1,21 +1,25 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import type { TradePanelActivity } from "./types";
 import type { SavedTradeDocument } from "./documents-types";
 import { createRecognitionController } from "./recognition-state";
 import type { RecognitionDocumentType, TradeRecognitionPort } from "./recognition-types";
 import styles from "./trade-workbench.module.css";
 
 type Props = TradeRecognitionPort & { document: SavedTradeDocument; sourceDirty: boolean; documentBusy: boolean;
-  permissions: { view: boolean; operate: boolean }; sessionKey: string; onReviewed?: (document: SavedTradeDocument) => void };
+  permissions: { view: boolean; operate: boolean }; sessionKey: string; onReviewed?: (document: SavedTradeDocument) => void;
+  onActivityChange?: (activity: TradePanelActivity) => void };
 const typeLabel = { contract: "合同", invoice: "发票", "packing-list": "单据 / 装箱单" };
 const statusLabel = { queued: "原运行排队中", running: "原运行执行中", succeeded: "原运行成功", failed: "原运行失败", unknown: "原运行结果不确定（可能已计费）" };
 function ScopedRecognitionPanel(props: Props) {
-  const { document, api, permissions, executeAllowed, readRunAllowed, sourceDirty, documentBusy, onReviewed } = props;
+  const { document, api, permissions, executeAllowed, readRunAllowed, sourceDirty, documentBusy, onReviewed, onActivityChange } = props;
   // Keyed wrapper owns identity. Same-identity permission/API changes preserve human input.
   const [controller] = useState(() => createRecognitionController({ api, document, onReviewed,
     access: { operate: permissions.operate, execute: executeAllowed, readRun: readRunAllowed, sourceDirty, documentBusy } }));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  useLayoutEffect(() => { onActivityChange?.({ dirty: state.dirty, busy: !!state.pending }); }, [onActivityChange, state.dirty, state.pending]);
+  useLayoutEffect(() => () => { onActivityChange?.({ dirty: false, busy: false }); }, [onActivityChange]);
   useEffect(() => { controller.update(document, { operate: permissions.operate, execute: executeAllowed, readRun: readRunAllowed, sourceDirty, documentBusy }, api); },
     [controller, api, document, permissions.operate, executeAllowed, readRunAllowed, sourceDirty, documentBusy]);
   useEffect(() => { void controller.start(); return controller.dispose; }, [controller]);
@@ -34,7 +38,7 @@ function ScopedRecognitionPanel(props: Props) {
     {!executeAllowed && <p role="alert">当前账号缺少模型执行权限，不能提交识别。</p>}
     {!readRunAllowed && <p role="alert">当前账号缺少模型运行读取权限，不能同步模型结果。</p>}
     <div className={styles.modeSwitch}>
-      <button type="button" className={styles.button} disabled={busy || documentBusy || !permissions.operate || !executeAllowed || !sourceReady || sourceDirty || state.dirty || state.conflict}
+      <button type="button" className={`${styles.button} ${!state.dirty && !sourceDirty ? styles.primary : ""}`} disabled={busy || documentBusy || !permissions.operate || !executeAllowed || !sourceReady || sourceDirty || state.dirty || state.conflict}
         onClick={() => void controller.submit()}>{state.uncertain ? "使用原请求重试（同幂等键）" : "新建一次 AI 识别（可能计费）"}</button>
       <button type="button" className={styles.button} disabled={busy} onClick={() => void controller.list()}>读取识别历史</button>
       {(state.uncertain || state.conflict) && <button type="button" className={styles.button}
@@ -55,8 +59,9 @@ function ScopedRecognitionPanel(props: Props) {
       onClick={() => void controller.list(state.page.page - 1)}>上一页</button><span>第 {state.page.page} 页 · 共 {state.page.total} 次</span>
       <button type="button" className={styles.button} disabled={busy || state.page.page * 20 >= state.page.total} onClick={() => void controller.list(state.page.page + 1)}>下一页</button></div>
     {row && <div aria-live="polite">
-      <p>源版本 {row.sourceRevision} · {row.status ? statusLabel[row.status] : "请求已保存，运行绑定尚未确认"} · Run {row.runId ?? "待确认"}</p>
-      <p className={styles.help}>Prompt {row.promptVersion} · Trace {state.detail?.traceId ?? "尚未取得"}</p>
+      <p>源版本 {row.sourceRevision} · {row.status ? statusLabel[row.status] : "请求已保存，运行绑定尚未确认"}</p>
+      <details className={styles.trace}><summary>识别技术追溯</summary><p>识别记录 {row.id} · Run {row.runId ?? "待确认"}</p>
+        <p className={styles.help}>Prompt {row.promptVersion} · Trace {state.detail?.traceId ?? "尚未取得"}</p></details>
       {!current && <p role="alert">该识别属于旧源版本或发生版本冲突，不能写回当前文档。</p>}
       {row.parseErrorCode && <p role="alert">模型输出未通过严格 JSON / 原文证据校验，没有可采用建议；原运行及真实消耗仍保留。</p>}
       {row.status === "succeeded" && !suggestion && !row.parseErrorCode && <p>原运行已成功，请同步原运行结果以校验并读取建议。</p>}
@@ -73,7 +78,7 @@ function ScopedRecognitionPanel(props: Props) {
         <button type="button" className={styles.button} disabled={!editable || editor.fields.length >= 16}
           onClick={() => controller.edit({ ...editor, fields: [...editor.fields, { id: "manual-" + crypto.randomUUID(), label: "人工字段", value: "" }] })}>新增人工字段</button>
       </fieldset>}
-      <div className={styles.modeSwitch}><button type="button" className={styles.button} disabled={!editable || sourceDirty || documentBusy || row.status !== "succeeded"}
+      <div className={styles.modeSwitch}><button type="button" className={`${styles.button} ${state.dirty && !sourceDirty ? styles.primary : ""}`} disabled={!editable || sourceDirty || documentBusy || row.status !== "succeeded"}
         onClick={() => void controller.save()}>确认人工复核并保存文档新版本</button>
         <button type="button" className={styles.button} disabled={busy || !state.dirty} onClick={controller.discard}>放弃本页未保存识别更正</button></div>
     </div>}

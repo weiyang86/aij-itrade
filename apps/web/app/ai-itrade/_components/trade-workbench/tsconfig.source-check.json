@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": "../../../../../..",
+    "paths": { "@aij/sdk": ["packages/sdk/src/index.ts"], "@aij/contracts": ["packages/contracts/src/index.ts"] }
+  }
+}

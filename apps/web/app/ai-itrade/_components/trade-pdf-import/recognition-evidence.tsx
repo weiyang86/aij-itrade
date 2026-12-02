@@ -42,7 +42,7 @@ export function PdfRecognitionEvidence({ source, pdf, reader }: { source: TradeP
   return <section aria-label="PDF字段与实际页码"><h3>已保存识别字段 · 原文与页码</h3>
     <p className={styles.help}>只读取已有识别，不触发模型调用；页码来自此准确PDF源版本。</p>
     <button type="button" className={styles.button} disabled={state === "正在读取"} onClick={() => void load()}>读取已有识别与PDF页码依据</button>
-    <p role="status">{state}</p>{value && <><p className={styles.help}>Run {value.runId} · Trace {value.traceId}</p>
+    <p role="status">{state}</p>{value && <><details className={styles.trace}><summary>识别技术追溯</summary><p className={styles.help}>Run {value.runId} · Trace {value.traceId}</p></details>
       <ul>{value.fields.map(f => <li key={f.id}><strong>{f.label}</strong>：{f.value}<blockquote>{f.quote}</blockquote>
         <small>原PDF第 {f.pages.join("、")} 页 · UTF-16 [{f.start}, {f.end})</small></li>)}</ul></>}
   </section>;

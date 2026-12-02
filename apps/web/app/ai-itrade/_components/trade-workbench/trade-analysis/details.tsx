@@ -6,13 +6,12 @@ export function AnalysisReportDetails({ analysis: value }: { analysis: ReportAna
   return <section aria-label="已保存贸易分析来源与人工版本">
     <h3>贸易分析建议 · 待人工核实，不构成合规结论</h3>
     <dl className={styles.facts}>
-      <div><dt>分析 / 源版本</dt><dd>{value.id} / {value.sourceRevision}</dd></div>
-      <div><dt>原 Run / Trace</dt><dd>{value.runId} / {value.traceId}</dd></div>
-      <div><dt>Prompt 版本</dt><dd>{value.promptVersion}</dd></div>
-      <div><dt>人工保存版本</dt><dd>{value.review.revision} · {value.review.confirmedBy} · {value.review.confirmedAt}</dd></div>
+      <div><dt>分析源版本</dt><dd>{value.sourceRevision}</dd></div>
+      <div><dt>人工保存版本</dt><dd>{value.review.revision} · {value.review.confirmedAt}</dd></div>
       <div><dt>原模型摘要建议</dt><dd className={styles.excerpt}>{value.suggestion.summary}</dd></div>
       <div><dt>已保存人工摘要</dt><dd className={styles.excerpt}>{value.review.summary || "未填写"}</dd></div>
     </dl>
+    <details className={styles.trace}><summary>已保存分析技术追溯</summary><p>分析 {value.id} · 原 Run / Trace {value.runId} / {value.traceId}</p><p>Prompt 版本 {value.promptVersion} · 确认成员 {value.review.confirmedBy}</p></details>
     {value.suggestion.items.map(item => {
       const review = value.review.items.find(saved => saved.id === item.id);
       return <section key={item.id}>

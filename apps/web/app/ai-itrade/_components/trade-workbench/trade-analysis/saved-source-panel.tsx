@@ -16,7 +16,7 @@ export function SavedSourceAnalysisPanel(props: AnalysisPanelProps & { versions:
       <option value="current">当前已保存版本 {props.document?.revision}</option>
       {props.versions.filter(item => item.revision !== props.document?.revision).map(item => <option key={item.revision} value={item.revision}>历史已保存版本 {item.revision} · {item.createdAt}</option>)}
     </select></label>
-    <p className={styles.help}>历史选项来自上方“读取历史版本”；选择历史源不会改写文档或人工确认草稿。</p>
+    <p className={styles.help}>历史选项来自第 2 步“历史版本与差异对比”中的“读取历史版本”；选择历史源不会改写文档或人工确认草稿。</p>
     <AnalysisPanel {...props} document={document} />
   </section>;
 }
