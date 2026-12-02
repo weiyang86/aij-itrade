@@ -1,6 +1,10 @@
+B23 本地门户五板块已完成原生/HTTP/持久化验证，正式 IT-022-K、IT-014-F、IT-028-A、IT-049-B 通过；最终干净运行SHA与1440/390目视证据见忽略 B23-final.json，执行记录见 b23/M-integration.md。OWNER_CHECK_PENDING，服务器交付由负责人执行；不push、不部署、不续批。
+
 # AI-iTrade 执行队列
 
 Run `run_ea85fb033593`；业务仓 `/Volumes/Lexar/日常工作/2026/AI-iTrade/aij-itrade`；负责人授权本地开发、候选提交、dev串行集成与Linear实证回写，无push/发布。
+
+B23进行中：2026-12-02 10:43:14 CST开工，本地14:30上限、客户服务器18:00。基线844e376；经营工作台/AI分析、RAG/数据湖仓、跨境沟通原线索草稿跟进三实现线，root M task_7772b1240345独占共有装配与验证。A/B实际交候选STOP后接收并释放，C已滚动ready，额外只读复核R最多25min不扩实现范围。最终本地URL/合成测试账号由真实UI/HTTP与同SHA截图通过后提供；不push/部署/自动续批，原B22负责人待接收保持。见[B23](BATCH-20261202-B23.md)、[合同](b23/CONTRACT.md)。
 
 B22客户交付收口检查点：2026-12-02 08:38:32 CST开工，本地上限14:38:32、客户服务器18:00。A营销四步/原活动链、B贸易五步/PDF入口、C知识结果与来源布局已滚动接收，三Worker STOP/exited/released；A 5e5fa84、B 4f473b2、C e86c047。M正式IT-049-A/run-n7H8Sy通过含完整双端类型/lint；实际编译产物新生成1次、原49/68槽及1元硬限保持，供应商账单未报告。最终干净运行SHA、1440/390逐张目视、Linux发布包以忽略B22-final.json/B22-release.json真实结果为准，无PASS不声明最终收口。服务器由用户部署，CPU架构/首次空库或升级待补充，远程NOT_RUN。详见[B22](BATCH-20261202-B22.md)、[合同](b22/CONTRACT.md)、[M记录](b22/M-integration.md)。原B21负责人待接收及完整父卡依赖保持，不push/部署/自动续批。
 

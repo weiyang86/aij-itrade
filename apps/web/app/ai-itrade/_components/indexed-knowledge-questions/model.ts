@@ -63,5 +63,5 @@ export const page = <T>(v: unknown, page: number, parse: (v: unknown) => T, key:
 export function failure(error: unknown) {
   const f = originalFailure(error);
   return { ...f, message: f.status === 409 ? "来源、索引或请求内容已变化。问题已保留，请重新载入并选择当前索引后提交。"
-    : f.status === 400 ? "请检查有效索引和问题（最多500字）。" : f.status === 404 ? "来源或索引已撤回、删除、停用，或当前权限不可用。" : f.message };
+    : f.status === 400 ? "当前索引未找到足够依据，或问题输入无效。请核对资料，并使用原文中相关的两个或更多关键词（最多500字）。" : f.status === 404 ? "来源或索引已撤回、删除、停用，或当前权限不可用。" : f.message };
 }

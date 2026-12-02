@@ -52,22 +52,31 @@ import styles from "./client-host.module.css";
 import { usePortalSession } from "./portal-session";
 import { hiddenPortalNavigationIds } from "./portal-display";
 import { portalText, preferenceLanguageOptions } from "../_components/personal-preferences/dictionary";
+import { portalNavigationUrl } from "./portal-navigation";
+import { PortalWorkspaceContent, type PortalWorkspaceModule } from "./portal-workspace-content";
 
 const marketingApi = createMarketingTasksApi(clientApi);
 type Snapshot = { directory: ITradeEnterpriseDirectory; context: ITradeEnterpriseContext };
 
-/** Reuses the real AIJ session and enterprise read paths. Cached UI is inert during revalidation. */
-export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, initialCampaignId, initialPublicationId, initialLeadId, initialEnterpriseId, initialCorrectionRowId, initialSearchQuery, knowledgeQuestionsEnabled = false, industryCatalogEnabled = false, catalogCorrectionsEnabled = false }: {
-  module?: "search" | "trade-pdf" | "reviews" | "industry-catalog" | "pdf-knowledge" | "marketing" | "trade" | "inbox" | "campaigns" | "overview" | "questions" | "knowledge" | "collaboration" | "trade-news" | "knowledge-sharing" | "shared-knowledge-questions" | "trade-collaboration";
+type BusinessWorkspaceHostProps = {
+  module?: PortalWorkspaceModule | "search" | "trade-pdf" | "reviews" | "industry-catalog" | "pdf-knowledge" | "marketing" | "trade" | "inbox" | "campaigns" | "overview" | "questions" | "knowledge" | "collaboration" | "trade-news" | "knowledge-sharing" | "shared-knowledge-questions" | "trade-collaboration";
   initialRecordId?: string; initialCampaignId?: string; initialPublicationId?: string; initialLeadId?: string; initialEnterpriseId?: string;
   initialSearchQuery?: Partial<SearchQuery>;
   initialCorrectionRowId?: string;
   knowledgeQuestionsEnabled?: boolean;
   industryCatalogEnabled?: boolean;
   catalogCorrectionsEnabled?: boolean;
-}) {
+};
+
+/** A changed URL enterprise selector starts a fresh original authorization lifecycle. */
+export function BusinessWorkspaceHost(props: BusinessWorkspaceHostProps) {
+  return <ScopedBusinessWorkspaceHost key={JSON.stringify([props.module ?? "marketing", props.initialEnterpriseId ?? null])} {...props} />;
+}
+
+/** Reuses the real AIJ session and enterprise read paths. Cached UI is inert during revalidation. */
+function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, initialCampaignId, initialPublicationId, initialLeadId, initialEnterpriseId, initialCorrectionRowId, initialSearchQuery, knowledgeQuestionsEnabled = false, industryCatalogEnabled = false, catalogCorrectionsEnabled = false }: BusinessWorkspaceHostProps) {
   const router = useRouter();
-  const activeHref = module === "search" ? "/ai-itrade/search" : module === "trade-pdf" ? "/ai-itrade/trade-pdf" : module === "reviews" ? "/ai-itrade/reviews" : module === "industry-catalog" ? "/ai-itrade/industry-catalog" : module === "pdf-knowledge" ? "/ai-itrade/pdf-knowledge" : module === "shared-knowledge-questions" ? "/ai-itrade/shared-knowledge-questions" : module === "trade-collaboration" ? "/ai-itrade/trade-collaboration" : module === "knowledge-sharing" ? "/ai-itrade/knowledge-sharing" : module === "trade-news" ? "/ai-itrade/trade-news" : module === "collaboration" ? "/ai-itrade/marketing-collaboration" : module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
+  const activeHref = module === "dashboard" ? "/ai-itrade" : module === "analysis" ? "/ai-itrade/analysis" : module === "rag" ? "/ai-itrade/rag" : module === "lakehouse" ? "/ai-itrade/lakehouse" : module === "communication" ? "/ai-itrade/communication" : module === "search" ? "/ai-itrade/search" : module === "trade-pdf" ? "/ai-itrade/trade-pdf" : module === "reviews" ? "/ai-itrade/reviews" : module === "industry-catalog" ? "/ai-itrade/industry-catalog" : module === "pdf-knowledge" ? "/ai-itrade/pdf-knowledge" : module === "shared-knowledge-questions" ? "/ai-itrade/shared-knowledge-questions" : module === "trade-collaboration" ? "/ai-itrade/trade-collaboration" : module === "knowledge-sharing" ? "/ai-itrade/knowledge-sharing" : module === "trade-news" ? "/ai-itrade/trade-news" : module === "collaboration" ? "/ai-itrade/marketing-collaboration" : module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
     : module === "campaigns" ? "/ai-itrade/campaigns" : module === "overview" ? "/ai-itrade/business-overview" : module === "questions" ? "/ai-itrade/business-questions" : module === "knowledge" ? "/ai-itrade/enterprise-knowledge" : "/ai-itrade/notifications";
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [headerSearch, setHeaderSearch] = useState({ key: "", value: "" });
@@ -201,6 +210,7 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
       if (context.host.identity.id !== me.id || context.host.project.id !== directory.project.id || context.enterprise.id !== selected ||
         !context.host.sessionKey || !context.host.navigationItems.some(item => item.href === activeHref)) throw Object.assign(new Error("Business access denied"), { status: 403 });
       const current = { directory, context }; previous.current = current; fence.activate(); setSnapshot(current);
+      window.history.replaceState(window.history.state, "", portalNavigationUrl(window.location.pathname + window.location.search + window.location.hash, selected));
     } catch (failure) {
       if (version === sequence.current.value) { previous.current = null; setSnapshot(null); setError(hostError(failure)); }
     } finally { if (version === sequence.current.value) setChecking(false); }
@@ -226,12 +236,18 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
     finally { signingOut.current = false; setChecking(false); setError(failure); }
   }
   const context = snapshot?.context, enterprise = context?.enterprise;
+  const switchEnterprise = (id: string) => {
+    if (checking || !snapshot?.directory.enterprises.some(item => item.id === id && item.rights.view)) return;
+    fence.invalidate(); sequence.current.value++; setChecking(true);
+    router.push(portalNavigationUrl(activeHref, id));
+  };
   const searchKey = JSON.stringify([context?.host.sessionKey, enterprise?.id]);
   const searchEnabled = !!context?.host.navigationItems.some(item => item.href === "/ai-itrade/search") && !checking;
   return <div className={styles.host}>
     {checking && <p role="status" className={styles.previewNav}>正在重新核验会话与企业权限，操作暂不可用…</p>}
     <div inert={checking && !!snapshot} aria-busy={checking} style={checking && snapshot ? { visibility: "hidden" } : undefined}>
       <ITradeShell data={context?.host ?? null} loading={!snapshot && checking} error={error} activeHref={activeHref}
+        onNavigate={item => { if (!checking && enterprise) router.push(portalNavigationUrl(item.href, enterprise.id)); }}
         search={searchEnabled && enterprise ? { value: headerSearch.key === searchKey ? headerSearch.value : "",
           onChange: value => setHeaderSearch({ key: searchKey, value }), onSubmit: value => {
             const q = searchText(value); router.push(searchUrl({ enterpriseId: enterprise.id, ...(q ? { q } : {}) }));
@@ -245,9 +261,9 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           ? () => { router.push("/ai-itrade/notifications"); } : undefined}
         scopeControl={snapshot ? <EnterpriseSelector directory={{ loading: false, data: snapshot.directory, error: null }}
           context={{ loading: false, data: snapshot.context, error: null }} selectedEnterpriseId={snapshot.context.enterprise.id}
-          onSelect={id => void load(id)} onRetry={() => void load()} /> : undefined}>
+          onSelect={switchEnterprise} onRetry={() => void load()} /> : undefined}>
         {portal.error && <div role="alert"><p>{portalText(portal.locale, portal.error)}</p><Link href="/ai-itrade/settings">{portalText(portal.locale, "preferences.title")}</Link></div>}
-        <p className={styles.previewNav}>{enterprise?.synthetic ? "纯合成企业与业务样例" : "已授权企业业务"} · {module === "search" ? "仅当前企业营销任务/贸易文档标题 · 原授权记录定位" : module === "trade-pdf" ? "贸易文字PDF · 准确页码/源版本 · 原识别复核报告" : module === "reviews" ? "营销与知识申请 · 原业务独立审核 · 批准不等于发布" : module === "industry-catalog" ? "行业主题合成样例 · 原资料批次与准确版本来源" : module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
+        <p className={styles.previewNav}>{enterprise?.synthetic ? "纯合成企业与业务样例" : "已授权企业业务"} · {module === "dashboard" ? "当前企业经营工作台 · 真实业务处理记录与准确明细" : module === "analysis" ? "AI分析决策 · 真实处理指标与五个预设问数" : module === "rag" ? "RAG知识检索 · 持久分块词项检索与有来源问答" : module === "lakehouse" ? "数据湖仓 · 原资料导入批次、版本引用及异常修正" : module === "communication" ? "跨境沟通 · 原访客询盘、沟通草稿与跟进记录 · 外部渠道未配置" : module === "search" ? "仅当前企业营销任务/贸易文档标题 · 原授权记录定位" : module === "trade-pdf" ? "贸易文字PDF · 准确页码/源版本 · 原识别复核报告" : module === "reviews" ? "营销与知识申请 · 原业务独立审核 · 批准不等于发布" : module === "industry-catalog" ? "行业主题合成样例 · 原资料批次与准确版本来源" : module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
           ? "本人站内提醒 · 不包含企业业务内容，业务记录仍需独立授权"
           : module === "campaigns" ? "标准活动草稿与版本 · 独立企业审核 · 本地发布与授权线索跟进"
           : module === "collaboration" ? "营销任务范围分派与撤销 · 不附送操作、审核或导出权限"
@@ -260,6 +276,18 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           : module === "pdf-knowledge" ? "本人文字PDF · 真实提取与页码 · 原文件及知识版本逐请求校验"
           : module === "knowledge" ? "本人企业资料 · 原文历史 · 词项检索与来源问答（不含向量检索或OCR）"
           : "贸易文档 · 文本识别、人工复核与分析建议 · 来源版本与报告导出（不含OCR或合规结论）"}</p>
+        {context && enterprise && ["dashboard", "analysis", "rag", "lakehouse", "communication"].includes(module) && <PortalWorkspaceContent
+          key={searchKey} module={module as PortalWorkspaceModule} context={context}
+          apis={{ overview: overviewApi, questions: questionsApi, knowledge: knowledgeApi, indexes: knowledgeIndexApi,
+            indexedQuestions: indexedQuestionsApi, catalog: catalogApi, corrections: correctionsApi, leads: leadsApi }}
+          settings={portal.session?.context.portal.settings} knowledgeQuestionsEnabled={knowledgeQuestionsEnabled}
+          industryCatalogEnabled={industryCatalogEnabled} catalogCorrectionsEnabled={catalogCorrectionsEnabled}
+          correctionRowId={initialEnterpriseId === enterprise.id ? initialCorrectionRowId : undefined} initialLeadId={initialLeadId}
+          onNavigate={href => { if (!checking) router.push(portalNavigationUrl(href, enterprise.id)); }}
+          onOpenRecord={record => { if (checking) return; const target = new URL(record.href, window.location.origin);
+            if ("campaignId" in record) target.searchParams.set("campaignId", record.campaignId);
+            router.push(portalNavigationUrl(target.pathname + target.search, enterprise.id)); }}
+          onExportQuestion={exportQuestion} onExportLeads={exportLeads} />}
         {context && enterprise && module === "search" && <BusinessSearchPanel key={searchKey} api={businessSearchApi}
           identityKey={searchKey} enterpriseId={enterprise.id} initialQuery={enterprise.id === initialEnterpriseId ? initialSearchQuery : undefined}
           onQueryChange={query => { if (!checking) window.history.replaceState(null, "", searchUrl({ enterpriseId: enterprise.id, ...query })); }}

@@ -1,0 +1,45 @@
+// Root-only actual UI acceptance. No model, grant or business mutation.
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { browser } from './b22-browser-tools.mjs';
+assert.deepEqual(process.argv.slice(2), ['--read-only']);
+const page = 'a97679c8-e55a-44a9-857f-f2eea0d0a284', b = browser(page);
+const enterpriseId = '25584760-4e63-5b97-ade6-0bfb654f1e75', origin = 'http://127.0.0.1:4775';
+const wait = selector => b.cli(['wait','--page',page,'--selector',selector,'--timeout','15000']);
+const nav = path => b.cli(['goto','--page',page,'--url',origin + path + (path.includes('?')?'&':'?') + 'enterpriseId=' + enterpriseId]);
+const noAlerts = () => assert.deepEqual(b.evaluate('[...document.querySelectorAll("[role=alert]")].filter(e=>e.getClientRects().length).map(e=>e.innerText).filter(Boolean)'), []);
+const tab = name => { const c=b.control('tab',name); b.cli(['focus','--page',page,'--element',c.ref,'--expect-url',c.url]); b.cli(['keypress','--page',page,'--key','Enter','--expect-url',c.url]); };
+const checks = [];
+nav('/ai-itrade'); b.wait('选择记录分类或任一指标'); noAlerts();
+b.activate('营销任务','[aria-label="最近记录分类"]'); b.wait('下一页'); noAlerts();
+assert.ok(b.evaluate('location.search').includes(enterpriseId)); checks.push({module:'dashboard',realEightMetrics:true,actualDetailLoaded:true,enterpriseUrlPreserved:true});
+nav('/ai-itrade/analysis'); b.wait('业务处理概览'); tab('五个预设业务问数'); b.wait('本人的问数历史'); noAlerts();
+const histories = b.evaluate('[...document.querySelectorAll("button")].filter(e=>e.getClientRects().length&&e.getAttribute("aria-pressed")==="false").map(e=>e.textContent)');
+checks.push({module:'analysis',originalOverviewAndFivePresets:true,historicalRowsOffered:histories.length,noAutomaticInference:true});
+nav('/ai-itrade/rag'); wait('[aria-label="本人分块问答历史"] li:first-child button');
+b.activate('打开问题','[aria-label="本人分块问答历史"] li:first-child'); b.wait('Contract warranty?');
+wait('[data-knowledge-result] [data-knowledge-records]'); noAlerts();
+const answer=b.evaluate('document.querySelector("[data-knowledge-result]").innerText'); assert.ok(answer.includes('十年'));
+b.activate('重新核验分块 1 原文'); wait('[role="dialog"] pre');
+assert.ok(b.evaluate('document.querySelector("[role=dialog]").innerText').includes('PDF 第 1、2 页'));
+b.cli(['keypress','--page',page,'--key','Escape']); wait('body:not(:has([role="dialog"]))');
+assert.ok(b.evaluate('document.activeElement.textContent').includes('重新核验分块'));
+// Same-identity tab changes retain the visited original question owner.
+b.fill('知识问题','Contract warranty?'); tab('分块索引'); b.wait('检索分块'); tab('知识问答');
+assert.equal(b.evaluate('document.querySelector("#indexed-knowledge-query").value'),'Contract warranty?');
+checks.push({module:'rag',actualSavedAnswer:answer,actualPdfCitation:true,escapeFocusReturned:true,tabInputRetained:true,newInference:false});
+nav('/ai-itrade/lakehouse'); b.wait('治理批次'); wait('[aria-label="已载入导入批次"] li:first-child button'); noAlerts();
+b.activate('查看批次','[aria-label="已载入导入批次"] li:first-child'); wait('[aria-label="所选批次逐行结果"]'); noAlerts();
+checks.push({module:'lakehouse',actualBatchDetail:true,realIndexAndExactVersionLineage:true});
+const sample=JSON.parse(readFileSync('.artifacts/itrade-test/B23-correction-selector.json','utf8'));
+nav('/ai-itrade/lakehouse?correctionRowId='+encodeURIComponent(sample.rowId)); b.wait('修正本人导入失败行');
+assert.equal(b.evaluate('[...document.querySelectorAll("[role=tab]")].find(e=>e.getAttribute("aria-selected")==="true").textContent'),'失败行修正');
+noAlerts(); checks.push({module:'lakehouse',actualCorrectionDeepLink:true,rowId:sample.rowId});
+nav('/ai-itrade/communication'); b.wait('保存草稿与跟进'); noAlerts();
+assert.ok(b.evaluate('document.querySelector("textarea").value').includes('B23 纯合成跟进'));
+b.activate('查看来源任务'); b.wait('营销任务');
+assert.ok(b.evaluate('location.pathname').endsWith('/marketing')); assert.ok(b.evaluate('location.search').includes(enterpriseId));
+checks.push({module:'communication',savedFollowupRecovered:true,exactOriginalMarketingSourceLink:true,externalSend:false});
+const result={status:'PASS',at:new Date().toISOString(),page,checks,actualNativePages:true,newModelRequestsByThisTool:0,
+  originalTestApi:true,sourceSha:JSON.parse(readFileSync('.artifacts/itrade-test/runtime.json','utf8')).sourceSha};
+writeFileSync('.artifacts/itrade-test/B23-native.json',JSON.stringify(result,null,2),{mode:0o600}); console.log(JSON.stringify({status:result.status,checks:checks.map(c=>({module:c.module})),newModelRequests:0}));

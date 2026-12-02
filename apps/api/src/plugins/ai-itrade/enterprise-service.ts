@@ -4,6 +4,7 @@ import type { ITradeEnterpriseContext, ITradeEnterpriseDirectory } from "@aij/co
 import type { ClientRequest } from "../../client-auth/client-auth.security";
 import { resolveEnterpriseContext, resolveEnterpriseDirectory } from "./enterprise-context/enterprise-context";
 import { ITradeEnterpriseRepository } from "./enterprise-repository";
+import { portalWorkspaceNavigation } from "./portal-workspace-navigation";
 
 @Injectable()
 export class ITradeEnterpriseService {
@@ -84,7 +85,7 @@ export class ITradeEnterpriseService {
           context.host.navigationItems.push({ id: "settings", label: "个人设置", href: "/ai-itrade/settings", permission: "workspace.context.read" });
         }
       }
-      return context;
+      return this.config?.get<string>("AI_ITRADE_PORTAL_WORKSPACES_ENABLED") === "true" ? portalWorkspaceNavigation(context) : context;
     }, enterpriseId);
   }
 }

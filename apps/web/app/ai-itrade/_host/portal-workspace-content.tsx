@@ -1,0 +1,77 @@
+"use client";
+import type { ReactNode } from "react";
+import type { ITradeEnterpriseContext } from "@aij/contracts";
+import { OperatingWorkspace } from "../_components/operating-workspace";
+import { AnalysisDecisionWorkspace } from "../_components/analysis-decision";
+import { RagKnowledgePortal, LakehouseWorkspace } from "../_components/knowledge-portal";
+import { BusinessOverviewV2 } from "../_components/business-overview-extension";
+import type { BusinessOverviewApiV2, OpenOverviewRecordV2 } from "../_components/business-overview-extension/types";
+import { BusinessQuestionsPanel } from "../_components/business-questions";
+import type { BusinessQuestionsApi, QuestionExport } from "../_components/business-questions/types";
+import { EnterpriseKnowledgePanel } from "../_components/enterprise-knowledge";
+import type { EnterpriseKnowledgeApi } from "../_components/enterprise-knowledge/types";
+import { KnowledgeIndexPanel } from "../_components/knowledge-index";
+import type { KnowledgeIndexApi } from "../_components/knowledge-index/types";
+import { IndexedKnowledgeQuestionsPanel } from "../_components/indexed-knowledge-questions";
+import type { IndexedKnowledgeQuestionsApi } from "../_components/indexed-knowledge-questions/types";
+import { IndustryCatalogPanel } from "../_components/industry-catalog";
+import type { IndustryCatalogApi } from "../_components/industry-catalog/types";
+import { CatalogCorrectionsPanel } from "../_components/catalog-corrections";
+import type { CatalogCorrectionsApi } from "../_components/catalog-corrections/types";
+import { CrossBorderCommunication } from "../_components/cross-border-communication/panel";
+import type { LeadApi, LeadExport } from "../_components/leads/types";
+import { hiddenPortalNavigationIds } from "./portal-display";
+import type { PluginSettings } from "../../admin/plugins/ai-itrade/_components/plugin-settings/contract";
+
+export type PortalWorkspaceModule = "dashboard" | "analysis" | "rag" | "lakehouse" | "communication";
+export type PortalWorkspaceApis = {
+  overview: BusinessOverviewApiV2; questions: BusinessQuestionsApi; knowledge: EnterpriseKnowledgeApi;
+  indexes: KnowledgeIndexApi; indexedQuestions: IndexedKnowledgeQuestionsApi;
+  catalog: IndustryCatalogApi; corrections: CatalogCorrectionsApi; leads: LeadApi;
+};
+type Props = {
+  module: PortalWorkspaceModule; context: ITradeEnterpriseContext; apis: PortalWorkspaceApis;
+  settings?: PluginSettings; knowledgeQuestionsEnabled: boolean; industryCatalogEnabled: boolean; catalogCorrectionsEnabled: boolean;
+  correctionRowId?: string; initialLeadId?: string; communicationView?: ReactNode;
+  onNavigate: (href: string) => void; onOpenRecord: (record: OpenOverviewRecordV2) => void;
+  onExportQuestion: (value: QuestionExport) => void; onExportLeads: (value: LeadExport) => void;
+};
+
+/** UI composition only. Original fenced APIs, identity, sources, writes and audits stay with their owners. */
+export function PortalWorkspaceContent(props: Props) {
+  const { module, context, apis, onNavigate, onOpenRecord } = props;
+  const { enterprise, host } = context, sessionKey = host.sessionKey!;
+  const query = host.permissions.includes("workspace.knowledge.query"), manage = host.permissions.includes("workspace.knowledge.manage");
+  const modelExecute = host.permissions.includes("workspace.ai.execute") && host.permissions.includes("workspace.ai.read");
+  const knowledgePermissions = { ...enterprise.rights, manage, query };
+  const hidden = hiddenPortalNavigationIds(props.settings);
+  const navigationItems = host.navigationItems.filter(item => !hidden.includes(item.id));
+  const canOpen = (href: string) => navigationItems.some(item => item.href === href);
+  if (module === "dashboard") return <OperatingWorkspace api={apis.overview} enterprise={enterprise}
+    sessionKey={sessionKey} displayName={host.identity.displayName} navigationItems={navigationItems}
+    onNavigate={onNavigate} onOpenRecord={onOpenRecord} />;
+  if (module === "analysis") return <AnalysisDecisionWorkspace
+    overview={<BusinessOverviewV2 api={apis.overview} enterprise={enterprise} sessionKey={sessionKey} onOpenRecord={onOpenRecord} />}
+    questions={<BusinessQuestionsPanel api={apis.questions} enterprise={enterprise} sessionKey={sessionKey}
+      permissions={enterprise.rights} executeAllowed={host.permissions.includes("workspace.ai.execute")}
+      readRunAllowed={host.permissions.includes("workspace.ai.read")} onExport={props.onExportQuestion} />} />;
+  if (module === "rag") return <RagKnowledgePortal enterprise={enterprise} sessionKey={sessionKey}
+    onOpenLakehouse={canOpen("/ai-itrade/lakehouse") ? () => onNavigate("/ai-itrade/lakehouse") : undefined}
+    questionView={<IndexedKnowledgeQuestionsPanel api={props.knowledgeQuestionsEnabled ? apis.indexedQuestions : null}
+      enterprise={enterprise} sessionKey={sessionKey} memberId={host.identity.id}
+      permissions={{ view: enterprise.rights.view, operate: enterprise.rights.operate, query, modelExecute }} />}
+    catalogView={<EnterpriseKnowledgePanel api={apis.knowledge} enterprise={enterprise} sessionKey={sessionKey}
+      permissions={knowledgePermissions} questionsEnabled={props.knowledgeQuestionsEnabled && modelExecute} />}
+    indexView={<KnowledgeIndexPanel api={apis.indexes} enterprise={enterprise} sessionKey={sessionKey} permissions={knowledgePermissions} />} />;
+  if (module === "lakehouse") return <LakehouseWorkspace enterprise={enterprise} sessionKey={sessionKey}
+    catalogApi={apis.catalog} indexApi={apis.indexes} permissions={knowledgePermissions}
+    onOpenRag={canOpen("/ai-itrade/rag") ? () => onNavigate("/ai-itrade/rag") : undefined}
+    catalogView={<IndustryCatalogPanel api={apis.catalog} enterprise={enterprise} sessionKey={sessionKey}
+      enabled={props.industryCatalogEnabled} permissions={knowledgePermissions}
+      onCorrectionRow={props.catalogCorrectionsEnabled ? rowId => onNavigate("/ai-itrade/lakehouse?correctionRowId=" + encodeURIComponent(rowId)) : undefined} />}
+    correctionsView={props.catalogCorrectionsEnabled ? <CatalogCorrectionsPanel api={apis.corrections} enterprise={enterprise}
+      sessionKey={sessionKey} rowId={props.correctionRowId ?? null} permissions={{ ...enterprise.rights, manage }}
+      enabled={props.industryCatalogEnabled && props.catalogCorrectionsEnabled} /> : undefined} />;
+  return props.communicationView ?? <CrossBorderCommunication api={apis.leads} enterprise={enterprise} sessionKey={sessionKey}
+    permissions={enterprise.rights} onOpenSource={lead => onOpenRecord({ kind: "marketing", id: lead.sourceRecordId, recordId: lead.sourceRecordId, href: "/ai-itrade/marketing?recordId=" + encodeURIComponent(lead.sourceRecordId) })} />;
+}

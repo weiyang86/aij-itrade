@@ -16,13 +16,15 @@ export function shellNavigation(data: ITradeHostContext): ITradeNavigationItem[]
 
 /** Presentation-only grouping of entries already admitted by the original host. */
 export function shellNavigationGroups(items: readonly ITradeNavigationItem[]) {
+  const present = new Set(items.map(item => item.id));
   const children: Readonly<Record<string, readonly string[]>> = {
     marketing: ["campaigns", "marketing-collaboration"],
     trade: ["trade-pdf", "trade-collaboration", "trade-news"],
-    "business-overview": ["business-questions"],
-    knowledge: ["pdf-knowledge", "industry-catalog", "knowledge-sharing", "shared-knowledge-questions"],
+    ...(present.has("analysis") ? { analysis: ["business-overview", "business-questions"] } : { "business-overview": ["business-questions"] }),
+    ...(present.has("rag") ? { rag: ["knowledge", "pdf-knowledge", "knowledge-sharing", "shared-knowledge-questions"] }
+      : { knowledge: ["pdf-knowledge", "industry-catalog", "knowledge-sharing", "shared-knowledge-questions"] }),
+    ...(present.has("lakehouse") ? { lakehouse: ["industry-catalog"] } : {}),
   };
-  const present = new Set(items.map(item => item.id));
   const attached = new Set(Object.entries(children).filter(([parent]) => present.has(parent)).flatMap(([, ids]) => ids));
   return items.filter(item => !attached.has(item.id)).map(item => ({ item,
     children: (children[item.id] ?? []).flatMap(id => items.filter(child => child.id === id)) }));

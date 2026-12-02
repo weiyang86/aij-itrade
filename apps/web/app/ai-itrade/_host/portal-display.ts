@@ -6,4 +6,12 @@ const navigationId: Record<PluginSettings["hiddenClientModules"][number], string
   "shared-knowledge-questions": "shared-knowledge-questions", "pdf-knowledge": "pdf-knowledge", inbox: "inbox",
 };
 /** Presentation only. The original full authorized directory remains the route-admission input. */
-export const hiddenPortalNavigationIds = (settings?: PluginSettings) => settings?.hiddenClientModules.flatMap(id => id === "trade-documents" ? [navigationId[id], "trade-pdf"] : [navigationId[id]]) ?? [];
+export const hiddenPortalNavigationIds = (settings?: PluginSettings) => {
+  const hidden = settings?.hiddenClientModules ?? [];
+  return [...new Set([
+    ...hidden.flatMap(id => id === "trade-documents" ? [navigationId[id], "trade-pdf"]
+      : id === "enterprise-knowledge" ? [navigationId[id], "rag", "lakehouse"]
+      : id === "campaigns" ? [navigationId[id], "communication"] : [navigationId[id]]),
+    ...(hidden.includes("business-overview") && hidden.includes("business-questions") ? ["analysis"] : []),
+  ])];
+};

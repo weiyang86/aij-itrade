@@ -14,6 +14,8 @@ assert.ok(['start', 'serve', 'stop'].includes(action));
 assert.ok(mode === undefined || mode === '--production' && action !== 'stop');
 assert.equal(process.argv.length, mode === undefined ? 3 : 4);
 const production = mode === '--production';
+const productionDistDir = process.env.AIJ_NEXT_DIST_DIR ?? '.next-b22-customer';
+assert.match(productionDistDir, /^\.next-[a-z0-9-]{1,32}$/);
 mkdirSync(output, { recursive: true });
 function ownedProcess(state) {
   try {
@@ -37,7 +39,7 @@ if (action === 'stop') {
 } else {
   const { values } = loadTestState();
   await withTestDatabase(async () => {});
-  const environment = { ...process.env, ...values, AIJ_NEXT_DIST_DIR: production ? '.next-b22-customer' : '.next-af-itrade' };
+  const environment = { ...process.env, ...values, AIJ_NEXT_DIST_DIR: production ? productionDistDir : '.next-af-itrade' };
   // Compile artifacts are exercised with the original isolated test API
   // configuration. Its synthetic SMTP owner deliberately rejects production;
   // do not disable that guard or mutate the private SMTP/DB/auth configuration.
@@ -47,7 +49,8 @@ if (action === 'stop') {
       env: production && app === 'api' ? { ...environment, NODE_ENV: 'test' } : environment, stdio: 'inherit' }));
   const state = { repository: root, managerPid: process.pid, children: children.map(c => c.pid), born: execFileSync('ps', ['-p', String(process.pid), '-o', 'lstart='], { encoding: 'utf8' }).trim(),
     sourceSha: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(), environment: 'test', database: 'ai_itrade_test', databasePort: 55440,
-    webUrl: values.WEB_URL, apiUrl: values.NEXT_PUBLIC_API_URL, node: process.versions.node, executionMode: production ? 'compiled-artifacts-original-test-api-production-web' : 'development' };
+    webUrl: values.WEB_URL, apiUrl: values.NEXT_PUBLIC_API_URL, node: process.versions.node, webDistDir: environment.AIJ_NEXT_DIST_DIR,
+    executionMode: production ? 'compiled-artifacts-original-test-api-production-web' : 'development' };
   writeFileSync(stateFile, JSON.stringify(state, null, 2) + '\n', { mode: 0o600 }); console.log(JSON.stringify(state));
   let stopping = false;
   function stop() { if (!stopping) { stopping = true; for (const child of children) child.kill('SIGTERM'); } }

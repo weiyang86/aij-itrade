@@ -1,3 +1,7 @@
-import { ITradeClientHost } from "./_host/client-host";
+import { BusinessWorkspaceHost } from "./_host/business-workspace-host";
+import { routeId, type RecordRouteProps } from "./_host/record-route";
 
-export default function ITradePage() { return <ITradeClientHost allowPreview={process.env.APP_ENV === "test"} />; }
+export default async function ITradePage({ searchParams }: RecordRouteProps) {
+  const query = await searchParams;
+  return <BusinessWorkspaceHost module="dashboard" initialEnterpriseId={routeId(query.enterpriseId)} />;
+}
