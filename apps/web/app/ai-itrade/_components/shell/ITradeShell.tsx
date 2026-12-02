@@ -100,7 +100,7 @@ function ReadyShell(props: ITradeShellViewProps & { state: Extract<ReturnType<ty
               <p className={styles.popoverTitle}>{scopeLabel}</p><p className={styles.company}>{scopeName}</p>
               <p className={styles.popoverTitle}>{t("shell.project")}：{props.portalDisplayName || data.project.name}</p><p className={styles.popoverTitle}>{scopeKind}：{data.currentScope.name || t("shell.noScope")}</p>
               {!enterprise && <p className={styles.popoverTitle}>{t("shell.noEnterprise")}</p>}
-              {(props.theme === "lakehouse" || props.theme === "analysis") && props.scopeControl ? <div className={styles.scopePicker}>{props.scopeControl}</div>
+              {(props.theme === "lakehouse" || props.theme === "analysis" || props.theme === "dashboard") && props.scopeControl ? <div className={styles.scopePicker}>{props.scopeControl}</div>
                 : <button disabled type="button" title={`${t("shell.dualData")} · ${t("shell.unavailable")}`}>{t("shell.dualData")} · {t("shell.unavailable")}</button>}
             </ShellPopover>
           </div>
@@ -126,8 +126,8 @@ function ReadyShell(props: ITradeShellViewProps & { state: Extract<ReturnType<ty
           </ShellPopover>
         </div>
       </header>
-      <main className={[styles.main, props.theme === "lakehouse" ? styles.lakehouseMain : props.theme === "analysis" ? styles.analysisMain : ""].join(" ")}>
-        {(props.theme === "lakehouse" || props.theme === "analysis") && props.scopeControl ? null : props.scopeControl ? <details className={styles.scopeSelector}>
+      <main className={[styles.main, props.theme === "lakehouse" ? styles.lakehouseMain : props.theme === "analysis" ? styles.analysisMain : props.theme === "dashboard" ? styles.dashboardMain : ""].join(" ")}>
+        {(props.theme === "lakehouse" || props.theme === "analysis" || props.theme === "dashboard") && props.scopeControl ? null : props.scopeControl ? <details className={styles.scopeSelector}>
           <summary>{scopeLabel} · {scopeName}<span>切换企业</span></summary>
           <div>{props.scopeControl}</div>
         </details> : <div className={styles.currentScope}><span>{scopeLabel}</span><strong>{scopeName}</strong>{!enterprise && <small>企业映射尚未配置</small>}</div>}

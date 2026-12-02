@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { LakehouseCockpit } from "../_components/lakehouse-cockpit";
 import type { LakehouseGovernanceApi, GovernanceExport } from "../_components/lakehouse-cockpit/types";
 import type { ITradeEnterpriseContext } from "@aij/contracts";
-import { OperatingWorkspace } from "../_components/operating-workspace";
+import { OperatingCockpit } from "../_components/operating-cockpit";
+import { OperatingRecentRecords } from "../_components/operating-recent";
 import { AnalysisCockpit } from "../_components/analysis-cockpit";
 import { AnalysisQuestionWorkspace } from "../_components/analysis-question-workspace";
 import { RagKnowledgePortal, LakehouseWorkspace } from "../_components/knowledge-portal";
@@ -49,9 +50,11 @@ export function PortalWorkspaceContent(props: Props) {
   const hidden = hiddenPortalNavigationIds(props.settings);
   const navigationItems = host.navigationItems.filter(item => !hidden.includes(item.id));
   const canOpen = (href: string) => navigationItems.some(item => item.href === href);
-  if (module === "dashboard") return <OperatingWorkspace api={apis.overview} enterprise={enterprise}
+  if (module === "dashboard") return <OperatingCockpit api={apis.overview} enterprise={enterprise}
     sessionKey={sessionKey} displayName={host.identity.displayName} navigationItems={navigationItems}
-    onNavigate={onNavigate} onOpenRecord={onOpenRecord} />;
+    onNavigate={onNavigate} onOpenRecord={onOpenRecord} operateAllowed={enterprise.rights.operate}
+    recentRecords={snapshot => <OperatingRecentRecords api={apis.overview} enterprise={enterprise} sessionKey={sessionKey}
+      snapshot={snapshot} navigationItems={navigationItems} onNavigate={onNavigate} onOpenRecord={onOpenRecord} />} />;
   if (module === "analysis") return <AnalysisCockpit api={apis.overview} enterprise={enterprise} sessionKey={sessionKey} onOpenRecord={onOpenRecord}
     onOpenRag={canOpen("/ai-itrade/rag") ? () => onNavigate("/ai-itrade/rag") : undefined}
     onOpenLakehouse={canOpen("/ai-itrade/lakehouse") ? () => onNavigate("/ai-itrade/lakehouse") : undefined}

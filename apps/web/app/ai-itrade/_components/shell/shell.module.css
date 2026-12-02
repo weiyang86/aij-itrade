@@ -64,6 +64,7 @@
 .shell .control { min-height: calc(2.52 * var(--shell-unit)); display: inline-flex; justify-content: center; align-items: center; gap: calc(.65 * var(--shell-unit)); padding: calc(.45 * var(--shell-unit)) calc(.7 * var(--shell-unit)); border: 1px solid #e1ebf8; border-radius: calc(.45 * var(--shell-unit)); background: #f8fbff; font-size: calc(.87 * var(--shell-unit)); color: #29354a; max-width: 100%; }
 .scopeAnchor { min-width: 0; }
 .scopeCompact { display: none; }
+.shell .dashboardMain { color: #203a58; background: #f4f8fd; }
 .scopeName { min-width: 0; max-width: calc(12 * var(--shell-unit)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .shell .bell { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; font-size: calc(1.17 * var(--shell-unit)); width: calc(2.48 * var(--shell-unit)); height: calc(2.48 * var(--shell-unit)); padding: calc(.45 * var(--shell-unit)); border: 0; border-radius: calc(.45 * var(--shell-unit)); background: transparent; }
 .noticeCount { position: absolute; right: 0; top: 0; background: #1168ed; color: white; font-size: calc(.64 * var(--shell-unit)); padding: 0 3px; border-radius: 8px; }
@@ -129,9 +130,9 @@
   .shell .navLink { min-height: calc(3 * var(--shell-unit)); }
   .navigation { margin-top: var(--shell-unit); gap: calc(.36 * var(--shell-unit)); }
   .scopeAnchor, .profileText { display: none; }
-  .shell[data-itrade-theme="analysis"] .scopeAnchor { display: block; }
-  .shell[data-itrade-theme="analysis"] .scopeName { display: none; }
-  .shell[data-itrade-theme="analysis"] .scopeCompact { display: inline; }
+  .shell:is([data-itrade-theme="analysis"],[data-itrade-theme="dashboard"]) .scopeAnchor { display: block; }
+  .shell:is([data-itrade-theme="analysis"],[data-itrade-theme="dashboard"]) .scopeName { display: none; }
+  .shell:is([data-itrade-theme="analysis"],[data-itrade-theme="dashboard"]) .scopeCompact { display: inline; }
   .toolbar { gap: calc(.26 * var(--shell-unit)); margin-left: calc(.35 * var(--shell-unit)); }
 }
 @media (max-width: 480px) { .toolbar .control { padding-inline: calc(.35 * var(--shell-unit)); gap: calc(.26 * var(--shell-unit)); } .toolbar .control > .icon:last-child { display: none; } }

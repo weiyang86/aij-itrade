@@ -1,3 +1,5 @@
+B26 经营工作台原型优化：2026-12-02 17:09:11 CST，来源4a41957，root M task_fd467649127d。A/B在256终端容量被拒绝，均未启动Writer，原失败保持；root单Writer完成浅色Hero/八指标/建议风险待办三卡/三最近真实记录。原API与controller、授权/审计/数据库不变，风险待办汇总准确未接入。正式IT-049-E与HTTP/原生门禁见b26/M-integration.md；最终干净SHA/运行/六张目视PNG/READY与密封构建输入，以B26-final.json PASS为准。OWNER_CHECK_PENDING，无新模型费用，不push/部署/续批。
+
 B25 AI分析决策原型优化：2026-12-02 15:46:17 CST开工，目标17:00本地、客户18:00服务器。起点6839400，A task_f9adede9a19c/ctx_dcdc3c01392e和B task_c7efa8e75519/ctx_4ad5ebef5410并行候选均明确STOP，正式验证后提交44a3995/2e6b8b9；root M task_bea5a780b60a串行装配。原型深色Hero、八指标/真实双图/同屏问数/历史导出与窄屏企业选择，仅Web、原V2数量与V1五问；无新增模型/迁移/依赖。真实HTTP/周期/分页/来源/下载/刷新/重登通过。最终干净SHA、同运行截图目视、READY和密封服务器构建输入以B25-final.json PASS为出口；OWNER_CHECK_PENDING，B24待验保留。见BATCH-20261202-B25.md、b25/CONTRACT.md及M-integration.md。未push、部署或自动续批。
 
 B24 14:46环境恢复检查点：系统盘清理后已启动原Docker及经原归属保护核验的同一个55440测试容器，68迁移及治理revision3/5、运行3/5完整保留。API恢复READY，产品代码未变；只补正交付README中的B24两表迁移说明，不再本机重建大镜像。最终状态仍以恢复后cleanHEAD、runtime.sourceSha、同SHA新截图及B24-final.json PASS为准；历史磁盘/Docker故障记录保留，不反填旧环境通过。

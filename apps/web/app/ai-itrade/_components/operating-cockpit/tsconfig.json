@@ -1,0 +1,1 @@
+{"extends":"../operating-workspace/tsconfig.json","include":["./*.ts","./*.tsx","../operating-recent/*.tsx"],"exclude":["node_modules","**/._*"]}
