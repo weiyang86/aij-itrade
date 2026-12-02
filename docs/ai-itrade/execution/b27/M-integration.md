@@ -16,6 +16,8 @@
 
 最终截图必须由干净已提交HEAD重新启动后重拍，1440/390分别记录CSS视口及PNG宽，逐张打开PNG目视；仍需检查原型三栏、辅助/草稿、长ID、联系人、后台配置、焦点/键盘和console，不能以无横向溢出代替。M只在这些最终条件写入B27-final.json PASS后收口OWNER_CHECK_PENDING。
 
+第一次同790505b截图的两张Admin模板图在目视时被拒绝：Foundation内部滚动容器没有响应window.scrollTo，图像重复首页。已修正专用截图工具为实际目标scrollIntoView并断言区域在视口内、复位准确祖先滚动容器；不修改产品数据或隐藏错误。拒绝记录保存B27-screens-790505b-rejected.json。该M内必要验收工具修复以同正式任务名补提交，应用代码/编译输入不变；从新cleanHEAD重启并重新拍八张，旧图不补记通过。
+
 无新增模型或外部消息，原50/68、1元硬限、含预留0.135946元/未结0.028384元未变化；供应商账单未报告。Foundation只读，无新增schema/迁移/依赖/seed/grant，无其他项目进程操作。三平台真实收发、回调签名/回执、自动翻译/AI建议、未读/关注和附件发送未接，完整通信父卡保留。
 
 状态：`node scripts/ai-itrade/test-database.mjs check`、`curl --fail http://127.0.0.1:4776/api/ready`、原`.artifacts/itrade-test/runtime.json`。停止仅自有宿主`node scripts/ai-itrade/test-host.mjs stop`；需要重建时先确认本项目4775/4776释放，再`node scripts/ai-itrade/b27-build.mjs --execute`；启动`AIJ_NEXT_DIST_DIR=.next-b27-customer node scripts/ai-itrade/test-host.mjs start --production`，等待真实READY。SMTP4777和55440沿原owner保持，可用`orca ports --json`及test-database check查询；不停止其他项目服务。数据库/SMTP生命周期沿原测试环境入口，交付不复制私有配置。
