@@ -1,0 +1,5 @@
+{
+  "extends": "../business-overview/tsconfig.json",
+  "include": ["./*.ts", "./*.tsx", "../analysis-decision/*.ts", "../analysis-decision/*.tsx"],
+  "exclude": ["node_modules", "**/._*"]
+}

@@ -1,0 +1,123 @@
+{
+  "sourceSha": "844e37664f6b07e97098935a62abb9c4f9120227",
+  "at": "2026-12-02T02:57:11.289Z",
+  "serverProduced": true,
+  "overview": {
+    "enterpriseId": "25584760-4e63-5b97-ade6-0bfb654f1e75",
+    "asOf": "2026-12-02T02:57:09.067Z",
+    "from": "2026-11-02T02:57:09.067Z",
+    "to": "2026-12-02T02:57:09.067Z",
+    "days": 30,
+    "timeZone": "Asia/Shanghai",
+    "recordVisibility": "enterprise",
+    "synthetic": true,
+    "schemaVersion": 2,
+    "metrics": [
+      {
+        "id": "marketing-tasks",
+        "label": "营销任务",
+        "definition": "当前可见 active 营销任务，按任务创建时间落在 [from,to) 内统计。",
+        "timeField": "ai_itrade_scoped_record.created_at",
+        "dedupKey": "recordId",
+        "value": 30,
+        "status": "ready"
+      },
+      {
+        "id": "marketing-results",
+        "label": "已保存文案版本",
+        "definition": "可见 active 营销任务下已保存的生成或人工编辑文案版本，按版本创建时间统计。",
+        "timeField": "ai_itrade_marketing_result_version.created_at",
+        "dedupKey": "generationId+revision",
+        "value": 24,
+        "status": "ready"
+      },
+      {
+        "id": "trade-documents",
+        "label": "贸易文档",
+        "definition": "当前可见 active 贸易文档，按文档创建时间落在 [from,to) 内统计。",
+        "timeField": "ai_itrade_scoped_record.created_at",
+        "dedupKey": "recordId",
+        "value": 37,
+        "status": "ready"
+      },
+      {
+        "id": "recognized-documents",
+        "label": "已识别文档",
+        "definition": "识别记录创建于 [from,to)、原 Run 成功且保存建议通过严格原文校验的可见 active 文档去重数；明细选每文档最新合格识别。",
+        "timeField": "ai_itrade_trade_recognition.created_at",
+        "dedupKey": "recordId",
+        "value": 6,
+        "status": "ready"
+      },
+      {
+        "id": "review-reports",
+        "label": "已保存报告",
+        "definition": "可见 active 贸易文档下创建于 [from,to) 的报告快照数，包含实际已安装的全部报告格式版本。",
+        "timeField": "ai_itrade_trade_document_report.created_at",
+        "dedupKey": "reportId",
+        "value": 25,
+        "status": "ready"
+      },
+      {
+        "id": "campaign-drafts",
+        "label": "活动草稿",
+        "definition": "可见 active 营销任务下当前仍为 draft 且创建于 [from,to) 的活动数。",
+        "timeField": "ai_itrade_campaign.created_at",
+        "dedupKey": "campaignId",
+        "value": 37,
+        "status": "ready"
+      },
+      {
+        "id": "publication-records",
+        "label": "发布记录数（含已撤回）",
+        "definition": "当前可见 active 营销任务下按首次发布时间落在 [from,to) 的发布记录数，包含 published 与 withdrawn；不代表当前有效链接。",
+        "timeField": "ai_itrade_campaign_publication.published_at",
+        "dedupKey": "publicationId",
+        "value": 4,
+        "status": "ready"
+      },
+      {
+        "id": "lead-records",
+        "label": "线索记录数",
+        "definition": "当前可见 active 营销任务下按线索创建时间落在 [from,to) 的原始线索记录数，包含全部跟进状态及已撤回发布的线索；沿用原提交去重，不代表唯一客户数或成交数。",
+        "timeField": "ai_itrade_lead.created_at",
+        "dedupKey": "leadId",
+        "value": 3,
+        "status": "ready"
+      }
+    ]
+  },
+  "details": {
+    "enterpriseId": "25584760-4e63-5b97-ade6-0bfb654f1e75",
+    "asOf": "2026-12-02T02:57:09.067Z",
+    "from": "2026-11-02T02:57:09.067Z",
+    "to": "2026-12-02T02:57:09.067Z",
+    "days": 30,
+    "timeZone": "Asia/Shanghai",
+    "recordVisibility": "enterprise",
+    "synthetic": true,
+    "schemaVersion": 2,
+    "metricId": "marketing-tasks",
+    "items": [
+      {
+        "id": "53c88b10-1c8c-4098-a25b-eb85a567e11c",
+        "recordId": "53c88b10-1c8c-4098-a25b-eb85a567e11c",
+        "kind": "marketing",
+        "title": "合成模块化纺织样品",
+        "createdAt": "2026-12-01T08:25:19.882Z",
+        "href": "/ai-itrade/marketing?recordId=53c88b10-1c8c-4098-a25b-eb85a567e11c"
+      },
+      {
+        "id": "567a83e9-1cbb-458f-bee6-97134754377f",
+        "recordId": "567a83e9-1cbb-458f-bee6-97134754377f",
+        "kind": "marketing",
+        "title": "B18_219d948c5bf5 %_\\' 中文",
+        "createdAt": "2026-11-30T18:00:06.464Z",
+        "href": "/ai-itrade/marketing?recordId=567a83e9-1cbb-458f-bee6-97134754377f"
+      }
+    ],
+    "total": 30,
+    "page": 1,
+    "pageSize": 2
+  }
+}
