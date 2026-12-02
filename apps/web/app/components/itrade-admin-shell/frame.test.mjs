@@ -13,6 +13,7 @@ const { renderToStaticMarkup } = require("react-dom/server");
 const { ITradeAdminFrame } = require("./index.ts");
 const { prepareShellMenus, shellMenuTrail, isShellMenuPath } = require("./menu-tree.ts");
 const { bindShellDrawer } = require("./drawer.ts");
+const { ITradePluginWorkspace } = require("../itrade-admin-workspace.tsx");
 const leaf = (id, path, title = id) => ({ id, title, path, children: [] });
 const group = (id, children) => ({ id, title: id, path: null, children });
 const menus = () => [group("授权分组", [group("当前分组", [leaf("当前页", "/authorized/current")]),
@@ -33,6 +34,19 @@ test("actual React/Next Link renders only host entries, nested current item and 
   assert.match(html, /aria-expanded="true"/);
   assert.match(html, /aria-expanded="false"/);
   for (const absent of ["/admin", "/auth/roles", "/auth/admin-users", "menus/resolve", "menus/catalog"]) assert.ok(!html.includes(absent), absent);
+});
+
+test("plugin business links appear once inside its workspace, with one sidebar entry and unchanged admission input", () => {
+  const tree = [leaf("plugin", "/admin/plugins/ai-itrade", "AI-iTrade"), leaf("marketing", "/admin/plugins/ai-itrade/records/marketing"), leaf("roles", "/auth/roles")];
+  const before = structuredClone(tree);
+  const frame = render({ menus: tree, pathname: "/admin/plugins/ai-itrade/records/marketing" });
+  assert.ok(!frame.includes('href="/admin/plugins/ai-itrade/records/marketing"'));
+  assert.equal((frame.match(/href="\/admin\/plugins\/ai-itrade"/g) ?? []).length, 1);
+  assert.match(frame, /aria-current="page"/);
+  const body = renderToStaticMarkup(React.createElement(ITradePluginWorkspace, { menus: tree, pathname: "/admin/plugins/ai-itrade/records/marketing", identityLabel: "有权账号" }));
+  assert.match(body, /href="\/admin\/plugins\/ai-itrade\/records\/marketing"/);
+  assert.deepEqual(tree, before);
+  assert.ok(!render({ menus: [tree[1]], pathname: tree[1].path }).includes('href="/admin/plugins/ai-itrade"'), "no synthetic permission to the root");
 });
 
 test("empty menus and empty directories render no fake links or empty group controls", () => {

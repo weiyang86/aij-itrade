@@ -58,11 +58,13 @@ export function groupAuthorizedMenus(menus: ShellMenuNode[]): ShellMenuNode[] {
     return path === '/admin' || path === '/' ? '控制台' : undefined;
   }
   function visit(nodes: ShellMenuNode[]) { for (const node of nodes) {
+    // Business leaves live in the plugin's own authorized tabs, not twice in the sidebar.
+    if (node.path?.startsWith('/admin/plugins/ai-itrade/')) { visit(node.children); continue; }
     if (node.path && !paths.has(node.path)) { const key=group(node.path);if(key){paths.add(node.path);groups.set(key,[...(groups.get(key)??[]),{...node,children:[]}]);} }
     visit(node.children);
   } }
   visit(menus);
-  const remaining=(nodes:ShellMenuNode[]):ShellMenuNode[]=>nodes.flatMap(node=>{const children=remaining(node.children);return node.path&&group(node.path)?children:node.path||children.length?[{...node,children}]:[];});
+  const remaining=(nodes:ShellMenuNode[]):ShellMenuNode[]=>nodes.flatMap(node=>{const children=remaining(node.children);return node.path&&(group(node.path)||node.path.startsWith('/admin/plugins/ai-itrade/'))?children:node.path||children.length?[{...node,children}]:[];});
   return [...['控制台','权限管理','业务管理','AI 能力中心','基础配置','运行治理','扩展管理','系统插件','AI-iTrade 业务插件'].flatMap(title=>{
     const children=groups.get(title); if(!children?.length)return [];
     return title==='控制台'?children:[{id:'presentation:'+title,title,path:null,children}];

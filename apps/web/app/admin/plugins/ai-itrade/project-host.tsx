@@ -34,6 +34,6 @@ export function ProjectOverview({preview=false,allowPreview=false}:{preview?:boo
  <div className={styles.businessPanel}><AdminEnterpriseOverview request={request} identityKey={session.user.id+":"+session.csrfToken} allowedKinds={allowedKinds} onOpenLedger={({kind,enterpriseId})=>router.push(`/admin/plugins/ai-itrade/records/${kind}?enterpriseId=${encodeURIComponent(enterpriseId)}`)}/></div></>}
  <section className={styles.entryPanel} aria-label="业务管理入口"><h2>业务管理与治理</h2><p>仅显示此账号由服务器返回的可用入口；业务详情继续独立验证企业及功能权限。</p><nav className={styles.entries} aria-label="业务管理快捷入口">{business.map(node=><Link key={node.id} href={node.path!} prefetch={false}><strong>{node.title}</strong><span>查看与管理 ↗</span></Link>)}</nav>{!business.length&&<p>此账号暂无其他业务管理入口。</p>}</section>
  <section className={styles.entryPanel} aria-label="平台管理入口"><h2>平台管理能力</h2><p>统一使用原账号、权限、配置、文件和运行服务。</p><nav className={styles.entries} aria-label="平台管理快捷入口">{platform.map(node=><Link key={node.id} href={node.path!} prefetch={false}><strong>{node.title}</strong><span>进入管理 ↗</span></Link>)}</nav></section>
- <p className={styles.note}>知识资料、行业导入与问答在客户门户按有效成员及来源权限使用。此管理台尚未提供跨身份知识正文、行业成果或验收测量维护入口；未接入的全局统计不显示为 0。</p>
+ <p className={styles.note}>知识资料、行业导入与问答可在客户门户使用。业务内容按当前账号、企业和资料权限读取；未接入的统计不会显示为 0。</p>
  </>}</div>;
 }

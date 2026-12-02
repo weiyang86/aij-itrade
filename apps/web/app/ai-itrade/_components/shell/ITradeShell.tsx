@@ -10,6 +10,7 @@ import { ShellPopover } from "./Popover";
 import { shellBrandMark } from "./assets";
 import type { ITradeShellViewProps } from "./types";
 import styles from "./shell.module.css";
+import { portalBrandName } from "./display-brand";
 import { localizePortalNavigation, portalText } from "../personal-preferences/dictionary";
 import type { PortalMessageKey } from "../personal-preferences/dictionary";
 import type { PreferenceLanguage } from "../personal-preferences/types";
@@ -40,7 +41,7 @@ export function ITradeShell(props: ITradeShellViewProps) {
 }
 
 function Brand({ locale, displayName }: { locale?: PreferenceLanguage; displayName?: string }) {
-  const subtitle = displayName || portalText(locale, "shell.brandSubtitle");
+  const subtitle = portalBrandName(displayName) || portalText(locale, "shell.brandSubtitle");
   return <div className={styles.brand} aria-label={`AI-iTrade Brain ${subtitle}`}>
     {/* Embedded original asset has no remote optimization/fetch requirement. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -98,7 +99,7 @@ function ReadyShell(props: ITradeShellViewProps & { state: Extract<ReturnType<ty
           <div className={styles.scopeAnchor}>
             <ShellPopover {...popoverProps("scope")} label={`${scopeLabel}：${scopeName}`} trigger={<><span className={styles.scopeName}>{scopeName}</span><span className={styles.scopeCompact}>{scopeLabel}</span><ShellIcon name="chevron-down" /></>}>
               <p className={styles.popoverTitle}>{scopeLabel}</p><p className={styles.company}>{scopeName}</p>
-              <p className={styles.popoverTitle}>{t("shell.project")}：{props.portalDisplayName || data.project.name}</p><p className={styles.popoverTitle}>{scopeKind}：{data.currentScope.name || t("shell.noScope")}</p>
+              <p className={styles.popoverTitle}>{t("shell.project")}：{portalBrandName(props.portalDisplayName) || portalBrandName(data.project.name) || t("shell.brandSubtitle")}</p><p className={styles.popoverTitle}>{scopeKind}：{data.currentScope.name || t("shell.noScope")}</p>
               {!enterprise && <p className={styles.popoverTitle}>{t("shell.noEnterprise")}</p>}
               {(props.theme === "lakehouse" || props.theme === "analysis" || props.theme === "dashboard") && props.scopeControl ? <div className={styles.scopePicker}>{props.scopeControl}</div>
                 : <button disabled type="button" title={`${t("shell.dualData")} · ${t("shell.unavailable")}`}>{t("shell.dualData")} · {t("shell.unavailable")}</button>}

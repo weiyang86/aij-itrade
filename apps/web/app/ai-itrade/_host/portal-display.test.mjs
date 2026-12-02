@@ -25,6 +25,13 @@ test('actual portal shell localizes five navigation/topbar languages and applies
  assert.equal(data.project.name,'原项目身份');assert.equal(data.project.id,'project-A');
 });
 
+test('old system fixture branding is replaced while customer configuration and source identity stay intact',()=>{
+ const markup=renderToStaticMarkup(React.createElement(ITradeShell,{data,loading:false,error:null,activeHref:'/ai-itrade/settings',portalDisplayName:'AI-iTrade 合成验收门户'}));
+ assert.ok(!markup.includes('合成验收门户'));assert.ok(markup.includes('国际数字贸易智能平台'));
+ const customer=renderToStaticMarkup(React.createElement(ITradeShell,{data,loading:false,error:null,activeHref:'/ai-itrade/settings',portalDisplayName:'青川国际贸易'}));
+ assert.ok(customer.includes('青川国际贸易'));assert.equal(data.project.name,'原项目身份');
+});
+
 test("hiding the trade module also hides its PDF entry without changing authorization",()=>{
  const hidden=hiddenPortalNavigationIds({hiddenClientModules:["trade-documents"]});
  assert.deepEqual(hidden,["trade","trade-pdf"]);assert.deepEqual(data.permissions,["workspace.context.read"]);

@@ -55,7 +55,7 @@ export function ITradeAdminFrame(props: ITradeAdminFrameProps) {
 
 function FrameContent({ menus: safeMenus, pathname, identityLabel, children, onLogout,
   logoutDisabled = false, logoutPending = false, footerNote, sectionTitle = "管理工作台" }: ITradeAdminFrameProps) {
-  const trail = shellMenuTrail(safeMenus, pathname);
+  const trail = shellMenuTrail(safeMenus, pathname.startsWith('/admin/plugins/ai-itrade/') ? '/admin/plugins/ai-itrade' : pathname);
   const activeIds = new Set(trail.map(node => node.id));
   const currentId = trail[trail.length - 1]?.id;
   const navigationKey = JSON.stringify([pathname, safeMenus]);

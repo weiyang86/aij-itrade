@@ -20,7 +20,7 @@ export function CommunicationSettingsView({ state, store }: { state: ReturnType<
   const editable = !state.denied && !!snapshot?.canEdit && !busy;
   let valid = true; try { if (draft) parseCommunicationSettings(draft); } catch { valid = false; }
   return <div className={s.root}>
-    <PageHeading eyebrow="AI-iTrade · 跨境沟通" title="渠道与回复设置" description="管理门户的三平台展示信息、接入准备和五语回复模板。真实平台连接单独验收。" />
+    <PageHeading eyebrow="AI-iTrade · 跨境沟通" title="渠道与回复设置" description="管理三平台接入信息和五语回复模板。完成平台账号授权后才能连接并收发消息。" />
     <Space wrap><Button href="/admin/plugins/ai-itrade/plugin-settings">项目与默认业务语言</Button><Button onClick={() => void store.read()} loading={state.loading} disabled={state.denied || state.saving}>重读并保留输入</Button>{state.dirty && <Tag color="orange">有未保存输入</Tag>}</Space>
     <Alert type="info" showIcon title="当前可用：活动询盘与跟进" description="Telegram、WhatsApp和企业微信尚无双向沟通适配及账号联调。显示配置、预期路径和通知配置均不代表已连接；不会创建Webhook、发送或接收外部消息。" />
     {state.error && <Alert role="alert" type="error" showIcon title={state.error} />}{state.notice && <div role="status"><Alert type="success" title={state.notice} /></div>}
