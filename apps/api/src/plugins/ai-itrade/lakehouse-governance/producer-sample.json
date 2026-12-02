@@ -1,0 +1,2686 @@
+{
+  "before": {
+    "schemaVersion": 1,
+    "mode": "synthetic-governance/v1",
+    "scope": "own",
+    "scopeStatement": "数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。",
+    "enterpriseId": "enterprise-A",
+    "revision": 0,
+    "rules": [
+      {
+        "id": "source",
+        "rule": {
+          "id": "source",
+          "code": "DQ-001",
+          "version": 1,
+          "severity": "critical",
+          "name": "引用来源缺失",
+          "dimension": "来源完整性",
+          "owner": "知识资料管理员",
+          "consumer": "RAG 知识检索",
+          "route": "rag/compliance",
+          "path": [
+            "ods_industry_document",
+            "dwd_knowledge_chunk",
+            "dws_trade_compliance",
+            "ads_rag_citations"
+          ],
+          "fields": [
+            "source_ref",
+            "source_ref",
+            "source_ref",
+            "source_ref"
+          ],
+          "consequence": "资料没有可追溯出处，当前演练将该行排除在可引用知识之外。",
+          "remediation": "核对原资料与版本，补齐来源引用后复核。",
+          "downstream": "可引用的行业资料",
+          "fixLabel": "补齐来源并复核",
+          "field": "source_ref"
+        },
+        "rows": [
+          {
+            "id": "K-016",
+            "name": "印尼工业设备许可核对",
+            "synthetic": true,
+            "source_ref": "",
+            "verified": "IND-equipment-1@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-016",
+              "name": "印尼工业设备许可核对",
+              "synthetic": true,
+              "source_ref": "",
+              "verified": "IND-equipment-1@V1"
+            }
+          },
+          {
+            "id": "K-017",
+            "name": "设备采购需求简报",
+            "synthetic": true,
+            "source_ref": "IND-equipment-2@V1",
+            "verified": "IND-equipment-2@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-017",
+              "name": "设备采购需求简报",
+              "synthetic": true,
+              "source_ref": "IND-equipment-2@V1",
+              "verified": "IND-equipment-2@V1"
+            }
+          },
+          {
+            "id": "K-018",
+            "name": "设备合同交付记录",
+            "synthetic": true,
+            "source_ref": "IND-equipment-3@V1",
+            "verified": "IND-equipment-3@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-018",
+              "name": "设备合同交付记录",
+              "synthetic": true,
+              "source_ref": "IND-equipment-3@V1",
+              "verified": "IND-equipment-3@V1"
+            }
+          },
+          {
+            "id": "K-019",
+            "name": "汽摩配件出货记录",
+            "synthetic": true,
+            "source_ref": "IND-automotive-1@V1",
+            "verified": "IND-automotive-1@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-019",
+              "name": "汽摩配件出货记录",
+              "synthetic": true,
+              "source_ref": "IND-automotive-1@V1",
+              "verified": "IND-automotive-1@V1"
+            }
+          }
+        ],
+        "tested": 4,
+        "passed": 3,
+        "failed": 1,
+        "isolated": 0,
+        "failedRowIds": [
+          "K-016"
+        ],
+        "proposedRepairs": [
+          {
+            "rowId": "K-016",
+            "field": "source_ref",
+            "before": "",
+            "after": "IND-equipment-1@V1"
+          }
+        ]
+      },
+      {
+        "id": "country",
+        "rule": {
+          "id": "country",
+          "code": "DQ-002",
+          "version": 1,
+          "severity": "warning",
+          "name": "线索国家编码未归一",
+          "dimension": "字段标准化",
+          "owner": "营销运营人员",
+          "consumer": "AI 数字营销",
+          "route": "marketing",
+          "path": [
+            "ods_marketing_lead",
+            "dwd_lead_profile",
+            "dws_market_signals",
+            "ads_campaign_insight"
+          ],
+          "fields": [
+            "country",
+            "country_code",
+            "country_code",
+            "country_code"
+          ],
+          "consequence": "未识别的国家码进入待修区，对应询盘暂无法归入目标市场。",
+          "remediation": "按已确认的国家映射将三位码转换为两位码。",
+          "downstream": "已归类市场的询盘",
+          "fixLabel": "归一国家码并复核",
+          "field": "country"
+        },
+        "rows": [
+          {
+            "id": "L-186",
+            "name": "印尼设备询盘",
+            "synthetic": true,
+            "country": "IDN",
+            "verified": "ID",
+            "quarantined": false,
+            "raw": {
+              "id": "L-186",
+              "name": "印尼设备询盘",
+              "synthetic": true,
+              "country": "IDN",
+              "verified": "ID"
+            }
+          },
+          {
+            "id": "L-187",
+            "name": "越南配件询盘",
+            "synthetic": true,
+            "country": "VN",
+            "verified": "VN",
+            "quarantined": false,
+            "raw": {
+              "id": "L-187",
+              "name": "越南配件询盘",
+              "synthetic": true,
+              "country": "VN",
+              "verified": "VN"
+            }
+          },
+          {
+            "id": "L-188",
+            "name": "泰国样品询盘",
+            "synthetic": true,
+            "country": "TH",
+            "verified": "TH",
+            "quarantined": false,
+            "raw": {
+              "id": "L-188",
+              "name": "泰国样品询盘",
+              "synthetic": true,
+              "country": "TH",
+              "verified": "TH"
+            }
+          },
+          {
+            "id": "L-189",
+            "name": "印尼备件询盘",
+            "synthetic": true,
+            "country": "ID",
+            "verified": "ID",
+            "quarantined": false,
+            "raw": {
+              "id": "L-189",
+              "name": "印尼备件询盘",
+              "synthetic": true,
+              "country": "ID",
+              "verified": "ID"
+            }
+          }
+        ],
+        "tested": 4,
+        "passed": 3,
+        "failed": 1,
+        "isolated": 0,
+        "failedRowIds": [
+          "L-186"
+        ],
+        "proposedRepairs": [
+          {
+            "rowId": "L-186",
+            "field": "country",
+            "before": "IDN",
+            "after": "ID"
+          }
+        ]
+      },
+      {
+        "id": "event",
+        "rule": {
+          "id": "event",
+          "code": "DQ-003",
+          "version": 1,
+          "severity": "warning",
+          "name": "渠道回调事件重复",
+          "dimension": "事件键唯一性",
+          "owner": "渠道运维人员",
+          "consumer": "AI 分析决策",
+          "route": "analysis",
+          "path": [
+            "ods_channel_event",
+            "dwd_session_event",
+            "dws_trade_operations",
+            "ads_operating_metrics"
+          ],
+          "fields": [
+            "event_id",
+            "event_id",
+            "event_id",
+            "event_id"
+          ],
+          "consequence": "同一渠道事件重复入账会抬高会话事件量，影响经营汇总口径。",
+          "remediation": "同一渠道与事件编号保留首条，隔离重放记录并保留原始证据。",
+          "downstream": "去重后的渠道事件",
+          "fixLabel": "隔离重复行并复核",
+          "field": "event_id"
+        },
+        "rows": [
+          {
+            "id": "E-041",
+            "name": "WhatsApp",
+            "synthetic": true,
+            "platform": "WhatsApp",
+            "event_id": "WA-826",
+            "quarantined": false,
+            "raw": {
+              "id": "E-041",
+              "name": "WhatsApp",
+              "synthetic": true,
+              "platform": "WhatsApp",
+              "event_id": "WA-826"
+            }
+          },
+          {
+            "id": "E-042",
+            "name": "WhatsApp",
+            "synthetic": true,
+            "platform": "WhatsApp",
+            "event_id": "WA-826",
+            "quarantined": false,
+            "raw": {
+              "id": "E-042",
+              "name": "WhatsApp",
+              "synthetic": true,
+              "platform": "WhatsApp",
+              "event_id": "WA-826"
+            }
+          },
+          {
+            "id": "E-043",
+            "name": "Telegram",
+            "synthetic": true,
+            "platform": "Telegram",
+            "event_id": "TG-052",
+            "quarantined": false,
+            "raw": {
+              "id": "E-043",
+              "name": "Telegram",
+              "synthetic": true,
+              "platform": "Telegram",
+              "event_id": "TG-052"
+            }
+          },
+          {
+            "id": "E-044",
+            "name": "企业微信",
+            "synthetic": true,
+            "platform": "企业微信",
+            "event_id": "WX-171",
+            "quarantined": false,
+            "raw": {
+              "id": "E-044",
+              "name": "企业微信",
+              "synthetic": true,
+              "platform": "企业微信",
+              "event_id": "WX-171"
+            }
+          }
+        ],
+        "tested": 4,
+        "passed": 3,
+        "failed": 1,
+        "isolated": 0,
+        "failedRowIds": [
+          "E-042"
+        ],
+        "proposedRepairs": [
+          {
+            "rowId": "E-042",
+            "field": "quarantined",
+            "before": "false",
+            "after": "隔离重复行"
+          }
+        ]
+      }
+    ],
+    "assessment": {
+      "tested": 12,
+      "passed": 9,
+      "failed": 3,
+      "isolated": 0,
+      "score": 75,
+      "openRules": 3,
+      "high": 1,
+      "impact": 3
+    },
+    "history": {
+      "items": [],
+      "page": 1,
+      "pageSize": 20,
+      "total": 0
+    }
+  },
+  "checked": {
+    "schemaVersion": 1,
+    "mode": "synthetic-governance/v1",
+    "scope": "own",
+    "scopeStatement": "数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。",
+    "enterpriseId": "enterprise-A",
+    "revision": 1,
+    "rules": [
+      {
+        "id": "source",
+        "rule": {
+          "id": "source",
+          "code": "DQ-001",
+          "version": 1,
+          "severity": "critical",
+          "name": "引用来源缺失",
+          "dimension": "来源完整性",
+          "owner": "知识资料管理员",
+          "consumer": "RAG 知识检索",
+          "route": "rag/compliance",
+          "path": [
+            "ods_industry_document",
+            "dwd_knowledge_chunk",
+            "dws_trade_compliance",
+            "ads_rag_citations"
+          ],
+          "fields": [
+            "source_ref",
+            "source_ref",
+            "source_ref",
+            "source_ref"
+          ],
+          "consequence": "资料没有可追溯出处，当前演练将该行排除在可引用知识之外。",
+          "remediation": "核对原资料与版本，补齐来源引用后复核。",
+          "downstream": "可引用的行业资料",
+          "fixLabel": "补齐来源并复核",
+          "field": "source_ref"
+        },
+        "rows": [
+          {
+            "id": "K-016",
+            "name": "印尼工业设备许可核对",
+            "synthetic": true,
+            "source_ref": "",
+            "verified": "IND-equipment-1@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-016",
+              "name": "印尼工业设备许可核对",
+              "synthetic": true,
+              "source_ref": "",
+              "verified": "IND-equipment-1@V1"
+            }
+          },
+          {
+            "id": "K-017",
+            "name": "设备采购需求简报",
+            "synthetic": true,
+            "source_ref": "IND-equipment-2@V1",
+            "verified": "IND-equipment-2@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-017",
+              "name": "设备采购需求简报",
+              "synthetic": true,
+              "source_ref": "IND-equipment-2@V1",
+              "verified": "IND-equipment-2@V1"
+            }
+          },
+          {
+            "id": "K-018",
+            "name": "设备合同交付记录",
+            "synthetic": true,
+            "source_ref": "IND-equipment-3@V1",
+            "verified": "IND-equipment-3@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-018",
+              "name": "设备合同交付记录",
+              "synthetic": true,
+              "source_ref": "IND-equipment-3@V1",
+              "verified": "IND-equipment-3@V1"
+            }
+          },
+          {
+            "id": "K-019",
+            "name": "汽摩配件出货记录",
+            "synthetic": true,
+            "source_ref": "IND-automotive-1@V1",
+            "verified": "IND-automotive-1@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-019",
+              "name": "汽摩配件出货记录",
+              "synthetic": true,
+              "source_ref": "IND-automotive-1@V1",
+              "verified": "IND-automotive-1@V1"
+            }
+          }
+        ],
+        "tested": 4,
+        "passed": 3,
+        "failed": 1,
+        "isolated": 0,
+        "failedRowIds": [
+          "K-016"
+        ],
+        "proposedRepairs": [
+          {
+            "rowId": "K-016",
+            "field": "source_ref",
+            "before": "",
+            "after": "IND-equipment-1@V1"
+          }
+        ]
+      },
+      {
+        "id": "country",
+        "rule": {
+          "id": "country",
+          "code": "DQ-002",
+          "version": 1,
+          "severity": "warning",
+          "name": "线索国家编码未归一",
+          "dimension": "字段标准化",
+          "owner": "营销运营人员",
+          "consumer": "AI 数字营销",
+          "route": "marketing",
+          "path": [
+            "ods_marketing_lead",
+            "dwd_lead_profile",
+            "dws_market_signals",
+            "ads_campaign_insight"
+          ],
+          "fields": [
+            "country",
+            "country_code",
+            "country_code",
+            "country_code"
+          ],
+          "consequence": "未识别的国家码进入待修区，对应询盘暂无法归入目标市场。",
+          "remediation": "按已确认的国家映射将三位码转换为两位码。",
+          "downstream": "已归类市场的询盘",
+          "fixLabel": "归一国家码并复核",
+          "field": "country"
+        },
+        "rows": [
+          {
+            "id": "L-186",
+            "name": "印尼设备询盘",
+            "synthetic": true,
+            "country": "IDN",
+            "verified": "ID",
+            "quarantined": false,
+            "raw": {
+              "id": "L-186",
+              "name": "印尼设备询盘",
+              "synthetic": true,
+              "country": "IDN",
+              "verified": "ID"
+            }
+          },
+          {
+            "id": "L-187",
+            "name": "越南配件询盘",
+            "synthetic": true,
+            "country": "VN",
+            "verified": "VN",
+            "quarantined": false,
+            "raw": {
+              "id": "L-187",
+              "name": "越南配件询盘",
+              "synthetic": true,
+              "country": "VN",
+              "verified": "VN"
+            }
+          },
+          {
+            "id": "L-188",
+            "name": "泰国样品询盘",
+            "synthetic": true,
+            "country": "TH",
+            "verified": "TH",
+            "quarantined": false,
+            "raw": {
+              "id": "L-188",
+              "name": "泰国样品询盘",
+              "synthetic": true,
+              "country": "TH",
+              "verified": "TH"
+            }
+          },
+          {
+            "id": "L-189",
+            "name": "印尼备件询盘",
+            "synthetic": true,
+            "country": "ID",
+            "verified": "ID",
+            "quarantined": false,
+            "raw": {
+              "id": "L-189",
+              "name": "印尼备件询盘",
+              "synthetic": true,
+              "country": "ID",
+              "verified": "ID"
+            }
+          }
+        ],
+        "tested": 4,
+        "passed": 3,
+        "failed": 1,
+        "isolated": 0,
+        "failedRowIds": [
+          "L-186"
+        ],
+        "proposedRepairs": [
+          {
+            "rowId": "L-186",
+            "field": "country",
+            "before": "IDN",
+            "after": "ID"
+          }
+        ]
+      },
+      {
+        "id": "event",
+        "rule": {
+          "id": "event",
+          "code": "DQ-003",
+          "version": 1,
+          "severity": "warning",
+          "name": "渠道回调事件重复",
+          "dimension": "事件键唯一性",
+          "owner": "渠道运维人员",
+          "consumer": "AI 分析决策",
+          "route": "analysis",
+          "path": [
+            "ods_channel_event",
+            "dwd_session_event",
+            "dws_trade_operations",
+            "ads_operating_metrics"
+          ],
+          "fields": [
+            "event_id",
+            "event_id",
+            "event_id",
+            "event_id"
+          ],
+          "consequence": "同一渠道事件重复入账会抬高会话事件量，影响经营汇总口径。",
+          "remediation": "同一渠道与事件编号保留首条，隔离重放记录并保留原始证据。",
+          "downstream": "去重后的渠道事件",
+          "fixLabel": "隔离重复行并复核",
+          "field": "event_id"
+        },
+        "rows": [
+          {
+            "id": "E-041",
+            "name": "WhatsApp",
+            "synthetic": true,
+            "platform": "WhatsApp",
+            "event_id": "WA-826",
+            "quarantined": false,
+            "raw": {
+              "id": "E-041",
+              "name": "WhatsApp",
+              "synthetic": true,
+              "platform": "WhatsApp",
+              "event_id": "WA-826"
+            }
+          },
+          {
+            "id": "E-042",
+            "name": "WhatsApp",
+            "synthetic": true,
+            "platform": "WhatsApp",
+            "event_id": "WA-826",
+            "quarantined": false,
+            "raw": {
+              "id": "E-042",
+              "name": "WhatsApp",
+              "synthetic": true,
+              "platform": "WhatsApp",
+              "event_id": "WA-826"
+            }
+          },
+          {
+            "id": "E-043",
+            "name": "Telegram",
+            "synthetic": true,
+            "platform": "Telegram",
+            "event_id": "TG-052",
+            "quarantined": false,
+            "raw": {
+              "id": "E-043",
+              "name": "Telegram",
+              "synthetic": true,
+              "platform": "Telegram",
+              "event_id": "TG-052"
+            }
+          },
+          {
+            "id": "E-044",
+            "name": "企业微信",
+            "synthetic": true,
+            "platform": "企业微信",
+            "event_id": "WX-171",
+            "quarantined": false,
+            "raw": {
+              "id": "E-044",
+              "name": "企业微信",
+              "synthetic": true,
+              "platform": "企业微信",
+              "event_id": "WX-171"
+            }
+          }
+        ],
+        "tested": 4,
+        "passed": 3,
+        "failed": 1,
+        "isolated": 0,
+        "failedRowIds": [
+          "E-042"
+        ],
+        "proposedRepairs": [
+          {
+            "rowId": "E-042",
+            "field": "quarantined",
+            "before": "false",
+            "after": "隔离重复行"
+          }
+        ]
+      }
+    ],
+    "assessment": {
+      "tested": 12,
+      "passed": 9,
+      "failed": 3,
+      "isolated": 0,
+      "score": 75,
+      "openRules": 3,
+      "high": 1,
+      "impact": 3
+    },
+    "history": {
+      "items": [
+        {
+          "id": "e839754d-8a62-4604-ae1b-f08ac179916e",
+          "synthetic": true,
+          "operation": "check",
+          "ruleId": null,
+          "ruleVersion": 1,
+          "revisionBefore": 0,
+          "revisionAfter": 1,
+          "before": {
+            "tested": 12,
+            "passed": 9,
+            "failed": 3,
+            "isolated": 0
+          },
+          "after": {
+            "tested": 12,
+            "passed": 9,
+            "failed": 3,
+            "isolated": 0
+          },
+          "rowsChanged": [],
+          "actorMemberId": "member-A",
+          "createdAt": "2026-12-02T05:37:18.686Z"
+        }
+      ],
+      "page": 1,
+      "pageSize": 20,
+      "total": 1
+    },
+    "run": {
+      "id": "e839754d-8a62-4604-ae1b-f08ac179916e",
+      "synthetic": true,
+      "operation": "check",
+      "ruleId": null,
+      "ruleVersion": 1,
+      "revisionBefore": 0,
+      "revisionAfter": 1,
+      "before": {
+        "tested": 12,
+        "passed": 9,
+        "failed": 3,
+        "isolated": 0
+      },
+      "after": {
+        "tested": 12,
+        "passed": 9,
+        "failed": 3,
+        "isolated": 0
+      },
+      "rowsChanged": [],
+      "actorMemberId": "member-A",
+      "createdAt": "2026-12-02T05:37:18.686Z"
+    },
+    "idempotentReplay": false
+  },
+  "sourceRepaired": {
+    "schemaVersion": 1,
+    "mode": "synthetic-governance/v1",
+    "scope": "own",
+    "scopeStatement": "数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。",
+    "enterpriseId": "enterprise-A",
+    "revision": 2,
+    "rules": [
+      {
+        "id": "source",
+        "rule": {
+          "id": "source",
+          "code": "DQ-001",
+          "version": 1,
+          "severity": "critical",
+          "name": "引用来源缺失",
+          "dimension": "来源完整性",
+          "owner": "知识资料管理员",
+          "consumer": "RAG 知识检索",
+          "route": "rag/compliance",
+          "path": [
+            "ods_industry_document",
+            "dwd_knowledge_chunk",
+            "dws_trade_compliance",
+            "ads_rag_citations"
+          ],
+          "fields": [
+            "source_ref",
+            "source_ref",
+            "source_ref",
+            "source_ref"
+          ],
+          "consequence": "资料没有可追溯出处，当前演练将该行排除在可引用知识之外。",
+          "remediation": "核对原资料与版本，补齐来源引用后复核。",
+          "downstream": "可引用的行业资料",
+          "fixLabel": "补齐来源并复核",
+          "field": "source_ref"
+        },
+        "rows": [
+          {
+            "id": "K-016",
+            "name": "印尼工业设备许可核对",
+            "synthetic": true,
+            "source_ref": "IND-equipment-1@V1",
+            "verified": "IND-equipment-1@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-016",
+              "name": "印尼工业设备许可核对",
+              "synthetic": true,
+              "source_ref": "",
+              "verified": "IND-equipment-1@V1"
+            }
+          },
+          {
+            "id": "K-017",
+            "name": "设备采购需求简报",
+            "synthetic": true,
+            "source_ref": "IND-equipment-2@V1",
+            "verified": "IND-equipment-2@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-017",
+              "name": "设备采购需求简报",
+              "synthetic": true,
+              "source_ref": "IND-equipment-2@V1",
+              "verified": "IND-equipment-2@V1"
+            }
+          },
+          {
+            "id": "K-018",
+            "name": "设备合同交付记录",
+            "synthetic": true,
+            "source_ref": "IND-equipment-3@V1",
+            "verified": "IND-equipment-3@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-018",
+              "name": "设备合同交付记录",
+              "synthetic": true,
+              "source_ref": "IND-equipment-3@V1",
+              "verified": "IND-equipment-3@V1"
+            }
+          },
+          {
+            "id": "K-019",
+            "name": "汽摩配件出货记录",
+            "synthetic": true,
+            "source_ref": "IND-automotive-1@V1",
+            "verified": "IND-automotive-1@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-019",
+              "name": "汽摩配件出货记录",
+              "synthetic": true,
+              "source_ref": "IND-automotive-1@V1",
+              "verified": "IND-automotive-1@V1"
+            }
+          }
+        ],
+        "tested": 4,
+        "passed": 4,
+        "failed": 0,
+        "isolated": 0,
+        "failedRowIds": [],
+        "proposedRepairs": []
+      },
+      {
+        "id": "country",
+        "rule": {
+          "id": "country",
+          "code": "DQ-002",
+          "version": 1,
+          "severity": "warning",
+          "name": "线索国家编码未归一",
+          "dimension": "字段标准化",
+          "owner": "营销运营人员",
+          "consumer": "AI 数字营销",
+          "route": "marketing",
+          "path": [
+            "ods_marketing_lead",
+            "dwd_lead_profile",
+            "dws_market_signals",
+            "ads_campaign_insight"
+          ],
+          "fields": [
+            "country",
+            "country_code",
+            "country_code",
+            "country_code"
+          ],
+          "consequence": "未识别的国家码进入待修区，对应询盘暂无法归入目标市场。",
+          "remediation": "按已确认的国家映射将三位码转换为两位码。",
+          "downstream": "已归类市场的询盘",
+          "fixLabel": "归一国家码并复核",
+          "field": "country"
+        },
+        "rows": [
+          {
+            "id": "L-186",
+            "name": "印尼设备询盘",
+            "synthetic": true,
+            "country": "IDN",
+            "verified": "ID",
+            "quarantined": false,
+            "raw": {
+              "id": "L-186",
+              "name": "印尼设备询盘",
+              "synthetic": true,
+              "country": "IDN",
+              "verified": "ID"
+            }
+          },
+          {
+            "id": "L-187",
+            "name": "越南配件询盘",
+            "synthetic": true,
+            "country": "VN",
+            "verified": "VN",
+            "quarantined": false,
+            "raw": {
+              "id": "L-187",
+              "name": "越南配件询盘",
+              "synthetic": true,
+              "country": "VN",
+              "verified": "VN"
+            }
+          },
+          {
+            "id": "L-188",
+            "name": "泰国样品询盘",
+            "synthetic": true,
+            "country": "TH",
+            "verified": "TH",
+            "quarantined": false,
+            "raw": {
+              "id": "L-188",
+              "name": "泰国样品询盘",
+              "synthetic": true,
+              "country": "TH",
+              "verified": "TH"
+            }
+          },
+          {
+            "id": "L-189",
+            "name": "印尼备件询盘",
+            "synthetic": true,
+            "country": "ID",
+            "verified": "ID",
+            "quarantined": false,
+            "raw": {
+              "id": "L-189",
+              "name": "印尼备件询盘",
+              "synthetic": true,
+              "country": "ID",
+              "verified": "ID"
+            }
+          }
+        ],
+        "tested": 4,
+        "passed": 3,
+        "failed": 1,
+        "isolated": 0,
+        "failedRowIds": [
+          "L-186"
+        ],
+        "proposedRepairs": [
+          {
+            "rowId": "L-186",
+            "field": "country",
+            "before": "IDN",
+            "after": "ID"
+          }
+        ]
+      },
+      {
+        "id": "event",
+        "rule": {
+          "id": "event",
+          "code": "DQ-003",
+          "version": 1,
+          "severity": "warning",
+          "name": "渠道回调事件重复",
+          "dimension": "事件键唯一性",
+          "owner": "渠道运维人员",
+          "consumer": "AI 分析决策",
+          "route": "analysis",
+          "path": [
+            "ods_channel_event",
+            "dwd_session_event",
+            "dws_trade_operations",
+            "ads_operating_metrics"
+          ],
+          "fields": [
+            "event_id",
+            "event_id",
+            "event_id",
+            "event_id"
+          ],
+          "consequence": "同一渠道事件重复入账会抬高会话事件量，影响经营汇总口径。",
+          "remediation": "同一渠道与事件编号保留首条，隔离重放记录并保留原始证据。",
+          "downstream": "去重后的渠道事件",
+          "fixLabel": "隔离重复行并复核",
+          "field": "event_id"
+        },
+        "rows": [
+          {
+            "id": "E-041",
+            "name": "WhatsApp",
+            "synthetic": true,
+            "platform": "WhatsApp",
+            "event_id": "WA-826",
+            "quarantined": false,
+            "raw": {
+              "id": "E-041",
+              "name": "WhatsApp",
+              "synthetic": true,
+              "platform": "WhatsApp",
+              "event_id": "WA-826"
+            }
+          },
+          {
+            "id": "E-042",
+            "name": "WhatsApp",
+            "synthetic": true,
+            "platform": "WhatsApp",
+            "event_id": "WA-826",
+            "quarantined": false,
+            "raw": {
+              "id": "E-042",
+              "name": "WhatsApp",
+              "synthetic": true,
+              "platform": "WhatsApp",
+              "event_id": "WA-826"
+            }
+          },
+          {
+            "id": "E-043",
+            "name": "Telegram",
+            "synthetic": true,
+            "platform": "Telegram",
+            "event_id": "TG-052",
+            "quarantined": false,
+            "raw": {
+              "id": "E-043",
+              "name": "Telegram",
+              "synthetic": true,
+              "platform": "Telegram",
+              "event_id": "TG-052"
+            }
+          },
+          {
+            "id": "E-044",
+            "name": "企业微信",
+            "synthetic": true,
+            "platform": "企业微信",
+            "event_id": "WX-171",
+            "quarantined": false,
+            "raw": {
+              "id": "E-044",
+              "name": "企业微信",
+              "synthetic": true,
+              "platform": "企业微信",
+              "event_id": "WX-171"
+            }
+          }
+        ],
+        "tested": 4,
+        "passed": 3,
+        "failed": 1,
+        "isolated": 0,
+        "failedRowIds": [
+          "E-042"
+        ],
+        "proposedRepairs": [
+          {
+            "rowId": "E-042",
+            "field": "quarantined",
+            "before": "false",
+            "after": "隔离重复行"
+          }
+        ]
+      }
+    ],
+    "assessment": {
+      "tested": 12,
+      "passed": 10,
+      "failed": 2,
+      "isolated": 0,
+      "score": 83.3,
+      "openRules": 2,
+      "high": 0,
+      "impact": 2
+    },
+    "history": {
+      "items": [
+        {
+          "id": "d0b0c6de-021e-4f1c-9986-d884236adfe9",
+          "synthetic": true,
+          "operation": "repair",
+          "ruleId": "source",
+          "ruleVersion": 1,
+          "revisionBefore": 1,
+          "revisionAfter": 2,
+          "before": {
+            "tested": 12,
+            "passed": 9,
+            "failed": 3,
+            "isolated": 0
+          },
+          "after": {
+            "tested": 12,
+            "passed": 10,
+            "failed": 2,
+            "isolated": 0
+          },
+          "rowsChanged": [
+            {
+              "ruleId": "source",
+              "rowId": "K-016",
+              "field": "source_ref",
+              "before": "",
+              "after": "IND-equipment-1@V1",
+              "raw": {
+                "id": "K-016",
+                "name": "印尼工业设备许可核对",
+                "synthetic": true,
+                "source_ref": "",
+                "verified": "IND-equipment-1@V1"
+              },
+              "synthetic": true
+            }
+          ],
+          "actorMemberId": "member-A",
+          "createdAt": "2026-12-02T05:37:18.695Z"
+        },
+        {
+          "id": "e839754d-8a62-4604-ae1b-f08ac179916e",
+          "synthetic": true,
+          "operation": "check",
+          "ruleId": null,
+          "ruleVersion": 1,
+          "revisionBefore": 0,
+          "revisionAfter": 1,
+          "before": {
+            "tested": 12,
+            "passed": 9,
+            "failed": 3,
+            "isolated": 0
+          },
+          "after": {
+            "tested": 12,
+            "passed": 9,
+            "failed": 3,
+            "isolated": 0
+          },
+          "rowsChanged": [],
+          "actorMemberId": "member-A",
+          "createdAt": "2026-12-02T05:37:18.686Z"
+        }
+      ],
+      "page": 1,
+      "pageSize": 20,
+      "total": 2
+    },
+    "run": {
+      "id": "d0b0c6de-021e-4f1c-9986-d884236adfe9",
+      "synthetic": true,
+      "operation": "repair",
+      "ruleId": "source",
+      "ruleVersion": 1,
+      "revisionBefore": 1,
+      "revisionAfter": 2,
+      "before": {
+        "tested": 12,
+        "passed": 9,
+        "failed": 3,
+        "isolated": 0
+      },
+      "after": {
+        "tested": 12,
+        "passed": 10,
+        "failed": 2,
+        "isolated": 0
+      },
+      "rowsChanged": [
+        {
+          "ruleId": "source",
+          "rowId": "K-016",
+          "field": "source_ref",
+          "before": "",
+          "after": "IND-equipment-1@V1",
+          "raw": {
+            "id": "K-016",
+            "name": "印尼工业设备许可核对",
+            "synthetic": true,
+            "source_ref": "",
+            "verified": "IND-equipment-1@V1"
+          },
+          "synthetic": true
+        }
+      ],
+      "actorMemberId": "member-A",
+      "createdAt": "2026-12-02T05:37:18.695Z"
+    },
+    "idempotentReplay": false
+  },
+  "countryRepaired": {
+    "schemaVersion": 1,
+    "mode": "synthetic-governance/v1",
+    "scope": "own",
+    "scopeStatement": "数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。",
+    "enterpriseId": "enterprise-A",
+    "revision": 3,
+    "rules": [
+      {
+        "id": "source",
+        "rule": {
+          "id": "source",
+          "code": "DQ-001",
+          "version": 1,
+          "severity": "critical",
+          "name": "引用来源缺失",
+          "dimension": "来源完整性",
+          "owner": "知识资料管理员",
+          "consumer": "RAG 知识检索",
+          "route": "rag/compliance",
+          "path": [
+            "ods_industry_document",
+            "dwd_knowledge_chunk",
+            "dws_trade_compliance",
+            "ads_rag_citations"
+          ],
+          "fields": [
+            "source_ref",
+            "source_ref",
+            "source_ref",
+            "source_ref"
+          ],
+          "consequence": "资料没有可追溯出处，当前演练将该行排除在可引用知识之外。",
+          "remediation": "核对原资料与版本，补齐来源引用后复核。",
+          "downstream": "可引用的行业资料",
+          "fixLabel": "补齐来源并复核",
+          "field": "source_ref"
+        },
+        "rows": [
+          {
+            "id": "K-016",
+            "name": "印尼工业设备许可核对",
+            "synthetic": true,
+            "source_ref": "IND-equipment-1@V1",
+            "verified": "IND-equipment-1@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-016",
+              "name": "印尼工业设备许可核对",
+              "synthetic": true,
+              "source_ref": "",
+              "verified": "IND-equipment-1@V1"
+            }
+          },
+          {
+            "id": "K-017",
+            "name": "设备采购需求简报",
+            "synthetic": true,
+            "source_ref": "IND-equipment-2@V1",
+            "verified": "IND-equipment-2@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-017",
+              "name": "设备采购需求简报",
+              "synthetic": true,
+              "source_ref": "IND-equipment-2@V1",
+              "verified": "IND-equipment-2@V1"
+            }
+          },
+          {
+            "id": "K-018",
+            "name": "设备合同交付记录",
+            "synthetic": true,
+            "source_ref": "IND-equipment-3@V1",
+            "verified": "IND-equipment-3@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-018",
+              "name": "设备合同交付记录",
+              "synthetic": true,
+              "source_ref": "IND-equipment-3@V1",
+              "verified": "IND-equipment-3@V1"
+            }
+          },
+          {
+            "id": "K-019",
+            "name": "汽摩配件出货记录",
+            "synthetic": true,
+            "source_ref": "IND-automotive-1@V1",
+            "verified": "IND-automotive-1@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-019",
+              "name": "汽摩配件出货记录",
+              "synthetic": true,
+              "source_ref": "IND-automotive-1@V1",
+              "verified": "IND-automotive-1@V1"
+            }
+          }
+        ],
+        "tested": 4,
+        "passed": 4,
+        "failed": 0,
+        "isolated": 0,
+        "failedRowIds": [],
+        "proposedRepairs": []
+      },
+      {
+        "id": "country",
+        "rule": {
+          "id": "country",
+          "code": "DQ-002",
+          "version": 1,
+          "severity": "warning",
+          "name": "线索国家编码未归一",
+          "dimension": "字段标准化",
+          "owner": "营销运营人员",
+          "consumer": "AI 数字营销",
+          "route": "marketing",
+          "path": [
+            "ods_marketing_lead",
+            "dwd_lead_profile",
+            "dws_market_signals",
+            "ads_campaign_insight"
+          ],
+          "fields": [
+            "country",
+            "country_code",
+            "country_code",
+            "country_code"
+          ],
+          "consequence": "未识别的国家码进入待修区，对应询盘暂无法归入目标市场。",
+          "remediation": "按已确认的国家映射将三位码转换为两位码。",
+          "downstream": "已归类市场的询盘",
+          "fixLabel": "归一国家码并复核",
+          "field": "country"
+        },
+        "rows": [
+          {
+            "id": "L-186",
+            "name": "印尼设备询盘",
+            "synthetic": true,
+            "country": "ID",
+            "verified": "ID",
+            "quarantined": false,
+            "raw": {
+              "id": "L-186",
+              "name": "印尼设备询盘",
+              "synthetic": true,
+              "country": "IDN",
+              "verified": "ID"
+            }
+          },
+          {
+            "id": "L-187",
+            "name": "越南配件询盘",
+            "synthetic": true,
+            "country": "VN",
+            "verified": "VN",
+            "quarantined": false,
+            "raw": {
+              "id": "L-187",
+              "name": "越南配件询盘",
+              "synthetic": true,
+              "country": "VN",
+              "verified": "VN"
+            }
+          },
+          {
+            "id": "L-188",
+            "name": "泰国样品询盘",
+            "synthetic": true,
+            "country": "TH",
+            "verified": "TH",
+            "quarantined": false,
+            "raw": {
+              "id": "L-188",
+              "name": "泰国样品询盘",
+              "synthetic": true,
+              "country": "TH",
+              "verified": "TH"
+            }
+          },
+          {
+            "id": "L-189",
+            "name": "印尼备件询盘",
+            "synthetic": true,
+            "country": "ID",
+            "verified": "ID",
+            "quarantined": false,
+            "raw": {
+              "id": "L-189",
+              "name": "印尼备件询盘",
+              "synthetic": true,
+              "country": "ID",
+              "verified": "ID"
+            }
+          }
+        ],
+        "tested": 4,
+        "passed": 4,
+        "failed": 0,
+        "isolated": 0,
+        "failedRowIds": [],
+        "proposedRepairs": []
+      },
+      {
+        "id": "event",
+        "rule": {
+          "id": "event",
+          "code": "DQ-003",
+          "version": 1,
+          "severity": "warning",
+          "name": "渠道回调事件重复",
+          "dimension": "事件键唯一性",
+          "owner": "渠道运维人员",
+          "consumer": "AI 分析决策",
+          "route": "analysis",
+          "path": [
+            "ods_channel_event",
+            "dwd_session_event",
+            "dws_trade_operations",
+            "ads_operating_metrics"
+          ],
+          "fields": [
+            "event_id",
+            "event_id",
+            "event_id",
+            "event_id"
+          ],
+          "consequence": "同一渠道事件重复入账会抬高会话事件量，影响经营汇总口径。",
+          "remediation": "同一渠道与事件编号保留首条，隔离重放记录并保留原始证据。",
+          "downstream": "去重后的渠道事件",
+          "fixLabel": "隔离重复行并复核",
+          "field": "event_id"
+        },
+        "rows": [
+          {
+            "id": "E-041",
+            "name": "WhatsApp",
+            "synthetic": true,
+            "platform": "WhatsApp",
+            "event_id": "WA-826",
+            "quarantined": false,
+            "raw": {
+              "id": "E-041",
+              "name": "WhatsApp",
+              "synthetic": true,
+              "platform": "WhatsApp",
+              "event_id": "WA-826"
+            }
+          },
+          {
+            "id": "E-042",
+            "name": "WhatsApp",
+            "synthetic": true,
+            "platform": "WhatsApp",
+            "event_id": "WA-826",
+            "quarantined": false,
+            "raw": {
+              "id": "E-042",
+              "name": "WhatsApp",
+              "synthetic": true,
+              "platform": "WhatsApp",
+              "event_id": "WA-826"
+            }
+          },
+          {
+            "id": "E-043",
+            "name": "Telegram",
+            "synthetic": true,
+            "platform": "Telegram",
+            "event_id": "TG-052",
+            "quarantined": false,
+            "raw": {
+              "id": "E-043",
+              "name": "Telegram",
+              "synthetic": true,
+              "platform": "Telegram",
+              "event_id": "TG-052"
+            }
+          },
+          {
+            "id": "E-044",
+            "name": "企业微信",
+            "synthetic": true,
+            "platform": "企业微信",
+            "event_id": "WX-171",
+            "quarantined": false,
+            "raw": {
+              "id": "E-044",
+              "name": "企业微信",
+              "synthetic": true,
+              "platform": "企业微信",
+              "event_id": "WX-171"
+            }
+          }
+        ],
+        "tested": 4,
+        "passed": 3,
+        "failed": 1,
+        "isolated": 0,
+        "failedRowIds": [
+          "E-042"
+        ],
+        "proposedRepairs": [
+          {
+            "rowId": "E-042",
+            "field": "quarantined",
+            "before": "false",
+            "after": "隔离重复行"
+          }
+        ]
+      }
+    ],
+    "assessment": {
+      "tested": 12,
+      "passed": 11,
+      "failed": 1,
+      "isolated": 0,
+      "score": 91.7,
+      "openRules": 1,
+      "high": 0,
+      "impact": 1
+    },
+    "history": {
+      "items": [
+        {
+          "id": "37b9e619-474b-47a9-92ba-13c61e70c62e",
+          "synthetic": true,
+          "operation": "repair",
+          "ruleId": "country",
+          "ruleVersion": 1,
+          "revisionBefore": 2,
+          "revisionAfter": 3,
+          "before": {
+            "tested": 12,
+            "passed": 10,
+            "failed": 2,
+            "isolated": 0
+          },
+          "after": {
+            "tested": 12,
+            "passed": 11,
+            "failed": 1,
+            "isolated": 0
+          },
+          "rowsChanged": [
+            {
+              "ruleId": "country",
+              "rowId": "L-186",
+              "field": "country",
+              "before": "IDN",
+              "after": "ID",
+              "raw": {
+                "id": "L-186",
+                "name": "印尼设备询盘",
+                "synthetic": true,
+                "country": "IDN",
+                "verified": "ID"
+              },
+              "synthetic": true
+            }
+          ],
+          "actorMemberId": "member-A",
+          "createdAt": "2026-12-02T05:37:18.696Z"
+        },
+        {
+          "id": "d0b0c6de-021e-4f1c-9986-d884236adfe9",
+          "synthetic": true,
+          "operation": "repair",
+          "ruleId": "source",
+          "ruleVersion": 1,
+          "revisionBefore": 1,
+          "revisionAfter": 2,
+          "before": {
+            "tested": 12,
+            "passed": 9,
+            "failed": 3,
+            "isolated": 0
+          },
+          "after": {
+            "tested": 12,
+            "passed": 10,
+            "failed": 2,
+            "isolated": 0
+          },
+          "rowsChanged": [
+            {
+              "ruleId": "source",
+              "rowId": "K-016",
+              "field": "source_ref",
+              "before": "",
+              "after": "IND-equipment-1@V1",
+              "raw": {
+                "id": "K-016",
+                "name": "印尼工业设备许可核对",
+                "synthetic": true,
+                "source_ref": "",
+                "verified": "IND-equipment-1@V1"
+              },
+              "synthetic": true
+            }
+          ],
+          "actorMemberId": "member-A",
+          "createdAt": "2026-12-02T05:37:18.695Z"
+        },
+        {
+          "id": "e839754d-8a62-4604-ae1b-f08ac179916e",
+          "synthetic": true,
+          "operation": "check",
+          "ruleId": null,
+          "ruleVersion": 1,
+          "revisionBefore": 0,
+          "revisionAfter": 1,
+          "before": {
+            "tested": 12,
+            "passed": 9,
+            "failed": 3,
+            "isolated": 0
+          },
+          "after": {
+            "tested": 12,
+            "passed": 9,
+            "failed": 3,
+            "isolated": 0
+          },
+          "rowsChanged": [],
+          "actorMemberId": "member-A",
+          "createdAt": "2026-12-02T05:37:18.686Z"
+        }
+      ],
+      "page": 1,
+      "pageSize": 20,
+      "total": 3
+    },
+    "run": {
+      "id": "37b9e619-474b-47a9-92ba-13c61e70c62e",
+      "synthetic": true,
+      "operation": "repair",
+      "ruleId": "country",
+      "ruleVersion": 1,
+      "revisionBefore": 2,
+      "revisionAfter": 3,
+      "before": {
+        "tested": 12,
+        "passed": 10,
+        "failed": 2,
+        "isolated": 0
+      },
+      "after": {
+        "tested": 12,
+        "passed": 11,
+        "failed": 1,
+        "isolated": 0
+      },
+      "rowsChanged": [
+        {
+          "ruleId": "country",
+          "rowId": "L-186",
+          "field": "country",
+          "before": "IDN",
+          "after": "ID",
+          "raw": {
+            "id": "L-186",
+            "name": "印尼设备询盘",
+            "synthetic": true,
+            "country": "IDN",
+            "verified": "ID"
+          },
+          "synthetic": true
+        }
+      ],
+      "actorMemberId": "member-A",
+      "createdAt": "2026-12-02T05:37:18.696Z"
+    },
+    "idempotentReplay": false
+  },
+  "eventRepaired": {
+    "schemaVersion": 1,
+    "mode": "synthetic-governance/v1",
+    "scope": "own",
+    "scopeStatement": "数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。",
+    "enterpriseId": "enterprise-A",
+    "revision": 4,
+    "rules": [
+      {
+        "id": "source",
+        "rule": {
+          "id": "source",
+          "code": "DQ-001",
+          "version": 1,
+          "severity": "critical",
+          "name": "引用来源缺失",
+          "dimension": "来源完整性",
+          "owner": "知识资料管理员",
+          "consumer": "RAG 知识检索",
+          "route": "rag/compliance",
+          "path": [
+            "ods_industry_document",
+            "dwd_knowledge_chunk",
+            "dws_trade_compliance",
+            "ads_rag_citations"
+          ],
+          "fields": [
+            "source_ref",
+            "source_ref",
+            "source_ref",
+            "source_ref"
+          ],
+          "consequence": "资料没有可追溯出处，当前演练将该行排除在可引用知识之外。",
+          "remediation": "核对原资料与版本，补齐来源引用后复核。",
+          "downstream": "可引用的行业资料",
+          "fixLabel": "补齐来源并复核",
+          "field": "source_ref"
+        },
+        "rows": [
+          {
+            "id": "K-016",
+            "name": "印尼工业设备许可核对",
+            "synthetic": true,
+            "source_ref": "IND-equipment-1@V1",
+            "verified": "IND-equipment-1@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-016",
+              "name": "印尼工业设备许可核对",
+              "synthetic": true,
+              "source_ref": "",
+              "verified": "IND-equipment-1@V1"
+            }
+          },
+          {
+            "id": "K-017",
+            "name": "设备采购需求简报",
+            "synthetic": true,
+            "source_ref": "IND-equipment-2@V1",
+            "verified": "IND-equipment-2@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-017",
+              "name": "设备采购需求简报",
+              "synthetic": true,
+              "source_ref": "IND-equipment-2@V1",
+              "verified": "IND-equipment-2@V1"
+            }
+          },
+          {
+            "id": "K-018",
+            "name": "设备合同交付记录",
+            "synthetic": true,
+            "source_ref": "IND-equipment-3@V1",
+            "verified": "IND-equipment-3@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-018",
+              "name": "设备合同交付记录",
+              "synthetic": true,
+              "source_ref": "IND-equipment-3@V1",
+              "verified": "IND-equipment-3@V1"
+            }
+          },
+          {
+            "id": "K-019",
+            "name": "汽摩配件出货记录",
+            "synthetic": true,
+            "source_ref": "IND-automotive-1@V1",
+            "verified": "IND-automotive-1@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-019",
+              "name": "汽摩配件出货记录",
+              "synthetic": true,
+              "source_ref": "IND-automotive-1@V1",
+              "verified": "IND-automotive-1@V1"
+            }
+          }
+        ],
+        "tested": 4,
+        "passed": 4,
+        "failed": 0,
+        "isolated": 0,
+        "failedRowIds": [],
+        "proposedRepairs": []
+      },
+      {
+        "id": "country",
+        "rule": {
+          "id": "country",
+          "code": "DQ-002",
+          "version": 1,
+          "severity": "warning",
+          "name": "线索国家编码未归一",
+          "dimension": "字段标准化",
+          "owner": "营销运营人员",
+          "consumer": "AI 数字营销",
+          "route": "marketing",
+          "path": [
+            "ods_marketing_lead",
+            "dwd_lead_profile",
+            "dws_market_signals",
+            "ads_campaign_insight"
+          ],
+          "fields": [
+            "country",
+            "country_code",
+            "country_code",
+            "country_code"
+          ],
+          "consequence": "未识别的国家码进入待修区，对应询盘暂无法归入目标市场。",
+          "remediation": "按已确认的国家映射将三位码转换为两位码。",
+          "downstream": "已归类市场的询盘",
+          "fixLabel": "归一国家码并复核",
+          "field": "country"
+        },
+        "rows": [
+          {
+            "id": "L-186",
+            "name": "印尼设备询盘",
+            "synthetic": true,
+            "country": "ID",
+            "verified": "ID",
+            "quarantined": false,
+            "raw": {
+              "id": "L-186",
+              "name": "印尼设备询盘",
+              "synthetic": true,
+              "country": "IDN",
+              "verified": "ID"
+            }
+          },
+          {
+            "id": "L-187",
+            "name": "越南配件询盘",
+            "synthetic": true,
+            "country": "VN",
+            "verified": "VN",
+            "quarantined": false,
+            "raw": {
+              "id": "L-187",
+              "name": "越南配件询盘",
+              "synthetic": true,
+              "country": "VN",
+              "verified": "VN"
+            }
+          },
+          {
+            "id": "L-188",
+            "name": "泰国样品询盘",
+            "synthetic": true,
+            "country": "TH",
+            "verified": "TH",
+            "quarantined": false,
+            "raw": {
+              "id": "L-188",
+              "name": "泰国样品询盘",
+              "synthetic": true,
+              "country": "TH",
+              "verified": "TH"
+            }
+          },
+          {
+            "id": "L-189",
+            "name": "印尼备件询盘",
+            "synthetic": true,
+            "country": "ID",
+            "verified": "ID",
+            "quarantined": false,
+            "raw": {
+              "id": "L-189",
+              "name": "印尼备件询盘",
+              "synthetic": true,
+              "country": "ID",
+              "verified": "ID"
+            }
+          }
+        ],
+        "tested": 4,
+        "passed": 4,
+        "failed": 0,
+        "isolated": 0,
+        "failedRowIds": [],
+        "proposedRepairs": []
+      },
+      {
+        "id": "event",
+        "rule": {
+          "id": "event",
+          "code": "DQ-003",
+          "version": 1,
+          "severity": "warning",
+          "name": "渠道回调事件重复",
+          "dimension": "事件键唯一性",
+          "owner": "渠道运维人员",
+          "consumer": "AI 分析决策",
+          "route": "analysis",
+          "path": [
+            "ods_channel_event",
+            "dwd_session_event",
+            "dws_trade_operations",
+            "ads_operating_metrics"
+          ],
+          "fields": [
+            "event_id",
+            "event_id",
+            "event_id",
+            "event_id"
+          ],
+          "consequence": "同一渠道事件重复入账会抬高会话事件量，影响经营汇总口径。",
+          "remediation": "同一渠道与事件编号保留首条，隔离重放记录并保留原始证据。",
+          "downstream": "去重后的渠道事件",
+          "fixLabel": "隔离重复行并复核",
+          "field": "event_id"
+        },
+        "rows": [
+          {
+            "id": "E-041",
+            "name": "WhatsApp",
+            "synthetic": true,
+            "platform": "WhatsApp",
+            "event_id": "WA-826",
+            "quarantined": false,
+            "raw": {
+              "id": "E-041",
+              "name": "WhatsApp",
+              "synthetic": true,
+              "platform": "WhatsApp",
+              "event_id": "WA-826"
+            }
+          },
+          {
+            "id": "E-042",
+            "name": "WhatsApp",
+            "synthetic": true,
+            "platform": "WhatsApp",
+            "event_id": "WA-826",
+            "quarantined": true,
+            "raw": {
+              "id": "E-042",
+              "name": "WhatsApp",
+              "synthetic": true,
+              "platform": "WhatsApp",
+              "event_id": "WA-826"
+            }
+          },
+          {
+            "id": "E-043",
+            "name": "Telegram",
+            "synthetic": true,
+            "platform": "Telegram",
+            "event_id": "TG-052",
+            "quarantined": false,
+            "raw": {
+              "id": "E-043",
+              "name": "Telegram",
+              "synthetic": true,
+              "platform": "Telegram",
+              "event_id": "TG-052"
+            }
+          },
+          {
+            "id": "E-044",
+            "name": "企业微信",
+            "synthetic": true,
+            "platform": "企业微信",
+            "event_id": "WX-171",
+            "quarantined": false,
+            "raw": {
+              "id": "E-044",
+              "name": "企业微信",
+              "synthetic": true,
+              "platform": "企业微信",
+              "event_id": "WX-171"
+            }
+          }
+        ],
+        "tested": 3,
+        "passed": 3,
+        "failed": 0,
+        "isolated": 1,
+        "failedRowIds": [],
+        "proposedRepairs": []
+      }
+    ],
+    "assessment": {
+      "tested": 11,
+      "passed": 11,
+      "failed": 0,
+      "isolated": 1,
+      "score": 100,
+      "openRules": 0,
+      "high": 0,
+      "impact": 0
+    },
+    "history": {
+      "items": [
+        {
+          "id": "6b7942e4-83e2-406e-a3e1-87860ce100be",
+          "synthetic": true,
+          "operation": "repair",
+          "ruleId": "event",
+          "ruleVersion": 1,
+          "revisionBefore": 3,
+          "revisionAfter": 4,
+          "before": {
+            "tested": 12,
+            "passed": 11,
+            "failed": 1,
+            "isolated": 0
+          },
+          "after": {
+            "tested": 11,
+            "passed": 11,
+            "failed": 0,
+            "isolated": 1
+          },
+          "rowsChanged": [
+            {
+              "ruleId": "event",
+              "rowId": "E-042",
+              "field": "quarantined",
+              "before": false,
+              "after": true,
+              "raw": {
+                "id": "E-042",
+                "name": "WhatsApp",
+                "synthetic": true,
+                "platform": "WhatsApp",
+                "event_id": "WA-826"
+              },
+              "synthetic": true
+            }
+          ],
+          "actorMemberId": "member-A",
+          "createdAt": "2026-12-02T05:37:18.697Z"
+        },
+        {
+          "id": "37b9e619-474b-47a9-92ba-13c61e70c62e",
+          "synthetic": true,
+          "operation": "repair",
+          "ruleId": "country",
+          "ruleVersion": 1,
+          "revisionBefore": 2,
+          "revisionAfter": 3,
+          "before": {
+            "tested": 12,
+            "passed": 10,
+            "failed": 2,
+            "isolated": 0
+          },
+          "after": {
+            "tested": 12,
+            "passed": 11,
+            "failed": 1,
+            "isolated": 0
+          },
+          "rowsChanged": [
+            {
+              "ruleId": "country",
+              "rowId": "L-186",
+              "field": "country",
+              "before": "IDN",
+              "after": "ID",
+              "raw": {
+                "id": "L-186",
+                "name": "印尼设备询盘",
+                "synthetic": true,
+                "country": "IDN",
+                "verified": "ID"
+              },
+              "synthetic": true
+            }
+          ],
+          "actorMemberId": "member-A",
+          "createdAt": "2026-12-02T05:37:18.696Z"
+        },
+        {
+          "id": "d0b0c6de-021e-4f1c-9986-d884236adfe9",
+          "synthetic": true,
+          "operation": "repair",
+          "ruleId": "source",
+          "ruleVersion": 1,
+          "revisionBefore": 1,
+          "revisionAfter": 2,
+          "before": {
+            "tested": 12,
+            "passed": 9,
+            "failed": 3,
+            "isolated": 0
+          },
+          "after": {
+            "tested": 12,
+            "passed": 10,
+            "failed": 2,
+            "isolated": 0
+          },
+          "rowsChanged": [
+            {
+              "ruleId": "source",
+              "rowId": "K-016",
+              "field": "source_ref",
+              "before": "",
+              "after": "IND-equipment-1@V1",
+              "raw": {
+                "id": "K-016",
+                "name": "印尼工业设备许可核对",
+                "synthetic": true,
+                "source_ref": "",
+                "verified": "IND-equipment-1@V1"
+              },
+              "synthetic": true
+            }
+          ],
+          "actorMemberId": "member-A",
+          "createdAt": "2026-12-02T05:37:18.695Z"
+        },
+        {
+          "id": "e839754d-8a62-4604-ae1b-f08ac179916e",
+          "synthetic": true,
+          "operation": "check",
+          "ruleId": null,
+          "ruleVersion": 1,
+          "revisionBefore": 0,
+          "revisionAfter": 1,
+          "before": {
+            "tested": 12,
+            "passed": 9,
+            "failed": 3,
+            "isolated": 0
+          },
+          "after": {
+            "tested": 12,
+            "passed": 9,
+            "failed": 3,
+            "isolated": 0
+          },
+          "rowsChanged": [],
+          "actorMemberId": "member-A",
+          "createdAt": "2026-12-02T05:37:18.686Z"
+        }
+      ],
+      "page": 1,
+      "pageSize": 20,
+      "total": 4
+    },
+    "run": {
+      "id": "6b7942e4-83e2-406e-a3e1-87860ce100be",
+      "synthetic": true,
+      "operation": "repair",
+      "ruleId": "event",
+      "ruleVersion": 1,
+      "revisionBefore": 3,
+      "revisionAfter": 4,
+      "before": {
+        "tested": 12,
+        "passed": 11,
+        "failed": 1,
+        "isolated": 0
+      },
+      "after": {
+        "tested": 11,
+        "passed": 11,
+        "failed": 0,
+        "isolated": 1
+      },
+      "rowsChanged": [
+        {
+          "ruleId": "event",
+          "rowId": "E-042",
+          "field": "quarantined",
+          "before": false,
+          "after": true,
+          "raw": {
+            "id": "E-042",
+            "name": "WhatsApp",
+            "synthetic": true,
+            "platform": "WhatsApp",
+            "event_id": "WA-826"
+          },
+          "synthetic": true
+        }
+      ],
+      "actorMemberId": "member-A",
+      "createdAt": "2026-12-02T05:37:18.697Z"
+    },
+    "idempotentReplay": false
+  },
+  "replay": {
+    "schemaVersion": 1,
+    "mode": "synthetic-governance/v1",
+    "scope": "own",
+    "scopeStatement": "数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。",
+    "enterpriseId": "enterprise-A",
+    "revision": 4,
+    "rules": [
+      {
+        "id": "source",
+        "rule": {
+          "id": "source",
+          "code": "DQ-001",
+          "version": 1,
+          "severity": "critical",
+          "name": "引用来源缺失",
+          "dimension": "来源完整性",
+          "owner": "知识资料管理员",
+          "consumer": "RAG 知识检索",
+          "route": "rag/compliance",
+          "path": [
+            "ods_industry_document",
+            "dwd_knowledge_chunk",
+            "dws_trade_compliance",
+            "ads_rag_citations"
+          ],
+          "fields": [
+            "source_ref",
+            "source_ref",
+            "source_ref",
+            "source_ref"
+          ],
+          "consequence": "资料没有可追溯出处，当前演练将该行排除在可引用知识之外。",
+          "remediation": "核对原资料与版本，补齐来源引用后复核。",
+          "downstream": "可引用的行业资料",
+          "fixLabel": "补齐来源并复核",
+          "field": "source_ref"
+        },
+        "rows": [
+          {
+            "id": "K-016",
+            "name": "印尼工业设备许可核对",
+            "synthetic": true,
+            "source_ref": "IND-equipment-1@V1",
+            "verified": "IND-equipment-1@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-016",
+              "name": "印尼工业设备许可核对",
+              "synthetic": true,
+              "source_ref": "",
+              "verified": "IND-equipment-1@V1"
+            }
+          },
+          {
+            "id": "K-017",
+            "name": "设备采购需求简报",
+            "synthetic": true,
+            "source_ref": "IND-equipment-2@V1",
+            "verified": "IND-equipment-2@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-017",
+              "name": "设备采购需求简报",
+              "synthetic": true,
+              "source_ref": "IND-equipment-2@V1",
+              "verified": "IND-equipment-2@V1"
+            }
+          },
+          {
+            "id": "K-018",
+            "name": "设备合同交付记录",
+            "synthetic": true,
+            "source_ref": "IND-equipment-3@V1",
+            "verified": "IND-equipment-3@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-018",
+              "name": "设备合同交付记录",
+              "synthetic": true,
+              "source_ref": "IND-equipment-3@V1",
+              "verified": "IND-equipment-3@V1"
+            }
+          },
+          {
+            "id": "K-019",
+            "name": "汽摩配件出货记录",
+            "synthetic": true,
+            "source_ref": "IND-automotive-1@V1",
+            "verified": "IND-automotive-1@V1",
+            "quarantined": false,
+            "raw": {
+              "id": "K-019",
+              "name": "汽摩配件出货记录",
+              "synthetic": true,
+              "source_ref": "IND-automotive-1@V1",
+              "verified": "IND-automotive-1@V1"
+            }
+          }
+        ],
+        "tested": 4,
+        "passed": 4,
+        "failed": 0,
+        "isolated": 0,
+        "failedRowIds": [],
+        "proposedRepairs": []
+      },
+      {
+        "id": "country",
+        "rule": {
+          "id": "country",
+          "code": "DQ-002",
+          "version": 1,
+          "severity": "warning",
+          "name": "线索国家编码未归一",
+          "dimension": "字段标准化",
+          "owner": "营销运营人员",
+          "consumer": "AI 数字营销",
+          "route": "marketing",
+          "path": [
+            "ods_marketing_lead",
+            "dwd_lead_profile",
+            "dws_market_signals",
+            "ads_campaign_insight"
+          ],
+          "fields": [
+            "country",
+            "country_code",
+            "country_code",
+            "country_code"
+          ],
+          "consequence": "未识别的国家码进入待修区，对应询盘暂无法归入目标市场。",
+          "remediation": "按已确认的国家映射将三位码转换为两位码。",
+          "downstream": "已归类市场的询盘",
+          "fixLabel": "归一国家码并复核",
+          "field": "country"
+        },
+        "rows": [
+          {
+            "id": "L-186",
+            "name": "印尼设备询盘",
+            "synthetic": true,
+            "country": "ID",
+            "verified": "ID",
+            "quarantined": false,
+            "raw": {
+              "id": "L-186",
+              "name": "印尼设备询盘",
+              "synthetic": true,
+              "country": "IDN",
+              "verified": "ID"
+            }
+          },
+          {
+            "id": "L-187",
+            "name": "越南配件询盘",
+            "synthetic": true,
+            "country": "VN",
+            "verified": "VN",
+            "quarantined": false,
+            "raw": {
+              "id": "L-187",
+              "name": "越南配件询盘",
+              "synthetic": true,
+              "country": "VN",
+              "verified": "VN"
+            }
+          },
+          {
+            "id": "L-188",
+            "name": "泰国样品询盘",
+            "synthetic": true,
+            "country": "TH",
+            "verified": "TH",
+            "quarantined": false,
+            "raw": {
+              "id": "L-188",
+              "name": "泰国样品询盘",
+              "synthetic": true,
+              "country": "TH",
+              "verified": "TH"
+            }
+          },
+          {
+            "id": "L-189",
+            "name": "印尼备件询盘",
+            "synthetic": true,
+            "country": "ID",
+            "verified": "ID",
+            "quarantined": false,
+            "raw": {
+              "id": "L-189",
+              "name": "印尼备件询盘",
+              "synthetic": true,
+              "country": "ID",
+              "verified": "ID"
+            }
+          }
+        ],
+        "tested": 4,
+        "passed": 4,
+        "failed": 0,
+        "isolated": 0,
+        "failedRowIds": [],
+        "proposedRepairs": []
+      },
+      {
+        "id": "event",
+        "rule": {
+          "id": "event",
+          "code": "DQ-003",
+          "version": 1,
+          "severity": "warning",
+          "name": "渠道回调事件重复",
+          "dimension": "事件键唯一性",
+          "owner": "渠道运维人员",
+          "consumer": "AI 分析决策",
+          "route": "analysis",
+          "path": [
+            "ods_channel_event",
+            "dwd_session_event",
+            "dws_trade_operations",
+            "ads_operating_metrics"
+          ],
+          "fields": [
+            "event_id",
+            "event_id",
+            "event_id",
+            "event_id"
+          ],
+          "consequence": "同一渠道事件重复入账会抬高会话事件量，影响经营汇总口径。",
+          "remediation": "同一渠道与事件编号保留首条，隔离重放记录并保留原始证据。",
+          "downstream": "去重后的渠道事件",
+          "fixLabel": "隔离重复行并复核",
+          "field": "event_id"
+        },
+        "rows": [
+          {
+            "id": "E-041",
+            "name": "WhatsApp",
+            "synthetic": true,
+            "platform": "WhatsApp",
+            "event_id": "WA-826",
+            "quarantined": false,
+            "raw": {
+              "id": "E-041",
+              "name": "WhatsApp",
+              "synthetic": true,
+              "platform": "WhatsApp",
+              "event_id": "WA-826"
+            }
+          },
+          {
+            "id": "E-042",
+            "name": "WhatsApp",
+            "synthetic": true,
+            "platform": "WhatsApp",
+            "event_id": "WA-826",
+            "quarantined": true,
+            "raw": {
+              "id": "E-042",
+              "name": "WhatsApp",
+              "synthetic": true,
+              "platform": "WhatsApp",
+              "event_id": "WA-826"
+            }
+          },
+          {
+            "id": "E-043",
+            "name": "Telegram",
+            "synthetic": true,
+            "platform": "Telegram",
+            "event_id": "TG-052",
+            "quarantined": false,
+            "raw": {
+              "id": "E-043",
+              "name": "Telegram",
+              "synthetic": true,
+              "platform": "Telegram",
+              "event_id": "TG-052"
+            }
+          },
+          {
+            "id": "E-044",
+            "name": "企业微信",
+            "synthetic": true,
+            "platform": "企业微信",
+            "event_id": "WX-171",
+            "quarantined": false,
+            "raw": {
+              "id": "E-044",
+              "name": "企业微信",
+              "synthetic": true,
+              "platform": "企业微信",
+              "event_id": "WX-171"
+            }
+          }
+        ],
+        "tested": 3,
+        "passed": 3,
+        "failed": 0,
+        "isolated": 1,
+        "failedRowIds": [],
+        "proposedRepairs": []
+      }
+    ],
+    "assessment": {
+      "tested": 11,
+      "passed": 11,
+      "failed": 0,
+      "isolated": 1,
+      "score": 100,
+      "openRules": 0,
+      "high": 0,
+      "impact": 0
+    },
+    "history": {
+      "items": [
+        {
+          "id": "6b7942e4-83e2-406e-a3e1-87860ce100be",
+          "synthetic": true,
+          "operation": "repair",
+          "ruleId": "event",
+          "ruleVersion": 1,
+          "revisionBefore": 3,
+          "revisionAfter": 4,
+          "before": {
+            "tested": 12,
+            "passed": 11,
+            "failed": 1,
+            "isolated": 0
+          },
+          "after": {
+            "tested": 11,
+            "passed": 11,
+            "failed": 0,
+            "isolated": 1
+          },
+          "rowsChanged": [
+            {
+              "ruleId": "event",
+              "rowId": "E-042",
+              "field": "quarantined",
+              "before": false,
+              "after": true,
+              "raw": {
+                "id": "E-042",
+                "name": "WhatsApp",
+                "synthetic": true,
+                "platform": "WhatsApp",
+                "event_id": "WA-826"
+              },
+              "synthetic": true
+            }
+          ],
+          "actorMemberId": "member-A",
+          "createdAt": "2026-12-02T05:37:18.697Z"
+        },
+        {
+          "id": "37b9e619-474b-47a9-92ba-13c61e70c62e",
+          "synthetic": true,
+          "operation": "repair",
+          "ruleId": "country",
+          "ruleVersion": 1,
+          "revisionBefore": 2,
+          "revisionAfter": 3,
+          "before": {
+            "tested": 12,
+            "passed": 10,
+            "failed": 2,
+            "isolated": 0
+          },
+          "after": {
+            "tested": 12,
+            "passed": 11,
+            "failed": 1,
+            "isolated": 0
+          },
+          "rowsChanged": [
+            {
+              "ruleId": "country",
+              "rowId": "L-186",
+              "field": "country",
+              "before": "IDN",
+              "after": "ID",
+              "raw": {
+                "id": "L-186",
+                "name": "印尼设备询盘",
+                "synthetic": true,
+                "country": "IDN",
+                "verified": "ID"
+              },
+              "synthetic": true
+            }
+          ],
+          "actorMemberId": "member-A",
+          "createdAt": "2026-12-02T05:37:18.696Z"
+        },
+        {
+          "id": "d0b0c6de-021e-4f1c-9986-d884236adfe9",
+          "synthetic": true,
+          "operation": "repair",
+          "ruleId": "source",
+          "ruleVersion": 1,
+          "revisionBefore": 1,
+          "revisionAfter": 2,
+          "before": {
+            "tested": 12,
+            "passed": 9,
+            "failed": 3,
+            "isolated": 0
+          },
+          "after": {
+            "tested": 12,
+            "passed": 10,
+            "failed": 2,
+            "isolated": 0
+          },
+          "rowsChanged": [
+            {
+              "ruleId": "source",
+              "rowId": "K-016",
+              "field": "source_ref",
+              "before": "",
+              "after": "IND-equipment-1@V1",
+              "raw": {
+                "id": "K-016",
+                "name": "印尼工业设备许可核对",
+                "synthetic": true,
+                "source_ref": "",
+                "verified": "IND-equipment-1@V1"
+              },
+              "synthetic": true
+            }
+          ],
+          "actorMemberId": "member-A",
+          "createdAt": "2026-12-02T05:37:18.695Z"
+        },
+        {
+          "id": "e839754d-8a62-4604-ae1b-f08ac179916e",
+          "synthetic": true,
+          "operation": "check",
+          "ruleId": null,
+          "ruleVersion": 1,
+          "revisionBefore": 0,
+          "revisionAfter": 1,
+          "before": {
+            "tested": 12,
+            "passed": 9,
+            "failed": 3,
+            "isolated": 0
+          },
+          "after": {
+            "tested": 12,
+            "passed": 9,
+            "failed": 3,
+            "isolated": 0
+          },
+          "rowsChanged": [],
+          "actorMemberId": "member-A",
+          "createdAt": "2026-12-02T05:37:18.686Z"
+        }
+      ],
+      "page": 1,
+      "pageSize": 20,
+      "total": 4
+    },
+    "run": {
+      "id": "e839754d-8a62-4604-ae1b-f08ac179916e",
+      "synthetic": true,
+      "operation": "check",
+      "ruleId": null,
+      "ruleVersion": 1,
+      "revisionBefore": 0,
+      "revisionAfter": 1,
+      "before": {
+        "tested": 12,
+        "passed": 9,
+        "failed": 3,
+        "isolated": 0
+      },
+      "after": {
+        "tested": 12,
+        "passed": 9,
+        "failed": 3,
+        "isolated": 0
+      },
+      "rowsChanged": [],
+      "actorMemberId": "member-A",
+      "createdAt": "2026-12-02T05:37:18.686Z"
+    },
+    "idempotentReplay": true
+  },
+  "exported": {
+    "filename": "AI-iTrade-本人合成治理记录.csv",
+    "contentType": "text/csv;charset=utf-8",
+    "csv": "﻿\"模式\",\"范围\",\"企业\",\"审计关联运行编号\",\"操作\",\"规则\",\"操作成员\",\"时间\",\"变更前版本\",\"变更后版本\",\"检查前通过\",\"检查前参检\",\"检查后通过\",\"检查后参检\",\"检查后失败\",\"隔离行\",\"行级变更\",\"统计说明\"\r\n\"synthetic-governance/v1\",\"own\",\"enterprise-A\",\"6b7942e4-83e2-406e-a3e1-87860ce100be\",\"repair\",\"event\",\"member-A\",\"2026-12-02T05:37:18.697Z\",\"3\",\"4\",\"11\",\"12\",\"11\",\"11\",\"0\",\"1\",\"[{\"\"ruleId\"\":\"\"event\"\",\"\"rowId\"\":\"\"E-042\"\",\"\"field\"\":\"\"quarantined\"\",\"\"before\"\":false,\"\"after\"\":true,\"\"raw\"\":{\"\"id\"\":\"\"E-042\"\",\"\"name\"\":\"\"WhatsApp\"\",\"\"synthetic\"\":true,\"\"platform\"\":\"\"WhatsApp\"\",\"\"event_id\"\":\"\"WA-826\"\"},\"\"synthetic\"\":true}]\",\"数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。\"\r\n\"synthetic-governance/v1\",\"own\",\"enterprise-A\",\"37b9e619-474b-47a9-92ba-13c61e70c62e\",\"repair\",\"country\",\"member-A\",\"2026-12-02T05:37:18.696Z\",\"2\",\"3\",\"10\",\"12\",\"11\",\"12\",\"1\",\"0\",\"[{\"\"ruleId\"\":\"\"country\"\",\"\"rowId\"\":\"\"L-186\"\",\"\"field\"\":\"\"country\"\",\"\"before\"\":\"\"IDN\"\",\"\"after\"\":\"\"ID\"\",\"\"raw\"\":{\"\"id\"\":\"\"L-186\"\",\"\"name\"\":\"\"印尼设备询盘\"\",\"\"synthetic\"\":true,\"\"country\"\":\"\"IDN\"\",\"\"verified\"\":\"\"ID\"\"},\"\"synthetic\"\":true}]\",\"数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。\"\r\n\"synthetic-governance/v1\",\"own\",\"enterprise-A\",\"d0b0c6de-021e-4f1c-9986-d884236adfe9\",\"repair\",\"source\",\"member-A\",\"2026-12-02T05:37:18.695Z\",\"1\",\"2\",\"9\",\"12\",\"10\",\"12\",\"2\",\"0\",\"[{\"\"ruleId\"\":\"\"source\"\",\"\"rowId\"\":\"\"K-016\"\",\"\"field\"\":\"\"source_ref\"\",\"\"before\"\":\"\"\"\",\"\"after\"\":\"\"IND-equipment-1@V1\"\",\"\"raw\"\":{\"\"id\"\":\"\"K-016\"\",\"\"name\"\":\"\"印尼工业设备许可核对\"\",\"\"synthetic\"\":true,\"\"source_ref\"\":\"\"\"\",\"\"verified\"\":\"\"IND-equipment-1@V1\"\"},\"\"synthetic\"\":true}]\",\"数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。\"\r\n\"synthetic-governance/v1\",\"own\",\"enterprise-A\",\"e839754d-8a62-4604-ae1b-f08ac179916e\",\"check\",\"all\",\"member-A\",\"2026-12-02T05:37:18.686Z\",\"0\",\"1\",\"9\",\"12\",\"9\",\"12\",\"3\",\"0\",\"[]\",\"数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。\"\r\n",
+    "total": 4,
+    "enterpriseId": "enterprise-A"
+  }
+}
