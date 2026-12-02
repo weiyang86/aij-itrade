@@ -34,6 +34,7 @@ export const iTradePluginManifest = definePluginManifest({
     { path: "/admin/plugins/ai-itrade/enterprise-ledger", permissionCode: "plugin.ai-itrade.enterprise-ledger.view" },
     // Uses the existing core admin.config.manage, never a second configuration permission.
     { path: "/admin/plugins/ai-itrade/plugin-settings" },
+    { path: "/admin/plugins/ai-itrade/communication-settings" },
     { path: "/admin/plugins/ai-itrade/admin-access-review", permissionCode: "plugin.ai-itrade.admin-access.view" }],
   configSchema: {}, migrations: [], lifecycle: {}, events: [], jobs: [], featureFlags: []
 });

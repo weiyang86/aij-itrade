@@ -56,6 +56,7 @@ export function PluginSettingsView({ state, store, enabled, connected, revalidat
     {state.error && <Alert type="error" showIcon role="alert" title={state.error} />}
     {state.success && <div role="status"><Alert type="success" showIcon title={state.success} /></div>}
     <div className={styles.actions}>
+      <Button href="/admin/plugins/ai-itrade/communication-settings">跨境沟通设置</Button>
       <Button onClick={() => void store.read()} loading={state.loading} disabled={!enabled || state.saving || verifying}>重新读取</Button>
       {revalidate && <Button onClick={() => void verify()} loading={verifying} disabled={!enabled || busy}>重新验证访问</Button>}
       {state.dirty && <Tag color="orange">有未保存的输入</Tag>}

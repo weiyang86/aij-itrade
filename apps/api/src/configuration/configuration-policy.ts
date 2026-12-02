@@ -20,6 +20,7 @@ export const CONFIG_SCHEMA: Readonly<Record<string, ConfigDefinition>> = Object.
   "internal.retentionDays": { type: "number", public: false, sensitive: false, defaultValue: 30 },
   "private.integrationRef": { type: "secretRef", public: false, sensitive: true },
   "itrade.portal.settings": { type: "string", public: false, sensitive: false, pluginCode: "ai-itrade", projectOnly: true },
+  "itrade.communication.settings": { type: "string", public: false, sensitive: false, pluginCode: "ai-itrade", projectOnly: true },
   // AI configuration is project/plugin-owned. The shared configuration API validates and audits
   // these rows; the AI plugin remains the single runtime consumer and SecretRef owner.
   "ai.providerCode": { type: "string", public: false, sensitive: false, pluginCode: "aij-ai", projectOnly: true },

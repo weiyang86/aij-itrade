@@ -17,6 +17,8 @@ import { PluginRuntimeAccessService } from "../plugin-runtime/plugin-runtime-acc
 import { PLUGIN_SETTINGS_CONFIG_KEY, type PluginSettingsOwnerSave, type PluginSettingsOwnerSnapshot } from "../plugins/ai-itrade/plugin-settings/owner.port";
 import { deserializePluginSettings, serializePluginSettings, validProjectDisplayName } from "../plugins/ai-itrade/plugin-settings/contract";
 import { projectPluginSettingsOwnerSnapshot } from "../plugins/ai-itrade/plugin-settings/plugin-settings.service";
+import { COMMUNICATION_SETTINGS_KEY, clientCommunicationSettings, deserializeCommunicationSettings, serializeCommunicationSettings } from "../plugins/ai-itrade/communication-settings/contract";
+import { projectCommunicationSettingsSnapshot } from "../plugins/ai-itrade/communication-settings/service";
 @Injectable()
 export class ConfigurationService {
   constructor(private readonly prisma: PrismaService, private readonly access: ManagementAccessService, private readonly runtime: ConfigService, private readonly secrets: SecretRefPort, @Optional() private readonly modules?: ModuleRef) {}
@@ -54,7 +56,7 @@ export class ConfigurationService {
     });
   }
   resolve(key: string) {
-    if (key === PLUGIN_SETTINGS_CONFIG_KEY) throw new ForbiddenException("Use the protected plugin settings entry");
+    if ([PLUGIN_SETTINGS_CONFIG_KEY, COMMUNICATION_SETTINGS_KEY].includes(key)) throw new ForbiddenException("Use the protected plugin settings entry");
     const def = definitionFor(key); return this.read(async tx => {
       const c = await this.context(tx), rows = await tx.scopedConfig.findMany({ where: { configKey: key, status: "active", deletedAt: null, OR: this.targetsFor(key, c) } });
       const row = chooseConfigCandidate(rows); return row ? { ...await this.safe(row, tx), source: row.scope } : { configKey: key, source: "default", sensitive: def.sensitive, value: def.defaultValue };
@@ -88,7 +90,7 @@ export class ConfigurationService {
     });
   }
   upsert(key: string, dto: UpsertScopedConfigDto, operator: string, correlationId?: string) {
-    if (key === PLUGIN_SETTINGS_CONFIG_KEY) throw new ForbiddenException("Use the protected plugin settings entry");
+    if ([PLUGIN_SETTINGS_CONFIG_KEY, COMMUNICATION_SETTINGS_KEY].includes(key)) throw new ForbiddenException("Use the protected plugin settings entry");
     const def = definitionFor(key); parseTypedConfig(key, dto.configValue, dto.valueType);
     if (dto.isPublic && !def.public) throw new BadRequestException("Configuration cannot be public");
     if (def.projectOnly && dto.scope !== "project") throw new BadRequestException("AI configuration must be project scoped");
@@ -115,22 +117,24 @@ export class ConfigurationService {
     if (!this.modules) throw new ServiceUnavailableException("Plugin settings owner unavailable");
     return { auth: this.modules.get(AuthService, { strict: false }), permissions: this.modules.get(PermissionsService, { strict: false }), plugins: this.modules.get(PluginRuntimeAccessService, { strict: false }) };
   }
-  private async portalSnapshot(tx: Prisma.TransactionClient, c: Awaited<ReturnType<ConfigurationService["context"]>>): Promise<PluginSettingsOwnerSnapshot> {
-    const row = await tx.scopedConfig.findUnique({ where: { scope_scopeId_pluginCode_configKey: { scope: "project", scopeId: c.projectId, pluginCode: "ai-itrade", configKey: PLUGIN_SETTINGS_CONFIG_KEY } } });
+  private async portalSnapshot(tx: Prisma.TransactionClient, c: Awaited<ReturnType<ConfigurationService["context"]>>, key = PLUGIN_SETTINGS_CONFIG_KEY): Promise<PluginSettingsOwnerSnapshot> {
+    if (![PLUGIN_SETTINGS_CONFIG_KEY, COMMUNICATION_SETTINGS_KEY].includes(key)) throw new BadRequestException("Invalid protected settings key");
+    const row = await tx.scopedConfig.findUnique({ where: { scope_scopeId_pluginCode_configKey: { scope: "project", scopeId: c.projectId, pluginCode: "ai-itrade", configKey: key } } });
     const installation = await tx.pluginInstallation.findUnique({ where: { projectId_pluginCode: { projectId: c.projectId, pluginCode: "ai-itrade" } } });
     if (!installation || installation.status !== "enabled") throw new ServiceUnavailableException("Plugin settings owner unavailable");
     let auditLogId: string | null = null;
     if (row) {
-      if (row.deletedAt || row.status !== "active" || row.valueType !== "string" || row.isPublic || row.sensitive || row.version < 1 || Buffer.byteLength(row.configValue, "utf8") > 4096) throw new ServiceUnavailableException("Plugin settings owner unavailable");
+      if (row.deletedAt || row.status !== "active" || row.valueType !== "string" || row.isPublic || row.sensitive || row.version < 1 || Buffer.byteLength(row.configValue, "utf8") > (key === COMMUNICATION_SETTINGS_KEY ? 24576 : 4096)) throw new ServiceUnavailableException("Plugin settings owner unavailable");
       const change = await tx.configurationChange.findUnique({ where: { configId_configVersion: { configId: row.id, configVersion: row.version } }, include: { auditLog: true } });
-      if (!change || change.deletedAt || change.status !== "recorded" || change.scope !== "project" || change.scopeId !== c.projectId || change.pluginCode !== "ai-itrade" || change.configKey !== PLUGIN_SETTINGS_CONFIG_KEY || !change.operatorId || !change.auditLogId || change.auditLog?.module !== "configuration" || change.auditLog.action !== "scoped_config_updated" || change.auditLog.status !== "success" || change.auditLog.resourceId !== row.id || change.auditLog.userId !== change.operatorId) throw new ServiceUnavailableException("Plugin settings owner unavailable");
+      if (!change || change.deletedAt || change.status !== "recorded" || change.scope !== "project" || change.scopeId !== c.projectId || change.pluginCode !== "ai-itrade" || change.configKey !== key || !change.operatorId || !change.auditLogId || change.auditLog?.module !== "configuration" || change.auditLog.action !== "scoped_config_updated" || change.auditLog.status !== "success" || change.auditLog.resourceId !== row.id || change.auditLog.userId !== change.operatorId) throw new ServiceUnavailableException("Plugin settings owner unavailable");
       auditLogId = change.auditLogId;
     }
     // Explicit product display default only when no override exists. Never truncate,
     // rename ProjectProfile, or fall back from a corrupt existing configuration.
     const snapshot = { projectDisplayName: validProjectDisplayName(c.profile.name) ? c.profile.name : "AI-iTrade", configValue: row?.configValue ?? null, version: row?.version ?? 0, updatedAt: row?.updatedAt ?? null, auditLogId, canEdit: true,
       lifecycle: { status: installation.status, version: installation.version, updatedAt: installation.updatedAt } } as const;
-    projectPluginSettingsOwnerSnapshot(snapshot); // Reject malformed projections BEFORE commit.
+    if (key === COMMUNICATION_SETTINGS_KEY) projectCommunicationSettingsSnapshot(snapshot);
+    else projectPluginSettingsOwnerSnapshot(snapshot); // Reject malformed projections BEFORE commit.
     return snapshot;
   }
   private portalAdmin<T>(request: AdminRequest, operation: (tx: Prisma.TransactionClient, c: Awaited<ReturnType<ConfigurationService["context"]>>) => Promise<T>) {
@@ -152,6 +156,26 @@ export class ConfigurationService {
     });
   }
   readITradePortalSettings(request: AdminRequest) { return this.portalAdmin(request, (tx, c) => this.portalSnapshot(tx, c)); }
+  readITradeCommunicationSettings(request: AdminRequest) { return this.portalAdmin(request, (tx, c) => this.portalSnapshot(tx, c, COMMUNICATION_SETTINGS_KEY)); }
+  saveITradeCommunicationSettings(request: AdminRequest, input: PluginSettingsOwnerSave) {
+    if (!Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 0 || input.expectedVersion >= 2147483647 || typeof input.configValue !== "string" || Buffer.byteLength(input.configValue, "utf8") > 24576) throw new BadRequestException("Invalid communication settings");
+    try { if (serializeCommunicationSettings(deserializeCommunicationSettings(input.configValue)) !== input.configValue) throw new Error(); } catch { throw new BadRequestException("Invalid communication settings"); }
+    return this.portalAdmin(request, async (tx, c) => {
+      await this.portalSnapshot(tx, c, COMMUNICATION_SETTINGS_KEY);
+      await this.writeScopedConfig(tx, request.user!.id, COMMUNICATION_SETTINGS_KEY, { scope: "project", scopeId: c.projectId, configValue: input.configValue, expectedVersion: input.expectedVersion, valueType: "string", isPublic: false, status: "active" }, c.projectId, request.correlationId);
+      const snapshot = await this.portalSnapshot(tx, c, COMMUNICATION_SETTINGS_KEY);
+      if (snapshot.version !== input.expectedVersion + 1 || snapshot.configValue !== input.configValue) throw new ServiceUnavailableException("Communication settings owner unavailable");
+      return snapshot;
+    });
+  }
+  async readITradeCommunicationSettingsInTransaction(tx: Prisma.TransactionClient, trustedProjectId: string) {
+    const c = await this.context(tx), owners = this.portalModules();
+    if (c.projectId !== trustedProjectId || await owners.plugins.projectId(tx) !== trustedProjectId) throw new ForbiddenException("Project scope changed");
+    await owners.plugins.assertEnabledInTransaction(tx, c.projectId, "ai-itrade");
+    const portal = projectPluginSettingsOwnerSnapshot(await this.portalSnapshot(tx, c));
+    const snapshot = projectCommunicationSettingsSnapshot(await this.portalSnapshot(tx, c, COMMUNICATION_SETTINGS_KEY));
+    return { settings: clientCommunicationSettings(snapshot, portal.settings.defaultBusinessLanguage), projectDefaultLanguage: portal.settings.defaultBusinessLanguage };
+  }
   saveITradePortalSettings(request: AdminRequest, input: PluginSettingsOwnerSave) {
     if (!Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 0 || input.expectedVersion >= 2147483647 || typeof input.configValue !== "string" || Buffer.byteLength(input.configValue, "utf8") > 4096) throw new BadRequestException("Invalid plugin settings");
     try { if (serializePluginSettings(deserializePluginSettings(input.configValue)) !== input.configValue) throw new Error(); } catch { throw new BadRequestException("Invalid plugin settings"); }

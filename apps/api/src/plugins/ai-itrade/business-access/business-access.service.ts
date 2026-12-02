@@ -33,6 +33,7 @@ const childEvents = {
     "campaign-review-submit": "operate", "campaign-review-list": "view", "campaign-review-read": "view", "campaign-review-decide": "operate",
     "campaign-publication-publish": "operate", "campaign-publication-list": "view", "campaign-publication-read": "view", "campaign-publication-withdraw": "operate",
     "lead-list": "view", "lead-read": "view", "lead-update": "operate", "lead-export": "export",
+    "communication-settings": "view",
     "collaboration-read": "view", "collaboration-members": "view", "collaboration-assign": "operate", "collaboration-revoke": "operate",
   },
   "trade-document": {
@@ -103,7 +104,7 @@ function selectionFor(action: BusinessAction, input: BusinessSelection): Busines
   const campaignItem = input.kind === "marketing-task" && ["campaign-read", "campaign-update", "campaign-versions",
     "campaign-review-submit", "campaign-review-read", "campaign-review-decide", "campaign-publication-publish", "campaign-publication-read", "campaign-publication-withdraw"].includes(suffix);
   const leadItem = input.kind === "marketing-task" && ["lead-read", "lead-update"].includes(suffix);
-  const collection = suffix === "list" || (input.kind === "marketing-task" && ["campaign-list", "campaign-review-list", "campaign-publication-list", "lead-list", "lead-export"].includes(suffix))
+  const collection = suffix === "list" || (input.kind === "marketing-task" && ["campaign-list", "campaign-review-list", "campaign-publication-list", "lead-list", "lead-export", "communication-settings"].includes(suffix))
     || (input.kind === "trade-document" && ["overview-read", "overview-details", "pdf-preview", "pdf-list", "pdf-read", "pdf-source"].includes(suffix));
   if (!input.event.startsWith(prefix + ".") || eventAction === undefined
     || (input.kind === "business-question" && !["create", "list", "read", "export", "refresh", "settle"].includes(suffix))

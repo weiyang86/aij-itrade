@@ -32,6 +32,9 @@ import { CatalogCorrectionsController, CatalogCorrectionsService, SqlCatalogCorr
 import { parseKnowledgeCsvRows } from "../aij-ai/knowledge-csv-parser";
 import { ConfigurationService } from "../../configuration/configuration.service";
 import { PluginSettingsController, PluginSettingsService, ITRADE_PLUGIN_SETTINGS_OWNER } from "./plugin-settings";
+import { CommunicationSettingsService } from "./communication-settings/service";
+import { CommunicationSettingsAdminController, CommunicationSettingsClientController } from "./communication-settings/controllers";
+import { ITRADE_COMMUNICATION_SETTINGS_OWNER } from "./communication-settings/owner.port";
 import { PersonalPreferencesController, PersonalPreferencesService, PersonalPreferencesRepository, ITRADE_PERSONAL_PREFERENCES_ACCESS } from "./personal-preferences";
 import { ITradePersonalPreferencesAccess } from "./personal-preferences-access.bridge";
 import { ITradePortalSettingsController } from "./portal-settings.controller";
@@ -128,7 +131,7 @@ import { ITRADE_GENERATION_PLAN_BINDINGS, ITradeGenerationPlanBindings } from ".
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [LakehouseGovernanceController, EnterpriseAuditExportController, IndexedKnowledgeQuestionsController, MarketingPlanGenerationController, KnowledgeIndexController, MarketingPlanController, CatalogCorrectionsController, EnterpriseBusinessAuditController, TradePdfEvidenceController, BusinessSearchController, TradePdfImportController, AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
+  controllers: [CommunicationSettingsAdminController, CommunicationSettingsClientController, LakehouseGovernanceController, EnterpriseAuditExportController, IndexedKnowledgeQuestionsController, MarketingPlanGenerationController, KnowledgeIndexController, MarketingPlanController, CatalogCorrectionsController, EnterpriseBusinessAuditController, TradePdfEvidenceController, BusinessSearchController, TradePdfImportController, AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
   providers: [LakehouseGovernanceService, { provide: ITRADE_LAKEHOUSE_GOVERNANCE_REPOSITORY, useFactory: () => new SqlLakehouseGovernanceRepository() }, BusinessSearchService, AdminAccessReviewService, AdminAccessReviewExceptionFilter,
     KnowledgeIndexService, MarketingPlanService,
     IndexedKnowledgeQuestionsService, MarketingPlanGenerationService,
@@ -196,7 +199,12 @@ import { ITRADE_GENERATION_PLAN_BINDINGS, ITradeGenerationPlanBindings } from ".
       list: (...args: Parameters<AdminWorkspaceGrantsService["list"]>) => owner.originalGrantWriter().list(...args),
       update: (...args: Parameters<AdminWorkspaceGrantsService["update"]>) => owner.originalGrantWriter().update(...args),
     }) },
-    PluginSettingsService, PersonalPreferencesService, PersonalPreferencesRepository,
+    PluginSettingsService, CommunicationSettingsService, PersonalPreferencesService, PersonalPreferencesRepository,
+    { provide: ITRADE_COMMUNICATION_SETTINGS_OWNER, inject: [ModuleRef], useFactory: (modules: ModuleRef) => ({
+      read: (request: Parameters<ConfigurationService["readITradeCommunicationSettings"]>[0]) => modules.get(ConfigurationService, { strict: false }).readITradeCommunicationSettings(request),
+      save: (...args: Parameters<ConfigurationService["saveITradeCommunicationSettings"]>) => modules.get(ConfigurationService, { strict: false }).saveITradeCommunicationSettings(...args),
+      readInTransaction: (...args: Parameters<ConfigurationService["readITradeCommunicationSettingsInTransaction"]>) => modules.get(ConfigurationService, { strict: false }).readITradeCommunicationSettingsInTransaction(...args),
+    }) },
     { provide: ITRADE_PLUGIN_SETTINGS_OWNER, inject: [ModuleRef], useFactory: (modules: ModuleRef) => ({
       read: (request: Parameters<ConfigurationService["readITradePortalSettings"]>[0]) => modules.get(ConfigurationService, { strict: false }).readITradePortalSettings(request),
       save: (...args: Parameters<ConfigurationService["saveITradePortalSettings"]>) => modules.get(ConfigurationService, { strict: false }).saveITradePortalSettings(...args),
