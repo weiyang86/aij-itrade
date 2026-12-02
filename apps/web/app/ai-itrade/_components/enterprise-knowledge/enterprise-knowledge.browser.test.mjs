@@ -54,7 +54,13 @@ test("synthetic actual ReactDOM: source/edit/409/privacy states, responsive layo
     orca("keypress", "--page", browser, "--key", "Tab"); orca("keypress", "--page", browser, "--key", "Shift+Tab"); orca("keypress", "--page", browser, "--key", "Enter");
     await check("native Tab and Enter activate refresh once", () => assert.equal(evaluate(browser, "window.__knowledgeFixture.refreshes()"), before + 1));
     fill(browser, "检索内容", "售后响应时限"); click(browser, "检索本人资料"); orca("wait", "--page", browser, "--text", "文本位置 0");
-    click(browser, "重新核验并查看来源"); orca("wait", "--page", browser, "--text", "当前文本 SHA-256");
+    click(browser, "重新核验并查看来源"); orca("wait", "--page", browser, "--selector", '[role=dialog] pre');
+    await check("source text stays visible with collapsed checksum records", () => {
+      assert.equal(evaluate(browser, 'document.querySelector("[role=dialog] details").open'), false);
+      assert.ok(evaluate(browser, 'document.querySelector("[role=dialog] pre").textContent.length') > 0);
+    });
+    evaluate(browser, 'document.querySelector("[role=dialog] summary").focus();true');
+    orca("keypress", "--page", browser, "--key", "Enter"); orca("wait", "--page", browser, "--selector", '[role=dialog] details[open]');
     await check("source opens with current version/checksum/exact positions", () => assert.equal(evaluate(browser, "document.body.textContent.includes('UTF-16') && document.body.textContent.includes('SHA-256')"), true));
     click(browser, "关闭来源"); click(browser, "编辑 / 停用"); orca("wait", "--page", browser, "--text", "编辑基准版本");
     fill(browser, "资料正文", "未提交的合成人工正文"); click(browser, "保存资料"); orca("wait", "--page", browser, "--text", "未提交内容已保留");

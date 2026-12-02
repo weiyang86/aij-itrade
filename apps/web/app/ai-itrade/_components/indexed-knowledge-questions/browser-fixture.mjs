@@ -24,6 +24,7 @@ function render(mode = "ready", sessionKey = "session-A", enterpriseId = "enterp
     }
     if (route.endsWith("/questions")) return mode === "empty" ? { items: [], total: 0, page: 1, pageSize: 20 } : samples.history;
     if (route.includes("/citations/")) {
+      if (mode === "expired") throw { status: 410 };
       if (mode === "late") return new Promise(resolve => { release = () => resolve(samples.citation); });
       return samples.citation;
     }

@@ -1,13 +1,21 @@
-.workbench { display: grid; gap: 20px; }
+.workbench { display: grid; gap: 16px; }
 .workbench > p { margin: 0; }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .heading { margin: 0 0 16px; font-size: 18px; line-height: 1.5; }
-.sources { min-width: 0; padding: 3px; margin: 0; border: 0; max-height: 384px; overflow-y: auto; }
-.columns ul { max-height: 480px; overflow-y: auto; }
-.sourceChoice { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid #e5eaf0; cursor: pointer; align-items: flex-start; }
+.sources { min-width: 0; padding: 3px; margin: 0; border: 0; }
+.sourceRow { padding: 10px 0; border-bottom: 1px solid #e5eaf0; }
+.sourceChoice { display: flex; gap: 12px; padding: 4px 0; cursor: pointer; align-items: flex-start; }
 .sourceChoice input { margin: 5px 0; min-width: 18px; min-height: 18px; accent-color: #225ea8; }
 .sourceChoice > span { min-width: 0; display: grid; gap: 6px; font-size: 13px; line-height: 1.7; }
 .sourceChoice:has(input:checked) { background: #edf4ff; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.pagination { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.records { margin-top: 8px; font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.records summary { padding: 4px 0; cursor: pointer; color: #607086; }
+.records dl { display: grid; gap: 8px; margin: 8px 0; }
+.records dt { color: #607086; }
+.records dd { margin: 0; overflow-wrap: anywhere; }
+.records summary:focus-visible { outline: 3px solid #1d68ca; outline-offset: 3px; }
 .identifier { display: block; overflow-wrap: anywhere; word-break: break-word; font-size: 12px; line-height: 1.7; color: #607086; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .binding { margin-top: 14px; padding: 12px; background: #f5f7fa; font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }

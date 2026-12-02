@@ -10,10 +10,15 @@ import { here, repository, require, samples, producer } from "./test-runtime.mjs
 const artifacts = resolve(here, ".artifacts"); mkdirSync(artifacts, { recursive: true });
 const output = mkdtempSync(resolve(artifacts, "component-")), { webpack } = require("next/dist/compiled/webpack/webpack");
 const browser = (...args) => {
-  const result = JSON.parse(execFileSync("orca", ["browser", ...args, "--json"], { cwd: repository, encoding: "utf8", timeout: 60000 }));
+  const result = JSON.parse(execFileSync("orca", [...args, "--json"], { cwd: repository, encoding: "utf8", timeout: 60000 }));
   assert.equal(result.ok, true, JSON.stringify(result)); return result.result;
 };
-const evaluate = (page, expression) => browser("eval", "--page", page, "--expression", expression).value;
+const evaluate = (page, expression) => {
+  // A fresh lexical evaluation scope keeps repeated fixture selectors from
+  // redeclaring const names in the browser's persistent evaluation world.
+  const value = browser("eval", "--page", page, "--expression", `({value:(()=>eval(${JSON.stringify(expression)}))()})`).result;
+  return (typeof value === "string" ? JSON.parse(value) : value).value;
+};
 const harness = "window.__indexedQuestionsHarness", query = 'document.getElementById("indexed-knowledge-query")';
 test("component-only actual producer:1440/390,Ctrl+Enter,Tab/Escape/focus,loading/empty/failed/readonly/409 and late identity", async t => {
   await new Promise((accept, reject) => webpack({ mode: "development", devtool: false, target: "web", context: repository,
@@ -41,6 +46,18 @@ test("component-only actual producer:1440/390,Ctrl+Enter,Tab/Escape/focus,loadin
     selectIndex(); evaluate(page, `${query}.focus();true`); browser("type", "--page", page, "--input", samples.detail.query);
     browser("keypress", "--page", page, "--key", "Ctrl+Enter"); browser("wait", "--page", page, "--text", "检索命中与问答引用分块");
     await check("Ctrl+Enter submits exactly one original question request", () => assert.equal(evaluate(page, `${harness}.calls().filter(c=>c.method==="POST").length`), 1));
+    const beforeRecords = evaluate(page, `${harness}.calls().length`);
+    await check("answer records start collapsed while answer and exact locations remain visible", () => {
+      assert.equal(evaluate(page, 'document.querySelector("[data-knowledge-result] details").open'), false);
+      assert.ok(evaluate(page, 'document.querySelector("[data-knowledge-result] article ol").getBoundingClientRect().height') > 0);
+    });
+    evaluate(page, 'document.querySelector("[data-knowledge-result] summary").focus();true');
+    browser("keypress", "--page", page, "--key", "Enter"); browser("wait", "--page", page, "--selector", '[data-knowledge-result] details[open]');
+    await check("keyboard expands original IDs and runtime without a new request", () => {
+      assert.equal(evaluate(page, 'document.querySelector("[data-knowledge-result] details").textContent.includes(' + JSON.stringify(samples.detail.question.id) + ')'), true);
+      assert.equal(evaluate(page, `${harness}.calls().length`), beforeRecords);
+    });
+    browser("keypress", "--page", page, "--key", "Enter");
     evaluate(page, '[...document.querySelectorAll("button")].find(b=>b.textContent==="重新核验分块 1 原文").focus();true');
     browser("keypress", "--page", page, "--key", "Tab"); browser("keypress", "--page", page, "--key", "Shift+Tab");
     await check("Tab returns to citation trigger", () => assert.equal(evaluate(page, "document.activeElement.textContent"), "重新核验分块 1 原文"));
@@ -61,6 +78,13 @@ test("component-only actual producer:1440/390,Ctrl+Enter,Tab/Escape/focus,loadin
     render("conflict"); browser("wait", "--page", page, "--text", "打开问题"); selectIndex(); evaluate(page, `${query}.focus();true`); browser("type", "--page", page, "--input", samples.detail.query);
     browser("keypress", "--page", page, "--key", "Ctrl+Enter"); browser("wait", "--page", page, "--text", "来源、索引或请求内容已变化");
     await check("409 preserves query and requires source reselection", () => { assert.equal(evaluate(page, `${query}.value`), samples.detail.query); assert.equal(evaluate(page, 'document.getElementById("indexed-knowledge-index").value'), ""); });
+    render("expired"); browser("wait", "--page", page, "--text", "打开问题"); openHistory(); browser("wait", "--page", page, "--text", "检索命中与问答引用分块"); openCitation();
+    browser("wait", "--page", page, "--text", "七天保留期");
+    await check("expired citation clears answer, runtime details and source modal", () => {
+      assert.equal(evaluate(page, 'document.querySelector("[role=dialog]")===null'), true);
+      assert.equal(evaluate(page, 'document.querySelector("[data-knowledge-result] details")===null'), true);
+      assert.equal(evaluate(page, '[...document.querySelectorAll("button")].some(b=>b.textContent==="重新核验分块 1 原文")'), false);
+    });
     render("late"); browser("wait", "--page", page, "--text", "打开问题"); openHistory(); browser("wait", "--page", page, "--text", "检索命中与问答引用分块"); openCitation();
     browser("wait", "--page", page, "--selector", '[role=status]'); evaluate(page, `${harness}.captureRelease();${harness}.render("empty","session-B","enterprise-B");window.__releaseOldCitation();true`);
     browser("wait", "--page", page, "--text", "暂无可查询的有效持久索引");

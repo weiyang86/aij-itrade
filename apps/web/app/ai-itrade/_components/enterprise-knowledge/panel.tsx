@@ -18,10 +18,10 @@ function Locations({ evidence }: { evidence: Pick<KnowledgeEvidence, "locations"
   </li>)}</ol>;
 }
 function Pagination({ page, total, disabled, onPage, label }: { page: number; total: number; disabled: boolean; onPage: (page: number) => void; label: string }) {
-  return <nav className={base.pagination} aria-label={label}>
-    <Button disabled={disabled || page <= 1} onClick={() => onPage(page - 1)}>上一页</Button>
+  return <nav className={styles.pagination} aria-label={label}>
+    <Button size="small" disabled={disabled || page <= 1} onClick={() => onPage(page - 1)}>上一页</Button>
     <span>第 {page} 页 / {Math.max(1, Math.ceil(total / 20))} 页 · 共 {total} 条</span>
-    <Button disabled={disabled || page * 20 >= total} onClick={() => onPage(page + 1)}>下一页</Button>
+    <Button size="small" disabled={disabled || page * 20 >= total} onClick={() => onPage(page + 1)}>下一页</Button>
   </nav>;
 }
 
@@ -33,7 +33,7 @@ export function EnterpriseKnowledgeView({ props, state: s, controller: c }: {
   const canQuestion = props.questionsEnabled === true && props.permissions.operate && props.permissions.query;
   const importId = `enterprise-knowledge-import-${props.enterprise?.id}`;
   const display = s.question ? knowledgeQuestionDisplay({ ...s.question, citations: [...s.question.citations] }) : null;
-  return <section className={`${base.workbench} ${styles.workbench}`} aria-label="企业资料与来源问答" aria-busy={busy}>
+  return <section className={`${base.workbench} ${styles.workbench}`} aria-label="企业资料与来源问答" aria-busy={busy} data-knowledge-view="library">
     <PageHeading className={base.heading} eyebrow="AI-iTrade / 企业资料" title="企业资料与来源问答"
       description={`${props.enterprise?.name ?? "未选择企业"} · 管理本人资料，核对回答依据`} />
     <p className={base.hint}>当前仅展示本人的资料与问题。检索按词项匹配；CSV 展示解析后的 Row N 字段文本。原文更新时间表示当前版本。</p>
@@ -87,15 +87,16 @@ export function EnterpriseKnowledgeView({ props, state: s, controller: c }: {
       </section>}
 
       {props.permissions.query && <section className={base.panel} aria-label="词项检索">
-        <h2>词项检索与来源</h2>
+        <h2>检索本人资料</h2><p className={base.hint}>输入资料中的关键词，先查看命中的原文摘录，再核对当前来源。词项覆盖只描述匹配程度，不表示全文覆盖。</p>
         <form className={styles.form} onSubmit={event => { event.preventDefault(); void c.search(); }}>
           <label>检索内容<Input aria-label="检索内容" value={s.query} disabled={blocked} maxLength={500} onChange={event => c.setQuery(event.target.value)} placeholder="例如：售后响应时限" /></label>
           <Button htmlType="submit" disabled={blocked || !s.query.trim()}>检索本人资料</Button>
         </form>
         {s.search?.result === "REFUSED" && <Alert type="info" showIcon title="没有足够依据" description="请补充资料或缩小问题范围；本次没有调用模型。" />}
+        {!s.search && !busy && <p className={base.hint}>检索后将在这里显示有依据的原文片段；检索本身不会调用模型。</p>}
         {s.search?.citations.map(evidence => <article key={evidence.documentId} className={styles.evidence}>
           <h3>{evidence.title}</h3><p className={base.hint}>{evidence.documentCode} · 当前版本 {formatTime(evidence.updatedAt)} · 词项覆盖 {Math.round(evidence.evidenceCoverage * 100)}%</p>
-          <p>{evidence.excerpt}</p><Locations evidence={evidence} />
+          <Locations evidence={evidence} />
           <Button disabled={blocked} onClick={() => void c.source(evidence)}>重新核验并查看来源</Button>
         </article>)}
       </section>}
@@ -103,6 +104,7 @@ export function EnterpriseKnowledgeView({ props, state: s, controller: c }: {
       {props.permissions.query && <section className={base.panel} aria-label="本人来源问答">
         <h2>来源问答</h2>
         {!props.questionsEnabled && <Alert type="info" showIcon title="问答暂未开放" description="资料管理和词项检索可用；模型问答需完成来源与权限校验后开放。" />}
+        <div className={styles.questionLayout}><div>
         <form className={styles.form} onSubmit={event => { event.preventDefault(); void c.submitQuestion(); }}>
           <label>你的问题<Input.TextArea aria-label="你的问题" rows={3} maxLength={500} value={s.questionQuery} disabled={blocked || !canQuestion || !!s.questionBinding}
             onChange={event => c.setQuestionQuery(event.target.value)} /></label>
@@ -117,12 +119,22 @@ export function EnterpriseKnowledgeView({ props, state: s, controller: c }: {
             <Button disabled={blocked} onClick={() => void c.openQuestion(item.id)}>查看问题</Button></li>)}</ul>
           <Pagination label="问题历史分页" page={s.history.page} total={s.history.total} disabled={blocked} onPage={page => void c.loadHistory(page)} />
         </>}
-        {s.question && display && <article className={styles.evidence} aria-live="polite">
-          <div className={base.detailHeading}><h3>{display.label}</h3><Button disabled={blocked} onClick={() => void c.openQuestion(s.question!.id)}>刷新同一任务</Button></div>
-          <p>{display.message}</p>{display.answer && <p className={styles.answer}>{display.answer}</p>}
-          {s.question.citations.map(evidence => <article className={styles.evidence} key={evidence.documentId}><h4>{evidence.title}</h4><p>{evidence.excerpt}</p><Locations evidence={evidence} />
+        </div><div className={styles.currentAnswer} aria-live="polite" data-knowledge-result>
+        <h3>当前回答</h3>
+        {!s.question || !display ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="提交问题或查看本人历史后，回答和来源依据会显示在这里。" /> : <article>
+          <div className={base.detailHeading}><h4>{display.label}</h4><Button disabled={blocked} onClick={() => void c.openQuestion(s.question!.id)}>刷新同一任务</Button></div>
+          {display.state === "failed" || display.state === "refused" ? <Alert type={display.state === "failed" ? "error" : "warning"} showIcon title={display.message}
+            description={display.state === "failed" ? "先刷新同一任务核实结果；本操作不会重新调用模型。" : "请补充相关资料或缩小问题范围。"} /> : <p>{display.message}</p>}
+          {display.answer && <p className={styles.answer}>{display.answer}</p>}
+          <details className={styles.records} data-knowledge-records><summary>来源与运行记录</summary><dl>
+            {[["问题 ID", s.question.id], ["创建时间", formatTime(s.question.createdAt)], ["更新时间", formatTime(s.question.updatedAt)], ["失败代码", s.question.failureCode ?? "无"]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+          </dl></details>
+          {s.question.citations.length > 0 && <h4 className={styles.sourceHeading}>回答依据 · 原文摘录</h4>}
+          {s.question.citations.map(evidence => <article className={styles.evidence} key={evidence.documentId}><h4>{evidence.title}</h4><p className={base.hint}>当前版本 {formatTime(evidence.updatedAt)}</p><Locations evidence={evidence} />
             <Button disabled={blocked} onClick={() => void c.citation(evidence)}>查看当前引用来源</Button></article>)}
+          {display.answer && <p className={base.hint}>下一步：重新核验引用来源，核对版本和位置后再用于业务判断。</p>}
         </article>}
+        </div></div>
       </section>}
     </>}
 
@@ -133,9 +145,12 @@ export function EnterpriseKnowledgeView({ props, state: s, controller: c }: {
         api={props.api} enterpriseId={props.enterprise!.id} documentId={s.document.id} />
     </Modal>}
     {s.source && <Modal title="重新核验的当前来源" open onCancel={c.closeSource} destroyOnHidden width={720} footer={<Button onClick={c.closeSource}>关闭来源</Button>}>
-      {s.source.questionId ? <KnowledgeCitationDetails source={{ ...s.source, questionId: s.source.questionId }} immutableHistoryAvailable /> : <>
+      {s.source.questionId ? <><h3>{s.source.title}</h3><p>当前版本：{formatTime(s.source.updatedAt)}</p>
+        <details className={styles.records} data-knowledge-records><summary>来源与运行记录</summary><p className={base.hint}>展开查看当前保存全文、校验值与原来源说明。</p>
+          <KnowledgeCitationDetails source={{ ...s.source, questionId: s.source.questionId }} immutableHistoryAvailable /></details></> : <>
         <h3>{s.source.title}</h3><p>{s.source.documentCode}</p><p>当前版本：{formatTime(s.source.updatedAt)}</p>
-        <p className={styles.hash}>当前文本 SHA-256：{s.source.checksum}</p><p>引用摘录：{s.source.excerpt}</p><pre className={styles.text}>{s.source.content}</pre>
+        <pre className={styles.text}>{s.source.content}</pre><details className={styles.records} data-knowledge-records><summary>来源与运行记录</summary>
+          <p className={styles.hash}>当前文本 SHA-256：{s.source.checksum}</p></details>
       </>}
       <Locations evidence={s.source} />
     </Modal>}

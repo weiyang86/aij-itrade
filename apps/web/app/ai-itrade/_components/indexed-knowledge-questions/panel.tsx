@@ -3,14 +3,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { Alert, Button, Empty, Input, Modal, Spin, Tag } from "antd";
 import { formatTime, questionStatus } from "../enterprise-knowledge/model";
-import styles from "../shared-knowledge-questions/styles.module.css";
+import styles from "./styles.module.css";
 import { createIndexedKnowledgeQuestionsController, type IndexedKnowledgeQuestionsController, type IndexedKnowledgeQuestionsState } from "./state";
 import { validQuestion } from "./model";
 import type { IndexedKnowledgeQuestionsProps } from "./types";
 
 function Pager({ page, total, disabled, onPage, label }: { page: number; total: number; disabled: boolean; onPage: (n: number) => void; label: string }) {
-  return <nav className={styles.actions} aria-label={label}><Button disabled={disabled || page <= 1} onClick={() => onPage(page - 1)}>上一页</Button>
-    <span>第 {page} 页 · 共 {total} 条</span><Button disabled={disabled || page * 20 >= total} onClick={() => onPage(page + 1)}>下一页</Button></nav>;
+  return <nav className={styles.pagination} aria-label={label}><Button size="small" disabled={disabled || page <= 1} onClick={() => onPage(page - 1)}>上一页</Button>
+    <span>第 {page} / {Math.max(1, Math.ceil(total / 20))} 页 · 共 {total} 条</span><Button size="small" disabled={disabled || page * 20 >= total} onClick={() => onPage(page + 1)}>下一页</Button></nav>;
 }
 export function IndexedKnowledgeQuestionsView({ props, state: s, controller: c }: {
   props: IndexedKnowledgeQuestionsProps; state: IndexedKnowledgeQuestionsState; controller: IndexedKnowledgeQuestionsController;
@@ -18,16 +18,16 @@ export function IndexedKnowledgeQuestionsView({ props, state: s, controller: c }
   const blocked = !!s.busy || s.denied || !props.api || !props.permissions.query;
   const canSubmit = props.permissions.operate && props.permissions.modelExecute, result = s.result, q = result?.question;
   const citationTrigger = useRef<HTMLElement | null>(null);
-  return <section className={styles.root} aria-label="持久分块知识问答">
-    <header><h2>持久分块知识问答</h2><p>{props.enterprise?.name} · 本人问答 · 七天保留</p></header>
-    <Alert type="info" showIcon title="基于已保存的实际分块回答" description="检索模式 chunk-lexical/v1。只使用所选索引中的实际分块，引用保留原文 UTF-16 位置与 PDF 页码。重建索引后，有效来源的旧引用继续保留；来源撤回、替换、删除或权限失效后停止访问。" />
+  return <section className={styles.root} aria-label="持久分块知识问答" aria-busy={!!s.busy} data-knowledge-view="questions">
+    <header className={styles.heading}><p className={styles.eyebrow}>AI-iTrade / 知识问答</p><h2>向资料提问，查看回答依据</h2><p>{props.enterprise?.name} · 本人问答 · 七天保留</p></header>
+    <p className={styles.hint}>基于所选索引中的实际分块做词法检索；引用可核对资料版本、UTF-16 位置与 PDF 页码。</p>
     {!props.api && <Alert type="warning" title="原问答服务尚未接通，操作暂不可用。" />}
     {!canSubmit && <Alert type="info" title="当前为只读模式，可查看已授权的本人历史与引用。提交需要业务操作及原模型执行权限。" />}
     {s.error && <Alert role="alert" type="error" showIcon title={s.error} />}
     {s.busy && <div role="status" aria-live="polite"><Spin size="small" /> {s.busy === "submit" ? "正在提交至原知识运行时，请勿重复操作…" : "正在重新核验来源与权限…"}</div>}
     <div className={styles.grid}><div className={styles.stack}>
       <section className={styles.card} aria-label="选择索引与提问"><h3>选择索引与提问</h3>
-        <div className={styles.field}><label htmlFor="indexed-knowledge-index">当前可查询的持久索引</label>
+        <div className={styles.field}><label htmlFor="indexed-knowledge-index">选择可查询资料</label>
           <select id="indexed-knowledge-index" className={styles.select} value={s.selected?.id ?? ""} disabled={blocked || !s.indexes?.items.length}
             onChange={e => c.selectIndex(e.target.value)}><option value="">请选择有效索引</option>{s.indexes?.items.map(i => <option key={i.id} value={i.id}>
               {i.title} · {i.source.kind === "shared" ? "共享发布" : "私有资料"} V{i.source.sourceRevision} · 索引 V{i.indexVersion}</option>)}</select>
@@ -41,43 +41,56 @@ export function IndexedKnowledgeQuestionsView({ props, state: s, controller: c }
         }}><label htmlFor="indexed-knowledge-query">知识问题</label>
           <Input.TextArea id="indexed-knowledge-query" rows={3} maxLength={500} showCount value={s.query} disabled={blocked || !canSubmit}
             onChange={e => c.setQuery(e.target.value)} placeholder="针对所选资料提出问题" aria-describedby="indexed-knowledge-hint" />
-          <p id="indexed-knowledge-hint" className={styles.hint}>最多使用四个真实分块。Ctrl/⌘ + Enter 提交；请求结果未确认时，同一问题重试保留原请求键。</p>
+          <p id="indexed-knowledge-hint" className={styles.hint}>最多检索四个真实分块。Ctrl/⌘ + Enter 提交；结果未确认时重试同一问题会沿用原请求。</p>
           <div className={styles.actions}><Button type="primary" htmlType="submit" disabled={blocked || !canSubmit || !s.selected || !validQuestion(s.query) || s.conflict}>提交分块问答</Button></div>
         </form>
       </section>
-      <section className={styles.card} aria-label="分块问答结果" aria-live="polite"><h3>问答结果</h3>
+      <aside className={styles.card} aria-label="本人分块问答历史"><div className={styles.sectionHeading}><h3>本人问答历史</h3>
+        <Button size="small" disabled={blocked} onClick={() => void c.loadHistory(1)}>刷新历史</Button></div><p className={styles.hint}>七天内 · 每次读取重新核验</p>
+        {s.history && !s.history.items.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无当前可访问的本人问答，可先选资料提问。" />}
+        {!s.history && !s.busy && <p className={styles.hint}>刷新历史，读取当前身份可访问的问题。</p>}
+        <ul className={styles.history}>{s.history?.items.map(row => <li key={row.question.id} data-current={row.question.id === q?.id || undefined}><strong>{row.query}</strong><small>{questionStatus[row.question.status]} · {formatTime(row.question.createdAt)}</small>
+          <small>{row.index.title} · 来源 V{row.index.source.sourceRevision} · 索引 V{row.index.indexVersion}</small><Button size="small" disabled={blocked} aria-current={row.question.id === q?.id ? "true" : undefined} onClick={() => void c.open(row.question.id)}>打开问题</Button></li>)}</ul>
+        {s.history && <Pager label="问答历史分页" page={s.history.page} total={s.history.total} disabled={blocked} onPage={n => void c.loadHistory(n)} />}
+      </aside>
+    </div>
+      <section className={styles.card} aria-label="分块问答结果" aria-live="polite" data-knowledge-result><div className={styles.sectionHeading}><h3>当前回答</h3>{q && <Tag>{questionStatus[q.status]}</Tag>}</div>
         {!result || !q ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="选择有效索引并提问，或打开本人历史查看实际结果。" /> : <>
-          <div className={styles.actions}><Tag>{questionStatus[q.status]}</Tag><Button disabled={blocked} onClick={() => void c.open(q.id)}>刷新同一问题</Button></div>
-          <h4>{result.query}</h4><p className={styles.hint}>{result.mode} · {result.index.title} · 来源 V{result.index.source.sourceRevision} · 索引 V{result.index.indexVersion}{!result.index.active ? " · 已重建的历史索引" : ""}</p>
-          {q.runtime && <p className={styles.hint}>Run {q.runtime.runId} · {q.runtime.status}{q.runtime.traceId ? ` · Trace ${q.runtime.traceId}` : ""}{q.runtime.errorCode ? ` · ${q.runtime.errorCode}` : ""}</p>}
+          <h4 className={styles.question}>{result.query}</h4><p className={styles.hint}>{result.index.title} · 来源 V{result.index.source.sourceRevision} · 索引 V{result.index.indexVersion}{!result.index.active ? " · 已重建的历史索引" : ""}</p>
           {q.status === "queued" && <p>问题已排队，尚无原服务已接受的答案。请刷新同一问题查看进展。</p>}
           {q.status === "running" && <p>原运行正在处理，等待重新授权并保存结果。</p>}
-          {q.status === "refused" && <Alert type="warning" title="当前分块资料不足，无法形成有依据的答案。" />}
-          {q.status === "failed" && <Alert type="error" title="原问答处理失败" description={q.failureCode || "可先刷新同一问题核实原运行状态。"} />}
+          {q.status === "refused" && <Alert type="warning" title="当前分块资料不足，无法形成有依据的答案。" description="请缩小问题范围，或选择含有相关内容的有效资料。" />}
+          {q.status === "failed" && <Alert type="error" title="原问答处理失败" description="可先刷新同一问题核实原运行状态；错误代码可在来源与运行记录中查看。" />}
           {q.status === "answered" && q.answer && <p className={styles.answer}>{q.answer}</p>}
-          {q.citations.map((citation, n) => <article className={styles.citation} key={`${citation.documentId}-${n}`}><h4>回答引用 · {citation.title}</h4><p>{citation.excerpt}</p>
+          <div className={styles.actions}><Button disabled={blocked} onClick={() => void c.open(q.id)}>刷新同一问题</Button><span className={styles.hint}>只读取当前问题，不重新调用模型。</span></div>
+          <details className={styles.records} data-knowledge-records><summary>来源与运行记录</summary>
+            <dl className={styles.metadata}>{[["问题 ID", q.id], ["索引 ID", result.index.id], ["来源 ID", result.index.source.documentId], ["来源 SHA-256", result.index.contentDigest],
+              ["检索方式", result.mode], ["创建时间", formatTime(q.createdAt)], ["更新时间", formatTime(q.updatedAt)],
+              ...(q.runtime ? [["Run", q.runtime.runId], ["运行状态", q.runtime.status], ["提示版本", q.runtime.promptVersion], ["Trace", q.runtime.traceId ?? "无"], ["运行错误", q.runtime.errorCode ?? "无"]] : []),
+              ...(q.failureCode ? [["失败代码", q.failureCode]] : [])].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+          </details>
+          <div className={styles.sourceHeading}><h3>回答引用</h3><p className={styles.hint}>引用摘录用于核对回答依据，不代表全文覆盖。</p></div>
+          {!q.citations.length && <p className={styles.hint}>当前状态尚无已保存的回答引用。可先核对下方实际检索分块。</p>}
+          {q.citations.map((citation, n) => <article className={styles.citation} key={`${citation.documentId}-${n}`}><h4>回答引用 · {citation.title}</h4>
             <ol>{citation.locations.map(l => <li key={`${l.start}-${l.end}`}><span>UTF-16 {l.start}–{l.end}（末位不含）</span><blockquote>{l.text}</blockquote></li>)}</ol></article>)}
-          <h4>检索命中与问答引用分块</h4><p className={styles.hint}>以下为持久检索命中的准确分块；原问答链从中核验引用并按既有长度限制向模型提供引用摘录，不表示完整分块或整篇资料均已送入模型。点击时重新检查来源和访问权限。</p>
+          <h4 className={styles.sourceHeading}>检索命中与问答引用分块</h4><p className={styles.hint}>以下为持久检索命中的准确分块；原问答链从中核验引用并按既有长度限制向模型提供引用摘录，不表示完整分块或整篇资料均已送入模型。点击时重新检查来源和访问权限。</p>
           {result.inputChunks.map(chunk => <article className={styles.citation} key={chunk.id}><strong>分块 {chunk.ordinal}</strong>
             <p className={styles.hint}>UTF-16 {chunk.start}–{chunk.end}（末位不含）{chunk.pages.length ? ` · PDF 第 ${chunk.pages.map(p => p.page).join("、")} 页` : " · 无 PDF 页码"}</p>
             <p>{chunk.excerpt}</p><Button disabled={blocked} onClick={event => { citationTrigger.current = event.currentTarget; void c.openCitation(chunk.id); }}>重新核验分块 {chunk.ordinal} 原文</Button>
           </article>)}
+          <p className={styles.nextStep}>下一步：打开引用原文，核对资料版本和具体位置后再用于业务判断。来源失效时请重新选择资料。</p>
         </>}
       </section>
-    </div><aside className={styles.card} aria-label="本人分块问答历史"><h3>本人分块问答历史</h3><p className={styles.hint}>七天内 · 每次读取重新核验</p>
-      <Button disabled={blocked} onClick={() => void c.loadHistory(1)}>刷新历史</Button>
-      {s.history && !s.history.items.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无当前可访问的本人问答" />}
-      <ul className={styles.history}>{s.history?.items.map(row => <li key={row.question.id}><strong>{row.query}</strong><small>{questionStatus[row.question.status]} · {formatTime(row.question.createdAt)}</small>
-        <small>{row.index.title} · 来源 V{row.index.source.sourceRevision} · 索引 V{row.index.indexVersion}</small><Button disabled={blocked} onClick={() => void c.open(row.question.id)}>打开问题</Button></li>)}</ul>
-      {s.history && <Pager label="问答历史分页" page={s.history.page} total={s.history.total} disabled={blocked} onPage={n => void c.loadHistory(n)} />}
-    </aside></div>
+    </div>
+    <p className={styles.hint}>重建索引后，有效来源的旧引用继续保留。来源撤回、替换、删除或权限失效后停止访问；过期问题不再提供引用。</p>
     <Modal title="重新核验的原文分块" open={!!s.citation} destroyOnHidden width={760} onCancel={c.closeCitation}
       afterClose={() => citationTrigger.current?.focus({ preventScroll: true })} footer={<Button onClick={c.closeCitation}>关闭分块原文</Button>}>
       {s.citation && <><p>{s.citation.index.title} · 来源 V{s.citation.index.source.sourceRevision} · 索引 V{s.citation.index.indexVersion}</p>
-        <dl className={styles.metadata}>{[["问题 ID", s.citation.questionId], ["索引 ID", s.citation.index.id], ["分块 ID", s.citation.chunk.id],
-          ["来源 SHA-256", s.citation.chunk.contentDigest], ["UTF-16 位置", `${s.citation.chunk.start}–${s.citation.chunk.end}（末位不含）`],
-          ["PDF 页码", s.citation.chunk.pages.length ? s.citation.chunk.pages.map(p => `${p.page}（${p.start}–${p.end}）`).join("、") : "无 PDF 页码"]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-        <pre className={styles.answer} style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}>{s.citation.chunk.content}</pre></>}
+        <p>UTF-16 {s.citation.chunk.start}–{s.citation.chunk.end}（末位不含） · {s.citation.chunk.pages.length ? `PDF 第 ${s.citation.chunk.pages.map(p => p.page).join("、")} 页` : "无 PDF 页码"}</p>
+        <pre className={styles.sourceText}>{s.citation.chunk.content}</pre>
+        <details className={styles.records}><summary>来源与运行记录</summary><dl className={styles.metadata}>{[["问题 ID", s.citation.questionId], ["索引 ID", s.citation.index.id], ["分块 ID", s.citation.chunk.id],
+          ["来源 SHA-256", s.citation.chunk.contentDigest], ["原文件 ID", s.citation.chunk.fileId ?? "未提供"], ["原文件 SHA-256", s.citation.chunk.fileChecksum ?? "未提供"], ["解析版本", s.citation.chunk.parserVersion ?? "无"],
+          ["PDF 页范围（UTF-16）", s.citation.chunk.pages.length ? s.citation.chunk.pages.map(p => `${p.page}（${p.start}–${p.end}）`).join("、") : "无 PDF 页码"]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></details></>}
     </Modal>
   </section>;
 }

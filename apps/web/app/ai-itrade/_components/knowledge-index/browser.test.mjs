@@ -36,6 +36,16 @@ test("component-only producer payloads: responsive long IDs/PDF source, keyboard
   const check = async (name, fn) => { await t.test(name, fn); results.push(name); };
   try {
     orca("snapshot", "--page", page); orca("wait", "--page", page, "--selector", 'button:not([disabled])');
+    const beforeRecords = evaluate(page, "window.__indexHarness.calls().length");
+    await check("source records are initially collapsed", () => assert.equal(evaluate(page, 'document.querySelector("[data-knowledge-records]").open'), false));
+    orca("eval", "--page", page, "--expression", 'document.querySelector("[data-knowledge-records] summary").focus(); true');
+    orca("keypress", "--page", page, "--key", "Enter"); orca("wait", "--page", page, "--selector", '[data-knowledge-records][open]');
+    await check("keyboard reveals source digest without selecting a source or making a request", () => {
+      assert.equal(evaluate(page, 'document.querySelector("[data-knowledge-records]").textContent.includes(' + JSON.stringify(samples.sources.items[0].contentDigest) + ')'), true);
+      assert.equal(evaluate(page, 'document.querySelector("input[type=radio]").checked'), false);
+      assert.equal(evaluate(page, "window.__indexHarness.calls().length"), beforeRecords);
+    });
+    orca("keypress", "--page", page, "--key", "Enter");
     for (const width of [1440, 390]) {
       orca("viewport", "--page", page, "--width", String(width), "--height", "960");
       const layout = evaluate(page, "window.__indexHarness.layout()");

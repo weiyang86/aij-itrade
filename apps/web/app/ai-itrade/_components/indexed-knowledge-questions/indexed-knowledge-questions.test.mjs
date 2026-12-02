@@ -24,7 +24,9 @@ test("actual producer pages bind exact index/input chunks/original Run and trace
   assert.equal(model.question(wire.detail).mode, "chunk-lexical/v1");
   const f = await prepared(); await f.c.submit(); await f.c.openCitation(wire.citation.chunk.id);
   assert.equal(f.c.getSnapshot().citation.chunk.content, producer.sampleContent);
-  assert.match(html(f), /chunk-lexical\/v1/); assert.match(html(f), /Run original-run-001/); assert.match(html(f), /Trace original-trace-001/);
+  assert.match(html(f), /chunk-lexical\/v1/);
+  assert.match(html(f), /<dt>Run<\/dt><dd>original-run-001<\/dd>/);
+  assert.match(html(f), /<dt>Trace<\/dt><dd>original-trace-001<\/dd>/);
   assert.match(html(f), /PDF 第 1 页/); assert.match(html(f), /末位不含/); assert.match(html(f), /回答引用/);
 });
 test("adapter rejects foreign source/chunk/index, false excerpt and UTF16 text; rebuild alone preserves old binding", () => {
