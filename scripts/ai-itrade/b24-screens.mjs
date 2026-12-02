@@ -1,0 +1,32 @@
+// Final clean committed runtime only. Read-only presentation and evidence dialog; no repairs or models.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { browser } from './b22-browser-tools.mjs';
+assert.deepEqual(process.argv.slice(2), ['--final']);
+assert.equal(execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim(), '');
+const sourceSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+assert.equal(JSON.parse(readFileSync('.artifacts/itrade-test/runtime.json', 'utf8')).sourceSha, sourceSha);
+const page = '8732d447-a655-4cf5-9b0f-3a6863128e73', b = browser(page), output = '.artifacts/itrade-test/B24-screens';
+mkdirSync(output, { recursive: true }); const screenshots = [];
+const viewport = width => { b.cli(['viewport', '--page', page, '--width', String(width), '--height', width === 390 ? '844' : '1040']); b.evaluate('document.fonts.ready.then(()=>true)'); };
+const capture = (width, part) => {
+  const dimensions = b.evaluate('({width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth})');
+  assert.equal(dimensions.width, width); assert.ok(dimensions.scrollWidth <= width + 1);
+  const file = b.cli(['screenshot', '--page', page]).path, path = `${output}/${width}-${part}.png`; copyFileSync(file, path);
+  const bytes = readFileSync(path); screenshots.push({ path, part, viewport: dimensions, pngWidth: bytes.readUInt32BE(16), pngHeight: bytes.readUInt32BE(20), sourceSha, visualReview: 'PENDING' });
+};
+b.cli(['goto', '--page', page, '--url', 'http://127.0.0.1:4775/ai-itrade/lakehouse?enterpriseId=25584760-4e63-5b97-ade6-0bfb654f1e75']);
+b.wait('10 / 12 条参检记录通过'); b.activate(/线索国家编码未归一 AI/); b.wait('动效已暂停');
+viewport(1440); b.evaluate('scrollTo(0,0)'); capture(1440, 'cockpit');
+b.activate('全局图谱'); b.evaluate('document.querySelector("[aria-label=血缘与影响]").scrollIntoView({block:"start"})'); capture(1440, 'atlas');
+b.activate('影响路径'); viewport(390); b.evaluate('scrollTo(0,0)'); capture(390, 'cockpit');
+b.evaluate('document.querySelector("[aria-label=血缘与影响]").scrollIntoView({block:"start"})'); capture(390, 'graph');
+b.activate('查看证据并处置'); b.cli(['wait', '--page', page, '--selector', 'dialog[open]', '--timeout', '15000']); capture(390, 'evidence');
+b.cli(['keypress', '--page', page, '--key', 'Escape']);
+assert.ok(b.evaluate('document.activeElement.textContent').includes('查看证据并处置'));
+viewport(1440); b.evaluate('scrollTo(0,0)');
+const consoleEntries = b.cli(['console', '--page', page, '--limit', '30']).entries ?? []; assert.deepEqual(consoleEntries, []);
+assert.deepEqual(b.evaluate('[...document.querySelectorAll("[role=alert]")].filter(e=>e.getClientRects().length).map(e=>e.textContent).filter(Boolean)'), []);
+writeFileSync('.artifacts/itrade-test/B24-screens.json', JSON.stringify({ status: 'CAPTURED_REVIEW_PENDING', sourceSha, screenshots, consoleEntries, nativeEscapeFocusReturned: true }, null, 2), { mode: 0o600 });
+console.log(JSON.stringify({ status: 'CAPTURED_REVIEW_PENDING', screenshots: screenshots.map(s => s.path), sourceSha }));

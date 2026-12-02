@@ -1,5 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
+import { LakehouseCockpit } from "../_components/lakehouse-cockpit";
+import type { LakehouseGovernanceApi, GovernanceExport } from "../_components/lakehouse-cockpit/types";
 import type { ITradeEnterpriseContext } from "@aij/contracts";
 import { OperatingWorkspace } from "../_components/operating-workspace";
 import { AnalysisDecisionWorkspace } from "../_components/analysis-decision";
@@ -27,13 +29,14 @@ export type PortalWorkspaceModule = "dashboard" | "analysis" | "rag" | "lakehous
 export type PortalWorkspaceApis = {
   overview: BusinessOverviewApiV2; questions: BusinessQuestionsApi; knowledge: EnterpriseKnowledgeApi;
   indexes: KnowledgeIndexApi; indexedQuestions: IndexedKnowledgeQuestionsApi;
-  catalog: IndustryCatalogApi; corrections: CatalogCorrectionsApi; leads: LeadApi;
+  governance: LakehouseGovernanceApi; catalog: IndustryCatalogApi; corrections: CatalogCorrectionsApi; leads: LeadApi;
 };
 type Props = {
   module: PortalWorkspaceModule; context: ITradeEnterpriseContext; apis: PortalWorkspaceApis;
   settings?: PluginSettings; knowledgeQuestionsEnabled: boolean; industryCatalogEnabled: boolean; catalogCorrectionsEnabled: boolean;
   correctionRowId?: string; initialLeadId?: string; communicationView?: ReactNode;
   onNavigate: (href: string) => void; onOpenRecord: (record: OpenOverviewRecordV2) => void;
+  onExportGovernance: (value: GovernanceExport) => void;
   onExportQuestion: (value: QuestionExport) => void; onExportLeads: (value: LeadExport) => void;
 };
 
@@ -63,7 +66,8 @@ export function PortalWorkspaceContent(props: Props) {
     catalogView={<EnterpriseKnowledgePanel api={apis.knowledge} enterprise={enterprise} sessionKey={sessionKey}
       permissions={knowledgePermissions} questionsEnabled={props.knowledgeQuestionsEnabled && modelExecute} />}
     indexView={<KnowledgeIndexPanel api={apis.indexes} enterprise={enterprise} sessionKey={sessionKey} permissions={knowledgePermissions} />} />;
-  if (module === "lakehouse") return <LakehouseWorkspace enterprise={enterprise} sessionKey={sessionKey}
+  if (module === "lakehouse") {
+    const batchView = <LakehouseWorkspace enterprise={enterprise} sessionKey={sessionKey}
     catalogApi={apis.catalog} indexApi={apis.indexes} permissions={knowledgePermissions}
     onOpenRag={canOpen("/ai-itrade/rag") ? () => onNavigate("/ai-itrade/rag") : undefined}
     catalogView={<IndustryCatalogPanel api={apis.catalog} enterprise={enterprise} sessionKey={sessionKey}
@@ -72,6 +76,14 @@ export function PortalWorkspaceContent(props: Props) {
     correctionsView={props.catalogCorrectionsEnabled ? <CatalogCorrectionsPanel api={apis.corrections} enterprise={enterprise}
       sessionKey={sessionKey} rowId={props.correctionRowId ?? null} permissions={{ ...enterprise.rights, manage }}
       enabled={props.industryCatalogEnabled && props.catalogCorrectionsEnabled} /> : undefined} />;
+    const routes: Record<string,string> = { trade: "/ai-itrade/trade-documents", marketing: "/ai-itrade/marketing", communication: "/ai-itrade/communication",
+      rag: "/ai-itrade/rag", "rag/compliance": "/ai-itrade/rag", "rag/market": "/ai-itrade/rag", "rag/operations": "/ai-itrade/rag", analysis: "/ai-itrade/analysis" };
+    return <LakehouseCockpit enterprise={enterprise} sessionKey={sessionKey} api={apis.governance}
+      permissions={{ ...enterprise.rights, view: enterprise.rights.view && manage, manage }} batchView={batchView}
+      initialBatch={!!props.correctionRowId} onExport={props.onExportGovernance}
+      onOpenRag={canOpen("/ai-itrade/rag") ? () => onNavigate("/ai-itrade/rag") : undefined}
+      onOpenBusiness={route => { const href = routes[route]; if (href && canOpen(href)) onNavigate(href); }} />;
+  }
   return props.communicationView ?? <CrossBorderCommunication api={apis.leads} enterprise={enterprise} sessionKey={sessionKey}
     permissions={enterprise.rights} onOpenSource={lead => onOpenRecord({ kind: "marketing", id: lead.sourceRecordId, recordId: lead.sourceRecordId, href: "/ai-itrade/marketing?recordId=" + encodeURIComponent(lead.sourceRecordId) })} />;
 }

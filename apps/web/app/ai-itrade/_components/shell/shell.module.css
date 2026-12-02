@@ -90,6 +90,11 @@
 .scopeSelector > div { margin-top: 8px; padding: 12px; background: #fff; border: 1px solid #dce8f6; border-radius: 8px; }
 .scopeSelector > summary:focus-visible { outline: 2px solid #1976d8; outline-offset: 3px; }
 .content { min-width: 0; overflow-wrap: anywhere; }
+.shell .lakehouseMain { color: #eaf3ff; background: radial-gradient(ellipse at 81% -12%, #282d5a 0%, transparent 47%), radial-gradient(ellipse at 7% 3%, #12384d 0%, transparent 51%), #080f1e; }
+.lakehouseMain .scopeSelector { color: #c0d2e8; border-color: #29415a; background: #0a1625; }
+.lakehouseMain .scopeSelector > summary { color: #b8cde2; }
+.lakehouseMain .scopeSelector > div { color: #172b43; background: #f6f9fd; padding: 12px; border-radius: 8px; }
+.scopePicker { max-width: 100%; padding: 8px 0; }
 .status { min-width: 0; padding-block: calc(2 * var(--shell-unit)); overflow-wrap: anywhere; }
 .shell .status h1 { margin: 0 0 calc(1 * var(--shell-unit)); font-size: calc(1.68 * var(--shell-unit)); letter-spacing: 0; }
 .shell .status p { font-size: var(--shell-unit); }

@@ -96,3 +96,5 @@ runtime-data/
 .local-data/
 backups/
 **/backups/
+
+apps/web/.next-b24-customer/

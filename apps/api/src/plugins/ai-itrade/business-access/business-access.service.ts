@@ -58,6 +58,7 @@ const childEvents = {
     "index-sources": "view", "index-build": "operate", "index-list": "view", "index-read": "view",
     "index-chunks": "view", "index-search": "view", "index-source": "view",
     "indexed-question-view": "view", "indexed-question-operate": "operate",
+    "governance-view": "view", "governance-operate": "operate", "governance-export": "export",
   },
 } as const;
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -221,7 +222,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
         "analysis-request", "analysis-refresh", "analysis-settle", "analysis-review", "refresh", "settle",
         "campaign-review-submit", "campaign-review-decide", "campaign-publication-publish", "campaign-publication-withdraw", "import", "question-submit", "query",
         "news-operate", "shared-operate", "pdf-import", "index-build", "plan-submit", "plan-refresh", "plan-settle", "plan-version-save",
-        "sharing-apply", "sharing-decision", "sharing-publish", "sharing-withdraw", "sharing-query"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
+        "sharing-apply", "sharing-decision", "sharing-publish", "sharing-withdraw", "sharing-query", "governance-operate"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
         : selection?.event.endsWith(".collaboration-assign") ? "PUT"
           : selection?.event.endsWith(".collaboration-revoke") ? "DELETE"
             : selection && ["update", "result-update", "campaign-update", "lead-update"].some(verb => selection.event.endsWith("." + verb)) ? "PATCH" : "GET",
@@ -299,7 +300,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     }
     if (selection.kind === "enterprise-knowledge") {
       const verb = selection.event.slice("enterprise-knowledge.".length);
-      const management = ["list", "read", "create", "import", "update", "versions", "version-read",
+      const management = ["governance-view", "governance-operate", "governance-export", "list", "read", "create", "import", "update", "versions", "version-read",
         "pdf-list", "pdf-read", "pdf-source", "pdf-import", "sharing-sources", "sharing-apply", "sharing-mine", "sharing-publish", "sharing-withdraw"].includes(verb);
       // The source authority resolves own manage OR independent operate+review+query for a request detail.
       // It rechecks the exact immutable binding under this same transaction; no role-name shortcut.
@@ -375,7 +376,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
       // 124 deliberately requires a real record for user record access. Collection admission grants
       // only a SQL visibility contract; create admission is conditional on a real self-owned row after work.
       const admission = selection.recordId === undefined && memberRole === "user"
-        && decision.reason === "RECORD_SCOPE_REQUIRED" && (action === "view" || (action === "operate" &&
+        && decision.reason === "RECORD_SCOPE_REQUIRED" && (action === "view" || (action === "export" && selection.event === "enterprise-knowledge.governance-export") || (action === "operate" &&
           (selection.create === true || selection.kind === "enterprise-knowledge")));
       if (!admission) deny();
     }

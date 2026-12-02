@@ -20,6 +20,7 @@ import { b19Registration } from './b19-registration.mjs';
 import { b20Registration } from './b20-registration.mjs';
 import { b21Registration } from './b21-registration.mjs';
 import { b23Registration } from './b23-registration.mjs';
+import { b24Registration } from './b24-registration.mjs';
 import { b22Registration } from './b22-registration.mjs';
 
 // A new batch must never silently resolve to a historical task with the same ID.
@@ -57,6 +58,7 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  ...b24Registration,
   ...b23Registration,
   ...b22Registration,
   ...b21Registration,

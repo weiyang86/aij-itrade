@@ -8,6 +8,8 @@ export type ITradeShellViewProps = ITradeShellProps & {
   children?: ReactNode;
   locale?: PreferenceLanguage;
   portalDisplayName?: string;
+  /** Display-only surface; never changes permissions or context. */
+  theme?: "standard" | "lakehouse";
   /** Display-only filter over original authorized navigation; never changes route admission. */
   hiddenNavigationIds?: readonly string[];
   enterpriseScope?: ITradeEnterpriseScope | null;

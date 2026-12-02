@@ -18,6 +18,8 @@ import { MarketingTasksPanel } from "../_components/marketing-workbench/marketin
 import { createMarketingPlanApi } from "../_components/marketing-plan";
 import { createMarketingTasksApi, downloadMarketingTaskSnapshot } from "../_components/marketing-workbench/marketing-tasks-api";
 import { createMarketingGenerationApi, deliverMarketingResultExport, type MarketingResultExport } from "../_components/marketing-workbench/marketing-generation-api";
+import { createLakehouseGovernanceApi } from "./lakehouse-governance-api";
+import type { GovernanceExport } from "../_components/lakehouse-cockpit/types";
 import { SideEffectFence } from "./side-effect-fence";
 import { TradeDocumentsPanel } from "../_components/trade-workbench/trade-documents-panel";
 import { createTradeDocumentsApi, uploadBusinessFile, downloadTradeFile } from "./trade-documents-api";
@@ -111,6 +113,12 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
   const tradeCollaborationApi = useMemo(() => createTradeCollaborationApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const tradePdfApi = useMemo(() => createTradePdfImportApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const pdfApi = useMemo(() => createPdfKnowledgeApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const governanceApi = useMemo(() => createLakehouseGovernanceApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const exportGovernance = useCallback((value: GovernanceExport) => fence.deliver(value, snapshot => {
+    const url = URL.createObjectURL(new Blob([snapshot.csv], { type: snapshot.contentType }));
+    const anchor = document.createElement("a");
+    try { anchor.href = url; anchor.download = snapshot.filename; anchor.click(); } finally { setTimeout(() => URL.revokeObjectURL(url), 0); }
+  }), [fence]);
   const catalogApi = useMemo(() => createIndustryCatalogApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const correctionsApi = useMemo(() => createCatalogCorrectionsApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const sharedQuestionsApi = useMemo(() => createSharedKnowledgeQuestionsApi(clientApi, fence, accessDenied), [fence, accessDenied]);
@@ -246,7 +254,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
   return <div className={styles.host}>
     {checking && <p role="status" className={styles.previewNav}>正在重新核验会话与企业权限，操作暂不可用…</p>}
     <div inert={checking && !!snapshot} aria-busy={checking} style={checking && snapshot ? { visibility: "hidden" } : undefined}>
-      <ITradeShell data={context?.host ?? null} loading={!snapshot && checking} error={error} activeHref={activeHref}
+      <ITradeShell data={context?.host ?? null} loading={!snapshot && checking} error={error} activeHref={activeHref} theme={module === "lakehouse" ? "lakehouse" : undefined}
         onNavigate={item => { if (!checking && enterprise) router.push(portalNavigationUrl(item.href, enterprise.id)); }}
         search={searchEnabled && enterprise ? { value: headerSearch.key === searchKey ? headerSearch.value : "",
           onChange: value => setHeaderSearch({ key: searchKey, value }), onSubmit: value => {
@@ -263,7 +271,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
           context={{ loading: false, data: snapshot.context, error: null }} selectedEnterpriseId={snapshot.context.enterprise.id}
           onSelect={switchEnterprise} onRetry={() => void load()} /> : undefined}>
         {portal.error && <div role="alert"><p>{portalText(portal.locale, portal.error)}</p><Link href="/ai-itrade/settings">{portalText(portal.locale, "preferences.title")}</Link></div>}
-        <p className={styles.previewNav}>{enterprise?.synthetic ? "纯合成企业与业务样例" : "已授权企业业务"} · {module === "dashboard" ? "当前企业经营工作台 · 真实业务处理记录与准确明细" : module === "analysis" ? "AI分析决策 · 真实处理指标与五个预设问数" : module === "rag" ? "RAG知识检索 · 持久分块词项检索与有来源问答" : module === "lakehouse" ? "数据湖仓 · 原资料导入批次、版本引用及异常修正" : module === "communication" ? "跨境沟通 · 原访客询盘、沟通草稿与跟进记录 · 外部渠道未配置" : module === "search" ? "仅当前企业营销任务/贸易文档标题 · 原授权记录定位" : module === "trade-pdf" ? "贸易文字PDF · 准确页码/源版本 · 原识别复核报告" : module === "reviews" ? "营销与知识申请 · 原业务独立审核 · 批准不等于发布" : module === "industry-catalog" ? "行业主题合成样例 · 原资料批次与准确版本来源" : module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
+        {module !== "lakehouse" && <p className={styles.previewNav}>{enterprise?.synthetic ? "纯合成企业与业务样例" : "已授权企业业务"} · {module === "dashboard" ? "当前企业经营工作台 · 真实业务处理记录与准确明细" : module === "analysis" ? "AI分析决策 · 真实处理指标与五个预设问数" : module === "rag" ? "RAG知识检索 · 持久分块词项检索与有来源问答" : module === "communication" ? "跨境沟通 · 原访客询盘、沟通草稿与跟进记录 · 外部渠道未配置" : module === "search" ? "仅当前企业营销任务/贸易文档标题 · 原授权记录定位" : module === "trade-pdf" ? "贸易文字PDF · 准确页码/源版本 · 原识别复核报告" : module === "reviews" ? "营销与知识申请 · 原业务独立审核 · 批准不等于发布" : module === "industry-catalog" ? "行业主题合成样例 · 原资料批次与准确版本来源" : module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
           ? "本人站内提醒 · 不包含企业业务内容，业务记录仍需独立授权"
           : module === "campaigns" ? "标准活动草稿与版本 · 独立企业审核 · 本地发布与授权线索跟进"
           : module === "collaboration" ? "营销任务范围分派与撤销 · 不附送操作、审核或导出权限"
@@ -275,11 +283,11 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
           : module === "trade-collaboration" ? "贸易文档范围分派 · 撤销立即重检 · 原文件资格独立验证"
           : module === "pdf-knowledge" ? "本人文字PDF · 真实提取与页码 · 原文件及知识版本逐请求校验"
           : module === "knowledge" ? "本人企业资料 · 原文历史 · 词项检索与来源问答（不含向量检索或OCR）"
-          : "贸易文档 · 文本识别、人工复核与分析建议 · 来源版本与报告导出（不含OCR或合规结论）"}</p>
+          : "贸易文档 · 文本识别、人工复核与分析建议 · 来源版本与报告导出（不含OCR或合规结论）"}</p>}
         {context && enterprise && ["dashboard", "analysis", "rag", "lakehouse", "communication"].includes(module) && <PortalWorkspaceContent
           key={searchKey} module={module as PortalWorkspaceModule} context={context}
           apis={{ overview: overviewApi, questions: questionsApi, knowledge: knowledgeApi, indexes: knowledgeIndexApi,
-            indexedQuestions: indexedQuestionsApi, catalog: catalogApi, corrections: correctionsApi, leads: leadsApi }}
+            indexedQuestions: indexedQuestionsApi, governance: governanceApi, catalog: catalogApi, corrections: correctionsApi, leads: leadsApi }}
           settings={portal.session?.context.portal.settings} knowledgeQuestionsEnabled={knowledgeQuestionsEnabled}
           industryCatalogEnabled={industryCatalogEnabled} catalogCorrectionsEnabled={catalogCorrectionsEnabled}
           correctionRowId={initialEnterpriseId === enterprise.id ? initialCorrectionRowId : undefined} initialLeadId={initialLeadId}
@@ -287,7 +295,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
           onOpenRecord={record => { if (checking) return; const target = new URL(record.href, window.location.origin);
             if ("campaignId" in record) target.searchParams.set("campaignId", record.campaignId);
             router.push(portalNavigationUrl(target.pathname + target.search, enterprise.id)); }}
-          onExportQuestion={exportQuestion} onExportLeads={exportLeads} />}
+          onExportQuestion={exportQuestion} onExportLeads={exportLeads} onExportGovernance={exportGovernance} />}
         {context && enterprise && module === "search" && <BusinessSearchPanel key={searchKey} api={businessSearchApi}
           identityKey={searchKey} enterpriseId={enterprise.id} initialQuery={enterprise.id === initialEnterpriseId ? initialSearchQuery : undefined}
           onQueryChange={query => { if (!checking) window.history.replaceState(null, "", searchUrl({ enterpriseId: enterprise.id, ...query })); }}

@@ -100,7 +100,8 @@ function ReadyShell(props: ITradeShellViewProps & { state: Extract<ReturnType<ty
               <p className={styles.popoverTitle}>{scopeLabel}</p><p className={styles.company}>{scopeName}</p>
               <p className={styles.popoverTitle}>{t("shell.project")}：{props.portalDisplayName || data.project.name}</p><p className={styles.popoverTitle}>{scopeKind}：{data.currentScope.name || t("shell.noScope")}</p>
               {!enterprise && <p className={styles.popoverTitle}>{t("shell.noEnterprise")}</p>}
-              <button disabled type="button" title={`${t("shell.dualData")} · ${t("shell.unavailable")}`}>{t("shell.dualData")} · {t("shell.unavailable")}</button>
+              {props.theme === "lakehouse" && props.scopeControl ? <div className={styles.scopePicker}>{props.scopeControl}</div>
+                : <button disabled type="button" title={`${t("shell.dualData")} · ${t("shell.unavailable")}`}>{t("shell.dualData")} · {t("shell.unavailable")}</button>}
             </ShellPopover>
           </div>
           {props.onOpenLanguageSettings ? <button type="button" className={styles.control} aria-label={t("shell.switchLanguage")} onClick={props.onOpenLanguageSettings}><ShellIcon name="globe" /><span>{language?.mark ?? "简"}</span></button>
@@ -125,8 +126,8 @@ function ReadyShell(props: ITradeShellViewProps & { state: Extract<ReturnType<ty
           </ShellPopover>
         </div>
       </header>
-      <main className={styles.main}>
-        {props.scopeControl ? <details className={styles.scopeSelector}>
+      <main className={[styles.main, props.theme === "lakehouse" ? styles.lakehouseMain : ""].join(" ")}>
+        {props.theme === "lakehouse" && props.scopeControl ? null : props.scopeControl ? <details className={styles.scopeSelector}>
           <summary>{scopeLabel} · {scopeName}<span>切换企业</span></summary>
           <div>{props.scopeControl}</div>
         </details> : <div className={styles.currentScope}><span>{scopeLabel}</span><strong>{scopeName}</strong>{!enterprise && <small>企业映射尚未配置</small>}</div>}
