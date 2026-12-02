@@ -8,6 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { adminApi, adminTheme, AdminSessionData, RequestFailure, requestMessage } from "./admin-api";
 import { ITradeAdminFrame } from "./itrade-admin-shell";
 import { ITradePluginWorkspace } from "./itrade-admin-workspace";
+import dashboardStyles from "./admin-dashboard.module.css";
 
 type MenuNode = { id: string; title: string; path: string | null; children: MenuNode[] };
 type Permissions = { effectivePermissions: string[]; isSuperAdmin: boolean; roles: string[] };
@@ -38,18 +39,19 @@ export function AdminShell({ children, permission, unavailableMessage }: { child
     const focused = () => { void refresh(); }; window.addEventListener("focus", focused);
     return () => { alive.current = false; control.value++; clearTimeout(initial); clearInterval(timer); window.removeEventListener("focus", focused); };
   }, [refresh]);
-  async function request<T>(path: string, method = "GET", body?: unknown, signal?: AbortSignal): Promise<T> {
+  const sessionId=snapshot?.session.user.id,csrfToken=snapshot?.session.csrfToken;
+  const request = useCallback(async <T,>(path: string, method = "GET", body?: unknown, signal?: AbortSignal): Promise<T> => {
     const version = generation.current.value;
-    try { return await adminApi<T>(path, { method, signal, headers: { "Content-Type": "application/json", ...(snapshot ? { "X-AIJ-CSRF": snapshot.session.csrfToken } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) }); }
+    try { return await adminApi<T>(path, { method, signal, headers: { "Content-Type": "application/json", ...(csrfToken ? { "X-AIJ-CSRF": csrfToken } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) }); }
     catch (failure) {
       if (signal?.aborted) throw failure;
       if (failure instanceof RequestFailure && failure.status === 401) {
         let sameSessionStillValid = false;
         // A wrong reauthentication password rejects this mutation without revoking the existing browser session.
-        if (path === "/admin/clients/status" && method === "PATCH" && snapshot) {
+        if (path === "/admin/clients/status" && method === "PATCH" && sessionId && csrfToken) {
           try {
             const current = await adminApi<AdminSessionData>("/auth/session");
-            sameSessionStillValid = current.user.id === snapshot.session.user.id && current.csrfToken === snapshot.session.csrfToken;
+            sameSessionStillValid = current.user.id === sessionId && current.csrfToken === csrfToken;
           } catch { /* Expired, changed or unavailable sessions retain the normal rejection path. */ }
         }
         if (!sameSessionStillValid && alive.current && version === generation.current.value) {
@@ -59,7 +61,7 @@ export function AdminShell({ children, permission, unavailableMessage }: { child
       if (failure instanceof RequestFailure && failure.status === 403) void refresh();
       throw failure;
     }
-  }
+  }, [csrfToken,sessionId,router,refresh]);
   async function logout() {
     setBusy(true);
     try { await request("/auth/logout", "POST"); generation.current.value++; setSnapshot(null); router.replace("/login"); }
@@ -80,11 +82,11 @@ export function AdminOverview() {
   const { session, permissions, menus } = useAdmin();
   const flatten = (nodes: MenuNode[]): MenuNode[] => nodes.flatMap(node => [...(node.path ? [node] : []), ...flatten(node.children)]);
   const available = flatten(menus);
-  return <><PageHeading eyebrow="工作台 · 当前授权" title={<>你好，{session.user.realName}</>} description="这里仅汇总当前账号从服务端获得的管理入口。" />
+  return <div className={dashboardStyles.dashboard}><PageHeading eyebrow="工作台 · 当前授权" title={<>你好，{session.user.realName}</>} description="这里仅汇总当前账号从服务端获得的管理入口。" />
     <div className="admin-overview"><div><span className="admin-field-label">当前账号</span><strong>{session.user.username}</strong></div><div><span className="admin-field-label">账号身份</span><strong>{permissions.isSuperAdmin ? "系统管理员" : "管理员"}</strong></div></div>
     <section className="admin-overview-section" aria-label="当前授权的管理入口"><div className="admin-overview-section-heading"><h2>可用管理入口</h2><span>{available.length} 项</span></div>
       {available.length ? <nav className="admin-overview-links" aria-label="可用管理入口">{available.map(item => <Link key={item.id} href={item.path!}><strong>{item.title}</strong><span>{item.path}</span></Link>)}</nav> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="此账号暂无可访问的管理页面。" />}
       <p className="admin-help">此列表来自服务端菜单授权；实际 API 仍会独立执行权限检查。</p>
     </section>
-  </>;
+  </div>;
 }

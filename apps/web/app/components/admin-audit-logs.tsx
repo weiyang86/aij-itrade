@@ -2,7 +2,8 @@
 import { PageHeading } from "@aij/ui";
 
 import { Alert, Button, Descriptions, Form, Input, Modal, Select, Space, Table, Tag } from "antd";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { requestMessage } from "./admin-api";
 import { useAdmin } from "./admin-shell";
 
@@ -59,6 +60,7 @@ export function AdminAuditLogs() {
   const [loading, setLoading] = useState(false), [error, setError] = useState(""), [detailError, setDetailError] = useState("");
   const [detail, setDetail] = useState<AuditRecord | null>(null), [detailLoading, setDetailLoading] = useState(false);
   const sequence = useRef({ value: 0 });
+  const detailSequence = useRef({value:0}), auditId = useSearchParams().get("auditId");
 
   const load = useEffectEvent(async () => {
     const current = ++sequence.current.value;
@@ -75,14 +77,17 @@ export function AdminAuditLogs() {
   });
   useEffect(() => { const requestSequence = sequence.current; const timer = setTimeout(() => void load(), 0); return () => { requestSequence.value++; clearTimeout(timer); }; }, [page, pageSize, filters, revision]);
 
-  async function showDetail(row: AuditRecord) {
-    const id = safeId(row.id);
-    if (id === redacted) return;
+  const loadDetail = useCallback(async (value: string) => {
+    const id = safeId(value), current = ++detailSequence.current.value;
+    if (id === redacted) {setDetail(null);setDetailError("审计记录编号格式不正确。");setDetailLoading(false);return;}
     setDetail(null); setDetailError(""); setDetailLoading(true);
-    try { setDetail(await request<AuditRecord>("/admin/logs/" + encodeURIComponent(id))); }
-    catch (failure) { setDetailError(safeError(failure)); }
-    finally { setDetailLoading(false); }
-  }
+    try { const next=await request<AuditRecord>("/admin/logs/" + encodeURIComponent(id));if(current===detailSequence.current.value)setDetail(next); }
+    catch (failure) { if(current===detailSequence.current.value)setDetailError(safeError(failure)); }
+    finally { if(current===detailSequence.current.value)setDetailLoading(false); }
+  },[request]);
+  async function showDetail(row: AuditRecord) { await loadDetail(row.id); }
+  useEffect(()=>{const control=detailSequence.current,timer=setTimeout(()=>{if(auditId)void loadDetail(auditId);},0);return()=>{clearTimeout(timer);control.value++;};},[auditId,loadDetail]);
+  function closeDetail(){detailSequence.current.value++;setDetail(null);setDetailError("");setDetailLoading(false);}
   function apply(values: Filters) {
     const next = Object.fromEntries(Object.entries(values).filter(([, value]) => typeof value === "string" && value.trim()).map(([key, value]) => [key, (value as string).trim()])) as Filters;
     setPage(1); setFilters(next);
@@ -120,7 +125,7 @@ export function AdminAuditLogs() {
       <Space style={{ padding: "16px 20px", justifyContent: "space-between", width: "100%" }} wrap><span>共 {data.total} 条；列表与详情由服务端脱敏。</span><Space><span>每页</span><Select aria-label="每页条数" value={pageSize} onChange={size => { setPage(1); setPageSize(size); }} options={[10, 20, 50, 100].map(value => ({ value, label: String(value) }))} /><Button disabled={page <= 1 || loading} onClick={() => setPage(value => value - 1)}>上一页</Button><span>第 {page} 页</span><Button disabled={page * pageSize >= data.total || loading} onClick={() => setPage(value => value + 1)}>下一页</Button></Space></Space>
     </section>
     <p className="admin-help">菜单只改善导航体验，`/api/admin/logs` 的 JWT/RBAC 与项目核心范围检查仍独立强制。页面没有原始日志导出或修改入口；关联 ID 只用于精确过滤，不在响应详情中显示原值。</p>
-    <Modal title="审计安全详情" open={!!detail || detailLoading} onCancel={() => { setDetail(null); setDetailError(""); }} footer={<Button onClick={() => { setDetail(null); setDetailError(""); }}>关闭</Button>} destroyOnHidden>
+    <Modal title="审计安全详情" open={!!detail || detailLoading || !!detailError} onCancel={closeDetail} footer={<Button onClick={closeDetail}>关闭</Button>} destroyOnHidden>
       {detailLoading && <p role="status">正在读取脱敏详情…</p>}
       {detailError && <Alert type="error" showIcon title={detailError} />}
       {detail && <><Descriptions bordered size="small" column={1}>

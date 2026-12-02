@@ -1,0 +1,3 @@
+.dashboard{min-width:0}.dashboard :global(.admin-overview),.dashboard :global(.admin-overview-section),.dashboard :global(.admin-overview-links a){border-color:#dbe4ec}
+.dashboard :global(.admin-overview-links a){color:#203b54}.dashboard :global(.admin-overview-links a:hover){border-color:#98b7df;background:#f6faff}
+.dashboard :global(.admin-help),.dashboard :global(.admin-field-label){color:#647b8f}
