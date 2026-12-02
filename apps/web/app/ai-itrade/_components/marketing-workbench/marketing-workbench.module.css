@@ -81,13 +81,26 @@
 .taskToolbar > *, .taskMessages { min-width: 0; }
 .taskMessages { display: grid; gap: calc(.5 * var(--marketing-unit)); margin-top: calc(.8 * var(--marketing-unit)); }
 .taskMessages .notice { margin: 0; }
-.generationLayout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: calc(1 * var(--marketing-unit)); margin-top: calc(1 * var(--marketing-unit)); }
+.taskPicker { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: calc(.45 * var(--marketing-unit)) calc(.8 * var(--marketing-unit)); }
+.taskPicker > p, .taskPicker > [role="group"] { grid-column: 1 / -1; }
+.taskPicker .notice { margin: 0; }
+.pickerActions { display: flex; align-items: center; flex-wrap: wrap; gap: calc(.6 * var(--marketing-unit)); }
+.disclosure { margin-top: calc(.75 * var(--marketing-unit)); min-width: 0; }
+.disclosure > summary { cursor: pointer; color: #244e78; font-weight: 610; padding-block: calc(.25 * var(--marketing-unit)); }
+.disclosure[open] > summary { margin-bottom: calc(.7 * var(--marketing-unit)); }
+.resultLayout { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(.8 * var(--marketing-unit)); min-width: 0; }
+.resultLayout > .disclosure { margin-top: 0; }
+.stageContent, .retainedStage { min-width: 0; }
+.retainedStage[hidden] { display: none; }
 .generationEditor { display: block; width: 100%; min-width: 0; resize: vertical; font: inherit; color: inherit; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; padding: calc(.65 * var(--marketing-unit)); border: 1px solid #dce5ef; border-radius: calc(.4 * var(--marketing-unit)); background: #fff; }
 .generationEditor:read-only { background: #f3f6fa; color: #536d8c; }
 .taskError { margin: 0; padding: calc(.7 * var(--marketing-unit)); color: #ad2834; border: 1px solid #e7a9af; border-radius: calc(.4 * var(--marketing-unit)); background: #fff3f4; line-height: 1.6; }
 @media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } .aside { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
-  .generationLayout { grid-template-columns: minmax(0, 1fr); }
+  .taskPicker { grid-template-columns: minmax(0, 1fr); }
+  .pickerActions { justify-content: space-between; }
+  .workbench button, .workbench select, .disclosure > summary, .snapshot > summary { min-height: 44px; }
+  .workbench input:not([type="checkbox"]), .workbench select, .generationEditor { font-size: 16px; }
   .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stepper button { min-height: calc(4.5 * var(--marketing-unit)); }
   .form, .aside { grid-template-columns: minmax(0, 1fr); }

@@ -13,6 +13,7 @@ export type MarketingGenerationIntegration = { api: MarketingGenerationApi; onEx
 export type MarketingGenerationPanelProps = MarketingGenerationIntegration & {
   sessionKey: string; enterprise: MarketingTasksEnterprise; task: SavedMarketingTask | null;
   sourceDirty: boolean; sourceBusy?: boolean; readOnly?: boolean;
+  onInteractionChange?: (state: Readonly<{ dirty: boolean; pending: boolean }>) => void;
 };
 type ViewProps = {
   task: SavedMarketingTask; enterprise: MarketingTasksEnterprise; sourceDirty: boolean; sourceBusy?: boolean; readOnly?: boolean;
@@ -48,7 +49,7 @@ export function MarketingGenerationView({ task, enterprise, sourceDirty, sourceB
     {sourceDirty && <p className={styles.notice} role="status">任务有未保存输入，请先保存任务，再使用新保存版本生成文案。</p>}
     {sourceBusy && <p className={styles.notice} role="status">正在处理源任务，请稍候再生成或保存文案。</p>}
     {!canOperate && <p className={styles.notice}>当前为只读模式，可查看已授权记录；导出仍需独立导出权限。</p>}
-    {!executeAllowed && <p className={styles.notice}>当前没有底座模型执行权限，不能发起新生成；已保存文案仍按业务权限查看和审阅。</p>}
+    {!executeAllowed && <p className={styles.notice}>当前条件不允许发起新生成，请核对模型执行权限与保存方案选择；已保存文案仍按业务权限查看和审阅。</p>}
     {!readRunAllowed && active && <p className={styles.notice}>当前没有底座模型运行读取权限，不能刷新执行状态；原请求记录保持不变。</p>}
     {busy && <p className={styles.notice} role="status">{state.pending === "save" ? "正在保存审阅结果…" : state.pending === "export"
       ? "正在校验导出权限并读取选定结果版本…" : "正在读取或更新服务器生成记录…"}</p>}
@@ -57,7 +58,9 @@ export function MarketingGenerationView({ task, enterprise, sourceDirty, sourceB
     {state.pendingSelection && <div className={styles.notice} role="alert"><p>审阅内容尚未保存。请先留存；继续载入会替换当前审阅输入。</p>
       <div className={styles.actions}><button type="button" className={styles.secondary} onClick={() => controller.cancelSelection()}>保留当前输入</button>
         <button type="button" className={styles.secondary} onClick={() => void controller.confirmSelection()}>继续载入服务器结果</button></div></div>}
-    <div className={styles.generationLayout}>
+    <div className={styles.resultLayout}>
+      <details className={styles.disclosure}>
+        <summary>生成历史 · 共 {state.page.total} 条{row ? ` · 当前结果版本 ${row.resultRevision}` : ""}</summary>
       <aside className={styles.main} aria-label="生成请求历史">
         <h3 className={styles.cardTitle}>生成历史</h3>
         {state.listStatus === "loading" && <p role="status">正在读取服务器生成历史…</p>}
@@ -71,12 +74,15 @@ export function MarketingGenerationView({ task, enterprise, sourceDirty, sourceB
           onClick={() => void controller.refreshList(state.page.page - 1)}>上一页</button><span>第 {state.page.page} 页 · 共 {state.page.total} 条</span>
           <button type="button" className={styles.secondary} disabled={blocked || state.page.page * state.page.pageSize >= state.page.total}
             onClick={() => void controller.refreshList(state.page.page + 1)}>下一页</button></div>
-      </aside>
+      </aside></details>
       <div className={styles.main}>
         {row ? <>
           <div className={styles.taskToolbar}><h3 className={styles.cardTitle}>{row.outcomeUncertain ? "结果不确定" : marketingGenerationStatus[row.status]} · {row.language}</h3>
             <button type="button" className={styles.secondary} disabled={blocked} onClick={() => void controller.reloadDetail()}>重新载入此记录</button></div>
-          <p className={styles.navigationHint}>源任务版本 {row.sourceRevision} · 生成请求 {row.id} · {row.promptVersion}</p>
+          <p className={styles.navigationHint}>源任务版本 {row.sourceRevision} · 结果版本 {row.resultRevision}</p>
+          <details className={styles.snapshot}><summary>生成请求与模型记录</summary><dl className={styles.summary}>
+            <div><dt>生成请求</dt><dd>{row.id}</dd></div><div><dt>Prompt 版本</dt><dd>{row.promptVersion}</dd></div>
+          </dl></details>
           {!row.sourceIsCurrent && <p className={styles.notice}>此结果属于历史源版本 {row.sourceRevision}。仍可查看和授权导出；请载入并保存当前任务后重新生成。</p>}
           {active && <div className={styles.notice} role="status"><p>请求已持久化。刷新状态将读取服务器绑定的执行记录。</p>
             <button type="button" className={styles.secondary} disabled={blocked || sourceBusy || !canOperate || !readRunAllowed || !row.requestedByCurrentMember || !row.sourceIsCurrent || state.conflict}
@@ -114,6 +120,9 @@ function GenerationSession(props: MarketingGenerationPanelProps & { task: SavedM
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
   useEffect(() => { controller.setModelPermissions(props.executeAllowed !== false, props.readRunAllowed !== false); }, [controller, props.executeAllowed, props.readRunAllowed]);
+  const onInteractionChange = props.onInteractionChange;
+  useEffect(() => { onInteractionChange?.({ dirty: state.dirty, pending: !!state.pending }); }, [onInteractionChange, state.dirty, state.pending]);
+  useEffect(() => () => { onInteractionChange?.({ dirty: false, pending: false }); }, [onInteractionChange]);
   return <>
     <MarketingGenerationView {...props} task={props.task} exportAvailable={!!props.onExport} controller={controller} state={state} />
     <MarketingResultCompare api={props.api} sessionKey={props.sessionKey}

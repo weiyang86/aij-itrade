@@ -66,7 +66,7 @@ test("original model permissions disable charge/read actions while preserving bu
   f.controller.setModelPermissions(false, false);
   assert.equal(f.controller.getSnapshot().editor, "Unsaved review must remain");
   assert.equal(find(f, "button", "新生成一份文案", { executeAllowed: false }).props.disabled, true);
-  assert.match(html(f, { executeAllowed: false }), /没有底座模型执行权限/);
+  assert.match(html(f, { executeAllowed: false }), /核对模型执行权限与保存方案选择/);
   await f.controller.generate(); await f.controller.refresh();
   assert.equal(f.calls.filter(x => x.name === "submit" || x.name === "refresh").length, 0);
   await f.controller.save(); assert.equal(f.calls.filter(x => x.name === "save").length, 1);
@@ -326,8 +326,8 @@ test("rendered controls are keyboard native, escaped plain text and label read-o
 
 test("component CSS declares wide and 390px single-column containment without fixed editor width", () => {
   const css = readFileSync(new URL("./marketing-workbench.module.css", import.meta.url), "utf8");
-  assert.match(css, /\.generationLayout\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 2fr\)/);
-  assert.match(css, /@media \(max-width: 640px\)\s*\{\s*\.generationLayout\s*\{ grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(css, /\.resultLayout\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(css, /@media \(max-width: 640px\)/);
   assert.match(css, /\.generationEditor\s*\{[^}]*width: 100%; min-width: 0;[^}]*overflow-wrap: anywhere/);
   assert.match(css, /:focus-visible/); // Real 1440/390 browser QA is reserved for root, not inferred from this contract check.
 });

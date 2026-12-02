@@ -63,6 +63,7 @@ function VersionContent({ props }: { props: MarketingWorkbenchProps }) {
 /** Controlled presentation only. The client host owns every draft and selection. */
 export function MarketingWorkbench(props: MarketingWorkbenchProps) {
   const model = marketingModel(props);
+  const hasPublicationStage = !!model.task && props.publicationStage != null && props.publicationStage !== false;
   const heading = <header className={styles.heading}><div><h1>AI 数字营销</h1>
     <p>基于企业和产品信息，生成市场洞察与营销内容，获取全球客户线索</p></div></header>;
   if (props.status !== "ready") return <section className={styles.workbench} aria-label="AI 数字营销" aria-busy={props.status === "loading"}>
@@ -77,12 +78,12 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
 
   return <section className={styles.workbench} aria-label="AI 数字营销">
     {heading}
-    <label className={styles.enterprisePicker}>当前企业<select value={model.enterprise?.id ?? ""}
+    {(props.enterprises.length > 1 || !model.enterprise) && <label className={styles.enterprisePicker}>当前企业<select value={model.enterprise?.id ?? ""}
       disabled={!!props.readOnly || !props.onDraftChange} aria-invalid={!!model.errors.enterpriseId}
       onChange={event => selectMarketingEnterprise(props, event.currentTarget.value)}>
       <option value="" disabled>请选择已授权企业</option>
       {props.enterprises.map(item => <option key={item.id} value={item.id}>{item.name}{item.canEdit ? "" : "（只读）"}</option>)}
-    </select></label>
+    </select></label>}
     {!model.canView ? <div className={styles.state} role="alert"><h2>请选择已授权企业</h2><p>当前企业不可访问，选择授权企业后继续。</p></div> : <>
       <nav aria-label="营销步骤"><ol className={styles.stepper}>
         {MARKETING_STEPS.map(([label, description], index) => {
@@ -99,8 +100,9 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
       </div></div>
       <div className={styles.layout}>
         <div className={styles.main}>
-          <section className={styles.card} aria-label={MARKETING_STEPS[props.step - 1][1]}>
-            <h3 className={styles.cardTitle}>{["企业与产品信息", "AI 市场洞察与内容建议", "营销内容预览", "发布活动"][props.step - 1]}</h3>
+          <section className={props.step === 1 || (props.step === 2 && !props.planStage) || (props.step === 3 && !props.contentStage) || (props.step === 4 && !hasPublicationStage) ? styles.card : styles.stageContent}
+            aria-label={MARKETING_STEPS[props.step - 1][1]}>
+            {props.step === 1 && <h3 className={styles.cardTitle}>企业与产品信息</h3>}
             {props.step === 1 ? <form className={styles.form} onSubmit={event => event.preventDefault()}>
               <label className={styles.field}><span>企业名称</span><input value={model.enterprise!.name} readOnly /></label>
               <label className={styles.field}><span>主打产品</span><input value={props.draft.product} maxLength={70} required
@@ -114,14 +116,17 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
                 onChange={event => changeMarketingDraft(props, { goal: event.currentTarget.value })}>
                 <option value="" disabled>请选择营销目标</option>{MARKETING_OPTIONS.goals.map(goal => <option key={goal}>{goal}</option>)}
               </select>{model.errors.goal && <small className={styles.error}>{model.errors.goal}</small>}</label>
-            </form> : props.step === 2 && props.planStage ? props.planStage : props.step === 3 && props.contentStage ? props.contentStage : props.step === 4 ? <div className={styles.empty}><strong>活动尚未发布</strong>
-              <p>发布服务与审核流程尚未接入，当前没有活动链接或获客记录。</p></div> : <VersionContent props={props} />}
+            </form> : null}
+            {/* Keep the original controllers mounted: viewing another step must not discard selection or edits. */}
+            <div className={styles.retainedStage} hidden={props.step !== 2}>{props.planStage || (props.step === 2 && <VersionContent props={props} />)}</div>
+            <div className={styles.retainedStage} hidden={props.step !== 3}>{props.contentStage || (props.step === 3 && <VersionContent props={props} />)}</div>
+            {props.step === 4 && (hasPublicationStage ? props.publicationStage : <div className={styles.empty}>
+              <strong>{model.task ? "从活动入口继续发布与获客" : "先保存营销任务"}</strong>
+              <p>{model.task ? "当前页面未装配活动工作区。请从原活动入口选择本营销任务，继续活动内容、审核、发布与线索管理。" : "保存任务并审阅方案和文案后，可从活动入口继续。"}</p>
+              <p>发布状态与可用操作以活动工作区的真实记录和当前权限为准。</p>
+            </div>)}
           </section>
-          <p className={styles.serviceNotice} role="note">{props.persistence
-            ? props.planStage ? "任务输入和步骤保存到服务器；第二步读取准确资料版本生成方案，人工审阅后另存新版本。营销文案见下方；活动与线索从原业务入口操作，图像服务未接入。"
-              : props.copyGenerationAvailable ? "任务输入和当前步骤可保存到服务器。营销文案在下方生成与审阅；市场方案、发布、线索和图像服务尚未接入。"
-              : "任务输入和当前步骤可保存到服务器。方案、内容生成、发布、线索和图像服务尚未接入。"
-            : SERVICE_UNAVAILABLE}</p>
+          {!props.persistence && <p className={styles.serviceNotice} role="note">{SERVICE_UNAVAILABLE}</p>}
           <div className={styles.actions} aria-label="营销操作">
             <button type="button" className={styles.secondary} disabled={props.step === 1 || !props.onStepChange}
               onClick={() => requestMarketingStep(props, (props.step - 1) as MarketingStep)}>上一步</button>
@@ -129,28 +134,35 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
               disabled={!props.persistence || props.persistence.saving || !model.canEdit || !model.valid}
               title={props.persistence ? "保存当前输入与步骤到服务器" : SERVICE_UNAVAILABLE}
               onClick={props.persistence ? () => saveMarketingTask(props) : undefined}>{props.persistence?.saving ? "正在保存…" : "保存任务"}</button>}
-            <button type="button" className={styles.primary}
+            {props.step < 3 && <button type="button" className={styles.primary}
               disabled={!model.valid || (props.step === 1 ? !props.onOpenPlan : props.step === 2 ? !props.onOpenContent : true)}
               onClick={props.step === 1 ? props.onOpenPlan : props.step === 2 ? props.onOpenContent : undefined}
-              title={props.step === 1 && props.onOpenPlan ? "进入真实方案步骤；选择来源并确认后才执行模型" : props.step === 2 && props.onOpenContent ? "进入准确保存方案的文案步骤，确认生成后才执行模型" : SERVICE_UNAVAILABLE}>
-              {props.step === 1 ? props.onOpenPlan ? "进入方案步骤" : "生成方案" : props.step === 2 && props.onOpenContent ? "进入方案文案步骤" : props.step === 2 ? "生成内容" : props.step === 3 ? "重新生成内容" : "发布活动"}</button>
-            {props.step < 4 && <button type="button" className={styles.secondary} disabled={!model.valid || !props.onStepChange}
-              onClick={() => requestMarketingStep(props, (props.step + 1) as MarketingStep)}>下一步</button>}
+              title={props.step === 1 && props.planStage ? props.onOpenPlan ? "进入方案步骤；选择来源并确认后才执行模型" : "先保存任务并完成当前操作，再进入方案步骤"
+                : props.step === 2 && props.contentStage ? props.onOpenContent ? "进入保存方案的文案步骤，确认生成后才执行模型" : "先选择服务器保存的方案版本并完成当前操作，再进入文案步骤" : SERVICE_UNAVAILABLE}>
+              {props.step === 1 ? props.planStage || props.onOpenPlan ? "进入方案步骤" : "生成方案" : props.contentStage || props.onOpenContent ? "进入方案文案步骤" : "生成内容"}</button>}
+            {props.step === 3 && !props.contentStage && <button type="button" className={styles.primary} disabled title={SERVICE_UNAVAILABLE}>重新生成内容</button>}
+            {props.step < 4 && !(props.step === 1 && props.onOpenPlan || props.step === 2 && props.onOpenContent) && <button type="button"
+              className={props.step === 3 ? styles.primary : styles.secondary} disabled={!model.valid || !props.onStepChange}
+              onClick={() => requestMarketingStep(props, (props.step + 1) as MarketingStep)}>{props.step === 3 && props.contentStage ? "发布与获客" : "下一步"}</button>}
           </div>
           <p className={styles.navigationHint} role="status">{model.valid ? "步骤切换仅查看各阶段，不会保存、生成或发布。" : "请先完成企业、产品、市场、国家、语言和目标，再进入下一步。"}</p>
         </div>
         <aside className={styles.aside} aria-label="营销任务详情">
           <section className={styles.card}><h3 className={styles.cardTitle}>本次营销任务</h3>
-            <dl className={styles.summary}><div><dt>任务编号</dt><dd>{model.task?.id || "未保存"}</dd></div>
+            <dl className={styles.summary}><div><dt>产品</dt><dd>{props.draft.product || "待填写"}</dd></div>
               <div><dt>状态</dt><dd>{model.task ? props.persistence?.revision ? `已保存版本 ${props.persistence.revision}` : "宿主载入任务" : "未保存草稿"}</dd></div>
-              <div><dt>生成版本</dt><dd>{props.planStage || props.copyGenerationAvailable ? "见对应方案或文案的真实版本记录" : model.versions.length}</dd></div></dl>
+              <div><dt>当前步骤</dt><dd>{MARKETING_STEPS[props.step - 1][0]}</dd></div></dl>
+            {model.task && <details className={styles.snapshot}><summary>任务编号</summary><p className={styles.muted}>{model.task.id}</p></details>}
           </section>
           <section className={styles.card}><h3 className={styles.cardTitle}>输入信息</h3>
             <InputSummary draft={props.draft} enterpriseName={model.enterprise!.name} />
           </section>
-          <section className={styles.card}><h3 className={styles.cardTitle}>版本记录</h3>
-            {props.planStage && props.step === 2 ? <p className={styles.muted}>方案历史与选定版本见本步骤的真实方案记录。</p>
-              : props.copyGenerationAvailable ? <p className={styles.muted}>文案生成和保存版本见下方的真实文案记录。</p>
+          <section className={styles.card}><h3 className={styles.cardTitle}>{props.planStage || props.copyGenerationAvailable ? "来源与版本" : "版本记录"}</h3>
+            {props.planStage || props.contentStage ? <p className={styles.muted}>{props.step === 2 ? "选择 1–3 份已保存资料生成方案；资料版本和引用在方案中核对。"
+              : props.step === 3 ? "文案使用选定的服务器方案版本；结果的来源和版本可在编辑区展开核对。"
+                : props.step === 4 ? "活动内容、审核与发布沿用活动工作区的保存记录。人工审阅方案或文案不代表发布批准。"
+                  : "保存输入后，选择资料生成方案，再用保存方案生成文案。"}</p>
+              : props.copyGenerationAvailable ? <p className={styles.muted}>展开“独立文案与历史版本”可查看生成记录、审阅与导出。</p>
               : model.versions.length ? <ol className={styles.versions}>{model.versions.map(version => <li key={version.id}>
               <button type="button" disabled={!props.onVersionChange} aria-pressed={version.id === props.selectedVersionId}
                 onClick={() => selectMarketingVersion(props, version.id)}><strong>版本 {version.number} · {version.kind === "plan" ? "市场方案" : "营销内容"}</strong>

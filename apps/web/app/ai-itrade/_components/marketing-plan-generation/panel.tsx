@@ -23,16 +23,20 @@ export function MarketingPlanGenerationView({ props, state, controller }: {
       <h2 className={base.cardTitle}>从保存方案生成文案</h2>
       <p className={base.navigationHint}>选择服务器方案版本后，使用已保存任务和该方案生成文案。审阅后保存为新的结果版本。</p>
       <dl className={styles.binding}>
-        <div><dt>任务</dt><dd>{props.task.draft.product} · {props.task.id}</dd></div>
+        <div><dt>任务</dt><dd>{props.task.draft.product}</dd></div>
         <div><dt>任务版本</dt><dd>{props.task.revision}</dd></div>
-        <div><dt>待生成方案</dt><dd>{selection ? `${selection.plan.planId} · 保存版本 ${selection.version.revision}` : "请在方案步骤选择可用的服务器保存版本"}</dd></div>
+        <div><dt>待生成方案</dt><dd>{selection ? `保存版本 ${selection.version.revision} · ${selection.version.origin === "generated" ? "AI 生成" : "人工审阅"}` : "请在方案步骤选择可用的服务器保存版本"}</dd></div>
       </dl>
       {selection && <ul className={styles.sources} aria-label="待生成方案的精确来源">{selection.plan.sources.map(s => <li key={s.sourceId}>
-        <strong>{s.title}</strong><span>{s.kind === "private" ? "私有知识" : "共享知识"} · {s.documentId} · 来源版本 {s.sourceRevision}</span>
-        {s.publicationId && <span>发布 {s.publicationId}</span>}</li>)}</ul>}
+        <strong>{s.title}</strong><span>{s.kind === "private" ? "私有知识" : "共享知识"} · 来源版本 {s.sourceRevision}</span></li>)}</ul>}
+      {selection && <details className={styles.provenance}><summary>待生成方案的任务与来源编号</summary>
+        <p className={base.navigationHint}>任务 {props.task.id} · 方案 {selection.plan.planId} · 保存版本 {selection.version.revision}</p>
+        <ul className={styles.sources}>{selection.plan.sources.map(s => <li key={s.sourceId}><strong>{s.title} · 来源版本 {s.sourceRevision}</strong>
+          <span>资料 {s.documentId}{s.publicationId && ` · 发布 ${s.publicationId}`}</span></li>)}</ul>
+      </details>}
       {props.planDirty && <p className={base.notice} role="status">方案有未保存的审阅输入，请先保存并选择服务器版本，再生成文案。</p>}
       {props.planBusy && <p className={base.notice} role="status">正在处理方案，请稍候。</p>}
-      {binding && <details open className={styles.provenance}><summary>当前文案的不可变来源绑定</summary>
+      {binding && <details className={styles.provenance}><summary>当前文案的不可变来源绑定 · 方案版本 {binding.planRevision}</summary>
         <dl className={styles.binding}>
           {[["生成记录", binding.generationId], ["源任务", `${binding.recordId} · 版本 ${binding.sourceRevision}`],
             ["源方案", `${binding.planId} · 保存版本 ${binding.planRevision}`], ["绑定时间", binding.boundAt],

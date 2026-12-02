@@ -51,7 +51,9 @@ export function MarketingPlanView({ props, state, controller }: { props: Marketi
     {state.pendingSelection && <div className={base.notice} role="group" aria-label="确认替换方案审阅输入"><p role="alert">审阅内容尚未保存。继续载入成功后会替换编辑区，请先留存输入。</p>
       <div className={base.actions}><button className={base.secondary} type="button" onClick={() => controller.cancelSelection()}>保留当前输入</button>
         <button className={base.secondary} type="button" onClick={() => void controller.confirmSelection()}>放弃输入并载入保存版本</button></div></div>}
-    <section className={base.card} aria-label="选择方案来源">
+    <details className={`${base.card} ${base.disclosure}`} open={!plan || state.uncertainRequest}>
+      <summary>选择资料，生成新方案{state.selectedSources.length ? ` · 已选 ${state.selectedSources.length} 份` : ""}</summary>
+    <section aria-label="选择方案来源">
       <div className={base.taskToolbar}><h3 className={base.cardTitle}>选择已授权资料 · {state.selectedSources.length}/3</h3>
         <button className={base.secondary} type="button" disabled={blocked} onClick={() => void controller.sources()}>刷新资料列表</button></div>
       <p className={base.navigationHint}>选择 1–3 份已保存的资料版本。服务端会重新核验每份资料；总原文上限为 10000 个 UTF-16 单元。</p>
@@ -65,9 +67,13 @@ export function MarketingPlanView({ props, state, controller }: { props: Marketi
           return <label className={styles.source} key={sourceKey(source)}><input type="checkbox" checked={checked}
             disabled={sourceDisabled || !checked && (state.selectedSources.length >= 3 || sameDocument)} onChange={e => controller.selectSource(source, e.currentTarget.checked)} />
             <span><strong>{source.title}</strong><small>{source.kind === "private" ? "私有保存版本" : "已批准共享版本"} · 资料版本 {source.sourceRevision}</small>
-              <small>原始资料 {source.documentId}{source.publicationId && ` · 发布 ${source.publicationId}`}</small></span></label>;
+            </span></label>;
         })}
       </fieldset>
+      {!!state.candidates.items.length && <details className={base.snapshot}><summary>资料编号与发布记录</summary><ul className={styles.sourceDetails}>
+        {state.candidates.items.map(source => <li key={sourceKey(source)}><strong>{source.title} · 资料版本 {source.sourceRevision}</strong>
+          <span>原始资料 {source.documentId}{source.publicationId && ` · 发布 ${source.publicationId}`}</span></li>)}
+      </ul></details>}
       {!!state.selectedSources.length && <ul className={styles.selected} aria-label="已选来源版本">{state.selectedSources.map(source => <li key={sourceKey(source)}>
         <span>{source.title} · 资料版本 {source.sourceRevision}</span><button className={base.secondary} type="button" disabled={sourceDisabled}
           aria-label={`移除来源：${source.title}，版本 ${source.sourceRevision}`} onClick={() => controller.selectSource(source, false)}>移除</button></li>)}</ul>}
@@ -77,9 +83,11 @@ export function MarketingPlanView({ props, state, controller }: { props: Marketi
           || !state.uncertainRequest && (state.selectedSources.length < 1 || !!active)}
         onClick={() => void controller.generate()}>{state.uncertainRequest ? "用原请求重试方案" : "生成新方案（可能产生费用）"}</button>
         <span className={base.navigationHint}>只在点击后提交；打开页面、载入历史和选择资料不会生成。</span></div>
-    </section>
-    <div className={base.generationLayout}>
-      <aside className={`${base.main} ${base.card}`} aria-label="方案请求历史"><h3 className={base.cardTitle}>方案请求历史</h3>
+    </section></details>
+    <div className={base.resultLayout}>
+      <details className={`${base.card} ${base.disclosure}`}>
+        <summary>方案历史 · 共 {state.history.total} 条{plan ? ` · 当前方案版本 ${plan.resultRevision}` : ""}</summary>
+      <aside className={base.main} aria-label="方案请求历史"><h3 className={base.cardTitle}>方案请求历史</h3>
         {state.historyStatus === "loading" && <p role="status">正在读取方案历史…</p>}
         {state.historyStatus === "error" && <p className={base.taskError}>历史读取失败，请重试刷新方案历史。</p>}
         {state.historyStatus === "ready" && !state.history.items.length && <p className={base.muted}>暂无已保存方案。选择授权资料后可手动生成第一份方案。</p>}
@@ -88,12 +96,12 @@ export function MarketingPlanView({ props, state, controller }: { props: Marketi
           <strong>{p.outcomeUncertain ? "结果不确定" : planStatus[p.status]} · 方案版本 {p.resultRevision}</strong>
           <span>源任务版本 {p.sourceRevision}{!p.sourceIsCurrent && " · 历史任务版本"}</span><small>{p.createdAt}</small></button></li>)}</ol>
         <Pagination page={state.history.page} total={state.history.total} size={state.history.pageSize} busy={blocked} label="方案历史分页" onPage={p => void controller.history(p)} />
-      </aside>
+      </aside></details>
       <article className={`${base.main} ${base.card}`} aria-label="方案内容与版本">
         {!plan ? <p className={base.empty}>选择一条方案历史查看事实、建议和不可变版本。</p> : <>
           <div className={base.taskToolbar}><h3 className={base.cardTitle}>{plan.outcomeUncertain ? "结果不确定" : planStatus[plan.status]}</h3>
             <button className={base.secondary} type="button" disabled={blocked} onClick={() => void controller.reload()}>重新载入此方案</button></div>
-          <p className={base.navigationHint}>源任务版本 {plan.sourceRevision} · 方案 {plan.planId}</p>
+          <p className={base.navigationHint}>源任务版本 {plan.sourceRevision} · 方案版本 {state.selectedRevision ?? plan.resultRevision}</p>
           {(!plan.sourceIsCurrent || plan.sourceRevision !== task.revision) && <p className={base.notice}>此方案与当前载入任务版本不同或任务已更新，仅可查看与授权导出。请重新载入任务后再审阅；当前未保存输入不属于此方案。</p>}
           {plan.outcomeUncertain && <p className={base.taskError} role="alert">原模型执行结果不确定，费用可能已经发生。刷新只同步原请求，不创建新的方案请求。</p>}
           {plan.status === "failed" && <p className={base.taskError} role="alert">{plan.failure === "MODEL_REFUSED" ? "模型拒绝本次生成" : plan.failure === "MODEL_OUTPUT_INVALID" ? "模型输出未通过来源与结构校验" : "模型执行失败"}，未保存成功结果版本。原 Run 和 Trace 由模型服务保留。</p>}
@@ -102,7 +110,7 @@ export function MarketingPlanView({ props, state, controller }: { props: Marketi
             onClick={() => void controller.refresh()}>刷新原请求状态</button>
             {!rights.canReadRun && <span className={base.muted}>当前没有模型运行读取权限。</span>}</div>}
           <details className={base.snapshot}><summary>查看固定来源与执行记录</summary><dl className={base.summary}>
-            {[["Run", plan.runId ?? "尚未确认"], ["Trace", plan.traceId ?? "尚未确认"], ["Prompt", plan.promptVersion]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+            {[["方案编号", plan.planId], ["Run", plan.runId ?? "尚未确认"], ["Trace", plan.traceId ?? "尚未确认"], ["Prompt", plan.promptVersion]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
             <ul className={styles.sourceDetails}>{plan.sources.map(s => <li key={sourceKey(s)}><strong>{s.title} · 资料版本 {s.sourceRevision}</strong>
               <span>{s.kind === "shared" ? "已批准共享" : "私有"} · {s.documentId}{s.publicationId && ` · 发布 ${s.publicationId}`}</span>
               <span>内容 SHA256：{s.contentSha256}</span></li>)}</ul></details>
@@ -121,7 +129,7 @@ export function MarketingPlanView({ props, state, controller }: { props: Marketi
                   onChange={e => controller.editObservation(i, e.currentTarget.value)} /></label>
                   <blockquote className={styles.quote}>{o.quote}</blockquote><p className={styles.citation}>{source.title} · 资料版本 {o.sourceRevision}
                     {pages.length > 0 && ` · 第 ${pages.join("、")} 页`} · UTF-16 [{o.start}, {o.end})</p>
-                  <p className={base.navigationHint}>原始资料 {o.sourceId} · 引用由服务器按已保存原文核验；表述含义仍需人工确认。</p></div>;
+                  <p className={base.navigationHint}>引用按已保存原文核验；表述含义仍需人工确认。来源编号可展开固定来源查看。</p></div>;
               })}</section>
             {sections.map(({ field, title, help }) => <section className={styles.section} aria-label={title} key={field}><h4>{title}</h4><p className={base.navigationHint}>{help}</p>
               {state.editor![field].length === 0 && <p className={base.muted}>本版本暂无此项。</p>}
@@ -138,7 +146,7 @@ export function MarketingPlanView({ props, state, controller }: { props: Marketi
               <button className={base.secondary} type="button" disabled={blocked || !rights.canExport || !enterprise.canExport || !plan.capabilities.canExport || !props.api.deliverExport}
                 onClick={() => void controller.exportSelected()}>导出选定保存版本 JSON</button></div>
             <p className={base.navigationHint}>导出服务器方案版本 {selected.revision}，不包含未保存输入。载入旧版本不会保存新版本；人工审阅不代表发布批准。</p>
-            <p className={base.muted}>保存成员 {selected.actorMemberId} · {selected.createdAt}</p>
+            <details className={base.snapshot}><summary>版本保存信息</summary><p className={base.muted}>保存成员 {selected.actorMemberId} · {selected.createdAt}</p></details>
           </>}
         </>}
       </article>

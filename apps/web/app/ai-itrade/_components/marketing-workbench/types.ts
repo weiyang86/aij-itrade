@@ -54,4 +54,6 @@ export type MarketingWorkbenchProps = {
   onOpenPlan?: () => void;
   contentStage?: ReactNode;
   onOpenContent?: () => void;
+  /** Original authenticated campaign/review/publication/leads owner, supplied by the host. */
+  publicationStage?: ReactNode;
 };

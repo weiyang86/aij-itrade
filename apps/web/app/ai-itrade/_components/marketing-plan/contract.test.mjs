@@ -326,5 +326,5 @@ test("HTML uses escaped plain text, native keyboard controls, separate states an
   assert.match(markup, /type="checkbox"/); assert.match(markup, /<select/); assert.match(markup, /<textarea/); assert.match(markup, /aria-busy="false"/);
   const css = readFileSync(new URL("plan.module.css", import.meta.url), "utf8"), originalCss = readFileSync(new URL("../marketing-workbench/marketing-workbench.module.css", import.meta.url), "utf8");
   assert.match(css, /overflow-wrap: anywhere/); assert.match(css, /max-width: 640px/); assert.match(css, /min-height: 44px/); assert.match(originalCss, /:focus-visible/);
-  assert.match(originalCss, /generationLayout.*grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(originalCss, /resultLayout.*grid-template-columns: minmax\(0, 1fr\)/);
 });

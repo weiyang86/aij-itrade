@@ -299,13 +299,60 @@ test("cross-enterprise responses and host loading/error/empty state never displa
   assert.ok(html(empty).includes('aria-label="任务分页"'));
 });
 
-test("live workbench preserves disabled generation/publish actions at all steps and native snapshot keyboard controls", async () => {
+test("live workbench preserves disabled generation actions and delegates publication to the original owner", async () => {
   const f = savedFixture(2); await f.controller.start();
   for (const step of [1, 2, 3, 4]) {
     f.controller.changeStep(step);
     const unavailable = nodes(view(f), node => node.type === "button" && ["生成方案", "生成内容", "重新生成内容", "发布活动"].includes(textOf(node)));
-    assert.equal(unavailable.length, 1); assert.equal(unavailable[0].props.disabled, true); assert.equal(unavailable[0].props.onClick, undefined);
+    assert.equal(unavailable.length, step === 4 ? 0 : 1);
+    if (step < 4) { assert.equal(unavailable[0].props.disabled, true); assert.equal(unavailable[0].props.onClick, undefined); }
   }
   assert.ok(nodes(view(f), node => node.type === "summary").some(node => textOf(node).includes("输入快照")));
   assert.ok(html(f).includes('role="status"'));
+});
+
+test("publication renderer receives the exact authorized saved task, never the dirty editor or export envelope", async () => {
+  const f = savedFixture(4); await f.controller.start();
+  f.controller.changeDraft({ ...draft(), product: "尚未保存的产品" });
+  const received = [];
+  const renderPublicationStage = saved => { received.push(saved); return React.createElement("p", null, `原活动任务 ${saved.id} · 保存版本 ${saved.revision}`); };
+  const before = f.calls.length;
+  for (const step of [1, 2, 3]) { f.controller.changeStep(step); view(f, { renderPublicationStage }); }
+  assert.equal(received.length, 0);
+  f.controller.changeStep(4);
+  const markup = renderToStaticMarkup(React.createElement(MarketingTasksView, props(f, { renderPublicationStage })));
+  assert.deepEqual(received, [f.controller.getSnapshot().task]);
+  assert.equal(received[0].draft.product, draft().product); assert.equal(received[0].revision, 4);
+  assert.match(markup, /原活动任务 record-A · 保存版本 4/); assert.doesNotMatch(markup, /当前页面未装配/);
+  assert.equal(f.calls.length, before, "step navigation performs no save, export or model request");
+  assert.equal(f.controller.getSnapshot().draft.product, "尚未保存的产品");
+  const current = f.controller.getSnapshot();
+  for (const state of [{ ...current, task: null }, { ...current, task: task("foreign", 1, { ...draft(), enterpriseId: "enterprise-B" }) }]) {
+    view(f, { state, renderPublicationStage });
+  }
+  assert.equal(received.length, 1, "an absent or foreign task cannot mount publication");
+});
+
+test("saved history and standalone generation are explicit disclosures; legacy interaction guards task replacement", async () => {
+  const f = savedFixture(2); await f.controller.start();
+  const closedHistory = nodes(view(f), node => node.type === "details" && textOf(node).startsWith("任务记录与快照导出"))[0];
+  assert.ok(closedHistory); assert.equal(closedHistory.props.open, undefined);
+  for (const legacyInteraction of [{ dirty: true, pending: false }, { dirty: false, pending: true }]) {
+    assert.equal(button(f, "新建任务", { legacyInteraction }).props.disabled, true);
+    assert.equal(button(f, "载入服务器保存版本", { legacyInteraction }).props.disabled, true);
+    assert.equal(button(f, "保存任务", { legacyInteraction }).props.disabled, true);
+  }
+  assert.match(html(f), /合成验收任务/);
+});
+
+test("publication owner is remounted for a different saved task, revision or identity", async () => {
+  const f = savedFixture(2); await f.controller.start(); f.controller.changeStep(4);
+  const state = f.controller.getSnapshot();
+  const renderPublicationStage = saved => React.createElement("p", null, saved.id);
+  const keyFor = patch => view(f, { sessionKey: "session-A", renderPublicationStage, ...patch }).props.children
+    .find(node => node?.props?.publicationStage)?.props.publicationStage.key;
+  const key = keyFor({}); assert.ok(key);
+  for (const patch of [{ sessionKey: "session-B" }, { state: { ...state, task: { ...state.task, revision: 3 } } },
+    { state: { ...state, task: { ...state.task, id: "record-B" } } }]) assert.notEqual(keyFor(patch), key);
+  assert.equal(f.calls.some(call => ["exportSnapshot", "create", "update"].includes(call.name)), false);
 });

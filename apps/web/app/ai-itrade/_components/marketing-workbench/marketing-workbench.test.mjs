@@ -188,7 +188,8 @@ test("every stage disables all service actions and provides visible explanation 
   for (const step of [1, 2, 3, 4]) {
     const props = { ...fixture(), step };
     const serviceButtons = ofType(props, "button").filter(node => /^(保存任务|生成方案|生成内容|重新生成内容|发布活动)$/.test(textOf(node)));
-    assert.ok(serviceButtons.length);
+    if (step < 4) assert.ok(serviceButtons.length);
+    else assert.equal(serviceButtons.length, 0, "publication actions belong to the authenticated campaign owner");
     for (const button of serviceButtons) {
       assert.equal(button.props.disabled, true);
       assert.equal(button.props.onClick, undefined);
@@ -200,10 +201,49 @@ test("every stage disables all service actions and provides visible explanation 
     assert.ok(!html.includes('role="button"'));
     assert.ok(!html.includes("已发布"));
     if (step === 1) {
-      assert.equal(ofType(props, "details").length, 3);
+      assert.equal(ofType(props, "summary").filter(node => /^选择(目标市场|目标国家|内容语言)$/.test(textOf(node))).length, 3);
       assert.ok(ofType(props, "input").some(node => node.props.type === "checkbox"));
     }
   }
+});
+
+test("publication uses the injected original owner only at step four, with accurate separate-entry fallback", () => {
+  const props = { ...fixture(), persistence: { saving: false, revision: 3, onSave() {} },
+    publicationStage: React.createElement("section", { "aria-label": "原活动工作区" }, "原活动内容与审批记录") };
+  for (const step of [1, 2, 3]) assert.doesNotMatch(render({ ...props, step }), /原活动内容与审批记录/);
+  const connected = render({ ...props, step: 4 });
+  assert.match(connected, /原活动内容与审批记录/);
+  assert.doesNotMatch(connected, /发布服务与审核流程尚未接入|当前页面未装配/);
+  for (const publicationStage of [undefined, null, false]) {
+    const fallback = { ...props, step: 4, publicationStage };
+    assert.match(render(fallback), /从原活动入口选择本营销任务/);
+    assert.doesNotMatch(render(fallback), /活动尚未发布|审核流程尚未接入/);
+    assert.equal(ofType(fallback, "button").filter(node => textOf(node) === "发布活动").length, 0);
+  }
+  assert.doesNotMatch(render({ ...props, step: 4, status: "loading" }), /原活动内容与审批记录/);
+  assert.doesNotMatch(render({ ...props, step: 4, draft: { ...validDraft(), enterpriseId: "foreign" } }), /原活动内容与审批记录/);
+});
+
+test("plan and copy owners retain a stable rendered slot while only the current step is visible", () => {
+  const planStage = React.createElement("section", { "data-owner": "plan" }, "saved-plan-selection");
+  const contentStage = React.createElement("section", { "data-owner": "copy" }, "unsaved-copy-editor");
+  const props = { ...fixture(), planStage, contentStage };
+  const original = structuredClone(props.draft);
+  let saves = 0;
+  props.persistence = { saving: false, onSave: () => saves++ };
+  const steps = [];
+  props.onStepChange = step => steps.push(step);
+  for (const step of [1, 2, 3, 4, 2]) {
+    props.step = step;
+    const slots = ofType(props, "div");
+    const plan = slots.find(node => node.props.children === planStage);
+    const copy = slots.find(node => node.props.children === contentStage);
+    assert.ok(plan); assert.ok(copy);
+    assert.equal(plan.props.hidden, step !== 2); assert.equal(copy.props.hidden, step !== 3);
+    requestMarketingStep(props, step === 4 ? 3 : step + 1);
+  }
+  assert.deepEqual(steps, [2, 3, 4, 3, 3]); assert.equal(saves, 0);
+  assert.deepEqual(props.draft, original);
 });
 
 test("language ordering is version significant; input changes never manufacture a task", () => {

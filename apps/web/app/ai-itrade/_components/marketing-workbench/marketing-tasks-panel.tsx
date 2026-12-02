@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { MarketingWorkbench } from "./marketing-workbench";
 import type { MarketingEnterprise } from "./types";
-import type { MarketingTaskSnapshot, MarketingTasksApi } from "./marketing-tasks-api";
+import type { MarketingTaskSnapshot, MarketingTasksApi, SavedMarketingTask } from "./marketing-tasks-api";
 import { createMarketingTasksController, type MarketingTasksController, type MarketingTasksState } from "./marketing-tasks-state";
 import { MarketingGenerationPanel, type MarketingGenerationIntegration } from "./marketing-generation-panel";
 import { MarketingPlanPanel, type MarketingPlanApi, type PlanRights } from "../marketing-plan";
@@ -27,6 +27,8 @@ export type MarketingTasksPanelProps = {
   generation?: MarketingGenerationIntegration;
   plan?: { api: MarketingPlanApi | null; rights: PlanRights };
   planGeneration?: { api: MarketingPlanGenerationApi };
+  /** Render the existing authenticated campaign owner for this exact saved task. */
+  renderPublicationStage?: (task: SavedMarketingTask) => ReactNode;
 };
 
 type ViewProps = {
@@ -35,52 +37,52 @@ type ViewProps = {
   generation?: MarketingGenerationIntegration; sessionKey?: string;
   plan?: MarketingTasksPanelProps["plan"];
   planGeneration?: MarketingTasksPanelProps["planGeneration"];
+  renderPublicationStage?: MarketingTasksPanelProps["renderPublicationStage"];
+  legacyInteraction?: Readonly<{ dirty: boolean; pending: boolean }>;
+  onLegacyInteraction?: (state: Readonly<{ dirty: boolean; pending: boolean }>) => void;
+  mountedStages?: { plan: boolean; content: boolean; legacy: boolean };
+  onOpenLegacy?: () => void;
   planFlow?: { selection: SavedPlanSelection | null; planDirty: boolean; planBusy: boolean; copyDirty: boolean; copyBusy: boolean;
     onPlanSelection: NonNullable<import("../marketing-plan/types").MarketingPlanPanelProps["onSelectionChange"]>;
     onCopyInteraction: (state: Readonly<{ dirty: boolean; pending: boolean }>) => void };
 };
 
 /** Pure view, kept separate so tests can execute the exact rendered event handlers. */
-export function MarketingTasksView({ enterprise, readOnly, exportAvailable, state, controller, generation, sessionKey, plan, planGeneration, planFlow }: ViewProps) {
+export function MarketingTasksView({ enterprise, readOnly, exportAvailable, state, controller, generation, sessionKey, plan, planGeneration, planFlow,
+  renderPublicationStage, legacyInteraction, onLegacyInteraction, mountedStages, onOpenLegacy }: ViewProps) {
   const busy = !!state.pending;
   const sourceBlocked = busy || !!state.pendingSelection;
-  const blocked = sourceBlocked || !!planFlow?.copyDirty || !!planFlow?.copyBusy || !!planFlow?.planDirty || !!planFlow?.planBusy;
+  const legacyBlocked = !!legacyInteraction?.dirty || !!legacyInteraction?.pending;
+  const flowBlocked = sourceBlocked || !!planFlow?.copyDirty || !!planFlow?.copyBusy || !!planFlow?.planDirty || !!planFlow?.planBusy;
+  const blocked = flowBlocked || legacyBlocked;
   const canOperate = enterprise.canEdit && !readOnly;
   const task = state.task?.enterpriseId === enterprise.id ? state.task : null;
   const sourceInputDirty = !task || !sameMarketingInput(state.draft, task.draft);
   const items = state.page.items.filter(item => item.enterpriseId === enterprise.id);
   const versions = state.versions.filter(version => version.draft.enterpriseId === enterprise.id);
   const selected = versions.find(version => version.revision === state.selectedRevision);
+  const publicationStage = task && state.step === 4 ? renderPublicationStage?.(task) : undefined;
   return <section className={styles.workbench} aria-label="营销任务保存与恢复" aria-busy={busy}>
-    <section className={styles.card} aria-label="已保存营销任务">
-      <div className={styles.taskToolbar}><h2 className={styles.cardTitle}>已保存营销任务</h2>
+    <section className={`${styles.card} ${styles.taskPicker}`} aria-label="已保存营销任务">
+      <label className={styles.field}>已保存营销任务
+        <select value={task?.id ?? ""} disabled={blocked || (!items.length && !task)}
+          onChange={event => void controller.chooseTask(event.currentTarget.value)}>
+          <option value="" disabled>新任务 · 填写信息后保存</option>
+          {task && !items.some(item => item.id === task.id) && <option value={task.id}>{task.draft.product} · 版本 {task.revision}</option>}
+          {items.map(item => <option key={item.id} value={item.id}>{item.draft.product} · 版本 {item.revision}</option>)}
+        </select>
+      </label>
+      <div className={styles.pickerActions}>
+        {task?.synthetic && <span className={styles.versionTag}>合成验收任务</span>}
         <div className={styles.actions}>
           <button type="button" className={styles.secondary} disabled={blocked} onClick={() => void controller.refreshList()}>刷新任务列表</button>
           <button type="button" className={styles.secondary} disabled={blocked || !canOperate} onClick={() => void controller.chooseTask(null)}>新建任务</button>
         </div>
       </div>
-      <label className={styles.field}>选择任务
-        <select value={task?.id ?? ""} disabled={blocked || (!items.length && !task)}
-          onChange={event => void controller.chooseTask(event.currentTarget.value)}>
-          <option value="" disabled>请选择已保存任务</option>
-          {task && !items.some(item => item.id === task.id) && <option value={task.id}>{task.draft.product} · 版本 {task.revision}</option>}
-          {items.map(item => <option key={item.id} value={item.id}>{item.draft.product} · 版本 {item.revision}</option>)}
-        </select>
-      </label>
       <p className={styles.navigationHint} role="status">{state.listStatus === "loading" ? "正在读取服务器任务列表…"
         : state.listStatus === "error" ? "任务列表读取失败，可重试；当前编辑区已保留。"
           : state.page.total ? `共 ${state.page.total} 个可见任务，第 ${state.page.page} 页。`
             : "暂无已保存任务，填写下方信息后保存第一个任务。"}</p>
-      <div className={styles.taskToolbar}>
-        <div className={styles.actions} aria-label="任务分页">
-          <button type="button" className={styles.secondary} disabled={blocked || state.page.page <= 1}
-            onClick={() => void controller.refreshList(state.page.page - 1)}>上一页</button>
-          <button type="button" className={styles.secondary} disabled={blocked || state.page.page * state.page.pageSize >= state.page.total}
-            onClick={() => void controller.refreshList(state.page.page + 1)}>下一页</button>
-        </div>
-        <button type="button" className={styles.secondary} disabled={blocked || !task}
-          onClick={() => task && void controller.chooseTask(task.id)}>载入服务器保存版本</button>
-      </div>
       {state.dirty && <p className={styles.notice} role="status">当前有未保存输入或步骤，刷新、离开或重登后只能恢复服务器已保存的版本。</p>}
       {state.pendingSelection && <div className={styles.notice} role="group" aria-label="确认替换未保存输入">
         <p role="alert">当前有未保存内容，载入其他任务或开始新任务会替换编辑区。</p>
@@ -96,21 +98,35 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
     </div>
     <MarketingWorkbench enterprises={[enterprise]} status="ready" draft={state.draft} step={state.step}
       copyGenerationAvailable={!!generation}
-      planStage={plan ? <fieldset disabled={!!planFlow?.copyDirty || !!planFlow?.copyBusy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+      planStage={plan && mountedStages?.plan !== false ? <fieldset disabled={legacyBlocked || !!planFlow?.copyDirty || !!planFlow?.copyBusy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         <MarketingPlanPanel api={plan.api} rights={plan.rights} sessionKey={sessionKey ?? ""}
-          enterprise={enterprise} task={task} sourceDirty={sourceInputDirty} sourceBusy={sourceBlocked} readOnly={readOnly}
+          enterprise={enterprise} task={task} sourceDirty={sourceInputDirty} sourceBusy={sourceBlocked || legacyBlocked} readOnly={readOnly}
           onSelectionChange={planFlow?.onPlanSelection} /></fieldset> : undefined}
-      contentStage={planGeneration && planFlow ? <MarketingPlanGenerationPanel api={planGeneration.api} enterprise={enterprise}
-        sessionKey={sessionKey ?? ""} task={task} selection={planFlow.selection} sourceDirty={sourceInputDirty} sourceBusy={sourceBlocked}
+      contentStage={planGeneration && planFlow && mountedStages?.content !== false ? <MarketingPlanGenerationPanel api={planGeneration.api} enterprise={enterprise}
+        sessionKey={sessionKey ?? ""} task={task} selection={planFlow.selection} sourceDirty={sourceInputDirty} sourceBusy={sourceBlocked || legacyBlocked}
         planDirty={planFlow.planDirty} planBusy={planFlow.planBusy} readOnly={readOnly}
         executeAllowed={generation?.executeAllowed} readRunAllowed={generation?.readRunAllowed} onInteractionChange={planFlow.onCopyInteraction} /> : undefined}
       onOpenPlan={plan && task && !blocked ? () => controller.changeStep(2) : undefined}
       onOpenContent={planGeneration && planFlow?.selection && !sourceInputDirty && !blocked ? () => controller.changeStep(3) : undefined}
+      publicationStage={publicationStage != null && publicationStage !== false ? <div key={JSON.stringify([sessionKey, task?.enterpriseId, task?.id, task?.revision])}>
+        {publicationStage}</div> : undefined}
       readOnly={!!readOnly || blocked} task={task ? { id: task.id, enterpriseId: task.enterpriseId, versions: [] } : null}
       selectedVersionId={null} onDraftChange={draft => controller.changeDraft(draft)}
       onStepChange={blocked ? undefined : step => controller.changeStep(step)}
       persistence={{ saving: state.pending === "save", revision: task?.revision, onSave: () => void controller.save() }} />
-    <section className={styles.card} aria-label="保存版本与快照导出">
+    <details className={`${styles.card} ${styles.disclosure}`}>
+      <summary>任务记录与快照导出</summary>
+    <section aria-label="保存版本与快照导出">
+      <div className={styles.taskToolbar}>
+        <div className={styles.actions} aria-label="任务分页">
+          <button type="button" className={styles.secondary} disabled={blocked || state.page.page <= 1}
+            onClick={() => void controller.refreshList(state.page.page - 1)}>上一页</button>
+          <button type="button" className={styles.secondary} disabled={blocked || state.page.page * state.page.pageSize >= state.page.total}
+            onClick={() => void controller.refreshList(state.page.page + 1)}>下一页</button>
+        </div>
+        <button type="button" className={styles.secondary} disabled={blocked || !task}
+          onClick={() => task && void controller.chooseTask(task.id)}>载入服务器保存版本</button>
+      </div>
       <div className={styles.taskToolbar}><h2 className={styles.cardTitle}>保存版本与快照导出</h2>
         <div className={styles.actions}>
           <button type="button" className={styles.secondary} disabled={blocked || !task} onClick={() => void controller.refreshVersions()}>重试版本记录</button>
@@ -119,16 +135,16 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
             onClick={() => void controller.exportSnapshot()}>导出已保存 JSON 快照</button>
         </div>
       </div>
-      <p className={styles.navigationHint}>这里记录已保存的输入与步骤；{generation ? "文案生成与结果版本见下方。" : "方案和内容生成服务尚未接入。"}导出需独立导出权限，不包含未保存输入。</p>
-      {task && <dl className={styles.summary}><div><dt>任务编号</dt><dd>{task.id}</dd></div>
-        <div><dt>所有者成员</dt><dd>{task.ownerMemberId}</dd></div><div><dt>最后保存时间</dt><dd>{task.updatedAt}</dd></div></dl>}
+      <p className={styles.navigationHint}>这里记录已保存的输入与步骤；文案和方案的版本记录在各自编辑区。导出需独立导出权限，不包含未保存输入。</p>
+      {task && <details className={styles.snapshot}><summary>任务编号与保存信息</summary><dl className={styles.summary}><div><dt>任务编号</dt><dd>{task.id}</dd></div>
+        <div><dt>所有者成员</dt><dd>{task.ownerMemberId}</dd></div><div><dt>最后保存时间</dt><dd>{task.updatedAt}</dd></div></dl></details>}
       {versions.length ? <>
         <ol className={styles.versions}>{versions.map(version => <li key={version.revision}>
           <button type="button" disabled={blocked} aria-pressed={state.selectedRevision === version.revision}
             onClick={() => controller.selectVersion(version.revision)}><strong>保存版本 {version.revision} · 步骤 {version.step}</strong>
             <span>{version.draft.product}</span><small>{version.createdAt} · 成员 {version.actorMemberId}</small></button>
         </li>)}</ol>
-        {selected && <details className={styles.snapshot} open><summary>保存版本 {selected.revision} 的输入快照</summary>
+        {selected && <details className={styles.snapshot}><summary>保存版本 {selected.revision} 的输入快照</summary>
           <dl className={styles.summary}>{[["企业", enterprise.name], ["产品", selected.draft.product], ["目标市场", selected.draft.markets.join("、")],
             ["目标国家", selected.draft.countries.join("、")], ["内容语言", selected.draft.languages.join("、")], ["营销目标", selected.draft.goal]].map(([label, value]) =>
             <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
@@ -137,9 +153,13 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
           <p className={styles.navigationHint}>此操作只替换编辑区；保存后才创建新的服务器版本。</p>
         </details>}
       </> : <p className={styles.muted}>暂无可显示的保存版本。</p>}
-    </section>
-    {generation && <MarketingGenerationPanel {...generation} sessionKey={sessionKey ?? ""} enterprise={enterprise}
-      task={task} sourceDirty={state.dirty} sourceBusy={blocked} readOnly={readOnly} />}
+    </section></details>
+    {generation && <details className={`${styles.card} ${styles.disclosure}`} onToggle={event => { if (event.currentTarget.open) onOpenLegacy?.(); }}>
+      <summary>独立文案与历史版本{legacyInteraction?.dirty ? " · 有未保存审阅" : legacyInteraction?.pending ? " · 正在处理" : ""}</summary>
+      <p className={styles.navigationHint}>使用已保存任务直接生成文案，或查看此前的独立文案、对比与导出。方案驱动的文案在第三步处理。</p>
+      {mountedStages?.legacy !== false && <MarketingGenerationPanel {...generation} sessionKey={sessionKey ?? ""} enterprise={enterprise}
+        task={task} sourceDirty={state.dirty} sourceBusy={flowBlocked} readOnly={readOnly} onInteractionChange={onLegacyInteraction} />}
+    </details>}
   </section>;
 }
 
@@ -149,17 +169,29 @@ function MarketingTasksSession(props: MarketingTasksPanelProps & { enterprise: M
     initialTaskId: props.initialTaskId, onExport: props.onExport, defaultBusinessLanguage: props.defaultBusinessLanguage }));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const taskKey = JSON.stringify([props.sessionKey, props.enterprise.id, state.task?.id, state.task?.revision]);
+  const [visited, setVisited] = useState<{ key: string; steps: number[]; legacy: boolean }>({ key: "", steps: [], legacy: false });
+  if (visited.key !== taskKey || !visited.steps.includes(state.step)) {
+    setVisited(visited.key === taskKey ? { ...visited, steps: [...visited.steps, state.step] }
+      : { key: taskKey, steps: [state.step], legacy: false });
+  }
+  const hasVisited = (step: number) => state.step === step || visited.key === taskKey && visited.steps.includes(step);
   const [choice, setChoice] = useState<{ key: string; selection: SavedPlanSelection | null; dirty: boolean; pending: boolean } | null>(null);
   const [copy, setCopy] = useState<{ key: string; dirty: boolean; pending: boolean } | null>(null);
+  const [legacy, setLegacy] = useState<{ key: string; dirty: boolean; pending: boolean } | null>(null);
   const onPlanSelection = useCallback((selection: SavedPlanSelection | null, interaction: Readonly<{ dirty: boolean; pending: boolean }>) => {
     setChoice({ key: taskKey, selection, ...interaction });
   }, [taskKey]);
   const onCopyInteraction = useCallback((interaction: Readonly<{ dirty: boolean; pending: boolean }>) => setCopy({ key: taskKey, ...interaction }), [taskKey]);
+  const onLegacyInteraction = useCallback((interaction: Readonly<{ dirty: boolean; pending: boolean }>) => setLegacy({ key: taskKey, ...interaction }), [taskKey]);
   const currentChoice = choice?.key === taskKey ? choice : null, currentCopy = copy?.key === taskKey ? copy : null;
+  const currentLegacy = legacy?.key === taskKey ? legacy : null;
   useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
   useEffect(() => { controller.setDefaultBusinessLanguage(props.defaultBusinessLanguage); }, [controller, props.defaultBusinessLanguage]);
   return <MarketingTasksView enterprise={props.enterprise} readOnly={props.readOnly} exportAvailable={!!props.onExport} state={state} controller={controller}
+    mountedStages={{ plan: hasVisited(2), content: hasVisited(3), legacy: visited.key === taskKey && visited.legacy }}
+    onOpenLegacy={() => setVisited(previous => previous.key === taskKey ? { ...previous, legacy: true } : { key: taskKey, steps: [state.step], legacy: true })}
     generation={props.generation} plan={props.plan} planGeneration={props.planGeneration} sessionKey={props.sessionKey}
+    renderPublicationStage={props.renderPublicationStage} legacyInteraction={currentLegacy ?? undefined} onLegacyInteraction={onLegacyInteraction}
     planFlow={{ selection: currentChoice?.selection ?? null, planDirty: !!currentChoice?.dirty, planBusy: !!currentChoice?.pending,
       copyDirty: !!currentCopy?.dirty, copyBusy: !!currentCopy?.pending, onPlanSelection, onCopyInteraction }} />;
 }
