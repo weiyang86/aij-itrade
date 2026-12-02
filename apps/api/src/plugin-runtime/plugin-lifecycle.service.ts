@@ -3,6 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
 import { comparePluginVersions, satisfiesVersion } from "./plugin-manifest";
 import type { PluginManifestV2 } from "./plugin-manifest";
+import { dependencyIssues, transitionIssues, type PluginManagementAction } from "./plugin-transition-check";
 import { PluginCatalog } from "./plugin-catalog";
 import { MAX_PLUGIN_OPERATION_ATTEMPTS, publicPluginFailureReason, safePluginFailureReason } from "./plugin-operation-policy";
 import { PLUGIN_MANAGEMENT_PERMISSION } from "../../../../scripts/plugin-policy.cjs";
@@ -303,13 +304,47 @@ export class PluginLifecycleService {
   enable(pluginCode: string, operatorId: string, correlationId?: string) { return this.write(pluginCode, undefined, operatorId, correlationId, "enable"); }
   disable(pluginCode: string, operatorId: string, correlationId?: string) { return this.write(pluginCode, undefined, operatorId, correlationId, "disable"); }
 
+  private runtimeState(pluginCode: string) {
+    return { hostSelected: (this.runtime.get<readonly string[]>("enabledPlugins") ?? []).includes(pluginCode),
+      loadingMode: "startup-allowlist" as const, hotLoad: false, requiresEnabledInstallation: true, requiresPluginRouteGuard: true };
+  }
+
+  check(pluginCode: string, action: PluginManagementAction) {
+    if (!["install", "enable", "disable"].includes(action)) throw new BadRequestException("Unsupported plugin check action");
+    const { manifest } = this.trusted(pluginCode);
+    return this.access.database(() => this.prisma.$transaction(async tx => {
+      const projectId = await this.projectId(tx);
+      const codes = [...new Set([pluginCode, ...Object.keys(manifest.dependencies), ...Object.keys(manifest.optionalDependencies), ...this.catalog.dependentsOf(pluginCode).map(row => row.code)])];
+      const rows = await tx.pluginInstallation.findMany({ where: { projectId, pluginCode: { in: codes } }, select: { pluginCode: true, version: true, status: true } });
+      const current = rows.find(row => row.pluginCode === pluginCode) ?? null;
+      const dependents = this.catalog.dependentsOf(pluginCode).map(dependent => {
+        const row = rows.find(row => row.pluginCode === dependent.code);
+        return { pluginCode: dependent.code, requiredRange: dependent.dependencies[pluginCode], version: row?.version ?? null, status: row?.status ?? "not-installed", blocksDisable: row?.status === "enabled" };
+      });
+      const issues = [
+        ...(action === "disable" ? [] : dependencyIssues(manifest, rows, action, code => this.catalog.has(code))),
+        ...transitionIssues(manifest, current, action, dependents.filter(row => row.blocksDisable).map(row => row.pluginCode))
+      ];
+      const dependencies = [ ...Object.entries(manifest.dependencies).map(([code, range]) => ({ code, range, optional: false })),
+        ...Object.entries(manifest.optionalDependencies).map(([code, range]) => ({ code, range, optional: true }))
+      ].map(({ code, range, optional }) => {
+        const row = rows.find(row => row.pluginCode === code);
+        return { pluginCode: code, requiredRange: range, optional, trusted: this.catalog.has(code), version: row?.version ?? null, status: row?.status ?? "not-installed", compatible: row ? satisfiesVersion(row.version, range) : null };
+      });
+      return { pluginCode, action, version: manifest.version, current, executable: issues.length === 0,
+        unchanged: (action === "install" && current?.status === "installed" && current.version === manifest.version) || (action === "enable" && current?.status === "enabled" && current.version === manifest.version) || (action === "disable" && current?.status === "installed"),
+        reasons: issues, dependencies, dependents, runtime: this.runtimeState(pluginCode),
+        checkedAt: new Date().toISOString(), recheckedOnWrite: true };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 3000 }));
+  }
+
   async list() {
     if (!(await this.prisma.readiness()).ready) throw new ServiceUnavailableException("Plugin management unavailable");
     try {
       return await this.prisma.$transaction(async tx => {
         const projectId = await this.projectId(tx);
         const installations = await tx.pluginInstallation.findMany({ where: { projectId }, orderBy: [{ pluginCode: "asc" }] });
-        return { available: this.catalog.list(), installations: installations.map(row => this.public(row)) };
+        return { available: this.catalog.list().map(plugin => ({ ...plugin, runtime: this.runtimeState(plugin.code) })), installations: installations.map(row => this.public(row)) };
       }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 3000 });
     } catch { throw new ServiceUnavailableException("Plugin management unavailable"); }
   }

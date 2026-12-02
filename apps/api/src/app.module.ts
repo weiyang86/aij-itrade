@@ -1,4 +1,5 @@
 import { GeneratedFileAssetsModule } from "./files/generated-file-assets.module";
+import { AuthorizationOverviewModule } from "./authorization-overview/authorization-overview.module";
 import { DynamicModule, Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { loadRuntimeEnvironment } from "../../../scripts/runtime-environment.cjs";
@@ -44,7 +45,7 @@ export class AppModule {
         ...(runtime.enabledPlugins.includes("aij-ai") ? [KnowledgeWebImportModule.forRoot(runtime, testKnowledgeWebImportTransport)] : []),
         PluginRuntimeModule.forRoot(runtime.enabledPlugins), PrismaModule,
         ...(runtime.capabilities.database && runtime.capabilities.storage ? [GeneratedFileAssetsModule] : []),
-        ...(runtime.capabilities.auth ? [AdminUsersModule, MenusModule, DictionariesModule, ConfigurationModule, AuditQueryModule, ...(runtime.capabilities.storage ? [AdminFilesModule] : [])] : []),
+        ...(runtime.capabilities.auth ? [AdminUsersModule, MenusModule, AuthorizationOverviewModule, DictionariesModule, ConfigurationModule, AuditQueryModule, ...(runtime.capabilities.storage ? [AdminFilesModule] : [])] : []),
         ...(runtime.capabilities.auth && runtime.capabilities.clientAuth ? [AdminClientDirectoryModule] : []),
         ...(runtime.capabilities.clientAuth && runtime.capabilities.storage ? [ClientFilesModule] : []),
         ...(runtime.capabilities.clientAuth && !runtime.capabilities.storage ? [ClientAuthModule] : []),

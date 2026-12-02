@@ -1,0 +1,74 @@
+[
+  {
+    "sourceSha": "224a2d3735ca20579b1fe2603bfb228b07a51c16",
+    "sourcePath": "apps/api/src/authorization-overview/authorization-overview.controller.ts",
+    "targetPath": "apps/api/src/authorization-overview/authorization-overview.controller.ts",
+    "sourceSha256": "3591611de7759a5f34899ba9937a5deaf1fc6181d3d0cc0338bc8673b78c157f"
+  },
+  {
+    "sourceSha": "224a2d3735ca20579b1fe2603bfb228b07a51c16",
+    "sourcePath": "apps/api/src/authorization-overview/authorization-overview.service.ts",
+    "targetPath": "apps/api/src/authorization-overview/authorization-overview.service.ts",
+    "sourceSha256": "da45938d7670fa4c13e764dd37726074a4d9265d6a22762d5990011befdaae61"
+  },
+  {
+    "sourceSha": "224a2d3735ca20579b1fe2603bfb228b07a51c16",
+    "sourcePath": "apps/api/src/authorization-overview/authorization-overview.module.ts",
+    "targetPath": "apps/api/src/authorization-overview/authorization-overview.module.ts",
+    "sourceSha256": "78cbeae5532c0a4392f9c058a77a842822e736cd59dc07eb0fe6b82701b3b216"
+  },
+  {
+    "sourceSha": "224a2d3735ca20579b1fe2603bfb228b07a51c16",
+    "sourcePath": "apps/web/app/components/admin-authorization-overview.tsx",
+    "targetPath": "apps/web/app/components/admin-authorization-overview.tsx",
+    "sourceSha256": "fd9f40b672824a6ba37da46d6644d9c670be4f6cec26edd99d896504aa081f4f"
+  },
+  {
+    "sourceSha": "224a2d3735ca20579b1fe2603bfb228b07a51c16",
+    "sourcePath": "apps/web/app/components/admin-authorization-overview.helpers.ts",
+    "targetPath": "apps/web/app/components/admin-authorization-overview.helpers.ts",
+    "sourceSha256": "521edf3f67fa042d1a761222d6ee193abd1236398be97f2b877ca0fe4db0b6cc"
+  },
+  {
+    "sourceSha": "224a2d3735ca20579b1fe2603bfb228b07a51c16",
+    "sourcePath": "apps/web/app/components/admin-authorization-overview.module.css",
+    "targetPath": "apps/web/app/components/admin-authorization-overview.module.css",
+    "sourceSha256": "2282c0d67082827d123d61dc96ec18d0856f41ad5accc22fc4713db166ab68ad"
+  },
+  {
+    "sourceSha": "305c0969ac4145f26cebe62b8640210fc0b6a0f9",
+    "sourcePath": "apps/web/app/components/admin-menus.tsx",
+    "targetPath": "apps/web/app/components/admin-menus.tsx",
+    "sourceSha256": "df80930acb1e2d6a9e49d0cf0bef2c3a64735f0ce83d3d8b711b39275ec48def"
+  },
+  {
+    "sourceSha": "305c0969ac4145f26cebe62b8640210fc0b6a0f9",
+    "sourcePath": "apps/web/app/components/admin-menus.module.css",
+    "targetPath": "apps/web/app/components/admin-menus.module.css",
+    "sourceSha256": "57bf80c8a0a6764dd7b3bde5662c95e37091274f2f180e46d0bf80a28297a9d4"
+  },
+  {
+    "sourceSha": "fe19923bd67e82e3dba4315c3474a1116e8ba008",
+    "sourcePath": "apps/web/app/components/admin-plugins.tsx",
+    "targetPath": "apps/web/app/components/admin-plugins.tsx",
+    "sourceSha256": "10580f0a85ff48071010d332387fd7c1618dd49d21bd862beb5acb61856b2b7d"
+  },
+  {
+    "sourceSha": "fe19923bd67e82e3dba4315c3474a1116e8ba008",
+    "sourcePath": "apps/web/app/components/admin-plugins.helpers.ts",
+    "targetPath": "apps/web/app/components/admin-plugins.helpers.ts",
+    "sourceSha256": "4e590c8d529770b111daef8efa9626f33156655b699b33a70826ccceed02fa9f"
+  },
+  {
+    "sourceSha": "fe19923bd67e82e3dba4315c3474a1116e8ba008",
+    "sourcePath": "apps/web/app/components/admin-plugins.module.css",
+    "targetPath": "apps/web/app/components/admin-plugins.module.css",
+    "sourceSha256": "1c75186d8331145db56746429a437ddf37d68f894e5fd9e34da73db359528d16"
+  },
+  {
+    "sourceSha": "fe19923bd67e82e3dba4315c3474a1116e8ba008",
+    "sourcePath": "apps/api/src/plugin-runtime/plugin-transition-check.ts",
+    "targetPath": "apps/api/src/plugin-runtime/plugin-transition-check.ts",
+    "sourceSha256": "bd855a6c66b025468e4177965a024e40ef00de2b056d3da33e9b5fee07a8e050"
+  }
+]

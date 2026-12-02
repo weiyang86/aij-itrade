@@ -14,6 +14,10 @@ export class MenusController {
   mine(@Req() r: AdminRequest) { return this.menus.mine(r.user!.id); }
   @Get("pages") @Permissions(MENU_PERMISSION) @Header("Cache-Control", "no-store")
   pages() { return this.menus.pages(); }
+  @Get("bindings") @Permissions(MENU_PERMISSION) @Header("Cache-Control", "no-store")
+  bindings() { return this.menus.bindings(); }
+  @Get("catalog") @Permissions(MENU_PERMISSION) @Header("Cache-Control", "no-store")
+  catalog() { return this.menus.catalog(); }
   @Get() @Permissions(MENU_PERMISSION) @Header("Cache-Control", "no-store")
   list() { return this.menus.list(); }
   @Post() @Permissions(MENU_PERMISSION) @Header("Cache-Control", "no-store")

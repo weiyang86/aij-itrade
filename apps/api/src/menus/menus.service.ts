@@ -8,6 +8,7 @@ import { ManagementAccessService } from "../rbac/management-access.service";
 import { MENU_PERMISSION } from "../../../../scripts/menu-policy.cjs";
 import { MenuAvailabilityService } from "./menu-availability.service";
 import { CreateMenuDto, MenuFieldsDto } from "./menu.dto";
+import { ADMIN_CAPABILITY_PAGES, capabilityPermissions } from "./admin-capability-pages";
 
 export type MenuNode = { id: string; title: string; path: string | null; type: string; icon: string | null; sortOrder: number; children: MenuNode[] };
 export type ManagedMenuNode = SysMenu & { children: ManagedMenuNode[] };
@@ -34,9 +35,14 @@ export class MenusService {
       const granted = new Set(user.effectivePermissions);
       const project = await tx.projectProfile.findFirst({ where: { code: this.config.getOrThrow<string>("projectId") + "-" + this.config.getOrThrow<string>("environment"), status: "active", deletedAt: null }, select: { id: true } });
       const enabledPlugins = new Set(project ? (await tx.pluginInstallation.findMany({ where: { status: "enabled", projectId: project.id }, select: { pluginCode: true } })).map(p => p.pluginCode) : []);
-      const rows = await tx.sysMenu.findMany({ where: { deletedAt: null }, orderBy: order });
-      return this.tree(rows, row => row.status === "active" && row.visible && this.availability.pluginEnabled(row.pluginCode) && (!row.pluginCode || enabledPlugins.has(row.pluginCode)) &&
-        (row.type === "directory" ? row.permissionCode === null : !!row.permissionCode && granted.has(row.permissionCode) && this.availability.pageAvailable(row.path, row.pluginCode)));
+      // Deleted, hidden and disabled registrations suppress automatic discovery too.
+      // An absent registration may expose a real composed page; it never grants API access.
+      const rows = await tx.sysMenu.findMany({ orderBy: order });
+      const visible=this.tree(rows, row => !row.deletedAt && row.status === "active" && row.visible && this.availability.pluginEnabled(row.pluginCode) && (!row.pluginCode || enabledPlugins.has(row.pluginCode)) &&
+        (row.type === "directory" ? row.permissionCode === null : !!row.permissionCode && granted.has(row.permissionCode) && this.availability.authorized(row.path,granted) && this.availability.pageAvailable(row.path, row.pluginCode)));
+      const registered=new Set(rows.map(row=>row.path));
+      const discovered=ADMIN_CAPABILITY_PAGES.filter(page=>!registered.has(page.path)&&capabilityPermissions(page,granted)&&this.availability.pageAvailable(page.path,page.pluginCode)&&(!page.pluginCode||enabledPlugins.has(page.pluginCode)));
+      return [...visible,...discovered.map(page=>({id:'capability:'+page.path,title:page.title,path:page.path,type:'menu',icon:null,sortOrder:100,children:[]}))];
     }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 2000, timeout: 2000 }));
   }
   list() {
@@ -48,6 +54,9 @@ export class MenusService {
     });
   }
   pages() { return this.availability.catalog(); }
+  bindings() { return this.availability.bindings(); }
+  async catalog() { const nodes=await this.list(),rows:ManagedMenuNode[]=[];const visit=(items:ManagedMenuNode[])=>{for(const row of items){rows.push(row);visit(row.children);}};visit(nodes);
+    return {mapping:this.availability.bindings().map(page=>({id:page.key,title:page.title,declaredPath:page.path,permission:page.permissionCode,badge:page.available?(rows.some(row=>row.path===page.path)?'已登记':'可装配'):'运行条件未就绪',note:page.available?'真实已装配页面；菜单显示不产生功能或企业权限。':'页面需相应运行能力及插件启用。'}))}; }
   private async row(tx: Prisma.TransactionClient, id: string) {
     const row = await tx.sysMenu.findFirst({ where: { id, deletedAt: null } });
     if (!row) throw new NotFoundException("Menu not found"); return row;

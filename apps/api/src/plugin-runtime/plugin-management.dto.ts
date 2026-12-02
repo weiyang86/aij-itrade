@@ -1,4 +1,5 @@
-import { IsString, Matches, MaxLength } from "class-validator";
+import { IsIn, IsString, Matches, MaxLength } from "class-validator";
+export class PluginCheckDto { @IsIn(["install", "enable", "disable"]) action!: "install" | "enable" | "disable"; }
 
 export class PluginCodeDto {
   @IsString() @MaxLength(64) @Matches(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/)

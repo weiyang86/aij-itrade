@@ -1,9 +1,9 @@
-import { Body, Controller, Get, Header, HttpCode, Param, Post, Req, Type, ValidationPipe } from "@nestjs/common";
+import { Body, Controller, Get, Header, HttpCode, Param, Post, Query, Req, Type, ValidationPipe } from "@nestjs/common";
 import type { AdminRequest } from "../auth/auth.types";
 import { Permissions } from "../common/decorators/permissions.decorator";
 import { PLUGIN_MANAGEMENT_PERMISSION } from "../../../../scripts/plugin-policy.cjs";
 import { PluginLifecycleService } from "./plugin-lifecycle.service";
-import { PluginCodeDto, PluginInstallationIdDto, PluginRetryDto, PluginVersionDto } from "./plugin-management.dto";
+import { PluginCheckDto, PluginCodeDto, PluginInstallationIdDto, PluginRetryDto, PluginVersionDto } from "./plugin-management.dto";
 
 const strict = (expectedType: Type<object>) => new ValidationPipe({ expectedType, whitelist: true, forbidNonWhitelisted: true, transform: true });
 
@@ -14,6 +14,8 @@ export class PluginManagementController {
 
   @Get() @Header("Cache-Control", "no-store")
   list() { return this.lifecycle.list(); }
+  @Get(":code/check") @Header("Cache-Control", "no-store")
+  check(@Param(strict(PluginCodeDto)) params: object, @Query(strict(PluginCheckDto)) query: object) { return this.lifecycle.check((params as PluginCodeDto).code, (query as PluginCheckDto).action); }
 
   @Get(":code/operations") @Header("Cache-Control", "no-store")
   operations(@Param() params: PluginCodeDto) { return this.lifecycle.listOperations(params.code); }

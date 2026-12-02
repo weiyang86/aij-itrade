@@ -1,9 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { ADMIN_CAPABILITY_PAGES, capabilityDefinition, capabilityPermissions } from "./admin-capability-pages";
 
 export type MenuPage = Readonly<{ path: string; pluginCode: string | null }>;
 // Actual app route only. New core/plugin pages must be registered by their delivery owner.
 export const MENU_PAGES: readonly MenuPage[] = Object.freeze([
+  ...ADMIN_CAPABILITY_PAGES.map(({path,pluginCode})=>Object.freeze({path,pluginCode})),
   Object.freeze({ path: "/admin/plugins/ai-itrade", pluginCode: "ai-itrade" }),
   Object.freeze({ path: "/admin/plugins/ai-itrade/model-operations", pluginCode: "ai-itrade" }),
   Object.freeze({ path: "/admin/plugins/ai-itrade/enterprise-ledger", pluginCode: "ai-itrade" }),
@@ -25,7 +27,10 @@ export class MenuAvailabilityService {
   constructor(private readonly config: ConfigService) {}
   pluginEnabled(code: string | null): boolean { return code === null || (this.config.get<string[]>("enabledPlugins") ?? []).includes(code); }
   pageAvailable(path: string, pluginCode: string | null): boolean {
-    return this.pluginEnabled(pluginCode) && MENU_PAGES.some(page => page.path === path && page.pluginCode === pluginCode);
+    const page=capabilityDefinition(path);
+    return this.pluginEnabled(pluginCode) && (!page?.storage || this.config.get<{storage?:boolean}>("capabilities")?.storage===true) && MENU_PAGES.some(page => page.path === path && page.pluginCode === pluginCode);
   }
-  catalog() { return MENU_PAGES.map(page => ({ ...page, available: this.pageAvailable(page.path, page.pluginCode) })); }
+  catalog() { return [...new Map(MENU_PAGES.map(page=>[page.path,page])).values()].map(page => ({ ...page, available: this.pageAvailable(page.path, page.pluginCode) })); }
+  bindings() { return ADMIN_CAPABILITY_PAGES.map(page=>({...page,key:page.path,available:this.pageAvailable(page.path,page.pluginCode)})); }
+  authorized(path:string,granted:ReadonlySet<string>) { const page=capabilityDefinition(path);return !page||capabilityPermissions(page,granted); }
 }

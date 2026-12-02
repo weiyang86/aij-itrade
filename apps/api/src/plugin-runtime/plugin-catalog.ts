@@ -3,7 +3,14 @@ import { resolveAllowlistedPluginModules, resolvePluginDependencyOrder, validate
 import type { PluginManifestV2, PluginRegistration } from "./plugin-manifest";
 
 export type TrustedPluginRegistration = PluginRegistration & Readonly<{ owner: string }>;
-export type PluginDescriptor = Readonly<{ code: string; name: string; version: string; owner: string }>;
+export type PluginDescriptor = Readonly<{
+  code: string; name: string; version: string; owner: string; type: "system" | "business";
+  description: string | null; coreVersionRange: string;
+  dependencies: PluginManifestV2["dependencies"]; optionalDependencies: PluginManifestV2["optionalDependencies"];
+  permissions: readonly { permissionCode: string; permissionName: string; module: string; action: string; apiPath?: string }[];
+  menus: PluginManifestV2["menus"]; frontendRoutes: PluginManifestV2["frontendRoutes"];
+  capabilities: { events: readonly string[]; jobs: readonly string[]; featureFlags: PluginManifestV2["featureFlags"]; transferTemplates: NonNullable<PluginManifestV2["transferTemplates"]>; openApiRoutes: NonNullable<PluginManifestV2["openApiRoutes"]>; webhookEvents: readonly string[] };
+}>;
 
 /** Immutable view of modules explicitly imported by the host. The production host currently supplies an empty map. */
 export class PluginCatalog {
@@ -27,7 +34,19 @@ export class PluginCatalog {
   }
 
   list(): PluginDescriptor[] {
-    return [...this.entries.values()].map(({ manifest, owner }) => ({ code: manifest.code, name: manifest.name, version: manifest.version, owner }))
+    return [...this.entries.values()].map(({ manifest, owner }): PluginDescriptor => ({
+      code: manifest.code, name: manifest.name, version: manifest.version, owner,
+      // The reserved aij- namespace contains system plugins; other trusted packages are business plugins.
+      type: manifest.code.startsWith("aij-") ? "system" : "business",
+      description: manifest.description ?? null, coreVersionRange: manifest.coreVersionRange,
+      dependencies: manifest.dependencies, optionalDependencies: manifest.optionalDependencies,
+      permissions: manifest.permissions.map(permission => "permissionCode" in permission
+        ? { ...permission }
+        : { permissionCode: permission[0], permissionName: permission[1], module: permission[2], action: permission[3], ...(permission[4] ? { apiPath: permission[4] } : {}) }),
+      menus: manifest.menus, frontendRoutes: manifest.frontendRoutes,
+      capabilities: { events: manifest.events, jobs: manifest.jobs, featureFlags: manifest.featureFlags,
+        transferTemplates: manifest.transferTemplates ?? [], openApiRoutes: manifest.openApiRoutes ?? [], webhookEvents: manifest.webhookEvents ?? [] }
+    }))
       .sort((a, b) => a.code.localeCompare(b.code));
   }
 
