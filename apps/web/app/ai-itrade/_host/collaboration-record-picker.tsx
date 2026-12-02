@@ -4,7 +4,7 @@ import { Alert, Button, Card } from "antd";
 import { useEffect, useState } from "react";
 
 type Props<T extends { id: string }> = {
-  title: string; initialRecordId?: string;
+  title: string; initialRecordId?: string; selectionLabel?: string;
   load: (page: number, signal: AbortSignal) => Promise<{ items: readonly T[]; total: number }>;
   label: (item: T) => string; onSelect: (id: string) => void;
 };
@@ -22,7 +22,7 @@ export function CollaborationRecordPicker<T extends { id: string }>(p: Props<T>)
     return () => { active = false; abort.abort(); };
   }, [load, page, refresh]);
   return <Card title={p.title} size="small">
-    <label htmlFor="collaboration-record">服务器授权记录</label>{" "}
+    <label htmlFor="collaboration-record">{p.selectionLabel ?? "服务器授权记录"}</label>{" "}
     <select id="collaboration-record" value={id} disabled={loading} style={{ maxWidth: "100%" }} onChange={e => { setId(e.currentTarget.value); p.onSelect(e.currentTarget.value); }}>
       <option value="">请选择记录</option>
       {id && !result?.items.some(item => item.id === id) && <option value={id}>链接记录（服务端重新核验）</option>}

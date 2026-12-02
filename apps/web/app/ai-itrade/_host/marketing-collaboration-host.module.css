@@ -4,4 +4,8 @@
 .intro ol { list-style: none; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; padding: 0; }
 .intro li { display: grid; gap: 8px; padding: 16px; background: white; border: 1px solid #d7e5f5; border-radius: 10px; }
 .intro li span,.note { color: #56708c; font-size: 14px; }
+.picker { margin-bottom: 20px; }
+.picker label { display: block; font-size: 14px; margin-bottom: 8px; color: #244e78; }
+.picker select { display: block; width: 100%; min-height: 44px; margin-bottom: 12px; border: 1px solid #c8d9ed; border-radius: 8px; background: white; color: #173b62; font: inherit; padding: 8px 12px; }
+.picker select:focus-visible { outline: 2px solid #1976d8; outline-offset: 2px; }
 @media(max-width:680px) { .intro ol { grid-template-columns: 1fr; gap: 8px; } .intro li { padding: 12px; } }

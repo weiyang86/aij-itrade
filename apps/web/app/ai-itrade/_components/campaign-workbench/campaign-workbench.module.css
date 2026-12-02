@@ -18,7 +18,7 @@
 .workbench :focus-visible { outline: 3px solid #1d68ca; outline-offset: 3px; }
 .workbench .primary { background: #225ea8; color: #fff; border-color: #225ea8; }
 .actions { justify-content: flex-start; margin-top: 20px; }
-.list { list-style: none; padding: 0; display: grid; gap: 8px; }
+.list { list-style: none; padding: 4px; display: grid; gap: 8px; max-height: 380px; overflow-y: auto; overscroll-behavior: contain; }
 .list button { width: 100%; text-align: left; overflow-wrap: anywhere; display: grid; gap: 7px; }
 .list button[aria-pressed=true] { background: #edf4ff; border-color: #225ea8; }
 .list small { color: #607086; font-size: 11px; }
