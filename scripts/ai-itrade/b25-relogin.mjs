@@ -1,0 +1,36 @@
+// Root only. Credentials go to native fields through stdin, never output or embedded.
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { browser } from './b22-browser-tools.mjs';
+import { readSyntheticCredentials } from './test-seed.mjs';
+import { createB9TestHttp } from './b9-test-http.mjs';
+assert.deepEqual(process.argv.slice(2), ['--execute']);
+const page = '8732d447-a655-4cf5-9b0f-3a6863128e73', b = browser(page), actor = readSyntheticCredentials().clients[0];
+const url = 'http://127.0.0.1:4775/ai-itrade/analysis?enterpriseId=25584760-4e63-5b97-ade6-0bfb654f1e75';
+b.cli(['goto', '--page', page, '--url', url]); b.wait('各类业务处理记录');
+b.cli(['viewport', '--page', page, '--width', '1440', '--height', '1040']);
+b.activate('当前企业：青川国际贸易（纯合成企业A）');
+assert.ok(b.evaluate('[...document.querySelectorAll("select")].some(e=>e.getClientRects().length)'));
+b.cli(['keypress', '--page', page, '--key', 'Escape']);
+b.cli(['goto', '--page', page, '--url', 'http://127.0.0.1:4775/ai-itrade/analysis?enterpriseId=0f41ae09-eb87-5b23-a1d9-c5753b7376c5']);
+b.wait('各类业务处理记录');
+const h = await createB9TestHttp(); await h.login(0);
+const second = (await h.client(0, 'b25_second_enterprise', '/client/plugins/ai-itrade/business-overview?enterpriseId=0f41ae09-eb87-5b23-a1d9-c5753b7376c5&days=30&v=2', 200)).data;
+assert.equal(b.evaluate('[...document.querySelectorAll("[class*=metrics] article strong")].map(e=>Number(e.textContent.replaceAll(",","")))').join(','), second.metrics.map(m => m.value).join(','));
+assert.equal(b.evaluate('document.body.textContent.includes("3e42340f-04d8-48e8-b78b-31186f1b49d7")'), false);
+assert.equal(b.evaluate('document.querySelector("main").textContent.includes("青川国际贸易")'), false);
+b.cli(['goto', '--page', page, '--url', url]); b.wait('各类业务处理记录');
+b.activate(/账号：合成测试管理员/); b.activate(/退出登录/);
+const login = b.control('link', '使用 AIJ 账号登录');
+b.cli(['click', '--page', page, '--element', login.ref, '--expect-url', login.url]);
+b.cli(['wait', '--page', page, '--selector', 'input[type=email]', '--timeout', '15000']);
+b.fill('邮箱地址', actor.email); b.fill('密码', actor.password); b.activate('登录');
+b.cli(['wait', '--page', page, '--selector', '[data-itrade-shell]', '--timeout', '15000']);
+b.cli(['goto', '--page', page, '--url', url]); b.wait('各类业务处理记录');
+b.activate('问数历史'); b.cli(['wait', '--page', page, '--selector', 'dialog[open]', '--timeout', '15000']);
+b.activate(/3e42340f-04d8-48e8-b78b-31186f1b49d7/, 'dialog'); b.wait('待人工核实的模型叙述');
+const evidence = JSON.parse(readFileSync('.artifacts/itrade-test/B25-native.json', 'utf8'));
+Object.assign(evidence, { actualLogoutAndEmailLogin: true, savedAnswerRecoveredAfterRelogin: true,
+  originalScopePickerAvailable: true, secondAuthorizedEnterpriseMatchesServerAndOldContentCleared: true, ungrantedUser403: 'B25-http.json', credentialsReported: false });
+writeFileSync('.artifacts/itrade-test/B25-native.json', JSON.stringify(evidence, null, 2), { mode: 0o600 });
+console.log(JSON.stringify({ status: 'PASS', actualLogoutAndEmailLogin: true, savedAnswerRecovered: true, authorizedEnterpriseIsolation: true }));

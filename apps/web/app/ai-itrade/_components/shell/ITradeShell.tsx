@@ -76,7 +76,7 @@ function ReadyShell(props: ITradeShellViewProps & { state: Extract<ReturnType<ty
       : <a key={item.id} {...shared} href={item.href} onClick={event => navigate(event, item)}>{content}</a>;
   };
   const popoverProps = (name: string) => ({ open: popover === name, onOpen: () => setPopover(name), onClose: close });
-  return <div className={styles.shell} data-itrade-shell>
+  return <div className={styles.shell} data-itrade-shell data-itrade-theme={props.theme}>
     <aside className={styles.sidebar} aria-label={t("shell.mainNavigation")}>
       <Brand locale={props.locale} displayName={props.portalDisplayName} />
       <nav className={styles.navigation} aria-label={t("shell.businessNavigation")}>{shellNavigationGroups(navigation.filter(item => item.id !== "settings")).map(group => group.children.length
@@ -96,11 +96,11 @@ function ReadyShell(props: ITradeShellViewProps & { state: Extract<ReturnType<ty
         </form>
         <div className={styles.toolbar}>
           <div className={styles.scopeAnchor}>
-            <ShellPopover {...popoverProps("scope")} label={`${scopeLabel}：${scopeName}`} trigger={<><span className={styles.scopeName}>{scopeName}</span><ShellIcon name="chevron-down" /></>}>
+            <ShellPopover {...popoverProps("scope")} label={`${scopeLabel}：${scopeName}`} trigger={<><span className={styles.scopeName}>{scopeName}</span><span className={styles.scopeCompact}>{scopeLabel}</span><ShellIcon name="chevron-down" /></>}>
               <p className={styles.popoverTitle}>{scopeLabel}</p><p className={styles.company}>{scopeName}</p>
               <p className={styles.popoverTitle}>{t("shell.project")}：{props.portalDisplayName || data.project.name}</p><p className={styles.popoverTitle}>{scopeKind}：{data.currentScope.name || t("shell.noScope")}</p>
               {!enterprise && <p className={styles.popoverTitle}>{t("shell.noEnterprise")}</p>}
-              {props.theme === "lakehouse" && props.scopeControl ? <div className={styles.scopePicker}>{props.scopeControl}</div>
+              {(props.theme === "lakehouse" || props.theme === "analysis") && props.scopeControl ? <div className={styles.scopePicker}>{props.scopeControl}</div>
                 : <button disabled type="button" title={`${t("shell.dualData")} · ${t("shell.unavailable")}`}>{t("shell.dualData")} · {t("shell.unavailable")}</button>}
             </ShellPopover>
           </div>
@@ -126,8 +126,8 @@ function ReadyShell(props: ITradeShellViewProps & { state: Extract<ReturnType<ty
           </ShellPopover>
         </div>
       </header>
-      <main className={[styles.main, props.theme === "lakehouse" ? styles.lakehouseMain : ""].join(" ")}>
-        {props.theme === "lakehouse" && props.scopeControl ? null : props.scopeControl ? <details className={styles.scopeSelector}>
+      <main className={[styles.main, props.theme === "lakehouse" ? styles.lakehouseMain : props.theme === "analysis" ? styles.analysisMain : ""].join(" ")}>
+        {(props.theme === "lakehouse" || props.theme === "analysis") && props.scopeControl ? null : props.scopeControl ? <details className={styles.scopeSelector}>
           <summary>{scopeLabel} · {scopeName}<span>切换企业</span></summary>
           <div>{props.scopeControl}</div>
         </details> : <div className={styles.currentScope}><span>{scopeLabel}</span><strong>{scopeName}</strong>{!enterprise && <small>企业映射尚未配置</small>}</div>}

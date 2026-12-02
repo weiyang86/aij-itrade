@@ -63,6 +63,7 @@
 .toolbar { display: flex; align-items: center; gap: calc(1.18 * var(--shell-unit)); margin-left: calc(.85 * var(--shell-unit)); white-space: nowrap; min-width: 0; }
 .shell .control { min-height: calc(2.52 * var(--shell-unit)); display: inline-flex; justify-content: center; align-items: center; gap: calc(.65 * var(--shell-unit)); padding: calc(.45 * var(--shell-unit)) calc(.7 * var(--shell-unit)); border: 1px solid #e1ebf8; border-radius: calc(.45 * var(--shell-unit)); background: #f8fbff; font-size: calc(.87 * var(--shell-unit)); color: #29354a; max-width: 100%; }
 .scopeAnchor { min-width: 0; }
+.scopeCompact { display: none; }
 .scopeName { min-width: 0; max-width: calc(12 * var(--shell-unit)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .shell .bell { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; font-size: calc(1.17 * var(--shell-unit)); width: calc(2.48 * var(--shell-unit)); height: calc(2.48 * var(--shell-unit)); padding: calc(.45 * var(--shell-unit)); border: 0; border-radius: calc(.45 * var(--shell-unit)); background: transparent; }
 .noticeCount { position: absolute; right: 0; top: 0; background: #1168ed; color: white; font-size: calc(.64 * var(--shell-unit)); padding: 0 3px; border-radius: 8px; }
@@ -95,6 +96,7 @@
 .lakehouseMain .scopeSelector > summary { color: #b8cde2; }
 .lakehouseMain .scopeSelector > div { color: #172b43; background: #f6f9fd; padding: 12px; border-radius: 8px; }
 .scopePicker { max-width: 100%; padding: 8px 0; }
+.shell .analysisMain { color: #eef7ff; background: radial-gradient(ellipse at 83% 0, #173954d9, transparent 42rem), linear-gradient(150deg, #0c192c, #081222 55%); }
 .status { min-width: 0; padding-block: calc(2 * var(--shell-unit)); overflow-wrap: anywhere; }
 .shell .status h1 { margin: 0 0 calc(1 * var(--shell-unit)); font-size: calc(1.68 * var(--shell-unit)); letter-spacing: 0; }
 .shell .status p { font-size: var(--shell-unit); }
@@ -127,6 +129,9 @@
   .shell .navLink { min-height: calc(3 * var(--shell-unit)); }
   .navigation { margin-top: var(--shell-unit); gap: calc(.36 * var(--shell-unit)); }
   .scopeAnchor, .profileText { display: none; }
+  .shell[data-itrade-theme="analysis"] .scopeAnchor { display: block; }
+  .shell[data-itrade-theme="analysis"] .scopeName { display: none; }
+  .shell[data-itrade-theme="analysis"] .scopeCompact { display: inline; }
   .toolbar { gap: calc(.26 * var(--shell-unit)); margin-left: calc(.35 * var(--shell-unit)); }
 }
 @media (max-width: 480px) { .toolbar .control { padding-inline: calc(.35 * var(--shell-unit)); gap: calc(.26 * var(--shell-unit)); } .toolbar .control > .icon:last-child { display: none; } }

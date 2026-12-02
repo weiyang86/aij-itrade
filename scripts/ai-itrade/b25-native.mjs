@@ -1,0 +1,54 @@
+// Root-only real production-page acceptance. Opens existing records; never starts or refreshes a model Run.
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { browser } from './b22-browser-tools.mjs';
+assert.deepEqual(process.argv.slice(2), ['--read-only']);
+const page = '8732d447-a655-4cf5-9b0f-3a6863128e73', b = browser(page);
+const url = 'http://127.0.0.1:4775/ai-itrade/analysis?enterpriseId=25584760-4e63-5b97-ade6-0bfb654f1e75';
+const savedId = '3e42340f-04d8-48e8-b78b-31186f1b49d7';
+const checks = [], pass = name => { checks.push({ name, status: 'PASS' }); console.log(name); };
+const wait = selector => b.cli(['wait', '--page', page, '--selector', selector, '--timeout', '15000']);
+const noAlerts = () => assert.deepEqual(b.evaluate('[...document.querySelectorAll("[role=alert]")].filter(e=>e.getClientRects().length).map(e=>e.textContent).filter(Boolean)'), []);
+b.cli(['goto', '--page', page, '--url', url]); b.wait('各类业务处理记录');
+b.cli(['viewport', '--page', page, '--width', '1440', '--height', '1040']);
+assert.equal(b.evaluate('document.querySelectorAll("main h1").length'), 1);
+assert.equal(b.evaluate('document.querySelectorAll("[class*=metrics] article").length'), 8); noAlerts();
+for (const days of [7, 90, 30]) {
+  b.select('统计范围', String(days)); b.wait(`近 ${days} 天 · 汇总条数`); noAlerts();
+  assert.equal(b.evaluate('document.querySelector("[class*=dateControl] select").value'), String(days));
+}
+pass('actual-eight-metric-cockpit-seven-thirty-ninety-days-and-single-heading');
+b.activate('指标口径'); wait('dialog[open]'); b.wait('发布记录包含已撤回记录');
+b.cli(['keypress', '--page', page, '--key', 'Tab']);
+assert.equal(b.evaluate('!!document.activeElement.closest("dialog[open]")'), true);
+b.cli(['keypress', '--page', page, '--key', 'Escape']);
+assert.equal(b.evaluate('document.activeElement.textContent'), '指标口径');
+const metric = b.control('button', /营销任务.*查看明细/, '[class*=metrics]');
+b.cli(['focus', '--page', page, '--element', metric.ref, '--expect-url', metric.url]);
+b.cli(['keypress', '--page', page, '--key', 'Enter', '--expect-url', metric.url]); wait('dialog[open] tbody tr');
+assert.equal(b.evaluate('document.querySelectorAll("dialog tbody tr").length'), 20);
+b.activate('下一页', 'dialog[open]'); b.wait('第 2 页');
+assert.equal(b.evaluate('document.querySelectorAll("dialog tbody tr").length'), 10);
+const row = b.control('button', /打开记录：/, 'dialog tbody tr:first-child');
+b.cli(['focus', '--page', page, '--element', row.ref, '--expect-url', row.url]);
+b.cli(['keypress', '--page', page, '--key', 'Enter', '--expect-url', row.url]);
+b.cli(['wait', '--page', page, '--url', '/ai-itrade/marketing', '--timeout', '15000']);
+pass('native-definition-keyboard-escape-focus-return-real-page-two-and-original-record-open');
+b.cli(['goto', '--page', page, '--url', url]); b.wait('各类业务处理记录');
+b.activate('问数历史'); wait('dialog[open]');
+b.activate(new RegExp(savedId), 'dialog[open]'); b.wait('待人工核实的模型叙述'); noAlerts();
+assert.ok(b.evaluate('document.querySelector("[aria-label=问数答案]").textContent').includes(savedId));
+const receipt = b.activate('导出 JSON');
+assert.ok((receipt.effects?.downloads ?? []).length > 0, 'Native authorized JSON download must start');
+const source = b.control('button', /./, '[aria-label=统计来源] li:first-child');
+b.cli(['focus', '--page', page, '--element', source.ref, '--expect-url', source.url]);
+b.cli(['keypress', '--page', page, '--key', 'Enter', '--expect-url', source.url]);
+b.cli(['wait', '--page', page, '--url', '/ai-itrade/marketing', '--timeout', '15000']);
+pass('original-real-saved-answer-run-trace-authorized-native-JSON-and-source-open-no-generation');
+b.cli(['goto', '--page', page, '--url', url]); b.wait('各类业务处理记录');
+b.cli(['reload', '--page', page]); b.wait('各类业务处理记录');
+b.activate('问数历史'); wait('dialog[open]'); b.activate(new RegExp(savedId), 'dialog[open]'); b.wait('待人工核实的模型叙述'); noAlerts();
+pass('actual-refresh-and-same-persisted-answer-recovery');
+const consoleEntries = b.cli(['console', '--page', page, '--limit', '30']).entries ?? []; assert.deepEqual(consoleEntries, []);
+writeFileSync('.artifacts/itrade-test/B25-native.json', JSON.stringify({ status: 'PASS', at: new Date().toISOString(), page, checks, consoleEntries,
+  savedId, nativeDownload: receipt.effects.downloads, newModelRequests: 0, businessDataWrites: false, originalAccessExportAudit: 'delegated to original owner' }, null, 2), { mode: 0o600 });

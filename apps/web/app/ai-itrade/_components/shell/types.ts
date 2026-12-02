@@ -9,7 +9,7 @@ export type ITradeShellViewProps = ITradeShellProps & {
   locale?: PreferenceLanguage;
   portalDisplayName?: string;
   /** Display-only surface; never changes permissions or context. */
-  theme?: "standard" | "lakehouse";
+  theme?: "standard" | "lakehouse" | "analysis";
   /** Display-only filter over original authorized navigation; never changes route admission. */
   hiddenNavigationIds?: readonly string[];
   enterpriseScope?: ITradeEnterpriseScope | null;

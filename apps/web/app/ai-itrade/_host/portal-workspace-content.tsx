@@ -4,11 +4,10 @@ import { LakehouseCockpit } from "../_components/lakehouse-cockpit";
 import type { LakehouseGovernanceApi, GovernanceExport } from "../_components/lakehouse-cockpit/types";
 import type { ITradeEnterpriseContext } from "@aij/contracts";
 import { OperatingWorkspace } from "../_components/operating-workspace";
-import { AnalysisDecisionWorkspace } from "../_components/analysis-decision";
+import { AnalysisCockpit } from "../_components/analysis-cockpit";
+import { AnalysisQuestionWorkspace } from "../_components/analysis-question-workspace";
 import { RagKnowledgePortal, LakehouseWorkspace } from "../_components/knowledge-portal";
-import { BusinessOverviewV2 } from "../_components/business-overview-extension";
 import type { BusinessOverviewApiV2, OpenOverviewRecordV2 } from "../_components/business-overview-extension/types";
-import { BusinessQuestionsPanel } from "../_components/business-questions";
 import type { BusinessQuestionsApi, QuestionExport } from "../_components/business-questions/types";
 import { EnterpriseKnowledgePanel } from "../_components/enterprise-knowledge";
 import type { EnterpriseKnowledgeApi } from "../_components/enterprise-knowledge/types";
@@ -53,11 +52,15 @@ export function PortalWorkspaceContent(props: Props) {
   if (module === "dashboard") return <OperatingWorkspace api={apis.overview} enterprise={enterprise}
     sessionKey={sessionKey} displayName={host.identity.displayName} navigationItems={navigationItems}
     onNavigate={onNavigate} onOpenRecord={onOpenRecord} />;
-  if (module === "analysis") return <AnalysisDecisionWorkspace
-    overview={<BusinessOverviewV2 api={apis.overview} enterprise={enterprise} sessionKey={sessionKey} onOpenRecord={onOpenRecord} />}
-    questions={<BusinessQuestionsPanel api={apis.questions} enterprise={enterprise} sessionKey={sessionKey}
+  if (module === "analysis") return <AnalysisCockpit api={apis.overview} enterprise={enterprise} sessionKey={sessionKey} onOpenRecord={onOpenRecord}
+    onOpenRag={canOpen("/ai-itrade/rag") ? () => onNavigate("/ai-itrade/rag") : undefined}
+    onOpenLakehouse={canOpen("/ai-itrade/lakehouse") ? () => onNavigate("/ai-itrade/lakehouse") : undefined}
+    questions={<AnalysisQuestionWorkspace api={apis.questions} enterprise={enterprise} sessionKey={sessionKey}
       permissions={enterprise.rights} executeAllowed={host.permissions.includes("workspace.ai.execute")}
-      readRunAllowed={host.permissions.includes("workspace.ai.read")} onExport={props.onExportQuestion} />} />;
+      readRunAllowed={host.permissions.includes("workspace.ai.read")} onExport={props.onExportQuestion}
+      onOpenSource={row => onNavigate(row.href)}
+      onOpenRag={canOpen("/ai-itrade/rag") ? () => onNavigate("/ai-itrade/rag") : undefined}
+      onOpenLakehouse={canOpen("/ai-itrade/lakehouse") ? () => onNavigate("/ai-itrade/lakehouse") : undefined} />} />;
   if (module === "rag") return <RagKnowledgePortal enterprise={enterprise} sessionKey={sessionKey}
     onOpenLakehouse={canOpen("/ai-itrade/lakehouse") ? () => onNavigate("/ai-itrade/lakehouse") : undefined}
     questionView={<IndexedKnowledgeQuestionsPanel api={props.knowledgeQuestionsEnabled ? apis.indexedQuestions : null}
