@@ -1,0 +1,11 @@
+325d82d6d5fa2f9bc833cc1574b126b1fbbb9c5ff792fb5732483d6345163c7a  apps/web/app/ai-itrade/_components/analysis-question-workspace/FILELIST.txt
+b73d351729e1c833cfe00b443683f6bbfcad50655cc38a20f203ba045c579ca9  apps/web/app/ai-itrade/_components/analysis-question-workspace/HANDOFF.md
+acfd96cb8eb5749efab542424650446c179d8ed690c65b9ca9aa081d25e092ad  apps/web/app/ai-itrade/_components/analysis-question-workspace/index.ts
+df045d6dc4fdf5e661ac97b2d406168c5a4f6b6cea2bd2958849c22637e6ae84  apps/web/app/ai-itrade/_components/analysis-question-workspace/native-loader.mjs
+3301ce8b58d9a8c2d04e0612f2f4c78ba87f9b6cb7e383a3202d5a4f61098f1e  apps/web/app/ai-itrade/_components/analysis-question-workspace/producer-sample.json
+dc09c597e7ff6b435277af8362b89eb76d322a4c6c321123e42807a88a97b128  apps/web/app/ai-itrade/_components/analysis-question-workspace/ssr.test.mjs
+f84c09102663a095cf8f651ba0f2822b52e366f084e51dd4004ac2b17c326698  apps/web/app/ai-itrade/_components/analysis-question-workspace/tsconfig.json
+e185bb4d82cff96227707e3361757d6c054fde447ecfe18034734fd79dcc5d77  apps/web/app/ai-itrade/_components/analysis-question-workspace/workspace.module.css
+685037ba62fbb4e169391c9a13f7495fe8faec72dd4ff8da4dc998c366cb0da2  apps/web/app/ai-itrade/_components/analysis-question-workspace/workspace.module.css.d.ts
+276e682055d6b01cdfaface565d1a33eb51852eba68e39f10e07afabac94c9c7  apps/web/app/ai-itrade/_components/analysis-question-workspace/workspace.test.mjs
+e7a7b14c156210a6049893a5d337e83b736e745ad882f16a7237de1b9c66c6b7  apps/web/app/ai-itrade/_components/analysis-question-workspace/workspace.tsx

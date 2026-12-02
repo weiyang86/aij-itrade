@@ -1,0 +1,12 @@
+apps/web/app/ai-itrade/_components/analysis-question-workspace/FILELIST.txt
+apps/web/app/ai-itrade/_components/analysis-question-workspace/HANDOFF.md
+apps/web/app/ai-itrade/_components/analysis-question-workspace/SHA256SUMS
+apps/web/app/ai-itrade/_components/analysis-question-workspace/index.ts
+apps/web/app/ai-itrade/_components/analysis-question-workspace/native-loader.mjs
+apps/web/app/ai-itrade/_components/analysis-question-workspace/producer-sample.json
+apps/web/app/ai-itrade/_components/analysis-question-workspace/ssr.test.mjs
+apps/web/app/ai-itrade/_components/analysis-question-workspace/tsconfig.json
+apps/web/app/ai-itrade/_components/analysis-question-workspace/workspace.module.css
+apps/web/app/ai-itrade/_components/analysis-question-workspace/workspace.module.css.d.ts
+apps/web/app/ai-itrade/_components/analysis-question-workspace/workspace.test.mjs
+apps/web/app/ai-itrade/_components/analysis-question-workspace/workspace.tsx

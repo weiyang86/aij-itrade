@@ -1,0 +1,467 @@
+{
+  "serverProduced": true,
+  "applicationSourceSha": "68394003d9c2b1bb80c60738ed594dae59bbd760",
+  "overview": {
+    "enterpriseId": "25584760-4e63-5b97-ade6-0bfb654f1e75",
+    "asOf": "2026-12-02T07:52:54.163Z",
+    "from": "2026-11-02T07:52:54.163Z",
+    "to": "2026-12-02T07:52:54.163Z",
+    "days": 30,
+    "timeZone": "Asia/Shanghai",
+    "recordVisibility": "enterprise",
+    "synthetic": true,
+    "schemaVersion": 2,
+    "metrics": [
+      {
+        "id": "marketing-tasks",
+        "label": "营销任务",
+        "definition": "当前可见 active 营销任务，按任务创建时间落在 [from,to) 内统计。",
+        "timeField": "ai_itrade_scoped_record.created_at",
+        "dedupKey": "recordId",
+        "value": 30,
+        "status": "ready"
+      },
+      {
+        "id": "marketing-results",
+        "label": "已保存文案版本",
+        "definition": "可见 active 营销任务下已保存的生成或人工编辑文案版本，按版本创建时间统计。",
+        "timeField": "ai_itrade_marketing_result_version.created_at",
+        "dedupKey": "generationId+revision",
+        "value": 24,
+        "status": "ready"
+      },
+      {
+        "id": "trade-documents",
+        "label": "贸易文档",
+        "definition": "当前可见 active 贸易文档，按文档创建时间落在 [from,to) 内统计。",
+        "timeField": "ai_itrade_scoped_record.created_at",
+        "dedupKey": "recordId",
+        "value": 37,
+        "status": "ready"
+      },
+      {
+        "id": "recognized-documents",
+        "label": "已识别文档",
+        "definition": "识别记录创建于 [from,to)、原 Run 成功且保存建议通过严格原文校验的可见 active 文档去重数；明细选每文档最新合格识别。",
+        "timeField": "ai_itrade_trade_recognition.created_at",
+        "dedupKey": "recordId",
+        "value": 6,
+        "status": "ready"
+      },
+      {
+        "id": "review-reports",
+        "label": "已保存报告",
+        "definition": "可见 active 贸易文档下创建于 [from,to) 的报告快照数，包含实际已安装的全部报告格式版本。",
+        "timeField": "ai_itrade_trade_document_report.created_at",
+        "dedupKey": "reportId",
+        "value": 25,
+        "status": "ready"
+      },
+      {
+        "id": "campaign-drafts",
+        "label": "活动草稿",
+        "definition": "可见 active 营销任务下当前仍为 draft 且创建于 [from,to) 的活动数。",
+        "timeField": "ai_itrade_campaign.created_at",
+        "dedupKey": "campaignId",
+        "value": 37,
+        "status": "ready"
+      },
+      {
+        "id": "publication-records",
+        "label": "发布记录数（含已撤回）",
+        "definition": "当前可见 active 营销任务下按首次发布时间落在 [from,to) 的发布记录数，包含 published 与 withdrawn；不代表当前有效链接。",
+        "timeField": "ai_itrade_campaign_publication.published_at",
+        "dedupKey": "publicationId",
+        "value": 4,
+        "status": "ready"
+      },
+      {
+        "id": "lead-records",
+        "label": "线索记录数",
+        "definition": "当前可见 active 营销任务下按线索创建时间落在 [from,to) 的原始线索记录数，包含全部跟进状态及已撤回发布的线索；沿用原提交去重，不代表唯一客户数或成交数。",
+        "timeField": "ai_itrade_lead.created_at",
+        "dedupKey": "leadId",
+        "value": 3,
+        "status": "ready"
+      }
+    ]
+  },
+  "details": {
+    "enterpriseId": "25584760-4e63-5b97-ade6-0bfb654f1e75",
+    "asOf": "2026-12-02T07:52:54.163Z",
+    "from": "2026-11-02T07:52:54.163Z",
+    "to": "2026-12-02T07:52:54.163Z",
+    "days": 30,
+    "timeZone": "Asia/Shanghai",
+    "recordVisibility": "enterprise",
+    "synthetic": true,
+    "schemaVersion": 2,
+    "metricId": "marketing-tasks",
+    "items": [
+      {
+        "id": "53c88b10-1c8c-4098-a25b-eb85a567e11c",
+        "recordId": "53c88b10-1c8c-4098-a25b-eb85a567e11c",
+        "kind": "marketing",
+        "title": "合成模块化纺织样品",
+        "createdAt": "2026-12-01T08:25:19.882Z",
+        "href": "/ai-itrade/marketing?recordId=53c88b10-1c8c-4098-a25b-eb85a567e11c"
+      },
+      {
+        "id": "567a83e9-1cbb-458f-bee6-97134754377f",
+        "recordId": "567a83e9-1cbb-458f-bee6-97134754377f",
+        "kind": "marketing",
+        "title": "B18_219d948c5bf5 %_\\' 中文",
+        "createdAt": "2026-11-30T18:00:06.464Z",
+        "href": "/ai-itrade/marketing?recordId=567a83e9-1cbb-458f-bee6-97134754377f"
+      },
+      {
+        "id": "d42220dd-99ea-4e7d-ad30-b1c81ccd9d57",
+        "recordId": "d42220dd-99ea-4e7d-ad30-b1c81ccd9d57",
+        "kind": "marketing",
+        "title": "B18_219d948c5bf5 %_\\' 中文",
+        "createdAt": "2026-11-30T18:00:05.117Z",
+        "href": "/ai-itrade/marketing?recordId=d42220dd-99ea-4e7d-ad30-b1c81ccd9d57"
+      },
+      {
+        "id": "bbdfdace-7977-4077-9b3e-0b4a7ea10014",
+        "recordId": "bbdfdace-7977-4077-9b3e-0b4a7ea10014",
+        "kind": "marketing",
+        "title": "Hộp đựng tái sử dụng mẫu tổng hợp [b12-five-vi]",
+        "createdAt": "2026-11-29T15:33:34.272Z",
+        "href": "/ai-itrade/marketing?recordId=bbdfdace-7977-4077-9b3e-0b4a7ea10014"
+      },
+      {
+        "id": "cbfd03f6-f902-4e5c-a17d-a46c1c32009c",
+        "recordId": "cbfd03f6-f902-4e5c-a17d-a46c1c32009c",
+        "kind": "marketing",
+        "title": "กล่องเก็บของใช้ซ้ำตัวอย่างสังเคราะห์ [b12-five-th]",
+        "createdAt": "2026-11-29T15:33:30.014Z",
+        "href": "/ai-itrade/marketing?recordId=cbfd03f6-f902-4e5c-a17d-a46c1c32009c"
+      },
+      {
+        "id": "1d894d47-5279-4864-ab73-f235c8b9aa77",
+        "recordId": "1d894d47-5279-4864-ab73-f235c8b9aa77",
+        "kind": "marketing",
+        "title": "Kotak penyimpanan pakai ulang sintetis [b12-five-id]",
+        "createdAt": "2026-11-29T15:33:25.705Z",
+        "href": "/ai-itrade/marketing?recordId=1d894d47-5279-4864-ab73-f235c8b9aa77"
+      },
+      {
+        "id": "dc349b52-fbdf-46a6-8ea5-c3e70ffd55a4",
+        "recordId": "dc349b52-fbdf-46a6-8ea5-c3e70ffd55a4",
+        "kind": "marketing",
+        "title": "Synthetic reusable storage box [b12-five-en]",
+        "createdAt": "2026-11-29T15:33:20.367Z",
+        "href": "/ai-itrade/marketing?recordId=dc349b52-fbdf-46a6-8ea5-c3e70ffd55a4"
+      },
+      {
+        "id": "20a58726-44e5-4ab9-a951-7ffd7a179249",
+        "recordId": "20a58726-44e5-4ab9-a951-7ffd7a179249",
+        "kind": "marketing",
+        "title": "合成样例可重复使用收纳盒 [b12-five-zh-CN]",
+        "createdAt": "2026-11-29T15:32:17.364Z",
+        "href": "/ai-itrade/marketing?recordId=20a58726-44e5-4ab9-a951-7ffd7a179249"
+      },
+      {
+        "id": "97c1e7f5-6eb9-4a21-bc8e-b6b578256fdc",
+        "recordId": "97c1e7f5-6eb9-4a21-bc8e-b6b578256fdc",
+        "kind": "marketing",
+        "title": "B10 explicit assignment synthetic fixture",
+        "createdAt": "2026-11-29T00:28:46.700Z",
+        "href": "/ai-itrade/marketing?recordId=97c1e7f5-6eb9-4a21-bc8e-b6b578256fdc"
+      },
+      {
+        "id": "4060750c-f1ef-4131-b122-c54e1d24a04e",
+        "recordId": "4060750c-f1ef-4131-b122-c54e1d24a04e",
+        "kind": "marketing",
+        "title": "B7 模型执行权限拒绝专用合成任务",
+        "createdAt": "2026-11-27T23:51:54.093Z",
+        "href": "/ai-itrade/marketing?recordId=4060750c-f1ef-4131-b122-c54e1d24a04e"
+      },
+      {
+        "id": "a93970f1-71e8-4690-b0c3-3eef3885eb32",
+        "recordId": "a93970f1-71e8-4690-b0c3-3eef3885eb32",
+        "kind": "marketing",
+        "title": "B7 模型执行权限拒绝专用合成任务",
+        "createdAt": "2026-11-27T23:49:19.675Z",
+        "href": "/ai-itrade/marketing?recordId=a93970f1-71e8-4690-b0c3-3eef3885eb32"
+      },
+      {
+        "id": "12e32053-894f-4bab-8b96-1866480053ad",
+        "recordId": "12e32053-894f-4bab-8b96-1866480053ad",
+        "kind": "marketing",
+        "title": "B7 synthetic valve user-A a691f823",
+        "createdAt": "2026-11-27T21:24:27.264Z",
+        "href": "/ai-itrade/marketing?recordId=12e32053-894f-4bab-8b96-1866480053ad"
+      },
+      {
+        "id": "8c687514-4c28-4dd4-a461-4395f515f418",
+        "recordId": "8c687514-4c28-4dd4-a461-4395f515f418",
+        "kind": "marketing",
+        "title": "B7 synthetic valve operator-A a691f823",
+        "createdAt": "2026-11-27T21:24:26.986Z",
+        "href": "/ai-itrade/marketing?recordId=8c687514-4c28-4dd4-a461-4395f515f418"
+      },
+      {
+        "id": "f2efae22-c5cf-493e-96e1-b225222e0556",
+        "recordId": "f2efae22-c5cf-493e-96e1-b225222e0556",
+        "kind": "marketing",
+        "title": "B7 synthetic valve admin-A a691f823",
+        "createdAt": "2026-11-27T21:24:26.704Z",
+        "href": "/ai-itrade/marketing?recordId=f2efae22-c5cf-493e-96e1-b225222e0556"
+      },
+      {
+        "id": "9a1d0aac-47aa-493c-8380-3214337ef31f",
+        "recordId": "9a1d0aac-47aa-493c-8380-3214337ef31f",
+        "kind": "marketing",
+        "title": "B7 synthetic valve user-A 1e38e69d",
+        "createdAt": "2026-11-27T20:34:09.653Z",
+        "href": "/ai-itrade/marketing?recordId=9a1d0aac-47aa-493c-8380-3214337ef31f"
+      },
+      {
+        "id": "81ca74c9-19ef-4b87-84e0-53a835d561fb",
+        "recordId": "81ca74c9-19ef-4b87-84e0-53a835d561fb",
+        "kind": "marketing",
+        "title": "B7 synthetic valve operator-A 1e38e69d",
+        "createdAt": "2026-11-27T20:34:09.372Z",
+        "href": "/ai-itrade/marketing?recordId=81ca74c9-19ef-4b87-84e0-53a835d561fb"
+      },
+      {
+        "id": "8f0b370a-640e-4d24-abc5-5bf5715dea62",
+        "recordId": "8f0b370a-640e-4d24-abc5-5bf5715dea62",
+        "kind": "marketing",
+        "title": "B7 synthetic valve admin-A 1e38e69d",
+        "createdAt": "2026-11-27T20:34:09.060Z",
+        "href": "/ai-itrade/marketing?recordId=8f0b370a-640e-4d24-abc5-5bf5715dea62"
+      },
+      {
+        "id": "dc880861-324f-4897-a897-8828eceda16b",
+        "recordId": "dc880861-324f-4897-a897-8828eceda16b",
+        "kind": "marketing",
+        "title": "B7 synthetic valve user-A fe82f67c",
+        "createdAt": "2026-11-27T20:26:52.819Z",
+        "href": "/ai-itrade/marketing?recordId=dc880861-324f-4897-a897-8828eceda16b"
+      },
+      {
+        "id": "0da3baa4-6959-4f89-a570-046db8b7cdb6",
+        "recordId": "0da3baa4-6959-4f89-a570-046db8b7cdb6",
+        "kind": "marketing",
+        "title": "B7 synthetic valve operator-A fe82f67c",
+        "createdAt": "2026-11-27T20:26:52.526Z",
+        "href": "/ai-itrade/marketing?recordId=0da3baa4-6959-4f89-a570-046db8b7cdb6"
+      },
+      {
+        "id": "fdad9e4c-bac4-4341-8fac-1cc8440fb23b",
+        "recordId": "fdad9e4c-bac4-4341-8fac-1cc8440fb23b",
+        "kind": "marketing",
+        "title": "B7 synthetic valve admin-A fe82f67c",
+        "createdAt": "2026-11-27T20:26:52.199Z",
+        "href": "/ai-itrade/marketing?recordId=fdad9e4c-bac4-4341-8fac-1cc8440fb23b"
+      }
+    ],
+    "total": 30,
+    "page": 1,
+    "pageSize": 20
+  },
+  "history": {
+    "items": [
+      {
+        "id": "506b8709-adc4-426a-b133-28fcd4bc4c6c",
+        "enterpriseId": "25584760-4e63-5b97-ade6-0bfb654f1e75",
+        "questionId": "q3",
+        "title": "近三十天贸易文档与有效识别",
+        "days": 30,
+        "status": "failed",
+        "runId": "ebf2e81e-27b2-4bdd-99a5-bc21e5297745",
+        "traceId": "bcfc45fb-a4a6-40d8-b506-bc19de0924ac",
+        "errorCode": "QUESTION_OUTPUT_INVALID",
+        "createdAt": "2026-11-29T08:20:03.264Z",
+        "updatedAt": "2026-11-29T08:20:10.425Z"
+      },
+      {
+        "id": "3e42340f-04d8-48e8-b78b-31186f1b49d7",
+        "enterpriseId": "25584760-4e63-5b97-ade6-0bfb654f1e75",
+        "questionId": "q2",
+        "title": "近三十天营销任务与已保存文案版本",
+        "days": 30,
+        "status": "succeeded",
+        "runId": "ca14d5bf-d3ca-4985-b608-9dd85ca5b9d0",
+        "traceId": "00318f29-b4cb-470d-9dcd-2086c73ed86a",
+        "errorCode": null,
+        "createdAt": "2026-11-29T08:19:29.611Z",
+        "updatedAt": "2026-11-29T08:23:24.334Z"
+      },
+      {
+        "id": "8379f657-1098-47c6-92ca-e8ebce3661bc",
+        "enterpriseId": "25584760-4e63-5b97-ade6-0bfb654f1e75",
+        "questionId": "q4",
+        "title": "近三十天已保存报告与活动草稿",
+        "days": 30,
+        "status": "succeeded",
+        "runId": "ea6200bd-22a0-4195-8757-bdd514bcd640",
+        "traceId": "6e4e3044-01a4-4356-a419-5ff66e94f15f",
+        "errorCode": null,
+        "createdAt": "2026-11-29T08:17:48.843Z",
+        "updatedAt": "2026-11-29T08:24:05.248Z"
+      },
+      {
+        "id": "60ca83b5-807c-47df-97c0-8b6b541274f0",
+        "enterpriseId": "25584760-4e63-5b97-ade6-0bfb654f1e75",
+        "questionId": "q3",
+        "title": "近三十天贸易文档与有效识别",
+        "days": 30,
+        "status": "succeeded",
+        "runId": "c61551b4-f945-4a3e-b181-5ba24a20b44e",
+        "traceId": "8d0a1dd0-30e5-492f-83ac-6af06c0ec6d2",
+        "errorCode": null,
+        "createdAt": "2026-11-29T08:15:11.791Z",
+        "updatedAt": "2026-11-29T08:23:45.796Z"
+      },
+      {
+        "id": "08a3238e-a873-48c5-8b18-285c67434190",
+        "enterpriseId": "25584760-4e63-5b97-ade6-0bfb654f1e75",
+        "questionId": "q2",
+        "title": "近三十天营销任务与已保存文案版本",
+        "days": 30,
+        "status": "failed",
+        "runId": "800a914f-cf21-4b86-a100-ec70244adeab",
+        "traceId": "384cb775-e47f-49ac-8d21-f78280c25966",
+        "errorCode": "QUESTION_OUTPUT_INVALID",
+        "createdAt": "2026-11-29T08:14:50.426Z",
+        "updatedAt": "2026-11-29T08:15:15.750Z"
+      },
+      {
+        "id": "17596890-7287-4cb1-ac54-c300622aaa21",
+        "enterpriseId": "25584760-4e63-5b97-ade6-0bfb654f1e75",
+        "questionId": "q1",
+        "title": "近七天业务处理记录概览",
+        "days": 7,
+        "status": "succeeded",
+        "runId": "269cb473-c92f-41ed-adca-2e4fe5bec683",
+        "traceId": "494d7368-f279-4fb8-9660-3bc573e007d4",
+        "errorCode": null,
+        "createdAt": "2026-11-29T08:09:43.088Z",
+        "updatedAt": "2026-11-29T08:14:32.082Z"
+      }
+    ],
+    "total": 6,
+    "page": 1,
+    "pageSize": 20
+  },
+  "question": {
+    "question": {
+      "id": "506b8709-adc4-426a-b133-28fcd4bc4c6c",
+      "enterpriseId": "25584760-4e63-5b97-ade6-0bfb654f1e75",
+      "questionId": "q3",
+      "title": "近三十天贸易文档与有效识别",
+      "days": 30,
+      "status": "failed",
+      "runId": "ebf2e81e-27b2-4bdd-99a5-bc21e5297745",
+      "traceId": "bcfc45fb-a4a6-40d8-b506-bc19de0924ac",
+      "errorCode": "QUESTION_OUTPUT_INVALID",
+      "createdAt": "2026-11-29T08:20:03.264Z",
+      "updatedAt": "2026-11-29T08:20:10.425Z"
+    },
+    "snapshot": {
+      "enterpriseId": "25584760-4e63-5b97-ade6-0bfb654f1e75",
+      "asOf": "2026-11-29T08:20:03.290Z",
+      "from": "2026-10-30T08:20:03.290Z",
+      "to": "2026-11-29T08:20:03.290Z",
+      "timeZone": "Asia/Shanghai",
+      "days": 30,
+      "recordVisibility": "enterprise",
+      "synthetic": true,
+      "metrics": [
+        {
+          "id": "trade-documents",
+          "label": "贸易文档",
+          "value": 29,
+          "status": "ready",
+          "definition": "当前可见 active 贸易文档，按文档创建时间落在 [from,to) 内统计。",
+          "timeField": "ai_itrade_scoped_record.created_at",
+          "dedupKey": "recordId"
+        },
+        {
+          "id": "recognized-documents",
+          "label": "已识别文档",
+          "value": 3,
+          "status": "ready",
+          "definition": "识别记录创建于 [from,to)、原 Run 成功且保存建议通过严格原文校验的可见 active 文档去重数；明细选每文档最新合格识别。",
+          "timeField": "ai_itrade_trade_recognition.created_at",
+          "dedupKey": "recordId"
+        }
+      ],
+      "sources": [
+        {
+          "id": "4be6f331-f151-4b3f-a0bb-4ebcd940444e",
+          "recordId": "4be6f331-f151-4b3f-a0bb-4ebcd940444e",
+          "kind": "trade",
+          "title": "B8 native contract 4c5c379b-8d2d-4664-91d9-c59661fa648b",
+          "createdAt": "2026-11-28T06:38:41.487Z",
+          "href": "/ai-itrade/trade-documents?recordId=4be6f331-f151-4b3f-a0bb-4ebcd940444e",
+          "metricId": "trade-documents"
+        },
+        {
+          "id": "7e1d7037-f90f-4980-86fe-379e042e0d4f",
+          "recordId": "7e1d7037-f90f-4980-86fe-379e042e0d4f",
+          "kind": "trade",
+          "title": "Synthetic packing list B8-af8cbda0238efe20",
+          "createdAt": "2026-11-28T06:00:45.770Z",
+          "href": "/ai-itrade/trade-documents?recordId=7e1d7037-f90f-4980-86fe-379e042e0d4f",
+          "metricId": "trade-documents"
+        },
+        {
+          "id": "f13da63f-fa39-423b-ace2-153b6c943c18",
+          "recordId": "4be6f331-f151-4b3f-a0bb-4ebcd940444e",
+          "kind": "trade",
+          "title": "B8 native contract 4c5c379b-8d2d-4664-91d9-c59661fa648b",
+          "createdAt": "2026-11-28T14:42:27.690Z",
+          "href": "/ai-itrade/trade-documents?recordId=4be6f331-f151-4b3f-a0bb-4ebcd940444e",
+          "metricId": "recognized-documents"
+        },
+        {
+          "id": "cf75a909-0048-4e04-ac9d-e75d68f4b651",
+          "recordId": "7e1d7037-f90f-4980-86fe-379e042e0d4f",
+          "kind": "trade",
+          "title": "Synthetic packing list B8-af8cbda0238efe20",
+          "createdAt": "2026-11-28T14:01:34.142Z",
+          "href": "/ai-itrade/trade-documents?recordId=7e1d7037-f90f-4980-86fe-379e042e0d4f",
+          "metricId": "recognized-documents"
+        }
+      ],
+      "sourceRecordIds": [
+        "05f69cfe-2c46-4882-84bd-bf469ea1625c",
+        "0ad20bb8-dfb0-4bb8-a3bc-127311932821",
+        "3d1c1a48-551e-494d-b77d-e14e2bbfb397",
+        "3f6803b7-ab8e-4133-8e2e-2e111000defb",
+        "3fb8ac75-c646-468d-b33c-8bda132c2a70",
+        "42772bc9-67cd-4456-b6b1-fa1f86fc84c2",
+        "43febf6c-e98c-4cfb-a142-fa584866a55b",
+        "4be6f331-f151-4b3f-a0bb-4ebcd940444e",
+        "52e9961e-3605-48ab-8b01-d3bf0f2f8e7a",
+        "5e5f6b59-2b20-4cf5-9382-214a25dec9b4",
+        "6630ae68-c7c2-4165-b866-c401fd988379",
+        "6ff11b5c-6f9a-4595-a25c-0c6d17753d33",
+        "7cdc48da-686e-4d67-8478-1b920921434e",
+        "7e1d7037-f90f-4980-86fe-379e042e0d4f",
+        "90855c0f-65f0-4050-bbdd-a91ba557b647",
+        "932aa0ce-07b3-4ff9-9fb5-ea521e5b83f4",
+        "953fac8d-49c2-4608-8bc4-cee04195e4ed",
+        "98cb620b-c247-4acb-9747-ef92fdd4ae98",
+        "9c0fb3ce-f8fd-41df-8475-cdef3b181b41",
+        "ba2cf6b2-bb07-424f-9c2c-043d4c5465b4",
+        "c0864cf8-e3fb-45d2-b653-665a0092b763",
+        "c691a911-0c6a-4d55-98fe-15850baf2379",
+        "c7415822-1704-470e-93a8-76a9b19134d9",
+        "ca0f2f62-04f3-43c9-a059-d436b789941d",
+        "d7434b8c-da42-48cd-b243-4ea6f42227e5",
+        "da413cfc-6596-436c-8e3f-1c63133f4fac",
+        "db2c59e3-fae0-4adc-8a39-caf49f0cdeba",
+        "eb9f3963-1803-42f0-b7b7-4a590d598eaf",
+        "ec205418-ffd7-4863-8224-698e0b896a0b"
+      ]
+    },
+    "answer": null
+  },
+  "newModelRequests": 0
+}
