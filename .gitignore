@@ -68,6 +68,7 @@ apps/web/.next-af087/
 apps/web/.next-af088/
 apps/web/.next-af101/
 apps/web/.next-af*/
+apps/web/.next-b22-customer/
 **/coverage/
 .artifacts/
 *.tgz

@@ -34,7 +34,8 @@ const child = spawn(process.execPath, [binary, ...args], {
   // Give this invocation its own Unix group so stopping Nest also stops its API child.
   detached: process.platform !== "win32",
   stdio: "inherit",
-  env: { ...values, NODE_ENV: command === "build" || command === "start" ? "production" : "development", APP_ENV: runtime.environment, WEB_PORT: String(runtime.webPort), API_PORT: String(runtime.apiPort), WEB_URL: runtime.webUrl, NEXT_PUBLIC_API_URL: runtime.apiUrl }
+  env: { ...values, NODE_ENV: command === "build" || command === "start" ? "production" : "development", APP_ENV: runtime.environment, WEB_PORT: String(runtime.webPort), API_PORT: String(runtime.apiPort),
+    WEB_URL: runtime.internalWebUrl ?? runtime.webUrl, NEXT_PUBLIC_API_URL: runtime.internalApiUrl ?? runtime.apiUrl }
 });
 function stopOwnedProcessGroup(signal) {
   if (!child.pid) return;

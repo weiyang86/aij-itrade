@@ -14,6 +14,7 @@ export type CampaignSourcesState = Readonly<{
 type Options = {
   enterprise: { id: string; synthetic: boolean }; canView: boolean;
   tasksApi: MarketingTasksApi; generationApi: MarketingGenerationApi;
+  taskScope?: { id: string; revision: number };
 };
 const id = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const integer = (value: unknown, min = 1) => typeof value === "number" && Number.isInteger(value) && value >= min && value <= 2147483646;
@@ -90,7 +91,10 @@ export function createCampaignSourcesController(options: Options) {
   const controller = {
     getSnapshot: () => state,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    start() { disposed = false; return controller.loadTasks(1); },
+    async start() {
+      disposed = false; await controller.loadTasks(1);
+      if (options.taskScope && !state.error) await controller.chooseTask(options.taskScope.id);
+    },
     dispose() { disposed = true; reset(); },
     setPorts(nextTasks: MarketingTasksApi, nextGeneration: MarketingGenerationApi) {
       if (nextTasks === tasksApi && nextGeneration === generationApi) return;
@@ -104,6 +108,12 @@ export function createCampaignSourcesController(options: Options) {
     loadTasks(page = state.tasks.page): Promise<void> {
       if (!integer(page) || page > 1000000) return Promise.resolve();
       return run("tasks", () => controller.loadTasks(page), async (signal, active) => {
+        if (options.taskScope) {
+          const task = checkedTask(await tasksApi.detail(options.enterprise.id, options.taskScope.id, signal), options.enterprise.id);
+          if (task.id !== options.taskScope.id || task.revision !== options.taskScope.revision) throw invalid();
+          if (active()) set({ tasks: { items: [task], total: 1, page: 1, pageSize: 20 }, tasksLoaded: true });
+          return;
+        }
         const value = checkedPage(await tasksApi.list(options.enterprise.id, page, 20, signal), page, row => checkedTask(row, options.enterprise.id));
         if (active()) set({ tasks: value, tasksLoaded: true });
       });
@@ -113,6 +123,7 @@ export function createCampaignSourcesController(options: Options) {
       return run("task", () => controller.chooseTask(taskId), async (signal, active) => {
         const task = checkedTask(await tasksApi.detail(options.enterprise.id, taskId, signal), options.enterprise.id);
         if (task.id !== taskId) throw invalid();
+        if (options.taskScope && (task.id !== options.taskScope.id || task.revision !== options.taskScope.revision)) throw invalid();
         if (!active()) return;
         const page = checkedPage(await generationApi.list(options.enterprise.id, task.id, 1, signal), 1, row => checkedGeneration(row, task));
         if (active()) set({ task, generations: page, detail: null, selectedRevision: null });

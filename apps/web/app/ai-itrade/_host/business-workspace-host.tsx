@@ -34,6 +34,7 @@ import { BusinessQuestionsPanel, createBusinessQuestionsApi } from "../_componen
 import type { QuestionExport } from "../_components/business-questions/types";
 import { ClientInbox, type InboxApi } from "../../components/client-inbox";
 import { CampaignWorkspaceContents } from "./b8-client-modules/campaign-workspace-contents";
+import { MarketingPublicationStage } from "./b8-client-modules/marketing-publication-stage";
 import { createCampaignApi } from "../_components/campaign-workbench/campaign-api";
 import { CampaignReviewPanel } from "../_components/campaign-review/campaign-review";
 import { createCampaignReviewApi } from "../_components/campaign-review/campaign-review-api";
@@ -246,7 +247,7 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
           context={{ loading: false, data: snapshot.context, error: null }} selectedEnterpriseId={snapshot.context.enterprise.id}
           onSelect={id => void load(id)} onRetry={() => void load()} /> : undefined}>
         {portal.error && <div role="alert"><p>{portalText(portal.locale, portal.error)}</p><Link href="/ai-itrade/settings">{portalText(portal.locale, "preferences.title")}</Link></div>}
-        <p className={styles.previewNav}>{enterprise?.synthetic ? "本地隔离测试 · 纯合成企业与业务记录" : "已授权企业业务"} · {module === "search" ? "仅当前企业营销任务/贸易文档标题 · 原授权记录定位" : module === "trade-pdf" ? "贸易文字PDF · 准确页码/源版本 · 原识别复核报告" : module === "reviews" ? "营销与知识申请 · 原业务独立审核 · 批准不等于发布" : module === "industry-catalog" ? "行业主题合成样例 · 原资料批次与准确版本来源" : module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
+        <p className={styles.previewNav}>{enterprise?.synthetic ? "纯合成企业与业务样例" : "已授权企业业务"} · {module === "search" ? "仅当前企业营销任务/贸易文档标题 · 原授权记录定位" : module === "trade-pdf" ? "贸易文字PDF · 准确页码/源版本 · 原识别复核报告" : module === "reviews" ? "营销与知识申请 · 原业务独立审核 · 批准不等于发布" : module === "industry-catalog" ? "行业主题合成样例 · 原资料批次与准确版本来源" : module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
           ? "本人站内提醒 · 不包含企业业务内容，业务记录仍需独立授权"
           : module === "campaigns" ? "标准活动草稿与版本 · 独立企业审核 · 本地发布与授权线索跟进"
           : module === "collaboration" ? "营销任务范围分派与撤销 · 不附送操作、审核或导出权限"
@@ -346,6 +347,13 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
             initialLeadId={initialLeadId} />
         </>}
         {context && enterprise && module === "marketing" && <MarketingTasksPanel api={scopedMarketingApi} sessionKey={context.host.sessionKey!}
+          renderPublicationStage={task => <MarketingPublicationStage key={JSON.stringify([context.host.sessionKey, enterprise.id, task.id, task.revision])}
+            workspace={{ api: campaignApi, tasksApi: campaignTasksApi, generationApi: marketingGenerationApi,
+              identityKey: context.host.sessionKey!, enterprise, permissions: enterprise.rights, taskScope: { id: task.id, revision: task.revision } }}
+            review={{ api: campaignReviewApi, enterprise, memberId: context.host.identity.id, sessionKey: context.host.sessionKey!,
+              permissions: { ...enterprise.rights, review: context.host.permissions.includes("plugin.ai-itrade.campaign.review") } }}
+            publication={{ api: publicationApi, enterprise, sessionKey: context.host.sessionKey!, permissions: enterprise.rights }}
+            leads={{ api: leadsApi, enterprise, sessionKey: context.host.sessionKey!, permissions: enterprise.rights, onExport: exportLeads }} />}
           planGeneration={{ api: planGenerationApi }}
           defaultBusinessLanguage={portal.session?.preferences.defaultBusinessLanguage}
           enterprise={{ id: enterprise.id, name: enterprise.name, canEdit: enterprise.rights.operate, canExport: enterprise.rights.export }}
@@ -355,6 +363,7 @@ export function BusinessWorkspaceHost({ module = "marketing", initialRecordId, i
             canExport: enterprise.rights.export, canExecute: context.host.permissions.includes("workspace.ai.execute"),
             canReadRun: context.host.permissions.includes("workspace.ai.read") } }} />}
         {context && enterprise && module === "trade" && <TradeDocumentsPanel api={tradeApi} upload={uploadTrade} onDownload={downloadTrade}
+          onOpenPdfImport={() => router.push("/ai-itrade/trade-pdf?" + new URLSearchParams({ enterpriseId: enterprise.id }))}
           enterprise={{ id: enterprise.id, name: enterprise.name }} permissions={enterprise.rights} sessionKey={context.host.sessionKey!} initialRecordId={initialRecordId}
           reports={{ api: tradeReportsApi, onExport: downloadTrade, renderEvidence: report => <TradePdfEvidencePanel api={pdfEvidenceApi}
             identityKey={searchKey} enterpriseId={enterprise.id} recordId={report.recordId} reportId={report.id} permissions={enterprise.rights}

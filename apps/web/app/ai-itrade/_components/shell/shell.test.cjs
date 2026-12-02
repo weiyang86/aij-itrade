@@ -9,7 +9,7 @@ const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { ITradeShell } = require("./ITradeShell.tsx");
 const { ShellPopover } = require("./Popover.tsx");
-const { shellNavigation, shellState } = require("./model.ts");
+const { shellNavigation, shellNavigationGroups, shellState } = require("./model.ts");
 const { bindDisclosure } = require("./disclosure.ts");
 const { syntheticShellContext, SyntheticShellPreview } = require("./preview-fixture.tsx");
 const context = () => ({ ...structuredClone(syntheticShellContext), navigationItems: [{ id: "overview", label: "工作区概览", href: "/ai-itrade", permission: "workspace.context.read" }], permissions: ["workspace.context.read"] });
@@ -32,7 +32,8 @@ test("real one-entry host renders only authorized input, one current link and pr
   assert.match(html, /PROTECTED_CHILD/); assert.match(html, /工作区概览/);
   assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
   for (const label of ["AI 数字营销", "AI 数字贸易", "系统设置", "数据湖仓"]) assert.ok(!html.includes(label));
-  assert.match(html, /当前空间/); assert.ok(!html.includes("当前企业"));
+  assert.match(html, /class="currentScope"><span>当前空间<\/span>/);
+  assert.ok(!/class="currentScope"><span>当前企业<\/span>/.test(html));
 });
 test("loading, empty, denied and error discard stale protected content, nav, account and scope slot", () => {
   const base = props(); base.scopeControl = "PROTECTED_SCOPE_CONTROL";
@@ -60,12 +61,25 @@ test("filtering uses effective host permission, rejects unsafe URLs, removes dup
   assert.equal(shellState({ ...props(), data }).kind, "ready");
   assert.equal(shellState({ ...props(), data: { ...data, permissions: [] } }).kind, "empty");
 });
+test("grouping preserves exactly authorized original entries and orphan child navigation remains reachable", () => {
+  const data = context();
+  data.navigationItems.push({ id: "marketing", label: "营销任务", permission: "workspace.context.read", href: "/ai-itrade/marketing" },
+    { id: "campaigns", label: "活动与线索", permission: "workspace.context.read", href: "/ai-itrade/campaigns" },
+    { id: "marketing-collaboration", label: "分派", permission: "missing", href: "/ai-itrade/marketing-collaboration" });
+  const authorized = shellNavigation(data), groups = shellNavigationGroups(authorized);
+  assert.deepEqual(groups.flatMap(g => [g.item.id, ...g.children.map(c => c.id)]).sort(), authorized.map(i => i.id).sort());
+  assert.deepEqual(groups.find(g => g.item.id === "marketing").children.map(c => c.id), ["campaigns"]);
+  assert.deepEqual(shellNavigationGroups(authorized.filter(i => i.id !== "marketing")).map(g => g.item.id), ["overview", "campaigns"]);
+  const html = render({ ...props(), data, activeHref: "/ai-itrade/campaigns" });
+  assert.match(html, /<details[^>]*open/); assert.match(html, /href="\/ai-itrade\/campaigns"/);
+  assert.equal((html.match(/aria-current="page"/g) || []).length, 1); assert.ok(!html.includes("营销任务协作"));
+});
 test("prototype order and settings footer survive shuffled input; duplicate href has only one current", () => {
   const data = structuredClone(syntheticShellContext); data.navigationItems.reverse();
   const html = render({ ...props(), data, activeHref: "#", onNavigate() {} });
   assert.deepEqual(shellNavigation(data).map(item => item.id), ["dashboard", "marketing", "trade", "analysis", "communication", "rag", "lakehouse", "settings"]);
   assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
-  assert.match(html, /aria-label="系统设置"/);
+  assert.match(html, /aria-label="个人设置"/);
 });
 test("enterprise mapping, long names and controlled scope/identity changes render exact new input", () => {
   const base = props(); const long = "很长的企业名称LongUnbrokenEnterprise".repeat(12);
@@ -73,7 +87,8 @@ test("enterprise mapping, long names and controlled scope/identity changes rende
   const html = render({ ...base, enterpriseScope: { id: "enterprise-1", name: long } });
   assert.match(html, /当前企业/); assert.ok(html.includes(long));
   const changed = { ...base, data: { ...base.data, currentScope: { ...base.data.currentScope, id: "changed", name: "更新后的空间" } }, enterpriseScope: null };
-  assert.match(render(changed), /更新后的空间/); assert.ok(!render(changed).includes("当前企业"));
+  assert.match(render(changed), /更新后的空间/);
+  assert.ok(!/class="currentScope"><span>当前企业<\/span>/.test(render(changed)));
   assert.notEqual(ITradeShell(base).key, ITradeShell(changed).key);
 });
 test("native links remain navigable, controlled click/Enter activation calls navigation once; modifiers stay native", () => {

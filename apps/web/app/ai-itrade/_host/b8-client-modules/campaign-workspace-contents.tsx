@@ -14,6 +14,8 @@ export type CampaignWorkspaceContentsProps = {
   permissions: { view: boolean; operate: boolean };
   identityKey: string; api: CampaignApi; tasksApi: MarketingTasksApi; generationApi: MarketingGenerationApi;
   initialCampaignId?: string;
+  taskScope?: { id: string; revision: number };
+  onSelectedCampaign?: (id: string | null) => void;
 };
 
 /** Native buttons, selects and disclosure keep selection usable with keyboard alone. */
@@ -24,7 +26,7 @@ export function CampaignSourcesView({ props, state: s, controller: c }: {
   const version = s.detail?.versions.find(value => value.revision === s.selectedRevision);
   if (!props.permissions.view) return <section aria-label="活动文案来源"><p role="status">请选择有权查看的企业。</p></section>;
   return <section className={styles.sources} aria-label="活动文案来源" aria-busy={busy}>
-    <h2>选择服务器文案来源</h2>
+    <h2>{props.taskScope ? "选择当前任务的保存文案" : "选择服务器文案来源"}</h2>
     <p>{props.enterprise.name} · {props.enterprise.synthetic ? "合成数据" : "业务数据"}。只读取当前会话有权查看的任务与已保存结果。</p>
     <p>加入来源后，在下方草稿中选择来源；已有活动保留原版本归属，可使用“保留文案另建草稿”。</p>
     {!props.permissions.operate && <p role="status">当前为只读，可检查来源与历史，不能创建或保存活动。</p>}
@@ -83,12 +85,12 @@ export function CampaignWorkspaceView({ props, state, controller }: {
     <CampaignSourcesView props={props} state={state} controller={controller} />
     <CampaignWorkbench api={props.api} identityKey={props.identityKey} enterprise={props.enterprise} permissions={props.permissions}
       sources={props.permissions.view ? state.sources : []} sourceStatus={state.pending ? "loading" : state.error ? "error" : "ready"}
-      initialCampaignId={props.initialCampaignId} />
+      initialCampaignId={props.initialCampaignId} onSelectedCampaign={props.onSelectedCampaign} />
   </>;
 }
 function CampaignWorkspaceSession(props: CampaignWorkspaceContentsProps) {
   const [controller] = useState(() => createCampaignSourcesController({ enterprise: props.enterprise, canView: props.permissions.view,
-    tasksApi: props.tasksApi, generationApi: props.generationApi }));
+    tasksApi: props.tasksApi, generationApi: props.generationApi, taskScope: props.taskScope }));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
   useEffect(() => { controller.setView(props.permissions.view); }, [controller, props.permissions.view]);
@@ -98,5 +100,5 @@ function CampaignWorkspaceSession(props: CampaignWorkspaceContentsProps) {
 
 /** The root supplies the real enterprise, identity/session key and original SideEffectFence ports. */
 export function CampaignWorkspaceContents(props: CampaignWorkspaceContentsProps) {
-  return <CampaignWorkspaceSession key={JSON.stringify([props.identityKey, props.enterprise.id, props.enterprise.synthetic])} {...props} />;
+  return <CampaignWorkspaceSession key={JSON.stringify([props.identityKey, props.enterprise.id, props.enterprise.synthetic, props.taskScope])} {...props} />;
 }

@@ -1,0 +1,9 @@
+.stage { min-width: 0; }
+.stage > header { margin-bottom: 20px; }
+.stage > header h2 { margin: 0 0 8px; font-size: 22px; }
+.stage > header p { color: #64748b; line-height: 1.7; max-width: 78ch; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid #e2e8f0; }
+.tabs button { min-height: 42px; padding: 9px 18px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #334155; cursor: pointer; }
+.tabs button[aria-pressed="true"] { color: #fff; background: #1d4ed8; border-color: #1d4ed8; }
+.tabs button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
+@media (max-width: 600px) { .tabs { display: grid; grid-template-columns: 1fr 1fr; } .tabs button { padding-inline: 8px; } }

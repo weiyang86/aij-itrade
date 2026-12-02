@@ -44,7 +44,7 @@ function fixture(overrides = {}, options = {}) {
   const enterprise = { id: "enterprise-A", name: "授权企业 A", synthetic: true, ...options.enterprise };
   const api = { list: async (_e, number) => page([], number), detail: deniedWrite, create: deniedWrite, update: deniedWrite, versions: deniedWrite };
   const props = { enterprise, identityKey: "session-A", permissions: { view: true, operate: true }, api, tasksApi, generationApi, ...options.props };
-  const controller = createCampaignSourcesController({ enterprise, canView: props.permissions.view, tasksApi, generationApi });
+  const controller = createCampaignSourcesController({ enterprise, canView: props.permissions.view, tasksApi, generationApi, taskScope: props.taskScope });
   return { controller, calls, props, tasksApi, generationApi };
 }
 const view = f => CampaignSourcesView({ props: f.props, state: f.controller.getSnapshot(), controller: f.controller });
@@ -273,10 +273,22 @@ test("view denial performs no reads; read-only inspection never enables campaign
   const props = workbenchProps(f), c = createCampaignController({ api: props.api, enterpriseId: props.enterprise.id, sources: props.sources, canView: true, canOperate: false });
   c.edit("body", "not allowed"); await c.create(); assert.equal(c.getSnapshot().editor.body, version(1).text);
   const campaignView = CampaignWorkbenchView({ props, state: c.getSnapshot(), controller: c });
-  for (const label of ["创建活动草稿", "提交审核", "发布", "撤回", "导出"]) {
-    assert.equal(nodes(campaignView, node => node.type === "button" && text(node) === label)[0].props.disabled, true);
-  }
+  assert.equal(nodes(campaignView, node => node.type === "button" && text(node) === "创建活动草稿")[0].props.disabled, true);
+  for (const label of ["提交审核", "发布", "撤回", "导出"]) assert.equal(nodes(campaignView, node => node.type === "button" && text(node) === label).length, 0);
   assert.match(html(f), /当前为只读/); assert.equal(f.calls.some(call => !["list", "detail"].includes(call.name)), false);
+});
+
+test("marketing step four narrows source selection through original detail API and rejects changed task versions", async () => {
+  const f = fixture({}, { props: { taskScope: { id: "task-A", revision: 3 } } });
+  await f.controller.start();
+  assert.equal(f.controller.getSnapshot().task.id, "task-A");
+  assert.equal(f.calls.some(call => call.port === "tasks" && call.name === "list"), false);
+  assert.deepEqual(f.controller.getSnapshot().tasks.items.map(row => row.id), ["task-A"]);
+  const before = f.calls.length; await f.controller.chooseTask("task-B"); assert.equal(f.calls.length, before);
+  const stale = fixture({}, { props: { taskScope: { id: "task-A", revision: 2 } } });
+  await stale.controller.start(); assert.ok(stale.controller.getSnapshot().error);
+  assert.deepEqual(stale.controller.getSnapshot().sources, []);
+  assert.equal(stale.calls.some(call => call.port === "generation"), false);
 });
 
 test("identity/enterprise/session reset keys change while operate permissions and source selection keep the editor mounted", async () => {

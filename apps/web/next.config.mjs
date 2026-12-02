@@ -8,6 +8,13 @@ export function resolveApiConsumerUrl(runtimeConfig, testApiUrl) {
   if (testApiUrl !== undefined && (runtimeConfig.environment !== "test" || testApiUrl !== "/api")) {
     throw new Error("AIJ_TEST_API_URL is available only for same-origin test consumers");
   }
+  // Production deployment uses the same-origin reverse proxy. No public domain
+  // or developer loopback URL is baked into portable client assets.
+  if (runtimeConfig.publicOrigin) {
+    if (runtimeConfig.profile !== "project" || runtimeConfig.projectId !== "ai-itrade" || runtimeConfig.environment !== "production" ||
+        runtimeConfig.apiUrl !== runtimeConfig.publicOrigin + "/api") throw new Error("Invalid AI-iTrade deployment API contract");
+    return "/api";
+  }
   return testApiUrl ?? runtimeConfig.apiUrl;
 }
 const apiConsumerUrl = resolveApiConsumerUrl(runtime, process.env.AIJ_TEST_API_URL);

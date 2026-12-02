@@ -13,6 +13,20 @@ export function shellNavigation(data: ITradeHostContext): ITradeNavigationItem[]
     return (rank(a.id) < 0 ? 7 : rank(a.id)) - (rank(b.id) < 0 ? 7 : rank(b.id));
   });
 }
+
+/** Presentation-only grouping of entries already admitted by the original host. */
+export function shellNavigationGroups(items: readonly ITradeNavigationItem[]) {
+  const children: Readonly<Record<string, readonly string[]>> = {
+    marketing: ["campaigns", "marketing-collaboration"],
+    trade: ["trade-pdf", "trade-collaboration", "trade-news"],
+    "business-overview": ["business-questions"],
+    knowledge: ["pdf-knowledge", "industry-catalog", "knowledge-sharing", "shared-knowledge-questions"],
+  };
+  const present = new Set(items.map(item => item.id));
+  const attached = new Set(Object.entries(children).filter(([parent]) => present.has(parent)).flatMap(([, ids]) => ids));
+  return items.filter(item => !attached.has(item.id)).map(item => ({ item,
+    children: (children[item.id] ?? []).flatMap(id => items.filter(child => child.id === id)) }));
+}
 export function shellState(props: ITradeShellProps) {
   if (props.loading) return { kind: "loading", title: "正在验证会话与访问范围…" } as const;
   if (props.error) return { kind: "error", title: props.error.code === "ACCESS_DENIED" ? "暂无访问权限" : props.error.code === "SESSION_REQUIRED" ? "请先登录" : "暂时无法载入工作台" } as const;

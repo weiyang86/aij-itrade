@@ -9,6 +9,7 @@ import styles from "./campaign-review.module.css";
 export type CampaignReviewProps = {
   enterprise: { id: string; name: string; synthetic: boolean } | null;
   sessionKey: string; memberId: string; permissions: ReviewPermissions; api: CampaignReviewApi;
+  initialCampaignId?: string;
 };
 const labels = { pending: "待审核", approved: "已通过", returned: "已退回" };
 
@@ -88,7 +89,13 @@ function CampaignReviewSession(props: CampaignReviewProps & { enterprise: NonNul
   const controller = useMemo(() => createCampaignReviewController({ api: props.api, enterpriseId: props.enterprise.id, permissions: { view, operate, review } }),
     [props.api, props.enterprise.id, view, operate, review]);
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
-  useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
+  useEffect(() => {
+    let active = true;
+    void controller.start().then(() => {
+      if (active && props.initialCampaignId) { controller.editCampaignId(props.initialCampaignId); void controller.loadDraft(); }
+    });
+    return () => { active = false; controller.dispose(); };
+  }, [controller, props.initialCampaignId]);
   return <CampaignReviewView props={props} state={state} controller={controller} />;
 }
 

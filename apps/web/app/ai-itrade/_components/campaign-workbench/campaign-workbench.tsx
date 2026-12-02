@@ -13,6 +13,7 @@ export type CampaignWorkbenchProps = {
   sources: readonly CampaignSource[];
   sourceStatus?: "loading" | "ready" | "error";
   initialCampaignId?: string;
+  onSelectedCampaign?: (id: string | null) => void;
 };
 const labels = { heading: "标题", body: "正文", ctaText: "行动文案" } as const;
 const limits = { heading: 160, body: 20000, ctaText: 80 } as const;
@@ -34,7 +35,7 @@ export function CampaignWorkbenchView({ props, state: s, controller: c }: { prop
   const display = history?.template ?? s.editor;
   return <section className={styles.workbench} aria-label="活动草稿版本管理" aria-busy={!!s.pending}>
     <header className={styles.header}><div><p className={styles.eyebrow}>AI 数字营销 / 草稿</p><h2>活动草稿版本管理</h2>
-      <p>{props.enterprise?.name ?? "未选择企业"} · 审核/发布未接入，当前仅草稿。</p></div><span className={styles.badge}>Draft only</span></header>
+      <p>{props.enterprise?.name ?? "未选择企业"} · 保存准确版本后，前往独立审核与发布。</p></div><span className={styles.badge}>活动草稿</span></header>
     {!props.enterprise || !props.permissions.view ? <p role="status">请选择有权查看的企业。</p> : <>
       {s.error && <p className={styles.error} role="alert">{s.error}</p>}
       {s.notice && <p className={styles.notice} role="status">{s.notice}</p>}
@@ -74,8 +75,7 @@ export function CampaignWorkbenchView({ props, state: s, controller: c }: { prop
                 disabled={!props.permissions.operate || !!s.pending || s.historyRevision !== null || s.conflict || (s.detail ? !s.dirty || s.detail.campaign.revision >= 1000 : (!selectedSource && !s.uncertain) || props.sourceStatus === "loading")}
               >{s.pending === "create" || s.pending === "save" ? "正在保存…" : s.detail ? "保存新版本" : s.uncertain ? "使用原请求重试创建" : "创建活动草稿"}</button>
                 <button type="button" disabled={!s.detail || !!s.pending} onClick={() => void c.reload()}>重读服务器版本（保留输入）</button>
-                <button type="button" disabled title="审核 owner 尚未接入">提交审核</button><button type="button" disabled title="发布未接入">发布</button>
-                <button type="button" disabled title="尚无可撤回的发布">撤回</button><button type="button" disabled title="导出未接入">导出</button></div>
+                </div>
             </form>
             {s.dirty && <p role="status">有未保存输入；保存成功后可打开其他活动。</p>}
             {s.detail && <button type="button" disabled={!canEdit} onClick={() => c.copyToNewDraft()}>保留文案另建草稿</button>}
@@ -103,6 +103,8 @@ function CampaignSession(props: CampaignWorkbenchProps & { enterprise: { id: str
   const [controller] = useState(() => createCampaignController({ api: props.api, enterpriseId: props.enterprise.id,
     sources: props.sources, canView: props.permissions.view, canOperate: props.permissions.operate }));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  const onSelectedCampaign = props.onSelectedCampaign;
+  useEffect(() => { onSelectedCampaign?.(state.detail?.campaign.id ?? null); }, [onSelectedCampaign, state.detail?.campaign.id]);
   useEffect(() => {
     let active = true;
     void controller.start().then(() => { if (active && props.initialCampaignId) void controller.open(props.initialCampaignId); });

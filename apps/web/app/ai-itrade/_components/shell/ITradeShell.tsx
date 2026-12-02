@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import type { MouseEvent } from "react";
 import type { ITradeNavigationItem } from "@aij/contracts";
-import { shellState } from "./model";
+import { shellNavigationGroups, shellState } from "./model";
 import { ShellIcon } from "./Icon";
 import type { ShellIconName } from "./Icon";
 import { ShellPopover } from "./Popover";
@@ -14,13 +14,17 @@ import { localizePortalNavigation, portalText } from "../personal-preferences/di
 import type { PortalMessageKey } from "../personal-preferences/dictionary";
 import type { PreferenceLanguage } from "../personal-preferences/types";
 
-const symbols: Record<string, ShellIconName> = { overview: "home", dashboard: "home", marketing: "marketing", campaigns: "marketing", inbox: "bell", trade: "trade", analysis: "analysis", communication: "chat", rag: "knowledge", lakehouse: "database", settings: "settings" };
+const symbols: Record<string, ShellIconName> = { overview: "home", dashboard: "home", marketing: "marketing", campaigns: "marketing", "marketing-collaboration": "marketing",
+  inbox: "bell", trade: "trade", "trade-pdf": "trade", "trade-collaboration": "trade", "trade-news": "trade",
+  analysis: "analysis", "business-overview": "analysis", "business-questions": "analysis", "business-search": "search", reviews: "settings",
+  knowledge: "knowledge", "knowledge-sharing": "knowledge", "shared-knowledge-questions": "knowledge", "pdf-knowledge": "knowledge", "industry-catalog": "database",
+  communication: "chat", rag: "knowledge", lakehouse: "database", settings: "settings" };
 
 export function ITradeShell(props: ITradeShellViewProps) {
   const state = shellState(props);
   const t = (key: PortalMessageKey) => portalText(props.locale, key);
   const statusKeys: Record<string, PortalMessageKey> = { "正在验证会话与访问范围…": "status.loading", "暂无访问权限": "status.denied", "请先登录": "status.signIn", "暂时无法载入工作台": "status.error", "暂无可访问的空间": "status.empty", "未选择当前范围": "status.noScope", "暂无已授权的导航入口": "status.noNavigation", "当前页面未获授权": "status.pageDenied" };
-  if (state.kind !== "ready") return <div className={styles.shell}>
+  if (state.kind !== "ready") return <div className={styles.shell} data-itrade-shell>
     <aside className={styles.sidebar} aria-label={t("shell.mainNavigation")}><Brand locale={props.locale} displayName={props.portalDisplayName} /></aside>
     <main className={styles.main} aria-busy={state.kind === "loading"}>
       <div className={styles.status} role={state.kind === "error" || state.kind === "denied" ? "alert" : "status"}>
@@ -59,7 +63,9 @@ function ReadyShell(props: ITradeShellViewProps & { state: Extract<ReturnType<ty
   const noticeCount = typeof props.noticeCount === "number" && Number.isFinite(props.noticeCount) ? Math.max(0, Math.floor(props.noticeCount)) : null;
   const navigate = (event: MouseEvent<HTMLAnchorElement>, item: ITradeNavigationItem) => {
     if (props.onNavigate && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
-      event.preventDefault(); close(); props.onNavigate(item);
+      const original = authorizedNavigation.find(value => value.id === item.id && value.href === item.href);
+      if (!original) return;
+      event.preventDefault(); close(); props.onNavigate(original);
     }
   };
   const navLink = (item: ITradeNavigationItem) => {
@@ -70,10 +76,15 @@ function ReadyShell(props: ITradeShellViewProps & { state: Extract<ReturnType<ty
       : <a key={item.id} {...shared} href={item.href} onClick={event => navigate(event, item)}>{content}</a>;
   };
   const popoverProps = (name: string) => ({ open: popover === name, onOpen: () => setPopover(name), onClose: close });
-  return <div className={styles.shell}>
+  return <div className={styles.shell} data-itrade-shell>
     <aside className={styles.sidebar} aria-label={t("shell.mainNavigation")}>
       <Brand locale={props.locale} displayName={props.portalDisplayName} />
-      <nav className={styles.navigation} aria-label={t("shell.businessNavigation")}>{navigation.filter(item => item.id !== "settings").map(navLink)}</nav>
+      <nav className={styles.navigation} aria-label={t("shell.businessNavigation")}>{shellNavigationGroups(navigation.filter(item => item.id !== "settings")).map(group => group.children.length
+        ? <details className={styles.navGroup} key={group.item.id} open={group.item.id === activeId || group.children.some(item => item.id === activeId)}>
+          <summary className={styles.navGroupTitle} title={group.item.label} aria-label={group.item.label}>
+            <ShellIcon name={symbols[group.item.id] ?? "home"} /><span className={styles.navLabel}>{group.item.label}</span><span className={styles.groupChevron}><ShellIcon name="chevron-down" /></span>
+          </summary><div className={styles.navGroupChildren}>{navLink(group.item)}{group.children.map(navLink)}</div>
+        </details> : navLink(group.item))}</nav>
       {navigation.some(item => item.id === "settings") && <nav className={styles.sidebarFooter} aria-label={t("shell.settingsNavigation")}>{navigation.filter(item => item.id === "settings").map(navLink)}</nav>}
     </aside>
     <div className={styles.workspace}>
@@ -115,7 +126,10 @@ function ReadyShell(props: ITradeShellViewProps & { state: Extract<ReturnType<ty
         </div>
       </header>
       <main className={styles.main}>
-        <div className={styles.currentScope}><span>{scopeLabel}</span><strong>{scopeName}</strong>{!enterprise && <small>企业映射尚未配置</small>}{props.scopeControl}</div>
+        {props.scopeControl ? <details className={styles.scopeSelector}>
+          <summary>{scopeLabel} · {scopeName}<span>切换企业</span></summary>
+          <div>{props.scopeControl}</div>
+        </details> : <div className={styles.currentScope}><span>{scopeLabel}</span><strong>{scopeName}</strong>{!enterprise && <small>企业映射尚未配置</small>}</div>}
         <div className={styles.content}>{props.children}</div>
       </main>
     </div>

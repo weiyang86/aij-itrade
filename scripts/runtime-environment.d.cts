@@ -43,6 +43,9 @@ export type ProjectConfiguration = Readonly<{
   databaseTarget: Readonly<{ host: string; port: number; database: string; user: string; acceptanceId?: string }> | null;
 }>;
 export type RuntimeEnvironment = ProjectConfiguration & Readonly<{
+  publicOrigin?: string;
+  internalWebUrl?: string;
+  internalApiUrl?: string;
   nodeEnv: "development" | "test" | "production";
   trustProxyHops: number;
   asyncRuntimeEnabled: boolean;

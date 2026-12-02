@@ -273,6 +273,25 @@ function resolveProjectConfiguration(input, options = {}) {
   return resolveConfiguration(input, options);
 }
 
+// An explicit AI-iTrade deployment origin changes browser admission only. The
+// application/database listeners and all other projects retain their reviewed
+// loopback contract; proxy headers never select this trusted origin.
+function iTradePublicOrigin(environment, config) {
+  if (environment.AIJ_PUBLIC_ORIGIN === undefined) return undefined;
+  if (config.profile !== "project" || config.projectId !== "ai-itrade" || config.environment !== "production" ||
+      !config.enabledPlugins.includes("ai-itrade") || environment.TRUST_PROXY_HOPS !== "1") {
+    throw new Error("AIJ_PUBLIC_ORIGIN requires the AI-iTrade production project and one trusted local proxy");
+  }
+  let url;
+  try { url = new URL(environment.AIJ_PUBLIC_ORIGIN); } catch { throw new Error("AIJ_PUBLIC_ORIGIN must be an explicit HTTPS origin"); }
+  if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash || url.pathname !== "/" || url.port ||
+      !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z](?:[a-z0-9-]*[a-z0-9])?$/.test(url.hostname) ||
+      /(?:^|\.)(?:localhost|local|internal)$/.test(url.hostname)) {
+    throw new Error("AIJ_PUBLIC_ORIGIN must be an explicit HTTPS DNS origin without credentials, custom port or path");
+  }
+  return url.origin;
+}
+
 function assertProjectIsolation(configs) {
   const used = new Set();
   const roots = [];
@@ -344,8 +363,12 @@ function resolveRuntimeEnvironment(environment = process.env) {
   if (exportCli && (!isAbsolute(exportCli) || resolve(exportCli) !== exportCli || [...exportCli].some(character => character === "\\" || character.codePointAt(0) < 32 || character.codePointAt(0) === 127))) throw new Error("Invalid document export CLI configuration");
   if (exportEnabled === "true" && (!exportImage || !exportCli || !capabilities.database || !capabilities.storage || !capabilities.clientAuth || !config.enabledPlugins.includes("aij-ai"))) throw new Error("Document export requires its configured capabilities");
   const documentExport = Object.freeze({ enabled: exportEnabled === "true", approvedImage: exportImage, dockerCliPath: exportCli });
+  const publicOrigin = iTradePublicOrigin(environment, config);
   const runtime = Object.freeze({
-    ...config, nodeEnv, trustProxyHops: Number(hops), asyncRuntimeEnabled: asyncRuntime === "true", documentExport
+    ...config,
+    ...(publicOrigin ? { publicOrigin, internalWebUrl: config.webUrl, internalApiUrl: config.apiUrl,
+      webUrl: publicOrigin, origin: publicOrigin, apiUrl: publicOrigin + "/api" } : {}),
+    nodeEnv, trustProxyHops: Number(hops), asyncRuntimeEnabled: asyncRuntime === "true", documentExport
   });
   isolationData.set(runtime, isolationData.get(config));
   assertRuntimeCapabilities(runtime);

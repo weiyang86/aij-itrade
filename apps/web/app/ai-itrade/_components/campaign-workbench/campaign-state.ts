@@ -151,7 +151,7 @@ export function createCampaignController(options: { api: CampaignApi; enterprise
           if (value.campaign.taskId !== payload.taskId || value.campaign.generationId !== payload.generationId || value.campaign.resultRevision !== payload.resultRevision) throw new Error("Campaign source mismatch");
           if (active()) {
             const isNew = !state.page.items.some(c => c.id === value.campaign.id);
-            accept(value); set({ page: { ...state.page, total: state.page.total + (isNew ? 1 : 0) }, notice: "活动草稿已保存到服务器，审核/发布未接入。" });
+            accept(value); set({ page: { ...state.page, total: state.page.total + (isNew ? 1 : 0) }, notice: "活动草稿已保存到服务器；请前往独立审核，批准后再明确发布。" });
           }
         } catch (e) { if (active() && ![400, 401, 403, 404, 409].includes(status(e))) set({ uncertain: true }); throw e; }
       });

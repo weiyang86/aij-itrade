@@ -1,0 +1,42 @@
+name: ai-itrade-production
+x-runtime: &runtime
+  image: ${AIJ_RELEASE_IMAGE:?Set a verified ai-itrade image tag or digest}
+  network_mode: host
+  env_file:
+    - ${AIJ_RUNTIME_ENV_FILE:?Set an absolute private runtime env path}
+  restart: unless-stopped
+  init: true
+  read_only: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,size=128m
+  volumes:
+    - type: bind
+      source: ${AIJ_STORAGE_DIRECTORY:?Set independent production storage directory}
+      target: /opt/ai-itrade/.local-data/ai-itrade/production/storage
+  stop_grace_period: 30s
+services:
+  api:
+    <<: *runtime
+    command: [api]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:4776/api/ready').then(async r=>{const b=await r.json();process.exit(r.ok&&b.data?.reason==='READY'?0:1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 8s
+      start_period: 45s
+      retries: 8
+  web:
+    <<: *runtime
+    command: [web]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:4775/ai-itrade/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 8s
+      start_period: 45s
+      retries: 8
