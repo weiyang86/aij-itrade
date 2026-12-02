@@ -20,12 +20,12 @@ export default async function Home() {
   const health = await getHealth();
   return (
     <main>
-      <p className="eyebrow">F01 · 后端装配与工程骨架</p>
-      <h1>AIJ Foundation</h1>
-      <p>独立底座工程入口。当前只验证 Web 与 API 进程，后台功能按迁出任务逐项接入。</p>
+      <p className="eyebrow">国际数字贸易</p>
+      <h1>AI-iTrade</h1>
+      <p>连接企业知识、营销与贸易业务。选择客户门户或管理员入口继续。</p>
       <section aria-labelledby="process-status">
         <h2 id="process-status">API 进程状态</h2>
-        <p role="status">{health?.status === "ok" ? "已连接 AIJ API" : "API 暂不可用，请启动新库 API 后刷新"}</p>
+        <p role="status">{health?.status === "ok" ? "服务已连接" : "服务暂不可用，请稍后重试"}</p>
         <dl>
           <dt>API 地址</dt><dd><a href={`${process.env.NEXT_PUBLIC_API_URL}/health`}>{process.env.NEXT_PUBLIC_API_URL}/health</a></dd>
           <dt>服务标识</dt><dd>{health?.service ?? "尚未获取"}</dd>
@@ -34,7 +34,7 @@ export default async function Home() {
         </dl>
       </section>
       <p><Link href="/login">进入管理员登录</Link></p>
-      <p><Link href="/client/login">进入客户 Workspace</Link></p>
+      <p><Link href="/ai-itrade">进入客户门户</Link></p>
       <p className="note">进程健康结果不代表数据库就绪。管理员登录需要本项目认证与数据库配置。</p>
     </main>
   );

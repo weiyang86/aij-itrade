@@ -4,13 +4,14 @@ import { Alert, Button, ConfigProvider, Form, Input, Spin } from "antd";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import styles from "./itrade-admin-login.module.css";
 
 import { adminApi as api, adminTheme as theme, AdminSessionData as Session, RequestFailure } from "./admin-api";
 function Frame({ children }: { children: React.ReactNode }) {
-  return <ConfigProvider theme={theme}><main className="auth-frame">
-    <div className="auth-intro"><Link href="/" className="auth-brand" aria-label="AIJ Foundation 首页">AIJ<span>FOUNDATION</span></Link>
-      <div className="auth-intro-copy"><p className="eyebrow">管理工作，从这里开始</p><h1>一个独立的<br />工作起点。</h1><p>使用管理员账号登录，<br />安全地继续你的工作。</p></div>
-      <p className="auth-footer">AIJ Foundation · 管理员入口</p>
+  return <ConfigProvider theme={{...theme,token:{...theme.token,colorPrimary:'#175ac0',borderRadius:7}}}><main className={`auth-frame ${styles.frame}`}>
+    <div className="auth-intro"><Link href="/" className="auth-brand" aria-label="AI-iTrade 首页">AI-iTrade<span>国际数字贸易</span></Link>
+      <div className="auth-intro-copy"><p className="eyebrow">AI-iTrade 管理中心</p><h1>连接业务，<br />让贸易更高效。</h1><p>统一管理企业业务、知识与渠道，<br />在明确授权范围内协作与追踪。</p><div className={styles.features}><span>企业业务</span><span>AI 能力</span><span>安全治理</span></div></div>
+      <p className="auth-footer">AI-iTrade · 管理员专用入口</p>
     </div>
     <div className="auth-panel">{children}</div>
   </main></ConfigProvider>;
@@ -36,7 +37,7 @@ export function AdminLogin() {
       setError(failure instanceof RequestFailure && failure.status === 401 ? "用户名或密码不正确，请重新输入。" : failure instanceof RequestFailure && failure.status === 403 ? "当前访问地址未获允许，请从本项目的登录地址进入。" : "暂时无法连接服务，请稍后重试。");
     } finally { setBusy(false); }
   }
-  return <Frame><div className="auth-card"><p className="auth-kicker">管理员登录</p><h2>欢迎回来</h2><p className="auth-description">请输入你的管理员账号和密码。</p>
+  return <Frame><div className="auth-card"><p className="auth-kicker">AI-iTrade / ADMIN</p><h2>登录管理中心</h2><p className="auth-description">使用本项目管理员账号，继续管理工作。</p>
     {checking ? <div role="status" className="auth-loading"><Spin /><span>正在确认登录状态…</span></div> : <>
       {error && <div role="alert" className="auth-alert"><Alert type="error" showIcon title={error} /></div>}
       <Form form={form} name="admin-login" layout="vertical" onFinish={login} requiredMark={false} autoComplete="on">

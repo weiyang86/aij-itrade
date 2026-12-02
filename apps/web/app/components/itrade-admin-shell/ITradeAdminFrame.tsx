@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { bindShellDrawer } from "./drawer";
-import { prepareShellMenus, shellMenuTrail } from "./menu-tree";
+import { groupAuthorizedMenus, prepareShellMenus, shellMenuTrail } from "./menu-tree";
 import type { ITradeAdminFrameProps, ShellMenuNode } from "./types";
 import styles from "./itrade-admin-frame.module.css";
 
@@ -48,7 +48,7 @@ function MenuItem({ node, activeIds, currentId, depth, onNavigate }: MenuItemPro
 }
 
 export function ITradeAdminFrame(props: ITradeAdminFrameProps) {
-  const menus = useMemo(() => prepareShellMenus(props.menus), [props.menus]);
+  const menus = useMemo(() => groupAuthorizedMenus(prepareShellMenus(props.menus)), [props.menus]);
   // Remount ephemeral navigation state when the host replaces its visible snapshot.
   return <FrameContent key={JSON.stringify([props.pathname, menus, props.identityLabel])} {...props} menus={menus} />;
 }
@@ -78,7 +78,7 @@ function FrameContent({ menus: safeMenus, pathname, identityLabel, children, onL
       role={navOpen ? "dialog" : undefined} aria-modal={navOpen || undefined} aria-label="后台导航" tabIndex={-1}>
       <div className={styles.itBrand}>
         <span className={styles.itLogomark} aria-hidden="true"><i /><i /><i /></span>
-        <span className={styles.itBrandLabel}><strong>AIJ</strong><small>AI-iTrade 管理后台</small></span>
+        <span className={styles.itBrandLabel}><strong>AI-iTrade</strong><small>国际数字贸易 · 管理中心</small></span>
         <button type="button" className={styles.itClose} aria-label="关闭管理导航" onClick={() => closeNavigation(true)}>×</button>
       </div>
       <nav className={styles.itNavigation} aria-label="管理导航">

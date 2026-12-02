@@ -7,10 +7,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { adminApi, adminTheme, AdminSessionData, RequestFailure, requestMessage } from "./admin-api";
 import { ITradeAdminFrame } from "./itrade-admin-shell";
+import { ITradePluginWorkspace } from "./itrade-admin-workspace";
 
 type MenuNode = { id: string; title: string; path: string | null; children: MenuNode[] };
 type Permissions = { effectivePermissions: string[]; isSuperAdmin: boolean; roles: string[] };
-type Access = { session: AdminSessionData; permissions: Permissions; menus: MenuNode[]; can: (code: string) => boolean; refresh: () => Promise<void>; request: <T>(path: string, method?: string, body?: unknown) => Promise<T> };
+type Access = { session: AdminSessionData; permissions: Permissions; menus: MenuNode[]; can: (code: string) => boolean; refresh: () => Promise<void>; request: <T>(path: string, method?: string, body?: unknown, signal?: AbortSignal) => Promise<T> };
 const AdminContext = createContext<Access | null>(null);
 export function useAdmin() { const value = useContext(AdminContext); if (!value) throw new Error("Administrator context required"); return value; }
 export function AdminShell({ children, permission, unavailableMessage }: { children: React.ReactNode; permission?: string; unavailableMessage?: string }) {
@@ -37,10 +38,11 @@ export function AdminShell({ children, permission, unavailableMessage }: { child
     const focused = () => { void refresh(); }; window.addEventListener("focus", focused);
     return () => { alive.current = false; control.value++; clearTimeout(initial); clearInterval(timer); window.removeEventListener("focus", focused); };
   }, [refresh]);
-  async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  async function request<T>(path: string, method = "GET", body?: unknown, signal?: AbortSignal): Promise<T> {
     const version = generation.current.value;
-    try { return await adminApi<T>(path, { method, headers: { "Content-Type": "application/json", ...(snapshot ? { "X-AIJ-CSRF": snapshot.session.csrfToken } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) }); }
+    try { return await adminApi<T>(path, { method, signal, headers: { "Content-Type": "application/json", ...(snapshot ? { "X-AIJ-CSRF": snapshot.session.csrfToken } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) }); }
     catch (failure) {
+      if (signal?.aborted) throw failure;
       if (failure instanceof RequestFailure && failure.status === 401) {
         let sameSessionStillValid = false;
         // A wrong reauthentication password rejects this mutation without revoking the existing browser session.
@@ -68,9 +70,9 @@ export function AdminShell({ children, permission, unavailableMessage }: { child
   return <ConfigProvider theme={{ ...adminTheme, token: { ...adminTheme.token, colorPrimary: "#2563eb" } }}>
     <ITradeAdminFrame menus={snapshot?.menus ?? []} pathname={pathname}
       identityLabel={snapshot?.session.user.realName} onLogout={logout} logoutDisabled={!snapshot} logoutPending={busy}
-      footerNote="独立项目 · AIJ Foundation">
+      footerNote="AI-iTrade · 项目管理中心">
         {error && <div role="alert" className="admin-error"><Alert type="error" title={error} showIcon /><Button onClick={() => void refresh()}>重新检查</Button></div>}
-        {snapshot ? <AdminContext.Provider key={snapshot.session.user.id + ":" + snapshot.session.csrfToken} value={{ session: snapshot.session, permissions: snapshot.permissions, menus: snapshot.menus, can, refresh, request }}>{permission && !can(permission) ? <div className="admin-denied"><Tag color="orange">访问受限</Tag><h1>你没有访问此页面的权限</h1><p>请联系管理员调整授权，或返回工作台。</p><Link href="/admin">返回工作台</Link></div> : children}</AdminContext.Provider> : !error && <div role="status" className="auth-loading"><Spin /><span>正在确认登录与权限…</span></div>}
+        {snapshot ? <AdminContext.Provider key={snapshot.session.user.id + ":" + snapshot.session.csrfToken} value={{ session: snapshot.session, permissions: snapshot.permissions, menus: snapshot.menus, can, refresh, request }}>{permission && !can(permission) ? <div className="admin-denied"><Tag color="orange">访问受限</Tag><h1>你没有访问此页面的权限</h1><p>请联系管理员调整授权，或返回工作台。</p><Link href="/admin">返回工作台</Link></div> : pathname.startsWith('/admin/plugins/ai-itrade') ? <ITradePluginWorkspace pathname={pathname} menus={snapshot.menus} identityLabel={snapshot.session.user.realName}>{children}</ITradePluginWorkspace> : children}</AdminContext.Provider> : !error && <div role="status" className="auth-loading"><Spin /><span>正在确认登录与权限…</span></div>}
     </ITradeAdminFrame>
   </ConfigProvider>;
 }
