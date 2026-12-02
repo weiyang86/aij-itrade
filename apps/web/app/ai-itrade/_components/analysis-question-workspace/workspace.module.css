@@ -40,8 +40,8 @@
   text-align: center;
 }
 .button:hover:enabled { background: #1a3956; border-color: #70bedc; color: #edfbff; }
-.primary { background: linear-gradient(105deg, #55e3f1, #79c3ff); border-color: #60def0; color: #092638; box-shadow: 0 .16rem .55rem #44d5ff38; font-weight: 600; }
-.primary:hover:enabled { background: #91eff7; border-color: #9df2fa; color: #072032; }
+.workspace .primary { background: linear-gradient(105deg, #55e3f1, #79c3ff); border-color: #60def0; color: #092638; box-shadow: 0 .16rem .55rem #44d5ff38; font-weight: 600; }
+.workspace .primary:hover:enabled { background: #91eff7; border-color: #9df2fa; color: #072032; }
 .layout { display: grid; grid-template-columns: minmax(13.2rem, .36fr) minmax(0, 1fr); gap: .77rem; align-items: start; }
 .bank, .answerPanel {
   min-width: 0;

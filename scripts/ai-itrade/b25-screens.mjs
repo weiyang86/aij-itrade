@@ -24,6 +24,12 @@ b.cli(['goto', '--page', page, '--url', 'http://127.0.0.1:4775/ai-itrade/analysi
 b.wait('各类业务处理记录'); viewport(1440); b.evaluate('scrollTo(0,0)'); capture(1440, 'cockpit');
 b.activate('问数历史'); b.cli(['wait', '--page', page, '--selector', 'dialog[open]', '--timeout', '15000']);
 b.activate(/3e42340f-04d8-48e8-b78b-31186f1b49d7/, 'dialog'); b.wait('待人工核实的模型叙述');
+const primaryStyle = b.evaluate(`(()=>{const e=document.querySelector('[aria-label="AI 经营问数"] button[class*=primary]'),s=getComputedStyle(e);return {color:s.color,background:s.backgroundImage}})()`);
+const rgb = s => s.match(/[\d.]+/g).slice(0, 3).map(Number);
+const luminance = channels => channels.map(c => { const s = c / 255; return s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4; }).reduce((s, c, i) => s + c * [.2126, .7152, .0722][i], 0);
+const foreground = luminance(rgb(primaryStyle.color));
+const primaryContrast = [...primaryStyle.background.matchAll(/rgb\([^)]+\)/g)].map(m => { const background = luminance(rgb(m[0])); return (Math.max(foreground, background) + .05) / (Math.min(foreground, background) + .05); });
+assert.equal(primaryContrast.length, 2); assert.ok(primaryContrast.every(ratio => ratio >= 4.5), 'Actual composed primary button text contrast');
 b.evaluate(`document.querySelector('[aria-label="AI 经营问数"]').scrollIntoView({block:"start"})`); capture(1440, 'saved-answer');
 viewport(390); b.evaluate('scrollTo(0,0)'); capture(390, 'cockpit');
 b.activate('当前企业：青川国际贸易（纯合成企业A）');
@@ -37,5 +43,5 @@ b.activate('问数历史'); b.cli(['wait', '--page', page, '--selector', 'dialog
 b.cli(['keypress', '--page', page, '--key', 'Escape']); assert.equal(b.evaluate('document.activeElement.textContent.includes("问数历史")'), true);
 viewport(1440); b.evaluate('scrollTo(0,0)');
 const consoleEntries = b.cli(['console', '--page', page, '--limit', '30']).entries ?? []; assert.deepEqual(consoleEntries, []);
-writeFileSync('.artifacts/itrade-test/B25-screens.json', JSON.stringify({ status: 'CAPTURED_REVIEW_PENDING', sourceSha, screenshots, consoleEntries, nativeEscapeFocusReturned: true, mobileScopePickerAvailable: true, inputSha256: fingerprint }, null, 2), { mode: 0o600 });
+writeFileSync('.artifacts/itrade-test/B25-screens.json', JSON.stringify({ status: 'CAPTURED_REVIEW_PENDING', sourceSha, screenshots, consoleEntries, nativeEscapeFocusReturned: true, mobileScopePickerAvailable: true, primaryStyle, primaryContrast, inputSha256: fingerprint }, null, 2), { mode: 0o600 });
 console.log(JSON.stringify({ status: 'CAPTURED_REVIEW_PENDING', screenshots: screenshots.map(s => s.path), sourceSha }));
