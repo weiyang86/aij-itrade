@@ -83,6 +83,7 @@ export function MarketingPlanView({ props, state, controller }: { props: Marketi
           || !state.uncertainRequest && (state.selectedSources.length < 1 || !!active)}
         onClick={() => void controller.generate()}>{state.uncertainRequest ? "用原请求重试方案" : "生成新方案（可能产生费用）"}</button>
         <span className={base.navigationHint}>只在点击后提交；打开页面、载入历史和选择资料不会生成。</span></div>
+      {(state.selectedSources.length < 1 || state.dirty || state.conflict || active) && <p className={base.notice} role="status">{state.conflict ? "方案版本已变化，请重新载入并核对后继续。" : state.dirty ? "当前方案有未保存修改，请先保存或放弃修改。" : active ? "已有方案正在执行或结果待确认，请先刷新原请求状态。" : "请先勾选1至3份有权读取的资料版本，再生成方案。"}</p>}
     </section></details>
     <div className={base.resultLayout}>
       <details className={`${base.card} ${base.disclosure}`}>

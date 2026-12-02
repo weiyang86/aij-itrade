@@ -64,6 +64,10 @@ function VersionContent({ props }: { props: MarketingWorkbenchProps }) {
 export function MarketingWorkbench(props: MarketingWorkbenchProps) {
   const model = marketingModel(props);
   const hasPublicationStage = !!model.task && props.publicationStage != null && props.publicationStage !== false;
+  const generationReason = !props.persistence && !props.planStage && !props.contentStage && !props.onOpenPlan && !props.onOpenContent ? SERVICE_UNAVAILABLE
+    : !model.valid ? "请先填写完整的企业、产品、市场、国家、语言和营销目标，并保存任务。"
+    : props.step === 1 ? props.onOpenPlan ? "" : props.actionReasons?.plan || "请先保存任务，当前操作结束后才能进入方案步骤。"
+      : props.onOpenContent ? "" : props.actionReasons?.content || "请在本步骤选择一份已保存、与当前任务版本一致的方案，再进入文案生成。";
   const heading = <header className={styles.heading}><div><h1>AI 数字营销</h1>
     <p>基于企业和产品信息，生成市场洞察与营销内容，获取全球客户线索</p></div></header>;
   if (props.status !== "ready") return <section className={styles.workbench} aria-label="AI 数字营销" aria-busy={props.status === "loading"}>
@@ -135,16 +139,19 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
               title={props.persistence ? "保存当前输入与步骤到服务器" : SERVICE_UNAVAILABLE}
               onClick={props.persistence ? () => saveMarketingTask(props) : undefined}>{props.persistence?.saving ? "正在保存…" : "保存任务"}</button>}
             {props.step < 3 && <button type="button" className={styles.primary}
+              aria-describedby={generationReason ? "marketing-generation-reason" : undefined}
               disabled={!model.valid || (props.step === 1 ? !props.onOpenPlan : props.step === 2 ? !props.onOpenContent : true)}
               onClick={props.step === 1 ? props.onOpenPlan : props.step === 2 ? props.onOpenContent : undefined}
-              title={props.step === 1 && props.planStage ? props.onOpenPlan ? "进入方案步骤；选择来源并确认后才执行模型" : "先保存任务并完成当前操作，再进入方案步骤"
-                : props.step === 2 && props.contentStage ? props.onOpenContent ? "进入保存方案的文案步骤，确认生成后才执行模型" : "先选择服务器保存的方案版本并完成当前操作，再进入文案步骤" : SERVICE_UNAVAILABLE}>
+              title={generationReason || (props.step === 1 && props.planStage ? props.onOpenPlan ? "进入方案步骤；选择来源并确认后才执行模型" : "先保存任务并完成当前操作，再进入方案步骤"
+                : props.step === 2 && props.contentStage ? props.onOpenContent ? "进入保存方案的文案步骤，确认生成后才执行模型" : "先选择服务器保存的方案版本并完成当前操作，再进入文案步骤" : SERVICE_UNAVAILABLE)}>
               {props.step === 1 ? props.planStage || props.onOpenPlan ? "进入方案步骤" : "生成方案" : props.contentStage || props.onOpenContent ? "进入方案文案步骤" : "生成内容"}</button>}
             {props.step === 3 && !props.contentStage && <button type="button" className={styles.primary} disabled title={SERVICE_UNAVAILABLE}>重新生成内容</button>}
             {props.step < 4 && !(props.step === 1 && props.onOpenPlan || props.step === 2 && props.onOpenContent) && <button type="button"
               className={props.step === 3 ? styles.primary : styles.secondary} disabled={!model.valid || !props.onStepChange}
               onClick={() => requestMarketingStep(props, (props.step + 1) as MarketingStep)}>{props.step === 3 && props.contentStage ? "发布与获客" : "下一步"}</button>}
           </div>
+          {props.step < 3 && generationReason && <p id="marketing-generation-reason" className={styles.notice} role="status"><strong>暂时无法继续：</strong>{generationReason}</p>}
+          {props.actionReasons?.save && <p className={styles.navigationHint} role="status">保存任务：{props.actionReasons.save}</p>}
           <p className={styles.navigationHint} role="status">{model.valid ? "步骤切换仅查看各阶段，不会保存、生成或发布。" : "请先完成企业、产品、市场、国家、语言和目标，再进入下一步。"}</p>
         </div>
         <aside className={styles.aside} aria-label="营销任务详情">

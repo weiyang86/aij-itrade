@@ -54,6 +54,8 @@ export type MarketingWorkbenchProps = {
   onOpenPlan?: () => void;
   contentStage?: ReactNode;
   onOpenContent?: () => void;
+  /** Host explains the exact current controller precondition; never grants an action. */
+  actionReasons?: { plan?: string; content?: string; save?: string };
   /** Original authenticated campaign/review/publication/leads owner, supplied by the host. */
   publicationStage?: ReactNode;
 };

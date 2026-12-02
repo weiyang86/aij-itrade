@@ -8,6 +8,7 @@ require("ts-node").register({ project: fileURLToPath(new URL("./tsconfig.json", 
   compilerOptions: { module: "commonjs", moduleResolution: "node", jsx: "react-jsx" } });
 require.extensions[".css"] = module => { module.exports = new Proxy({}, { get: (_target, key) => key === "__esModule" ? false : String(key) }); };
 const React = require("react");
+const { Drawer } = require("antd");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { MarketingTasksView, MarketingTasksPanel } = require("./marketing-tasks-panel.tsx");
 const { createMarketingTasksController } = require("./marketing-tasks-state.ts");
@@ -41,7 +42,8 @@ function fixture(overrides = {}, options = {}) {
 function nodes(node, predicate, result = []) {
   if (!node || typeof node !== "object") return result;
   if (Array.isArray(node)) { node.forEach(child => nodes(child, predicate, result)); return result; }
-  if (typeof node.type === "function") return nodes(node.type(node.props), predicate, result);
+  // Inspect supplied Drawer children without invoking AntD hooks outside React.
+  if (typeof node.type === "function" && node.type !== Drawer) return nodes(node.type(node.props), predicate, result);
   if (predicate(node)) result.push(node);
   nodes(node.props?.children, predicate, result);
   return result;
@@ -333,16 +335,20 @@ test("publication renderer receives the exact authorized saved task, never the d
   assert.equal(received.length, 1, "an absent or foreign task cannot mount publication");
 });
 
-test("saved history and standalone generation are explicit disclosures; legacy interaction guards task replacement", async () => {
+test("saved history opens only on explicit action and retains legacy interaction guards", async () => {
   const f = savedFixture(2); await f.controller.start();
-  const closedHistory = nodes(view(f), node => node.type === "details" && textOf(node).startsWith("任务记录与快照导出"))[0];
-  assert.ok(closedHistory); assert.equal(closedHistory.props.open, undefined);
+  const opened = [];
+  const tools = { active: null, open: value => opened.push(value), close() {} };
+  const closedHistory = nodes(view(f, { tools }), node => node.type === Drawer && node.props.title === "任务历史与导出")[0];
+  assert.ok(closedHistory); assert.equal(closedHistory.props.open, false); assert.equal(closedHistory.props.destroyOnHidden, false);
+  button(f, "任务历史与导出", { tools }).props.onClick(); assert.deepEqual(opened, ["history"]);
+  assert.equal(nodes(view(f, { tools: { ...tools, active: "history" } }), node => node.type === Drawer)[0].props.open, true);
   for (const legacyInteraction of [{ dirty: true, pending: false }, { dirty: false, pending: true }]) {
     assert.equal(button(f, "新建任务", { legacyInteraction }).props.disabled, true);
     assert.equal(button(f, "载入服务器保存版本", { legacyInteraction }).props.disabled, true);
     assert.equal(button(f, "保存任务", { legacyInteraction }).props.disabled, true);
   }
-  assert.match(html(f), /合成验收任务/);
+  assert.match(html(f), /示例数据/);
 });
 
 test("publication owner is remounted for a different saved task, revision or identity", async () => {
@@ -355,4 +361,19 @@ test("publication owner is remounted for a different saved task, revision or ide
   for (const patch of [{ sessionKey: "session-B" }, { state: { ...state, task: { ...state.task, revision: 3 } } },
     { state: { ...state, task: { ...state.task, id: "record-B" } } }]) assert.notEqual(keyFor(patch), key);
   assert.equal(f.calls.some(call => ["exportSnapshot", "create", "update"].includes(call.name)), false);
+});
+
+test("disabled content navigation explains missing plan, changed task input and unsaved plan without executing a request", async () => {
+  const f = savedFixture(2); await f.controller.start();const before=f.calls.length;
+  const planFlow={selection:null,planDirty:false,planBusy:false,copyDirty:false,copyBusy:false,onPlanSelection(){},onCopyInteraction(){}};
+  // Workbench is expanded by the event harness; inspect its visible original actions instead.
+  assert.equal(button(f,"生成内容",{planGeneration:{api:{}},planFlow,mountedStages:{content:false}}).props.disabled,true);
+  const raw=view(f,{planGeneration:{api:{}},planFlow});const workbench=raw.props.children.find(node=>node?.props?.actionReasons);
+  assert.match(workbench.props.actionReasons.content,/载入.*已保存方案/);
+  f.controller.changeDraft({...f.controller.getSnapshot().draft,product:'修改输入'});
+  const changed=view(f,{planFlow}).props.children.find(node=>node?.props?.actionReasons);
+  assert.match(changed.props.actionReasons.content,/输入已修改/);
+  const dirty=view(f,{planFlow:{...planFlow,planDirty:true}}).props.children.find(node=>node?.props?.actionReasons);
+  assert.match(dirty.props.actionReasons.content,/方案有未保存修改/);
+  assert.equal(f.calls.length,before);
 });
