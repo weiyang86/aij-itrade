@@ -53,6 +53,7 @@ export function CampaignReviewView({ props, state: s, controller: c }: { props: 
               <PrivateCampaignTemplate template={s.draft.template} synthetic={s.draft.campaign.synthetic} /></>}
             <button type="button" className={styles.primary} disabled={!props.permissions.operate || busy || s.conflict || (!s.draft && !s.uncertain) || (s.uncertain && !!a)}
               onClick={() => void c.submit()}>{s.pending === "submit" ? "正在提交…" : s.uncertain && !a ? "使用原请求重试提交" : "提交当前草稿版本"}</button>
+            {(!s.draft || s.conflict || !props.permissions.operate) && <p role="status">{!props.permissions.operate ? "当前账号没有提交权限。" : s.conflict ? "草稿版本已变化，请重读后再提交。" : "请先读取一份已保存活动草稿；可从“编辑活动”选中后带入。"}</p>}
           </section>
           <section className={styles.card} aria-label="版本审核决定">
             <div className={styles.row}><h3>版本与审核决定</h3><button type="button" disabled={!a || busy || s.uncertain}
@@ -74,6 +75,7 @@ export function CampaignReviewView({ props, state: s, controller: c }: { props: 
                 </fieldset>
                 <button type="submit" className={styles.primary} disabled={!canDecide || !s.reason.trim()}>
                   {s.pending === "decide" ? "正在保存决定…" : s.uncertain ? "使用原请求重试决定" : "保存审核决定"}</button>
+                {canDecide && !s.reason.trim() && <p role="status">请选择通过或退回，并填写审核意见后保存决定。</p>}
               </form>
             </>}
           </section>

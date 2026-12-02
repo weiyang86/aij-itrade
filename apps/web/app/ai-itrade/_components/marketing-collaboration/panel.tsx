@@ -18,10 +18,9 @@ export function MarketingCollaborationView({ props, state: s, controller: c }: {
   const snapshot = visible ? s.snapshot : null, busy = !!s.pending;
   const assigned = new Set(snapshot?.assignees.map(a => a.memberId));
   return <section className={styles.panel} aria-label="营销任务协作分派" aria-busy={busy}>
-    <header className={styles.heading}><p>AI 数字营销 / 任务协作</p><h2>营销任务协作分派</h2>
+    <header className={styles.heading}><h2>分派与协作成员</h2>
       <p>{props.enterprise?.name ?? "未选择企业"} · {props.enterprise?.synthetic ? "合成数据" : "业务数据"}</p></header>
-    <Alert type="info" showIcon title="协作范围包含本任务及其派生活动、线索的授权范围。"
-      description="分派只增加任务范围，不附送操作、审核或导出权限；访问仍须具有对应权限。撤销后，每次读取、操作和下载都会重新核验；任务所有者或其他独立授权仍按原规则有效。" />
+    <details className={styles.rules}><summary>协作范围与撤销规则</summary><p>协作范围包含本任务及其派生活动、线索。分派只增加任务范围，不附送操作、审核或导出权限。撤销后，每次读取、操作和下载都会重新核验；任务所有者或其他独立授权仍按原规则有效。</p></details>
     {s.error && <div role="alert"><Alert type="error" showIcon title={s.error} /></div>}
     {visible && s.notice && <p role="status">{s.notice}</p>}
     {!visible ? <p role="status">请选择已授权任务，并在宿主完成会话及协作管理权限核验。</p> : <>
@@ -30,8 +29,8 @@ export function MarketingCollaborationView({ props, state: s, controller: c }: {
       {s.uncertain && <p role="status">上次修改结果尚未确认，请重试原请求或刷新服务器状态。</p>}
       {!s.loaded && <p role="status">{busy ? "正在读取当前任务与候选成员…" : "尚未载入，请刷新服务器分派。"}</p>}
       {snapshot && <>
-        <Card title={snapshot.task.title} size="small"><p>任务 {snapshot.recordId} · 内容 v{snapshot.task.revision}</p>
-          <p className={styles.revision}>分派集合版本 <code>{snapshot.revision}</code></p></Card>
+        <Card title={snapshot.task.title} size="small"><p>任务内容版本 {snapshot.task.revision}</p>
+          <details className={styles.revision}><summary>查看任务编号与分派版本</summary><p>{snapshot.recordId}</p><code>{snapshot.revision}</code></details></Card>
         <div className={styles.grid}>
           <Card title="分派协作成员" size="small"><form className={styles.form} onSubmit={e => { e.preventDefault(); void c.assign(); }}>
             <label htmlFor={`collaboration-member-${props.task!.recordId}`}>当前企业有效成员</label>
@@ -43,12 +42,13 @@ export function MarketingCollaborationView({ props, state: s, controller: c }: {
             {!s.members.length && <p>当前企业暂无符合条件的协作成员。</p>}
             <Button type="primary" htmlType="submit" disabled={busy || s.conflict || s.uncertain || !s.members.some(m => m.memberId === s.selectedMemberId)
               || assigned.has(s.selectedMemberId)} loading={s.pending === "assign"}>分派任务协作</Button>
+            <p className={styles.muted} role="status">{busy ? "正在处理分派，请稍候。" : s.conflict ? "分派已被其他人修改，请刷新分派状态后重试。" : s.uncertain ? "上次请求结果尚未确认，请使用原请求重试或刷新状态。" : !s.selectedMemberId ? "选择一位成员后即可确认分派。" : assigned.has(s.selectedMemberId) ? "该成员已获得本任务分派，无需重复添加。" : "点击后将确认分派；同事可从自己的营销任务列表找到该任务。"}</p>
           </form><p className={styles.muted}>候选仅含当前企业有效、已验证身份；本人和任务所有者不列入候选。</p></Card>
           <Card title={`当前分派（${snapshot.assignees.length}）`} size="small">
             {!snapshot.assignees.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无协作分派" /> :
               <ul className={styles.list}>{snapshot.assignees.map(a => <li key={a.memberId}>
                 <div><strong>{a.available ? a.displayName || a.memberId : "当前不可用成员"}</strong>
-                  {!a.available && <Tag color="default">当前不可用</Tag>}<p>{a.memberId}</p><time dateTime={a.createdAt}>{a.createdAt}</time></div>
+                  {!a.available && <Tag color="default">当前不可用</Tag>}<details><summary>分派信息</summary><p>{a.memberId}</p><time dateTime={a.createdAt}>{a.createdAt}</time></details></div>
                 <Button danger disabled={busy || s.conflict || s.uncertain} onClick={() => void c.revoke(a.memberId)}>撤销分派</Button>
               </li>)}</ul>}
           </Card>
@@ -69,7 +69,7 @@ function CollaborationSession(props: MarketingCollaborationProps & { enterprise:
 export function MarketingCollaborationPanel(props: MarketingCollaborationProps) {
   if (!props.enterprise || !props.task || !props.sessionKey || !collaborationId(props.enterprise.id) || !collaborationId(props.task.recordId)
     || !collaborationId(props.memberId) || !collaborationAllowed(props.permissions)) return <section className={styles.panel}>
-      <h2>营销任务协作分派</h2><p role="status">请选择已授权任务，并在宿主完成会话及协作管理权限核验。</p></section>;
+      <h2>选择任务后分派同事</h2><p role="status">先从上方列表打开一项任务。只有具备该任务分派权限的维护者才能添加或撤销成员。</p></section>;
   return <CollaborationSession key={JSON.stringify([props.sessionKey, props.memberId, props.enterprise.id, props.enterprise.synthetic, props.task.recordId])}
     {...props} enterprise={props.enterprise} task={props.task} />;
 }

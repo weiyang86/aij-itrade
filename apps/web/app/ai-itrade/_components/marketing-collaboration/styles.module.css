@@ -11,6 +11,9 @@
 .form select:focus-visible { outline: 2px solid #1976d8; outline-offset: 3px; }
 .muted, .revision { color: #56708c; font-size: 13px; }
 .revision code { overflow-wrap: anywhere; }
+.rules { background: #f2f7fd; padding: 12px 16px; border: 1px solid #d8e5f4; border-radius: 8px; }
+.rules summary { cursor: pointer; font-weight: 600; }
+.rules p { line-height: 1.7; margin-bottom: 0; }
 .list { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; }
 .list li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid #ebf1f9; }
 .list li > div { min-width: 0; }

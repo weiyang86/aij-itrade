@@ -16,6 +16,8 @@ export type CampaignWorkspaceContentsProps = {
   initialCampaignId?: string;
   taskScope?: { id: string; revision: number };
   onSelectedCampaign?: (id: string | null) => void;
+  displayStage?: "source" | "draft";
+  onProceedToDraft?: () => void;
 };
 
 /** Native buttons, selects and disclosure keep selection usable with keyboard alone. */
@@ -26,9 +28,9 @@ export function CampaignSourcesView({ props, state: s, controller: c }: {
   const version = s.detail?.versions.find(value => value.revision === s.selectedRevision);
   if (!props.permissions.view) return <section aria-label="活动文案来源"><p role="status">请选择有权查看的企业。</p></section>;
   return <section className={styles.sources} aria-label="活动文案来源" aria-busy={busy}>
-    <h2>{props.taskScope ? "选择当前任务的保存文案" : "选择服务器文案来源"}</h2>
+    <h2>{props.taskScope ? "选择当前任务的保存文案" : "选择活动文案"}</h2>
     <p>{props.enterprise.name} · {props.enterprise.synthetic ? "合成数据" : "业务数据"}。只读取当前会话有权查看的任务与已保存结果。</p>
-    <p>加入来源后，在下方草稿中选择来源；已有活动保留原版本归属，可使用“保留文案另建草稿”。</p>
+    <p>先选营销任务，再选生成记录和已保存文案版本，加入来源后进入“编辑活动”。活动将使用这份准确文案，不会重新调用模型。</p>
     {!props.permissions.operate && <p role="status">当前为只读，可检查来源与历史，不能创建或保存活动。</p>}
     {s.error && <div role="alert"><p>{s.error}</p><button type="button" disabled={busy} onClick={() => void c.retry()}>重试来源读取</button></div>}
     {busy && <p role="status">正在读取服务器来源…</p>}
@@ -74,6 +76,8 @@ export function CampaignSourcesView({ props, state: s, controller: c }: {
         <p role="status">已选择 {s.sources.length} 个保存版本供草稿引用。</p>
       </section>
     </div>
+    {props.onProceedToDraft && <div className={styles.next}><p role="status">{s.sources.length ? "文案已加入来源，可以创建活动草稿；已有活动也可在下一步打开。" : "先选择一个已保存的成功文案版本，并点击“将此保存版本加入草稿来源”。"}</p>
+      <button type="button" disabled={busy || !s.sources.length} onClick={props.onProceedToDraft}>下一步：编辑活动</button></div>}
   </section>;
 }
 
@@ -82,10 +86,11 @@ export function CampaignWorkspaceView({ props, state, controller }: {
   props: CampaignWorkspaceContentsProps; state: CampaignSourcesState; controller: CampaignSourcesController;
 }) {
   return <>
-    <CampaignSourcesView props={props} state={state} controller={controller} />
+    <div hidden={props.displayStage === "draft"}><CampaignSourcesView props={props} state={state} controller={controller} /></div>
+    <div hidden={props.displayStage === "source"}>
     <CampaignWorkbench api={props.api} identityKey={props.identityKey} enterprise={props.enterprise} permissions={props.permissions}
       sources={props.permissions.view ? state.sources : []} sourceStatus={state.pending ? "loading" : state.error ? "error" : "ready"}
-      initialCampaignId={props.initialCampaignId} onSelectedCampaign={props.onSelectedCampaign} />
+      initialCampaignId={props.initialCampaignId} onSelectedCampaign={props.onSelectedCampaign} /></div>
   </>;
 }
 function CampaignWorkspaceSession(props: CampaignWorkspaceContentsProps) {

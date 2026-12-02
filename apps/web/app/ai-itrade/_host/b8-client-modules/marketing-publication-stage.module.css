@@ -1,6 +1,17 @@
 .stage { min-width: 0; }
 .stage > header { margin-bottom: 20px; }
 .stage > header h2 { margin: 0 0 8px; font-size: 22px; }
+.stage > header h1 { margin: 0 0 8px; font-size: 28px; color: #173b62; }
+.stage [hidden] { display: none !important; }
+.guide { padding: 16px 20px; background: #edf5ff; border: 1px solid #c9dff8; border-radius: 12px; color: #244d76; margin-bottom: 20px; overflow-wrap: anywhere; }
+.guide strong { font-size: 18px; }
+.guide p { margin: 8px 0 0; line-height: 1.65; }
+.guide details { margin-top: 8px; font-size: 13px; }
+.continue { display: flex; flex-wrap: wrap; gap: 10px; padding: 16px 0; }
+.continue button { background: #fff; border: 1px solid #a8c4e8; border-radius: 8px; padding: 10px 16px; color: #194f86; cursor: pointer; }
+.continue p { flex-basis: 100%; font-size: 13px; color: #64748b; margin: 0; }
+.tabs button span { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #e6effb; color: #215c9b; margin-right: 8px; }
+.tabs button[aria-pressed="true"] span { background: #fff; }
 .stage > header p { color: #64748b; line-height: 1.7; max-width: 78ch; }
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid #e2e8f0; }
 .tabs button { min-height: 42px; padding: 9px 18px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #334155; cursor: pointer; }

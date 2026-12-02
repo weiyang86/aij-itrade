@@ -35,13 +35,11 @@ import { SharedKnowledgeQuestionsPanel, createSharedKnowledgeQuestionsApi, type 
 import { BusinessQuestionsPanel, createBusinessQuestionsApi } from "../_components/business-questions";
 import type { QuestionExport } from "../_components/business-questions/types";
 import { ClientInbox, type InboxApi } from "../../components/client-inbox";
-import { CampaignWorkspaceContents } from "./b8-client-modules/campaign-workspace-contents";
 import { MarketingPublicationStage } from "./b8-client-modules/marketing-publication-stage";
 import { createCampaignApi } from "../_components/campaign-workbench/campaign-api";
-import { CampaignReviewPanel } from "../_components/campaign-review/campaign-review";
 import { createCampaignReviewApi } from "../_components/campaign-review/campaign-review-api";
-import { CampaignPublicationPanel, createCampaignPublicationApi } from "../_components/campaign-publication";
-import { LeadManagementPanel, createLeadApi, type LeadExport } from "../_components/leads";
+import { createCampaignPublicationApi } from "../_components/campaign-publication";
+import { createLeadApi, type LeadExport } from "../_components/leads";
 import { createCommunicationSettingsApi } from "../_components/communication-center/api";
 import { EnterpriseKnowledgePanel, createEnterpriseKnowledgeApi } from "../_components/enterprise-knowledge";
 import { KnowledgeIndexPanel, createKnowledgeIndexApi } from "../_components/knowledge-index";
@@ -375,16 +373,14 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
             memberId={context.host.identity.id} permissions={{ view: enterprise.rights.view, operate: enterprise.rights.operate,
               query: context.host.permissions.includes("workspace.knowledge.query"),
               modelExecute: context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read") }} /></section>}</>}
-        {context && enterprise && module === "campaigns" && <><CampaignWorkspaceContents api={campaignApi} tasksApi={campaignTasksApi}
-          generationApi={marketingGenerationApi} identityKey={context.host.sessionKey!} enterprise={enterprise} permissions={enterprise.rights}
-          initialCampaignId={initialCampaignId} />
-          <CampaignReviewPanel api={campaignReviewApi} enterprise={{ id: enterprise.id, name: enterprise.name, synthetic: enterprise.synthetic }}
-            memberId={context.host.identity.id} sessionKey={context.host.sessionKey!} permissions={{ ...enterprise.rights, review: context.host.permissions.includes("plugin.ai-itrade.campaign.review") }} />
-          <CampaignPublicationPanel api={publicationApi} enterprise={enterprise} sessionKey={context.host.sessionKey!} permissions={enterprise.rights}
-            initialPublication={initialPublicationId && initialCampaignId ? { id: initialPublicationId, campaignId: initialCampaignId } : undefined} />
-          <LeadManagementPanel api={leadsApi} enterprise={enterprise} sessionKey={context.host.sessionKey!} permissions={enterprise.rights} onExport={exportLeads}
-            initialLeadId={initialLeadId} />
-        </>}
+        {context && enterprise && module === "campaigns" && <MarketingPublicationStage key={searchKey}
+          workspace={{ api: campaignApi, tasksApi: campaignTasksApi, generationApi: marketingGenerationApi,
+            identityKey: context.host.sessionKey!, enterprise, permissions: enterprise.rights, initialCampaignId }}
+          review={{ api: campaignReviewApi, enterprise, memberId: context.host.identity.id, sessionKey: context.host.sessionKey!,
+            permissions: { ...enterprise.rights, review: context.host.permissions.includes("plugin.ai-itrade.campaign.review") } }}
+          publication={{ api: publicationApi, enterprise, sessionKey: context.host.sessionKey!, permissions: enterprise.rights,
+            initialPublication: initialPublicationId && initialCampaignId ? { id: initialPublicationId, campaignId: initialCampaignId } : undefined }}
+          leads={{ api: leadsApi, enterprise, sessionKey: context.host.sessionKey!, permissions: enterprise.rights, onExport: exportLeads, initialLeadId }} />}
         {context && enterprise && module === "marketing" && <MarketingTasksPanel api={scopedMarketingApi} sessionKey={context.host.sessionKey!}
           renderPublicationStage={task => <MarketingPublicationStage key={JSON.stringify([context.host.sessionKey, enterprise.id, task.id, task.revision])}
             workspace={{ api: campaignApi, tasksApi: campaignTasksApi, generationApi: marketingGenerationApi,

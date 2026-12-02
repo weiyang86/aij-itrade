@@ -25,6 +25,9 @@ export function CampaignPublicationPanelView({ props, state: s, controller: c }:
   const busy = !!s.pending, canOperate = props.permissions.view && props.permissions.operate && !busy && !s.conflict;
   const candidate = s.reviews.items.find(a => a.id === s.selectedReviewId && a.status === "approved" && a.current);
   const published = s.selected;
+  const publishReason = !props.permissions.operate ? "当前账号没有发布操作权限。" : busy ? "正在处理，请等待当前操作完成。"
+    : s.conflict ? "版本已变化，请重读并重新核对批准版本。" : published?.status === "published" ? "当前活动已发布，可打开公开页面或撤回，无需重复发布。"
+      : !candidate && !s.uncertain ? "请先在“提交与审核”完成独立审核，再从上方选择有效的批准版本。" : "";
   return <section className={styles.panel} aria-label="活动发布与撤回" aria-busy={busy}>
     <header className={styles.header}><div><p className={styles.eyebrow}>AI 数字营销 / 发布</p><h2>活动发布与撤回</h2>
       <p>{props.enterprise?.name ?? "未选择企业"}{props.enterprise?.synthetic ? " · 合成数据" : ""}</p></div>
@@ -45,6 +48,7 @@ export function CampaignPublicationPanelView({ props, state: s, controller: c }:
           </select></label>
           {s.loaded && !s.reviews.items.some(a => a.status === "approved" && a.current) && <p role="status">本页没有可发布的批准版本。</p>}
           <button type="submit" className={styles.primary} disabled={!canOperate || (!candidate && !s.uncertain) || (!!published && published.status === "published")}>{s.uncertain && !published ? "重试原发布请求" : "发布批准版本"}</button>
+          {publishReason && <p role="status" className={styles.notice}>{publishReason}</p>}
         </form>
         <nav className={styles.actions} aria-label="审核版本分页"><button disabled={busy || s.uncertain || s.reviews.page<=1} onClick={() => void c.refresh(s.publications.page,s.reviews.page-1)}>上一页审核</button>
           <span>第 {s.reviews.page} 页</span><button disabled={busy || s.uncertain || s.reviews.page*20>=s.reviews.total} onClick={() => void c.refresh(s.publications.page,s.reviews.page+1)}>下一页审核</button></nav>

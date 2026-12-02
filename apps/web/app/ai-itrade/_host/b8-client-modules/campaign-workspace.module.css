@@ -19,5 +19,7 @@
 .sources [role=alert] { padding: 12px; background: #fff0ed; color: #993c2a; }
 .sources details { margin: 16px 0; }
 .sources summary { cursor: pointer; }
+.next { border-top: 1px solid #dce5ef; margin-top: 16px; padding-top: 12px; }
+.sources ul { max-height: 280px; overflow: auto; padding: 4px; }
 .text { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 900px) { .columns { grid-template-columns: 1fr; } .sources { margin: 12px 0; padding: 16px; } }
