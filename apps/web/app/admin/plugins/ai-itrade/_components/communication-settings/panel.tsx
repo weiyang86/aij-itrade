@@ -11,7 +11,7 @@ export function CommunicationSettingsPanel(props: { api: CommunicationAdminApi; 
 function Session(props: { api: CommunicationAdminApi; canManage: boolean }) {
   const [store] = useState(() => createCommunicationAdminStore(props.api, props.canManage));
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
-  useEffect(() => { void store.read(); return () => store.dispose(); }, [store]);
+  useEffect(() => { store.resume(); void store.read(); return () => store.dispose(); }, [store]);
   return <CommunicationSettingsView state={state} store={store} />;
 }
 export function CommunicationSettingsView({ state, store }: { state: ReturnType<CommunicationAdminStore["getSnapshot"]>; store: CommunicationAdminStore }) {

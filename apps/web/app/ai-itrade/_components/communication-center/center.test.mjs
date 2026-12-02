@@ -23,6 +23,12 @@ test('actual Admin store keeps CAS conflict input, requires reread and explicit 
  await store.read();store.edit({...current.settings,templates:{...current.settings.templates,zh:'人工配置合成回复'}});await store.save();assert.equal(store.getSnapshot().draft.templates.zh,'人工配置合成回复');store.acceptLatest();assert.equal(store.getSnapshot().conflict,true);
  current={...current,version:1,source:'saved',updatedAt:'2026-12-02T11:00:00.000Z',auditLogId:'audit-1'};await store.read();store.acceptLatest();conflict=false;await store.save();assert.equal(store.getSnapshot().snapshot.version,2);assert.equal(store.getSnapshot().dirty,false);
 });
+test('Admin Strict Mode lifecycle resumes the same identity while a disposed late read stays cancelled',async()=>{
+ const resolvers=[];const store=createCommunicationAdminStore({read:()=>new Promise(r=>resolvers.push(r)),save:async()=>snapshot()},true);
+ const old=store.read();store.dispose();store.resume();const fresh=store.read();resolvers[1](snapshot());await fresh;
+ resolvers[0]({...snapshot(),version:1,source:'saved',updatedAt:'2026-12-02T12:00:00.000Z',auditLogId:'old-audit'});await old;
+ assert.equal(store.getSnapshot().snapshot.version,0);assert.equal(store.getSnapshot().loading,false);
+});
 test('real React three-pane composition consumes original Lead owner and template producer without fake sent/unread state',async()=>{
  const at='2026-12-02T11:00:00.000Z',lead={id:'lead-A',enterpriseId:'A',publicationId:'pub-A',campaignId:'campaign-A',sourceRecordId:'task-A',contactName:'合成联系人',email:'synthetic@example.invalid',company:'合成公司',phone:'',message:'真实原询盘 & 内容',consent:true,consentAt:at,status:'new',note:'',revision:1,synthetic:true,createdAt:at,updatedAt:at};
  const api={list:async()=>({items:[lead],total:25,page:1,pageSize:20}),detail:async()=>({lead,changes:[]}),update:async()=>{throw {status:409};},export:async()=>{throw Error('original route only');}};

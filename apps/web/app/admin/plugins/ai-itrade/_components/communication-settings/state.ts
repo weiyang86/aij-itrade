@@ -15,7 +15,7 @@ export function createCommunicationAdminStore(api: CommunicationAdminApi, allowe
     } catch (error) { if (alive && turn === sequence) reject(error); } finally { if (alive && turn === sequence) publish({ loading: false }); }
   };
   return {
-    getSnapshot: () => state, subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; }, read,
+    getSnapshot: () => state, subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; }, read, resume() { alive = true; },
     edit(settings: CommunicationSettings) { if (state.denied || state.loading || state.saving || !state.snapshot?.canEdit) return; publish({ draft: structuredClone(settings), dirty: true, notice: "", error: "" }); },
     async save() { if (!alive || state.denied || state.loading || state.saving || state.conflict || !state.draft || !state.snapshot?.canEdit) return;
       let input; try { input = parseSaveCommunicationSettings({ settings: state.draft, expectedVersion: state.snapshot.version }); } catch { publish({ error: "请检查账号标识、站内回调路径和模板长度；配置中不能填写密钥。" }); return; }

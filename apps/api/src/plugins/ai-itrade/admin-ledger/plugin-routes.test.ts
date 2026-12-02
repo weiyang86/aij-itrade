@@ -40,3 +40,9 @@ test("B16 admits only the exact independently reviewed enterprise access page", 
   for (const other of [path + "/all", path + "?all=true", "/admin/plugins/other/admin-access-review"])
     assert.throws(() => definePluginManifest({ ...manifest, frontendRoutes: [{ path: other }] }));
 });
+test("B27 communication settings admits the exact delivered core-permission page without widening paths", () => {
+  const path = "/admin/plugins/ai-itrade/communication-settings";
+  assert.ok(iTradePluginManifest.frontendRoutes.some(route => route.path === path));
+  for (const other of [path + "/secret", path + "?all=true", path + "/../plugin-settings", "/admin/plugins/other/communication-settings"])
+    assert.throws(() => definePluginManifest({ ...manifest, frontendRoutes: [{ path: other }] }));
+});
