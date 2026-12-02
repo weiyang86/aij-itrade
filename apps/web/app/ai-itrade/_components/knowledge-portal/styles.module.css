@@ -15,8 +15,8 @@
   color: #175998; font: inherit; font-size: 13px; font-weight: 600; line-height: 1.45; cursor: pointer;
 }
 .button:hover:not(:disabled) { border-color: #659bd5; background: #f1f7ff; }
-.primary { background: #1964b9; color: #fff; border-color: #1964b9; }
-.primary:hover:not(:disabled) { background: #12539e; color: #fff; }
+.portal .button.primary { background: #1964b9; color: #fff; border-color: #1964b9; }
+.portal .button.primary:hover:not(:disabled) { background: #12539e; color: #fff; }
 .button:disabled, .darkButton:disabled { cursor: not-allowed; opacity: .5; }
 .portal button:focus-visible, .portal summary:focus-visible, .portal [tabindex]:focus-visible, .empty button:focus-visible {
   outline: 3px solid #408de1; outline-offset: 3px;

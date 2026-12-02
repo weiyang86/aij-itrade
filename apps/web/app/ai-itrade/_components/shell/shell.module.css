@@ -105,7 +105,9 @@
   .navGroupChildren { margin-left: 0; padding-left: 0; border-left: 0; border-radius: 6px; background: #071a2b; }
   .navGroupChildren .navLink { padding: calc(.55 * var(--shell-unit)) 0; min-height: 42px; }
   .navGroupChildren .navLink { flex-direction: column; gap: 3px; }
-  .navGroupChildren .navLabel { display: block; font-size: 11px; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+  /* Compact icon rail: accessible link names and native title remain on each link. */
+  .navGroupChildren .navLabel { display: none; }
+  .navGroupChildren .navLink:is(:hover, :focus-visible) .navLabel { display: block; position: fixed; left: calc(var(--nav-width) + 6px); z-index: 60; width: max-content; max-width: 220px; padding: 8px 12px; border: 1px solid #526882; border-radius: 6px; background: #152940; color: #fff; font-size: 12px; line-height: 1.4; white-space: normal; box-shadow: 0 4px 14px #071a2b30; }
   .topbar { grid-template-columns: minmax(0, 1fr) auto; }
   .search { grid-column: 1; }
   .scopeName { max-width: calc(9 * var(--shell-unit)); }
