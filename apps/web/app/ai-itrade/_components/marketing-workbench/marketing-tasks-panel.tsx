@@ -135,7 +135,7 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
       onStepChange={blocked ? undefined : step => controller.changeStep(step)}
       persistence={{ saving: state.pending === "save", revision: task?.revision, onSave: () => void controller.save() }} />
     <Drawer title="任务历史与导出" open={tools?.active === "history"} onClose={tools?.close} size={760} destroyOnHidden={false}>
-    <section aria-label="保存版本与快照导出">
+    <div className={styles.workbench}><section aria-label="保存版本与快照导出">
       <div className={styles.taskToolbar}>
         <button type="button" className={styles.secondary} disabled={blocked || !task}
           onClick={() => task && void controller.chooseTask(task.id)}>载入服务器保存版本</button>
@@ -166,12 +166,14 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
           <p className={styles.navigationHint}>此操作只替换编辑区；保存后才创建新的服务器版本。</p>
         </details>}
       </> : <p className={styles.muted}>暂无可显示的保存版本。</p>}
-    </section></Drawer>
+    </section></div></Drawer>
     {generation && <Drawer title="文案历史 · 编辑、比较与导出" open={tools?.active === "copy"} onClose={tools?.close} size={960}
       forceRender={mountedStages?.legacy !== false} destroyOnHidden={false}>
+      <div className={styles.workbench}>
       <p className={styles.navigationHint}>在这里找回此前保存的文案、继续编辑、比较版本或导出；也可直接基于已保存任务生成文案。主流程第三步用于方案驱动的文案。关闭窗口不会丢弃未保存修改。</p>
       {mountedStages?.legacy !== false && <MarketingGenerationPanel {...generation} sessionKey={sessionKey ?? ""} enterprise={enterprise}
         task={task} sourceDirty={state.dirty} sourceBusy={flowBlocked} readOnly={readOnly} onInteractionChange={onLegacyInteraction} />}
+      </div>
     </Drawer>}
   </section>;
 }

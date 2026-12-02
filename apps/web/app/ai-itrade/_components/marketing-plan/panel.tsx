@@ -120,6 +120,12 @@ export function MarketingPlanView({ props, state, controller }: { props: Marketi
               onChange={e => controller.selectRevision(Number(e.currentTarget.value))}>{state.detail!.versions.map(v => <option key={v.revision} value={v.revision}>
                 方案版本 {v.revision} · {v.origin === "generated" ? "AI 生成" : "人工审阅"} · {v.createdAt}</option>)}</select></label>
             <p className={base.navigationHint}>{editable ? "可编辑最新版本的事实表述与建议；保存会追加新版本。原文引用及来源范围保持不变。" : "当前选定保存版本为只读。仅请求者可审阅当前任务的最新方案。"}</p>
+            <div className={styles.summaryGrid} aria-label="方案重点">
+              {[{ title: "内容主题", values: state.editor.contentThemes }, { title: "下一步建议", values: state.editor.nextSteps }].map(group => <section key={group.title}>
+                <h4>{group.title}</h4>{group.values.length ? <ul>{group.values.map((text, i) => <li key={i}>{text}</li>)}</ul> : <p>本版本暂无此项。</p>}
+              </section>)}
+            </div>
+            <details className={styles.editorDisclosure}><summary>查看依据与编辑完整方案 · {state.editor.observations.length} 条引用事实{state.dirty ? " · 有未保存修改" : ""}</summary>
             <section className={styles.section} aria-label="有引用的资料事实"><h4>资料事实 · 有原文引用</h4>
               {!state.editor.observations.length && <p className={base.muted}>本版本没有资料事实。</p>}
               {state.editor.observations.map((o, i) => {
@@ -140,6 +146,7 @@ export function MarketingPlanView({ props, state, controller }: { props: Marketi
                 {editable && <button className={base.secondary} type="button" disabled={blocked} aria-label={`移除${title} ${i + 1}`} onClick={() => controller.removeItem(field, i)}>移除</button>}</div>)}
               {editable && <button className={base.secondary} type="button" disabled={blocked || state.editor![field].length >= 3}
                 onClick={() => controller.addItem(field)}>添加{title}（最多 3 项）</button>}</section>)}
+            </details>
             {state.dirty && <p className={base.notice} role="status">当前审阅输入尚未保存。切换方案需确认替换；离开、切换企业或会话会清空本地输入，请先保存或留存。</p>}
             {state.conflict && <p className={base.taskError}>版本发生冲突，当前输入已保留且暂停保存。请先留存，再重新载入服务器记录。</p>}
             <div className={base.actions}><button className={base.primary} type="button" disabled={blocked || !editable || !state.dirty || !controller.validEditor()}

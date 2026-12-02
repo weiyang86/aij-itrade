@@ -23,6 +23,7 @@ import { b23Registration } from './b23-registration.mjs';
 import { b26Registration } from './b26-registration.mjs';
 import { b27Registration } from './b27-registration.mjs';
 import { b28Registration } from './b28-registration.mjs';
+import { b29Registration } from './b29-registration.mjs';
 import { b25Registration } from './b25-registration.mjs';
 import { b24Registration } from './b24-registration.mjs';
 import { b22Registration } from './b22-registration.mjs';
@@ -62,6 +63,7 @@ const prerequisite = {
   verification: ['实际Node24、锁定pnpm版本和独立业务安装目录；不连接数据库'], effects
 };
 export const itradeRegistration = {
+  ...b29Registration,
   ...b27Registration,
   ...b28Registration,
   ...b26Registration,

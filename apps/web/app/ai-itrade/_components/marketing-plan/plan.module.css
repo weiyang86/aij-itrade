@@ -18,6 +18,13 @@
 .selected button { flex: 0 0 auto; }
 .submit { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin-top: 1rem; }
 .section { border-top: 1px solid #dce8f6; padding-top: 1rem; min-width: 0; }
+.summaryGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 16px 0; }
+.summaryGrid section { min-width: 0; border: 1px solid #dce8f6; border-radius: 10px; padding: 14px; background: #f7faff; }
+.summaryGrid h4 { margin: 0 0 8px; color: #244e78; }
+.summaryGrid ul { margin: 0; padding-left: 20px; max-height: 200px; overflow: auto; }
+.summaryGrid li { margin: 8px 0; overflow-wrap: anywhere; line-height: 1.65; }
+.editorDisclosure { border-top: 1px solid #dce8f6; padding-top: 16px; margin-bottom: 16px; }
+.editorDisclosure > summary { cursor: pointer; color: #245a90; font-weight: 600; }
 .section h4 { font-size: 1rem; color: #244e78; margin: 0 0 .5rem; }
 .fact { display: grid; gap: .45rem; margin: .85rem 0 1rem; min-width: 0; }
 .quote { margin: 0; padding: .65rem .8rem; border-left: 3px solid #1976d8; background: #f7faff; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; font-size: .92rem; }
@@ -26,6 +33,7 @@
 .sourceDetails li { display: grid; gap: .3rem; font-size: .85rem; overflow-wrap: anywhere; padding: .5rem 0; border-bottom: 1px solid #ebf1f9; }
 .visuallyHidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 @media (max-width: 640px) {
+  .summaryGrid { grid-template-columns: minmax(0,1fr); }
   .panel { width: 100%; }
   .panel textarea, .panel select { font-size: 16px; }
   .editRow { grid-template-columns: minmax(0, 1fr); }

@@ -1,3 +1,7 @@
+# B29 客户操作体验修正
+
+2026-12-03首个编排核对04:15:54 CST，base8c4fb88，有限4卡/12有效工程小时内，root唯一Writer（256终端满，不接管未知Writer）。截图指令对应：后台侧栏/内部导航去重、正式品牌、营销禁用原因/历史窗口/方案摘要、活动五步及协作用途。A task_801a52597e04/a739e58、B task_e2780043fdb8/3ed35ac、C task_5038391de315/f1581b2，正式IT-051-A/B/C通过；总控task_364a7be85249负责最终类型、生产Web、原生操作和同HEAD两宽截图。最终实际SHA、运行、门禁和目视结果仅以忽略B29-final.json PASS为准，无PASS不声明收口。原API/数据库/授权不改，新增应用模型调用0，实际51/68槽/内部含预留0.140712元（B28之后、本批前已有变化），原费用硬限/unknown/预留保留。见[B29](BATCH-20261203-B29.md)、[合同](b29/CONTRACT.md)、[M](b29/M-integration.md)。OWNER_CHECK_PENDING，B28负责人/父卡状态保持，不push、部署或续批。
+
 B28 Admin原型与管理能力装配：2026-12-02 21:26:20 CST开工，起点111015f；root单Writer（256终端已满），A task_75ee06844275/d3da32e、B task_8d15f517ec8d/daf53a9、C task_b84be1e63dab/c9df236已正式代码门禁通过；M task_8eb6d2d4cfd4负责真实集成。原授权菜单发现、9新增管理页面、11栏目插件工作区及项目登录品牌；不恢复隐藏/停用/软删除菜单，不新增grant/seed/费用。原生菜单保存/刷新/重登、原审计与权限拒绝实测；最终精确审计链接、干净HEAD/runtime.sourceSha、READY、1440/390目视和密封构建上下文以B28-final.json PASS为唯一出口条件。已迁入能力与新Foundation缺口见BATCH-20261202-B28.md和b28/CAPABILITY-COVERAGE.md。原父卡/负责人待验保持，OWNER_CHECK_PENDING，不push、部署或续批。
 
 B27 跨境沟通原型与后台设置：2026-12-02 19:40:10 CST开工，基线d4d5305。root唯一Writer（256终端已满）；A task_bf88114d724c/a7b3b7c、B task_fbfca9970958/9ad8763候选通过并STOP，M task_89c1363e2b1b完成真实前后台装配。原型三栏/询盘历史/模板到草稿/真实保存重登、原配置CAS审计/安全投影已实测；外部三平台收发、翻译/AI建议、未读关注尚未接入，不因无账号编造成功。见BATCH-20261202-B27.md、b27/CONTRACT.md及M-integration.md。最终cleanHEAD、同SHA1440/390目视和READY/密封构建输入以B27-final.json PASS为唯一封口条件；OWNER_CHECK_PENDING，不新增模型费用，不push/部署/续批。
