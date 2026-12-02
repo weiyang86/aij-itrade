@@ -18,7 +18,7 @@ const defaults = (kind:Kind):Record<string,unknown> => kind==="providers"?{vendo
 const required = [{required:true,message:"请填写此项"}];
 const enabled = (v:boolean) => <Tag color={v?"green":"default"}>{v?"启用":"停用"}</Tag>;
 
-export function AdminAiCenter() {
+export function AdminAiCenter({ section }: { section?: Kind | "settings" }) {
  const {request,can}=useAdmin();const writable=can(AI_CENTER_CONFIGURATION_PERMISSION)&&can(AI_CENTER_SECRET_PERMISSION);
  const [config,setConfig]=useState<AiCenterConfiguration>({version:0,catalog:EMPTY}),[tab,setTab]=useState<Kind>("providers"),[revision,setRevision]=useState(0),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[editor,setEditor]=useState<{kind:Kind;entry?:Entry}|null>(null),[formError,setFormError]=useState("");
  const [form]=Form.useForm(),[budgetForm]=Form.useForm();const capability=Form.useWatch("capability",form),outputFormat=Form.useWatch("outputFormat",form),providerCode=Form.useWatch("providerCode",form);
@@ -52,14 +52,14 @@ export function AdminAiCenter() {
   ]}/>
  </>}));
  return <>
-  <PageHeading eyebrow="AI 管理 · 配置" title="AI 中心" description="配置厂商与模型，组合 Skill 并发布 Agent，为不同业务提供文本与图片能力。" actions={<Button onClick={()=>setRevision(v=>v+1)} disabled={saving}>刷新</Button>}/>
+  <PageHeading eyebrow="AI 能力中心" title={section === "settings" ? "AI 设置与预算" : section ? {providers:"模型供应商",models:"模型列表",skills:"Skill 广场",agents:"Agent 与模型绑定"}[section] : "AI 配置总览"} description={section === "settings" ? "读取与维护原运行预算，内部估算与供应商账单分别记录。" : "沿用原模型配置、版本与发布规则，为业务选择可用能力。"} actions={<Button onClick={()=>setRevision(v=>v+1)} disabled={saving}>刷新</Button>}/>
   <Space wrap><Tag>配置版本 {config.version}</Tag><Link href="/auth/secrets">管理密钥引用</Link>{can("admin.runtime.read")&&<Link href="/auth/ai/usage">用量与预算</Link>}</Space>
   {error&&<Alert type="error" showIcon title={error} action={<Button onClick={()=>setRevision(v=>v+1)}>重试</Button>}/>}{notice&&<Alert type="success" showIcon title={notice} closable onClose={()=>setNotice("")}/>}
   {!writable&&<Alert type="info" showIcon title="当前为只读。保存配置需要配置管理和密钥管理权限。"/>}
-  <Tabs activeKey={tab} onChange={key=>setTab(key as Kind)} items={items}/>
-  <section className="admin-overview-section" aria-label="AI 月度预算"><h2>月度预算</h2><Typography.Paragraph type="secondary">按 UTC 自然月统计。入队先预留，成功后按配置价结算估算；未知结果保留预留。内部估价与厂商账单可能不同。</Typography.Paragraph>
+  {section !== "settings" && (section ? items.find(item=>item.key===section)?.children : <Tabs activeKey={tab} onChange={key=>setTab(key as Kind)} items={items}/>)}
+  {(!section || section === "settings") && <section className="admin-overview-section" aria-label="AI 月度预算"><h2>月度预算</h2><Typography.Paragraph type="secondary">按 UTC 自然月统计。入队先预留，成功后按配置价结算估算；未知结果保留预留。内部估价与厂商账单可能不同。</Typography.Paragraph>
    <Form form={budgetForm} layout="vertical" onFinish={()=>void saveBudget()} disabled={!writable||saving||loading}><Row gutter={16}><Col xs={24} md={8}><Form.Item label="项目上限（元）" name="monthly" rules={required}><Input inputMode="decimal"/></Form.Item></Col><Col xs={24} md={8}><Form.Item label="每个 Workspace 上限（元）" name="workspace" rules={required}><Input inputMode="decimal"/></Form.Item></Col></Row><Button htmlType="submit" loading={saving}>保存预算</Button></Form>
-  </section>
+  </section>}
   <Modal open={!!editor} title={`${editor?.entry?"编辑":"新增"}${editor?LABEL[editor.kind]:""}`} onCancel={()=>{if(!saving)setEditor(null);}} onOk={()=>void save()} confirmLoading={saving} okText="保存配置" cancelText="取消" width={720} maskClosable={!saving} destroyOnHidden>
    {formError&&<Alert type="error" showIcon title={formError}/>}
    <Form form={form} layout="vertical" preserve={false} disabled={saving}>
