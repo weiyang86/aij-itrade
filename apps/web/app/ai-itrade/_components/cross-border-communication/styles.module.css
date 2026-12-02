@@ -1,0 +1,44 @@
+.root { --communication-ink: #1c2836; --communication-blue: #225ea8; --communication-line: #dce2ea; --communication-muted: #607086; --communication-wash: #edf4ff; }
+.root .layout { display: grid; grid-template-columns: minmax(230px, .95fr) minmax(340px, 1.8fr) minmax(220px, .85fr); gap: 16px; align-items: start; }
+.scope,.activeChannel { color: #244b7c; background: #e6edf7; padding: 8px 12px; border-radius: 6px; font-size: 13px; }
+.channels { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0 0 20px; }
+.channels p { flex-basis: 100%; margin: 0; color: var(--communication-muted); font-size: 13px; line-height: 1.7; }
+.activeChannel { border: 1px solid var(--communication-blue); font-weight: 600; }
+.inbox,.thread,.profile { min-width: 0; }
+.root .inbox,.root .profile { padding: 16px; }
+.help { color: var(--communication-muted); font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.root .help { margin: 8px 0; }
+.leadTitle { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.status { color: #244b7c; font-size: 12px; }
+.root .results { gap: 0; margin: 16px -6px; }
+.root .results button { padding: 14px 10px; border: 1px solid transparent; border-bottom-color: var(--communication-line); border-radius: 0; gap: 8px; }
+.root .results button[aria-pressed="true"] { border-color: var(--communication-blue); border-left-width: 3px; border-radius: 5px; }
+.excerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #516177; line-height: 1.65; font-size: 13px; white-space: pre-wrap; }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; margin-top: 20px; }
+.threadHeading { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--communication-line); }
+.root .threadHeading h3 { margin: 0; overflow-wrap: anywhere; }
+.inquiry { margin: 22px 0; padding: 16px 18px; border-left: 3px solid var(--communication-blue); background: var(--communication-wash); border-radius: 0 7px 7px 0; }
+.inquiry strong { font-size: 13px; }
+.inquiry small { color: var(--communication-muted); font-size: 11px; overflow-wrap: anywhere; }
+.root .inquiry p { margin: 12px 0 0; font-size: 14px; }
+.root h4 { margin: 0 0 10px; font-size: 14px; }
+.history { margin: 24px 0; }
+.timeline { padding: 0; list-style: none; display: grid; gap: 16px; margin: 16px 0; }
+.timeline li { border-left: 2px solid var(--communication-line); padding-left: 14px; font-size: 12px; min-width: 0; }
+.timeline time { color: var(--communication-muted); font-size: 11px; overflow-wrap: anywhere; }
+.timeline p { margin: 10px 0 0; }
+.composer { border-top: 1px solid var(--communication-line); padding-top: 22px; }
+.root .composer textarea { min-height: 150px; }
+.dirty { color: #795014; background: #fff8e8; padding: 10px 12px; font-size: 12px; border-radius: 5px; }
+.contactName { margin: 24px 0 4px; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.root .metadata { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 22px 0; }
+.metadata > div { display: grid; gap: 5px; min-width: 0; }
+.metadata dt { color: var(--communication-muted); font-size: 12px; }
+.metadata dd { margin: 0; font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; white-space: pre-wrap; }
+.source { border-top: 1px solid var(--communication-line); padding-top: 20px; margin-top: 24px; }
+.source details { margin-top: 18px; }
+.source summary { cursor: pointer; color: var(--communication-muted); font-size: 12px; padding: 6px 0; }
+.exportHelp { border-top: 1px solid var(--communication-line); padding-top: 16px; margin: 24px 0 0; color: var(--communication-muted); font-size: 12px; }
+.empty { padding: 24px 0; color: var(--communication-muted); font-size: 14px; line-height: 1.8; }
+@media (max-width: 1200px) { .root .layout { grid-template-columns: minmax(220px, .85fr) minmax(0, 1.5fr); } .profile { grid-column: 1 / -1; } .root .profile .metadata { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .root .layout { grid-template-columns: minmax(0, 1fr); gap: 14px; } .profile { grid-column: auto; } .root .profile .metadata { grid-template-columns: minmax(0, 1fr); } .channels { gap: 8px; } .root .inbox,.root .thread,.root .profile { padding: 16px; } .root .results { margin-left: 0; margin-right: 0; } .inquiry { padding: 14px; } .root .composer button { flex: 1 1 140px; } }
