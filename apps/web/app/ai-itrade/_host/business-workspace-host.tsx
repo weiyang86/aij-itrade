@@ -42,6 +42,7 @@ import { CampaignReviewPanel } from "../_components/campaign-review/campaign-rev
 import { createCampaignReviewApi } from "../_components/campaign-review/campaign-review-api";
 import { CampaignPublicationPanel, createCampaignPublicationApi } from "../_components/campaign-publication";
 import { LeadManagementPanel, createLeadApi, type LeadExport } from "../_components/leads";
+import { createCommunicationSettingsApi } from "../_components/communication-center/api";
 import { EnterpriseKnowledgePanel, createEnterpriseKnowledgeApi } from "../_components/enterprise-knowledge";
 import { KnowledgeIndexPanel, createKnowledgeIndexApi } from "../_components/knowledge-index";
 import { IndexedKnowledgeQuestionsPanel, createIndexedKnowledgeQuestionsApi } from "../_components/indexed-knowledge-questions";
@@ -137,6 +138,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
   const campaignReviewApi = useMemo(() => createCampaignReviewApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const publicationApi = useMemo(() => createCampaignPublicationApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const leadsApi = useMemo(() => createLeadApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const communicationSettingsApi = useMemo(() => createCommunicationSettingsApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const sharingApi = useMemo(() => createKnowledgeSharingApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const reviewsApi = useMemo(() => createBusinessReviewApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const tradeNewsApi = useMemo(() => createTradeNewsApi(clientApi, fence, accessDenied), [fence, accessDenied]);
@@ -254,7 +256,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
   return <div className={styles.host}>
     {checking && <p role="status" className={styles.previewNav}>正在重新核验会话与企业权限，操作暂不可用…</p>}
     <div inert={checking && !!snapshot} aria-busy={checking} style={checking && snapshot ? { visibility: "hidden" } : undefined}>
-      <ITradeShell data={context?.host ?? null} loading={!snapshot && checking} error={error} activeHref={activeHref} theme={module === "lakehouse" ? "lakehouse" : module === "analysis" ? "analysis" : module === "dashboard" ? "dashboard" : undefined}
+      <ITradeShell data={context?.host ?? null} loading={!snapshot && checking} error={error} activeHref={activeHref} theme={module === "lakehouse" ? "lakehouse" : module === "analysis" ? "analysis" : module === "dashboard" || module === "communication" ? "dashboard" : undefined}
         onNavigate={item => { if (!checking && enterprise) router.push(portalNavigationUrl(item.href, enterprise.id)); }}
         search={searchEnabled && enterprise ? { value: headerSearch.key === searchKey ? headerSearch.value : "",
           onChange: value => setHeaderSearch({ key: searchKey, value }), onSubmit: value => {
@@ -271,7 +273,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
           context={{ loading: false, data: snapshot.context, error: null }} selectedEnterpriseId={snapshot.context.enterprise.id}
           onSelect={switchEnterprise} onRetry={() => void load()} /> : undefined}>
         {portal.error && <div role="alert"><p>{portalText(portal.locale, portal.error)}</p><Link href="/ai-itrade/settings">{portalText(portal.locale, "preferences.title")}</Link></div>}
-        {module !== "lakehouse" && module !== "analysis" && module !== "dashboard" && <p className={styles.previewNav}>{enterprise?.synthetic ? "纯合成企业与业务样例" : "已授权企业业务"} · {module === "rag" ? "RAG知识检索 · 持久分块词项检索与有来源问答" : module === "communication" ? "跨境沟通 · 原访客询盘、沟通草稿与跟进记录 · 外部渠道未配置" : module === "search" ? "仅当前企业营销任务/贸易文档标题 · 原授权记录定位" : module === "trade-pdf" ? "贸易文字PDF · 准确页码/源版本 · 原识别复核报告" : module === "reviews" ? "营销与知识申请 · 原业务独立审核 · 批准不等于发布" : module === "industry-catalog" ? "行业主题合成样例 · 原资料批次与准确版本来源" : module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
+        {module !== "lakehouse" && module !== "analysis" && module !== "dashboard" && module !== "communication" && <p className={styles.previewNav}>{enterprise?.synthetic ? "纯合成企业与业务样例" : "已授权企业业务"} · {module === "rag" ? "RAG知识检索 · 持久分块词项检索与有来源问答" : module === "search" ? "仅当前企业营销任务/贸易文档标题 · 原授权记录定位" : module === "trade-pdf" ? "贸易文字PDF · 准确页码/源版本 · 原识别复核报告" : module === "reviews" ? "营销与知识申请 · 原业务独立审核 · 批准不等于发布" : module === "industry-catalog" ? "行业主题合成样例 · 原资料批次与准确版本来源" : module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
           ? "本人站内提醒 · 不包含企业业务内容，业务记录仍需独立授权"
           : module === "campaigns" ? "标准活动草稿与版本 · 独立企业审核 · 本地发布与授权线索跟进"
           : module === "collaboration" ? "营销任务范围分派与撤销 · 不附送操作、审核或导出权限"
@@ -287,7 +289,8 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
         {context && enterprise && ["dashboard", "analysis", "rag", "lakehouse", "communication"].includes(module) && <PortalWorkspaceContent
           key={searchKey} module={module as PortalWorkspaceModule} context={context}
           apis={{ overview: overviewApi, questions: questionsApi, knowledge: knowledgeApi, indexes: knowledgeIndexApi,
-            indexedQuestions: indexedQuestionsApi, governance: governanceApi, catalog: catalogApi, corrections: correctionsApi, leads: leadsApi }}
+            indexedQuestions: indexedQuestionsApi, governance: governanceApi, catalog: catalogApi, corrections: correctionsApi, leads: leadsApi, communicationSettings: communicationSettingsApi }}
+          defaultBusinessLanguage={portal.session?.preferences.defaultBusinessLanguage}
           settings={portal.session?.context.portal.settings} knowledgeQuestionsEnabled={knowledgeQuestionsEnabled}
           industryCatalogEnabled={industryCatalogEnabled} catalogCorrectionsEnabled={catalogCorrectionsEnabled}
           correctionRowId={initialEnterpriseId === enterprise.id ? initialCorrectionRowId : undefined} initialLeadId={initialLeadId}

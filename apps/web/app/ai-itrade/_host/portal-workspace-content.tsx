@@ -21,6 +21,9 @@ import type { IndustryCatalogApi } from "../_components/industry-catalog/types";
 import { CatalogCorrectionsPanel } from "../_components/catalog-corrections";
 import type { CatalogCorrectionsApi } from "../_components/catalog-corrections/types";
 import { CrossBorderCommunication } from "../_components/cross-border-communication/panel";
+import { CommunicationCenter } from "../_components/communication-center/panel";
+import type { CommunicationSettingsApi } from "../_components/communication-center/api";
+import type { BusinessLanguage } from "../_components/communication-center/contract";
 import type { LeadApi, LeadExport } from "../_components/leads/types";
 import { hiddenPortalNavigationIds } from "./portal-display";
 import type { PluginSettings } from "../../admin/plugins/ai-itrade/_components/plugin-settings/contract";
@@ -30,11 +33,13 @@ export type PortalWorkspaceApis = {
   overview: BusinessOverviewApiV2; questions: BusinessQuestionsApi; knowledge: EnterpriseKnowledgeApi;
   indexes: KnowledgeIndexApi; indexedQuestions: IndexedKnowledgeQuestionsApi;
   governance: LakehouseGovernanceApi; catalog: IndustryCatalogApi; corrections: CatalogCorrectionsApi; leads: LeadApi;
+  communicationSettings?: CommunicationSettingsApi;
 };
 type Props = {
   module: PortalWorkspaceModule; context: ITradeEnterpriseContext; apis: PortalWorkspaceApis;
   settings?: PluginSettings; knowledgeQuestionsEnabled: boolean; industryCatalogEnabled: boolean; catalogCorrectionsEnabled: boolean;
   correctionRowId?: string; initialLeadId?: string; communicationView?: ReactNode;
+  defaultBusinessLanguage?: BusinessLanguage;
   onNavigate: (href: string) => void; onOpenRecord: (record: OpenOverviewRecordV2) => void;
   onExportGovernance: (value: GovernanceExport) => void;
   onExportQuestion: (value: QuestionExport) => void; onExportLeads: (value: LeadExport) => void;
@@ -90,6 +95,9 @@ export function PortalWorkspaceContent(props: Props) {
       onOpenRag={canOpen("/ai-itrade/rag") ? () => onNavigate("/ai-itrade/rag") : undefined}
       onOpenBusiness={route => { const href = routes[route]; if (href && canOpen(href)) onNavigate(href); }} />;
   }
+  if (!props.communicationView && apis.communicationSettings) return <CommunicationCenter api={apis.leads} settingsApi={apis.communicationSettings}
+    enterprise={enterprise} sessionKey={sessionKey} permissions={enterprise.rights} defaultBusinessLanguage={props.defaultBusinessLanguage}
+    onOpenSource={lead => onOpenRecord({ kind: "marketing", id: lead.sourceRecordId, recordId: lead.sourceRecordId, href: "/ai-itrade/marketing?recordId=" + encodeURIComponent(lead.sourceRecordId) })} />;
   return props.communicationView ?? <CrossBorderCommunication api={apis.leads} enterprise={enterprise} sessionKey={sessionKey}
     permissions={enterprise.rights} onOpenSource={lead => onOpenRecord({ kind: "marketing", id: lead.sourceRecordId, recordId: lead.sourceRecordId, href: "/ai-itrade/marketing?recordId=" + encodeURIComponent(lead.sourceRecordId) })} />;
 }
