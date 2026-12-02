@@ -1,3 +1,5 @@
+B24 14:46环境恢复检查点：系统盘清理后已启动原Docker及经原归属保护核验的同一个55440测试容器，68迁移及治理revision3/5、运行3/5完整保留。API恢复READY，产品代码未变；只补正交付README中的B24两表迁移说明，不再本机重建大镜像。最终状态仍以恢复后cleanHEAD、runtime.sourceSha、同SHA新截图及B24-final.json PASS为准；历史磁盘/Docker故障记录保留，不反填旧环境通过。
+
 B24 原型湖仓：A/B 已明确STOP并精确接收释放，A c5df59c、B 0dcce40；M task_f3b96e663c46独占装配。正式IT-016-A、IT-016-B、IT-049-C及实际HTTP/原生修复/409/重登/图谱动效已通过；最终cleanHEAD、同SHA1440/390目视、READY和交付包仅以忽略B24-final.json PASS为准。目标15:00本地，客户18:00服务器由负责人部署；原B23负责人状态/865-137完整依赖保留。见BATCH-20261202-B24.md及b24/M-integration.md。新增模型0，不push、不部署、不续批。
 
 B23 本地门户五板块已完成原生/HTTP/持久化验证，正式 IT-022-K、IT-014-F、IT-028-A、IT-049-B 通过；最终干净运行SHA与1440/390目视证据见忽略 B23-final.json，执行记录见 b23/M-integration.md。OWNER_CHECK_PENDING，服务器交付由负责人执行；不push、不部署、不续批。

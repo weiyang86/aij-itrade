@@ -30,4 +30,12 @@ Start after original target check and owned-port availability: `env AIJ_NEXT_DIS
 
 Model accounting `B24-accounting.json`: new requests0, new fees0, original50/68 slots,0.135946 RMB used+reserved,0.028384 RMB unclosed reservation unchanged; cumulative1RMB cap preserved. Supplier bill unreported. UI metadata and CPU-only governance do not invoke models.
 
+## 14:46 后环境恢复
+
+负责人清理系统盘后，实际可用约6.2GiB。Docker当时已停止，root通过已有 `docker desktop start` 启动，未修改其配置、删除镜像/卷或重启其他项目容器。原测试容器 `d5abf1d2b0f6855ff06e14e3eeaeddbf929e7609b36d2a5f0bc98f0f495a1e40` 处于停止状态；原目标保护先验证其镜像、标签、端口、卷归属，随后 `test-database.mjs up` 启动同一容器。SQL身份仍是55440/ai_itrade_test、PostgreSQL16；68项迁移、两名成员各revision3/5及3/5条不可变记录完整保留，无reset或样例重建。API恢复READY，原SMTP4777仍在监听，模型50/68及所有金额/预留不变。
+
+恢复后重新打开湖仓读回83.3%及原持久记录。原企业选择器切到企业B时，当前账号缺少该模块资格，实际页面正确拒绝并清空A企业内容；企业目录可见不附赠知识管理权限。回到A仍读回原结果，不临时增权制造通过。失败的B75%等待假设不作为通过证据，实际拒绝结果单列于 `B24-enterprise-switch.json`。
+
+补正交付README：B24确有两表迁移，服务器升级必须审查应用，不能沿用B22“仅UI无新增迁移”的口径。此次只修正文档，产品代码与已通过的API/Web编译输入保持完全相同；不重复付费或全量回归。为避免再次耗尽系统盘，不在本机重建大镜像；上次Linux编译/运行包通过和最终镜像COPY失败均保留。新最终HEAD只生成无凭据、无DB的密封源码构建包，服务器按自身架构构建并完成原生产初始化/升级验收。先前 `ENVIRONMENT_BLOCKED` 封口保存为历史，只有恢复后cleanHEAD、runtime.sourceSha、READY、真实页面及新截图一致时才更新最终PASS与OWNER_CHECK_PENDING。
+
 Linear169 issues/19 actual parents/150 leaves/119 completed=79.33% on current read. No new duplicate cards or full-parent Done. 865-137 retains Backlog and blockers865-136/117/131; this own-exercise cockpit does not complete arbitrary physical ETL/wholeKB/independent Admin governance. Whole-product engineering estimate remains prior roughly74% (scope-based estimate, not leaf ratio); this presentation and bounded exercise do not justify a forced overall percentage. Original OWNER_CHECK_PENDING states remain; root exit OWNER_CHECK_PENDING after final artifact passes.
