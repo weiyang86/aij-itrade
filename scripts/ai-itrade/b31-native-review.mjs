@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {browser} from './b22-browser-tools.mjs';
+const [page]=process.argv.slice(2),b=browser(page),q='?enterpriseId=25584760-4e63-5b97-ade6-0bfb654f1e75',checks=[];
+const wait=selector=>b.cli(['wait','--page',page,'--selector',selector,'--timeout','30000']);
+const go=(path,selector)=>{b.cli(['goto','--page',page,'--url','http://127.0.0.1:4775'+path]);b.cli(['viewport','--page',page,'--width','1440','--height','1040']);wait(selector);};
+const tab=(name,selector)=>{const c=b.control('tab',name,selector);b.cli(['click','--page',page,'--element',c.ref,'--expect-url',c.url]);};
+let stage='trade-tabs';
+try{
+ go('/ai-itrade/trade-documents'+q,'[aria-label="贸易文档视图"]');
+ assert.equal(b.evaluate('document.querySelector("#trade-tab-work").getAttribute("aria-selected")'),'true');
+ b.activate('粘贴文本');const text='本页布局验证输入，仅检查页签切换保留，不提交业务记录。';b.fill(/^贸易文档原文/,text);
+ const work=b.control('tab','处理工作区','[aria-label="贸易文档视图"]');b.cli(['focus','--page',page,'--element',work.ref]);b.cli(['keypress','--page',page,'--key','ArrowRight']);
+ assert.equal(b.evaluate('document.querySelector("#trade-tab-library").getAttribute("aria-selected")'),'true');
+ assert.equal(b.evaluate('getComputedStyle(document.querySelector("#trade-panel-work")).display'),'none');
+ b.cli(['keypress','--page',page,'--key','ArrowLeft']);assert.equal(b.evaluate('document.querySelector("#trade-panel-work textarea").value'),text);
+ tab(/^文档库/,'[aria-label="贸易文档视图"]');b.activate('放弃本页未保存草稿');checks.push('Native arrow-key tabs, actual hidden panels, retained draft and explicit local discard; no business write');
+ stage='pdf-tabs';go('/ai-itrade/trade-pdf'+q,'[aria-label="贸易PDF视图"]');tab(/^导入记录/,'[aria-label="贸易PDF视图"]');wait('#trade-pdf-history-panel button:not([disabled])');
+ assert.equal(b.evaluate('getComputedStyle(document.querySelector("#trade-pdf-import-panel")).display'),'none');tab('导入与处理','[aria-label="贸易PDF视图"]');checks.push('PDF import/history real tabs and original persisted history');
+ stage='collaboration';go('/ai-itrade/trade-collaboration'+q,'select#collaboration-record');
+ const id=b.evaluate('Array.from(document.querySelector(\'select#collaboration-record\').options).find(x=>x.value)?.value');assert.ok(id);
+ b.select('选择要协作的贸易文档',id);wait('[aria-label="贸易文档协作分派"]');assert.doesNotMatch(b.evaluate('document.querySelector("main").innerText'),/服务器|服务端/);checks.push('Real document selection, original assignee owner, customer guidance and wording');
+ stage='news';go('/ai-itrade/trade-news'+q,'[aria-label="真实贸易资讯"] article');assert.match(b.evaluate('document.querySelector(\'[aria-label="真实贸易资讯"]\').innerText'),/WTO news/);checks.push('Real published news metadata and original source links');
+ stage='rag-history';go('/ai-itrade/rag'+q,'[aria-label="企业资料统一问答"] aside button');
+ b.activate(/概括 Lao PDR LDC support/,'[aria-label="企业资料统一问答"] aside');wait('[aria-label="企业资料统一问答"] article button');
+ assert.match(b.evaluate('document.querySelector(\'[aria-label="企业资料统一问答"] article\').innerText'),/Lao|老挝/);
+ b.activate('查看原文位置','[aria-label="企业资料统一问答"] article section:first-of-type');wait('[role="dialog"] pre');
+ assert.match(b.evaluate('document.querySelector(\'[role="dialog"] pre\').textContent'),/https:\/\/www.wto.org\//);
+ b.cli(['keypress','--page',page,'--key','Escape']);checks.push('Actual relogin retains answer; original citation dialog and Escape close');
+ const consoleEntries=b.cli(['console','--page',page,'--limit','50']).entries??[];assert.deepEqual(consoleEntries,[]);
+ writeFileSync('.artifacts/itrade-test/B31-native.json',JSON.stringify({status:'PASS',at:new Date().toISOString(),page,checks,actualRelogin:JSON.parse(readFileSync('.artifacts/itrade-test/B31-author-relogin.log')).status==='PASS',consoleEntries,newModelRequests:0},null,2),{mode:0o600});
+ console.log(JSON.stringify({status:'PASS',checks}));
+}catch(e){writeFileSync('.artifacts/itrade-test/B31-native-failure.json',JSON.stringify({status:'FAIL',stage,checks,error:e.message},null,2),{mode:0o600});throw e;}

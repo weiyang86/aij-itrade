@@ -6,7 +6,7 @@ import type { SideEffectFence } from "../../_host/side-effect-fence";
 import { AiProgress } from "../ai-progress/ai-progress";
 import styles from "./styles.module.css";
 type Item = { id: string; title: string; url: string; summary: string; publisher: string; publishedAt: string | null; fetchedAt: string; provider: string };
-type Page = { items: Item[]; total: number; page: number; pageSize: number; settings: { enabled: boolean; intervalMinutes: number; provider: string }; state: { status: string; last_success_at: string | null; error_code: string | null } | null };
+type Page = { items: Item[]; total: number; page: number; pageSize: number; settings: { enabled: boolean; intervalMinutes: number; provider: string }; state: { provider: string; status: string; last_success_at: string | null; error_code: string | null } | null };
 export function createNewsFeedApi(request: ClientApi, fence: SideEffectFence, onDenied: () => void) {
   async function call<T extends object>(path: string, init?: Parameters<ClientApi>[1]) {
     const ticket = fence.begin();
@@ -43,7 +43,7 @@ export function TradeNewsFeedPanel({ api, enterpriseId, canSave, onAsk }: { api:
   }
   return <section className={styles.root} aria-label="真实贸易资讯"><header className={styles.header}><div><span>全球贸易动态</span><h1>贸易资讯与咨询</h1><p>查看公开来源，保存需要的资讯，再结合企业资料提问。</p></div><Button onClick={onAsk}>打开知识问答</Button></header>
     <form className={styles.filters} onSubmit={e => { e.preventDefault(); void load(1); }}><Input aria-label="筛选资讯" value={query} maxLength={100} placeholder="按标题或摘要筛选" onChange={e => setQuery(e.target.value)} /><Button htmlType="submit" disabled={busy}>查询资讯</Button><Button disabled={busy} onClick={() => void load(page?.page ?? 1)}>刷新资讯</Button></form>
-    {page && <p className={styles.meta}>{page.settings.provider === 'wto' ? 'WTO news · 官方 RSS' : '博查网页检索'} · {page.settings.enabled ? `每 ${page.settings.intervalMinutes} 分钟更新` : '自动更新已关闭'} · 上次成功采集 {time(page.state?.last_success_at ?? null)}</p>}
+    {page && <p className={styles.meta}>{page.settings.provider === 'wto' ? 'WTO news · 官方 RSS' : '博查网页检索'} · {page.settings.enabled ? `每 ${page.settings.intervalMinutes} 分钟更新` : '自动更新已关闭'} · 最近采集来源 {page.state?.provider === 'wto' ? 'WTO news' : page.state?.provider === 'bocha' ? '博查' : '尚无'} · 上次成功 {time(page.state?.last_success_at ?? null)}</p>}
     {busy && <AiProgress phase={selected ? 'saving' : 'retrieving'} detail="正在读取资讯或保存资料；本操作不调用AI。" />}
     {error && <Alert type="error" title={error} />}{suspended && <Button onClick={() => void load()}>继续查看当前企业资讯</Button>}
     {notice && <Alert type="success" title={notice} action={<Button onClick={onAsk}>开始提问</Button>} />}

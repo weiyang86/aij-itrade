@@ -28,6 +28,7 @@ const CONFIG_SPECS: ConfigSpec[] = [
   { key: "ai.providerCode", label: "AI Provider 代码", valueType: "string", public: false, defaultValue: "", projectOnly: true },
   { key: "ai.modelCode", label: "AI 模型代码", valueType: "string", public: false, defaultValue: "", projectOnly: true },
   { key: "ai.credentialRef", label: "AI 凭据 SecretRef", valueType: "secretRef", public: false, defaultValue: "", projectOnly: true },
+  { key: "itrade.news.apiKey", label: "资讯检索凭据 SecretRef", valueType: "secretRef", public: false, defaultValue: "", projectOnly: true },
   { key: "capabilities.ai.text.generate", label: "AI 文本生成能力", valueType: "boolean", public: false, defaultValue: false, projectOnly: true }
 ];
 const SCOPE_LABEL: Record<Scope, string> = { global: "全局", organization: "项目组织", project: "项目" };

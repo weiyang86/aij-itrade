@@ -19,7 +19,7 @@ import { deserializePluginSettings, serializePluginSettings, validProjectDisplay
 import { projectPluginSettingsOwnerSnapshot } from "../plugins/ai-itrade/plugin-settings/plugin-settings.service";
 import { COMMUNICATION_SETTINGS_KEY, clientCommunicationSettings, deserializeCommunicationSettings, serializeCommunicationSettings } from "../plugins/ai-itrade/communication-settings/contract";
 import { projectCommunicationSettingsSnapshot } from "../plugins/ai-itrade/communication-settings/service";
-import { NEWS_SETTINGS_KEY, defaultNewsSettings, newsSettings } from "../plugins/ai-itrade/trade-news-feed/contract";
+import { NEWS_SETTINGS_KEY, NEWS_SECRET_KEY, defaultNewsSettings, newsSettings } from "../plugins/ai-itrade/trade-news-feed/contract";
 @Injectable()
 export class ConfigurationService {
   constructor(private readonly prisma: PrismaService, private readonly access: ManagementAccessService, private readonly runtime: ConfigService, private readonly secrets: SecretRefPort, @Optional() private readonly modules?: ModuleRef) {}
@@ -52,7 +52,8 @@ export class ConfigurationService {
     return this.read(async tx => {
       const c = await this.context(tx); if (query.scopeId && !query.scope) throw new BadRequestException("scope is required");
       if (query.scope) assertTrustedScope(query.scope, query.scopeId, c);
-      const rows = await tx.scopedConfig.findMany({ where: { deletedAt: null, OR: [...this.targets(c), ...this.targets(c, "aij-ai")], ...(query.scope ? { scope: query.scope } : {}) }, orderBy: [{ scope: "asc" }, { configKey: "asc" }] });
+      const rows = await tx.scopedConfig.findMany({ where: { deletedAt: null, OR: [...this.targets(c), ...this.targets(c, "aij-ai"),
+        { scope: "project", scopeId: c.projectId, pluginCode: "ai-itrade", configKey: NEWS_SECRET_KEY }], ...(query.scope ? { scope: query.scope } : {}) }, orderBy: [{ scope: "asc" }, { configKey: "asc" }] });
       return Promise.all(rows.map(row => this.safe(row, tx)));
     });
   }

@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Checkbox, Input, InputNumber, Select } from "antd";
+import Link from "next/link";
 import type { AdminSettingsRequest } from "./plugin-settings/types";
 type Settings = { enabled: boolean; intervalMinutes: number; provider: 'wto'|'bocha'; searchQuery: string };
-type Snapshot = { settings: Settings; version: number; updatedAt: string | null; status?: { status: string; last_success_at: string | null; error_code: string | null; runtime_job_id: string | null } | null };
+type Snapshot = { settings: Settings; version: number; updatedAt: string | null; status?: { provider: string; status: string; last_success_at: string | null; error_code: string | null; runtime_job_id: string | null } | null };
 export function NewsSettings({ request }: { request: AdminSettingsRequest }) {
   const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[draft,setDraft]=useState<Settings|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
   const epoch=useRef(0), base='/admin/plugins/ai-itrade/news-settings';
@@ -17,7 +18,8 @@ export function NewsSettings({ request }: { request: AdminSettingsRequest }) {
       <label>资讯来源<Select aria-label="资讯来源" style={{display:'block',width:'100%'}} value={draft.provider} disabled={busy} onChange={provider=>setDraft({...draft,provider})} options={[{value:'wto',label:'WTO news · 官方公开 RSS'},{value:'bocha',label:'博查 · 网页检索（需密钥与供应商额度）'}]}/></label>
       <label>更新间隔（分钟）<InputNumber aria-label="资讯更新间隔" min={15} max={1440} precision={0} value={draft.intervalMinutes} disabled={busy} onChange={value=>{if(value)setDraft({...draft,intervalMinutes:value});}}/></label>
       {draft.provider==='bocha'&&<><label>检索主题<Input aria-label="博查检索主题" maxLength={200} value={draft.searchQuery} disabled={busy} onChange={e=>setDraft({...draft,searchQuery:e.target.value})}/></label><Alert type="info" title="密钥通过原密钥中心管理" description="在原密钥中心建立本项目引用，再用项目配置 itrade.news.apiKey 绑定 secretRef。此页不接收或展示密钥。未配置时采集会明确失败；供应商搜索可能计费。"/></>}
-      <p>配置版本 {snapshot?.version} · 最近采集状态：{snapshot?.status?.status??'尚未采集'} · 最近成功：{snapshot?.status?.last_success_at??'无'}{snapshot?.status?.error_code?' · '+snapshot.status.error_code:''}</p>
+      <p><Link href="/auth/configuration">配置资讯检索凭据引用</Link> · 选择“资讯检索凭据 SecretRef”；需要原配置及密钥管理权限。</p>
+      <p>配置版本 {snapshot?.version} · 最近采集来源：{snapshot?.status?.provider==='wto'?'WTO news':snapshot?.status?.provider==='bocha'?'博查':'尚无'} · 状态：{snapshot?.status?.status??'尚未采集'} · 最近成功：{snapshot?.status?.last_success_at??'无'}{snapshot?.status?.error_code?' · '+snapshot.status.error_code:''}</p>
       <div style={{display:'flex',gap:12,flexWrap:'wrap'}}><Button type="primary" disabled={busy||!draft.searchQuery.trim()} onClick={()=>void save()}>保存资讯配置</Button><Button disabled={busy} onClick={()=>void collect()}>立即采集</Button><Button disabled={busy} onClick={()=>void load()}>重新加载配置与状态</Button></div></div>}
   </section>;
 }

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Alert, Button, Input, Modal } from "antd";
 import { createEnterpriseKnowledgeController } from "../enterprise-knowledge/state";
 import type { EnterpriseKnowledgeProps } from "../enterprise-knowledge/types";
@@ -20,6 +20,15 @@ function Session({ props }: { props: EnterpriseKnowledgeProps }) {
     return () => { window.removeEventListener("blur", clear); window.removeEventListener("pagehide", clear); document.removeEventListener("visibilitychange", visibility); };
   }, [c]);
   const q = s.question, waiting = q?.status === "queued" || q?.status === "running";
+  const reads = useRef({ id: "", attempts: 0 });
+  useEffect(() => {
+    if (!q || !["queued", "running"].includes(q.status) || s.pending || s.denied || s.suspended) return;
+    if (reads.current.id !== q.id) reads.current = { id: q.id, attempts: 0 };
+    if (reads.current.attempts >= 12) return;
+    // GET only: original runtime can reconcile this Run, never submit a new one.
+    const timer = setTimeout(() => { reads.current.attempts++; void c.openQuestion(q.id); }, Math.min(10000, 3000 + reads.current.attempts * 1000));
+    return () => clearTimeout(timer);
+  }, [c, q, s.pending, s.denied, s.suspended]);
   const allowed = props.questionsEnabled && props.permissions.operate && props.permissions.query;
   return <section className={styles.layout} aria-label="企业资料统一问答">
     <div className={styles.conversation}>
@@ -30,7 +39,7 @@ function Session({ props }: { props: EnterpriseKnowledgeProps }) {
       {(busy || waiting) && <AiProgress phase={q?.status === "running" ? "generating" : q?.status === "queued" ? "queued" : s.pending === "question-submit" ? "preparing" : "retrieving"} />}
       {!q && !busy && <div className={styles.empty}><strong>从一个具体问题开始</strong><p>例如：餐盒在越南市场的产品卖点和渠道建议是什么？</p><small>采用词项检索，请包含资料原文关键词；不会检索无权资料或未导入的业务附件。</small></div>}
       {q && <article className={styles.answer} aria-live="polite">
-        <div className={styles.question}>{s.questionBinding?.query || s.history?.items.find(v => v.id === q.id)?.query || "已保存的问题"}</div>
+        <div className={styles.question}>{s.history?.items.find(v => v.id === q.id)?.query || s.questionBinding?.query || "已保存的问题"}</div>
         <div className={styles.answerHeading}><strong>{questionStatus[q.status]}</strong><Button disabled={blocked} onClick={() => void c.openQuestion(q.id)}>刷新本次回答</Button></div>
         {q.answer && <p className={styles.text}>{q.answer}</p>}
         {q.status === "refused" && <Alert type="info" title="当前资料不足以支持回答" description="请补充相关资料或使用原文中的关键词。本次未调用模型。" />}
@@ -40,7 +49,7 @@ function Session({ props }: { props: EnterpriseKnowledgeProps }) {
       <form className={styles.composer} onSubmit={e => { e.preventDefault(); void c.submitQuestion(); }}>
         <label htmlFor="unified-knowledge-query">向企业资料提问</label>
         <Input.TextArea id="unified-knowledge-query" aria-label="向企业资料提问" rows={3} maxLength={500} value={s.questionQuery}
-          disabled={blocked || !!s.questionBinding} onChange={e => c.setQuestionQuery(e.target.value)} placeholder="输入问题，无需逐份选择资料" />
+          disabled={blocked || !allowed || !!s.questionBinding} onChange={e => c.setQuestionQuery(e.target.value)} placeholder="输入问题，无需逐份选择资料" />
         <div><small>{allowed ? "提交将使用 AI；历史和引用不重复生成。" : "发起问答需企业操作、知识查询和 AI 执行权限。"}</small>
           {s.questionBinding && <Button disabled={blocked} onClick={c.newQuestion}>新问题</Button>}
           <Button type="primary" htmlType="submit" disabled={blocked || !allowed || !s.questionQuery.trim()}>{s.questionBinding ? "重试原请求" : "发送问题"}</Button></div>

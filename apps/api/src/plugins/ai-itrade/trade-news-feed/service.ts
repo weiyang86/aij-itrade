@@ -63,7 +63,7 @@ export class TradeNewsFeedService {
       const [{ total }] = await c.tx.$queryRaw<{ total: number }[]>(Prisma.sql`SELECT count(*)::int AS total FROM public.ai_itrade_news_feed_item WHERE ${where}`);
       const rows = await c.tx.$queryRaw<FeedRow[]>(Prisma.sql`SELECT id,title,url,summary,publisher,published_at AS "publishedAt",fetched_at AS "fetchedAt",provider FROM public.ai_itrade_news_feed_item WHERE ${where}
         ORDER BY published_at DESC NULLS LAST,fetched_at DESC,id ASC OFFSET ${(d.page-1)*d.pageSize} LIMIT ${d.pageSize}`);
-      const state = (await c.tx.$queryRaw<Record<string, unknown>[]>`SELECT status,last_attempt_at,last_success_at,error_code,item_count FROM public.ai_itrade_news_feed_state WHERE project_id=${c.projectId}`)[0] ?? null;
+      const state = (await c.tx.$queryRaw<Record<string, unknown>[]>`SELECT provider,status,last_attempt_at,last_success_at,error_code,item_count FROM public.ai_itrade_news_feed_state WHERE project_id=${c.projectId}`)[0] ?? null;
       return { items: rows.map(v => ({ ...v, publishedAt: v.publishedAt?.toISOString() ?? null, fetchedAt: v.fetchedAt.toISOString() })), total, page: d.page, pageSize: d.pageSize,
         settings: { enabled: config.settings.enabled, intervalMinutes: config.settings.intervalMinutes, provider: config.settings.provider }, state };
     });

@@ -1,6 +1,6 @@
 # B31 贸易体验、真实资讯与统一企业资料问答
 
-2026-12-03 12:05 CST开工，base21b598c；root唯一Writer，Orca256终端满，无新Dispatch/worktree。A/B/C正式IT-053代码目标门禁PASS，候选层级；M task_ab71ef1f9c26未CODE_VERIFIED。贸易工作区/库与PDF Tab、协作指引、真实状态AI进度；WTO/博查适配及后台定时配置；本人+有效共享资料单输入问答接线。真实本人/共享检索与401/403已测，最终真实模型答案、定时采集修复、重登/引用和1440/390未完成。Docker API500后socket消失，原55440保护入口拒绝，当前Web/API停机且未READY；不声明客户可访问。见[B31](BATCH-20261203-B31.md)、[合同](b31/CONTRACT.md)、[阻塞交接](b31/M-integration.md)。当前BLOCKED_ENVIRONMENT，B30及父卡/负责人待验状态保持，不push、不部署、不续批。
+2026-12-03 12:05 CST开工，base21b598c；Docker阻塞历史保留，负责人19:33恢复后接续同B31。root唯一Writer（Orca256终端满，无新Dispatch/worktree）。A/B/C IT-053代码目标门禁PASS；M task_ab71ef1f9c26负责恢复后封口。贸易工作区/库和PDF Tab、协作指引、真实状态AI进度；WTO原任务10条真实资讯、原配置CAS/409与知识快照去重；企业本人+有效共享资料单输入问答3次真实Run、准确引用、撤回404和旧页清空、原生重登/键盘/console已通过。生产API+Web重新编译，最终cleanHEAD、runtime.sourceSha、READY、1440/390逐张目视与正式IT-053-M仅以忽略B31-final.json PASS为准；无PASS不声明最终收口。累计57/68/含预留0.159012元，本批新增0.004676元，原预留0.028384元/unknown保留、账单未报告；博查未配置未调用。见[B31](BATCH-20261203-B31.md)、[合同](b31/CONTRACT.md)、[实际集成交接](b31/M-integration.md)。B30及父卡/负责人待验状态保持，目标OWNER_CHECK_PENDING，不push、不部署、不续批。
 
 # B30 营销流程可操作性与市场演示案例
 

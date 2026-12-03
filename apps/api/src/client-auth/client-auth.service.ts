@@ -1,5 +1,5 @@
 // Source ClientAuth login/createSession/Guard/rate-bucket mechanisms, adapted to AIJ owner.
-import { BadRequestException, ConflictException, HttpException, Inject, Injectable, NotFoundException, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ConflictException, HttpException, Inject, Injectable, Logger, NotFoundException, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import { Prisma } from "@prisma/client";
@@ -17,6 +17,7 @@ type RateKey = { scope: string; keyHash: string; limit: number };
 type LoginMember = Pick<Prisma.MemberUserGetPayload<Record<string, never>>, "id" | "email" | "nickname" | "passwordHash" | "tokenVersion" | "status" | "deletedAt">;
 @Injectable()
 export class ClientAuthService {
+  private readonly logger = new Logger(ClientAuthService.name);
   private readonly dummyHash = bcrypt.hash(randomBytes(32).toString("hex"), 12);
   private readonly rateSecret: string;
   private readonly tokenSecret: string;
@@ -352,6 +353,7 @@ export class ClientAuthService {
     const identity = rawIdentity.trim().toLowerCase();
     if (Buffer.byteLength(dto.password, "utf8") > 72) throw new BadRequestException("Invalid request");
     await this.ensureDatabase();
+    let phase = "login-rate";
     try {
       if (!(await this.reserveLogin(identity, context.ip))) {
         await this.prisma.$transaction(tx => this.audit(tx, "login_rate_limited", undefined, context.correlationId));
@@ -360,6 +362,7 @@ export class ClientAuthService {
       // Prisma insensitive equals uses ILIKE in this connector. Identity values
       // are literals, including %, _ and backslash; only these static SQL columns vary.
       // Keep inactive/deleted variants in the bounded ambiguity check.
+      phase = "identity-read";
       const column = useEmail ? Prisma.sql`email` : Prisma.sql`username`;
       const matches = await this.prisma.$queryRaw<LoginMember[]>(Prisma.sql`
         SELECT id, email, nickname, password_hash AS "passwordHash", token_version AS "tokenVersion", status, deleted_at AS "deletedAt"
@@ -367,10 +370,12 @@ export class ClientAuthService {
       const candidate = matches.length === 1 ? matches[0] : undefined;
       // The existing identity/IP buckets protect unknown identities. This extra
       // member bucket shares the same five-attempt window across email and username.
+      phase = "account-rate";
       if (candidate && !(await this.reserveKeys([{ scope: "login_account", keyHash: this.hash("login_account", candidate.id), limit: 5 }]))) {
         await this.prisma.$transaction(tx => this.audit(tx, "login_rate_limited", undefined, context.correlationId));
         throw new HttpException("Too many login attempts", 429);
       }
+      phase = "password-check";
       const member = candidate?.status === "active" && !candidate.deletedAt ? candidate : undefined;
       if (!member?.passwordHash || !(await bcrypt.compare(dto.password, member.passwordHash || await this.dummyHash))) {
         // Always run a comparison for identities without a usable password.
@@ -379,14 +384,17 @@ export class ClientAuthService {
         throw new UnauthorizedException("Invalid credentials");
       }
       const now = new Date(), expiresAt = new Date(now.getTime() + CLIENT_SESSION_SECONDS * 1000);
+      phase = "session-write";
       return await this.prisma.$transaction(async tx => {
         const changed = await tx.memberUser.updateMany({ where: { id: member.id, passwordHash: member.passwordHash, tokenVersion: member.tokenVersion, status: "active", deletedAt: null }, data: { lastLoginAt: now } });
         if (changed.count !== 1) throw new UnauthorizedException("Invalid credentials");
         const session = await tx.clientAuthSession.create({ data: { memberId: member.id, namespace: this.config.getOrThrow("namespace"), status: "active", deviceHash: this.hash("device", context.userAgent.slice(0, 2048)), deviceSummary: "Browser session",
           ipHash: this.hash("session_ip", context.ip), issuedAt: now, lastSeenAt: now, expiresAt }, select: { id: true } });
         // Sign before commit: a signing/audit failure must not leave a usable orphan session.
+        phase = "session-sign";
         const token = await this.jwt.signAsync({ sub: member.id, tokenKind: "client", projectId: this.config.getOrThrow("projectId"), environment: this.config.getOrThrow("environment"),
           tokenVersion: member.tokenVersion, sessionId: session.id }, { jwtid: randomUUID() });
+        phase = "session-audit";
         await this.audit(tx, "login", member.id, context.correlationId);
         await tx.clientAuthRateBucket.updateMany({ where: { OR: [
           { scope: "login_identity", keyHash: this.hash("login_identity", identity) },
@@ -396,6 +404,9 @@ export class ClientAuthService {
       });
     } catch (error) {
       if (error instanceof HttpException) throw error;
+      // Fixed diagnostic only. Never log error.message/meta, credentials, headers or token.
+      this.logger.error({ event: "client_authentication_unavailable", phase, correlationId: context.correlationId ?? "unavailable",
+        code: error instanceof Prisma.PrismaClientKnownRequestError ? error.code : error instanceof TypeError ? "TYPE_ERROR" : "AUTH_INTERNAL" });
       throw new ServiceUnavailableException("Client authentication unavailable");
     }
   }
