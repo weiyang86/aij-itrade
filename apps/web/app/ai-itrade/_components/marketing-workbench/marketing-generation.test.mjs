@@ -108,7 +108,7 @@ test("SDK adapter uses encoded existing routes, exact payloads and the original 
 test("empty/loading/error UI has real retry, selected saved language, and no manufactured result", async () => {
   const waiting = deferred(), f = fixture({ list: () => waiting.promise });
   const pending = f.controller.start();
-  assert.match(html(f), /正在读取服务器生成历史/); assert.equal(find(f, "button", "生成营销文案").props.disabled, true);
+  assert.match(html(f), /正在读取已保存的生成历史/); assert.equal(find(f, "button", "生成营销文案").props.disabled, true);
   waiting.resolve({ items: [], total: 0, page: 1, pageSize: 20 }); await pending;
   assert.match(html(f), /暂无生成记录/); assert.equal(f.controller.getSnapshot().detail, null);
   assert.equal(find(f, "select").props.value, "英语");
@@ -170,7 +170,7 @@ test("save completes only after durable API result, appends a new selected versi
   assert.equal(f.controller.getSnapshot().dirty, true); const saving = f.controller.save();
   assert.equal(f.controller.getSnapshot().notice, null); assert.equal(f.controller.getSnapshot().detail.generation.resultRevision, 1);
   waiting.resolve(detail({ resultRevision: 2 }, [version(2, "Edited copy", "edited"), version()])); await saving;
-  assert.equal(f.controller.getSnapshot().selectedRevision, 2); assert.match(f.controller.getSnapshot().notice, /已保存服务器结果版本 2/);
+  assert.equal(f.controller.getSnapshot().selectedRevision, 2); assert.match(f.controller.getSnapshot().notice, /已保存结果版本 2/);
   assert.equal(f.controller.getSnapshot().detail.versions.find(v => v.revision === 1).text, "Original saved copy");
   f.controller.selectRevision(1); assert.equal(find(f, "textarea").props.readOnly, true);
   assert.equal(f.controller.getSnapshot().editor, "Original saved copy");

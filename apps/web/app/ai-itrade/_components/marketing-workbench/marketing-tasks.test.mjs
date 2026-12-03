@@ -107,7 +107,7 @@ test("adapter delegates all operations to the existing SDK with encoded enterpri
 });
 
 test("fresh mount and a new post-login controller recover the first real server task and persisted step/versions", async () => {
-  const latest = task("server-latest", 5, { ...draft(), product: "服务器已存产品" }, 4);
+  const latest = task("server-latest", 5, { ...draft(), product: "已保存的已存产品" }, 4);
   const overrides = {
     list: async (_id, page, pageSize) => ({ items: [latest], total: 1, page, pageSize }),
     detail: async () => latest, versions: async () => [version(latest)],
@@ -116,13 +116,13 @@ test("fresh mount and a new post-login controller recover the first real server 
   await f.controller.start();
   assert.deepEqual(f.calls.map(call => call.name), ["list", "detail", "versions"]);
   assert.equal(f.controller.getSnapshot().task.id, "server-latest");
-  assert.equal(f.controller.getSnapshot().step, 4); assert.equal(f.controller.getSnapshot().draft.product, "服务器已存产品");
+  assert.equal(f.controller.getSnapshot().step, 4); assert.equal(f.controller.getSnapshot().draft.product, "已保存的已存产品");
   assert.equal(f.controller.getSnapshot().dirty, false);
   f.controller.changeDraft({ ...draft(), product: "未保存的新输入" });
   f.controller.dispose();
   const relogin = fixture(overrides);
   await relogin.controller.start();
-  assert.equal(relogin.controller.getSnapshot().draft.product, "服务器已存产品");
+  assert.equal(relogin.controller.getSnapshot().draft.product, "已保存的已存产品");
   assert.equal(relogin.controller.getSnapshot().selectedRevision, 5);
   assert.ok(!html(relogin).includes("未保存的新输入"));
 });
@@ -155,7 +155,7 @@ test("rendered save handler waits for the real promise; no task/version/success 
   pending.resolve(saved); await tick();
   assert.equal(f.controller.getSnapshot().task.id, "real-response-id");
   assert.equal(f.controller.getSnapshot().selectedRevision, 1);
-  assert.match(f.controller.getSnapshot().notice, /已保存到服务器，版本 1/);
+  assert.match(f.controller.getSnapshot().notice, /已保存，版本 1/);
   assert.equal(f.controller.getSnapshot().pending, null);
 });
 
@@ -185,7 +185,7 @@ test("revision updates send the loaded expectedRevision, and save survives a sub
   const call = f.calls.find(call => call.name === "update");
   assert.equal(call.args[0], "record-A"); assert.equal(call.args[1].expectedRevision, 4);
   assert.equal(f.controller.getSnapshot().task.revision, 5); assert.equal(f.controller.getSnapshot().dirty, false);
-  assert.match(f.controller.getSnapshot().notice, /已保存到服务器，版本 5/);
+  assert.match(f.controller.getSnapshot().notice, /已保存，版本 5/);
   assert.match(f.controller.getSnapshot().error, /版本记录暂时无法加载/);
 });
 
@@ -255,7 +255,7 @@ test("export waits for real API then host download, uses saved snapshot rather t
   assert.deepEqual(delivered, [snapshot]); assert.equal(delivered[0].task.draft.product, draft().product);
   assert.equal(f.controller.getSnapshot().notice, null);
   download.resolve(); await operation;
-  assert.match(f.controller.getSnapshot().notice, /已导出服务器保存版本 2/);
+  assert.match(f.controller.getSnapshot().notice, /已导出已保存版本 2/);
   assert.equal(f.controller.getSnapshot().draft.product, "尚未保存");
   const denied = savedFixture(2, { exportSnapshot: async () => { throw { status: 403 }; } });
   await denied.controller.start(); await denied.controller.exportSnapshot();
@@ -345,7 +345,7 @@ test("saved history opens only on explicit action and retains legacy interaction
   assert.equal(nodes(view(f, { tools: { ...tools, active: "history" } }), node => node.type === Drawer)[0].props.open, true);
   for (const legacyInteraction of [{ dirty: true, pending: false }, { dirty: false, pending: true }]) {
     assert.equal(button(f, "新建任务", { legacyInteraction }).props.disabled, true);
-    assert.equal(button(f, "载入服务器保存版本", { legacyInteraction }).props.disabled, true);
+    assert.equal(button(f, "载入已保存版本", { legacyInteraction }).props.disabled, true);
     assert.equal(button(f, "保存任务", { legacyInteraction }).props.disabled, true);
   }
   assert.match(html(f), /示例数据/);

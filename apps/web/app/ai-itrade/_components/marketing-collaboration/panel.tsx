@@ -24,10 +24,10 @@ export function MarketingCollaborationView({ props, state: s, controller: c }: {
     {s.error && <div role="alert"><Alert type="error" showIcon title={s.error} /></div>}
     {visible && s.notice && <p role="status">{s.notice}</p>}
     {!visible ? <p role="status">请选择已授权任务，并在宿主完成会话及协作管理权限核验。</p> : <>
-      <div className={styles.actions}><Button disabled={busy} loading={s.pending === "read"} onClick={() => void c.refresh()}>刷新服务器分派</Button>
+      <div className={styles.actions}><Button disabled={busy} loading={s.pending === "read"} onClick={() => void c.refresh()}>刷新分派</Button>
         {s.uncertain && <Button disabled={busy} onClick={() => void c.retry()}>使用原请求重试</Button>}</div>
-      {s.uncertain && <p role="status">上次修改结果尚未确认，请重试原请求或刷新服务器状态。</p>}
-      {!s.loaded && <p role="status">{busy ? "正在读取当前任务与候选成员…" : "尚未载入，请刷新服务器分派。"}</p>}
+      {s.uncertain && <p role="status">上次修改结果尚未确认，请重试原请求或刷新最新状态。</p>}
+      {!s.loaded && <p role="status">{busy ? "正在读取当前任务与候选成员…" : "尚未载入，请刷新分派。"}</p>}
       {snapshot && <>
         <Card title={snapshot.task.title} size="small"><p>任务内容版本 {snapshot.task.revision}</p>
           <details className={styles.revision}><summary>查看任务编号与分派版本</summary><p>{snapshot.recordId}</p><code>{snapshot.revision}</code></details></Card>

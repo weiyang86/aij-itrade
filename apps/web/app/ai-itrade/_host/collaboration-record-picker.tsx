@@ -22,7 +22,7 @@ export function CollaborationRecordPicker<T extends { id: string }>(p: Props<T>)
     return () => { active = false; abort.abort(); };
   }, [load, page, refresh]);
   return <Card title={p.title} size="small">
-    <label htmlFor="collaboration-record">{p.selectionLabel ?? "服务器授权记录"}</label>{" "}
+    <label htmlFor="collaboration-record">{p.selectionLabel ?? "有权访问的记录"}</label>{" "}
     <select id="collaboration-record" value={id} disabled={loading} style={{ maxWidth: "100%" }} onChange={e => { setId(e.currentTarget.value); p.onSelect(e.currentTarget.value); }}>
       <option value="">请选择记录</option>
       {id && !result?.items.some(item => item.id === id) && <option value={id}>链接记录（服务端重新核验）</option>}

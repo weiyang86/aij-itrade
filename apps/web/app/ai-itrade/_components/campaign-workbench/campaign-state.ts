@@ -16,10 +16,10 @@ const integer = (v: unknown, min = 1) => typeof v === "number" && Number.isSafeI
 const date = (v: unknown) => typeof v === "string" && Number.isFinite(Date.parse(v));
 const status = (e: unknown) => e && typeof e === "object" && "status" in e ? Number(e.status) : 503;
 export function campaignFailure(e: unknown) {
-  if (status(e) === 401) return "登录已失效，请重新登录后恢复服务器草稿。";
+  if (status(e) === 401) return "登录已失效，请重新登录后恢复已保存草稿。";
   if (status(e) === 403) return "当前企业授权已失效，请重新核验权限。";
   if (status(e) === 404) return "活动或源结果不可访问，请刷新授权任务与活动列表。";
-  if (status(e) === 409) return "活动版本或请求绑定已变化；输入已保留，请重读服务器版本后核对。";
+  if (status(e) === 409) return "活动版本或请求绑定已变化；输入已保留，请重读最新保存版本后核对。";
   if (status(e) === 400) return "请检查已保存的源版本与模板字段。输入已保留。";
   return "操作未确认完成，输入已保留；创建请求请使用原请求重试。";
 }
@@ -99,7 +99,7 @@ export function createCampaignController(options: { api: CampaignApi; enterprise
       const found = sources.find(s => campaignSourceKey(s) === key); if (!found) return;
       const editor = state.dirty ? state.editor : initial(found);
       retry = null; set({ sourceKey: key, detail: null, editor, dirty: !same(editor, initial(found)), versions: null, historyRevision: null,
-        conflict: false, error: null, notice: state.dirty ? "已更换源版本，当前人工文案已保留；保存时会引用新的服务器源快照。" : null });
+        conflict: false, error: null, notice: state.dirty ? "已更换源版本，当前人工文案已保留；保存时会引用新的源文案快照。" : null });
     },
     newDraft() {
       if (disposed || state.pending || state.dirty || !canView || !canOperate) return;
@@ -133,7 +133,7 @@ export function createCampaignController(options: { api: CampaignApi; enterprise
       const current = state.detail; if (!current) return Promise.resolve();
       return run("reload", async (signal, active) => {
         const value = detail(await api.detail(options.enterpriseId, current.campaign.id, signal), current.campaign.id);
-        if (active()) { accept(value, true); set({ notice: `已重读服务器版本 ${value.campaign.revision}；当前输入已保留，请核对后保存。` }); }
+        if (active()) { accept(value, true); set({ notice: `已重读最新保存版本 ${value.campaign.revision}；当前输入已保留，请核对后保存。` }); }
       });
     },
     create() {
@@ -151,7 +151,7 @@ export function createCampaignController(options: { api: CampaignApi; enterprise
           if (value.campaign.taskId !== payload.taskId || value.campaign.generationId !== payload.generationId || value.campaign.resultRevision !== payload.resultRevision) throw new Error("Campaign source mismatch");
           if (active()) {
             const isNew = !state.page.items.some(c => c.id === value.campaign.id);
-            accept(value); set({ page: { ...state.page, total: state.page.total + (isNew ? 1 : 0) }, notice: "活动草稿已保存到服务器；请前往独立审核，批准后再明确发布。" });
+            accept(value); set({ page: { ...state.page, total: state.page.total + (isNew ? 1 : 0) }, notice: "活动草稿已保存；请前往独立审核，批准后再明确发布。" });
           }
         } catch (e) { if (active() && ![400, 401, 403, 404, 409].includes(status(e))) set({ uncertain: true }); throw e; }
       });

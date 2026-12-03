@@ -48,11 +48,11 @@ function detail(value: MarketingGenerationDetail, task: SavedMarketingTask, id?:
 export function marketingGenerationFailure(error: unknown): string {
   if (error && typeof error === "object" && "code" in error && error.code === "UI_RESPONSE_STALE") return "会话正在重新核验，本次操作已取消，请重试。审阅输入已保留。";
   const status = error && typeof error === "object" && "status" in error ? error.status : 503;
-  if (status === 400) return "请检查生成语言与审阅内容；生成语言必须在服务器保存的任务语言中。";
-  if (status === 401) return "登录已失效，请重新登录后从服务器恢复已保存结果。";
+  if (status === 400) return "请检查生成语言与审阅内容；生成语言必须在已保存的任务语言中。";
+  if (status === 401) return "登录已失效，请重新登录后恢复已保存结果。";
   if (status === 403) return "当前账号的企业权限已失效，操作未完成；请重新核验权限。";
   if (status === 404) return "该任务或生成记录已不可访问，请刷新任务列表。";
-  if (status === 409) return "源任务、结果版本或请求绑定已变化，操作未完成。请留存审阅输入，重新载入服务器任务与结果后核对；旧结果仍归原源版本。";
+  if (status === 409) return "源任务、结果版本或请求绑定已变化，操作未完成。请留存审阅输入，重新载入已保存的任务与结果后核对；旧结果仍归原源版本。";
   return "暂时无法完成操作。生成请求的执行情况可能尚未确认，请刷新历史或使用原请求重试；审阅输入已保留。";
 }
 
@@ -169,9 +169,9 @@ export function createMarketingGenerationController(options: Options) {
         if (value.generation.sourceRevision !== task.revision || value.generation.language !== state.language || !value.generation.requestedByCurrentMember) throw invalid();
         if (!op.active()) return;
         retryKey = null; accept(value);
-        set({ notice: value.generation.status === "succeeded" ? "生成结果已保存到服务器，可审阅后另存结果版本。"
+        set({ notice: value.generation.status === "succeeded" ? "生成结果已保存，可审阅后另存结果版本。"
             : value.generation.outcomeUncertain ? "原模型结果不确定，费用可能已经发生。原请求已保留；请核查后再确认是否新建调用。"
-              : value.generation.status === "failed" ? "模型执行失败，服务器未创建结果版本。" : "生成请求已保存，请刷新状态查看执行结果。" });
+              : value.generation.status === "failed" ? "模型执行失败，尚未创建结果版本。" : "生成请求已保存，请刷新状态查看执行结果。" });
         try {
           const history = await page(1, op.signal);
           if (op.active()) set({ page: history, listStatus: "ready" });
@@ -204,7 +204,7 @@ export function createMarketingGenerationController(options: Options) {
           expectedResultRevision: row.resultRevision, text: state.editor }, op.signal), task, row.id);
         if (value.generation.resultRevision !== row.resultRevision + 1 || value.generation.sourceRevision !== row.sourceRevision
           || value.versions.find(v => v.revision === value.generation.resultRevision)?.text !== state.editor.trim()) throw invalid();
-        if (op.active()) { accept(value); set({ notice: `已保存服务器结果版本 ${value.generation.resultRevision}。` }); }
+        if (op.active()) { accept(value); set({ notice: `已保存结果版本 ${value.generation.resultRevision}。` }); }
       } catch (error) { if (op.active()) failure(error); }
       finally { if (op.active()) set({ pending: null }); }
     },
@@ -221,7 +221,7 @@ export function createMarketingGenerationController(options: Options) {
           || value.version.text !== state.detail?.versions.find(v => v.revision === revision)?.text) throw invalid();
         if (!op.active()) return;
         await options.onExport(value); // Keep original receipt identity for the host fence; never clone before the sink.
-        if (op.active()) set({ notice: `已导出服务器结果版本 ${revision}；未保存输入不包含在导出中。` });
+        if (op.active()) set({ notice: `已导出已保存结果版本 ${revision}；未保存输入不包含在导出中。` });
       } catch (error) { if (op.active()) failure(error); }
       finally { if (op.active()) set({ pending: null }); }
     },

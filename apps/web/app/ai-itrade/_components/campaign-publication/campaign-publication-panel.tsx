@@ -35,7 +35,7 @@ export function CampaignPublicationPanelView({ props, state: s, controller: c }:
     {!props.enterprise || !props.permissions.view ? <p role="status">请选择有权查看的企业。</p> : <>
       {s.error && <p className={styles.error} role="alert">{s.error}</p>}
       {s.notice && <p className={styles.notice} role="status">{s.notice}</p>}
-      {busy && <p role="status">正在读取或保存服务器版本…</p>}
+      {busy && <p role="status">正在读取或保存最新保存版本…</p>}
       {!props.permissions.operate && <p className={styles.notice}>当前为只读，可查看发布记录。</p>}
       <div className={styles.grid}><div className={styles.card}>
         <h3>选择已批准版本</h3>

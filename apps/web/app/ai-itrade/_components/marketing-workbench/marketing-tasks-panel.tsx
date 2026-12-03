@@ -98,11 +98,11 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
         <button type="button" className={styles.secondary} disabled={blocked || state.page.page <= 1} onClick={() => void controller.refreshList(state.page.page - 1)}>上一页</button>
         <button type="button" className={styles.secondary} disabled={blocked || state.page.page * state.page.pageSize >= state.page.total} onClick={() => void controller.refreshList(state.page.page + 1)}>下一页</button>
       </div>
-      <p className={styles.navigationHint} role="status">{state.listStatus === "loading" ? "正在读取服务器任务列表…"
+      <p className={styles.navigationHint} role="status">{state.listStatus === "loading" ? "正在读取已保存的任务列表…"
         : state.listStatus === "error" ? "任务列表读取失败，可重试；当前编辑区已保留。"
           : state.page.total ? `共 ${state.page.total} 个可见任务，第 ${state.page.page} 页。`
             : "暂无已保存任务，填写下方信息后保存第一个任务。"}</p>
-      {state.dirty && <p className={styles.notice} role="status">当前有未保存输入或步骤，刷新、离开或重登后只能恢复服务器已保存的版本。</p>}
+      {state.dirty && <p className={styles.notice} role="status">当前有未保存输入或步骤，刷新、离开或重登后只能恢复已保存的版本。</p>}
       {state.pendingSelection && <div className={styles.notice} role="group" aria-label="确认替换未保存输入">
         <p role="alert">当前有未保存内容，载入其他任务或开始新任务会替换编辑区。</p>
         <div className={styles.actions}><button type="button" className={styles.secondary} onClick={() => controller.cancelSelection()}>保留当前输入</button>
@@ -110,8 +110,8 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
       </div>}
     </section>
     <div className={styles.taskMessages}>
-      {busy && <p className={styles.notice} role="status">{state.pending === "save" ? "正在保存到服务器，请稍候…"
-        : state.pending === "export" ? "正在校验导出权限并读取已保存快照…" : "正在读取服务器记录，请稍候…"}</p>}
+      {busy && <p className={styles.notice} role="status">{state.pending === "save" ? "正在保存，请稍候…"
+        : state.pending === "export" ? "正在校验导出权限并读取已保存快照…" : "正在读取已保存的记录，请稍候…"}</p>}
       {state.error && <p className={styles.taskError} role="alert">{state.error}</p>}
       {state.notice && <p className={styles.notice} role="status">{state.notice}</p>}
     </div>
@@ -138,13 +138,13 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
     <div className={styles.workbench}><section aria-label="保存版本与快照导出">
       <div className={styles.taskToolbar}>
         <button type="button" className={styles.secondary} disabled={blocked || !task}
-          onClick={() => task && void controller.chooseTask(task.id)}>载入服务器保存版本</button>
+          onClick={() => task && void controller.chooseTask(task.id)}>载入已保存版本</button>
       </div>
       <div className={styles.taskToolbar}><h2 className={styles.cardTitle}>保存版本与快照导出</h2>
         <div className={styles.actions}>
           <button type="button" className={styles.secondary} disabled={blocked || !task} onClick={() => void controller.refreshVersions()}>重试版本记录</button>
           <button type="button" className={styles.secondary} disabled={blocked || !task || !enterprise.canExport || !exportAvailable}
-            title={exportAvailable ? "导出服务器当前已保存版本，不含未保存输入" : "宿主尚未接入快照下载动作"}
+            title={exportAvailable ? "导出当前已保存版本，不含未保存输入" : "宿主尚未接入快照下载动作"}
             onClick={() => void controller.exportSnapshot()}>导出已保存 JSON 快照</button>
         </div>
       </div>
@@ -163,7 +163,7 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
             <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
           <button type="button" className={styles.secondary} disabled={blocked || !canOperate}
             onClick={() => controller.restoreVersion()}>将此版本恢复到编辑区</button>
-          <p className={styles.navigationHint}>此操作只替换编辑区；保存后才创建新的服务器版本。</p>
+          <p className={styles.navigationHint}>此操作只替换编辑区；保存后才创建新版本。</p>
         </details>}
       </> : <p className={styles.muted}>暂无可显示的保存版本。</p>}
     </section></div></Drawer>

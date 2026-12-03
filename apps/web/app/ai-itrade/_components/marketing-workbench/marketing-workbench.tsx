@@ -136,14 +136,14 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
               onClick={() => requestMarketingStep(props, (props.step - 1) as MarketingStep)}>上一步</button>
             {(props.step === 1 || props.persistence) && <button type="button" className={styles.secondary}
               disabled={!props.persistence || props.persistence.saving || !model.canEdit || !model.valid}
-              title={props.persistence ? "保存当前输入与步骤到服务器" : SERVICE_UNAVAILABLE}
+              title={props.persistence ? "保存当前输入与步骤" : SERVICE_UNAVAILABLE}
               onClick={props.persistence ? () => saveMarketingTask(props) : undefined}>{props.persistence?.saving ? "正在保存…" : "保存任务"}</button>}
             {props.step < 3 && <button type="button" className={styles.primary}
               aria-describedby={generationReason ? "marketing-generation-reason" : undefined}
               disabled={!model.valid || (props.step === 1 ? !props.onOpenPlan : props.step === 2 ? !props.onOpenContent : true)}
               onClick={props.step === 1 ? props.onOpenPlan : props.step === 2 ? props.onOpenContent : undefined}
               title={generationReason || (props.step === 1 && props.planStage ? props.onOpenPlan ? "进入方案步骤；选择来源并确认后才执行模型" : "先保存任务并完成当前操作，再进入方案步骤"
-                : props.step === 2 && props.contentStage ? props.onOpenContent ? "进入保存方案的文案步骤，确认生成后才执行模型" : "先选择服务器保存的方案版本并完成当前操作，再进入文案步骤" : SERVICE_UNAVAILABLE)}>
+                : props.step === 2 && props.contentStage ? props.onOpenContent ? "进入保存方案的文案步骤，确认生成后才执行模型" : "先选择已保存的方案版本并完成当前操作，再进入文案步骤" : SERVICE_UNAVAILABLE)}>
               {props.step === 1 ? props.planStage || props.onOpenPlan ? "进入方案步骤" : "生成方案" : props.contentStage || props.onOpenContent ? "进入方案文案步骤" : "生成内容"}</button>}
             {props.step === 3 && !props.contentStage && <button type="button" className={styles.primary} disabled title={SERVICE_UNAVAILABLE}>重新生成内容</button>}
             {props.step < 4 && !(props.step === 1 && props.onOpenPlan || props.step === 2 && props.onOpenContent) && <button type="button"
@@ -166,7 +166,7 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
           </section>
           <section className={styles.card}><h3 className={styles.cardTitle}>{props.planStage || props.copyGenerationAvailable ? "来源与版本" : "版本记录"}</h3>
             {props.planStage || props.contentStage ? <p className={styles.muted}>{props.step === 2 ? "选择 1–3 份已保存资料生成方案；资料版本和引用在方案中核对。"
-              : props.step === 3 ? "文案使用选定的服务器方案版本；结果的来源和版本可在编辑区展开核对。"
+              : props.step === 3 ? "文案使用选定的已保存方案版本；结果的来源和版本可在编辑区展开核对。"
                 : props.step === 4 ? "活动内容、审核与发布沿用活动工作区的保存记录。人工审阅方案或文案不代表发布批准。"
                   : "保存输入后，选择资料生成方案，再用保存方案生成文案。"}</p>
               : props.copyGenerationAvailable ? <p className={styles.muted}>展开“独立文案与历史版本”可查看生成记录、审阅与导出。</p>

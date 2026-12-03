@@ -49,10 +49,10 @@ export function LeadManagementView({ props, state: s, controller: c }: { props: 
               {LEAD_STATUSES.map(value => <option key={value} value={value}>{LEAD_STATUS_LABELS[value]}</option>)}</select></label>
             <label className={styles.field}>跟进备注<textarea rows={5} maxLength={2000} value={s.editor.note} disabled={!editing} onChange={e => c.edit("note", e.currentTarget.value)} /></label>
             <div className={styles.actions}><button type="submit" className={styles.primary} disabled={!editing || !s.dirty || s.conflict}>{s.pending === "save" ? "正在保存…" : "保存跟进"}</button>
-              <button type="button" disabled={!!s.pending} onClick={() => void c.reload()}>重读服务器版本（保留输入）</button></div>
+              <button type="button" disabled={!!s.pending} onClick={() => void c.reload()}>重读最新保存版本（保留输入）</button></div>
           </form>
           {s.dirty && <p role="status">有未保存的跟进输入。</p>}
-          {s.conflict && <p className={styles.notice} role="status">保存结果或服务器版本需确认。请先重读，核对保留的输入后再保存。</p>}
+          {s.conflict && <p className={styles.notice} role="status">保存结果或最新保存版本需确认。请先重读，核对保留的输入后再保存。</p>}
         </>}
       </section>{detail && <section className={styles.card} aria-label="跟进历史"><h3>跟进历史</h3>
         <p>共 {detail.lead.revision - 1} 次跟进，显示最近 {detail.changes.length} 次。</p>

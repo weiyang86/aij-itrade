@@ -21,11 +21,11 @@ export function MarketingPlanGenerationView({ props, state, controller }: {
   return <div className={styles.panel}>
     <section className={base.card} aria-label="保存方案与文案来源绑定">
       <h2 className={base.cardTitle}>从保存方案生成文案</h2>
-      <p className={base.navigationHint}>选择服务器方案版本后，使用已保存任务和该方案生成文案。审阅后保存为新的结果版本。</p>
+      <p className={base.navigationHint}>选择已保存方案版本后，使用已保存任务和该方案生成文案。审阅后保存为新的结果版本。</p>
       <dl className={styles.binding}>
         <div><dt>任务</dt><dd>{props.task.draft.product}</dd></div>
         <div><dt>任务版本</dt><dd>{props.task.revision}</dd></div>
-        <div><dt>待生成方案</dt><dd>{selection ? `保存版本 ${selection.version.revision} · ${selection.version.origin === "generated" ? "AI 生成" : "人工审阅"}` : "请在方案步骤选择可用的服务器保存版本"}</dd></div>
+        <div><dt>待生成方案</dt><dd>{selection ? `保存版本 ${selection.version.revision} · ${selection.version.origin === "generated" ? "AI 生成" : "人工审阅"}` : "请在方案步骤选择可用的已保存版本"}</dd></div>
       </dl>
       {selection && <ul className={styles.sources} aria-label="待生成方案的精确来源">{selection.plan.sources.map(s => <li key={s.sourceId}>
         <strong>{s.title}</strong><span>{s.kind === "private" ? "私有知识" : "共享知识"} · 来源版本 {s.sourceRevision}</span></li>)}</ul>}
@@ -34,7 +34,7 @@ export function MarketingPlanGenerationView({ props, state, controller }: {
         <ul className={styles.sources}>{selection.plan.sources.map(s => <li key={s.sourceId}><strong>{s.title} · 来源版本 {s.sourceRevision}</strong>
           <span>资料 {s.documentId}{s.publicationId && ` · 发布 ${s.publicationId}`}</span></li>)}</ul>
       </details>}
-      {props.planDirty && <p className={base.notice} role="status">方案有未保存的审阅输入，请先保存并选择服务器版本，再生成文案。</p>}
+      {props.planDirty && <p className={base.notice} role="status">方案有未保存的审阅输入，请先保存并选择最新保存版本，再生成文案。</p>}
       {props.planBusy && <p className={base.notice} role="status">正在处理方案，请稍候。</p>}
       {binding && <details className={styles.provenance}><summary>当前文案的不可变来源绑定 · 方案版本 {binding.planRevision}</summary>
         <dl className={styles.binding}>
@@ -74,7 +74,7 @@ function GenerationSession(props: ReadyProps) {
 /** Root owns selection/navigation and original session fence; enterprise/identity/task changes dispose old work. */
 export function MarketingPlanGenerationPanel(props: MarketingPlanGenerationPanelProps) {
   if (!props.sessionKey || !props.task || props.task.enterpriseId !== props.enterprise.id) return <section className={base.card} aria-label="保存方案文案生成">
-    <h2 className={base.cardTitle}>从保存方案生成文案</h2><p>请先保存并选择一条服务器营销任务。</p></section>;
+    <h2 className={base.cardTitle}>从保存方案生成文案</h2><p>请先保存并选择一条已保存的营销任务。</p></section>;
   const key = JSON.stringify([props.sessionKey, props.enterprise.id, props.task.id, props.task.revision,
     props.enterprise.canEdit, props.enterprise.canExport, !!props.readOnly, props.selection?.plan.planId, props.selection?.version.revision]);
   return <GenerationSession key={key} {...props} task={props.task} />;

@@ -34,7 +34,7 @@ export function CampaignWorkbenchView({ props, state: s, controller: c }: { prop
   const selectedSource = props.sources.find(source => campaignSourceKey(source) === s.sourceKey);
   const display = history?.template ?? s.editor;
   const saveReason = !props.permissions.operate ? "当前账号只有查看权限，无法保存活动。" : s.pending ? "当前操作正在处理，请稍候。"
-    : s.historyRevision !== null ? "正在查看历史版本，请返回当前版本后编辑。" : s.conflict ? "活动版本已变化，请先重读服务器版本并核对输入。"
+    : s.historyRevision !== null ? "正在查看历史版本，请返回当前版本后编辑。" : s.conflict ? "活动版本已变化，请先重读最新保存版本并核对输入。"
       : !s.detail && !selectedSource && !s.uncertain ? "请先到“选择文案”加入一份保存版本，再在此选择文案来源。"
         : s.detail && !s.dirty ? "修改标题、正文或行动文案后，才能保存新版本。" : "";
   return <section className={styles.workbench} aria-label="活动草稿版本管理" aria-busy={!!s.pending}>
@@ -45,7 +45,7 @@ export function CampaignWorkbenchView({ props, state: s, controller: c }: { prop
       {s.notice && <p className={styles.notice} role="status">{s.notice}</p>}
       {!props.permissions.operate && <p className={styles.notice}>当前为只读，可查看草稿与历史，未保存输入暂时保留。</p>}
       <div className={styles.layout}>
-        <aside className={styles.card} aria-label="活动列表"><div className={styles.row}><h3>服务器草稿</h3>
+        <aside className={styles.card} aria-label="活动列表"><div className={styles.row}><h3>已保存草稿</h3>
           <button type="button" disabled={!!s.pending} onClick={() => void c.list()}>刷新列表</button></div>
           {!s.loaded && <p role="status">{s.pending ? "正在加载活动…" : "列表尚未加载，请重试。"}</p>}
           {s.loaded && !s.page.items.length && <p>暂无活动草稿。选择已保存结果版本后创建。</p>}
@@ -78,7 +78,7 @@ export function CampaignWorkbenchView({ props, state: s, controller: c }: { prop
               <div className={styles.actions}><button type="submit" className={styles.primary}
                 disabled={!props.permissions.operate || !!s.pending || s.historyRevision !== null || s.conflict || (s.detail ? !s.dirty || s.detail.campaign.revision >= 1000 : (!selectedSource && !s.uncertain) || props.sourceStatus === "loading")}
               >{s.pending === "create" || s.pending === "save" ? "正在保存…" : s.detail ? "保存新版本" : s.uncertain ? "使用原请求重试创建" : "创建活动草稿"}</button>
-                <button type="button" disabled={!s.detail || !!s.pending} onClick={() => void c.reload()}>重读服务器版本（保留输入）</button>
+                <button type="button" disabled={!s.detail || !!s.pending} onClick={() => void c.reload()}>重读最新保存版本（保留输入）</button>
                 </div>
             </form>
             {saveReason && <p role="status" className={styles.notice}>{saveReason}</p>}
@@ -86,13 +86,13 @@ export function CampaignWorkbenchView({ props, state: s, controller: c }: { prop
             {s.detail && <button type="button" disabled={!canEdit} onClick={() => c.copyToNewDraft()}>保留文案另建草稿</button>}
             {s.conflict && !s.detail && <button type="button" disabled={!canEdit} onClick={() => c.newRequest()}>以当前输入开始新请求</button>}
             {s.uncertain && <p role="status">创建结果尚未确认，已冻结原输入以便安全重试。</p>}
-            <details className={styles.source}><summary>查看服务器源文案快照</summary><p>{s.detail?.sourceText ?? selectedSource?.text ?? "尚未选择源结果"}</p></details>
+            <details className={styles.source}><summary>查看源文案快照</summary><p>{s.detail?.sourceText ?? selectedSource?.text ?? "尚未选择源结果"}</p></details>
           </section>
           <details className={styles.card}><summary>预览活动页面</summary><PrivateCampaignTemplate template={display} synthetic={s.detail?.campaign.synthetic ?? selectedSource?.synthetic ?? false} /></details>
           <details className={styles.card}><summary>活动版本历史 · 查看与追溯</summary>
           <section className={styles.card} aria-label="活动版本历史"><div className={styles.row}><h3>版本历史</h3>
             <button type="button" disabled={!s.detail || !!s.pending} onClick={() => void c.history()}>读取历史</button></div>
-            {!s.versions && <p>打开服务器活动后读取历史版本。</p>}
+            {!s.versions && <p>打开已保存的活动后读取历史版本。</p>}
             <ul className={styles.list}>{s.versions?.items.map(version => <li key={version.revision}><button type="button"
               disabled={!!s.pending || s.dirty} aria-pressed={s.historyRevision === version.revision} onClick={() => c.selectVersion(version.revision)}>
               版本 {version.revision} · {version.template.heading}<small>{version.createdAt} · 操作者 {version.actorMemberId}</small></button></li>)}</ul>

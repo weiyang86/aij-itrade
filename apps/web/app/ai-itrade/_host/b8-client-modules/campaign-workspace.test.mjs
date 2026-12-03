@@ -24,7 +24,7 @@ const task = (id = "task-A", patch = {}) => ({ id, enterpriseId: "enterprise-A",
 const generation = (id = "generation-A", patch = {}) => ({ id, recordId: "task-A", enterpriseId: "enterprise-A", sourceRevision: 1, sourceIsCurrent: false,
   language: "中文", status: "succeeded", resultRevision: 2, requestedByCurrentMember: false, runId: "run-A", promptVersion: "itrade-marketing-copy/v1",
   errorCode: null, createdAt: time, updatedAt: time, ...patch });
-const version = (revision = 1, patch = {}) => ({ revision, text: `服务器已保存文案 v${revision}`, origin: revision === 1 ? "generated" : "edited",
+const version = (revision = 1, patch = {}) => ({ revision, text: `已保存文案 v${revision}`, origin: revision === 1 ? "generated" : "edited",
   actorMemberId: "member-B", runId: "run-A", promptVersion: "itrade-marketing-copy/v1", createdAt: time, ...patch });
 const detail = (row = generation(), versions = [version(2), version(1)]) => ({ generation: row, versions });
 const page = (items, number = 1, total = items.length) => ({ items, page: number, pageSize: 20, total });
@@ -87,7 +87,7 @@ test("real API contract substitutes use only current enterprise list/detail port
   await c.chooseGeneration("generation-A"); c.useSelectedVersion(); assert.deepEqual(c.getSnapshot().sources, []);
   c.selectRevision(1); c.useSelectedVersion();
   assert.deepEqual(c.getSnapshot().sources, [{ taskId: "task-A", generationId: "generation-A", resultRevision: 1,
-    label: "合成工业设备 · 中文 · 输入 v1", text: "服务器已保存文案 v1", synthetic: true }]);
+    label: "合成工业设备 · 中文 · 输入 v1", text: "已保存文案 v1", synthetic: true }]);
   assert.deepEqual(calls.map(call => call.url), [
     "/client/plugins/ai-itrade/marketing-tasks?enterpriseId=enterprise-A&page=1&pageSize=20",
     "/client/plugins/ai-itrade/marketing-tasks/task-A?enterpriseId=enterprise-A",

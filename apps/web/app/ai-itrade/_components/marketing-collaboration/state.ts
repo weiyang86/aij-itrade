@@ -47,7 +47,7 @@ export function createMarketingCollaborationController(options: {
         set({ snapshot: null, members: [], selectedMemberId: "", loaded: false, denied: true, uncertain: false,
           error: "身份、权限或任务范围已变化，请在宿主重新核验。" });
       } else set({ conflict: code === 409 || state.conflict, uncertain: kind === "read" ? state.uncertain : ![400, 409].includes(code),
-        error: code === 409 ? "协作分派已变化，选择已保留。请刷新并核对后重新操作。" : "请求未完成，当前选择已保留。请重试或刷新服务器状态。" });
+        error: code === 409 ? "协作分派已变化，选择已保留。请刷新并核对后重新操作。" : "请求未完成，当前选择已保留。请重试或刷新最新状态。" });
     } finally { if (active()) set({ pending: null }); }
   }
   async function mutate(assign: boolean, memberId: string, expectedRevision: string) {
@@ -58,7 +58,7 @@ export function createMarketingCollaborationController(options: {
       if (active()) {
         retry = null;
         set({ snapshot: result, conflict: false, uncertain: false,
-          notice: result.changed ? assign ? "已分派任务协作范围。" : "已撤销该任务的协作分派；后续派生访问将重新核验。" : "服务器已处于目标分派状态，无需重复修改。" });
+          notice: result.changed ? assign ? "已分派任务协作范围。" : "已撤销该任务的协作分派；后续派生访问将重新核验。" : "当前已处于目标分派状态，无需重复修改。" });
       }
     });
   }

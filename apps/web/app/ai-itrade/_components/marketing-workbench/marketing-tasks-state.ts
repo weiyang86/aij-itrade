@@ -44,7 +44,7 @@ export function marketingTaskFailure(error: unknown): string {
   if (status === 401) return "登录已失效，请重新登录；当前页面输入已保留，尚未保存的内容请先留存。";
   if (status === 403) return "当前账号无权执行此企业的操作，当前输入已保留。";
   if (status === 404) return "任务已不存在或不可访问，当前输入已保留。";
-  if (status === 409) return "任务已被更新，保存未完成，当前输入已保留；请先留存输入，再载入服务器版本核对。";
+  if (status === 409) return "任务已被更新，保存未完成，当前输入已保留；请先留存输入，再载入最新保存版本核对。";
   return "暂时无法完成营销任务操作，当前输入已保留，请重试。";
 }
 
@@ -95,7 +95,7 @@ export function createMarketingTasksController(options: MarketingTasksController
       if (task.id !== id) throw new Error("Invalid marketing task response");
       if (!operation.active()) return;
       set({ task, draft: copyDraft(task.draft), step: task.step, dirty: false, pendingSelection: null,
-        versions: [], selectedRevision: null, notice: `已恢复服务器保存版本 ${task.revision}。` });
+        versions: [], selectedRevision: null, notice: `已载入保存版本 ${task.revision}。` });
       await history(task, operation);
     } catch (error) { if (operation.active()) set({ error: marketingTaskFailure(error) }); }
     finally { if (operation.active()) set({ pending: null }); }
@@ -171,7 +171,7 @@ export function createMarketingTasksController(options: MarketingTasksController
         if (state.page.page === 1 || state.page.items.some(item => item.id === task.id)) items.unshift(task);
         set({ task, draft: copyDraft(task.draft), step: task.step, dirty: false, versions: [], selectedRevision: null,
           page: { ...state.page, items: items.slice(0, state.page.pageSize), total: state.page.total + (previous ? 0 : 1) },
-          notice: `已保存到服务器，版本 ${task.revision}。` });
+          notice: `已保存，版本 ${task.revision}。` });
         await history(task, operation);
       } catch (error) { if (operation.active()) set({ error: marketingTaskFailure(error) }); }
       finally { if (operation.active()) set({ pending: null }); }
@@ -201,7 +201,7 @@ export function createMarketingTasksController(options: MarketingTasksController
         if (result?.format !== "ai-itrade-marketing-task/v1" || !validDate(result.exportedAt) || checkedTask(result.task, enterpriseId).id !== id) throw new Error("Invalid marketing task response");
         if (!operation.active()) return;
         await options.onExport(result);
-        if (operation.active()) set({ notice: `已导出服务器保存版本 ${result.task.revision} 的 JSON 快照。` });
+        if (operation.active()) set({ notice: `已导出已保存版本 ${result.task.revision} 的 JSON 快照。` });
       } catch (error) { if (operation.active()) set({ error: marketingTaskFailure(error) }); }
       finally { if (operation.active()) set({ pending: null }); }
     },

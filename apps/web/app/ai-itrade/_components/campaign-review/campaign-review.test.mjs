@@ -45,6 +45,18 @@ function nodes(node, predicate, result = []) {
 const tree = f => CampaignReviewView({ props: f.props, state: f.controller.getSnapshot(), controller: f.controller });
 const text = n => n == null || typeof n === "boolean" ? "" : typeof n !== "object" ? String(n) : Array.isArray(n) ? n.map(text).join("") : text(n.props?.children);
 
+test("approval diagram describes actual enterprise permission queue without invented named routing or auto-publish", async () => {
+  const f = fixture(); await f.controller.open("campaign-A", "review-A");
+  const page = html(f);
+  assert.match(page, /aria-label="活动审批流程"/); assert.match(page, /授权企业 A的营销审核队列/);
+  assert.match(page, /未指定某一位审批人/); assert.match(page, /业务审核中心/);
+  assert.match(page, /不是创建者或提交者/); assert.match(page, /不会自动发布/);
+  assert.equal(nodes(tree(f), n => n.type === "li" && n.props["aria-current"] === "step").length, 1);
+  assert.equal(f.calls.filter(x => x.name === "decide").length, 0);
+  const denied = fixture({}, { permissions: { view: false } });
+  assert.doesNotMatch(html(denied), /活动审批流程/);
+});
+
 test("same-namespace creator/submitter cannot activate review through the native form", async () => {
   for (const memberId of ["creator-A", "submitter-A"]) {
     const f = fixture(); f.props.memberId = memberId;

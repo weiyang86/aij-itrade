@@ -30,6 +30,17 @@ export function CampaignReviewView({ props, state: s, controller: c }: { props: 
       {s.uncertain && <p role="status">请求结果尚未确认，原输入已冻结，请使用原请求重试。</p>}
       {!props.permissions.operate && <p>当前只读，可查看授权范围内的审核与历史决定。</p>}
       {!props.permissions.review && <p>当前账号没有独立审核权限；操作权限不会自动授予审核权限。</p>}
+      <section className={styles.flowGuide} aria-label="活动审批流程">
+        <h3>提交给谁？如何进入发布？</h3>
+        <p>提交后进入<strong>{props.enterprise?.name}的营销审核队列</strong>，由本企业有活动审核权限、且不是创建者或提交者的有效成员处理。当前采用权限审核队列，未指定某一位审批人；请联系企业审核负责人到“业务审核中心”处理。</p>
+        <ol className={styles.flowNodes}>
+          <li><strong>1 保存活动</strong><span>确认本次标题、正文和文案版本</span></li>
+          <li aria-current={a?.status === "pending" ? "step" : undefined}><strong>2 提交审核</strong><span>{a?.status === "pending" ? "当前：等待独立审核" : "申请进入本企业审核队列"}</span></li>
+          <li aria-current={a?.status === "returned" ? "step" : undefined}><strong>3 独立审核</strong><span>{a?.status === "returned" ? "当前：已退回，请修改并重新提交" : "通过，或填写意见退回修改"}</span></li>
+          <li aria-current={a?.status === "approved" && a.current ? "step" : undefined}><strong>4 批准后发布</strong><span>{a?.status === "approved" && a.current ? "当前：已批准，可到“发布活动”操作" : "申请人手动发布准确批准版本"}</span></li>
+        </ol>
+        <p className={styles.flowFootnote}>退回 → 编辑活动并保存新版本 → 重新提交。批准只代表审核通过，不会自动发布或发送给客户；修改内容后需重新审核。</p>
+      </section>
       <div className={styles.layout}>
         <aside className={styles.card} aria-label="授权范围内的审核申请">
           <div className={styles.row}><h3>审核申请</h3><button type="button" disabled={busy} onClick={() => void c.list()}>刷新列表</button></div>
@@ -47,9 +58,9 @@ export function CampaignReviewView({ props, state: s, controller: c }: { props: 
             <h3>提交版本审核</h3><form onSubmit={e => { e.preventDefault(); void c.loadDraft(); }}>
               <label className={styles.field}>活动编号<input value={s.campaignId} maxLength={128} required pattern={"[A-Za-z0-9_\\-]{1,128}"}
                 disabled={busy || s.uncertain} onChange={e => c.editCampaignId(e.currentTarget.value)} /></label>
-              <button type="submit" disabled={busy || s.uncertain || !s.campaignId}>读取服务器草稿</button>
+              <button type="submit" disabled={busy || s.uncertain || !s.campaignId}>读取已保存草稿</button>
             </form>
-            {s.draft && <><p>已读取草稿 v{s.draft.campaign.revision}；提交时服务器将复验当前源版本。</p>
+            {s.draft && <><p>已读取草稿 v{s.draft.campaign.revision}；提交时会重新核验当前源版本。</p>
               <PrivateCampaignTemplate template={s.draft.template} synthetic={s.draft.campaign.synthetic} /></>}
             <button type="button" className={styles.primary} disabled={!props.permissions.operate || busy || s.conflict || (!s.draft && !s.uncertain) || (s.uncertain && !!a)}
               onClick={() => void c.submit()}>{s.pending === "submit" ? "正在提交…" : s.uncertain && !a ? "使用原请求重试提交" : "提交当前草稿版本"}</button>

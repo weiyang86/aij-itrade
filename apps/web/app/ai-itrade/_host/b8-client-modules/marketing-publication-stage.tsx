@@ -45,7 +45,7 @@ export function MarketingPublicationStage(props: {
       displayStage={active === "source" ? "source" : "draft"} onProceedToDraft={() => select("draft")} onSelectedCampaign={setCampaignId} />
       {active === "draft" && <div className={styles.continue}><button type="button" onClick={() => select("source")}>重新选择文案</button><button type="button" onClick={() => select("review")}>下一步：提交与审核</button><p>此按钮只切换页面，不会自动保存或提交；请先保存草稿。</p></div>}</div>
     {visited.includes("review") && <div hidden={active !== "review"}>
-      {campaignId && <p role="status">已从活动草稿带入准确编号，请核对服务器版本后提交。</p>}
+      {campaignId && <p role="status">已从活动草稿带入准确编号，请核对最新保存版本后提交。</p>}
       <CampaignReviewPanel {...props.review} initialCampaignId={campaignId ?? undefined} />
     </div>}
     {visited.includes("publish") && <div hidden={active !== "publish"}><CampaignPublicationPanel {...props.publication} /></div>}

@@ -9,7 +9,7 @@ const cancelled = (e: unknown) => e && typeof e === "object" && (("name" in e &&
 export function leadError(error: unknown): string {
   const code = status(error);
   let message = ({ 400: "请核对输入后重试。", 401: "会话已失效，请重新登录。", 403: "当前身份无权执行此操作。", 404: "活动或线索当前不可用。",
-    409: "服务器版本已变化，当前输入已保留；请重读后核对再保存。", 429: "请求过于频繁，请稍后再试。" } as Record<number, string>)[code] ?? "请求未完成，请重试读取服务器状态。";
+    409: "最新保存版本已变化，当前输入已保留；请重读后核对再保存。", 429: "请求过于频繁，请稍后再试。" } as Record<number, string>)[code] ?? "请求未完成，请重试读取最新状态。";
   const value = error && typeof error === "object" && "correlationId" in error ? error.correlationId : null;
   if (typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value)) message += ` 关联编号：${value}`;
   return message;

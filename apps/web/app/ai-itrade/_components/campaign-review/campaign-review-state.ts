@@ -95,7 +95,7 @@ export function createCampaignReviewController(options: { api: CampaignReviewApi
       if (!id(campaignId) || !id(reviewId) || state.uncertain) return Promise.resolve();
       return run("detail", async (signal, active) => {
         const a = validate(await options.api.detail(options.enterpriseId, campaignId, reviewId, signal), campaignId, reviewId);
-        if (active()) { retry = null; accept(a); set({ draft: null, notice: "已重读服务器审核；审核意见输入已保留。" }); }
+        if (active()) { retry = null; accept(a); set({ draft: null, notice: "已刷新审核记录；审核意见输入已保留。" }); }
       });
     },
     submit() {

@@ -94,7 +94,7 @@ export function createPublicationController(options: {
         page(ps, publicationPage); ps.items.forEach(p => publication(p)); page(rs, reviewPage); rs.items.forEach(review);
         if (active()) { retry = null; set({ publications: ps, reviews: rs, loaded: true, conflict: false,
           selected: state.selected ? ps.items.find(p => p.id === state.selected?.id) ?? null : null,
-          notice: state.selectedReviewId ? "已重读服务器版本；当前选择已保留，请核对批准版本。" : null }); }
+          notice: state.selectedReviewId ? "已重读最新保存版本；当前选择已保留，请核对批准版本。" : null }); }
       });
     },
     open(p: Pick<CampaignPublication, "id" | "campaignId">) {
