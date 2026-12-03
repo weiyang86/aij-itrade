@@ -1,4 +1,6 @@
 "use client";
+import { FileUploadProgress } from "../ai-progress/file-upload-progress";
+import { displayFileName } from "../file-display-name";
 
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { documentTypes } from "./model";
@@ -32,13 +34,13 @@ export function TradePdfImportView({ props, state: s, controller, activeTab = "i
     </div>
     <p className={styles.help}>支持未加密的文字 PDF，最多 5MB、20 页；受原贸易正文限制，最多 6000 个 UTF-16 字符且 6000 个 UTF-8 字节。超限整份拒绝，不截断，不执行扫描件 OCR。</p>
     <ol className={styles.pdfSteps} aria-label="本次新导入流程阶段" hidden={activeTab !== "import"}>
-      <li aria-current={!s.file ? "step" : undefined}><strong>1 上传文件</strong><span>{s.file ? s.file.originalName : "选择文字PDF，并确认单据分类"}</span></li>
+      <li aria-current={!s.file ? "step" : undefined}><strong>1 上传文件</strong><span>{s.file ? displayFileName(s.file.originalName) : "选择文字PDF，并确认单据分类"}</span></li>
       <li aria-current={s.file && !s.preview ? "step" : undefined}><strong>2 提取与核对</strong><span>{s.preview ? `已提取 ${s.preview.pageCount} 页，请核对原文` : "保留真实页码与原文位置"}</span></li>
       <li aria-current={s.preview ? "step" : undefined}><strong>3 确认导入</strong><span>{s.imported ? "已导入，可继续识别、复核与报告" : s.binding ? "结果待确认，请用原请求查询" : "核对后保存为贸易文档"}</span></li>
     </ol>
     {s.error && <p className={styles.notice} role="alert">{s.error}</p>}
     {s.notice && <p className={styles.notice} role="status">{s.notice}</p>}
-    {busy && <AiProgress phase={s.pending === "upload" ? "preparing" : s.pending === "create" ? "saving" : "retrieving"} detail="正在处理文件或读取已保存记录，请稍候。文字提取不会调用AI模型。" onCancel={controller.cancelRequest} />}
+    {busy && s.pending?.includes("上传") ? <FileUploadProgress progress={s.uploadProgress} /> : busy && <AiProgress phase={s.pending?.includes("导入") ? "saving" : "retrieving"} detail="正在处理文件或读取已保存记录，请稍候。文字提取不会调用AI模型。" onCancel={controller.cancelRequest} />}
     {s.suspended && <button className={styles.button} type="button" onClick={() => void controller.resume()}>重新加载当前企业</button>}
     {!s.denied && !s.suspended && <div>
       <div className={styles.stage} id="trade-pdf-import-panel" role="tabpanel" aria-labelledby="trade-pdf-import-tab" hidden={activeTab !== "import"}>
@@ -47,18 +49,18 @@ export function TradePdfImportView({ props, state: s, controller, activeTab = "i
           {!props.permissions.operate && <p className={styles.notice}>当前为只读模式，可核验已有来源；导入需企业操作权限。</p>}
           <label className={styles.typeInput}>单据分类<select aria-label="单据分类" value={s.documentType} disabled={writeBlocked} onChange={event => controller.setType(event.target.value as TradePdfDocumentType)}>
             {Object.entries(documentTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          {props.upload ? <label className={styles.fileLabel}>通过原文件服务上传 PDF<input type="file" accept=".pdf,application/pdf" aria-label="上传原贸易PDF" disabled={writeBlocked}
-            onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) void controller.upload(file); }} /></label> : <p className={styles.help}>原文件上传尚未接线。</p>}
+          {props.upload ? <label className={styles.fileLabel}>上传 PDF 文件<input type="file" accept=".pdf,application/pdf" aria-label="上传原贸易PDF" disabled={writeBlocked}
+            onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) void controller.upload(file); }} /></label> : !props.initialFile && <p className={styles.help}>请选择已有文件继续。</p>}
           {!!props.existingFiles?.length && <label className={styles.typeInput}>已有本人原文件<select aria-label="已有本人PDF" value={s.file?.id ?? ""} disabled={writeBlocked}
             onChange={event => controller.selectFile(props.existingFiles?.find(file => file.id === event.target.value) ?? null)}>
             <option value="">选择原文件</option>{props.existingFiles.filter(file => file.mimeType === "application/pdf" && file.status === "active" && file.size > 0 && file.size <= 5 * 1024 * 1024)
-              .map(file => <option key={file.id} value={file.id}>{file.originalName}</option>)}</select></label>}
-          {s.file && <p className={styles.excerpt}>已上传：{s.file.originalName} · {s.file.size.toLocaleString()} 字节</p>}
+              .map(file => <option key={file.id} value={file.id}>{displayFileName(file.originalName)}</option>)}</select></label>}
+          {s.file && <p className={styles.excerpt}>已上传：{displayFileName(s.file.originalName)} · {s.file.size.toLocaleString()} 字节</p>}
           <button type="button" className={styles.button} disabled={writeBlocked || !s.file} onClick={() => void controller.extract()}>{s.preview || s.conflict ? "重新提取并核验原文件" : "提取文字与原页码"}</button>
         </section>
         {s.preview && <section className={styles.card} aria-label="待确认的原PDF文字">
           <h2>2. 核对提取文字，明确确认导入</h2>
-          <p>{s.preview.file.originalName} · {documentTypes[s.preview.documentType]} · {s.preview.pageCount} 页</p>
+          <p>{displayFileName(s.preview.file.originalName)} · {documentTypes[s.preview.documentType]} · {s.preview.pageCount} 页</p>
           <details className={styles.trace}><summary>原文件校验追溯</summary><p className={styles.help}>SHA-256：{s.preview.file.checksum}</p></details>
           <PageText value={s.preview} page={s.previewPage} disabled={blocked} onPage={controller.previewPage} label="预览原PDF页码" />
           <p className={styles.help}>预览尚未创建贸易记录。确认时由系统重新读取原文件、校验和与解析结果。</p>
@@ -74,7 +76,7 @@ export function TradePdfImportView({ props, state: s, controller, activeTab = "i
         </section>}
         {s.source && <section className={styles.card} aria-label="已重新核验的贸易源版本">
           <h2>原贸易不可变源版本 {s.source.sourceRevision}</h2>
-          <p>{s.source.file.originalName} · {documentTypes[s.source.documentType]}</p><p className={styles.help}>导入时间 {s.source.createdAt}</p>
+          <p>{displayFileName(s.source.file.originalName)} · {documentTypes[s.source.documentType]}</p><p className={styles.help}>导入时间 {s.source.createdAt}</p>
           <details className={styles.trace}><summary>原文件校验追溯</summary><p className={styles.help}>SHA-256：{s.source.file.checksum}</p><p className={styles.help}>解析器 {s.source.parserVersion}</p></details>
           <PageText value={s.source} page={s.sourcePage} disabled={blocked} onPage={controller.sourcePage} label="已保存原PDF页码" />
           {props.api && props.recognitionReader && <PdfRecognitionEvidence key={JSON.stringify([props.identityKey, props.enterprise?.id, s.source.id])} source={s.source} pdf={props.api} reader={props.recognitionReader} />}
@@ -86,7 +88,7 @@ export function TradePdfImportView({ props, state: s, controller, activeTab = "i
         <section className={styles.card}><h2>已导入记录</h2>
           <button type="button" className={styles.button} disabled={blocked} onClick={() => void controller.load()}>刷新导入记录</button>
           {s.list && (s.list.items.length ? <ul className={styles.documents}>{s.list.items.map(item => <li key={item.id}>
-            <button type="button" disabled={blocked} onClick={() => void controller.open(item.id).then(() => { if (controller.getSnapshot().source?.id === item.id) onTab?.("import"); })}><strong>{item.file.originalName}</strong>
+            <button type="button" disabled={blocked} onClick={() => void controller.open(item.id).then(() => { if (controller.getSnapshot().source?.id === item.id) onTab?.("import"); })}><strong>{displayFileName(item.file.originalName)}</strong>
               <small>{documentTypes[item.documentType]} · 源版本 {item.sourceRevision} · {item.pageCount} 页</small><small>{item.createdAt}</small><small>核验原文与页码</small></button>
           </li>)}</ul> : <p className={styles.empty}>当前企业暂无可见的贸易 PDF 导入记录。</p>)}
           {!s.list && !busy && <p className={styles.help}>请刷新读取系统导入记录。</p>}
@@ -103,7 +105,9 @@ function Connected(props: TradePdfImportProps) {
     permissions: props.permissions, upload: props.upload, onOpenRecord: props.onOpenRecord }));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   useLayoutEffect(() => { controller.updatePorts(props.api!, props.onOpenRecord); }, [controller, props.api, props.onOpenRecord]);
-  useLayoutEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
+  useLayoutEffect(() => { let active = true; void controller.start().then(() => { if (active && props.initialFile) {
+    controller.selectFile(props.initialFile); controller.setType(props.initialDocumentType ?? "contract");
+  } }); return () => { active = false; controller.dispose(); }; }, [controller, props.initialFile, props.initialDocumentType]);
   useEffect(() => {
     const clear = () => controller.clearPrivate(), visibility = () => { if (document.visibilityState !== "visible") clear(); };
     window.addEventListener("pagehide", clear); document.addEventListener("visibilitychange", visibility);

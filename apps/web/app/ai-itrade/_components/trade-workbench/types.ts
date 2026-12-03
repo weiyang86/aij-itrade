@@ -69,6 +69,10 @@ export type TradeWorkbenchProps = {
     sourceStatus?: ReactNode;
     primaryAction?: ReactNode;
     nextAction?: string;
+    onNext?: () => void;
+    nextLabel?: string;
+    nextDisabled?: boolean;
+    nextReason?: string;
   };
   persistence?: { state: "new" | "dirty" | "saving" | "saved"; revision?: number; onSave?: () => void };
 };

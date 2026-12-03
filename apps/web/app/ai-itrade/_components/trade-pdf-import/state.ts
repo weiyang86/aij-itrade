@@ -1,5 +1,5 @@
 import { isTradePdfAbort, tradePdfFailure, validateTradePdfCreated, validateTradePdfPage, validateTradePdfPreview, validateTradePdfSource, validateTradePdfSummary, validateTradePdfUpload } from "./model";
-import type { TradeFileDescriptor } from "../trade-workbench/documents-types";
+import type { TradeFileDescriptor, TradeUploadProgress } from "../trade-workbench/documents-types";
 import type { TradePdfCreateInput, TradePdfDetail, TradePdfDocumentType, TradePdfImportApi, TradePdfImportProps, TradePdfPage, TradePdfPreview, TradePdfSummary } from "./types";
 
 export type TradePdfState = Readonly<{
@@ -7,9 +7,10 @@ export type TradePdfState = Readonly<{
   binding: TradePdfCreateInput | null; imported: TradePdfSummary | null; source: TradePdfDetail | null; sourcePage: number;
   list: TradePdfPage | null; page: number; pending: string | null; error: string; notice: string;
   denied: boolean; suspended: boolean; conflict: boolean;
+  uploadProgress: TradeUploadProgress | null;
 }>;
 const initial = (): TradePdfState => ({ file: null, documentType: "contract", preview: null, previewPage: 1, binding: null, imported: null,
-  source: null, sourcePage: 1, list: null, page: 1, pending: null, error: "", notice: "", denied: false, suspended: false, conflict: false });
+  source: null, sourcePage: 1, list: null, page: 1, pending: null, error: "", notice: "", denied: false, suspended: false, conflict: false, uploadProgress: null });
 export function createTradePdfController(options: {
   api: TradePdfImportApi; enterpriseId: string; permissions: TradePdfImportProps["permissions"];
   upload?: TradePdfImportProps["upload"]; onOpenRecord?: TradePdfImportProps["onOpenRecord"]; requestKey?: () => string;
@@ -60,8 +61,9 @@ export function createTradePdfController(options: {
       if (!file.size || file.size > 5 * 1024 * 1024 || !/\.pdf$/i.test(file.name)) {
         set({ error: "请选择不超过 5MB 的文字 PDF。" }); return Promise.resolve();
       }
-      return run("上传原文件", async (_signal, active) => {
-        const result = await options.upload!(file);
+      set({ uploadProgress: null });
+      return run("上传原文件", async (signal, active) => {
+        const result = await options.upload!(file, progress => { if (active()) set({ uploadProgress: progress }); }, signal);
         if (active()) set({ file: validateTradePdfUpload(result), preview: null, binding: null, imported: null, conflict: false,
           notice: "原文件已上传，尚未提取或导入贸易文档。" });
       });

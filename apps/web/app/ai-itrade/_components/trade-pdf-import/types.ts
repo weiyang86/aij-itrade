@@ -1,4 +1,4 @@
-import type { TradeFileDescriptor } from "../trade-workbench/documents-types";
+import type { TradeFileDescriptor, TradeUpload } from "../trade-workbench/documents-types";
 
 /** Exact B17 A serializer contract; original file, document and recognition owners stay unchanged. */
 export type TradePdfDocumentType = "contract" | "invoice" | "packing-list" | "customs" | "other";
@@ -28,8 +28,10 @@ export type TradePdfImportProps = Readonly<{
   api?: TradePdfImportApi;
   recognitionReader?: Pick<import("../trade-workbench/recognition-types").TradeRecognitionApi, "list" | "detail">;
   /** Existing original /client/files upload port, fenced by the host. */
-  upload?: (file: File) => Promise<TradeFileDescriptor>;
+  upload?: TradeUpload;
   existingFiles?: readonly TradeFileDescriptor[];
+  initialFile?: TradeFileDescriptor;
+  initialDocumentType?: TradePdfDocumentType;
   /** Original trade-documents host owns recognition, review, history and reports. */
   onOpenRecord?: (recordId: string) => void;
 }>;

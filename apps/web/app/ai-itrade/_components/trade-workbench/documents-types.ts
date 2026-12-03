@@ -7,6 +7,8 @@ export type ManualTradeDraft = Omit<TradeDraft, "fields"> & {
   fields: readonly { id: string; label: string; value: string; provenance: "manual" }[];
 };
 export type TradeFileDescriptor = { id: string; originalName: string; mimeType: string; size: number; status: string };
+export type TradeUploadProgress = { loaded: number; total: number | null };
+export type TradeUpload = (file: File, onProgress?: (progress: TradeUploadProgress) => void, signal?: AbortSignal) => Promise<TradeFileDescriptor>;
 export type SavedTradeDocument = {
   id: string; enterpriseId: string; ownerMemberId: string; revision: number; sourceMode: "text" | "file";
   file: TradeFileDescriptor | null; draft: ManualTradeDraft; step: TradeStep; createdAt: string; updatedAt: string; synthetic: boolean;
@@ -29,7 +31,7 @@ export interface TradeDocumentsPanelProps {
   /** Selected from the server-authorized enterprise context; never a free text tenant claim. */
   enterprise: { id: string; name: string };
   api: TradeDocumentsApi;
-  upload?: (file: File) => Promise<TradeFileDescriptor>;
+  upload?: TradeUpload;
   onDownload?: (file: TradeFileDownload) => void;
   reports?: TradeReportsPort;
   recognition?: TradeRecognitionPort;
@@ -37,6 +39,8 @@ export interface TradeDocumentsPanelProps {
   initialRecordId?: string;
   /** Opens the original PDF import host. This callback must not upload, parse or create a record. */
   onOpenPdfImport?: () => void;
+  /** Reuses the original PDF owner for an already uploaded, currently authorized file. */
+  pdfImport?: import("../trade-pdf-import/types").TradePdfImportApi;
   permissions: { view: boolean; operate: boolean; export: boolean };
   /** Host changes this on login/account changes to clear the previous session's in-memory drafts. */
   sessionKey: string;

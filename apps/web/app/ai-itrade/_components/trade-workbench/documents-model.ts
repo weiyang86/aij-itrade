@@ -1,12 +1,14 @@
 import { activeSource, createEmptyTradeWorkbenchValue, validateTradeFiles } from "./model";
+import { displayFileName } from "../file-display-name";
 import type { TradeWorkbenchValue } from "./types";
-import type { ManualTradeDraft, SavedTradeDocument, SavedTradeVersion, TradeDocumentsApi, TradeDocumentsPage, TradeFileDescriptor, TradeFileDownload } from "./documents-types";
+import type { ManualTradeDraft, SavedTradeDocument, SavedTradeVersion, TradeDocumentsApi, TradeDocumentsPage, TradeFileDescriptor, TradeFileDownload, TradeUpload, TradeUploadProgress } from "./documents-types";
 
 export type DocumentsState = {
   page: TradeDocumentsPage; active: SavedTradeDocument | null; value: TradeWorkbenchValue;
   pendingFile: TradeFileDescriptor | null; versions: SavedTradeVersion[]; dirty: boolean;
   busy: "list" | "read" | "save" | "upload" | "versions" | "download" | null;
   error: string; notice: string; conflict: boolean;
+  uploadProgress: TradeUploadProgress | null;
 };
 export type TradeRestoreBoundary = Readonly<{ enterpriseId: string; recordId: string | null; revision: number | null; generation: number }>;
 const blank = (): TradeWorkbenchValue => ({ ...createEmptyTradeWorkbenchValue(), inputMode: "text" });
@@ -15,7 +17,7 @@ function documentValue(document: Pick<SavedTradeDocument, "id" | "file" | "sourc
   return { ...value, step: document.step, inputMode: document.sourceMode === "file" ? "document" : "text",
     selectedDocumentId: document.sourceMode === "file" ? document.id : null,
     textDraft: document.sourceMode === "text" ? document.draft : value.textDraft,
-    documents: document.sourceMode === "file" ? [{ id: document.id, name: document.file?.originalName ?? "原文件不可用",
+    documents: document.sourceMode === "file" ? [{ id: document.id, name: document.file ? displayFileName(document.file.originalName) : "原文件不可用",
       sizeLabel: document.file ? `${document.file.size.toLocaleString()} 字节` : undefined, draft: document.draft }] : [] };
 }
 function errorInfo(error: unknown): { status?: number; code?: string } {
@@ -35,13 +37,14 @@ function errorMessage(error: unknown): string {
 export class TradeDocumentsSession {
   private listeners = new Set<() => void>();
   private generation = 0;
+  private uploadAbort: AbortController | null = null;
   private state: DocumentsState = { page: { items: [], total: 0, page: 1, pageSize: 20 }, active: null,
-    value: blank(), pendingFile: null, versions: [], dirty: false, busy: null, error: "", notice: "", conflict: false };
+    value: blank(), pendingFile: null, versions: [], dirty: false, busy: null, error: "", notice: "", conflict: false, uploadProgress: null };
   constructor(private readonly api: TradeDocumentsApi, private readonly enterpriseId: string,
-    private readonly uploadFile?: (file: File) => Promise<TradeFileDescriptor>, private readonly onDownload?: (file: TradeFileDownload) => void) {}
+    private readonly uploadFile?: TradeUpload, private readonly onDownload?: (file: TradeFileDownload) => void) {}
   snapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
-  invalidate = () => { this.generation++; this.state = { ...this.state, busy: null }; };
+  invalidate = () => { this.generation++; this.uploadAbort?.abort(); this.uploadAbort = null; this.state = { ...this.state, busy: null }; };
   private patch(patch: Partial<DocumentsState>) { this.state = { ...this.state, ...patch }; this.listeners.forEach(listener => listener()); }
   private async run<T>(busy: NonNullable<DocumentsState["busy"]>, operation: () => Promise<T>, success: (value: T) => void) {
     if (this.state.busy) return;
@@ -102,7 +105,12 @@ export class TradeDocumentsSession {
     }
     const validation = validateTradeFiles(files);
     if (files.length !== 1 || validation.rejected.length) { this.patch({ error: validation.rejected[0]?.reason ?? "每次仅选择一个文件创建贸易文档。" }); return Promise.resolve(); }
-    return this.run("upload", () => this.uploadFile!(files[0]), file => {
+    const ticket = this.generation + 1;
+    this.uploadAbort = new AbortController();
+    this.patch({ uploadProgress: null });
+    return this.run("upload", () => this.uploadFile!(files[0], progress => {
+      if (ticket === this.generation && this.state.busy === "upload") this.patch({ uploadProgress: progress });
+    }, this.uploadAbort!.signal), file => {
       if (!file.id || file.status !== "active") throw new Error("File unavailable");
       const value = documentValue({ id: file.id, file, sourceMode: "file", draft: { documentType: "other", text: "", fields: [] }, step: 1 });
       this.patch({ pendingFile: file, value, dirty: true, notice: `文件已上传但未关联（${file.id}）。请保存到当前企业；文件未解析。` });

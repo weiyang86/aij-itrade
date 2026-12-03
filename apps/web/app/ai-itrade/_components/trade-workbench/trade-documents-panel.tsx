@@ -9,6 +9,12 @@ import { TradeReportsPanel } from "./trade-reports-panel";
 import { TradeRecognitionPanel } from "./recognition-panel";
 import { SavedSourceAnalysisPanel } from "./trade-analysis/saved-source-panel";
 import { TradeVersionCompare } from "../trade-version-compare";
+import { FileUploadProgress } from "../ai-progress/file-upload-progress";
+import { Modal } from "antd";
+import { TradePdfImportPanel } from "../trade-pdf-import";
+import { activeSource } from "./model";
+import { displayFileName } from "../file-display-name";
+import type { TradeFileDescriptor } from "./documents-types";
 import styles from "./trade-workbench.module.css";
 
 type Activity = { recognition: TradePanelActivity; analysis: TradePanelActivity };
@@ -22,12 +28,13 @@ type ViewProps = TradeDocumentsPanelProps & {
   mountedPanels?: { recognition: boolean; analysis: boolean; reports: boolean };
   workspaceTab?: "work" | "library";
   onWorkspaceTab?: (tab: "work" | "library") => void;
+  onExtractPdf?: (file: TradeFileDescriptor) => void;
 };
 
 /** Pure assembly of the original panels. The sessions remain the only service-state owners. */
 export function TradeDocumentsView({ enterprise, api, upload, onDownload, permissions, reports, recognition, analysis, sessionKey,
   onOpenPdfImport, session, state, activity, saveButton, onLoadDraft, onRecognitionActivity, onAnalysisActivity, mountedPanels,
-  workspaceTab = "work", onWorkspaceTab }: ViewProps) {
+  workspaceTab = "work", onWorkspaceTab, onExtractPdf }: ViewProps) {
   if (!permissions.view) return <div className={styles.notice} role="alert">当前账号没有此企业贸易文档的查看权限。</div>;
   const busy = !!state.busy;
   const nestedDirty = activity.recognition.dirty || activity.analysis.dirty;
@@ -35,6 +42,21 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
   const locked = busy || nestedDirty || nestedBusy;
   const canSave = permissions.operate && !busy && !nestedBusy && state.dirty && !state.conflict;
   const canImport = !!onOpenPdfImport && permissions.operate && !locked && !state.dirty && !state.active && !state.pendingFile;
+  const file = state.active?.file ?? state.pendingFile, source = activeSource(state.value);
+  const pdfNeedsText = file?.mimeType === "application/pdf" && !source?.draft.text.trim();
+  const continueLabel = state.value.step === 1 && pdfNeedsText ? "提取 PDF 文字并继续" : state.dirty
+    ? state.value.step === 1 ? "保存并进入 AI 识别" : "保存本步修改" : ({ 1: "下一步：AI 识别", 2: "下一步：经营分析", 3: "下一步：风险核对", 4: "下一步：保存与导出", 5: "已到报告步骤" } as const)[state.value.step];
+  const continueDisabled = busy || nestedBusy || nestedDirty || state.conflict || !source || !state.active && !state.pendingFile && !source.draft.text.trim() || state.value.step === 5 && !state.dirty
+    || (state.dirty && !permissions.operate) || (pdfNeedsText && (!permissions.operate || !onExtractPdf));
+  const continueFlow = async () => {
+    if (continueDisabled) return;
+    if (state.value.step === 1 && pdfNeedsText && file) { onExtractPdf?.(file); return; }
+    const originalStep = state.value.step;
+    if (state.dirty) { await session.save(); const saved = session.snapshot(); if (saved.dirty || saved.error || !saved.active) return; }
+    const current = session.snapshot();
+    if (originalStep === 1) session.browse({ ...current.value, step: 2, resultTab: current.active?.draft.text.trim() ? "fields" : "original" });
+    else if (!state.dirty && originalStep < 5) session.browse({ ...current.value, step: (originalStep + 1) as 2 | 3 | 4 | 5 });
+  };
   const nextAction = state.conflict ? "版本冲突：本页输入仍保留，请先处理下方冲突提示。"
     : state.dirty ? "先保存本页原文与人工字段，等待保存完成后再继续。"
     : !permissions.operate ? "当前为只读，可浏览已保存版本、识别、分析和报告。"
@@ -73,7 +95,7 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
       </div>
       {state.page.items.length ? <ul className={`${styles.documents} ${styles.recordList}`}>{state.page.items.map(document => <li key={document.id}>
         <button type="button" disabled={locked} aria-pressed={state.active?.id === document.id} onClick={() => void session.open(document.id).then(() => { if (session.snapshot().active?.id === document.id) onWorkspaceTab?.("work"); })}>
-          <strong>{document.file?.originalName ?? (document.draft.text.slice(0, 80) || "人工贸易文档")}</strong>
+          <strong>{document.file ? displayFileName(document.file.originalName) : (document.draft.text.slice(0, 80) || "人工贸易文档")}</strong>
           <small>{document.sourceMode === "file" ? "原文件" : "粘贴文本"} · 版本 {document.revision} · {document.updatedAt} · {document.synthetic ? "合成资料" : "企业资料"}</small>
         </button></li>)}</ul> : <p className={styles.empty}>{state.busy === "list" ? "正在读取文档列表…" : state.error ? "列表尚未读取成功，请重试。" : "当前列表为空。可粘贴文本或上传真实文件后保存。"}</p>}
       <div className={styles.footer}><button type="button" className={styles.button} disabled={busy || state.page.page <= 1}
@@ -89,6 +111,7 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
       {state.error && <p className={styles.notice} role="alert">{state.error}</p>}
       {state.notice && <p className={styles.notice} role="status">{state.pendingFile ? state.notice.replace(`（${state.pendingFile.id}）`, "") : state.notice}</p>}
       {(nestedDirty || nestedBusy) && <p className={styles.notice} role="status">识别或分析区{nestedBusy ? "仍有请求进行中" : "有未保存人工输入"}，切换记录暂不可用。可切换步骤返回原区继续保存或明确放弃。</p>}
+      {state.busy === "upload" && <FileUploadProgress progress={state.uploadProgress} />}
       {busy && <p role="status">{({ list: "正在读取列表…", read: "正在读取已保存版本…", save: "正在保存，请等待保存完成…",
         upload: "正在上传原文件…", versions: "正在读取版本…", download: "正在授权取回原文件…" } as const)[state.busy!]}</p>}
       {state.conflict && state.active && <button type="button" className={styles.button} disabled={locked}
@@ -100,9 +123,11 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
       onFilesSelected={upload && permissions.operate ? files => { void session.upload(files); } : undefined}
       persistence={{ state: state.busy === "save" ? "saving" : state.dirty ? "dirty" : state.active ? "saved" : "new",
         revision: state.active?.revision, onSave: canSave ? () => { void session.save(); } : undefined }}
-      workflow={{ nextAction,
-        primaryAction: <button type="button" ref={saveButton} className={`${styles.button} ${state.dirty ? styles.primary : ""}`} disabled={!canSave}
-          onClick={() => void session.save()}>保存人工复核</button>,
+      workflow={{ nextAction, onNext: continueFlow, nextLabel: continueLabel, nextDisabled: continueDisabled,
+        nextReason: pdfNeedsText ? "使用已上传文件提取原文，不会重复上传或自动调用模型" : state.dirty ? "先保存输入，成功后进入下一步；不会自动调用AI" : "进入下一步核对，AI处理需明确发起",
+        primaryAction: <div className={styles.modeSwitch}><button type="button" ref={saveButton} className={`${styles.button} ${styles.primary}`} disabled={continueDisabled}
+          onClick={() => void continueFlow()}>{continueLabel}</button>{state.dirty && <button type="button" className={styles.button} disabled={!canSave}
+          onClick={() => void session.save()}>仅保存本页</button>}</div>,
         importTools: <div className={styles.importEntry}><div><h3>PDF 原文提取</h3><p className={styles.help}>可提取文本的 PDF 使用独立导入流程，确认后才创建记录。下方文件关联与人工文本不会自动执行提取或 OCR。</p></div>
           <button type="button" className={styles.button} disabled={!canImport}
             title={!onOpenPdfImport ? "PDF 导入宿主尚未装配" : !canImport ? "请先保存或放弃草稿，并新建一份未固定来源的资料" : "打开 PDF 导入，不会自动上传或解析"}
@@ -149,6 +174,7 @@ function ScopedDocumentsPanel(props: TradeDocumentsPanelProps) {
   const operate = useRef(permissions.operate);
   const saveButton = useRef<HTMLButtonElement>(null);
   const [workspaceTab, setWorkspaceTab] = useState<"work" | "library">("work");
+  const [pdfFile, setPdfFile] = useState<TradeFileDescriptor | null>(null);
   const updateActivity = useCallback((owner: keyof Activity, next: TradePanelActivity) => {
     activityRef.current = { ...activityRef.current, [owner]: next };
     setActivity(current => current[owner].dirty === next.dirty && current[owner].busy === next.busy ? current : { ...current, [owner]: next });
@@ -170,7 +196,8 @@ function ScopedDocumentsPanel(props: TradeDocumentsPanelProps) {
     });
     return () => { active = false; session.invalidate(); };
   }, [session, permissions.view, initialRecordId]);
-  return <TradeDocumentsView {...props} session={session} state={state} activity={activity} saveButton={saveButton} onLoadDraft={loadManualDraft}
+  return <><TradeDocumentsView {...props} session={session} state={state} activity={activity} saveButton={saveButton} onLoadDraft={loadManualDraft}
+    onExtractPdf={props.pdfImport ? setPdfFile : undefined}
     workspaceTab={workspaceTab} onWorkspaceTab={setWorkspaceTab}
     mountedPanels={{ recognition: hasVisited(2), analysis: hasVisited(3) || hasVisited(4), reports: hasVisited(5) }}
     onRecognitionActivity={onRecognitionActivity} onAnalysisActivity={onAnalysisActivity}
@@ -178,7 +205,16 @@ function ScopedDocumentsPanel(props: TradeDocumentsPanelProps) {
       const current = session.snapshot();
       if (operate.current && !current.busy && !current.dirty && !current.active && !current.pendingFile
         && !Object.values(activityRef.current).some(item => item.dirty || item.busy)) props.onOpenPdfImport?.();
-    } : undefined} />;
+    } : undefined} />
+    <Modal open={!!pdfFile} title="提取 PDF 原文，继续识别" footer={null} width={1000} destroyOnHidden onCancel={() => setPdfFile(null)}>
+      {pdfFile && props.pdfImport && <><p>继续使用已上传文件，不会再次上传。确认导入会保存含准确原文的新记录；原记录和本页未保存输入不会被改写。进入新记录时，本页未保存输入将被替换。</p>
+        <TradePdfImportPanel enterprise={enterprise} identityKey={props.sessionKey} permissions={permissions} api={props.pdfImport}
+          initialFile={pdfFile} initialDocumentType={(["contract", "invoice", "packing-list"].includes(state.value.documents.find(d => d.id === state.value.selectedDocumentId)?.draft.documentType ?? "")
+            ? state.value.documents.find(d => d.id === state.value.selectedDocumentId)!.draft.documentType : "contract")}
+          existingFiles={[pdfFile]} onOpenRecord={recordId => { if (!operate.current) return; void session.open(recordId, true).then(() => {
+            const current = session.snapshot(); if (operate.current && current.active?.id === recordId && !current.dirty) { session.browse({ ...current.value, step: 2 }); setWorkspaceTab("work"); setPdfFile(null); }
+          }); }} /></>}
+    </Modal></>;
 }
 
 /** Identity/enterprise changes intentionally clear private drafts and cancel late responses. */

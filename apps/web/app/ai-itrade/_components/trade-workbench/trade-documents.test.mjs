@@ -12,7 +12,8 @@ const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { TradeDocumentsSession } = require("./documents-model.ts");
 const { TradeWorkbench } = require("./trade-workbench.tsx");
-const { TradeDocumentsPanel } = require("./trade-documents-panel.tsx");
+const { TradeDocumentsPanel, TradeDocumentsView } = require("./trade-documents-panel.tsx");
+const { displayFileName } = require("../file-display-name.ts");
 const { SideEffectFence } = require("../../_host/side-effect-fence.ts");
 const { activeSource } = require("./model.ts");
 
@@ -50,6 +51,33 @@ function renderSession(session) {
     persistence: { state: state.busy === "save" ? "saving" : state.dirty ? "dirty" : state.active ? "saved" : "new",
       revision: state.active?.revision, onSave: !state.busy && state.dirty && !state.conflict ? session.save : undefined } }));
 }
+function workflow(f, patch = {}) {
+  const tree = TradeDocumentsView({ enterprise: { id: "enterprise-1", name: "企业" }, api: f.api, permissions: { view: true, operate: true, export: true },
+    sessionKey: "session", session: f.session, state: f.session.snapshot(), activity: { recognition: { dirty: false, busy: false }, analysis: { dirty: false, busy: false } }, onLoadDraft: () => false, ...patch });
+  function find(node) { if (node?.type === TradeWorkbench) return node.props.workflow; for (const child of React.Children.toArray(node?.props?.children)) { const match = find(child); if (match) return match; } }
+  return find(tree);
+}
+test("save-and-continue waits for confirmed persistence then opens AI step without executing a model", async () => {
+  const f = fixture(); edit(f.session, "合成合同原文");
+  const w = workflow(f); assert.equal(w.nextLabel, "保存并进入 AI 识别"); assert.equal(w.nextDisabled, false);
+  await w.onNext(); assert.equal(f.session.snapshot().active.revision, 1); assert.equal(f.session.snapshot().value.step, 2); assert.equal(f.session.snapshot().dirty, false);
+  assert.deepEqual(f.calls.map(c => c[0]), ["create"]);
+  const failed = fixture(); edit(failed.session); failed.api.create = async () => { throw { status: 409 }; };
+  await workflow(failed).onNext(); assert.equal(failed.session.snapshot().value.step, 1); assert.equal(failed.session.snapshot().dirty, true);
+});
+test("uploaded PDF without text reuses original file for extraction instead of saving an empty record", async () => {
+  let uploads = 0, chosen;
+  const f = fixture(async () => { uploads++; return file; }); await f.session.upload([new File(["%PDF"], "合同.pdf")]);
+  const w = workflow(f, { onExtractPdf: value => { chosen = value; } });
+  assert.equal(w.nextLabel, "提取 PDF 文字并继续"); await w.onNext();
+  assert.equal(chosen.id, file.id); assert.equal(uploads, 1); assert.equal(f.calls.length, 0); assert.equal(f.session.snapshot().dirty, true);
+});
+test("legacy filename display restores only valid byte sequences and never invents lost C1 characters", () => {
+  const original = "采购合同发票.pdf", wire = Buffer.from(original).toString("latin1");
+  assert.equal(displayFileName(wire), original); assert.equal(displayFileName(original), original); assert.equal(displayFileName("café.pdf"), "café.pdf");
+  const damaged = wire.replace(/[\u0080-\u009f]/g, "");
+  assert.match(displayFileName(damaged), /名称编码异常/); assert.notEqual(displayFileName(damaged), original);
+});
 
 test("text create waits for server confirmation, then a new session lists and reads the saved version", async () => {
   const f = fixture();
@@ -235,7 +263,7 @@ test("panel permission denial renders no data and empty panel exposes real persi
   const denied = renderToStaticMarkup(React.createElement(TradeDocumentsPanel, props));
   assert.ok(denied.includes("没有此企业")); assert.ok(!denied.includes("授权企业"));
   const html = renderToStaticMarkup(React.createElement(TradeDocumentsPanel, { ...props, permissions: { view: true, operate: true, export: true } }));
-  for (const label of ["刷新文档列表", "保存人工复核", "读取历史版本", "授权取回原文件"]) assert.ok(html.includes(label));
+  for (const label of ["刷新文档列表", "下一步：AI 识别", "读取历史版本", "授权取回原文件"]) assert.ok(html.includes(label));
   assert.ok(!html.includes("已保存 · 版本")); assert.equal(f.calls.length, 0, "render performs no I/O");
   const sources = ["documents-model.ts", "trade-documents-panel.tsx"].map(name => readFileSync(new URL(name, import.meta.url), "utf8")).join("\n");
   assert.doesNotMatch(sources, /localStorage|sessionStorage|dangerouslySetInnerHTML|FileReader|setTimeout/);

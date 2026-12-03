@@ -103,7 +103,7 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
           </div>
           {value.inputMode === "document" ? <>
             <div className={styles.dropZone}><span className={styles.fileSymbol} aria-hidden="true">↥</span><strong>选择贸易文档</strong>
-              <p>PDF、Office、文本或图片 · 单个文件不超过 20 MB</p>
+              <p>PDF、TXT、JPG/PNG/WebP · 单个文件不超过 5 MB；Office 请先另存为文字 PDF。</p>
               <label className={styles.fileLabel}>选择本地文件<input type="file" multiple accept={ACCEPTED_FILES}
                 disabled={!editable || !props.onFilesSelected || props.sourceLocked} onChange={selectFiles} /></label>
               <small>{persistence ? props.sourceLocked ? source?.draft.text.trim() ? "原文件关联已固定；已有保存的来源文本，请按准确源版本核对。" : "原文件关联已固定。文件未解析，不会自动生成文本。" : props.onFilesSelected ? "文件将通过底座上传；保存后才关联到当前企业。" : "上传入口未接入，可先粘贴文本。" : props.onFilesSelected ? "仅将文件选择交给宿主，不会自动上传或解析。" : "文件选择入口尚未接入，可先粘贴文本。"}</small>
@@ -127,7 +127,7 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
             {documentTypes.map(type => <option key={type.value} value={type.value}>{type.label}</option>)}
           </select></label><p className={styles.help}>类型由人工指定，不代表已识别文档内容。</p>
         </Card></div>}
-        {(workflow || value.step === 2) && <div className={styles.stageRegion} hidden={value.step !== 2}><Card title="识别结果与人工复核">
+        {(workflow || value.step === 2) && <div className={styles.stageRegion} hidden={value.step !== 2}>{workflow?.review}<Card title="已保存原文与人工字段">
           <div className={styles.modeSwitch} role="group" aria-label="识别结果查看方式">
             {([ ["fields", "字段复核"], ["summary", "文档摘要"], ["original", "查看原文"] ] as const).map(([tab, label]) =>
               <button key={tab} type="button" className={styles.button} aria-pressed={value.resultTab === tab} disabled={!onChange}
@@ -138,7 +138,7 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
               : <Empty>{props.recognitionAvailable ? "本区显示当前人工文档版本。AI 摘要、原文引用和识别历史请查看本步骤的 AI 贸易文本识别区。" : "暂无文档摘要。未调用识别或模型服务。"}</Empty>}
           {props.recognitionAvailable ? <p className={styles.help}>保存原文后，可在本步骤的 AI 贸易文本识别区按当前权限操作。文本识别不会解析原文件。</p>
             : <Unavailable action="recognize" label="运行识别" />}
-        </Card>{workflow?.review}{workflow?.versions}</div>}
+        </Card>{workflow?.versions}</div>}
         {!workflow && value.step === 3 && <Card title="经营分析结果">
           {results?.businessAnalysis ? <><p className={styles.result}>{results.businessAnalysis}</p><p className={styles.help}>来源：{results.sourceLabel}</p></>
             : <Empty>暂无经营分析。人工字段不会自动转为模型结论。</Empty>}
@@ -179,8 +179,8 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
     </div>
     <footer className={styles.footer}><button type="button" className={styles.button} disabled={!onChange || value.step === 1}
       onClick={() => { if (value.step > 1) navigate(selected ? (value.step - 1) as TradeStep : 1); }}>上一步</button>
-      <span>第 {value.step} / 5 步 · 查看流程</span><button type="button" className={`${styles.button} ${!workflow ? styles.primary : ""}`}
-        disabled={!onChange || !selected || value.step === 5} title={!selected ? "请先选择文档或粘贴文本" : "切换查看，不会执行识别或分析"}
-        onClick={() => { if (value.step < 5 && selected) navigate((value.step + 1) as TradeStep); }}>下一步</button></footer>
+      <span>第 {value.step} / 5 步</span><button type="button" className={`${styles.button} ${styles.primary}`}
+        disabled={workflow?.nextDisabled ?? (!onChange || !selected || value.step === 5)} title={workflow?.nextReason ?? (!selected ? "请先选择文档或粘贴文本" : "切换查看，不会执行识别或分析")}
+        onClick={() => { if (workflow?.onNext) workflow.onNext(); else if (value.step < 5 && selected) navigate((value.step + 1) as TradeStep); }}>{workflow?.nextLabel ?? "下一步"}</button></footer>
   </div>;
 }

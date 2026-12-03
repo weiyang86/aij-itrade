@@ -31,9 +31,9 @@ export function createTradeDocumentsApi(fence: SideEffectFence, onDenied: () => 
     }),
   };
 }
-export function uploadBusinessFile(file: File): Promise<TradeFileDescriptor> {
+export function uploadBusinessFile(file: File, onUploadProgress?: (event: { loaded: number; total: number | null }) => void, signal?: AbortSignal): Promise<TradeFileDescriptor> {
   const body = new FormData(); body.append("file", file);
-  return clientApi("/client/files", { method: "POST", body });
+  return clientApi("/client/files", { method: "POST", body, onUploadProgress, signal });
 }
 export function downloadTradeFile(file: TradeFileDownload) {
   const url = URL.createObjectURL(file.blob), anchor = document.createElement("a");

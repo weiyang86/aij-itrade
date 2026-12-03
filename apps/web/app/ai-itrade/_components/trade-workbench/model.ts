@@ -13,8 +13,8 @@ export const documentTypes = [
 ] as const;
 export const MAX_TEXT_LENGTH = 100_000;
 export const MAX_FIELDS = 50;
-export const ACCEPTED_FILES = ".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg,.webp,.bmp,.gif,.tif,.tiff";
-export const MAX_FILE_BYTES = 20 * 1024 * 1024;
+export const ACCEPTED_FILES = ".pdf,.txt,.png,.jpg,.jpeg,.webp";
+export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const apiUnavailableReasons = {
   recognize: "识别服务尚未接入，当前不能进行 OCR、摘要或字段提取。",
   analyze: "经营分析与合规风险服务尚未接入，当前不能生成分析结果。",
@@ -70,7 +70,7 @@ export function validateTradeFiles<T extends { name: string; size: number }>(fil
   for (const file of files) {
     const extension = `.${file.name.split(".").pop()?.toLowerCase()}`;
     const reason = !ACCEPTED_FILES.split(",").includes(extension) ? "不支持此文件类型。"
-      : file.size <= 0 ? "文件为空。" : !Number.isFinite(file.size) || file.size > MAX_FILE_BYTES ? "文件须不超过 20 MB。" : "";
+      : file.size <= 0 ? "文件为空。" : !Number.isFinite(file.size) || file.size > MAX_FILE_BYTES ? "文件须不超过 5 MB。" : "";
     if (reason) rejected.push({ name: file.name, reason }); else accepted.push(file);
   }
   return { accepted, rejected };

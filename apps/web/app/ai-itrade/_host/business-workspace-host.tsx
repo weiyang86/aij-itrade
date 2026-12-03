@@ -169,16 +169,18 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
     }
   }, [fence, accessDenied]);
   const downloadTrade = useCallback((value: TradeFileDownload) => fence.deliver(value, downloadTradeFile), [fence]);
-  const uploadTrade = useCallback(async (file: File) => {
-    try { return await uploadBusinessFile(file); }
+  const uploadTrade = useCallback(async (file: File, progress?: (event: { loaded: number; total: number | null }) => void, signal?: AbortSignal) => {
+    const ticket = fence.begin();
+    try { return fence.issue(await uploadBusinessFile(file, progress, signal), ticket); }
     catch (error) {
+      fence.issue({}, ticket);
       if (error && typeof error === "object" && "status" in error && [401, 403].includes(Number(error.status))) accessDenied();
       throw error;
     }
-  }, [accessDenied]);
-  const uploadPdf = useCallback(async (file: File) => {
+  }, [accessDenied, fence]);
+  const uploadPdf = useCallback(async (file: File, progress?: (event: { loaded: number; total: number | null }) => void, signal?: AbortSignal) => {
     const version = fence.begin();
-    try { return fence.issue(await uploadBusinessFile(file), version); }
+    try { return fence.issue(await uploadBusinessFile(file, progress, signal), version); }
     catch (failure) {
       fence.issue({}, version);
       if (failure && typeof failure === "object" && "status" in failure && [401,403].includes(Number(failure.status))) { fence.invalidate(); accessDenied(); }
@@ -401,6 +403,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
             canExport: enterprise.rights.export, canExecute: context.host.permissions.includes("workspace.ai.execute"),
             canReadRun: context.host.permissions.includes("workspace.ai.read") } }} />}
         {context && enterprise && module === "trade" && <TradeDocumentsPanel api={tradeApi} upload={uploadTrade} onDownload={downloadTrade}
+          pdfImport={tradePdfApi}
           onOpenPdfImport={() => router.push("/ai-itrade/trade-pdf?" + new URLSearchParams({ enterpriseId: enterprise.id }))}
           enterprise={{ id: enterprise.id, name: enterprise.name }} permissions={enterprise.rights} sessionKey={context.host.sessionKey!} initialRecordId={initialRecordId}
           reports={{ api: tradeReportsApi, onExport: downloadTrade, renderEvidence: report => <TradePdfEvidencePanel api={pdfEvidenceApi}
