@@ -76,6 +76,7 @@ test("generation checklist explains every disabled gate and never treats source 
     [{}, { sourceStatus: "error" }, /刷新资料列表/],
   ]) assert.match(planGenerationBlockReason({ ...f.props, ...props }, { ...state, ...patch }), expected);
   const page = html(f); assert.match(page, /不需要再为每次生成单独申请审核/);
+  assert.match(page, /当前任务已有可用方案/); assert.match(page, /进入方案文案步骤/);
   assert.match(page, /aria-describedby="plan-generation-reason"/);
   assert.match(page, /enterprise-knowledge\?enterpriseId=/);
   assert.equal(f.calls.filter(x => x[0] === "submit").length, 0);

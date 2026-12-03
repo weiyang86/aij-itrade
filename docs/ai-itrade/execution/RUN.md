@@ -1,3 +1,7 @@
+# B30 营销流程可操作性与市场演示案例
+
+2026-12-03 08:59 CST，base95569bf；用户四项优化，有限四卡/12有效工程小时，root唯一Writer（256终端满，不接管unverifiable资源）。A task_270ba6f5967d/9b67af4：完整生成前置理由与旧任务queued死锁；B task_5da41f769320/af260ac：企业审核队列图与客户用语；C task_be74acbd2a37/3aabd17：原owner真实保存两组市场演示案例，餐盒贯通真实方案/文案/独立账号审核/本地发布/留资/分派，原资料候选按保存时间排序；M task_af7bb6b15df3：全类型、编译、真实重登及1440/390。实际最终SHA、READY、截图目视仅以忽略B30-final.json PASS为封口条件。新增模型2次，53/68槽、内部含预留0.148514元，原预留/unknown不清理，账单未报告。合成账号决策不冒充真实人员审批，旧测试记录保留，父卡/负责人待验状态不变。见[B30](BATCH-20261203-B30.md)、[合同](b30/CONTRACT.md)、[集成](b30/M-integration.md)。OWNER_CHECK_PENDING，不push、不部署、不续批。
+
 # B29 客户操作体验修正
 
 2026-12-03首个编排核对04:15:54 CST，base8c4fb88，有限4卡/12有效工程小时内，root唯一Writer（256终端满，不接管未知Writer）。截图指令对应：后台侧栏/内部导航去重、正式品牌、营销禁用原因/历史窗口/方案摘要、活动五步及协作用途。A task_801a52597e04/a739e58、B task_e2780043fdb8/3ed35ac、C task_5038391de315/f1581b2，正式IT-051-A/B/C通过；总控task_364a7be85249负责最终类型、生产Web、原生操作和同HEAD两宽截图。最终实际SHA、运行、门禁和目视结果仅以忽略B29-final.json PASS为准，无PASS不声明收口。原API/数据库/授权不改，新增应用模型调用0，实际51/68槽/内部含预留0.140712元（B28之后、本批前已有变化），原费用硬限/unknown/预留保留。见[B29](BATCH-20261203-B29.md)、[合同](b29/CONTRACT.md)、[M](b29/M-integration.md)。OWNER_CHECK_PENDING，B28负责人/父卡状态保持，不push、部署或续批。

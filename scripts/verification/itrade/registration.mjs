@@ -24,6 +24,7 @@ import { b26Registration } from './b26-registration.mjs';
 import { b27Registration } from './b27-registration.mjs';
 import { b28Registration } from './b28-registration.mjs';
 import { b29Registration } from './b29-registration.mjs';
+import { b30Registration } from './b30-registration.mjs';
 import { b25Registration } from './b25-registration.mjs';
 import { b24Registration } from './b24-registration.mjs';
 import { b22Registration } from './b22-registration.mjs';
@@ -64,6 +65,7 @@ const prerequisite = {
 };
 export const itradeRegistration = {
   ...b29Registration,
+  ...b30Registration,
   ...b27Registration,
   ...b28Registration,
   ...b26Registration,

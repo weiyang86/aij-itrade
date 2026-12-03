@@ -42,7 +42,8 @@ export function MarketingPlanView({ props, state, controller }: { props: Marketi
       <h3>先选资料，再生成有依据的营销方案</h3>
       <p>需要选择 1–3 份你有权读取的产品或市场资料。“已授权”指你本人保存的资料，或企业已批准共享且你可读取的资料，不需要再为每次生成单独申请审核。</p>
       <ol><li>保存任务信息</li><li>勾选下方资料（已选 {state.selectedSources.length}/3）</li><li>点击生成，查看并审阅方案</li></ol>
-      {generationReason ? <p id="plan-generation-reason" role="status"><strong>暂不能生成：</strong>{generationReason}</p> : <p id="plan-generation-reason" role="status">已具备生成条件。点击“生成新方案”才会发起付费 AI 请求。</p>}
+      {selected && plan?.status === "succeeded" && plan.sourceIsCurrent && plan.sourceRevision === task.revision && <p role="status"><strong>当前任务已有可用方案。</strong>审阅后可点击页面下方“进入方案文案步骤”继续。需要另一份方案时，再选择资料生成。</p>}
+      {generationReason ? <p id="plan-generation-reason" role="status"><strong>新方案暂不能生成：</strong>{generationReason}</p> : <p id="plan-generation-reason" role="status">已具备生成条件。点击“生成新方案”才会发起付费 AI 请求。</p>}
       <a href={`/ai-itrade/enterprise-knowledge?enterpriseId=${encodeURIComponent(enterprise.id)}`} target="_blank" rel="noopener noreferrer">打开知识资料库，添加或查看资料 ↗</a>
     </section>
     {props.sourceDirty && <p className={base.notice} role="status">任务有未保存输入或步骤，请先保存，再生成或保存方案。</p>}

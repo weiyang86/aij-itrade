@@ -169,7 +169,7 @@ export function createMarketingPlanController(initialOptions: Options) {
         if (!op.active()) return;
         if (value.plan.sourceRevision !== body.expectedSourceRevision || !value.plan.requestedByCurrentMember
           || JSON.stringify(value.plan.sources.map(sourceSelector).sort((a, b) => a.documentId.localeCompare(b.documentId))) !== JSON.stringify(body.sources)) throw new Error("Invalid submitted plan binding");
-        retry = null; accept(value); set({ uncertainRequest: false, notice: "方案请求已保存，可从历史恢复。" });
+        retry = null; accept(value); set({ uncertainRequest: false, notice: "方案请求已提交并保存。若显示等待执行或正在生成，请点击“刷新原请求状态”查看结果；历史列表可点击“刷新方案历史”更新。" });
       } catch (e) {
         if (op.active()) {
           const status = statusOf(e);
