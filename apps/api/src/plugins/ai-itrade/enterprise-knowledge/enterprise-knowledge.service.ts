@@ -4,13 +4,40 @@ import type { ClientUploadFile } from "../../../files/client-files.dto";
 import { KnowledgeCreateDto, KnowledgeDocumentsDto, KnowledgeEnterpriseDto, KnowledgeImportDto, KnowledgePageDto, KnowledgeQueryDto, KnowledgeSourceDto, KnowledgeSubmitDto, KnowledgeUpdateDto, knowledgeId, knowledgeInput } from "./enterprise-knowledge.dto";
 import { ITRADE_KNOWLEDGE_ACCESS, ITRADE_ENTERPRISE_KNOWLEDGE_OWNER, type EnterpriseKnowledgeAccess, type EnterpriseKnowledgeOwner, type KnowledgeEvent, type KnowledgeOwnerContext } from "./owner.port";
 import { EnterpriseKnowledgeRuntimeService } from "../enterprise-knowledge-runtime/enterprise-knowledge-runtime.service";
-import type { AiKnowledgeApplicationOwner } from "../../aij-ai/knowledge-application";
+import type { AiKnowledgeApplicationOwner, KnowledgePublishedSource } from "../../aij-ai/knowledge-application";
+import { ITRADE_KNOWLEDGE_SHARING_REPOSITORY, type KnowledgeSharingRepository } from "../knowledge-sharing/ports";
 
 @Injectable()
 export class EnterpriseKnowledgeService {
   constructor(@Inject(ITRADE_KNOWLEDGE_ACCESS) private readonly access: EnterpriseKnowledgeAccess,
     @Inject(ITRADE_ENTERPRISE_KNOWLEDGE_OWNER) private readonly owner: EnterpriseKnowledgeOwner,
-    @Optional() private readonly runtime?: EnterpriseKnowledgeRuntimeService) {}
+    @Optional() private readonly runtime?: EnterpriseKnowledgeRuntimeService,
+    @Optional() @Inject(ITRADE_KNOWLEDGE_SHARING_REPOSITORY) private readonly sharing?: KnowledgeSharingRepository) {}
+
+  private async publications(c: KnowledgeOwnerContext): Promise<KnowledgePublishedSource[]> {
+    if (!this.sharing) throw new ServiceUnavailableException("Knowledge sharing unavailable");
+    const scope = { ...c, permissions: [] as string[] }, rows = await this.sharing.published(scope, 101);
+    if (rows.length > 100) throw new BadRequestException("Knowledge scope exceeds current query limit");
+    const refs: KnowledgePublishedSource[] = [];
+    for (const p of rows) {
+      const r = await this.sharing.request(scope, p.requestId);
+      if (r) refs.push({ publicationId: p.id, documentId: p.documentId, revision: p.sourceRevision, sourceDigest: p.sourceDigest, authorMemberId: r.authorMemberId });
+    }
+    return refs;
+  }
+  queryUnified(request: ClientRequest, raw: unknown) {
+    const d = knowledgeInput(KnowledgeQueryDto, raw), owner = this.owner as EnterpriseKnowledgeOwner & Pick<AiKnowledgeApplicationOwner, "queryUnified">;
+    return this.run(request, d.enterpriseId, "query", async c => owner.queryUnified(c, d.query, await this.publications(c)));
+  }
+  submitUnified(request: ClientRequest, raw: unknown) {
+    knowledgeInput(KnowledgeSubmitDto, raw);
+    if (!this.runtime) throw new ServiceUnavailableException("Knowledge runtime unavailable");
+    return this.runtime.submitUnified(request, raw, c => this.publications(c));
+  }
+  unifiedHistory(request: ClientRequest, raw: unknown) {
+    const d = knowledgeInput(KnowledgePageDto, raw), owner = this.owner as EnterpriseKnowledgeOwner & Pick<AiKnowledgeApplicationOwner, "listUnifiedQuestions">;
+    return this.run(request, d.enterpriseId, "question-list", c => owner.listUnifiedQuestions(c, { page: d.page, pageSize: d.pageSize }));
+  }
 
   private run<T>(request: ClientRequest, enterpriseId: string, event: KnowledgeEvent, operation: (context: KnowledgeOwnerContext) => Promise<T>) {
     const identity = request.clientClaims;

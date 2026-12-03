@@ -58,6 +58,9 @@ export class ITradeKnowledgeOwnerBridge {
   documentVersions(...args: Parameters<AiKnowledgeApplicationOwner["documentVersions"]>) { return this.owner().documentVersions(...args); }
   documentVersion(...args: Parameters<AiKnowledgeApplicationOwner["documentVersion"]>) { return this.owner().documentVersion(...args); }
   submitQuestion(...args: Parameters<AiKnowledgeApplicationOwner["submitQuestion"]>) { return this.owner().submitQuestion(...args); }
+  queryUnified(c: KnowledgeOwnerContext, input: string, publications: import("../aij-ai/knowledge-application").KnowledgePublishedSource[]) { return this.owner().queryUnified(this.released(c), input, publications); }
+  submitUnifiedQuestion(c: KnowledgeOwnerContext, input: Parameters<AiKnowledgeApplicationOwner["submitUnifiedQuestion"]>[1]) { return this.owner().submitUnifiedQuestion(this.released(c), input); }
+  listUnifiedQuestions(c: KnowledgeOwnerContext, page: { page: number; pageSize: number }) { return this.owner().listUnifiedQuestions(this.released(c), page); }
   submitSelectedQuestion(...args: Parameters<AiKnowledgeApplicationOwner["submitSelectedQuestion"]>) { return this.owner().submitSelectedQuestion(...args); }
   submitPublishedQuestion(c: KnowledgeOwnerContext, input: Parameters<AiKnowledgeApplicationOwner["submitPublishedQuestion"]>[1]) {
     return this.owner().submitPublishedQuestion(this.released(c), input);

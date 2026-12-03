@@ -23,6 +23,12 @@ const entry = (event: KnowledgeEvent, action: "view" | "operate" = "view") => ap
 export class EnterpriseKnowledgeController {
   constructor(private readonly knowledge: EnterpriseKnowledgeService, private readonly config: ConfigService) {}
   private origin(request: ClientRequest) { requireBrowserOrigin(request, this.config.getOrThrow<string>("webUrl")); }
+  @Post("unified/query") @entry("query")
+  queryUnified(@Req() r: ClientRequest, @Body() b: unknown) { this.origin(r); return this.knowledge.queryUnified(r, b); }
+  @Post("unified/questions") @entry("question-submit", "operate")
+  submitUnified(@Req() r: ClientRequest, @Body() b: unknown) { this.origin(r); return this.knowledge.submitUnified(r, b); }
+  @Get("unified/questions") @entry("question-list")
+  unifiedHistory(@Req() r: ClientRequest, @Query() q: unknown) { return this.knowledge.unifiedHistory(r, q); }
 
   @Get("documents") @entry("list")
   list(@Req() r: ClientRequest, @Query() q: unknown) { return this.knowledge.list(r, q); }

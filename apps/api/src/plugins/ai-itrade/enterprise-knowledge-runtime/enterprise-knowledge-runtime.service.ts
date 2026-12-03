@@ -40,6 +40,17 @@ export class EnterpriseKnowledgeRuntimeService {
     return this.advance(identity, state, true, "question-refresh");
   }
   submitQuestion(request: ClientRequest, raw: unknown) { return this.submit(request, raw); }
+  async submitUnified(request: ClientRequest, raw: unknown,
+    resolve: (c: KnowledgeOwnerContext) => Promise<import("../../aij-ai/knowledge-application").KnowledgePublishedSource[]>): Promise<KnowledgeRuntimeQuestion> {
+    const input = requestInput(raw, true), identity = this.identity(request);
+    if (!this.owner.submitUnifiedQuestion) knowledgeFailure(503, "KNOWLEDGE_UNIFIED_UNAVAILABLE");
+    const state = await this.run(identity, input.enterpriseId, "question-submit", async c => {
+      const publications = await resolve(c);
+      const question = await this.owner.submitUnifiedQuestion!(c, { query: input.query, idempotencyKey: input.idempotencyKey, publications });
+      return this.state(c, question);
+    });
+    return this.advance(identity, state, true, "question-refresh");
+  }
   /** Trusted retrieval preparation remains in the same original authorization transaction. */
   async submitIndexed(request: ClientRequest, raw: { enterpriseId: string; query: string; idempotencyKey: string },
     resolve: (c: KnowledgeOwnerContext) => Promise<import("../../aij-ai/knowledge-application").KnowledgeIndexedSource>): Promise<KnowledgeRuntimeQuestion> {

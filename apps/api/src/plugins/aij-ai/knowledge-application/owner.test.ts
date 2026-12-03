@@ -327,6 +327,27 @@ test("published questions retain exact immutable evidence across private drafts 
   assert.equal(h.questions[0].aiRunId, "original-run", "withdrawal never erases consumed original runtime");
 });
 
+test("unified question merges own and released sources under the caller and revokes historical access", async () => {
+  const h = harness();
+  const own = await h.call(() => h.owner.create(h.context, { documentCode: 'own-solar', title: 'Own solar product', content: 'Solar battery product warranty lasts ten years.' }));
+  const content = 'Solar battery overseas market channels require local support.';
+  const ref = { publicationId: '17c67d17-d877-418e-aec4-561313645403', documentId: id(80), revision: 2, sourceDigest: createHash('sha256').update(content).digest('hex'), authorMemberId: 'other-author' };
+  let live = true;
+  const c = { ...h.context, resolvePublishedSource: async () => { if (!live) throw new NotFoundException(); return { documentId: ref.documentId, documentCode: 'shared-solar', sourceRevision: 2, sourceDigest: ref.sourceDigest, authorMemberId: ref.authorMemberId, title: 'Shared solar market', content, savedAt: '2026-11-29T11:00:00.000Z' }; } };
+  const input = { query: 'solar battery', idempotencyKey: 'unified-solar-1', publications: [ref] };
+  const q = await h.call(() => h.owner.submitUnifiedQuestion(c, input));
+  assert.deepEqual(new Set(q.citations.map(v => v.documentId)), new Set([own.id, ref.documentId]));
+  assert.equal(h.documents.length, 1, 'shared body never copied');
+  assert.equal((await h.owner.submitUnifiedQuestion(c, { ...input, publications: [] })).idempotentReplay, true, 'replay retains captured references, not a fresh candidate set');
+  await h.owner.bindRun(c, q.id, { runId: 'original-run', jobId: 'original-job', promptVersion: 'original-v1' });
+  await h.owner.settleQuestion(c, q.id, { runId: 'original-run', traceId: 'original-trace', status: 'answered', answer: 'Solar battery warranty and market support.' });
+  assert.equal((await h.owner.citation(c, q.id, ref.documentId)).content, content);
+  live = false;
+  await assert.rejects(h.owner.readQuestion(c, q.id), fails(404));
+  await assert.rejects(h.owner.citation(c, q.id, own.id), fails(404), 'a private citation cannot recover an answer with a withdrawn shared source');
+  await assert.rejects(h.owner.submitUnifiedQuestion(c, input), fails(404));
+  assert.equal(h.questions[0].aiRunId, 'original-run');
+});
 test("published refusal still binds release, digest substitution rejects, and original audit rollback is retained", async () => {
   const h = harness(), content = "Solar battery warranty lasts ten years.";
   const ref = { publicationId: "17c67d17-d877-418e-aec4-561313645403", documentId: id(51), revision: 1,

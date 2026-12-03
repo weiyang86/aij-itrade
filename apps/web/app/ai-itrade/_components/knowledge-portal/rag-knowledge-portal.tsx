@@ -11,15 +11,15 @@ function RagSession(props: RagKnowledgePortalProps) {
   return <section className={styles.portal} aria-label="RAG 知识检索">
     <header className={styles.heading}>
       <div><p className={styles.eyebrow}>AI-iTrade / 知识工作台</p><h1>RAG 知识检索</h1>
-        <p>检索已保存资料，核对回答依据与准确版本。</p></div>
+        <p>在一个对话框中检索企业内有权读取的资料，核对回答依据。</p></div>
       {props.onOpenLakehouse && <button className={styles.button} type="button" onClick={props.onOpenLakehouse}>查看数据湖仓 <span aria-hidden="true">↗</span></button>}
     </header>
     <div className={styles.ragHero}>
       <span className={styles.heroMark} aria-hidden="true">⌕</span>
-      <div><h2>检索、引用与溯源</h2><p>{props.enterprise!.name} · 分块词项检索</p></div>
+      <div><h2>企业知识，一问即达</h2><p>{props.enterprise!.name} · 本人资料与有效共享资料</p></div>
       <span className={styles.heroBadge}>原文 · 版本 · 位置</span>
     </div>
-    <p className={styles.help}>选择有效索引后提问。当前为词项检索，请包含原资料中的两个或更多相关词项；跨语言问题需使用资料原文关键词。历史、运行状态和引用原文可在同一面板核对。</p>
+    <p className={styles.help}>直接提问，自动检索当前有权读取的企业资料。当前采用词项检索；请使用原文关键词。高级分块检索、资料目录仍可按需打开。</p>
     <RetainedTabs label="知识检索视图" active={active} onChange={setActive} tabs={[
       { id: "questions", label: "知识问答", view: props.questionView },
       { id: "catalog", label: "资料目录", view: props.catalogView },

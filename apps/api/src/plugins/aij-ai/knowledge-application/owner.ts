@@ -34,6 +34,7 @@ type ApplicationContext = {
   selectedSource?: { documentId: string; revision: number; updatedAt: string };
   publishedSource?: KnowledgePublishedSource;
   indexedSource?: KnowledgeIndexedSource;
+  unifiedSources?: KnowledgePublishedSource[];
 };
 const documentColumns = Prisma.sql`id, workspace_id AS "workspaceId", document_code AS "documentCode", title, content, status,
   source_filename AS "sourceFilename", source_checksum AS "sourceChecksum", created_at AS "createdAt", updated_at AS "updatedAt", revision`;
@@ -111,10 +112,16 @@ function metadata(value: unknown): ApplicationContext {
   }
   const indexedSource = value.indexedSource === undefined ? undefined : indexedReference(value.indexedSource);
   if (indexedSource && (selectedSource || publishedSource)) return unavailable();
+  let unifiedSources: KnowledgePublishedSource[] | undefined;
+  if (value.unifiedSources !== undefined) {
+    if (!Array.isArray(value.unifiedSources) || value.unifiedSources.length > 5 || selectedSource || publishedSource || indexedSource) return unavailable();
+    unifiedSources = value.unifiedSources.map(p => { const ref = metadata({ ...value, sources: [], unifiedSources: undefined, publishedSource: p }).publishedSource; if (!ref) return unavailable(); return ref; });
+    if (new Set(unifiedSources.map(p => p.documentId)).size !== unifiedSources.length || unifiedSources.some(p => !sources.some(s => s.documentId === p.documentId))) return unavailable();
+  }
   return { schemaVersion: 1, projectId: value.projectId, enterpriseId: value.enterpriseId,
     claims: { sub: value.claims.sub, sessionId: value.claims.sessionId, tokenVersion: Number(value.claims.tokenVersion) },
     sources, promptVersion: value.promptVersion, ...(selectedSource ? { selectedSource } : {}), ...(publishedSource ? { publishedSource } : {}),
-    ...(indexedSource ? { indexedSource } : {}) };
+    ...(indexedSource ? { indexedSource } : {}), ...(unifiedSources ? { unifiedSources } : {}) };
 }
 
 /** A subordinate helper of AiKnowledgeService, constructed by that original owner.
@@ -347,7 +354,7 @@ export class AiKnowledgeApplicationOwner {
       return { ...row, createdAt: row.createdAt.toISOString() };
     });
   }
-  private async evidence(context: KnowledgeOwnerContext, query: string): Promise<{ evidence: KnowledgeSearch; documents: DocumentRow[] }> {
+  private async evidence(context: KnowledgeOwnerContext, query: string): Promise<{ evidence: KnowledgeSearch; documents: DocumentRow[]; overflow?: boolean }> {
     const terms = knowledgeTerms(query);
     if (terms.length < AI_KNOWLEDGE_RETRIEVAL_POLICY.minimumMatchedTerms) return { evidence: applicationEvidence(query, []), documents: [] };
     if (terms.length > AI_KNOWLEDGE_RETRIEVAL_POLICY.maximumQueryTerms) throw new BadRequestException("Knowledge query is too broad");
@@ -359,12 +366,33 @@ export class AiKnowledgeApplicationOwner {
     const documents = await context.tx.$queryRaw<DocumentRow[]>(Prisma.sql`SELECT ${documentColumns} FROM public.ai_knowledge_document
       WHERE ${this.documentScope(context)} AND status = 'active' AND (${matching}) ORDER BY document_code ASC, id ASC
       LIMIT ${AI_KNOWLEDGE_RETRIEVAL_POLICY.maximumCandidates + 1} FOR SHARE`);
-    if (documents.length > AI_KNOWLEDGE_RETRIEVAL_POLICY.maximumCandidates) return { evidence: applicationEvidence(query, []), documents: [] };
+    if (documents.length > AI_KNOWLEDGE_RETRIEVAL_POLICY.maximumCandidates) return { evidence: applicationEvidence(query, []), documents: [], overflow: true };
     return { evidence: applicationEvidence(query, documents), documents };
   }
   async query(context: KnowledgeOwnerContext, input: string): Promise<KnowledgeSearch> {
     const query = queryInput(input);
     return this.run(context, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery, async () => (await this.evidence(context, query)).evidence);
+  }
+  /** Trusted application composition. Publications are resolved under this caller,
+   * never under their authors. Only original, current private sources are merged. */
+  private async unifiedEvidence(context: KnowledgeOwnerContext, query: string, publications: KnowledgePublishedSource[]) {
+    if (publications.length > 100) throw new ConflictException("KNOWLEDGE_SCOPE_TOO_LARGE");
+    const own = await this.evidence(context, query), documents = [...own.documents], published: KnowledgePublishedSource[] = [];
+    if (own.overflow) throw new ConflictException("KNOWLEDGE_SCOPE_TOO_LARGE");
+    for (const ref of [...publications].sort((a, b) => a.documentId.localeCompare(b.documentId))) {
+      if (documents.some(d => d.id === ref.documentId)) continue;
+      const doc = await this.publishedDocument(context, ref);
+      if (applicationEvidence(query, [doc]).citations.length) { documents.push(doc); published.push(ref); }
+    }
+    if (documents.length > AI_KNOWLEDGE_RETRIEVAL_POLICY.maximumCandidates) throw new ConflictException("KNOWLEDGE_SCOPE_TOO_LARGE");
+    return { documents, evidence: applicationEvidence(query, documents), published };
+  }
+  async queryUnified(context: KnowledgeOwnerContext, input: string, publications: KnowledgePublishedSource[]) {
+    const query = queryInput(input);
+    return this.run(context, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery, async () => (await this.unifiedEvidence(context, query, publications)).evidence);
+  }
+  async submitUnifiedQuestion(context: KnowledgeOwnerContext, input: { query: string; idempotencyKey: string; publications: KnowledgePublishedSource[] }) {
+    return this.submitQuestionWithSource(context, input, undefined, undefined, undefined, input.publications);
   }
   private sourceWire(row: DocumentRow, citation: KnowledgeEvidence, questionId?: string): KnowledgeSource {
     return { documentId: row.id, documentCode: row.documentCode, title: row.title, content: row.content,
@@ -420,9 +448,11 @@ export class AiKnowledgeApplicationOwner {
     }
     const documents: DocumentRow[] = [];
     const published = meta.publishedSource ? await this.publishedDocument(context, meta.publishedSource) : undefined;
+    const unified = new Map<string, DocumentRow>();
+    for (const ref of [...(meta.unifiedSources ?? [])].sort((a, b) => a.documentId.localeCompare(b.documentId))) unified.set(ref.documentId, await this.publishedDocument(context, ref));
     // Stable lock order. Every saved source is checked even for a single citation/list/replay.
     for (const source of [...meta.sources].sort((a, b) => a.documentId.localeCompare(b.documentId))) {
-      const row = published ? published.id === source.documentId ? published : unavailable() : await this.document(context, source.documentId, true);
+      const row = unified.get(source.documentId) ?? (published ? published.id === source.documentId ? published : unavailable() : await this.document(context, source.documentId, true));
       if (row.revision !== source.revision || row.updatedAt.toISOString() !== source.updatedAt) return changed();
       documents.push(row);
     }
@@ -486,11 +516,11 @@ export class AiKnowledgeApplicationOwner {
     return { evidence: indexedApplicationEvidence(query, document, resolved.ranges), documents: [document] };
   }
   private async submitQuestionWithSource(context: KnowledgeOwnerContext, input: { query: string; idempotencyKey: string },
-    selected?: { documentId: string; revision: number }, published?: KnowledgePublishedSource, indexed?: KnowledgeIndexedSource): Promise<KnowledgeQuestion> {
+    selected?: { documentId: string; revision: number }, published?: KnowledgePublishedSource, indexed?: KnowledgeIndexedSource, unified?: KnowledgePublishedSource[]): Promise<KnowledgeQuestion> {
     const query = queryInput(input.query);
     if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(input.idempotencyKey)) throw new BadRequestException("KNOWLEDGE_KEY_INVALID");
     return this.run(context, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery, async () => {
-      const fingerprint = indexed ? digest(JSON.stringify([query, indexed])) : published ? digest(JSON.stringify([query, published])) : selected ? digest(JSON.stringify([query, selected.documentId, selected.revision])) : digest(query);
+      const fingerprint = unified ? digest(JSON.stringify(["enterprise-unified/v1", query])) : indexed ? digest(JSON.stringify([query, indexed])) : published ? digest(JSON.stringify([query, published])) : selected ? digest(JSON.stringify([query, selected.documentId, selected.revision])) : digest(query);
       const key = digest(JSON.stringify([context.workspaceId, KNOWLEDGE_APPLICATION_CODE, context.enterpriseId, context.memberId, input.idempotencyKey]));
       // Serialize same-key creation without trying to recover a poisoned PostgreSQL tx after P2002.
       await context.tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"knowledge-application:" + key}, 0))`;
@@ -501,8 +531,9 @@ export class AiKnowledgeApplicationOwner {
         if (previous.requestFingerprint !== fingerprint) throw new ConflictException("KNOWLEDGE_KEY_CONFLICT");
         return this.questionWire(previous, checked.evidence, true);
       }
-      let prepared: { evidence: KnowledgeSearch; documents: DocumentRow[] };
-      if (indexed) prepared = await this.indexedEvidence(context, query, indexed);
+      let prepared: { evidence: KnowledgeSearch; documents: DocumentRow[]; published?: KnowledgePublishedSource[] };
+      if (unified) prepared = await this.unifiedEvidence(context, query, unified);
+      else if (indexed) prepared = await this.indexedEvidence(context, query, indexed);
       else if (published) {
         const source = await this.publishedDocument(context, published);
         prepared = { evidence: applicationEvidence(query, [source]), documents: [source] };
@@ -517,7 +548,8 @@ export class AiKnowledgeApplicationOwner {
         sources: evidence.citations.map(item => ({ documentId: item.documentId, revision: documents.find(doc => doc.id === item.documentId)!.revision,
           updatedAt: item.updatedAt, locations: item.locations.map(({ start, end }) => ({ start, end })) })),
         ...(selected ? { selectedSource: { documentId: selected.documentId, revision: selected.revision,
-          updatedAt: documents[0].updatedAt.toISOString() } } : {}), ...(published ? { publishedSource: published } : {}), ...(indexed ? { indexedSource: indexed } : {}) };
+          updatedAt: documents[0].updatedAt.toISOString() } } : {}), ...(published ? { publishedSource: published } : {}), ...(indexed ? { indexedSource: indexed } : {}),
+        ...(unified ? { unifiedSources: (prepared.published ?? []).filter(p => evidence.citations.some(v => v.documentId === p.documentId)) } : {}) };
       const created = await context.tx.aiKnowledgeQuestion.create({ data: {
         workspaceId: context.workspaceId, memberId: context.memberId, idempotencyKeyHash: key, requestFingerprint: fingerprint, query,
         status: evidence.result === "EVIDENCE_FOUND" ? "queued" : "refused", refusalCode: evidence.refusalCode,
@@ -542,6 +574,7 @@ export class AiKnowledgeApplicationOwner {
       const where = Prisma.sql`${this.questionScope(context)} AND content_purged_at IS NULL AND created_at > ${cutoff}
         AND application_context->'publishedSource' IS NULL
         AND application_context->'indexedSource' IS NULL
+        AND application_context->'unifiedSources' IS NULL
         AND application_context->>'projectId'=${context.projectId}
         AND application_context->>'enterpriseId'=${context.enterpriseId}
         AND application_context->'claims'->>'sub'=${context.memberId}
@@ -593,6 +626,23 @@ export class AiKnowledgeApplicationOwner {
         WHERE ${this.questionScope(context)} AND application_context->'indexedSource' IS NOT NULL
           AND content_purged_at IS NULL AND created_at>${cutoff} ORDER BY created_at DESC,id ASC LIMIT 201 FOR UPDATE`);
       if (rows.length > 200) throw new ConflictException("KNOWLEDGE_INDEX_HISTORY_LIMIT");
+      const visible: KnowledgeQuestionSummary[] = [];
+      for (const row of rows) {
+        try { await this.validatedQuestion(context, row); }
+        catch (error) { if (error instanceof ForbiddenException || error instanceof NotFoundException || error instanceof ConflictException || error instanceof GoneException) continue; throw error; }
+        visible.push({ id: row.id, query: row.query, status: row.status, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() });
+      }
+      return { ...query, total: visible.length, items: visible.slice((query.page - 1) * query.pageSize, query.page * query.pageSize) };
+    });
+  }
+  async listUnifiedQuestions(context: KnowledgeOwnerContext, query: { page: number; pageSize: number }): Promise<KnowledgePage<KnowledgeQuestionSummary>> {
+    pageInput(query);
+    return this.run(context, CLIENT_WORKSPACE_PERMISSION.knowledgeQuery, async () => {
+      const cutoff = new Date((await this.now(context)).getTime() - KNOWLEDGE_CITATION_RETENTION_MS);
+      const rows = await context.tx.$queryRaw<QuestionRow[]>(Prisma.sql`SELECT ${questionColumns} FROM public.ai_knowledge_question
+        WHERE ${this.questionScope(context)} AND application_context->'unifiedSources' IS NOT NULL
+          AND content_purged_at IS NULL AND created_at>${cutoff} ORDER BY created_at DESC,id ASC LIMIT 201 FOR UPDATE`);
+      if (rows.length > 200) throw new ConflictException("KNOWLEDGE_HISTORY_LIMIT");
       const visible: KnowledgeQuestionSummary[] = [];
       for (const row of rows) {
         try { await this.validatedQuestion(context, row); }

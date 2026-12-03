@@ -41,6 +41,7 @@ export type SettleKnowledgeQuestion = {
   runId: string; traceId: string; status: "answered" | "failed"; answer?: string; failureCode?: string;
 };
 export interface KnowledgeRuntimeOwner {
+  submitUnifiedQuestion?(context: KnowledgeOwnerContext, input: { query: string; idempotencyKey: string; publications: import("../../aij-ai/knowledge-application").KnowledgePublishedSource[] }): Promise<KnowledgeQuestion>;
   submitIndexedQuestion?(context: KnowledgeOwnerContext, input: { query: string; idempotencyKey: string; source: import("../../aij-ai/knowledge-application").KnowledgeIndexedSource }): Promise<KnowledgeQuestion>;
   submitQuestion(context: KnowledgeOwnerContext, input: { query: string; idempotencyKey: string }): Promise<KnowledgeQuestion>;
   submitSelectedQuestion?(context: KnowledgeOwnerContext, input: { query: string; idempotencyKey: string; documentId: string; revision: number }): Promise<KnowledgeQuestion>;

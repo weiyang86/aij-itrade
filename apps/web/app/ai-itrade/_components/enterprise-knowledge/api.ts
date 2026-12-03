@@ -3,7 +3,7 @@ import type { SideEffectFence } from "../../_host/side-effect-fence";
 import type { EnterpriseKnowledgeApi } from "./types";
 
 /** Original SDK owns Cookie/CSRF/envelope; original host fence owns response lifecycle. */
-export function createEnterpriseKnowledgeApi(request: ClientApi, fence: SideEffectFence, onDenied?: () => void): EnterpriseKnowledgeApi {
+export function createEnterpriseKnowledgeApi(request: ClientApi, fence: SideEffectFence, onDenied?: () => void, unified = false): EnterpriseKnowledgeApi {
   const base = "/client/plugins/ai-itrade/enterprise-knowledge";
   const document = (id: string) => `${base}/documents/${encodeURIComponent(id)}`;
   const question = (id: string) => `${base}/questions/${encodeURIComponent(id)}`;
@@ -39,15 +39,15 @@ export function createEnterpriseKnowledgeApi(request: ClientApi, fence: SideEffe
     update: (enterpriseId, id, expectedUpdatedAt, input, signal) => call(document(id), { method: "PATCH", signal,
       body: JSON.stringify({ enterpriseId, expectedUpdatedAt, ...(input.title === undefined ? {} : { title: input.title }),
         ...(input.content === undefined ? {} : { content: input.content }), ...(input.status === undefined ? {} : { status: input.status }) }) }),
-    query: (enterpriseId, query, signal) => post(`${base}/query`, { enterpriseId, query }, signal),
+    query: (enterpriseId, query, signal) => post(`${base}/${unified ? "unified/" : ""}query`, { enterpriseId, query }, signal),
     source(enterpriseId, evidence, query, signal) {
       const q = params(enterpriseId); q.set("expectedUpdatedAt", evidence.updatedAt); q.set("query", query);
       return call(`${document(evidence.documentId)}/source?${q}`, { signal });
     },
-    submitQuestion: (enterpriseId, query, idempotencyKey, signal) => post(`${base}/questions`, { enterpriseId, query, idempotencyKey }, signal),
+    submitQuestion: (enterpriseId, query, idempotencyKey, signal) => post(`${base}/${unified ? "unified/" : ""}questions`, { enterpriseId, query, idempotencyKey }, signal),
     listQuestions(enterpriseId, page, signal) {
       const q = params(enterpriseId); q.set("page", String(page)); q.set("pageSize", "20");
-      return call(`${base}/questions?${q}`, { signal });
+      return call(`${base}/${unified ? "unified/" : ""}questions?${q}`, { signal });
     },
     readQuestion: (enterpriseId, id, signal) => call(`${question(id)}?${params(enterpriseId)}`, { signal }),
     citation: (enterpriseId, qid, did, signal) => call(`${question(qid)}/citations/${encodeURIComponent(did)}?${params(enterpriseId)}`, { signal }),
