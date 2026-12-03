@@ -67,7 +67,7 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
             if (editable) editDraft(draft => ({ ...draft, fields: draft.fields.filter(item => item.id !== field.id) }));
           }} aria-label={`移除字段 ${index + 1}`}>移除</button></div>
       </div>)}
-    </div> : <Empty>暂无字段。可添加人工字段，识别服务接入后才能提取字段。</Empty>}
+    </div> : <Empty>暂无已保存字段。可添加人工字段；AI 识别建议需核对后保存。</Empty>}
     <button type="button" className={styles.button} disabled={!editable || !selected || (source?.draft.fields.length ?? 0) >= MAX_FIELDS}
       title={!editable ? "当前为只读状态" : !selected ? "请先选择文档或粘贴文本" : `最多 ${MAX_FIELDS} 个人工字段`}
       onClick={() => { if (editable && selected) change(addManualTradeField(value)); }}>添加人工字段</button>

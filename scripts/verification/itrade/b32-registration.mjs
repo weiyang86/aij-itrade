@@ -1,0 +1,11 @@
+const effects={writes:['.artifacts/'],services:[],testDatabase:false,uniqueWriter:false};
+const step=(id,command,verification)=>({id,kind:'check',command,files:[],verification:[verification],effects});
+const prerequisites=[step('pinned-environment',[process.execPath,'scripts/verification/itrade/baseline-check.mjs','environment'],'Original Node24 and locked project dependencies')];
+const web='apps/web/app/ai-itrade/_components/';
+export const b32Registration={
+ 'IT-054-A':{title:'IT-B32-A 中文文件名与上传进度',steps:[step('filename-transport',['pnpm','--filter','@aij/api','exec','env','TS_NODE_PROJECT=tsconfig.test.json','node','--test','-r','ts-node/register','src/files/original-filename.test.ts'],'UTF8 multipart boundary and no guessed missing filename bytes'),step('sdk-upload-contract',[process.execPath,'--test','packages/sdk/test/client-upload.test.mjs','packages/sdk/test/contracts-sdk.test.mjs'],'Actual upload bytes, 100 percent not save confirmation, original cookies/header/error/abort contracts')]},
+ 'IT-054-B':{title:'IT-B32-B 贸易文档连续处理引导',steps:[step('trade-flow-and-original-owner',[process.execPath,'--test',web+'trade-workbench/trade-documents.test.mjs',web+'trade-workbench/trade-workbench.test.mjs',web+'trade-pdf-import/contract.test.mjs'],'Actual save-continuation, original PDF reuse, permissions/CAS/late responses and history')]},
+ 'IT-054-C':{title:'IT-B32-C 营销方案运行恢复',steps:[step('bound-run-recovery',[process.execPath,'--test',web+'marketing-plan/contract.test.mjs'],'Bound immutable original Run only, zero automatic submit, unknown/unbound/dirty/rights/cancel fail closed')]},
+ 'IT-054-M':{title:'IT-B32-M 资讯分类列表与集成验收',steps:[step('api-types',['pnpm','--filter','@aij/api','typecheck'],'Complete API and test types'),step('web-types',['pnpm','--filter','@aij/web','typecheck'],'Complete composed Web types'),step('live-evidence',[process.execPath,'scripts/verification/itrade/b32-checks.mjs','evidence'],'Actual uploaded Chinese name, original PDF flow, existing plan and real news categories plus final native screenshots'),step('lint',[process.execPath,'scripts/verification/itrade/b32-checks.mjs','lint'],'Exact batch changed/new JS and TS')]},
+};
+for(const value of Object.values(b32Registration))value.prerequisites=prerequisites;

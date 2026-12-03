@@ -1,3 +1,7 @@
+# B32 中文上传、贸易继续、营销恢复与资讯分类
+
+2026-12-03 22:13 CST开工，base8019389，root唯一Writer（Orca256终端满，无新Dispatch/worktree，不接管unverifiable）。A789216c/task_8cb77b0d9988、B04c4344/task_661c76f92ba7、C99283b5/task_67dfdfe85c51已目标门禁PASS/STOP；M task_c2dd73533f57负责最终封口。中文multipart入口修复/实际上传字节进度、同FileAsset的PDF提取保存并继续AI识别、原Run有界同步/棉麻方案真实自动完成→内容预览、资讯四分类列表及服务端同范围total/分页，实际HTTP/退出重登已通过。历史缺字节名称不猜补，WTO更新失败明确警告/保留缓存，博查未配置。新增模型1，58/68/含预留0.164020元，原预留0.028384元及unknown保留，供应商账单未报告。最终干净SHA/runtime/READY/两宽逐张目视和正式IT-054-M仅以忽略B32-final.json PASS为封口条件，无PASS不声明最终环境完成。见[B32](BATCH-20261203-B32.md)、[合同](b32/CONTRACT.md)、[集成交接](b32/M-integration.md)。4片/12有效工程小时内，OWNER_CHECK_PENDING，不push、部署、续批；B31及父卡状态保持。
+
 # B31 贸易体验、真实资讯与统一企业资料问答
 
 2026-12-03 12:05 CST开工，base21b598c；Docker阻塞历史保留，负责人19:33恢复后接续同B31。root唯一Writer（Orca256终端满，无新Dispatch/worktree）。A/B/C IT-053代码目标门禁PASS；M task_ab71ef1f9c26负责恢复后封口。贸易工作区/库和PDF Tab、协作指引、真实状态AI进度；WTO原任务10条真实资讯、原配置CAS/409与知识快照去重；企业本人+有效共享资料单输入问答3次真实Run、准确引用、撤回404和旧页清空、原生重登/键盘/console已通过。生产API+Web重新编译，最终cleanHEAD、runtime.sourceSha、READY、1440/390逐张目视与正式IT-053-M仅以忽略B31-final.json PASS为准；无PASS不声明最终收口。累计57/68/含预留0.159012元，本批新增0.004676元，原预留0.028384元/unknown保留、账单未报告；博查未配置未调用。见[B31](BATCH-20261203-B31.md)、[合同](b31/CONTRACT.md)、[实际集成交接](b31/M-integration.md)。B30及父卡/负责人待验状态保持，目标OWNER_CHECK_PENDING，不push、不部署、不续批。

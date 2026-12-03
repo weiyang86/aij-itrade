@@ -14,6 +14,7 @@ import type { BusinessAccessPort } from "../business-access/types";
 import { ITradeKnowledgeOwnerBridge } from "../enterprise-knowledge-owner.bridge";
 import { knowledgeInput, KnowledgeEnterpriseDto, KnowledgePageDto } from "../enterprise-knowledge/enterprise-knowledge.dto";
 import { NEWS_SECRET_KEY } from "./contract";
+import { NEWS_CATEGORIES, NEWS_CLASSIFICATION_VERSION, newsCategoryExpression } from "./categories";
 import { boundedNewsResponse, parseBochaResults, parseWtoFeed, WTO_FEED, type NewsItem } from "./providers";
 export const NEWS_REFRESH_JOB = 'ai-itrade.public-news-refresh';
 type FeedRow = { id: string; title: string; url: string; summary: string; publisher: string; publishedAt: Date | null; fetchedAt: Date; provider: string };
@@ -52,19 +53,23 @@ export class TradeNewsFeedService {
   }
   async list(r: ClientRequest, raw: unknown) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new BadRequestException('Invalid news query');
-    const v = raw as Record<string, unknown>, { query = '', ...page } = v;
+    const v = raw as Record<string, unknown>, { query = '', category = 'all', ...page } = v;
+    if (typeof category !== 'string' || !['all', ...NEWS_CATEGORIES.map(c => c.id)].includes(category)) throw new BadRequestException('Invalid news category');
     if (typeof query !== 'string' || query.length > 100 || [...query].some(c => c.charCodeAt(0) < 32)) throw new BadRequestException('Invalid news query');
     const d = knowledgeInput(KnowledgePageDto, page);
     return this.access.run(r, 'view', { enterpriseId: d.enterpriseId, kind: 'enterprise-knowledge', event: 'enterprise-knowledge.news-view' }, async c => {
       await this.modules.get<ITradeKnowledgeOwnerBridge>('ITRADE_ENTERPRISE_KNOWLEDGE_OWNER', { strict: false }).assertQueryAccess({ ...c, claims: r.clientClaims!, visibility: 'own' });
       const config = await this.config().readITradeNewsSettingsInTransaction(c.tx, c.projectId);
       const escaped = '%' + query.trim().replace(/[\\%_]/g, '\\$&') + '%';
-      const where = Prisma.sql`project_id=${c.projectId} AND provider=${config.settings.provider} AND (title ILIKE ${escaped} OR summary ILIKE ${escaped})`;
+      const base = Prisma.sql`project_id=${c.projectId} AND provider=${config.settings.provider} AND (title ILIKE ${escaped} OR summary ILIKE ${escaped})`;
+      const kind = newsCategoryExpression(), where = category === 'all' ? base : Prisma.sql`${base} AND (${kind})=${category}`;
+      const counts = await c.tx.$queryRaw<{ category: string; count: number }[]>(Prisma.sql`SELECT ${kind} AS category,count(*)::int AS count FROM public.ai_itrade_news_feed_item WHERE ${base} GROUP BY 1`);
       const [{ total }] = await c.tx.$queryRaw<{ total: number }[]>(Prisma.sql`SELECT count(*)::int AS total FROM public.ai_itrade_news_feed_item WHERE ${where}`);
-      const rows = await c.tx.$queryRaw<FeedRow[]>(Prisma.sql`SELECT id,title,url,summary,publisher,published_at AS "publishedAt",fetched_at AS "fetchedAt",provider FROM public.ai_itrade_news_feed_item WHERE ${where}
+      const rows = await c.tx.$queryRaw<(FeedRow & { category: string })[]>(Prisma.sql`SELECT id,title,url,summary,publisher,published_at AS "publishedAt",fetched_at AS "fetchedAt",provider,${kind} AS category FROM public.ai_itrade_news_feed_item WHERE ${where}
         ORDER BY published_at DESC NULLS LAST,fetched_at DESC,id ASC OFFSET ${(d.page-1)*d.pageSize} LIMIT ${d.pageSize}`);
       const state = (await c.tx.$queryRaw<Record<string, unknown>[]>`SELECT provider,status,last_attempt_at,last_success_at,error_code,item_count FROM public.ai_itrade_news_feed_state WHERE project_id=${c.projectId}`)[0] ?? null;
-      return { items: rows.map(v => ({ ...v, publishedAt: v.publishedAt?.toISOString() ?? null, fetchedAt: v.fetchedAt.toISOString() })), total, page: d.page, pageSize: d.pageSize,
+      const categories = [{ id: 'all', label: '全部资讯', count: counts.reduce((sum,c) => sum+c.count,0) }, ...NEWS_CATEGORIES.map(c => ({ id: c.id, label: c.label, count: counts.find(v => v.category === c.id)?.count ?? 0 }))];
+      return { items: rows.map(v => ({ ...v, publishedAt: v.publishedAt?.toISOString() ?? null, fetchedAt: v.fetchedAt.toISOString() })), total, page: d.page, pageSize: d.pageSize, category, categories, classificationVersion: NEWS_CLASSIFICATION_VERSION,
         settings: { enabled: config.settings.enabled, intervalMinutes: config.settings.intervalMinutes, provider: config.settings.provider }, state };
     });
   }
