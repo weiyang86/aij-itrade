@@ -1,3 +1,7 @@
+# B31 贸易体验、真实资讯与统一企业资料问答
+
+2026-12-03 12:05 CST开工，base21b598c；root唯一Writer，Orca256终端满，无新Dispatch/worktree。A/B/C正式IT-053代码目标门禁PASS，候选层级；M task_ab71ef1f9c26未CODE_VERIFIED。贸易工作区/库与PDF Tab、协作指引、真实状态AI进度；WTO/博查适配及后台定时配置；本人+有效共享资料单输入问答接线。真实本人/共享检索与401/403已测，最终真实模型答案、定时采集修复、重登/引用和1440/390未完成。Docker API500后socket消失，原55440保护入口拒绝，当前Web/API停机且未READY；不声明客户可访问。见[B31](BATCH-20261203-B31.md)、[合同](b31/CONTRACT.md)、[阻塞交接](b31/M-integration.md)。当前BLOCKED_ENVIRONMENT，B30及父卡/负责人待验状态保持，不push、不部署、不续批。
+
 # B30 营销流程可操作性与市场演示案例
 
 2026-12-03 08:59 CST，base95569bf；用户四项优化，有限四卡/12有效工程小时，root唯一Writer（256终端满，不接管unverifiable资源）。A task_270ba6f5967d/9b67af4：完整生成前置理由与旧任务queued死锁；B task_5da41f769320/af260ac：企业审核队列图与客户用语；C task_be74acbd2a37/3aabd17：原owner真实保存两组市场演示案例，餐盒贯通真实方案/文案/独立账号审核/本地发布/留资/分派，原资料候选按保存时间排序；M task_af7bb6b15df3：全类型、编译、真实重登及1440/390。实际最终SHA、READY、截图目视仅以忽略B30-final.json PASS为封口条件。新增模型2次，53/68槽、内部含预留0.148514元，原预留/unknown不清理，账单未报告。合成账号决策不冒充真实人员审批，旧测试记录保留，父卡/负责人待验状态不变。见[B30](BATCH-20261203-B30.md)、[合同](b30/CONTRACT.md)、[集成](b30/M-integration.md)。OWNER_CHECK_PENDING，不push、不部署、不续批。

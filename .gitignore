@@ -108,3 +108,6 @@ apps/web/.next-b27-customer/
 apps/web/.next-b28-customer/
 apps/web/.next-b29-customer/
 apps/web/.next-b30-customer/
+
+# B31 isolated customer preview build
+apps/web/.next-b31-customer/

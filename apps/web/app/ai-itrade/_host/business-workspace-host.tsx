@@ -46,6 +46,7 @@ import { KnowledgeIndexPanel, createKnowledgeIndexApi } from "../_components/kno
 import { IndexedKnowledgeQuestionsPanel, createIndexedKnowledgeQuestionsApi } from "../_components/indexed-knowledge-questions";
 import { createMarketingPlanGenerationApi } from "../_components/marketing-plan-generation";
 import { TradeNewsPanel, createTradeNewsApi, type TradeNewsExport } from "../_components/trade-news";
+import { TradeNewsFeedPanel, createNewsFeedApi } from "../_components/trade-news-feed/panel";
 import { KnowledgeSharingPanel, createKnowledgeSharingApi } from "../_components/knowledge-sharing";
 import { BusinessReviewCenter, createBusinessReviewApi } from "../_components/business-review-center";
 import type { TradeFileDownload } from "../_components/trade-workbench/documents-types";
@@ -146,6 +147,8 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
     try { anchor.href = url; anchor.download = "trade-news.json"; anchor.click(); } finally { URL.revokeObjectURL(url); }
   }), [fence]);
   const knowledgeApi = useMemo(() => createEnterpriseKnowledgeApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const unifiedKnowledgeApi = useMemo(() => createEnterpriseKnowledgeApi(clientApi, fence, accessDenied, true), [fence, accessDenied]);
+  const newsFeedApi = useMemo(() => createNewsFeedApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const knowledgeIndexApi = useMemo(() => createKnowledgeIndexApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const indexedQuestionsApi = useMemo(() => createIndexedKnowledgeQuestionsApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const planGenerationApi = useMemo(() => createMarketingPlanGenerationApi(clientApi, fence, undefined, accessDenied), [fence, accessDenied]);
@@ -271,7 +274,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
           context={{ loading: false, data: snapshot.context, error: null }} selectedEnterpriseId={snapshot.context.enterprise.id}
           onSelect={switchEnterprise} onRetry={() => void load()} /> : undefined}>
         {portal.error && <div role="alert"><p>{portalText(portal.locale, portal.error)}</p><Link href="/ai-itrade/settings">{portalText(portal.locale, "preferences.title")}</Link></div>}
-        {!["marketing", "campaigns", "collaboration"].includes(module) && module !== "lakehouse" && module !== "analysis" && module !== "dashboard" && module !== "communication" && <p className={styles.previewNav}>{enterprise?.synthetic ? "纯合成企业与业务样例" : "已授权企业业务"} · {module === "rag" ? "RAG知识检索 · 持久分块词项检索与有来源问答" : module === "search" ? "仅当前企业营销任务/贸易文档标题 · 原授权记录定位" : module === "trade-pdf" ? "贸易文字PDF · 准确页码/源版本 · 原识别复核报告" : module === "reviews" ? "营销与知识申请 · 原业务独立审核 · 批准不等于发布" : module === "industry-catalog" ? "行业主题合成样例 · 原资料批次与准确版本来源" : module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
+        {!["marketing", "campaigns", "collaboration", "trade", "trade-pdf", "trade-collaboration", "trade-news", "rag"].includes(module) && module !== "lakehouse" && module !== "analysis" && module !== "dashboard" && module !== "communication" && <p className={styles.previewNav}>{enterprise?.synthetic ? "纯合成企业与业务样例" : "已授权企业业务"} · {module === "rag" ? "RAG知识检索 · 持久分块词项检索与有来源问答" : module === "search" ? "仅当前企业营销任务/贸易文档标题 · 原授权记录定位" : module === "trade-pdf" ? "贸易文字PDF · 准确页码/源版本 · 原识别复核报告" : module === "reviews" ? "营销与知识申请 · 原业务独立审核 · 批准不等于发布" : module === "industry-catalog" ? "行业主题合成样例 · 原资料批次与准确版本来源" : module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
           ? "本人站内提醒 · 不包含企业业务内容，业务记录仍需独立授权"
           : module === "campaigns" ? "标准活动草稿与版本 · 独立企业审核 · 本地发布与授权线索跟进"
           : module === "collaboration" ? "营销任务范围分派与撤销 · 不附送操作、审核或导出权限"
@@ -286,7 +289,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
           : "贸易文档 · 文本识别、人工复核与分析建议 · 来源版本与报告导出（不含OCR或合规结论）"}</p>}
         {context && enterprise && ["dashboard", "analysis", "rag", "lakehouse", "communication"].includes(module) && <PortalWorkspaceContent
           key={searchKey} module={module as PortalWorkspaceModule} context={context}
-          apis={{ overview: overviewApi, questions: questionsApi, knowledge: knowledgeApi, indexes: knowledgeIndexApi,
+          apis={{ overview: overviewApi, questions: questionsApi, knowledge: knowledgeApi, unifiedKnowledge: unifiedKnowledgeApi, indexes: knowledgeIndexApi,
             indexedQuestions: indexedQuestionsApi, governance: governanceApi, catalog: catalogApi, corrections: correctionsApi, leads: leadsApi, communicationSettings: communicationSettingsApi }}
           defaultBusinessLanguage={portal.session?.preferences.defaultBusinessLanguage}
           settings={portal.session?.context.portal.settings} knowledgeQuestionsEnabled={knowledgeQuestionsEnabled}
@@ -350,9 +353,9 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
           sessionKey={context.host.sessionKey!} memberId={context.host.identity.id} permissions={{ ...enterprise.rights,
             manage: context.host.permissions.includes("workspace.knowledge.manage"), query: context.host.permissions.includes("workspace.knowledge.query"),
             review: context.host.permissions.includes("plugin.ai-itrade.knowledge-sharing.review"), publish: context.host.permissions.includes("plugin.ai-itrade.knowledge-sharing.publish") }} />}
-        {context && enterprise && module === "trade-news" && <TradeNewsPanel api={tradeNewsApi} enterprise={enterprise}
+        {context && enterprise && module === "trade-news" && <><TradeNewsFeedPanel key={JSON.stringify([context.host.sessionKey, enterprise.id])} api={newsFeedApi} enterpriseId={enterprise.id} canSave={enterprise.rights.operate && context.host.permissions.includes("workspace.knowledge.manage")} onAsk={() => router.push("/ai-itrade/rag?" + new URLSearchParams({ enterpriseId: enterprise.id }))} /><details style={{ marginTop: 24 }}><summary>既有资料咨询与历史记录</summary><TradeNewsPanel api={tradeNewsApi} enterprise={enterprise}
           sessionKey={context.host.sessionKey!} memberId={context.host.identity.id} permissions={{ ...enterprise.rights,
-            operate: enterprise.rights.operate && context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read") }} onExport={exportTradeNews} />}
+            operate: enterprise.rights.operate && context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read") }} onExport={exportTradeNews} /></details></>}
         {context && enterprise && module === "knowledge" && <>
           <h1>企业资料与来源问答</h1>
           <nav aria-label="知识功能入口" style={{ display: "flex", flexWrap: "wrap", gap: 16, marginBlock: 16 }}>

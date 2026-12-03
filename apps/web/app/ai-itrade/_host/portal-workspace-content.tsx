@@ -11,6 +11,7 @@ import { RagKnowledgePortal, LakehouseWorkspace } from "../_components/knowledge
 import type { BusinessOverviewApiV2, OpenOverviewRecordV2 } from "../_components/business-overview-extension/types";
 import type { BusinessQuestionsApi, QuestionExport } from "../_components/business-questions/types";
 import { EnterpriseKnowledgePanel } from "../_components/enterprise-knowledge";
+import { UnifiedKnowledgePanel } from "../_components/unified-knowledge/panel";
 import type { EnterpriseKnowledgeApi } from "../_components/enterprise-knowledge/types";
 import { KnowledgeIndexPanel } from "../_components/knowledge-index";
 import type { KnowledgeIndexApi } from "../_components/knowledge-index/types";
@@ -30,7 +31,7 @@ import type { PluginSettings } from "../../admin/plugins/ai-itrade/_components/p
 
 export type PortalWorkspaceModule = "dashboard" | "analysis" | "rag" | "lakehouse" | "communication";
 export type PortalWorkspaceApis = {
-  overview: BusinessOverviewApiV2; questions: BusinessQuestionsApi; knowledge: EnterpriseKnowledgeApi;
+  overview: BusinessOverviewApiV2; questions: BusinessQuestionsApi; knowledge: EnterpriseKnowledgeApi; unifiedKnowledge?: EnterpriseKnowledgeApi;
   indexes: KnowledgeIndexApi; indexedQuestions: IndexedKnowledgeQuestionsApi;
   governance: LakehouseGovernanceApi; catalog: IndustryCatalogApi; corrections: CatalogCorrectionsApi; leads: LeadApi;
   communicationSettings?: CommunicationSettingsApi;
@@ -71,12 +72,13 @@ export function PortalWorkspaceContent(props: Props) {
       onOpenLakehouse={canOpen("/ai-itrade/lakehouse") ? () => onNavigate("/ai-itrade/lakehouse") : undefined} />} />;
   if (module === "rag") return <RagKnowledgePortal enterprise={enterprise} sessionKey={sessionKey}
     onOpenLakehouse={canOpen("/ai-itrade/lakehouse") ? () => onNavigate("/ai-itrade/lakehouse") : undefined}
-    questionView={<IndexedKnowledgeQuestionsPanel api={props.knowledgeQuestionsEnabled ? apis.indexedQuestions : null}
-      enterprise={enterprise} sessionKey={sessionKey} memberId={host.identity.id}
-      permissions={{ view: enterprise.rights.view, operate: enterprise.rights.operate, query, modelExecute }} />}
+    questionView={<UnifiedKnowledgePanel api={apis.unifiedKnowledge ?? apis.knowledge} enterprise={enterprise} sessionKey={sessionKey}
+      permissions={knowledgePermissions} questionsEnabled={props.knowledgeQuestionsEnabled && modelExecute} />}
     catalogView={<EnterpriseKnowledgePanel api={apis.knowledge} enterprise={enterprise} sessionKey={sessionKey}
       permissions={knowledgePermissions} questionsEnabled={props.knowledgeQuestionsEnabled && modelExecute} />}
-    indexView={<KnowledgeIndexPanel api={apis.indexes} enterprise={enterprise} sessionKey={sessionKey} permissions={knowledgePermissions} />} />;
+    indexView={<><KnowledgeIndexPanel api={apis.indexes} enterprise={enterprise} sessionKey={sessionKey} permissions={knowledgePermissions} />
+      <IndexedKnowledgeQuestionsPanel api={props.knowledgeQuestionsEnabled ? apis.indexedQuestions : null} enterprise={enterprise} sessionKey={sessionKey} memberId={host.identity.id}
+        permissions={{ view: enterprise.rights.view, operate: enterprise.rights.operate, query, modelExecute }} /></>} />;
   if (module === "lakehouse") {
     const batchView = <LakehouseWorkspace enterprise={enterprise} sessionKey={sessionKey}
     catalogApi={apis.catalog} indexApi={apis.indexes} permissions={knowledgePermissions}

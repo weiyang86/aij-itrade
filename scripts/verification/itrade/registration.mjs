@@ -1,3 +1,4 @@
+import { b31Registration } from "./b31-registration.mjs";
 import { fileURLToPath } from 'node:url';
 import { b5Registration } from './b5-registration.mjs';
 import { b6Registration } from './b6-registration.mjs';
@@ -66,6 +67,7 @@ const prerequisite = {
 export const itradeRegistration = {
   ...b29Registration,
   ...b30Registration,
+  ...b31Registration,
   ...b27Registration,
   ...b28Registration,
   ...b26Registration,
