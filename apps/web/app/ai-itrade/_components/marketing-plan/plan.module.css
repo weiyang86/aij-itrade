@@ -1,5 +1,10 @@
 /* Original marketing-workbench tokens, typography and controls remain authoritative. */
 .panel { padding-top: 0; }
+.startGuide { border: 1px solid #b8d6f8; border-left: 4px solid #1976d8; border-radius: 10px; padding: 16px 20px; margin: 16px 0; background: #f3f8ff; color: #244e78; }
+.startGuide h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.startGuide p { line-height: 1.75; margin: 8px 0; overflow-wrap: anywhere; }
+.startGuide ol { display: flex; flex-wrap: wrap; gap: 8px 32px; padding-left: 22px; line-height: 1.7; }
+.startGuide a { color: #125daf; text-decoration: underline; text-underline-offset: 3px; }
 .panel aside[aria-label="方案请求历史"] { align-self: start; align-content: start; }
 .panel textarea, .panel button, .panel select { font: inherit; }
 .panel button, .panel select { min-height: 44px; }

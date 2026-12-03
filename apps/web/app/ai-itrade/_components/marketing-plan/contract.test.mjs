@@ -11,7 +11,7 @@ require("ts-node").register({ project: fileURLToPath(new URL("../../../../../api
 require.extensions[".css"] = module => { module.exports = new Proxy({}, { get: (_target, key) => key === "__esModule" ? false : String(key) }); };
 const React = require("react"), { renderToStaticMarkup } = require("react-dom/server");
 const { MarketingPlanPanel, MarketingPlanView } = require("./panel.tsx");
-const { createMarketingPlanController } = require("./state.ts");
+const { createMarketingPlanController, planGenerationBlockReason } = require("./state.ts");
 const { createMarketingPlanApi } = require("./api.ts");
 const { validatePlanSource, validatePlanSummary, validatePlanDetail, validatePlanContent, validatePlanPage, validatePlanExport, planFailure, sourceKey } = require("./model.ts");
 const { SideEffectFence } = require("../../_host/side-effect-fence.ts");
@@ -62,6 +62,40 @@ function fixture(overrides = {}, patch = {}) {
   return { props, api, c, calls, deliveries };
 }
 const html = f => renderToStaticMarkup(React.createElement(MarketingPlanView, { props: f.props, state: f.c.getSnapshot(), controller: f.c }));
+
+test("generation checklist explains every disabled gate and never treats source authorization as a new approval", async () => {
+  const f = fixture(); await f.c.start();
+  const state = f.c.getSnapshot();
+  assert.match(planGenerationBlockReason(f.props, state), /勾选 1–3 份/);
+  for (const [props, patch, expected] of [
+    [{ sourceDirty: true }, {}, /保存任务/], [{ sourceBusy: true }, {}, /保存或切换/],
+    [{ readOnly: true }, {}, /只读/], [{ rights: { ...f.props.rights, canExecute: false } }, {}, /AI 生成权限/],
+    [{}, { pending: "submit" }, /正在生成/], [{}, { pendingSelection: "original-plan" }, /保留当前输入/],
+    [{}, { denied: true }, /访问资格/], [{}, { dirty: true }, /未保存/], [{}, { conflict: true }, /冲突/],
+    [{}, { candidates: { ...state.candidates, total: 0, items: [] } }, /RAG 知识检索/],
+    [{}, { sourceStatus: "error" }, /刷新资料列表/],
+  ]) assert.match(planGenerationBlockReason({ ...f.props, ...props }, { ...state, ...patch }), expected);
+  const page = html(f); assert.match(page, /不需要再为每次生成单独申请审核/);
+  assert.match(page, /aria-describedby="plan-generation-reason"/);
+  assert.match(page, /enterprise-knowledge\?enterpriseId=/);
+  assert.equal(f.calls.filter(x => x[0] === "submit").length, 0);
+});
+
+test("old queued task revision does not deadlock a current explicit request, unknown remains guarded", async () => {
+  const stale = { plan: summary({ status: "queued", resultRevision: 0 }), versions: [] };
+  const f = fixture({ detail: async () => wire(stale), submit: async (...args) => {
+    f.calls.push(["submit", ...args]); return wire({ ...sample, plan: { ...row, sourceRevision: f.props.task.revision } });
+  } }, { task: { ...fixture().props.task, revision: row.sourceRevision + 1 } });
+  await f.c.start(); f.c.selectSource(f.c.getSnapshot().candidates.items[0], true);
+  const state = f.c.getSnapshot();
+  assert.equal(planGenerationBlockReason(f.props, state), null);
+  assert.match(planGenerationBlockReason(f.props, { ...state, detail: { ...stale, plan: { ...stale.plan, outcomeUncertain: true } } }), /结果尚未确认/);
+  assert.match(planGenerationBlockReason(f.props, { ...state, detail: { ...stale, plan: { ...stale.plan, sourceRevision: f.props.task.revision } } }), /等待执行/);
+  await f.c.generate();
+  assert.equal(f.calls.filter(x => x[0] === "submit").length, 1);
+  assert.equal(f.calls.find(x => x[0] === "submit")[2].expectedSourceRevision, f.props.task.revision);
+  assert.equal(stale.plan.status, "queued", "Old request stays unchanged");
+});
 
 test("real C production serializers feed frontend decoders for detail, list, source page, exact nulls and export", () => {
   assert.equal(validatePlanDetail(sample, scope), sample);

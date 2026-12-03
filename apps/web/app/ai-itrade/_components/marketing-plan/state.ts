@@ -20,6 +20,24 @@ const initial = (p: Options): PlanState => ({ binding: planBinding(p), history: 
   detail: null, selectedRevision: null, editor: null, dirty: false, conflict: false, pending: null, historyStatus: "idle", sourceStatus: "idle",
   uncertainRequest: false, denied: false, error: null, notice: null, pendingSelection: null });
 const statusOf = (e: unknown) => e && typeof e === "object" && "status" in e ? e.status : null;
+/** One explanation for the view and controller; historical task requests never change their original binding. */
+export function planGenerationBlockReason(p: MarketingPlanPanelProps, s: PlanState): string | null {
+  if (!p.api || !p.task || !p.enterprise || !p.sessionKey || !p.rights?.canView || s.denied) return "当前任务或资料访问资格已变化，请重新登录或选择有权访问的任务。";
+  if (s.pending) return s.pending === "submit" ? "方案正在生成，请等待结果；请勿重复提交。" : "正在读取或保存资料，请稍候再生成。";
+  if (s.pendingSelection) return "请先选择保留当前输入，或放弃输入并载入所选方案。";
+  if (!p.enterprise.canEdit || !p.rights.canOperate || p.readOnly) return "当前任务为只读；请由具有此企业任务操作权限的成员生成方案。";
+  if (!p.rights.canExecute) return "当前账号没有 AI 生成权限，请联系企业管理员确认授权。";
+  if (p.sourceBusy) return "任务正在保存或切换，请等待完成。";
+  if (p.sourceDirty) return "任务信息或步骤有未保存修改，请先点击下方“保存任务”，再选择资料生成。";
+  if (s.dirty) return "方案有未保存的审阅内容，请先保存为新版本，或重新载入已保存版本。";
+  if (s.conflict) return "方案版本发生冲突，请先留存输入并重新载入方案；若尚未生成，可重新选择资料后继续。";
+  const row = s.detail?.plan;
+  if (!s.uncertainRequest && (row?.outcomeUncertain || row?.sourceRevision === p.task.revision && (row.status === "queued" || row.status === "running"))) {
+    return row?.outcomeUncertain ? "上次生成结果尚未确认，费用可能已发生，请先刷新原请求状态，不要另开请求。" : "当前任务已有方案等待执行或正在生成，请先点击“刷新原请求状态”。";
+  }
+  if (!s.uncertainRequest && !s.selectedSources.length) return s.sourceStatus === "error" ? "资料列表读取失败，请点击“刷新资料列表”，再勾选 1–3 份资料。" : s.sourceStatus === "ready" && !s.candidates.total ? "没有可用资料。请先到“RAG 知识检索”保存产品或市场资料，返回后刷新资料列表。" : "还未选择资料。请在下方勾选 1–3 份产品或市场资料，再点击生成。";
+  return null;
+}
 /** Ephemeral interaction owner. No browser persistence, model execution, authorization or source-body owner. */
 export function createMarketingPlanController(initialOptions: Options) {
   let options = initialOptions, state = initial(options), disposed = false, sequence = 0;
@@ -134,9 +152,7 @@ export function createMarketingPlanController(initialOptions: Options) {
       set({ selectedSources: [...selected, source], ...(!state.dirty ? { conflict: false } : {}) });
     },
     async generate() {
-      if (!operate() || state.pending || options.sourceDirty || options.sourceBusy || !options.rights.canExecute || state.dirty || state.conflict) return;
-      const row = state.detail?.plan;
-      if (!retry && (row?.status === "queued" || row?.status === "running" || row?.outcomeUncertain)) return;
+      if (!operate() || planGenerationBlockReason(options, state)) return;
       const s = scope();
       if (!retry) {
         if (state.selectedSources.length < 1 || state.selectedSources.length > 3) return;
@@ -182,7 +198,7 @@ export function createMarketingPlanController(initialOptions: Options) {
     selectRevision(revision: number) {
       if (!available() || state.pending || state.dirty) return;
       const version = state.detail?.versions.find(v => v.revision === revision);
-      if (version) set({ selectedRevision: revision, editor: structuredClone(version.content), dirty: false, notice: "已载入服务器保存版本；载入不会创建新版本。" });
+      if (version) set({ selectedRevision: revision, editor: structuredClone(version.content), dirty: false, notice: "已载入已保存版本；载入不会创建新版本。" });
     },
     editObservation(index: number, text: string) {
       if (!state.editor || typeof text !== "string" || text.length > 300 || !state.editor.observations[index]) return;
@@ -230,7 +246,7 @@ export function createMarketingPlanController(initialOptions: Options) {
         if (!op.active() || state.detail?.plan.planId !== row.planId || state.selectedRevision !== revision) return;
         if (!samePlanBinding(value.plan, row) || !samePlanVersion(value.version, selected)) throw new Error("Invalid exported plan binding");
         api.deliverExport!(value); // Synchronous original fence check immediately before the original host Blob sink.
-        if (op.active()) set({ notice: `已导出服务器方案版本 ${revision}，不包含未保存输入。` });
+        if (op.active()) set({ notice: `已导出已保存方案版本 ${revision}，不包含未保存输入。` });
       } catch (e) { if (op.active()) fail(e); }
       finally { if (op.active()) set({ pending: null }); }
     },

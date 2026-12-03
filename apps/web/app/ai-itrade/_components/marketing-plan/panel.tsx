@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { createMarketingPlanController, planBinding, type MarketingPlanController, type PlanListField, type PlanState } from "./state";
+import { createMarketingPlanController, planBinding, planGenerationBlockReason, type MarketingPlanController, type PlanListField, type PlanState } from "./state";
 import { sourceKey } from "./model";
 import type { MarketingPlanPanelProps } from "./types";
 import base from "../marketing-workbench/marketing-workbench.module.css";
@@ -32,12 +32,19 @@ export function MarketingPlanView({ props, state, controller }: { props: Marketi
     && plan.sourceRevision === task.revision && state.selectedRevision === plan.resultRevision && !state.conflict && !props.sourceDirty && !props.sourceBusy;
   const active = plan?.status === "queued" || plan?.status === "running" || plan?.outcomeUncertain;
   const sourceDisabled = blocked || !operate || state.uncertainRequest;
+  const generationReason = planGenerationBlockReason(props, state);
   return <section className={`${base.workbench} ${styles.panel}`} aria-label="营销洞察方案工作台" aria-busy={busy}>
     <header className={base.taskToolbar}><div><h2 className={base.cardTitle}>营销洞察方案</h2>
       <p className={base.navigationHint}>{enterprise.name} · 已保存任务版本 {task.revision} · {task.draft.product}</p></div>
       <button className={base.secondary} type="button" disabled={blocked} onClick={() => void controller.history()}>刷新方案历史</button>
     </header>
-    <p className={base.notice}>引用事实、待核实信息与建议分别列出。方案保存和人工审阅不代表发布批准。</p>
+    <section className={styles.startGuide} aria-label="生成方案操作指引">
+      <h3>先选资料，再生成有依据的营销方案</h3>
+      <p>需要选择 1–3 份你有权读取的产品或市场资料。“已授权”指你本人保存的资料，或企业已批准共享且你可读取的资料，不需要再为每次生成单独申请审核。</p>
+      <ol><li>保存任务信息</li><li>勾选下方资料（已选 {state.selectedSources.length}/3）</li><li>点击生成，查看并审阅方案</li></ol>
+      {generationReason ? <p id="plan-generation-reason" role="status"><strong>暂不能生成：</strong>{generationReason}</p> : <p id="plan-generation-reason" role="status">已具备生成条件。点击“生成新方案”才会发起付费 AI 请求。</p>}
+      <a href={`/ai-itrade/enterprise-knowledge?enterpriseId=${encodeURIComponent(enterprise.id)}`} target="_blank" rel="noopener noreferrer">打开知识资料库，添加或查看资料 ↗</a>
+    </section>
     {props.sourceDirty && <p className={base.notice} role="status">任务有未保存输入或步骤，请先保存，再生成或保存方案。</p>}
     {props.sourceBusy && <p className={base.notice} role="status">正在处理源任务，请稍候再操作方案。</p>}
     {!operate && <p className={base.notice}>当前为只读模式，可查看已授权版本。导出仍需独立权限。</p>}
@@ -45,18 +52,18 @@ export function MarketingPlanView({ props, state, controller }: { props: Marketi
     {state.error && <p className={base.taskError} role="alert">{state.error}</p>}
     {state.notice && <p className={base.notice} role="status">{state.notice}</p>}
     {busy && <div className={base.notice} role="status"><p>{state.pending === "submit" ? "正在提交方案请求，可能产生模型费用…" : state.pending === "save" ? "正在保存新的不可变方案版本…"
-      : state.pending === "export" ? "正在校验全部来源权限并读取选定保存版本…" : "正在读取服务器方案与授权资料…"}</p>
+      : state.pending === "export" ? "正在校验全部来源权限并读取选定保存版本…" : "正在读取已保存的方案与授权资料…"}</p>
       <button className={base.secondary} type="button" onClick={() => controller.cancel()}>取消等待并保留输入</button></div>}
     {state.uncertainRequest && <p className={base.taskError} role="alert">上次提交结果尚未确认，费用可能已发生。来源选择已保留并锁定；重试会使用完全相同的原请求标识，也可先刷新历史查询。</p>}
     {state.pendingSelection && <div className={base.notice} role="group" aria-label="确认替换方案审阅输入"><p role="alert">审阅内容尚未保存。继续载入成功后会替换编辑区，请先留存输入。</p>
       <div className={base.actions}><button className={base.secondary} type="button" onClick={() => controller.cancelSelection()}>保留当前输入</button>
         <button className={base.secondary} type="button" onClick={() => void controller.confirmSelection()}>放弃输入并载入保存版本</button></div></div>}
-    <details className={`${base.card} ${base.disclosure}`} open={!plan || state.uncertainRequest}>
+    <details className={`${base.card} ${base.disclosure}`} open={!plan || state.uncertainRequest || !selected}>
       <summary>选择资料，生成新方案{state.selectedSources.length ? ` · 已选 ${state.selectedSources.length} 份` : ""}</summary>
     <section aria-label="选择方案来源">
       <div className={base.taskToolbar}><h3 className={base.cardTitle}>选择已授权资料 · {state.selectedSources.length}/3</h3>
         <button className={base.secondary} type="button" disabled={blocked} onClick={() => void controller.sources()}>刷新资料列表</button></div>
-      <p className={base.navigationHint}>选择 1–3 份已保存的资料版本。服务端会重新核验每份资料；总原文上限为 10000 个 UTF-16 单元。</p>
+      <p className={base.navigationHint}>勾选资料名称前的方框。每份资料使用准确的已保存版本；最多选 3 份，总文字不超过约 10000 字符。</p>
       {state.sourceStatus === "loading" && <p role="status">正在读取可用资料…</p>}
       {state.sourceStatus === "error" && <p className={base.taskError}>资料列表读取失败，已选版本保持不变。请重试刷新资料列表。</p>}
       {state.sourceStatus === "ready" && !state.candidates.items.length && <p className={base.muted}>暂无可用的已保存资料。请先在知识库保存资料或取得共享发布版本权限，再刷新。</p>}
@@ -79,11 +86,10 @@ export function MarketingPlanView({ props, state, controller }: { props: Marketi
           aria-label={`移除来源：${source.title}，版本 ${source.sourceRevision}`} onClick={() => controller.selectSource(source, false)}>移除</button></li>)}</ul>}
       <Pagination page={state.candidates.page} total={state.candidates.total} size={state.candidates.pageSize} busy={blocked} label="来源分页" onPage={p => void controller.sources(p)} />
       <div className={styles.submit}><button className={base.primary} type="button"
-        disabled={blocked || !operate || !rights.canExecute || props.sourceDirty || props.sourceBusy || state.dirty || state.conflict
-          || !state.uncertainRequest && (state.selectedSources.length < 1 || !!active)}
+        disabled={!!generationReason} aria-describedby="plan-generation-reason" title={generationReason ?? "根据所选资料生成营销方案"}
         onClick={() => void controller.generate()}>{state.uncertainRequest ? "用原请求重试方案" : "生成新方案（可能产生费用）"}</button>
-        <span className={base.navigationHint}>只在点击后提交；打开页面、载入历史和选择资料不会生成。</span></div>
-      {(state.selectedSources.length < 1 || state.dirty || state.conflict || active) && <p className={base.notice} role="status">{state.conflict ? "方案版本已变化，请重新载入并核对后继续。" : state.dirty ? "当前方案有未保存修改，请先保存或放弃修改。" : active ? "已有方案正在执行或结果待确认，请先刷新原请求状态。" : "请先勾选1至3份有权读取的资料版本，再生成方案。"}</p>}
+        <span className={base.navigationHint}>{generationReason ?? "打开页面和勾选资料不收费；点击生成才会发起 AI 请求。"}</span></div>
+      {plan && plan.sourceRevision !== task.revision && active && !plan.outcomeUncertain && <p className={base.notice}>正在查看旧任务版本的请求，记录保持不变。为当前任务生成时，请重新选择资料；不会沿用旧版本的方案或批准结果。</p>}
     </section></details>
     <div className={base.resultLayout}>
       <details className={`${base.card} ${base.disclosure}`}>
@@ -148,12 +154,12 @@ export function MarketingPlanView({ props, state, controller }: { props: Marketi
                 onClick={() => controller.addItem(field)}>添加{title}（最多 3 项）</button>}</section>)}
             </details>
             {state.dirty && <p className={base.notice} role="status">当前审阅输入尚未保存。切换方案需确认替换；离开、切换企业或会话会清空本地输入，请先保存或留存。</p>}
-            {state.conflict && <p className={base.taskError}>版本发生冲突，当前输入已保留且暂停保存。请先留存，再重新载入服务器记录。</p>}
+            {state.conflict && <p className={base.taskError}>版本发生冲突，当前输入已保留且暂停保存。请先留存，再重新载入已保存的记录。</p>}
             <div className={base.actions}><button className={base.primary} type="button" disabled={blocked || !editable || !state.dirty || !controller.validEditor()}
               onClick={() => void controller.save()}>保存审阅为新方案版本</button>
               <button className={base.secondary} type="button" disabled={blocked || !rights.canExport || !enterprise.canExport || !plan.capabilities.canExport || !props.api.deliverExport}
                 onClick={() => void controller.exportSelected()}>导出选定保存版本 JSON</button></div>
-            <p className={base.navigationHint}>导出服务器方案版本 {selected.revision}，不包含未保存输入。载入旧版本不会保存新版本；人工审阅不代表发布批准。</p>
+            <p className={base.navigationHint}>导出已保存方案版本 {selected.revision}，不包含未保存输入。载入旧版本不会保存新版本；人工审阅不代表发布批准。</p>
             <details className={base.snapshot}><summary>版本保存信息</summary><p className={base.muted}>保存成员 {selected.actorMemberId} · {selected.createdAt}</p></details>
           </>}
         </>}
