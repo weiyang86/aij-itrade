@@ -19,7 +19,7 @@
 
 ### 构建、门禁与最终封口
 
-恢复后重新编译原API与生产Web，最新B31-build.json PASS（应用输入摘要5d49f4107c8fb2f90e272c3864cfb9aadbc51f677aa89c8c7c75657681654429）。启动前停止本项目归属宿主，构建不在运行时热替换SDK；最终使用`.next-b31-customer`。A/B/C原正式目标门禁及未变证据复用；恢复修改定向lint通过。M需在干净已提交HEAD、runtime.sourceSha一致、真实READY、B31-screens.json逐张目视PASS后正式运行IT-053-M。**最终完整交付、精确SHA、截图与门禁仅以忽略B31-final.json PASS为准；无PASS不能声明M CODE_VERIFIED或最终收口。** 当前记录是最终封口前的真实检查点，不预先伪造结果。
+恢复后重新编译原API与生产Web，实际应用输入摘要见最终B31-build.json。启动前停止本项目归属宿主，构建不在运行时热替换SDK；最终使用`.next-b31-customer`。A/B/C原正式目标门禁及未变证据复用；恢复修改定向lint通过。首次截图因工具将页签滚到固定顶栏下方而点击受遮挡，调整真实滚动偏移后通过，不修改业务UI或隐藏错误。16张目视发现原文弹窗长标题靠近关闭按钮，已补标题留白并重新构建/拍摄；早期失败日志保留。M需在干净已提交HEAD、runtime.sourceSha一致、真实READY、B31-screens.json逐张目视PASS后正式运行IT-053-M。**最终完整交付、精确SHA、截图与门禁仅以忽略B31-final.json PASS为准；无PASS不能声明M CODE_VERIFIED或最终收口。** 当前记录是最终封口前的真实检查点，不预先伪造结果。
 
 新增3请求，54/68→57/68；输入910、输出357、合计1267tokens。内部含预留0.159012元，本批新增0.004676元，原未结预留0.028384元保留。供应商实际账单未报告；不把内部计提写成供应商金额。3次授权已用完，本批不再发模型请求，不调cap、不清unknown/历史/预留。Run/Trace详见B31-accounting.json。
 

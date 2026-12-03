@@ -60,7 +60,7 @@ function Session({ props }: { props: EnterpriseKnowledgeProps }) {
       {s.history?.items.map(v => <button type="button" className={styles.historyItem} key={v.id} disabled={blocked} onClick={() => void c.openQuestion(v.id)}><strong>{v.query}</strong><small>{questionStatus[v.status]} · {formatTime(v.createdAt)}</small></button>)}
       {s.history && <nav aria-label="对话历史分页"><Button disabled={blocked || s.history.page === 1} onClick={() => void c.loadHistory(s.history!.page - 1)}>上一页</Button><span>{s.history.page} · 共 {s.history.total} 条</span><Button disabled={blocked || s.history.page * 20 >= s.history.total} onClick={() => void c.loadHistory(s.history!.page + 1)}>下一页</Button></nav>}
     </aside>
-    <Modal open={!!s.source} title={s.source?.title ?? "原文位置"} footer={null} onCancel={c.closeSource}>
+    <Modal open={!!s.source} title={<span style={{ display: "block", paddingInlineEnd: 36, overflowWrap: "anywhere" }}>{s.source?.title ?? "原文位置"}</span>} footer={null} onCancel={c.closeSource}>
       {s.source && <><p>准确版本 · {formatTime(s.source.updatedAt)}</p>{s.source.locations.map(l => <blockquote key={l.start}>{l.text}<small>原文位置 {l.start}–{l.end}</small></blockquote>)}<pre className={styles.source}>{s.source.content}</pre></>}
     </Modal>
   </section>;
