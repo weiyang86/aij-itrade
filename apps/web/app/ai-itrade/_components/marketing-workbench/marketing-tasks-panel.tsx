@@ -71,7 +71,7 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
   const actionReasons = {
     plan: pendingReason || (!task ? "请先保存任务，再选择资料生成方案。" : "当前账号或环境尚未开放方案功能。"),
     content: pendingReason || (!task ? "请先保存任务。" : sourceInputDirty ? "任务输入已修改，请先保存任务，再选择与新任务版本一致的方案。"
-      : !planFlow?.selection ? "请展开方案历史，载入与当前任务版本一致的已保存方案。旧任务版本的方案只能查看和导出，不能用于当前任务生成。"
+      : !planFlow?.selection ? "请先在上方勾选资料并生成方案；已有方案时，展开方案历史载入与当前任务版本一致的保存版本，再继续生成文案。旧任务版本的方案仅可查看和导出。"
         : "当前账号或环境尚未开放方案文案功能。"),
     save: pendingReason || (!canOperate ? "当前账号没有任务修改权限。" : ""),
   };

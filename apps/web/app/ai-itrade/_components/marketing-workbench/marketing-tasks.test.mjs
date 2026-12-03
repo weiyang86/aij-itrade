@@ -369,7 +369,8 @@ test("disabled content navigation explains missing plan, changed task input and 
   // Workbench is expanded by the event harness; inspect its visible original actions instead.
   assert.equal(button(f,"生成内容",{planGeneration:{api:{}},planFlow,mountedStages:{content:false}}).props.disabled,true);
   const raw=view(f,{planGeneration:{api:{}},planFlow});const workbench=raw.props.children.find(node=>node?.props?.actionReasons);
-  assert.match(workbench.props.actionReasons.content,/载入.*已保存方案/);
+  assert.match(workbench.props.actionReasons.content,/先.*勾选资料并生成方案/);
+  assert.match(workbench.props.actionReasons.content,/已有方案时.*载入.*保存版本/);
   f.controller.changeDraft({...f.controller.getSnapshot().draft,product:'修改输入'});
   const changed=view(f,{planFlow}).props.children.find(node=>node?.props?.actionReasons);
   assert.match(changed.props.actionReasons.content,/输入已修改/);
