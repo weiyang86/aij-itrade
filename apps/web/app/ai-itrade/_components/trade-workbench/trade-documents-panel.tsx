@@ -20,11 +20,14 @@ type ViewProps = TradeDocumentsPanelProps & {
   onRecognitionActivity?: (activity: TradePanelActivity) => void;
   onAnalysisActivity?: (activity: TradePanelActivity) => void;
   mountedPanels?: { recognition: boolean; analysis: boolean; reports: boolean };
+  workspaceTab?: "work" | "library";
+  onWorkspaceTab?: (tab: "work" | "library") => void;
 };
 
 /** Pure assembly of the original panels. The sessions remain the only service-state owners. */
 export function TradeDocumentsView({ enterprise, api, upload, onDownload, permissions, reports, recognition, analysis, sessionKey,
-  onOpenPdfImport, session, state, activity, saveButton, onLoadDraft, onRecognitionActivity, onAnalysisActivity, mountedPanels }: ViewProps) {
+  onOpenPdfImport, session, state, activity, saveButton, onLoadDraft, onRecognitionActivity, onAnalysisActivity, mountedPanels,
+  workspaceTab = "work", onWorkspaceTab }: ViewProps) {
   if (!permissions.view) return <div className={styles.notice} role="alert">当前账号没有此企业贸易文档的查看权限。</div>;
   const busy = !!state.busy;
   const nestedDirty = activity.recognition.dirty || activity.analysis.dirty;
@@ -33,7 +36,7 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
   const canSave = permissions.operate && !busy && !nestedBusy && state.dirty && !state.conflict;
   const canImport = !!onOpenPdfImport && permissions.operate && !locked && !state.dirty && !state.active && !state.pendingFile;
   const nextAction = state.conflict ? "版本冲突：本页输入仍保留，请先处理下方冲突提示。"
-    : state.dirty ? "先保存本页原文与人工字段，等待服务器确认后再继续。"
+    : state.dirty ? "先保存本页原文与人工字段，等待保存完成后再继续。"
     : !permissions.operate ? "当前为只读，可浏览已保存版本、识别、分析和报告。"
     : ({ 1: "选择已有资料，或导入并保存一份新的贸易资料。", 2: "核对原文与人工字段；AI 识别需在本步骤明确发起。",
       3: "对已保存源版本发起分析，核对建议并保存人工版本。", 4: "结合原文核对物流建议；本步骤沿用同一次分析。",
@@ -53,30 +56,40 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
       permissions={permissions} busy={locked} dirty={state.dirty} conflict={state.conflict} onLoadDraft={onLoadDraft} />
   </details>;
   return <div className={styles.workbench} aria-busy={busy}>
-    <details className={`${styles.card} ${styles.recordPicker}`} open={!state.active}>
-      <summary><span className={styles.recordTitle} title={enterprise.name}>{enterprise.name} · 已保存贸易文档</span> <span className={styles.badge}>{state.page.total} 份</span></summary>
+    <div className={styles.workspaceTabs} role="tablist" aria-label="贸易文档视图">
+      {([{ id: "work", label: "处理工作区" }, { id: "library", label: `文档库 · ${state.page.total} 份` }] as const).map(tab => <button key={tab.id} type="button" role="tab"
+        id={`trade-tab-${tab.id}`} aria-selected={workspaceTab === tab.id} aria-controls={`trade-panel-${tab.id}`} tabIndex={workspaceTab === tab.id ? 0 : -1}
+        onClick={() => onWorkspaceTab?.(tab.id)} onKeyDown={e => {
+          if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) { e.preventDefault(); const next = e.key === "Home" ? "work" : e.key === "End" ? "library" : tab.id === "work" ? "library" : "work";
+            onWorkspaceTab?.(next); e.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`#trade-tab-${next}`)?.focus(); }
+        }}>{tab.label}</button>)}
+    </div>
+    <section id="trade-panel-library" role="tabpanel" aria-labelledby="trade-tab-library" hidden={workspaceTab !== "library"} className={`${styles.card} ${styles.recordPicker}`}>
+      <h2><span className={styles.recordTitle} title={enterprise.name}>{enterprise.name} · 已保存贸易文档</span> <span className={styles.badge}>{state.page.total} 份</span></h2>
       <div className={styles.modeSwitch}>
-        <button type="button" className={styles.button} disabled={busy} onClick={() => void session.load()}>刷新服务端列表</button>
-        <button type="button" className={styles.button} disabled={locked || !permissions.operate} onClick={session.newDocument}>新建文档</button>
+        <button type="button" className={styles.button} disabled={busy} onClick={() => void session.load()}>刷新文档列表</button>
+        <button type="button" className={styles.button} disabled={locked || !permissions.operate} onClick={() => { session.newDocument(); if (!session.snapshot().active && !session.snapshot().dirty) onWorkspaceTab?.("work"); }}>新建文档</button>
         <button type="button" className={styles.button} disabled={busy || nestedBusy || !state.dirty} onClick={session.discard}>放弃本页未保存草稿</button>
       </div>
       {state.page.items.length ? <ul className={`${styles.documents} ${styles.recordList}`}>{state.page.items.map(document => <li key={document.id}>
-        <button type="button" disabled={locked} aria-pressed={state.active?.id === document.id} onClick={() => void session.open(document.id)}>
+        <button type="button" disabled={locked} aria-pressed={state.active?.id === document.id} onClick={() => void session.open(document.id).then(() => { if (session.snapshot().active?.id === document.id) onWorkspaceTab?.("work"); })}>
           <strong>{document.file?.originalName ?? (document.draft.text.slice(0, 80) || "人工贸易文档")}</strong>
           <small>{document.sourceMode === "file" ? "原文件" : "粘贴文本"} · 版本 {document.revision} · {document.updatedAt} · {document.synthetic ? "合成资料" : "企业资料"}</small>
-        </button></li>)}</ul> : <p className={styles.empty}>{state.busy === "list" ? "正在读取服务端列表…" : state.error ? "列表尚未读取成功，请重试。" : "当前列表为空。可粘贴文本或上传真实文件后保存。"}</p>}
+        </button></li>)}</ul> : <p className={styles.empty}>{state.busy === "list" ? "正在读取文档列表…" : state.error ? "列表尚未读取成功，请重试。" : "当前列表为空。可粘贴文本或上传真实文件后保存。"}</p>}
       <div className={styles.footer}><button type="button" className={styles.button} disabled={busy || state.page.page <= 1}
         onClick={() => void session.load(state.page.page - 1)}>上一页</button>
         <span>第 {state.page.page} 页 · 共 {state.page.total} 份</span>
         <button type="button" className={styles.button} disabled={busy || state.page.page * state.page.pageSize >= state.page.total}
           onClick={() => void session.load(state.page.page + 1)}>下一页</button></div>
-    </details>
+    </section>
+    <div id="trade-panel-work" role="tabpanel" aria-labelledby="trade-tab-work" hidden={workspaceTab !== "work"}>
+    <p className={styles.help}>在下方按步骤处理文档。已有资料请打开“文档库”；切换页签会保留当前未保存输入，不会发起识别或保存。</p>
     <div className={styles.documentStatus} aria-live="polite">
       {state.pendingFile && <p className={styles.notice}>文件已上传但未关联。请保存到当前企业，重试无需再次上传。</p>}
       {state.error && <p className={styles.notice} role="alert">{state.error}</p>}
       {state.notice && <p className={styles.notice} role="status">{state.pendingFile ? state.notice.replace(`（${state.pendingFile.id}）`, "") : state.notice}</p>}
       {(nestedDirty || nestedBusy) && <p className={styles.notice} role="status">识别或分析区{nestedBusy ? "仍有请求进行中" : "有未保存人工输入"}，切换记录暂不可用。可切换步骤返回原区继续保存或明确放弃。</p>}
-      {busy && <p role="status">{({ list: "正在读取列表…", read: "正在读取已保存版本…", save: "正在保存，请等待服务器确认…",
+      {busy && <p role="status">{({ list: "正在读取列表…", read: "正在读取已保存版本…", save: "正在保存，请等待保存完成…",
         upload: "正在上传原文件…", versions: "正在读取版本…", download: "正在授权取回原文件…" } as const)[state.busy!]}</p>}
       {state.conflict && state.active && <button type="button" className={styles.button} disabled={locked}
         onClick={() => void session.open(state.active!.id, true)}>放弃本页草稿并读取最新版本</button>}
@@ -103,7 +116,7 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
           versions={state.versions} permissions={permissions} sessionKey={sessionKey} view={state.value.step === 4 ? "risk" : "business"} onActivityChange={onAnalysisActivity} />
           : <section className={styles.card}><h2>经营分析与物流核对</h2><p className={styles.empty}>{state.active ? "分析入口尚未装配。没有分析结果不代表没有风险。" : "请先保存资料，再对已保存源版本发起分析。"}</p></section>,
         reports: reports && state.active && mountedPanels?.reports !== false ? <TradeReportsPanel {...reports} document={state.active} documentsApi={api} permissions={permissions} sessionKey={sessionKey} />
-          : <section className={styles.card}><h2>报告与处理记录</h2><p className={styles.empty}>{state.active ? "报告入口尚未装配。" : "先保存资料，再选择服务端源版本创建报告。"}</p></section>,
+          : <section className={styles.card}><h2>报告与处理记录</h2><p className={styles.empty}>{state.active ? "报告入口尚未装配。" : "先保存资料，再选择已保存来源版本创建报告。"}</p></section>,
         sourceStatus: <><dl className={`${styles.facts} ${styles.sourceMetadata}`}><div><dt>企业</dt><dd>{enterprise.name}</dd></div>
           <div><dt>来源</dt><dd>{state.active?.sourceMode === "file" || state.pendingFile ? "原文件关联" : "人工粘贴文本"}</dd></div>
           <div><dt>当前读取版本</dt><dd>{state.active ? `版本 ${state.active.revision}` : "尚未保存"}</dd></div>
@@ -116,6 +129,7 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
           <button type="button" className={styles.button} disabled={busy || !state.active?.file || !permissions.export || !onDownload}
             onClick={() => void session.download()}>授权取回原文件</button></div>,
       }} />
+    </div>
   </div>;
 }
 
@@ -134,6 +148,7 @@ function ScopedDocumentsPanel(props: TradeDocumentsPanelProps) {
   const activityRef = useRef(activity);
   const operate = useRef(permissions.operate);
   const saveButton = useRef<HTMLButtonElement>(null);
+  const [workspaceTab, setWorkspaceTab] = useState<"work" | "library">("work");
   const updateActivity = useCallback((owner: keyof Activity, next: TradePanelActivity) => {
     activityRef.current = { ...activityRef.current, [owner]: next };
     setActivity(current => current[owner].dirty === next.dirty && current[owner].busy === next.busy ? current : { ...current, [owner]: next });
@@ -156,6 +171,7 @@ function ScopedDocumentsPanel(props: TradeDocumentsPanelProps) {
     return () => { active = false; session.invalidate(); };
   }, [session, permissions.view, initialRecordId]);
   return <TradeDocumentsView {...props} session={session} state={state} activity={activity} saveButton={saveButton} onLoadDraft={loadManualDraft}
+    workspaceTab={workspaceTab} onWorkspaceTab={setWorkspaceTab}
     mountedPanels={{ recognition: hasVisited(2), analysis: hasVisited(3) || hasVisited(4), reports: hasVisited(5) }}
     onRecognitionActivity={onRecognitionActivity} onAnalysisActivity={onAnalysisActivity}
     onOpenPdfImport={props.onOpenPdfImport ? () => {

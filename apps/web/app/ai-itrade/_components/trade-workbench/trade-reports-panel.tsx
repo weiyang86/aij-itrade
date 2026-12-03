@@ -79,7 +79,7 @@ export function TradeReportsView({ session, state, permissions, exportEnabled, r
   return <section className={`${styles.workbench} ${styles.documentStatus}`} aria-label="企业文档人工复核报告" aria-busy={busy}>
     <section className={styles.card}>
       <h2>人工复核报告 / 未进行风险分析</h2>
-      <p className={styles.help}>使用服务端已保存的版本创建不可变报告；有已接受的AI建议时保留其来源与人工复核差异。可选择旧版本；本页未保存草稿不进入报告。</p>
+      <p className={styles.help}>使用已保存的版本创建不可变报告；有已接受的AI建议时保留其来源与人工复核差异。可选择旧版本；本页未保存草稿不进入报告。</p>
       <label className={styles.typeInput}>选择已保存源版本
         <select value={state.sourceRevision ?? ""} disabled={busy || !state.versions.length} onChange={event => session.select(Number(event.target.value))}>
           {!state.versions.length && <option value="">暂无可用已保存版本</option>}
@@ -94,7 +94,7 @@ export function TradeReportsView({ session, state, permissions, exportEnabled, r
       </div>
       {!permissions.operate && <p className={styles.help}>当前为只读；没有报告保存权限。</p>}
       <div className={styles.documentStatus} aria-live="polite">
-        {busy && <p role="status">{({ load: "正在读取源版本与报告历史…", list: "正在读取报告历史…", read: "正在读取已保存报告…", save: "正在保存报告，请等待服务器确认…", export: "正在核验导出权限并取回 JSON…" } as const)[state.busy!]}</p>}
+        {busy && <p role="status">{({ load: "正在读取源版本与报告历史…", list: "正在读取报告历史…", read: "正在读取已保存报告…", save: "正在保存报告，请等待保存完成…", export: "正在核验导出权限并取回 JSON…" } as const)[state.busy!]}</p>}
         {state.error && <p className={styles.notice} role="alert">{state.error}</p>}
         {state.notice && <p className={styles.notice} role="status">{state.notice}</p>}
       </div>

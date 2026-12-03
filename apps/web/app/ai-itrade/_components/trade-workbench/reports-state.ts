@@ -11,10 +11,10 @@ const empty = (): ReportsState => ({ versions: [], sourceRevision: null,
 const info = (error: unknown): { status?: number; code?: string } => error && typeof error === "object" ? error : {};
 function message(error: unknown) {
   const { status } = info(error);
-  if (status === 401) return "登录已失效，请重新登录后读取服务端报告历史。";
+  if (status === 401) return "登录已失效，请重新登录后读取系统报告历史。";
   if (status === 403) return "当前企业、文档或报告操作权限已失效，请刷新授权。";
   if (status === 404) return "选定源版本或报告当前不可用，请刷新后重试。";
-  if (status === 400) return "版本选择未通过校验，请选择服务端已保存版本。";
+  if (status === 400) return "版本选择未通过校验，请选择已保存版本。";
   return "请求失败，尚未确认本次操作成功。已选版本仍保留，可重试。";
 }
 
@@ -86,7 +86,7 @@ export class TradeReportsSession {
       const report = this.detail(await this.api.create(this.recordId, { enterpriseId: this.enterpriseId, sourceRevision: revision }));
       if (report.sourceRevision !== revision) throw new Error("Unexpected source revision");
       return report;
-    }, active => this.patch({ active, notice: "人工复核报告已由服务器保存；相同源版本会复用同一报告。" }));
+    }, active => this.patch({ active, notice: "人工复核报告已由系统保存；相同源版本会复用同一报告。" }));
     if (saved) await this.history(1, true);
   };
   download = () => {

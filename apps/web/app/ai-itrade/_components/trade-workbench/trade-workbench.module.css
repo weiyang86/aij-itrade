@@ -119,3 +119,13 @@
   .recordList { grid-template-columns: minmax(0, 1fr); }
   .stageHeading, .importEntry { align-items: flex-start; flex-direction: column; }
 }
+.workspaceTabs { display: flex; gap: 4px; border-bottom: 1px solid #cdddf0; margin-bottom: 20px; background: #fff; border-radius: 10px 10px 0 0; padding: 6px 12px 0; }
+.workspaceTabs button { font: inherit; color: #546d89; background: transparent; border: 0; border-bottom: 3px solid transparent; min-height: 48px; padding: 12px 20px; cursor: pointer; }
+.workspaceTabs button[aria-selected="true"] { color: #1765c3; border-bottom-color: #1976d8; font-weight: 700; }
+.workspaceTabs button:focus-visible { outline: 2px solid #1976d8; outline-offset: -2px; }
+.pdfSteps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); list-style: none; gap: 12px; padding: 0; margin: 20px 0; }
+.pdfSteps li { padding: 16px; border: 1px solid #d7e5f5; border-radius: 10px; background: white; line-height: 1.7; color: #345676; }
+.pdfSteps li[aria-current="step"] { border-color: #1976d8; background: #edf5ff; }
+.pdfSteps strong,.pdfSteps span { display: block; }
+.pdfSteps span { font-size: .85rem; margin-top: 5px; }
+@media(max-width:640px) { .workspaceTabs button { padding: 10px 14px; } .pdfSteps { grid-template-columns: 1fr; gap: 8px; } .pdfSteps li { padding: 12px 16px; } }

@@ -23,9 +23,9 @@ function errorInfo(error: unknown): { status?: number; code?: string } {
 }
 function errorMessage(error: unknown): string {
   const { status, code } = errorInfo(error);
-  if (status === 401) return "登录已失效，请重新登录后从服务端列表读取已保存文档。";
+  if (status === 401) return "登录已失效，请重新登录后从文档列表读取已保存文档。";
   if (status === 403) return "当前企业或文档的操作权限已失效，请刷新企业授权。";
-  if (status === 409 || code === "VERSION_CONFLICT") return "保存冲突：服务端已有新版本。本页草稿仍保留，请重新读取最新版本后复核。";
+  if (status === 409 || code === "VERSION_CONFLICT") return "保存冲突：系统已有新版本。本页草稿仍保留，请重新读取最新版本后复核。";
   if (status === 404) return "文档或原文件当前不可用，请刷新列表或稍后重试。";
   if (status === 400) return "内容未通过校验，请检查原文、人工字段及长度后重试。";
   return "请求失败，尚未确认本次操作成功。请检查连接后重试。";
@@ -121,7 +121,7 @@ export class TradeDocumentsSession {
       : this.api.create({ enterpriseId: this.enterpriseId, sourceMode: value.inputMode === "document" ? "file" : "text",
         ...(pendingFile ? { fileAssetId: pendingFile.id } : {}), draft, step: value.step }), result => {
       this.apply(result);
-      this.patch({ notice: `已保存到服务器 · 版本 ${result.revision}。可刷新列表后重新读取。` });
+      this.patch({ notice: `已保存 · 版本 ${result.revision}。可刷新列表后重新读取。` });
     });
   };
   versions = () => {

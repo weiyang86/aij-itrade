@@ -1,4 +1,6 @@
 "use client";
+
+import { AiProgress } from "../ai-progress/ai-progress";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Alert, Button, Empty, Input, Modal, Spin, Tag } from "antd";
 import { PageHeading } from "@aij/ui";
@@ -49,6 +51,7 @@ export function KnowledgeIndexView({ props, state: s, controller: c }: { props: 
   const range = s.sourcePage === null ? null : s.source?.pages.find(p => p.page === s.sourcePage);
   const sourceStart = range?.start ?? s.source?.start ?? 0, sourceEnd = range?.end ?? s.source?.end ?? 0;
   return <section className={`${base.workbench} ${styles.workbench}`} aria-label="知识索引与来源定位" aria-busy={busy} data-knowledge-view="index">
+    {(busy) && <AiProgress phase={s.pending === "build" ? "saving" : "retrieving"} />}
     <PageHeading className={base.heading} eyebrow="AI-iTrade / 知识索引" title="知识索引与来源定位"
       description={`${props.enterprise?.name ?? ""} · 已保存来源的分块与词法检索`} />
     <p className={base.hint}>检索已保存的资料分块，查看实际命中词与原文位置。使用词法匹配，不表示向量检索或全文覆盖。</p>

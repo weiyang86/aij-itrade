@@ -1,6 +1,7 @@
 "use client";
 
-import { Alert, Button, Empty, Input, Modal, Spin } from "antd";
+import { Alert, Button, Empty, Input, Modal } from "antd";
+import { AiProgress } from "../ai-progress/ai-progress";
 import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { questionStatus, formatTime } from "../enterprise-knowledge/model";
 import { createSharedKnowledgeQuestionsController, type SharedKnowledgeQuestionsController, type SharedKnowledgeQuestionsState } from "./state";
@@ -21,7 +22,7 @@ export function SharedKnowledgeQuestionsView({ props, state: s, controller: c }:
     {!props.api && <Alert type="warning" title="问答服务尚未接通，操作暂不可用。" />}
     {!props.permissions.operate && <Alert type="info" title="当前为只读模式，可查看本人可用的历史与来源。" />}
     {s.error && <Alert role="alert" type="error" showIcon title={s.error} />}
-    {s.busy && <div role="status" aria-live="polite"><Spin size="small" /> {s.busy === "submit" ? "正在向原知识服务提交问题，请勿重复操作…" : "正在重新核验并读取…"}</div>}
+    {(s.busy || q?.status === "queued" || q?.status === "running") && <AiProgress phase={q?.status === "running" ? "generating" : q?.status === "queued" ? "queued" : s.busy === "submit" ? "preparing" : "retrieving"} />}
     <div className={styles.grid}>
       <div className={styles.stack}>
         <section className={styles.card} aria-label="共享来源与问题">

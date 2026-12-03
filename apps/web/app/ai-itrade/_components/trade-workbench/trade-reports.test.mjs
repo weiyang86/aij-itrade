@@ -77,11 +77,11 @@ test("only persisted versions can be chosen; old version creation waits without 
   f.api.create = async (...args) => { await wait.promise; return create(...args); };
   const pending = f.session.save();
   assert.equal(f.session.snapshot().busy, "save"); assert.equal(f.session.snapshot().active, null);
-  assert.ok(html(f).includes("正在保存报告，请等待服务器确认")); assert.ok(!html(f).includes("已由服务器保存"));
+  assert.ok(html(f).includes("正在保存报告，请等待保存完成")); assert.ok(!html(f).includes("已由系统保存"));
   wait.resolve(); await pending;
   assert.equal(f.session.snapshot().active.sourceRevision, 1); assert.equal(f.session.snapshot().page.items[0].sourceRevision, 1);
   const call = f.calls.find(call => call[0] === "create"); assert.deepEqual(call, ["create", "record-1", { enterpriseId: "enterprise-1", sourceRevision: 1 }]);
-  assert.ok(html(f).includes("源版本1人工原文")); assert.ok(html(f).includes("已由服务器保存"));
+  assert.ok(html(f).includes("源版本1人工原文")); assert.ok(html(f).includes("已由系统保存"));
 });
 
 test("save failure retains source selection and preview, no false saved report, concurrent clicks send once", async () => {
@@ -91,7 +91,7 @@ test("save failure retains source selection and preview, no false saved report, 
   const pending = f.session.save(); await f.session.save();
   assert.equal(count, 1); wait.reject(new Error("offline")); await pending;
   assert.equal(f.session.snapshot().sourceRevision, 1); assert.equal(f.session.snapshot().active, null);
-  assert.ok(html(f).includes("尚未确认")); assert.ok(html(f).includes("源版本1人工原文")); assert.ok(!html(f).includes("已由服务器保存"));
+  assert.ok(html(f).includes("尚未确认")); assert.ok(html(f).includes("源版本1人工原文")); assert.ok(!html(f).includes("已由系统保存"));
 });
 
 test("new mount/login session recovers history and selected report through list/read, with no browser persistence", async () => {
@@ -114,7 +114,7 @@ test("same-version idempotent response remains one history report, separate vers
 test("failed history refresh after confirmed save distinguishes saved report from list failure", async () => {
   const f = fixture(); await f.session.load(); f.api.list = async () => { throw new Error("list offline"); };
   await f.session.save(); assert.equal(f.session.snapshot().active.id, "report-2");
-  assert.ok(f.session.snapshot().notice.includes("已由服务器保存")); assert.ok(f.session.snapshot().error.includes("报告已保存，报告历史刷新失败"));
+  assert.ok(f.session.snapshot().notice.includes("已由系统保存")); assert.ok(f.session.snapshot().error.includes("报告已保存，报告历史刷新失败"));
 });
 
 test("unmounted or switched document/session ignores late list/read/save responses", async () => {

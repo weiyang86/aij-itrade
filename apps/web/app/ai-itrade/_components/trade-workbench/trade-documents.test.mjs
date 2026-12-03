@@ -60,11 +60,11 @@ test("text create waits for server confirmation, then a new session lists and re
   const pending = f.session.save();
   assert.equal(f.session.snapshot().busy, "save");
   assert.equal(f.session.snapshot().active, null); assert.equal(f.session.snapshot().dirty, true);
-  assert.ok(renderSession(f.session).includes("正在保存到服务器"));
-  assert.ok(!renderSession(f.session).includes("服务端已保存"));
+  assert.ok(renderSession(f.session).includes("正在保存"));
+  assert.ok(!renderSession(f.session).includes("已保存 · 版本"));
   waiting.resolve(); await pending;
   assert.equal(f.session.snapshot().active.revision, 1); assert.equal(f.session.snapshot().dirty, false);
-  assert.ok(renderSession(f.session).includes("服务端已保存 · 版本 1"));
+  assert.ok(renderSession(f.session).includes("已保存 · 版本 1"));
   assert.deepEqual(Object.keys(f.calls[0][1]).sort(), ["draft", "enterpriseId", "sourceMode", "step"]);
   const fresh = new TradeDocumentsSession(f.api, "enterprise-1");
   await fresh.load(); assert.equal(fresh.snapshot().page.items.length, 1);
@@ -82,7 +82,7 @@ test("failed save retains current text and has no fake saved record or success; 
   assert.equal(f.session.snapshot().active, null); assert.equal(f.session.snapshot().dirty, true);
   assert.equal(activeSource(f.session.snapshot().value).draft.text, "未保存原文");
   assert.ok(f.session.snapshot().error.includes("尚未确认"));
-  assert.ok(!renderSession(f.session).includes("服务端已保存"));
+  assert.ok(!renderSession(f.session).includes("已保存 · 版本"));
 });
 
 test("uploaded file id survives association failure and retry does not upload again", async () => {
@@ -132,10 +132,10 @@ test("update uses the loaded revision; 409 keeps local draft and latest read req
   const callsAfterConflict = f.calls.length;
   await f.session.save(); assert.equal(f.calls.length, callsAfterConflict);
   await f.session.open("record-1"); assert.equal(activeSource(f.session.snapshot().value).draft.text, "保留冲突草稿");
-  f.setDocument(saved({ revision: 4, draft: draft("服务端新内容") }));
+  f.setDocument(saved({ revision: 4, draft: draft("系统新内容") }));
   await f.session.open("record-1", true);
   assert.equal(f.session.snapshot().active.revision, 4); assert.equal(f.session.snapshot().conflict, false);
-  assert.equal(activeSource(f.session.snapshot().value).draft.text, "服务端新内容");
+  assert.equal(activeSource(f.session.snapshot().value).draft.text, "系统新内容");
 });
 
 test("historical restoration is an unsaved draft; saving appends using current expected revision", async () => {
@@ -235,8 +235,8 @@ test("panel permission denial renders no data and empty panel exposes real persi
   const denied = renderToStaticMarkup(React.createElement(TradeDocumentsPanel, props));
   assert.ok(denied.includes("没有此企业")); assert.ok(!denied.includes("授权企业"));
   const html = renderToStaticMarkup(React.createElement(TradeDocumentsPanel, { ...props, permissions: { view: true, operate: true, export: true } }));
-  for (const label of ["刷新服务端列表", "保存人工复核", "读取历史版本", "授权取回原文件"]) assert.ok(html.includes(label));
-  assert.ok(!html.includes("服务端已保存 · 版本")); assert.equal(f.calls.length, 0, "render performs no I/O");
+  for (const label of ["刷新文档列表", "保存人工复核", "读取历史版本", "授权取回原文件"]) assert.ok(html.includes(label));
+  assert.ok(!html.includes("已保存 · 版本")); assert.equal(f.calls.length, 0, "render performs no I/O");
   const sources = ["documents-model.ts", "trade-documents-panel.tsx"].map(name => readFileSync(new URL(name, import.meta.url), "utf8")).join("\n");
   assert.doesNotMatch(sources, /localStorage|sessionStorage|dangerouslySetInnerHTML|FileReader|setTimeout/);
 });

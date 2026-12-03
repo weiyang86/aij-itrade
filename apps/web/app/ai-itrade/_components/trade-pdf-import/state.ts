@@ -45,7 +45,7 @@ export function createTradePdfController(options: {
     resume() { if (disposed || state.denied) return Promise.resolve(); set({ suspended: false }); return controller.load(1); },
     cancelRequest() {
       if (!state.pending) return;
-      cancel(); set({ pending: null, notice: "已取消本页等待；服务端可能已完成导入，请用同一请求重试确认。" });
+      cancel(); set({ pending: null, notice: "已取消本页等待；系统可能已完成导入，请用同一请求重试确认。" });
     },
     selectFile(value: TradeFileDescriptor | null) {
       if (!write() || state.pending) return;

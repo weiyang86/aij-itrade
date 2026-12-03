@@ -1,5 +1,7 @@
 "use client";
 
+import { AiProgress } from "../../ai-progress/ai-progress";
+
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { TradeReportDetails } from "../trade-reports-panel";
 import { analysisKindLabel } from "./details";
@@ -24,7 +26,7 @@ function SavedReview({ review, view }: { review: AnalysisReviewVersion; view?: A
 export function AnalysisView({ controller, state, ...props }: AnalysisPanelProps & { controller: AnalysisController; state: AnalysisState }) {
   const { document, enterprise, permissions, executeAllowed, readRunAllowed, api } = props;
   if (!permissions.view) return <p className={styles.notice} role="alert">当前没有此企业贸易分析的查看权限。</p>;
-  if (!document) return <section className={styles.card}><h2>贸易分析建议</h2><p>请先选择服务端已保存的贸易文档。</p></section>;
+  if (!document) return <section className={styles.card}><h2>贸易分析建议</h2><p>请先选择已保存的贸易文档。</p></section>;
   const busy = !!state.pending, detail = state.detail, row = detail?.analysis, editor = state.editor;
   const issue = analysisInputIssue(document.draft), review = state.selectedReview ?? detail?.review;
   const riskView = props.view === "risk";
@@ -34,9 +36,10 @@ export function AnalysisView({ controller, state, ...props }: AnalysisPanelProps
     if (editor) controller.edit({ ...editor, items: editor.items.map((item, position) => position === index ? { ...item, [key]: value } : item) });
   };
   return <section className={`${styles.card} ${local.panel}`} aria-label="贸易分析建议与人工确认" aria-busy={busy}>
+    {(busy || row?.status === "queued" || row?.status === "running") && <AiProgress phase={row?.status === "running" ? "generating" : row?.status === "queued" ? "queued" : "preparing"} />}
     <h2>{riskView ? "合规与物流核对 · 待人工核实" : "贸易分析建议 · 人工确认"}</h2>
     {riskView && <p className={styles.notice}>本步骤展示同一次贸易分析中的物流核对条目与原文依据。没有风险分级或完整合规结论；无条目也不代表没有风险。人工保存保留全部分析条目。</p>}
-    <p className={styles.help}>{enterprise.name} · {document.synthetic ? "合成资料" : "企业资料"}。仅分析服务端已保存版本；待人工核实，不构成合规结论。</p>
+    <p className={styles.help}>{enterprise.name} · {document.synthetic ? "合成资料" : "企业资料"}。仅分析已保存版本；待人工核实，不构成合规结论。</p>
     <p>下次请求源版本 {document.revision}。本页未保存的文档草稿不会进入分析。</p>
     {issue && <p role="alert">{issue}</p>}
     {!executeAllowed && <p role="alert">当前账号缺少模型执行权限。</p>}
@@ -54,10 +57,10 @@ export function AnalysisView({ controller, state, ...props }: AnalysisPanelProps
         aria-label="同步当前分析的原 Run 结果" onClick={() => void controller.refresh()}>同步原 Run 结果</button>
     </div>
     <p className={styles.help}>同步只读取原 Run。失败或不确定状态会保留，不会自动创建新请求或再次收费。</p>
-    <div aria-live="polite">{busy && <p role="status">正在等待服务器确认…</p>}
+    <div aria-live="polite">{busy && <p role="status">正在等待保存完成…</p>}
       {state.error && <p className={styles.notice} role="alert">{state.error}</p>}
       {state.notice && <p role="status">{state.notice}</p>}</div>
-    <h3>服务端分析历史</h3>
+    <h3>分析历史</h3>
     {state.page.items.length ? <ul className={styles.documents}>{state.page.items.map(item => <li key={item.id}>
       <button type="button" disabled={busy || (state.dirty && row?.id !== item.id)} aria-label={`查看分析 ${item.id}，源版本 ${item.sourceRevision}`} aria-pressed={row?.id === item.id} onClick={() => void controller.open(item.id)}>
         <strong>源版本 {item.sourceRevision} · {item.status ? statusLabel[item.status] : "尚未绑定原运行"}</strong>
@@ -67,7 +70,7 @@ export function AnalysisView({ controller, state, ...props }: AnalysisPanelProps
       <span>第 {state.page.page} 页 · 共 {state.page.total} 次</span><button type="button" className={styles.button}
         disabled={busy || state.page.page * state.page.pageSize >= state.page.total} onClick={() => void controller.list(state.page.page + 1)}>分析下一页</button></div>
     {detail && row && <>
-      <h3>服务器绑定的不可变源版本 {detail.source.revision}</h3>
+      <h3>系统绑定的不可变源版本 {detail.source.revision}</h3>
       {(!row.sourceIsCurrent || row.sourceRevision !== document.revision) && <p role="status">此分析绑定历史源版本；不会覆盖当前文档或其他人工版本。</p>}
       <pre className={styles.original}>{detail.source.draft.text}</pre>
       <dl className={styles.facts}>{detail.source.draft.fields.map(field => <div key={field.id}><dt>{field.label} · 已保存字段</dt><dd>{field.value}</dd></div>)}</dl>
@@ -125,6 +128,6 @@ function ScopedAnalysisPanel(props: AnalysisPanelProps & { document: NonNullable
 }
 export function AnalysisPanel(props: AnalysisPanelProps) {
   if (!props.permissions.view) return <p className={styles.notice} role="alert">当前没有此企业贸易分析的查看权限。</p>;
-  if (!props.document) return <section className={styles.card}><h2>贸易分析建议</h2><p>请先选择服务端已保存的贸易文档。</p></section>;
+  if (!props.document) return <section className={styles.card}><h2>贸易分析建议</h2><p>请先选择已保存的贸易文档。</p></section>;
   return <ScopedAnalysisPanel key={`${props.sessionKey}:${props.enterprise.id}:${props.document.id}`} {...props} document={props.document} />;
 }

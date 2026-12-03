@@ -1,5 +1,7 @@
 "use client";
 
+import { AiProgress } from "../ai-progress/ai-progress";
+
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createMarketingPlanController, planBinding, planGenerationBlockReason, type MarketingPlanController, type PlanListField, type PlanState } from "./state";
 import { sourceKey } from "./model";
@@ -38,6 +40,7 @@ export function MarketingPlanView({ props, state, controller }: { props: Marketi
       <p className={base.navigationHint}>{enterprise.name} · 已保存任务版本 {task.revision} · {task.draft.product}</p></div>
       <button className={base.secondary} type="button" disabled={blocked} onClick={() => void controller.history()}>刷新方案历史</button>
     </header>
+    {(busy || plan?.status === "queued" || plan?.status === "running") && <AiProgress phase={plan?.status === "running" ? "generating" : plan?.status === "queued" ? "queued" : state.pending === "save" ? "saving" : state.pending === "submit" ? "preparing" : "retrieving"} />}
     <section className={styles.startGuide} aria-label="生成方案操作指引">
       <h3>先选资料，再生成有依据的营销方案</h3>
       <p>需要选择 1–3 份你有权读取的产品或市场资料。“已授权”指你本人保存的资料，或企业已批准共享且你可读取的资料，不需要再为每次生成单独申请审核。</p>

@@ -17,9 +17,9 @@ const invalid = () => new Error("Unexpected trade analysis response");
 function status(error: unknown) { return error && typeof error === "object" && "status" in error ? Number(error.status) : 0; }
 export function analysisFailure(error: unknown) {
   if (error && typeof error === "object" && (("code" in error && error.code === "UI_RESPONSE_STALE") || ("name" in error && error.name === "AbortError"))) return "会话正在重新核验，本次操作已取消；未保存人工输入仍保留。";
-  if (status(error) === 401) return "登录已失效，请重新登录后读取服务端历史。";
+  if (status(error) === 401) return "登录已失效，请重新登录后读取系统历史。";
   if (status(error) === 403) return "当前操作权限已失效，请重新核验授权；本账号未保存人工输入仍保留。";
-  if (status(error) === 404) return "此文档、分析或人工版本当前不可访问，请刷新服务端历史。";
+  if (status(error) === 404) return "此文档、分析或人工版本当前不可访问，请刷新系统历史。";
   if (status(error) === 409) return "保存版本发生冲突；未保存输入仍保留，请读取最新分析后比较并再次确认。";
   if (status(error) === 400) return "输入未通过校验，请检查已保存源版本、长度与人工内容。原文不会被截断。";
   if (status(error) === 410) return "原模型内容已过期；不能恢复为分析成功，请核查原运行。";
@@ -123,7 +123,7 @@ export function createAnalysisController(options: Options) {
         const value = check(await api.submit(document.id, { enterpriseId: options.enterpriseId, expectedRevision: sourceRevision, idempotencyKey: retryKey! }, signal));
         if (value.analysis.sourceRevision !== sourceRevision || !value.analysis.requestedByCurrentMember) throw invalid();
         return value;
-      }, value => { accept(value); retryKey = null; set({ uncertain: false, notice: "分析请求已由服务器确认，建议仅绑定此已保存源版本，待人工核实。" }); });
+      }, value => { accept(value); retryKey = null; set({ uncertain: false, notice: "分析请求已由保存完成，建议仅绑定此已保存源版本，待人工核实。" }); });
     },
     async newRequest() {
       if (!allowed() || !access.operate || !access.execute || !access.readRun || state.dirty || analysisInputIssue(document.draft)) return;
@@ -145,7 +145,7 @@ export function createAnalysisController(options: Options) {
         if (value.review?.revision !== row.reviewRevision + 1) throw invalid();
         return value;
       }, value => { accept(value, true); set({ selectedReview: value.review, report: null,
-        notice: `人工确认已由服务器追加为版本 ${value.review!.revision}，原模型建议与源文档保持留存。` }); });
+        notice: `人工确认已由系统追加为版本 ${value.review!.revision}，原模型建议与源文档保持留存。` }); });
     },
     async reviews(requestedPage = 1) {
       const row = state.detail?.analysis, suggestion = state.detail?.suggestion;

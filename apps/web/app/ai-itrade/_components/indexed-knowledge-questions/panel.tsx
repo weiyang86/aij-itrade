@@ -1,7 +1,8 @@
 "use client";
 
+import { AiProgress } from "../ai-progress/ai-progress";
 import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { Alert, Button, Empty, Input, Modal, Spin, Tag } from "antd";
+import { Alert, Button, Empty, Input, Modal, Tag } from "antd";
 import { formatTime, questionStatus } from "../enterprise-knowledge/model";
 import styles from "./styles.module.css";
 import { createIndexedKnowledgeQuestionsController, type IndexedKnowledgeQuestionsController, type IndexedKnowledgeQuestionsState } from "./state";
@@ -24,7 +25,7 @@ export function IndexedKnowledgeQuestionsView({ props, state: s, controller: c }
     {!props.api && <Alert type="warning" title="原问答服务尚未接通，操作暂不可用。" />}
     {!canSubmit && <Alert type="info" title="当前为只读模式，可查看已授权的本人历史与引用。提交需要业务操作及原模型执行权限。" />}
     {s.error && <Alert role="alert" type="error" showIcon title={s.error} />}
-    {s.busy && <div role="status" aria-live="polite"><Spin size="small" /> {s.busy === "submit" ? "正在提交至原知识运行时，请勿重复操作…" : "正在重新核验来源与权限…"}</div>}
+    {(s.busy || q?.status === "queued" || q?.status === "running") && <AiProgress phase={q?.status === "running" ? "generating" : q?.status === "queued" ? "queued" : s.busy === "submit" ? "preparing" : "retrieving"} />}
     <div className={styles.grid}><div className={styles.stack}>
       <section className={styles.card} aria-label="选择索引与提问"><h3>选择索引与提问</h3>
         <div className={styles.field}><label htmlFor="indexed-knowledge-index">选择可查询资料</label>

@@ -1,5 +1,7 @@
 "use client";
 
+import { AiProgress } from "../ai-progress/ai-progress";
+
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { TradePanelActivity } from "./types";
 import type { SavedTradeDocument } from "./documents-types";
@@ -31,8 +33,9 @@ function ScopedRecognitionPanel(props: Props) {
     if (editor) controller.edit({ ...editor, fields: editor.fields.map((field, position) => position === index ? { ...field, [key]: value } : field) });
   };
   return <section className={styles.card} aria-label="AI贸易文本识别与人工更正" aria-busy={busy}>
+    {(busy || row?.status === "queued" || row?.status === "running") && <AiProgress phase={row?.status === "running" ? "generating" : row?.status === "queued" ? "queued" : "preparing"} />}
     <h2>AI 贸易文本识别 · 人工复核</h2>
-    <p className={styles.help}>仅识别服务端已保存原文。AI 建议和引用独立留存；确认人工更正后才追加文档版本。此识别结果不代表风险分析报告。</p>
+    <p className={styles.help}>仅识别已保存原文。AI 建议和引用独立留存；确认人工更正后才追加文档版本。此识别结果不代表风险分析报告。</p>
     {!sourceReady && <p role="alert">请先保存合同、发票或单据的非空文本。文件尚未提取文本时不能识别，也不代表已执行 OCR。</p>}
     {sourceDirty && <p role="status">本页存在未保存文档草稿，请先保存或明确放弃；识别结果不会覆盖草稿。</p>}
     {!executeAllowed && <p role="alert">当前账号缺少模型执行权限，不能提交识别。</p>}
@@ -50,7 +53,7 @@ function ScopedRecognitionPanel(props: Props) {
     <p className={styles.help}>同步使用原 Run 或原幂等键；失败/不确定运行不会自动生成新付费请求。新建按钮由你明确发起下一次识别。</p>
     {state.error && <p className={styles.notice} role="alert">{state.error}</p>}
     {state.notice && <p role="status">{state.notice}</p>}
-    {busy && <p role="status">正在等待服务器确认…</p>}
+    {busy && <p role="status">正在等待保存完成…</p>}
     <ul className={styles.documents}>{state.page.items.map(item => <li key={item.id}><button type="button" disabled={busy || state.dirty}
       aria-pressed={row?.id === item.id} onClick={() => void controller.open(item.id)}>
       源版本 {item.sourceRevision} · {item.status ? statusLabel[item.status] : "尚未绑定原运行"} · {item.createdAt}

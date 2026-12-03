@@ -75,7 +75,7 @@ function report(value, review) {
 test("historical analysis displays server source, never substitutes current draft; evidence is anchored to that source", async () => {
   const f = fixture(); await f.controller.open("analysis-1");
   assert.match(f.html(), /历史原文金额100 USD/); assert.doesNotMatch(f.html(), /当前保存的源文档/);
-  assert.match(f.html(), /服务器绑定的不可变源版本 1/); assert.match(f.html(), /待核实/);
+  assert.match(f.html(), /系统绑定的不可变源版本 1/); assert.match(f.html(), /待核实/);
   const broken = fixture(); broken.current.suggestion.items[0].start = 0;
   await broken.controller.open("analysis-1"); assert.equal(broken.controller.getSnapshot().detail, null);
   assert.match(broken.controller.getSnapshot().error, /尚未确认/);
@@ -90,7 +90,7 @@ test("human confirmation appends versions with CAS, never changes original sugge
   assert.deepEqual(f.controller.getSnapshot().detail.suggestion, original.suggestion);
   assert.deepEqual(f.controller.getSnapshot().detail.source, original.source);
   assert.equal(f.controller.getSnapshot().detail.review.revision, 2);
-  assert.match(f.html(), /人工确认已由服务器追加为版本 2/);
+  assert.match(f.html(), /人工确认已由系统追加为版本 2/);
   await f.controller.reviews(); await f.controller.reviewVersion(1);
   assert.equal(f.controller.getSnapshot().selectedReview.revision, 1);
   assert.equal(f.controller.getSnapshot().editor.summary, "人工第二版", "history never overwrites current editor");
@@ -237,7 +237,7 @@ test("view has honest waiting/read-only states, escaped content, native labels a
   assert.match(f.html({ permissions: { ...permissions, operate: false } }), /<fieldset disabled=""/);
   assert.match(f.html({ readRunAllowed: false }), /缺少模型运行读取权限/);
   const wait = deferred(); f.api.review = () => wait.promise; const pending = f.controller.save();
-  assert.match(f.html(), /正在等待服务器确认/); assert.doesNotMatch(f.html(), /人工确认已由服务器追加/); wait.reject(new Error("offline")); await pending;
+  assert.match(f.html(), /正在等待保存完成/); assert.doesNotMatch(f.html(), /人工确认已由系统追加/); wait.reject(new Error("offline")); await pending;
   const css = readFileSync(new URL("./analysis.module.css", import.meta.url), "utf8"); assert.match(css, /max-width: 600px/); assert.match(css, /focus-visible/); assert.match(css, /min-width: 0/);
   const select = renderToStaticMarkup(React.createElement(SavedSourceAnalysisPanel, { ...f.props, versions: [{ revision: 1, draft: draft("history"), createdAt: "2026-11-28T00:00:00Z" }] }));
   assert.match(select, /历史已保存版本 1/); assert.doesNotMatch(select, /<input[^>]*type="number"/);

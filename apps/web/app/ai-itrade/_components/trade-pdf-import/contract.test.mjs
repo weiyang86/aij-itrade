@@ -148,7 +148,7 @@ test("read-only, empty, loading, unavailable and safe-text views remain honest",
   const empty = fixture({ list: async () => samples.empty }); await empty.c.start(); assert.match(html(empty), /暂无可见/);
   const missing = { ...empty.props, api: undefined }; assert.match(renderToStaticMarkup(React.createElement(TradePdfImportPanel, missing)), /尚未接线/);
   assert.match(renderToStaticMarkup(React.createElement(TradePdfImportPanel, { ...empty.props, enterprise: null })), /选择已授权企业/);
-  const waiting = deferred(), loading = fixture({ list: () => waiting.promise }); const pending = loading.c.start(); assert.match(html(loading), /正在读取贸易 PDF/); waiting.resolve(samples.empty); await pending;
+  const waiting = deferred(), loading = fixture({ list: () => waiting.promise }); const pending = loading.c.start(); assert.match(html(loading), /正在处理文件或读取已保存记录/); waiting.resolve(samples.empty); await pending;
   const content = '<img src=x onerror="alert(1)">';
   const safe = fixture({ preview: async () => ({ ...samples.preview, content, pageCount: 1, pages: [{ page: 1, start: 0, end: content.length }] }) });
   safe.c.selectFile(upload); await safe.c.extract(); assert.match(html(safe), /&lt;img/); assert.doesNotMatch(html(safe), /<img/);

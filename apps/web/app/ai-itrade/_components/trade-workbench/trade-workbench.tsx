@@ -26,7 +26,7 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
   const persistence = props.persistence;
   const workflow = props.workflow;
   const saved = persistence?.state === "saved";
-  const savedLabel = saved ? `服务端已保存 · 版本 ${persistence.revision}` : persistence?.state === "saving" ? "正在保存到服务器" : "人工草稿 · 未保存";
+  const savedLabel = saved ? `已保存 · 版本 ${persistence.revision}` : persistence?.state === "saving" ? "正在保存" : "人工草稿 · 未保存";
   const change = (next: TradeWorkbenchValue) => { if (status === "ready" && onChange) onChange(next); };
   const editDraft = (update: Parameters<typeof updateTradeDraft>[1]) => {
     if (editable) change(updateTradeDraft(value, update));
@@ -62,7 +62,7 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
         <label>字段 {index + 1} 内容<textarea value={field.value} maxLength={4000} readOnly={!editable}
           placeholder="填写字段内容" rows={2} onChange={event => { if (editable) change(correctTradeField(value, field.id, { value: event.currentTarget.value })); }} /></label>
         <div className={styles.fieldMeta}><span className={field.provenance === "manual" ? styles.manual : styles.provenance}>
-          {field.provenance === "manual" ? saved ? `人工内容 · 服务端版本 ${persistence.revision}` : "人工录入 / 更正 · 未保存" : `宿主提供 · ${field.sourceLabel || "来源未注明，请核实"}`}</span>
+          {field.provenance === "manual" ? saved ? `人工内容 · 已保存版本 ${persistence.revision}` : "人工录入 / 更正 · 未保存" : `宿主提供 · ${field.sourceLabel || "来源未注明，请核实"}`}</span>
           <button type="button" className={styles.textButton} disabled={!editable} onClick={() => {
             if (editable) editDraft(draft => ({ ...draft, fields: draft.fields.filter(item => item.id !== field.id) }));
           }} aria-label={`移除字段 ${index + 1}`}>移除</button></div>
@@ -88,7 +88,7 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
         <span className={styles.stepNumber}>{item.step}</span><span><strong>{item.title}</strong><small>{item.detail}</small></span>
       </button></li>)}
     </ol></nav>
-    <p className={styles.help}>{persistence ? "步骤切换仅用于查看与人工复核，不会执行识别或分析。请点击保存并等待服务器确认。" : "步骤切换仅用于查看与复核。识别、分析、保存和导出尚未接入，不会自动执行。"}</p>
+    <p className={styles.help}>{persistence ? "步骤切换仅用于查看与人工复核，不会执行识别或分析。请点击保存并等待保存完成。" : "步骤切换仅用于查看与复核。识别、分析、保存和导出尚未接入，不会自动执行。"}</p>
     {workflow && <div className={styles.stageHeading}><div><p className={styles.help}>第 {value.step} / 5 步</p>
       <h2>{tradeSteps.find(item => item.step === value.step)?.title}</h2><p className={styles.help}>{workflow.nextAction}</p></div>
       {workflow.primaryAction}</div>}
@@ -157,7 +157,7 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
           <p className={styles.result}>当前资料：{source?.name || "待选择"}</p><p className={styles.help}>人工字段 {source?.draft.fields.filter(field => field.provenance === "manual").length ?? 0} 项 · {persistence ? savedLabel : "草稿未保存"}</p>
           {persistence ? <><p className={styles.help}>保存的是原文与人工复核内容，尚无 AI 分析报告。</p><button type="button"
             className={`${styles.button} ${styles.primary}`} disabled={!persistence.onSave} onClick={persistence.onSave}>保存人工复核</button></>
-            : <><Empty>暂无已保存报告或处理编号。步骤切换与人工编辑不会创建服务端记录。</Empty><Unavailable action="save" label="保存分析结果" /></>}
+            : <><Empty>暂无已保存报告或处理编号。步骤切换与人工编辑不会创建系统记录。</Empty><Unavailable action="save" label="保存分析结果" /></>}
           <Unavailable action="export" label="导出报告" />
         </Card>}
       </div>
@@ -165,7 +165,7 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
         <Card title="本次处理"><dl className={styles.facts}>
           <div><dt>资料名称</dt><dd>{source?.name || "待选择"}</dd></div>
           <div><dt>文档类型</dt><dd>{documentTypes.find(type => type.value === source?.draft.documentType)?.label || "待指定"}</dd></div>
-          {!workflow && <div><dt>识别与分析</dt><dd>未在本组件执行</dd></div>}<div><dt>保存状态</dt><dd>{persistence ? savedLabel : "未保存到服务器"}</dd></div>
+          {!workflow && <div><dt>识别与分析</dt><dd>未在本组件执行</dd></div>}<div><dt>保存状态</dt><dd>{persistence ? savedLabel : "未保存"}</dd></div>
         </dl>{workflow?.sourceStatus}{workflow?.sourceActions}</Card>
         <Card title="来源追溯"><p className={styles.help}>{source ? `${source.name} · 宿主提供原文 / 人工粘贴` : "尚无资料来源"}</p>
           {source?.draft.text ? <p className={styles.excerpt}>{source.draft.text.slice(0, 220)}{source.draft.text.length > 220 ? "…" : ""}</p>
@@ -174,7 +174,7 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
             if (selected) browse({ ...value, step: 2, resultTab: "original" });
           }}>查看原文</button>
         </Card>
-        <div className={styles.notice}><strong>人工复核提示</strong><p>{persistence ? "请核对原文件、人工文本与字段。未保存更改仅在本页，刷新后请从服务端列表重新读取已保存版本。" : "请核对原文、字段内容与来源。人工更正仅保留在宿主草稿中，提交与报告需等待服务接入。"}</p></div>
+        <div className={styles.notice}><strong>人工复核提示</strong><p>{persistence ? "请核对原文件、人工文本与字段。未保存更改仅在本页，刷新后请从文档列表重新读取已保存版本。" : "请核对原文、字段内容与来源。人工更正仅保留在宿主草稿中，提交与报告需等待服务接入。"}</p></div>
       </aside>
     </div>
     <footer className={styles.footer}><button type="button" className={styles.button} disabled={!onChange || value.step === 1}

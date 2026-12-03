@@ -124,7 +124,7 @@ export function createRecognitionController(options: Options) {
       try {
         const value = detail(await api.submit(document.id, { enterpriseId: document.enterpriseId, expectedRevision: document.revision, idempotencyKey: retryKey }, op.signal), document);
         if (value.recognition.sourceRevision !== document.revision || !value.recognition.requestedByCurrentMember) throw invalid();
-        if (op.active()) { retryKey = null; accept(value); set({ uncertain: false, notice: "识别请求已由服务器确认。AI 建议须人工复核，未写入文档版本。" }); }
+        if (op.active()) { retryKey = null; accept(value); set({ uncertain: false, notice: "识别请求已由保存完成。AI 建议须人工复核，未写入文档版本。" }); }
       } catch (error) { if (op.active()) { set({ uncertain: true }); failure(error); } }
       finally { if (op.active()) set({ pending: null }); }
     },

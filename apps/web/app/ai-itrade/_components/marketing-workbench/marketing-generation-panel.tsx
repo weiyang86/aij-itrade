@@ -1,5 +1,7 @@
 "use client";
 
+import { AiProgress } from "../ai-progress/ai-progress";
+
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { MarketingGenerationApi, MarketingResultExport } from "./marketing-generation-api";
 import { createMarketingGenerationController, type MarketingGenerationController, type MarketingGenerationState } from "./marketing-generation-state";
@@ -34,6 +36,7 @@ export function MarketingGenerationView({ task, enterprise, sourceDirty, sourceB
   const selected = state.detail?.versions.find(v => v.revision === state.selectedRevision);
   const items = state.page.items.filter(v => v.enterpriseId === enterprise.id && v.recordId === task.id);
   return <section className={styles.card} aria-label="AI 营销文案与结果版本" aria-busy={busy}>
+    {(busy || row?.status === "queued" || row?.status === "running") && <AiProgress phase={row?.status === "running" ? "generating" : row?.status === "queued" ? "queued" : state.pending === "save" ? "saving" : state.pending === "generate" ? "preparing" : "retrieving"} />}
     <div className={styles.taskToolbar}><div><h2 className={styles.cardTitle}>AI 营销文案</h2>
       <p className={styles.navigationHint}>基于已保存的任务版本 {task.revision} · {task.draft.product}</p></div>
       <button type="button" className={styles.secondary} disabled={blocked} onClick={() => void controller.refreshList()}>刷新生成历史</button>

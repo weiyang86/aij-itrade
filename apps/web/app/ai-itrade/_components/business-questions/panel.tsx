@@ -1,5 +1,7 @@
 "use client";
 
+import { AiProgress } from "../ai-progress/ai-progress";
+
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { Alert, Empty } from "antd";
 import { PageHeading } from "@aij/ui";
@@ -16,6 +18,7 @@ export function BusinessQuestionsView({ props, state: s, controller: c }: {
   const busy = !!s.pending, canExecute = props.permissions.operate && props.executeAllowed && props.readRunAllowed;
   const blocked = busy || s.denied, d = s.detail, q = d?.question;
   return <section className={`${base.workbench} ${styles.questions}`} aria-label="五个预设业务问数" aria-busy={busy}>
+    {(busy || q?.status === "queued" || q?.status === "running") && <AiProgress phase={q?.status === "running" ? "generating" : q?.status === "queued" ? "queued" : "retrieving"} />}
     <PageHeading className={base.heading} eyebrow="AI-iTrade / 业务问数" title="五个预设业务问数"
       description={`${props.enterprise?.name ?? "未选择企业"} · 基于已保存业务记录，核对事实与后续人工检查项`} />
     <p className={base.hint}>仅统计当前企业及当前账号可见的业务记录。数量不代表收入、增长或效率；模型叙述仅供人工核实，不构成法律结论。</p>

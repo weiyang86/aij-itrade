@@ -31,7 +31,7 @@ export function TradeCollaborationView({ props, state: s, controller: c }: {
     {s.error && <div role="alert"><Alert type="error" showIcon title={s.error} /></div>}
     {visible && s.notice && <p role="status">{s.notice}</p>}
     {!visible ? <p role="status">只读：请选择原文档列表中的已授权文档，并在宿主完成会话、操作与明确分派权限核验。普通用户不能维护协作分派。</p> : <>
-      <div className={styles.actions}><Button ref={refreshRef} disabled={busy} loading={s.pending === "read"} onClick={() => void c.refresh()}>刷新服务器分派</Button>
+      <div className={styles.actions}><Button ref={refreshRef} disabled={busy} loading={s.pending === "read"} onClick={() => void c.refresh()}>刷新分派</Button>
         {s.uncertain && <Button disabled={busy} onClick={() => void c.retry()}>使用原请求重试</Button>}</div>
       {s.confirmation && <form ref={confirmRef} tabIndex={-1} role="group" aria-label="确认文档协作变更" className={styles.form}
         onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); c.cancel(); } }}
@@ -44,8 +44,8 @@ export function TradeCollaborationView({ props, state: s, controller: c }: {
         <div className={styles.actions}><Button htmlType="submit" type="primary" danger={s.confirmation.action === "revoke"} disabled={busy}>确认{ s.confirmation.action === "assign" ? "分派" : "撤销" }</Button>
           <Button onClick={() => c.cancel()} disabled={busy}>取消</Button></div>
       </form>}
-      {s.uncertain && <p role="status">上次修改结果尚未确认，请重试原请求或刷新服务器状态。</p>}
-      {!s.loaded && <p role="status">{busy ? "正在读取当前文档与候选成员…" : "尚未载入，请刷新服务器分派。"}</p>}
+      {s.uncertain && <p role="status">上次修改结果尚未确认，请重试原请求或刷新最新状态。</p>}
+      {!s.loaded && <p role="status">{busy ? "正在读取当前文档与候选成员…" : "尚未载入，请刷新分派。"}</p>}
       {snapshot && <>
         <Card title={snapshot.document.title} size="small"><p>文档 {snapshot.recordId} · 内容 v{snapshot.document.revision}</p>
           <p className={styles.revision}>分派集合版本 <code>{snapshot.revision}</code></p></Card>

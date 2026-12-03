@@ -1,5 +1,7 @@
 "use client";
 
+import { AiProgress } from "../ai-progress/ai-progress";
+
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { Alert, Button, Empty, Input, Modal, Select, Spin } from "antd";
 import { PageHeading } from "@aij/ui";
@@ -34,6 +36,7 @@ export function EnterpriseKnowledgeView({ props, state: s, controller: c }: {
   const importId = `enterprise-knowledge-import-${props.enterprise?.id}`;
   const display = s.question ? knowledgeQuestionDisplay({ ...s.question, citations: [...s.question.citations] }) : null;
   return <section className={`${base.workbench} ${styles.workbench}`} aria-label="企业资料与来源问答" aria-busy={busy} data-knowledge-view="library">
+    {(busy) && <AiProgress phase={s.pending === "submit" ? "preparing" : "retrieving"} />}
     <PageHeading className={base.heading} eyebrow="AI-iTrade / 企业资料" title="企业资料与来源问答"
       description={`${props.enterprise?.name ?? "未选择企业"} · 管理本人资料，核对回答依据`} />
     <p className={base.hint}>当前仅展示本人的资料与问题。检索按词项匹配；CSV 展示解析后的 Row N 字段文本。原文更新时间表示当前版本。</p>

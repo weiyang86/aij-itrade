@@ -18,7 +18,7 @@ export const MAX_FILE_BYTES = 20 * 1024 * 1024;
 export const apiUnavailableReasons = {
   recognize: "识别服务尚未接入，当前不能进行 OCR、摘要或字段提取。",
   analyze: "经营分析与合规风险服务尚未接入，当前不能生成分析结果。",
-  save: "保存接口尚未接入，人工草稿尚未保存到服务器。",
+  save: "保存接口尚未接入，人工草稿尚未保存。",
   export: "报告导出接口尚未接入，当前不能生成或下载报告。",
 } as const;
 
