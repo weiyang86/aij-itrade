@@ -19,6 +19,7 @@ import { deserializePluginSettings, serializePluginSettings, validProjectDisplay
 import { projectPluginSettingsOwnerSnapshot } from "../plugins/ai-itrade/plugin-settings/plugin-settings.service";
 import { COMMUNICATION_SETTINGS_KEY, clientCommunicationSettings, deserializeCommunicationSettings, serializeCommunicationSettings } from "../plugins/ai-itrade/communication-settings/contract";
 import { projectCommunicationSettingsSnapshot } from "../plugins/ai-itrade/communication-settings/service";
+import { NEWS_SETTINGS_KEY, defaultNewsSettings, newsSettings } from "../plugins/ai-itrade/trade-news-feed/contract";
 @Injectable()
 export class ConfigurationService {
   constructor(private readonly prisma: PrismaService, private readonly access: ManagementAccessService, private readonly runtime: ConfigService, private readonly secrets: SecretRefPort, @Optional() private readonly modules?: ModuleRef) {}
@@ -56,7 +57,7 @@ export class ConfigurationService {
     });
   }
   resolve(key: string) {
-    if ([PLUGIN_SETTINGS_CONFIG_KEY, COMMUNICATION_SETTINGS_KEY].includes(key)) throw new ForbiddenException("Use the protected plugin settings entry");
+    if ([PLUGIN_SETTINGS_CONFIG_KEY, COMMUNICATION_SETTINGS_KEY, NEWS_SETTINGS_KEY].includes(key)) throw new ForbiddenException("Use the protected plugin settings entry");
     const def = definitionFor(key); return this.read(async tx => {
       const c = await this.context(tx), rows = await tx.scopedConfig.findMany({ where: { configKey: key, status: "active", deletedAt: null, OR: this.targetsFor(key, c) } });
       const row = chooseConfigCandidate(rows); return row ? { ...await this.safe(row, tx), source: row.scope } : { configKey: key, source: "default", sensitive: def.sensitive, value: def.defaultValue };
@@ -90,7 +91,7 @@ export class ConfigurationService {
     });
   }
   upsert(key: string, dto: UpsertScopedConfigDto, operator: string, correlationId?: string) {
-    if ([PLUGIN_SETTINGS_CONFIG_KEY, COMMUNICATION_SETTINGS_KEY].includes(key)) throw new ForbiddenException("Use the protected plugin settings entry");
+    if ([PLUGIN_SETTINGS_CONFIG_KEY, COMMUNICATION_SETTINGS_KEY, NEWS_SETTINGS_KEY].includes(key)) throw new ForbiddenException("Use the protected plugin settings entry");
     const def = definitionFor(key); parseTypedConfig(key, dto.configValue, dto.valueType);
     if (dto.isPublic && !def.public) throw new BadRequestException("Configuration cannot be public");
     if (def.projectOnly && dto.scope !== "project") throw new BadRequestException("AI configuration must be project scoped");
@@ -118,7 +119,7 @@ export class ConfigurationService {
     return { auth: this.modules.get(AuthService, { strict: false }), permissions: this.modules.get(PermissionsService, { strict: false }), plugins: this.modules.get(PluginRuntimeAccessService, { strict: false }) };
   }
   private async portalSnapshot(tx: Prisma.TransactionClient, c: Awaited<ReturnType<ConfigurationService["context"]>>, key = PLUGIN_SETTINGS_CONFIG_KEY): Promise<PluginSettingsOwnerSnapshot> {
-    if (![PLUGIN_SETTINGS_CONFIG_KEY, COMMUNICATION_SETTINGS_KEY].includes(key)) throw new BadRequestException("Invalid protected settings key");
+    if (![PLUGIN_SETTINGS_CONFIG_KEY, COMMUNICATION_SETTINGS_KEY, NEWS_SETTINGS_KEY].includes(key)) throw new BadRequestException("Invalid protected settings key");
     const row = await tx.scopedConfig.findUnique({ where: { scope_scopeId_pluginCode_configKey: { scope: "project", scopeId: c.projectId, pluginCode: "ai-itrade", configKey: key } } });
     const installation = await tx.pluginInstallation.findUnique({ where: { projectId_pluginCode: { projectId: c.projectId, pluginCode: "ai-itrade" } } });
     if (!installation || installation.status !== "enabled") throw new ServiceUnavailableException("Plugin settings owner unavailable");
@@ -133,7 +134,8 @@ export class ConfigurationService {
     // rename ProjectProfile, or fall back from a corrupt existing configuration.
     const snapshot = { projectDisplayName: validProjectDisplayName(c.profile.name) ? c.profile.name : "AI-iTrade", configValue: row?.configValue ?? null, version: row?.version ?? 0, updatedAt: row?.updatedAt ?? null, auditLogId, canEdit: true,
       lifecycle: { status: installation.status, version: installation.version, updatedAt: installation.updatedAt } } as const;
-    if (key === COMMUNICATION_SETTINGS_KEY) projectCommunicationSettingsSnapshot(snapshot);
+    if (key === NEWS_SETTINGS_KEY) newsSettings(snapshot.configValue === null ? defaultNewsSettings() : JSON.parse(snapshot.configValue));
+    else if (key === COMMUNICATION_SETTINGS_KEY) projectCommunicationSettingsSnapshot(snapshot);
     else projectPluginSettingsOwnerSnapshot(snapshot); // Reject malformed projections BEFORE commit.
     return snapshot;
   }
@@ -156,6 +158,25 @@ export class ConfigurationService {
     });
   }
   readITradePortalSettings(request: AdminRequest) { return this.portalAdmin(request, (tx, c) => this.portalSnapshot(tx, c)); }
+  readITradeNewsSettings(request: AdminRequest) { return this.portalAdmin(request, async (tx, c) => this.newsSnapshot(await this.portalSnapshot(tx, c, NEWS_SETTINGS_KEY))); }
+  private newsSnapshot(s: PluginSettingsOwnerSnapshot) { return { settings: newsSettings(s.configValue === null ? defaultNewsSettings() : JSON.parse(s.configValue)), version: s.version, updatedAt: s.updatedAt, auditLogId: s.auditLogId }; }
+  async readITradeNewsSettingsInTransaction(tx: Prisma.TransactionClient, projectId: string) {
+    const c = await this.context(tx); if (c.projectId !== projectId) throw new ForbiddenException("Project scope changed");
+    await this.portalModules().plugins.assertEnabledInTransaction(tx, c.projectId, "ai-itrade");
+    return this.newsSnapshot(await this.portalSnapshot(tx, c, NEWS_SETTINGS_KEY));
+  }
+  saveITradeNewsSettings(request: AdminRequest, raw: unknown) {
+    const input = raw as { settings?: unknown; expectedVersion?: number };
+    if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).sort().join() !== 'expectedVersion,settings' ||
+        !Number.isSafeInteger(input.expectedVersion) || Number(input.expectedVersion) < 0 || Number(input.expectedVersion) >= 2147483647) throw new BadRequestException("Invalid news settings");
+    const configValue = JSON.stringify(newsSettings(input.settings));
+    return this.portalAdmin(request, async (tx, c) => {
+      await this.portalSnapshot(tx, c, NEWS_SETTINGS_KEY);
+      await this.writeScopedConfig(tx, request.user!.id, NEWS_SETTINGS_KEY, { scope: 'project', scopeId: c.projectId, configValue,
+        expectedVersion: input.expectedVersion!, valueType: 'string', isPublic: false, status: 'active' }, c.projectId, request.correlationId);
+      return this.newsSnapshot(await this.portalSnapshot(tx, c, NEWS_SETTINGS_KEY));
+    });
+  }
   readITradeCommunicationSettings(request: AdminRequest) { return this.portalAdmin(request, (tx, c) => this.portalSnapshot(tx, c, COMMUNICATION_SETTINGS_KEY)); }
   saveITradeCommunicationSettings(request: AdminRequest, input: PluginSettingsOwnerSave) {
     if (!Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 0 || input.expectedVersion >= 2147483647 || typeof input.configValue !== "string" || Buffer.byteLength(input.configValue, "utf8") > 24576) throw new BadRequestException("Invalid communication settings");
