@@ -11,7 +11,7 @@ require("ts-node").register({ project: fileURLToPath(new URL("../../../../../api
 require.extensions[".css"] = module => { module.exports = new Proxy({}, { get: (_target, key) => key === "__esModule" ? false : String(key) }); };
 const React = require("react"), { renderToStaticMarkup } = require("react-dom/server");
 const { MarketingPlanPanel, MarketingPlanView } = require("./panel.tsx");
-const { createMarketingPlanController, planGenerationBlockReason } = require("./state.ts");
+const { createMarketingPlanController, planAutoRefreshEligible, planGenerationBlockReason } = require("./state.ts");
 const { createMarketingPlanApi } = require("./api.ts");
 const { validatePlanSource, validatePlanSummary, validatePlanDetail, validatePlanContent, validatePlanPage, validatePlanExport, planFailure, sourceKey } = require("./model.ts");
 const { SideEffectFence } = require("../../_host/side-effect-fence.ts");
@@ -62,6 +62,18 @@ function fixture(overrides = {}, patch = {}) {
   return { props, api, c, calls, deliveries };
 }
 const html = f => renderToStaticMarkup(React.createElement(MarketingPlanView, { props: f.props, state: f.c.getSnapshot(), controller: f.c }));
+
+test("automatic reconciliation is bounded to a bound current own Run, never an uncertain or unbound submit", async () => {
+  const queued = { plan: summary({ status: "queued", resultRevision: 0 }), versions: [] };
+  const f = fixture({ detail: async () => wire(queued) }); await f.c.start();
+  const s = f.c.getSnapshot(); assert.equal(planAutoRefreshEligible(f.props, s), true);
+  for (const patch of [{ runId: null }, { outcomeUncertain: true }, { sourceIsCurrent: false }, { requestedByCurrentMember: false }, { sourceRevision: row.sourceRevision + 1 }]) {
+    assert.equal(planAutoRefreshEligible(f.props, { ...s, detail: { ...queued, plan: { ...queued.plan, ...patch } } }), false);
+  }
+  for (const patch of [{ dirty: true }, { pending: "refresh" }, { denied: true }, { conflict: true }, { statusChecksPaused: true }, { error: "unavailable" }]) assert.equal(planAutoRefreshEligible(f.props, { ...s, ...patch }), false);
+  await f.c.refresh(); assert.equal(f.c.getSnapshot().detail.plan.status, "succeeded");
+  assert.equal(f.calls.filter(x => x[0] === "refresh").length, 1); assert.equal(f.calls.filter(x => x[0] === "submit").length, 0);
+});
 
 test("generation checklist explains every disabled gate and never treats source authorization as a new approval", async () => {
   const f = fixture(); await f.c.start();

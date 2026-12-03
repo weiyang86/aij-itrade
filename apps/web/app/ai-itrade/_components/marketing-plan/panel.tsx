@@ -2,8 +2,8 @@
 
 import { AiProgress } from "../ai-progress/ai-progress";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { createMarketingPlanController, planBinding, planGenerationBlockReason, type MarketingPlanController, type PlanListField, type PlanState } from "./state";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createMarketingPlanController, planAutoRefreshEligible, planBinding, planGenerationBlockReason, type MarketingPlanController, type PlanListField, type PlanState } from "./state";
 import { sourceKey } from "./model";
 import type { MarketingPlanPanelProps } from "./types";
 import base from "../marketing-workbench/marketing-workbench.module.css";
@@ -23,7 +23,7 @@ function Pagination({ page, total, size, busy, onPage, label }: { page: number; 
     <button className={base.secondary} type="button" disabled={busy || page * size >= total} onClick={() => onPage(page + 1)}>下一页</button>
   </nav>;
 }
-export function MarketingPlanView({ props, state, controller }: { props: MarketingPlanPanelProps; state: PlanState; controller: MarketingPlanController }) {
+export function MarketingPlanView({ props, state, controller, automaticExhausted = false }: { props: MarketingPlanPanelProps; state: PlanState; controller: MarketingPlanController; automaticExhausted?: boolean }) {
   if (state.binding !== planBinding(props) || !props.api || !props.enterprise || !props.task || !props.sessionKey || !props.rights?.canView) return <PlanUnavailable />;
   const { task, enterprise, rights } = props;
   const busy = !!state.pending, blocked = busy || state.denied || !!state.pendingSelection;
@@ -41,6 +41,8 @@ export function MarketingPlanView({ props, state, controller }: { props: Marketi
       <button className={base.secondary} type="button" disabled={blocked} onClick={() => void controller.history()}>刷新方案历史</button>
     </header>
     {(busy || plan?.status === "queued" || plan?.status === "running") && <AiProgress phase={plan?.status === "running" ? "generating" : plan?.status === "queued" ? "queued" : state.pending === "save" ? "saving" : state.pending === "submit" ? "preparing" : "retrieving"} />}
+    {active && <div className={base.notice} role="status"><p>{plan?.outcomeUncertain ? "本次运行结果尚未确认，可能已计费。请核对原请求，不要重复生成。" : automaticExhausted || state.statusChecksPaused ? "等待时间较长或等待已取消，自动核对已暂停。可点击查看本次结果，不要重复生成。" : plan?.runId ? "正在核对本次生成结果，不会创建新的付费请求；离开页面或取消等待会停止自动核对。" : "请求已保存，运行绑定尚未确认。请点击下方“刷新原请求状态”恢复同一请求。"}</p>
+      <button type="button" className={base.secondary} disabled={blocked || !plan?.capabilities.canRefresh} onClick={() => void controller.refresh()}>查看本次生成结果</button></div>}
     <section className={styles.startGuide} aria-label="生成方案操作指引">
       <h3>先选资料，再生成有依据的营销方案</h3>
       <p>需要选择 1–3 份你有权读取的产品或市场资料。“已授权”指你本人保存的资料，或企业已批准共享且你可读取的资料，不需要再为每次生成单独申请审核。</p>
@@ -179,6 +181,16 @@ function PlanUnavailable() {
 function PlanSession(props: MarketingPlanPanelProps) {
   const [controller] = useState(() => createMarketingPlanController(props));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  const reads = useRef({ id: "", attempts: 0 });
+  const [exhausted, setExhausted] = useState("");
+  useEffect(() => {
+    const row = state.detail?.plan;
+    if (!row || !planAutoRefreshEligible(props, state) || document.visibilityState !== "visible") return;
+    if (reads.current.id !== row.planId) reads.current = { id: row.planId, attempts: 0 };
+    if (reads.current.attempts >= 12) return;
+    const timer = setTimeout(() => { if (document.visibilityState !== "visible") return; reads.current.attempts++; void controller.refresh(); if (reads.current.attempts >= 12) setExhausted(row.planId); }, Math.min(10000, 3000 + reads.current.attempts * 1000));
+    return () => clearTimeout(timer);
+  }, [controller, props, state]);
   useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
   useEffect(() => { if (controller.bind(props)) void controller.start(); }, [controller, props]);
   const notifySelection = props.onSelectionChange;
@@ -186,7 +198,7 @@ function PlanSession(props: MarketingPlanPanelProps) {
     const version = state.detail?.versions.find(v => v.revision === state.selectedRevision);
     notifySelection?.(state.detail && version ? { plan: state.detail.plan, version } : null, { dirty: state.dirty, pending: !!state.pending });
   }, [notifySelection, state.detail, state.selectedRevision, state.dirty, state.pending]);
-  return <MarketingPlanView props={props} state={state} controller={controller} />;
+  return <MarketingPlanView props={props} state={state} controller={controller} automaticExhausted={!!state.detail && state.detail.plan.planId === exhausted} />;
 }
 /** Mount only inside the original Client MarketingTasksPanel plan step with actual saved task and host identity. */
 export function MarketingPlanPanel(props: MarketingPlanPanelProps) {

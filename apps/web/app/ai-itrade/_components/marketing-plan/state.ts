@@ -9,6 +9,7 @@ export type PlanState = Readonly<{
   pending: "load" | "history" | "sources" | "detail" | "submit" | "refresh" | "save" | "export" | null;
   historyStatus: "idle" | "loading" | "ready" | "error"; sourceStatus: "idle" | "loading" | "ready" | "error";
   uncertainRequest: boolean; denied: boolean; error: string | null; notice: string | null; pendingSelection: string | null;
+  statusChecksPaused: boolean;
 }>;
 type Options = MarketingPlanPanelProps & { requestKey?: () => string };
 const emptyPage = <T,>(): PlanPage<T> => ({ items: [], total: 0, page: 1, pageSize: 20 });
@@ -18,7 +19,17 @@ export function planBinding(p: MarketingPlanPanelProps): string {
 }
 const initial = (p: Options): PlanState => ({ binding: planBinding(p), history: emptyPage(), candidates: emptyPage(), selectedSources: [],
   detail: null, selectedRevision: null, editor: null, dirty: false, conflict: false, pending: null, historyStatus: "idle", sourceStatus: "idle",
-  uncertainRequest: false, denied: false, error: null, notice: null, pendingSelection: null });
+  uncertainRequest: false, denied: false, error: null, notice: null, pendingSelection: null, statusChecksPaused: false });
+/** Only a previously bound immutable Run may be reconciled automatically.
+ * Original refresh reads that Run; an unbound/unknown request requires explicit recovery. */
+export function planAutoRefreshEligible(p: MarketingPlanPanelProps, s: PlanState): boolean {
+  const row = s.detail?.plan;
+  return !!p.api && !!row?.runId && row.requestedByCurrentMember && row.sourceIsCurrent && row.sourceRevision === p.task?.revision
+    && (row.status === "queued" || row.status === "running") && !row.outcomeUncertain && row.capabilities.canRefresh
+    && p.enterprise?.canEdit === true && p.rights.canOperate && p.rights.canExecute && p.rights.canReadRun
+    && !p.readOnly && !p.sourceDirty && !p.sourceBusy && !s.pending && !s.denied && !s.dirty && !s.conflict
+    && !s.uncertainRequest && !s.pendingSelection && !s.error && !s.statusChecksPaused;
+}
 const statusOf = (e: unknown) => e && typeof e === "object" && "status" in e ? e.status : null;
 /** One explanation for the view and controller; historical task requests never change their original binding. */
 export function planGenerationBlockReason(p: MarketingPlanPanelProps, s: PlanState): string | null {
@@ -122,7 +133,7 @@ export function createMarketingPlanController(initialOptions: Options) {
     cancel() {
       const wasSubmit = state.pending === "submit";
       if (!state.pending) return;
-      stop(); set({ pending: null, historyStatus: state.historyStatus === "loading" ? "idle" : state.historyStatus,
+      stop(); set({ pending: null, statusChecksPaused: true, historyStatus: state.historyStatus === "loading" ? "idle" : state.historyStatus,
         sourceStatus: state.sourceStatus === "loading" ? "idle" : state.sourceStatus, ...(wasSubmit && retry ? { uncertainRequest: true } : {}),
         notice: "操作已取消，输入已保留。已发出的提交可能继续执行，请查询原请求状态。" });
     },
