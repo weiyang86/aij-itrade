@@ -19,11 +19,13 @@ function capture(part,focus){
  for(const width of [1440,390]){
   b.cli(['viewport','--page',current,'--width',String(width),'--height','1040']);b.evaluate('document.fonts.ready.then(()=>true)');
   b.evaluate('document.querySelector('+JSON.stringify(focus)+')?.scrollIntoView({block:"start"})');
+  if(focus!=='[role="dialog"]')b.evaluate('window.scrollBy(0,-96)'); // Leave the actual fixed topbar clear of the inspected heading/tabs.
   const viewport=b.evaluate('({width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth})');assert.equal(viewport.width,width);assert.ok(viewport.scrollWidth<=width+1,part+' horizontal overflow');
   const path=output+'/'+width+'-'+part+'.png';copyFileSync(b.cli(['screenshot','--page',current]).path,path);const png=readFileSync(path);
   screenshots.push({path,sourceSha,part,viewport,pngWidth:png.readUInt32BE(16),pngHeight:png.readUInt32BE(20),visualReview:'PENDING'});
  }
  consoleEntries[part]=b.cli(['console','--page',current,'--limit','40']).entries??[];assert.deepEqual(consoleEntries[part],[]);
+ b.cli(['viewport','--page',current,'--width','1440','--height','1040']);
 }
 go('/ai-itrade/trade-documents'+q,'[aria-label="贸易文档视图"]');capture('trade-work','[aria-label="贸易文档视图"]');
 tab(/^文档库/,'[aria-label="贸易文档视图"]');wait('#trade-panel-library button:not([disabled])');capture('trade-library','#trade-panel-library');
