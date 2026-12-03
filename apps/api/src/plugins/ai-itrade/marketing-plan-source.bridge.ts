@@ -18,7 +18,9 @@ export class ITradeMarketingPlanSources implements MarketingPlanSourcePort {
   }
   async read(c: PlanSourceContext, selector: SourceSelector) { return this.resolved(await this.saved.read(this.context(c), selector)); }
   async list(c: PlanSourceContext, page: number, pageSize: number) {
-    const rows = await this.saved.candidates(this.context(c), "query");
+    const rows = [...await this.saved.candidates(this.context(c), "query")].sort((a, b) =>
+      Date.parse(b.savedAt) - Date.parse(a.savedAt) || a.documentId.localeCompare(b.documentId)
+      || b.sourceRevision - a.sourceRevision || a.kind.localeCompare(b.kind) || (a.publicationId ?? "").localeCompare(b.publicationId ?? ""));
     const bindings: PlanSourceBinding[] = rows.map(s => ({ sourceId: s.documentId, kind: s.kind, documentId: s.documentId,
       sourceRevision: s.sourceRevision, publicationId: s.publicationId ?? null, title: s.title, contentSha256: s.sourceChecksum,
       authorMemberId: s.authorMemberId, fileId: s.fileId, fileChecksum: s.fileChecksum, parserVersion: s.parserVersion, pages: s.pages }));
