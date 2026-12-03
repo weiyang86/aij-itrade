@@ -1,7 +1,9 @@
 import { readClientBinaryResponse } from "./client-binary-response.js";
 import { isSuccessEnvelope } from "@aij/contracts";
+import { clientUploadResponse, type ClientUploadProgress } from "./client-upload.js";
+export type { ClientUploadProgress } from "./client-upload.js";
 
-export type ClientApiOptions = RequestInit & { workspaceId?: string; responseKind?: "binary"; maxResponseBytes?: number };
+export type ClientApiOptions = RequestInit & { workspaceId?: string; responseKind?: "binary"; maxResponseBytes?: number; onUploadProgress?: (event: ClientUploadProgress) => void };
 export type ClientApi = <T = unknown>(path: string, options?: ClientApiOptions) => Promise<T>;
 
 export class ClientRequestFailure extends Error {
@@ -25,9 +27,10 @@ export function createClientApi(resolveBaseUrl: () => string | undefined): Clien
     const headers = new Headers(options.headers);
     if (options.body !== undefined && !(options.body instanceof FormData) && !headers.has("content-type")) headers.set("content-type", "application/json");
     if (options.workspaceId) headers.set("x-aij-workspace-id", options.workspaceId);
-    const { responseKind, maxResponseBytes, ...requestOptions } = options;
+    const { responseKind, maxResponseBytes, onUploadProgress, ...requestOptions } = options;
     delete requestOptions.workspaceId;
-    const response = await fetch(base + path, {
+    const response = onUploadProgress && options.body instanceof FormData ? await clientUploadResponse(base + path, options.body,
+      options.method ?? "POST", headers, options.signal ?? AbortSignal.timeout(60000), onUploadProgress) : await fetch(base + path, {
       ...requestOptions,
       headers,
       credentials: "include",

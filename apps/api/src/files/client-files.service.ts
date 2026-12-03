@@ -6,6 +6,7 @@ import { ClientPrincipal } from "../client-auth/client-auth.security";
 import { LocalStorageAdapter, LocalStorageError } from "./local-storage.adapter";
 import { CLIENT_FILE_MEDIA_TYPES, CLIENT_FILE_UPLOAD_LIMIT_BYTES, ClientUploadFile, FileListQueryDto } from "./client-files.dto";
 import { FileContentError, FileContentService } from "./file-content.service";
+import { decodeMultipartFilename } from "./original-filename";
 
 const mediaTypes = new Set<string>(CLIENT_FILE_MEDIA_TYPES);
 /** Original personal-file scope, reused by trusted business composition. A
@@ -22,7 +23,7 @@ const controls = /[\u0000-\u001f\u007f-\u009f]/g;
 
 function safeOriginalName(value: unknown): string {
   if (typeof value !== "string") throw new BadRequestException("Invalid file name");
-  const leaf = value.replaceAll("\\", "/").split("/").at(-1) || "";
+  const leaf = decodeMultipartFilename(value).replaceAll("\\", "/").split("/").at(-1) || "";
   const clean = Array.from(leaf.normalize("NFC").replace(controls, "").trim().replace(/[. ]+$/u, "")).slice(0, 160).join("");
   if (!clean || clean === "." || clean === "..") throw new BadRequestException("Invalid file name");
   return clean;
