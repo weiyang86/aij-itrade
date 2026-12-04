@@ -8,6 +8,9 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { clientApi, clientRequestMessage, ClientRequestFailure } from "./client-api.mjs";
 import { adminTheme } from "./admin-api";
+import { ITradeAuthLayout } from "../ai-itrade/_components/login-form/login-form";
+import loginStyles from "../ai-itrade/_components/login-form/login-form.module.css";
+import accountStyles from "./client-account-auth.module.css";
 
 type ClientMember = { id: string; email: string | null; nickname: string };
 type ClientPrincipal = { id: string; email: string | null; nickname: string };
@@ -47,12 +50,11 @@ const permission = {
 const clientTheme = { token: { ...adminTheme.token, colorPrimary: "#315b3a" } };
 
 function AuthFrame({ children }: { children: React.ReactNode }) {
-  return <ConfigProvider theme={clientTheme}><main className="auth-frame client-auth-frame">
-    <div className="auth-intro"><Link href="/" className="auth-brand" aria-label="AIJ Foundation 首页">AIJ<span>FOUNDATION</span></Link>
-      <div className="auth-intro-copy"><p className="eyebrow">客户 Workspace</p><h1>在你的空间里，<br />继续协作。</h1><p>登录后只会看到你已加入且仍有效的 Workspace。</p></div>
-      <p className="auth-footer">AIJ Foundation · 客户入口</p>
-    </div><div className="auth-panel">{children}</div>
-  </main></ConfigProvider>;
+  return <ConfigProvider theme={{ token: { ...adminTheme.token, colorPrimary: "#0869ed", colorText: "#142031", colorBorder: "#cbdced", controlHeight: 44, borderRadius: 6 } }}>
+    <div className={accountStyles.frame}><ITradeAuthLayout>
+      <section className={`${loginStyles.card} ${accountStyles.card}`} aria-label="客户账号">{children}</section>
+    </ITradeAuthLayout></div>
+  </ConfigProvider>;
 }
 
 export function ClientLogin() {
@@ -92,7 +94,7 @@ export function ClientLogin() {
     } finally { setBusy(false); }
   }
   return <AuthFrame><div className="auth-card">
-    <p className="auth-kicker">客户账号</p><h2>Workspace 登录</h2><p className="auth-description">使用你的客户账号进入已授权空间。</p>
+    <p className="auth-kicker">客户账号</p><h1>Workspace 登录</h1><p className="auth-description">使用你的客户账号进入已授权空间。</p>
     {loading ? <div role="status" className="auth-loading"><Spin /><span>正在确认登录状态…</span></div> : principal ? <>
       {error && <Alert role="alert" className="auth-alert" type="error" showIcon title={error} />}
       {notice && <Alert className="auth-alert" type="success" showIcon title={notice} />}
@@ -140,15 +142,16 @@ export function ClientRegister() {
     finally { setBusy(false); }
   }
   return <AuthFrame><div className="auth-card">
-    <p className="auth-kicker">客户账号</p><h2>创建账号</h2><p className="auth-description">验证邮箱后即可登录。注册不会自动加入 Workspace 或获得管理权限。</p>
+    <p className="auth-kicker">邮箱注册</p><h1>创建 AI-iTrade 账号</h1><p className="auth-description">使用邮箱注册，验证后即可登录数字贸易工作台。</p>
     <AuthFormFeedback error={error} notice={notice} />
     <Form name="client-register" layout="vertical" onFinish={submit} requiredMark={false} autoComplete="on">
-      <Form.Item label="邮箱" name="email" rules={[{ required: true, message: "请输入邮箱" }, { type: "email", message: "请输入有效邮箱" }]}><Input autoComplete="email" maxLength={254} disabled={busy} /></Form.Item>
-      <Form.Item label="昵称" name="nickname" rules={[{ required: true, message: "请输入昵称" }, { whitespace: true, message: "昵称不能为空" }, { max: 50, message: "昵称不能超过 50 个字符" }]}><Input autoComplete="nickname" maxLength={50} disabled={busy} /></Form.Item>
-      <Form.Item label="密码" name="password" rules={[{ required: true, message: "请输入密码" }, { pattern: /^(?=.*[A-Za-z])(?=.*\d)[^\s]{8,72}$/, message: "密码需为 8–72 位，并同时包含字母和数字" }]}><Input.Password autoComplete="new-password" maxLength={72} disabled={busy} /></Form.Item>
+      <Form.Item label="邮箱" name="email" rules={[{ required: true, message: "请输入邮箱" }, { type: "email", message: "请输入有效邮箱" }]}><Input type="email" autoComplete="email" placeholder="请输入邮箱地址" maxLength={254} disabled={busy} /></Form.Item>
+      <Form.Item label="昵称" name="nickname" rules={[{ required: true, message: "请输入昵称" }, { whitespace: true, message: "昵称不能为空" }, { max: 50, message: "昵称不能超过 50 个字符" }]}><Input autoComplete="nickname" placeholder="请输入你的称呼" maxLength={50} disabled={busy} /></Form.Item>
+      <Form.Item label="密码" name="password" extra="8–72 位，同时包含字母和数字，不含空格。" rules={[{ required: true, message: "请输入密码" }, { pattern: /^(?=.*[A-Za-z])(?=.*\d)[^\s]{8,72}$/, message: "密码需为 8–72 位，并同时包含字母和数字" }]}><Input.Password autoComplete="new-password" placeholder="请设置登录密码" maxLength={72} disabled={busy} /></Form.Item>
       <Button type="primary" htmlType="submit" block loading={busy}>注册并请求邮箱验证</Button>
     </Form>
-    <nav className="client-auth-links" aria-label="返回登录"><Link href="/client/login">已有账号？登录</Link><Link href="/client/verify-email">重新请求验证邮件</Link></nav>
+    <nav className="client-auth-links" aria-label="返回登录"><Link href="/ai-itrade/login">已有账号？登录</Link><Link href="/client/verify-email">重新请求验证邮件</Link></nav>
+    <p className="auth-help">注册后需验证邮箱；注册不会自动加入 Workspace 或获得企业权限。</p>
   </div></AuthFrame>;
 }
 
@@ -183,14 +186,14 @@ export function ClientEmailVerification() {
     finally { setBusy(false); }
   }
   return <AuthFrame><div className="auth-card">
-    <p className="auth-kicker">邮箱验证</p><h2>验证客户邮箱</h2><p className="auth-description">验证链接仅在当前项目中有效，处理后会从地址栏移除。</p>
+    <p className="auth-kicker">邮箱验证</p><h1>验证你的邮箱</h1><p className="auth-description">验证链接仅在当前项目中有效，处理后会从地址栏移除。</p>
     {busy && <div role="status" className="auth-loading"><Spin /><span>正在验证邮箱…</span></div>}
     <AuthFormFeedback error={error} notice={notice} />
     {!busy && !notice && <Form form={form} name="client-verification-request" layout="vertical" onFinish={resend} requiredMark={false}>
       <Form.Item label="邮箱" name="email" rules={[{ required: true, message: "请输入邮箱" }, { type: "email", message: "请输入有效邮箱" }]}><Input autoComplete="email" maxLength={254} /></Form.Item>
       <Button type="primary" htmlType="submit" block loading={busy}>重新请求验证邮件</Button>
     </Form>}
-    <nav className="client-auth-links" aria-label="登录导航"><Link href="/client/login">返回登录</Link><Link href="/client/register">创建账号</Link></nav>
+    <nav className="client-auth-links" aria-label="登录导航"><Link href="/ai-itrade/login">返回登录</Link><Link href="/client/register">创建账号</Link></nav>
   </div></AuthFrame>;
 }
 
@@ -208,13 +211,13 @@ export function ClientPasswordResetRequest() {
     finally { setBusy(false); }
   }
   return <AuthFrame><div className="auth-card">
-    <p className="auth-kicker">客户账号</p><h2>找回密码</h2><p className="auth-description">无论账号状态如何，系统都会使用相同的公开反馈。</p>
+    <p className="auth-kicker">账号安全</p><h1>找回密码</h1><p className="auth-description">输入注册邮箱，获取密码重设链接。</p>
     <AuthFormFeedback error={error} notice={notice} />
     <Form form={form} name="client-password-reset-request" layout="vertical" onFinish={submit} requiredMark={false}>
       <Form.Item label="注册邮箱" name="email" rules={[{ required: true, message: "请输入邮箱" }, { type: "email", message: "请输入有效邮箱" }]}><Input autoComplete="email" maxLength={254} disabled={busy} /></Form.Item>
       <Button type="primary" htmlType="submit" block loading={busy}>请求重设链接</Button>
     </Form>
-    <nav className="client-auth-links" aria-label="登录导航"><Link href="/client/login">返回登录</Link><Link href="/client/register">创建账号</Link></nav>
+    <nav className="client-auth-links" aria-label="登录导航"><Link href="/ai-itrade/login">返回登录</Link><Link href="/client/register">创建账号</Link></nav>
   </div></AuthFrame>;
 }
 
@@ -240,14 +243,14 @@ export function ClientPasswordResetConfirm() {
     finally { setBusy(false); }
   }
   return <AuthFrame><div className="auth-card">
-    <p className="auth-kicker">客户账号</p><h2>设置新密码</h2><p className="auth-description">重设链接只会从地址片段读取，打开后会立即从地址栏移除。</p>
+    <p className="auth-kicker">账号安全</p><h1>设置新密码</h1><p className="auth-description">请设置新的登录密码，完成后使用新密码登录。</p>
     <AuthFormFeedback error={error} notice={notice} />
     {token && !notice ? <Form form={form} name="client-password-reset-confirm" layout="vertical" onFinish={submit} requiredMark={false}>
       <Form.Item label="新密码" name="password" rules={[{ required: true, message: "请输入新密码" }, { pattern: /^(?=.*[A-Za-z])(?=.*\d)[^\s]{8,72}$/, message: "密码需为 8–72 位，并同时包含字母和数字" }]}><Input.Password autoComplete="new-password" maxLength={72} disabled={busy} /></Form.Item>
       <Form.Item label="确认新密码" name="confirmation" dependencies={["password"]} rules={[{ required: true, message: "请再次输入新密码" }, ({ getFieldValue }) => ({ validator(_, value) { return !value || getFieldValue("password") === value ? Promise.resolve() : Promise.reject(new Error("两次密码输入不一致")); } })]}><Input.Password autoComplete="new-password" maxLength={72} disabled={busy} /></Form.Item>
       <Button type="primary" htmlType="submit" block loading={busy}>更新密码</Button>
     </Form> : !notice && <p role="status">重设链接不可用，请重新请求。</p>}
-    <nav className="client-auth-links" aria-label="登录导航"><Link href="/client/login">返回登录</Link><Link href="/client/forgot-password">重新请求链接</Link></nav>
+    <nav className="client-auth-links" aria-label="登录导航"><Link href="/ai-itrade/login">返回登录</Link><Link href="/client/forgot-password">重新请求链接</Link></nav>
   </div></AuthFrame>;
 }
 

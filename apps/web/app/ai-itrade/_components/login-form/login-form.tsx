@@ -144,7 +144,7 @@ export function ITradeLoginForm(props: LoginFormOptions & AccountActions) {
 }
 
 /** Standalone composition for the coordinator's route; no transport or simulated login. */
-export function ITradeLoginPreview(props: LoginFormOptions & AccountActions) {
+export function ITradeAuthLayout({ children }: { children: ReactNode }) {
   const id = useId();
   return <main className={styles.page} lang="zh-CN">
     <header className={styles.header}>
@@ -161,8 +161,12 @@ export function ITradeLoginPreview(props: LoginFormOptions & AccountActions) {
           ["marketing", "AI 数字营销"], ["trade", "AI 数字贸易"], ["analysis", "AI 分析决策"], ["chat", "跨境沟通"],
         ] as const).map(([name, label]) => <span key={name}><Glyph name={name} />{label}</span>)}</div>
       </aside>
-      <ITradeLoginForm {...props} />
+      {children}
     </div>
     <footer className={styles.footer}>AI-iTrade Brain <span aria-hidden="true">·</span> 国际数字贸易智能平台</footer>
   </main>;
+}
+
+export function ITradeLoginPreview(props: LoginFormOptions & AccountActions) {
+  return <ITradeAuthLayout><ITradeLoginForm {...props} /></ITradeAuthLayout>;
 }
