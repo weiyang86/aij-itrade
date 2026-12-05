@@ -14,6 +14,7 @@ const { MarketingTasksView, MarketingTasksPanel } = require("./marketing-tasks-p
 const { createMarketingTasksController } = require("./marketing-tasks-state.ts");
 const { createMarketingTasksApi } = require("./marketing-tasks-api.ts");
 const { saveMarketingTask } = require("./model.ts");
+const { MarketingConversation } = require("../marketing-experience/conversation.tsx");
 
 const draft = () => ({ enterpriseId: "enterprise-A", product: "合成工业设备", markets: ["东南亚"], countries: ["越南"], languages: ["英语", "越南语"], goal: "获取潜在客户询盘" });
 const task = (id = "record-A", revision = 1, input = draft(), step = 2) => ({ id, revision, draft: structuredClone(input), step,
@@ -43,7 +44,7 @@ function nodes(node, predicate, result = []) {
   if (!node || typeof node !== "object") return result;
   if (Array.isArray(node)) { node.forEach(child => nodes(child, predicate, result)); return result; }
   // Inspect supplied Drawer children without invoking AntD hooks outside React.
-  if (typeof node.type === "function" && node.type !== Drawer) return nodes(node.type(node.props), predicate, result);
+  if (typeof node.type === "function" && node.type !== Drawer && node.type !== MarketingConversation) return nodes(node.type(node.props), predicate, result);
   if (predicate(node)) result.push(node);
   nodes(node.props?.children, predicate, result);
   return result;
@@ -301,19 +302,19 @@ test("cross-enterprise responses and host loading/error/empty state never displa
   assert.ok(html(empty).includes('aria-label="任务分页"'));
 });
 
-test("live workbench preserves disabled generation actions and delegates publication to the original owner", async () => {
+test("live workbench keeps generation explicit and shows channel suggestions at step four", async () => {
   const f = savedFixture(2); await f.controller.start();
   for (const step of [1, 2, 3, 4]) {
     f.controller.changeStep(step);
     const unavailable = nodes(view(f), node => node.type === "button" && ["生成方案", "生成内容", "重新生成内容", "发布活动"].includes(textOf(node)));
-    assert.equal(unavailable.length, step === 4 ? 0 : 1);
-    if (step < 4) { assert.equal(unavailable[0].props.disabled, true); assert.equal(unavailable[0].props.onClick, undefined); }
+    assert.ok(unavailable.length <= 1);
+    if (unavailable.length) { assert.equal(unavailable[0].props.disabled, true); assert.equal(unavailable[0].props.onClick, undefined); }
   }
   assert.ok(nodes(view(f), node => node.type === "summary").some(node => textOf(node).includes("输入快照")));
   assert.ok(html(f).includes('role="status"'));
 });
 
-test("publication renderer receives the exact authorized saved task, never the dirty editor or export envelope", async () => {
+test("step four offers channel and deployment suggestions without invoking the old review stage", async () => {
   const f = savedFixture(4); await f.controller.start();
   f.controller.changeDraft({ ...draft(), product: "尚未保存的产品" });
   const received = [];
@@ -323,16 +324,16 @@ test("publication renderer receives the exact authorized saved task, never the d
   assert.equal(received.length, 0);
   f.controller.changeStep(4);
   const markup = renderToStaticMarkup(React.createElement(MarketingTasksView, props(f, { renderPublicationStage })));
-  assert.deepEqual(received, [f.controller.getSnapshot().task]);
-  assert.equal(received[0].draft.product, draft().product); assert.equal(received[0].revision, 4);
-  assert.match(markup, /原活动任务 record-A · 保存版本 4/); assert.doesNotMatch(markup, /当前页面未装配/);
+  assert.deepEqual(received, []);
+  for (const channel of ["微信朋友圈", "X", "YouTube", "Bilibili"]) assert.ok(markup.includes(channel));
+  assert.doesNotMatch(markup, /原活动任务|审核/);
   assert.equal(f.calls.length, before, "step navigation performs no save, export or model request");
   assert.equal(f.controller.getSnapshot().draft.product, "尚未保存的产品");
   const current = f.controller.getSnapshot();
   for (const state of [{ ...current, task: null }, { ...current, task: task("foreign", 1, { ...draft(), enterpriseId: "enterprise-B" }) }]) {
     view(f, { state, renderPublicationStage });
   }
-  assert.equal(received.length, 1, "an absent or foreign task cannot mount publication");
+  assert.equal(received.length, 0, "navigation never mounts the old review stage");
 });
 
 test("saved history opens only on explicit action and retains legacy interaction guards", async () => {
@@ -351,15 +352,14 @@ test("saved history opens only on explicit action and retains legacy interaction
   assert.match(html(f), /示例数据/);
 });
 
-test("publication owner is remounted for a different saved task, revision or identity", async () => {
+test("output integration is forwarded to the original generation owner without navigation side effects", async () => {
   const f = savedFixture(2); await f.controller.start(); f.controller.changeStep(4);
   const state = f.controller.getSnapshot();
-  const renderPublicationStage = saved => React.createElement("p", null, saved.id);
-  const keyFor = patch => view(f, { sessionKey: "session-A", renderPublicationStage, ...patch }).props.children
-    .find(node => node?.props?.publicationStage)?.props.publicationStage.key;
-  const key = keyFor({}); assert.ok(key);
-  for (const patch of [{ sessionKey: "session-B" }, { state: { ...state, task: { ...state.task, revision: 3 } } },
-    { state: { ...state, task: { ...state.task, id: "record-B" } } }]) assert.notEqual(keyFor(patch), key);
+  const output = { canPublish: true, onPublish() { throw new Error("Navigation must not publish"); } };
+  const planFlow = { selection: null, planDirty: false, planBusy: false, copyDirty: false, copyBusy: false };
+  const tree = view(f, { state, sessionKey: "session-A", output, planGeneration: { api: {} }, planFlow });
+  const workbench = tree.props.children.find(node => node?.props?.contentStage);
+  assert.equal(workbench.props.contentStage.props.output, output);
   assert.equal(f.calls.some(call => ["exportSnapshot", "create", "update"].includes(call.name)), false);
 });
 

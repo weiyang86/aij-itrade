@@ -69,7 +69,7 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
     : props.step === 1 ? props.onOpenPlan ? "" : props.actionReasons?.plan || "请先保存任务，当前操作结束后才能进入方案步骤。"
       : props.onOpenContent ? "" : props.actionReasons?.content || "请在本步骤选择一份已保存、与当前任务版本一致的方案，再进入文案生成。";
   const heading = <header className={styles.heading}><div><h1>AI 数字营销</h1>
-    <p>基于企业和产品信息，生成市场洞察与营销内容，获取全球客户线索</p></div></header>;
+    <p>聊清营销想法，带走文案与海报，或一页可发布的产品落地页。</p></div></header>;
   if (props.status !== "ready") return <section className={styles.workbench} aria-label="AI 数字营销" aria-busy={props.status === "loading"}>
     {heading}<div className={styles.state} role={props.status === "error" ? "alert" : "status"}>
       <h2>{props.status === "loading" ? "正在加载营销工作台" : "营销工作台加载失败"}</h2>
@@ -126,7 +126,7 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
             <div className={styles.retainedStage} hidden={props.step !== 3}>{props.contentStage || (props.step === 3 && <VersionContent props={props} />)}</div>
             {props.step === 4 && (hasPublicationStage ? props.publicationStage : <div className={styles.empty}>
               <strong>{model.task ? "从活动入口继续发布与获客" : "先保存营销任务"}</strong>
-              <p>{model.task ? "当前页面未装配活动工作区。请从原活动入口选择本营销任务，继续活动内容、审核、发布与线索管理。" : "保存任务并审阅方案和文案后，可从活动入口继续。"}</p>
+              <p>{model.task ? "回到成果预览下载内容，或从活动入口发布当前任务的成果。" : "保存任务并生成成果后，选择合适的渠道发布。"}</p>
               <p>发布状态与可用操作以活动工作区的真实记录和当前权限为准。</p>
             </div>)}
           </section>
@@ -144,11 +144,11 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
               onClick={props.step === 1 ? props.onOpenPlan : props.step === 2 ? props.onOpenContent : undefined}
               title={generationReason || (props.step === 1 && props.planStage ? props.onOpenPlan ? "进入方案步骤；选择来源并确认后才执行模型" : "先保存任务并完成当前操作，再进入方案步骤"
                 : props.step === 2 && props.contentStage ? props.onOpenContent ? "进入保存方案的文案步骤，确认生成后才执行模型" : "先选择已保存的方案版本并完成当前操作，再进入文案步骤" : SERVICE_UNAVAILABLE)}>
-              {props.step === 1 ? props.planStage || props.onOpenPlan ? "进入方案步骤" : "生成方案" : props.contentStage || props.onOpenContent ? "下一步：预览文案" : "生成内容"}</button>}
+              {props.step === 1 ? props.planStage || props.onOpenPlan ? "进入对话定方案" : "生成方案" : props.contentStage || props.onOpenContent ? "下一步：成果预览" : "生成内容"}</button>}
             {props.step === 3 && !props.contentStage && <button type="button" className={styles.primary} disabled title={SERVICE_UNAVAILABLE}>重新生成内容</button>}
             {props.step < 4 && !(props.step === 1 && props.onOpenPlan || props.step === 2 && props.onOpenContent) && <button type="button"
               className={props.step === 3 ? styles.primary : styles.secondary} disabled={!model.valid || !props.onStepChange}
-              onClick={() => requestMarketingStep(props, (props.step + 1) as MarketingStep)}>{props.step === 3 && props.contentStage ? "发布与获客" : "下一步"}</button>}
+              onClick={() => requestMarketingStep(props, (props.step + 1) as MarketingStep)}>{props.step === 3 && props.contentStage ? "渠道与部署建议" : "下一步"}</button>}
           </div>
           {props.step < 3 && generationReason && <p id="marketing-generation-reason" className={styles.notice} role="status"><strong>暂时无法继续：</strong>{generationReason}</p>}
           {props.actionReasons?.save && <p className={styles.navigationHint} role="status">保存任务：{props.actionReasons.save}</p>}
@@ -167,7 +167,7 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
           <section className={styles.card}><h3 className={styles.cardTitle}>{props.planStage || props.copyGenerationAvailable ? "来源与版本" : "版本记录"}</h3>
             {props.planStage || props.contentStage ? <p className={styles.muted}>{props.step === 2 ? "选择 1–3 份已保存资料生成方案；资料版本和引用在方案中核对。"
               : props.step === 3 ? "文案使用选定的已保存方案版本；结果的来源和版本可在编辑区展开核对。"
-                : props.step === 4 ? "活动内容、审核与发布沿用活动工作区的保存记录。人工审阅方案或文案不代表发布批准。"
+                : props.step === 4 ? "下载内容后前往渠道账号发布；落地页公开链接以活动发布结果为准。"
                   : "保存输入后，选择资料生成方案，再用保存方案生成文案。"}</p>
               : props.copyGenerationAvailable ? <p className={styles.muted}>展开“独立文案与历史版本”可查看生成记录、审阅与导出。</p>
               : model.versions.length ? <ol className={styles.versions}>{model.versions.map(version => <li key={version.id}>

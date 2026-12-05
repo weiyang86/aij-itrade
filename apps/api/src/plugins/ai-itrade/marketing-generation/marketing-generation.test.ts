@@ -58,6 +58,20 @@ function fixture(replies: Reply[], options: { before?: (gate: number) => void; a
 const submitPrepare = () => [[source()], 1, [{ id: "generation-A" }], [stored()]];
 const settleSuccess = () => [[stored()], [source()], 1, 1, [generated()], [version()]];
 
+test("new saved brief reaches original fixed copy input; incomplete and oversize input reject before write/model", async () => {
+  const brief = { version: "marketing-brief/v1" as const, audience: "设备经销商", sellingPoints: "模块化配置", channels: ["wechat"], conversation: [] };
+  const saved = { revision: 3, draft: { ...draft, outputMode: "content" as const, brief } };
+  const instance = fixture([[saved], ...submitPrepare().slice(1), [stored()], [saved], ...settleSuccess().slice(2)]);
+  await instance.service.submit(request, "record-A", input());
+  const modelInput = instance.modelCalls[0].args[1] as { input: { goal: string } };
+  assert.deepEqual(JSON.parse(modelInput.input.goal), { goal: draft.goal, audience: brief.audience, sellingPoints: brief.sellingPoints, channels: brief.channels, outputMode: "content" });
+  for (const invalidBrief of [{ ...brief, audience: "" }, { ...brief, channels: [] }, { ...brief, sellingPoints: "\u0001".repeat(600), audience: "\u0001".repeat(240) }]) {
+    const rejected = fixture([[{ ...saved, draft: { ...saved.draft, brief: invalidBrief } }]]);
+    await assert.rejects(rejected.service.submit(request, "record-A", input()), BadRequestException);
+    assert.equal(rejected.calls.length, 1); assert.equal(rejected.modelCalls.length, 0); assert.equal(rejected.committed(), 0);
+  }
+});
+
 test("unknown upstream outcome remains an explicit projection of the original AI owner", async () => {
   const f = fixture([...submitPrepare(), [stored()], [source()], 1,
     [stored({ runId: "run-A", status: "failed", errorCode: "MODEL_FAILED", outcomeUncertain: true })], []],

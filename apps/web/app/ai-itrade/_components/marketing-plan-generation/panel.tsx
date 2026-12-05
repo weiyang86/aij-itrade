@@ -24,7 +24,7 @@ export function MarketingPlanGenerationView({ props, state, controller, automati
       <summary>文案依据 · {selection ? `方案版本 ${selection.version.revision} · ${props.task.draft.product}` : "请先选择已保存方案"}</summary>
     <section aria-label="文案依据">
       <h2 className={base.cardTitle}>本次文案依据</h2>
-      <p className={base.navigationHint}>确认方案和资料后生成文案，修改满意后再制作活动。</p>
+      <p className={base.navigationHint}>确认方案和资料后生成文案，成果将用于海报或落地页预览。</p>
       <dl className={styles.binding}>
         <div><dt>任务</dt><dd>{props.task.draft.product}</dd></div>
         <div><dt>任务版本</dt><dd>{props.task.revision}</dd></div>
@@ -42,7 +42,8 @@ export function MarketingPlanGenerationView({ props, state, controller, automati
     <MarketingGenerationView task={props.task} enterprise={props.enterprise} sourceDirty={!!(props.sourceDirty || props.planDirty)}
       sourceBusy={!!(props.sourceBusy || props.planBusy)} readOnly={props.readOnly} exportAvailable={!!props.api.deliverExport}
       executeAllowed={props.executeAllowed !== false && !!selection && !blocked} readRunAllowed={props.readRunAllowed}
-      state={state} controller={controller} automaticPaused={automaticPaused} />
+      state={state} controller={controller} automaticPaused={automaticPaused} output={props.output}
+      outputExportAvailable={!!props.api.deliverOutputExport} />
   </div>;
 }
 

@@ -11,6 +11,11 @@ import { MarketingPlanPanel, type MarketingPlanApi, type PlanRights } from "../m
 import { MarketingPlanGenerationPanel, type MarketingPlanGenerationApi, type SavedPlanSelection } from "../marketing-plan-generation";
 import { sameMarketingInput } from "./model";
 import styles from "./marketing-workbench.module.css";
+import { MarketingConversation } from "../marketing-experience/conversation";
+import { MarketingChannelSuggestions } from "../marketing-experience/channels";
+import { briefReady } from "../marketing-experience/brief";
+import type { MarketingOutputIntegration } from "../marketing-output/render";
+import { marketingTime } from "./marketing-display";
 
 export type MarketingTasksEnterprise = MarketingEnterprise & { canExport: boolean };
 export type MarketingTasksPanelProps = {
@@ -28,6 +33,7 @@ export type MarketingTasksPanelProps = {
   generation?: MarketingGenerationIntegration;
   plan?: { api: MarketingPlanApi | null; rights: PlanRights };
   planGeneration?: { api: MarketingPlanGenerationApi };
+  output?: MarketingOutputIntegration;
   /** Render the existing authenticated campaign owner for this exact saved task. */
   renderPublicationStage?: (task: SavedMarketingTask) => ReactNode;
 };
@@ -38,6 +44,7 @@ type ViewProps = {
   generation?: MarketingGenerationIntegration; sessionKey?: string;
   plan?: MarketingTasksPanelProps["plan"];
   planGeneration?: MarketingTasksPanelProps["planGeneration"];
+  output?: MarketingOutputIntegration;
   renderPublicationStage?: MarketingTasksPanelProps["renderPublicationStage"];
   legacyInteraction?: Readonly<{ dirty: boolean; pending: boolean }>;
   onLegacyInteraction?: (state: Readonly<{ dirty: boolean; pending: boolean }>) => void;
@@ -51,7 +58,7 @@ type ViewProps = {
 
 /** Pure view, kept separate so tests can execute the exact rendered event handlers. */
 export function MarketingTasksView({ enterprise, readOnly, exportAvailable, state, controller, generation, sessionKey, plan, planGeneration, planFlow,
-  renderPublicationStage, legacyInteraction, onLegacyInteraction, mountedStages, onOpenLegacy, tools }: ViewProps) {
+  output, legacyInteraction, onLegacyInteraction, mountedStages, onOpenLegacy, tools }: ViewProps) {
   const busy = !!state.pending;
   const sourceBlocked = busy || !!state.pendingSelection;
   const legacyBlocked = !!legacyInteraction?.dirty || !!legacyInteraction?.pending;
@@ -63,7 +70,6 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
   const items = state.page.items.filter(item => item.enterpriseId === enterprise.id);
   const versions = state.versions.filter(version => version.draft.enterpriseId === enterprise.id);
   const selected = versions.find(version => version.revision === state.selectedRevision);
-  const publicationStage = task && state.step === 4 ? renderPublicationStage?.(task) : undefined;
   const pendingReason = busy ? "正在读取或保存，请等待当前操作完成。" : state.pendingSelection ? "请先确认保留或放弃未保存输入。"
     : legacyInteraction?.pending ? "文案正在处理，请等待完成。" : legacyInteraction?.dirty ? "历史文案有未保存修改，请打开“文案历史”保存或放弃修改。"
       : planFlow?.planBusy ? "方案正在处理，请等待完成。" : planFlow?.planDirty ? "方案有未保存修改，请先保存或放弃修改。"
@@ -118,18 +124,22 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
     <MarketingWorkbench enterprises={[enterprise]} status="ready" draft={state.draft} step={state.step}
       copyGenerationAvailable={!!generation}
       actionReasons={actionReasons}
-      planStage={plan && mountedStages?.plan !== false ? <fieldset disabled={legacyBlocked || !!planFlow?.copyDirty || !!planFlow?.copyBusy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+      planStage={mountedStages?.plan !== false ? <><MarketingConversation key={JSON.stringify([sessionKey, enterprise.id, task?.id, task?.revision])}
+        draft={state.draft} disabled={!canOperate || blocked}
+        saved={!!task && !sourceInputDirty} saving={state.pending === "save"} onChange={draft => controller.changeDraft(draft)}
+        onSave={() => void controller.save()} onEditBasics={() => controller.changeStep(1)} />
+      {plan && <fieldset disabled={legacyBlocked || !!planFlow?.copyDirty || !!planFlow?.copyBusy} style={{ border: 0, padding: 0, margin: "24px 0 0", minWidth: 0 }}>
         <MarketingPlanPanel api={plan.api} rights={plan.rights} sessionKey={sessionKey ?? ""}
-          enterprise={enterprise} task={task} sourceDirty={sourceInputDirty} sourceBusy={sourceBlocked || legacyBlocked} readOnly={readOnly}
-          onSelectionChange={planFlow?.onPlanSelection} /></fieldset> : undefined}
+          enterprise={enterprise} task={task} sourceDirty={sourceInputDirty || !!state.draft.brief && !briefReady(state.draft)} sourceBusy={sourceBlocked || legacyBlocked} readOnly={readOnly}
+          onSelectionChange={planFlow?.onPlanSelection} /></fieldset>}</> : undefined}
       contentStage={planGeneration && planFlow && mountedStages?.content !== false ? <MarketingPlanGenerationPanel api={planGeneration.api} enterprise={enterprise}
         sessionKey={sessionKey ?? ""} task={task} selection={planFlow.selection} sourceDirty={sourceInputDirty} sourceBusy={sourceBlocked || legacyBlocked}
         planDirty={planFlow.planDirty} planBusy={planFlow.planBusy} readOnly={readOnly}
+        output={output}
         executeAllowed={generation?.executeAllowed} readRunAllowed={generation?.readRunAllowed} onInteractionChange={planFlow.onCopyInteraction} /> : undefined}
       onOpenPlan={plan && task && !blocked ? () => controller.changeStep(2) : undefined}
       onOpenContent={planGeneration && planFlow?.selection && !sourceInputDirty && !blocked ? () => controller.changeStep(3) : undefined}
-      publicationStage={publicationStage != null && publicationStage !== false ? <div key={JSON.stringify([sessionKey, task?.enterpriseId, task?.id, task?.revision])}>
-        {publicationStage}</div> : undefined}
+      publicationStage={<MarketingChannelSuggestions draft={state.draft} />}
       readOnly={!!readOnly || blocked} task={task ? { id: task.id, enterpriseId: task.enterpriseId, versions: [] } : null}
       selectedVersionId={null} onDraftChange={draft => controller.changeDraft(draft)}
       onStepChange={blocked ? undefined : step => controller.changeStep(step)}
@@ -149,13 +159,12 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
         </div>
       </div>
       <p className={styles.navigationHint}>这里记录已保存的输入与步骤；文案和方案的版本记录在各自编辑区。导出需独立导出权限，不包含未保存输入。</p>
-      {task && <details className={styles.snapshot}><summary>任务编号与保存信息</summary><dl className={styles.summary}><div><dt>任务编号</dt><dd>{task.id}</dd></div>
-        <div><dt>所有者成员</dt><dd>{task.ownerMemberId}</dd></div><div><dt>最后保存时间</dt><dd>{task.updatedAt}</dd></div></dl></details>}
+      {task && <p className={styles.navigationHint}>最后保存于 {marketingTime(task.updatedAt)} · 版本 {task.revision}</p>}
       {versions.length ? <>
         <ol className={styles.versions}>{versions.map(version => <li key={version.revision}>
           <button type="button" disabled={blocked} aria-pressed={state.selectedRevision === version.revision}
             onClick={() => controller.selectVersion(version.revision)}><strong>保存版本 {version.revision} · 步骤 {version.step}</strong>
-            <span>{version.draft.product}</span><small>{version.createdAt} · 成员 {version.actorMemberId}</small></button>
+            <span>{version.draft.product}</span><small>{marketingTime(version.createdAt)}</small></button>
         </li>)}</ol>
         {selected && <details className={styles.snapshot}><summary>保存版本 {selected.revision} 的输入快照</summary>
           <dl className={styles.summary}>{[["企业", enterprise.name], ["产品", selected.draft.product], ["目标市场", selected.draft.markets.join("、")],
@@ -208,7 +217,7 @@ function MarketingTasksSession(props: MarketingTasksPanelProps & { enterprise: M
     mountedStages={{ plan: hasVisited(2), content: hasVisited(3), legacy: visited.key === taskKey && visited.legacy }}
     onOpenLegacy={() => setVisited(previous => previous.key === taskKey ? { ...previous, legacy: true } : { key: taskKey, steps: [state.step], legacy: true })}
     generation={props.generation} plan={props.plan} planGeneration={props.planGeneration} sessionKey={props.sessionKey}
-    renderPublicationStage={props.renderPublicationStage} legacyInteraction={currentLegacy ?? undefined} onLegacyInteraction={onLegacyInteraction}
+    output={props.output} legacyInteraction={currentLegacy ?? undefined} onLegacyInteraction={onLegacyInteraction}
     planFlow={{ selection: currentChoice?.selection ?? null, planDirty: !!currentChoice?.dirty, planBusy: !!currentChoice?.pending,
       copyDirty: !!currentCopy?.dirty, copyBusy: !!currentCopy?.pending, onPlanSelection, onCopyInteraction }} />;
 }

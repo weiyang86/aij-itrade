@@ -1,6 +1,7 @@
 import type { MarketingGeneration, MarketingGenerationApi, MarketingGenerationDetail, MarketingGenerationPage, MarketingResultExport } from "../marketing-workbench/marketing-generation-api";
 import type { MarketingGenerationPanelProps } from "../marketing-workbench/marketing-generation-panel";
 import type { PlanSource, PlanSummary, PlanVersion } from "../marketing-plan/types";
+import type { MarketingOutputRepresentation } from "../marketing-output/render";
 
 export type PlanGenerationBinding = Readonly<{
   generationId: string; recordId: string; enterpriseId: string; sourceRevision: number;
@@ -22,6 +23,7 @@ export interface MarketingPlanGenerationApi extends Omit<MarketingGenerationApi,
   save(recordId: string, id: string, body: { enterpriseId: string; expectedResultRevision: number; text: string }, signal?: AbortSignal): Promise<PlanGenerationDetail>;
   exportVersion(enterpriseId: string, recordId: string, id: string, revision: number, signal?: AbortSignal): Promise<PlanGenerationExport>;
   deliverExport?(value: PlanGenerationExport): void;
+  deliverOutputExport?(value: PlanGenerationExport, representation: MarketingOutputRepresentation): void;
 }
 export type MarketingPlanGenerationPanelProps = Omit<MarketingGenerationPanelProps, "api" | "onExport"> & Readonly<{
   api: MarketingPlanGenerationApi; selection: SavedPlanSelection | null; planDirty: boolean; planBusy?: boolean;

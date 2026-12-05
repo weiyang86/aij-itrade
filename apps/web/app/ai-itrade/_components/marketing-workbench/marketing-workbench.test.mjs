@@ -216,7 +216,7 @@ test("publication uses the injected original owner only at step four, with accur
   assert.doesNotMatch(connected, /发布服务与审核流程尚未接入|当前页面未装配/);
   for (const publicationStage of [undefined, null, false]) {
     const fallback = { ...props, step: 4, publicationStage };
-    assert.match(render(fallback), /从原活动入口选择本营销任务/);
+    assert.match(render(fallback), /从活动入口发布当前任务的成果/);
     assert.doesNotMatch(render(fallback), /活动尚未发布|审核流程尚未接入/);
     assert.equal(ofType(fallback, "button").filter(node => textOf(node) === "发布活动").length, 0);
   }

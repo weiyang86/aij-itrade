@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type { ClientClaims, ClientRequest } from "../../../client-auth/client-auth.security";
 import { ITRADE_BUSINESS_ACCESS, type BusinessScope, type ITradeBusinessAccess } from "../marketing-tasks/business-access.port";
-import { MarketingEnterpriseQueryDto, MarketingTaskDraftDto, MarketingTaskListDto, marketingInput, marketingRecordId } from "../marketing-tasks/marketing-tasks.dto";
+import { MarketingEnterpriseQueryDto, MarketingTaskDraftDto, MarketingTaskListDto, marketingInput, marketingRecordId, requireCompleteMarketingBrief } from "../marketing-tasks/marketing-tasks.dto";
 import { SaveMarketingPlanDto, SubmitMarketingPlanDto } from "./marketing-plan.dto";
 import { parseMarketingPlanOutput, sha256, validatePlanContent } from "./plan-content";
 import { ITRADE_MARKETING_PLAN_MODEL, ITRADE_MARKETING_PLAN_SOURCES, type MarketingPlanModelInput, type MarketingPlanModelPort, type MarketingPlanModelResult, type MarketingPlanSourcePort, type PlanSourceContext } from "./ports";
@@ -21,8 +21,18 @@ const pending = (row: StoredPlan) => row.status === "queued" || row.status === "
 const id = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$(?![\s\S])/.test(value);
 const taskDigest = (task: PlanTaskVersion): string => {
   const d = marketingInput(MarketingTaskDraftDto, task.draft);
-  return sha256(JSON.stringify([task.revision, d.enterpriseId, d.product, d.markets, d.countries, d.languages, d.goal]));
+  const values: unknown[] = [task.revision, d.enterpriseId, d.product, d.markets, d.countries, d.languages, d.goal];
+  if (d.outputMode !== undefined || d.brief !== undefined) values.push([d.outputMode ?? null, d.brief ? [d.brief.version,
+    d.brief.audience, d.brief.sellingPoints, d.brief.channels, d.brief.conversation.map(answer => [answer.field, answer.text])] : null]);
+  return sha256(JSON.stringify(values));
 };
+function marketingPlanTaskJson(draft: MarketingTaskDraftDto): string {
+  const taskJson = JSON.stringify({ product: draft.product, markets: draft.markets, countries: draft.countries, languages: draft.languages, goal: draft.goal,
+    ...(draft.outputMode === undefined ? {} : { outputMode: draft.outputMode }),
+    ...(draft.brief === undefined ? {} : { brief: { audience: draft.brief.audience, sellingPoints: draft.brief.sellingPoints, channels: draft.brief.channels } }) });
+  if (taskJson.length > 4000) throw new BadRequestException("Marketing brief exceeds the original plan input limit");
+  return taskJson;
+}
 const bindingsDigest = (row: Pick<StoredPlan, "projectId" | "enterpriseId" | "workspaceId" | "recordId" | "sourceRevision" | "taskDigest" | "sources">) =>
   // JSONB may reorder object keys: tuples make the digest independent of storage serialization order.
   sha256(JSON.stringify([row.projectId, row.enterpriseId, row.workspaceId, row.recordId, row.sourceRevision, row.taskDigest,
@@ -44,6 +54,9 @@ export class MarketingPlanService {
       const task = await this.store.task(scope, recordId);
       if (task.revision !== body.expectedSourceRevision) throw conflict("MARKETING_PLAN_TASK_CHANGED");
       if (task.draft.enterpriseId !== scope.enterpriseId) throw unavailable();
+      const savedDraft = marketingInput(MarketingTaskDraftDto, task.draft);
+      requireCompleteMarketingBrief(savedDraft);
+      marketingPlanTaskJson(savedDraft);
       const sources = await resolvePlanSources(this.sources, scope, selectors);
       const requestIdentity = sha256(JSON.stringify(["marketing-plan-request/v1", scope.projectId, scope.enterpriseId, scope.workspaceId, recordId, scope.memberId, body.requestKey]));
       const now = new Date();
@@ -187,7 +200,7 @@ export class MarketingPlanService {
     this.assertActor(scope, row);
     const d = marketingInput(MarketingTaskDraftDto, auth.task.draft);
     const input: MarketingPlanModelInput = { idempotencyKey: row.idempotencyKey, input: {
-      taskJson: JSON.stringify({ product: d.product, markets: d.markets, countries: d.countries, languages: d.languages, goal: d.goal }),
+      taskJson: marketingPlanTaskJson(d),
       sourcesJson: JSON.stringify(auth.sources.map(s => ({ sourceId: s.documentId, sourceRevision: s.sourceRevision, title: s.title, content: s.content }))) } };
     // No transaction/owner object escapes the committed callback.
     return structuredClone({ row, ...auth, context: { projectId: scope.projectId, workspaceId: scope.workspaceId, memberId: scope.memberId,

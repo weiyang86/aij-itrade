@@ -11,8 +11,12 @@ import styles from "./marketing-workbench.module.css";
 import { MarketingResultCompare } from "../marketing-result-compare";
 import { useMarketingGenerationRefresh } from "./marketing-generation-refresh";
 import { marketingTime } from "./marketing-display";
+import { MarketingOutputPreview } from "../marketing-output/preview";
+import type { MarketingOutputIntegration, MarketingOutputRepresentation } from "../marketing-output/render";
 
 export type MarketingGenerationIntegration = { api: MarketingGenerationApi; onExport?: (value: MarketingResultExport) => void | Promise<void>;
+  onOutputExport?: (value: MarketingResultExport, representation: MarketingOutputRepresentation) => void | Promise<void>;
+  output?: MarketingOutputIntegration;
   executeAllowed?: boolean; readRunAllowed?: boolean };
 export type MarketingGenerationPanelProps = MarketingGenerationIntegration & {
   sessionKey: string; enterprise: MarketingTasksEnterprise; task: SavedMarketingTask | null;
@@ -24,12 +28,13 @@ type ViewProps = {
   exportAvailable: boolean; state: MarketingGenerationState; controller: MarketingGenerationController;
   executeAllowed?: boolean; readRunAllowed?: boolean;
   automaticPaused?: boolean;
+  outputExportAvailable?: boolean; output?: MarketingOutputIntegration;
 };
 export const marketingGenerationStatus = { queued: "等待执行", running: "正在生成", succeeded: "生成完成", failed: "生成失败" } as const;
 
 /** Pure view uses native controls; text content is always rendered escaped. */
 export function MarketingGenerationView({ task, enterprise, sourceDirty, sourceBusy, readOnly, exportAvailable, state, controller,
-  executeAllowed = true, readRunAllowed = true, automaticPaused = false }: ViewProps) {
+  executeAllowed = true, readRunAllowed = true, automaticPaused = false, outputExportAvailable = false, output }: ViewProps) {
   const busy = !!state.pending, blocked = busy || !!state.pendingSelection;
   const row = state.detail?.generation;
   const canOperate = enterprise.canEdit && !readOnly;
@@ -52,7 +57,7 @@ export function MarketingGenerationView({ task, enterprise, sourceDirty, sourceB
         disabled={blocked || !canOperate || !executeAllowed || sourceDirty || sourceBusy || state.dirty || state.conflict || !!row?.outcomeUncertain || (active && !state.uncertainRequest)}
         onClick={() => void controller.generate()}>{state.pending === "generate" ? "正在提交…" : state.uncertainRequest ? "用原请求重试" : row?.outcomeUncertain ? "等待核查本次结果" : row?.status === "failed" ? "重新生成文案" : row ? "新生成一份文案" : "生成营销文案"}</button></div>
     </div>
-    <p className={styles.navigationHint}>{row?.outcomeUncertain ? "本次结果待核查，历史记录已保留。请联系管理员后继续。" : row?.status === "succeeded" ? "文案已保存。可在下方修改并保存，再进入“发布与获客”制作活动。" : row?.status === "failed" ? "检查任务与资料后，可重新生成。新生成可能产生费用。" : "生成可能产生费用。等待期间会自动查看本次结果，历史记录随时可找回。"}</p>
+    <p className={styles.navigationHint}>{row?.outcomeUncertain ? "本次结果待核查，历史记录已保留。请联系管理员后继续。" : row?.status === "succeeded" ? "成果使用已保存文案。下载海报或页面，也可以展开编辑，保存后再发布。" : row?.status === "failed" ? "检查任务与资料后，可重新生成。新生成可能产生费用。" : "确认生成可能产生费用。等待期间会自动查看本次结果，历史记录随时可找回。"}</p>
     {sourceDirty && <p className={styles.notice} role="status">任务有未保存输入，请先保存任务，再使用新保存版本生成文案。</p>}
     {sourceBusy && <p className={styles.notice} role="status">正在处理源任务，请稍候再生成或保存文案。</p>}
     {!canOperate && <p className={styles.notice}>当前为只读模式，可查看已授权记录；导出仍需独立导出权限。</p>}
@@ -65,6 +70,10 @@ export function MarketingGenerationView({ task, enterprise, sourceDirty, sourceB
     {state.pendingSelection && <div className={styles.notice} role="alert"><p>审阅内容尚未保存。请先留存；继续载入会替换当前审阅输入。</p>
       <div className={styles.actions}><button type="button" className={styles.secondary} onClick={() => controller.cancelSelection()}>保留当前输入</button>
         <button type="button" className={styles.secondary} onClick={() => void controller.confirmSelection()}>继续载入已保存的结果</button></div></div>}
+    {row?.status === "succeeded" && selected && <MarketingOutputPreview task={task} generation={row} version={selected}
+      blocked={blocked || !!sourceBusy || sourceDirty} dirty={state.dirty} downloadAvailable={enterprise.canExport && outputExportAvailable}
+      output={output ? { ...output, canPublish: output.canPublish && canOperate } : undefined} onDownload={representation => void controller.exportSelected(representation)} />}
+    <details className={styles.disclosure} open={!selected}><summary>{selected ? "编辑文案与版本记录" : "生成记录与文案"}</summary>
     <div className={styles.resultLayout}>
       <details className={styles.disclosure}>
         <summary>生成历史 · 共 {state.page.total} 条{row?.resultRevision ? ` · 当前结果版本 ${row.resultRevision}` : ""}</summary>
@@ -114,12 +123,14 @@ export function MarketingGenerationView({ task, enterprise, sourceDirty, sourceB
         </> : <p className={styles.empty}>选择生成历史查看状态、文案与不可变结果版本。</p>}
       </div>
     </div>
+    </details>
   </section>;
 }
 
 function GenerationSession(props: MarketingGenerationPanelProps & { task: SavedMarketingTask }) {
   const [controller] = useState(() => createMarketingGenerationController({ api: props.api, task: props.task,
     canOperate: props.enterprise.canEdit && !props.readOnly, canExport: props.enterprise.canExport, onExport: props.onExport,
+    onOutputExport: props.onOutputExport,
     executeAllowed: props.executeAllowed, readRunAllowed: props.readRunAllowed }));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const pausedId = useMarketingGenerationRefresh(controller, { canOperate: props.enterprise.canEdit && !props.readOnly,
@@ -130,7 +141,7 @@ function GenerationSession(props: MarketingGenerationPanelProps & { task: SavedM
   useEffect(() => { onInteractionChange?.({ dirty: state.dirty, pending: !!state.pending }); }, [onInteractionChange, state.dirty, state.pending]);
   useEffect(() => () => { onInteractionChange?.({ dirty: false, pending: false }); }, [onInteractionChange]);
   return <>
-    <MarketingGenerationView {...props} task={props.task} exportAvailable={!!props.onExport} controller={controller} state={state} automaticPaused={pausedId === state.detail?.generation.id} />
+    <MarketingGenerationView {...props} task={props.task} exportAvailable={!!props.onExport} outputExportAvailable={!!props.onOutputExport} controller={controller} state={state} automaticPaused={pausedId === state.detail?.generation.id} />
     <details className={styles.disclosure}><summary>比较与恢复历史文案</summary><MarketingResultCompare api={props.api} sessionKey={props.sessionKey}
       enterprise={{ ...props.enterprise, canEdit: props.enterprise.canEdit && !props.readOnly }} taskId={props.task.id}
       generationId={state.detail?.generation.id ?? null} currentSourceRevision={props.task.revision}

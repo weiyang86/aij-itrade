@@ -1,6 +1,7 @@
 import type { ClientApi } from "@aij/sdk";
 import type { SideEffectFence } from "../../_host/side-effect-fence";
 import type { MarketingDraft } from "./types";
+import { marketingOutputFile, type MarketingOutputRepresentation } from "../marketing-output/render";
 
 export type MarketingGeneration = Readonly<{
   id: string; recordId: string; enterpriseId: string; sourceRevision: number; sourceIsCurrent: boolean;
@@ -57,12 +58,15 @@ export function createMarketingGenerationApi(api: ClientApi, fence: SideEffectFe
 }
 
 /** Sink can only consume a current one-use receipt issued by this host fence. */
-export function deliverMarketingResultExport(fence: SideEffectFence, value: MarketingResultExport): void {
+export function deliverMarketingResultExport(fence: SideEffectFence, value: MarketingResultExport, representation?: MarketingOutputRepresentation): void {
   fence.deliver(value, snapshot => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json;charset=utf-8" }));
+    const file = representation ? marketingOutputFile(snapshot, representation)
+      : { body: JSON.stringify(snapshot, null, 2), mime: "application/json;charset=utf-8", extension: "json" };
+    const url = URL.createObjectURL(new Blob([file.body], { type: file.mime }));
     try {
       const anchor = document.createElement("a"); anchor.href = url;
-      anchor.download = `marketing-result-${snapshot.generation.id}-r${snapshot.version.revision}.json`;
+      anchor.download = representation ? `marketing-result-r${snapshot.version.revision}.${file.extension}`
+        : `marketing-result-${snapshot.generation.id}-r${snapshot.version.revision}.json`;
       anchor.click();
     } finally { setTimeout(() => URL.revokeObjectURL(url), 0); }
   });

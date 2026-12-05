@@ -30,5 +30,6 @@ export function createMarketingPlanGenerationApi(request: ClientApi, fence: Side
     save: (recordId, id, body, signal) => guarded(signal, () => request(`${item(recordId, id)}/result`, { method: "PATCH", body: JSON.stringify(body), signal })),
     exportVersion: (enterpriseId, recordId, id, revision, signal) => guarded(signal, () => request(`${item(recordId, id)}/versions/${revision}/export?${query(enterpriseId)}`, { signal })),
     deliverExport: (value: PlanGenerationExport) => onExportSink ? fence.deliver(value, onExportSink) : deliverMarketingResultExport(fence, value),
+    deliverOutputExport: (value, representation) => deliverMarketingResultExport(fence, value, representation),
   };
 }

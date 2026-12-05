@@ -1,6 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 import { plainToInstance, Transform, Type } from "class-transformer";
-import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateNested, validateSync } from "class-validator";
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsObject, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested, validateSync } from "class-validator";
 
 /** Equivalent to B5 model.ts; source: frozen prototype C3759–3765. */
 export const MARKETING_TASK_OPTIONS = {
@@ -20,6 +20,26 @@ export class MarketingTaskListDto extends MarketingEnterpriseQueryDto {
   @Type(() => Number) @IsInt() @Min(1) @Max(100)
   pageSize: number = 20;
 }
+export const MARKETING_CHANNELS = ["wechat", "x", "youtube", "bilibili"] as const;
+export class MarketingBriefAnswerDto {
+  @IsString() @IsIn(["audience", "sellingPoints", "channels", "outputMode"])
+  field!: string;
+  @IsString() @MinLength(1) @MaxLength(600)
+  text!: string;
+}
+export class MarketingBriefDto {
+  @IsString() @IsIn(["marketing-brief/v1"])
+  version!: "marketing-brief/v1";
+  @IsString() @MaxLength(240)
+  audience!: string;
+  @IsString() @MaxLength(600)
+  sellingPoints!: string;
+  @IsArray() @ArrayMaxSize(4) @ArrayUnique() @IsIn(MARKETING_CHANNELS, { each: true })
+  channels!: string[];
+  @IsArray() @ArrayMaxSize(4) @ArrayUnique((answer: MarketingBriefAnswerDto) => answer.field)
+  @ValidateNested({ each: true }) @Type(() => MarketingBriefAnswerDto)
+  conversation!: MarketingBriefAnswerDto[];
+}
 export class MarketingTaskDraftDto extends MarketingEnterpriseQueryDto {
   @Transform(({ value }: { value: unknown }) => typeof value === "string" ? value.trim() : value)
   @IsString() @MinLength(1) @MaxLength(70)
@@ -32,6 +52,15 @@ export class MarketingTaskDraftDto extends MarketingEnterpriseQueryDto {
   languages!: string[];
   @IsString() @IsIn(MARKETING_TASK_OPTIONS.goals)
   goal!: string;
+  @ValidateIf((_object, value: unknown) => value !== undefined) @IsString() @IsIn(["content", "landing-page"])
+  outputMode?: "content" | "landing-page";
+  @ValidateIf((_object, value: unknown) => value !== undefined) @IsObject() @ValidateNested() @Type(() => MarketingBriefDto)
+  brief?: MarketingBriefDto;
+}
+export function requireCompleteMarketingBrief(draft: MarketingTaskDraftDto): void {
+  if (draft.brief && (!draft.brief.audience.trim() || !draft.brief.sellingPoints.trim() || !draft.brief.channels.length || !draft.outputMode)) {
+    throw new BadRequestException("Complete and save the marketing brief before generation");
+  }
 }
 export class CreateMarketingTaskDto extends MarketingEnterpriseQueryDto {
   @ValidateNested() @Type(() => MarketingTaskDraftDto)

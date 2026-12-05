@@ -10,9 +10,9 @@ export const MARKETING_OPTIONS = {
 
 export const MARKETING_STEPS = [
   ["填写信息", "企业与产品信息"],
-  ["生成方案", "AI 市场洞察与内容建议"],
-  ["内容预览", "查看并优化营销页面"],
-  ["发布与获客", "上线页面并收集线索"],
+  ["对话定方案", "说清对象、卖点与成果形式"],
+  ["成果预览", "文案海报或 HTML 落地页"],
+  ["渠道与部署", "选择渠道，带着成果去发布"],
 ] as const;
 
 export const SERVICE_UNAVAILABLE = "营销服务尚未接入，暂不能保存任务、生成方案或内容、发布活动。填写的信息仅由当前页面保留，离开前请自行留存。";
@@ -30,13 +30,32 @@ export function validateMarketingDraft(draft: MarketingDraft, enterpriseIds: rea
   if (!validChoices(draft.countries, MARKETING_OPTIONS.countries)) errors.countries = "请至少选择一个有效目标国家。";
   if (!validChoices(draft.languages, MARKETING_OPTIONS.languages)) errors.languages = "请至少选择一种有效内容语言。";
   if (!(MARKETING_OPTIONS.goals as readonly string[]).includes(draft.goal)) errors.goal = "请选择有效营销目标。";
+  if (draft.outputMode !== undefined && !["content", "landing-page"].includes(draft.outputMode)) errors.outputMode = "请选择有效成果形式。";
+  if (draft.brief !== undefined && !validMarketingBrief(draft.brief)) errors.brief = "营销对话格式不可用，请重新载入保存版本。";
   return errors;
+}
+
+export function validMarketingBrief(brief: unknown): brief is NonNullable<MarketingDraft["brief"]> {
+  if (!brief || typeof brief !== "object" || Array.isArray(brief)) return false;
+  const value = brief as Record<string, unknown>;
+  return Object.keys(value).length === 5 && value.version === "marketing-brief/v1" && typeof value.audience === "string" && value.audience.length <= 240
+    && typeof value.sellingPoints === "string" && value.sellingPoints.length <= 600 && Array.isArray(value.channels) && value.channels.length <= 4
+    && new Set(value.channels).size === value.channels.length && value.channels.every(channel => ["wechat", "x", "youtube", "bilibili"].includes(channel))
+    && Array.isArray(value.conversation) && value.conversation.length <= 4 && new Set(value.conversation.map(answer => answer?.field)).size === value.conversation.length
+    && value.conversation.every(answer => answer && typeof answer === "object" && Object.keys(answer).length === 2
+      && ["audience", "sellingPoints", "channels", "outputMode"].includes(answer.field) && typeof answer.text === "string" && answer.text.trim().length > 0 && answer.text.length <= 600);
+}
+
+export function marketingBriefTuple(draft: MarketingDraft) {
+  const brief = draft.brief;
+  return [draft.outputMode ?? null, brief ? [brief.version, brief.audience, brief.sellingPoints, brief.channels,
+    brief.conversation.map(answer => [answer.field, answer.text])] : null];
 }
 
 /** Order matters for languages: the first language is the primary publication language. */
 export function sameMarketingInput(left: MarketingDraft, right: MarketingDraft) {
   return left.enterpriseId === right.enterpriseId && left.product.trim() === right.product.trim() &&
-    left.goal === right.goal && (["markets", "countries", "languages"] as const).every(key =>
+    left.goal === right.goal && JSON.stringify(marketingBriefTuple(left)) === JSON.stringify(marketingBriefTuple(right)) && (["markets", "countries", "languages"] as const).every(key =>
       left[key].length === right[key].length && left[key].every((value, i) => value === right[key][i]));
 }
 

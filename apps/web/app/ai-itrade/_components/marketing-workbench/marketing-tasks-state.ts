@@ -18,7 +18,7 @@ export type MarketingTasksControllerOptions = {
 
 const languageLabels: Readonly<Record<string, string>> = { zh: "中文", en: "英语", id: "印尼语", th: "泰语", vi: "越南语" };
 const emptyDraft = (enterpriseId: string, language?: string): MarketingDraft => ({ enterpriseId, product: "", markets: [], countries: [], languages: language ? [language] : [], goal: "" });
-const copyDraft = (draft: MarketingDraft): MarketingDraft => ({ ...draft, markets: [...draft.markets], countries: [...draft.countries], languages: [...draft.languages] });
+const copyDraft = (draft: MarketingDraft): MarketingDraft => structuredClone(draft);
 const validDate = (value: unknown) => typeof value === "string" && Number.isFinite(Date.parse(value));
 function validInput(draft: MarketingDraft, enterpriseId: string, step: number) {
   return !!draft && typeof draft.product === "string" && Array.isArray(draft.markets) && Array.isArray(draft.countries) && Array.isArray(draft.languages) &&
@@ -165,6 +165,7 @@ export function createMarketingTasksController(options: MarketingTasksController
       const operation = begin("save");
       try {
         const task = checkedTask(await (previous ? api.update(previous.id, { ...body, expectedRevision: previous.revision }, operation.signal) : api.create(body, operation.signal)), enterpriseId);
+        if (!sameMarketingInput(task.draft, body.draft) || task.step !== body.step) throw new Error("Invalid marketing task response");
         if ((previous && (task.id !== previous.id || task.revision !== previous.revision + 1)) || (!previous && task.revision !== 1)) throw new Error("Invalid marketing task response");
         if (!operation.active()) return;
         const items = state.page.items.filter(item => item.id !== task.id);

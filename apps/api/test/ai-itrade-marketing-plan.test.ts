@@ -13,7 +13,7 @@ import { MarketingPlanService } from "../src/plugins/ai-itrade/marketing-plan/ma
 import { MarketingPlanController } from "../src/plugins/ai-itrade/marketing-plan/marketing-plan.controller";
 import { MarketingPlanRepository, type MarketingPlanStore, type PlanTaskVersion } from "../src/plugins/ai-itrade/marketing-plan/repository";
 import { parseMarketingPlanOutput, PlanContentError, sha256, validatePlanContent } from "../src/plugins/ai-itrade/marketing-plan/plan-content";
-import type { MarketingPlanModelPort, MarketingPlanModelResult, MarketingPlanSourcePort } from "../src/plugins/ai-itrade/marketing-plan/ports";
+import type { MarketingPlanModelInput, MarketingPlanModelPort, MarketingPlanModelResult, MarketingPlanSourcePort } from "../src/plugins/ai-itrade/marketing-plan/ports";
 import { MARKETING_PLAN_PROMPT_VERSION, type PlanContent, type ResolvedPlanSource, type StoredPlan, type StoredPlanVersion } from "../src/plugins/ai-itrade/marketing-plan/types";
 import { sourceBinding } from "../src/plugins/ai-itrade/marketing-plan/source-binding";
 import { MARKETING_PLAN_DETAIL_SAMPLE, MARKETING_PLAN_PAGE_SAMPLE, MARKETING_PLAN_SOURCES_SAMPLE } from "../src/plugins/ai-itrade/marketing-plan/contract-sample";
@@ -39,6 +39,7 @@ function fixture() {
   const calls = { events: [] as string[], model: [] as { method: "submit" | "read"; key: string; runId?: string }[], sources: [] as string[], audit: [] as string[] };
   const flags = { active: false, gates: 0, failAuditAt: 0, denyGateAt: 0, sourceDenied: false, conflictUpdate: false, canOperate: true, canExport: true, canExecute: true };
   const sources = [source()];
+  const modelInputs: MarketingPlanModelInput[] = [];
   let result: MarketingPlanModelResult = { runId: ids.run, traceId: ids.trace, promptVersion: MARKETING_PLAN_PROMPT_VERSION, status: "succeeded", text: JSON.stringify(modelContent()) };
   let network: (() => void | Promise<void>) | undefined;
   const check = () => assert.equal(flags.active, true, "Persistence/source work stays inside the original transaction");
@@ -75,12 +76,46 @@ function fixture() {
   };
   const model: MarketingPlanModelPort = {
     async submit(_ctx, input) { assert.equal(flags.active, false, "Network outside transaction"); assert.ok(calls.audit.length);
+      modelInputs.push(structuredClone(input));
       calls.model.push({ method: "submit", key: input.idempotencyKey }); await network?.(); return result; },
     async read(_ctx, runId, input) { assert.equal(flags.active, false); calls.model.push({ method: "read", key: input.idempotencyKey, runId }); await network?.(); return result; },
   };
-  return { service: new MarketingPlanService(access, owner, model, store), req, state, flags, task, calls, sources, scope,
+  return { service: new MarketingPlanService(access, owner, model, store), req, state, flags, task, calls, sources, scope, modelInputs,
     result(value: Partial<MarketingPlanModelResult>) { result = { ...result, ...value }; }, network(value: () => void | Promise<void>) { network = value; } };
 }
+
+test("simulation: saved brief binds original task digest and fixed model input while v1 snapshot stays unchanged", async () => {
+  const original = fixture();
+  await original.service.submit(original.req, ids.record, submitInput());
+  const savedDraft = original.task.draft;
+  assert.equal(original.state.plans[0].taskDigest, sha256(JSON.stringify([3, savedDraft.enterpriseId, savedDraft.product,
+    savedDraft.markets, savedDraft.countries, savedDraft.languages, savedDraft.goal])));
+  assert.deepEqual(JSON.parse(original.modelInputs[0].input.taskJson), { product: savedDraft.product, markets: savedDraft.markets,
+    countries: savedDraft.countries, languages: savedDraft.languages, goal: savedDraft.goal });
+  const instance = fixture();
+  instance.task.draft.outputMode = "landing-page";
+  instance.task.draft.brief = { version: "marketing-brief/v1", audience: "越南经销商", sellingPoints: "模块化配置", channels: ["x"],
+    conversation: [{ field: "audience", text: "越南经销商" }] };
+  const result = await instance.service.submit(instance.req, ids.record, submitInput());
+  const input = JSON.parse(instance.modelInputs[0].input.taskJson) as Record<string, unknown>;
+  assert.equal(input.outputMode, "landing-page"); assert.deepEqual(input.brief, { audience: "越南经销商", sellingPoints: "模块化配置", channels: ["x"] });
+  assert.ok(!instance.modelInputs[0].input.taskJson.includes("conversation"));
+  const duplicate = await instance.service.submit(instance.req, ids.record, submitInput());
+  assert.equal(duplicate.plan.planId, result.plan.planId); assert.equal(instance.calls.model.length, 1);
+  instance.task.draft.brief.audience = "changed";
+  await assert.rejects(instance.service.detail(instance.req, ids.record, result.plan.planId, q()), ConflictException);
+  assert.equal(instance.calls.model.length, 1);
+});
+
+test("simulation: incomplete or oversize briefs stop before plan storage, source or model I/O", async () => {
+  for (const sellingPoints of ["", "\u0001".repeat(600)]) {
+    const instance = fixture();
+    instance.task.draft.outputMode = "content";
+    instance.task.draft.brief = { version: "marketing-brief/v1", audience: "\u0001".repeat(240), sellingPoints, channels: ["x"], conversation: [] };
+    await assert.rejects(instance.service.submit(instance.req, ids.record, submitInput()), BadRequestException);
+    assert.equal(instance.state.plans.length, 0); assert.equal(instance.calls.model.length, 0); assert.equal(instance.calls.sources.length, 0);
+  }
+});
 
 test("simulation: request+audit commit, network, full second authorization, immutable generated result and private serializer", async () => {
   const f = fixture(), value = await f.service.submit(f.req, ids.record, submitInput());

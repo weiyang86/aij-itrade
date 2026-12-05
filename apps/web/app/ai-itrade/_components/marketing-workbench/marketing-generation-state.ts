@@ -1,6 +1,7 @@
 import { MARKETING_OPTIONS, validateMarketingDraft } from "./model";
 import type { SavedMarketingTask } from "./marketing-tasks-api";
 import type { MarketingGeneration, MarketingGenerationApi, MarketingGenerationDetail, MarketingGenerationPage, MarketingResultExport, MarketingResultVersion } from "./marketing-generation-api";
+import type { MarketingOutputRepresentation } from "../marketing-output/render";
 
 export type MarketingGenerationState = Readonly<{
   page: MarketingGenerationPage; detail: MarketingGenerationDetail | null; language: string;
@@ -13,6 +14,7 @@ type Options = {
   api: MarketingGenerationApi; task: SavedMarketingTask; canOperate: boolean; canExport: boolean;
   executeAllowed?: boolean; readRunAllowed?: boolean;
   onExport?: (value: MarketingResultExport) => void | Promise<void>;
+  onOutputExport?: (value: MarketingResultExport, representation: MarketingOutputRepresentation) => void | Promise<void>;
   requestKey?: () => string;
 };
 const validId = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
@@ -216,9 +218,9 @@ export function createMarketingGenerationController(options: Options) {
       } catch (error) { if (op.active()) failure(error); }
       finally { if (op.active()) set({ pending: null }); }
     },
-    async exportSelected() {
+    async exportSelected(representation?: MarketingOutputRepresentation) {
       const row = state.detail?.generation, revision = state.selectedRevision;
-      if (disposed || state.pending || !canExport || !options.onExport || !row || revision === null) return;
+      if (disposed || state.pending || !canExport || (representation ? !options.onOutputExport : !options.onExport) || !row || revision === null) return;
       const op = begin("export");
       try {
         const value = await api.exportVersion(task.enterpriseId, task.id, row.id, revision, op.signal);
@@ -228,7 +230,8 @@ export function createMarketingGenerationController(options: Options) {
           || version(value.version, row.runId).revision !== revision || value.version.revision > value.generation.resultRevision
           || value.version.text !== state.detail?.versions.find(v => v.revision === revision)?.text) throw invalid();
         if (!op.active()) return;
-        await options.onExport(value); // Keep original receipt identity for the host fence; never clone before the sink.
+        if (representation) await options.onOutputExport!(value, representation);
+        else await options.onExport!(value);
         if (op.active()) set({ notice: `已导出已保存结果版本 ${revision}；未保存输入不包含在导出中。` });
       } catch (error) { if (op.active()) failure(error); }
       finally { if (op.active()) set({ pending: null }); }

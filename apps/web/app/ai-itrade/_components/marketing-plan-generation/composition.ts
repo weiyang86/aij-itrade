@@ -49,6 +49,7 @@ export function createPlanGenerationComposition(options: Options) {
     exportVersion: async (...args) => remember(await api.exportVersion(...args)),
   };
   const controller = createMarketingGenerationController({ ...options, api: original,
+    onOutputExport: api.deliverOutputExport ? (value, representation) => api.deliverOutputExport!(value as PlanGenerationExport, representation) : undefined,
     onExport: api.deliverExport ? (value: MarketingResultExport) => api.deliverExport!(value as PlanGenerationExport) : undefined });
   return { controller, api: original, bindContext(next: Context) { context = next; } };
 }

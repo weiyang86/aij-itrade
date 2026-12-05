@@ -1,5 +1,14 @@
 import type { ReactNode } from "react";
 export type MarketingStep = 1 | 2 | 3 | 4;
+export type MarketingOutputMode = "content" | "landing-page";
+export type MarketingChannel = "wechat" | "x" | "youtube" | "bilibili";
+export type MarketingBrief = Readonly<{
+  version: "marketing-brief/v1";
+  audience: string;
+  sellingPoints: string;
+  channels: readonly MarketingChannel[];
+  conversation: readonly Readonly<{ field: "audience" | "sellingPoints" | "channels" | "outputMode"; text: string }>[];
+}>;
 
 /** Already authorized by the host; these props never grant server permissions. */
 export type MarketingEnterprise = Readonly<{
@@ -15,6 +24,8 @@ export type MarketingDraft = Readonly<{
   countries: readonly string[];
   languages: readonly string[];
   goal: string;
+  outputMode?: MarketingOutputMode;
+  brief?: MarketingBrief;
 }>;
 
 export type MarketingVersion = Readonly<{

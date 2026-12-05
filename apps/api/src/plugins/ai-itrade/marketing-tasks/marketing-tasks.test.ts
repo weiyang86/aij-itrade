@@ -16,6 +16,8 @@ import { MarketingTasksService } from "./marketing-tasks.service";
 const request = { headers: { origin: "http://127.0.0.1:3655", "sec-fetch-site": "same-origin" }, correlationId: "test-cid" } as ClientRequest;
 const draft = () => ({ enterpriseId: "enterprise-A", product: "合成工业设备", markets: ["东南亚"], countries: ["越南"], languages: ["英语", "越南语"], goal: "获取潜在客户询盘" });
 const body = () => ({ enterpriseId: "enterprise-A", draft: draft(), step: 2 as const });
+const briefDraft = () => ({ ...draft(), outputMode: "landing-page" as const, brief: { version: "marketing-brief/v1" as const,
+  audience: "越南设备经销商", sellingPoints: "模块化配置，交付条件待确认", channels: ["wechat", "x"], conversation: [{ field: "audience", text: "越南设备经销商" }] } });
 const row = (id = "record-A", revision = 1) => ({ id, enterpriseId: "enterprise-A", ownerMemberId: "trusted-member", revision,
   draft: draft(), step: 2, createdAt: new Date("2026-11-28T00:00:00Z"), updatedAt: new Date("2026-11-28T00:01:00Z"), synthetic: true });
 type Call = { kind: "query" | "execute"; sql: string; values: unknown[] };
@@ -80,6 +82,27 @@ test("actual ValidationPipe forbids extra nested fields and transforms query pag
   const queryPipe = new ValidationPipe({ expectedType: MarketingTaskListDto, whitelist: true, forbidNonWhitelisted: true, transform: true });
   const value = await queryPipe.transform({ enterpriseId: "enterprise-A", page: "2", pageSize: "5" }, { type: "query" });
   assert.equal(value.page, 2); assert.equal(value.pageSize, 5);
+});
+
+test("brief and outputMode use original versioned JSON; old tasks remain valid and malformed optional fields reject", async () => {
+  const input = { ...body(), draft: briefDraft() };
+  assert.equal(marketingInput(CreateMarketingTaskDto, body()).draft.outputMode, undefined);
+  assert.equal(marketingInput(CreateMarketingTaskDto, input).draft.brief?.audience, input.draft.brief.audience);
+  for (const patch of [{ outputMode: null }, { outputMode: "html-script" }, { brief: null }, { brief: [] },
+    { brief: { ...input.draft.brief, agentCode: "custom" } }, { brief: { ...input.draft.brief, version: "unknown" } },
+    { brief: { ...input.draft.brief, channels: ["arbitrary"] } }, { brief: { ...input.draft.brief, channels: ["x", "x"] } },
+    { brief: { ...input.draft.brief, audience: "x".repeat(241) } }, { brief: { ...input.draft.brief, sellingPoints: "x".repeat(601) } },
+    { brief: { ...input.draft.brief, conversation: [{ role: "assistant", text: "fake" }] } },
+    { brief: { ...input.draft.brief, conversation: [{ field: "audience", text: "first" }, { field: "audience", text: "duplicate" }] } }]) {
+    assert.throws(() => marketingInput(CreateMarketingTaskDto, { ...input, draft: { ...input.draft, ...patch } }), BadRequestException);
+  }
+  const saved = { ...row("record-A", 4), draft: input.draft };
+  const instance = fixture([[{ id: "record-A" }], [{ revision: 4 }], 1, 1, [saved]]);
+  const result = await instance.service.update(request, "record-A", { ...input, expectedRevision: 3 });
+  assert.deepEqual(result.draft, input.draft);
+  assert.deepEqual(JSON.parse(instance.calls[1].values[0] as string), input.draft);
+  assert.deepEqual(JSON.parse(instance.calls[2].values[2] as string), input.draft);
+  assert.match(instance.calls[1].sql, /revision = \?/); assert.equal(instance.committed(), 1);
 });
 
 test("create uses three transaction writes and only server record identity/ownership; initial revision snapshot is identical", async () => {

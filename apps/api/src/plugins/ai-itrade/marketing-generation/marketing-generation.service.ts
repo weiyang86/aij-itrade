@@ -4,7 +4,7 @@ import type { PlanGenerationBinding, PlanGenerationDetail, PlanGenerationExport,
 import { createHash, randomUUID } from "node:crypto";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import { ITRADE_BUSINESS_ACCESS, type BusinessScope, type ITradeBusinessAccess } from "../marketing-tasks/business-access.port";
-import { MarketingEnterpriseQueryDto, MarketingTaskListDto, marketingInput, marketingRecordId, type MarketingTaskDraftDto } from "../marketing-tasks/marketing-tasks.dto";
+import { MarketingEnterpriseQueryDto, MarketingTaskListDto, MarketingTaskDraftDto, marketingInput, marketingRecordId, requireCompleteMarketingBrief } from "../marketing-tasks/marketing-tasks.dto";
 import { SaveMarketingResultDto, SubmitMarketingGenerationDto, type MarketingGenerationDetail, type MarketingGenerationPage, type MarketingGenerationSummary, type MarketingResultVersion } from "./marketing-generation.dto";
 import { ITRADE_MARKETING_MODEL, MARKETING_PROMPT_VERSION, type MarketingModelContext, type MarketingModelInput, type MarketingModelPort, type MarketingModelResult } from "./model.port";
 
@@ -21,6 +21,12 @@ const storage = () => new ServiceUnavailableException("Marketing generation unav
 const one = (count: number) => { if (count !== 1) throw storage(); };
 const sourceConflict = () => new ConflictException({ code: "MARKETING_SOURCE_CHANGED", message: "Source task changed; reload the saved task and start a new generation request" });
 const bindingConflict = () => new ConflictException({ code: "MARKETING_REQUEST_CONFLICT", message: "Generation request does not match this member, language, source revision or bound run" });
+function marketingCopyGoal(draft: MarketingTaskDraftDto): string {
+  const goal = draft.brief ? JSON.stringify({ goal: draft.goal, audience: draft.brief.audience,
+    sellingPoints: draft.brief.sellingPoints, channels: draft.brief.channels, outputMode: draft.outputMode ?? "content" }) : draft.goal;
+  if (goal.length > 2000) throw new BadRequestException("Marketing brief exceeds the original copy input limit");
+  return goal;
+}
 
 /** Business orchestration only: gate/auth/audit and AI execution/usage retain their existing owners. */
 @Injectable()
@@ -35,6 +41,8 @@ export class MarketingGenerationService {
     const prepared = await this.access.run(request, "operate", this.selection(body.enterpriseId, recordId, "generation-request"), async scope => {
       const source = await this.source(scope, recordId);
       if (source.revision !== body.expectedSourceRevision) throw sourceConflict();
+      requireCompleteMarketingBrief(marketingInput(MarketingTaskDraftDto, source.draft));
+      if (!trustedPlan) marketingCopyGoal(source.draft);
       if (!source.draft.languages.includes(body.language)) throw new BadRequestException("Language must be in the saved task version");
       const selectedPlan = trustedPlan ? await this.planBindings?.prepare(scope, request, recordId, trustedPlan) : null;
       if (trustedPlan && !selectedPlan) throw storage();
@@ -174,7 +182,7 @@ export class MarketingGenerationService {
       ...(typeof request.correlationId === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(request.correlationId) ? { correlationId: request.correlationId } : {}) });
     return { context, row, input: Object.freeze({ idempotencyKey: row.idempotencyKey, input: Object.freeze({
       product: source.draft.product, markets: source.draft.markets.join("、"), countries: source.draft.countries.join("、"),
-      language: row.language, goal: row.plan?.goal ?? source.draft.goal,
+      language: row.language, goal: row.plan?.goal ?? marketingCopyGoal(source.draft),
     }) }) };
   }
 
