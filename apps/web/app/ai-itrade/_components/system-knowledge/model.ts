@@ -11,13 +11,13 @@ export function generalNotice(code?: string): string {
   return ({ MODEL_REQUEST_LIMIT_REACHED: "累计调用次数已用尽，请联系管理员调整实际调用次数限制，再使用原请求重试。",
     MODEL_BUDGET_EXHAUSTED: "AI 预算额度不足，请联系管理员核对项目和企业预算。",
     MODEL_RATE_LIMITED: "AI 当前受到调用限制，请稍后使用原请求重试。",
-    MODEL_NOT_CONFIGURED: "一般知识补充尚未装配，请联系管理员启用。",
-    MODEL_CONFIGURATION_UNAVAILABLE: "一般知识模型配置暂不可用，请联系管理员核对已发布配置。",
-    MODEL_ACCESS_DENIED: "一般知识补充需要企业操作与 AI 执行权限；系统查询结果已保留。",
+    MODEL_NOT_CONFIGURED: "知识回答服务尚未启用，请联系管理员。已找到的资料仍可展开查看。",
+    MODEL_CONFIGURATION_UNAVAILABLE: "知识回答服务暂不可用，请联系管理员核对配置。",
+    MODEL_ACCESS_DENIED: "AI 回答需要企业操作与 AI 执行权限；检索到的来源已保留。",
     MODEL_CONTEXT_LIMIT: "AI 上下文容量暂不足，请联系管理员检查模型配置。",
-    MODEL_OUTCOME_UNKNOWN: "原 AI 请求结果尚不确定，请同步原 Run；不要另起付费请求。",
-    MODEL_EXECUTION_FAILED: "原 AI 请求执行失败。可以同步原 Run 核对状态。",
-  } as Record<string, string>)[code ?? ""] ?? "一般知识补充暂不可用，原请求状态可能尚未确认。请保留原请求重试，不会自动新增付费请求。";
+    MODEL_OUTCOME_UNKNOWN: "本次回答状态尚未确认，请继续查看本次回答。",
+    MODEL_EXECUTION_FAILED: "本次回答未完成。可查看状态，或明确发送下一个问题。",
+  } as Record<string, string>)[code ?? ""] ?? "回答暂不可用，请使用原请求重试。";
 }
 export function formatTime(value?: string): string {
   return value ? new Date(value).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false }) + "（北京时间）" : "";
@@ -34,6 +34,7 @@ export function validateAnswer(raw: unknown, expectedRun?: string): SystemKnowle
         typeof c.excerpt !== "string" || c.excerpt.length > 10000 || typeof c.source !== "string" || typeof c.synthetic !== "boolean" ||
         typeof c.href !== "string" || !/^\/(?:ai-itrade\/(?:trade-documents|marketing|campaigns|enterprise-knowledge|business-questions)|client\/files)\?/.test(c.href) ||
         !time(c.savedAt) || !time(c.uploadedAt) || !time(c.operatedAt) ||
+        (c.citationId !== undefined && c.citationId !== `${c.domain}:${c.id}`) ||
         (c.revision !== undefined && (!Number.isSafeInteger(c.revision) || c.revision < 1)) ||
         (c.file && (typeof c.file.originalName !== "string" || typeof c.file.mimeType !== "string" || !Number.isSafeInteger(c.file.size) || c.file.size < 0))) return fail();
   }
@@ -43,7 +44,13 @@ export function validateAnswer(raw: unknown, expectedRun?: string): SystemKnowle
       (g.runId !== undefined && !/^[A-Za-z0-9_-]{1,128}$/.test(g.runId)) || (expectedRun && g.runId !== expectedRun) ||
       (g.status !== "unavailable" && !g.runId) || (g.status === "succeeded" && (typeof g.text !== "string" || !g.text.trim() || g.text.length > 64000)) ||
       (g.status !== "succeeded" && g.text !== undefined))) return fail();
+  const chat = v.chat;
+  if (chat && (g || !["sources", "general"].includes(chat.basis) || !["queued", "running", "succeeded", "failed", "unavailable"].includes(chat.status) ||
+      (chat.runId !== undefined && !/^[A-Za-z0-9_-]{1,128}$/.test(chat.runId)) || expectedRun && chat.runId !== expectedRun ||
+      chat.status !== "unavailable" && !chat.runId || chat.status === "succeeded" &&
+      (!Array.isArray(chat.citationIds) || chat.citationIds.length > 12 || new Set(chat.citationIds).size !== chat.citationIds.length ||
+        chat.citationIds.some(id => !v.citations.some(c => c.citationId === id)) || (chat.basis === "sources") !== (chat.citationIds.length > 0)))) return fail();
   if ((v.systemStatus === "records" && !v.citations.length) || (["no_records", "not_rechecked"].includes(v.systemStatus) && v.citations.length) ||
-      (g && !["no_records", "not_rechecked"].includes(v.systemStatus)) || (expectedRun && (v.systemStatus !== "not_rechecked" || !g))) return fail();
+      (g && !["no_records", "not_rechecked"].includes(v.systemStatus)) || (expectedRun && !chat && (v.systemStatus !== "not_rechecked" || !g))) return fail();
   return v;
 }

@@ -52,7 +52,7 @@ test("late denial cannot invalidate a new session", async () => {
   assert.equal(denials, 0); assert.doesNotThrow(() => fence.begin());
 });
 
-test("blur clears private data, cancels late answers, and retains the original unknown key for same-session retry", async () => {
+test("pagehide clears private data, cancels late answers, and retains the original unknown key for same-session retry", async () => {
   const old = deferred(), calls = [];
   const f = fixture({ query: async (...args) => { calls.push(args); return calls.length === 1 ? old.promise : empty(); } });
   f.c.setQuery("刚才我保存的贸易文档是什么"); const call = f.c.submit();
@@ -88,7 +88,7 @@ test("different Run response and stale enterprise response cannot replace the cu
   const f = fixture({ query: async () => pending(), read: async () => read("foreign-run") });
   f.c.setQuery("FOB 是什么"); await f.c.submit(); await f.c.read();
   assert.equal(f.c.getSnapshot().binding.runId, "run-a"); assert.equal(f.c.getSnapshot().answer.general.status, "queued");
-  assert.match(f.c.getSnapshot().error, /同步未完成/);
+  assert.match(f.c.getSnapshot().error, /本次回答暂未更新/);
   const old = deferred(), a = fixture({ query: async () => old.promise });
   a.c.setQuery("private A"); const call = a.c.submit(); a.c.dispose();
   const b = fixture({}, { enterprise: { id: "enterprise-b", name: "B" }, sessionKey: "session-b" });
@@ -101,7 +101,7 @@ test("query-only client can search and cannot synchronize AI without aiRead", as
   const f = fixture({ query: async () => pending(), read: async () => { gets++; return read(); } },
     { permissions: { view: true, query: true, operate: false, aiExecute: false, aiRead: false } });
   f.c.setQuery("系统记录"); await f.c.submit(); await f.c.read(); assert.equal(gets, 0);
-  assert.match(html(f), /一般知识补充还需企业操作与 AI 执行权限/);
+  assert.match(html(f), /AI 回答还需企业操作与 AI 执行权限/);
 });
 
 test("rendered synthetic fixtures show exact metadata/source/time and separate general answer with actionable limits", async () => {
@@ -125,4 +125,76 @@ test("validator rejects fabricated card domains, arbitrary links, general citati
   assert.throws(() => validateAnswer({ ...read(), general: { ...read().general, runId: "other" } }, "run-a"));
   assert.throws(() => validateAnswer({ ...pending(), citations: [{ id: "made-up", href: "https://evil.example" }] }));
   assert.throws(() => validateAnswer({ ...empty(), general: { label: "系统记录", status: "succeeded", text: "fake", runId: "run-a" } }));
+});
+
+const grounded = (status = "succeeded", runId = "chat-run-a") => ({
+  systemStatus: "records", answer: status === "succeeded" ? "付款条件为装船前结清，收到付款后十五天交付。" : "正在整理回答。",
+  citations: [{ id: "private-a", domain: "knowledge", citationId: "knowledge:private-a", title: "付款与交付约定", excerpt: "原文：装船前结清。十五天交付。",
+    href: "/ai-itrade/enterprise-knowledge?enterpriseId=enterprise-a&recordId=private-a", source: "本人知识资料", synthetic: true }],
+  coverage: [{ domain: "knowledge", status: "searched" }],
+  chat: { status, runId, basis: "sources", ...(status === "succeeded" ? { citationIds: ["knowledge:private-a"] } : {}) },
+});
+
+test("continuous chat sends an explicit follow-up with server Run selection and bounded history, without a new-question step", async () => {
+  const f = fixture({ query: async (...args) => { f.calls.push(args); return grounded("succeeded", `chat-run-${f.calls.length}`); } });
+  f.c.setQuery("合同付款条件是什么"); await f.c.submit();
+  assert.equal(f.c.getSnapshot().query, ""); assert.equal(f.c.getSnapshot().binding.uncertain, false);
+  f.c.setQuery("它对交付有什么影响"); await f.c.submit();
+  assert.equal(f.calls.length, 2); assert.notEqual(f.calls[0][2], f.calls[1][2]);
+  const sent = f.calls[1][4];
+  assert.deepEqual(sent.continuation, { runId: "chat-run-1", sources: [{ domain: "knowledge", id: "private-a" }] });
+  assert.deepEqual(sent.history.map(h => h.role), ["user", "assistant"]);
+  assert.match(sent.history[1].content, /装船前结清/); assert.equal(f.c.getSnapshot().history.length, 1);
+  assert.match(html(f), /发送追问/); assert.match(html(f), /<details[^>]*><summary>查看来源/); assert.match(html(f), /本次引用/);
+});
+
+test("chat polling replaces the answer and sources using only GET; failed and unknown requests never auto-submit", async () => {
+  let posts = 0, gets = 0;
+  const f = fixture({ query: async () => { posts++; return grounded("queued"); }, read: async () => { gets++; return grounded(); } });
+  f.c.setQuery("付款条件"); await f.c.submit(); await f.c.submit();
+  assert.equal(posts, 1); assert.equal(gets, 1); assert.match(f.c.getSnapshot().answer.answer, /装船前结清/);
+  assert.equal(f.c.getSnapshot().binding.uncertain, false); assert.equal(f.c.getSnapshot().answer.chat.status, "succeeded");
+  const broken = fixture({ query: async (...args) => { broken.calls.push(args); throw new Error("network loss"); } });
+  broken.c.setQuery("付款条件"); await broken.c.submit();
+  const frozen = broken.c.getSnapshot().binding;
+  broken.c.setQuery("其他问题"); broken.c.newQuestion(); await broken.c.submit();
+  assert.equal(broken.calls.length, 2); assert.deepEqual(broken.calls[0].slice(0, 3), broken.calls[1].slice(0, 3));
+  assert.deepEqual(broken.calls[0][4], broken.calls[1][4]); assert.equal(broken.c.getSnapshot().binding.key, frozen.key);
+});
+
+test("fence revalidation aborts an in-flight delivery while preserving same-session conversation and its immutable receipt", async () => {
+  const next = deferred(); let calls = 0;
+  const f = fixture({ query: async () => ++calls === 1 ? grounded() : next.promise });
+  f.c.setQuery("付款条件"); await f.c.submit(); f.c.setQuery("它怎么交付"); const pendingCall = f.c.submit();
+  next.reject({ name: "AbortError" }); await pendingCall;
+  assert.equal(f.c.getSnapshot().history.length, 1); assert.match(f.c.getSnapshot().history[0].answer.answer, /装船前结清/);
+  assert.equal(f.c.getSnapshot().binding.uncertain, true); assert.equal(f.c.getSnapshot().suspended, false);
+  f.c.dispose(); assert.equal(f.c.getSnapshot().history.length, 0); assert.equal(f.c.getSnapshot().binding, null);
+});
+
+test("withdrawn source and changed permissions clear private conversation before late deliveries", async () => {
+  const f = fixture({ query: async () => grounded("queued"), read: async () => { throw { status: 404 }; } });
+  f.c.setQuery("付款条件"); await f.c.submit(); await f.c.read();
+  assert.equal(f.c.getSnapshot().denied, true); assert.equal(f.c.getSnapshot().answer, null); assert.equal(f.c.getSnapshot().binding, null);
+  const old = deferred(), a = fixture({ query: async () => old.promise });
+  a.c.setQuery("secret A"); const call = a.c.submit(); a.c.dispose();
+  const b = fixture({}, { permissions: { view: true, query: false, operate: false, aiExecute: false, aiRead: false }, sessionKey: "new-permission-key" });
+  old.resolve(grounded()); await call; assert.equal(a.c.getSnapshot().answer, null); assert.equal(b.c.getSnapshot().history.length, 0);
+});
+
+test("chat validation rejects illegal citation IDs, conflicting labels and stale Run responses", () => {
+  assert.equal(validateAnswer(grounded()).chat.status, "succeeded");
+  assert.throws(() => validateAnswer({ ...grounded(), chat: { ...grounded().chat, citationIds: ["knowledge:foreign"] } }));
+  assert.throws(() => validateAnswer({ ...grounded(), chat: { ...grounded().chat, basis: "general" } }));
+  assert.throws(() => validateAnswer(grounded(), "different-run"));
+  assert.throws(() => validateAnswer({ ...grounded(), general: { status: "queued", runId: "chat-run-a", label: "一般知识，非本系统记录" } }));
+});
+
+test("an explicit new conversation clears ephemeral context without a paid call, while unresolved requests remain bound", async () => {
+  const f = fixture({ query: async (...args) => { f.calls.push(args); return grounded(); } });
+  f.c.setQuery("付款条件"); await f.c.submit(); f.c.resetConversation();
+  assert.equal(f.calls.length, 1); assert.equal(f.c.getSnapshot().answer, null); assert.equal(f.c.getSnapshot().history.length, 0);
+  f.c.setQuery("另一个话题"); await f.c.submit(); assert.deepEqual(f.calls[1][4], { history: [] });
+  const pendingQuestion = fixture({ query: async () => grounded("queued") }); pendingQuestion.c.setQuery("付款条件"); await pendingQuestion.c.submit();
+  const binding = pendingQuestion.c.getSnapshot().binding; pendingQuestion.c.resetConversation(); assert.deepEqual(pendingQuestion.c.getSnapshot().binding, binding);
 });

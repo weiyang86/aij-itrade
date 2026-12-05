@@ -7,7 +7,7 @@ import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import type { BusinessAccessPort, BusinessScope } from "../business-access/types";
 import type { MarketingModelResult } from "../model-execution/types";
 import { parseSystemInput } from "./dto";
-import { excerpt, matches, matchesTime, searchIntent } from "./intent";
+import { excerpt, matches, matchesTime, metadataQuestion, searchIntent } from "./intent";
 import { queryBusinessRecords } from "./record-query";
 import { SYSTEM_DOMAINS } from "./types";
 import { SYSTEM_KNOWLEDGE_AGENT_CODE, SYSTEM_KNOWLEDGE_PROMPT_VERSION, SYSTEM_KNOWLEDGE_SPECIFICATION } from "./prompt";
@@ -25,7 +25,10 @@ function fixture(rows: unknown[] = []) {
   const scope = { projectId: "project-a", enterpriseId: "enterprise-a", workspaceId: "workspace-a", memberId: "member-a", role: "user", synthetic: true,
     recordVisibility: "own-or-assigned", tx: {
       $queryRaw: async (q: Prisma.Sql) => { sql.push(q); return rows; },
-      aiAgentRun: { findFirst: async (q: unknown) => { lookups.push(q); return readBinding ? { id: "run-a" } : null; } },
+      aiAgentRun: { findFirst: async (q: { where: { id?: string } }) => { lookups.push(q); return readBinding && q.where.id === "run-a" ? {
+        id: "run-a", projectId: "project-a", workspaceId: "workspace-a", memberId: "member-a", agentCode: SYSTEM_KNOWLEDGE_AGENT_CODE,
+        idempotencyKey: systemKnowledgeRequestKey(scope, "original-key-0001"), input: { question: "FOB 是什么" },
+      } : null; } },
     } } as unknown as BusinessScope;
   const access: BusinessAccessPort = { async run(_r, action, selection, operation) {
     assert.equal(transactionDepth, 0, "owner service must not open a nested Gate transaction");
@@ -79,6 +82,32 @@ test("strict selectors reject model/tool/SQL/identity fields and oversized queri
   assert.deepEqual(SYSTEM_KNOWLEDGE_SPECIFICATION.inputFields, ["question"]);
 });
 
+test("natural listing requests remove the list operation while retaining filenames and topic terms", () => {
+  for (const query of ["请列出知识资料文件名", "列出我的知识资料文件名", "请列出最近保存的贸易文档文件名"]) {
+    assert.equal(metadataQuestion(query), true); assert.deepEqual(searchIntent(query).terms, []);
+  }
+  assert.deepEqual(searchIntent("请列出 ABC-001.pdf 的文件名").terms, ["abc-001.pdf"]);
+  assert.deepEqual(searchIntent("请列出 FOB 知识资料文件名").terms, ["fob"]);
+});
+
+test("a natural knowledge filename listing reaches original query/read owners without searching for the operation or submitting AI", async () => {
+  const f = fixture(), unified: unknown[] = []; let reads = 0;
+  f.owners.knowledge.queryUnified = async (_r, raw) => {
+    unified.push(raw); return { result: "REFUSED", refusalCode: "INSUFFICIENT_EVIDENCE", evidenceCoverage: 0, citations: [] };
+  };
+  f.owners.knowledgeOwner.listQueryableVersionSources = async (_c, page) => ({ ...page, total: 1, items: [{ documentId: "knowledge-list-a",
+    documentCode: "listing", title: "已保存知识资料.pdf", sourceRevision: 1, sourceDigest: "a".repeat(64), authorMemberId: f.scope.memberId, savedAt: at }] });
+  f.owners.knowledgeOwner.readAuthorizedVersion = async (c, ref, permission, assertAuthority) => {
+    reads++; assert.equal(permission, "workspace.knowledge.query"); assert.equal(ref.currentOnly, true); await assertAuthority();
+    return { documentId: ref.documentId, documentCode: "listing", sourceRevision: 1, sourceDigest: "a".repeat(64), authorMemberId: c.memberId,
+      title: "已保存知识资料.pdf", content: "合成知识原文，不含请求操作词。", savedAt: at };
+  };
+  const answer = await f.service.query(request, input("请列出知识资料文件名"));
+  assert.deepEqual(unified, [{ enterpriseId: "enterprise-a", query: "资料" }]); assert.equal(reads, 1);
+  assert.deepEqual(answer.citations.map(c => c.id), ["knowledge-list-a"]); assert.match(answer.answer, /已保存知识资料\.pdf/);
+  assert.equal(answer.chat, undefined); assert.equal(answer.general, undefined); assert.equal(f.submits(), 0);
+});
+
 test("recent/personal document intent never searches the whole sentence as a title or invokes the model", async () => {
   const f = fixture([tradeRow()]), q = "刚才我存储的贸易文档是什么文档";
   const intent = searchIntent(q);
@@ -89,7 +118,7 @@ test("recent/personal document intent never searches the whole sentence as a tit
   assert.equal(answer.citations[0].uploadedAt, older); assert.equal(answer.citations[0].savedAt, at);
   assert.equal(answer.citations[0].file?.size, 456); assert.match(answer.citations[0].excerpt, /装船前结清/);
   assert.ok(!f.sql[0].values.includes(q));
-  assert.match(f.sql[0].text, /actor_member_id/); assert.match(f.sql[0].text, /ORDER BY COALESCE\(v.created_at,r.created_at\) DESC/);
+  assert.match(f.sql[0].text, /actor_member_id/); assert.match(f.sql[0].text, /ORDER BY\s+COALESCE\(v.created_at,r.created_at\) DESC/);
   assert.match(f.sql[0].text, /f.owner_id=r.owner_member_id/); assert.match(f.sql[0].text, /f.uploader_id=r.owner_member_id/);
 });
 
@@ -122,7 +151,7 @@ test("title, fields, original filename and version text use bound SQL with origi
   for (const term of searchIntent("查找贸易合同 装船前结清 %_'").terms) assert.ok(q.values.includes(term));
   assert.ok(!q.text.includes("LIKE"));
   await queryBusinessRecords(f.scope, searchIntent("我刚上传的贸易文档"), true, "file-project-code");
-  assert.match(f.sql[1].text, /f.id IS NOT NULL/); assert.match(f.sql[1].text, /ORDER BY f.created_at DESC/);
+  assert.match(f.sql[1].text, /f.id IS NOT NULL/); assert.match(f.sql[1].text, /ORDER BY\s+f.created_at DESC/);
   assert.match(excerpt("a".repeat(900) + "付款条件：分三期。", ["付款条件"]), /分三期/);
 });
 
@@ -184,7 +213,7 @@ test("personal activity and lead records use actual creator/version actors rathe
   assert.match(lead.citations[0].href, /campaignId=campaign-mine&leadId=lead-a/); assert.equal(f.submits(), 0);
 });
 
-test("an ordinary 21-file library is searched in one original bounded page before general fallback", async () => {
+test("an ordinary 21-file library is searched in one original bounded page and missing chat is explicit", async () => {
   const f = fixture(); let requestedSize = 0;
   f.owners.files.list = async q => {
     requestedSize = q.pageSize;
@@ -193,36 +222,32 @@ test("an ordinary 21-file library is searched in one original bounded page befor
     })) };
   };
   const answer = await f.service.query(request, input("解释zqkunknown998877"));
-  assert.equal(requestedSize, 100); assert.equal(answer.systemStatus, "no_records");
+  assert.equal(requestedSize, 100); assert.equal(answer.systemStatus, "incomplete");
   assert.equal(answer.coverage.find(c => c.domain === "files")?.status, "searched");
-  assert.equal(answer.general?.status, "queued"); assert.equal(f.submits(), 1);
+  assert.equal(answer.chat?.code, "MODEL_NOT_CONFIGURED"); assert.equal(f.submits(), 0);
 });
 
-test("general-only fallback keeps original key/Run, exact prompt, server label and no model-provided citations", async () => {
+test("legacy general reads keep original Run, exact prompt, server label and enterprise-scoped key", async () => {
   const f = fixture();
-  const a = await f.service.query(request, input("FOB 是什么")), b = await f.service.query(request, input("FOB 是什么"));
-  assert.equal(a.systemStatus, "no_records"); assert.deepEqual(a.general, b.general); assert.equal(f.runs.size, 1);
-  assert.equal(a.general?.label, "一般知识，非本系统记录"); assert.deepEqual(a.citations, []);
-  await assert.rejects(f.service.query(request, input("CIF 是什么")), ConflictException);
   const read = await f.service.read(request, "run-a", { enterpriseId: f.scope.enterpriseId });
   assert.equal(read.systemStatus, "not_rechecked"); assert.equal(read.general?.runId, "run-a"); assert.deepEqual(read.citations, []);
-  const lookup = f.lookups[0] as { where: { idempotencyKey: { startsWith: string }; memberId: string; agentCode: string } };
+  const lookup = f.lookups[0] as { where: { idempotencyKey: { startsWith: string }; memberId: string; agentCode: { in: string[] } } };
   assert.equal(lookup.where.idempotencyKey.startsWith, systemKnowledgeKeyPrefix(f.scope)); assert.equal(lookup.where.memberId, f.scope.memberId);
-  assert.equal(lookup.where.agentCode, SYSTEM_KNOWLEDGE_AGENT_CODE);
+  assert.ok(lookup.where.agentCode.in.includes(SYSTEM_KNOWLEDGE_AGENT_CODE));
   assert.notEqual(systemKnowledgeRequestKey(f.scope, "key-12345"), systemKnowledgeRequestKey({ ...f.scope, enterpriseId: "enterprise-b" }, "key-12345"));
   f.denyRun(); await assert.rejects(f.service.read(request, "run-a", { enterpriseId: f.scope.enterpriseId }), NotFoundException);
 });
 
-test("no model and original budget/request-limit rejection retain searched facts with explicit unavailable supplement", async () => {
+test("missing chat never silently uses the old blind general model; legacy output is still whitelisted", async () => {
   const f = fixture();
   const missing = new SystemKnowledgeService(f.sources, f.access);
-  assert.equal((await missing.query(request, input("FOB 是什么"))).general?.code, "MODEL_NOT_CONFIGURED");
+  assert.equal((await missing.query(request, input("FOB 是什么"))).chat?.code, "MODEL_NOT_CONFIGURED");
   f.model.submit = async () => { throw new HttpException({ code: "MODEL_REQUEST_LIMIT_REACHED" }, 429); };
   const limited = await f.service.query(request, input("FOB 是什么"));
-  assert.equal(limited.systemStatus, "no_records"); assert.equal(limited.general?.code, "MODEL_REQUEST_LIMIT_REACHED");
-  f.model.submit = async () => ({ runId: "run-a", status: "succeeded", text: "一般说明", promptVersion: SYSTEM_KNOWLEDGE_PROMPT_VERSION,
+  assert.equal(limited.systemStatus, "incomplete"); assert.equal(limited.chat?.code, "MODEL_NOT_CONFIGURED");
+  f.model.read = async () => ({ runId: "run-a", status: "succeeded", text: "一般说明", promptVersion: SYSTEM_KNOWLEDGE_PROMPT_VERSION,
     citations: [{ filename: "fake.pdf", uploadedAt: "yesterday" }] } as MarketingModelResult);
-  const whitelisted = await f.service.query(request, input("FOB 是什么"));
+  const whitelisted = await f.service.read(request, "run-a", { enterpriseId: f.scope.enterpriseId });
   assert.deepEqual(whitelisted.citations, []); assert.ok(!JSON.stringify(whitelisted).includes("fake.pdf"));
   f.model.read = async () => ({ runId: "foreign-run", status: "succeeded", text: "wrong", promptVersion: SYSTEM_KNOWLEDGE_PROMPT_VERSION });
   await assert.rejects(f.service.read(request, "run-a", { enterpriseId: f.scope.enterpriseId }), ServiceUnavailableException);

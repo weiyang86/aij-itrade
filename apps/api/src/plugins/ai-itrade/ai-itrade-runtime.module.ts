@@ -139,8 +139,10 @@ import { ITradeFixedAgentModelService } from "./model-execution/fixed-agent-mode
 import { SystemKnowledgeController } from "./system-knowledge/controller";
 import { SystemKnowledgeService } from "./system-knowledge/service";
 import { SystemKnowledgeSourcesService } from "./system-knowledge/sources.service";
-import { ITRADE_SYSTEM_KNOWLEDGE_OWNERS, ITRADE_SYSTEM_KNOWLEDGE_MODEL, type SystemKnowledgeModelInput, type SystemKnowledgeOwners } from "./system-knowledge/ports";
+import { ITRADE_SYSTEM_KNOWLEDGE_OWNERS, ITRADE_SYSTEM_KNOWLEDGE_MODEL, ITRADE_SYSTEM_KNOWLEDGE_CHAT_MODEL, type SystemKnowledgeChatModel, type SystemKnowledgeModelInput, type SystemKnowledgeOwners } from "./system-knowledge/ports";
 import { SYSTEM_KNOWLEDGE_SPECIFICATION } from "./system-knowledge/prompt";
+import { SYSTEM_KNOWLEDGE_CHAT_SPECIFICATION } from "./system-knowledge/chat-prompt";
+import { knowledgeChatInputPolicy } from "./model-execution/knowledge-chat-input-policy";
 
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
@@ -163,6 +165,12 @@ import { SYSTEM_KNOWLEDGE_SPECIFICATION } from "./system-knowledge/prompt";
           submit: (member, workspace, agent, input, correlationId) => modules.get(AiCenterRunService, { strict: false }).submit(member, workspace, agent, input, correlationId),
           read: (member, workspace, id) => modules.get(AiCenterRunService, { strict: false }).read(member, workspace, id),
         }, plugins, SYSTEM_KNOWLEDGE_SPECIFICATION) },
+    { provide: ITRADE_SYSTEM_KNOWLEDGE_CHAT_MODEL, inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],
+      useFactory: (prisma: PrismaService, modules: ModuleRef, plugins: PluginRuntimeAccessService): SystemKnowledgeChatModel =>
+        new ITradeFixedAgentModelService<Parameters<SystemKnowledgeChatModel["submit"]>[1]>(prisma, {
+          submit: (member, workspace, agent, input, correlationId) => modules.get(AiCenterRunService, { strict: false }).submitFixedAgent(member, workspace, agent, input, knowledgeChatInputPolicy, correlationId),
+          read: (member, workspace, id) => modules.get(AiCenterRunService, { strict: false }).read(member, workspace, id),
+        }, plugins, SYSTEM_KNOWLEDGE_CHAT_SPECIFICATION) },
     IndexedKnowledgeQuestionsService, MarketingPlanGenerationService,
     { provide: ITradeIndexedKnowledgeQuestionsOwner, inject: ["ITRADE_BUSINESS_ACCESS", KnowledgeIndexService, "ITRADE_ENTERPRISE_KNOWLEDGE_OWNER", EnterpriseKnowledgeRuntimeService],
       useFactory: (access: BusinessAccessPort, indexes: KnowledgeIndexService, knowledge: ITradeKnowledgeOwnerBridge, runtime: EnterpriseKnowledgeRuntimeService) =>

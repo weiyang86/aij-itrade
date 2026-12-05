@@ -16,11 +16,11 @@ function RagSession(props: RagKnowledgePortalProps) {
     </header>
     <div className={styles.ragHero}>
       <span className={styles.heroMark} aria-hidden="true">⌕</span>
-      <div><h2>{props.systemKnowledgeEnabled ? "先查系统记录，再补充一般知识" : "企业知识，一问即达"}</h2><p>{props.enterprise!.name} · {props.systemKnowledgeEnabled ? "当前账号有权业务记录与资料" : "本人资料与有效共享资料"}</p></div>
+      <div><h2>{props.systemKnowledgeEnabled ? "用企业资料回答，围绕答案追问" : "企业知识，一问即达"}</h2><p>{props.enterprise!.name} · {props.systemKnowledgeEnabled ? "私有知识、有效共享与已保存业务资料" : "本人资料与有效共享资料"}</p></div>
       <span className={styles.heroBadge}>原文 · 版本 · 位置</span>
     </div>
     <p className={styles.help}>{props.systemKnowledgeEnabled
-      ? "可直接问刚才保存了什么，按本人归属、真实版本与时间查找。每次回答列出实际检索范围、文件元数据和来源；一般模型补充单独标记为一般知识。资料目录与分块词项检索仍可按需打开。"
+      ? "直接提问，回答后继续追问。来源可展开核对；资料不足时会说明，一般知识会单独标记。私有资料目录与分块词项检索仍可按需打开。"
       : "直接提问，检索本人资料与有效共享资料。当前为资料词项检索；业务记录优先问答需启用系统检索入口。资料目录与分块词项检索仍可按需打开。"}</p>
     <RetainedTabs label="知识检索视图" active={active} onChange={setActive} tabs={[
       { id: "questions", label: "知识问答", view: props.questionView },

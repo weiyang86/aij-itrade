@@ -17,8 +17,8 @@ export function createSystemKnowledgeApi(clientApi: ClientApi, fence: SideEffect
     }
   }
   return {
-    query: (enterpriseId, query, requestKey, signal) => call(`${base}/queries`, { method: "POST", signal,
-      body: JSON.stringify({ enterpriseId, query, requestKey }) }),
+    query: (enterpriseId, query, requestKey, signal, conversation) => call(`${base}/queries`, { method: "POST", signal,
+      body: JSON.stringify({ enterpriseId, query, requestKey, ...conversation }) }),
     read: (enterpriseId, runId, signal) => call(`${base}/runs/${encodeURIComponent(runId)}?${new URLSearchParams({ enterpriseId })}`, { signal }),
     deliver: (value, sink) => fence.deliver(value, sink),
   };

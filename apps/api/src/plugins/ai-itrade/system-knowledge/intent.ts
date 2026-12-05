@@ -23,7 +23,7 @@ export function searchIntent(query: string, now = new Date()): SearchIntent {
     const name = token.replace(/^(?:(?:刚才|刚刚|最近|最新|我|本人|曾经|保存|存储|上传|录入|的|了|一份|一个|文件名是|文件名为|文档名是|文档名为|名为|名叫|叫作|叫|查询|查找|查看|看看|查|请|帮忙|帮我))+/u, "");
     filenames.push(name); return ` skfilename${filenames.length - 1} `;
   });
-  let remaining = protectedQuery.replace(/刚才|刚刚|最近|最新|上次|上一份|今天|昨天|前天|昨晚|之前|查询|查找|搜索|告诉我|请问|请介绍|帮我|介绍|解释|说明|讲讲|概述|了解|关于|有关|一下|是什么|什么是|有什么|有哪些|什么时候|哪天|何时|时间|日期|名称|名字|什么|哪些|哪份|多少|有没有|是否|存储|保存|上传|录入|操作|记录|营销任务|贸易文档|业务问答|文档|文件|资料|内容|本人|整个数据库|数据库|整个|全部|所有|系统|本企业|本公司|企业|我的|我|中的|里面|里|的|了|吗|呢|请|\b(?:my|recent|latest|saved|uploaded|what|which|is|are|the|a|an|file|document|please|introduce|explain)\b/gi, " ");
+  let remaining = protectedQuery.replace(/刚才|刚刚|最近|最新|上次|上一份|今天|昨天|前天|昨晚|之前|列出|查询|查找|搜索|告诉我|请问|请介绍|帮我|介绍|解释|说明|讲讲|概述|了解|关于|有关|一下|是什么|什么是|有什么|有哪些|什么时候|哪天|何时|时间|日期|名称|名字|什么|哪些|哪份|多少|有没有|是否|存储|保存|上传|录入|操作|记录|营销任务|贸易文档|业务问答|文档|文件|资料|内容|本人|整个数据库|数据库|整个|全部|所有|系统|本企业|本公司|企业|我的|我|中的|里面|里|的|了|吗|呢|请|\b(?:my|recent|latest|saved|uploaded|what|which|is|are|the|a|an|file|document|please|introduce|explain)\b/gi, " ");
   if (personal || recent || /有哪些|列出|查询|搜索|查找/.test(query)) remaining = remaining.replace(/营销|贸易|活动|线索|知识|任务/g, " ");
   const segmenter = new Intl.Segmenter("zh", { granularity: "word" });
   // Keep explicit filenames intact; separate Latin identifiers from Chinese question wording.
@@ -37,17 +37,41 @@ export function searchIntent(query: string, now = new Date()): SearchIntent {
 }
 export function sourceText(value: unknown): string {
   if (typeof value === "string") return value;
+  if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
   if (Array.isArray(value)) return value.map(sourceText).join("\n");
   if (value && typeof value === "object") return Object.values(value).map(sourceText).filter(Boolean).join("\n");
   return "";
 }
 export function excerpt(text: string, terms: readonly string[]): string {
-  const positions = terms.map(t => text.toLowerCase().indexOf(t)).filter(i => i >= 0);
-  const start = positions.length ? Math.min(...positions) : 0;
-  return text.slice(Math.max(0, start - 50), Math.max(0, start - 50) + 700).trim();
+  const positions = [...new Set(terms.map(t => text.toLowerCase().indexOf(t)).filter(i => i >= 0))].sort((a, b) => a - b);
+  if (!positions.length) return text.slice(0, 2400).trim();
+  const ranges: [number, number][] = [];
+  for (const at of positions) {
+    const start = Math.max(0, at - 180), end = Math.min(text.length, start + 1000);
+    const last = ranges.at(-1);
+    if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+    else ranges.push([start, end]);
+  }
+  return ranges.map(([a, b]) => text.slice(a, b).trim()).join("\n[…]\n").slice(0, 2400);
 }
 export function matches(text: string, intent: SearchIntent): boolean {
-  return !intent.terms.length || intent.terms.every(term => text.toLowerCase().includes(term));
+  // Exact identifiers in metadata questions stay strict. Natural language uses OR recall and ranked coverage.
+  return !intent.terms.length || (intent.personal || intent.recent
+    ? intent.terms.every(term => text.toLowerCase().includes(term))
+    : intent.terms.some(term => text.toLowerCase().includes(term)));
+}
+export function relevance(text: string, terms: readonly string[]): number {
+  const normalized = text.normalize("NFKC").toLowerCase();
+  return terms.reduce((score, term) => score + (normalized.includes(term) ? 1 : 0), 0) / Math.max(1, terms.length);
+}
+export function metadataQuestion(query: string): boolean {
+  return /(?:上传|保存|录入|操作|存储).*(?:什么文档|什么文件|哪份|哪些|有哪些|什么时候|哪天|时间|日期|名称|名字)|(?:文件名|文档名|上传时间|保存时间)|(?:最近|刚才|刚刚).*(?:是什么|有哪些|了什么)|(?:我的文件|我的文档)有哪些/.test(query) &&
+    !/总结|概括|分析|风险|条款|条件|付款|交付|区别|对比|解释|为什么|怎么|如何/.test(query);
+}
+export function continuesSources(query: string, previous: readonly { title: string; excerpt: string }[]): boolean {
+  if (/它|这份|那份|这个|那个|这些|那些|上述|前面|刚才|继续|再详细|再说|具体呢|为什么|然后呢|还有呢/.test(query)) return true;
+  const terms = searchIntent(query).terms;
+  return query.length <= 24 && terms.length > 0 && previous.some(c => terms.some(t => (c.title + "\n" + c.excerpt).toLowerCase().includes(t)));
 }
 export function matchesTime(at: string | undefined, intent: SearchIntent): boolean {
   return !intent.from || !!at && at >= intent.from && at < intent.to!;
