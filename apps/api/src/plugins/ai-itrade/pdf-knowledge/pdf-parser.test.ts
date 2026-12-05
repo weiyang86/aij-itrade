@@ -119,6 +119,47 @@ test("real Unicode CMap PDF preserves surrogate pairs and UTF-16 offsets", async
   assert.deepEqual(result.pages, [{ page: 1, start: 0, end: 4 }, { page: 2, start: 6, end: 8 }]);
   await assert.rejects(new PdfKnowledgeParser().extract(unicodePdf(), { maxContentBytes: 10 }), rejects("PDF_CONTENT_BYTES_LIMIT"));
 });
+/** No embedded font or ToUnicode: decoding needs BOTH bundled encoding and UCS2 CMaps. */
+function cjkPdf(pages = ["合同金额一百元", "发票第二页"], encoding = "UniGB-UCS2-H"): Buffer {
+  const objects = ["<< /Type /Catalog /Pages 2 0 R >>", "",
+    `<< /Type /Font /Subtype /Type0 /BaseFont /STSong-Light /Encoding /${encoding} /DescendantFonts [4 0 R] >>`,
+    "<< /Type /Font /Subtype /CIDFontType0 /BaseFont /STSong-Light /CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 4 >> /FontDescriptor 5 0 R /DW 1000 >>",
+    "<< /Type /FontDescriptor /FontName /STSong-Light /Flags 6 /FontBBox [0 -200 1000 900] /ItalicAngle 0 /Ascent 900 /Descent -200 /CapHeight 700 /StemV 80 >>"];
+  const kids: string[] = [];
+  for (const text of pages) {
+    const page = objects.length + 1, stream = `BT /F1 0.001 Tf 72 720 Td <${Array.from(text, c => c.charCodeAt(0).toString(16).padStart(4, "0")).join("")}> Tj ET`;
+    kids.push(`${page} 0 R`);
+    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${page + 1} 0 R >>`,
+      `<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}\nendstream`);
+  }
+  objects[1] = `<< /Type /Pages /Kids [${kids.join(" ")}] /Count ${pages.length} >>`;
+  let raw = "%PDF-1.7\n"; const offsets: number[] = [];
+  objects.forEach((object, i) => { offsets.push(Buffer.byteLength(raw)); raw += `${i + 1} 0 obj\n${object}\nendobj\n`; });
+  const xref = Buffer.byteLength(raw);
+  raw += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map(n => `${String(n).padStart(10, "0")} 00000 n `).join("\n")}\ntrailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return Buffer.from(raw);
+}
+test("real CJK without ToUnicode resolves packed local Adobe CMaps and exact page ranges", async () => {
+  const pages = ["合同金额一百元", "发票第二页"], result = await new PdfKnowledgeParser().extractTrade(cjkPdf(pages));
+  assert.equal(result.content, pages.join("\n\n"));
+  assert.deepEqual(result.pages.map(range => result.content.slice(range.start, range.end)), pages);
+  assert.equal(result.parserVersion, PDF_PARSER_VERSION);
+});
+test("local CJK CMaps preserve all text at the trade UTF16/UTF8 maximum and refuse one extra character", async () => {
+  const parser = new PdfKnowledgeParser(), text = "合同金额一百元".repeat(8571) + "合同金";
+  assert.equal(text.length, 60000); assert.equal(Buffer.byteLength(text), 180000);
+  const result = await parser.extractTrade(cjkPdf([text]));
+  assert.equal(result.content.length, 60000); assert.ok(result.content === text, "all CJK source must survive extraction");
+  assert.deepEqual(result.pages, [{ page: 1, start: 0, end: 60000 }]);
+  await assert.rejects(parser.extractTrade(cjkPdf([text + "元"])), rejects("PDF_CHARACTER_LIMIT"));
+});
+test("bundled CJK extraction rejects over-limit or unrecognized CMaps without truncated output or external fallback", async () => {
+  const parser = new PdfKnowledgeParser(), bytes = cjkPdf();
+  await assert.rejects(parser.extractTrade(bytes, { maxCharacters: 5 }), rejects("PDF_CHARACTER_LIMIT"));
+  await assert.rejects(parser.extractTrade(bytes, { maxContentBytes: 10 }), rejects("PDF_CONTENT_BYTES_LIMIT"));
+  await assert.rejects(parser.extractTrade(cjkPdf(["合"], "Uninstalled-CMap")), rejects("PDF_NO_TEXT"));
+  await assert.rejects(parser.extractTrade(cjkPdf(Array.from({ length: 21 }, () => "合"))), rejects("PDF_PAGE_LIMIT"));
+});
 function unicodePdf(firstPageHex = "414243", fontSize = 12): Buffer {
   const stream = (s: string) => `<< /Length ${Buffer.byteLength(s)} >>\nstream\n${s}\nendstream`;
   const cmap = "/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def /CMapName /Synthetic def /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange 5 beginbfchar <41> <5408> <42> <D83DDE80> <43> <540C> <44> <9875> <45> <4E8C> endbfchar endcmap CMapName currentdict /CMap defineresource pop end end";
@@ -153,7 +194,7 @@ test("trade profile extracts long Unicode without changing knowledge limits or p
   await assert.rejects(parser.extractTrade(bytes, { maxContentBytes: 65536 }), rejects("PDF_CONTENT_BYTES_LIMIT"));
   await assert.rejects(parser.extractTrade(unicodePdf("414243".repeat(15000), 0.01)), rejects("PDF_CHARACTER_LIMIT"));
 });
-test("compiled CommonJS adapter resolves pinned PDF.js and fonts without copied mjs assets", async () => {
+test("compiled CommonJS adapter resolves pinned PDF.js, local fonts and CMaps without copied mjs assets", async () => {
   // Compile only this adapter into this worktree's OWN node_modules, then remove its temp output.
   // This exercises emitted-code resolution, not only ts-node's source layout.
   const directory = mkdtempSync(join(dirname(dirname(require.resolve("pdfjs-dist/package.json"))), ".b14-compiled-"));
@@ -166,6 +207,7 @@ test("compiled CommonJS adapter resolves pinned PDF.js and fonts without copied 
     }
     const { PdfKnowledgeParser: CompiledParser } = createRequire(__filename)(join(directory, "pdf-parser.js")) as { PdfKnowledgeParser: typeof PdfKnowledgeParser };
     assert.equal((await new CompiledParser().extract(await syntheticPdf(["Compiled API parser."]))).content, "Compiled API parser.");
+    assert.equal((await new CompiledParser().extractTrade(cjkPdf())).content, "合同金额一百元\n\n发票第二页");
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 test("damaged, encrypted and no-text/scanned-equivalent PDFs reject explicitly", async () => {

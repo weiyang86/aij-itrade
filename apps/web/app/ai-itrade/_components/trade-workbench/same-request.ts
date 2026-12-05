@@ -11,3 +11,7 @@ export function waitForSameRequest(signal: AbortSignal): Promise<void> {
 export function needsSameRequestRead(status: string | null, hasResult: boolean, parseError: string | null) {
   return status === null || status === "queued" || status === "running" || status === "succeeded" && !hasResult && !parseError;
 }
+/** An unbound recognition is an incomplete submission, never an accepted queued Run. */
+export function needsAcceptedRunRead(runId: string | null, status: string | null, hasResult: boolean, parseError: string | null) {
+  return !!runId && status !== null && needsSameRequestRead(status, hasResult, parseError);
+}

@@ -30,7 +30,7 @@ function fixture() {
   const versions = new Map<number, TradeDraft>([[1, structuredClone(document.draft)]]);
   let stored: Record<string, unknown> | null = null, run: TradeModelResult | null = null, inTransaction = false;
   let next: TradeModelResult = { runId: "run-1", status: "succeeded", promptVersion: TRADE_RECOGNITION_V2_PROMPT_VERSION, text: JSON.stringify(output()), traceId: "trace-1" };
-  let modelWait: Promise<void> | null = null, gateReject: HttpException | null = null, auditFails = false;
+  let modelWait: Promise<void> | null = null, gateReject: HttpException | null = null, auditFails = false, modelFailure: unknown;
   const calls: Call[] = [], gates: { action: string; selection: Parameters<ITradeBusinessAccess["run"]>[2] }[] = [];
   const modelCalls: { kind: string; input: unknown }[] = [], appendCalls: unknown[] = [];
   const projected = () => stored ? { ...stored, sourceIsCurrent: stored.sourceRevision === document.revision, status: stored.runId ? run?.status ?? null : null } : null;
@@ -79,8 +79,8 @@ function fixture() {
     finally { inTransaction = false; }
   } };
   const model: TradeModelPort = {
-    submit: async (context, input) => { assert.equal(inTransaction, false); modelCalls.push({ kind: "submit", input: { context, input } }); await modelWait; run = structuredClone(next); return structuredClone(next); },
-    read: async (context, runId) => { assert.equal(inTransaction, false); modelCalls.push({ kind: "read", input: { context, runId } }); await modelWait; run = structuredClone(next); return structuredClone(next); }
+    submit: async (context, input) => { assert.equal(inTransaction, false); modelCalls.push({ kind: "submit", input: { context, input } }); await modelWait; if (modelFailure) throw modelFailure; run = structuredClone(next); return structuredClone(next); },
+    read: async (context, runId) => { assert.equal(inTransaction, false); modelCalls.push({ kind: "read", input: { context, runId } }); await modelWait; if (modelFailure) throw modelFailure; run = structuredClone(next); return structuredClone(next); }
   };
   const writer: TradeDocumentWriter = { appendReviewedVersion: async (received, id, input) => {
     assert.equal(inTransaction, true); assert.equal(received, scope); assert.equal(id, document.id); appendCalls.push(input);
@@ -92,6 +92,7 @@ function fixture() {
     get document() { return document; }, get stored() { return stored; },
     setNext(value: Partial<TradeModelResult>) { next = { ...next, ...value }; },
     setWait(value: Promise<void>) { modelWait = value; },
+    failModel(error: unknown) { modelFailure = error; },
     deny(error: HttpException | null) { gateReject = error; }, auditFail(value = true) { auditFails = value; },
     setSource(draft: TradeDraft, rev = document.revision) { document = { ...document, revision: rev, draft }; versions.set(rev, structuredClone(draft)); }
   };
@@ -153,6 +154,41 @@ test("submit reads saved version, commits short admission before model I/O, scop
   assert.ok(f.calls.some(call => call.sql.includes("ai_itrade_trade_document_version")));
   assert.ok(f.calls.filter(call => call.sql.includes("FROM ai_itrade_trade_recognition g")).every(call => call.sql.includes("ai_itrade_record_assignment") && call.sql.includes("r.owner_member_id") && call.sql.includes("ar.status")));
   assert.equal(f.appendCalls.length, 0, "suggestion never writes a document version");
+});
+
+test("frozen context/budget adapter codes preserve status, redact arbitrary bodies and keep an unbound request recoverable", async () => {
+  for (const [code, expected, status] of [["MODEL_CONTEXT_LIMIT", "TRADE_RECOGNITION_CONTEXT_LIMIT", 400],
+    ["MODEL_BUDGET_EXHAUSTED", "TRADE_RECOGNITION_LIMIT_REACHED", 429], ["MODEL_BUDGET_EXHAUSTED", "TRADE_RECOGNITION_LIMIT_REACHED", 402]] as const) {
+    const f = fixture(); f.failModel(new HttpException({ code, message: "private provider body", credential: "must not leave owner" }, status));
+    await assert.rejects(f.service.submit(request, "record-1", submit()), error => {
+      assert.ok(error instanceof HttpException); assert.equal(error.getStatus(), status); assert.deepEqual(error.getResponse(), { code: expected }); return true;
+    });
+    assert.equal(f.stored?.runId, null); assert.equal(f.stored?.suggestion, null); assert.equal(f.stored?.parseErrorCode, null);
+    const page = await f.service.list(request, "record-1", { enterpriseId: "enterprise-1" });
+    assert.equal(page.total, 1); assert.equal(page.items[0].status, null);
+    const id = page.items[0].id;
+    await f.service.detail(request, "record-1", id, { enterpriseId: "enterprise-1" });
+    assert.equal(f.modelCalls.length, 1, "list/detail cannot retry model admission");
+    const original = structuredClone(f.stored);
+    f.failModel(null); const restored = await f.service.refresh(request, "record-1", id, { enterpriseId: "enterprise-1" });
+    assert.equal(restored.recognition.id, id); assert.equal(restored.recognition.runId, "run-1");
+    assert.equal(f.stored?.idempotencyKey, original?.idempotencyKey);
+    const keys = f.modelCalls.map(call => (call.input as { input: { idempotencyKey: string } }).input.idempotencyKey);
+    assert.deepEqual(keys, [original?.idempotencyKey, original?.idempotencyKey]); assert.equal(f.document.revision, 1);
+  }
+});
+test("unapproved/nested/non-HTTP model error codes never cross the recognition boundary", async () => {
+  for (const error of [new HttpException({ code: "AI_CONTEXT_CAPACITY_EXCEEDED", message: "private" }, 400),
+    new HttpException({ error: { code: "MODEL_CONTEXT_LIMIT" }, message: "private" }, 500),
+    Object.assign(new Error("private"), { code: "MODEL_CONTEXT_LIMIT", status: 400 }),
+    new HttpException({ code: "ARBITRARY_PROVIDER_CODE", message: "private" }, 503)]) {
+    const f = fixture(); f.failModel(error);
+    await assert.rejects(f.service.submit(request, "record-1", submit()), rejected => {
+      assert.ok(rejected instanceof HttpException); assert.equal(rejected.getStatus(), 503);
+      assert.deepEqual(rejected.getResponse(), { code: "TRADE_RECOGNITION_UNAVAILABLE" }); return true;
+    });
+    assert.equal(f.stored?.runId, null);
+  }
 });
 
 test("expected revision, reused key/source conflict, empty and unsupported saved source reject before model", async () => {

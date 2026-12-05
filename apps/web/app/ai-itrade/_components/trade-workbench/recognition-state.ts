@@ -1,6 +1,6 @@
 import type { SavedTradeDocument } from "./documents-types";
 import type { RecognitionDetail, RecognitionPage, RecognitionReview, RecognitionSummary, TradeRecognitionApi } from "./recognition-types";
-import { needsSameRequestRead, SAME_REQUEST_READ_LIMIT, waitForSameRequest } from "./same-request";
+import { needsAcceptedRunRead, SAME_REQUEST_READ_LIMIT, waitForSameRequest } from "./same-request";
 
 export type RecognitionState = {
   page: RecognitionPage; detail: RecognitionDetail | null; editor: RecognitionReview | null; dirty: boolean;
@@ -50,11 +50,17 @@ function detail(value: RecognitionDetail, document: SavedTradeDocument, expected
   if (!!value.review !== (row.reviewedRevision !== null)) throw invalid();
   return value;
 }
+function sameRequest(previous: RecognitionSummary, next: RecognitionSummary) {
+  if (previous.id !== next.id || previous.sourceRevision !== next.sourceRevision || previous.promptVersion !== next.promptVersion
+    || previous.requestedByCurrentMember !== next.requestedByCurrentMember || previous.runId && next.runId !== previous.runId) throw invalid();
+}
 export function recognitionFailure(error: unknown): string {
   const info = error && typeof error === "object" ? error as { status?: number; code?: string } : {};
   if (info.code === "UI_RESPONSE_STALE" || (error instanceof Error && error.name === "AbortError")) return "会话正在重新核验，本次操作已取消；未保存更正仍保留。";
   if (info.status === 401) return "登录已失效，请重新登录。";
   if (info.status === 403) return "当前操作权限已失效，请重新核验授权；本账号未保存更正仍保留。";
+  if (info.code === "TRADE_RECOGNITION_CONTEXT_LIMIT") return "当前模型可处理的原文容量不足，识别尚未完成。请联系管理员调整识别模型配置后重试原请求；原文未截断。";
+  if (info.code === "TRADE_RECOGNITION_LIMIT_REACHED") return "本周期模型额度或预算已用尽。请联系管理员核查额度，恢复后重试原请求；不会自动另建识别。";
   if (info.status === 404) return "此文档或识别记录不可访问，请刷新已保存文档。";
   if (info.status === 409) return "源版本或识别关联已变化。未保存输入仍保留，请读取最新版本后复核。";
   if (info.status === 400) return "请先保存支持类型的原文，再检查人工更正内容。文件关联不会自动执行 OCR。";
@@ -87,16 +93,17 @@ export function createRecognitionController(options: Options) {
   }
   async function reconcile(value: RecognitionDetail, operation: { signal: AbortSignal; active: () => boolean }) {
     let current = value;
-    for (let attempt = 0; attempt < SAME_REQUEST_READ_LIMIT && needsSameRequestRead(current.recognition.status, !!current.suggestion, current.recognition.parseErrorCode); attempt++) {
+    const needsRead = (value: RecognitionDetail) => needsAcceptedRunRead(value.recognition.runId, value.recognition.status, !!value.suggestion, value.recognition.parseErrorCode);
+    for (let attempt = 0; attempt < SAME_REQUEST_READ_LIMIT && needsRead(current); attempt++) {
       if (!operation.active() || !current.recognition.requestedByCurrentMember || !access.operate || !access.execute || !access.readRun || access.documentBusy) break;
       accept(current);
       await (options.wait ?? waitForSameRequest)(operation.signal);
       if (!operation.active()) return current;
       const next = detail(await api.refresh(document.enterpriseId, document.id, current.recognition.id, operation.signal), document, current.recognition.id);
-      if (current.recognition.runId && next.recognition.runId !== current.recognition.runId || next.recognition.promptVersion !== current.recognition.promptVersion) throw invalid();
+      sameRequest(current.recognition, next.recognition);
       current = next;
     }
-    if (operation.active() && needsSameRequestRead(current.recognition.status, !!current.suggestion, current.recognition.parseErrorCode)) {
+    if (operation.active() && needsRead(current)) {
       set({ notice: "本页自动等待已结束，请继续读取当前请求；系统没有再次提交识别。" });
     }
     return current;
@@ -133,7 +140,8 @@ export function createRecognitionController(options: Options) {
     async open(recognitionId: string) {
       if (disposed || state.pending || state.dirty) return;
       const op = begin("detail");
-      try { const value = await reconcile(detail(await api.detail(document.enterpriseId, document.id, recognitionId, op.signal), document, recognitionId), op); if (op.active()) accept(value); }
+      // History is strictly read-only: refresh may submit an unbound request.
+      try { const value = detail(await api.detail(document.enterpriseId, document.id, recognitionId, op.signal), document, recognitionId); if (op.active()) accept(value); }
       catch (error) { if (op.active()) failure(error); }
       finally { if (op.active()) set({ pending: null }); }
     },
@@ -145,14 +153,16 @@ export function createRecognitionController(options: Options) {
     async submit() {
       if (disposed || state.pending || !access.operate || !access.execute || access.sourceDirty || access.documentBusy || state.dirty || state.conflict
         || !document.draft.text.trim() || !["contract", "invoice", "packing-list", "customs", "other"].includes(document.draft.documentType)) return;
-      if (state.detail && state.detail.recognition.status !== "succeeded") { await controller.refresh(); return; }
+      // A selected request (including success, failure or missing binding) always
+      // keeps its server key/Run. Only newRequest explicitly authorizes a new one.
+      if (state.detail) { await controller.refresh(); return; }
       retryKey ??= (options.requestKey ?? (() => crypto.randomUUID()))();
       const op = begin("submit");
       try {
         const value = detail(await api.submit(document.id, { enterpriseId: document.enterpriseId, expectedRevision: document.revision, idempotencyKey: retryKey }, op.signal), document);
         if (value.recognition.sourceRevision !== document.revision || !value.recognition.requestedByCurrentMember) throw invalid();
-        if (op.active()) { retryKey = null; const settled = await reconcile(value, op); if (op.active()) { accept(settled); set({ uncertain: false,
-          ...(!needsSameRequestRead(settled.recognition.status, !!settled.suggestion, settled.recognition.parseErrorCode) ? { notice: "识别结果已保存，AI 建议未写入文档版本。请核对摘要和关键字段。" } : {}) }); } }
+        if (op.active()) { accept(value); retryKey = null; set({ uncertain: false }); const settled = await reconcile(value, op); if (op.active()) { accept(settled);
+          if (settled.suggestion) set({ notice: "识别结果已保存，AI 建议未写入文档版本。请核对摘要和关键字段。" }); } }
       } catch (error) { if (op.active()) { set({ uncertain: true }); failure(error); } }
       finally { if (op.active()) set({ pending: null }); }
     },
@@ -165,8 +175,13 @@ export function createRecognitionController(options: Options) {
     async refresh() {
       const row = state.detail?.recognition;
       if (disposed || state.pending || !row?.requestedByCurrentMember || !access.operate || !access.readRun || !access.execute || access.documentBusy) return;
+      if (!row.runId && (access.sourceDirty || state.dirty || state.conflict || !current())) return;
       const op = begin("refresh");
-      try { const value = await reconcile(detail(await api.refresh(document.enterpriseId, document.id, row.id, op.signal), document, row.id), op); if (op.active()) accept(value); }
+      try {
+        const value = detail(await api.refresh(document.enterpriseId, document.id, row.id, op.signal), document, row.id);
+        sameRequest(row, value.recognition);
+        if (op.active()) { accept(value); const settled = await reconcile(value, op); if (op.active()) accept(settled); }
+      }
       catch (error) { if (op.active()) failure(error); }
       finally { if (op.active()) set({ pending: null }); }
     },

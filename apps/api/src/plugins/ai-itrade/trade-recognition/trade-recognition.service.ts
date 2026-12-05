@@ -190,6 +190,15 @@ export class TradeRecognitionService {
     let result: TradeModelResult;
     try { result = row.runId ? await this.model.read(context, row.runId, row.promptVersion) : await this.model.submit(context, prepared.input, row.promptVersion); }
     catch (error) {
+      if (error instanceof HttpException) {
+        const response = error.getResponse();
+        const code = typeof response === "object" && response !== null && "code" in response ? response.code : undefined;
+        // Only the frozen adapter codes cross this business boundary. Keep the
+        // owner's HTTP status, never its arbitrary message/body or provider data.
+        if (code === "MODEL_CONTEXT_LIMIT" || code === "MODEL_BUDGET_EXHAUSTED") {
+          throw new HttpException({ code: code === "MODEL_CONTEXT_LIMIT" ? "TRADE_RECOGNITION_CONTEXT_LIMIT" : "TRADE_RECOGNITION_LIMIT_REACHED" }, error.getStatus());
+        }
+      }
       if (error instanceof HttpException && [401, 403, 404, 409, 410, 429].includes(error.getStatus())) {
         throw new HttpException({ code: "TRADE_MODEL_REJECTED" }, error.getStatus());
       }

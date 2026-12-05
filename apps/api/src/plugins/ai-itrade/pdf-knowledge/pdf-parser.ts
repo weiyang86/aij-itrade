@@ -22,7 +22,7 @@ export function effectivePdfLimits(owner: Partial<PdfLimits> = {}, profile: "kno
 // credentials or network source URL. Only bundled PDF.js/fonts and stdin bytes are used.
 const CHILD = String.raw`
 import { readFileSync } from 'node:fs';
-const [moduleUrl, fonts, rawLimits] = process.argv.slice(1);
+const [moduleUrl, fonts, cmaps, rawLimits] = process.argv.slice(1);
 const limits = JSON.parse(rawLimits);
 const fail = code => { throw Object.assign(new Error(code), { pdfCode: code }); };
 globalThis.fetch = () => Promise.reject(new Error('External resource access disabled'));
@@ -34,6 +34,7 @@ try {
   if (version !== '6.5.438') fail('PDF_RESOURCE_LIMIT');
   task = getDocument({ data, isEvalSupported: false, useWorkerFetch: false,
     disableFontFace: true, useSystemFonts: false, standardFontDataUrl: fonts,
+    cMapUrl: cmaps, cMapPacked: true,
     enableXfa: false, stopAtErrors: true, disableAutoFetch: true, disableStream: true, verbosity: 0 });
   const pdf = await task.promise;
   if ((await pdf.getMetadata()).info.EncryptFilterName) fail('PDF_ENCRYPTED');
@@ -84,8 +85,11 @@ export class PdfKnowledgeParser {
     this.active++;
     try {
       const modulePath = require.resolve("pdfjs-dist/legacy/build/pdf.mjs");
-      const fonts = join(dirname(require.resolve("pdfjs-dist/package.json")), "standard_fonts") + "/";
-      return await this.run(bytes, [pathToFileURL(modulePath).href, fonts, JSON.stringify(limits)]);
+      const resources = dirname(require.resolve("pdfjs-dist/package.json"));
+      // v6's NodeBinaryDataFactory reads local paths with fs, while worker fetch
+      // remains disabled. Both resources come from the same pinned package.
+      const fonts = join(resources, "standard_fonts") + "/", cmaps = join(resources, "cmaps") + "/";
+      return await this.run(bytes, [pathToFileURL(modulePath).href, fonts, cmaps, JSON.stringify(limits)]);
     } finally { this.active--; }
   }
 

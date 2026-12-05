@@ -1,6 +1,8 @@
 import { HttpException } from "@nestjs/common";
 import { isDeepStrictEqual } from "node:util";
 import { redactAiExternalText } from "../../aij-ai/deepseek-provider";
+import { AiContextCapacityExceededException } from "../../aij-ai/ai-center-provider";
+import { AiBudgetExceededException } from "../../aij-ai/ai-provider";
 import type { AiCenterRunDriver, AiCenterRunResult, AiProjectScope, MarketingModelContext,
   MarketingModelResult, MarketingModelStore } from "./types";
 
@@ -151,6 +153,8 @@ export class ITradeFixedAgentModelService<T extends FixedAgentInput> {
     try { return await operation(); }
     catch (error) {
       // Never forward provider/Prisma/SecretRef exception messages, responses, causes or input.
+      if (error instanceof AiContextCapacityExceededException) fail(503, "MODEL_CONTEXT_LIMIT");
+      if (error instanceof AiBudgetExceededException) fail(429, "MODEL_BUDGET_EXHAUSTED");
       if (error instanceof HttpException) {
         const status = error.getStatus();
         const code = ({ 400: "MODEL_INPUT_INVALID", 401: "MODEL_SESSION_REQUIRED", 403: "MODEL_ACCESS_DENIED", 404: "MODEL_RUN_UNAVAILABLE",

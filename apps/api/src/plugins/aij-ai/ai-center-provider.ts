@@ -15,6 +15,10 @@ export type AiAgentSnapshot = {
     /** Trusted server provenance; absent for pre-existing catalog snapshots. */
     source?: PersonalAgentProvenance;
 };
+/** A typed original-owner admission rejection; it never means a provider attempt occurred. */
+export class AiContextCapacityExceededException extends ServiceUnavailableException {
+    constructor() { super({ code: 'AI_CONTEXT_CAPACITY_EXCEEDED', message: 'AI configured input context too small' }); }
+}
 export function compileAgent(snapshot: AiAgentSnapshot, input: Record<string, string>, memory?: PersonalAgentMemoryContext) {
     const system = [snapshot.agent.instructions, ...snapshot.skills.map(s => s.instructions), ...(snapshot.agent.outputFormat === 'json' ? [`Return only a JSON object with these string fields: ${snapshot.agent.outputFields.join(', ')}. No extra fields.`] : [])].join('\n\n');
     const user = JSON.stringify(Object.fromEntries(snapshot.agent.inputFields.map(k => [k, redactAiExternalText(input[k])])));
@@ -26,7 +30,7 @@ export function compileAgent(snapshot: AiAgentSnapshot, input: Record<string, st
     }
     // Byte count plus envelope margin is conservative for common byte-based tokenizers.
     if (Buffer.byteLength(JSON.stringify(messages), 'utf8') + 1024 > snapshot.model.contextTokens - snapshot.model.maxOutputTokens)
-        throw new ServiceUnavailableException('AI configured input context too small');
+        throw new AiContextCapacityExceededException();
     return messages;
 }
 @Injectable()
