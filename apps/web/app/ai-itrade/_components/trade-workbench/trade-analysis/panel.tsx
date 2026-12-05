@@ -11,7 +11,7 @@ import type { AnalysisPanelProps, AnalysisReviewVersion } from "./types";
 import styles from "../trade-workbench.module.css";
 import local from "./analysis.module.css";
 
-const statusLabel = { queued: "原运行排队中", running: "原运行执行中", succeeded: "原运行成功", failed: "原运行失败", unknown: "原运行不确定（可能已计费）" };
+const statusLabel = { queued: "等待分析", running: "正在分析", succeeded: "AI 已返回结果", failed: "分析执行失败", unknown: "结果尚未确认（可能已计费）" };
 function SavedReview({ review, view }: { review: AnalysisReviewVersion; view?: AnalysisPanelProps["view"] }) {
   return <section aria-label="已保存人工分析版本">
     <h3>已保存人工版本 {review.revision}</h3>
@@ -30,13 +30,20 @@ export function AnalysisView({ controller, state, ...props }: AnalysisPanelProps
   const busy = !!state.pending, detail = state.detail, row = detail?.analysis, editor = state.editor;
   const issue = analysisInputIssue(document.draft), review = state.selectedReview ?? detail?.review;
   const riskView = props.view === "risk";
+  const invalidOutput = !!row?.parseErrorCode;
+  const stoppedDetail = invalidOutput ? riskView ? "本次分析的原文引用未通过核对，处理已结束。请回“经营分析”重新分析此文档；原记录和消耗保留。"
+    : "AI 已返回结果，但原文引用未通过核对，本次分析已停止。请点击“重新分析此文档”重试；可能产生费用，原记录和消耗保留。"
+    : row?.status === "unknown" ? "本次执行结果尚未确认，处理已暂停，费用可能已发生。请先核对原请求。"
+      : "本次分析执行失败，处理已结束。请查看原因并选择恢复原请求或明确重新分析。";
   const visible = (kind: string) => !props.view || (riskView ? kind !== "business-background" && kind !== "business-value" : row?.promptVersion === "itrade-trade-analysis/v1" ? kind !== "logistics-check" : kind === "business-background" || kind === "business-value");
   const editable = !!detail?.suggestion && row?.status === "succeeded" && !row.parseErrorCode && permissions.operate && !busy;
   const setItem = (index: number, key: "title" | "detail", value: string) => {
     if (editor) controller.edit({ ...editor, items: editor.items.map((item, position) => position === index ? { ...item, [key]: value } : item) });
   };
   return <section className={`${styles.card} ${local.panel}`} aria-label="贸易分析建议与人工确认" aria-busy={busy}>
-    {(busy || row) && <AiProgress completedStages={modelCompletedStages(row?.status, !!detail?.suggestion)} phase={row?.status === "succeeded" && detail?.suggestion ? "complete" : row?.status === "unknown" || row?.status === "failed" || row?.parseErrorCode ? "error" : row?.status === "running" ? "generating" : row?.status === "queued" ? "queued" : "preparing"} />}
+    {(busy || row) && <AiProgress completedStages={modelCompletedStages(row?.status, !!detail?.suggestion)}
+      detail={invalidOutput || row?.status === "unknown" || row?.status === "failed" ? stoppedDetail : undefined}
+      phase={row?.status === "succeeded" && detail?.suggestion ? "complete" : row?.status === "unknown" || row?.status === "failed" || invalidOutput ? "error" : row?.status === "running" ? "generating" : row?.status === "queued" ? "queued" : "preparing"} />}
     <h2>{riskView ? "合规与物流风险提示" : "AI 经营分析"}</h2>
     {riskView && <p className={styles.notice}>沿用同一次分析的事实、待确认问题与行动建议。仅以原文为依据，待人工核实；没有条目不表示没有风险。</p>}
     <p className={styles.help}>{enterprise.name} · {document.synthetic ? "合成资料" : "企业资料"}。仅分析已保存版本；待人工核实，不构成合规结论。</p>
@@ -47,14 +54,14 @@ export function AnalysisView({ controller, state, ...props }: AnalysisPanelProps
     {!permissions.operate && <p role="status">当前为只读，可读取分析和已保存人工版本。</p>}
     <div className={styles.modeSwitch}>
       <button type="button" hidden={riskView} className={`${styles.button} ${!state.dirty ? styles.primary : ""}`} disabled={busy || !permissions.operate || !executeAllowed || !readRunAllowed || !!issue || state.dirty || state.conflict}
-        aria-label={state.uncertain ? "使用原幂等键重试贸易分析" : "新建一次贸易分析（可能计费）"}
-        onClick={() => void controller.submit()}>{state.uncertain || row && row.status !== "succeeded" ? "继续原分析请求" : "分析交易背景与商业价值（AI）"}</button>
+        aria-label={invalidOutput ? "重新分析此文档（可能产生费用）" : state.uncertain ? "使用原幂等键重试贸易分析" : "新建一次贸易分析（可能计费）"}
+        onClick={() => void (invalidOutput ? controller.newRequest() : controller.submit())}>{invalidOutput ? "重新分析此文档（可能产生费用）" : state.uncertain || row && row.status !== "succeeded" ? "继续原分析请求" : "分析交易背景与商业价值（AI）"}</button>
       {(state.uncertain || state.conflict || row?.status === "failed" || row?.status === "unknown") && <button type="button" hidden={riskView} className={styles.button}
         disabled={busy || !permissions.operate || !executeAllowed || !readRunAllowed || !!issue || state.dirty}
         onClick={() => void controller.newRequest()}>明确另建一次分析（可能重复计费）</button>}
       <button type="button" className={styles.button} aria-label="读取贸易分析历史" disabled={busy} onClick={() => void controller.list(1)}>读取分析历史</button>
-      <button type="button" className={styles.button} disabled={busy || !row?.requestedByCurrentMember || !permissions.operate || !executeAllowed || !readRunAllowed}
-        aria-label="同步当前分析的原 Run 结果" onClick={() => void controller.refresh()}>继续读取当前分析</button>
+      <button type="button" className={styles.button} disabled={busy || invalidOutput || !row?.requestedByCurrentMember || !permissions.operate || !executeAllowed || !readRunAllowed}
+        aria-label="同步当前分析的原 Run 结果" onClick={() => void controller.refresh()}>{invalidOutput ? "原结果已核对" : "继续读取当前分析"}</button>
     </div>
     <p className={styles.help}>继续读取使用同一请求。失败或不确定状态会保留，不会自动另建付费分析。</p>
     <div aria-live="polite">{busy && <p role="status">正在等待保存完成…</p>}
@@ -63,7 +70,7 @@ export function AnalysisView({ controller, state, ...props }: AnalysisPanelProps
     <details className={styles.trace}><summary>分析历史与保存版本</summary>
     {state.page.items.length ? <ul className={styles.documents}>{state.page.items.map(item => <li key={item.id}>
       <button type="button" disabled={busy || (state.dirty && row?.id !== item.id)} aria-label={`查看分析 ${item.id}，源版本 ${item.sourceRevision}`} aria-pressed={row?.id === item.id} onClick={() => void controller.open(item.id)}>
-        <strong>源版本 {item.sourceRevision} · {item.status ? statusLabel[item.status] : "尚未绑定原运行"}</strong>
+        <strong>源版本 {item.sourceRevision} · {item.parseErrorCode ? "引用核对未通过" : item.status ? statusLabel[item.status] : "待恢复分析"}</strong>
         <small>{item.createdAt} · 人工版本 {item.reviewRevision} · {item.sourceIsCurrent ? "当前源" : "历史源"}</small>
       </button></li>)}</ul> : !busy && <p>{state.error ? "分析历史尚未读取成功。" : "当前文档尚无已保存分析。"}</p>}
     <div className={styles.footer}><button type="button" className={styles.button} disabled={busy || state.page.page <= 1} onClick={() => void controller.list(state.page.page - 1)}>分析上一页</button>
@@ -76,8 +83,8 @@ export function AnalysisView({ controller, state, ...props }: AnalysisPanelProps
       <dl className={styles.facts}>{detail.source.draft.fields.map(field => <div key={field.id}><dt>{field.label} · 已保存字段</dt><dd>{field.value}</dd></div>)}</dl></details>
       <details className={styles.trace}><summary>分析技术追溯</summary><p>分析记录 {row.id} · 原 Run {row.runId ?? "待绑定"} · Trace {detail.traceId ?? "尚未取得"} · {row.promptVersion}</p>
         <p>固定条目 {detail.suggestion?.items.map(item => item.id).join("、") || "尚无可用建议"}</p></details>
-      <p>{row.status ? statusLabel[row.status] : "请求已保存，原运行尚未绑定"}</p>
-      {row.parseErrorCode && <p role="alert">原模型输出未通过严格证据校验（{row.parseErrorCode}），没有可采用建议；原运行与消耗仍保留。</p>}
+      <p>{invalidOutput ? "本次分析需要重新生成" : row.status ? statusLabel[row.status] : "请求已保存，原运行尚未绑定"}</p>
+      {invalidOutput && <p role="alert">原文引用核对未通过，本次结果未采用。请使用明确的重新分析入口；原记录仍保留在历史中。</p>}
       {row.status === "failed" && <p role="alert">本次分析未完成。请核对原文与运行配置后再明确重试；系统不会自动另建付费请求。</p>}
       {row.status === "unknown" && <p role="alert">本次结果不能确认，可能已产生费用。请继续读取当前请求或联系管理员核查。</p>}
       {row.status === "succeeded" && !detail.suggestion && !row.parseErrorCode && <p>原运行已成功，请同步原 Run 以校验建议。</p>}

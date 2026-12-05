@@ -9,6 +9,10 @@ export function modelCompletedStages(status: string | null | undefined, hasResul
 }
 export function AiProgress({ phase, detail, onCancel, completedStages }: { phase: AiProgressPhase; detail?: string; onCancel?: () => void; completedStages?: 0 | 1 | 2 | 3 }) {
   const active = phase !== "complete" && phase !== "error";
+  if (phase === "error") return <div className={`${styles.root} ${styles.error}`} role="status" aria-live="polite" aria-busy={false}>
+    <div className={styles.heading}><strong>{labels.error}</strong></div>
+    <p>{detail ?? "本次处理已结束，请查看原因和下方可用操作。"}</p>
+  </div>;
   return <div className={styles.root} role="status" aria-live="polite" aria-busy={active}>
     <div className={styles.heading}><strong>{labels[phase]}</strong>{active && <span>处理中，请稍候</span>}</div>
     {completedStages !== undefined ? <><progress max={3} value={completedStages} aria-label="已完成处理阶段" style={{ width: "100%" }} />

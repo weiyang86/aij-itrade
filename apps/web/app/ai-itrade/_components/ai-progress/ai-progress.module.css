@@ -1,4 +1,5 @@
 .root { padding: 14px 16px; margin: 14px 0; border: 1px solid #c4daf4; border-radius: 10px; background: #f2f7ff; color: #244e78; }
+.error { border-color: #dcb56e; background: #fff8ec; color: #795415; }
 .heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .heading span,.root p { font-size: .85rem; line-height: 1.65; }
 .root p { margin: 8px 0 0; }

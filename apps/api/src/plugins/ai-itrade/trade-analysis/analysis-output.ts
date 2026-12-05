@@ -1,6 +1,7 @@
 import { boundedText, exactObject, recognitionType } from "../trade-recognition/recognition-output";
 import type { AnalysisDocumentType, AnalysisPromptVersion } from "./model.port";
 import type { AnalysisReview, AnalysisReviewItem, AnalysisSuggestion } from "./types";
+import { exactAnalysisQuote } from "./analysis-quote";
 
 export class AnalysisOutputError extends Error { constructor() { super("ANALYSIS_OUTPUT_INVALID"); } }
 const fail = (): never => { throw new AnalysisOutputError(); };
@@ -40,13 +41,9 @@ export function parseAnalysisOutput(raw: string, sourceText: string, expectedTyp
     const items = value.items.map(rawItem => {
       const item = exactObject(rawItem, ["id", "kind", "title", "detail", "quote", "occurrence"]);
       const base = identity({ id: item.id, kind: item.kind, title: item.title, detail: item.detail }, ids);
-      const quote = boundedText(item.quote, 500), first = sourceText.indexOf(quote);
-      if (first < 0) return fail();
-      const occurrence = item.occurrence === undefined && sourceText.indexOf(quote, first + 1) < 0 ? 1 : item.occurrence;
-      if (typeof occurrence !== "number" || !Number.isSafeInteger(occurrence) || occurrence < 1 || occurrence > sourceText.length) return fail();
-      let start = first;
-      for (let index = 1; index < occurrence; index++) { start = sourceText.indexOf(quote, start + 1); if (start < 0) return fail(); }
-      return { ...base, quote, occurrence, start, end: start + quote.length };
+      const evidence = exactAnalysisQuote(sourceText, boundedText(item.quote, 500), item.occurrence);
+      if (!evidence) return fail();
+      return { ...base, ...evidence };
     });
     if (version === "itrade-trade-analysis/v1" && (!["contract", "invoice", "packing-list"].includes(documentType)
       || items.some(item => item.kind === "business-background" || item.kind === "business-value"))) return fail();
@@ -73,7 +70,7 @@ export function savedSuggestion(raw: unknown, sourceText: string, documentType: 
     if (!Array.isArray(value.items)) return fail();
     const originals = value.items.map(item => exactObject(item, ["id", "kind", "title", "detail", "quote", "occurrence", "start", "end"]));
     const parsed = parseAnalysisOutput(JSON.stringify({ ...value, items: originals.map(({ start: _start, end: _end, ...item }) => item) }), sourceText, documentType, version);
-    if (parsed.items.some((item, index) => item.occurrence !== originals[index].occurrence || item.start !== originals[index].start || item.end !== originals[index].end)) return fail();
+    if (parsed.items.some((item, index) => item.quote !== originals[index].quote || item.occurrence !== originals[index].occurrence || item.start !== originals[index].start || item.end !== originals[index].end)) return fail();
     return parsed;
   } catch { return fail(); }
 }

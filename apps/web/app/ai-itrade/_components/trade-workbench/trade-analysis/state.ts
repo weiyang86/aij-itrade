@@ -138,6 +138,7 @@ export function createAnalysisController(options: Options) {
     },
     async submit() {
       if (!allowed() || !access.operate || !access.execute || !access.readRun || state.dirty || state.conflict || analysisInputIssue(document.draft)) return;
+      if (state.detail?.analysis.parseErrorCode) { set({ notice: "原分析结果未通过引用校验。请明确点击重新分析此文档；不会自动创建新的付费分析。" }); return; }
       if (state.detail && state.detail.analysis.status !== "succeeded") { await controller.refresh(); return; }
       retryKey ??= (options.requestKey ?? (() => crypto.randomUUID()))();
       const sourceRevision = document.revision;

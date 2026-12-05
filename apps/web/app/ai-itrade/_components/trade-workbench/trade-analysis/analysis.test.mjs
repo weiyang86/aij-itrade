@@ -11,6 +11,7 @@ require.extensions[".css"] = module => { module.exports = new Proxy({}, { get: (
 const React = require("react"), { renderToStaticMarkup } = require("react-dom/server");
 const { createAnalysisController } = require("./state.ts");
 const { AnalysisPanel, AnalysisView } = require("./panel.tsx");
+const { AiProgress } = require("../../ai-progress/ai-progress.tsx");
 const { SavedSourceAnalysisPanel } = require("./saved-source-panel.tsx");
 const { createTradeAnalysisApi } = require("./api.ts");
 const { analysisInputIssue } = require("./source.ts");
@@ -22,6 +23,10 @@ const document = { id: "record-1", revision: 2, draft: draft("当前保存的源
 const access = { view: true, operate: true, execute: true, readRun: true };
 const permissions = { view: true, operate: true, export: true };
 const content = { summary: "人工确认摘要", items: [{ id: "item-1", kind: "data-gap", title: "核对金额", detail: "请人工补充金额依据" }] };
+test("terminal processing errors show a stopped state with no fake 66 percent progress or waiting instruction", () => {
+  const html = renderToStaticMarkup(React.createElement(AiProgress, { phase: "error", completedStages: 2 }));
+  assert.match(html, /处理已结束/); assert.doesNotMatch(html, /66%|<progress|role="progressbar"|请稍候|处理中/);
+});
 function version(revision = 1) { return { ...clone(content), revision, confirmedBy: "member-1", confirmedAt: "2026-11-29T00:00:00Z" }; }
 function detail(revision = 1) {
   return { analysis: { id: "analysis-1", enterpriseId: "enterprise-1", recordId: "record-1", sourceRevision: revision,
@@ -55,6 +60,19 @@ function fixture() {
   const html = (overrides = {}) => renderToStaticMarkup(React.createElement(AnalysisView, { ...props, controller, state: controller.getSnapshot(), ...overrides }));
   return { api, calls, controller, reports, reviews, props, html, get current() { return current; }, set current(value) { current = value; } };
 }
+test("invalid finished output is terminal and an explicit new request is required before another paid analysis", async () => {
+  const f = fixture();
+  f.current = { ...detail(), analysis: { ...detail().analysis, parseErrorCode: "ANALYSIS_OUTPUT_INVALID" }, suggestion: null };
+  await f.controller.start();
+  const html = f.html();
+  assert.match(html, /本次分析已停止/); assert.match(html, /重新分析此文档（可能产生费用）/);
+  assert.match(html, /引用核对未通过/); assert.doesNotMatch(html, /原运行成功/);
+  assert.doesNotMatch(html, /66%|请稍候|<progress|role="progressbar"/);
+  assert.equal(f.calls.filter(call => call[0] === "refresh").length, 0);
+  await f.controller.submit(); assert.equal(f.calls.filter(call => call[0] === "submit").length, 0);
+  await f.controller.newRequest(); assert.equal(f.calls.filter(call => call[0] === "submit").length, 1);
+  assert.equal(f.controller.getSnapshot().detail.analysis.parseErrorCode, null);
+});
 function baseReport(source = detail().source, recognition) {
   return { title: recognition ? "人工复核报告 / 含AI识别来源，未进行风险分析" : "人工复核报告 / 未进行AI识别或风险分析", format: "json", formatVersion: recognition ? 2 : 1,
     enterprise: { id: "enterprise-1", name: "保存时企业名称", synthetic: true },
