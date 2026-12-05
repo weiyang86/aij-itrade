@@ -44,7 +44,9 @@ export function planGenerationBlockReason(p: MarketingPlanPanelProps, s: PlanSta
   if (s.conflict) return "方案版本发生冲突，请先留存输入并重新载入方案；若尚未生成，可重新选择资料后继续。";
   const row = s.detail?.plan;
   if (!s.uncertainRequest && (row?.outcomeUncertain || row?.sourceRevision === p.task.revision && (row.status === "queued" || row.status === "running"))) {
-    return row?.outcomeUncertain ? "上次生成结果尚未确认，费用可能已发生，请先刷新原请求状态，不要另开请求。" : "当前任务已有方案等待执行或正在生成，请先点击“刷新原请求状态”。";
+    return row?.outcomeUncertain ? "上次生成结果尚未确认，费用可能已发生，请先查看本次生成结果，不要另开请求。"
+      : !row?.runId ? "这份方案尚未确认开始生成。请到 2.4 点击“恢复此方案请求”，继续原请求，不要重复新建方案。"
+        : "当前任务已有方案等待执行或正在生成，请先点击“查看本次生成结果”。";
   }
   if (!s.uncertainRequest && !s.selectedSources.length) return s.sourceStatus === "error" ? "资料列表读取失败，请点击“刷新资料列表”，再勾选 1–3 份资料。" : s.sourceStatus === "ready" && !s.candidates.total ? "没有可用资料。请先到“RAG 知识检索”保存产品或市场资料，返回后刷新资料列表。" : "还未选择资料。请在下方勾选 1–3 份产品或市场资料，再点击生成。";
   return null;
@@ -180,7 +182,8 @@ export function createMarketingPlanController(initialOptions: Options) {
         if (!op.active()) return;
         if (value.plan.sourceRevision !== body.expectedSourceRevision || !value.plan.requestedByCurrentMember
           || JSON.stringify(value.plan.sources.map(sourceSelector).sort((a, b) => a.documentId.localeCompare(b.documentId))) !== JSON.stringify(body.sources)) throw new Error("Invalid submitted plan binding");
-        retry = null; accept(value); set({ uncertainRequest: false, notice: "方案请求已提交并保存。若显示等待执行或正在生成，请点击“刷新原请求状态”查看结果；历史列表可点击“刷新方案历史”更新。" });
+        retry = null; accept(value); set({ uncertainRequest: false, notice: value.plan.runId ? "方案请求已保存。等待执行或生成中的请求会核对本次结果；也可点击“查看本次生成结果”。"
+          : "方案请求已保存，尚未确认开始生成。请点击“恢复此方案请求”继续；恢复可能开始生成并产生费用。" });
       } catch (e) {
         if (op.active()) {
           const status = statusOf(e);

@@ -246,6 +246,14 @@ export class MarketingPlanService {
     let result: MarketingPlanModelResult;
     try { result = structuredClone(p.row.runId ? await this.model.read(p.context, p.row.runId, p.input) : await this.model.submit(p.context, p.input)); }
     catch (error) {
+      if (error instanceof HttpException) {
+        const body = error.getResponse();
+        const code = body && typeof body === "object" && "code" in body ? body.code : null;
+        if (error.getStatus() === 429 && (code === "MODEL_REQUEST_LIMIT_REACHED" || code === "MODEL_BUDGET_EXHAUSTED")
+          || error.getStatus() === 503 && code === "MODEL_CONTEXT_LIMIT") {
+          throw new HttpException({ code }, error.getStatus());
+        }
+      }
       if (error instanceof HttpException && [401, 403, 409, 410, 429].includes(error.getStatus())) throw new HttpException({ code: "MARKETING_PLAN_MODEL_REJECTED" }, error.getStatus());
       throw new ServiceUnavailableException({ code: "MARKETING_PLAN_MODEL_UNAVAILABLE", message: "Refresh this request with its original idempotency binding" });
     }

@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { browser } from "./b22-browser-tools.mjs";
+const [page] = process.argv.slice(2), b = browser(page), root = ".artifacts/itrade-test/B40/";
+const build = JSON.parse(readFileSync(root + "build.json", "utf8")); assert.equal(build.status, "PASS");
+b.wait("AI 数字营销"); b.cli(["snapshot", "--page", page, "--interactive"]);
+b.activate(/^2 对话定方案/, '[aria-label="营销步骤"]');
+b.cli(["wait", "--page", page, "--selector", '[aria-label="营销步骤"] li:nth-child(2) button[aria-current=step]', "--timeout", "15000"]);
+const tab = b.control("tab", "2.4 确认方案", '[aria-label="营销方案分步"]');
+b.cli(["focus", "--page", page, "--element", tab.ref, "--expect-url", tab.url]);
+b.cli(["keypress", "--page", page, "--key", "Enter", "--expect-url", tab.url]);
+b.wait("当前任务可用 · 已保存方案版本 1");
+const content = b.evaluate("document.querySelector('[data-marketing-location=\"review\"]').innerText");
+assert.ok(content.includes("生成完成") && content.includes("源任务版本 12"));
+assert.equal(b.evaluate("document.querySelector('[aria-label=\"营销洞察方案工作台\"] [role=progressbar]')!==null"), false);
+assert.ok(!content.includes("待恢复生成") && !content.includes("等待执行"));
+execFileSync(process.execPath, ["scripts/ai-itrade/b40-screens.mjs", page, "recovered-plan", '[data-marketing-location="review"]'], { stdio: "inherit", timeout: 60000 });
+const network = b.cli(["network", "--page", page, "--limit", "200"]).entries.filter(item => item.url.includes("/api/"));
+assert.equal(network.some(item => !["GET", "OPTIONS"].includes(item.method)), false);
+writeFileSync(root + "ui.json", JSON.stringify({ status: "PASS", sourceDigest: build.sourceDigest, originalRecoveredPlanVisible: true,
+  sourceRevision: 12, savedVersion: 1, realApplication: true, noStaleQueueAnimation: true, newModelSubmissions: 0, network }, null, 2), { mode: 0o600 });
+console.log(JSON.stringify({ status: "PASS", originalRecoveredPlanVisible: true, newModelSubmissions: 0 }));

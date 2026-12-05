@@ -63,6 +63,29 @@ function fixture(overrides = {}, patch = {}) {
 }
 const html = f => renderToStaticMarkup(React.createElement(MarketingPlanView, { props: f.props, state: f.c.getSnapshot(), controller: f.c }));
 
+test("unbound requests show explicit recovery with no fake queue animation; recovery uses the same saved plan", async () => {
+  const unbound = { plan: summary({ status: "queued", resultRevision: 0, runId: null, traceId: null }), versions: [] };
+  const f = fixture({ detail: async () => wire(unbound) }); await f.c.start();
+  const rendered = html(f);
+  assert.match(rendered, /本次生成需要恢复/); assert.match(rendered, /恢复此方案请求（可能产生费用）/);
+  assert.match(rendered, /待恢复生成/); assert.doesNotMatch(rendered, /已排队，等待处理|role="progressbar"/);
+  assert.equal(planAutoRefreshEligible(f.props, f.c.getSnapshot()), false);
+  const originalCalls = f.calls.filter(c => c[0] === "submit").length;
+  await f.c.refresh();
+  const refresh = f.calls.find(c => c[0] === "refresh"); assert.equal(refresh[2], row.recordId); assert.equal(refresh[3], row.planId);
+  assert.equal(f.calls.filter(c => c[0] === "submit").length, originalCalls);
+  assert.equal(f.c.getSnapshot().detail.plan.status, "succeeded");
+});
+
+test("only correctly typed admission codes explain the actual remedy without exposing upstream details", () => {
+  for (const [status, code, text] of [[429, "MODEL_REQUEST_LIMIT_REACHED", /次数.*累计上限/], [429, "MODEL_BUDGET_EXHAUSTED", /预算不足/],
+    [503, "MODEL_CONTEXT_LIMIT", /模型.*长度/], [503, "MARKETING_PLAN_MODEL_UNAVAILABLE", /连接或模型配置/]]) {
+    const reason = planFailure({ status, code, message: "PRIVATE provider" }); assert.match(reason, text); assert.doesNotMatch(reason, /PRIVATE/);
+  }
+  assert.doesNotMatch(planFailure({ status: 503, code: "MODEL_REQUEST_LIMIT_REACHED" }), /次数.*累计上限/);
+  assert.match(planFailure({ status: 429, code: "UNKNOWN" }), /暂时限流/);
+});
+
 test("automatic reconciliation is bounded to a bound current own Run, never an uncertain or unbound submit", async () => {
   const queued = { plan: summary({ status: "queued", resultRevision: 0 }), versions: [] };
   const f = fixture({ detail: async () => wire(queued) }); await f.c.start();

@@ -178,6 +178,37 @@ test("simulation: ambiguous transport preserves durable request; retry passes id
   // Original submit owns read/idempotency recovery when no Run acknowledgement was bound. This is not a paid-call claim.
 });
 
+test("simulation: actionable admission refusals stay safe and restore the same durable plan/key after configuration recovery", async () => {
+  for (const [status, code] of [[429, "MODEL_REQUEST_LIMIT_REACHED"], [429, "MODEL_BUDGET_EXHAUSTED"], [503, "MODEL_CONTEXT_LIMIT"]] as const) {
+    const f = fixture();
+    f.network(() => { throw new HttpException({ code, message: "PRIVATE provider data", secret: "PRIVATE" }, status); });
+    await assert.rejects(f.service.submit(f.req, ids.record, submitInput()), error => {
+      assert.ok(error instanceof HttpException); assert.equal(error.getStatus(), status);
+      assert.deepEqual(error.getResponse(), { code }); return true;
+    });
+    assert.equal(f.state.plans.length, 1); assert.equal(f.state.plans[0].runId, null);
+    const planId = f.state.plans[0].id, key = f.calls.model[0].key;
+    const before = await f.service.detail(f.req, ids.record, planId, q());
+    assert.equal(before.plan.runId, null); assert.equal(f.calls.model.length, 1, "Reading an unbound request cannot submit AI");
+    f.network(() => {});
+    const recovered = await f.service.refresh(f.req, ids.record, planId, q());
+    assert.equal(recovered.plan.planId, planId); assert.equal(recovered.plan.status, "succeeded");
+    assert.equal(f.calls.model[1].key, key); assert.equal(f.state.plans.length, 1); assert.equal(recovered.versions.length, 1);
+    await f.service.refresh(f.req, ids.record, planId, q());
+    assert.equal(f.calls.model.length, 2, "Completed original request cannot create another model execution");
+  }
+});
+
+test("simulation: untrusted error codes with incorrect statuses never bypass the safe plan boundary", async () => {
+  for (const [status, code] of [[503, "MODEL_REQUEST_LIMIT_REACHED"], [429, "MODEL_CONTEXT_LIMIT"], [503, "PRIVATE_UNKNOWN"]] as const) {
+    const f = fixture(); f.network(() => { throw new HttpException({ code, message: "PRIVATE source" }, status); });
+    await assert.rejects(f.service.submit(f.req, ids.record, submitInput()), error => {
+      assert.ok(error instanceof HttpException); assert.equal(JSON.stringify(error.getResponse()).includes("PRIVATE"), false);
+      assert.notEqual((error.getResponse() as { code: string }).code, code); return true;
+    });
+  }
+});
+
 test("simulation: structural/quote/revision invalid outputs produce failed request and no success version", async () => {
   for (const text of ["not-json", JSON.stringify({ ...modelContent(), extra: true }), JSON.stringify({ ...modelContent(), observations: [{ ...modelContent().observations[0], quote: "invented" }] }),
     JSON.stringify({ ...modelContent(), observations: [{ ...modelContent().observations[0], sourceRevision: 1 }] }), '{"observations":[],"observations":[],"toVerify":[],"audienceHypotheses":[],"contentThemes":[],"nextSteps":[]}']) {

@@ -114,6 +114,12 @@ export const samePlanVersion = (a: PlanVersion, b: PlanVersion): boolean => same
 export function planFailure(error: unknown): string {
   if (error && typeof error === "object" && (("name" in error && error.name === "AbortError") || ("code" in error && error.code === "UI_RESPONSE_STALE"))) return "操作已取消，当前输入已保留。提交结果可能尚未确认，可查看历史或用原请求重试。";
   const status = error && typeof error === "object" && "status" in error ? error.status : 503;
+  const code = error && typeof error === "object" && "code" in error ? error.code : null;
+  if (status === 429 && code === "MODEL_REQUEST_LIMIT_REACHED") return "AI 生成次数已达到当前累计上限。请管理员在 AI 设置中调整次数上限，保存生效后恢复此方案请求；无需重新生成一条方案。";
+  if (status === 429 && code === "MODEL_BUDGET_EXHAUSTED") return "本期 AI 预算不足。请管理员核对项目和 Workspace 预算，恢复后继续此方案请求。";
+  if (status === 503 && code === "MODEL_CONTEXT_LIMIT") return "所选资料超出当前模型可处理的长度。请核对模型容量或缩短来源内容，再处理原请求。";
+  if (status === 429) return "AI 服务暂时限流，请稍后恢复此方案请求；不要重复创建方案。";
+  if (status === 503 && code === "MARKETING_PLAN_MODEL_UNAVAILABLE") return "本次生成未能确认启动，可能是连接或模型配置问题。请求和资料已保存，请恢复此方案请求；若仍失败，请管理员核对 AI 设置。";
   if (status === 400) return "请检查来源数量、资料总长度和编辑内容：每类最多 3 项，每项最多 300 个 UTF-16 单元；资料总量最多 10000 个。输入已保留。";
   if (status === 401) return "登录已失效，请重新登录后读取已保存方案。";
   if (status === 403) return "当前权限已失效，请重新核验企业和资料权限。";
