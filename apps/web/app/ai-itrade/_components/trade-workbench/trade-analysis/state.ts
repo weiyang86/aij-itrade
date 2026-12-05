@@ -1,8 +1,10 @@
 import type { TradeReport } from "../reports-types";
 import { validateAnalysisReport } from "../reports-source";
 import { needsSameRequestRead, SAME_REQUEST_READ_LIMIT, waitForSameRequest } from "../same-request";
+import { sameTradeDraft } from "../model";
+import { findSavedAnalysis, savedAnalysisMessage } from "./saved-result";
 import { analysisInputIssue, cloneReview, validRevision, validateAnalysisDetail, validateAnalysisReview, validateAnalysisReviewVersion, validateAnalysisSummary } from "./source";
-import type { AnalysisDetail, AnalysisDocument, AnalysisPage, AnalysisReview, AnalysisReviewsPage, AnalysisReviewVersion, TradeAnalysisApi } from "./types";
+import type { AnalysisDetail, AnalysisDocument, AnalysisPage, AnalysisReview, AnalysisReviewsPage, AnalysisReviewVersion, AnalysisSummary, TradeAnalysisApi } from "./types";
 
 export type AnalysisAccess = { view: boolean; operate: boolean; execute: boolean; readRun: boolean };
 export type AnalysisState = { page: AnalysisPage; detail: AnalysisDetail | null; editor: AnalysisReview | null; dirty: boolean;
@@ -17,6 +19,7 @@ const empty = (): AnalysisState => ({ page: page(), detail: null, editor: null, 
 const invalid = () => new Error("Unexpected trade analysis response");
 function status(error: unknown) { return error && typeof error === "object" && "status" in error ? Number(error.status) : 0; }
 export function analysisFailure(error: unknown) {
+  if (error instanceof Error && error.message === "ANALYSIS_SOURCE") return savedAnalysisMessage.source;
   if (error && typeof error === "object" && (("code" in error && error.code === "UI_RESPONSE_STALE") || ("name" in error && error.name === "AbortError"))) return "会话正在重新核验，本次操作已取消；未保存人工输入仍保留。";
   if (status(error) === 401) return "登录已失效，请重新登录后读取系统历史。";
   if (status(error) === 403) return "当前操作权限已失效，请重新核验授权；本账号未保存人工输入仍保留。";
@@ -45,7 +48,7 @@ export function createAnalysisController(options: Options) {
   function accept(value: AnalysisDetail, saved = false) {
     const previous = state.detail;
     if (previous?.analysis.id === value.analysis.id) {
-      if (JSON.stringify(previous.source) !== JSON.stringify(value.source)
+      if (previous.source.revision !== value.source.revision || !sameTradeDraft(previous.source.draft, value.source.draft)
         || (previous.analysis.runId && previous.analysis.runId !== value.analysis.runId)
         || (previous.suggestion && JSON.stringify(previous.suggestion) !== JSON.stringify(value.suggestion))
         || previous.analysis.reviewRevision > value.analysis.reviewRevision) throw invalid();
@@ -104,9 +107,17 @@ export function createAnalysisController(options: Options) {
     },
     dispose() { disposed = true; cancel(); retryKey = null; set(empty()); },
     async start() {
-      disposed = false; await controller.list(1);
-      const selected = state.page.items.find(item => item.sourceRevision === document.revision) ?? state.page.items[0];
-      if (selected && !state.dirty) await controller.open(selected.id);
+      disposed = false;
+      const token = generation + 1;
+      await controller.list(1);
+      if (disposed || token !== generation || state.dirty || state.error) return;
+      let fallback: AnalysisSummary | null = null;
+      await run("detail", signal => findSavedAnalysis(api, options.enterpriseId, document.id, document,
+        () => !disposed && !signal.aborted), result => {
+        if (result.detail) accept(result.detail);
+        else { fallback = result.latest; if (result.issue && result.issue !== "missing") set({ notice: savedAnalysisMessage[result.issue] }); }
+      });
+      if (fallback && !disposed && !state.error && !state.dirty) await controller.open((fallback as AnalysisSummary).id);
     },
     async list(requestedPage = state.page.page) {
       if (!validRevision(requestedPage)) return;
@@ -139,7 +150,11 @@ export function createAnalysisController(options: Options) {
     async submit() {
       if (!allowed() || !access.operate || !access.execute || !access.readRun || state.dirty || state.conflict || analysisInputIssue(document.draft)) return;
       if (state.detail?.analysis.parseErrorCode) { set({ notice: "原分析结果未通过引用校验。请明确点击重新分析此文档；不会自动创建新的付费分析。" }); return; }
-      if (state.detail && state.detail.analysis.status !== "succeeded") { await controller.refresh(); return; }
+      if (state.detail) {
+        if (!state.detail.suggestion) await controller.refresh();
+        else set({ notice: "已有可用分析。可继续查看风险识别并保存报告；重新分析需使用单独的重新分析入口。" });
+        return;
+      }
       retryKey ??= (options.requestKey ?? (() => crypto.randomUUID()))();
       const sourceRevision = document.revision;
       await run("submit", async signal => {

@@ -57,9 +57,13 @@ export function addManualTradeField(value: TradeWorkbenchValue): TradeWorkbenchV
     return { ...draft, fields: [...draft.fields, { id: `manual-${index}`, label: "", value: "", provenance: "manual" }] };
   });
 }
+const fieldSnapshot = (fields: readonly TradeField[]) => JSON.stringify(fields.map(({ id, label, value, provenance }) => ({ id, label, value, provenance })));
+/** Exact business content, preserving text and field order without depending on object key order. */
+export function sameTradeDraft(left: TradeDraft, right: TradeDraft): boolean {
+  return left.documentType === right.documentType && left.text === right.text && fieldSnapshot(left.fields) === fieldSnapshot(right.fields);
+}
 export function matchingTradeResults(value: TradeWorkbenchValue, results?: TradeResults | null): TradeResults | null {
   const source = activeSource(value);
-  const fieldSnapshot = (fields: readonly TradeField[]) => JSON.stringify(fields.map(({ id, label, value, provenance }) => ({ id, label, value, provenance })));
   return hasSource(value) && source && results?.inputMode === value.inputMode && results.sourceId === source.id
     && results.sourceText === source.draft.text && results.documentType === source.draft.documentType
     && fieldSnapshot(results.fieldsSnapshot) === fieldSnapshot(source.draft.fields) && results.sourceLabel.trim() ? results : null;

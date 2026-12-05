@@ -15,6 +15,7 @@ export type AnalysisSummary = {
   createdAt: string; updatedAt: string;
 };
 export type AnalysisDocument = { id: string; revision: number; draft: TradeDraft; synthetic?: boolean };
+export type AnalysisSelection = { enterpriseId: string; recordId: string; sourceRevision: number; analysisId: string };
 export type AnalysisDetail = { analysis: AnalysisSummary; source: { revision: number; draft: TradeDraft };
   suggestion: AnalysisSuggestion | null; review: AnalysisReviewVersion | null; traceId?: string };
 export type AnalysisPage = { items: AnalysisSummary[]; total: number; page: number; pageSize: number };
@@ -36,4 +37,5 @@ export type AnalysisPanelProps = TradeAnalysisPort & { enterprise: { id: string;
   permissions: { view: boolean; operate: boolean; export: boolean }; sessionKey: string;
   /** Presentation only: both stages share this controller, immutable source and editor. */
   view?: "business" | "risk";
+  onSelectionChange?: (selection: AnalysisSelection) => void;
   onActivityChange?: (activity: TradePanelActivity) => void };

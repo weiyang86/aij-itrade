@@ -188,14 +188,14 @@ test("original SideEffectFence cancels session-revalidated response and consumes
 test("empty/loading/error/read-only view is honest and keyboard uses native labeled controls", async () => {
   const f = fixture(); assert.ok(html(f).includes("尚无已保存报告"));
   const wait = deferred(); f.documents.versions = () => wait.promise;
-  const pending = f.session.load(); assert.ok(html(f).includes("正在读取源版本与报告历史"));
+  const pending = f.session.load(); assert.ok(html(f).includes("正在读取当前成果"));
   assert.ok(!html(f).includes("尚无已保存报告")); wait.reject(new Error("offline")); await pending;
   assert.ok(html(f).includes("报告历史尚未读取成功"));
   const denied = renderToStaticMarkup(React.createElement(TradeReportsPanel, { document: { id: "record-1", enterpriseId: "enterprise-1" }, api: f.api,
     documentsApi: f.documents, permissions: { view: false, operate: false, export: false }, sessionKey: "session" }));
   assert.ok(denied.includes("没有此企业文档报告")); assert.ok(!denied.includes("选择已保存"));
   const readonly = html(f, { view: true, operate: false, export: false });
-  assert.ok(readonly.includes("只读")); assert.match(readonly, /disabled=""[^>]*>保存选定版本/);
+  assert.ok(readonly.includes("只读")); assert.match(readonly, /disabled=""[^>]*aria-label="保存选定版本的人工复核报告">保存报告/);
   assert.match(readonly, /<label[^>]*>选择已保存源版本<select/);
 });
 

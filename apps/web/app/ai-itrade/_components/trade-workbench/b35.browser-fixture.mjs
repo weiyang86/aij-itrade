@@ -23,12 +23,14 @@ const analyses = { list: async () => page([clone(summary)]), detail: async () =>
   submit: async () => { calls.push("analysis.submit"); throw new Error("No paid service in component fixture"); } };
 const recognitionApi = { list: async () => page([clone(recognition.recognition)]), detail: async () => clone(recognition), refresh: async () => clone(recognition),
   submit: async () => { calls.push("recognition.submit"); throw new Error("No paid service in component fixture"); } };
-const reports = { list: async () => page([clone(report)]), read: async () => clone(report),
-  word: async () => { throw new Error("Use original authorized HTTP for actual Word bytes"); } };
+const savedReports = [];
+const reports = { list: async () => page(savedReports), read: async () => clone(report),
+  create: async (_id, input) => { calls.push(["reports.create", clone(input)]); if (!savedReports.length) savedReports.push(clone(report)); return clone(report); },
+  word: async () => { calls.push(["reports.word"]); return { originalName: "synthetic-component.docx", bytes: new Uint8Array([80, 75]) }; } };
 createRoot(document.getElementById("root")).render(React.createElement(TradeDocumentsPanel, { enterprise: snapshot.enterprise, api,
   permissions: { view: true, operate: true, export: true }, sessionKey: "synthetic-session", initialRecordId: record.id,
   recognition: { api: recognitionApi, executeAllowed: true, readRunAllowed: true }, analysis: { api: analyses, executeAllowed: true, readRunAllowed: true },
-  reports: { api: reports, onExport: () => {} } }));
+  reports: { api: reports, onExport: () => { calls.push(["download.sink"]); } } }));
 window.__b35Calls = calls;
 window.__b35Layout = () => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth,
   stepScroller: getComputedStyle(document.querySelector('nav[aria-label="贸易文档处理步骤"] ol')).overflowX,

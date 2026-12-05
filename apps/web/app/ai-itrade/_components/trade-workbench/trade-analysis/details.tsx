@@ -16,8 +16,8 @@ export function AnalysisReportDetails({ analysis: value }: { analysis: ReportAna
         return <section key={item.id}>
           <h4>{analysisKindLabel[item.kind]} · 待核实 · {review?.title}</h4>
           <p className={styles.excerpt}>{review?.detail}</p>
-          <blockquote className={styles.excerpt}>{item.quote}</blockquote>
-          <small>原文位置 [{item.start}, {item.end}) · 第 {item.occurrence} 处</small>
+          <details className={styles.trace}><summary>原文依据</summary><blockquote className={styles.excerpt}>{item.quote}</blockquote>
+          <small>原文位置 [{item.start}, {item.end}) · 第 {item.occurrence} 处</small></details>
           {(review?.title !== item.title || review?.detail !== item.detail) && <details className={styles.trace}><summary>原模型建议与保存差异</summary><p>{item.title}：{item.detail}</p></details>}
         </section>;
       })}</section>)}

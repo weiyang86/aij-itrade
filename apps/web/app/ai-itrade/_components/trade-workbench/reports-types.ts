@@ -46,6 +46,7 @@ export type TradeReportsPort = { api: TradeReportsApi; onExport?: (file: TradeFi
 export interface TradeReportsPanelProps extends TradeReportsPort {
   analyses?: Pick<import("./trade-analysis/types").TradeAnalysisApi, "list" | "detail" | "review">;
   sourceDirty?: boolean;
+  selection?: import("./trade-analysis/types").AnalysisSelection;
   document: Pick<SavedTradeDocument, "id" | "enterpriseId"> & { revision?: number };
   documentsApi: Pick<TradeDocumentsApi, "versions">;
   permissions: { view: boolean; operate: boolean; export: boolean };

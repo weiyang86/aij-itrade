@@ -3,6 +3,7 @@ import React, { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { TradeDocumentsPanel } from "./trade-documents-panel.tsx";
+import { TradeReportsPanel } from "./trade-reports-panel.tsx";
 import styles from "./trade-workbench.module.css";
 
 const root = createRoot(document.getElementById("root")), results = [], calls = [];
@@ -26,7 +27,7 @@ const deferred = () => { let resolve, reject; const promise = new Promise((a, b)
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 async function settle() { for (let i = 0; i < 5; i++) await tick(); }
 const assert = (value, message) => { if (!value) throw new Error(message); };
-const visible = node => node.getClientRects().length > 0;
+const visible = node => !!node && node.getClientRects().length > 0;
 const button = (label, container = document) => { const node = [...container.querySelectorAll("button")].find(item => visible(item) && item.textContent === label); assert(node, `Missing visible button ${label}`); return node; };
 const section = label => document.querySelector(`section[aria-label="${label}"]`);
 async function step(n) { document.querySelectorAll('nav[aria-label="贸易文档处理步骤"] button')[n - 1].click(); await settle(); }
@@ -103,6 +104,47 @@ async function run() {
     button("确认并追加人工版本").click(); await settle(); assert(editor.value === "分析未保存输入", "409 lost analysis input");
     await step(3); assert(editor.value === "分析未保存输入", "Back to business lost manual input");
   });
+  await scenario("an uncertain explicit new analysis cannot silently save an older successful analysis", async () => {
+    const f = fixture();
+    f.api.versions = async () => [{ revision: 2, draft: clone(draft), step: 2, actorMemberId: "member-1", createdAt: time }];
+    f.analysisApi.submit = async () => { calls.push(["analysis.uncertain-submit"]); throw new Error("Synthetic lost response"); };
+    mount(f.props); await settle(); await step(3);
+    const analysis = section("贸易分析建议与人工确认"), reanalyze = [...analysis.querySelectorAll("button")].find(node => node.textContent === "重新分析此文档（可能产生费用）");
+    reveal(reanalyze); reanalyze.click(); await settle();
+    await step(5);
+    const reports = section("企业文档人工复核报告"), save = reports.querySelector('button[aria-label="保存分析草稿与报告"]');
+    assert(save.disabled && reports.textContent.includes("文档或分析有待处理内容"), "An unconfirmed new request silently exposed the old result as saveable");
+    assert(calls.filter(call => call[0] === "analysis.uncertain-submit").length === 1, "The uncertain paid request was automatically retried");
+  });
+  await scenario("report save and Word effects are fenced by actual React permission changes", async () => {
+    const title = "贸易分析建议报告 / 待人工核实，不构成合规结论";
+    const review = { summary: "合成分析摘要", items: analysisDetail.suggestion.items.map(({ id, kind, title, detail }) => ({ id, kind, title, detail })),
+      revision: 1, confirmedBy: "member-1", confirmedAt: time };
+    const saved = { ...clone(analysisDetail), analysis: { ...clone(analysisSummary), reviewRevision: 1 }, review };
+    const report = { id: "report-3", recordId: record.id, enterpriseId: record.enterpriseId, sourceRevision: 2, format: "json", formatVersion: 3,
+      title, synthetic: true, createdBy: "member-1", createdAt: time, analysisId: analysisSummary.id, analysisRevision: 1,
+      snapshot: { title, format: "json", formatVersion: 3, enterprise: { id: record.enterpriseId, name: "合成贸易企业", synthetic: true },
+        source: { recordId: record.id, sourceRevision: 2, sourceMode: "text", versionActorMemberId: "member-1", versionCreatedAt: time, step: 2, draft, originalFile: null },
+        analysis: { id: analysisSummary.id, sourceRevision: 2, runId: analysisSummary.runId, traceId: "trace-2", promptVersion: analysisSummary.promptVersion,
+          suggestion: saved.suggestion, review }, createdBy: "member-1", createdAt: time } };
+    for (const stage of ["save", "word"]) {
+      const gate = deferred(); let downloaded = 0, started = false;
+      const props = { sessionKey: `report-fence-${stage}`, document: record, documentsApi: { versions: async () => [{ revision: 2, draft }] },
+        permissions: { view: true, operate: true, export: true }, onExport: () => { downloaded++; },
+        analyses: { list: async () => page([saved.analysis]), detail: async () => clone(saved) },
+        api: { list: async () => page(stage === "word" ? [report] : []), read: async () => clone(report),
+          create: async () => { started = true; await gate.promise; return clone(report); },
+          word: async () => { started = true; await gate.promise; return { bytes: new Uint8Array([80, 75]) }; } } };
+      const mountReport = value => flushSync(() => root.render(React.createElement(StrictMode, null, React.createElement(TradeReportsPanel, value))));
+      mountReport(props); await settle(); button(stage === "save" ? "保存报告" : "下载 Word 报告").click(); await settle();
+      assert(started, "Primary report operation did not start");
+      mountReport({ ...props, permissions: { view: true, operate: stage !== "save", export: stage !== "word" } }); await settle();
+      gate.resolve(); await settle();
+      assert(downloaded === 0, "A late Word response reached the browser sink after export revocation");
+      if (stage === "save") assert(!section("已保存报告详情"), "A late save response published after operate revocation");
+      else assert(button("下载 Word 报告").disabled, "Export revocation left Word enabled");
+    }
+  });
   await scenario("in-flight recognition stays mounted and blocks record replacement while other steps remain browsable", async () => {
     const f = fixture(), wait = deferred(); f.recognitionApi.detail = () => wait.promise;
     mount(f.props); await settle(); await step(2); section("AI贸易文本识别与人工更正").querySelector('ul button').click(); await settle();
@@ -112,8 +154,9 @@ async function run() {
     assert(section("AI贸易文本识别与人工更正") === panel && panel.querySelector("fieldset"), "In-flight result lost on navigation");
   });
   await scenario("PDF entry only opens existing host; source lock, text dirty, readonly and busy refuse it", async () => {
+    const submissionsBefore = calls.filter(row => row[0].includes("submit")).length;
     const f = fixture(); mount({ ...f.props, initialRecordId: undefined }); await settle();
-    button("打开 PDF 导入").click(); assert(f.pdfCount() === 1 && !calls.some(row => row[0].includes("submit")), "PDF entry performed processing");
+    button("打开 PDF 导入").click(); assert(f.pdfCount() === 1 && calls.filter(row => row[0].includes("submit")).length === submissionsBefore, "PDF entry performed processing");
     fill(document.querySelector(`.${styles.stageRegion}:not([hidden]) textarea`), "人工文本仍保留"); await settle(); assert(button("打开 PDF 导入").disabled, "Dirty text permits departure");
     mount({ ...f.props, initialRecordId: undefined, permissions: { view: true, operate: false, export: true } }); await settle(); assert(button("打开 PDF 导入").disabled, "Readonly PDF entry enabled");
     const fixed = fixture(); mount(fixed.props); await settle(); await step(1);

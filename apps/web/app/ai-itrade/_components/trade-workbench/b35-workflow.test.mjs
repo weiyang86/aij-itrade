@@ -136,9 +136,9 @@ test("step five explicitly saves draft and canonical report once through origina
 });
 test("step five late identity change and review CAS denial cannot create a report", async () => {
   for (const mode of ["stale", "conflict"]) {
-    let release, creates = 0;
+    let release, creates = 0, lists = 0;
     const waiting = new Promise(resolve => { release = resolve; });
-    const analyses = { list: async () => { if (mode === "stale") await waiting; return { items: [summary] }; }, detail: async () => detail(),
+    const analyses = { list: async () => { if (++lists > 1 && mode === "stale") await waiting; return { items: [summary], total: 1, page: 1, pageSize: 20 }; }, detail: async () => detail(),
       review: async () => { throw { status: 409 }; } };
     const session = new TradeReportsSession({ list: async () => ({ items: [] }), create: async () => { creates++; } },
       { versions: async () => [{ revision: 2, draft: document.draft }] }, document.enterpriseId, document.id, undefined, analyses);

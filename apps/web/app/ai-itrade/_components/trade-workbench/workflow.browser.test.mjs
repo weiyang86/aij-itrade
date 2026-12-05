@@ -29,7 +29,7 @@ test("B22 actual original-panel React lifecycle with component doubles, no real 
   try {
     orca("snapshot", "--page", page);
     orca("wait", "--page", page, "--selector", 'body[data-test-status="done"]');
-    const scenarios = evaluate(page, "window.__workflowResults"); assert.equal(scenarios.length, 9, JSON.stringify(scenarios));
+    const scenarios = evaluate(page, "window.__workflowResults"); assert.equal(scenarios.length, 11, JSON.stringify(scenarios));
     for (const scenario of scenarios) await t.test(scenario.name, () => assert.equal(scenario.passed, true, scenario.message));
     const layouts = [], screenshots = [];
     for (const width of [1440, 390]) {

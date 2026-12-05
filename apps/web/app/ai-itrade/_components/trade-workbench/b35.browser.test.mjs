@@ -16,7 +16,7 @@ function orca(...args) {
   const result = JSON.parse(execFileSync("orca", [...args, "--json"], { cwd: repository, encoding: "utf8", timeout: 60000 }));
   assert.equal(result.ok, true, JSON.stringify(result)); return result.result;
 }
-test("current B35 panels present five-type summary, business/risk and same-snapshot Word preview at 1440 and 390", async () => {
+test("B42 original panels reuse one analysis, save and download through primary keyboard actions at 1440 and 390", async () => {
   await new Promise((accept, reject) => webpack({ mode: "development", devtool: false, target: "web", context: repository,
     entry: resolve(here, "b35.browser-fixture.mjs"), output: { path: output, filename: "fixture.js" },
     resolve: { extensions: [".tsx", ".ts", ".mjs", ".js", ".json"] },
@@ -33,9 +33,22 @@ test("current B35 panels present five-type summary, business/risk and same-snaps
     for (const width of [1440, 390]) {
       orca("viewport", "--page", page, "--width", String(width), "--height", "960");
       for (const step of [2, 3, 4, 5]) {
-        orca("exec", "--page", page, "--command", `scrollintoview 'nav[aria-label="贸易文档处理步骤"] li:nth-child(${step}) button'`);
-        orca("click", "--page", page, "--selector", `nav[aria-label="贸易文档处理步骤"] li:nth-child(${step}) button`);
-        orca("wait", "--page", page, "--text", ({ 2: "提取的关键字段", 3: "设备采购交易", 4: "补充商品与证明资料", 5: "下载 Word 报告" })[step]);
+        orca("focus", "--page", page, "--selector", `nav[aria-label="贸易文档处理步骤"] li:nth-child(${step}) button`);
+        orca("keypress", "--page", page, "--key", "Enter");
+        if (step === 3 || step === 4) orca("wait", "--page", page, "--selector", 'section[aria-label="不可变模型分析建议"]');
+        else orca("wait", "--page", page, "--text", step === 2 ? "提取的关键字段" : width === 1440 ? "报告内容预览 · 待核实" : "下载 Word 报告");
+        assert.equal(orca("eval", "--page", page, "--expression", `document.querySelector('nav li:nth-child(${step}) button').getAttribute('aria-current')`).result, "step");
+        if (step === 5 && width === 1440) {
+          const reportScope = 'section[aria-label="企业文档人工复核报告"]';
+          orca("focus", "--page", page, "--selector", `${reportScope} button[aria-label="保存分析草稿与报告"]`);
+          orca("keypress", "--page", page, "--key", "Enter");
+          orca("wait", "--page", page, "--text", "下载 Word 报告");
+          orca("focus", "--page", page, "--selector", `${reportScope} button:nth-child(2)`);
+          orca("keypress", "--page", page, "--key", "Enter");
+          orca("wait", "--page", page, "--text", "Word 报告已下载。");
+          const visibleText = orca("eval", "--page", page, "--expression", "document.getElementById('root').innerText").result;
+          assert.doesNotMatch(visibleText, /Run|Trace|Prompt|幂等|绑定|JSON|已到报告步骤/);
+        }
         const layout = JSON.parse(orca("eval", "--page", page, "--expression", "JSON.stringify(window.__b35Layout())").result);
         assert.ok(layout.scrollWidth <= width, JSON.stringify(layout)); assert.deepEqual(layout.overflow, []);
         if (width === 390) assert.equal(layout.stepScroller, "auto");
@@ -43,8 +56,13 @@ test("current B35 panels present five-type summary, business/risk and same-snaps
         copyFileSync(shot.path, path); evidence.push({ width, step, layout, screenshot: path });
       }
     }
-    assert.deepEqual(JSON.parse(orca("eval", "--page", page, "--expression", "JSON.stringify(window.__b35Calls)").result), []);
-    writeFileSync(resolve(output, "evidence.json"), JSON.stringify({ componentOnly: true, evidence }, null, 2));
-    console.log(`Component-only B35 evidence: ${resolve(output, "evidence.json")}`);
+    const calls = JSON.parse(orca("eval", "--page", page, "--expression", "JSON.stringify(window.__b35Calls)").result);
+    assert.deepEqual(calls.map(call => call[0]), ["reports.create", "reports.word", "download.sink"]);
+    assert.equal(calls[0][1].analysisId, "synthetic-analysis"); assert.equal(calls[0][1].analysisRevision, 1); assert.equal(calls[0][1].sourceRevision, 2);
+    writeFileSync(resolve(output, "evidence.json"), JSON.stringify({ componentOnly: true, syntheticDownloadBytesOnly: true, evidence, calls }, null, 2));
+    console.log(`Component-only B42 evidence: ${resolve(output, "evidence.json")}`);
+  } catch (error) {
+    writeFileSync(resolve(output, "failure.json"), JSON.stringify({ snapshot: orca("snapshot", "--page", page), console: orca("console", "--page", page, "--limit", "10") }, null, 2));
+    console.log(`B42 browser failure diagnostics: ${resolve(output, "failure.json")}`); throw error;
   } finally { orca("tab", "close", "--page", page); }
 });

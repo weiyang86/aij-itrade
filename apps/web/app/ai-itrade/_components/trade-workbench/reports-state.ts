@@ -2,17 +2,23 @@ import type { SavedTradeVersion, TradeDocumentsApi, TradeFileDownload } from "./
 import { AI_REPORT_TITLE, ANALYSIS_REPORT_TITLE, REPORT_TITLE, type TradeReport, type TradeReportsApi, type TradeReportsPage, type TradeReportSummary } from "./reports-types";
 import { validateAnalysisReport, validateRecognition } from "./reports-source";
 import { cloneReview, validateAnalysisDetail } from "./trade-analysis/source";
-import type { TradeAnalysisApi } from "./trade-analysis/types";
+import { findSavedAnalysis, savedAnalysisMessage, type SavedAnalysisIssue } from "./trade-analysis/saved-result";
+import { sameTradeDraft } from "./model";
+import type { AnalysisDetail, AnalysisSelection, TradeAnalysisApi } from "./trade-analysis/types";
 
 export type ReportsState = {
   versions: SavedTradeVersion[]; sourceRevision: number | null; page: TradeReportsPage; active: TradeReport | null;
+  analysis?: AnalysisDetail | null; analysisIssue?: SavedAnalysisIssue | null;
   busy: "load" | "list" | "read" | "save" | "export" | null; error: string; notice: string;
 };
 const empty = (): ReportsState => ({ versions: [], sourceRevision: null,
-  page: { items: [], total: 0, page: 1, pageSize: 20 }, active: null, busy: null, error: "", notice: "" });
+  page: { items: [], total: 0, page: 1, pageSize: 20 }, active: null, analysis: null, analysisIssue: null, busy: null, error: "", notice: "" });
 const info = (error: unknown): { status?: number; code?: string } => error && typeof error === "object" ? error : {};
 function message(error: unknown) {
-  if (error instanceof Error && error.message === "ANALYSIS_REQUIRED") return "选定来源还没有可保存的分析结果，请返回第 3 步完成 AI 经营分析后再保存报告。";
+  if (error instanceof Error && error.message.startsWith("ANALYSIS_")) {
+    const issue = error.message.slice(9).toLowerCase() as SavedAnalysisIssue;
+    if (issue in savedAnalysisMessage) return savedAnalysisMessage[issue];
+  }
   const { status } = info(error);
   if (status === 401) return "登录已失效，请重新登录后读取系统报告历史。";
   if (status === 403) return "当前企业、文档或报告操作权限已失效，请刷新授权。";
@@ -30,10 +36,11 @@ export class TradeReportsSession {
   constructor(private readonly api: TradeReportsApi, private readonly documents: Pick<TradeDocumentsApi, "versions">,
     private readonly enterpriseId: string, private readonly recordId: string,
     private readonly onExport?: (file: TradeFileDownload) => void,
-    private readonly analyses?: Pick<TradeAnalysisApi, "list" | "detail" | "review">) {}
+    private readonly analyses?: Pick<TradeAnalysisApi, "list" | "detail" | "review">,
+    private readonly context?: { revision?: number; selection?: AnalysisSelection }) {}
   snapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
-  invalidate = () => { this.generation++; this.state = { ...this.state, busy: null }; };
+  invalidate = () => { this.generation++; this.patch({ busy: null }); };
   private patch(patch: Partial<ReportsState>) { this.state = { ...this.state, ...patch }; this.listeners.forEach(listener => listener()); }
   private scoped(report: TradeReportSummary) {
     if (report.enterpriseId !== this.enterpriseId || report.recordId !== this.recordId || report.format !== "json"
@@ -74,15 +81,31 @@ export class TradeReportsSession {
       return false;
     } finally { if (generation === this.generation) this.patch({ busy: null }); }
   }
-  load = () => this.run("load", async () => {
+  load = () => this.run("load", async current => {
     const [versions, page] = await Promise.all([this.documents.versions(this.enterpriseId, this.recordId), this.api.list(this.enterpriseId, this.recordId, 1, 20)]);
+    if (!current()) throw Object.assign(new Error("UI_RESPONSE_STALE"), { code: "UI_RESPONSE_STALE" });
     this.page(page);
-    const active = page.items[0] ? this.detail(await this.api.read(this.enterpriseId, this.recordId, page.items[0].id), page.items[0].id) : null;
-    return { versions, page, active };
-  }, ({ versions, page, active }) => this.patch({ versions, page, active,
-    sourceRevision: versions.some(version => version.revision === this.state.sourceRevision) ? this.state.sourceRevision : versions[0]?.revision ?? null }));
+    const preferred = this.context?.selection?.sourceRevision ?? this.context?.revision;
+    const sourceRevision = versions.some(version => version.revision === this.state.sourceRevision) ? this.state.sourceRevision
+      : preferred ?? versions[0]?.revision ?? null;
+    const selected = versions.find(version => version.revision === sourceRevision);
+    const result = this.analyses && selected ? await findSavedAnalysis(this.analyses, this.enterpriseId, this.recordId, selected, current, this.selection(sourceRevision)) : null;
+    if (!current()) throw Object.assign(new Error("UI_RESPONSE_STALE"), { code: "UI_RESPONSE_STALE" });
+    const report = !this.context && !this.analyses ? page.items[0] : page.items.find(item => item.sourceRevision === sourceRevision
+      && (!result?.detail || item.analysisId === result.detail.analysis.id && item.analysisRevision === result.detail.review?.revision));
+    const active = report ? this.detail(await this.api.read(this.enterpriseId, this.recordId, report.id), report.id) : null;
+    if (active && selected && (this.context || this.analyses) && !sameTradeDraft(active.snapshot.source.draft, selected.draft)) throw new Error("ANALYSIS_SOURCE");
+    return { versions, page, active, sourceRevision, analysis: result?.detail ?? null,
+      analysisIssue: result?.issue ?? (!selected && preferred !== undefined ? "source" : null) };
+  }, value => this.patch(value));
+  private selection(revision: number | null) {
+    return this.context?.selection?.sourceRevision === revision ? this.context.selection : undefined;
+  }
   select = (sourceRevision: number) => {
-    if (!this.state.busy && this.state.versions.some(version => version.revision === sourceRevision)) this.patch({ sourceRevision, error: "", notice: "" });
+    if (!this.state.busy && this.state.versions.some(version => version.revision === sourceRevision)) {
+      this.patch({ sourceRevision, active: null, analysis: null, analysisIssue: null, error: "", notice: "" });
+      if (this.analyses) void this.load();
+    }
   };
   history = (page = 1, keepNotice = false) => this.run("list", async () => this.page(await this.api.list(this.enterpriseId, this.recordId, page, 20)), value => this.patch({ page: value }), keepNotice);
   open = (reportId: string) => this.run("read", async () => this.detail(await this.api.read(this.enterpriseId, this.recordId, reportId), reportId), active => this.patch({ active }));
@@ -92,26 +115,30 @@ export class TradeReportsSession {
     const saved = await this.run("save", async current => {
       const assertCurrent = () => { if (!current()) throw Object.assign(new Error("UI_RESPONSE_STALE"), { code: "UI_RESPONSE_STALE" }); };
       let analysisSelection: { analysisId: string; analysisRevision: number } | undefined;
+      const source = this.state.versions.find(item => item.revision === revision);
+      if (!source) throw new Error("ANALYSIS_SOURCE");
       if (this.analyses) {
-        const history = await this.analyses.list(this.enterpriseId, this.recordId, 1, 20);
+        const result = await findSavedAnalysis(this.analyses, this.enterpriseId, this.recordId, source, current, this.selection(revision));
+        let analysis = result.detail;
+        if (!analysis?.suggestion) throw new Error(`ANALYSIS_${(result.issue ?? "missing").toUpperCase()}`);
+        const selected = analysis.analysis;
+        if (!analysis.review) {
+          analysis = validateAnalysisDetail(await this.analyses.review(this.recordId, selected.id,
+            { enterpriseId: this.enterpriseId, expectedReviewRevision: selected.reviewRevision, review: cloneReview(analysis.suggestion) }), this.enterpriseId, this.recordId, selected.id);
+          if (analysis.review?.revision !== selected.reviewRevision + 1 || analysis.analysis.runId !== selected.runId
+            || analysis.analysis.promptVersion !== selected.promptVersion) throw new Error("ANALYSIS_SOURCE");
+        }
         assertCurrent();
-        const selected = history.items.find(item => item.sourceRevision === revision && item.status === "succeeded" && !item.parseErrorCode);
-        if (!selected) throw new Error("ANALYSIS_REQUIRED");
-        let analysis = validateAnalysisDetail(await this.analyses.detail(this.enterpriseId, this.recordId, selected.id), this.enterpriseId, this.recordId, selected.id);
-        assertCurrent();
-        const source = this.state.versions.find(item => item.revision === revision);
-        if (!analysis.suggestion || analysis.source.revision !== revision || JSON.stringify(analysis.source.draft) !== JSON.stringify(source?.draft)) throw new Error("ANALYSIS_REQUIRED");
-        if (!analysis.review) analysis = validateAnalysisDetail(await this.analyses.review(this.recordId, selected.id,
-          { enterpriseId: this.enterpriseId, expectedReviewRevision: analysis.analysis.reviewRevision, review: cloneReview(analysis.suggestion) }), this.enterpriseId, this.recordId, selected.id);
-        assertCurrent();
-        if (!analysis.review) throw new Error("ANALYSIS_REQUIRED");
+        if (!analysis.review || analysis.source.revision !== revision || !sameTradeDraft(analysis.source.draft, source.draft)) throw new Error("ANALYSIS_SOURCE");
         analysisSelection = { analysisId: selected.id, analysisRevision: analysis.review.revision };
+        this.patch({ analysis, analysisIssue: null });
       }
+      assertCurrent();
       const report = this.detail(await this.api.create(this.recordId, { enterpriseId: this.enterpriseId, sourceRevision: revision, ...analysisSelection }));
       if (analysisSelection) validateAnalysisReport(report, this.enterpriseId, this.recordId, analysisSelection.analysisId, analysisSelection.analysisRevision);
-      if (report.sourceRevision !== revision) throw new Error("Unexpected source revision");
+      if (report.sourceRevision !== revision || !sameTradeDraft(report.snapshot.source.draft, source.draft)) throw new Error("Unexpected source revision");
       return report;
-    }, active => this.patch({ active, notice: active.formatVersion === 3 ? "分析草稿与报告快照已保存，可查看预览或下载 Word；内容仍待核实。" : "人工复核报告已由系统保存；相同源版本会复用同一报告。" }));
+    }, active => this.patch({ active, notice: active.formatVersion === 3 ? "报告已保存，可预览或下载 Word；分析内容仍待核实。" : "人工复核报告已由系统保存；相同源版本会复用同一报告。" }));
     if (saved) await this.history(1, true);
   };
   download = () => {
@@ -127,7 +154,7 @@ export class TradeReportsSession {
     const active = this.state.active;
     if (!active || !this.onExport || !this.api.word) return Promise.resolve(false);
     return this.run("export", () => this.api.word!(this.enterpriseId, this.recordId, active.id), file => {
-      this.onExport!(file); this.patch({ notice: "已取回已保存报告的 Word 表示；页面预览与 Word 使用同一快照。" });
+      this.onExport!(file); this.patch({ notice: "Word 报告已下载。" });
     });
   };
 }

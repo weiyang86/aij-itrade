@@ -62,7 +62,7 @@ function fixture() {
 }
 test("invalid finished output is terminal and an explicit new request is required before another paid analysis", async () => {
   const f = fixture();
-  f.current = { ...detail(), analysis: { ...detail().analysis, parseErrorCode: "ANALYSIS_OUTPUT_INVALID" }, suggestion: null };
+  f.current = { ...detail(2), source: { revision: 2, draft: clone(document.draft) }, analysis: { ...detail(2).analysis, parseErrorCode: "ANALYSIS_OUTPUT_INVALID" }, suggestion: null };
   await f.controller.start();
   const html = f.html();
   assert.match(html, /本次分析已停止/); assert.match(html, /重新分析此文档（可能产生费用）/);
@@ -93,7 +93,7 @@ function report(value, review) {
 test("historical analysis displays server source, never substitutes current draft; evidence is anchored to that source", async () => {
   const f = fixture(); await f.controller.open("analysis-1");
   assert.match(f.html(), /历史原文金额100 USD/); assert.doesNotMatch(f.html(), /当前保存的源文档/);
-  assert.match(f.html(), /系统绑定的不可变源版本 1/); assert.match(f.html(), /待核实/);
+  assert.match(f.html(), /查看分析原文 · 版本 1/); assert.match(f.html(), /待核实/);
   const broken = fixture(); broken.current.suggestion.items[0].start = 0;
   await broken.controller.open("analysis-1"); assert.equal(broken.controller.getSnapshot().detail, null);
   assert.match(broken.controller.getSnapshot().error, /尚未确认/);
@@ -157,8 +157,9 @@ test("all late analysis/review/report responses cannot publish after dispose or 
       const f = fixture(); await f.controller.open("analysis-1"); await f.controller.save();
       const wait = deferred(), method = { list: "list", open: "detail", submit: "submit", refresh: "refresh", save: "review", reviews: "reviews", reviewVersion: "reviewVersion", report: "createReport" }[action];
       f.api[method] = () => wait.promise;
+      const pending = action === "open" ? f.controller.open("analysis-1") : action === "reviewVersion" ? f.controller.reviewVersion(1)
+        : action === "submit" ? f.controller.newRequest() : f.controller[action]();
       const before = f.controller.getSnapshot().detail;
-      const pending = action === "open" ? f.controller.open("analysis-1") : action === "reviewVersion" ? f.controller.reviewVersion(1) : f.controller[action]();
       assert.notEqual(f.controller.getSnapshot().pending, null, action);
       if (revoke) f.controller.update(document, { ...access, operate: false }); else f.controller.dispose();
       wait.resolve(action === "list" ? { items: [detail().analysis], total: 1, page: 1, pageSize: 20 } : action === "report" ? report(detail(), version()) : detail());
@@ -170,7 +171,7 @@ test("all late analysis/review/report responses cannot publish after dispose or 
 
 test("a new identity session recovers saved analysis and human versions only by server reads", async () => {
   const f = fixture(); await f.controller.open("analysis-1"); await f.controller.save(); f.controller.dispose();
-  const next = createAnalysisController({ api: f.api, enterpriseId: "enterprise-1", document, access });
+  const next = createAnalysisController({ api: f.api, enterpriseId: "enterprise-1", document: { ...document, revision: f.current.source.revision, draft: f.current.source.draft }, access });
   assert.equal(next.getSnapshot().detail, null); await next.start(); assert.equal(next.getSnapshot().page.items[0].reviewRevision, 1);
   assert.equal(next.getSnapshot().detail.analysis.id, "analysis-1"); assert.ok(next.getSnapshot().editor);
   assert.equal(next.getSnapshot().detail.review.revision, 1); await next.reviews(); await next.reviewVersion(1);

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { TradeDocumentsSession, type DocumentsState } from "./documents-model";
 import type { SavedTradeVersion, TradeDocumentsPanelProps } from "./documents-types";
 import type { TradePanelActivity } from "./types";
+import type { AnalysisSelection } from "./trade-analysis/types";
 import { TradeWorkbench } from "./trade-workbench";
 import { TradeReportsPanel } from "./trade-reports-panel";
 import { TradeRecognitionPanel } from "./recognition-panel";
@@ -25,6 +26,8 @@ type ViewProps = TradeDocumentsPanelProps & {
   onLoadDraft: (version: SavedTradeVersion) => boolean;
   onRecognitionActivity?: (activity: TradePanelActivity) => void;
   onAnalysisActivity?: (activity: TradePanelActivity) => void;
+  analysisSelection?: AnalysisSelection;
+  onAnalysisSelection?: (selection: AnalysisSelection) => void;
   mountedPanels?: { recognition: boolean; analysis: boolean; reports: boolean };
   workspaceTab?: "work" | "library";
   onWorkspaceTab?: (tab: "work" | "library") => void;
@@ -34,7 +37,7 @@ type ViewProps = TradeDocumentsPanelProps & {
 /** Pure assembly of the original panels. The sessions remain the only service-state owners. */
 export function TradeDocumentsView({ enterprise, api, upload, onDownload, permissions, reports, recognition, analysis, sessionKey,
   onOpenPdfImport, session, state, activity, saveButton, onLoadDraft, onRecognitionActivity, onAnalysisActivity, mountedPanels,
-  workspaceTab = "work", onWorkspaceTab, onExtractPdf }: ViewProps) {
+  workspaceTab = "work", onWorkspaceTab, onExtractPdf, analysisSelection, onAnalysisSelection }: ViewProps) {
   if (!permissions.view) return <div className={styles.notice} role="alert">当前账号没有此企业贸易文档的查看权限。</div>;
   const busy = !!state.busy;
   const nestedDirty = activity.recognition.dirty || activity.analysis.dirty;
@@ -72,8 +75,8 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
     : state.dirty ? "先保存本页原文与人工字段，等待保存完成后再继续。"
     : !permissions.operate ? "当前为只读，可浏览已保存版本、识别、分析和报告。"
     : ({ 1: "选择已有资料，或导入并保存一份新的贸易资料。", 2: "核对原文与人工字段；AI 识别需在本步骤明确发起。",
-      3: "对已保存源版本发起分析，核对建议并保存人工版本。", 4: "结合原文核对物流建议；本步骤沿用同一次分析。",
-      5: "选择已保存源版本，保存或下载原报告；未保存输入不会进入报告。" } as const)[state.value.step];
+      3: "查看交易背景与商业价值，完成后继续核对风险。", 4: "核对同一次分析中的风险提示，完成后保存报告。",
+      5: "核对当前分析，保存报告后预览并下载 Word。" } as const)[state.value.step];
   const versions = <details className={`${styles.card} ${styles.trace}`}>
     <summary>历史版本与差异对比</summary>
     <p className={styles.help}>历史版本只载入人工草稿；明确保存后才新增版本。</p>
@@ -146,7 +149,7 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
           fileName={file ? displayFileName(file.originalName) : state.uploadAttempt ? displayFileName(state.uploadAttempt.fileName) : undefined}
           fileSize={file?.size ?? state.uploadAttempt?.fileSize} stage={uploadStage} detail={uploadDetail} />,
         nextReason: pdfNeedsText ? "使用已上传文件提取原文，不会重复上传或自动调用模型" : state.dirty ? "先保存输入，成功后进入下一步；不会自动调用AI" : "进入下一步核对，AI处理需明确发起",
-        primaryAction: <div className={styles.modeSwitch}><button type="button" ref={saveButton} className={`${styles.button} ${styles.primary}`} disabled={continueDisabled}
+        primaryAction: state.value.step === 5 && !state.dirty ? undefined : <div className={styles.modeSwitch}><button type="button" ref={saveButton} className={`${styles.button} ${styles.primary}`} disabled={continueDisabled}
           onClick={() => void continueFlow()}>{continueLabel}</button>{state.dirty && <button type="button" className={styles.button} disabled={!canSave}
           onClick={() => void session.save()}>仅保存本页</button>}</div>,
         importTools: <div className={styles.importEntry}><div><h3>PDF 原文提取</h3><p className={styles.help}>可提取文本的 PDF 使用独立导入流程，确认后才创建记录。下方文件关联与人工文本不会自动执行提取或 OCR。</p></div>
@@ -164,10 +167,12 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
           : <p className={styles.empty}>{state.active ? "AI 文本识别入口尚未装配；仍可人工复核。" : "先保存资料，再读取识别历史或明确发起识别。"}</p>,
         versions,
         analysis: analysis && state.active && mountedPanels?.analysis !== false ? <SavedSourceAnalysisPanel {...analysis} key={`analysis:${sessionKey}:${enterprise.id}:${state.active.id}`} enterprise={enterprise} document={state.active}
-          versions={state.versions} permissions={permissions} sessionKey={sessionKey} view={state.value.step === 4 ? "risk" : "business"} onActivityChange={onAnalysisActivity} />
+          versions={state.versions} permissions={permissions} sessionKey={sessionKey} view={state.value.step === 4 ? "risk" : "business"}
+          onActivityChange={onAnalysisActivity} onSelectionChange={onAnalysisSelection} />
           : <section className={styles.card}><h2>经营分析与物流核对</h2><p className={styles.empty}>{state.active ? "分析入口尚未装配。没有分析结果不代表没有风险。" : "请先保存资料，再对已保存源版本发起分析。"}</p></section>,
         reports: reports && state.active && mountedPanels?.reports !== false ? <TradeReportsPanel {...reports} document={state.active} documentsApi={api} permissions={permissions} sessionKey={sessionKey}
-          analyses={analysis?.api} sourceDirty={state.dirty || nestedDirty || nestedBusy} />
+          analyses={analysis?.api} sourceDirty={state.dirty || nestedDirty || nestedBusy || activity.analysis.uncertain}
+          selection={analysisSelection?.enterpriseId === enterprise.id && analysisSelection.recordId === state.active.id ? analysisSelection : undefined} />
           : <section className={styles.card}><h2>报告与处理记录</h2><p className={styles.empty}>{state.active ? "报告入口尚未装配。" : "先保存资料，再选择已保存来源版本创建报告。"}</p></section>,
         sourceStatus: <><dl className={`${styles.facts} ${styles.sourceMetadata}`}><div><dt>企业</dt><dd>{enterprise.name}</dd></div>
           <div><dt>来源</dt><dd>{state.active?.sourceMode === "file" || state.pendingFile ? "原文件关联" : "人工粘贴文本"}</dd></div>
@@ -204,9 +209,13 @@ function ScopedDocumentsPanel(props: TradeDocumentsPanelProps) {
   const operate = useRef(permissions.operate);
   const saveButton = useRef<HTMLButtonElement>(null);
   const [workspaceTab, setWorkspaceTab] = useState<"work" | "library">("work");
+  const [analysisSelection, setAnalysisSelection] = useState<AnalysisSelection>();
+  const onAnalysisSelection = useCallback((next: AnalysisSelection) => setAnalysisSelection(current => current?.enterpriseId === next.enterpriseId
+    && current.recordId === next.recordId && current.sourceRevision === next.sourceRevision && current.analysisId === next.analysisId ? current : next), []);
   const updateActivity = useCallback((owner: keyof Activity, next: TradePanelActivity) => {
     activityRef.current = { ...activityRef.current, [owner]: next };
-    setActivity(current => current[owner].dirty === next.dirty && current[owner].busy === next.busy ? current : { ...current, [owner]: next });
+    setActivity(current => current[owner].dirty === next.dirty && current[owner].busy === next.busy && current[owner].uncertain === next.uncertain
+      ? current : { ...current, [owner]: next });
   }, []);
   const onRecognitionActivity = useCallback((next: TradePanelActivity) => updateActivity("recognition", next), [updateActivity]);
   const onAnalysisActivity = useCallback((next: TradePanelActivity) => updateActivity("analysis", next), [updateActivity]);
@@ -230,6 +239,7 @@ function ScopedDocumentsPanel(props: TradeDocumentsPanelProps) {
     workspaceTab={workspaceTab} onWorkspaceTab={setWorkspaceTab}
     mountedPanels={{ recognition: hasVisited(2), analysis: hasVisited(3) || hasVisited(4), reports: hasVisited(5) }}
     onRecognitionActivity={onRecognitionActivity} onAnalysisActivity={onAnalysisActivity}
+    analysisSelection={analysisSelection} onAnalysisSelection={onAnalysisSelection}
     onOpenPdfImport={props.onOpenPdfImport ? () => {
       const current = session.snapshot();
       if (operate.current && !current.busy && !current.dirty && !current.active && !current.pendingFile

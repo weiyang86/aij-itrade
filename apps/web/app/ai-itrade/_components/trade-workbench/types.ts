@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 export type TradeStep = 1 | 2 | 3 | 4 | 5;
-export type TradePanelActivity = { dirty: boolean; busy: boolean };
+export type TradePanelActivity = { dirty: boolean; busy: boolean; uncertain?: boolean };
 export type TradeDocumentType = "contract" | "invoice" | "packing-list" | "customs" | "other";
 export type TradeField = {
   id: string;

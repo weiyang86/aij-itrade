@@ -88,7 +88,7 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
         <span className={styles.stepNumber}>{item.step}</span><span><strong>{item.title}</strong><small>{item.detail}</small></span>
       </button></li>)}
     </ol></nav>
-    <p className={styles.help}>{persistence ? "步骤切换仅用于查看与人工复核，不会执行识别或分析。请点击保存并等待保存完成。" : "步骤切换仅用于查看与复核。识别、分析、保存和导出尚未接入，不会自动执行。"}</p>
+    {!workflow && <p className={styles.help}>{persistence ? "步骤切换仅用于查看与人工复核，不会执行识别或分析。请点击保存并等待保存完成。" : "步骤切换仅用于查看与复核。识别、分析、保存和导出尚未接入，不会自动执行。"}</p>}
     {workflow && <div className={styles.stageHeading}><div><p className={styles.help}>第 {value.step} / 5 步</p>
       <h2>{tradeSteps.find(item => item.step === value.step)?.title}</h2><p className={styles.help}>{workflow.nextAction}</p></div>
       {workflow.primaryAction}</div>}
@@ -180,8 +180,8 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
     </div>
     <footer className={styles.footer}><button type="button" className={styles.button} disabled={!onChange || value.step === 1}
       onClick={() => { if (value.step > 1) navigate(selected ? (value.step - 1) as TradeStep : 1); }}>上一步</button>
-      <span>第 {value.step} / 5 步</span><button type="button" className={`${styles.button} ${styles.primary}`}
+      <span>第 {value.step} / 5 步</span>{(!workflow || value.step !== 5 || persistence?.state === "dirty") && <button type="button" className={`${styles.button} ${styles.primary}`}
         disabled={workflow?.nextDisabled ?? (!onChange || !selected || value.step === 5)} title={workflow?.nextReason ?? (!selected ? "请先选择文档或粘贴文本" : "切换查看，不会执行识别或分析")}
-        onClick={() => { if (workflow?.onNext) workflow.onNext(); else if (value.step < 5 && selected) navigate((value.step + 1) as TradeStep); }}>{workflow?.nextLabel ?? "下一步"}</button></footer>
+        onClick={() => { if (workflow?.onNext) workflow.onNext(); else if (value.step < 5 && selected) navigate((value.step + 1) as TradeStep); }}>{workflow?.nextLabel ?? "下一步"}</button>}</footer>
   </div>;
 }
