@@ -42,6 +42,17 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
   const canSave = permissions.operate && !busy && !nestedBusy && state.dirty && !state.conflict;
   const canImport = !!onOpenPdfImport && permissions.operate && !locked && !state.dirty && !state.active && !state.pendingFile;
   const file = state.active?.file ?? state.pendingFile, source = activeSource(state.value);
+  const uploaded = !!file, savedSourceText = !!state.active?.draft.text.trim();
+  const uploadStage = !uploaded ? undefined : state.busy === "extract" ? "上传已确认 · 正在提取并保存 PDF 原文…"
+    : state.busy === "save" ? "上传已确认 · 正在保存资料关联…"
+    : state.pendingFile ? "上传已确认 · 待关联当前企业"
+    : savedSourceText ? "上传已确认 · 已关联，已有来源文本" : "上传已确认 · 已关联，尚未提取原文";
+  const uploadDetail = !uploaded ? undefined : state.error ? `上传已确认。${state.error}${state.pendingFile ? " 文件仍待关联，无需重复上传。" : ""}`
+    : state.busy === "extract" ? "正在使用当前文件提取并保存原文；请等待返回，不会重复上传或自动调用 AI。"
+    : state.busy === "save" ? "文件上传已完成，正在等待当前企业的关联保存响应；这一步不提取文字。"
+    : state.pendingFile ? "文件已上传但未关联。请明确保存到当前企业；文字 PDF 也可明确选择提取并保存原文。"
+    : savedSourceText ? "当前企业的文件关联和来源文本已保存。识别与 AI 分析仍需明确发起。"
+    : "当前企业的文件关联已保存。文件尚无来源文本，文字 PDF 需另行提取原文。";
   const pdfNeedsText = file?.mimeType === "application/pdf" && !source?.draft.text.trim();
   const continueLabel = (state.value.step === 1 || state.value.step === 2) && pdfNeedsText ? "提取并保存 PDF 原文，继续识别" : state.dirty
     ? state.value.step === 1 ? "保存并进入 AI 识别" : "保存本步修改" : ({ 1: "下一步：AI 识别", 2: "下一步：经营分析", 3: "下一步：风险核对", 4: "下一步：保存与导出", 5: "已到报告步骤" } as const)[state.value.step];
@@ -118,7 +129,6 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
       {state.error && <p className={styles.notice} role="alert">{state.error}</p>}
       {state.notice && <p className={styles.notice} role="status">{state.pendingFile ? state.notice.replace(`（${state.pendingFile.id}）`, "") : state.notice}</p>}
       {(nestedDirty || nestedBusy) && <p className={styles.notice} role="status">识别或分析区{nestedBusy ? "仍有请求进行中" : "有未保存人工输入"}，切换记录暂不可用。可切换步骤返回原区继续保存或明确放弃。</p>}
-      {state.busy === "upload" && <FileUploadProgress progress={state.uploadProgress} />}
       {busy && <p role="status">{({ list: "正在读取列表…", read: "正在读取已保存版本…", save: "正在保存，请等待保存完成…",
         delete: "正在删除文档…", upload: "正在上传原文件…", extract: "正在提取并保存原文，请稍候…", versions: "正在读取版本…", download: "正在授权取回原文件…" } as const)[state.busy!]}</p>}
       {state.conflict && state.active && <button type="button" className={styles.button} disabled={locked}
@@ -131,6 +141,9 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
       persistence={{ state: state.busy === "save" ? "saving" : state.dirty ? "dirty" : state.active ? "saved" : "new",
         revision: state.active?.revision, onSave: canSave ? () => { void session.save(); } : undefined }}
       workflow={{ nextAction, onNext: continueFlow, nextLabel: continueLabel, nextDisabled: continueDisabled,
+        uploadProgress: <FileUploadProgress progress={state.uploadProgress} phase={uploaded ? "uploaded" : state.uploadAttempt?.phase ?? "ready"}
+          fileName={file ? displayFileName(file.originalName) : state.uploadAttempt ? displayFileName(state.uploadAttempt.fileName) : undefined}
+          fileSize={file?.size ?? state.uploadAttempt?.fileSize} stage={uploadStage} detail={uploadDetail} />,
         nextReason: pdfNeedsText ? "使用已上传文件提取原文，不会重复上传或自动调用模型" : state.dirty ? "先保存输入，成功后进入下一步；不会自动调用AI" : "进入下一步核对，AI处理需明确发起",
         primaryAction: <div className={styles.modeSwitch}><button type="button" ref={saveButton} className={`${styles.button} ${styles.primary}`} disabled={continueDisabled}
           onClick={() => void continueFlow()}>{continueLabel}</button>{state.dirty && <button type="button" className={styles.button} disabled={!canSave}

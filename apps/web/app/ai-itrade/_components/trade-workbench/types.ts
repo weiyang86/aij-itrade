@@ -61,6 +61,7 @@ export type TradeWorkbenchProps = {
   /** Existing owner panels stay mounted while their stage is hidden. No I/O is owned here. */
   workflow?: {
     importTools?: ReactNode;
+    uploadProgress?: ReactNode;
     review?: ReactNode;
     versions?: ReactNode;
     analysis?: ReactNode;

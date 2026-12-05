@@ -7,3 +7,23 @@
 .root button { margin-top: 10px; padding: 8px 12px; border: 1px solid #c4daf4; border-radius: 6px; background: #fff; color: #245a90; font: inherit; cursor: pointer; }
 @keyframes pending { from { transform: translateX(-110%); } to { transform: translateX(390%); } }
 @media(prefers-reduced-motion:reduce) { .track span { animation: none; width: 100%; opacity: .6; } }
+
+.uploadRoot { min-width: 0; padding: 16px; margin: 14px 0; border: 1px solid #b8d4f3; border-left: 4px solid #166bd2; border-radius: 7px; background: #edf5ff; color: #173b64; }
+.uploadHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.uploadSummary { display: grid; gap: 5px; min-width: 0; }
+.uploadSummary strong { font-size: .95rem; font-weight: 650; line-height: 1.5; }
+.uploadSummary span { font-size: .82rem; line-height: 1.6; overflow-wrap: anywhere; }
+.uploadPercent { flex-shrink: 0; font-size: 1.65rem; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; color: #166bd2; }
+.uploadBar { display: block; appearance: none; width: 100%; height: 10px; margin: 13px 0 8px; border: 0; border-radius: 5px; overflow: hidden; background: #d4e4f6; accent-color: #166bd2; }
+.uploadBar::-webkit-progress-bar { border-radius: 5px; background: #d4e4f6; }
+.uploadBar::-webkit-progress-value { border-radius: 5px; background: #166bd2; }
+.uploadBar::-moz-progress-bar { border-radius: 5px; background: #166bd2; }
+.uploadBar:indeterminate { opacity: .55; }
+.uploadBytes { display: block; font-size: .78rem; line-height: 1.6; color: #416185; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.uploadRoot .uploadDetail { margin: 7px 0 0; font-size: .82rem; line-height: 1.65; color: #345676; }
+.uploadRoot[data-phase="failed"], .uploadRoot[data-phase="cancelled"] { border-color: #d3b7b8; border-left-color: #9e3438; background: #fff6f5; }
+.uploadRoot[data-phase="failed"] .uploadPercent, .uploadRoot[data-phase="cancelled"] .uploadPercent { color: #9e3438; }
+.uploadRoot[data-phase="failed"] .uploadBar, .uploadRoot[data-phase="cancelled"] .uploadBar { accent-color: #9e3438; }
+.uploadRoot[data-phase="failed"] .uploadBar::-webkit-progress-value, .uploadRoot[data-phase="cancelled"] .uploadBar::-webkit-progress-value { background: #9e3438; }
+.uploadRoot[data-phase="failed"] .uploadBar::-moz-progress-bar, .uploadRoot[data-phase="cancelled"] .uploadBar::-moz-progress-bar { background: #9e3438; }
+@media(max-width:480px) { .uploadRoot { padding: 12px; } .uploadHeading { flex-wrap: wrap; gap: 8px; } .uploadPercent { font-size: 1.5rem; } }

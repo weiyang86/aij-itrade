@@ -8,6 +8,10 @@ export type ManualTradeDraft = Omit<TradeDraft, "fields"> & {
 };
 export type TradeFileDescriptor = { id: string; originalName: string; mimeType: string; size: number; status: string };
 export type TradeUploadProgress = { loaded: number; total: number | null };
+export type TradeUploadAttempt = {
+  fileName: string; fileSize: number;
+  phase: "preparing" | "uploading" | "uploaded" | "failed" | "cancelled";
+};
 export type TradeUpload = (file: File, onProgress?: (progress: TradeUploadProgress) => void, signal?: AbortSignal) => Promise<TradeFileDescriptor>;
 export type SavedTradeDocument = {
   id: string; enterpriseId: string; ownerMemberId: string; revision: number; sourceMode: "text" | "file";

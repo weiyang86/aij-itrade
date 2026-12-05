@@ -35,11 +35,15 @@ function analysisFixture(statuses) {
   const controller = createAnalysisController({ api, enterpriseId: document.enterpriseId, document, access, wait: async () => {} });
   return { controller, api, submits: () => submits, reads: () => reads };
 }
-test("actual upload bytes show initial zero, measured percentage and transport-only 100; unknown total stays uncomputed", () => {
+test("synthetic upload events show initial zero, measured percentage and transport-only 100; unknown total stays uncomputed", () => {
   const html = progress => renderToStaticMarkup(React.createElement(FileUploadProgress, { progress }));
-  assert.match(html(null), /0%/); assert.match(html({ loaded: 12, total: 100 }), /12%/);
-  assert.match(html({ loaded: 100, total: 100 }), /100%，正在确认保存/);
-  const unknown = html({ loaded: 12, total: null }); assert.match(unknown, /等待可计算/); assert.doesNotMatch(unknown, /value="/);
+  assert.match(html(null), /0%/); assert.match(html({ loaded: 37, total: 100 }), /37%/);
+  assert.match(html({ loaded: 0, total: 100 }), /value="0"/);
+  assert.match(html({ loaded: 100, total: 100 }), /100%，等待服务器确认/);
+  const unknown = html({ loaded: 12, total: null }); assert.match(unknown, /总字节数未知，暂不可计算百分比/); assert.doesNotMatch(unknown, /value="/);
+  for (const progress of [{ loaded: 0, total: null }, { loaded: 12, total: 0 }, { loaded: NaN, total: 100 }, { loaded: -1, total: 100 }]) {
+    assert.doesNotMatch(html(progress), /\d+%|value="/);
+  }
   for (const [status, result, expected] of [[null, false, 0], ["queued", false, 1], ["running", false, 1], ["unknown", false, 1], ["failed", false, 1], ["succeeded", false, 2], ["succeeded", true, 3]]) {
     assert.equal(modelCompletedStages(status, result), expected);
   }

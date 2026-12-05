@@ -108,6 +108,7 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
                 disabled={!editable || !props.onFilesSelected || props.sourceLocked} onChange={selectFiles} /></label>
               <small>{persistence ? props.sourceLocked ? source?.draft.text.trim() ? "原文件关联已固定；已有保存的来源文本，请按准确源版本核对。" : "原文件关联已固定。文件未解析，不会自动生成文本。" : props.onFilesSelected ? "文件将通过底座上传；保存后才关联到当前企业。" : "上传入口未接入，可先粘贴文本。" : props.onFilesSelected ? "仅将文件选择交给宿主，不会自动上传或解析。" : "文件选择入口尚未接入，可先粘贴文本。"}</small>
             </div>}
+            {workflow?.uploadProgress}
             <h3 className={styles.subheading}>{props.sourceLocked ? "当前文件" : "可选文档"}</h3>
             {value.documents.length ? <ul className={styles.documents}>
               {value.documents.map(document => <li key={document.id}><button type="button" disabled={!onChange}

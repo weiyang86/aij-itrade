@@ -51,12 +51,109 @@ function renderSession(session) {
     persistence: { state: state.busy === "save" ? "saving" : state.dirty ? "dirty" : state.active ? "saved" : "new",
       revision: state.active?.revision, onSave: !state.busy && state.dirty && !state.conflict ? session.save : undefined } }));
 }
+function viewProps(f, patch = {}) {
+  return { enterprise: { id: "enterprise-1", name: "企业" }, api: f.api, permissions: { view: true, operate: true, export: true },
+    sessionKey: "session", session: f.session, state: f.session.snapshot(), activity: { recognition: { dirty: false, busy: false }, analysis: { dirty: false, busy: false } }, onLoadDraft: () => false, ...patch };
+}
 function workflow(f, patch = {}) {
-  const tree = TradeDocumentsView({ enterprise: { id: "enterprise-1", name: "企业" }, api: f.api, permissions: { view: true, operate: true, export: true },
-    sessionKey: "session", session: f.session, state: f.session.snapshot(), activity: { recognition: { dirty: false, busy: false }, analysis: { dirty: false, busy: false } }, onLoadDraft: () => false, ...patch });
+  const tree = TradeDocumentsView(viewProps(f, patch));
   function find(node) { if (node?.type === TradeWorkbench) return node.props.workflow; for (const child of React.Children.toArray(node?.props?.children)) { const match = find(child); if (match) return match; } }
   return find(tree);
 }
+const renderView = f => renderToStaticMarkup(React.createElement(TradeDocumentsView, viewProps(f)));
+const renderUpload = f => renderToStaticMarkup(workflow(f).uploadProgress);
+
+test("synthetic upload 0 / 37 / 100 stays beside the file selection, awaits response, then persists through explicit association", async () => {
+  const waiting = deferred(); let report;
+  const f = fixture(async (_file, callback) => { report = callback; return waiting.promise; });
+  f.session.change({ ...f.session.snapshot().value, inputMode: "document" });
+  const initial = renderView(f);
+  assert.match(initial, /准备上传 · 请选择文件/); assert.match(initial, /0%/);
+  assert.ok(initial.indexOf("选择本地文件") < initial.indexOf('aria-label="文件上传进度"'));
+  assert.ok(initial.indexOf('aria-label="文件上传进度"') < initial.indexOf("可选文档"));
+  assert.equal(initial.match(/aria-label="文件上传进度"/g).length, 1);
+  const request = f.session.upload([new File(["synthetic bytes"], "合成进度.pdf")]);
+  assert.match(renderUpload(f), /准备上传 · 正在发起请求/); assert.match(renderUpload(f), /0%/);
+  report({ loaded: 0, total: null }); assert.match(renderUpload(f), /准备上传/); assert.match(renderUpload(f), /0%/);
+  report({ loaded: 37, total: 100 });
+  assert.match(renderUpload(f), /37%/); assert.match(renderUpload(f), /37 字节 \/ 100 字节/); assert.match(renderUpload(f), /合成进度.pdf/);
+  report({ loaded: 100, total: 100 });
+  assert.match(renderUpload(f), /100%，等待服务器确认/); assert.equal(f.session.snapshot().pendingFile, null);
+  assert.doesNotMatch(renderUpload(f), /上传已确认/); assert.equal(f.calls.length, 0);
+  waiting.resolve(file); await request;
+  assert.equal(f.session.snapshot().busy, null); assert.match(renderUpload(f), /100%/);
+  assert.match(renderUpload(f), /上传已确认 · 待关联当前企业/);
+  report({ loaded: 1, total: 100 }); assert.equal(f.session.snapshot().uploadProgress.loaded, 100);
+  const saving = deferred(), create = f.api.create;
+  f.api.create = async input => { await saving.promise; return create(input); };
+  const save = f.session.save();
+  assert.match(renderUpload(f), /正在保存资料关联/); assert.equal(f.session.snapshot().active, null);
+  saving.resolve(); await save;
+  assert.match(renderUpload(f), /已关联，尚未提取原文/); assert.match(renderUpload(f), /100%/);
+  const value = f.session.snapshot().value;
+  f.session.change({ ...value, documents: value.documents.map(row => ({ ...row, draft: { ...row.draft, text: "尚未保存的人工文本" } })) });
+  assert.doesNotMatch(renderUpload(f), /来源文本已保存/);
+  assert.deepEqual(f.calls.map(call => call[0]), ["create"]);
+});
+
+test("synthetic 100 percent followed by upload failure or inactive asset never claims confirmed upload", async () => {
+  for (const failure of [{ status: 403 }, { status: 503 }, null]) {
+    const waiting = deferred(); let report;
+    const f = fixture(async (_file, callback) => { report = callback; return waiting.promise; });
+    const request = f.session.upload([new File(["synthetic"], "合成失败.pdf")]);
+    report({ loaded: 100, total: 100 });
+    if (failure) waiting.reject(failure); else waiting.resolve({ ...file, status: "inactive" });
+    await request;
+    assert.equal(f.session.snapshot().uploadAttempt.phase, "failed"); assert.equal(f.session.snapshot().pendingFile, null);
+    assert.match(renderUpload(f), /上传失败 · 尚未确认成功/); assert.doesNotMatch(renderUpload(f), /上传已确认|已关联/);
+    assert.equal(f.calls.length, 0);
+  }
+});
+
+test("aborted and stale synthetic callbacks cannot overwrite a new selection or another enterprise", async () => {
+  const jobs = [];
+  const f = fixture(async (file, report, signal) => { const waiting = deferred(); jobs.push({ file, report, signal, ...waiting }); return waiting.promise; });
+  const first = f.session.upload([new File(["synthetic"], "旧文件.pdf")]);
+  jobs[0].report({ loaded: 100, total: 100 }); f.session.invalidate();
+  assert.equal(jobs[0].signal.aborted, true); assert.match(renderUpload(f), /上传已取消/);
+  const second = f.session.upload([new File(["synthetic"], "新文件.pdf")]);
+  jobs[1].report({ loaded: 37, total: 100 });
+  jobs[0].report({ loaded: 100, total: 100 }); jobs[0].resolve(file); await first;
+  assert.equal(f.session.snapshot().uploadAttempt.fileName, "新文件.pdf"); assert.equal(f.session.snapshot().uploadProgress.loaded, 37);
+  assert.equal(f.session.snapshot().pendingFile, null);
+  const other = new TradeDocumentsSession(f.api, "enterprise-2");
+  assert.equal(other.snapshot().uploadAttempt, null); assert.equal(other.snapshot().uploadProgress, null);
+  f.session.invalidate(); assert.equal(jobs[1].signal.aborted, true, "old completion must not detach the new abort controller");
+  jobs[1].report({ loaded: 100, total: 100 }); jobs[1].resolve(file); await second;
+  assert.equal(f.session.snapshot().uploadAttempt.phase, "cancelled"); assert.equal(f.session.snapshot().pendingFile, null);
+  assert.doesNotMatch(renderUpload(f), /上传已确认/);
+  const aborted = fixture(async () => { throw new DOMException("cancelled", "AbortError"); });
+  await aborted.session.upload([new File(["synthetic"], "中止.pdf")]);
+  assert.match(renderUpload(aborted), /上传已取消/); assert.equal(aborted.session.snapshot().pendingFile, null);
+});
+
+test("unknown synthetic multipart total never uses file size as denominator, including after response", async () => {
+  const waiting = deferred(); let report;
+  const f = fixture(async (_file, callback) => { report = callback; return waiting.promise; });
+  const request = f.session.upload([new File(["synthetic"], "未知总量.pdf")]);
+  report({ loaded: 37, total: null });
+  assert.match(renderUpload(f), /37 字节 \/ 总字节数未知/); assert.doesNotMatch(renderUpload(f), /\d+%|value="/);
+  waiting.resolve(file); await request;
+  assert.match(renderUpload(f), /上传已确认/); assert.match(renderUpload(f), /服务器已确认上传/);
+  assert.doesNotMatch(renderUpload(f), /\d+%/);
+  f.session.removeUploaded(); assert.equal(f.session.snapshot().uploadAttempt, null); assert.equal(f.session.snapshot().uploadProgress, null);
+  assert.doesNotMatch(renderView(f), /未知总量.pdf/);
+});
+
+test("PDF extraction has its own pending and failed stage while confirmed upload remains reusable", async () => {
+  const f = fixture(async () => file); await f.session.upload([new File(["synthetic"], "合成提取.pdf")]);
+  const waiting = deferred();
+  const extracting = f.session.extractPdf({ preview: () => waiting.promise });
+  assert.match(renderUpload(f), /正在提取并保存 PDF 原文/); assert.equal(f.session.snapshot().active, null);
+  waiting.reject({ status: 503 }); await extracting;
+  assert.match(renderUpload(f), /上传已确认 · 待关联当前企业/); assert.match(renderUpload(f), /尚未确认本次操作成功/);
+  assert.equal(f.session.snapshot().pendingFile.id, file.id); assert.equal(f.calls.length, 0);
+});
 test("save-and-continue waits for confirmed persistence then opens AI step without executing a model", async () => {
   const f = fixture(); edit(f.session, "合成合同原文");
   const w = workflow(f); assert.equal(w.nextLabel, "保存并进入 AI 识别"); assert.equal(w.nextDisabled, false);
@@ -264,6 +361,16 @@ test("download has no success until host byte retrieval completes, and denies pr
   assert.equal(f.session.snapshot().busy, "download"); assert.equal(f.session.snapshot().notice, "");
   waiting.reject({ status: 404, code: "FILE_UNAVAILABLE" }); await pending;
   assert.ok(f.session.snapshot().error.includes("不可用")); assert.ok(!f.session.snapshot().notice.includes("已取回"));
+});
+
+test("a non-upload retrieval abort never claims the upload was cancelled", async () => {
+  const f = fixture(); f.setDocument(saved({ sourceMode: "file", file })); await f.session.open("record-1");
+  f.api.download = async () => { throw new DOMException("Synthetic retrieval aborted", "AbortError"); };
+  await f.session.download();
+  assert.equal(f.downloads.length, 0);
+  assert.equal(f.session.snapshot().uploadAttempt, null);
+  assert.doesNotMatch(f.session.snapshot().notice, /上传已中止/);
+  assert.notEqual(f.session.snapshot().error, "");
 });
 
 test("late file retrieval after session invalidation never calls the browser download sink", async () => {

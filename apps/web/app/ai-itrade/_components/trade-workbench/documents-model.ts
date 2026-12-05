@@ -1,7 +1,7 @@
 import { activeSource, createEmptyTradeWorkbenchValue, validateTradeFiles } from "./model";
 import { displayFileName } from "../file-display-name";
 import type { TradeWorkbenchValue } from "./types";
-import type { ManualTradeDraft, SavedTradeDocument, SavedTradeVersion, TradeDocumentsApi, TradeDocumentsPage, TradeFileDescriptor, TradeFileDownload, TradeUpload, TradeUploadProgress } from "./documents-types";
+import type { ManualTradeDraft, SavedTradeDocument, SavedTradeVersion, TradeDocumentsApi, TradeDocumentsPage, TradeFileDescriptor, TradeFileDownload, TradeUpload, TradeUploadProgress, TradeUploadAttempt } from "./documents-types";
 import type { TradePdfCreateInput, TradePdfImportApi, TradePdfPreview } from "../trade-pdf-import/types";
 
 export type DocumentsState = {
@@ -10,6 +10,7 @@ export type DocumentsState = {
   busy: "list" | "read" | "save" | "delete" | "upload" | "extract" | "versions" | "download" | null;
   error: string; notice: string; conflict: boolean;
   uploadProgress: TradeUploadProgress | null;
+  uploadAttempt: TradeUploadAttempt | null;
 };
 export type TradeRestoreBoundary = Readonly<{ enterpriseId: string; recordId: string | null; revision: number | null; generation: number }>;
 const blank = (): TradeWorkbenchValue => ({ ...createEmptyTradeWorkbenchValue(), inputMode: "text" });
@@ -41,12 +42,17 @@ export class TradeDocumentsSession {
   private uploadAbort: AbortController | null = null;
   private extraction: { input: TradePdfCreateInput; preview: TradePdfPreview } | null = null;
   private state: DocumentsState = { page: { items: [], total: 0, page: 1, pageSize: 20 }, active: null,
-    value: blank(), pendingFile: null, versions: [], dirty: false, busy: null, error: "", notice: "", conflict: false, uploadProgress: null };
+    value: blank(), pendingFile: null, versions: [], dirty: false, busy: null, error: "", notice: "", conflict: false, uploadProgress: null, uploadAttempt: null };
   constructor(private readonly api: TradeDocumentsApi, private readonly enterpriseId: string,
     private readonly uploadFile?: TradeUpload, private readonly onDownload?: (file: TradeFileDownload) => void) {}
   snapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
-  invalidate = () => { this.generation++; this.uploadAbort?.abort(); this.uploadAbort = null; this.state = { ...this.state, busy: null }; };
+  invalidate = () => {
+    this.generation++;
+    this.uploadAbort?.abort(); this.uploadAbort = null;
+    this.patch({ busy: null, ...(this.state.busy === "upload" && this.state.uploadAttempt
+      ? { uploadAttempt: { ...this.state.uploadAttempt, phase: "cancelled" } } : {}) });
+  };
   private patch(patch: Partial<DocumentsState>) { this.state = { ...this.state, ...patch }; this.listeners.forEach(listener => listener()); }
   private async run<T>(busy: NonNullable<DocumentsState["busy"]>, operation: () => Promise<T>, success: (value: T) => void) {
     if (this.state.busy) return;
@@ -58,18 +64,23 @@ export class TradeDocumentsSession {
     } catch (error) {
       if (generation !== this.generation) return;
       const { status, code } = errorInfo(error);
-      if (code === "UI_RESPONSE_STALE") { this.patch({ notice: "本次取回因会话重新核验而取消，请重试。未保存输入仍保留。" }); return; }
+      const cancelled = code === "UI_RESPONSE_STALE" || busy === "upload" && error instanceof Error && error.name === "AbortError";
+      if (busy === "upload" && this.state.uploadAttempt) this.patch({ uploadAttempt: { ...this.state.uploadAttempt, phase: cancelled ? "cancelled" : "failed" } });
+      if (cancelled) { this.patch({ notice: code === "UI_RESPONSE_STALE" ? "本次取回因会话重新核验而取消，请重试。未保存输入仍保留。"
+        : "本次上传已中止，尚未确认成功。请重新选择文件重试。" }); return; }
       // A 403 can revoke only operate while view remains valid. The host revalidates
       // identity/view and unmounts on lost access; keep this account's unsaved input.
       const denied = status === 401;
       this.patch({ error: errorMessage(error), conflict: status === 409 || code === "VERSION_CONFLICT",
-        ...(denied ? { active: null, page: { ...this.state.page, items: [], total: 0 }, versions: [], value: blank(), pendingFile: null, dirty: false }
+        ...(denied ? { active: null, page: { ...this.state.page, items: [], total: 0 }, versions: [], value: blank(), pendingFile: null, dirty: false, uploadAttempt: null, uploadProgress: null }
           : this.state.pendingFile ? { notice: `文件已上传但未关联（${this.state.pendingFile.id}），可使用同一文件重试保存，无需再次上传。` } : {}) });
     } finally { if (generation === this.generation) this.patch({ busy: null }); }
   }
   private apply(document: SavedTradeDocument) {
     if (document.enterpriseId !== this.enterpriseId) throw new Error("Invalid enterprise response");
-    this.patch({ active: document, value: documentValue(document), pendingFile: null, dirty: false, conflict: false, versions: [] });
+    const sameFile = document.file && document.file.id === (this.state.pendingFile ?? this.state.active?.file)?.id;
+    this.patch({ active: document, value: documentValue(document), pendingFile: null, dirty: false, conflict: false, versions: [],
+      ...(!sameFile ? { uploadAttempt: null, uploadProgress: null } : {}) });
   }
   load = (page = this.state.page.page) => this.run("list", () => this.api.list(this.enterpriseId, page, 20), result => {
     if (result.items.some(item => item.enterpriseId !== this.enterpriseId)) throw new Error("Invalid enterprise response");
@@ -82,16 +93,16 @@ export class TradeDocumentsSession {
   newDocument = () => {
     if (this.state.busy) return;
     if (this.state.dirty) { this.patch({ error: "请先保存或放弃当前未保存的草稿，再新建文档。" }); return; }
-    this.patch({ active: null, value: blank(), pendingFile: null, versions: [], dirty: false, error: "", notice: "", conflict: false });
+    this.patch({ active: null, value: blank(), pendingFile: null, versions: [], dirty: false, error: "", notice: "", conflict: false, uploadAttempt: null, uploadProgress: null });
   };
   discard = () => {
     if (this.state.busy) return;
     if (this.state.active) { this.patch({ value: documentValue(this.state.active), dirty: false, error: "", conflict: false, notice: "已放弃本页未保存更改。" }); }
-    else { this.patch({ value: blank(), pendingFile: null, dirty: false, error: "", notice: "已放弃本页草稿；已上传文件仍由底座个人文件管理。", conflict: false }); }
+    else { this.patch({ value: blank(), pendingFile: null, dirty: false, error: "", notice: "已放弃本页草稿；已上传文件仍由底座个人文件管理。", conflict: false, uploadAttempt: null, uploadProgress: null }); }
   };
   removeUploaded = () => {
     if (this.state.busy || this.state.active || !this.state.pendingFile) return;
-    this.patch({ pendingFile: null, value: blank(), versions: [], dirty: false, error: "", conflict: false,
+    this.patch({ pendingFile: null, value: blank(), versions: [], dirty: false, error: "", conflict: false, uploadAttempt: null, uploadProgress: null,
       notice: "已移除本次文件输入，可重新选择或上传。原上传文件仍保留在个人文件中。" });
   };
   delete = (document: SavedTradeDocument) => {
@@ -108,7 +119,7 @@ export class TradeDocumentsSession {
       const total = Math.max(0, current.total - 1);
       this.patch({ page: { ...current, items: current.items.filter(item => item.id !== document.id), total,
         page: Math.min(current.page, Math.max(1, Math.ceil(total / current.pageSize))) },
-        ...(this.state.active?.id === document.id ? { active: null, value: blank(), pendingFile: null, versions: [], dirty: false, conflict: false } : {}),
+        ...(this.state.active?.id === document.id ? { active: null, value: blank(), pendingFile: null, versions: [], dirty: false, conflict: false, uploadAttempt: null, uploadProgress: null } : {}),
         notice: "文档已从可选列表移除。可新建文档或重新上传；历史版本和原文件按系统记录保留。" });
     });
   };
@@ -118,7 +129,8 @@ export class TradeDocumentsSession {
     if (sourceMode && value.inputMode !== (sourceMode === "file" ? "document" : "text")) return;
     const snapshot = (item: TradeWorkbenchValue) => JSON.stringify({ step: item.step, inputMode: item.inputMode,
       selectedDocumentId: item.selectedDocumentId, draft: activeSource(item)?.draft });
-    this.patch({ value, dirty: this.state.dirty || snapshot(value) !== snapshot(this.state.value), notice: "", error: "" });
+    this.patch({ value, dirty: this.state.dirty || snapshot(value) !== snapshot(this.state.value), notice: "", error: "",
+      ...(!sourceMode && value.inputMode === "text" ? { uploadAttempt: null, uploadProgress: null } : {}) });
   };
   browse = (value: TradeWorkbenchValue) => {
     if (!this.state.busy) this.patch({ value: { ...this.state.value, step: value.step, resultTab: value.resultTab } });
@@ -131,15 +143,19 @@ export class TradeDocumentsSession {
     const validation = validateTradeFiles(files);
     if (files.length !== 1 || validation.rejected.length) { this.patch({ error: validation.rejected[0]?.reason ?? "每次仅选择一个文件创建贸易文档。" }); return Promise.resolve(); }
     const ticket = this.generation + 1;
-    this.uploadAbort = new AbortController();
-    this.patch({ uploadProgress: null });
+    const controller = new AbortController();
+    this.uploadAbort = controller;
+    this.patch({ uploadProgress: null, uploadAttempt: { fileName: files[0].name, fileSize: files[0].size, phase: "preparing" },
+      value: { ...this.state.value, inputMode: "document" } });
     return this.run("upload", () => this.uploadFile!(files[0], progress => {
-      if (ticket === this.generation && this.state.busy === "upload") this.patch({ uploadProgress: progress });
-    }, this.uploadAbort!.signal), file => {
+      if (ticket === this.generation && this.state.busy === "upload" && this.state.uploadAttempt) this.patch({ uploadProgress: progress,
+        uploadAttempt: { ...this.state.uploadAttempt, phase: progress.loaded === 0 && progress.total === null ? "preparing" : "uploading" } });
+    }, controller.signal), file => {
       if (!file.id || file.status !== "active") throw new Error("File unavailable");
       const value = documentValue({ id: file.id, file, sourceMode: "file", draft: { documentType: "other", text: "", fields: [] }, step: 1 });
-      this.patch({ pendingFile: file, value, dirty: true, notice: `文件已上传但未关联（${file.id}）。请保存到当前企业；文件未解析。` });
-    });
+      this.patch({ pendingFile: file, value, dirty: true, uploadAttempt: { fileName: file.originalName, fileSize: file.size, phase: "uploaded" },
+        notice: `文件已上传但未关联（${file.id}）。请保存到当前企业；文件未解析。` });
+    }).finally(() => { if (this.uploadAbort === controller) this.uploadAbort = null; });
   };
   save = () => {
     const source = activeSource(this.state.value);
