@@ -393,6 +393,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
           campaignsApi={campaignApi} publicationApi={publicationApi} fence={fence} onOpenCampaign={openMarketingCampaign}
           canPublish={enterprise.rights.operate && context.host.permissions.includes("plugin.ai-itrade.campaign.publish")}
           planGeneration={{ api: planGenerationApi }}
+          channels={{ api: planGenerationApi, onExport: exportMarketingOutput, copyAvailable: true }}
           defaultBusinessLanguage={portal.session?.preferences.defaultBusinessLanguage}
           enterprise={{ id: enterprise.id, name: enterprise.name, canEdit: enterprise.rights.operate, canExport: enterprise.rights.export }}
           initialTaskId={initialRecordId} onExport={exportMarketing} generation={{ api: marketingGenerationApi, onExport: exportMarketingResult, onOutputExport: exportMarketingOutput,

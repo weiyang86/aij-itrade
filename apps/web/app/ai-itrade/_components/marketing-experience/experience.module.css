@@ -41,13 +41,42 @@
 .modeChoices strong,.modeChoices span { display:block; }
 .modeChoices span { color:var(--muted); font-size:12px; margin-top:7px; line-height:1.6; }
 .channelGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
-.channelCard { border:1px solid #dce8f6; border-radius:16px; padding:24px; background:#fff; }
+.channelCard { border:1px solid #dce8f6; border-radius:16px; padding:24px; background:#fff; color:var(--ink); font:inherit; text-align:left; cursor:pointer; min-width:0; }
+.channelCard:not(:disabled):hover { border-color:#1976d8; background:#f7fbff; }
 .channelTitle { display:flex; gap:12px; align-items:center; margin-bottom:20px; }
-.channelTitle h3 { font-size:22px; margin:0; }
+.channelTitle>strong { font-size:22px; margin:0; }
 .channelTitle span { color:#1976d8; background:#edf5ff; border-radius:4px; padding:4px 8px; font-size:11px; }
 .channelCard>strong { font-size:14px; }
+.channelDescription { display:block; font-size:14px; line-height:1.9; color:var(--muted); margin:10px 0 18px; }
+.openChannel { display:flex; justify-content:space-between; color:var(--blue); font-size:13px; font-weight:650; }
+.channelDialog { padding-top:8px; font:inherit; }
+.channelTabs { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 20px; }
+.channelTabs button,.channelActions button,.channelEmpty button { font:inherit; font-size:13px; border:1px solid #b9cfe6; background:#fff; color:var(--ink); border-radius:8px; min-height:44px; padding:10px 16px; cursor:pointer; }
+.channelTabs button[aria-pressed=true] { color:#fff; background:var(--blue); border-color:var(--blue); }
+.channelMeta { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; color:var(--muted); font-size:12px; margin:16px 0; }
+.channelMeta>span:first-child { color:#166bd2; }
+.channelResult { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.85fr); gap:28px; align-items:start; }
+.channelCopy,.channelImage { min-width:0; }
+.channelCopy { max-height:55vh; overflow:auto; padding-right:8px; }
+.channelCopy:focus-visible { outline:3px solid #8fc4ff; outline-offset:3px; }
+.channelCopy h3 { font-size:20px; margin:0 0 24px; line-height:1.5; }
+.copySection { margin-bottom:22px; }
+.copySection h4 { margin:0 0 10px; font-size:12px; font-weight:500; color:var(--muted); }
+.copySection>div,.originalCopy>div { white-space:pre-wrap; overflow-wrap:anywhere; font-size:15px; line-height:1.9; }
+.channelImage img { display:block; width:100%; height:auto; border:1px solid #dce8f6; border-radius:12px; }
+.channelImage p { font-size:11px; color:var(--muted); line-height:1.7; margin:10px 0 0; }
+.channelActions { display:flex; flex-wrap:wrap; gap:10px; margin:24px 0 12px; }
+.channelActions>button:first-child { background:var(--blue); color:#fff; border-color:var(--blue); }
+.originalCopy { margin:20px 0; border-top:1px solid #dce8f6; padding-top:14px; }
+.originalCopy summary { color:var(--blue); cursor:pointer; min-height:36px; font-size:13px; }
+.originalCopy>div { max-height:340px; overflow:auto; margin:16px 0; }
+.channelNotice,.channelError { padding:12px 16px; border-radius:8px; background:#edf5ff; color:#345676; font-size:13px; line-height:1.7; }
+.channelError { background:#fff3f4; color:#ad2834; }
+.channelEmpty { text-align:center; padding:36px 20px; color:#345676; }
+.channelEmpty h3 { font-size:21px; }
+.channelEmpty p { line-height:1.8; font-size:14px; }
 .channelCard p,.deployment p { font-size:14px; line-height:1.9; color:var(--muted); }
 .deployment { margin-top:24px; border-left:4px solid var(--blue); padding:12px 24px; background:#edf5ff; border-radius:0 12px 12px 0; }
 .deployment h3 { margin:0; font-size:18px; }
-@media(max-width:760px) { .briefLayout { grid-template-columns:1fr; gap:18px; } .conversation,.briefCard { padding:20px; } .channelGrid { grid-template-columns:1fr; } .intro { padding-bottom:20px; } .answer { margin-left:12px; } }
+@media(max-width:760px) { .briefLayout { grid-template-columns:1fr; gap:18px; } .conversation,.briefCard { padding:20px; } .channelGrid,.channelResult { grid-template-columns:1fr; } .channelImage { max-width:460px; } .channelCopy { max-height:50vh; padding-right:0; } .channelTabs { gap:6px; } .channelTabs button { padding:9px 11px; } .channelActions button { flex:1 1 auto; } .intro { padding-bottom:20px; } .answer { margin-left:12px; } }
 @media(prefers-reduced-motion:reduce) { .experience * { scroll-behavior:auto; } }

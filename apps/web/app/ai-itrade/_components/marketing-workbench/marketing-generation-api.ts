@@ -1,7 +1,7 @@
 import type { ClientApi } from "@aij/sdk";
 import type { SideEffectFence } from "../../_host/side-effect-fence";
 import type { MarketingDraft } from "./types";
-import { marketingOutputFile, type MarketingOutputRepresentation } from "../marketing-output/render";
+import { marketingOutputFile, type MarketingChannelExport, type MarketingOutputRepresentation } from "../marketing-output/render";
 
 export type MarketingGeneration = Readonly<{
   id: string; recordId: string; enterpriseId: string; sourceRevision: number; sourceIsCurrent: boolean;
@@ -58,16 +58,35 @@ export function createMarketingGenerationApi(api: ClientApi, fence: SideEffectFe
 }
 
 /** Sink can only consume a current one-use receipt issued by this host fence. */
-export function deliverMarketingResultExport(fence: SideEffectFence, value: MarketingResultExport, representation?: MarketingOutputRepresentation): void {
+export function deliverMarketingResultExport(fence: SideEffectFence, value: MarketingResultExport, representation?: MarketingOutputRepresentation): void | Promise<void> {
+  if (typeof representation === "object" && representation.action === "copy") return deliverMarketingChannelCopy(fence, value, representation);
   fence.deliver(value, snapshot => {
     const file = representation ? marketingOutputFile(snapshot, representation)
       : { body: JSON.stringify(snapshot, null, 2), mime: "application/json;charset=utf-8", extension: "json" };
     const url = URL.createObjectURL(new Blob([file.body], { type: file.mime }));
     try {
       const anchor = document.createElement("a"); anchor.href = url;
-      anchor.download = representation ? `marketing-result-r${snapshot.version.revision}.${file.extension}`
+      anchor.download = representation ? `marketing-result-${typeof representation === "object" ? representation.channel + "-" + snapshot.generation.id + "-" : ""}r${snapshot.version.revision}.${file.extension}`
         : `marketing-result-${snapshot.generation.id}-r${snapshot.version.revision}.json`;
       anchor.click();
     } finally { setTimeout(() => URL.revokeObjectURL(url), 0); }
+  });
+}
+
+/** Invoke the clipboard synchronously inside the original one-use authorization receipt. */
+export function deliverMarketingChannelCopy(fence: SideEffectFence, value: MarketingResultExport, request: MarketingChannelExport,
+  writeText: (text: string) => Promise<void> = text => navigator.clipboard.writeText(text)): Promise<void> {
+  const generation = fence.begin();
+  let completion: Promise<void> | undefined;
+  fence.deliver(value, snapshot => {
+    if (request.kind !== "channel" || request.action !== "copy" || request.representation !== "text") throw new Error("Invalid clipboard representation");
+    const file = marketingOutputFile(snapshot, { ...request, action: "download" });
+    try { completion = Promise.resolve(writeText(file.body)); }
+    catch { completion = Promise.reject(new Error("Clipboard unavailable")); }
+  });
+  return completion!.then(() => { fence.issue({}, generation); }, () => {
+    // Session cancellation takes priority over a late clipboard rejection.
+    fence.issue({}, generation);
+    throw Object.assign(new Error("Clipboard unavailable"), { code: "UI_CLIPBOARD_UNAVAILABLE" });
   });
 }

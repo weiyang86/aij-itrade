@@ -13,6 +13,8 @@ export type MarketingGenerationState = Readonly<{
 type Options = {
   api: MarketingGenerationApi; task: SavedMarketingTask; canOperate: boolean; canExport: boolean;
   executeAllowed?: boolean; readRunAllowed?: boolean;
+  /** Read-only channel surfaces may only use the newest successful current-source result. */
+  currentResultOnly?: boolean;
   onExport?: (value: MarketingResultExport) => void | Promise<void>;
   onOutputExport?: (value: MarketingResultExport, representation: MarketingOutputRepresentation) => void | Promise<void>;
   requestKey?: () => string;
@@ -49,6 +51,7 @@ function detail(value: MarketingGenerationDetail, task: SavedMarketingTask, id?:
 }
 export function marketingGenerationFailure(error: unknown): string {
   if (error && typeof error === "object" && "code" in error && error.code === "UI_RESPONSE_STALE") return "会话正在重新核验，本次操作已取消，请重试。审阅输入已保留。";
+  if (error && typeof error === "object" && "code" in error && error.code === "UI_CLIPBOARD_UNAVAILABLE") return "复制未完成，请允许浏览器访问剪贴板，或下载渠道文案。";
   const status = error && typeof error === "object" && "status" in error ? error.status : 503;
   if (status === 400) return "请检查生成语言与审阅内容；生成语言必须在已保存的任务语言中。";
   if (status === 401) return "登录已失效，请重新登录后恢复已保存结果。";
@@ -78,11 +81,15 @@ export function createMarketingGenerationController(options: Options) {
     return { signal: abort.signal, active: () => !disposed && current === generation };
   }
   function accept(value: MarketingGenerationDetail) {
+    if (options.currentResultOnly && !isCurrentResult(value.generation)) throw invalid();
     retryKey = null;
     const latest = value.versions.find(v => v.revision === value.generation.resultRevision);
     set({ detail: value, selectedRevision: latest?.revision ?? null, editor: latest?.text ?? "", dirty: false,
       uncertainRequest: false, conflict: false, page: { ...state.page,
         items: state.page.items.map(item => item.id === value.generation.id ? value.generation : item) } });
+  }
+  function isCurrentResult(row: MarketingGeneration) {
+    return row.sourceRevision === task.revision && row.sourceIsCurrent && row.status === "succeeded" && !row.outcomeUncertain;
   }
   function failure(error: unknown) {
     const conflict = !!error && typeof error === "object" && "status" in error && error.status === 409;
@@ -112,7 +119,18 @@ export function createMarketingGenerationController(options: Options) {
     async start() {
       disposed = false;
       const op = begin("list"); let id: string | null = null;
-      try { const result = await page(1, op.signal); if (op.active()) { set({ page: result, listStatus: "ready" }); id = result.items[0]?.id ?? null; } }
+      if (options.currentResultOnly) set({ detail: null, selectedRevision: null, editor: "", conflict: false, listStatus: "loading" });
+      try {
+        let result = await page(1, op.signal);
+        if (options.currentResultOnly) {
+          while (op.active()) {
+            id = result.items.find(isCurrentResult)?.id ?? null;
+            if (id || result.page * result.pageSize >= result.total || !result.items.length) break;
+            result = await page(result.page + 1, op.signal);
+          }
+        } else id = result.items[0]?.id ?? null;
+        if (op.active()) set({ page: result, listStatus: "ready" });
+      }
       catch (error) { if (op.active()) { set({ listStatus: "error" }); failure(error); } }
       finally { if (op.active()) set({ pending: null }); }
       if (op.active() && id) await load(id);
@@ -220,7 +238,8 @@ export function createMarketingGenerationController(options: Options) {
     },
     async exportSelected(representation?: MarketingOutputRepresentation) {
       const row = state.detail?.generation, revision = state.selectedRevision;
-      if (disposed || state.pending || !canExport || (representation ? !options.onOutputExport : !options.onExport) || !row || revision === null) return;
+      if (disposed || state.pending || !canExport || (representation ? !options.onOutputExport : !options.onExport) || !row || revision === null
+        || options.currentResultOnly && (state.conflict || !!state.error || !isCurrentResult(row) || revision !== row.resultRevision)) return;
       const op = begin("export");
       try {
         const value = await api.exportVersion(task.enterpriseId, task.id, row.id, revision, op.signal);
@@ -229,10 +248,13 @@ export function createMarketingGenerationController(options: Options) {
           || Object.keys(validateMarketingDraft(value.source.draft, [task.enterpriseId])).length
           || version(value.version, row.runId).revision !== revision || value.version.revision > value.generation.resultRevision
           || value.version.text !== state.detail?.versions.find(v => v.revision === revision)?.text) throw invalid();
+        if (options.currentResultOnly && (!isCurrentResult(value.generation) || value.generation.resultRevision !== revision
+          || value.generation.runId !== row.runId || value.generation.language !== row.language))
+          throw Object.assign(invalid(), { status: 409 });
         if (!op.active()) return;
         if (representation) await options.onOutputExport!(value, representation);
         else await options.onExport!(value);
-        if (op.active()) set({ notice: `已导出已保存结果版本 ${revision}；未保存输入不包含在导出中。` });
+        if (op.active()) set({ notice: `${typeof representation === "object" && representation.action === "copy" ? "已复制" : "已导出"}已保存结果版本 ${revision}；未保存输入不包含在导出中。` });
       } catch (error) { if (op.active()) failure(error); }
       finally { if (op.active()) set({ pending: null }); }
     },

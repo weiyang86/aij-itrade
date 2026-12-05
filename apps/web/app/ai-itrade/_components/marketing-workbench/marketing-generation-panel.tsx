@@ -46,6 +46,25 @@ export function MarketingGenerationView({ task, enterprise, sourceDirty, sourceB
   const items = state.page.items.filter(v => v.enterpriseId === enterprise.id && v.recordId === task.id);
   return <section className={styles.card} aria-label="AI 营销文案与结果版本" aria-busy={busy}>
     {(busy || active && canCheck && !row?.outcomeUncertain && !automaticPaused && !state.error) && <AiProgress phase={row?.status === "running" ? "generating" : row?.status === "queued" ? "queued" : state.pending === "save" ? "saving" : state.pending === "generate" ? "preparing" : "retrieving"} />}
+    {sourceDirty && <p className={styles.notice} role="status">任务有未保存输入，请先保存任务，再使用新保存版本生成文案。</p>}
+    {row && !row.sourceIsCurrent && !(row.status === "succeeded" && selected) && <p className={styles.notice} role="status">当前查看的是历史源版本 {row.sourceRevision} 的保存成果，请重新载入当前任务后核对；历史原文仍可授权导出。</p>}
+    {sourceBusy && <p className={styles.notice} role="status">正在处理源任务，请稍候再生成或保存文案。</p>}
+    {!canOperate && <p className={styles.notice}>当前为只读模式，可查看已授权记录；导出仍需独立导出权限。</p>}
+    {!executeAllowed && <p className={styles.notice}>暂时无法生成，请确认已选择保存方案并具有 AI 生成权限；已有文案仍可查看。</p>}
+    {!readRunAllowed && active && <p className={styles.notice}>当前账号无法查看生成进度，请联系企业管理员确认授权。原记录已保留。</p>}
+    {busy && <p className={styles.notice} role="status">{state.pending === "save" ? "正在保存审阅结果…" : state.pending === "export"
+      ? "正在校验导出权限并读取选定结果版本…" : "正在读取或更新已保存的生成记录…"}</p>}
+    {state.error && <p className={styles.taskError} role="alert">{state.error}</p>}
+    {state.notice && <p className={styles.notice} role="status">{state.notice}</p>}
+    {state.pendingSelection && <div className={styles.notice} role="alert"><p>审阅内容尚未保存。请先留存；继续载入会替换当前审阅输入。</p>
+      <div className={styles.actions}><button type="button" className={styles.secondary} onClick={() => controller.cancelSelection()}>保留当前输入</button>
+        <button type="button" className={styles.secondary} onClick={() => void controller.confirmSelection()}>继续载入已保存的结果</button></div></div>}
+    {(state.dirty || state.conflict) && <p className={styles.notice} role="status">{state.conflict ? "任务或结果版本已变化，请重新载入核对。" : "文案有未保存修改；成果画面仍使用已保存版本，请展开编辑区保存或放弃修改。"}</p>}
+    {row?.outcomeUncertain && <p className={styles.taskError} role="alert">本次结果待核查，可能已产生费用。原记录已保留，请联系管理员；系统不会自动重新生成。</p>}
+    {row?.status === "succeeded" && selected && <MarketingOutputPreview task={task} generation={row} version={selected}
+      blocked={blocked || !!sourceBusy || sourceDirty || state.conflict || !!row.outcomeUncertain} dirty={state.dirty} downloadAvailable={enterprise.canExport && outputExportAvailable}
+      output={output ? { ...output, canPublish: output.canPublish && canOperate } : undefined} onDownload={representation => void controller.exportSelected(representation)} />}
+    <details className={styles.disclosure} open={!selected || !!row && (!row.sourceIsCurrent || row.sourceRevision !== task.revision)}><summary>生成设置与历史刷新</summary>
     <div className={styles.taskToolbar}><div><h2 className={styles.cardTitle}>AI 营销文案</h2>
       <p className={styles.navigationHint}>基于已保存的任务版本 {task.revision} · {task.draft.product}</p></div>
       <button type="button" className={styles.secondary} disabled={blocked} onClick={() => void controller.refreshList()}>刷新生成历史</button>
@@ -58,21 +77,7 @@ export function MarketingGenerationView({ task, enterprise, sourceDirty, sourceB
         onClick={() => void controller.generate()}>{state.pending === "generate" ? "正在提交…" : state.uncertainRequest ? "用原请求重试" : row?.outcomeUncertain ? "等待核查本次结果" : row?.status === "failed" ? "重新生成文案" : row ? "新生成一份文案" : "生成营销文案"}</button></div>
     </div>
     <p className={styles.navigationHint}>{row?.outcomeUncertain ? "本次结果待核查，历史记录已保留。请联系管理员后继续。" : row?.status === "succeeded" ? "成果使用已保存文案。下载海报或页面，也可以展开编辑，保存后再发布。" : row?.status === "failed" ? "检查任务与资料后，可重新生成。新生成可能产生费用。" : "确认生成可能产生费用。等待期间会自动查看本次结果，历史记录随时可找回。"}</p>
-    {sourceDirty && <p className={styles.notice} role="status">任务有未保存输入，请先保存任务，再使用新保存版本生成文案。</p>}
-    {sourceBusy && <p className={styles.notice} role="status">正在处理源任务，请稍候再生成或保存文案。</p>}
-    {!canOperate && <p className={styles.notice}>当前为只读模式，可查看已授权记录；导出仍需独立导出权限。</p>}
-    {!executeAllowed && <p className={styles.notice}>暂时无法生成，请确认已选择保存方案并具有 AI 生成权限；已有文案仍可查看。</p>}
-    {!readRunAllowed && active && <p className={styles.notice}>当前账号无法查看生成进度，请联系企业管理员确认授权。原记录已保留。</p>}
-    {busy && <p className={styles.notice} role="status">{state.pending === "save" ? "正在保存审阅结果…" : state.pending === "export"
-      ? "正在校验导出权限并读取选定结果版本…" : "正在读取或更新已保存的生成记录…"}</p>}
-    {state.error && <p className={styles.taskError} role="alert">{state.error}</p>}
-    {state.notice && <p className={styles.notice} role="status">{state.notice}</p>}
-    {state.pendingSelection && <div className={styles.notice} role="alert"><p>审阅内容尚未保存。请先留存；继续载入会替换当前审阅输入。</p>
-      <div className={styles.actions}><button type="button" className={styles.secondary} onClick={() => controller.cancelSelection()}>保留当前输入</button>
-        <button type="button" className={styles.secondary} onClick={() => void controller.confirmSelection()}>继续载入已保存的结果</button></div></div>}
-    {row?.status === "succeeded" && selected && <MarketingOutputPreview task={task} generation={row} version={selected}
-      blocked={blocked || !!sourceBusy || sourceDirty} dirty={state.dirty} downloadAvailable={enterprise.canExport && outputExportAvailable}
-      output={output ? { ...output, canPublish: output.canPublish && canOperate } : undefined} onDownload={representation => void controller.exportSelected(representation)} />}
+    </details>
     <details className={styles.disclosure} open={!selected}><summary>{selected ? "编辑文案与版本记录" : "生成记录与文案"}</summary>
     <div className={styles.resultLayout}>
       <details className={styles.disclosure}>

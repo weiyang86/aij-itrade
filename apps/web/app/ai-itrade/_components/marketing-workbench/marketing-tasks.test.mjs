@@ -15,6 +15,7 @@ const { createMarketingTasksController } = require("./marketing-tasks-state.ts")
 const { createMarketingTasksApi } = require("./marketing-tasks-api.ts");
 const { saveMarketingTask } = require("./model.ts");
 const { MarketingConversation } = require("../marketing-experience/conversation.tsx");
+const { MarketingChannelWorkspace } = require("../marketing-experience/channel-workspace.tsx");
 
 const draft = () => ({ enterpriseId: "enterprise-A", product: "合成工业设备", markets: ["东南亚"], countries: ["越南"], languages: ["英语", "越南语"], goal: "获取潜在客户询盘" });
 const task = (id = "record-A", revision = 1, input = draft(), step = 2) => ({ id, revision, draft: structuredClone(input), step,
@@ -44,7 +45,7 @@ function nodes(node, predicate, result = []) {
   if (!node || typeof node !== "object") return result;
   if (Array.isArray(node)) { node.forEach(child => nodes(child, predicate, result)); return result; }
   // Inspect supplied Drawer children without invoking AntD hooks outside React.
-  if (typeof node.type === "function" && node.type !== Drawer && node.type !== MarketingConversation) return nodes(node.type(node.props), predicate, result);
+  if (typeof node.type === "function" && ![Drawer, MarketingConversation, MarketingChannelWorkspace].includes(node.type)) return nodes(node.type(node.props), predicate, result);
   if (predicate(node)) result.push(node);
   nodes(node.props?.children, predicate, result);
   return result;

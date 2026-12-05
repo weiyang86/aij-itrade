@@ -1,7 +1,8 @@
 import type { MarketingResultExport, MarketingResultVersion } from "../marketing-workbench/marketing-generation-api";
-import type { MarketingDraft, MarketingOutputMode } from "../marketing-workbench/types";
+import type { MarketingChannel, MarketingDraft, MarketingOutputMode } from "../marketing-workbench/types";
 
-export type MarketingOutputRepresentation = "poster" | "html";
+export type MarketingChannelExport = Readonly<{ kind: "channel"; channel: MarketingChannel; representation: "text" | "poster"; action: "download" | "copy" }>;
+export type MarketingOutputRepresentation = "poster" | "html" | MarketingChannelExport;
 const marketingLocales: Readonly<Record<string, string>> = { "中文": "zh-CN", "英语": "en", "印尼语": "id", "泰语": "th", "越南语": "vi", "阿拉伯语": "ar", "西班牙语": "es", "葡萄牙语": "pt" };
 const marketingCtas: Readonly<Record<string, string>> = { "中文": "了解产品详情", "英语": "Explore the details", "印尼语": "Lihat detail produk", "泰语": "ดูรายละเอียดผลิตภัณฑ์",
   "越南语": "Tìm hiểu sản phẩm", "阿拉伯语": "اكتشف تفاصيل المنتج", "西班牙语": "Ver detalles del producto", "葡萄牙语": "Conheça o produto" };
@@ -52,7 +53,7 @@ function posterLines(value: string, width: number, maximum: number): string[] {
   const lines: string[] = [];
   let line = "", units = 0;
   for (const character of Array.from(value.replace(/\s+/g, " "))) {
-    const weight = character.charCodeAt(0) < 256 ? .55 : 1;
+    const weight = character.charCodeAt(0) >= 256 ? 1 : /[MW@%]/.test(character) ? 1 : /[A-Z]/.test(character) ? .8 : .65;
     if (units + weight > width) { lines.push(line); line = ""; units = 0; }
     line += character; units += weight;
   }
@@ -61,17 +62,51 @@ function posterLines(value: string, width: number, maximum: number): string[] {
   return lines;
 }
 export function renderMarketingPoster(template: MarketingLandingTemplate, language = "中文"): string {
-  const title = posterLines(boundedText(template.heading, 120), 15, 4);
+  const title = posterLines(boundedText(template.heading, 120), 13, 4);
   const copy = posterLines(boundedText(template.body, 20000), 25, 8);
   const titleMarkup = title.map((line, index) => `<tspan x="88" y="${240 + index * 82}">${escapeMarketingText(line)}</tspan>`).join("");
   const copyMarkup = copy.map((line, index) => `<tspan x="90" y="${760 + index * 44}">${escapeMarketingText(line)}</tspan>`).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350" role="img" aria-label="${escapeMarketingText(template.heading)}"><rect width="1080" height="1350" fill="#edf5ff"/><path d="M0 0H1080V560L0 700Z" fill="#166bd2"/><circle cx="970" cy="140" r="260" fill="#1976d8"/><circle cx="1080" cy="350" r="170" fill="#3289e6"/><path d="M85 100H190" stroke="#a4d5ff" stroke-width="8"/><text x="88" y="145" fill="#cfe7ff" font-family="sans-serif" font-size="22" letter-spacing="4">${language === "英语" ? "PRODUCT SPOTLIGHT" : "产品与合作"}</text><text fill="#fff" font-family="sans-serif" font-size="64" font-weight="700">${titleMarkup}</text><text fill="#244e78" font-family="sans-serif" font-size="32">${copyMarkup}</text><rect x="88" y="1120" width="904" height="118" rx="18" fill="#fff"/><text x="122" y="1192" fill="#166bd2" font-family="sans-serif" font-size="30" font-weight="700">${escapeMarketingText(template.ctaText)}</text><text x="88" y="1300" fill="#6684a2" font-family="sans-serif" font-size="18">${language === "英语" ? "Marketing poster · Copy excerpt" : "营销海报 · 文案节选"}</text></svg>`;
+}
+const channelNames = { wechat: "微信朋友圈", x: "X", youtube: "YouTube", bilibili: "Bilibili" } as const;
+/** Deterministic presentation of saved text. No generation, invented claims or source truncation. */
+export function marketingChannelOutput(version: MarketingResultVersion, language: string, channel: MarketingChannel) {
+  if (!Object.hasOwn(channelNames, channel)) throw new Error("Unknown marketing channel");
+  const template = marketingLandingTemplate(version, language);
+  const original = version.text;
+  const chunks = channel === "x" ? Array.from(original).reduce<string[]>((parts, character, index) => {
+    if (index % 240 === 0) parts.push("");
+    parts[parts.length - 1] += character; return parts;
+  }, []) : [original];
+  const sections = channel === "x" ? chunks.map((text, index) => ({ label: `帖子 ${index + 1} / ${chunks.length}`, text }))
+    : channel === "youtube" ? [{ label: "标题建议 · 原文首行节选", text: template.heading }, { label: "视频说明 · 完整保存文案", text: original }]
+      : channel === "bilibili" ? [{ label: "封面标题 · 原文首行节选", text: template.heading }, { label: "投稿简介 · 完整保存文案", text: original }]
+        : [{ label: "朋友圈配文 · 完整保存文案", text: original }];
+  const text = channel === "wechat" ? original : sections.map(section => `${section.label}\n${section.text}`).join("\n\n");
+  const dimensions = channel === "wechat" ? [1080, 1350] : channel === "bilibili" ? [1200, 750] : [1280, 720];
+  const [width, height] = dimensions;
+  const poster = channel === "wechat" ? renderMarketingPoster(template, language) : (() => {
+    const title = posterLines(template.heading, Math.floor((width - 144) / 58) - 1, 3);
+    const excerpt = posterLines(template.body, 42, 2);
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeMarketingText(`${channelNames[channel]} 封面：${template.heading}`)}"><rect width="${width}" height="${height}" fill="#edf5ff"/><path d="M0 0H${width}V${height - 220}L0 ${height - 140}Z" fill="#166bd2"/><circle cx="${width - 80}" cy="60" r="230" fill="#1976d8"/><path d="M74 78H170" stroke="#a4d5ff" stroke-width="7"/><text x="74" y="125" fill="#cfe7ff" font-family="sans-serif" font-size="22">${escapeMarketingText(channelNames[channel])} · ${language === "英语" ? "COPY LAYOUT" : "文案排版封面"}</text><text fill="#fff" font-family="sans-serif" font-size="58" font-weight="700">${title.map((line, i) => `<tspan x="72" y="${230 + i * 78}">${escapeMarketingText(line)}</tspan>`).join("")}</text><text fill="#244e78" font-family="sans-serif" font-size="25">${excerpt.map((line, i) => `<tspan x="74" y="${height - 93 + i * 34}">${escapeMarketingText(line)}</tspan>`).join("")}</text><text x="${width - 74}" y="${height - 20}" text-anchor="end" fill="#6684a2" font-family="sans-serif" font-size="16">${language === "英语" ? "Saved copy excerpt · SVG cover" : "保存文案节选 · SVG 封面"}</text></svg>`;
+  })();
+  return { channel, sections, text, original, poster, width, height,
+    note: channel === "x" ? "按每段 240 个字符拆成连续帖子，保留全部原文；这不是平台字数校验，发布前请按账号规则调整。"
+      : channel === "wechat" ? "完整保存文案搭配竖版海报。画面文字为节选，配文保留全文。"
+        : "从保存原文整理标题与简介，配横版封面；未生成视频或分镜，上传前请准备实际视频。" };
 }
 export function marketingOutputFile(snapshot: MarketingResultExport, representation: MarketingOutputRepresentation) {
   if (snapshot.format !== "ai-itrade-marketing-result/v1" || snapshot.source.revision !== snapshot.generation.sourceRevision
     || snapshot.source.draft.enterpriseId !== snapshot.generation.enterpriseId || snapshot.generation.status !== "succeeded"
     || snapshot.version.runId !== snapshot.generation.runId || snapshot.version.revision < 1
     || snapshot.version.revision > snapshot.generation.resultRevision) throw new Error("Saved marketing output unavailable");
+  if (typeof representation === "object") {
+    if (representation.kind !== "channel" || !["text", "poster"].includes(representation.representation) || representation.action !== "download")
+      throw new Error("Channel copy requires the authorized host clipboard sink");
+    const output = marketingChannelOutput(snapshot.version, snapshot.generation.language, representation.channel);
+    return representation.representation === "text" ? { body: output.text, mime: "text/plain;charset=utf-8", extension: "txt" }
+      : { body: output.poster, mime: "image/svg+xml;charset=utf-8", extension: "svg" };
+  }
   const template = marketingLandingTemplate(snapshot.version, snapshot.generation.language);
   return representation === "html" ? { body: renderMarketingHtml(template, snapshot.generation.language), mime: "text/html;charset=utf-8", extension: "html" }
     : { body: renderMarketingPoster(template, snapshot.generation.language), mime: "image/svg+xml;charset=utf-8", extension: "svg" };

@@ -12,7 +12,7 @@ import { MarketingPlanGenerationPanel, type MarketingPlanGenerationApi, type Sav
 import { sameMarketingInput } from "./model";
 import styles from "./marketing-workbench.module.css";
 import { MarketingConversation } from "../marketing-experience/conversation";
-import { MarketingChannelSuggestions } from "../marketing-experience/channels";
+import { MarketingChannelWorkspace, type MarketingChannelIntegration } from "../marketing-experience/channel-workspace";
 import { briefReady } from "../marketing-experience/brief";
 import type { MarketingOutputIntegration } from "../marketing-output/render";
 import { marketingTime } from "./marketing-display";
@@ -34,6 +34,7 @@ export type MarketingTasksPanelProps = {
   plan?: { api: MarketingPlanApi | null; rights: PlanRights };
   planGeneration?: { api: MarketingPlanGenerationApi };
   output?: MarketingOutputIntegration;
+  channels?: MarketingChannelIntegration;
   /** Render the existing authenticated campaign owner for this exact saved task. */
   renderPublicationStage?: (task: SavedMarketingTask) => ReactNode;
 };
@@ -45,6 +46,7 @@ type ViewProps = {
   plan?: MarketingTasksPanelProps["plan"];
   planGeneration?: MarketingTasksPanelProps["planGeneration"];
   output?: MarketingOutputIntegration;
+  channels?: MarketingChannelIntegration;
   renderPublicationStage?: MarketingTasksPanelProps["renderPublicationStage"];
   legacyInteraction?: Readonly<{ dirty: boolean; pending: boolean }>;
   onLegacyInteraction?: (state: Readonly<{ dirty: boolean; pending: boolean }>) => void;
@@ -58,7 +60,7 @@ type ViewProps = {
 
 /** Pure view, kept separate so tests can execute the exact rendered event handlers. */
 export function MarketingTasksView({ enterprise, readOnly, exportAvailable, state, controller, generation, sessionKey, plan, planGeneration, planFlow,
-  output, legacyInteraction, onLegacyInteraction, mountedStages, onOpenLegacy, tools }: ViewProps) {
+  output, channels, legacyInteraction, onLegacyInteraction, mountedStages, onOpenLegacy, tools }: ViewProps) {
   const busy = !!state.pending;
   const sourceBlocked = busy || !!state.pendingSelection;
   const legacyBlocked = !!legacyInteraction?.dirty || !!legacyInteraction?.pending;
@@ -82,7 +84,9 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
     save: pendingReason || (!canOperate ? "当前账号没有任务修改权限。" : ""),
   };
   return <section className={styles.workbench} aria-label="营销任务保存与恢复" aria-busy={busy}>
-    <section className={`${styles.card} ${styles.taskPicker}`} aria-label="已保存营销任务">
+    <section className={styles.card} aria-label="已保存营销任务">
+      <details className={styles.taskDisclosure} open={state.step < 3 || !!state.pendingSelection}><summary>切换任务与历史{task ? ` · ${task.draft.product}` : " · 新任务"}</summary>
+      <div className={styles.taskPicker}>
       <label className={styles.field}>已保存营销任务
         <select value={task?.id ?? ""} disabled={blocked || (!items.length && !task)}
           onChange={event => void controller.chooseTask(event.currentTarget.value)}>
@@ -108,6 +112,7 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
         : state.listStatus === "error" ? "任务列表读取失败，可重试；当前编辑区已保留。"
           : state.page.total ? `共 ${state.page.total} 个可见任务，第 ${state.page.page} 页。`
             : "暂无已保存任务，填写下方信息后保存第一个任务。"}</p>
+      </div></details>
       {state.dirty && <p className={styles.notice} role="status">当前有未保存输入或步骤，刷新、离开或重登后只能恢复已保存的版本。</p>}
       {state.pendingSelection && <div className={styles.notice} role="group" aria-label="确认替换未保存输入">
         <p role="alert">当前有未保存内容，载入其他任务或开始新任务会替换编辑区。</p>
@@ -139,7 +144,11 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
         executeAllowed={generation?.executeAllowed} readRunAllowed={generation?.readRunAllowed} onInteractionChange={planFlow.onCopyInteraction} /> : undefined}
       onOpenPlan={plan && task && !blocked ? () => controller.changeStep(2) : undefined}
       onOpenContent={planGeneration && planFlow?.selection && !sourceInputDirty && !blocked ? () => controller.changeStep(3) : undefined}
-      publicationStage={<MarketingChannelSuggestions draft={state.draft} />}
+      publicationStage={<MarketingChannelWorkspace draft={state.draft} task={task} sessionKey={sessionKey ?? ""} canExport={enterprise.canExport}
+        blocked={blocked || sourceInputDirty} integration={channels ?? (planGeneration ? { api: planGeneration.api,
+          onExport: planGeneration.api.deliverOutputExport ? (snapshot, request) => planGeneration.api.deliverOutputExport!(snapshot as import("../marketing-plan-generation").PlanGenerationExport, request) : undefined }
+          : generation ? { api: generation.api, onExport: generation.onOutputExport } : undefined)}
+        onGoToResults={!blocked ? () => controller.changeStep(3) : undefined} />}
       readOnly={!!readOnly || blocked} task={task ? { id: task.id, enterpriseId: task.enterpriseId, versions: [] } : null}
       selectedVersionId={null} onDraftChange={draft => controller.changeDraft(draft)}
       onStepChange={blocked ? undefined : step => controller.changeStep(step)}
@@ -217,7 +226,7 @@ function MarketingTasksSession(props: MarketingTasksPanelProps & { enterprise: M
     mountedStages={{ plan: hasVisited(2), content: hasVisited(3), legacy: visited.key === taskKey && visited.legacy }}
     onOpenLegacy={() => setVisited(previous => previous.key === taskKey ? { ...previous, legacy: true } : { key: taskKey, steps: [state.step], legacy: true })}
     generation={props.generation} plan={props.plan} planGeneration={props.planGeneration} sessionKey={props.sessionKey}
-    output={props.output} legacyInteraction={currentLegacy ?? undefined} onLegacyInteraction={onLegacyInteraction}
+    output={props.output} channels={props.channels} legacyInteraction={currentLegacy ?? undefined} onLegacyInteraction={onLegacyInteraction}
     planFlow={{ selection: currentChoice?.selection ?? null, planDirty: !!currentChoice?.dirty, planBusy: !!currentChoice?.pending,
       copyDirty: !!currentCopy?.dirty, copyBusy: !!currentCopy?.pending, onPlanSelection, onCopyInteraction }} />;
 }

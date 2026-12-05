@@ -20,6 +20,11 @@ export function MarketingPlanGenerationView({ props, state, controller, automati
   const binding = (state.detail as PlanGenerationDetail | null)?.planBinding;
   const blocked = props.sourceDirty || props.sourceBusy || props.planDirty || props.planBusy;
   return <div className={styles.panel}>
+    <MarketingGenerationView task={props.task} enterprise={props.enterprise} sourceDirty={!!(props.sourceDirty || props.planDirty)}
+      sourceBusy={!!(props.sourceBusy || props.planBusy)} readOnly={props.readOnly} exportAvailable={!!props.api.deliverExport}
+      executeAllowed={props.executeAllowed !== false && !!selection && !blocked} readRunAllowed={props.readRunAllowed}
+      state={state} controller={controller} automaticPaused={automaticPaused} output={props.output}
+      outputExportAvailable={!!props.api.deliverOutputExport} />
     <details className={`${base.card} ${base.disclosure}`} open={!selection}>
       <summary>文案依据 · {selection ? `方案版本 ${selection.version.revision} · ${props.task.draft.product}` : "请先选择已保存方案"}</summary>
     <section aria-label="文案依据">
@@ -39,11 +44,6 @@ export function MarketingPlanGenerationView({ props, state, controller, automati
           <span>{s.kind === "private" ? "私有知识" : "共享知识"} · 来源版本 {s.sourceRevision}</span></li>)}</ul>
       </details>}
     </section></details>
-    <MarketingGenerationView task={props.task} enterprise={props.enterprise} sourceDirty={!!(props.sourceDirty || props.planDirty)}
-      sourceBusy={!!(props.sourceBusy || props.planBusy)} readOnly={props.readOnly} exportAvailable={!!props.api.deliverExport}
-      executeAllowed={props.executeAllowed !== false && !!selection && !blocked} readRunAllowed={props.readRunAllowed}
-      state={state} controller={controller} automaticPaused={automaticPaused} output={props.output}
-      outputExportAvailable={!!props.api.deliverOutputExport} />
   </div>;
 }
 

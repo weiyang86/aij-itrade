@@ -84,6 +84,8 @@
 .taskPicker { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: calc(.45 * var(--marketing-unit)) calc(.8 * var(--marketing-unit)); }
 .taskPicker > p, .taskPicker > [role="group"] { grid-column: 1 / -1; }
 .taskPicker .notice { margin: 0; }
+.taskDisclosure>summary { color:#244e78; cursor:pointer; font-size:14px; line-height:1.7; min-height:32px; }
+.taskDisclosure[open]>summary { margin-bottom:16px; }
 .pickerActions { display: flex; align-items: center; flex-wrap: wrap; gap: calc(.6 * var(--marketing-unit)); }
 .disclosure { margin-top: calc(.75 * var(--marketing-unit)); min-width: 0; }
 .disclosure > summary { cursor: pointer; color: #244e78; font-weight: 610; padding-block: calc(.25 * var(--marketing-unit)); }
