@@ -52,7 +52,7 @@ export function CampaignWorkbenchView({ props, state: s, controller: c }: { prop
           <ul className={styles.list}>{s.page.items.map(item => <li key={item.id}><button type="button"
             disabled={!!s.pending || s.dirty || s.uncertain} aria-pressed={s.detail?.campaign.id === item.id} onClick={() => void c.open(item.id)}>
             <strong>{item.heading}</strong><small>草稿 v{item.revision} · {item.synthetic ? "合成数据" : "业务数据"}</small>
-            <small>{item.id}</small></button></li>)}</ul>
+            </button></li>)}</ul>
           <div className={styles.row}><button type="button" disabled={!!s.pending || s.page.page <= 1} onClick={() => void c.list(s.page.page - 1)}>上一页</button>
             <span>第 {s.page.page} 页 · {s.page.total} 条</span><button type="button" disabled={!!s.pending || s.page.page * 20 >= s.page.total} onClick={() => void c.list(s.page.page + 1)}>下一页</button></div>
         </aside>
@@ -65,9 +65,9 @@ export function CampaignWorkbenchView({ props, state: s, controller: c }: { prop
             {props.sourceStatus === "loading" && <p role="status">正在读取授权任务与已保存结果…</p>}
             {props.sourceStatus === "error" && <p role="alert">源结果读取失败，请在宿主重新载入；活动历史仍可查看。</p>}
             {!props.sources.length && props.sourceStatus !== "loading" && <p>暂无可用于新建的已保存成功结果，请先在营销任务中保存文案。</p>}
-            {s.detail && <details><summary>来源与版本信息</summary><dl className={styles.metadata}><div><dt>活动编号</dt><dd>{s.detail.campaign.id}</dd></div>
-              <div><dt>源任务 / 输入版本</dt><dd>{s.detail.campaign.taskId} / v{s.detail.campaign.sourceTaskRevision}</dd></div>
-              <div><dt>源生成 / 结果版本</dt><dd>{s.detail.campaign.generationId} / v{s.detail.campaign.resultRevision}</dd></div>
+            {s.detail && <details><summary>文案来源与版本</summary><dl className={styles.metadata}>
+              <div><dt>任务版本</dt><dd>{s.detail.campaign.sourceTaskRevision}</dd></div>
+              <div><dt>文案版本</dt><dd>{s.detail.campaign.resultRevision}</dd></div>
               <div><dt>数据标记</dt><dd>{s.detail.campaign.synthetic ? "示例数据" : "业务数据"}</dd></div></dl></details>}
             {s.historyRevision !== null && <p className={styles.notice}>正在查看不可变历史版本 {s.historyRevision}，编辑器保留当前输入。
               <button type="button" disabled={!!s.pending} onClick={() => c.selectVersion(null)}>返回当前版本</button></p>}
@@ -95,7 +95,7 @@ export function CampaignWorkbenchView({ props, state: s, controller: c }: { prop
             {!s.versions && <p>打开已保存的活动后读取历史版本。</p>}
             <ul className={styles.list}>{s.versions?.items.map(version => <li key={version.revision}><button type="button"
               disabled={!!s.pending || s.dirty} aria-pressed={s.historyRevision === version.revision} onClick={() => c.selectVersion(version.revision)}>
-              版本 {version.revision} · {version.template.heading}<small>{version.createdAt} · 操作者 {version.actorMemberId}</small></button></li>)}</ul>
+              版本 {version.revision} · {version.template.heading}<small>{version.createdAt}</small></button></li>)}</ul>
             {s.versions && <div className={styles.row}><button type="button" disabled={!!s.pending || s.versions.page <= 1} onClick={() => void c.history(s.versions!.page - 1)}>较新版本</button>
               <span>共 {s.versions.total} 版</span><button type="button" disabled={!!s.pending || s.versions.page * 20 >= s.versions.total} onClick={() => void c.history(s.versions!.page + 1)}>较旧版本</button></div>}
           </section></details>

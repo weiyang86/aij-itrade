@@ -10,6 +10,7 @@ require("ts-node").register({ project: fileURLToPath(new URL("../../../../../api
 require.extensions[".css"] = module => { module.exports = new Proxy({}, { get: (_target, key) => key === "__esModule" ? false : String(key) }); };
 const React = require("react"), { renderToStaticMarkup } = require("react-dom/server");
 const { createPlanGenerationComposition } = require("./composition.ts");
+const { createMarketingGenerationMonitor } = require("../marketing-workbench/marketing-generation-refresh.ts");
 const { createMarketingPlanGenerationApi } = require("./api.ts");
 const { MarketingPlanGenerationView, MarketingPlanGenerationPanel } = require("./panel.tsx");
 const { validatePlanGenerationBinding, validateSavedPlanSelection } = require("./model.ts");
@@ -67,6 +68,24 @@ test("actual API producer queued/list fixtures feed binding decoder and ORIGINAL
   assert.deepEqual(f.c.getSnapshot().detail, sample);
   assert.equal(f.c.getSnapshot().detail.generation.status, "queued");
   assert.equal(f.c.getSnapshot().editor, ""); assert.equal(f.c.getSnapshot().page.total, 1);
+});
+
+test("plan-driven content resumes its bound queued run without a new submit when new execution is disabled", async () => {
+  const queued = wire(sample); queued.generation.runId = "original-run-contract-1";
+  const current = fixture({ detail: queued, props: { executeAllowed: false }, overrides: {
+    refresh: async (...args) => { current.calls.push(["refresh", ...args]); return saved(); },
+  } });
+  await current.c.start(); let callback = null;
+  const monitor = createMarketingGenerationMonitor(current.c, {
+    context: () => ({ canOperate: true, readRunAllowed: true, sourceDirty: false, sourceBusy: false, taskRevision: task.revision }),
+    visible: () => true, schedule: next => { callback = next; return next; }, cancel: () => { callback = null; }, paused: () => {},
+  });
+  assert.ok(callback); const refresh = callback; callback = null; refresh(); await new Promise(resolve => setImmediate(resolve));
+  assert.equal(current.c.getSnapshot().detail.generation.status, "succeeded");
+  assert.equal(current.c.getSnapshot().detail.planBinding.planId, selection.plan.planId);
+  assert.equal(current.calls.filter(call => call[0] === "submit").length, 0);
+  assert.deepEqual(current.calls.find(call => call[0] === "refresh").slice(1, 4), [task.enterpriseId, task.id, row.id]);
+  assert.equal(callback, null); monitor.dispose();
 });
 
 test("binding decoder rejects scope/version/source/hash/input-mode drift and extra fields", () => {
@@ -192,13 +211,14 @@ test("native SDK envelope path preserves credentials/no-store and narrow route D
 
 test("controlled view uses production queued binding and ORIGINAL review/history/export UI", async () => {
   const queued = fixture(); await queued.c.start(); const queuedHtml = html(queued);
-  for (const text of ["从保存方案生成文案", "当前文案的不可变来源绑定", row.id, selection.plan.planId, "来源版本 2", "csource000000000000000001", "等待执行", "刷新生成状态"]) assert.ok(queuedHtml.includes(text), text);
+  for (const text of ["本次文案依据", "当前文案来源", "来源版本 2", "等待执行", "刷新生成状态"]) assert.ok(queuedHtml.includes(text), text);
+  for (const hidden of [row.id, selection.plan.planId, "csource000000000000000001", "不可变来源绑定", "请求摘要", "Prompt"]) assert.ok(!queuedHtml.includes(hidden), hidden);
   assert.doesNotMatch(queuedHtml, /<textarea|自动发布|确认批准/);
   const reviewed = fixture({ detail: saved() }); await reviewed.c.start(); const reviewedHtml = html(reviewed);
-  for (const text of ["保存审阅为新版本", "查看结果版本", "导出选定结果版本 JSON", "生成历史"]) assert.ok(reviewedHtml.includes(text), text);
+  for (const text of ["保存审阅为新版本", "查看结果版本", "导出文案", "生成历史"]) assert.ok(reviewedHtml.includes(text), text);
   assert.match(renderToStaticMarkup(React.createElement(MarketingPlanGenerationPanel, { ...queued.props, sessionKey: "" })), /请先保存/);
   const noSelection = fixture({ props: { selection: null } }); await noSelection.c.start();
-  assert.ok(html(noSelection).includes(row.id), "authorized original history remains available without a current plan selection");
+  assert.match(html(noSelection), /当前文案来源|生成历史/, "authorized original history remains available without a current plan selection");
   const css = readFileSync(new URL("./panel.module.css", import.meta.url), "utf8");
   assert.match(css, /repeat\(2, minmax\(0, 1fr\)\)/); assert.match(css, /max-width: 640px/); assert.match(css, /overflow-wrap: anywhere/);
 });

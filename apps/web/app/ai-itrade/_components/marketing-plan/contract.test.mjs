@@ -87,8 +87,8 @@ test("generation checklist explains every disabled gate and never treats source 
     [{}, { candidates: { ...state.candidates, total: 0, items: [] } }, /RAG 知识检索/],
     [{}, { sourceStatus: "error" }, /刷新资料列表/],
   ]) assert.match(planGenerationBlockReason({ ...f.props, ...props }, { ...state, ...patch }), expected);
-  const page = html(f); assert.match(page, /不需要再为每次生成单独申请审核/);
-  assert.match(page, /当前任务已有可用方案/); assert.match(page, /进入方案文案步骤/);
+  const page = html(f); assert.match(page, /方案已保存，确认后继续生成文案/);
+  assert.match(page, /当前任务已有可用方案/); assert.match(page, /下一步：预览文案/);
   assert.match(page, /aria-describedby="plan-generation-reason"/);
   assert.match(page, /enterprise-knowledge\?enterpriseId=/);
   assert.equal(f.calls.filter(x => x[0] === "submit").length, 0);
@@ -202,7 +202,7 @@ test("load only reads original history/candidates/detail and never auto-generate
   assert.deepEqual(f.calls.map(c => c[0]), ["list", "sources", "detail"]);
   assert.equal(f.c.getSnapshot().selectedRevision, 1); assert.equal(f.c.getSnapshot().dirty, false);
   assert.equal(f.c.getSnapshot().selectedSources.length, 0);
-  assert.match(html(f), /UTF-16 \[0, 5\)/); assert.match(html(f), /待核实缺口/); assert.match(html(f), /受众假设/);
+  assert.match(html(f), /资料版本/); assert.doesNotMatch(html(f), /UTF-16|SHA256|<dt>Run|<dt>Trace|<dt>Prompt/); assert.match(html(f), /待核实缺口/); assert.match(html(f), /受众假设/);
   assert.match(html(f), /人工审阅不代表发布批准/); assert.match(html(f), /载入旧版本不会保存新版本/);
 });
 

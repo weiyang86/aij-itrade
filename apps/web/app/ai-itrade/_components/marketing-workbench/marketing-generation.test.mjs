@@ -11,6 +11,7 @@ require.extensions[".css"] = module => { module.exports = new Proxy({}, { get: (
 const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { createMarketingGenerationController, marketingGenerationFailure } = require("./marketing-generation-state.ts");
+const { createMarketingGenerationMonitor, marketingGenerationAutoRefreshEligible } = require("./marketing-generation-refresh.ts");
 const { MarketingGenerationView, MarketingGenerationPanel } = require("./marketing-generation-panel.tsx");
 const { createMarketingGenerationApi, deliverMarketingResultExport } = require("./marketing-generation-api.ts");
 const { SideEffectFence } = require("../../_host/side-effect-fence.ts");
@@ -60,13 +61,125 @@ function text(node) {
 }
 const find = (f, type, label, patch) => nodes(MarketingGenerationView(props(f, patch)), node => node.type === type && (!label || text(node) === label))[0];
 
+function statusMonitor(fixture, patch = {}) {
+  let visible = true, callback = null, pausedId = null;
+  const context = { canOperate: true, readRunAllowed: true, sourceDirty: false, sourceBusy: false, taskRevision: 3, ...patch };
+  const monitor = createMarketingGenerationMonitor(fixture.controller, { context: () => context, visible: () => visible,
+    schedule: next => { callback = next; return next; }, cancel: () => { callback = null; }, paused: id => { pausedId = id; } });
+  return { context, monitor, scheduled: () => callback !== null, pausedId: () => pausedId,
+    visible(value) { visible = value; monitor.check(); },
+    async next() { assert.ok(callback, "Expected a same-request status refresh"); const pending = callback; callback = null; pending(); await tick(); },
+  };
+}
+
+test("restored queued request automatically reconciles the already successful run with execution disabled and no submit", async () => {
+  const queued = detail({ status: "queued", resultRevision: 0 }, []);
+  const fixture = savedFixture({ detail: async () => queued }, { executeAllowed: false });
+  await fixture.controller.start();
+  const monitor = statusMonitor(fixture);
+  await monitor.next();
+  assert.equal(fixture.controller.getSnapshot().detail.generation.status, "succeeded");
+  assert.equal(fixture.controller.getSnapshot().editor, "Original saved copy");
+  assert.equal(monitor.scheduled(), false);
+  assert.deepEqual(fixture.calls.filter(call => call.name === "refresh").map(call => call.args.slice(0, 3)), [["enterprise-A", "record-A", "generation-A"]]);
+  assert.equal(fixture.calls.filter(call => call.name === "submit").length, 0);
+  monitor.monitor.dispose();
+});
+
+test("unrelated page updates cannot postpone an already scheduled status read indefinitely", async () => {
+  const queued = detail({ status: "queued", resultRevision: 0 }, []);
+  const current = savedFixture({ detail: async () => queued }); await current.controller.start();
+  let schedules = 0, scheduled = null;
+  const monitor = createMarketingGenerationMonitor(current.controller, {
+    context: () => ({ canOperate: true, readRunAllowed: true, sourceDirty: false, sourceBusy: false, taskRevision: 3 }),
+    visible: () => true, schedule: callback => { schedules++; scheduled = callback; return callback; }, cancel: () => { scheduled = null; }, paused: () => {},
+  });
+  for (let update = 0; update < 20; update++) monitor.check();
+  assert.equal(schedules, 1); assert.ok(scheduled);
+  const read = scheduled; scheduled = null; read(); await tick();
+  assert.equal(current.controller.getSnapshot().detail.generation.status, "succeeded");
+  assert.equal(current.calls.filter(call => call.name === "refresh").length, 1);
+  assert.equal(current.calls.some(call => call.name === "submit"), false); monitor.dispose();
+});
+
+test("automatic queued/running lifecycle stops on failure or unknown and keeps prior history without a duplicate paid submission", async () => {
+  for (const outcomeUncertain of [false, true]) {
+    let reads = 0;
+    const queued = detail({ status: "queued", resultRevision: 0 }, []);
+    const previousFailure = row({ id: "previous-failed", status: "failed", resultRevision: 0, errorCode: "MODEL_FAILED" });
+    const fixture = savedFixture({ list: async () => ({ items: [queued.generation, previousFailure], total: 2, page: 1, pageSize: 20 }),
+      detail: async () => queued, refresh: async () => ++reads === 1
+      ? detail({ status: "running", resultRevision: 0 }, [])
+      : detail({ status: "failed", resultRevision: 0, errorCode: "MODEL_FAILED", outcomeUncertain }, []) });
+    await fixture.controller.start(); const monitor = statusMonitor(fixture);
+    await monitor.next(); assert.equal(fixture.controller.getSnapshot().detail.generation.status, "running");
+    await monitor.next(); assert.equal(fixture.controller.getSnapshot().detail.generation.status, "failed");
+    assert.equal(monitor.scheduled(), false); assert.equal(fixture.controller.getSnapshot().page.items.length, 2);
+    assert.deepEqual(fixture.controller.getSnapshot().page.items[1], previousFailure);
+    assert.equal(fixture.controller.getSnapshot().detail.generation.id, "generation-A");
+    assert.equal(fixture.calls.some(call => call.name === "submit"), false);
+    if (outcomeUncertain) { await fixture.controller.generate(); assert.equal(fixture.calls.some(call => call.name === "submit"), false); assert.match(html(fixture), /联系管理员核查/); }
+    monitor.monitor.dispose();
+  }
+});
+
+test("automatic refresh requires bound current owned request, clean input, live scope and run-read authorization", async () => {
+  const queued = detail({ status: "queued", resultRevision: 0 }, []);
+  const fixture = savedFixture({ detail: async () => queued }); await fixture.controller.start();
+  const monitor = statusMonitor(fixture), state = fixture.controller.getSnapshot();
+  assert.equal(marketingGenerationAutoRefreshEligible(state, monitor.context), true);
+  for (const patch of [{ runId: null }, { requestedByCurrentMember: false }, { sourceIsCurrent: false }, { sourceRevision: 2 }, { outcomeUncertain: true }]) {
+    assert.equal(marketingGenerationAutoRefreshEligible({ ...state, detail: { ...queued, generation: { ...queued.generation, ...patch } } }, monitor.context), false);
+  }
+  for (const patch of [{ canOperate: false }, { readRunAllowed: false }, { sourceDirty: true }, { sourceBusy: true }, { taskRevision: 4 }]) {
+    assert.equal(marketingGenerationAutoRefreshEligible(state, { ...monitor.context, ...patch }), false);
+  }
+  for (const patch of [{ pending: "refresh" }, { dirty: true }, { error: "unavailable" }, { conflict: true }, { uncertainRequest: true }, { pendingSelection: "other" }]) {
+    assert.equal(marketingGenerationAutoRefreshEligible({ ...state, ...patch }, monitor.context), false);
+  }
+  monitor.visible(false); assert.equal(monitor.scheduled(), false);
+  monitor.visible(true); assert.equal(monitor.scheduled(), true);
+  monitor.context.sourceDirty = true; monitor.monitor.check(); assert.equal(monitor.scheduled(), false);
+  monitor.context.sourceDirty = false; monitor.monitor.check();
+  monitor.monitor.dispose(); assert.equal(monitor.scheduled(), false);
+  assert.equal(fixture.calls.some(call => call.name === "submit" || call.name === "refresh"), false);
+});
+
+test("automatic refresh pauses after bounded reads or transport denial without manufacturing a terminal failure", async () => {
+  const queued = detail({ status: "queued", resultRevision: 0 }, []);
+  const fixture = savedFixture({ detail: async () => queued, refresh: async () => queued });
+  await fixture.controller.start(); const monitor = statusMonitor(fixture);
+  for (let attempt = 0; attempt < 12; attempt++) await monitor.next();
+  assert.equal(monitor.scheduled(), false); assert.equal(monitor.pausedId(), "generation-A");
+  assert.equal(fixture.controller.getSnapshot().detail.generation.status, "queued");
+  assert.equal(fixture.calls.some(call => call.name === "submit"), false);
+  assert.match(html(fixture, { automaticPaused: true }), /自动查看已暂停/);
+  monitor.monitor.dispose();
+  for (const status of [401, 403, 409, 410, 429, 503]) {
+    const denied = savedFixture({ detail: async () => queued, refresh: async () => { throw { status }; } });
+    await denied.controller.start(); const checks = statusMonitor(denied); await checks.next();
+    assert.equal(checks.scheduled(), false); assert.equal(denied.calls.filter(call => call.name === "refresh").length, 1);
+    assert.equal(denied.calls.some(call => call.name === "submit"), false); checks.monitor.dispose();
+  }
+});
+
+test("automatic refresh never recovers an unbound request by submitting and rejects run binding drift", async () => {
+  const queued = detail({ status: "queued", resultRevision: 0, runId: null }, []);
+  const unbound = savedFixture({ detail: async () => queued }); await unbound.controller.start();
+  await unbound.controller.refresh(true); assert.equal(unbound.calls.some(call => call.name === "refresh" || call.name === "submit"), false);
+  const changed = savedFixture({ detail: async () => detail({ status: "queued", resultRevision: 0 }, []),
+    refresh: async () => detail({ sourceRevision: 4 }) });
+  await changed.controller.start(); await changed.controller.refresh(true);
+  assert.ok(changed.controller.getSnapshot().error); assert.equal(changed.controller.getSnapshot().detail.generation.sourceRevision, 3);
+});
+
 test("original model permissions disable charge/read actions while preserving business review input", async () => {
   const f = savedFixture(); await f.controller.start();
   f.controller.edit("Unsaved review must remain");
   f.controller.setModelPermissions(false, false);
   assert.equal(f.controller.getSnapshot().editor, "Unsaved review must remain");
   assert.equal(find(f, "button", "新生成一份文案", { executeAllowed: false }).props.disabled, true);
-  assert.match(html(f, { executeAllowed: false }), /核对模型执行权限与保存方案选择/);
+  assert.match(html(f, { executeAllowed: false }), /已选择保存方案并具有 AI 生成权限/);
   await f.controller.generate(); await f.controller.refresh();
   assert.equal(f.calls.filter(x => x.name === "submit" || x.name === "refresh").length, 0);
   await f.controller.save(); assert.equal(f.calls.filter(x => x.name === "save").length, 1);
@@ -200,19 +313,20 @@ test("model failure creates no UI version, shows fixed error and explicitly uses
   let count = 0;
   const f = fixture({ submit: async () => ++count === 1 ? detail({ status: "failed", resultRevision: 0, errorCode: "MODEL_FAILED" }, []) : detail() });
   await f.controller.start(); await f.controller.generate();
-  assert.match(html(f), /模型执行失败，未创建结果版本/); assert.equal(find(f, "textarea"), undefined);
+  assert.match(html(f), /本次生成未完成，历史记录已保留/); assert.equal(find(f, "textarea"), undefined);
   find(f, "button", "重新生成文案").props.onClick(); await tick();
   const writes = f.calls.filter(v => v.name === "submit"); assert.notEqual(writes[0].args[1].requestKey, writes[1].args[1].requestKey);
 });
 
-test("unknown upstream outcome keeps its history and requires an explicit new paid-call action", async () => {
+test("unknown upstream outcome keeps its history and prevents a new paid request pending investigation", async () => {
   const f = fixture({ submit: async () => detail({ status: "failed", resultRevision: 0, errorCode: "MODEL_FAILED", outcomeUncertain: true }, []) });
   await f.controller.start(); await f.controller.generate();
-  assert.match(html(f), /原模型结果不确定，费用可能已经发生/);
+  assert.match(html(f), /本次生成结果尚未确认，可能已产生费用/);
   assert.equal(f.calls.filter(value => value.name === "submit").length, 1);
-  find(f, "button", "确认新调用（可能重复计费）").props.onClick(); await tick();
+  assert.equal(find(f, "button", "等待核查本次结果").props.disabled, true);
+  await f.controller.generate();
   const writes = f.calls.filter(value => value.name === "submit");
-  assert.equal(writes.length, 2); assert.notEqual(writes[0].args[1].requestKey, writes[1].args[1].requestKey);
+  assert.equal(writes.length, 1);
 });
 
 test("read-only, foreign requester and old source block mutations with independent export permission", async () => {
@@ -226,7 +340,7 @@ test("read-only, foreign requester and old source block mutations with independe
   await readOnly.controller.generate(); readOnly.controller.edit("blocked"); await readOnly.controller.save(); await readOnly.controller.exportSelected();
   assert.equal(readOnly.exports.length, 1); assert.ok(!readOnly.calls.some(v => v.name === "submit" || v.name === "save"));
   const noExport = savedFixture({}, { canExport: false }); await noExport.controller.start(); await noExport.controller.exportSelected();
-  assert.equal(noExport.exports.length, 0); assert.equal(find(noExport, "button", "导出选定结果版本 JSON").props.disabled, true);
+  assert.equal(noExport.exports.length, 0); assert.equal(find(noExport, "button", "导出文案").props.disabled, true);
 });
 
 test("export uses selected immutable server version while dirty editor stays untouched", async () => {

@@ -12,8 +12,7 @@ type ViewProps = MarketingResultCompareProps & { state: CompareState; controller
 function Provenance({ version, sourceRevision }: { version: MarketingResultVersion; sourceRevision: number }) {
   return <dl className={styles.metadata}>
     {[["结果版本", String(version.revision)], ["来源", version.origin === "generated" ? "AI 生成" : "审阅编辑"],
-      ["保存成员", version.actorMemberId], ["保存时间", version.createdAt], ["模型执行 Run", version.runId],
-      ["Prompt", version.promptVersion], ["源任务版本", String(sourceRevision)]].map(([label, value]) =>
+      ["保存时间", version.createdAt], ["源任务版本", String(sourceRevision)]].map(([label, value]) =>
       <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
   </dl>;
 }
@@ -36,7 +35,7 @@ export function MarketingResultCompareView(props: ViewProps) {
     {state.pending && <p role="status">{state.pending === "detail" ? "正在读取服务器版本…" : state.pending === "save" ? "正在保存新结果版本…" : "正在校验权限并读取保存版本…"}</p>}
     {state.error && <p className={styles.error} role="alert">{state.error}</p>}
     {state.notice && <p className={styles.notice} role="status">{state.notice}</p>}
-    {row && <p className={styles.hint}>任务 {row.recordId} · 生成请求 {row.id} · 源版本 {row.sourceRevision} · 最新保存结果 {row.resultRevision}</p>}
+    {row && <p className={styles.hint}>任务版本 {row.sourceRevision} · 最新文案版本 {row.resultRevision}</p>}
     {reason && <p className={styles.notice}>{reason}</p>}
     {props.sourceDirty && <p className={styles.notice}>源任务有未保存输入，恢复保存暂不可用。</p>}
     {props.sourceBusy && <p className={styles.notice}>源任务正在处理，恢复保存暂不可用。</p>}

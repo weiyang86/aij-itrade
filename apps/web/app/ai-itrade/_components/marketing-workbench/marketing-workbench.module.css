@@ -90,6 +90,12 @@
 .disclosure[open] > summary { margin-bottom: calc(.7 * var(--marketing-unit)); }
 .resultLayout { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(.8 * var(--marketing-unit)); min-width: 0; }
 .resultLayout > .disclosure { margin-top: 0; }
+.resultLayout > .disclosure { order: 2; }
+.focusedLayout { grid-template-columns: minmax(0, 1fr); }
+.focusedLayout .aside { display: block; }
+.contextDisclosure { min-width: 0; display: grid; gap: 12px; }
+.contextDisclosure > summary { cursor: pointer; color: #175b9b; padding: 12px 0; }
+.contextDisclosure > .card { margin-top: 10px; }
 .stageContent, .retainedStage { min-width: 0; }
 .retainedStage[hidden] { display: none; }
 .generationEditor { display: block; width: 100%; min-width: 0; resize: vertical; font: inherit; color: inherit; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; padding: calc(.65 * var(--marketing-unit)); border: 1px solid #dce5ef; border-radius: calc(.4 * var(--marketing-unit)); background: #fff; }

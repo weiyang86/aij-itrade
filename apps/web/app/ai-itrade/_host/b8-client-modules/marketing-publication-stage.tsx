@@ -13,7 +13,7 @@ const stages: readonly { id: Stage; label: string }[] = [
   { id: "publish", label: "发布活动" }, { id: "leads", label: "跟进线索" },
 ];
 const guide: Record<Stage, { title: string; body: string; next: string }> = {
-  source: { title: "把营销文案变成可分享的获客页面", body: "活动是展示产品并收集访客联系方式的页面。先选一份保存文案作为内容来源。", next: "选任务 → 生成记录 → 保存版本 → 加入草稿来源，再进入编辑活动。" },
+  source: { title: "把满意的文案做成获客页面", body: "活动页面用于展示产品、收集访客联系方式。", next: "选择一份已保存文案，确认后进入编辑活动。" },
   draft: { title: "编辑客户将看到的活动内容", body: "选择已加入的文案来源，填写标题、正文和行动文案，保存活动。也可以打开已有活动。", next: "保存后进入“提交与审核”，选择同一个活动及准确保存版本。" },
   review: { title: "提交后由另一位有权成员审核", body: "申请人不能批准自己的版本。被退回后修改并重新提交；批准不代表已发布。", next: "审核通过后进入“发布活动”，选择批准版本并明确发布。" },
   publish: { title: "发布活动，取得公开页面链接", body: "仅有效批准版本可发布。发布后可打开页面和留资表单；撤回会使公开页面不可用。", next: "将页面链接提供给访客后，到“跟进线索”查看提交记录。" },
@@ -40,12 +40,12 @@ export function MarketingPublicationStage(props: {
     <nav className={styles.tabs} aria-label="活动流程步骤">{stages.map((stage, index) => <button key={stage.id} type="button"
       aria-current={active === stage.id ? "step" : undefined} aria-pressed={active === stage.id} onClick={() => select(stage.id)}><span>{index + 1}</span>{stage.label}</button>)}</nav>
     <div className={styles.guide} role="note"><strong>{guide[active].title}</strong><p>{guide[active].body}</p><p><b>下一步：</b>{guide[active].next}</p>
-      {campaignId && <details><summary>当前选中活动编号</summary><code>{campaignId}</code></details>}</div>
+      </div>
     <div hidden={active !== "source" && active !== "draft"}><CampaignWorkspaceContents {...props.workspace}
       displayStage={active === "source" ? "source" : "draft"} onProceedToDraft={() => select("draft")} onSelectedCampaign={setCampaignId} />
       {active === "draft" && <div className={styles.continue}><button type="button" onClick={() => select("source")}>重新选择文案</button><button type="button" onClick={() => select("review")}>下一步：提交与审核</button><p>此按钮只切换页面，不会自动保存或提交；请先保存草稿。</p></div>}</div>
     {visited.includes("review") && <div hidden={active !== "review"}>
-      {campaignId && <p role="status">已从活动草稿带入准确编号，请核对最新保存版本后提交。</p>}
+      {campaignId && <p role="status">已选择刚才的活动，请核对保存版本后提交审核。</p>}
       <CampaignReviewPanel {...props.review} initialCampaignId={campaignId ?? undefined} />
     </div>}
     {visited.includes("publish") && <div hidden={active !== "publish"}><CampaignPublicationPanel {...props.publication} /></div>}

@@ -45,6 +45,16 @@ function nodes(node, predicate, result = []) {
 const tree = f => CampaignReviewView({ props: f.props, state: f.controller.getSnapshot(), controller: f.controller });
 const text = n => n == null || typeof n === "boolean" ? "" : typeof n !== "object" ? String(n) : Array.isArray(n) ? n.map(text).join("") : text(n.props?.children);
 
+test("task flow shows the selected activity name without raw review, member or template identifiers", async () => {
+  const review = fixture();
+  await review.controller.start(); review.controller.editCampaignId("campaign-A"); await review.controller.loadDraft();
+  await review.controller.open("campaign-A", "review-A");
+  review.props.initialCampaignId = "campaign-A";
+  const page = html(review);
+  assert.match(page, /&lt;img/); assert.doesNotMatch(page, /campaign-A|review-A|creator-A|submitter-A|模板 SHA-256|活动编号/);
+  review.props.initialCampaignId = undefined; assert.match(html(review), /活动编号/);
+});
+
 test("approval diagram describes actual enterprise permission queue without invented named routing or auto-publish", async () => {
   const f = fixture(); await f.controller.open("campaign-A", "review-A");
   const page = html(f);

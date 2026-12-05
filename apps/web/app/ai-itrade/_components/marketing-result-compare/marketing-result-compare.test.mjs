@@ -62,7 +62,7 @@ test("detail reads exact existing binding and selects previous/latest real saved
   assert.deepEqual(f.calls[0].args.slice(0, 3), ["enterprise-A", "task-A", "generation-A"]);
   pending.resolve(detail({}, [version(2), version(1)])); await started;
   assert.equal(f.controller.getSnapshot().left, 1); assert.equal(f.controller.getSnapshot().right, 2);
-  assert.match(html(f), /member-A/); assert.match(html(f), /run-A/); assert.match(html(f), /源任务版本/);
+  assert.doesNotMatch(html(f), /member-A|run-A|Prompt|生成请求/); assert.match(html(f), /源任务版本/);
   assert.equal(f.calls.length, 1);
 });
 

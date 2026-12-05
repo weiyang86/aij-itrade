@@ -102,7 +102,7 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
       <div className={styles.stageHeading}><span className={styles.stageNumber}>{props.step}</span><div>
         <h2>{MARKETING_STEPS[props.step - 1][0]}</h2><p>{MARKETING_STEPS[props.step - 1][1]}</p>
       </div></div>
-      <div className={styles.layout}>
+      <div className={`${styles.layout} ${props.step > 1 ? styles.focusedLayout : ""}`}>
         <div className={styles.main}>
           <section className={props.step === 1 || (props.step === 2 && !props.planStage) || (props.step === 3 && !props.contentStage) || (props.step === 4 && !hasPublicationStage) ? styles.card : styles.stageContent}
             aria-label={MARKETING_STEPS[props.step - 1][1]}>
@@ -144,7 +144,7 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
               onClick={props.step === 1 ? props.onOpenPlan : props.step === 2 ? props.onOpenContent : undefined}
               title={generationReason || (props.step === 1 && props.planStage ? props.onOpenPlan ? "进入方案步骤；选择来源并确认后才执行模型" : "先保存任务并完成当前操作，再进入方案步骤"
                 : props.step === 2 && props.contentStage ? props.onOpenContent ? "进入保存方案的文案步骤，确认生成后才执行模型" : "先选择已保存的方案版本并完成当前操作，再进入文案步骤" : SERVICE_UNAVAILABLE)}>
-              {props.step === 1 ? props.planStage || props.onOpenPlan ? "进入方案步骤" : "生成方案" : props.contentStage || props.onOpenContent ? "进入方案文案步骤" : "生成内容"}</button>}
+              {props.step === 1 ? props.planStage || props.onOpenPlan ? "进入方案步骤" : "生成方案" : props.contentStage || props.onOpenContent ? "下一步：预览文案" : "生成内容"}</button>}
             {props.step === 3 && !props.contentStage && <button type="button" className={styles.primary} disabled title={SERVICE_UNAVAILABLE}>重新生成内容</button>}
             {props.step < 4 && !(props.step === 1 && props.onOpenPlan || props.step === 2 && props.onOpenContent) && <button type="button"
               className={props.step === 3 ? styles.primary : styles.secondary} disabled={!model.valid || !props.onStepChange}
@@ -155,11 +155,11 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
           <p className={styles.navigationHint} role="status">{model.valid ? "步骤切换仅查看各阶段，不会保存、生成或发布。" : "请先完成企业、产品、市场、国家、语言和目标，再进入下一步。"}</p>
         </div>
         <aside className={styles.aside} aria-label="营销任务详情">
+          <details className={styles.contextDisclosure} open={props.step === 1}><summary>查看任务与输入信息</summary>
           <section className={styles.card}><h3 className={styles.cardTitle}>本次营销任务</h3>
             <dl className={styles.summary}><div><dt>产品</dt><dd>{props.draft.product || "待填写"}</dd></div>
               <div><dt>状态</dt><dd>{model.task ? props.persistence?.revision ? `已保存版本 ${props.persistence.revision}` : "宿主载入任务" : "未保存草稿"}</dd></div>
               <div><dt>当前步骤</dt><dd>{MARKETING_STEPS[props.step - 1][0]}</dd></div></dl>
-            {model.task && <details className={styles.snapshot}><summary>任务编号</summary><p className={styles.muted}>{model.task.id}</p></details>}
           </section>
           <section className={styles.card}><h3 className={styles.cardTitle}>输入信息</h3>
             <InputSummary draft={props.draft} enterpriseName={model.enterprise!.name} />
@@ -176,6 +176,7 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
                 <span>{version.title}</span><small>{version.createdAt}</small></button>
             </li>)}</ol> : <p className={styles.muted}>暂无版本记录。</p>}
           </section>
+          </details>
         </aside>
       </div>
     </>}

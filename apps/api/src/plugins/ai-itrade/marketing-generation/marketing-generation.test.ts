@@ -164,6 +164,24 @@ test("queued result creates no version; recovery reads only server-bound run, an
   await assert.rejects(resume.service.refresh(request, "record-A", "generation-A", { enterpriseId: "enterprise-A", runId: "run-forged" }), BadRequestException);
 });
 
+test("restored queued business projection reads its already completed run once and terminal rereads never submit or reserve again", async () => {
+  const bound = () => stored({ runId: "run-A" });
+  const recover = fixture([[bound()], [source()], [bound()], [source()], 1, 1, [generated()], [version()]]);
+  const result = await recover.service.refresh(request, "record-A", "generation-A", { enterpriseId: "enterprise-A" });
+  assert.equal(result.generation.id, "generation-A"); assert.equal(result.generation.status, "succeeded");
+  assert.equal(result.versions.length, 1); assert.equal(result.versions[0].text, "Generated safe copy");
+  assert.deepEqual(recover.modelCalls.map(call => [call.method, call.args[1]]), [["read", "run-A"]]);
+  assert.equal(recover.calls.filter(call => /INSERT INTO ai_itrade_marketing_result_version/.test(call.sql)).length, 1);
+  assert.equal(recover.calls.some(call => /INSERT INTO ai_itrade_marketing_generation/.test(call.sql)), false);
+  assert.equal(recover.unused(), 0);
+  for (const terminal of [generated(), stored({ runId: "run-A", status: "failed", errorCode: "MODEL_FAILED", outcomeUncertain: true })]) {
+    const reread = fixture([[terminal], [source()], [terminal], terminal.status === "succeeded" ? [version()] : []]);
+    const saved = await reread.service.refresh(request, "record-A", "generation-A", { enterpriseId: "enterprise-A" });
+    assert.equal(saved.generation.status, terminal.status); assert.equal(reread.modelCalls.length, 0);
+    assert.equal(reread.calls.some(call => call.kind === "execute"), false); assert.equal(reread.unused(), 0);
+  }
+});
+
 test("uncertain submit keeps durable request; recovery uses original key; raw provider errors are sanitized", async () => {
   const f = fixture(submitPrepare(), { model: { async submit() { throw new Error("SECRET_PROVIDER_BODY"); } } });
   await assert.rejects(f.service.submit(request, "record-A", input()), error => error instanceof ServiceUnavailableException && !JSON.stringify(error.getResponse()).includes("SECRET_PROVIDER_BODY"));

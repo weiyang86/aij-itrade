@@ -21,7 +21,7 @@ export function CampaignReviewView({ props, state: s, controller: c }: { props: 
   return <section className={styles.panel} aria-label="活动版本独立审核" aria-busy={busy}>
     <header><p className={styles.eyebrow}>AI 数字营销 / 版本审核</p><h2>活动版本独立审核</h2>
       <p>{props.enterprise?.name ?? "未选择企业"} · {props.enterprise?.synthetic ? "合成数据" : "业务数据"}</p>
-      <p>审核仅针对准确版本。创建者与提交者不可自审，活动草稿状态保持不变。</p></header>
+      <p>确认活动内容后提交，由另一位有权成员审核。审核通过后再发布。</p></header>
     {s.error && <p role="alert" className={styles.error}>{s.error}</p>}
     {s.notice && visible && <p role="status">{s.notice}</p>}
     {!visible ? <><p role="status">请选择有权查看的企业，并在宿主完成会话与权限验证。</p>
@@ -56,8 +56,9 @@ export function CampaignReviewView({ props, state: s, controller: c }: { props: 
         <div className={styles.main}>
           <section className={styles.card} aria-label="提交准确活动版本">
             <h3>提交版本审核</h3><form onSubmit={e => { e.preventDefault(); void c.loadDraft(); }}>
-              <label className={styles.field}>活动编号<input value={s.campaignId} maxLength={128} required pattern={"[A-Za-z0-9_\\-]{1,128}"}
-                disabled={busy || s.uncertain} onChange={e => c.editCampaignId(e.currentTarget.value)} /></label>
+              {props.initialCampaignId ? <p>{s.draft?.template.heading ?? "已选择活动，正在准备保存版本。"}</p>
+                : <label className={styles.field}>活动编号<input value={s.campaignId} maxLength={128} required pattern={"[A-Za-z0-9_\\-]{1,128}"}
+                disabled={busy || s.uncertain} onChange={e => c.editCampaignId(e.currentTarget.value)} /></label>}
               <button type="submit" disabled={busy || s.uncertain || !s.campaignId}>读取已保存草稿</button>
             </form>
             {s.draft && <><p>已读取草稿 v{s.draft.campaign.revision}；提交时会重新核验当前源版本。</p>
@@ -71,12 +72,10 @@ export function CampaignReviewView({ props, state: s, controller: c }: { props: 
               onClick={() => a && void c.open(a.campaignId, a.id)}>重读审核（保留意见）</button></div>
             {!a && <p>从授权申请列表打开一个版本，核对快照后审核。</p>}
             {a && <><p role="status">{labels[a.status]} · 活动 v{a.campaignRevision}{a.current ? " · 当前来源有效" : " · 版本或来源已变化，旧批准不可发布"}</p>
-              <dl className={styles.metadata}><div><dt>活动 / 申请</dt><dd>{a.campaignId} / {a.id}</dd></div>
-                <div><dt>源任务版本 / 结果版本</dt><dd>{a.sourceTaskRevision} / {a.resultRevision}</dd></div>
-                <div><dt>模板 SHA-256</dt><dd>{a.templateHash}</dd></div>
-                <div><dt>创建者 / 提交者</dt><dd>{a.createdByMemberId} / {a.submittedByMemberId}</dd></div></dl>
+              <dl className={styles.metadata}><div><dt>活动</dt><dd>{a.template.heading}</dd></div>
+                <div><dt>任务版本 / 文案版本</dt><dd>{a.sourceTaskRevision} / {a.resultRevision}</dd></div></dl>
               <PrivateCampaignTemplate template={a.template} synthetic={a.synthetic} />
-              {a.decision && <blockquote><p>{a.decision.reason}</p><footer>{a.decision.reviewerMemberId} · {a.decision.decidedAt}</footer></blockquote>}
+              {a.decision && <blockquote><p>{a.decision.reason}</p><footer>审核时间 · {a.decision.decidedAt}</footer></blockquote>}
               {selfReview && <p role="status">你是此活动的创建者或本次申请的提交者，请由另一位有权企业审核者复核。</p>}
               <form onSubmit={e => { e.preventDefault(); if (canDecide) void c.decide(); }}>
                 <fieldset disabled={!canDecide || s.uncertain}><legend>独立审核决定</legend>

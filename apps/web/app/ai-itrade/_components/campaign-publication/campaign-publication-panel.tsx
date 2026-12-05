@@ -31,7 +31,7 @@ export function CampaignPublicationPanelView({ props, state: s, controller: c }:
   return <section className={styles.panel} aria-label="活动发布与撤回" aria-busy={busy}>
     <header className={styles.header}><div><p className={styles.eyebrow}>AI 数字营销 / 发布</p><h2>活动发布与撤回</h2>
       <p>{props.enterprise?.name ?? "未选择企业"}{props.enterprise?.synthetic ? " · 合成数据" : ""}</p></div>
-      <button type="button" disabled={busy || s.uncertain || !props.enterprise || !props.permissions.view} onClick={() => void c.refresh()}>重读版本</button></header>
+      <button type="button" disabled={busy || s.uncertain || !props.enterprise || !props.permissions.view} onClick={() => void c.refresh()}>刷新发布状态</button></header>
     {!props.enterprise || !props.permissions.view ? <p role="status">请选择有权查看的企业。</p> : <>
       {s.error && <p className={styles.error} role="alert">{s.error}</p>}
       {s.notice && <p className={styles.notice} role="status">{s.notice}</p>}
@@ -52,14 +52,14 @@ export function CampaignPublicationPanelView({ props, state: s, controller: c }:
         </form>
         <nav className={styles.actions} aria-label="审核版本分页"><button disabled={busy || s.uncertain || s.reviews.page<=1} onClick={() => void c.refresh(s.publications.page,s.reviews.page-1)}>上一页审核</button>
           <span>第 {s.reviews.page} 页</span><button disabled={busy || s.uncertain || s.reviews.page*20>=s.reviews.total} onClick={() => void c.refresh(s.publications.page,s.reviews.page+1)}>下一页审核</button></nav>
-        <h3>发布记录</h3>{s.loaded && !s.publications.items.length && <p role="status">暂无发布记录。</p>}
+        <details><summary>发布历史 · {s.publications.total} 条</summary>{s.loaded && !s.publications.items.length && <p role="status">暂无发布记录。</p>}
         <ul className={styles.list}>{s.publications.items.map(p => <li key={p.id}><button type="button" disabled={busy || s.uncertain} aria-pressed={p.id===published?.id} onClick={() => void c.open(p)}>
           <strong>{p.template.heading}</strong><span>活动 v{p.campaignRevision} · {p.status === "published" ? "已发布" : "已撤回"}</span></button></li>)}</ul>
         <nav className={styles.actions} aria-label="发布记录分页"><button disabled={busy || s.uncertain || s.publications.page<=1} onClick={() => void c.refresh(s.publications.page-1)}>上一页发布</button>
-          <span>第 {s.publications.page} 页</span><button disabled={busy || s.uncertain || s.publications.page*20>=s.publications.total} onClick={() => void c.refresh(s.publications.page+1)}>下一页发布</button></nav>
+          <span>第 {s.publications.page} 页</span><button disabled={busy || s.uncertain || s.publications.page*20>=s.publications.total} onClick={() => void c.refresh(s.publications.page+1)}>下一页发布</button></nav></details>
       </div><div className={styles.main}>
         {published ? <div className={styles.card}><h3>{published.status === "withdrawn" ? "已撤回" : "已发布"} · 活动 v{published.campaignRevision}</h3>
-          {published.status === "published" && <p><a href={`/ai-itrade/public/campaigns/${encodeURIComponent(published.publicSlug)}`} target="_blank" rel="noopener noreferrer">打开公开活动与留资表单</a><br /><code className={styles.slug}>{published.publicSlug}</code></p>}
+          {published.status === "published" && <p><a href={`/ai-itrade/public/campaigns/${encodeURIComponent(published.publicSlug)}`} target="_blank" rel="noopener noreferrer">打开公开活动与留资表单 ↗</a></p>}
           <p>修改活动或来源会使公开链接失效。重新发布需要新版本及独立审核。</p>
           <button type="button" disabled={!canOperate || published.status!=="published"} onClick={() => void c.withdraw()}>{s.uncertain ? "重试原撤回请求" : "撤回公开活动"}</button>
         </div> : <p className={styles.card}>选择批准版本预览，或打开发布记录。</p>}

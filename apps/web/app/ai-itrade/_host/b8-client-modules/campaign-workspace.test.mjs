@@ -345,11 +345,12 @@ test("React selection controls have native keyboard semantics, names, busy/retry
   for (const node of nodes(view(f), node => node.type === "button")) assert.equal(node.props.type, "button");
   const tree = view(f), selectNode = nodes(tree, node => node.type === "select")[0];
   assert.ok(nodes(tree, node => node.type === "label").some(label => nodes(label, node => node === selectNode).length));
-  assert.ok(nodes(view(f), node => node.type === "summary").length);
+  assert.ok(nodes(view(f), node => node.props?.["aria-label"] === "所选文案预览").length);
   assert.ok(nodes(view(f), node => node.type === "nav" && node.props["aria-label"] === "来源任务分页").length);
   assert.ok(nodes(view(f), node => node.type === "nav" && node.props["aria-label"] === "来源生成记录分页").length);
   assert.ok(nodes(view(f), node => node.type === "button" && node.props["aria-pressed"] === true).length);
   assert.match(html(f), /&lt;img/); assert.ok(!html(f).includes("<img")); assert.match(html(f), /role="status"/);
+  assert.doesNotMatch(html(f).replace(/<[^>]*>/g, ""), /task-A|generation-A|run-A|Prompt/);
   const pending = deferred(), loading = fixture({ tasks: { list: () => pending.promise } }); const operation = loading.controller.start();
   assert.equal(view(loading).props["aria-busy"], true); assert.equal(button(loading, "刷新任务").props.disabled, true);
   pending.resolve(page([])); await operation; assert.equal(view(loading).props["aria-busy"], false);

@@ -163,7 +163,7 @@ test("refresh/relogin controller restores saved detail/history and history canno
   const f = fixture(); await f.controller.start(); await f.controller.open("campaign-A"); await f.controller.history();
   f.controller.selectVersion(1); f.controller.edit("body", "No history editing");
   assert.equal(f.controller.getSnapshot().editor.body, "Saved body"); assert.equal(f.controller.getSnapshot().historyRevision, 1);
-  assert.match(html(f), /不可变历史版本 1/); assert.match(html(f), /操作者 member-A/);
+  assert.match(html(f), /不可变历史版本 1/); assert.doesNotMatch(html(f).replace(/<[^>]*>/g, ""), /member-A|generation-A|campaign-A/);
   f.controller.selectVersion(null); f.controller.edit("body", "Draft"); await f.controller.open("other-campaign");
   assert.equal(f.calls.filter(c => c.name === "detail").length, 1); assert.equal(f.controller.getSnapshot().editor.body, "Draft");
   const restored = fixture(); await restored.controller.start(); await restored.controller.open("campaign-A");

@@ -30,7 +30,7 @@ export function CampaignSourcesView({ props, state: s, controller: c }: {
   return <section className={styles.sources} aria-label="活动文案来源" aria-busy={busy}>
     <h2>{props.taskScope ? "选择当前任务的保存文案" : "选择活动文案"}</h2>
     <p>{props.enterprise.name} · {props.enterprise.synthetic ? "合成数据" : "业务数据"}。只读取当前会话有权查看的任务与已保存结果。</p>
-    <p>先选营销任务，再选生成记录和已保存文案版本，加入来源后进入“编辑活动”。活动将使用这份准确文案，不会重新调用模型。</p>
+    <p>选一份满意的文案，确认保存版本后开始编辑活动。</p>
     {!props.permissions.operate && <p role="status">当前为只读，可检查来源与历史，不能创建或保存活动。</p>}
     {s.error && <div role="alert"><p>{s.error}</p><button type="button" disabled={busy} onClick={() => void c.retry()}>重试来源读取</button></div>}
     {busy && <p role="status">正在读取已保存的来源…</p>}
@@ -40,19 +40,19 @@ export function CampaignSourcesView({ props, state: s, controller: c }: {
         {!s.tasksLoaded && !busy && <p>任务尚未载入，请刷新或重试。</p>}
         {s.tasksLoaded && !s.tasks.items.length && <p>本页没有已保存任务。</p>}
         <ul>{s.tasks.items.map(task => <li key={task.id}><button type="button" disabled={busy} aria-pressed={s.task?.id === task.id}
-          onClick={() => void c.chooseTask(task.id)}>{task.draft.product} · 任务 v{task.revision} · {task.synthetic ? "合成数据" : "业务数据"}<small>{task.id}</small></button></li>)}</ul>
+          onClick={() => void c.chooseTask(task.id)}>{task.draft.product}<small>任务版本 {task.revision}{task.synthetic ? " · 示例数据" : ""}</small></button></li>)}</ul>
         <nav aria-label="来源任务分页" className={styles.pager}>
           <button type="button" disabled={busy || s.tasks.page <= 1} onClick={() => void c.loadTasks(s.tasks.page - 1)}>上一页任务</button>
           <span>第 {s.tasks.page} 页 · 共 {s.tasks.total} 条</span>
           <button type="button" disabled={busy || s.tasks.page * s.tasks.pageSize >= s.tasks.total} onClick={() => void c.loadTasks(s.tasks.page + 1)}>下一页任务</button>
         </nav>
       </section>
-      <section aria-label="已保存的生成记录"><h3>2. 选择生成记录</h3>
-        {s.task ? <><p>当前任务：{s.task.draft.product} · {s.task.id}</p>
-          <button type="button" disabled={busy} onClick={() => void c.loadGenerations()}>刷新生成记录</button>
+      <section aria-label="已保存的生成记录"><h3>2. 选择文案</h3>
+        {s.task ? <><p>{s.task.draft.product}</p>
+          <button type="button" disabled={busy} onClick={() => void c.loadGenerations()}>刷新文案</button>
           {!s.generations.items.length && <p>本页没有生成记录，请在营销任务中保存文案后重试。</p>}
           <ul>{s.generations.items.map(row => <li key={row.id}><button type="button" disabled={busy} aria-pressed={s.detail?.generation.id === row.id}
-            onClick={() => void c.chooseGeneration(row.id)}>{row.language} · {marketingGenerationStatus[row.status]} · 输入 v{row.sourceRevision}<small>{row.id}</small></button></li>)}</ul>
+            onClick={() => void c.chooseGeneration(row.id)}>{row.language} · {row.outcomeUncertain ? "结果待核查" : marketingGenerationStatus[row.status]}<small>任务版本 {row.sourceRevision} · {row.createdAt.slice(0, 10)}</small></button></li>)}</ul>
           <nav aria-label="来源生成记录分页" className={styles.pager}>
             <button type="button" disabled={busy || s.generations.page <= 1} onClick={() => void c.loadGenerations(s.generations.page - 1)}>上一页生成</button>
             <span>第 {s.generations.page} 页 · 共 {s.generations.total} 条</span>
@@ -61,7 +61,7 @@ export function CampaignSourcesView({ props, state: s, controller: c }: {
         </> : <p>先选择一条已保存的任务。</p>}
       </section>
       <section aria-label="已保存结果版本"><h3>3. 选择保存版本</h3>
-        {s.detail ? <><p>{s.detail.generation.id} · {marketingGenerationStatus[s.detail.generation.status]} · 原输入 v{s.detail.generation.sourceRevision}</p>
+        {s.detail ? <><p>{s.detail.generation.language} · {marketingGenerationStatus[s.detail.generation.status]} · 任务版本 {s.detail.generation.sourceRevision}</p>
           {s.detail.generation.status === "succeeded" && s.detail.versions.length ? <>
             {!s.detail.generation.sourceIsCurrent && <p>这是历史任务输入的结果，仍归原输入版本。</p>}
             <label className={styles.field}>已保存结果版本<select value={s.selectedRevision ?? ""} disabled={busy}
@@ -69,7 +69,7 @@ export function CampaignSourcesView({ props, state: s, controller: c }: {
               <option value="" disabled>请选择保存版本</option>
               {s.detail.versions.map(value => <option key={value.revision} value={value.revision}>结果 v{value.revision} · {value.origin === "generated" ? "生成保存" : "人工保存"} · {value.createdAt}</option>)}
             </select></label>
-            {version && <details><summary>查看所选保存版本文案</summary><p className={styles.text}>{version.text}</p></details>}
+            {version && <p className={styles.text} aria-label="所选文案预览">{version.text}</p>}
             <button type="button" disabled={busy || !version} onClick={() => c.useSelectedVersion()}>将此保存版本加入草稿来源</button>
           </> : <p>该记录没有可用的成功保存结果，不能作为活动来源。</p>}
         </> : <p>先选择生成记录，再明确选择一个已保存版本。</p>}

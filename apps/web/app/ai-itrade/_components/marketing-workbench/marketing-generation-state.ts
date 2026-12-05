@@ -52,6 +52,8 @@ export function marketingGenerationFailure(error: unknown): string {
   if (status === 401) return "登录已失效，请重新登录后恢复已保存结果。";
   if (status === 403) return "当前账号的企业权限已失效，操作未完成；请重新核验权限。";
   if (status === 404) return "该任务或生成记录已不可访问，请刷新任务列表。";
+  if (status === 410) return "这份生成记录已超过可读取期限。请保留历史记录，联系管理员核查；系统不会自动重新生成或再次计费。";
+  if (status === 429) return "当前生成服务繁忙，请稍后查看本次结果；系统不会重新提交。";
   if (status === 409) return "源任务、结果版本或请求绑定已变化，操作未完成。请留存审阅输入，重新载入已保存的任务与结果后核对；旧结果仍归原源版本。";
   return "暂时无法完成操作。生成请求的执行情况可能尚未确认，请刷新历史或使用原请求重试；审阅输入已保留。";
 }
@@ -160,7 +162,7 @@ export function createMarketingGenerationController(options: Options) {
     },
     async generate() {
       if (disposed || state.pending || state.dirty || !canOperate || !executeAllowed || state.conflict || !task.draft.languages.includes(state.language)) return;
-      if (!state.uncertainRequest && state.detail && ["queued", "running"].includes(state.detail.generation.status)) return;
+      if (!state.uncertainRequest && state.detail && (state.detail.generation.outcomeUncertain || ["queued", "running"].includes(state.detail.generation.status))) return;
       retryKey ??= (options.requestKey ?? (() => crypto.randomUUID()))();
       const op = begin("generate");
       try {
@@ -171,7 +173,7 @@ export function createMarketingGenerationController(options: Options) {
         retryKey = null; accept(value);
         set({ notice: value.generation.status === "succeeded" ? "生成结果已保存，可审阅后另存结果版本。"
             : value.generation.outcomeUncertain ? "原模型结果不确定，费用可能已经发生。原请求已保留；请核查后再确认是否新建调用。"
-              : value.generation.status === "failed" ? "模型执行失败，尚未创建结果版本。" : "生成请求已保存，请刷新状态查看执行结果。" });
+              : value.generation.status === "failed" ? "本次生成未完成，历史记录已保留。" : "正在等待本次文案，结果会自动更新。" });
         try {
           const history = await page(1, op.signal);
           if (op.active()) set({ page: history, listStatus: "ready" });
@@ -186,11 +188,17 @@ export function createMarketingGenerationController(options: Options) {
       } catch (error) { if (op.active()) { set({ uncertainRequest: true }); failure(error); } }
       finally { if (op.active()) set({ pending: null }); }
     },
-    async refresh() {
+    async refresh(automatic = false) {
       const row = state.detail?.generation;
       if (disposed || state.pending || !canOperate || !readRunAllowed || !row?.requestedByCurrentMember || !row.sourceIsCurrent || state.dirty || state.conflict) return;
+      if (automatic && (!row.runId || row.outcomeUncertain || !["queued", "running"].includes(row.status) || state.error || state.uncertainRequest || state.pendingSelection)) return;
       const op = begin("refresh");
-      try { const value = detail(await api.refresh(task.enterpriseId, task.id, row.id, op.signal), task, row.id); if (op.active()) accept(value); }
+      try {
+        const value = detail(await api.refresh(task.enterpriseId, task.id, row.id, op.signal), task, row.id);
+        if (value.generation.sourceRevision !== row.sourceRevision || value.generation.language !== row.language
+          || value.generation.requestedByCurrentMember !== row.requestedByCurrentMember || row.runId && value.generation.runId !== row.runId) throw invalid();
+        if (op.active()) accept(value);
+      }
       catch (error) { if (op.active()) failure(error); }
       finally { if (op.active()) set({ pending: null }); }
     },
