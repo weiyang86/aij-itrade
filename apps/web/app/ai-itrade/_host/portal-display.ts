@@ -9,6 +9,9 @@ const navigationId: Record<PluginSettings["hiddenClientModules"][number], string
 export const hiddenPortalNavigationIds = (settings?: PluginSettings) => {
   const hidden = settings?.hiddenClientModules ?? [];
   return [...new Set([
+    // PDF page provenance remains available to its original owners and old links.
+    // The customer workflow uses the document/library entries instead of a second importer.
+    "pdf-knowledge",
     ...hidden.flatMap(id => id === "trade-documents" ? [navigationId[id], "trade-pdf"]
       : id === "enterprise-knowledge" ? [navigationId[id], "rag", "lakehouse"]
       : id === "campaigns" ? [navigationId[id], "communication"] : [navigationId[id]]),

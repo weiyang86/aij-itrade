@@ -1,4 +1,6 @@
-> **2026-12-05 AI-iTrade B42-A：CODE_VERIFIED / OWNER_CHECK_PENDING。** 修复有分析却无法保存报告：相同正文对象键序差异不再误判，报告衔接明确选定的同源分析，结果/保存/Word 主操作简化。IT-064-A 正式 `run-0DL8bF`、原 HTTP 保存与权限拒绝、六张真实桌面/手机页面和四页实际 Word 通过；沿用原成功分析及原人工版本 1，零新增分析调用。详见[B42-A 记录](../ai-itrade/execution/b42/trade-result.md)。B42 知识对话与总体门禁仍在集成中，不能据此宣称整批完成；服务器未部署。
+> **2026-12-06 AI-iTrade B42：CODE_VERIFIED / OWNER_CHECK_PENDING。** 报告保存修复、文档结果与下载简化；RAG支持授权正文连续对话、真实来源、列举资料及未找到文件自然提示；重复文字PDF资料导航隐藏，底层文件和页码引用保留。IT-064-A `run-0DL8bF`、B `run-00bvmL`、M `run-wiqd9Y`，完整类型/lint/原生产构建、真实HTTP权限、两轮真实模型、十张桌面手机页面及四页Word通过。沿用原分析/人工版本，零新增分析；本批两次知识执行，另有一条独立业务问答，75/1168、10元不变；两条旧Run按原留存策略到期清除，无恢复覆盖。原账号保持，本机Web4775/API4776运行，服务器未部署。详见[B42记录](../ai-itrade/execution/BATCH-20261205-B42.md)及[部署接续](../ai-itrade/execution/b42/deployment.md)；最终Git与远端回读见交付回执。
+
+> **2026-12-05 AI-iTrade B42-A：CODE_VERIFIED / OWNER_CHECK_PENDING。** 修复有分析却无法保存报告：相同正文对象键序差异不再误判，报告衔接明确选定的同源分析，结果/保存/Word 主操作简化。IT-064-A 正式 `run-0DL8bF`、原 HTTP 保存与权限拒绝、六张真实桌面/手机页面和四页实际 Word 通过；沿用原成功分析及原人工版本 1，零新增分析调用。详见[B42-A 记录](../ai-itrade/execution/b42/trade-result.md)。当时 B42 知识对话仍在集成；以上方整批记录为准。
 
 > **2026-12-05 AI-iTrade B41：CODE_VERIFIED / OWNER_CHECK_PENDING。** 修复贸易分析卡66%：PDF汉字间排版空白唯一映射回准确原文引文，保持数字/词间边界及证据校验；终止错误无进度条或等待提示，历史明确区分引用校验失败。该文档新分析已成功保存5项建议，原文、两次失败及原71条预留保持，仅新增一次模型分析，现72/1168、原10元不变。IT-063正式run-cGBqJR、API/Web类型/生产构建/目标回归及4张真实桌面手机页面通过。详见[B41执行记录](../ai-itrade/execution/BATCH-20261205-B41.md)。本机Web4775/API4776已更新；未替用户确认人工版本或发布，服务器未部署。
 

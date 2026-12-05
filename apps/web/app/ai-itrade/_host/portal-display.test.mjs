@@ -34,5 +34,5 @@ test('old system fixture branding is replaced while customer configuration and s
 
 test("hiding the trade module also hides its PDF entry without changing authorization",()=>{
  const hidden=hiddenPortalNavigationIds({hiddenClientModules:["trade-documents"]});
- assert.deepEqual(hidden,["trade","trade-pdf"]);assert.deepEqual(data.permissions,["workspace.context.read"]);
+ assert.deepEqual(hidden,["pdf-knowledge","trade","trade-pdf"]);assert.deepEqual(data.permissions,["workspace.context.read"]);
 });
