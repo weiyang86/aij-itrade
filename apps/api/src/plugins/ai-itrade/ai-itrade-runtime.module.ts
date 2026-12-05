@@ -75,11 +75,13 @@ import { WorkspaceContextService } from "../../client-workspaces/workspace-conte
 import { PrismaService } from "../../prisma/prisma.service";
 import { PluginRuntimeAccessService } from "../../plugin-runtime/plugin-runtime-access.service";
 import { AiCenterRunService } from "../aij-ai/ai-center-run.service";
-import { TRADE_RECOGNITION_INPUT_POLICY, TRADE_ANALYSIS_INPUT_POLICY } from "./model-execution/trade-model-input-policy";
+import { tradeFixedInputPolicy } from "./model-execution/trade-model-input-policy";
+import { ITradeTradeDocumentModelService } from "./model-execution/trade-model-v2.service";
+import { ITradeAnalysisDocumentModelService } from "./model-execution/trade-analysis-model-v2.service";
 import { NotificationDeliveryService } from "../aij-notification/notification-delivery.service";
 import { IN_APP_TASK_NOTICE } from "../aij-notification/in-app";
 import type { BusinessScope } from "./business-access/types";
-import { ITradeMarketingModelService, ITradeTradeModelService } from "./model-execution";
+import { ITradeMarketingModelService } from "./model-execution";
 import { ITradeBusinessAccessService } from "./business-access";
 import { MarketingTasksController } from "./marketing-tasks/marketing-tasks.controller";
 import { MarketingTasksService } from "./marketing-tasks/marketing-tasks.service";
@@ -95,7 +97,6 @@ import { TradeRecognitionController } from "./trade-recognition/trade-recognitio
 import { TradeRecognitionService } from "./trade-recognition/trade-recognition.service";
 import { TradeAnalysisController } from "./trade-analysis/trade-analysis.controller";
 import { TradeAnalysisService } from "./trade-analysis/trade-analysis.service";
-import { ITradeAnalysisModelService } from "./model-execution/trade-analysis-model.service";
 import { BusinessOverviewService } from "./business-overview/business-overview.service";
 import { BusinessOverviewController } from "./business-overview.controller";
 import { BusinessQuestionsController } from "./business-questions/business-questions.controller";
@@ -302,8 +303,8 @@ import { ITRADE_GENERATION_PLAN_BINDINGS, ITradeGenerationPlanBindings } from ".
     {
       provide: "ITRADE_TRADE_ANALYSIS_MODEL", inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],
       useFactory: (prisma: PrismaService, modules: ModuleRef, plugins: PluginRuntimeAccessService) =>
-        new ITradeAnalysisModelService(prisma, {
-          submit: (member, workspace, agent, input, correlationId) => modules.get(AiCenterRunService, { strict: false }).submitFixedAgent(member, workspace, agent, input, TRADE_ANALYSIS_INPUT_POLICY, correlationId),
+        new ITradeAnalysisDocumentModelService(prisma, {
+          submit: (member, workspace, agent, input, correlationId) => modules.get(AiCenterRunService, { strict: false }).submitFixedAgent(member, workspace, agent, input, tradeFixedInputPolicy(agent), correlationId),
           read: (member, workspace, id) => modules.get(AiCenterRunService, { strict: false }).read(member, workspace, id),
         }, plugins),
     },
@@ -322,8 +323,8 @@ import { ITRADE_GENERATION_PLAN_BINDINGS, ITradeGenerationPlanBindings } from ".
       provide: "ITRADE_TRADE_MODEL",
       inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],
       useFactory: (prisma: PrismaService, modules: ModuleRef, plugins: PluginRuntimeAccessService) =>
-        new ITradeTradeModelService(prisma, {
-          submit: (member, workspace, agent, input, correlationId) => modules.get(AiCenterRunService, { strict: false }).submitFixedAgent(member, workspace, agent, input, TRADE_RECOGNITION_INPUT_POLICY, correlationId),
+        new ITradeTradeDocumentModelService(prisma, {
+          submit: (member, workspace, agent, input, correlationId) => modules.get(AiCenterRunService, { strict: false }).submitFixedAgent(member, workspace, agent, input, tradeFixedInputPolicy(agent), correlationId),
           read: (member, workspace, id) => modules.get(AiCenterRunService, { strict: false }).read(member, workspace, id),
         }, plugins),
     },

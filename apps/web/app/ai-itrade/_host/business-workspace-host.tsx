@@ -14,10 +14,11 @@ import { clientApi } from "../../components/client-api.mjs";
 import { hostError, loadEnterpriseContext, loadEnterpriseDirectory } from "./adapters";
 import { ITradeShell } from "../_components/shell/ITradeShell";
 import { EnterpriseSelector } from "../_components/enterprise-workspace";
-import { MarketingTasksPanel } from "../_components/marketing-workbench/marketing-tasks-panel";
+import { MarketingCustomerWorkspace } from "./marketing-customer-workspace";
 import { createMarketingPlanApi } from "../_components/marketing-plan";
 import { createMarketingTasksApi, downloadMarketingTaskSnapshot } from "../_components/marketing-workbench/marketing-tasks-api";
 import { createMarketingGenerationApi, deliverMarketingResultExport, type MarketingResultExport } from "../_components/marketing-workbench/marketing-generation-api";
+import type { MarketingOutputRepresentation } from "../_components/marketing-output";
 import { createLakehouseGovernanceApi } from "./lakehouse-governance-api";
 import type { GovernanceExport } from "../_components/lakehouse-cockpit/types";
 import { SideEffectFence } from "./side-effect-fence";
@@ -37,7 +38,6 @@ import type { QuestionExport } from "../_components/business-questions/types";
 import { ClientInbox, type InboxApi } from "../../components/client-inbox";
 import { MarketingPublicationStage } from "./b8-client-modules/marketing-publication-stage";
 import { createCampaignApi } from "../_components/campaign-workbench/campaign-api";
-import { createCampaignReviewApi } from "../_components/campaign-review/campaign-review-api";
 import { createCampaignPublicationApi } from "../_components/campaign-publication";
 import { createLeadApi, type LeadExport } from "../_components/leads";
 import { createCommunicationSettingsApi } from "../_components/communication-center/api";
@@ -104,6 +104,8 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
     value => downloadTradeFile({ blob: new Blob([JSON.stringify(value, null, 2)], { type: "application/json;charset=utf-8" }),
       originalName: `marketing-plan-${value.plan.planId}-r${value.version.revision}.json` }), accessDenied), [fence, accessDenied]);
   const exportMarketingResult = useCallback((value: MarketingResultExport) => deliverMarketingResultExport(fence, value), [fence]);
+  const exportMarketingOutput = useCallback((value: MarketingResultExport, representation: MarketingOutputRepresentation) =>
+    deliverMarketingResultExport(fence, value, representation), [fence]);
   const tradeApi = useMemo(() => createTradeDocumentsApi(fence, accessDenied), [fence, accessDenied]);
   const tradeReportsApi = useMemo(() => createTradeReportsApi(fence, accessDenied), [fence, accessDenied]);
   const tradeRecognitionApi = useMemo(() => createTradeRecognitionApi(clientApi, fence, accessDenied), [fence, accessDenied]);
@@ -134,7 +136,6 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }), [fence]);
   const campaignApi = useMemo(() => createCampaignApi(clientApi, fence, accessDenied), [fence, accessDenied]);
-  const campaignReviewApi = useMemo(() => createCampaignReviewApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const publicationApi = useMemo(() => createCampaignPublicationApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const leadsApi = useMemo(() => createLeadApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const communicationSettingsApi = useMemo(() => createCommunicationSettingsApi(clientApi, fence, accessDenied), [fence, accessDenied]);
@@ -249,6 +250,10 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
     finally { signingOut.current = false; setChecking(false); setError(failure); }
   }
   const context = snapshot?.context, enterprise = context?.enterprise;
+  const marketingEnterpriseId = enterprise?.id;
+  const openMarketingCampaign = useCallback((campaignId: string) => {
+    if (marketingEnterpriseId) router.push("/ai-itrade/campaigns?" + new URLSearchParams({ enterpriseId: marketingEnterpriseId, campaignId }));
+  }, [router, marketingEnterpriseId]);
   const switchEnterprise = (id: string) => {
     if (checking || !snapshot?.directory.enterprises.some(item => item.id === id && item.rights.view)) return;
     fence.invalidate(); sequence.current.value++; setChecking(true);
@@ -378,26 +383,19 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
             memberId={context.host.identity.id} permissions={{ view: enterprise.rights.view, operate: enterprise.rights.operate,
               query: context.host.permissions.includes("workspace.knowledge.query"),
               modelExecute: context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read") }} /></section>}</>}
-        {context && enterprise && module === "campaigns" && <MarketingPublicationStage key={searchKey}
+        {context && enterprise && module === "campaigns" && <MarketingPublicationStage key={searchKey} initialCampaignId={initialCampaignId}
           workspace={{ api: campaignApi, tasksApi: campaignTasksApi, generationApi: marketingGenerationApi,
             identityKey: context.host.sessionKey!, enterprise, permissions: enterprise.rights, initialCampaignId }}
-          review={{ api: campaignReviewApi, enterprise, memberId: context.host.identity.id, sessionKey: context.host.sessionKey!,
-            permissions: { ...enterprise.rights, review: context.host.permissions.includes("plugin.ai-itrade.campaign.review") } }}
-          publication={{ api: publicationApi, enterprise, sessionKey: context.host.sessionKey!, permissions: enterprise.rights,
+          publication={{ api: publicationApi, enterprise, sessionKey: context.host.sessionKey!, permissions: { ...enterprise.rights, publish: context.host.permissions.includes("plugin.ai-itrade.campaign.publish") },
             initialPublication: initialPublicationId && initialCampaignId ? { id: initialPublicationId, campaignId: initialCampaignId } : undefined }}
           leads={{ api: leadsApi, enterprise, sessionKey: context.host.sessionKey!, permissions: enterprise.rights, onExport: exportLeads, initialLeadId }} />}
-        {context && enterprise && module === "marketing" && <MarketingTasksPanel api={scopedMarketingApi} sessionKey={context.host.sessionKey!}
-          renderPublicationStage={task => <MarketingPublicationStage key={JSON.stringify([context.host.sessionKey, enterprise.id, task.id, task.revision])}
-            workspace={{ api: campaignApi, tasksApi: campaignTasksApi, generationApi: marketingGenerationApi,
-              identityKey: context.host.sessionKey!, enterprise, permissions: enterprise.rights, taskScope: { id: task.id, revision: task.revision } }}
-            review={{ api: campaignReviewApi, enterprise, memberId: context.host.identity.id, sessionKey: context.host.sessionKey!,
-              permissions: { ...enterprise.rights, review: context.host.permissions.includes("plugin.ai-itrade.campaign.review") } }}
-            publication={{ api: publicationApi, enterprise, sessionKey: context.host.sessionKey!, permissions: enterprise.rights }}
-            leads={{ api: leadsApi, enterprise, sessionKey: context.host.sessionKey!, permissions: enterprise.rights, onExport: exportLeads }} />}
+        {context && enterprise && module === "marketing" && <MarketingCustomerWorkspace key={searchKey} api={scopedMarketingApi} sessionKey={context.host.sessionKey!}
+          campaignsApi={campaignApi} publicationApi={publicationApi} fence={fence} onOpenCampaign={openMarketingCampaign}
+          canPublish={enterprise.rights.operate && context.host.permissions.includes("plugin.ai-itrade.campaign.publish")}
           planGeneration={{ api: planGenerationApi }}
           defaultBusinessLanguage={portal.session?.preferences.defaultBusinessLanguage}
           enterprise={{ id: enterprise.id, name: enterprise.name, canEdit: enterprise.rights.operate, canExport: enterprise.rights.export }}
-          initialTaskId={initialRecordId} onExport={exportMarketing} generation={{ api: marketingGenerationApi, onExport: exportMarketingResult,
+          initialTaskId={initialRecordId} onExport={exportMarketing} generation={{ api: marketingGenerationApi, onExport: exportMarketingResult, onOutputExport: exportMarketingOutput,
             executeAllowed: context.host.permissions.includes("workspace.ai.execute"), readRunAllowed: context.host.permissions.includes("workspace.ai.read") }}
           plan={{ api: marketingPlanApi, rights: { canView: enterprise.rights.view, canOperate: enterprise.rights.operate,
             canExport: enterprise.rights.export, canExecute: context.host.permissions.includes("workspace.ai.execute"),
