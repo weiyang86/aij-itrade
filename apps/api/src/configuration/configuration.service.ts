@@ -20,6 +20,8 @@ import { projectPluginSettingsOwnerSnapshot } from "../plugins/ai-itrade/plugin-
 import { COMMUNICATION_SETTINGS_KEY, clientCommunicationSettings, deserializeCommunicationSettings, serializeCommunicationSettings } from "../plugins/ai-itrade/communication-settings/contract";
 import { projectCommunicationSettingsSnapshot } from "../plugins/ai-itrade/communication-settings/service";
 import { NEWS_SETTINGS_KEY, NEWS_SECRET_KEY, defaultNewsSettings, newsSettings } from "../plugins/ai-itrade/trade-news-feed/contract";
+import { EMAIL_SETTINGS_KEY, EMAIL_USERNAME_KEY, EMAIL_PASSWORD_KEY, parseSaveEmailSettings, type SaveEmailSettings } from "../plugins/ai-itrade/email-settings/contract";
+import { readEmailSettingsConfiguration, saveEmailSettingsConfiguration, readNotificationEmailConfiguration, type EmailConfigurationContext } from "../plugins/ai-itrade/email-settings/configuration-operations";
 @Injectable()
 export class ConfigurationService {
   constructor(private readonly prisma: PrismaService, private readonly access: ManagementAccessService, private readonly runtime: ConfigService, private readonly secrets: SecretRefPort, @Optional() private readonly modules?: ModuleRef) {}
@@ -58,7 +60,7 @@ export class ConfigurationService {
     });
   }
   resolve(key: string) {
-    if ([PLUGIN_SETTINGS_CONFIG_KEY, COMMUNICATION_SETTINGS_KEY, NEWS_SETTINGS_KEY].includes(key)) throw new ForbiddenException("Use the protected plugin settings entry");
+    if ([PLUGIN_SETTINGS_CONFIG_KEY, COMMUNICATION_SETTINGS_KEY, NEWS_SETTINGS_KEY, EMAIL_SETTINGS_KEY, EMAIL_USERNAME_KEY, EMAIL_PASSWORD_KEY].includes(key)) throw new ForbiddenException("Use the protected plugin settings entry");
     const def = definitionFor(key); return this.read(async tx => {
       const c = await this.context(tx), rows = await tx.scopedConfig.findMany({ where: { configKey: key, status: "active", deletedAt: null, OR: this.targetsFor(key, c) } });
       const row = chooseConfigCandidate(rows); return row ? { ...await this.safe(row, tx), source: row.scope } : { configKey: key, source: "default", sensitive: def.sensitive, value: def.defaultValue };
@@ -92,7 +94,7 @@ export class ConfigurationService {
     });
   }
   upsert(key: string, dto: UpsertScopedConfigDto, operator: string, correlationId?: string) {
-    if ([PLUGIN_SETTINGS_CONFIG_KEY, COMMUNICATION_SETTINGS_KEY, NEWS_SETTINGS_KEY].includes(key)) throw new ForbiddenException("Use the protected plugin settings entry");
+    if ([PLUGIN_SETTINGS_CONFIG_KEY, COMMUNICATION_SETTINGS_KEY, NEWS_SETTINGS_KEY, EMAIL_SETTINGS_KEY, EMAIL_USERNAME_KEY, EMAIL_PASSWORD_KEY].includes(key)) throw new ForbiddenException("Use the protected plugin settings entry");
     const def = definitionFor(key); parseTypedConfig(key, dto.configValue, dto.valueType);
     if (dto.isPublic && !def.public) throw new BadRequestException("Configuration cannot be public");
     if (def.projectOnly && dto.scope !== "project") throw new BadRequestException("AI configuration must be project scoped");
@@ -159,6 +161,54 @@ export class ConfigurationService {
     });
   }
   readITradePortalSettings(request: AdminRequest) { return this.portalAdmin(request, (tx, c) => this.portalSnapshot(tx, c)); }
+  private emailContext(tx: Prisma.TransactionClient, projectId: string, canManageSecrets: boolean): EmailConfigurationContext {
+    return { tx, projectId, secrets: this.secrets, canManageSecrets, identity: {
+      projectId: this.runtime.getOrThrow<string>("projectId"), environment: this.runtime.getOrThrow<string>("environment"),
+      namespace: this.runtime.getOrThrow<string>("namespace"), repositoryRoot: this.runtime.getOrThrow<string>("repositoryRoot"),
+    } };
+  }
+  private emailAdmin<Result>(request: AdminRequest, changeSecrets: boolean, operation: (context: EmailConfigurationContext) => Promise<Result>) {
+    return this.portalAdmin(request, async (tx, context) => {
+      const owners = this.portalModules();
+      const check = async () => {
+        await owners.plugins.assertEnabledInTransaction(tx, context.projectId, "aij-notification");
+        if (changeSecrets) await owners.permissions.authorizeInTransaction(tx, request.user!.id, [SECRET_PERMISSION]);
+      };
+      await check();
+      const actor = await owners.permissions.resolveInTransaction(tx, request.user!.id);
+      const result = await operation(this.emailContext(tx, context.projectId, actor.effectivePermissions.includes(SECRET_PERMISSION)));
+      await check();
+      return result;
+    });
+  }
+  readITradeEmailSettings(request: AdminRequest) {
+    return this.emailAdmin(request, false, readEmailSettingsConfiguration);
+  }
+  saveITradeEmailSettings(request: AdminRequest, raw: SaveEmailSettings) {
+    let input: SaveEmailSettings;
+    try { input = parseSaveEmailSettings(raw); } catch { throw new BadRequestException("Invalid email settings"); }
+    return this.emailAdmin(request, Object.keys(input.credentialRefs ?? {}).length > 0, context =>
+      saveEmailSettingsConfiguration(context, input, (key, value, valueType, expectedVersion, status) =>
+        this.writeScopedConfig(context.tx, request.user!.id, key, {
+          scope: "project", scopeId: context.projectId, configValue: value, valueType, expectedVersion, isPublic: false, status,
+        }, context.projectId, request.correlationId)));
+  }
+  readNotificationEmailConfiguration() {
+    return this.read(async tx => {
+      if (!this.modules) throw new ServiceUnavailableException("Email configuration unavailable");
+      const context = await this.context(tx);
+      const plugins = this.modules.get(PluginRuntimeAccessService, { strict: false });
+      const check = async () => {
+        if (await plugins.projectId(tx) !== context.projectId || (await this.context(tx)).projectId !== context.projectId) throw new ForbiddenException("Project scope changed");
+        await plugins.assertEnabledInTransaction(tx, context.projectId, "ai-itrade");
+        await plugins.assertEnabledInTransaction(tx, context.projectId, "aij-notification");
+      };
+      await check();
+      const result = await readNotificationEmailConfiguration(this.emailContext(tx, context.projectId, false));
+      await check();
+      return result;
+    });
+  }
   readITradeNewsSettings(request: AdminRequest) { return this.portalAdmin(request, async (tx, c) => this.newsSnapshot(await this.portalSnapshot(tx, c, NEWS_SETTINGS_KEY))); }
   private newsSnapshot(s: PluginSettingsOwnerSnapshot) { return { settings: newsSettings(s.configValue === null ? defaultNewsSettings() : JSON.parse(s.configValue)), version: s.version, updatedAt: s.updatedAt, auditLogId: s.auditLogId }; }
   async readITradeNewsSettingsInTransaction(tx: Prisma.TransactionClient, projectId: string) {

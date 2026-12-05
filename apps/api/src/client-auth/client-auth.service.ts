@@ -131,13 +131,15 @@ export class ClientAuthService {
         await this.prisma.$transaction(tx => this.audit(tx, "verification_rate_limited", undefined, context.correlationId, "/api/client/auth/email/verification/request"));
         throw new HttpException("Too many verification requests", 429);
       }
+      const delivery = await this.notifications.capability(email);
+      const response = { accepted: true, delivery };
       const member = await this.prisma.memberUser.findFirst({
         where: { email: { equals: email, mode: "insensitive" }, status: { in: ["pending_verification", "active"] }, emailVerifiedAt: null, deletedAt: null },
         select: { id: true, email: true }
       });
       // Unknown, already-verified and unavailable-delivery accounts share the
       // same response. No token row is created unless a trusted adapter exists.
-      if (!member || !member.email || !this.notifications.available) return { accepted: true };
+      if (!member || !member.email || !delivery.recipientSupported) return response;
 
       const purpose = this.emailVerificationPurpose(namespace), token = createClientOneTimeToken();
       const now = new Date(), expiresAt = new Date(now.getTime() + 30 * 60 * 1000);
@@ -156,10 +158,10 @@ export class ClientAuthService {
         await this.audit(tx, "verification_requested", member.id, context.correlationId, "/api/client/auth/email/verification/request");
         return true;
       });
-      if (!created) return { accepted: true };
+      if (!created) return response;
       try {
         const delivered = await this.notifications.deliver({ purpose: "email_verification", memberId: member.id, email: member.email, token, expiresAt });
-        if (delivered === "accepted") return { accepted: true };
+        if (delivered === "accepted") return response;
       } catch {
         // Do not expose delivery state or identity existence through this endpoint.
       }
@@ -167,7 +169,7 @@ export class ClientAuthService {
         where: { memberId: member.id, purpose, tokenHash: hashClientOneTimeToken(this.tokenSecret, purpose, token), consumedAt: null, revokedAt: null, deletedAt: null },
         data: { revokedAt: new Date() }
       });
-      return { accepted: true };
+      return response;
     } catch (error) {
       if (error instanceof HttpException) throw error;
       throw new ServiceUnavailableException("Client verification unavailable");

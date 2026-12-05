@@ -9,6 +9,8 @@
 .heading h2 { margin: 0; }
 .loading { display: flex; gap: 12px; padding: 24px; align-items: center; }
 .wrap, .root dd { overflow-wrap: anywhere; min-width: 0; }
+.mail { margin-top: 20px; }
+.mail > :is(p, div[role="alert"], div[role="status"], .actions) { margin-bottom: 16px; }
 .comparison { display: grid; grid-template-columns: minmax(80px, auto) minmax(0, 1fr); gap: 12px 20px; }
 .comparison dd { margin: 0; }
 .root :is(button, input, [role="combobox"], .modules label):focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }

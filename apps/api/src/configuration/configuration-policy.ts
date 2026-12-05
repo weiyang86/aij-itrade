@@ -1,6 +1,7 @@
 // Directed source scoped resolution; fixed schema replaces unbounded arbitrary config/env values.
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import { parseSecretRef } from "../secret-center/secret-ref";
+import { EMAIL_SETTINGS_KEY, EMAIL_USERNAME_KEY, EMAIL_PASSWORD_KEY, parseEmailSettings } from "../plugins/ai-itrade/email-settings/contract";
 export const CONFIG_SCOPES = ["global", "organization", "project"] as const;
 export type ConfigScope = typeof CONFIG_SCOPES[number];
 export type TrustedProjectContext = { projectId: string; organizationId: string };
@@ -23,6 +24,9 @@ export const CONFIG_SCHEMA: Readonly<Record<string, ConfigDefinition>> = Object.
   "itrade.communication.settings": { type: "string", public: false, sensitive: false, pluginCode: "ai-itrade", projectOnly: true },
   "itrade.news.settings": { type: "string", public: false, sensitive: false, pluginCode: "ai-itrade", projectOnly: true },
   "itrade.news.apiKey": { type: "secretRef", public: false, sensitive: true, pluginCode: "ai-itrade", projectOnly: true },
+  [EMAIL_SETTINGS_KEY]: { type: "string", public: false, sensitive: false, pluginCode: "aij-notification", projectOnly: true },
+  [EMAIL_USERNAME_KEY]: { type: "secretRef", public: false, sensitive: true, pluginCode: "aij-notification", projectOnly: true },
+  [EMAIL_PASSWORD_KEY]: { type: "secretRef", public: false, sensitive: true, pluginCode: "aij-notification", projectOnly: true },
   // AI configuration is project/plugin-owned. The shared configuration API validates and audits
   // these rows; the AI plugin remains the single runtime consumer and SecretRef owner.
   "ai.providerCode": { type: "string", public: false, sensitive: false, pluginCode: "aij-ai", projectOnly: true },
@@ -37,6 +41,13 @@ export function parseTypedConfig(key: string, raw: string, valueType: string): s
   const def = definitionFor(key); if (valueType !== def.type) throw new BadRequestException("Configuration type mismatch");
   if (key === "private.integrationRef") return parseSecretRef(raw).ref;
   if (key === "ai.credentialRef") return parseSecretRef(raw).ref;
+  if (key === EMAIL_USERNAME_KEY || key === EMAIL_PASSWORD_KEY) return parseSecretRef(raw).ref;
+  if (key === EMAIL_SETTINGS_KEY) {
+    try {
+      if (Buffer.byteLength(raw, "utf8") > 4096 || JSON.stringify(parseEmailSettings(JSON.parse(raw))) !== raw) throw new Error();
+      return raw;
+    } catch { throw new BadRequestException("Invalid email settings"); }
+  }
   if (key === "ai.providerCode" && !/^[a-z][a-z0-9-]{1,62}$/.test(raw)) throw new BadRequestException("Invalid AI provider code");
   if (key === "ai.modelCode" && !/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/.test(raw)) throw new BadRequestException("Invalid AI model code");
   if (key === "brand.displayName" && (!/^\S(?:[^\r\n]{0,62}\S)?$/.test(raw) || /secret|password|token|credential|bearer|sk-|<|>/i.test(raw))) throw new BadRequestException("Invalid display name");

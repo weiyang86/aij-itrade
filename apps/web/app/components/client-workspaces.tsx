@@ -11,6 +11,7 @@ import { adminTheme } from "./admin-api";
 import { ITradeAuthLayout } from "../ai-itrade/_components/login-form/login-form";
 import loginStyles from "../ai-itrade/_components/login-form/login-form.module.css";
 import accountStyles from "./client-account-auth.module.css";
+import { emailRequestFeedback } from "./client-account-auth-feedback";
 
 type ClientMember = { id: string; email: string | null; nickname: string };
 type ClientPrincipal = { id: string; email: string | null; nickname: string };
@@ -124,8 +125,8 @@ export function ClientLogin() {
   </div></AuthFrame>;
 }
 
-function AuthFormFeedback({ error, notice }: { error: string; notice: string }) {
-  return <>{error && <Alert role="alert" className="auth-alert" type="error" showIcon title={error} />}{notice && <Alert role="status" className="auth-alert" type="success" showIcon title={notice} />}</>;
+function AuthFormFeedback({ error, notice, informational = false }: { error: string; notice: string; informational?: boolean }) {
+  return <>{error && <Alert role="alert" className="auth-alert" type="error" showIcon title={error} />}{notice && <Alert role="status" className="auth-alert" type={informational ? "info" : "success"} showIcon title={notice} />}</>;
 }
 
 export function ClientRegister() {
@@ -136,14 +137,20 @@ export function ClientRegister() {
     setBusy(true); setError(""); setNotice("");
     try {
       await clientApi("/client/auth/register", { method: "POST", body: JSON.stringify(values) });
-      await clientApi("/client/auth/email/verification/request", { method: "POST", body: JSON.stringify({ email: values.email }) });
-      setNotice("如果该邮箱可以注册，系统已接受请求。请查看邮箱中的验证链接；也可以在此重新请求验证邮件。");
+      setNotice("注册请求已受理，正在请求验证邮件。受理不代表账号已激活或邮件已送达。");
+      try {
+        const response = await clientApi("/client/auth/email/verification/request", { method: "POST", body: JSON.stringify({ email: values.email }) });
+        setNotice(emailRequestFeedback(response));
+      } catch (failure) {
+        setNotice("注册请求已受理，验证邮件请求未完成。可以使用“重新请求验证邮件”继续。");
+        setError(clientRequestMessage(failure));
+      }
     } catch (failure) { setError(clientRequestMessage(failure)); }
     finally { setBusy(false); }
   }
   return <AuthFrame><div className="auth-card">
     <p className="auth-kicker">邮箱注册</p><h1>创建 AI-iTrade 账号</h1><p className="auth-description">使用邮箱注册，验证后即可登录数字贸易工作台。</p>
-    <AuthFormFeedback error={error} notice={notice} />
+    <AuthFormFeedback error={error} notice={notice} informational />
     <Form name="client-register" layout="vertical" onFinish={submit} requiredMark={false} autoComplete="on">
       <Form.Item label="邮箱" name="email" rules={[{ required: true, message: "请输入邮箱" }, { type: "email", message: "请输入有效邮箱" }]}><Input type="email" autoComplete="email" placeholder="请输入邮箱地址" maxLength={254} disabled={busy} /></Form.Item>
       <Form.Item label="昵称" name="nickname" rules={[{ required: true, message: "请输入昵称" }, { whitespace: true, message: "昵称不能为空" }, { max: 50, message: "昵称不能超过 50 个字符" }]}><Input autoComplete="nickname" placeholder="请输入你的称呼" maxLength={50} disabled={busy} /></Form.Item>
@@ -180,16 +187,16 @@ export function ClientEmailVerification() {
   async function resend(values: { email: string }) {
     setBusy(true); setError(""); setNotice("");
     try {
-      await clientApi("/client/auth/email/verification/request", { method: "POST", body: JSON.stringify(values) });
-      setNotice("如果该邮箱需要验证，系统已接受请求。请检查邮箱或稍后重试。"); form.resetFields();
+      const response = await clientApi("/client/auth/email/verification/request", { method: "POST", body: JSON.stringify(values) });
+      setNotice(emailRequestFeedback(response)); form.resetFields();
     } catch (failure) { setError(clientRequestMessage(failure)); }
     finally { setBusy(false); }
   }
   return <AuthFrame><div className="auth-card">
     <p className="auth-kicker">邮箱验证</p><h1>验证你的邮箱</h1><p className="auth-description">验证链接仅在当前项目中有效，处理后会从地址栏移除。</p>
     {busy && <div role="status" className="auth-loading"><Spin /><span>正在验证邮箱…</span></div>}
-    <AuthFormFeedback error={error} notice={notice} />
-    {!busy && !notice && <Form form={form} name="client-verification-request" layout="vertical" onFinish={resend} requiredMark={false}>
+    <AuthFormFeedback error={error} notice={notice} informational={!notice.startsWith("邮箱验证完成")} />
+    {!busy && !notice.startsWith("邮箱验证完成") && <Form form={form} name="client-verification-request" layout="vertical" onFinish={resend} requiredMark={false}>
       <Form.Item label="邮箱" name="email" rules={[{ required: true, message: "请输入邮箱" }, { type: "email", message: "请输入有效邮箱" }]}><Input autoComplete="email" maxLength={254} /></Form.Item>
       <Button type="primary" htmlType="submit" block loading={busy}>重新请求验证邮件</Button>
     </Form>}
