@@ -16,6 +16,7 @@ import { LocalStorageAdapter } from '../../files/local-storage.adapter';
 import { FileContentService } from '../../files/file-content.service';
 import { AiCenterConfigurationService } from './ai-center-configuration.service';
 import { AiCenterProviderService, compileAgent, type AiAgentSnapshot } from './ai-center-provider';
+import { assertAgentInputLengths, assertFixedAgentInputSnapshot, fixedAgentInputPolicy, type FixedAgentInputPolicy } from './ai-fixed-agent-input-policy';
 import { AiCenterBudgetService } from './ai-center-budget.service';
 import { AiExecutionTraceService } from './ai-execution-trace.service';
 import { AiPersonalAgentSnapshotsService } from './ai-personal-agent-snapshots.service';
@@ -79,6 +80,10 @@ export class AiCenterRunService implements OnModuleInit {
     }
     submit(memberId: string, workspaceId: string, agentCode: string, raw: unknown, correlationId?: string) {
         return this.submitSource(memberId, workspaceId, agentCode, raw, correlationId);
+    }
+    submitFixedAgent(memberId: string, workspaceId: string, agentCode: string, raw: unknown, policy: FixedAgentInputPolicy, correlationId?: string) {
+        const trustedPolicy = fixedAgentInputPolicy(agentCode, policy);
+        return this.submitSource(memberId, workspaceId, agentCode, raw, correlationId, undefined, undefined, undefined, trustedPolicy);
     }
     submitLegacy(memberId: string, workspaceId: string, agentCode: string, raw: unknown, correlationId?: string) {
         if (privateAiAgentCodes(this.config.get<string>('AI_CENTER_PRIVATE_AGENT_CODES')).includes(agentCode))
@@ -180,12 +185,13 @@ export class AiCenterRunService implements OnModuleInit {
         });
     }
     private async submitSource(memberId: string, workspaceId: string, sourceId: string, raw: unknown, correlationId?: string, revision?: number,
-        workflow?: { publicationId: string; claims: ClientClaims }, document?: { ref: DocumentGenerationRef; instruction: string; claims: ClientClaims }) {
+        workflow?: { publicationId: string; claims: ClientClaims }, document?: { ref: DocumentGenerationRef; instruction: string; claims: ClientClaims }, inputPolicy?: FixedAgentInputPolicy) {
         const b = personalAgentObject(raw, ['input', 'idempotencyKey'], ['input', 'idempotencyKey']);
         if (typeof b.idempotencyKey !== 'string' || !/^[a-zA-Z0-9_-]{8,128}$/.test(b.idempotencyKey)) throw new BadRequestException('Invalid Agent request');
         const inputObject = personalAgentObject(b.input, Object.keys((b.input && typeof b.input === 'object') ? b.input : {}));
         if (Object.keys(inputObject).length > 20 || Object.entries(inputObject).some(([k, v]) => !/^[A-Za-z][A-Za-z0-9_]{0,47}$/.test(k) ||
-            ['__proto__', 'constructor', 'prototype'].includes(k) || typeof v !== 'string' || !v.trim() || v.length > 2000)) throw new BadRequestException('Invalid Agent input');
+            ['__proto__', 'constructor', 'prototype'].includes(k) || typeof v !== 'string' || !v.trim())) throw new BadRequestException('Invalid Agent input');
+        assertAgentInputLengths(inputObject as Record<string, string>, inputPolicy);
         const body = { idempotencyKey: b.idempotencyKey, input: inputObject as Record<string, string> };
         // Keep legacy catalog hashes unchanged. Personal source + revision can never alias them.
         const canonical = Object.entries(body.input).sort(([a], [b]) => a.localeCompare(b));
@@ -227,6 +233,7 @@ export class AiCenterRunService implements OnModuleInit {
             // Memory -> grants -> Agent, matching AF163 CRUD; bodies stay in this TX's RAM.
             const memory = agentRevision === undefined ? undefined : await this.personalMemories!.select(tx, memberId, workspaceId, agentId);
             const s = agentRevision === undefined ? this.snapshot(c.catalog, sourceId) : await this.personalSnapshots!.resolve(tx, c, memberId, workspaceId, agentId, agentRevision);
+            if (inputPolicy) assertFixedAgentInputSnapshot(s, inputPolicy);
             if (memory?.refs.length) {
                 if (!s.source) throw new ServiceUnavailableException('Personal Agent execution unavailable');
                 s.source = { ...s.source, memoryRefs: memory.refs };

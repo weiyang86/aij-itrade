@@ -34,6 +34,9 @@ import { CatalogCorrectionsController, CatalogCorrectionsService, SqlCatalogCorr
 import { parseKnowledgeCsvRows } from "../aij-ai/knowledge-csv-parser";
 import { ConfigurationService } from "../../configuration/configuration.service";
 import { PluginSettingsController, PluginSettingsService, ITRADE_PLUGIN_SETTINGS_OWNER } from "./plugin-settings";
+import { EmailSettingsController } from "./email-settings/controller";
+import { EmailSettingsService } from "./email-settings/service";
+import { EmailSettingsOwner } from "./email-settings/owner.port";
 import { CommunicationSettingsService } from "./communication-settings/service";
 import { CommunicationSettingsAdminController, CommunicationSettingsClientController } from "./communication-settings/controllers";
 import { ITRADE_COMMUNICATION_SETTINGS_OWNER } from "./communication-settings/owner.port";
@@ -72,6 +75,7 @@ import { WorkspaceContextService } from "../../client-workspaces/workspace-conte
 import { PrismaService } from "../../prisma/prisma.service";
 import { PluginRuntimeAccessService } from "../../plugin-runtime/plugin-runtime-access.service";
 import { AiCenterRunService } from "../aij-ai/ai-center-run.service";
+import { TRADE_RECOGNITION_INPUT_POLICY, TRADE_ANALYSIS_INPUT_POLICY } from "./model-execution/trade-model-input-policy";
 import { NotificationDeliveryService } from "../aij-notification/notification-delivery.service";
 import { IN_APP_TASK_NOTICE } from "../aij-notification/in-app";
 import type { BusinessScope } from "./business-access/types";
@@ -133,7 +137,7 @@ import { ITRADE_GENERATION_PLAN_BINDINGS, ITradeGenerationPlanBindings } from ".
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [TradeNewsFeedController, TradeNewsSettingsController, CommunicationSettingsAdminController, CommunicationSettingsClientController, LakehouseGovernanceController, EnterpriseAuditExportController, IndexedKnowledgeQuestionsController, MarketingPlanGenerationController, KnowledgeIndexController, MarketingPlanController, CatalogCorrectionsController, EnterpriseBusinessAuditController, TradePdfEvidenceController, BusinessSearchController, TradePdfImportController, AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
+  controllers: [EmailSettingsController, TradeNewsFeedController, TradeNewsSettingsController, CommunicationSettingsAdminController, CommunicationSettingsClientController, LakehouseGovernanceController, EnterpriseAuditExportController, IndexedKnowledgeQuestionsController, MarketingPlanGenerationController, KnowledgeIndexController, MarketingPlanController, CatalogCorrectionsController, EnterpriseBusinessAuditController, TradePdfEvidenceController, BusinessSearchController, TradePdfImportController, AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
   providers: [TradeNewsFeedService, LakehouseGovernanceService, { provide: ITRADE_LAKEHOUSE_GOVERNANCE_REPOSITORY, useFactory: () => new SqlLakehouseGovernanceRepository() }, BusinessSearchService, AdminAccessReviewService, AdminAccessReviewExceptionFilter,
     KnowledgeIndexService, MarketingPlanService,
     IndexedKnowledgeQuestionsService, MarketingPlanGenerationService,
@@ -201,7 +205,11 @@ import { ITRADE_GENERATION_PLAN_BINDINGS, ITradeGenerationPlanBindings } from ".
       list: (...args: Parameters<AdminWorkspaceGrantsService["list"]>) => owner.originalGrantWriter().list(...args),
       update: (...args: Parameters<AdminWorkspaceGrantsService["update"]>) => owner.originalGrantWriter().update(...args),
     }) },
-    PluginSettingsService, CommunicationSettingsService, PersonalPreferencesService, PersonalPreferencesRepository,
+    PluginSettingsService, EmailSettingsService, CommunicationSettingsService, PersonalPreferencesService, PersonalPreferencesRepository,
+    { provide: EmailSettingsOwner, inject: [ModuleRef], useFactory: (modules: ModuleRef) => ({
+      read: (...args: Parameters<ConfigurationService["readITradeEmailSettings"]>) => modules.get(ConfigurationService, { strict: false }).readITradeEmailSettings(...args),
+      save: (...args: Parameters<ConfigurationService["saveITradeEmailSettings"]>) => modules.get(ConfigurationService, { strict: false }).saveITradeEmailSettings(...args),
+    }) },
     { provide: ITRADE_COMMUNICATION_SETTINGS_OWNER, inject: [ModuleRef], useFactory: (modules: ModuleRef) => ({
       read: (request: Parameters<ConfigurationService["readITradeCommunicationSettings"]>[0]) => modules.get(ConfigurationService, { strict: false }).readITradeCommunicationSettings(request),
       save: (...args: Parameters<ConfigurationService["saveITradeCommunicationSettings"]>) => modules.get(ConfigurationService, { strict: false }).saveITradeCommunicationSettings(...args),
@@ -295,7 +303,7 @@ import { ITRADE_GENERATION_PLAN_BINDINGS, ITradeGenerationPlanBindings } from ".
       provide: "ITRADE_TRADE_ANALYSIS_MODEL", inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],
       useFactory: (prisma: PrismaService, modules: ModuleRef, plugins: PluginRuntimeAccessService) =>
         new ITradeAnalysisModelService(prisma, {
-          submit: (member, workspace, agent, input, correlationId) => modules.get(AiCenterRunService, { strict: false }).submit(member, workspace, agent, input, correlationId),
+          submit: (member, workspace, agent, input, correlationId) => modules.get(AiCenterRunService, { strict: false }).submitFixedAgent(member, workspace, agent, input, TRADE_ANALYSIS_INPUT_POLICY, correlationId),
           read: (member, workspace, id) => modules.get(AiCenterRunService, { strict: false }).read(member, workspace, id),
         }, plugins),
     },
@@ -315,7 +323,7 @@ import { ITRADE_GENERATION_PLAN_BINDINGS, ITradeGenerationPlanBindings } from ".
       inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],
       useFactory: (prisma: PrismaService, modules: ModuleRef, plugins: PluginRuntimeAccessService) =>
         new ITradeTradeModelService(prisma, {
-          submit: (member, workspace, agent, input, correlationId) => modules.get(AiCenterRunService, { strict: false }).submit(member, workspace, agent, input, correlationId),
+          submit: (member, workspace, agent, input, correlationId) => modules.get(AiCenterRunService, { strict: false }).submitFixedAgent(member, workspace, agent, input, TRADE_RECOGNITION_INPUT_POLICY, correlationId),
           read: (member, workspace, id) => modules.get(AiCenterRunService, { strict: false }).read(member, workspace, id),
         }, plugins),
     },
