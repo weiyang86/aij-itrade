@@ -6,9 +6,10 @@ import { BadRequestException, ConflictException, ForbiddenException, NotFoundExc
 import { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
-import { parseCreate, parseDraft, parseQuery, parseUpdate } from "./dto";
+import { parseCreate, parseDelete, parseDraft, parseQuery, parseUpdate } from "./dto";
 import { TradeDocumentsService } from "./trade-documents.service";
 import { TradeDocumentsController } from "./trade-documents.controller";
+import { ITRADE_ENTRY_AUDIT } from "../entry-audit";
 import type { BusinessAccess, BusinessFiles, BusinessScope, TradeDraft } from "./types";
 
 const draft = (): TradeDraft => ({ documentType: "contract", text: "人工合同原文", fields: [{ id: "amount", label: "金额", value: "100", provenance: "manual" }] });
@@ -84,6 +85,7 @@ test("recursive DTO whitelist accepts only bounded manual content, source constr
   assert.throws(() => parseDraft({ ...draft(), fields: [draft().fields[0], draft().fields[0]] }), BadRequestException);
   assert.throws(() => parseDraft({ ...draft(), fields: Array.from({ length: 51 }, (_, i) => ({ ...draft().fields[0], id: String(i) })) }), BadRequestException);
   assert.throws(() => parseDraft({ ...draft(), text: "x".repeat(100001) }), BadRequestException);
+  assert.equal(parseDraft({ ...draft(), text: "中".repeat(100000) }).text.length, 100000);
   assert.throws(() => parseDraft({ ...draft(), documentType: { toString: () => "contract" } }), BadRequestException);
   assert.throws(() => parseDraft({ ...draft(), text: "null\0byte" }), BadRequestException);
 });
@@ -96,6 +98,42 @@ test("PATCH forbids association/owner/source changes and query pagination is str
   for (const expectedRevision of [0, -1, 1.5, "1", 2147483647]) assert.throws(() => parseUpdate({ ...patch, expectedRevision }, "text"), BadRequestException);
   assert.deepEqual(parseQuery({ enterpriseId: "enterprise-1" }, true), { enterpriseId: "enterprise-1", page: 1, pageSize: 20 });
   for (const query of [{ page: "0" }, { pageSize: "101" }, { page: ["1"] }, { pageSize: "01" }, { workspaceId: "foreign" }]) assert.throws(() => parseQuery({ enterpriseId: "enterprise-1", ...query }, true), BadRequestException);
+});
+test("delete uses original operate record gate, origin, revision and lock order; only archives scoped record", async () => {
+  const state = fixture();
+  const result = await state.service.delete(request, "record-1", { enterpriseId: "enterprise-1", expectedRevision: 1 });
+  assert.deepEqual(result, { id: "record-1", enterpriseId: "enterprise-1", revision: 1, status: "archived" });
+  assert.deepEqual(state.gateCalls, [{ action: "operate", selection: { enterpriseId: "enterprise-1", kind: "trade-document", recordId: "record-1", event: "trade-document.delete" } }]);
+  assert.match(state.queries[0].sql, /FOR UPDATE OF r/);
+  assert.match(state.queries[1].sql, /FOR UPDATE OF d/);
+  assert.equal(state.writes.length, 1);
+  assert.match(state.writes[0].sql, /UPDATE ai_itrade_scoped_record r SET status='archived'/);
+  assert.match(state.writes[0].sql, /owner_member_id.*|ai_itrade_record_assignment/s);
+  assert.ok(state.writes[0].values.includes(state.scope.projectId));
+  assert.ok(state.writes[0].values.includes(state.scope.enterpriseId));
+  assert.deepEqual(state.counts(), { inspected: 0, downloaded: 0 });
+  const conflict = fixture();
+  await assert.rejects(conflict.service.delete(request, "record-1", { enterpriseId: "enterprise-1", expectedRevision: 2 }), ConflictException);
+  assert.equal(conflict.writes.length, 0);
+  const missing = fixture(); missing.setExists(false);
+  await assert.rejects(missing.service.delete(request, "record-1", { enterpriseId: "enterprise-1", expectedRevision: 1 }), NotFoundException);
+  assert.equal(missing.writes.length, 0);
+  const foreign = fixture();
+  await assert.rejects(foreign.service.delete(request, "record-1", { enterpriseId: "foreign", expectedRevision: 1 }), ForbiddenException);
+  assert.equal(foreign.writes.length, 0);
+  const origin = fixture();
+  await assert.rejects(origin.service.delete({ ...request, headers: { origin: "https://foreign.test" } } as ClientRequest,
+    "record-1", { enterpriseId: "enterprise-1", expectedRevision: 1 }), ForbiddenException);
+  assert.equal(origin.queries.length, 0);
+});
+test("delete whitelist rejects caller status/identity and never reports success before original audit commit", async () => {
+  assert.deepEqual(Reflect.getMetadata(ITRADE_ENTRY_AUDIT, TradeDocumentsController.prototype.delete),
+    { kind: "trade-document", action: "operate", event: "trade-document.delete" });
+  const body = { enterpriseId: "enterprise-1", expectedRevision: 1 };
+  for (const patch of [{ expectedRevision: "1" }, { expectedRevision: 0 }, { expectedRevision: 1.5 }, { status: "active" },
+    { fileAssetId: "file-1" }, { actorMemberId: "member-2" }, { projectId: "foreign" }]) assert.throws(() => parseDelete({ ...body, ...patch }), BadRequestException);
+  const state = fixture(); state.setCommit(async () => { throw new ForbiddenException(); });
+  await assert.rejects(new TradeDocumentsController(state.service).delete(request, "record-1", body), ForbiddenException);
 });
 
 test("create derives scope owner/project/synthetic and UUID, binds raw text, creates initial version in the supplied transaction", async () => {

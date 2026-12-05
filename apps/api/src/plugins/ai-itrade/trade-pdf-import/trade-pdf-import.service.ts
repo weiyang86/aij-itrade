@@ -33,7 +33,7 @@ export class TradePdfImportService {
       file: Object.freeze(serializeTradePdfFile(value.file)), limits, bytes: Uint8Array.from(bytes) });
   }
   private async extract(prepared: TradePdfPrepared): Promise<TradePdfExtraction> {
-    const result = await this.parser.extract(prepared.bytes, prepared.limits);
+    const result = await this.parser.extractTrade(prepared.bytes, prepared.limits);
     validateTradePdfExtraction(result, prepared.limits);
     return Object.freeze({ content: result.content, parserVersion: result.parserVersion, pageCount: result.pageCount,
       pages: Object.freeze(result.pages.map(p => Object.freeze({ page: p.page, start: p.start, end: p.end }))), contentChecksum: tradePdfHash(result.content) });

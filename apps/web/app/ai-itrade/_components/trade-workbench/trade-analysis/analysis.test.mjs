@@ -181,10 +181,11 @@ test("foreign scope, wrong source/review versions and changed immutable suggesti
 
 test("saved input boundaries count UTF-8 and UTF-16 and never trim or truncate", async () => {
   assert.equal(analysisInputIssue(draft("a".repeat(6000))), "");
-  for (const value of [draft("a".repeat(6001)), draft("汉".repeat(2001)), draft("😀".repeat(1501)), draft(" ")]) assert.ok(analysisInputIssue(value));
+  assert.equal(analysisInputIssue(draft("汉".repeat(60000))), "");
+  for (const value of [draft("a".repeat(60001)), draft("汉".repeat(60001)), draft("😀".repeat(30001)), draft(" "), draft("\ud800")]) assert.ok(analysisInputIssue(value));
   const fields = draft("a"); fields.fields[0].value = "汉".repeat(1400); assert.ok(analysisInputIssue(fields));
-  const combined = draft("a".repeat(6000)); combined.fields[0].value = "b".repeat(3000); assert.ok(analysisInputIssue(combined));
-  const f = fixture(); f.controller.update({ ...document, draft: draft("汉".repeat(2001)) }, access); await f.controller.submit(); assert.equal(f.calls.length, 0);
+  const combined = draft("汉".repeat(60000)); combined.fields[0].value = "b".repeat(3000); assert.equal(analysisInputIssue(combined), "");
+  const f = fixture(); f.controller.update({ ...document, draft: draft("汉".repeat(60001)) }, access); await f.controller.submit(); assert.equal(f.calls.length, 0);
 });
 
 test("SDK adapter uses original routes, body shape, abort signals and SideEffectFence for every method", async () => {

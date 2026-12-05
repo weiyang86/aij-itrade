@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
+import { TRADE_ANALYSIS_FIELDS_BYTES, TRADE_ANALYSIS_INPUT_BYTES, validTradeModelText } from "../trade-documents/text-limits";
 import { Prisma } from "@prisma/client";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import { ITRADE_BUSINESS_ACCESS, type BusinessScope, type ITradeBusinessAccess } from "../marketing-tasks/business-access.port";
@@ -171,8 +172,8 @@ export class TradeAnalysisService {
     try { documentType = analysisDocumentType(source.draft.documentType); } catch { throw new BadRequestException({ code: "ANALYSIS_TYPE_UNSUPPORTED" }); }
     const text = source.draft.text, fieldsJson = JSON.stringify(source.draft.fields);
     if (!text.trim()) throw new BadRequestException({ code: "ANALYSIS_SOURCE_TEXT_REQUIRED" });
-    if (text.length > 6000 || Buffer.byteLength(text, "utf8") > 6000 || fieldsJson.length > 4000 || Buffer.byteLength(fieldsJson, "utf8") > 4000
-      || Buffer.byteLength(text, "utf8") + Buffer.byteLength(fieldsJson, "utf8") + Buffer.byteLength(documentType, "utf8") > 9000) {
+    if (!validTradeModelText(text) || fieldsJson.length > TRADE_ANALYSIS_FIELDS_BYTES || Buffer.byteLength(fieldsJson, "utf8") > TRADE_ANALYSIS_FIELDS_BYTES
+      || Buffer.byteLength(text, "utf8") + Buffer.byteLength(fieldsJson, "utf8") + Buffer.byteLength(documentType, "utf8") > TRADE_ANALYSIS_INPUT_BYTES) {
       throw new BadRequestException({ code: "ANALYSIS_SOURCE_TOO_LONG", message: "Saved source exceeds the model input limits; no source was truncated" });
     }
     return Object.freeze({ documentType, text, fieldsJson });

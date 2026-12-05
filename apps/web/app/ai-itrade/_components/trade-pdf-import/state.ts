@@ -50,7 +50,8 @@ export function createTradePdfController(options: {
     },
     selectFile(value: TradeFileDescriptor | null) {
       if (!write() || state.pending) return;
-      try { set({ file: value ? validateTradePdfUpload(value) : null, preview: null, binding: null, imported: null, conflict: false, error: "", notice: "" }); }
+      try { set({ file: value ? validateTradePdfUpload(value) : null, preview: null, binding: null, imported: null, conflict: false, error: "",
+        notice: value ? "" : "已移除本次文件选择，可重新选择或上传。已上传文件和已保存记录仍保留。" }); }
       catch (error) { set({ error: tradePdfFailure(error).message }); }
     },
     setType(documentType: TradePdfDocumentType) {

@@ -8,7 +8,7 @@ import type { ITradeBusinessFiles } from "./business-files";
 import type { TradeDocumentsService } from "./trade-documents/trade-documents.service";
 import type { TradePdfOwner, TradePdfPrepared } from "./trade-pdf-import/owner.port";
 import type { TradePdfCreateInput, TradePdfExtraction, TradePdfPreviewInput, TradePdfStoredSource } from "./trade-pdf-import/types";
-import { serializeTradePdfDetail, tradePdfHash, validateTradePdfExtraction } from "./trade-pdf-import/serializer";
+import { serializeTradePdfDetail, TRADE_PDF_LIMITS, tradePdfHash, validateTradePdfExtraction } from "./trade-pdf-import/serializer";
 import { PdfRejection } from "./pdf-knowledge/pdf-error";
 
 type Row = { id: string; recordId: string; sourceRevision: number; fileId: string; checksum: string; contentChecksum: string;
@@ -36,8 +36,11 @@ export class ITradeTradePdfOwner implements TradePdfOwner {
   private origin(request: ClientRequest) {
     if (request.headers.origin !== this.config.webUrl() || request.headers["sec-fetch-site"] === "cross-site") throw new ForbiddenException();
   }
-  private where(scope: BusinessScope) { return Prisma.sql`p.project_id=${scope.projectId} AND p.enterprise_id=${scope.enterpriseId}
-    AND p.workspace_id=${scope.workspaceId} AND p.member_id=${scope.memberId}`; }
+  private where(scope: BusinessScope, active = true) { return Prisma.sql`p.project_id=${scope.projectId} AND p.enterprise_id=${scope.enterpriseId}
+    AND p.workspace_id=${scope.workspaceId} AND p.member_id=${scope.memberId}
+    ${active ? Prisma.sql`AND EXISTS (SELECT 1 FROM public.ai_itrade_scoped_record live_record WHERE live_record.id=p.record_id
+      AND live_record.project_id=p.project_id AND live_record.enterprise_id=p.enterprise_id
+      AND live_record.kind='trade-document' AND live_record.status='active' AND live_record.synthetic=${scope.synthetic})` : Prisma.empty}`; }
   private fingerprint(scope: BusinessScope, input: TradePdfCreateInput, checksum: string) {
     return hash([scope.projectId,scope.enterpriseId,scope.workspaceId,scope.memberId,input.fileAssetId,checksum,input.documentType]);
   }
@@ -63,7 +66,7 @@ export class ITradeTradePdfOwner implements TradePdfOwner {
       return Object.freeze({ input: Object.freeze({ ...input }), identity: Object.freeze({ claims, projectId: scope.projectId,
         enterpriseId: scope.enterpriseId, workspaceId: scope.workspaceId, memberId: scope.memberId, synthetic: scope.synthetic }),
         file: Object.freeze({ id: asset.id, originalName: asset.originalName, mimeType: asset.mimeType, size: asset.size, checksum: asset.checksum }),
-        bytes: new Uint8Array(bytes), limits: { maxBytes: 5 * 1024 * 1024, maxPages: 20, maxCharacters: 6000, maxContentBytes: 6000 } });
+        bytes: new Uint8Array(bytes), limits: TRADE_PDF_LIMITS });
     });
   }
   private async row(scope: BusinessScope, id: string): Promise<Row> {
@@ -104,7 +107,7 @@ export class ITradeTradePdfOwner implements TradePdfOwner {
       await scope.tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"itrade-trade-pdf:" + lock},0))`;
       const fingerprint = this.fingerprint(scope, input, asset.checksum);
       const previous = await scope.tx.$queryRaw<Row[]>(Prisma.sql`SELECT ${columns} FROM public.ai_itrade_trade_pdf_import p
-        WHERE ${this.where(scope)} AND p.idempotency_key=${input.idempotencyKey}`);
+        WHERE ${this.where(scope, false)} AND p.idempotency_key=${input.idempotencyKey}`);
       if (previous.length) {
         if (previous.length !== 1 || previous[0].fingerprint !== fingerprint) throw conflict();
         const source = await this.wire(scope, previous[0], true); return { id: source.recordId, source };

@@ -37,7 +37,7 @@ async function scenario(name, action) { try { await action(); results.push({ nam
 async function run() {
   await scenario("StrictMode startup, explicit preview/confirm, exact original-record callback", async () => {
     calls.length = 0; opened.length = 0; await prepare("flow");
-    assert(text().includes("已提取，待核对") && !calls.some(row => row[0] === "create"), "Preview created a record");
+    assert(text().includes("文字已提取，尚未导入") && !calls.some(row => row[0] === "create"), "Preview created a record");
     select("预览原PDF页码", "2"); await settle(); assert(document.querySelector("pre").textContent === samples.preview.content.slice(30, 53), "Page 2 was guessed");
     button("确认导入原贸易文档").click(); await settle();
     assert(calls.filter(row => row[0] === "create").length === 1, "Explicit confirm missing or duplicated");

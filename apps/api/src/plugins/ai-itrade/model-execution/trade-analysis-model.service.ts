@@ -1,6 +1,7 @@
 import { HttpException } from "@nestjs/common";
 import { ITradeFixedAgentModelService } from "./fixed-agent-model.service";
 import type { AiCenterRunDriver, AiProjectScope, MarketingModelContext, MarketingModelResult, MarketingModelStore } from "./types";
+import { TRADE_ANALYSIS_FIELDS_BYTES, TRADE_ANALYSIS_INPUT_BYTES, TRADE_TEXT_CHARACTERS, validTradeModelText } from "../trade-documents/text-limits";
 
 export const TRADE_ANALYSIS_AGENT_CODE = "itrade-trade-analysis-v1";
 export const TRADE_ANALYSIS_PROMPT_VERSION = "itrade-trade-analysis/v1";
@@ -23,15 +24,15 @@ export class ITradeAnalysisModelService extends ITradeFixedAgentModelService<Tra
   constructor(store: MarketingModelStore, runs: AiCenterRunDriver, projects: AiProjectScope) {
     super(store, runs, projects, Object.freeze({ agentCode: TRADE_ANALYSIS_AGENT_CODE, promptVersion: TRADE_ANALYSIS_PROMPT_VERSION,
       instructions: TRADE_ANALYSIS_INSTRUCTIONS, inputFields: TRADE_ANALYSIS_INPUT_FIELDS,
-      maxLengths: Object.freeze({ documentType: 32, text: 6000, fieldsJson: 4000 }) }));
+      maxLengths: Object.freeze({ documentType: 32, text: TRADE_TEXT_CHARACTERS, fieldsJson: TRADE_ANALYSIS_FIELDS_BYTES }) }));
   }
   override submit(context: MarketingModelContext, input: TradeAnalysisModelInput): Promise<MarketingModelResult> {
     let valid = false;
     try {
       valid = !!input?.input && ["contract", "packing-list", "invoice"].includes(input.input.documentType)
-        && typeof input.input.text === "string" && typeof input.input.fieldsJson === "string"
-        && Buffer.byteLength(input.input.text, "utf8") <= 6000 && Buffer.byteLength(input.input.fieldsJson, "utf8") <= 4000
-        && Buffer.byteLength(input.input.documentType + input.input.text + input.input.fieldsJson, "utf8") <= 9000
+        && validTradeModelText(input.input.text) && typeof input.input.fieldsJson === "string"
+        && Buffer.byteLength(input.input.fieldsJson, "utf8") <= TRADE_ANALYSIS_FIELDS_BYTES
+        && Buffer.byteLength(input.input.documentType + input.input.text + input.input.fieldsJson, "utf8") <= TRADE_ANALYSIS_INPUT_BYTES
         && Array.isArray(JSON.parse(input.input.fieldsJson));
     } catch { /* Malformed saved-field input never reaches admission. */ }
     if (!valid) return Promise.reject(new HttpException({ code: "MODEL_INPUT_INVALID", message: "MODEL_INPUT_INVALID" }, 400));

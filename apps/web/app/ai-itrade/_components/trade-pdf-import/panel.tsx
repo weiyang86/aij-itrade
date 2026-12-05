@@ -8,6 +8,7 @@ import { createTradePdfController, type TradePdfController, type TradePdfState }
 import type { TradePdfDocumentType, TradePdfImportProps, TradePdfPreview } from "./types";
 import { PdfRecognitionEvidence } from "./recognition-evidence";
 import styles from "../trade-workbench/trade-workbench.module.css";
+import layout from "./panel.module.css";
 import { AiProgress } from "../ai-progress/ai-progress";
 
 function PageText({ value, page, disabled, onPage, label }: { value: Pick<TradePdfPreview, "content" | "pages" | "pageCount">; page: number;
@@ -17,7 +18,7 @@ function PageText({ value, page, disabled, onPage, label }: { value: Pick<TradeP
     <label className={styles.typeInput}>{label}<select aria-label={label} value={page} disabled={disabled} onChange={event => onPage(Number(event.target.value))}>
       {value.pages.map(p => <option key={p.page} value={p.page}>第 {p.page} 页 / 共 {value.pageCount} 页</option>)}
     </select></label>
-    <p className={styles.help}>原文 UTF-16 位置 [{range.start}, {range.end})，末位不含。</p>
+    <details className={styles.trace}><summary>本页原文位置</summary><p className={styles.help}>原文 UTF-16 位置 [{range.start}, {range.end})，末位不含。</p></details>
     {range.start === range.end ? <p className={styles.empty}>本页未提取到文字。</p> : <pre className={styles.original}>{value.content.slice(range.start, range.end)}</pre>}
   </>;
 }
@@ -26,14 +27,14 @@ export function TradePdfImportView({ props, state: s, controller, activeTab = "i
   activeTab?: "import" | "history"; onTab?: (tab: "import" | "history") => void }) {
   const busy = !!s.pending, blocked = busy || s.denied || s.suspended, writeBlocked = blocked || !props.permissions.operate;
   const record = s.source ?? s.imported;
-  return <section className={styles.workbench} aria-label="贸易PDF导入与原记录流程" aria-busy={busy}>
+  return <section className={`${styles.workbench} ${layout.importPanel}`} aria-label="贸易PDF导入与原记录流程" aria-busy={busy}>
     <header className={styles.heading}><div><h1>贸易文字 PDF</h1><p>{props.enterprise!.name} · 上传文件、核对原文，再继续识别与报告</p></div></header>
     <div className={styles.workspaceTabs} role="tablist" aria-label="贸易PDF视图">
       <button type="button" role="tab" aria-selected={activeTab === "import"} aria-controls="trade-pdf-import-panel" id="trade-pdf-import-tab" onClick={() => onTab?.("import")}>导入与处理</button>
       <button type="button" role="tab" aria-selected={activeTab === "history"} aria-controls="trade-pdf-history-panel" id="trade-pdf-history-tab" onClick={() => onTab?.("history")}>导入记录 · {s.list?.total ?? "—"}</button>
     </div>
-    <p className={styles.help}>支持未加密的文字 PDF，最多 5MB、20 页；受原贸易正文限制，最多 6000 个 UTF-16 字符且 6000 个 UTF-8 字节。超限整份拒绝，不截断，不执行扫描件 OCR。</p>
-    <ol className={styles.pdfSteps} aria-label="本次新导入流程阶段" hidden={activeTab !== "import"}>
+    <details className={`${styles.trace} ${layout.limits}`}><summary>支持的 PDF 与大小限制</summary><p className={styles.help}>支持未加密的文字 PDF，最多 5MB、20 页、6 万字符（60000 个 UTF-16 单位），文本不超过 180KB（180000 个 UTF-8 字节）。超限整份拒绝，不截断；不支持扫描件 OCR。AI 识别与分析会另行检查模型容量，容量不足时拒绝提交。</p></details>
+    <ol className={`${styles.pdfSteps} ${layout.steps}`} aria-label="本次新导入流程阶段" hidden={activeTab !== "import"}>
       <li aria-current={!s.file ? "step" : undefined}><strong>1 上传文件</strong><span>{s.file ? displayFileName(s.file.originalName) : "选择文字PDF，并确认单据分类"}</span></li>
       <li aria-current={s.file && !s.preview ? "step" : undefined}><strong>2 提取与核对</strong><span>{s.preview ? `已提取 ${s.preview.pageCount} 页，请核对原文` : "保留真实页码与原文位置"}</span></li>
       <li aria-current={s.preview ? "step" : undefined}><strong>3 确认导入</strong><span>{s.imported ? "已导入，可继续识别、复核与报告" : s.binding ? "结果待确认，请用原请求查询" : "核对后保存为贸易文档"}</span></li>
@@ -44,9 +45,10 @@ export function TradePdfImportView({ props, state: s, controller, activeTab = "i
     {s.suspended && <button className={styles.button} type="button" onClick={() => void controller.resume()}>重新加载当前企业</button>}
     {!s.denied && !s.suspended && <div>
       <div className={styles.stage} id="trade-pdf-import-panel" role="tabpanel" aria-labelledby="trade-pdf-import-tab" hidden={activeTab !== "import"}>
-        <section className={styles.card} aria-label="选择并核验文字PDF">
-          <h2>1. 选择原文件与单据分类</h2>
+        <section className={`${styles.card} ${layout.intake}`} aria-label="选择并核验文字PDF">
+          <div className={layout.intakeFields}><h2>选择文件，提取原文</h2>
           {!props.permissions.operate && <p className={styles.notice}>当前为只读模式，可核验已有来源；导入需企业操作权限。</p>}
+          <div className={layout.inputs}>
           <label className={styles.typeInput}>单据分类<select aria-label="单据分类" value={s.documentType} disabled={writeBlocked} onChange={event => controller.setType(event.target.value as TradePdfDocumentType)}>
             {Object.entries(documentTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           {props.upload ? <label className={styles.fileLabel}>上传 PDF 文件<input type="file" accept=".pdf,application/pdf" aria-label="上传原贸易PDF" disabled={writeBlocked}
@@ -54,9 +56,11 @@ export function TradePdfImportView({ props, state: s, controller, activeTab = "i
           {!!props.existingFiles?.length && <label className={styles.typeInput}>已有本人原文件<select aria-label="已有本人PDF" value={s.file?.id ?? ""} disabled={writeBlocked}
             onChange={event => controller.selectFile(props.existingFiles?.find(file => file.id === event.target.value) ?? null)}>
             <option value="">选择原文件</option>{props.existingFiles.filter(file => file.mimeType === "application/pdf" && file.status === "active" && file.size > 0 && file.size <= 5 * 1024 * 1024)
-              .map(file => <option key={file.id} value={file.id}>{displayFileName(file.originalName)}</option>)}</select></label>}
-          {s.file && <p className={styles.excerpt}>已上传：{displayFileName(s.file.originalName)} · {s.file.size.toLocaleString()} 字节</p>}
-          <button type="button" className={styles.button} disabled={writeBlocked || !s.file} onClick={() => void controller.extract()}>{s.preview || s.conflict ? "重新提取并核验原文件" : "提取文字与原页码"}</button>
+              .map(file => <option key={file.id} value={file.id}>{displayFileName(file.originalName)}</option>)}</select></label>}</div>
+          {s.file && <div className={layout.currentFile}><p className={styles.excerpt}>当前文件：{displayFileName(s.file.originalName)} · {(s.file.size / 1024).toFixed(1)} KB</p>
+            <button type="button" className={styles.button} disabled={writeBlocked} onClick={() => controller.selectFile(null)}>移除本次选择</button></div>}</div>
+          <div className={layout.extractAction}><button type="button" className={`${styles.button} ${styles.primary}`} disabled={writeBlocked || !s.file} onClick={() => void controller.extract()}>{s.preview || s.conflict ? "重新提取并核验原文件" : "提取文字与原页码"}</button>
+            <p className={styles.help}>先核对，再确认保存。提取不会调用 AI。</p></div>
         </section>
         {s.preview && <section className={styles.card} aria-label="待确认的原PDF文字">
           <h2>2. 核对提取文字，明确确认导入</h2>

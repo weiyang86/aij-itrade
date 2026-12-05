@@ -6,10 +6,13 @@ import type { TradePdfDetail, TradePdfStoredSource, TradePdfSummary } from "./ty
 
 export const tradePdfHash = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex");
 export const tradePdfUnavailable = () => new ServiceUnavailableException({ code: "PDF_OWNER_UNAVAILABLE" });
-/** Original recognition reads saved draft.text: both original 6000 limits remain mandatory. */
+export const TRADE_PDF_LIMITS: PdfLimits = Object.freeze({ maxBytes: 5 * 1024 * 1024, maxPages: 20, maxCharacters: 60_000, maxContentBytes: 180_000 });
 export function tradePdfLimits(owner: Partial<PdfLimits> = {}): PdfLimits {
-  const limits = effectivePdfLimits(owner);
-  return Object.freeze({ ...limits, maxCharacters: Math.min(limits.maxCharacters, 6000), maxContentBytes: Math.min(limits.maxContentBytes, 6000) });
+  return Object.freeze(Object.fromEntries(Object.entries(TRADE_PDF_LIMITS).map(([key, maximum]) => {
+    const requested = owner[key as keyof PdfLimits];
+    if (requested !== undefined && (!Number.isSafeInteger(requested) || requested < 1)) throw tradePdfUnavailable();
+    return [key, Math.min(requested ?? maximum, maximum)];
+  })) as unknown as PdfLimits);
 }
 const validId = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{1,128}$(?![\s\S])/.test(v);
 const validText = (v: string) => !v.includes("\0") && !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(v);

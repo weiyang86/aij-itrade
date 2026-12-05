@@ -18,6 +18,7 @@ export function createTradeDocumentsApi(fence: SideEffectFence, onDenied: () => 
     read: (enterpriseId, id) => call(() => clientApi(path + "/" + encodeURIComponent(id) + query(enterpriseId))),
     create: input => call(() => clientApi(path, { method: "POST", body: JSON.stringify(input) })),
     update: (id, input) => call(() => clientApi(path + "/" + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify(input) })),
+    delete: (id, input) => call(() => clientApi(path + "/" + encodeURIComponent(id), { method: "DELETE", body: JSON.stringify(input) })),
     versions: (enterpriseId, id) => call(() => clientApi(path + "/" + encodeURIComponent(id) + "/versions" + query(enterpriseId))),
     download: (enterpriseId, id) => call(async () => {
       const generation = fence.begin();

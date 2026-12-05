@@ -5,6 +5,7 @@ import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import { ITRADE_BUSINESS_ACCESS, type BusinessScope, type ITradeBusinessAccess } from "../marketing-tasks/business-access.port";
 import { enterpriseSelection, identifier } from "../trade-documents/dto";
 import type { TradeDraft, TradeStep } from "../trade-documents/types";
+import { validTradeModelText } from "../trade-documents/text-limits";
 import { ITRADE_TRADE_DOCUMENT_WRITER, type TradeDocumentWriter } from "./documents.port";
 import { ITRADE_TRADE_MODEL, TRADE_RECOGNITION_PROMPT_VERSION, type TradeModelContext, type TradeModelInput, type TradeModelPort, type TradeModelResult } from "./model.port";
 import { parseRecognitionQuery, parseReview, parseSubmit, type RecognitionDetail, type RecognitionPage, type RecognitionSummary } from "./recognition.dto";
@@ -150,8 +151,8 @@ export class TradeRecognitionService {
     if (typeof source.draft.text !== "string" || !source.draft.text.trim()) {
       throw new BadRequestException({ code: "RECOGNITION_SOURCE_TEXT_REQUIRED", message: "Save source text first; file attachment does not perform OCR" });
     }
-    if (source.draft.text.length > 6000 || Buffer.byteLength(source.draft.text, "utf8") > 6000) {
-      throw new BadRequestException({ code: "RECOGNITION_SOURCE_TEXT_TOO_LONG", message: "This model contract accepts up to 6000 UTF-8 bytes of saved text; no source was truncated" });
+    if (!validTradeModelText(source.draft.text)) {
+      throw new BadRequestException({ code: "RECOGNITION_SOURCE_TEXT_TOO_LONG", message: "Saved text exceeds 60000 UTF-16 units or 180000 UTF-8 bytes, or is malformed; no source was truncated" });
     }
   }
   private prepare(request: ClientRequest, scope: BusinessScope, row: Stored, source: Source): Prepared {

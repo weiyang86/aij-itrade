@@ -31,7 +31,7 @@ const extraction = (content = "Saved source 😀"): PdfExtraction => ({ content,
 class ParserDouble extends PdfKnowledgeParser {
   calls = 0;
   parse: (bytes: Uint8Array, limits?: Partial<PdfLimits>) => Promise<PdfExtraction> = async () => extraction();
-  override extract(bytes: Uint8Array, limits?: Partial<PdfLimits>) { this.calls++; return this.parse(bytes, limits); }
+  override extractTrade(bytes: Uint8Array, limits?: Partial<PdfLimits>) { this.calls++; return this.parse(bytes, limits); }
 }
 const request = () => ({ headers: { origin: "http://localhost:3655" }, client: { id: "member-1", email: null, nickname: "Synthetic" },
   clientClaims: { sub: "member-1", sessionId: "session-1", tokenVersion: 1 }, correlationId: "b17-test" }) as ClientRequest;
@@ -111,10 +111,12 @@ test("UTF16 coverage: astral characters, blank pages and gaps match exact immuta
     { pages: [...value.pages.slice(0, 2), { page: 3, start: 4, end: 8 }] },
     { pages: [{ ...value.pages[0], page: 2 }, ...value.pages.slice(1)] } ]) assert.throws(() => validateTradePdfExtraction({ ...value, ...patch }), ServiceUnavailableException);
   validateTradePdfExtraction(extraction("x".repeat(6000)));
-  validateTradePdfExtraction(extraction("中".repeat(2000)));
-  assert.throws(() => validateTradePdfExtraction(extraction("中".repeat(2001))), ServiceUnavailableException);
-  assert.throws(() => validateTradePdfExtraction(extraction("x".repeat(6001))), ServiceUnavailableException);
-  assert.deepEqual(tradePdfLimits({ maxBytes: 100, maxPages: 2, maxCharacters: 50000, maxContentBytes: 64000 }), { maxBytes: 100, maxPages: 2, maxCharacters: 6000, maxContentBytes: 6000 });
+  validateTradePdfExtraction(extraction("中".repeat(60000)));
+  assert.throws(() => validateTradePdfExtraction(extraction("中".repeat(60001))), ServiceUnavailableException);
+  assert.throws(() => validateTradePdfExtraction(extraction("x".repeat(60001))), ServiceUnavailableException);
+  assert.throws(() => validateTradePdfExtraction(extraction("中".repeat(2001)), { maxContentBytes: 6000 }), ServiceUnavailableException);
+  assert.deepEqual(tradePdfLimits({ maxBytes: 100, maxPages: 2, maxCharacters: 50000, maxContentBytes: 64000 }), { maxBytes: 100, maxPages: 2, maxCharacters: 50000, maxContentBytes: 64000 });
+  assert.deepEqual(tradePdfLimits({ maxCharacters: 100000, maxContentBytes: 300000 }), { maxBytes: 5242880, maxPages: 20, maxCharacters: 60000, maxContentBytes: 180000 });
   assert.throws(() => tradePdfLimits({ maxPages: 0 }), ServiceUnavailableException);
 });
 
@@ -138,7 +140,24 @@ test("real PDF parser rejects damaged/encrypted/scanned/overpage and multibyte U
     [await syntheticPdf(["" ]), "PDF_NO_TEXT"], [await syntheticPdf(["secret"], { userPassword: "secret", ownerPassword: "owner" }), "PDF_ENCRYPTED"],
     [await syntheticPdf(Array.from({ length: 21 }, () => "Page")), "PDF_PAGE_LIMIT"],
     [await syntheticPdf(["é".repeat(3001)]), "PDF_CONTENT_BYTES_LIMIT"]];
-  for (const [bytes, code] of cases) { const f = fixture(new PdfKnowledgeParser(), bytes); await assert.rejects(f.service.create(f.req, f.input()), pdfCode(code)); assert.equal(f.stats().writes, 0); }
+  for (const [bytes, code] of cases) { const f = fixture(new PdfKnowledgeParser(), bytes); f.setLimits({ maxContentBytes: 6000 }); await assert.rejects(f.service.create(f.req, f.input()), pdfCode(code)); assert.equal(f.stats().writes, 0); }
+});
+test("long Chinese exact source survives extraction validation, original persistence port and source readback with page positions", async () => {
+  const first = "合成贸易".repeat(7499) + "😀", second = "发票原文".repeat(7500), content = first + "\n\n" + second;
+  assert.equal(content.length, 60_000);
+  assert.equal(Buffer.byteLength(content, "utf8"), 179_994);
+  const parsed = { ...extraction(content), pageCount: 2, pages: [{ page: 1, start: 0, end: first.length }, { page: 2, start: first.length + 2, end: content.length }] };
+  const parser = new ParserDouble(); parser.parse = async (_bytes, limits) => { assert.equal(limits?.maxContentBytes, 180_000); return parsed; };
+  const state = fixture(parser), preview = await state.service.preview(state.req, previewInput);
+  const created = await state.service.create(state.req, state.input());
+  assert.equal(created.content, content);
+  assert.deepEqual(created.pages, preview.pages);
+  assert.equal((await state.service.source(state.req, created.id, query)).content.slice(created.pages[1].start), second);
+  assert.equal(state.rows.get(created.id)?.contentChecksum, tradePdfHash(content));
+  const corrupted = { ...parsed, pages: [{ page: 1, start: 0, end: first.length - 1 }, parsed.pages[1]] };
+  assert.throws(() => validateTradePdfExtraction(corrupted), ServiceUnavailableException);
+  validateTradePdfExtraction(extraction("中".repeat(60_000)));
+  assert.throws(() => validateTradePdfExtraction(extraction("中".repeat(60_000)), { maxContentBytes: 179_999 }), ServiceUnavailableException);
 });
 
 test("real shared parser admission preserves original PDF_BUSY code", async () => {

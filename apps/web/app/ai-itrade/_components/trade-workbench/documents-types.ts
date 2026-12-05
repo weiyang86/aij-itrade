@@ -24,6 +24,7 @@ export interface TradeDocumentsApi {
   create(input: CreateTradeDocumentInput): Promise<SavedTradeDocument>;
   read(enterpriseId: string, id: string): Promise<SavedTradeDocument>;
   update(id: string, input: UpdateTradeDocumentInput): Promise<SavedTradeDocument>;
+  delete?(id: string, input: { enterpriseId: string; expectedRevision: number }): Promise<{ id: string; enterpriseId: string; revision: number; status: "archived" }>;
   versions(enterpriseId: string, id: string): Promise<SavedTradeVersion[]>;
   download(enterpriseId: string, id: string): Promise<TradeFileDownload>;
 }

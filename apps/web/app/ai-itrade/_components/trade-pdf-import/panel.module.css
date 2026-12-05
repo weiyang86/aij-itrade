@@ -1,0 +1,26 @@
+.importPanel { color: #304760; }
+.importPanel .limits { margin: 8px 0; color: #54708e; font-size: .86rem; }
+.importPanel .steps { gap: 8px; margin: 12px 0; }
+.importPanel .steps li { padding: 10px 14px; border-radius: 6px; }
+.importPanel .steps span { margin-top: 2px; overflow-wrap: anywhere; }
+.importPanel .intake { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px; border-top: 3px solid #1976d8; }
+.intakeFields { min-width: 0; }
+.inputs { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 18px; }
+.inputs > label { flex: 1 1 180px; justify-items: start; }
+.inputs input { max-width: 100%; }
+.currentFile { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 10px 12px; background: #edf5ff; border-radius: 5px; }
+.currentFile p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.currentFile button { flex-shrink: 0; }
+.extractAction { max-width: 220px; padding-left: 20px; border-left: 1px solid #d7e5f5; }
+.extractAction button { width: 100%; }
+.extractAction p { margin-bottom: 0; }
+@media (max-width: 760px) {
+  .importPanel .intake { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .extractAction { max-width: none; padding: 14px 0 0; border-left: 0; border-top: 1px solid #d7e5f5; }
+}
+@media (max-width: 640px) {
+  .importPanel .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .importPanel .steps li { padding: 8px; line-height: 1.5; font-size: .8rem; }
+  .importPanel .steps span { font-size: .75rem; }
+  .currentFile { align-items: start; flex-direction: column; }
+}

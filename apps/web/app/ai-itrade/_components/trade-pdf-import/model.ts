@@ -7,6 +7,8 @@ const integer = (v: unknown, min: number, max: number) => Number.isSafeInteger(v
 const text = (v: unknown, max: number): string => typeof v === "string" && !!v.trim() && v.length <= max && !v.includes("\0") && !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(v) ? v : invalid();
 export const tradePdfId = (v: unknown): string => typeof v === "string" && /^[A-Za-z0-9_-]{1,128}$(?![\s\S])/.test(v) ? v : invalid();
 export const documentTypes: Readonly<Record<TradePdfDocumentType, string>> = { contract: "合同", invoice: "发票", "packing-list": "装箱单", customs: "报关单", other: "其他" };
+export const TRADE_PDF_CHARACTERS = 60_000;
+export const TRADE_PDF_CONTENT_BYTES = 180_000;
 export const documentType = (v: unknown): TradePdfDocumentType => typeof v === "string" && Object.hasOwn(documentTypes, v) ? v as TradePdfDocumentType : invalid();
 const checksum = (v: unknown): string => typeof v === "string" && /^[0-9a-f]{64}$(?![\s\S])/.test(v) ? v : invalid();
 function file(value: unknown): TradePdfFile {
@@ -24,13 +26,13 @@ function extraction(value: Record<string, unknown>, withContent: boolean) {
   if (value.parserVersion !== "pdfjs-dist@6.5.438" || !Array.isArray(value.pages) || value.pages.length !== pageCount) invalid();
   let end = 0;
   const pages: TradePdfRange[] = (value.pages as unknown[]).map((raw, index) => {
-    const v = object(raw), start = integer(v.start, end, 6000);
+    const v = object(raw), start = integer(v.start, end, TRADE_PDF_CHARACTERS);
     if (v.page !== index + 1 || (!index && start !== 0)) invalid();
-    end = integer(v.end, start, 6000); return { page: index + 1, start, end };
+    end = integer(v.end, start, TRADE_PDF_CHARACTERS); return { page: index + 1, start, end };
   });
   if (withContent) {
-    const content = text(value.content, 6000);
-    if (content !== content.trim() || new TextEncoder().encode(content).length > 6000 || end !== content.length) invalid();
+    const content = text(value.content, TRADE_PDF_CHARACTERS);
+    if (content !== content.trim() || new TextEncoder().encode(content).length > TRADE_PDF_CONTENT_BYTES || end !== content.length) invalid();
     let previous = 0;
     const boundary = (i: number) => !(i > 0 && i < content.length && /[\uD800-\uDBFF]/.test(content[i - 1]) && /[\uDC00-\uDFFF]/.test(content[i]));
     for (const p of pages) {
@@ -75,7 +77,7 @@ export function tradePdfFailure(error: unknown): { denied: boolean; conflict: bo
   const e = error && typeof error === "object" ? error as { status?: number; code?: string } : {};
   const reasons: Record<string, string> = {
     PDF_CONTRACT_INVALID: "来源响应未通过校验，请重新核验原文件与页码。", PDF_BYTES_LIMIT: "PDF 超过 5MB 上限。", PDF_PAGE_LIMIT: "PDF 超过 20 页上限。",
-    PDF_CHARACTER_LIMIT: "原贸易正文最多 6000 个 UTF-16 字符，不能截断导入。", PDF_CONTENT_BYTES_LIMIT: "原贸易正文最多 6000 个 UTF-8 字节，不能截断导入。",
+    PDF_CHARACTER_LIMIT: "PDF 正文超过 6 万字符上限，请精简文件后重试；不会截断导入。", PDF_CONTENT_BYTES_LIMIT: "PDF 正文超过 180KB 文本上限，请精简文件后重试；不会截断导入。",
     PDF_ENCRYPTED: "请提供未加密的文字 PDF。", PDF_DAMAGED: "PDF 已损坏或格式不完整。", PDF_NO_TEXT: "未提取到文字，当前不支持扫描件 OCR。",
     PDF_TIMEOUT: "PDF 解析超时，请稍后重试。", PDF_RESOURCE_LIMIT: "PDF 超过解析资源上限。", PDF_INVALID_FILE: "原文件校验失败，请重新选择文件。",
     PDF_BUSY: "PDF 解析繁忙，请稍后重试。", PDF_OWNER_UNAVAILABLE: "原文件或贸易文档服务暂不可用。",

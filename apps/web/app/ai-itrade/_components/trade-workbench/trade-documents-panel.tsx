@@ -10,7 +10,7 @@ import { TradeRecognitionPanel } from "./recognition-panel";
 import { SavedSourceAnalysisPanel } from "./trade-analysis/saved-source-panel";
 import { TradeVersionCompare } from "../trade-version-compare";
 import { FileUploadProgress } from "../ai-progress/file-upload-progress";
-import { Modal } from "antd";
+import { Modal, Popconfirm } from "antd";
 import { TradePdfImportPanel } from "../trade-pdf-import";
 import { activeSource } from "./model";
 import { displayFileName } from "../file-display-name";
@@ -78,6 +78,8 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
       permissions={permissions} busy={locked} dirty={state.dirty} conflict={state.conflict} onLoadDraft={onLoadDraft} />
   </details>;
   return <div className={styles.workbench} aria-busy={busy}>
+    {workspaceTab === "library" && state.notice && <p className={styles.notice} role="status">{state.notice}</p>}
+    {workspaceTab === "library" && state.error && <p className={styles.notice} role="alert">{state.error}</p>}
     <div className={styles.workspaceTabs} role="tablist" aria-label="贸易文档视图">
       {([{ id: "work", label: "处理工作区" }, { id: "library", label: `文档库 · ${state.page.total} 份` }] as const).map(tab => <button key={tab.id} type="button" role="tab"
         id={`trade-tab-${tab.id}`} aria-selected={workspaceTab === tab.id} aria-controls={`trade-panel-${tab.id}`} tabIndex={workspaceTab === tab.id ? 0 : -1}
@@ -97,7 +99,13 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
         <button type="button" disabled={locked} aria-pressed={state.active?.id === document.id} onClick={() => void session.open(document.id).then(() => { if (session.snapshot().active?.id === document.id) onWorkspaceTab?.("work"); })}>
           <strong>{document.file ? displayFileName(document.file.originalName) : (document.draft.text.slice(0, 80) || "人工贸易文档")}</strong>
           <small>{document.sourceMode === "file" ? "原文件" : "粘贴文本"} · 版本 {document.revision} · {document.updatedAt} · {document.synthetic ? "合成资料" : "企业资料"}</small>
-        </button></li>)}</ul> : <p className={styles.empty}>{state.busy === "list" ? "正在读取文档列表…" : state.error ? "列表尚未读取成功，请重试。" : "当前列表为空。可粘贴文本或上传真实文件后保存。"}</p>}
+        </button>
+        <Popconfirm title="删除这份贸易文档？" description="删除后不能继续选择或处理；历史版本和原文件按系统记录保留。可重新上传新文件。"
+          okText="确认删除" cancelText="保留文档" disabled={locked || state.dirty || !permissions.operate || !api.delete}
+          onConfirm={() => { if (!locked && !state.dirty && permissions.operate) return session.delete(document); }}>
+          <button type="button" className={styles.button} disabled={locked || state.dirty || !permissions.operate || !api.delete}
+            aria-label={`删除文档 ${document.file ? displayFileName(document.file.originalName) : document.draft.text.slice(0, 40) || "人工贸易文档"}`}>删除文档</button>
+        </Popconfirm></li>)}</ul> : <p className={styles.empty}>{state.busy === "list" ? "正在读取文档列表…" : state.error ? "列表尚未读取成功，请重试。" : "当前列表为空。可粘贴文本或上传真实文件后保存。"}</p>}
       <div className={styles.footer}><button type="button" className={styles.button} disabled={busy || state.page.page <= 1}
         onClick={() => void session.load(state.page.page - 1)}>上一页</button>
         <span>第 {state.page.page} 页 · 共 {state.page.total} 份</span>
@@ -113,7 +121,7 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
       {(nestedDirty || nestedBusy) && <p className={styles.notice} role="status">识别或分析区{nestedBusy ? "仍有请求进行中" : "有未保存人工输入"}，切换记录暂不可用。可切换步骤返回原区继续保存或明确放弃。</p>}
       {state.busy === "upload" && <FileUploadProgress progress={state.uploadProgress} />}
       {busy && <p role="status">{({ list: "正在读取列表…", read: "正在读取已保存版本…", save: "正在保存，请等待保存完成…",
-        upload: "正在上传原文件…", versions: "正在读取版本…", download: "正在授权取回原文件…" } as const)[state.busy!]}</p>}
+        delete: "正在删除文档…", upload: "正在上传原文件…", versions: "正在读取版本…", download: "正在授权取回原文件…" } as const)[state.busy!]}</p>}
       {state.conflict && state.active && <button type="button" className={styles.button} disabled={locked}
         onClick={() => void session.open(state.active!.id, true)}>放弃本页草稿并读取最新版本</button>}
     </div>
@@ -152,7 +160,10 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
         sourceActions: <div className={styles.sourceActions}><button type="button" className={styles.button}
           onClick={() => session.browse({ ...state.value, step: 2 })} disabled={busy}>历史版本与差异对比</button>
           <button type="button" className={styles.button} disabled={busy || !state.active?.file || !permissions.export || !onDownload}
-            onClick={() => void session.download()}>授权取回原文件</button></div>,
+            onClick={() => void session.download()}>授权取回原文件</button>
+          {state.pendingFile && !state.active && <><button type="button" className={styles.button} disabled={locked || !permissions.operate}
+            onClick={session.removeUploaded}>移除本次文件，重新选择</button><p className={styles.help}>移除本页文件输入和未保存更改，原上传文件仍保留。</p></>}
+        </div>,
       }} />
     </div>
   </div>;

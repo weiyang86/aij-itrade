@@ -83,7 +83,7 @@ test("summary/detail binding, lower byte limits, exact UTF16 boundaries and empt
   const value = { ...samples.preview, content: "😀\n\n文字", pageCount: 3, pages: [{ page: 1, start: 0, end: 2 }, { page: 2, start: 2, end: 2 }, { page: 3, start: 4, end: 6 }] };
   assert.equal(model.validateTradePdfPreview(value, input).content.slice(4, 6), "文字");
   assert.throws(() => model.validateTradePdfPreview({ ...value, pages: [{ page: 1, start: 0, end: 1 }, { page: 2, start: 1, end: 2 }, { page: 3, start: 4, end: 6 }] }, input));
-  assert.throws(() => model.validateTradePdfPreview({ ...value, content: "中".repeat(2001), pageCount: 1, pages: [{ page: 1, start: 0, end: 2001 }] }, input));
+  assert.throws(() => model.validateTradePdfPreview({ ...value, content: "中".repeat(60001), pageCount: 1, pages: [{ page: 1, start: 0, end: 60001 }] }, input));
   assert.throws(() => model.validateTradePdfPreview({ ...samples.preview, file: { ...samples.preview.file, id: "other-file" } }, input));
 });
 test("explicit extraction then confirm posts only original references and stable retry key", async () => {
@@ -98,6 +98,18 @@ test("explicit extraction then confirm posts only original references and stable
   assert.doesNotMatch(rendered, /<textarea|<iframe|<object/);
   await f.c.extract(); assert.equal(f.c.getSnapshot().imported.recordId, samples.summary.recordId);
   assert.match(f.c.getSnapshot().notice, /已导入记录保持原源版本/);
+});
+test("long Chinese preview and saved source preserve final-page quote and removing input makes no deletion request", async () => {
+  const content = "中".repeat(29996) + "😀\n\n" + "发票原文".repeat(7500), split = 30000;
+  assert.equal(content.length, 60000); assert.equal(new TextEncoder().encode(content).length, 179994);
+  const preview = { ...samples.preview, content, pageCount: 2, pages: [{ page: 1, start: 0, end: split - 2 }, { page: 2, start: split, end: 60000 }] };
+  assert.equal(model.validateTradePdfPreview(preview, samples.requests.preview).content.slice(split, split + 4), "发票原文");
+  const source = { ...samples.detail, ...preview };
+  assert.equal(model.validateTradePdfSource(source, enterpriseId, samples.detail.id).content, content);
+  const state = fixture(); state.c.selectFile(upload); await state.c.extract();
+  state.c.selectFile(null); assert.equal(state.c.getSnapshot().preview, null); assert.equal(state.c.getSnapshot().binding, null);
+  assert.match(state.c.getSnapshot().notice, /已保存记录仍保留/);
+  assert.match(html(state), /支持的 PDF 与大小限制/);
 });
 test("409 and source reload preserve file/type, require new extraction, and retain same unchanged binding", async () => {
   let failed = true; const f = fixture({ create: async () => { if (failed) throw { status: 409 }; return samples.summary; } });

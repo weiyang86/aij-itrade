@@ -32,12 +32,13 @@ const section = label => document.querySelector(`section[aria-label="${label}"]`
 async function step(n) { document.querySelectorAll('nav[aria-label="贸易文档处理步骤"] button')[n - 1].click(); await settle(); }
 function fill(node, value) { assert(node, "Missing input"); Object.getOwnPropertyDescriptor(node instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype, "value").set.call(node, value); node.dispatchEvent(new Event("input", { bubbles: true })); }
 function fixture() {
-  let stored = clone(record), openedPdf = 0;
+  let stored = clone(record), openedPdf = 0, archived = false;
   const api = {
-    list: async (_enterprise, n) => { calls.push(["documents.list", n]); return page([clone(stored)], n); },
+    list: async (_enterprise, n) => { calls.push(["documents.list", n]); return page(archived ? [] : [clone(stored)], n); },
     read: async (_enterprise, id) => { calls.push(["documents.read", id]); return clone({ ...stored, id }); },
     create: async input => { calls.push(["documents.create", input]); stored = { ...stored, draft: clone(input.draft), revision: 1, step: input.step }; return clone(stored); },
     update: async (_id, input) => { calls.push(["documents.update", input]); stored = { ...stored, draft: clone(input.draft), revision: input.expectedRevision + 1, step: input.step }; return clone(stored); },
+    delete: async (id, input) => { calls.push(["documents.delete", id, input]); archived = true; return { id, enterpriseId: input.enterpriseId, revision: input.expectedRevision, status: "archived" }; },
     versions: async () => [{ revision: 1, draft: { ...clone(draft), text: "旧版本原文" }, step: 2, actorMemberId: "member-1", createdAt: time }],
     download: async () => { throw { status: 403 }; },
   };
@@ -72,7 +73,7 @@ async function run() {
     const before = calls.length;
     for (const n of [1, 2, 3, 4, 5, 2]) await step(n);
     assert(calls.length === before, "Navigation requested service data");
-    assert(button("保存人工复核").disabled, "Browsing dirtied the saved source");
+    assert(![...document.querySelectorAll("button")].some(node => visible(node) && node.textContent === "仅保存本页"), "Browsing dirtied the saved source");
     assert(!visible(section("贸易分析建议与人工确认")) && !visible(section("企业文档人工复核报告")), "Inactive panels visible");
   });
   await scenario("recognition dirty input and editor DOM survive step changes; record switching stays locked", async () => {
@@ -81,8 +82,9 @@ async function run() {
     const editor = section("AI贸易文本识别与人工更正").querySelector("fieldset textarea"); fill(editor, "识别未保存输入"); await settle();
     await step(3); await step(5); await step(2);
     assert(section("AI贸易文本识别与人工更正").querySelector("fieldset textarea") === editor && editor.value === "识别未保存输入", "Recognition editor remounted or lost input");
-    document.querySelector(`details.${styles.recordPicker}`).open = true;
+    document.querySelector("#trade-tab-library").click(); await settle();
     assert(button("新建文档").disabled && document.querySelector(`.${styles.recordList} button`).disabled, "Dirty nested editor allows record replacement");
+    document.querySelector("#trade-tab-work").click(); await settle();
     button("确认人工复核并保存文档新版本").click(); await settle();
     assert(editor.value === "识别未保存输入" && section("AI贸易文本识别与人工更正").textContent.includes("输入仍保留"), "409 discarded recognition input");
   });
@@ -102,9 +104,9 @@ async function run() {
   await scenario("in-flight recognition stays mounted and blocks record replacement while other steps remain browsable", async () => {
     const f = fixture(), wait = deferred(); f.recognitionApi.detail = () => wait.promise;
     mount(f.props); await settle(); await step(2); section("AI贸易文本识别与人工更正").querySelector('ul button').click(); await settle();
-    const panel = section("AI贸易文本识别与人工更正"); await step(4); document.querySelector(`details.${styles.recordPicker}`).open = true;
+    const panel = section("AI贸易文本识别与人工更正"); await step(4); document.querySelector("#trade-tab-library").click(); await settle();
     assert(button("新建文档").disabled, "In-flight editor can be replaced");
-    wait.resolve(clone(recognitionDetail)); await settle(); await step(2);
+    wait.resolve(clone(recognitionDetail)); await settle(); document.querySelector("#trade-tab-work").click(); await settle(); await step(2);
     assert(section("AI贸易文本识别与人工更正") === panel && panel.querySelector("fieldset"), "In-flight result lost on navigation");
   });
   await scenario("PDF entry only opens existing host; source lock, text dirty, readonly and busy refuse it", async () => {
@@ -112,7 +114,8 @@ async function run() {
     button("打开 PDF 导入").click(); assert(f.pdfCount() === 1 && !calls.some(row => row[0].includes("submit")), "PDF entry performed processing");
     fill(document.querySelector(`.${styles.stageRegion}:not([hidden]) textarea`), "人工文本仍保留"); await settle(); assert(button("打开 PDF 导入").disabled, "Dirty text permits departure");
     mount({ ...f.props, initialRecordId: undefined, permissions: { view: true, operate: false, export: true } }); await settle(); assert(button("打开 PDF 导入").disabled, "Readonly PDF entry enabled");
-    const fixed = fixture(); mount(fixed.props); await settle(); await step(1); assert(button("打开 PDF 导入").disabled, "Fixed source PDF entry enabled");
+    const fixed = fixture(); mount(fixed.props); await settle(); await step(1);
+    assert(![...document.querySelectorAll("button")].some(node => visible(node) && node.textContent === "打开 PDF 导入"), "Fixed source PDF entry enabled");
     const pending = fixture(), wait = deferred(); pending.api.list = () => wait.promise; mount({ ...pending.props, initialRecordId: undefined }); await settle();
     assert(button("打开 PDF 导入").disabled, "Busy PDF entry enabled"); wait.resolve(page([])); await settle();
   });
@@ -133,12 +136,26 @@ async function run() {
     mount(f.props); await settle(); await step(1);
     const editor = document.querySelector(`.${styles.stageRegion}:not([hidden]) textarea`); fill(editor, "主文档未保存输入"); await settle();
     await step(3); await step(5); await step(1); assert(editor.value === "主文档未保存输入", "Main text lost across steps");
-    button("保存人工复核").click(); await settle();
-    assert(editor.value === "主文档未保存输入" && button("保存人工复核").disabled, "CAS conflict lost input or allowed resave");
+    button("保存并进入 AI 识别").click(); await settle();
+    assert(editor.value === "主文档未保存输入" && button("保存并进入 AI 识别").disabled, "CAS conflict lost input or allowed resave");
     assert(calls.at(-1)[0] === "source.conflict" && calls.at(-1)[1].expectedRevision === 2, "CAS revision changed");
     const fixed = fixture(), fileRecord = { ...clone(record), sourceMode: "file", file: { id: "file-1", originalName: "原始贸易.pdf", size: 20, mimeType: "application/pdf", status: "active" } };
     fixed.api.read = async () => fileRecord; mount(fixed.props); await settle(); await step(1);
-    assert(button("粘贴文本").disabled && button("打开 PDF 导入").disabled && document.querySelector('input[type="file"]').disabled, "File association can be replaced or conflated with pasted source");
+    assert(button("粘贴文本").disabled && !document.querySelector('input[type="file"]') && ![...document.querySelectorAll("button")].some(node => visible(node) && node.textContent === "打开 PDF 导入"), "File association can be replaced or conflated with pasted source");
+  });
+  await scenario("saved document deletion requires customer confirmation and clears selection only after original archive response", async () => {
+    const state = fixture(); mount(state.props); await settle(); document.querySelector("#trade-tab-library").click(); await settle();
+    const count = () => calls.filter(call => call[0] === "documents.delete").length;
+    const before = count(); button("删除文档").click(); await settle();
+    assert(count() === before && document.body.textContent.includes("历史版本和原文件按系统记录保留"), "Opening confirmation deleted data or lost retention explanation");
+    button("保留文档").click(); await settle(); assert(count() === before, "Cancel deleted the document");
+    button("删除文档").click(); await settle(); button("确认删除").click(); await settle();
+    assert(count() === before + 1 && document.getElementById("root").textContent.includes("文档已从可选列表移除"), "Archive did not complete once");
+    assert(!document.querySelector(`.${styles.recordList}`), "Archived document remains selectable");
+    const call = calls.filter(value => value[0] === "documents.delete").at(-1);
+    assert(call[1] === record.id && call[2].expectedRevision === record.revision, "Deletion lost expected revision");
+    document.querySelector("#trade-tab-work").click(); await settle();
+    assert(document.querySelector(`.${styles.stageRegion}:not([hidden]) textarea`).value === "", "Deleted record remains selected");
   });
   await scenario("old-source report and root evidence slot remain reachable and stable while navigating", async () => {
     const f = fixture(), title = "人工复核报告 / 未进行AI识别或风险分析";

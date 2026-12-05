@@ -75,7 +75,10 @@ export const cloneReview = (value: AnalysisReview): AnalysisReview => ({ summary
 export function analysisInputIssue(draft: TradeDraft): string {
   if (!["contract", "invoice", "packing-list"].includes(draft.documentType) || !draft.text.trim()) return "请先保存合同、发票或装箱单的非空原文；原文件关联不会自动提取文本。";
   const fieldsJson = JSON.stringify(draft.fields), bytes = (value: string) => new TextEncoder().encode(value).length;
-  if (draft.text.length > 6000 || bytes(draft.text) > 6000 || fieldsJson.length > 4000 || bytes(fieldsJson) > 4000
-    || bytes(draft.text) + bytes(fieldsJson) > 9000) return "已保存输入超出分析上限：原文 6000、人工字段 JSON 4000、合计 9000 UTF-8 字节；不会自动截断。";
+  if (draft.text.length > 60_000 || bytes(draft.text) > 180_000 || fieldsJson.length > 4000 || bytes(fieldsJson) > 4000
+    || bytes(draft.text) + bytes(fieldsJson) + bytes(draft.documentType) > 184_032
+    || draft.text.includes("\0") || /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(draft.text)) {
+    return "已保存原文最多 6 万字符、180KB 文本；人工字段过多时请精简后重试。超限不会自动截断，模型容量另行核验。";
+  }
   return "";
 }

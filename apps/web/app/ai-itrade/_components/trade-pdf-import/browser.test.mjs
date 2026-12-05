@@ -43,6 +43,7 @@ test("component-only actual React lifecycle, privacy, exact pages and responsive
       const screenshot = orca("full-screenshot", "--page", page).result, artifactPath = resolve(output, `${width}.png`);
       copyFileSync(screenshot.path, artifactPath); screenshots.push(artifactPath);
     }
+    orca("click", "--page", page, "--selector", "#trade-pdf-history-tab");
     const before = evaluate(page, "window.__tradePdfCalls()");
     orca("eval", "--page", page, "--expression", '[...document.querySelectorAll("button")].find(b=>b.textContent==="刷新导入记录").focus(); true');
     orca("keypress", "--page", page, "--key", "Tab"); orca("keypress", "--page", page, "--key", "Shift+Tab");

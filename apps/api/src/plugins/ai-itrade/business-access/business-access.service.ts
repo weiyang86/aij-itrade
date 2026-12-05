@@ -37,6 +37,7 @@ const childEvents = {
     "collaboration-read": "view", "collaboration-members": "view", "collaboration-assign": "operate", "collaboration-revoke": "operate",
   },
   "trade-document": {
+    delete: "operate",
     "pdf-preview": "view", "pdf-list": "view", "pdf-read": "view", "pdf-source": "view",
     "pdf-evidence-read": "view", "pdf-evidence-export": "export",
     "collaboration-read": "view", "collaboration-members": "view", "collaboration-assign": "operate", "collaboration-revoke": "operate",
@@ -138,7 +139,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     const input = request as ClientRequest & { body?: Record<string, unknown>; query?: Record<string, unknown>; params?: Record<string, unknown> };
     const enterpriseId = input.body?.enterpriseId ?? input.query?.enterpriseId;
     const recordId = input.params?.recordId ?? (/^trade-document\.pdf-evidence-(read|export)$/.test(descriptor.event)
-      ? input.query?.recordId : /^trade-document\.(recognition|analysis)-/.test(descriptor.event) || descriptor.kind === "business-question" ? input.params?.id : undefined);
+      ? input.query?.recordId : descriptor.event === "trade-document.delete" || /^trade-document\.(recognition|analysis)-/.test(descriptor.event) || descriptor.kind === "business-question" ? input.params?.id : undefined);
     let chosen: BusinessSelection | undefined;
     try { chosen = selectionFor(descriptor.action, { enterpriseId: enterpriseId as string, recordId: recordId as string,
       ...((input.params?.campaignId ?? input.body?.campaignId ?? input.query?.campaignId) === undefined ? {} : { campaignId: (input.params?.campaignId ?? input.body?.campaignId ?? input.query?.campaignId) as string }),
@@ -173,7 +174,8 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
         auditScope = scope;
         const result = await operation(Object.freeze(scope));
         // Recheck after actual work, under the same locks and transaction. No bytes leave run before commit.
-        const current = await this.authorize(tx, actor, action, chosen);
+        const archived = chosen.kind === "trade-document" && chosen.event === "trade-document.delete";
+        const current = await this.authorize(tx, actor, action, chosen, undefined, archived ? "archived" : "active");
         if (current.projectId !== scope.projectId || current.workspaceId !== scope.workspaceId
           || current.enterpriseId !== scope.enterpriseId || current.role !== scope.role
           || current.recordVisibility !== scope.recordVisibility || current.synthetic !== scope.synthetic || current.recordId !== scope.recordId) deny();
@@ -225,7 +227,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
         "news-operate", "shared-operate", "pdf-import", "index-build", "plan-submit", "plan-refresh", "plan-settle", "plan-version-save",
         "sharing-apply", "sharing-decision", "sharing-publish", "sharing-withdraw", "sharing-query", "governance-operate"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
         : selection?.event.endsWith(".collaboration-assign") ? "PUT"
-          : selection?.event.endsWith(".collaboration-revoke") ? "DELETE"
+          : selection?.event.endsWith(".collaboration-revoke") || selection?.event === "trade-document.delete" ? "DELETE"
             : selection && ["update", "result-update", "campaign-update", "lead-update"].some(verb => selection.event.endsWith("." + verb)) ? "PATCH" : "GET",
       path: "/api/client/plugins/ai-itrade/business",
       resourceType: selection?.kind ?? "business", resourceId: resourceId ??
@@ -242,8 +244,8 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
   }
 
   private async authorize(tx: Prisma.TransactionClient, identity: ClientClaims, action: BusinessAction,
-    selection: BusinessSelection, onParent?: (scope: BusinessScope, recordId: string) => void): Promise<BusinessScope> {
-    try { return await this.resolveScope(tx, identity, action, selection, onParent); }
+    selection: BusinessSelection, onParent?: (scope: BusinessScope, recordId: string) => void, recordStatus: "active" | "archived" = "active"): Promise<BusinessScope> {
+    try { return await this.resolveScope(tx, identity, action, selection, onParent, recordStatus); }
     catch (error) {
       // A revoked session still yields 401 when business affiliation/grants were also removed.
       if (error instanceof ForbiddenException) await this.auth.assertSessionInTransaction(tx, identity);
@@ -252,7 +254,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
   }
 
   private async resolveScope(tx: Prisma.TransactionClient, identity: ClientClaims, action: BusinessAction,
-    selection: BusinessSelection, onParent?: (scope: BusinessScope, recordId: string) => void): Promise<BusinessScope> {
+    selection: BusinessSelection, onParent?: (scope: BusinessScope, recordId: string) => void, recordStatus: "active" | "archived" = "active"): Promise<BusinessScope> {
     const projectId = await this.plugins.projectId(tx);
     await this.plugins.assertEnabledInTransaction(tx, projectId, "ai-itrade");
     // Same AI lifecycle -> membership order as the original generic knowledge writer.
@@ -362,7 +364,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     };
     let recordFact: ServerVerifiedEnterpriseContext["record"];
     if (selection.recordId !== undefined) {
-      const record = await this.record(tx, scope, selection.kind, selection.recordId, action === "operate");
+      const record = await this.record(tx, scope, selection.kind, selection.recordId, action === "operate", recordStatus);
       if (collaboration) scope.recordId = record.id;
       const assignments = await tx.$queryRaw<{ member_id: string }[]>`
         SELECT member_id FROM public.ai_itrade_record_assignment WHERE record_id=${record.id}
@@ -401,11 +403,11 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     if (!member) deny();
   }
 
-  private async record(tx: Prisma.TransactionClient, scope: BusinessScope, kind: BusinessSelection["kind"], id: string, write: boolean) {
+  private async record(tx: Prisma.TransactionClient, scope: BusinessScope, kind: BusinessSelection["kind"], id: string, write: boolean, recordStatus: "active" | "archived" = "active") {
     const rows = await tx.$queryRaw<RecordScope[]>(Prisma.sql`
       SELECT id,project_id,enterprise_id,kind,status,owner_member_id FROM public.ai_itrade_scoped_record
       WHERE id=${id} AND project_id=${scope.projectId} AND enterprise_id=${scope.enterpriseId}
-        AND kind=${kind} AND status='active' ${write ? Prisma.sql`FOR UPDATE` : Prisma.sql`FOR SHARE`}`);
+        AND kind=${kind} AND ${recordStatus === "archived" ? Prisma.sql`status='archived'` : Prisma.sql`status='active'`} ${write ? Prisma.sql`FOR UPDATE` : Prisma.sql`FOR SHARE`}`);
     if (rows.length !== 1) deny();
     return rows[0];
   }

@@ -38,12 +38,23 @@ test("fixed analysis admission preserves original scope and Trace without model 
 });
 test("malformed, byte-overflow, unknown selector and changed fixed Prompt reject before paid admission", async () => {
   for (const value of [null, { ...input(), agentCode: "other" }, { ...input(), input: { ...input().input, fieldsJson: "{}" } },
-    { ...input(), input: { ...input().input, fieldsJson: "[" } }, { ...input(), input: { ...input().input, text: "合成".repeat(1001) } },
+    { ...input(), input: { ...input().input, fieldsJson: "[" } }, { ...input(), input: { ...input().input, text: "合成".repeat(30001) } },
     { ...input(), input: { ...input().input, fieldsJson: JSON.stringify(["合成".repeat(700)]) } },
-    { ...input(), input: { ...input().input, text: "x".repeat(6000), fieldsJson: JSON.stringify(["x".repeat(3500)]) } }]) {
+    { ...input(), input: { ...input().input, text: "x".repeat(60001), fieldsJson: JSON.stringify(["x".repeat(3500)]) } }]) {
     const f = fixture(); await rejects(f.service.submit(context, value as TradeAnalysisModelInput), 400); assert.equal(f.submitted(), 0);
   }
   const f = fixture(); f.agent.instructions = "changed"; await rejects(f.service.submit(context, input()), 503); assert.equal(f.submitted(), 0);
+});
+test("long Chinese analysis source is preserved while saved-field byte limits remain independent", async () => {
+  const state = fixture(), content = "贸".repeat(60_000);
+  const fieldsJson = JSON.stringify(["x".repeat(3996)]);
+  assert.equal(Buffer.byteLength(fieldsJson), 4000);
+  let actual: unknown;
+  const original = state.driver.submit;
+  state.driver.submit = async (...args) => { actual = args[3]; return original(...args); };
+  await state.service.submit(context, { ...input(), input: { documentType: "contract", text: content, fieldsJson } });
+  assert.equal((actual as TradeAnalysisModelInput).input.text, content);
+  assert.equal(state.submitted(), 1);
 });
 test("original unknown run remains uncertain and upstream permission errors remain redacted", async () => {
   const f = fixture(); f.driver.read = async () => ({ id: f.row.id, agentCode: f.agent.code, status: "unknown", output: null, failureCode: "UPSTREAM_RESULT_UNCERTAIN" });

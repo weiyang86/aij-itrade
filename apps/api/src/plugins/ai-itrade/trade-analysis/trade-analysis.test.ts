@@ -191,9 +191,9 @@ test("request uses saved manual fields, scoped stable key, no model I/O in trans
 test("saved type, empty source and exact UTF-8/UTF-16/total limits reject before model or insert", async () => {
   const cases: TradeDraft[] = [
     { documentType: "other", text, fields: [] }, { documentType: "contract", text: " ", fields: [] },
-    { documentType: "contract", text: "x".repeat(6001), fields: [] }, { documentType: "contract", text: "中".repeat(2001), fields: [] },
+    { documentType: "contract", text: "x".repeat(60001), fields: [] }, { documentType: "contract", text: "中".repeat(60001), fields: [] },
     { documentType: "contract", text, fields: [{ id: "m", label: "L", value: "中".repeat(1400), provenance: "manual" }] },
-    { documentType: "contract", text: "x".repeat(6000), fields: [{ id: "m", label: "L", value: "x".repeat(3000), provenance: "manual" }] }
+    { documentType: "contract", text: "\ud800", fields: [] }
   ];
   for (const draft of cases) {
     const f = fixture(); f.setSource(draft); await assert.rejects(f.service.submit(request, "record-1", submit()), BadRequestException);
@@ -207,10 +207,10 @@ test("saved type, empty source and exact UTF-8/UTF-16/total limits reject before
   const fields = [{ id: "m", label: "L", value: "", provenance: "manual" as const }];
   fields[0].value = "x".repeat(4000 - JSON.stringify(fields).length);
   assert.equal(JSON.stringify(fields).length, 4000);
-  const at = fixture(); at.setSource({ documentType: "contract", text: "x".repeat(4992), fields });
+  const at = fixture(); at.setSource({ documentType: "contract", text: "中".repeat(59999) + "x", fields });
   at.setNext({ text: JSON.stringify({ ...output(), items: [{ ...output().items[0], quote: "x", occurrence: 1 }] }) });
   await at.service.submit(request, "record-1", submit());
-  const over = fixture(); over.setSource({ documentType: "contract", text: "x".repeat(4993), fields });
+  const over = fixture(); over.setSource({ documentType: "contract", text: "中".repeat(60000) + "x", fields });
   await assert.rejects(over.service.submit(request, "record-1", submit()), BadRequestException);
   fields[0].value += "x"; const fieldOver = fixture(); fieldOver.setSource({ documentType: "contract", text, fields });
   await assert.rejects(fieldOver.service.submit(request, "record-1", submit()), BadRequestException);

@@ -84,6 +84,10 @@ export async function createApplication(options: { testBrowserOrigin?: string; p
     request.rawBody = buffer;
     personalDocumentJsonVerify(buffer);
   } });
+  httpAdapter.useBodyParser("json", false, { limit: "512kb", type(request) {
+    return /^\/api\/client\/plugins\/ai-itrade\/trade-documents(?:[/?]|$)/i.test(request.url ?? "") &&
+      /^application\/json(?:\s*;|$)/i.test(request.headers["content-type"] ?? "");
+  } });
   httpAdapter.useBodyParser("json", false, workflowParserOptions);
   app.use(documentGenerationParserErrorMiddleware);
   app.use(knowledgeWebImportParserErrorMiddleware);

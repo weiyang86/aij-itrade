@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, Req, Res, SetMetadata, UseFilters, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, Res, SetMetadata, UseFilters, UseGuards } from "@nestjs/common";
 import type { ServerResponse } from "node:http";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import { PluginEnabledGuard, PLUGIN_ROUTE_CODE } from "../../../plugin-runtime/plugin-enabled.guard";
 import { ITradePrivateGuard, ITradeEnterpriseClientGuard } from "../ai-itrade.guards";
 import { ITradeExceptionFilter } from "../ai-itrade-exception.filter";
+import { ITRADE_ENTRY_AUDIT } from "../entry-audit";
 import { TradeDocumentsService } from "./trade-documents.service";
 
 @Controller("client/plugins/ai-itrade/trade-documents")
@@ -20,6 +21,9 @@ export class TradeDocumentsController {
   read(@Req() request: ClientRequest, @Param("id") id: string, @Query() query: unknown) { return this.documents.read(request, id, query); }
   @Patch(":id")
   update(@Req() request: ClientRequest, @Param("id") id: string, @Body() body: unknown) { return this.documents.update(request, id, body); }
+  @Delete(":id")
+  @SetMetadata(ITRADE_ENTRY_AUDIT, { kind: "trade-document", action: "operate", event: "trade-document.delete" })
+  delete(@Req() request: ClientRequest, @Param("id") id: string, @Body() body: unknown) { return this.documents.delete(request, id, body); }
   @Get(":id/versions")
   versions(@Req() request: ClientRequest, @Param("id") id: string, @Query() query: unknown) { return this.documents.versions(request, id, query); }
   @Get(":id/file")

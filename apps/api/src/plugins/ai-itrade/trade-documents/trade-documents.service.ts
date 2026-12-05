@@ -3,7 +3,7 @@ import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundExce
 import { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
-import { enterpriseSelection, identifier, parseCreate, parseQuery, parseUpdate } from "./dto";
+import { enterpriseSelection, identifier, parseCreate, parseDelete, parseQuery, parseUpdate } from "./dto";
 import type { BusinessAccess, BusinessFiles, BusinessScope, TradeDocumentDto, TradeVersionDto, UpdateTradeDocumentDto } from "./types";
 
 type DocumentRow = Omit<TradeDocumentDto, "file" | "createdAt" | "updatedAt"> & {
@@ -107,6 +107,19 @@ export class TradeDocumentsService {
     return this.access.run(request, "operate", this.selection(input, "trade-document.update", id), async scope => {
       this.origin(request);
       return this.appendInTransaction(scope, id, input);
+    });
+  }
+  delete(request: ClientRequest, id: string, input: unknown) {
+    return this.access.run(request, "operate", this.selection(input, "trade-document.delete", id), async scope => {
+      this.origin(request);
+      const body = parseDelete(input);
+      if (body.enterpriseId !== scope.enterpriseId) throw new ForbiddenException();
+      const current = await this.readLocked(scope, id, true);
+      if (body.expectedRevision !== current.revision) throw new ConflictException({ code: "VERSION_CONFLICT" });
+      const changed = await scope.tx.$executeRaw(Prisma.sql`UPDATE ai_itrade_scoped_record r SET status='archived', updated_at=CURRENT_TIMESTAMP
+        WHERE ${visibility(scope)} AND r.id=${id}`);
+      if (changed !== 1) throw new ConflictException({ code: "VERSION_CONFLICT" });
+      return { id, enterpriseId: scope.enterpriseId, revision: current.revision, status: "archived" as const };
     });
   }
   /** Trusted composition port only. The caller holds the original BusinessAccess operate transaction and audit. */

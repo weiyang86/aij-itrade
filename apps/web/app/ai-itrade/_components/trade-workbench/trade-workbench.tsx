@@ -95,20 +95,20 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
     <div className={styles.columns}>
       <div className={styles.stage}>
         {(workflow || value.step === 1) && <div className={styles.stageRegion} hidden={value.step !== 1}><Card title="导入贸易资料">
-          {workflow?.importTools}
+          {!props.sourceLocked && workflow?.importTools}
           <div className={styles.modeSwitch} role="group" aria-label="资料输入方式">
             {(["document", "text"] as const).map(mode => <button key={mode} type="button" className={styles.button}
               aria-pressed={value.inputMode === mode} disabled={!onChange || props.sourceLocked || !!persistence && !editable} onClick={() => { if (!props.sourceLocked) change({ ...value, inputMode: mode }); }}>
               {mode === "document" ? "选择文档" : "粘贴文本"}</button>)}
           </div>
           {value.inputMode === "document" ? <>
-            <div className={styles.dropZone}><span className={styles.fileSymbol} aria-hidden="true">↥</span><strong>选择贸易文档</strong>
+            {!props.sourceLocked && <div className={styles.dropZone}><span className={styles.fileSymbol} aria-hidden="true">↥</span><strong>选择贸易文档</strong>
               <p>PDF、TXT、JPG/PNG/WebP · 单个文件不超过 5 MB；Office 请先另存为文字 PDF。</p>
               <label className={styles.fileLabel}>选择本地文件<input type="file" multiple accept={ACCEPTED_FILES}
                 disabled={!editable || !props.onFilesSelected || props.sourceLocked} onChange={selectFiles} /></label>
               <small>{persistence ? props.sourceLocked ? source?.draft.text.trim() ? "原文件关联已固定；已有保存的来源文本，请按准确源版本核对。" : "原文件关联已固定。文件未解析，不会自动生成文本。" : props.onFilesSelected ? "文件将通过底座上传；保存后才关联到当前企业。" : "上传入口未接入，可先粘贴文本。" : props.onFilesSelected ? "仅将文件选择交给宿主，不会自动上传或解析。" : "文件选择入口尚未接入，可先粘贴文本。"}</small>
-            </div>
-            <h3 className={styles.subheading}>可选文档</h3>
+            </div>}
+            <h3 className={styles.subheading}>{props.sourceLocked ? "当前文件" : "可选文档"}</h3>
             {value.documents.length ? <ul className={styles.documents}>
               {value.documents.map(document => <li key={document.id}><button type="button" disabled={!onChange}
                 aria-pressed={document.id === value.selectedDocumentId} onClick={() => change({ ...value, selectedDocumentId: document.id })}>
@@ -125,7 +125,7 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
             onChange={event => { const type = documentTypes.find(item => item.value === event.currentTarget.value)?.value;
               if (type) editDraft(draft => ({ ...draft, documentType: type })); }}>
             {documentTypes.map(type => <option key={type.value} value={type.value}>{type.label}</option>)}
-          </select></label><p className={styles.help}>类型由人工指定，不代表已识别文档内容。</p>
+          </select></label><p className={styles.help}>{props.sourceLocked && !source?.draft.text.trim() ? "当前文件尚无来源文本。文字 PDF 可使用上方提取动作；其他文件请先核对原文件。" : "类型由人工指定，不代表已识别文档内容。"}</p>
         </Card></div>}
         {(workflow || value.step === 2) && <div className={styles.stageRegion} hidden={value.step !== 2}>{workflow?.review}<Card title="已保存原文与人工字段">
           <div className={styles.modeSwitch} role="group" aria-label="识别结果查看方式">

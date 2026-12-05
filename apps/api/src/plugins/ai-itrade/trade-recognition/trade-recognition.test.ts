@@ -106,6 +106,20 @@ test("three synthetic document types use exact saved quote and server UTF-16 off
   const single = { ...output(), fields: [{ id: "one", label: "原文", value: "合同", quote: "😀 合同" }] };
   assert.equal(parseRecognitionOutput(JSON.stringify(single), text, "contract").fields[0].end, 5);
 });
+test("long Chinese saved source preserves repeated quote occurrence and final UTF16 positions without truncation", async () => {
+  const quote = "货值一百元", content = quote + "😀" + "中".repeat(59986) + quote + "尾字";
+  assert.equal(content.length, 60_000);
+  const state = fixture(); state.setSource({ documentType: "contract", text: content, fields: [] });
+  state.setNext({ text: JSON.stringify({ documentType: "contract", summary: "合成资料", fields: [{ id: "amount", label: "货值", value: "一百元", quote, occurrence: 2 }] }) });
+  const result = await state.service.submit(request, "record-1", submit());
+  const call = state.modelCalls[0].input as { input: { input: { text: string } } };
+  assert.equal(call.input.input.text, content);
+  assert.equal(result.suggestion?.fields[0].start, content.lastIndexOf(quote));
+  assert.equal(result.suggestion?.fields[0].quote, quote);
+  const over = fixture(); over.setSource({ documentType: "contract", text: content + "中", fields: [] });
+  await assert.rejects(over.service.submit(request, "record-1", submit()), BadRequestException);
+  assert.equal(over.modelCalls.length, 0);
+});
 
 test("strict parser rejects unknown keys, duplicate keys, code fences, non-JSON, unsupported types and missing/ambiguous evidence", () => {
   const base = output();

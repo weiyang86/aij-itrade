@@ -361,7 +361,7 @@ function harness(initialRole: Role = "admin") {
     if (text.includes("public.ai_itrade_scoped_record")) {
       const record = state.rows.get(String(values[0]));
       return record && record.project_id === values[1] && record.enterprise_id === values[2]
-        && record.kind === values[3] && record.status === "active" ? [{ ...record }] : [];
+        && record.kind === values[3] && record.status === (text.includes("status='archived'") ? "archived" : "active") ? [{ ...record }] : [];
     }
     if (text.includes("public.ai_itrade_lead")) {
       const parent = state.leads.get(String(values[0]));
@@ -787,3 +787,33 @@ for (const event of ["marketing-task.versions", "trade-document.list", "trade-do
     assert.equal(h.state.commits, 1); assert.equal(h.state.audits[0].action, event);
   });
 }
+test("trade deletion rechecks archived parent only after original active operate admission", async () => {
+  const fixture = harness();
+  const chosen: BusinessSelection = { enterpriseId: "A", kind: "trade-document", recordId: "trade-A", event: "trade-document.delete" };
+  await fixture.service.run(fixture.request, "operate", chosen, async () => {
+    fixture.state.rows.get("trade-A")!.status = "archived";
+    return { id: "trade-A", status: "archived" };
+  });
+  assert.equal(fixture.state.commits, 1);
+  assert.equal(fixture.state.audits[0].method, "DELETE");
+  await assert.rejects(fixture.service.run(fixture.request, "view", { ...chosen, event: "trade-document.read" }, async () => "hidden"), status(403));
+  await assert.rejects(fixture.service.run(fixture.request, "operate", chosen, async () => "no repeated archive"), status(403));
+  const unchanged = harness();
+  await assert.rejects(unchanged.service.run(unchanged.request, "operate", chosen, async () => ({ status: "archived" })), status(403));
+  const revoked = harness();
+  await assert.rejects(revoked.service.run(revoked.request, "operate", chosen, async () => {
+    revoked.state.rows.get("trade-A")!.status = "archived";
+    revoked.state.writes.push("archive");
+    revoked.state.grants.get("workspace-A")!.delete(OPERATE);
+  }), status(403));
+  assert.equal(revoked.state.commits, 0);
+  assert.deepEqual(revoked.state.writes, []);
+  const auditFailure = harness();
+  auditFailure.state.successAuditFails = true;
+  await assert.rejects(auditFailure.service.run(auditFailure.request, "operate", chosen, async () => {
+    auditFailure.state.rows.get("trade-A")!.status = "archived";
+    auditFailure.state.writes.push("archive");
+  }), status(503));
+  assert.equal(auditFailure.state.commits, 0);
+  assert.deepEqual(auditFailure.state.writes, []);
+});

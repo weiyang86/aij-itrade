@@ -7,8 +7,11 @@ import type { PdfExtraction, PdfLimits } from "./types";
 
 export const PDF_PARSER_VERSION = "pdfjs-dist@6.5.438";
 export const PDF_HARD_LIMITS: PdfLimits = Object.freeze({ maxBytes: 5 * 1024 * 1024, maxPages: 20, maxCharacters: 50000, maxContentBytes: 64 * 1024 });
-export function effectivePdfLimits(owner: Partial<PdfLimits> = {}): PdfLimits {
-  return Object.fromEntries(Object.entries(PDF_HARD_LIMITS).map(([key, hard]) => {
+export const TRADE_PDF_HARD_LIMITS: PdfLimits = Object.freeze({ maxBytes: 5 * 1024 * 1024, maxPages: 20, maxCharacters: 60000, maxContentBytes: 180000 });
+export function effectivePdfLimits(owner: Partial<PdfLimits> = {}, profile: "knowledge" | "trade" = "knowledge"): PdfLimits {
+  if (profile !== "knowledge" && profile !== "trade") throw new ServiceUnavailableException("Invalid PDF parser profile");
+  const maximum = profile === "trade" ? TRADE_PDF_HARD_LIMITS : PDF_HARD_LIMITS;
+  return Object.fromEntries(Object.entries(maximum).map(([key, hard]) => {
     const lower = owner[key as keyof PdfLimits];
     if (lower !== undefined && (!Number.isSafeInteger(lower) || lower < 1)) throw new ServiceUnavailableException("Invalid PDF owner limits");
     return [key, Math.min(lower ?? hard, hard)];
@@ -69,8 +72,13 @@ try {
 @Injectable()
 export class PdfKnowledgeParser {
   private active = 0;
-  async extract(bytes: Uint8Array, ownerLimits?: Partial<PdfLimits>): Promise<PdfExtraction> {
-    const limits = effectivePdfLimits(ownerLimits);
+  extract(bytes: Uint8Array, ownerLimits?: Partial<PdfLimits>): Promise<PdfExtraction> {
+    return this.extractBounded(bytes, effectivePdfLimits(ownerLimits));
+  }
+  extractTrade(bytes: Uint8Array, ownerLimits?: Partial<PdfLimits>): Promise<PdfExtraction> {
+    return this.extractBounded(bytes, effectivePdfLimits(ownerLimits, "trade"));
+  }
+  private async extractBounded(bytes: Uint8Array, limits: PdfLimits): Promise<PdfExtraction> {
     if (!bytes.length || bytes.length > limits.maxBytes) throw new PdfRejection("PDF_BYTES_LIMIT");
     if (this.active >= 2) throw new HttpException({ code: "PDF_BUSY", message: "PDF_BUSY" }, 429);
     this.active++;

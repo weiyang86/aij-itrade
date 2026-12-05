@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { compileAgent, type AiAgentSnapshot } from "../../aij-ai/ai-center-provider";
 import { HttpException } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { ITradeTradeModelService, TRADE_AGENT_CODE, TRADE_INPUT_FIELDS, TRADE_INSTRUCTIONS, TRADE_PROMPT_VERSION,
@@ -48,10 +49,27 @@ test("fixed trade projection preserves original identity/key, separates marketin
 test("unsupported classification, overlong text, unknown selectors and cross-project identity reject before original admission", async () => {
   for (const raw of [null, { ...input(), agentCode: "arbitrary" }, { ...input(), input: { ...input().input, documentType: "other" } },
     { ...input(), input: { ...input().input, text: "x".repeat(TRADE_TEXT_LIMIT + 1) } },
-    { ...input(), input: { ...input().input, text: "合成".repeat(1001) } }, { ...input(), input: { ...input().input, prompt: "override" } }]) {
+    { ...input(), input: { ...input().input, text: "合成".repeat(30001) } }, { ...input(), input: { ...input().input, text: "\ud800" } },
+    { ...input(), input: { ...input().input, prompt: "override" } }]) {
     const f = fixture(); await rejected(f.service.submit(context, raw as TradeModelInput), 400); assert.equal(f.calls.length, 0);
   }
   const f = fixture(); f.project("foreign-project"); await rejected(f.service.submit(context, input()), 404); assert.equal(f.calls.length, 0);
+});
+test("60000 Chinese units and 180000 UTF8 bytes reach the original driver unchanged", async () => {
+  const state = fixture(), content = "中".repeat(60_000);
+  assert.equal(Buffer.byteLength(content, "utf8"), 180_000);
+  await state.service.submit(context, { ...input(), input: { ...input().input, text: content } });
+  const submitted = state.calls.find(call => call.name === "submit")!.args[3] as TradeModelInput;
+  assert.equal(submitted.input.text, content);
+  state.driver.submit = async () => { throw new HttpException("AI configured input context too small", 503); };
+  await rejected(state.service.submit(context, { ...input(), input: { ...input().input, text: content } }), 503);
+});
+test("original compileAgent still refuses insufficient context for long Chinese trade input", () => {
+  const state = fixture(), content = "中".repeat(60_000);
+  const snapshot = { ...state.snapshot, model: { ...state.snapshot.model, contextTokens: 65536, maxOutputTokens: 8192 } } as unknown as AiAgentSnapshot;
+  assert.throws(() => compileAgent(snapshot, { documentType: "contract", text: content }), /input context too small/);
+  const messages = compileAgent({ ...snapshot, model: { ...snapshot.model, contextTokens: 262144 } }, { documentType: "contract", text: content });
+  assert.equal(JSON.parse(messages[1].content).text, content);
 });
 test("fixed prompt/source fences and original permission errors fail closed without leaking upstream content", async () => {
   const f = fixture(); f.snapshot.agent.instructions = "changed"; await rejected(f.service.submit(context, input()), 503); assert.equal(f.calls.length, 0);

@@ -6,7 +6,7 @@ import type { ManualTradeDraft, SavedTradeDocument, SavedTradeVersion, TradeDocu
 export type DocumentsState = {
   page: TradeDocumentsPage; active: SavedTradeDocument | null; value: TradeWorkbenchValue;
   pendingFile: TradeFileDescriptor | null; versions: SavedTradeVersion[]; dirty: boolean;
-  busy: "list" | "read" | "save" | "upload" | "versions" | "download" | null;
+  busy: "list" | "read" | "save" | "delete" | "upload" | "versions" | "download" | null;
   error: string; notice: string; conflict: boolean;
   uploadProgress: TradeUploadProgress | null;
 };
@@ -27,7 +27,7 @@ function errorMessage(error: unknown): string {
   const { status, code } = errorInfo(error);
   if (status === 401) return "登录已失效，请重新登录后从文档列表读取已保存文档。";
   if (status === 403) return "当前企业或文档的操作权限已失效，请刷新企业授权。";
-  if (status === 409 || code === "VERSION_CONFLICT") return "保存冲突：系统已有新版本。本页草稿仍保留，请重新读取最新版本后复核。";
+  if (status === 409 || code === "VERSION_CONFLICT") return "版本冲突：系统已有新版本。本页草稿仍保留，请重新读取最新版本后复核。";
   if (status === 404) return "文档或原文件当前不可用，请刷新列表或稍后重试。";
   if (status === 400) return "内容未通过校验，请检查原文、人工字段及长度后重试。";
   return "请求失败，尚未确认本次操作成功。请检查连接后重试。";
@@ -86,6 +86,29 @@ export class TradeDocumentsSession {
     if (this.state.busy) return;
     if (this.state.active) { this.patch({ value: documentValue(this.state.active), dirty: false, error: "", conflict: false, notice: "已放弃本页未保存更改。" }); }
     else { this.patch({ value: blank(), pendingFile: null, dirty: false, error: "", notice: "已放弃本页草稿；已上传文件仍由底座个人文件管理。", conflict: false }); }
+  };
+  removeUploaded = () => {
+    if (this.state.busy || this.state.active || !this.state.pendingFile) return;
+    this.patch({ pendingFile: null, value: blank(), versions: [], dirty: false, error: "", conflict: false,
+      notice: "已移除本次文件输入，可重新选择或上传。原上传文件仍保留在个人文件中。" });
+  };
+  delete = (document: SavedTradeDocument) => {
+    if (this.state.busy || this.state.dirty || !this.api.delete) return Promise.resolve();
+    if (document.enterpriseId !== this.enterpriseId) return Promise.resolve();
+    const selected = this.state.page.items.find(item => item.id === document.id && item.revision === document.revision)
+      ?? (this.state.active?.id === document.id && this.state.active.revision === document.revision ? this.state.active : null);
+    if (!selected) return Promise.resolve();
+    return this.run("delete", () => this.api.delete!(document.id, { enterpriseId: this.enterpriseId, expectedRevision: document.revision }), result => {
+      if (result.id !== document.id || result.enterpriseId !== this.enterpriseId || result.revision !== document.revision || result.status !== "archived") {
+        throw new Error("Invalid deletion response");
+      }
+      const current = this.state.page;
+      const total = Math.max(0, current.total - 1);
+      this.patch({ page: { ...current, items: current.items.filter(item => item.id !== document.id), total,
+        page: Math.min(current.page, Math.max(1, Math.ceil(total / current.pageSize))) },
+        ...(this.state.active?.id === document.id ? { active: null, value: blank(), pendingFile: null, versions: [], dirty: false, conflict: false } : {}),
+        notice: "文档已从可选列表移除。可新建文档或重新上传；历史版本和原文件按系统记录保留。" });
+    });
   };
   change = (value: TradeWorkbenchValue) => {
     if (this.state.busy) return;

@@ -54,6 +54,12 @@ export function parseUpdate(value: unknown, sourceMode: string): UpdateTradeDocu
   sourceText(draft, sourceMode);
   return { enterpriseId: identifier(body.enterpriseId), expectedRevision: body.expectedRevision, draft, step: step(body.step) };
 }
+export function parseDelete(value: unknown) {
+  const body = object(value, ["enterpriseId", "expectedRevision"]);
+  if (typeof body.expectedRevision !== "number" || !Number.isSafeInteger(body.expectedRevision)
+    || body.expectedRevision < 1 || body.expectedRevision >= 2_147_483_647) return invalid();
+  return { enterpriseId: identifier(body.enterpriseId), expectedRevision: body.expectedRevision };
+}
 export function parseQuery(value: unknown, paginated = false) {
   const query = object(value, paginated ? ["enterpriseId", "page", "pageSize"] : ["enterpriseId"]);
   const integer = (value: unknown, fallback: number, max: number) => {

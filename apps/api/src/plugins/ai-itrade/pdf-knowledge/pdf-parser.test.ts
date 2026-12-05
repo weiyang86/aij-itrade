@@ -9,7 +9,7 @@ import childProcess, { type ChildProcessWithoutNullStreams } from "node:child_pr
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import { transpileModule, ModuleKind, ScriptTarget } from "typescript";
-import { PdfKnowledgeParser, PDF_PARSER_VERSION, effectivePdfLimits, PDF_HARD_LIMITS } from "./pdf-parser";
+import { PdfKnowledgeParser, PDF_PARSER_VERSION, effectivePdfLimits, PDF_HARD_LIMITS, TRADE_PDF_HARD_LIMITS } from "./pdf-parser";
 import { PdfRejection, type PdfRejectionCode } from "./pdf-error";
 
 export async function syntheticPdf(pages: readonly string[], options: PDFKit.PDFDocumentOptions = {}): Promise<Buffer> {
@@ -138,6 +138,20 @@ test("actual 50000 UTF-16 / 64KiB UTF-8 hard limits refuse large Unicode byte st
   assert.deepEqual(effectivePdfLimits({ maxPages: 99, maxCharacters: 999999, maxContentBytes: 999999, maxBytes: 99999999 }), PDF_HARD_LIMITS);
   await assert.rejects(parser.extract(unicodePdf("414243".repeat(13000), 0.01)), rejects("PDF_CHARACTER_LIMIT"));
   await assert.rejects(parser.extract(unicodePdf("414243".repeat(6600), 0.01)), rejects("PDF_CONTENT_BYTES_LIMIT"));
+});
+test("trade profile extracts long Unicode without changing knowledge limits or page offsets", async () => {
+  const parser = new PdfKnowledgeParser();
+  const bytes = unicodePdf("414243".repeat(9000), 0.01);
+  await assert.rejects(parser.extract(bytes), rejects("PDF_CONTENT_BYTES_LIMIT"));
+  const extraction = await parser.extractTrade(bytes);
+  assert.ok(extraction.content.length > 30000);
+  assert.ok(Buffer.byteLength(extraction.content, "utf8") > 65536);
+  assert.equal(extraction.content, "合🚀同".repeat(9000) + "\n\n页二");
+  assert.deepEqual(extraction.pages.map(range => extraction.content.slice(range.start, range.end)), ["合🚀同".repeat(9000), "页二"]);
+  assert.deepEqual(effectivePdfLimits({ maxCharacters: 999999, maxContentBytes: 999999 }, "trade"), TRADE_PDF_HARD_LIMITS);
+  assert.deepEqual(effectivePdfLimits({ maxCharacters: 999999, maxContentBytes: 999999 }), PDF_HARD_LIMITS);
+  await assert.rejects(parser.extractTrade(bytes, { maxContentBytes: 65536 }), rejects("PDF_CONTENT_BYTES_LIMIT"));
+  await assert.rejects(parser.extractTrade(unicodePdf("414243".repeat(15000), 0.01)), rejects("PDF_CHARACTER_LIMIT"));
 });
 test("compiled CommonJS adapter resolves pinned PDF.js and fonts without copied mjs assets", async () => {
   // Compile only this adapter into this worktree's OWN node_modules, then remove its temp output.

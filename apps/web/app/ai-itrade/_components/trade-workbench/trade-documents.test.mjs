@@ -65,6 +65,41 @@ test("save-and-continue waits for confirmed persistence then opens AI step witho
   const failed = fixture(); edit(failed.session); failed.api.create = async () => { throw { status: 409 }; };
   await workflow(failed).onNext(); assert.equal(failed.session.snapshot().value.step, 1); assert.equal(failed.session.snapshot().dirty, true);
 });
+test("confirmed archive removes selected saved document only after server response and clears selection for reupload", async () => {
+  const state = fixture(); state.setDocument(saved()); await state.session.load(); await state.session.open("record-1");
+  const waiting = deferred(); let calls = 0;
+  state.api.delete = async (id, body) => { calls++; assert.equal(id, "record-1"); assert.deepEqual(body, { enterpriseId: "enterprise-1", expectedRevision: 1 }); return waiting.promise; };
+  const deleting = state.session.delete(state.session.snapshot().active);
+  await state.session.delete(state.session.snapshot().active);
+  assert.equal(calls, 1); assert.equal(state.session.snapshot().active.id, "record-1");
+  waiting.resolve({ id: "record-1", enterpriseId: "enterprise-1", revision: 1, status: "archived" }); await deleting;
+  assert.equal(state.session.snapshot().active, null); assert.equal(state.session.snapshot().page.total, 0);
+  assert.equal(state.session.snapshot().page.items.length, 0); assert.equal(state.session.snapshot().value.documents.length, 0);
+  assert.match(state.session.snapshot().notice, /历史版本和原文件.*保留/);
+});
+test("delete conflict, denial, dirty draft and stale identity cannot claim deletion or clear a newer selection", async () => {
+  for (const status of [403, 409, 503]) {
+    const state = fixture(); await state.session.open("record-1"); state.api.delete = async () => { throw { status }; };
+    await state.session.delete(state.session.snapshot().active);
+    assert.equal(state.session.snapshot().active.id, "record-1"); assert.equal(state.session.snapshot().notice, "");
+    assert.ok(state.session.snapshot().error);
+  }
+  const dirty = fixture(); await dirty.session.open("record-1"); let calls = 0;
+  dirty.api.delete = async () => { calls++; }; edit(dirty.session); await dirty.session.delete(dirty.session.snapshot().active); assert.equal(calls, 0);
+  const late = fixture(), waiting = deferred(); await late.session.open("record-1"); late.api.delete = () => waiting.promise;
+  const pending = late.session.delete(late.session.snapshot().active); late.session.invalidate();
+  waiting.resolve({ id: "record-1", enterpriseId: "enterprise-1", revision: 1, status: "archived" }); await pending;
+  assert.equal(late.session.snapshot().active.id, "record-1"); assert.equal(late.session.snapshot().notice, "");
+});
+test("remove current upload permits reselect without deleting asset bytes or calling a record API", async () => {
+  let uploaded = 0;
+  const state = fixture(async () => { uploaded++; return file; });
+  await state.session.upload([new File(["synthetic"], "first.pdf")]);
+  state.session.removeUploaded(); assert.equal(state.session.snapshot().pendingFile, null); assert.equal(state.session.snapshot().dirty, false);
+  assert.match(state.session.snapshot().notice, /原上传文件仍保留/);
+  await state.session.upload([new File(["synthetic"], "second.pdf")]);
+  assert.equal(uploaded, 2); assert.equal(state.calls.length, 0);
+});
 test("uploaded PDF without text reuses original file for extraction instead of saving an empty record", async () => {
   let uploads = 0, chosen;
   const f = fixture(async () => { uploads++; return file; }); await f.session.upload([new File(["%PDF"], "合同.pdf")]);
