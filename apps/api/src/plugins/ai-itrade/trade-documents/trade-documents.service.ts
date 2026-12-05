@@ -21,6 +21,13 @@ export function tradeDocumentVisibility(scope: BusinessScope) {
         AND a.enterprise_id = r.enterprise_id AND a.record_id = r.id AND a.member_id = ${scope.memberId}))`;
 }
 const visibility = tradeDocumentVisibility;
+/** Original FileAsset namespace/ownership rule shared by trusted business retrieval. */
+export function tradeDocumentFileJoin(fileProjectId: string, fileAssetId: Prisma.Sql = Prisma.sql`d.file_asset_id`) {
+  return Prisma.sql`LEFT JOIN file_asset f ON f.id = ${fileAssetId}
+    AND f.project_id = ${fileProjectId} AND f.owner_type='user'
+    AND f.owner_id=r.owner_member_id AND f.uploader_id=r.owner_member_id
+    AND f.workspace_id IS NULL AND f.plugin_code IS NULL AND f.deleted_at IS NULL`;
+}
 function dto(row: DocumentRow): TradeDocumentDto {
   return { id: row.id, enterpriseId: row.enterpriseId, ownerMemberId: row.ownerMemberId, revision: row.revision,
     sourceMode: row.sourceMode, draft: row.draft, step: row.step, synthetic: row.synthetic,
@@ -39,10 +46,7 @@ export class TradeDocumentsService {
   }
   private fileJoin() {
     // Metadata must not follow a FileAsset moved to another project/owner after association.
-    return Prisma.sql`LEFT JOIN file_asset f ON f.id = d.file_asset_id
-      AND f.project_id = ${this.config.getOrThrow<string>("projectId")} AND f.owner_type='user'
-      AND f.owner_id=r.owner_member_id AND f.uploader_id=r.owner_member_id
-      AND f.workspace_id IS NULL AND f.plugin_code IS NULL AND f.deleted_at IS NULL`;
+    return tradeDocumentFileJoin(this.config.getOrThrow<string>("projectId"));
   }
   private selection(input: unknown, event: string, recordId?: string, create?: boolean) {
     return { enterpriseId: enterpriseSelection(input), kind: "trade-document" as const, event, ...(recordId !== undefined ? { recordId } : {}), ...(create ? { create } : {}) };

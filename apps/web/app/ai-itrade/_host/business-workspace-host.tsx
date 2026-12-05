@@ -42,6 +42,7 @@ import { createCampaignPublicationApi } from "../_components/campaign-publicatio
 import { createLeadApi, type LeadExport } from "../_components/leads";
 import { createCommunicationSettingsApi } from "../_components/communication-center/api";
 import { EnterpriseKnowledgePanel, createEnterpriseKnowledgeApi } from "../_components/enterprise-knowledge";
+import { createSystemKnowledgeApi } from "../_components/system-knowledge";
 import { KnowledgeIndexPanel, createKnowledgeIndexApi } from "../_components/knowledge-index";
 import { IndexedKnowledgeQuestionsPanel, createIndexedKnowledgeQuestionsApi } from "../_components/indexed-knowledge-questions";
 import { createMarketingPlanGenerationApi } from "../_components/marketing-plan-generation";
@@ -149,6 +150,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
   }), [fence]);
   const knowledgeApi = useMemo(() => createEnterpriseKnowledgeApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const unifiedKnowledgeApi = useMemo(() => createEnterpriseKnowledgeApi(clientApi, fence, accessDenied, true), [fence, accessDenied]);
+  const systemKnowledgeApi = useMemo(() => createSystemKnowledgeApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const newsFeedApi = useMemo(() => createNewsFeedApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const knowledgeIndexApi = useMemo(() => createKnowledgeIndexApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const indexedQuestionsApi = useMemo(() => createIndexedKnowledgeQuestionsApi(clientApi, fence, accessDenied), [fence, accessDenied]);
@@ -296,7 +298,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
           : "贸易文档 · 文本识别、人工复核与分析建议 · 来源版本与报告导出（不含OCR或合规结论）"}</p>}
         {context && enterprise && ["dashboard", "analysis", "rag", "lakehouse", "communication"].includes(module) && <PortalWorkspaceContent
           key={searchKey} module={module as PortalWorkspaceModule} context={context}
-          apis={{ overview: overviewApi, questions: questionsApi, knowledge: knowledgeApi, unifiedKnowledge: unifiedKnowledgeApi, indexes: knowledgeIndexApi,
+          apis={{ overview: overviewApi, questions: questionsApi, knowledge: knowledgeApi, unifiedKnowledge: unifiedKnowledgeApi, systemKnowledge: systemKnowledgeApi, indexes: knowledgeIndexApi,
             indexedQuestions: indexedQuestionsApi, governance: governanceApi, catalog: catalogApi, corrections: correctionsApi, leads: leadsApi, communicationSettings: communicationSettingsApi }}
           defaultBusinessLanguage={portal.session?.preferences.defaultBusinessLanguage}
           settings={portal.session?.context.portal.settings} knowledgeQuestionsEnabled={knowledgeQuestionsEnabled}

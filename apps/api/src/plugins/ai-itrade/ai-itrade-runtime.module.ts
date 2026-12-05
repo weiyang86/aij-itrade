@@ -134,13 +134,35 @@ import { IndexedKnowledgeQuestionsController, IndexedKnowledgeQuestionsService, 
 import { ITradeIndexedKnowledgeQuestionsOwner } from "./indexed-knowledge-questions-owner.bridge";
 import { MarketingPlanGenerationController, MarketingPlanGenerationService, ITRADE_PLAN_GENERATION_OWNER } from "./marketing-plan-generation";
 import { ITRADE_GENERATION_PLAN_BINDINGS, ITradeGenerationPlanBindings } from "./marketing-generation-plan.bridge";
+import { ClientFilesService } from "../../files/client-files.service";
+import { ITradeFixedAgentModelService } from "./model-execution/fixed-agent-model.service";
+import { SystemKnowledgeController } from "./system-knowledge/controller";
+import { SystemKnowledgeService } from "./system-knowledge/service";
+import { SystemKnowledgeSourcesService } from "./system-knowledge/sources.service";
+import { ITRADE_SYSTEM_KNOWLEDGE_OWNERS, ITRADE_SYSTEM_KNOWLEDGE_MODEL, type SystemKnowledgeModelInput, type SystemKnowledgeOwners } from "./system-knowledge/ports";
+import { SYSTEM_KNOWLEDGE_SPECIFICATION } from "./system-knowledge/prompt";
 
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [EmailSettingsController, TradeNewsFeedController, TradeNewsSettingsController, CommunicationSettingsAdminController, CommunicationSettingsClientController, LakehouseGovernanceController, EnterpriseAuditExportController, IndexedKnowledgeQuestionsController, MarketingPlanGenerationController, KnowledgeIndexController, MarketingPlanController, CatalogCorrectionsController, EnterpriseBusinessAuditController, TradePdfEvidenceController, BusinessSearchController, TradePdfImportController, AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
+  controllers: [SystemKnowledgeController, EmailSettingsController, TradeNewsFeedController, TradeNewsSettingsController, CommunicationSettingsAdminController, CommunicationSettingsClientController, LakehouseGovernanceController, EnterpriseAuditExportController, IndexedKnowledgeQuestionsController, MarketingPlanGenerationController, KnowledgeIndexController, MarketingPlanController, CatalogCorrectionsController, EnterpriseBusinessAuditController, TradePdfEvidenceController, BusinessSearchController, TradePdfImportController, AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
   providers: [TradeNewsFeedService, LakehouseGovernanceService, { provide: ITRADE_LAKEHOUSE_GOVERNANCE_REPOSITORY, useFactory: () => new SqlLakehouseGovernanceRepository() }, BusinessSearchService, AdminAccessReviewService, AdminAccessReviewExceptionFilter,
     KnowledgeIndexService, MarketingPlanService,
+    SystemKnowledgeService, SystemKnowledgeSourcesService,
+    { provide: ITRADE_SYSTEM_KNOWLEDGE_OWNERS,
+      inject: [ModuleRef, CampaignsService, LeadsService, BusinessQuestionsService, EnterpriseKnowledgeService, "ITRADE_ENTERPRISE_KNOWLEDGE_OWNER", ConfigService],
+      useFactory: (modules: ModuleRef, campaigns: CampaignsService, leads: LeadsService, questions: BusinessQuestionsService,
+        knowledge: EnterpriseKnowledgeService, knowledgeOwner: ITradeKnowledgeOwnerBridge, config: ConfigService): SystemKnowledgeOwners => ({
+        fileProjectId: () => config.getOrThrow<string>("projectId"),
+        files: { list: (...args) => modules.get(ClientFilesService, { strict: false }).list(...args) },
+        campaigns, leads, questions, knowledge, knowledgeOwner,
+      }) },
+    { provide: ITRADE_SYSTEM_KNOWLEDGE_MODEL, inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],
+      useFactory: (prisma: PrismaService, modules: ModuleRef, plugins: PluginRuntimeAccessService) =>
+        new ITradeFixedAgentModelService<SystemKnowledgeModelInput>(prisma, {
+          submit: (member, workspace, agent, input, correlationId) => modules.get(AiCenterRunService, { strict: false }).submit(member, workspace, agent, input, correlationId),
+          read: (member, workspace, id) => modules.get(AiCenterRunService, { strict: false }).read(member, workspace, id),
+        }, plugins, SYSTEM_KNOWLEDGE_SPECIFICATION) },
     IndexedKnowledgeQuestionsService, MarketingPlanGenerationService,
     { provide: ITradeIndexedKnowledgeQuestionsOwner, inject: ["ITRADE_BUSINESS_ACCESS", KnowledgeIndexService, "ITRADE_ENTERPRISE_KNOWLEDGE_OWNER", EnterpriseKnowledgeRuntimeService],
       useFactory: (access: BusinessAccessPort, indexes: KnowledgeIndexService, knowledge: ITradeKnowledgeOwnerBridge, runtime: EnterpriseKnowledgeRuntimeService) =>

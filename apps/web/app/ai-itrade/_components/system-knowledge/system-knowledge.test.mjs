@@ -1,0 +1,128 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+
+const require = createRequire(import.meta.url);
+require("ts-node").register({ project: fileURLToPath(new URL("./tsconfig.json", import.meta.url)), transpileOnly: true,
+  compilerOptions: { module: "commonjs", moduleResolution: "node", jsx: "react-jsx" } });
+require.extensions[".css"] = module => { module.exports = new Proxy({}, { get: (_target, key) => key === "__esModule" ? false : String(key) }); };
+const React = require("react"), { renderToStaticMarkup } = require("react-dom/server");
+const { SideEffectFence } = require("../../_host/side-effect-fence.ts");
+const { createSystemKnowledgeApi } = require("./api.ts");
+const { createSystemKnowledgeController } = require("./state.ts");
+const { SystemKnowledgeView, SystemKnowledgePanel } = require("./panel.tsx");
+const { validateAnswer, generalNotice } = require("./model.ts");
+const empty = () => ({ systemStatus: "no_records", answer: "在本次有权检索的范围内，没有找到你的匹配保存或操作记录。", citations: [], coverage: [{ domain: "trade-documents", status: "searched" }] });
+const pending = () => ({ ...empty(), general: { status: "queued", label: "一般知识，非本系统记录", runId: "run-a" } });
+const read = (runId = "run-a") => ({ systemStatus: "not_rechecked", answer: "本次未重新查询系统记录。", citations: [], coverage: [],
+  general: { runId, status: "succeeded", label: "一般知识，非本系统记录", text: "FOB 是一般贸易术语。" } });
+const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
+function fixture(overrides = {}, patch = {}) {
+  const calls = [], api = { query: async (...args) => { calls.push(args); return empty(); }, read: async () => read(), deliver: (v, sink) => sink(v), ...overrides };
+  const props = { api, enterprise: { id: "enterprise-a", name: "合成企业 A", synthetic: true }, sessionKey: "session-a",
+    permissions: { view: true, query: true, operate: true, aiExecute: true, aiRead: true }, ...patch };
+  let keys = 0;
+  const c = createSystemKnowledgeController({ api, enterpriseId: props.enterprise.id, permissions: props.permissions, requestKey: () => `original-request-${++keys}` });
+  return { api, calls, props, c };
+}
+const html = f => renderToStaticMarkup(React.createElement(SystemKnowledgeView, { props: f.props, state: f.c.getSnapshot(), controller: f.c }));
+
+test("factory uses the original SDK and fences final UI delivery with exact POST/GET selectors", async () => {
+  const calls = [], fence = new SideEffectFence(); fence.activate();
+  const api = createSystemKnowledgeApi(async (...args) => { calls.push(args); return empty(); }, fence);
+  const signal = new AbortController().signal, result = await api.query("enterprise-a", "原问题", "same-request-key", signal);
+  assert.equal(calls[0][0], "/client/plugins/ai-itrade/system-knowledge/queries");
+  assert.deepEqual(JSON.parse(calls[0][1].body), { enterpriseId: "enterprise-a", query: "原问题", requestKey: "same-request-key" });
+  assert.equal(calls[0][1].signal, signal); assert.equal(calls[0][1].cache, "no-store");
+  let deliveries = 0; api.deliver(result, () => deliveries++); assert.equal(deliveries, 1);
+  assert.throws(() => api.deliver(result, () => deliveries++));
+  const stale = await api.read("enterprise-a", "run-a", signal); fence.invalidate();
+  assert.throws(() => api.deliver(stale, () => deliveries++));
+  assert.match(calls[1][0], /\/runs\/run-a\?enterpriseId=enterprise-a$/);
+  assert.equal(calls[1][1].method, undefined);
+});
+
+test("late denial cannot invalidate a new session", async () => {
+  const old = deferred(), fence = new SideEffectFence(); fence.activate(); let denials = 0;
+  const api = createSystemKnowledgeApi(async () => old.promise, fence, () => denials++);
+  const call = api.query("enterprise-a", "question", "original-key");
+  fence.invalidate(); fence.activate(); old.reject({ status: 403 });
+  await assert.rejects(call, error => error.name === "AbortError");
+  assert.equal(denials, 0); assert.doesNotThrow(() => fence.begin());
+});
+
+test("blur clears private data, cancels late answers, and retains the original unknown key for same-session retry", async () => {
+  const old = deferred(), calls = [];
+  const f = fixture({ query: async (...args) => { calls.push(args); return calls.length === 1 ? old.promise : empty(); } });
+  f.c.setQuery("刚才我保存的贸易文档是什么"); const call = f.c.submit();
+  const key = f.c.getSnapshot().binding.key; f.c.clearPrivate(); old.resolve(pending()); await call;
+  assert.equal(f.c.getSnapshot().answer, null); assert.equal(f.c.getSnapshot().query, ""); assert.equal(f.c.getSnapshot().binding.query, "");
+  assert.equal(f.c.getSnapshot().binding.key, key); assert.equal(f.c.getSnapshot().suspended, true);
+  f.c.resume(); f.c.setQuery("刚才我保存的贸易文档是什么"); await f.c.submit();
+  assert.equal(calls[1][2], calls[0][2]); assert.equal(calls[1][0], "enterprise-a");
+});
+
+test("transport uncertainty keeps immutable question/key and never creates a second key automatically", async () => {
+  const calls = [], f = fixture({ query: async (...args) => { calls.push(args); throw new Error("network lost"); } });
+  f.c.setQuery("FOB 是什么"); await f.c.submit(); const binding = f.c.getSnapshot().binding;
+  f.c.setQuery("CIF 是什么"); f.c.newQuestion();
+  assert.deepEqual(f.c.getSnapshot().binding, binding); await f.c.submit();
+  assert.equal(calls[0][1], calls[1][1]); assert.equal(calls[0][2], calls[1][2]);
+  assert.match(f.c.getSnapshot().error, /不能判断是否有记录/); assert.equal(f.c.getSnapshot().answer, null);
+});
+
+test("a known Run is only read; same-Run general result preserves original system fact and coverage", async () => {
+  let posts = 0, gets = 0;
+  const f = fixture({ query: async () => { posts++; return pending(); }, read: async () => { gets++; return read(); } });
+  f.c.setQuery("FOB 是什么"); await f.c.submit(); f.c.newQuestion();
+  assert.equal(f.c.getSnapshot().binding.runId, "run-a");
+  await f.c.submit(); assert.equal(posts, 1); assert.equal(gets, 1);
+  const value = f.c.getSnapshot().answer;
+  assert.equal(value.systemStatus, "no_records"); assert.equal(value.coverage.length, 1); assert.equal(value.general.runId, "run-a");
+  assert.equal(value.general.label, "一般知识，非本系统记录"); assert.equal(value.citations.length, 0);
+  f.c.newQuestion(); assert.equal(f.c.getSnapshot().binding, null); assert.equal(f.c.getSnapshot().history.length, 1);
+});
+
+test("different Run response and stale enterprise response cannot replace the current binding", async () => {
+  const f = fixture({ query: async () => pending(), read: async () => read("foreign-run") });
+  f.c.setQuery("FOB 是什么"); await f.c.submit(); await f.c.read();
+  assert.equal(f.c.getSnapshot().binding.runId, "run-a"); assert.equal(f.c.getSnapshot().answer.general.status, "queued");
+  assert.match(f.c.getSnapshot().error, /同步未完成/);
+  const old = deferred(), a = fixture({ query: async () => old.promise });
+  a.c.setQuery("private A"); const call = a.c.submit(); a.c.dispose();
+  const b = fixture({}, { enterprise: { id: "enterprise-b", name: "B" }, sessionKey: "session-b" });
+  old.resolve(pending()); await call;
+  assert.equal(a.c.getSnapshot().answer, null); assert.equal(b.c.getSnapshot().answer, null); assert.equal(b.c.getSnapshot().binding, null);
+});
+
+test("query-only client can search and cannot synchronize AI without aiRead", async () => {
+  let gets = 0;
+  const f = fixture({ query: async () => pending(), read: async () => { gets++; return read(); } },
+    { permissions: { view: true, query: true, operate: false, aiExecute: false, aiRead: false } });
+  f.c.setQuery("系统记录"); await f.c.submit(); await f.c.read(); assert.equal(gets, 0);
+  assert.match(html(f), /一般知识补充还需企业操作与 AI 执行权限/);
+});
+
+test("rendered synthetic fixtures show exact metadata/source/time and separate general answer with actionable limits", async () => {
+  const value = { systemStatus: "records", answer: "找到真实保存记录。", citations: [{ id: "document-a", domain: "trade-documents", title: "合成合同.pdf",
+    excerpt: "保存原文摘录：付款条件。", href: "/ai-itrade/trade-documents?enterpriseId=enterprise-a&recordId=document-a", source: "贸易文档保存原文",
+    uploadedAt: "2026-12-03T01:00:00.000Z", savedAt: "2026-12-05T01:00:00.000Z", operatedAt: "2026-12-05T01:00:00.000Z", revision: 2, synthetic: true,
+    file: { originalName: "合成合同.pdf", mimeType: "application/pdf", size: 456, status: "active" } }], coverage: [{ domain: "trade-documents", status: "searched" }] };
+  const f = fixture({ query: async () => value }); f.c.setQuery("刚才保存了什么"); await f.c.submit();
+  const rendered = html(f);
+  for (const text of ["合成演练记录", "合成合同.pdf", "上传时间", "资料保存时间", "北京时间", "贸易文档保存原文", "456 字节", "打开原业务入口"]) assert.ok(rendered.includes(text), text);
+  const g = fixture({ query: async () => ({ ...empty(), general: { status: "unavailable", label: "一般知识，非本系统记录", code: "MODEL_REQUEST_LIMIT_REACHED" } }) });
+  g.c.setQuery("FOB 是什么"); await g.c.submit(); assert.match(html(g), /累计调用次数已用尽/); assert.match(html(g), /一般知识，非本系统记录/);
+  assert.match(generalNotice("MODEL_BUDGET_EXHAUSTED"), /预算额度不足/);
+  assert.ok(!html(fixture()).includes("请使用原文关键词"));
+  assert.match(renderToStaticMarkup(React.createElement(SystemKnowledgePanel, { ...f.props, enterprise: null })), /请选择有系统查询权限的企业/);
+});
+
+test("validator rejects fabricated card domains, arbitrary links, general citations and model Run changes", () => {
+  assert.equal(validateAnswer(empty()).systemStatus, "no_records");
+  assert.throws(() => validateAnswer({ ...empty(), systemStatus: "records" }));
+  assert.throws(() => validateAnswer({ ...read(), general: { ...read().general, runId: "other" } }, "run-a"));
+  assert.throws(() => validateAnswer({ ...pending(), citations: [{ id: "made-up", href: "https://evil.example" }] }));
+  assert.throws(() => validateAnswer({ ...empty(), general: { label: "系统记录", status: "succeeded", text: "fake", runId: "run-a" } }));
+});

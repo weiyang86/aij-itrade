@@ -12,6 +12,7 @@ import type { BusinessOverviewApiV2, OpenOverviewRecordV2 } from "../_components
 import type { BusinessQuestionsApi, QuestionExport } from "../_components/business-questions/types";
 import { EnterpriseKnowledgePanel } from "../_components/enterprise-knowledge";
 import { UnifiedKnowledgePanel } from "../_components/unified-knowledge/panel";
+import { SystemKnowledgePanel, type SystemKnowledgeApi } from "../_components/system-knowledge";
 import type { EnterpriseKnowledgeApi } from "../_components/enterprise-knowledge/types";
 import { KnowledgeIndexPanel } from "../_components/knowledge-index";
 import type { KnowledgeIndexApi } from "../_components/knowledge-index/types";
@@ -32,6 +33,7 @@ import type { PluginSettings } from "../../admin/plugins/ai-itrade/_components/p
 export type PortalWorkspaceModule = "dashboard" | "analysis" | "rag" | "lakehouse" | "communication";
 export type PortalWorkspaceApis = {
   overview: BusinessOverviewApiV2; questions: BusinessQuestionsApi; knowledge: EnterpriseKnowledgeApi; unifiedKnowledge?: EnterpriseKnowledgeApi;
+  systemKnowledge?: SystemKnowledgeApi;
   indexes: KnowledgeIndexApi; indexedQuestions: IndexedKnowledgeQuestionsApi;
   governance: LakehouseGovernanceApi; catalog: IndustryCatalogApi; corrections: CatalogCorrectionsApi; leads: LeadApi;
   communicationSettings?: CommunicationSettingsApi;
@@ -70,10 +72,13 @@ export function PortalWorkspaceContent(props: Props) {
       onOpenSource={row => onNavigate(row.href)}
       onOpenRag={canOpen("/ai-itrade/rag") ? () => onNavigate("/ai-itrade/rag") : undefined}
       onOpenLakehouse={canOpen("/ai-itrade/lakehouse") ? () => onNavigate("/ai-itrade/lakehouse") : undefined} />} />;
-  if (module === "rag") return <RagKnowledgePortal enterprise={enterprise} sessionKey={sessionKey}
+  if (module === "rag") return <RagKnowledgePortal enterprise={enterprise} sessionKey={sessionKey} systemKnowledgeEnabled={!!apis.systemKnowledge}
     onOpenLakehouse={canOpen("/ai-itrade/lakehouse") ? () => onNavigate("/ai-itrade/lakehouse") : undefined}
-    questionView={<UnifiedKnowledgePanel api={apis.unifiedKnowledge ?? apis.knowledge} enterprise={enterprise} sessionKey={sessionKey}
-      permissions={knowledgePermissions} questionsEnabled={props.knowledgeQuestionsEnabled && modelExecute} />}
+    questionView={<>{apis.systemKnowledge && <SystemKnowledgePanel api={apis.systemKnowledge} enterprise={enterprise} sessionKey={sessionKey}
+      permissions={{ view: enterprise.rights.view, query, operate: enterprise.rights.operate,
+        aiExecute: props.knowledgeQuestionsEnabled && host.permissions.includes("workspace.ai.execute"), aiRead: host.permissions.includes("workspace.ai.read") }} />}
+      <details><summary>高级原文问答与已保存历史</summary><UnifiedKnowledgePanel api={apis.unifiedKnowledge ?? apis.knowledge} enterprise={enterprise} sessionKey={sessionKey}
+        permissions={knowledgePermissions} questionsEnabled={props.knowledgeQuestionsEnabled && modelExecute} /></details></>}
     catalogView={<EnterpriseKnowledgePanel api={apis.knowledge} enterprise={enterprise} sessionKey={sessionKey}
       permissions={knowledgePermissions} questionsEnabled={props.knowledgeQuestionsEnabled && modelExecute} />}
     indexView={<><KnowledgeIndexPanel api={apis.indexes} enterprise={enterprise} sessionKey={sessionKey} permissions={knowledgePermissions} />

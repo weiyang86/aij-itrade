@@ -8,6 +8,8 @@ export type RagKnowledgePortalProps = Readonly<{
   /** Opaque host lifecycle key; change on identity, role or scope change. Never pass credentials. */
   sessionKey: string;
   questionView: ReactNode;
+  /** Root enables only after the system-knowledge API and original owners are wired. */
+  systemKnowledgeEnabled?: boolean;
   catalogView: ReactNode;
   indexView: ReactNode;
   onOpenLakehouse?: () => void;
