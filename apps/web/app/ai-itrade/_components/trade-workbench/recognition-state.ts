@@ -60,7 +60,8 @@ export function recognitionFailure(error: unknown): string {
   if (info.status === 401) return "登录已失效，请重新登录。";
   if (info.status === 403) return "当前操作权限已失效，请重新核验授权；本账号未保存更正仍保留。";
   if (info.code === "TRADE_RECOGNITION_CONTEXT_LIMIT") return "当前模型可处理的原文容量不足，识别尚未完成。请联系管理员调整识别模型配置后重试原请求；原文未截断。";
-  if (info.code === "TRADE_RECOGNITION_LIMIT_REACHED") return "本周期模型额度或预算已用尽。请联系管理员核查额度，恢复后重试原请求；不会自动另建识别。";
+  if (info.code === "TRADE_RECOGNITION_REQUEST_LIMIT_REACHED") return "累计 AI 调用次数已用完。管理员请到“AI 设置与预算”查看已用次数和实际生效上限；仅调整金额不会增加次数。提高次数后点击“继续原识别请求”即可。";
+  if (info.code === "TRADE_RECOGNITION_LIMIT_REACHED") return "本周期模型金额预算不足，已有任务的预留也计入用量。管理员请到“AI 设置与预算”核查实际生效的项目及 Workspace 上限；保存生效后继续原识别请求，不会自动另建识别。";
   if (info.status === 404) return "此文档或识别记录不可访问，请刷新已保存文档。";
   if (info.status === 409) return "源版本或识别关联已变化。未保存输入仍保留，请读取最新版本后复核。";
   if (info.status === 400) return "请先保存支持类型的原文，再检查人工更正内容。文件关联不会自动执行 OCR。";

@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { browser } from "./b22-browser-tools.mjs";
+import { adminApi } from "./b8-model-configuration.mjs";
+const [freshPage, resultPage, unboundPage] = process.argv.slice(2), root = ".artifacts/itrade-test/B38/";
+const state = JSON.parse(readFileSync(root + "live-state.json", "utf8")), http = JSON.parse(readFileSync(root + "http.json", "utf8"));
+const fresh = browser(freshPage), result = browser(resultPage), unbound = browser(unboundPage);
+const capture = (page, part) => execFileSync(process.execPath, ["scripts/ai-itrade/b38-screens.mjs", page, part, '[aria-label="AI贸易文本识别与人工更正"]'], { stdio: "inherit", timeout: 60000 });
+fresh.wait(state.file.originalName); fresh.activate("2 AI 识别 摘要与字段复核"); fresh.wait("文件简介");
+const overview = fresh.evaluate("document.querySelector('[aria-label=文件简介]').innerText");
+assert.ok(overview.includes(state.file.originalName)); assert.match(overview, /资料首次保存时间/); assert.match(overview, /PDF/);
+fresh.wait("原文预览 · 尚未 AI 概括");
+assert.equal(fresh.evaluate("[...document.querySelectorAll('h3')].some(x=>x.getClientRects().length&&x.innerText==='内容梗概')"), false);
+capture(freshPage, "trade-file-introduction");
+result.wait("AI 数字贸易"); result.activate("2 AI 识别 摘要与字段复核"); result.wait("内容梗概");
+const summary = result.evaluate("document.querySelector('[aria-label=AI贸易文本识别与人工更正]').innerText");
+assert.ok(summary.includes(state.recognition.summary)); assert.match(summary, /历史识别|与当前已保存资料一致/);
+assert.ok(summary.indexOf("内容梗概") < summary.indexOf("提取的关键字段"));
+capture(resultPage, "trade-complete-synopsis");
+unbound.wait("AI 数字贸易"); unbound.activate("2 AI 识别 摘要与字段复核");
+unbound.wait("识别提交尚未完成");
+const admin = await adminApi(), actual = (await admin("/admin/ai/center/configuration")).runtimeLimits;
+assert.equal(actual.requestLimit, 68); assert.equal(actual.usedRequests, 68, "No paid attempt unless the refusal is guaranteed by the original actual cap");
+const before = unbound.cli(["network", "--page", unboundPage, "--limit", "150"]).entries.filter(x => x.url.includes("/api/") && !["GET", "OPTIONS"].includes(x.method)).length;
+unbound.activate("重试原识别请求"); unbound.wait("累计 AI 调用次数已用完");
+assert.equal(unbound.evaluate("document.querySelector('[aria-label=AI贸易文本识别与人工更正]').getAttribute('aria-busy')"), "false");
+assert.equal(unbound.evaluate("document.querySelectorAll('[aria-label=AI贸易文本识别与人工更正] progress').length"), 0);
+capture(unboundPage, "trade-request-limit");
+const writes = unbound.cli(["network", "--page", unboundPage, "--limit", "150"]).entries.filter(x => x.url.includes("/api/") && !["GET", "OPTIONS"].includes(x.method));
+assert.equal(writes.length - before, 1); assert.equal(writes.at(-1).status, 429);
+assert.ok(writes.at(-1).url.endsWith("/recognitions/" + state.unbound.requestId + "/refresh"));
+writeFileSync(root + "ui-recognition.json", JSON.stringify({ status: "PASS", sourceDigest: http.sourceDigest, database: http.database,
+  customerFilesUsedForAcceptance: false, newModelRequests: 0, fileIntroduction: true, completeOriginalSummary: true,
+  preAiClearlyLabelled: true, originalRequestId: state.unbound.requestId, quotaStoppedWithoutSpinner: true, writes }, null, 2), { mode: 0o600 });
+console.log(JSON.stringify({ status: "PASS", newModelRequests: 0 }));

@@ -11,9 +11,10 @@ import { SecretRefPort } from '../../secret-center/secret-ref';
 import { CONFIGURATION_PERMISSION } from '../../../../../scripts/configuration-policy.cjs';
 import { SECRET_PERMISSION } from '../../../../../scripts/secret-policy.cjs';
 import { AI_CENTER_CONFIG_KEY, EMPTY_AI_CATALOG, validateAiCatalog } from './ai-center-policy';
+import { AiCenterBudgetService } from './ai-center-budget.service';
 @Injectable()
 export class AiCenterConfigurationService {
-    constructor(private readonly prisma: PrismaService, private readonly access: ManagementAccessService, private readonly permissions: PermissionsService, private readonly plugins: PluginRuntimeAccessService, private readonly secrets: SecretRefPort, private readonly config: ConfigService) { }
+    constructor(private readonly prisma: PrismaService, private readonly access: ManagementAccessService, private readonly permissions: PermissionsService, private readonly plugins: PluginRuntimeAccessService, private readonly secrets: SecretRefPort, private readonly config: ConfigService, private readonly budget: AiCenterBudgetService) { }
     approvedBases(): string[] { try {
         const v = JSON.parse(this.config.get<string>('AI_CENTER_ALLOWED_BASE_URLS') || '[]');
         if (!Array.isArray(v) || v.length > 20 || v.some(x => typeof x !== 'string'))
@@ -31,7 +32,20 @@ export class AiCenterConfigurationService {
             throw new ConflictException('AI center configuration unavailable');
         return { projectId, version: row?.version ?? 0, catalog: row ? validateAiCatalog(JSON.parse(row.configValue), this.approvedBases()) : structuredClone(EMPTY_AI_CATALOG) };
     }
-    read(operator: string) { return this.access.database(() => this.prisma.$transaction(async (tx) => { await this.permissions.authorizeInTransaction(tx, operator, [CONFIGURATION_PERMISSION]); const c = await this.current(tx); return { version: c.version, catalog: c.catalog }; })); }
+    private async lock(tx: Prisma.TransactionClient, write = false) {
+        const projectId = await this.plugins.projectId(tx);
+        // Admission already takes catalog FOR SHARE before the budget project lock.
+        // Save must lock the same row FIRST, otherwise each side can wait for the other.
+        if (write) await tx.$queryRaw `SELECT id FROM public.scoped_config WHERE scope='project' AND scope_id=${projectId}
+          AND plugin_code='aij-ai' AND config_key=${AI_CENTER_CONFIG_KEY} FOR UPDATE`;
+        await tx.$executeRaw `SELECT pg_advisory_xact_lock(hashtext(${'ai-application-budget:' + projectId}))`;
+    }
+    read(operator: string) { return this.access.database(() => this.prisma.$transaction(async (tx) => {
+        await this.permissions.authorizeInTransaction(tx, operator, [CONFIGURATION_PERMISSION]);
+        await this.lock(tx);
+        const c = await this.current(tx);
+        return { version: c.version, catalog: c.catalog, runtimeLimits: await this.budget.describe(tx, c.projectId, c.catalog) };
+    })); }
     save(input: unknown, operator: string, correlationId?: string) {
         if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).sort().join() !== 'catalog,expectedVersion')
             throw new BadRequestException('Invalid AI configuration request');
@@ -43,9 +57,12 @@ export class AiCenterConfigurationService {
             throw new BadRequestException('Invalid AI configuration request');
         const catalog = structuredClone(validateAiCatalog(d.catalog, this.approvedBases()));
         return this.access.write(operator, [CONFIGURATION_PERMISSION, SECRET_PERMISSION], async (tx, actor) => {
+            await this.lock(tx, true);
             const c = await this.current(tx);
             if (c.version !== d.expectedVersion)
                 throw new ConflictException('AI configuration version conflict');
+            if (!this.budget.managementEnabled() && catalog.evaluationRequestLimit !== c.catalog.evaluationRequestLimit)
+                throw new BadRequestException('AI request ceiling is managed by server configuration');
             for (const provider of catalog.providers) {
                 if (!await this.secrets.configuredTrusted(tx, provider.credentialRef))
                     throw new BadRequestException('AI credential reference is not configured');
@@ -56,9 +73,10 @@ export class AiCenterConfigurationService {
                     row.revision = previous ? (isDeepStrictEqual({ ...row, revision: 0 }, { ...previous, revision: 0 }) ? previous.revision : previous.revision + 1) : 1;
                 }
             const row = await tx.scopedConfig.upsert({ where: { scope_scopeId_pluginCode_configKey: { scope: 'project', scopeId: c.projectId, pluginCode: 'aij-ai', configKey: AI_CENTER_CONFIG_KEY } }, create: { scope: 'project', scopeId: c.projectId, pluginCode: 'aij-ai', configKey: AI_CENTER_CONFIG_KEY, name: 'General AI catalog', configValue: JSON.stringify(catalog), valueType: 'string', sensitive: true, isPublic: false }, update: { configValue: JSON.stringify(catalog), version: { increment: 1 } } });
+            await this.budget.applyConfiguration(tx, c.projectId, catalog);
             const audit = await this.access.audit(tx, actor.id, row.id, 'ai_center_configuration_updated', 'aij-ai', 'scoped_config', correlationId, ['providers', 'models', 'skills', 'agents', 'budget', 'version']);
             await tx.configurationChange.create({ data: { configId: row.id, configVersion: row.version, auditLogId: audit.id, operatorId: actor.id, scope: 'project', scopeId: c.projectId, pluginCode: 'aij-ai', configKey: AI_CENTER_CONFIG_KEY, changeMetadata: { previousVersion: c.version, providerCount: catalog.providers.length, modelCount: catalog.models.length, agentCount: catalog.agents.length } } });
-            return { version: row.version, catalog };
+            return { version: row.version, catalog, runtimeLimits: await this.budget.describe(tx, c.projectId, catalog) };
         });
     }
 }

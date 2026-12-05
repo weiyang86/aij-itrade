@@ -51,7 +51,8 @@ export function approvedAiBaseUrl(raw: string, extra: readonly string[] = []) {
 }
 export function validateAiCatalog(value: unknown, approvedBases: readonly string[] = []): AiCenterCatalog {
     const c = record(value);
-    fields(c, ['providers', 'models', 'skills', 'agents', 'monthlyBudgetNanos', 'workspaceMonthlyBudgetNanos']);
+    fields(c, ['providers', 'models', 'skills', 'agents', 'monthlyBudgetNanos', 'workspaceMonthlyBudgetNanos', ...(Object.hasOwn(c, 'evaluationRequestLimit') ? ['evaluationRequestLimit'] : [])]);
+    if (Object.hasOwn(c, 'evaluationRequestLimit')) integer(c.evaluationRequestLimit, 9999);
     money(c.monthlyBudgetNanos);
     money(c.workspaceMonthlyBudgetNanos);
     if (BigInt(c.workspaceMonthlyBudgetNanos as string) > BigInt(c.monthlyBudgetNanos as string))

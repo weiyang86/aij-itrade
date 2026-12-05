@@ -21,6 +21,7 @@ test("only typed original admission failures become actionable fixed business co
   for (const [error, status, code] of [
     [new AiContextCapacityExceededException(), 503, "MODEL_CONTEXT_LIMIT"],
     [new AiBudgetExceededException(), 429, "MODEL_BUDGET_EXHAUSTED"],
+    [new AiBudgetExceededException('requests'), 429, "MODEL_REQUEST_LIMIT_REACHED"],
     [new HttpException({ code: "AI_CONTEXT_CAPACITY_EXCEEDED", message: "PRIVATE arbitrary provider details" }, 503), 503, "MODEL_UNAVAILABLE"],
     [new Error("PRIVATE source and secret"), 503, "MODEL_UNAVAILABLE"],
   ] as const) {

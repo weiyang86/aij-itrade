@@ -114,10 +114,10 @@ test("null Run response stops immediately; bounded accepted reads stop on idle, 
   const f = fixture({ wait: async () => {} }); f.api.submit = async () => ({ ...detail({ status: "queued" }), suggestion: null });
   f.api.refresh = async () => { throw { status: 429, code: "TRADE_RECOGNITION_LIMIT_REACHED" }; };
   await f.controller.submit(); assert.equal(f.controller.getSnapshot().detail.recognition.runId, "run-1");
-  assert.equal(recognitionDisplay(f.controller.getSnapshot()).processing, false); assert.match(f.controller.getSnapshot().error, /额度或预算/);
+  assert.equal(recognitionDisplay(f.controller.getSnapshot()).processing, false); assert.match(f.controller.getSnapshot().error, /金额预算/);
 });
 test("admission errors stop processing, keep the original key, and require explicit retry", async () => {
-  for (const [code, status, text] of [["TRADE_RECOGNITION_CONTEXT_LIMIT", 400, "模型配置"], ["TRADE_RECOGNITION_LIMIT_REACHED", 429, "额度或预算"]]) {
+  for (const [code, status, text] of [["TRADE_RECOGNITION_CONTEXT_LIMIT", 400, "模型配置"], ["TRADE_RECOGNITION_LIMIT_REACHED", 429, "金额预算"], ["TRADE_RECOGNITION_REQUEST_LIMIT_REACHED", 429, "仅调整金额不会增加次数"]]) {
     let attempts = 0, keys = 0; const f = fixture({ requestKey: () => `test-key-${++keys}-123456789` });
     f.api.submit = async (_id, input) => { attempts++; f.calls.push(input); throw { code, status, message: "private" }; };
     await f.controller.submit();

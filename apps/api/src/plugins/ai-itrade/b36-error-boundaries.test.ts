@@ -7,6 +7,9 @@ import { ITradeExceptionFilter } from "./ai-itrade-exception.filter";
 test("recognition admission codes cross the original safe filter only with their exact statuses", async () => {
   for (const [status, code, expected] of [[503, "TRADE_RECOGNITION_CONTEXT_LIMIT", "TRADE_RECOGNITION_CONTEXT_LIMIT"],
     [429, "TRADE_RECOGNITION_LIMIT_REACHED", "TRADE_RECOGNITION_LIMIT_REACHED"],
+    [429, "TRADE_RECOGNITION_REQUEST_LIMIT_REACHED", "TRADE_RECOGNITION_REQUEST_LIMIT_REACHED"],
+    [429, "MODEL_REQUEST_LIMIT_REACHED", "MODEL_REQUEST_LIMIT_REACHED"],
+    [503, "MODEL_REQUEST_LIMIT_REACHED", "HOST_UNAVAILABLE"],
     [503, "TRADE_RECOGNITION_LIMIT_REACHED", "HOST_UNAVAILABLE"], [429, "TRADE_RECOGNITION_CONTEXT_LIMIT", "RATE_LIMITED"],
     [503, "PRIVATE_UNKNOWN", "HOST_UNAVAILABLE"]] as const) {
     let body = "";

@@ -154,7 +154,7 @@ export class ITradeFixedAgentModelService<T extends FixedAgentInput> {
     catch (error) {
       // Never forward provider/Prisma/SecretRef exception messages, responses, causes or input.
       if (error instanceof AiContextCapacityExceededException) fail(503, "MODEL_CONTEXT_LIMIT");
-      if (error instanceof AiBudgetExceededException) fail(429, "MODEL_BUDGET_EXHAUSTED");
+      if (error instanceof AiBudgetExceededException) fail(429, error.reason === 'requests' ? "MODEL_REQUEST_LIMIT_REACHED" : "MODEL_BUDGET_EXHAUSTED");
       if (error instanceof HttpException) {
         const status = error.getStatus();
         const code = ({ 400: "MODEL_INPUT_INVALID", 401: "MODEL_SESSION_REQUIRED", 403: "MODEL_ACCESS_DENIED", 404: "MODEL_RUN_UNAVAILABLE",

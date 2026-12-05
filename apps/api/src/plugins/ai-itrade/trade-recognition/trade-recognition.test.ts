@@ -158,7 +158,7 @@ test("submit reads saved version, commits short admission before model I/O, scop
 
 test("frozen context/budget adapter codes preserve status, redact arbitrary bodies and keep an unbound request recoverable", async () => {
   for (const [code, expected, status] of [["MODEL_CONTEXT_LIMIT", "TRADE_RECOGNITION_CONTEXT_LIMIT", 400],
-    ["MODEL_BUDGET_EXHAUSTED", "TRADE_RECOGNITION_LIMIT_REACHED", 429], ["MODEL_BUDGET_EXHAUSTED", "TRADE_RECOGNITION_LIMIT_REACHED", 402]] as const) {
+    ["MODEL_BUDGET_EXHAUSTED", "TRADE_RECOGNITION_LIMIT_REACHED", 429], ["MODEL_REQUEST_LIMIT_REACHED", "TRADE_RECOGNITION_REQUEST_LIMIT_REACHED", 429], ["MODEL_BUDGET_EXHAUSTED", "TRADE_RECOGNITION_LIMIT_REACHED", 402]] as const) {
     const f = fixture(); f.failModel(new HttpException({ code, message: "private provider body", credential: "must not leave owner" }, status));
     await assert.rejects(f.service.submit(request, "record-1", submit()), error => {
       assert.ok(error instanceof HttpException); assert.equal(error.getStatus(), status); assert.deepEqual(error.getResponse(), { code: expected }); return true;

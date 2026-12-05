@@ -195,8 +195,8 @@ export class TradeRecognitionService {
         const code = typeof response === "object" && response !== null && "code" in response ? response.code : undefined;
         // Only the frozen adapter codes cross this business boundary. Keep the
         // owner's HTTP status, never its arbitrary message/body or provider data.
-        if (code === "MODEL_CONTEXT_LIMIT" || code === "MODEL_BUDGET_EXHAUSTED") {
-          throw new HttpException({ code: code === "MODEL_CONTEXT_LIMIT" ? "TRADE_RECOGNITION_CONTEXT_LIMIT" : "TRADE_RECOGNITION_LIMIT_REACHED" }, error.getStatus());
+        if (code === "MODEL_CONTEXT_LIMIT" || code === "MODEL_BUDGET_EXHAUSTED" || code === "MODEL_REQUEST_LIMIT_REACHED") {
+          throw new HttpException({ code: code === "MODEL_CONTEXT_LIMIT" ? "TRADE_RECOGNITION_CONTEXT_LIMIT" : code === "MODEL_REQUEST_LIMIT_REACHED" ? "TRADE_RECOGNITION_REQUEST_LIMIT_REACHED" : "TRADE_RECOGNITION_LIMIT_REACHED" }, error.getStatus());
         }
       }
       if (error instanceof HttpException && [401, 403, 404, 409, 410, 429].includes(error.getStatus())) {

@@ -110,7 +110,7 @@ export abstract class AiBudgetAdmissionPort {
 }
 
 export class AiBudgetExceededException extends HttpException {
-  constructor() {
+  constructor(readonly reason: 'requests' | 'project' | 'workspace' = 'project') {
     super("AI budget exceeded", HttpStatus.TOO_MANY_REQUESTS);
   }
 }
