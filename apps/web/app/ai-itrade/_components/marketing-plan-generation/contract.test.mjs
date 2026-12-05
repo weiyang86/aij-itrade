@@ -59,6 +59,39 @@ function fixture({ detail = wire(sample), list = true, overrides = {}, props = {
 const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
 const html = f => renderToStaticMarkup(React.createElement(MarketingPlanGenerationView, { props: f.props, state: f.c.getSnapshot(), controller: f.c }));
 
+test("generation entry distinguishes missing plan, dirty, busy, permission and readonly without loosening execution", async () => {
+  for (const [patch, expected, canReturn] of [
+    [{ selection: null }, /尚未选择.*已保存方案/, true],
+    [{ selection: { ...selection, plan: { ...selection.plan, sourceIsCurrent: false } } }, /尚未选择.*已保存方案/, true],
+    [{ sourceDirty: true }, /简报有未保存输入.*保存/, true],
+    [{ planDirty: true }, /方案有未保存.*保存方案/, true],
+    [{ sourceBusy: true }, /正在处理.*等待/, false], [{ planBusy: true }, /正在处理.*等待/, false],
+    [{ executeAllowed: false }, /没有 AI 生成权限.*联系企业管理员/, false],
+    [{ readOnly: true }, /只读模式/, false],
+  ]) {
+    let returns = 0;
+    const f = fixture({ list: false, props: { ...patch, onReturnToPlan() { returns++; } } }); await f.c.start();
+    const tree = MarketingPlanGenerationView({ props: f.props, state: f.c.getSnapshot(), controller: f.c });
+    const entry = tree.props.children.find(node => node?.props?.generationBlockReason);
+    assert.match(entry.props.generationBlockReason, expected); assert.ok(entry.props.executeAllowed === false || entry.props.readOnly);
+    assert.equal(!!entry.props.generationAction, canReturn);
+    entry.props.generationAction?.onClick(); assert.equal(returns, canReturn ? 1 : 0);
+    if (patch.selection === null) assert.doesNotMatch(html(f), /没有 AI 生成权限|暂时无法生成/);
+    await f.c.generate(); assert.equal(f.calls.some(call => call[0] === "submit"), false);
+    assert.equal(f.calls.some(call => ["save", "refresh", "export"].includes(call[0])), false);
+  }
+});
+
+test("existing saved output precedes a precise explanation inside collapsed generation settings", async () => {
+  const f = fixture({ detail: saved(), props: { selection: null } }); await f.c.start();
+  const page = html(f);
+  const preview = page.indexOf("营销成果预览"), settings = page.indexOf("生成设置与历史刷新"), reason = page.indexOf("尚未选择当前任务可用");
+  assert.ok(preview >= 0); assert.ok(preview < settings && settings < reason);
+  assert.doesNotMatch(page, /暂时无法生成|没有 AI 生成权限/);
+  assert.match(page, /<details class="disclosure"><summary>生成设置与历史刷新/);
+  assert.equal(f.calls.some(call => ["submit", "save", "refresh"].includes(call[0])), false);
+});
+
 test("actual API producer queued/list fixtures feed binding decoder and ORIGINAL controller", async () => {
   assert.equal(validatePlanGenerationBinding(sample.planBinding, row, task), sample.planBinding);
   assert.equal(sample.planBinding.sources[0].documentId, "csource000000000000000001");

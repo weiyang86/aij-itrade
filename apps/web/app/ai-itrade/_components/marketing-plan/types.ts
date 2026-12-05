@@ -1,5 +1,6 @@
 import type { SavedMarketingTask } from "../marketing-workbench/marketing-tasks-api";
 import type { MarketingEnterprise } from "../marketing-workbench/types";
+import type { MarketingPlanNavigation } from "../marketing-experience/plan-tabs";
 
 /** Wire projection follows C's production marketing-plan/types.ts and serializer.ts. */
 export type SourceSelector = Readonly<{ kind: "private" | "shared"; documentId: string; sourceRevision: number; publicationId?: string }>;
@@ -45,5 +46,6 @@ export type PlanRights = Readonly<{ canView: boolean; canOperate: boolean; canEx
 export type MarketingPlanPanelProps = Readonly<{
   api: MarketingPlanApi | null; sessionKey: string; enterprise: (MarketingEnterprise & { canExport: boolean }) | null;
   task: SavedMarketingTask | null; rights: PlanRights; sourceDirty: boolean; sourceBusy?: boolean; readOnly?: boolean;
+  navigation?: MarketingPlanNavigation;
   onSelectionChange?: (selection: Readonly<{ plan: PlanSummary; version: PlanVersion }> | null, interaction: Readonly<{ dirty: boolean; pending: boolean }>) => void;
 }>;

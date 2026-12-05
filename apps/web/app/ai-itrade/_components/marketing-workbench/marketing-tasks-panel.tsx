@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Drawer } from "antd";
 import { MarketingWorkbench } from "./marketing-workbench";
 import type { MarketingEnterprise } from "./types";
@@ -16,6 +16,7 @@ import { MarketingChannelWorkspace, type MarketingChannelIntegration } from "../
 import { briefReady } from "../marketing-experience/brief";
 import type { MarketingOutputIntegration } from "../marketing-output/render";
 import { marketingTime } from "./marketing-display";
+import { MarketingPlanTabs, selectPlanTab, type MarketingPlanNavigation, type MarketingPlanTab } from "../marketing-experience/plan-tabs";
 
 export type MarketingTasksEnterprise = MarketingEnterprise & { canExport: boolean };
 export type MarketingTasksPanelProps = {
@@ -52,6 +53,7 @@ type ViewProps = {
   onLegacyInteraction?: (state: Readonly<{ dirty: boolean; pending: boolean }>) => void;
   mountedStages?: { plan: boolean; content: boolean; legacy: boolean };
   onOpenLegacy?: () => void;
+  planNavigation?: MarketingPlanNavigation;
   tools?: { active: "history" | "copy" | null; open: (tool: "history" | "copy") => void; close: () => void };
   planFlow?: { selection: SavedPlanSelection | null; planDirty: boolean; planBusy: boolean; copyDirty: boolean; copyBusy: boolean;
     onPlanSelection: NonNullable<import("../marketing-plan/types").MarketingPlanPanelProps["onSelectionChange"]>;
@@ -60,7 +62,7 @@ type ViewProps = {
 
 /** Pure view, kept separate so tests can execute the exact rendered event handlers. */
 export function MarketingTasksView({ enterprise, readOnly, exportAvailable, state, controller, generation, sessionKey, plan, planGeneration, planFlow,
-  output, channels, legacyInteraction, onLegacyInteraction, mountedStages, onOpenLegacy, tools }: ViewProps) {
+  output, channels, legacyInteraction, onLegacyInteraction, mountedStages, onOpenLegacy, tools, planNavigation }: ViewProps) {
   const busy = !!state.pending;
   const sourceBlocked = busy || !!state.pendingSelection;
   const legacyBlocked = !!legacyInteraction?.dirty || !!legacyInteraction?.pending;
@@ -79,7 +81,7 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
   const actionReasons = {
     plan: pendingReason || (!task ? "请先保存任务，再选择资料生成方案。" : "当前账号或环境尚未开放方案功能。"),
     content: pendingReason || (!task ? "请先保存任务。" : sourceInputDirty ? "任务输入已修改，请先保存任务，再选择与新任务版本一致的方案。"
-      : !planFlow?.selection ? "请先在上方勾选资料并生成方案；已有方案时，展开方案历史载入与当前任务版本一致的保存版本，再继续生成文案。旧任务版本的方案仅可查看和导出。"
+      : !planFlow?.selection ? "请先在 2.3 勾选资料并生成方案；已有方案时，在 2.4 展开方案历史载入与当前任务版本一致的保存版本，再继续生成文案。旧任务版本的方案仅可查看和导出。"
         : "当前账号或环境尚未开放方案文案功能。"),
     save: pendingReason || (!canOperate ? "当前账号没有任务修改权限。" : ""),
   };
@@ -128,19 +130,25 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
     </div>
     <MarketingWorkbench enterprises={[enterprise]} status="ready" draft={state.draft} step={state.step}
       copyGenerationAvailable={!!generation}
+      planReviewActive={planNavigation ? planNavigation.active === "review" : undefined}
       actionReasons={actionReasons}
-      planStage={mountedStages?.plan !== false ? <><MarketingConversation key={JSON.stringify([sessionKey, enterprise.id, task?.id, task?.revision])}
+      planStage={mountedStages?.plan !== false ? <>
+        {planNavigation && <MarketingPlanTabs navigation={planNavigation} />}
+        <MarketingConversation key={JSON.stringify([sessionKey, enterprise.id, task?.id, task?.revision])} navigation={planNavigation}
         draft={state.draft} disabled={!canOperate || blocked}
         saved={!!task && !sourceInputDirty} saving={state.pending === "save"} onChange={draft => controller.changeDraft(draft)}
         onSave={() => void controller.save()} onEditBasics={() => controller.changeStep(1)} />
-      {plan && <fieldset disabled={legacyBlocked || !!planFlow?.copyDirty || !!planFlow?.copyBusy} style={{ border: 0, padding: 0, margin: "24px 0 0", minWidth: 0 }}>
-        <MarketingPlanPanel api={plan.api} rights={plan.rights} sessionKey={sessionKey ?? ""}
+      <fieldset disabled={legacyBlocked || !!planFlow?.copyDirty || !!planFlow?.copyBusy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+        <MarketingPlanPanel api={plan?.api ?? null} rights={plan?.rights ?? { canView: false, canOperate: false, canExport: false, canExecute: false, canReadRun: false }} sessionKey={sessionKey ?? ""}
           enterprise={enterprise} task={task} sourceDirty={sourceInputDirty || !!state.draft.brief && !briefReady(state.draft)} sourceBusy={sourceBlocked || legacyBlocked} readOnly={readOnly}
-          onSelectionChange={planFlow?.onPlanSelection} /></fieldset>}</> : undefined}
+          navigation={planNavigation} onSelectionChange={planFlow?.onPlanSelection} /></fieldset></> : undefined}
       contentStage={planGeneration && planFlow && mountedStages?.content !== false ? <MarketingPlanGenerationPanel api={planGeneration.api} enterprise={enterprise}
         sessionKey={sessionKey ?? ""} task={task} selection={planFlow.selection} sourceDirty={sourceInputDirty} sourceBusy={sourceBlocked || legacyBlocked}
         planDirty={planFlow.planDirty} planBusy={planFlow.planBusy} readOnly={readOnly}
         output={output}
+        onReturnToPlan={!sourceBlocked && !legacyBlocked && !planFlow.copyDirty && !planFlow.copyBusy ? () => {
+          if (planNavigation) selectPlanTab(planNavigation, sourceInputDirty ? "brief" : "review"); controller.changeStep(2);
+        } : undefined}
         executeAllowed={generation?.executeAllowed} readRunAllowed={generation?.readRunAllowed} onInteractionChange={planFlow.onCopyInteraction} /> : undefined}
       onOpenPlan={plan && task && !blocked ? () => controller.changeStep(2) : undefined}
       onOpenContent={planGeneration && planFlow?.selection && !sourceInputDirty && !blocked ? () => controller.changeStep(3) : undefined}
@@ -197,12 +205,17 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
 }
 
 function MarketingTasksSession(props: MarketingTasksPanelProps & { enterprise: MarketingTasksEnterprise }) {
+  const planTabsId = useId();
   const [activeTool, setActiveTool] = useState<"history" | "copy" | null>(null);
   const [controller] = useState(() => createMarketingTasksController({ api: props.api, enterpriseId: props.enterprise.id,
     canOperate: props.enterprise.canEdit && !props.readOnly, canExport: props.enterprise.canExport,
     initialTaskId: props.initialTaskId, onExport: props.onExport, defaultBusinessLanguage: props.defaultBusinessLanguage }));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const taskKey = JSON.stringify([props.sessionKey, props.enterprise.id, state.task?.id, state.task?.revision]);
+  const navigationKey = JSON.stringify([props.sessionKey, props.enterprise.id, state.task?.id]);
+  const [planTab, setPlanTab] = useState<{ key: string; active: MarketingPlanTab }>({ key: navigationKey, active: "answers" });
+  const planNavigation: MarketingPlanNavigation = { id: planTabsId, active: planTab.key === navigationKey ? planTab.active : "answers",
+    onChange: active => setPlanTab({ key: navigationKey, active }) };
   const [visited, setVisited] = useState<{ key: string; steps: number[]; legacy: boolean }>({ key: "", steps: [], legacy: false });
   if (visited.key !== taskKey || !visited.steps.includes(state.step)) {
     setVisited(visited.key === taskKey ? { ...visited, steps: [...visited.steps, state.step] }
@@ -222,6 +235,7 @@ function MarketingTasksSession(props: MarketingTasksPanelProps & { enterprise: M
   useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
   useEffect(() => { controller.setDefaultBusinessLanguage(props.defaultBusinessLanguage); }, [controller, props.defaultBusinessLanguage]);
   return <MarketingTasksView enterprise={props.enterprise} readOnly={props.readOnly} exportAvailable={!!props.onExport} state={state} controller={controller}
+    planNavigation={planNavigation}
     tools={{ active: activeTool, open: setActiveTool, close: () => setActiveTool(null) }}
     mountedStages={{ plan: hasVisited(2), content: hasVisited(3), legacy: visited.key === taskKey && visited.legacy }}
     onOpenLegacy={() => setVisited(previous => previous.key === taskKey ? { ...previous, legacy: true } : { key: taskKey, steps: [state.step], legacy: true })}

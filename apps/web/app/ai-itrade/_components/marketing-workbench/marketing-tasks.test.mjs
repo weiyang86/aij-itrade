@@ -364,6 +364,20 @@ test("output integration is forwarded to the original generation owner without n
   assert.equal(f.calls.some(call => ["exportSnapshot", "create", "update"].includes(call.name)), false);
 });
 
+test("return from content selects the plan review or brief tab without saving or generating", async () => {
+  const f = savedFixture(2); await f.controller.start(); f.controller.changeStep(3);
+  const tabs = [], planNavigation = { id: "local-plan", active: "answers", onChange: tab => tabs.push(tab) };
+  const planFlow = { selection: null, planDirty: false, planBusy: false, copyDirty: false, copyBusy: false };
+  const content = patch => view(f, { planGeneration: { api: {} }, planFlow, planNavigation, ...patch }).props.children
+    .find(node => node?.props?.contentStage).props.contentStage;
+  const before = f.calls.length;
+  content().props.onReturnToPlan(); assert.equal(f.controller.getSnapshot().step, 2); assert.deepEqual(tabs, ["review"]);
+  f.controller.changeStep(3); f.controller.changeDraft({ ...f.controller.getSnapshot().draft, product: "尚未保存的产品" });
+  content().props.onReturnToPlan(); assert.equal(f.controller.getSnapshot().step, 2); assert.deepEqual(tabs, ["review", "brief"]);
+  assert.equal(f.calls.length, before); assert.equal(f.controller.getSnapshot().draft.product, "尚未保存的产品");
+  assert.equal(content({ planFlow: { ...planFlow, copyDirty: true } }).props.onReturnToPlan, undefined);
+});
+
 test("disabled content navigation explains missing plan, changed task input and unsaved plan without executing a request", async () => {
   const f = savedFixture(2); await f.controller.start();const before=f.calls.length;
   const planFlow={selection:null,planDirty:false,planBusy:false,copyDirty:false,copyBusy:false,onPlanSelection(){},onCopyInteraction(){}};

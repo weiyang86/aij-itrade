@@ -27,6 +27,8 @@ export interface MarketingPlanGenerationApi extends Omit<MarketingGenerationApi,
 }
 export type MarketingPlanGenerationPanelProps = Omit<MarketingGenerationPanelProps, "api" | "onExport"> & Readonly<{
   api: MarketingPlanGenerationApi; selection: SavedPlanSelection | null; planDirty: boolean; planBusy?: boolean;
+  /** Navigation only; no save, model call or publication. */
+  onReturnToPlan?: () => void;
   /** Root gates task/plan navigation with its existing unsaved-input confirmation. */
   onInteractionChange?: (state: Readonly<{ dirty: boolean; pending: boolean }>) => void;
 }>;

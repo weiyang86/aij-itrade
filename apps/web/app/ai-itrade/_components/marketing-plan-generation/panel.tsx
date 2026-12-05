@@ -21,11 +21,21 @@ export function MarketingPlanGenerationView({ props, state, controller, automati
   const binding = (state.detail as PlanGenerationDetail | null)?.planBinding;
   const blocked = props.sourceDirty || props.sourceBusy || props.planDirty || props.planBusy;
   const hasSavedOutput = state.detail?.generation.status === "succeeded" && state.detail.versions.some(version => version.revision === state.selectedRevision);
+  const generationBlockReason = props.readOnly || !props.enterprise.canEdit ? "当前为只读模式，可查看已授权成果；请由有操作权限的成员生成。"
+    : props.executeAllowed === false ? "当前账号没有 AI 生成权限，请联系企业管理员开通。"
+      : props.sourceBusy || props.planBusy ? "任务或方案正在处理，请等待当前操作完成后再生成。"
+        : props.sourceDirty ? "任务或简报有未保存输入，请回第 2 步确认简报并保存，再选择当前任务版本的方案。"
+          : props.planDirty ? "方案有未保存的审阅输入，请回第 2 步保存方案，再选择最新保存版本。"
+            : !selection ? "尚未选择当前任务可用的已保存方案，请回第 2 步“确认方案”选择；已有成果仍可查看。" : undefined;
+  const canReturn = !props.readOnly && props.enterprise.canEdit && props.executeAllowed !== false && !props.sourceBusy && !props.planBusy
+    && (props.sourceDirty || props.planDirty || !selection) && !state.pending && !state.pendingSelection && !state.dirty && !state.conflict && !state.detail?.generation.outcomeUncertain;
   return <div className={styles.panel}>
     {!hasSavedOutput && <MarketingFlowHeading number="3.1" title="生成并核对营销成果" description="确认下方语言后生成文案，完成后在这里预览海报或落地页。" />}
     <MarketingGenerationView task={props.task} enterprise={props.enterprise} sourceDirty={!!(props.sourceDirty || props.planDirty)}
       sourceBusy={!!(props.sourceBusy || props.planBusy)} readOnly={props.readOnly} exportAvailable={!!props.api.deliverExport}
       executeAllowed={props.executeAllowed !== false && !!selection && !blocked} readRunAllowed={props.readRunAllowed}
+      generationBlockReason={generationBlockReason}
+      generationAction={canReturn && props.onReturnToPlan ? { label: props.sourceDirty ? "回第 2 步保存简报" : props.planDirty ? "回第 2 步保存方案" : "回第 2 步选择已保存方案", onClick: props.onReturnToPlan } : undefined}
       state={state} controller={controller} automaticPaused={automaticPaused} output={props.output}
       outputExportAvailable={!!props.api.deliverOutputExport} />
     <details className={`${base.card} ${base.disclosure}`} open={!selection}>
@@ -40,8 +50,6 @@ export function MarketingPlanGenerationView({ props, state, controller, automati
       </dl>
       {selection && <ul className={styles.sources} aria-label="待生成方案的精确来源">{selection.plan.sources.map(s => <li key={s.sourceId}>
         <strong>{s.title}</strong><span>{s.kind === "private" ? "私有知识" : "共享知识"} · 来源版本 {s.sourceRevision}</span></li>)}</ul>}
-      {props.planDirty && <p className={base.notice} role="status">方案有未保存的审阅输入，请先保存并选择最新保存版本，再生成文案。</p>}
-      {props.planBusy && <p className={base.notice} role="status">正在处理方案，请稍候。</p>}
       {binding && <details className={styles.provenance}><summary>当前文案来源 · 方案版本 {binding.planRevision} · 任务版本 {binding.sourceRevision}</summary>
         <ul className={styles.sources} aria-label="当前文案的精确来源">{binding.sources.map(s => <li key={s.sourceId}><strong>{s.title}</strong>
           <span>{s.kind === "private" ? "私有知识" : "共享知识"} · 来源版本 {s.sourceRevision}</span></li>)}</ul>

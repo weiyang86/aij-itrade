@@ -179,7 +179,7 @@ test("original model permissions disable charge/read actions while preserving bu
   f.controller.setModelPermissions(false, false);
   assert.equal(f.controller.getSnapshot().editor, "Unsaved review must remain");
   assert.equal(find(f, "button", "新生成一份文案", { executeAllowed: false }).props.disabled, true);
-  assert.match(html(f, { executeAllowed: false }), /已选择保存方案并具有 AI 生成权限/);
+  assert.match(html(f, { executeAllowed: false }), /没有 AI 生成权限.*联系企业管理员/);
   await f.controller.generate(); await f.controller.refresh();
   assert.equal(f.calls.filter(x => x.name === "submit" || x.name === "refresh").length, 0);
   await f.controller.save(); assert.equal(f.calls.filter(x => x.name === "save").length, 1);

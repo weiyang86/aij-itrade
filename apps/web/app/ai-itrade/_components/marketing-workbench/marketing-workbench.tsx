@@ -65,6 +65,7 @@ function VersionContent({ props }: { props: MarketingWorkbenchProps }) {
 export function MarketingWorkbench(props: MarketingWorkbenchProps) {
   const model = marketingModel(props);
   const hasPublicationStage = !!model.task && props.publicationStage != null && props.publicationStage !== false;
+  const showContinuation = props.step !== 2 || props.planReviewActive !== false;
   const generationReason = !props.persistence && !props.planStage && !props.contentStage && !props.onOpenPlan && !props.onOpenContent ? SERVICE_UNAVAILABLE
     : !model.valid ? "请先填写完整的企业、产品、市场、国家、语言和营销目标，并保存任务。"
     : props.step === 1 ? props.onOpenPlan ? "" : props.actionReasons?.plan || "请先保存任务，当前操作结束后才能进入方案步骤。"
@@ -132,7 +133,7 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
             </div>)}
           </section>
           {!props.persistence && <p className={styles.serviceNotice} role="note">{SERVICE_UNAVAILABLE}</p>}
-          <section className={styles.stageFooter} aria-label="营销操作">
+          <section className={styles.stageFooter} aria-label="营销操作" hidden={!showContinuation}>
             {props.step === 1 && <><MarketingFlowHeading number="1.2" title="保存信息，继续补充需求" description="先保存本次输入，再进入对话整理简报。" />
               <div className={styles.saveAction}><button type="button" className={styles.primary}
                 disabled={!props.persistence || props.persistence.saving || !model.canEdit || !model.valid}
@@ -161,7 +162,7 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
               className={props.step === 3 ? styles.primary : styles.secondary} disabled={!model.valid || !props.onStepChange}
               onClick={() => requestMarketingStep(props, (props.step + 1) as MarketingStep)}>{props.step === 3 && props.contentStage ? "渠道与部署建议" : "下一步"}</button>}
           </div></section>
-          {props.step < 3 && generationReason && <p id="marketing-generation-reason" className={styles.notice} role="status"><strong>暂时无法继续：</strong>{generationReason}</p>}
+          {showContinuation && props.step < 3 && generationReason && <p id="marketing-generation-reason" className={styles.notice} role="status"><strong>暂时无法继续：</strong>{generationReason}</p>}
           {props.step > 1 && props.actionReasons?.save && <p className={styles.navigationHint} role="status">保存任务：{props.actionReasons.save}</p>}
           <p className={styles.navigationHint} role="status">{model.valid ? "步骤切换仅查看各阶段，不会保存、生成或发布。" : "请先完成企业、产品、市场、国家、语言和目标，再进入下一步。"}</p>
         </div>

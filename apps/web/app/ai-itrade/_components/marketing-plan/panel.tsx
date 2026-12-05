@@ -10,6 +10,7 @@ import base from "../marketing-workbench/marketing-workbench.module.css";
 import styles from "./plan.module.css";
 import { marketingTime } from "../marketing-workbench/marketing-display";
 import { MarketingFlowHeading } from "../marketing-experience/flow-heading";
+import { MarketingPlanTabActions, planTabPanel } from "../marketing-experience/plan-tabs";
 
 export const planStatus = { queued: "等待执行", running: "正在生成", succeeded: "生成完成", failed: "生成失败" } as const;
 const sections: readonly Readonly<{ field: PlanListField; title: string; help: string }>[] = [
@@ -26,7 +27,7 @@ function Pagination({ page, total, size, busy, onPage, label }: { page: number; 
   </nav>;
 }
 export function MarketingPlanView({ props, state, controller, automaticExhausted = false }: { props: MarketingPlanPanelProps; state: PlanState; controller: MarketingPlanController; automaticExhausted?: boolean }) {
-  if (state.binding !== planBinding(props) || !props.api || !props.enterprise || !props.task || !props.sessionKey || !props.rights?.canView) return <PlanUnavailable />;
+  if (state.binding !== planBinding(props) || !props.api || !props.enterprise || !props.task || !props.sessionKey || !props.rights?.canView) return <PlanUnavailable navigation={props.navigation} />;
   const { task, enterprise, rights } = props;
   const busy = !!state.pending, blocked = busy || state.denied || !!state.pendingSelection;
   const operate = enterprise.canEdit && rights.canOperate && !props.readOnly && !state.denied;
@@ -40,9 +41,8 @@ export function MarketingPlanView({ props, state, controller, automaticExhausted
   const generationHint = generationReason?.replace("请在下方勾选", "请在上方勾选").replace("请先点击下方“保存任务”", "请先在 2.2 确认简报并保存");
   const currentSaved = !!selected && plan?.status === "succeeded" && !plan.outcomeUncertain && plan.sourceIsCurrent && plan.sourceRevision === task.revision;
   const ready = currentSaved && !state.dirty && !props.sourceDirty && !props.sourceBusy && !blocked && !state.conflict;
-  return <section className={`${base.workbench} ${styles.panel}`} aria-label="营销洞察方案工作台" aria-busy={busy}>
-    <MarketingFlowHeading number="2.3" title="选择来源资料，生成方案" description="选择 1–3 份已保存的产品或市场资料，再明确生成营销方案。"
-      status={state.pending === "submit" ? "正在提交方案…" : active ? "本次方案结果待确认" : `已选 ${state.selectedSources.length} / 3 份资料`} />
+  return <section className={`${base.workbench} ${styles.panel}`} aria-label="营销洞察方案工作台" aria-busy={busy}
+    hidden={!!props.navigation && !["sources", "review"].includes(props.navigation.active)}>
     {(busy || active && !plan?.outcomeUncertain && !automaticExhausted && !state.statusChecksPaused && !state.error) && <AiProgress phase={plan?.status === "running" ? "generating" : plan?.status === "queued" ? "queued" : state.pending === "save" ? "saving" : state.pending === "submit" ? "preparing" : "retrieving"} />}
     {active && <div className={base.notice} role="status"><p>{plan?.outcomeUncertain ? "本次运行结果尚未确认，可能已计费。请核对原请求，不要重复生成。" : automaticExhausted || state.statusChecksPaused ? "等待时间较长或等待已取消，自动核对已暂停。可点击查看本次结果，不要重复生成。" : plan?.runId ? "正在核对本次生成结果，不会创建新的付费请求；离开页面或取消等待会停止自动核对。" : "请求已保存，运行绑定尚未确认。请点击下方“刷新原请求状态”恢复同一请求。"}</p>
       <button type="button" className={base.secondary} disabled={blocked || !operate || props.sourceBusy || !rights.canExecute || !rights.canReadRun || !plan?.capabilities.canRefresh || state.dirty || state.conflict} onClick={() => void controller.refresh()}>查看本次生成结果</button></div>}
@@ -59,7 +59,10 @@ export function MarketingPlanView({ props, state, controller, automaticExhausted
     {state.pendingSelection && <div className={base.notice} role="group" aria-label="确认替换方案审阅输入"><p role="alert">审阅内容尚未保存。继续载入成功后会替换编辑区，请先留存输入。</p>
       <div className={base.actions}><button className={base.secondary} type="button" onClick={() => controller.cancelSelection()}>保留当前输入</button>
         <button className={base.secondary} type="button" onClick={() => void controller.confirmSelection()}>放弃输入并载入保存版本</button></div></div>}
-    <details className={`${base.card} ${base.disclosure}`} open={!plan || state.uncertainRequest || !selected}>
+    <div {...planTabPanel(props.navigation, "sources")}>
+    <MarketingFlowHeading number="2.3" title="选择来源资料，生成方案" description="选择 1–3 份已保存的产品或市场资料，再明确生成营销方案。"
+      status={state.pending === "submit" ? "正在提交方案…" : active ? "本次方案结果待确认" : `已选 ${state.selectedSources.length} / 3 份资料`} />
+    <details className={`${base.card} ${base.disclosure}`} open={!!props.navigation || !plan || state.uncertainRequest || !selected}>
       <summary>选择资料，生成新方案{state.selectedSources.length ? ` · 已选 ${state.selectedSources.length} 份` : ""}</summary>
     <section aria-label="选择方案来源">
       <div className={base.taskToolbar}><h3 className={base.cardTitle}>选择已授权资料 · {state.selectedSources.length}/3</h3>
@@ -90,7 +93,9 @@ export function MarketingPlanView({ props, state, controller, automaticExhausted
         <span className={base.navigationHint}>点击生成才会发起 AI 请求，可能产生费用。</span></div>
       {plan && plan.sourceRevision !== task.revision && active && !plan.outcomeUncertain && <p className={base.notice}>正在查看旧任务版本的请求，记录保持不变。为当前任务生成时，请重新选择资料；不会沿用旧版本的方案或批准结果。</p>}
     </section></details>
-    <div className={base.resultLayout}>
+    <MarketingPlanTabActions navigation={props.navigation} tab="sources" nextLabel={selected ? "下一项：查看已生成方案" : "查看下一项：确认方案与历史"} />
+    </div>
+    <div className={base.resultLayout} {...planTabPanel(props.navigation, "review")}>
       <article className={`${base.main} ${base.card}`} aria-label="方案内容与版本">
         <MarketingFlowHeading number="2.4" title="确认方案，保存后前往成果" description="核对内容主题和建议。已保存方案可直接继续；调整后请保存。"
           status={state.pending === "save" ? "正在保存方案…" : state.dirty ? "方案有未保存修改" : ready ? `当前任务可用 · 已保存方案版本 ${selected.revision}` : selected ? "请核对方案与当前任务版本" : "等待可用方案"} />
@@ -161,14 +166,20 @@ export function MarketingPlanView({ props, state, controller, automaticExhausted
           <span>源任务版本 {p.sourceRevision}{!p.sourceIsCurrent && " · 历史任务版本"}</span><small>{marketingTime(p.createdAt)}</small></button></li>)}</ol>
         <Pagination page={state.history.page} total={state.history.total} size={state.history.pageSize} busy={blocked} label="方案历史分页" onPage={p => void controller.history(p)} />
       </aside></details>
+      <MarketingPlanTabActions navigation={props.navigation} tab="review" />
     </div>
   </section>;
 }
-function PlanUnavailable() {
-  return <section className={`${base.workbench} ${base.card}`} aria-label="营销洞察方案工作台">
+function PlanUnavailable({ navigation }: Pick<MarketingPlanPanelProps, "navigation"> = {}) {
+  return <section className={`${base.workbench} ${base.card} ${styles.panel}`} aria-label="营销洞察方案工作台"
+    hidden={!!navigation && !["sources", "review"].includes(navigation.active)}>
+    <div {...planTabPanel(navigation, "sources")}>
     <MarketingFlowHeading number="2.3" title="选择来源资料，生成方案" />
     <p className={base.muted}>请先保存或选择已授权的营销任务，并完成企业、会话及方案服务接入。</p>
-    <button className={base.primary} type="button" disabled>生成营销洞察方案</button></section>;
+    <button className={base.primary} type="button" disabled>生成营销洞察方案</button>
+    <MarketingPlanTabActions navigation={navigation} tab="sources" /></div>
+    {navigation && <div {...planTabPanel(navigation, "review")}><p>请先保存任务并生成方案，或载入有权访问的已保存方案。</p>
+      <MarketingPlanTabActions navigation={navigation} tab="review" /></div>}</section>;
 }
 function PlanSession(props: MarketingPlanPanelProps) {
   const [controller] = useState(() => createMarketingPlanController(props));
@@ -194,6 +205,6 @@ function PlanSession(props: MarketingPlanPanelProps) {
 }
 /** Mount only inside the original Client MarketingTasksPanel plan step with actual saved task and host identity. */
 export function MarketingPlanPanel(props: MarketingPlanPanelProps) {
-  if (!props.api || !props.sessionKey || !props.enterprise || !props.task || props.task.enterpriseId !== props.enterprise.id || !props.rights?.canView) return <PlanUnavailable />;
+  if (!props.api || !props.sessionKey || !props.enterprise || !props.task || props.task.enterpriseId !== props.enterprise.id || !props.rights?.canView) return <PlanUnavailable navigation={props.navigation} />;
   return <PlanSession key={planBinding(props)} {...props} />;
 }

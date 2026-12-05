@@ -62,6 +62,8 @@ export type MarketingWorkbenchProps = {
   copyGenerationAvailable?: boolean;
   /** Real sourced-plan owner supplied by the task host; no model call on navigation. */
   planStage?: ReactNode;
+  /** Local navigation exposes the next global step only after the plan review tab. */
+  planReviewActive?: boolean;
   onOpenPlan?: () => void;
   contentStage?: ReactNode;
   onOpenContent?: () => void;

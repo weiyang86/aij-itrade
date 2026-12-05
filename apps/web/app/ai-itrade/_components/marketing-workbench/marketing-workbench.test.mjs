@@ -271,3 +271,17 @@ test("language ordering is version significant; input changes never manufacture 
   assert.equal(marketingModel(props).task, null);
   assert.ok(render(props).includes("未保存草稿"));
 });
+
+test("local plan tabs defer global continuation until review while retaining the horizontal four-step navigation", () => {
+  let navigations = 0, saves = 0;
+  const props = { ...fixture(), step: 2, planStage: React.createElement("section", null, "原方案 owner"),
+    onOpenContent: () => navigations++, persistence: { saving: false, onSave: () => saves++ } };
+  for (const planReviewActive of [false, true]) {
+    const tree = MarketingWorkbench({ ...props, planReviewActive });
+    const footer = nodes(tree, node => node.props?.["aria-label"] === "营销操作")[0];
+    assert.equal(footer.props.hidden, !planReviewActive);
+    assert.equal(nodes(tree, node => node.type === "button" && node.props["aria-current"] === "step").length, 1);
+    assert.equal(nodes(tree, node => node.props?.["aria-label"] === "营销步骤")[0].props.children.props.children.length, 4);
+  }
+  assert.equal(navigations, 0); assert.equal(saves, 0);
+});
