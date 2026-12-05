@@ -170,13 +170,13 @@ test("refresh/relogin controller restores saved detail/history and history canno
   assert.equal(restored.controller.getSnapshot().editor.body, "Saved body");
 });
 
-test("fixed private template escapes hostile copy and draft editor delegates lifecycle to original review/publication panels", async () => {
+test("fixed private template escapes hostile copy and draft editor delegates lifecycle to original publication owner", async () => {
   const hostile = { heading: "<script>alert(1)</script>", body: "<img src=x onerror=alert(1)> https://external.invalid", ctaText: "<a href=x>Go</a>" };
   const markup = renderToStaticMarkup(React.createElement(PrivateCampaignTemplate, { template: hostile, synthetic: true }));
   assert.match(markup, /&lt;script&gt;/); assert.equal(markup.includes("<script>"), false); assert.equal(markup.includes("<img"), false); assert.equal(markup.includes("<a "), false);
   const f = fixture(); await f.controller.start(); await f.controller.open("campaign-A");
   for (const label of ["提交审核", "发布", "撤回", "导出"]) assert.equal(buttons(f).some(b => text(b) === label), false);
-  assert.match(html(f), /保存准确版本后，前往独立审核与发布/); assert.match(html(f), /私有标准模板/); assert.match(html(f), /合成数据/);
+  assert.match(html(f), /保存准确版本后，前往发布与渠道指引/); assert.match(html(f), /私有标准模板/); assert.match(html(f), /合成数据/);
   const denied = html(f, { permissions: { view: false, operate: false } }); assert.equal(denied.includes("Saved body"), false);
   assert.match(html(f, { permissions: { view: true, operate: false } }), /当前为只读/);
 });

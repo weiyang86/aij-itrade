@@ -7,7 +7,7 @@ import { ConfigService } from "@nestjs/config";
 import type { Prisma } from "@prisma/client";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import type { CampaignBusinessAccess, CampaignScope } from "./business-access.port";
-import { campaignInput, CampaignListDto, CreateCampaignDto, UpdateCampaignDto } from "./campaigns.dto";
+import { campaignInput, CampaignListDto, CreateCampaignDto, EnsureGenerationCampaignDto, UpdateCampaignDto } from "./campaigns.dto";
 import { CampaignsService } from "./campaigns.service";
 import { CampaignsController } from "./campaigns.controller";
 
@@ -30,7 +30,7 @@ function fixture(replies: Reply[], options: { deny?: boolean; auditFail?: boolea
     if (reply instanceof Error) throw reply; return typeof reply === "function" ? reply(call) : reply;
   };
   const scope: CampaignScope = { tx: { $queryRaw: (s: TemplateStringsArray, ...v: unknown[]) => invoke("query", s, ...v),
-    $executeRaw: (s: TemplateStringsArray, ...v: unknown[]) => invoke("execute", s, ...v) } as unknown as Prisma.TransactionClient,
+    $executeRaw: (s: TemplateStringsArray, ...v: unknown[]) => invoke("execute", s, ...v), auditLog: { create: async () => { if (options.auditFail) throw new ServiceUnavailableException(); } } } as unknown as Prisma.TransactionClient,
     projectId: "project-A", enterpriseId: "enterprise-A", workspaceId: "workspace-A", memberId: "member-A", role: "user", recordVisibility: "own-or-assigned", synthetic: true,
     recordId: "task-A", ...options.scope };
   const access: CampaignBusinessAccess = { async run(_request, _action, selection, operation) {
@@ -38,7 +38,10 @@ function fixture(replies: Reply[], options: { deny?: boolean; auditFail?: boolea
     try { const result = await operation(scope); if (options.auditFail) throw new ServiceUnavailableException(); committed++; return result; }
     finally { active = false; }
   } };
-  return { service: new CampaignsService(access), calls, selections, committed: () => committed, unused: () => replies.length };
+  const service = new CampaignsService(access);
+  return { service, calls, selections, committed: () => committed, unused: () => replies.length,
+    ensure: () => access.run(req,"operate",{ enterpriseId: "enterprise-A",kind: "marketing-task",event: "marketing-task.campaign-create",recordId: "task-A" },
+      activeScope => service.ensureForGenerationInTransaction(activeScope,{ taskId: "task-A",generationId: "generation-A",resultRevision: 2 })) };
 }
 const source = [{ text: "Server saved source", sourceTaskRevision: 3 }];
 const binding = (requestHash = payload()) => [{ id: "campaign-A", taskId: "task-A", requestHash }];
@@ -146,4 +149,33 @@ test("write controller preserves original Origin requirement before dispatch", (
   const foreign = { headers: { origin: "https://foreign.invalid" } } as ClientRequest;
   assert.throws(() => controller.create(foreign, input()), ForbiddenException);
   assert.throws(() => controller.update(foreign, "campaign-A", {}), ForbiddenException); assert.equal(called, false);
+});
+
+test("settlement ensures one original campaign and immutable version, replay preserves an edited activity", async () => {
+  let insertedId: unknown;
+  const initial = fixture([source,1,[],(call: Call) => { insertedId = call.values[0]; return 1; },1,() => [stored({ id: insertedId })]]);
+  assert.equal((await initial.ensure()).campaign.id,insertedId);
+  assert.equal(initial.calls.filter(call => /INSERT INTO ai_itrade_campaign_version/.test(call.sql)).length,1);
+  assert.match(initial.calls[1].sql,/pg_advisory_xact_lock/);
+  assert.equal(initial.calls[1].kind,"execute");
+  assert.match(initial.calls[2].sql,/generation_id=/); assert.ok(initial.calls[2].values.includes("enterprise-A"));
+  const replay = fixture([source,1,[{ id: "campaign-A" }],[stored({ revision: 7,template: { ...template(),body: "Edited activity" } })]]);
+  const result = await replay.ensure(); assert.equal(result.campaign.revision,7); assert.equal(result.template.body,"Edited activity");
+  assert.equal(replay.calls.filter(call => call.kind === "execute" && !call.sql.includes("pg_advisory_xact_lock")).length,0);
+  const failed = fixture([[]]); await assert.rejects(failed.ensure(),NotFoundException); assert.equal(failed.calls.length,1);
+  const foreign = fixture([],{ scope: { recordId: "task-B" } }); await assert.rejects(foreign.ensure(),NotFoundException); assert.equal(foreign.calls.length,0);
+});
+
+test("explicit saved-result ensure has a dedicated POST contract and naturally returns an existing source activity", async () => {
+  const body = { enterpriseId: "enterprise-A",taskId: "task-A",generationId: "generation-A",resultRevision: 2 };
+  for (const patch of [{ template: template() },{ resultRevision: "2" },{ ownerMemberId: "fake" },{ status: "succeeded" }]) {
+    assert.throws(() => campaignInput(EnsureGenerationCampaignDto,{ ...body,...patch }),BadRequestException);
+  }
+  const existing = fixture([source,1,[{ id: "campaign-A" }],[stored({ revision: 4 })]]);
+  assert.equal((await existing.service.ensureForGeneration(req,body)).campaign.revision,4);
+  assert.equal(existing.selections[0].event,"marketing-task.campaign-ensure");
+  assert.equal(existing.selections[0].recordId,"task-A"); assert.match(existing.calls[2].sql,/result_revision=/);
+  assert.equal(existing.calls.filter(call => call.kind === "execute" && !call.sql.includes("pg_advisory_xact_lock")).length,0);
+  const controller = new CampaignsController(existing.service,new ConfigService({ webUrl: "http://127.0.0.1:3655" }));
+  assert.throws(() => controller.ensureForGeneration({ headers: { origin: "https://foreign.invalid" } } as ClientRequest,body),ForbiddenException);
 });

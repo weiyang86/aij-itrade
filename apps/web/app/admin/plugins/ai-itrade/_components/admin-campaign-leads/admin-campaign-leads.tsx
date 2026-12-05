@@ -148,7 +148,7 @@ export function CampaignDetails({ value: v, props }: { value: CampaignDetail; pr
       { key: "state", label: "原活动 / 审核 / 发布", children: <CampaignStatus campaign={c} /> },
       { key: "created", label: "创建 / 更新", children: `${time(c.createdAt)} / ${time(c.updatedAt)}` },
       { key: "review", label: "审核引用", children: r ? <>{source("campaign-review", r.id)}<div>活动 v{r.campaignRevision} · {reviewLabels[r.decision]}</div><div>提交 {time(r.submittedAt)} · 决定 {time(r.decidedAt)}</div><div className={styles.identifier}>审核人 {r.reviewerMemberId ?? "未记录"}</div></> : "暂无审核记录" },
-      { key: "publication", label: "发布引用 / 历史状态", children: p ? <>{source("campaign-publication", p.id)}<div>活动 v{p.campaignRevision} · 审核 {wrap(p.reviewId)}</div><div>历史{p.historicalState === "published" ? "已发布" : "已撤回"}</div><div>发布 {time(p.publishedAt)} · 撤回 {time(p.withdrawnAt)}</div></> : "暂无发布记录" },
+      { key: "publication", label: "发布引用 / 历史状态", children: p ? <>{source("campaign-publication", p.id)}<div>活动 v{p.campaignRevision}{p.reviewId ? <> · 审核 {wrap(p.reviewId)}</> : " · 直接发布"}</div><div>历史{p.historicalState === "published" ? "已发布" : "已撤回"}</div><div>发布 {time(p.publishedAt)} · 撤回 {time(p.withdrawnAt)}</div></> : "暂无发布记录" },
       { key: "validity", label: "原服务当前有效性", children: p ? <>{validityLabels[p.currentValidity]}<div className={styles.wrap}>原因：{p.reason}</div></> : "无发布记录，未提供有效性判断" },
     ]} />
     <section><h2>原活动当前保存版本</h2><h3 className={styles.wrap}>{v.template.heading}</h3><p className={styles.prose}>{v.template.body}</p><p className={styles.prose}>行动文案：{v.template.ctaText}</p></section>
@@ -160,7 +160,7 @@ export function LeadDetails({ value: { lead: l } }: { value: LeadDetail }) {
     { key: "id", label: "线索 / 原版本", children: wrap(`${l.id} · v${l.revision}`) }, { key: "enterprise", label: "原企业", children: wrap(l.enterpriseId) },
     { key: "synthetic", label: "记录标识", children: l.synthetic ? "合成记录" : "原业务记录" },
     { key: "name", label: "姓名（脱敏）", children: present(l.maskedName) }, { key: "email", label: "邮箱（脱敏）", children: present(l.maskedEmail) }, { key: "phone", label: "电话（脱敏）", children: present(l.maskedPhone) },
-    { key: "task", label: "来源任务", children: wrap(l.marketingTaskId) }, { key: "campaign", label: "关联活动", children: wrap(l.campaignId) }, { key: "publication", label: "关联发布", children: wrap(l.publicationId) },
+    { key: "task", label: "来源任务", children: wrap(l.marketingTaskId) }, { key: "campaign", label: "关联活动", children: wrap(l.campaignId) }, { key: "publication", label: "关联发布", children: l.publicationId ? wrap(l.publicationId) : "手工录入" },
     { key: "status", label: "原线索状态", children: leadLabels[l.status] }, { key: "followup", label: "跟进状态 / 时间", children: `${leadLabels[l.followup.state]} / ${time(l.followup.changedAt)}` },
     { key: "actor", label: "跟进操作者", children: wrap(l.followup.actorMemberId ?? "未记录") }, { key: "created", label: "创建 / 更新", children: `${time(l.createdAt)} / ${time(l.updatedAt)}` },
   ]} />;

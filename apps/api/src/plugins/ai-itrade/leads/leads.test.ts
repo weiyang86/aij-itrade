@@ -1,11 +1,12 @@
 import "reflect-metadata";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createHash } from "node:crypto";
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import { MarketingEnterpriseQueryDto } from "../marketing-tasks/marketing-tasks.dto";
-import { LeadListDto, SubmitLeadDto, UpdateLeadDto, leadInput, normalizeLeadEmailV1 } from "./leads.dto";
+import { CreateManualLeadDto, LeadListDto, SubmitLeadDto, UpdateLeadDto, leadInput, normalizeLeadEmailV1 } from "./leads.dto";
 import { LeadsService } from "./leads.service";
 import { leadCsv, leadCsvCell } from "./leads-csv";
 import type { LeadBusinessAccess, LeadRateLimitPort, LeadScope, LeadSelection, PublishedCampaignPort, PublishedCampaignScope } from "./leads.ports";
@@ -155,4 +156,42 @@ test("export audit failure and oversized export fail closed without returning a 
   await assert.rejects(audit.service.export(request, { enterpriseId: "enterprise-A" }), ServiceUnavailableException); assert.equal(audit.commits(), 0);
   const oversized = fixture([Array.from({ length: 2001 }, () => stored())]);
   await assert.rejects(oversized.service.export(request, { enterpriseId: "enterprise-A" }), BadRequestException); assert.equal(oversized.commits(), 0);
+});
+
+const manualInput = { enterpriseId: "enterprise-A",campaignId: "campaign-A",idempotencyKey: "manual-request-0001",contactName: "Contact",email: "contact@example.invalid",message: "Met at trade fair" };
+const manualStored = () => stored({ publication_id: null,source: "manual",consent: null,consent_at: null,recorded_by_member_id: "member-A",recorded_by_name: "成员甲",
+  request_hash: createHash("sha256").update(JSON.stringify(["campaign-A","Contact","contact@example.invalid","","","Met at trade fair"])).digest("hex") });
+
+test("manual lead records truthful member provenance without public consent and keeps original parent gate", async () => {
+  assert.equal(leadInput(CreateManualLeadDto,manualInput).campaignId,"campaign-A");
+  for (const patch of [{ consent: true },{ source: "landing-form" },{ recordedByMemberId: "fake" },{ publicationId: "fake" },{ synthetic: false }]) {
+    assert.throws(() => leadInput(CreateManualLeadDto,{ ...manualInput,...patch }),BadRequestException);
+  }
+  const result = fixture([[{ id: "campaign-A" }],1,[manualStored()],[manualStored()],[]]);
+  const detail = await result.service.createManual(request,manualInput);
+  assert.equal(detail.lead.source,"manual"); assert.equal(detail.lead.consent,null); assert.equal(detail.lead.consentAt,null); assert.equal(detail.lead.publicationId,null);
+  assert.equal(detail.lead.recordedByMemberId,"member-A"); assert.equal(detail.lead.recordedByName,"成员甲");
+  assert.deepEqual(result.selections[0],{ action: "operate",selection: { enterpriseId: "enterprise-A",kind: "marketing-task",event: "marketing-task.lead-create",campaignId: "campaign-A" } });
+  assert.match(result.calls[1].sql,/NULL,NULL,'manual'/); assert.equal(result.audits.length,1);
+  assert.doesNotMatch(JSON.stringify(result.audits),/contact@example.invalid|Met at trade fair/);
+});
+
+test("manual lead keyed replay never inserts contact changes, conflicts reject and audit failure returns no success", async () => {
+  const replay = fixture([[{ id: "campaign-A" }],0,[manualStored()],[manualStored()],[]]);
+  await replay.service.createManual(request,manualInput); assert.equal(replay.audits.length,0); assert.equal(replay.commits(),1);
+  const conflict = fixture([[{ id: "campaign-A" }],0,[manualStored()]]);
+  await assert.rejects(conflict.service.createManual(request,{ ...manualInput,message: "changed" }),ConflictException); assert.equal(conflict.commits(),0);
+  const audit = fixture([[{ id: "campaign-A" }],1,[manualStored()]],{ auditFail: true });
+  await assert.rejects(audit.service.createManual(request,manualInput),ServiceUnavailableException); assert.equal(audit.commits(),0);
+  const foreign = fixture([],{ deny: true }); await assert.rejects(foreign.service.createManual(request,manualInput),ForbiddenException); assert.equal(foreign.calls.length,0);
+  const missing = fixture([[]]); await assert.rejects(missing.service.createManual(request,manualInput),NotFoundException);
+});
+
+test("activity-filtered list and CSV include manual and landing leads through original current owner or assignment", async () => {
+  const result = fixture([[{ total: 2,items: [manualStored(),stored()] }]]);
+  const page = await result.service.list(request,{ enterpriseId: "enterprise-A",campaignId: "campaign-A" }); assert.equal(page.total,2);
+  assert.match(result.calls[0].sql,/LEFT JOIN ai_itrade_campaign_publication/); assert.match(result.calls[0].sql,/l.campaign_id=/);
+  assert.match(result.calls[0].sql,/r.owner_member_id=/); assert.ok(result.calls[0].values.includes("campaign-A"));
+  const csv = await fixture([[manualStored()]]).service.export(request,{ enterpriseId: "enterprise-A",campaignId: "campaign-A" });
+  assert.ok(csv.csv.includes('"manual"')); assert.ok(csv.csv.includes('"成员甲"')); assert.equal(csv.csv.includes("null"),false);
 });

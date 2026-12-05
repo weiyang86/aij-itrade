@@ -20,3 +20,15 @@
 .list p { margin: 4px 0; }
 .list time { color: #56708c; font-size: 12px; }
 @media (max-width: 680px) { .grid { grid-template-columns: minmax(0, 1fr); } .list li { align-items: flex-start; flex-wrap: wrap; } }
+.people { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 20px 0; }
+.people > div { border-left: 3px solid #246ad4; background: #f3f7ff; padding: 14px 18px; }
+.people dt { color: #52637c; font-size: 12px; }
+.people dd { margin: 6px 0 0; color: #17345e; font-size: 20px; font-weight: 600; }
+.confirm { padding: 12px 16px; background: #eef5ff; border: 1px solid #c7ddfa; border-radius: 8px; }
+@media (max-width: 600px) { .people { grid-template-columns: minmax(0,1fr); } }
+.handover { padding: 24px; border: 1px solid #dce5f2; border-radius: 12px; background: #fff; }
+.handover button { justify-self: start; min-height: 40px; padding: 9px 16px; border: 1px solid #b7c9df; border-radius: 7px; color: #244c78; background: #fff; font: inherit; cursor: pointer; }
+.handover button:disabled { opacity: .55; cursor: default; }
+.handover .primary { background: #246ad4; border-color: #246ad4; color: #fff; }
+.handover h3,.handover p { margin: 0; }
+.handover .people { margin: 0; }

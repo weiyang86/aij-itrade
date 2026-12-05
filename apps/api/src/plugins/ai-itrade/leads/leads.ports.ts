@@ -18,7 +18,7 @@ export interface PublishedCampaignPort {
 export interface LeadRateLimitPort { assertAllowed(request: PublicLeadRequest): Promise<void> }
 export type LeadScope = BusinessScope & { recordId?: string };
 export type LeadSelection = { enterpriseId: string; kind: "marketing-task" } & (
-  { event: "marketing-task.lead-list" | "marketing-task.lead-export"; leadId?: never } |
+  { event: "marketing-task.lead-list" | "marketing-task.lead-export" | "marketing-task.lead-create"; campaignId?: string; leadId?: never } |
   { event: "marketing-task.lead-read" | "marketing-task.lead-update"; leadId: string }
 );
 /** Root resolves lead -> publication -> source_record_id and ACL in the SAME tx.

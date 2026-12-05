@@ -6,7 +6,7 @@ import { PluginEnabledGuard, PLUGIN_ROUTE_CODE } from "../../../plugin-runtime/p
 import { ITradeExceptionFilter } from "../ai-itrade-exception.filter";
 import { ITradeEnterpriseClientGuard, ITradePrivateGuard } from "../ai-itrade.guards";
 import { ITRADE_ENTRY_AUDIT } from "../entry-audit";
-import { CampaignPublicationListDto, CampaignPublicationQueryDto, PublishCampaignDto, WithdrawCampaignPublicationDto } from "./campaign-publication.dto";
+import { CampaignPublicationListDto, CampaignPublicationQueryDto, DirectPublishCampaignDto, PublishCampaignDto, WithdrawCampaignPublicationDto } from "./campaign-publication.dto";
 import type { PublicCampaignRequest } from "./campaign-publication.ports";
 import { CampaignPublicationService } from "./campaign-publication.service";
 
@@ -19,6 +19,11 @@ const strict = (expectedType: Type<object>) => new ValidationPipe({ expectedType
 @SetMetadata(PLUGIN_ROUTE_CODE, "ai-itrade")
 export class CampaignPublicationController {
   constructor(private readonly publications: CampaignPublicationService, private readonly config: ConfigService) {}
+  @Post("direct") @Header("Cache-Control", "private, no-store")
+  @SetMetadata(ITRADE_ENTRY_AUDIT, { kind: "marketing-task", action: "operate", event: "marketing-task.campaign-publication-direct-publish" })
+  publishDirect(@Req() request: ClientRequest, @Body(strict(DirectPublishCampaignDto)) body: object) {
+    requireBrowserOrigin(request, this.config.getOrThrow<string>("webUrl")); return this.publications.publishDirect(request, body);
+  }
   @Post() @Header("Cache-Control", "private, no-store")
   @SetMetadata(ITRADE_ENTRY_AUDIT, { kind: "marketing-task", action: "operate", event: "marketing-task.campaign-publication-publish" })
   publish(@Req() r: ClientRequest, @Body(strict(PublishCampaignDto)) b: object) {

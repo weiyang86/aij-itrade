@@ -3,18 +3,19 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import type { CampaignTemplate } from "../campaigns/campaigns.dto";
 import { marketingRecordId } from "../marketing-tasks/marketing-tasks.dto";
-import { CampaignPublicationListDto, CampaignPublicationQueryDto, PublishCampaignDto, WithdrawCampaignPublicationDto, campaignPublicationInput, type CampaignPublication, type CampaignPublicationPage, type PublicCampaign } from "./campaign-publication.dto";
+import { CampaignPublicationListDto, CampaignPublicationQueryDto, DirectPublishCampaignDto, PublishCampaignDto, WithdrawCampaignPublicationDto, campaignPublicationInput, type CampaignPublication, type CampaignPublicationPage, type PublicCampaign } from "./campaign-publication.dto";
+import { directPublicationSnapshot, withDirectPublished } from "./direct-publication";
 import { ITRADE_BUSINESS_ACCESS, ITRADE_CAMPAIGN_PUBLICATION_REVIEW, ITRADE_PUBLIC_CAMPAIGN_ACCESS, type CampaignPublicationBusinessAccess, type CampaignPublicationEvent, type CampaignPublicationReview, type CampaignPublicationScope, type CampaignReview, type PublicCampaignAccess, type PublicCampaignAccessScope, type PublicCampaignRequest, type PublishedCampaignScope } from "./campaign-publication.ports";
 
 type Stored = {
   id: string; project_id: string; enterprise_id: string; workspace_id: string; campaign_id: string; campaign_revision: number;
-  review_id: string; source_record_id: string; generation_id: string; source_task_revision: number; result_revision: number;
+  review_id: string | null; publication_mode?: "reviewed" | "direct"; source_record_id: string; generation_id: string; source_task_revision: number; result_revision: number;
   template_hash: string; template: CampaignTemplate; synthetic: boolean; published_by_member_id: string;
   public_slug: string; status: "published" | "withdrawn"; revision: 1 | 2; idempotency_key: string; request_hash: string;
   published_at: Date | string; withdrawn_at: Date | string | null; withdrawn_by_member_id: string | null;
   withdraw_idempotency_key: string | null; withdraw_request_hash: string | null;
 };
-type PublicStored = Stored & { source_owner_member_id: string; reviewer_member_id: string };
+type PublicStored = Stored & { source_owner_member_id: string; reviewer_member_id: string | null };
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 export const publicationTemplateHash = (t: CampaignTemplate) => hash({ heading: t.heading, body: t.body, ctaText: t.ctaText });
 const wide = (s: CampaignPublicationScope) => s.role !== "user" && s.recordVisibility === "enterprise";
@@ -39,6 +40,37 @@ export class CampaignPublicationService {
     @Inject(ITRADE_CAMPAIGN_PUBLICATION_REVIEW) private readonly reviews: CampaignPublicationReview,
     @Inject(ITRADE_PUBLIC_CAMPAIGN_ACCESS) private readonly publicAccess: PublicCampaignAccess,
   ) {}
+
+  publishDirect(request: ClientRequest, input: unknown): Promise<CampaignPublication> {
+    const body = campaignPublicationInput(DirectPublishCampaignDto, input);
+    return this.access.run(request, "operate", this.selection(body.enterpriseId, "campaign-publication-direct-publish", body.campaignId), async scope => {
+      const requestKey = hash([scope.projectId, scope.enterpriseId, scope.memberId, body.idempotencyKey]);
+      const payload = hash(["direct", scope.projectId, scope.enterpriseId, scope.memberId, body.campaignId, body.expectedRevision]);
+      const previous = await scope.tx.$queryRaw<Stored[]>`SELECT * FROM ai_itrade_campaign_publication
+        WHERE project_id=${scope.projectId} AND enterprise_id=${scope.enterpriseId} AND published_by_member_id=${scope.memberId} AND idempotency_key=${requestKey}`;
+      if (previous.length) {
+        if (previous.length !== 1 || previous[0].request_hash !== payload || previous[0].publication_mode !== "direct"
+          || previous[0].review_id !== null || previous[0].campaign_id !== body.campaignId) throw keyConflict();
+        return this.output(await this.read(scope, previous[0].id, body.campaignId));
+      }
+      const snapshot = await directPublicationSnapshot(scope, body.campaignId, body.expectedRevision);
+      if (!safePublicationTemplate(snapshot.template)) throw changed();
+      await this.publicAccess.assertActors(scope, { enterpriseId: scope.enterpriseId, workspaceId: scope.workspaceId,
+        publisherMemberId: scope.memberId, reviewerMemberId: null, sourceRecordId: this.parent(scope), publicationMode: "direct" });
+      const inserted = await scope.tx.$executeRaw`INSERT INTO ai_itrade_campaign_publication
+        (id,project_id,enterprise_id,workspace_id,campaign_id,campaign_revision,review_id,publication_mode,source_record_id,generation_id,
+          source_task_revision,result_revision,template_hash,template,synthetic,published_by_member_id,public_slug,status,revision,idempotency_key,request_hash)
+        VALUES (${randomUUID()},${scope.projectId},${scope.enterpriseId},${scope.workspaceId},${body.campaignId},${body.expectedRevision},NULL,'direct',
+          ${snapshot.source_record_id},${snapshot.generation_id},${snapshot.source_task_revision},${snapshot.result_revision},
+          ${publicationTemplateHash(snapshot.template)},${JSON.stringify(snapshot.template)}::jsonb,${snapshot.synthetic},${scope.memberId},
+          ${randomBytes(24).toString("base64url")},'published',1,${requestKey},${payload}) ON CONFLICT DO NOTHING`;
+      if (inserted !== 0 && inserted !== 1) throw unavailable();
+      const saved = await scope.tx.$queryRaw<Stored[]>`SELECT * FROM ai_itrade_campaign_publication
+        WHERE project_id=${scope.projectId} AND enterprise_id=${scope.enterpriseId} AND published_by_member_id=${scope.memberId} AND idempotency_key=${requestKey}`;
+      if (saved.length !== 1 || saved[0].request_hash !== payload || saved[0].publication_mode !== "direct" || saved[0].review_id !== null) throw keyConflict();
+      return this.output(await this.read(scope, saved[0].id, body.campaignId));
+    });
+  }
 
   publish(request: ClientRequest, input: unknown): Promise<CampaignPublication> {
     const b = campaignPublicationInput(PublishCampaignDto, input);
@@ -140,10 +172,11 @@ export class CampaignPublicationService {
       // advisory locks BEFORE the parent share lock, matching private Gate order.
       // The authoritative query below locks and rechecks the entire binding.
       const bindings = await s.tx.$queryRaw<PublicStored[]>`SELECT p.*,d.reviewer_member_id FROM ai_itrade_campaign_publication p
-        JOIN ai_itrade_campaign_review_decision d ON d.review_id=p.review_id AND d.project_id=p.project_id AND d.enterprise_id=p.enterprise_id
+        LEFT JOIN ai_itrade_campaign_review_decision d ON d.review_id=p.review_id AND d.project_id=p.project_id AND d.enterprise_id=p.enterprise_id
         WHERE p.project_id=${s.projectId} AND p.public_slug=${slug} AND p.status='published'`;
       if (bindings.length !== 1) throw missing();
       const binding = bindings[0];
+      if (binding.publication_mode === "direct") return withDirectPublished(s, slug, binding, this.publicAccess, safePublicationTemplate, publicationTemplateHash, operation);
       await this.publicAccess.assertActors(s, { enterpriseId: binding.enterprise_id, workspaceId: binding.workspace_id,
         publisherMemberId: binding.published_by_member_id, reviewerMemberId: binding.reviewer_member_id, sourceRecordId: binding.source_record_id });
       const rows = await s.tx.$queryRaw<PublicStored[]>`SELECT p.*,r.owner_member_id AS source_owner_member_id,d.reviewer_member_id
@@ -205,7 +238,8 @@ export class CampaignPublicationService {
   private output(p: Stored): CampaignPublication {
     if (!safePublicationTemplate(p.template) || publicationTemplateHash(p.template) !== p.template_hash) throw unavailable();
     return { id: p.id, enterpriseId: p.enterprise_id, campaignId: p.campaign_id, campaignRevision: p.campaign_revision,
-      reviewId: p.review_id, publicSlug: p.public_slug, template: { heading: p.template.heading, body: p.template.body, ctaText: p.template.ctaText },
+      taskId: p.source_record_id,generationId: p.generation_id,sourceTaskRevision: p.source_task_revision,resultRevision: p.result_revision,
+      reviewId: p.review_id, publicationMode: p.publication_mode ?? "reviewed", publicSlug: p.public_slug, template: { heading: p.template.heading, body: p.template.body, ctaText: p.template.ctaText },
       synthetic: p.synthetic, status: p.status, revision: p.revision, publishedAt: new Date(p.published_at).toISOString(),
       withdrawnAt: p.withdrawn_at ? new Date(p.withdrawn_at).toISOString() : null };
   }

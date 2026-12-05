@@ -39,7 +39,7 @@ export function campaignSummary(row: CampaignRow, validity: CurrentValidity = UN
     review: review ? { id: id(review.id), campaignRevision: positive(review.campaignRevision), decision: review.decision,
       submittedAt: iso(review.submittedAt), decidedAt: review.decidedAt === null ? null : iso(review.decidedAt),
       reviewerMemberId: review.reviewerMemberId === null ? null : id(review.reviewerMemberId) } : null,
-    publication: publication ? { id: id(publication.id), campaignRevision: positive(publication.campaignRevision), reviewId: id(publication.reviewId),
+    publication: publication ? { id: id(publication.id), campaignRevision: positive(publication.campaignRevision), reviewId: publication.reviewId === null ? null : id(publication.reviewId),
       historicalState: publication.historicalState, publishedAt: iso(publication.publishedAt),
       withdrawnAt: publication.withdrawnAt === null ? null : iso(publication.withdrawnAt), currentValidity: validity.currentValidity, reason: validity.reason } : null,
   };
@@ -52,7 +52,7 @@ export function campaignDetail(row: CampaignDetailRow, validity: CurrentValidity
 }
 export function leadSummary(row: LeadRow): LeadSummary {
   if (!["new", "contacted", "qualified", "closed"].includes(row.status)) throw unavailable();
-  return { id: id(row.id), enterpriseId: id(row.enterpriseId), campaignId: id(row.campaignId), publicationId: id(row.publicationId),
+  return { id: id(row.id), enterpriseId: id(row.enterpriseId), campaignId: id(row.campaignId), publicationId: row.publicationId === null ? null : id(row.publicationId),
     marketingTaskId: id(row.marketingTaskId), synthetic: flag(row.synthetic), status: row.status, revision: positive(row.revision),
     createdAt: iso(row.createdAt), updatedAt: iso(row.updatedAt), maskedName: flag(row.hasName) ? "***" : null,
     maskedEmail: flag(row.hasEmail) ? "***@***" : null, maskedPhone: flag(row.hasPhone) ? "***" : null,

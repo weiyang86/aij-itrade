@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { MarketingCollaborationPanel } from "../_components/marketing-collaboration";
+import { MarketingTaskHandoverPanel } from "../_components/marketing-collaboration/handover-panel";
 import type { MarketingCollaborationApi, CollaborationPermissions } from "../_components/marketing-collaboration/types";
 import type { MarketingTasksApi } from "../_components/marketing-workbench/marketing-tasks-api";
 import { CollaborationRecordPicker } from "./collaboration-record-picker";
@@ -17,10 +17,10 @@ export function MarketingCollaborationHost(props: Props) {
   const [recordId, setRecordId] = useState(props.initialRecordId ?? "");
   const load = useCallback((page: number, signal: AbortSignal) => props.tasksApi.list(props.enterprise.id, page, 20, signal), [props.tasksApi, props.enterprise.id]);
   return <>
-    <header className={styles.intro}><h1>营销任务协作</h1><p>把一项营销任务交给同企业的同事一起处理。同事可在原有权限内查看或编辑该任务，并跟进它产生的活动与线索。</p>
-      <ol><li><b>1 选择任务</b><span>选定要协作的已保存任务</span></li><li><b>2 分派同事</b><span>选择成员，确认任务范围</span></li><li><b>3 开始协作</b><span>同事从营销任务进入，完成后可撤销分派</span></li></ol>
-      <p className={styles.note}>只需自己处理时无需分派；分派用于协作，不会额外授予编辑、审核、导出或文件权限。</p></header>
-    <div className={styles.picker}><CollaborationRecordPicker title="选择当前企业营销任务" selectionLabel="选择要协作的任务" initialRecordId={props.initialRecordId} load={load} label={label} onSelect={setRecordId} /></div>
-    <MarketingCollaborationPanel {...props} task={recordId ? { recordId } : null} />
+    <header className={styles.intro}><h1>任务交接</h1><p>将营销任务交给同企业的接任成员，明确谁负责后续活动与线索处理。</p>
+      <ol><li><b>1 选择任务</b><span>查看创建人与当前负责人</span></li><li><b>2 选择接任成员</b><span>只显示当前已有必要权限的成员</span></li><li><b>3 确认交接</b><span>更新负责人，保留创建人与历史</span></li></ol>
+      <p className={styles.note}>交接保留原有有效分派，不额外授予企业或工作区权限。</p></header>
+    <div className={styles.picker}><CollaborationRecordPicker title="选择当前企业营销任务" selectionLabel="选择要交接的任务" initialRecordId={props.initialRecordId} load={load} label={label} onSelect={setRecordId} /></div>
+    <MarketingTaskHandoverPanel {...props} task={recordId ? { recordId } : null} />
   </>;
 }

@@ -12,7 +12,7 @@ export type ReviewReference = {
   submittedAt: string; decidedAt: string | null; reviewerMemberId: string | null;
 };
 export type PublicationReference = CurrentValidity & {
-  id: string; campaignRevision: number; reviewId: string; historicalState: "published" | "withdrawn";
+  id: string; campaignRevision: number; reviewId: string | null; historicalState: "published" | "withdrawn";
   publishedAt: string; withdrawnAt: string | null;
 };
 export type CampaignSummary = {
@@ -27,7 +27,7 @@ export type CampaignDetail = {
 };
 export type LeadState = "new" | "contacted" | "qualified" | "closed";
 export type LeadSummary = {
-  id: string; enterpriseId: string; campaignId: string; publicationId: string; marketingTaskId: string;
+  id: string; enterpriseId: string; campaignId: string; publicationId: string | null; marketingTaskId: string;
   synthetic: boolean; status: LeadState; revision: number; createdAt: string; updatedAt: string;
   maskedName: string | null; maskedEmail: string | null; maskedPhone: string | null;
   followup: { state: LeadState; actorMemberId: string | null; changedAt: string | null };

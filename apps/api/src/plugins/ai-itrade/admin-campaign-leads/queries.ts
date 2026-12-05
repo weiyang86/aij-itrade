@@ -51,7 +51,7 @@ export function leadRows(s: AdminBusinessScope, q: Pick<LeadQuery, "status" | "c
     l.source_record_id AS "marketingTaskId",l.synthetic,l.status,l.revision,l.created_at AS "createdAt",l.updated_at AS "updatedAt",
     (length(l.contact_name)>0) AS "hasName",(length(l.email)>0) AS "hasEmail",(length(l.phone)>0) AS "hasPhone",
     ch.actor_member_id AS "followupActorMemberId",ch.created_at AS "followupChangedAt"
-    FROM ai_itrade_lead l JOIN ai_itrade_campaign_publication p ON p.id=l.publication_id AND p.project_id=l.project_id
+    FROM ai_itrade_lead l LEFT JOIN ai_itrade_campaign_publication p ON p.id=l.publication_id AND p.project_id=l.project_id
       AND p.enterprise_id=l.enterprise_id AND p.workspace_id=l.workspace_id AND p.campaign_id=l.campaign_id AND p.source_record_id=l.source_record_id
     JOIN ai_itrade_campaign c ON c.id=l.campaign_id AND c.project_id=l.project_id AND c.enterprise_id=l.enterprise_id AND c.source_record_id=l.source_record_id
     JOIN ai_itrade_scoped_record r ON r.id=l.source_record_id AND r.project_id=l.project_id AND r.enterprise_id=l.enterprise_id
@@ -60,6 +60,7 @@ export function leadRows(s: AdminBusinessScope, q: Pick<LeadQuery, "status" | "c
       WHERE ch.project_id=l.project_id AND ch.enterprise_id=l.enterprise_id AND ch.lead_id=l.id AND ch.revision=l.revision
       ORDER BY ch.revision DESC,ch.id DESC LIMIT 1) ch ON true
     WHERE ${scopeWhere(s)} AND l.project_id=${s.projectId} AND l.enterprise_id=${s.enterpriseId} AND l.workspace_id=${s.workspaceId}
+      AND ((l.source='manual' AND l.publication_id IS NULL) OR (l.source='landing-form' AND p.id IS NOT NULL))
       AND (${q.status ?? null}::text IS NULL OR l.status=${q.status ?? null})
       AND (${q.campaignId ?? null}::text IS NULL OR l.campaign_id=${q.campaignId ?? null})`;
 }

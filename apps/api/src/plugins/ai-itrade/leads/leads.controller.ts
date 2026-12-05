@@ -7,7 +7,7 @@ import { ITradeExceptionFilter } from "../ai-itrade-exception.filter";
 import { ITradeEnterpriseClientGuard, ITradePrivateGuard } from "../ai-itrade.guards";
 import { ITRADE_ENTRY_AUDIT } from "../entry-audit";
 import { MarketingEnterpriseQueryDto } from "../marketing-tasks/marketing-tasks.dto";
-import { LeadListDto, SubmitLeadDto, UpdateLeadDto, leadInput } from "./leads.dto";
+import { CreateManualLeadDto, LeadActivityQueryDto, LeadListDto, SubmitLeadDto, UpdateLeadDto, leadInput } from "./leads.dto";
 import type { PublicLeadRequest } from "./leads.ports";
 import { LeadsService } from "./leads.service";
 const strict = (expectedType: Type<object>) => ({ transform: (input: unknown) => leadInput(expectedType, input) });
@@ -18,13 +18,18 @@ const strict = (expectedType: Type<object>) => ({ transform: (input: unknown) =>
 @SetMetadata(PLUGIN_ROUTE_CODE, "ai-itrade")
 export class LeadsController {
   constructor(private readonly leads: LeadsService, private readonly config: ConfigService) {}
+  @Post() @Header("Cache-Control", "private, no-store")
+  @SetMetadata(ITRADE_ENTRY_AUDIT, { kind: "marketing-task", action: "operate", event: "marketing-task.lead-create" })
+  create(@Req() request: ClientRequest, @Body(strict(CreateManualLeadDto)) body: object) {
+    requireBrowserOrigin(request, this.config.getOrThrow<string>("webUrl")); return this.leads.createManual(request, body);
+  }
   @Get() @Header("Cache-Control", "private, no-store")
   @SetMetadata(ITRADE_ENTRY_AUDIT, { kind: "marketing-task", action: "view", event: "marketing-task.lead-list" })
   list(@Req() r: ClientRequest, @Query(strict(LeadListDto)) q: object) { return this.leads.list(r, q); }
   // Static route must precede :id; export remains a standard JSON envelope with no attachment headers.
   @Get("export") @Header("Cache-Control", "private, no-store")
   @SetMetadata(ITRADE_ENTRY_AUDIT, { kind: "marketing-task", action: "export", event: "marketing-task.lead-export" })
-  export(@Req() r: ClientRequest, @Query(strict(MarketingEnterpriseQueryDto)) q: object) { return this.leads.export(r, q); }
+  export(@Req() r: ClientRequest, @Query(strict(LeadActivityQueryDto)) q: object) { return this.leads.export(r, q); }
   @Get(":id") @Header("Cache-Control", "private, no-store")
   @SetMetadata(ITRADE_ENTRY_AUDIT, { kind: "marketing-task", action: "view", event: "marketing-task.lead-read" })
   detail(@Req() r: ClientRequest, @Param("id") id: string, @Query(strict(MarketingEnterpriseQueryDto)) q: object) { return this.leads.detail(r, id, q); }

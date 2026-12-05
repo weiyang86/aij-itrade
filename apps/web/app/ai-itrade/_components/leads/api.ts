@@ -29,14 +29,22 @@ export function createLeadApi(api: ClientApi, fence: SideEffectFence, onDenied?:
     }
   }
   return {
-    list: (enterpriseId, page, status, signal) => {
+    list: (enterpriseId, page, status, signal, campaignId) => {
       const q = query(enterpriseId); q.set("page", String(page)); q.set("pageSize", "20"); if (status) q.set("status", status);
+      if (campaignId) q.set("campaignId", campaignId);
       return guarded(() => request(`${base}?${q}`, { signal }));
     },
+    createManual: (body, signal) => guarded(() => request(base, { method: "POST", signal, body: JSON.stringify({ enterpriseId: body.enterpriseId,
+      campaignId: body.campaignId,idempotencyKey: body.idempotencyKey,contactName: body.contactName,email: body.email,
+      ...(body.company !== undefined ? { company: body.company } : {}),...(body.phone !== undefined ? { phone: body.phone } : {}),
+      ...(body.message !== undefined ? { message: body.message } : {}) }) })),
     detail: (enterpriseId, id, signal) => guarded(() => request(`${base}/${encodeURIComponent(id)}?${query(enterpriseId)}`, { signal })),
     update: (id, body, signal) => guarded(() => request(`${base}/${encodeURIComponent(id)}`, { method: "PATCH", signal,
       body: JSON.stringify({ enterpriseId: body.enterpriseId, expectedRevision: body.expectedRevision, status: body.status, note: body.note }) })),
-    export: (enterpriseId, signal) => guarded(() => request(`${base}/export?${query(enterpriseId)}`, { signal })),
+    export: (enterpriseId, signal, campaignId) => {
+      const params = query(enterpriseId); if (campaignId) params.set("campaignId", campaignId);
+      return guarded(() => request(`${base}/export?${params}`, { signal }));
+    },
   };
 }
 /** Root supplies its public instance of the original SDK. Public responses carry no ClientMember context. */

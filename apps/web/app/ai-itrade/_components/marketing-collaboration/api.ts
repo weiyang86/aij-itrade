@@ -17,6 +17,10 @@ export function createMarketingCollaborationApi(api: ClientApi, fence: SideEffec
     }
   }
   return {
+    handoverRead: (enterpriseId,recordId,signal) => guarded(() => api(`${base(recordId)}/handover?${query(enterpriseId)}`,{ cache: "no-store",signal })),
+    handoverMembers: (enterpriseId,recordId,signal) => guarded(() => api(`${base(recordId)}/handover/members?${query(enterpriseId)}`,{ cache: "no-store",signal })),
+    handoverConfirm: (recordId,body,signal) => guarded(() => api(`${base(recordId)}/handover`,{ method: "POST",cache: "no-store",
+      body: JSON.stringify({ enterpriseId: body.enterpriseId,memberId: body.memberId,expectedRevision: body.expectedRevision }),signal })),
     read: (e, r, signal) => guarded(() => api(`${base(r)}?${query(e)}`, { cache: "no-store", signal })),
     members: (e, r, signal) => guarded(() => api(`${base(r)}/members?${query(e)}`, { cache: "no-store", signal })),
     assign: (r, m, body, signal) => guarded(() => api(`${base(r)}/members/${encodeURIComponent(m)}`, { method: "PUT", cache: "no-store", body: JSON.stringify(body), signal })),

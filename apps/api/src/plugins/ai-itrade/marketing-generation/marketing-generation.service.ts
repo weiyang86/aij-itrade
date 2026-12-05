@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, HttpException, Inject, Injectab
 import { ITRADE_GENERATION_PLAN_BINDINGS, type BoundGenerationPlan, type GenerationPlanBindings } from "../marketing-generation-plan.bridge";
 import type { PlanGenerationBinding, PlanGenerationDetail, PlanGenerationExport, PlanGenerationPage, PlanGenerationQuery, PlanGenerationListQuery, SavePlanGeneration, SubmitPlanGeneration } from "../marketing-plan-generation/owner.port";
 import { createHash, randomUUID } from "node:crypto";
+import { CampaignsService } from "../campaigns/campaigns.service";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import { ITRADE_BUSINESS_ACCESS, type BusinessScope, type ITradeBusinessAccess } from "../marketing-tasks/business-access.port";
 import { MarketingEnterpriseQueryDto, MarketingTaskListDto, MarketingTaskDraftDto, marketingInput, marketingRecordId, requireCompleteMarketingBrief } from "../marketing-tasks/marketing-tasks.dto";
@@ -33,7 +34,8 @@ function marketingCopyGoal(draft: MarketingTaskDraftDto): string {
 export class MarketingGenerationService {
   constructor(@Inject(ITRADE_BUSINESS_ACCESS) private readonly access: ITradeBusinessAccess,
     @Inject(ITRADE_MARKETING_MODEL) private readonly model: MarketingModelPort,
-    @Optional() @Inject(ITRADE_GENERATION_PLAN_BINDINGS) private readonly planBindings?: GenerationPlanBindings) {}
+    @Optional() @Inject(ITRADE_GENERATION_PLAN_BINDINGS) private readonly planBindings?: GenerationPlanBindings,
+    @Optional() @Inject(CampaignsService) private readonly campaigns?: Pick<CampaignsService, "ensureForGenerationInTransaction">) {}
 
   async submit(request: ClientRequest, recordId: string, input: unknown, trustedPlan?: SubmitPlanGeneration): Promise<MarketingGenerationDetail> {
     marketingRecordId(recordId);
@@ -150,6 +152,7 @@ export class MarketingGenerationService {
         UPDATE ai_itrade_marketing_generation SET result_revision = result_revision + 1, updated_at = CURRENT_TIMESTAMP
         WHERE id = ${id} AND record_id = ${recordId} AND project_id = ${scope.projectId} AND enterprise_id = ${scope.enterpriseId}
           AND requester_member_id = ${scope.memberId} AND ai_run_id = ${row.runId} AND result_revision = ${body.expectedResultRevision}`);
+      await this.campaigns?.ensureForGenerationInTransaction({ ...scope, recordId }, { taskId: recordId, generationId: id, resultRevision: body.expectedResultRevision + 1 });
       return this.readDetail(scope, recordId, id, request);
     });
   }
@@ -223,7 +226,10 @@ export class MarketingGenerationService {
         WHERE id = ${row.id} AND project_id = ${scope.projectId} AND enterprise_id = ${scope.enterpriseId} AND record_id = ${row.recordId}
           AND requester_member_id = ${scope.memberId} AND source_revision = ${row.sourceRevision}
           AND (ai_run_id IS NULL OR ai_run_id = ${result.runId}) AND result_revision = 0`);
-      if (status === "succeeded") await this.appendVersion(scope, { ...current, runId: result.runId }, 1, result.text!.trim(), "generated");
+      if (status === "succeeded") {
+        await this.appendVersion(scope, { ...current, runId: result.runId }, 1, result.text!.trim(), "generated");
+        await this.campaigns?.ensureForGenerationInTransaction({ ...scope, recordId: row.recordId }, { taskId: row.recordId, generationId: row.id, resultRevision: 1 });
+      }
       return this.readDetail(scope, row.recordId, row.id, request);
     });
   }

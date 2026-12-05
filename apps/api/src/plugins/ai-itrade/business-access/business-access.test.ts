@@ -324,6 +324,58 @@ for (const event of ["trade-document.overview-read", "trade-document.overview-de
 }
 
 /** Targeted transactional substitute. It is not a PostgreSQL or HTTP acceptance fixture. */
+test("direct publication needs the exact current target publish grant and fences revocation", async () => {
+  const fixture = harness();
+  const selection: BusinessSelection = { enterpriseId: "A", kind: "marketing-task", campaignId: "campaign-own", event: "marketing-task.campaign-publication-direct-publish" };
+  await assert.rejects(fixture.service.run(fixture.request, "operate", selection, async () => { throw new Error("No publication before grant"); }), status(403));
+  fixture.state.grants.get("workspace-A")!.add("plugin.ai-itrade.campaign.publish");
+  await fixture.service.run(fixture.request, "operate", selection, async scope => assert.equal(scope.recordId, "own-A"));
+  await assert.rejects(fixture.service.run(fixture.request, "operate", selection, async () => {
+    fixture.state.writes.push("must rollback");
+    fixture.state.grants.get("workspace-A")!.delete("plugin.ai-itrade.campaign.publish");
+  }), status(403));
+  assert.deepEqual(fixture.state.writes, []);
+});
+
+test("handover uses operate and a trusted optional assign fact, including ordinary own-record members", async () => {
+  const fixture = harness("user");
+  fixture.state.grants.get("workspace-A")!.add(OPERATE);
+  for (const [suffix, action] of [["read", "view"], ["members", "view"], ["confirm", "operate"]] as const) {
+    await fixture.service.run(fixture.request, action, { enterpriseId: "A", kind: "marketing-task", recordId: "own-A", event: "marketing-task.handover-" + suffix }, async scope => {
+      assert.equal(scope.recordId, "own-A");
+      assert.equal(scope.assignAuthorized, false);
+    });
+  }
+  fixture.state.grants.get("workspace-A")!.add("plugin.ai-itrade.marketing.assign");
+  await assert.rejects(fixture.service.run(fixture.request, "operate", { enterpriseId: "A", kind: "marketing-task", recordId: "own-A", event: "marketing-task.handover-confirm" }, async scope => {
+    assert.equal(scope.assignAuthorized, true);
+    fixture.state.writes.push("must rollback");
+    fixture.state.grants.get("workspace-A")!.delete("plugin.ai-itrade.marketing.assign");
+  }), status(403));
+  assert.deepEqual(fixture.state.writes, []);
+});
+
+test("campaign-filtered lead collections and manual create resolve the original campaign parent", async () => {
+  const fixture = harness("user");
+  fixture.state.grants.get("workspace-A")!.add(OPERATE);
+  fixture.state.grants.get("workspace-A")!.add(EXPORT);
+  for (const [suffix, action] of [["list", "view"], ["export", "export"], ["create", "operate"]] as const) {
+    await fixture.service.run(fixture.request, action, { enterpriseId: "A", kind: "marketing-task", campaignId: "campaign-own", event: "marketing-task.lead-" + suffix }, async scope => assert.equal(scope.recordId, "own-A"));
+    await assert.rejects(fixture.service.run(fixture.request, action, { enterpriseId: "A", kind: "marketing-task", campaignId: "campaign-other", event: "marketing-task.lead-" + suffix }, async () => "foreign"), status(403));
+  }
+  await fixture.service.run(fixture.request, "view", { enterpriseId: "A", kind: "marketing-task", leadId: "lead-own", event: "marketing-task.lead-read" }, async () => {});
+  const query = fixture.state.queries.find(query => query.text.includes("public.ai_itrade_lead"))!;
+  assert.match(query.text, /JOIN public.ai_itrade_campaign p/);
+  assert.doesNotMatch(query.text, /JOIN public.ai_itrade_campaign_publication/);
+});
+
+test("explicit activity ensure admits only an existing authorized marketing parent", async () => {
+  const fixture = harness("user");
+  fixture.state.grants.get("workspace-A")!.add(OPERATE);
+  await fixture.service.run(fixture.request, "operate", { enterpriseId: "A", kind: "marketing-task", recordId: "own-A", event: "marketing-task.campaign-ensure" }, async scope => assert.equal(scope.recordId, "own-A"));
+  await assert.rejects(fixture.service.run(fixture.request, "operate", { enterpriseId: "A", kind: "marketing-task", event: "marketing-task.campaign-ensure" }, async () => "no parent"), status(400));
+});
+
 function harness(initialRole: Role = "admin") {
   const request = { client: { id: "member", nickname: "Name", email: "a@example.invalid" },
     clientClaims: { sub: "member", sessionId: "session", tokenVersion: 7 }, correlationId: "correlation" } as ClientRequest;

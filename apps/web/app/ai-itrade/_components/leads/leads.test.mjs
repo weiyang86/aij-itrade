@@ -159,9 +159,34 @@ test("public 400/503 retains input and old slug completion is cancelled on unmou
 });
 test("server-rendered forms have native labels/required consent, read-only controls, empty/loading/error states, and escaped text", async () => {
   const f = fixture(); assert.match(html(f), /列表尚未加载/); await f.controller.start(); await f.controller.open("lead-A");
-  assert.match(html(f), /留资授权时间/); assert.match(html(f), /跟进历史/); assert.match(html(f), /暂无|尚无/);
+  assert.match(html(f), /访客表单授权/); assert.match(html(f), /跟进历史/); assert.match(html(f), /暂无|尚无/);
   const publicForm = publicFixture(), markup = renderToStaticMarkup(React.createElement(PublicLeadFormView, { state: publicForm.controller.getSnapshot(), controller: publicForm.controller }));
   assert.match(markup, /type="email"/); assert.match(markup, /type="tel"/); assert.match(markup, /type="checkbox" required=""/); assert.match(markup, /maxLength="2000"/);
   assert.doesNotMatch(markup, /localStorage|dangerouslySetInnerHTML/);
   const blank = renderToStaticMarkup(React.createElement(LeadManagementPanel, { ...f.props, sessionKey: "" })); assert.match(blank, /请选择已授权企业/);
+});
+
+test("manual creation within selected activity shows source badge and recorder without fabricating consent",async () => {
+  const manual = detail({ publicationId: null,source: "manual",recordedByMemberId: "member-A",recordedByName: "陈敏",consent: null,consentAt: null });
+  const fixtureValue = fixture({ createManual: async () => manual },{ campaignId: "campaign-A",requestKey: () => "manual-request-0001" });
+  await fixtureValue.controller.start();
+  fixtureValue.controller.editManual("contactName","Synthetic Contact"); fixtureValue.controller.editManual("email","synthetic@example.invalid");
+  await fixtureValue.controller.createManual();
+  const payload = fixtureValue.calls.find(call => call.name === "createManual").args[0];
+  assert.equal(payload.campaignId,"campaign-A"); assert.equal("consent" in payload,false);
+  const markup = html(fixtureValue,{ campaign: { id: "campaign-A",heading: "工业泵活动" } });
+  assert.match(markup,/手工录入/); assert.match(markup,/陈敏/); assert.match(markup,/无访客表单授权记录/); assert.match(markup,/type="email" required/);
+  assert.equal(fixtureValue.controller.getSnapshot().manual.email,""); assert.equal(fixtureValue.controller.getSnapshot().detail.lead.source,"manual");
+});
+
+test("manual unknown result retries exact payload while activity filter and identity fence reject stale contacts",async () => {
+  let attempts = 0;
+  const manual = detail({ publicationId: null,source: "manual",recordedByMemberId: "member-A",consent: null,consentAt: null });
+  const fixtureValue = fixture({ createManual: async () => { if (++attempts === 1) throw { status: 503 }; return manual; } },{ campaignId: "campaign-A",requestKey: () => "manual-request-0001" });
+  await fixtureValue.controller.start(); assert.equal(fixtureValue.calls[0].args[4],"campaign-A");
+  fixtureValue.controller.editManual("contactName","Synthetic Contact"); fixtureValue.controller.editManual("email","synthetic@example.invalid");
+  await fixtureValue.controller.createManual(); fixtureValue.controller.editManual("email","changed@example.invalid"); await fixtureValue.controller.createManual();
+  const writes = fixtureValue.calls.filter(call => call.name === "createManual"); assert.deepEqual(writes[0].args[0],writes[1].args[0]);
+  const foreign = fixture({ list: async () => ({ items: [row({ campaignId: "campaign-B" })],total: 1,page: 1,pageSize: 20 }) },{ campaignId: "campaign-A" });
+  await foreign.controller.start(); assert.equal(foreign.controller.getSnapshot().loaded,false); assert.deepEqual(foreign.controller.getSnapshot().page.items,[]);
 });

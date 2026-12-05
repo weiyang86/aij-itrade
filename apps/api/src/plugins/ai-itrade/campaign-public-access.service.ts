@@ -65,11 +65,12 @@ export class ITradePublicCampaignAccess implements PublicCampaignAccess {
   }
 
   async assertActors(scope: PublicCampaignAccessScope, input: ActorInput): Promise<void> {
-    if (!Object.values(input).every(id)) throw missing();
+    if (![input.enterpriseId,input.workspaceId,input.publisherMemberId,input.sourceRecordId].every(id)
+      || (input.publicationMode === "direct" ? input.reviewerMemberId !== null : !input.reviewerMemberId || !id(input.reviewerMemberId))) throw missing();
     // Match the business gate's project -> enterprise -> original membership /
     // grants -> original parent order. No grant is inferred from approval status.
     const actors: { id: string; role: string }[] = [];
-    for (const actor of [...new Set([input.publisherMemberId, input.reviewerMemberId])].sort()) {
+    for (const actor of [...new Set([input.publisherMemberId, ...(input.reviewerMemberId ? [input.reviewerMemberId] : [])])].sort()) {
       const rows = await scope.tx.$queryRaw<{ homeId: string; homeWorkspace: string }[]>`
         SELECT e.id AS "homeId",e.workspace_id AS "homeWorkspace" FROM public.ai_itrade_member_home h
           JOIN public.ai_itrade_enterprise e ON e.id=h.home_enterprise_id AND e.project_id=h.project_id
@@ -82,6 +83,7 @@ export class ITradePublicCampaignAccess implements PublicCampaignAccess {
         await this.workspaces.assertWritePermissionInTransaction(scope.tx, actor, workspace, "workspace.context.read");
         if (workspace === input.workspaceId) {
           await this.workspaces.assertWritePermissionInTransaction(scope.tx, actor, workspace, "plugin.ai-itrade.enterprise.operate");
+          if (input.publicationMode === "direct") await this.workspaces.assertWritePermissionInTransaction(scope.tx, actor, workspace, "plugin.ai-itrade.campaign.publish");
           if (actor === input.reviewerMemberId) await this.workspaces.assertWritePermissionInTransaction(scope.tx, actor, workspace, "plugin.ai-itrade.campaign.review");
         }
       }

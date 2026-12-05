@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import test from "node:test";
 import { ForbiddenException, HttpException, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
-import { CampaignPublicationListDto, PublishCampaignDto, WithdrawCampaignPublicationDto, campaignPublicationInput } from "./campaign-publication.dto";
+import { CampaignPublicationListDto, DirectPublishCampaignDto, PublishCampaignDto, WithdrawCampaignPublicationDto, campaignPublicationInput } from "./campaign-publication.dto";
 import { CampaignPublicationService, publicationTemplateHash, safePublicationTemplate } from "./campaign-publication.service";
 import type { CampaignPublicationBusinessAccess, CampaignPublicationScope, CampaignReview, PublicCampaignAccess, PublicCampaignAccessScope } from "./campaign-publication.ports";
 
@@ -165,4 +165,49 @@ test("Admin trusted same-tx validity reuses the original public rules without op
   const malformed = fixture();
   await rejectsStatus(malformed.service.withPublishedInTransaction(malformed.scope, "../bad", async () => "must not return"), 404);
   assert.equal(malformed.calls.length, 0);
+});
+
+const directBody = { enterpriseId: "enterprise-A",campaignId: "campaign-A",expectedRevision: 2,idempotencyKey: "direct-publish-0001" };
+const directRow = (patch: Record<string,unknown> = {}) => row({ review_id: null,publication_mode: "direct",reviewer_member_id: null,
+  request_hash: hash(["direct","project-A","enterprise-A","publisher-A","campaign-A",2]),
+  idempotency_key: hash(["project-A","enterprise-A","publisher-A",directBody.idempotencyKey]),...patch });
+
+test("explicit direct publication freezes current campaign source without calling or fabricating approval", async () => {
+  assert.equal(campaignPublicationInput(DirectPublishCampaignDto,directBody).expectedRevision,2);
+  for (const patch of [{ reviewId: "fake" },{ publicationMode: "reviewed" },{ template },{ expectedRevision: "2" },{ memberId: "other" }]) {
+    assert.throws(() => campaignPublicationInput(DirectPublishCampaignDto,{ ...directBody,...patch }));
+  }
+  const snapshot = { campaign_id: "campaign-A",campaign_revision: 2,source_record_id: "task-A",generation_id: "generation-A",source_task_revision: 3,result_revision: 4,template,synthetic: true };
+  const result = fixture({ queries: [[],[snapshot],[directRow()],[directRow()]] });
+  const publication = await result.service.publishDirect(request,directBody);
+  assert.equal(publication.reviewId,null); assert.equal(publication.publicationMode,"direct"); assert.equal(result.reviewCalls,0);
+  assert.deepEqual([publication.taskId,publication.generationId,publication.sourceTaskRevision,publication.resultRevision],["task-A","generation-A",3,4]);
+  assert.equal(result.writes.length,1); assert.match(result.writes[0].text,/NULL,'direct'/);
+  assert.equal(JSON.stringify(result.writes).includes("campaign_review"),false);
+  assert.deepEqual(result.actors[0],{ enterpriseId: "enterprise-A",workspaceId: "workspace-A",publisherMemberId: "publisher-A",reviewerMemberId: null,sourceRecordId: "task-A",publicationMode: "direct" });
+  assert.equal((result.selections[0] as { selection: { event: string } }).selection.event,"marketing-task.campaign-publication-direct-publish");
+  for (const fragment of ["t.revision=c.source_task_revision","g.result_revision=c.result_revision","rv.text=c.source_text","FOR SHARE OF e,r,c,t,g","ai_itrade_record_assignment"]) {
+    assert.ok(result.calls[1].text.includes(fragment));
+  }
+});
+
+test("direct publish rejects stale CAS and denied actors, keyed retry returns immutable withdrawn publication", async () => {
+  const stale = fixture({ queries: [[],[]] }); await rejectsStatus(stale.service.publishDirect(request,directBody),409); assert.equal(stale.writes.length,0);
+  const denied = fixture({ gateError: new ForbiddenException() }); await rejectsStatus(denied.service.publishDirect(request,directBody),403); assert.equal(denied.calls.length,0);
+  const replayRow = directRow({ status: "withdrawn",revision: 2,withdrawn_at: "2026-12-05T00:00:00Z" });
+  const replay = fixture({ queries: [[replayRow],[replayRow]] });
+  assert.equal((await replay.service.publishDirect(request,directBody)).status,"withdrawn"); assert.equal(replay.writes.length,0);
+  await rejectsStatus(fixture({ queries: [[directRow({ request_hash: "changed" })]] }).service.publishDirect(request,directBody),409);
+});
+
+test("direct public access uses the real slug and current source locks without approval joins", async () => {
+  const result = fixture({ queries: publicQueries(directRow()) });
+  const publicData = await result.service.publicDetail({},slug);
+  assert.deepEqual(Object.keys(publicData).sort(),["body","ctaText","heading","publicationId","publishedAt","synthetic"]);
+  assert.equal(result.actors.length,2); assert.match(result.calls[1].text,/p.publication_mode='direct' AND p.review_id IS NULL/);
+  assert.doesNotMatch(result.calls[1].text,/campaign_review/); assert.match(result.calls[1].text,/FOR SHARE OF e,r,c,t,g,p/);
+  const revoked = fixture({ queries: publicQueries(directRow()),actorError: new ForbiddenException() });
+  await rejectsStatus(revoked.service.publicDetail({},slug),404);
+  await rejectsStatus(fixture({ queries: [[directRow()],[]] }).service.publicDetail({},slug),404);
+  await rejectsStatus(fixture({ queries: publicQueries(directRow({ review_id: "fake" })) }).service.publicDetail({},slug),404);
 });

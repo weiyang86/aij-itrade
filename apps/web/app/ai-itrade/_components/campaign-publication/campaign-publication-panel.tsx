@@ -7,7 +7,7 @@ import styles from "./styles.module.css";
 
 export type CampaignPublicationPanelProps = {
   enterprise: { id: string; name: string; synthetic: boolean } | null; sessionKey: string;
-  permissions: { view: boolean; operate: boolean }; api: CampaignPublicationApi;
+  permissions: { view: boolean; operate: boolean; publish?: boolean }; api: CampaignPublicationApi;
   initialPublication?: { id: string; campaignId: string };
 };
 /** Single fixed plain-text layout; C mounts its actual lead form via children. */

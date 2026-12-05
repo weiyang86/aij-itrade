@@ -1,6 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 import { plainToInstance } from "class-transformer";
-import { IsString, Matches, validateSync } from "class-validator";
+import { IsInt, IsString, Matches, Max, Min, validateSync } from "class-validator";
 
 export class CollaborationQueryDto {
   @IsString() @Matches(/^[A-Za-z0-9_-]{1,128}$/)
@@ -10,8 +10,15 @@ export class CollaborationMutationDto extends CollaborationQueryDto {
   @IsString() @Matches(/^[a-f0-9]{64}$/)
   expectedRevision!: string;
 }
+export class HandoverMutationDto extends CollaborationQueryDto {
+  @IsString() @Matches(/^[A-Za-z0-9_-]{1,128}$/)
+  memberId!: string;
+  @IsInt() @Min(1) @Max(2147483646)
+  expectedRevision!: number;
+}
 const allowedFields = new Map<unknown, readonly string[]>([
   [CollaborationQueryDto, ["enterpriseId"]], [CollaborationMutationDto, ["enterpriseId", "expectedRevision"]],
+  [HandoverMutationDto, ["enterpriseId", "memberId", "expectedRevision"]],
 ]);
 export function collaborationInput<T extends CollaborationQueryDto>(type: new () => T, input: unknown): T {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new BadRequestException("Invalid collaboration request");

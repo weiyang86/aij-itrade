@@ -29,10 +29,11 @@ const childEvents = {
     "generation-list": "view", "generation-read": "view", "result-update": "operate", "result-export": "export",
     "plan-sources": "view", "plan-list": "view", "plan-read": "view", "plan-export": "export",
     "plan-submit": "operate", "plan-refresh": "operate", "plan-settle": "operate", "plan-version-save": "operate",
-    "campaign-create": "operate", "campaign-list": "view", "campaign-read": "view", "campaign-update": "operate", "campaign-versions": "view",
+    "campaign-create": "operate", "campaign-ensure": "operate", "campaign-list": "view", "campaign-read": "view", "campaign-update": "operate", "campaign-versions": "view",
     "campaign-review-submit": "operate", "campaign-review-list": "view", "campaign-review-read": "view", "campaign-review-decide": "operate",
-    "campaign-publication-publish": "operate", "campaign-publication-list": "view", "campaign-publication-read": "view", "campaign-publication-withdraw": "operate",
-    "lead-list": "view", "lead-read": "view", "lead-update": "operate", "lead-export": "export",
+    "campaign-publication-publish": "operate", "campaign-publication-direct-publish": "operate", "campaign-publication-list": "view", "campaign-publication-read": "view", "campaign-publication-withdraw": "operate",
+    "lead-create": "operate", "lead-list": "view", "lead-read": "view", "lead-update": "operate", "lead-export": "export",
+    "handover-read": "view", "handover-members": "view", "handover-confirm": "operate",
     "communication-settings": "view",
     "collaboration-read": "view", "collaboration-members": "view", "collaboration-assign": "operate", "collaboration-revoke": "operate",
   },
@@ -102,8 +103,9 @@ function selectionFor(action: BusinessAction, input: BusinessSelection): Busines
     return Object.freeze({ enterpriseId: input.enterpriseId, kind: input.kind, event: input.event });
   }
   const eventAction = Object.hasOwn(events, suffix) ? events[suffix as keyof typeof events] : Object.hasOwn(children, suffix) ? children[suffix] : undefined;
-  const campaignItem = input.kind === "marketing-task" && ["campaign-read", "campaign-update", "campaign-versions",
-    "campaign-review-submit", "campaign-review-read", "campaign-review-decide", "campaign-publication-publish", "campaign-publication-read", "campaign-publication-withdraw"].includes(suffix);
+  const campaignItem = input.kind === "marketing-task" && (["campaign-read", "campaign-update", "campaign-versions", "lead-create",
+    "campaign-review-submit", "campaign-review-read", "campaign-review-decide", "campaign-publication-publish", "campaign-publication-direct-publish", "campaign-publication-read", "campaign-publication-withdraw"].includes(suffix)
+    || ["lead-list", "lead-export"].includes(suffix) && input.campaignId !== undefined);
   const leadItem = input.kind === "marketing-task" && ["lead-read", "lead-update"].includes(suffix);
   const collection = suffix === "list" || (input.kind === "marketing-task" && ["campaign-list", "campaign-review-list", "campaign-publication-list", "lead-list", "lead-export", "communication-settings"].includes(suffix))
     || (input.kind === "trade-document" && ["overview-read", "overview-details", "pdf-preview", "pdf-list", "pdf-read", "pdf-source"].includes(suffix));
@@ -139,7 +141,8 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     const input = request as ClientRequest & { body?: Record<string, unknown>; query?: Record<string, unknown>; params?: Record<string, unknown> };
     const enterpriseId = input.body?.enterpriseId ?? input.query?.enterpriseId;
     const recordId = input.params?.recordId ?? (/^trade-document\.pdf-evidence-(read|export)$/.test(descriptor.event)
-      ? input.query?.recordId : descriptor.event === "trade-document.delete" || /^trade-document\.(recognition|analysis)-/.test(descriptor.event) || descriptor.kind === "business-question" ? input.params?.id : undefined);
+      ? input.query?.recordId : descriptor.event === "marketing-task.campaign-ensure" ? input.body?.taskId
+        : descriptor.event === "trade-document.delete" || /^trade-document\.(recognition|analysis)-/.test(descriptor.event) || descriptor.kind === "business-question" ? input.params?.id : undefined);
     let chosen: BusinessSelection | undefined;
     try { chosen = selectionFor(descriptor.action, { enterpriseId: enterpriseId as string, recordId: recordId as string,
       ...((input.params?.campaignId ?? input.body?.campaignId ?? input.query?.campaignId) === undefined ? {} : { campaignId: (input.params?.campaignId ?? input.body?.campaignId ?? input.query?.campaignId) as string }),
@@ -178,7 +181,8 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
         const current = await this.authorize(tx, actor, action, chosen, undefined, archived ? "archived" : "active");
         if (current.projectId !== scope.projectId || current.workspaceId !== scope.workspaceId
           || current.enterpriseId !== scope.enterpriseId || current.role !== scope.role
-          || current.recordVisibility !== scope.recordVisibility || current.synthetic !== scope.synthetic || current.recordId !== scope.recordId) deny();
+          || current.recordVisibility !== scope.recordVisibility || current.synthetic !== scope.synthetic || current.recordId !== scope.recordId
+          || current.assignAuthorized !== scope.assignAuthorized) deny();
         let resourceId = scope.recordId ?? chosen.recordId;
         if (chosen.create) {
           if (!object(result) || !validId(result.id)) throw unavailable();
@@ -223,7 +227,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
       method: selection && ["create", "generation-request", "generation-refresh", "generation-settle", "report-create",
         "recognition-request", "recognition-refresh", "recognition-settle", "recognition-review", "campaign-create",
         "analysis-request", "analysis-refresh", "analysis-settle", "analysis-review", "refresh", "settle",
-        "campaign-review-submit", "campaign-review-decide", "campaign-publication-publish", "campaign-publication-withdraw", "import", "question-submit", "query",
+        "campaign-review-submit", "campaign-review-decide", "campaign-publication-publish", "campaign-publication-direct-publish", "campaign-publication-withdraw", "campaign-ensure", "lead-create", "handover-confirm", "import", "question-submit", "query",
         "news-operate", "shared-operate", "pdf-import", "index-build", "plan-submit", "plan-refresh", "plan-settle", "plan-version-save",
         "sharing-apply", "sharing-decision", "sharing-publish", "sharing-withdraw", "sharing-query", "governance-operate"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
         : selection?.event.endsWith(".collaboration-assign") ? "PUT"
@@ -293,6 +297,21 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     if (selection.event === "marketing-task.campaign-review-decide") {
       await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "plugin.ai-itrade.campaign.review");
     }
+    if (selection.event === "marketing-task.campaign-publication-direct-publish") {
+      await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "plugin.ai-itrade.campaign.publish");
+    }
+    const handover = selection.kind === "marketing-task" && ["handover-read", "handover-members", "handover-confirm"].some(suffix => selection.event === "marketing-task." + suffix);
+    let assignAuthorized: boolean | undefined;
+    if (handover) {
+      await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, permission.operate);
+      try {
+        await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "plugin.ai-itrade.marketing.assign");
+        assignAuthorized = true;
+      } catch (error) {
+        if (!(error instanceof ForbiddenException)) throw error;
+        assignAuthorized = false;
+      }
+    }
     const collaboration = ["marketing-task", "trade-document"].some(kind => selection.event.startsWith(kind + ".collaboration-"));
     if (collaboration) {
       // Reading the delegation UI also needs explicit maintenance authority;
@@ -333,7 +352,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     if (collaboration && memberRole === "user") deny();
     const scope: BusinessScope = { tx, projectId, enterpriseId: target.id, workspaceId: target.workspace_id,
       memberId: identity.sub, role: memberRole, recordVisibility: memberRole === "user" ? "own-or-assigned" : "enterprise",
-      synthetic: target.synthetic };
+      synthetic: target.synthetic, ...(handover ? { assignAuthorized } : {}) };
     if (selection.campaignId !== undefined) {
       // Only a parent ID is read before its original ACL; bindings cannot change or disappear.
       const parents = await tx.$queryRaw<{ recordId: string }[]>`SELECT source_record_id AS "recordId" FROM public.ai_itrade_campaign
@@ -345,9 +364,9 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     }
     if (selection.leadId !== undefined) {
       const parents = await tx.$queryRaw<{ recordId: string }[]>`SELECT l.source_record_id AS "recordId"
-        FROM public.ai_itrade_lead l JOIN public.ai_itrade_campaign_publication p ON p.id=l.publication_id
-          AND p.project_id=l.project_id AND p.enterprise_id=l.enterprise_id AND p.workspace_id=l.workspace_id
-          AND p.campaign_id=l.campaign_id AND p.source_record_id=l.source_record_id
+        FROM public.ai_itrade_lead l JOIN public.ai_itrade_campaign p ON p.id=l.campaign_id
+          AND p.project_id=l.project_id AND p.enterprise_id=l.enterprise_id AND p.status='draft'
+          AND p.source_record_id=l.source_record_id
         WHERE l.id=${selection.leadId} AND l.project_id=${projectId} AND l.enterprise_id=${target.id} AND l.workspace_id=${target.workspace_id}`;
       if (parents.length !== 1 || !validId(parents[0].recordId)) throw new NotFoundException();
       scope.recordId = parents[0].recordId;
@@ -365,7 +384,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     let recordFact: ServerVerifiedEnterpriseContext["record"];
     if (selection.recordId !== undefined) {
       const record = await this.record(tx, scope, selection.kind, selection.recordId, action === "operate", recordStatus);
-      if (collaboration) scope.recordId = record.id;
+      if (collaboration || handover || selection.event === "marketing-task.campaign-ensure") scope.recordId = record.id;
       const assignments = await tx.$queryRaw<{ member_id: string }[]>`
         SELECT member_id FROM public.ai_itrade_record_assignment WHERE record_id=${record.id}
           AND project_id=${projectId} AND enterprise_id=${target.id} AND member_id=${identity.sub} FOR SHARE`;

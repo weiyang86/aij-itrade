@@ -15,6 +15,12 @@ export class PublishCampaignDto extends CampaignPublicationQueryDto {
   @IsString() @Matches(/^[A-Za-z0-9_-]{16,128}$/)
   idempotencyKey!: string;
 }
+export class DirectPublishCampaignDto extends CampaignPublicationQueryDto {
+  @IsInt() @Min(1) @Max(1000)
+  expectedRevision!: number;
+  @IsString() @Matches(/^[A-Za-z0-9_-]{16,128}$/)
+  idempotencyKey!: string;
+}
 export class WithdrawCampaignPublicationDto extends CampaignPublicationQueryDto {
   @IsInt() @Min(1) @Max(2)
   expectedPublicationRevision!: number;
@@ -31,7 +37,8 @@ export class CampaignPublicationListDto extends MarketingEnterpriseQueryDto {
 }
 export const campaignPublicationInput = marketingInput;
 export type CampaignPublication = {
-  id: string; enterpriseId: string; campaignId: string; campaignRevision: number; reviewId: string;
+  id: string; enterpriseId: string; campaignId: string; campaignRevision: number; reviewId: string | null; publicationMode: "reviewed" | "direct";
+  taskId: string; generationId: string; sourceTaskRevision: number; resultRevision: number;
   publicSlug: string; template: CampaignTemplate; synthetic: boolean; status: "published" | "withdrawn";
   revision: 1 | 2; publishedAt: string; withdrawnAt: string | null;
 };

@@ -31,6 +31,14 @@ export class UpdateCampaignDto extends MarketingEnterpriseQueryDto {
   @IsDefined() @IsObject() @ValidateNested() @Type(() => CampaignTemplateDto)
   template!: CampaignTemplateDto;
 }
+export class EnsureGenerationCampaignDto extends MarketingEnterpriseQueryDto {
+  @IsString() @Matches(/^[A-Za-z0-9_-]{1,128}$/)
+  taskId!: string;
+  @IsString() @Matches(/^[A-Za-z0-9_-]{1,128}$/)
+  generationId!: string;
+  @IsInt() @Min(1) @Max(1000)
+  resultRevision!: number;
+}
 /** Arrays, booleans, whitespace, exponent notation and caller authority are rejected. */
 export class CampaignListDto extends MarketingEnterpriseQueryDto {
   @Transform(({ value }: { value: unknown }) => typeof value === "string" && /^[1-9][0-9]*$/.test(value) ? Number(value) : value)

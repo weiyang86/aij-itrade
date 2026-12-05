@@ -24,6 +24,7 @@ export type BusinessScope = {
   recordVisibility: "enterprise" | "own-or-assigned";
   synthetic: boolean;
   recordId?: string;
+  assignAuthorized?: boolean;
 };
 export interface BusinessAccessPort {
   run<T>(request: ClientRequest, action: BusinessAction, selection: BusinessSelection,

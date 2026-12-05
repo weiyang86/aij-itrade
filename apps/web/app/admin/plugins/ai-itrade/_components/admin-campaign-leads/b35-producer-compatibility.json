@@ -1,0 +1,10 @@
+{
+  "base": "db24d08285462be4e281662c16978fc4bd1af0f9",
+  "integrationTask": "task_a5bd45c05c2e",
+  "classification": "Current nullable direct-publication/manual-lead producer retains the unchanged historical synthetic wire fixture; not DB or HTTP evidence",
+  "sources": {
+    "contracts.ts": "36647d959e44ab780da9db82425952318c7140485e71bc0bf3ac52da02e29e2e",
+    "serializers.ts": "99bf8363327ac8e25b13b56bbd1b69e1bfdd8e5a9627d0baca0f06285f684907",
+    "contract.samples.ts": "23d2f178e25bbb6f9a3e8c1b7160cfde091b175fc390f537f178f7a0b0d7a0b6"
+  }
+}

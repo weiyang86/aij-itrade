@@ -10,7 +10,7 @@ const review = "plugin.ai-itrade.campaign.review";
 const status = (value: number) => (error: unknown) => error instanceof HttpException && error.getStatus() === value;
 function fixture() {
   const state = { trace: [] as string[], audits: [] as Prisma.AuditLogCreateInput[], enabled: true, lifecycle: true, member: true, email: true,
-    review: true, operate: true, role: "ai-itrade-operator", parent: true, owner: "publisher-A", assigned: false, auditFailure: false, writes: [] as string[], commits: 0 };
+    review: true, publish: true, operate: true, role: "ai-itrade-operator", parent: true, owner: "publisher-A", assigned: false, auditFailure: false, writes: [] as string[], commits: 0 };
   const tx = {
     $queryRaw: async (parts: TemplateStringsArray) => {
       const sql = parts.join("?");
@@ -35,7 +35,7 @@ function fixture() {
   const plugins = { projectId: async () => "project-A", assertEnabledInTransaction: async () => { if (!state.enabled) throw new ForbiddenException(); } };
   const workspaces = { assertWritePermissionInTransaction: async (_tx: unknown, actor: string, workspace: string, permission: string) => {
     state.trace.push("permission:" + actor + ":" + permission); assert.equal(workspace, "workspace-A");
-    if (!state.member || !state.operate || (permission === review && !state.review)) throw new ForbiddenException();
+    if (!state.member || !state.operate || (permission === review && !state.review) || (permission === "plugin.ai-itrade.campaign.publish" && !state.publish)) throw new ForbiddenException();
   } };
   const service = new ITradePublicCampaignAccess(store as unknown as ConstructorParameters<typeof ITradePublicCampaignAccess>[0], plugins,
     workspaces as unknown as ConstructorParameters<typeof ITradePublicCampaignAccess>[2]);
@@ -75,4 +75,17 @@ test("original audit failure rolls back the public callback and never returns it
   assert.deepEqual(h.state.writes, []); assert.equal(h.state.commits, 0);
   assert.deepEqual(h.state.audits.map(row => row.status), ["failed"]);
   assert.doesNotMatch(JSON.stringify(h.state.audits), /secret-contact|secret-slug/);
+});
+
+test("direct public actor needs live publish plus operate with no invented reviewer", async () => {
+  const directActors = { ...actorInput,reviewerMemberId: null,publicationMode: "direct" as const };
+  const allowed = fixture(); allowed.state.review = false;
+  await allowed.service.run(allowed.request,scope => allowed.service.assertActors(scope,directActors));
+  assert.ok(allowed.state.trace.includes("permission:publisher-A:plugin.ai-itrade.campaign.publish"));
+  assert.equal(allowed.state.trace.some(entry => entry.includes("reviewer-A")),false);
+  for (const permission of ["publish","operate"] as const) {
+    const denied = fixture(); denied.state[permission] = false;
+    await assert.rejects(denied.service.run(denied.request,scope => denied.service.assertActors(scope,directActors)),status(404));
+    assert.equal(denied.state.commits,0);
+  }
 });

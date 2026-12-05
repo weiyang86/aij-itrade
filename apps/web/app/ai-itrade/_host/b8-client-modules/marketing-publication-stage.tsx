@@ -2,53 +2,48 @@
 
 import { useState, type ComponentProps } from "react";
 import { CampaignWorkspaceContents } from "./campaign-workspace-contents";
-import { CampaignReviewPanel } from "../../_components/campaign-review/campaign-review";
-import { CampaignPublicationPanel } from "../../_components/campaign-publication";
+import type { CampaignReviewPanel } from "../../_components/campaign-review/campaign-review";
+import type { CampaignPublicationPanel } from "../../_components/campaign-publication";
 import { LeadManagementPanel } from "../../_components/leads";
+import { ActivityLeads } from "../../_components/campaign-workbench/activity-leads";
+import { DirectPublicationPanel } from "../../_components/campaign-publication/direct-publication-panel";
 import styles from "./marketing-publication-stage.module.css";
 
-type Stage = "source" | "draft" | "review" | "publish" | "leads";
+type Stage = "activities" | "edit" | "publish";
 const stages: readonly { id: Stage; label: string }[] = [
-  { id: "source", label: "选择文案" }, { id: "draft", label: "编辑活动" }, { id: "review", label: "提交与审核" },
-  { id: "publish", label: "发布活动" }, { id: "leads", label: "跟进线索" },
+  { id: "activities",label: "营销活动与线索" },{ id: "edit",label: "活动内容" },{ id: "publish",label: "发布与渠道指引" },
 ];
-const guide: Record<Stage, { title: string; body: string; next: string }> = {
-  source: { title: "把满意的文案做成获客页面", body: "活动页面用于展示产品、收集访客联系方式。", next: "选择一份已保存文案，确认后进入编辑活动。" },
-  draft: { title: "编辑客户将看到的活动内容", body: "选择已加入的文案来源，填写标题、正文和行动文案，保存活动。也可以打开已有活动。", next: "保存后进入“提交与审核”，选择同一个活动及准确保存版本。" },
-  review: { title: "提交后由另一位有权成员审核", body: "申请人不能批准自己的版本。被退回后修改并重新提交；批准不代表已发布。", next: "审核通过后进入“发布活动”，选择批准版本并明确发布。" },
-  publish: { title: "发布活动，取得公开页面链接", body: "仅有效批准版本可发布。发布后可打开页面和留资表单；撤回会使公开页面不可用。", next: "将页面链接提供给访客后，到“跟进线索”查看提交记录。" },
-  leads: { title: "跟进访客留下的联系信息", body: "选择已发布活动查看线索，记录跟进状态；具有导出权限时可下载CSV。", next: "还没有线索？先确认活动已发布，并使用其公开页面中的表单提交。" },
-};
 
-/** Presentation only: every action stays with its original fenced API and business owner. */
 export function MarketingPublicationStage(props: {
   workspace: ComponentProps<typeof CampaignWorkspaceContents>;
-  review: ComponentProps<typeof CampaignReviewPanel>;
+  review?: ComponentProps<typeof CampaignReviewPanel>;
   publication: ComponentProps<typeof CampaignPublicationPanel>;
   leads: ComponentProps<typeof LeadManagementPanel>;
+  initialCampaignId?: string;
 }) {
-  const first: Stage = props.leads.initialLeadId ? "leads" : props.publication.initialPublication ? "publish" : props.workspace.initialCampaignId ? "draft" : "source";
-  const [active, setActive] = useState<Stage>(first);
-  const [visited, setVisited] = useState<readonly Stage[]>([first]);
-  const [campaignId, setCampaignId] = useState<string | null>(props.workspace.initialCampaignId ?? null);
-  function select(stage: Stage) {
-    setVisited(value => value.includes(stage) ? value : [...value, stage]);
-    setActive(stage);
-  }
-  return <section className={styles.stage} aria-label="活动与线索流程">
-    <header><h1>活动与线索</h1><p>将已保存的营销文案制作成活动页面，经过审核发布后，收集并跟进访客线索。</p></header>
-    <nav className={styles.tabs} aria-label="活动流程步骤">{stages.map((stage, index) => <button key={stage.id} type="button"
-      aria-current={active === stage.id ? "step" : undefined} aria-pressed={active === stage.id} onClick={() => select(stage.id)}><span>{index + 1}</span>{stage.label}</button>)}</nav>
-    <div className={styles.guide} role="note"><strong>{guide[active].title}</strong><p>{guide[active].body}</p><p><b>下一步：</b>{guide[active].next}</p>
-      </div>
-    <div hidden={active !== "source" && active !== "draft"}><CampaignWorkspaceContents {...props.workspace}
-      displayStage={active === "source" ? "source" : "draft"} onProceedToDraft={() => select("draft")} onSelectedCampaign={setCampaignId} />
-      {active === "draft" && <div className={styles.continue}><button type="button" onClick={() => select("source")}>重新选择文案</button><button type="button" onClick={() => select("review")}>下一步：提交与审核</button><p>此按钮只切换页面，不会自动保存或提交；请先保存草稿。</p></div>}</div>
-    {visited.includes("review") && <div hidden={active !== "review"}>
-      {campaignId && <p role="status">已选择刚才的活动，请核对保存版本后提交审核。</p>}
-      <CampaignReviewPanel {...props.review} initialCampaignId={campaignId ?? undefined} />
+  const first: Stage = props.initialCampaignId || props.publication.initialPublication ? "publish" : "activities";
+  const [active,setActive] = useState<Stage>(first);
+  const [visited,setVisited] = useState<Stage[]>([first]);
+  const [campaignId,setCampaignId] = useState<string | null>(props.initialCampaignId ?? props.workspace.initialCampaignId ?? null);
+  const [source,setSource] = useState(false);
+  const [showInitialLead,setShowInitialLead] = useState(!!props.leads.initialLeadId);
+  function select(stage: Stage) { setVisited(current => current.includes(stage) ? current : [...current,stage]); setActive(stage); }
+  function open(stage: Stage,selectedId: string) { setCampaignId(selectedId); select(stage); }
+  return <section className={styles.stage} aria-label="活动与线索">
+    <header><h1>活动与线索</h1><p>从营销活动进入，查看着陆页线索、手工录入联系信息，并记录后续跟进。</p></header>
+    <nav className={styles.tabs} aria-label="活动工作区">{stages.map(stage => <button key={stage.id} type="button" aria-pressed={active === stage.id}
+      onClick={() => select(stage.id)}>{stage.label}</button>)}</nav>
+    {visited.includes("activities") && <div hidden={active !== "activities"}>
+    {showInitialLead && <><button type="button" onClick={() => setShowInitialLead(false)}>返回活动列表</button><LeadManagementPanel {...props.leads} /></>}
+    {!showInitialLead && <ActivityLeads key={props.workspace.identityKey} api={props.workspace.api} enterpriseId={props.workspace.enterprise.id}
+      sessionKey={props.leads.sessionKey} leads={props.leads} onPublish={selectedId => open("publish",selectedId)} onEdit={selectedId => open("edit",selectedId)} />}
     </div>}
-    {visited.includes("publish") && <div hidden={active !== "publish"}><CampaignPublicationPanel {...props.publication} /></div>}
-    {visited.includes("leads") && <div hidden={active !== "leads"}><LeadManagementPanel {...props.leads} /></div>}
+    {visited.includes("edit") && <div hidden={active !== "edit"}><div className={styles.guide}><p>保存活动内容后，可在“发布与渠道指引”确认发布。</p>
+      <button type="button" onClick={() => setSource(value => !value)}>{source ? "返回活动内容" : "从其他保存文案创建活动"}</button></div>
+      <CampaignWorkspaceContents {...props.workspace} initialCampaignId={campaignId ?? undefined} displayStage={source ? "source" : "draft"}
+        onProceedToDraft={() => setSource(false)} onSelectedCampaign={setCampaignId} />
+      <div className={styles.continue}><button type="button" disabled={!campaignId} onClick={() => select("publish")}>前往发布与渠道指引</button></div></div>}
+    {visited.includes("publish") && <div hidden={active !== "publish"}><DirectPublicationPanel key={JSON.stringify([props.publication.sessionKey,props.workspace.enterprise.id,campaignId])}
+      {...props.publication} campaignsApi={props.workspace.api} initialCampaignId={campaignId ?? undefined} /></div>}
   </section>;
 }

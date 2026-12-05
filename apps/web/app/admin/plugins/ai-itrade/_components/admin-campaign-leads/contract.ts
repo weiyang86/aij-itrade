@@ -47,7 +47,7 @@ export function campaign(value: unknown, enterpriseId?: string, recordId?: strin
   }
   if (r.publication !== null) {
     const v = object(r.publication, ["id", "campaignRevision", "reviewId", "historicalState", "publishedAt", "withdrawnAt", "currentValidity", "reason"]);
-    id(v.id); integer(v.campaignRevision); id(v.reviewId); oneOf(v.historicalState, ["published", "withdrawn"]);
+    id(v.id); integer(v.campaignRevision); nullable(v.reviewId, id); oneOf(v.historicalState, ["published", "withdrawn"]);
     date(v.publishedAt); nullable(v.withdrawnAt, date); oneOf(v.currentValidity, ["valid", "invalid", "unknown"]); text(v.reason, 1000);
   }
   return value as CampaignSummary;
@@ -60,7 +60,8 @@ export function campaignDetail(value: unknown, enterpriseId: string, recordId: s
 }
 export function lead(value: unknown, enterpriseId?: string, recordId?: string): LeadSummary {
   const r = object(value, ["id", "enterpriseId", "campaignId", "publicationId", "marketingTaskId", "synthetic", "status", "revision", "createdAt", "updatedAt", "maskedName", "maskedEmail", "maskedPhone", "followup"]);
-  for (const key of ["id", "enterpriseId", "campaignId", "publicationId", "marketingTaskId"]) id(r[key]);
+  for (const key of ["id", "enterpriseId", "campaignId", "marketingTaskId"]) id(r[key]);
+  nullable(r.publicationId, id);
   if (enterpriseId !== undefined && r.enterpriseId !== enterpriseId || recordId !== undefined && r.id !== recordId) throw invalid();
   bool(r.synthetic); oneOf(r.status, ["new", "contacted", "qualified", "closed"]); integer(r.revision); date(r.createdAt); date(r.updatedAt);
   nullable(r.maskedName, v => oneOf(v, ["***"])); nullable(r.maskedEmail, v => oneOf(v, ["***@***"])); nullable(r.maskedPhone, v => oneOf(v, ["***"]));

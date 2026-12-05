@@ -24,6 +24,7 @@ const { createAdminCampaignLeadsStore: store, failureMessage } = require("./stat
 const bytes = readFileSync(new URL("./fixtures/producer-wire-samples.json", import.meta.url)), envelope = JSON.parse(bytes);
 const wire = Object.fromEntries(Object.entries(envelope).map(([k, v]) => [k, v.success === true ? v.data : v]));
 const provenance = JSON.parse(readFileSync(new URL("./producer-provenance.json", import.meta.url)));
+const compatibility = JSON.parse(readFileSync(new URL("./b35-producer-compatibility.json", import.meta.url)));
 const hash = v => createHash("sha256").update(v).digest("hex"), copy = v => structuredClone(v);
 const e = wire.directory.enterprises[0].id, c = wire.campaignDetail.campaign.id, l = wire.leadDetail.lead.id;
 const rights = { allowedKinds: ["campaign", "lead"], canViewCampaigns: true, canViewLeads: true };
@@ -54,13 +55,24 @@ test("frozen actual producer bytes and both DTO families are consumed without en
 });
 test("actual producer serializer execution matches frozen consumer sample (synthetic row, no DB/HTTP)", () => {
   const producer = process.env.API_PRODUCER_ROOT || fileURLToPath(new URL("../../../../../../../../apps/api/src/plugins/ai-itrade/admin-campaign-leads", import.meta.url));
-  for (const name of ["contracts.ts", "serializers.ts", "contract.samples.ts"]) assert.equal(hash(readFileSync(resolve(producer, name))), provenance.sources[name], `producer drift: ${name}`);
+  for (const name of ["contracts.ts", "serializers.ts", "contract.samples.ts"]) assert.equal(hash(readFileSync(resolve(producer, name))), compatibility.sources[name], `producer drift: ${name}`);
   const actual = require(resolve(producer, "contract.samples.ts")).producerSamples();
   for (const name of Object.keys(actual)) assert.deepEqual(actual[name], wire[name], name);
   const metadata = require(resolve(producer, "serializers.ts")).auditMetadata({ id: "audit-sample", action: "campaign.create",
     status: "success", actorId: null, correlationId: "correlation-sample", createdAt: new Date("2026-12-01T00:00:00.000Z"), privateInput: "excluded" });
   assert.deepEqual(C.audit(metadata), metadata); assert.equal("privateInput" in metadata, false);
 });
+test("direct publication and manual lead contracts accept only explicit null references", () => {
+  const direct = copy(wire.campaignDetail.campaign);
+  direct.publication.reviewId = null;
+  assert.equal(C.campaign(direct).publication.reviewId, null);
+  const manual = copy(wire.leadDetail.lead);
+  manual.publicationId = null;
+  assert.equal(C.lead(manual).publicationId, null);
+  assert.throws(() => C.campaign({ ...direct, publication: { ...direct.publication, reviewId: undefined } }));
+  assert.throws(() => C.lead({ ...manual, publicationId: undefined }));
+});
+
 test("SDK uses exact per-feature directory, list, detail and audit original request routes", async () => {
   const calls = [], api = sdk(async path => {
     calls.push(path); return path.endsWith("-enterprises") ? wire.directory : path.includes("/audit?") ? wire.audit

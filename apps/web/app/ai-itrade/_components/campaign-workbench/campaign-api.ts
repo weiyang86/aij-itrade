@@ -13,6 +13,7 @@ export type CampaignPage = Readonly<{ items: readonly Campaign[]; total: number;
 export type CampaignVersionPage = Readonly<{ campaignId: string; items: readonly CampaignVersion[]; total: number; page: number; pageSize: number }>;
 export type CampaignCreate = Readonly<{ enterpriseId: string; taskId: string; generationId: string; resultRevision: number; idempotencyKey: string; template: CampaignTemplate }>;
 export interface CampaignApi {
+  ensureForGeneration?(body: { enterpriseId: string; taskId: string; generationId: string; resultRevision: number }, signal?: AbortSignal): Promise<CampaignDetail>;
   list(enterpriseId: string, page: number, signal?: AbortSignal): Promise<CampaignPage>;
   create(body: CampaignCreate, signal?: AbortSignal): Promise<CampaignDetail>;
   detail(enterpriseId: string, id: string, signal?: AbortSignal): Promise<CampaignDetail>;
@@ -35,6 +36,7 @@ export function createCampaignApi(api: ClientApi, fence: SideEffectFence, onDeni
     }
   }
   return {
+    ensureForGeneration: (body, signal) => guarded(() => api(base + "/for-generation", { method: "POST", body: JSON.stringify(body), signal })),
     list: (enterpriseId, page, signal) => guarded(() => api(`${base}?${query(enterpriseId)}&page=${page}&pageSize=20`, { signal })),
     create: (body, signal) => guarded(() => api(base, { method: "POST", body: JSON.stringify(body), signal })),
     detail: (enterpriseId, id, signal) => guarded(() => api(`${item(id)}?${query(enterpriseId)}`, { signal })),

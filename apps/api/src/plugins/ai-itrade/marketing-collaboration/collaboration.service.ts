@@ -7,6 +7,7 @@ import type { BusinessAccessPort, BusinessScope } from "../business-access/types
 import { ITRADE_BUSINESS_ACCESS } from "../marketing-tasks/business-access.port";
 import { CollaborationMutationDto, CollaborationQueryDto, collaborationId, collaborationInput } from "./collaboration.dto";
 import type { CollaborationMember, CollaborationMembers, CollaborationSnapshot } from "./types";
+import { MarketingTaskHandover } from "./task-handover";
 
 type Parent = { id: string; title: string; revision: number; ownerMemberId: string };
 type Assignment = { memberId: string; createdAt: Date | string };
@@ -28,7 +29,12 @@ export function collaborationRevision(rows: readonly Assignment[]): string {
  */
 @Injectable()
 export class MarketingCollaborationService {
-  constructor(@Inject(ITRADE_BUSINESS_ACCESS) private readonly access: BusinessAccessPort) {}
+  private readonly handovers: MarketingTaskHandover;
+  constructor(@Inject(ITRADE_BUSINESS_ACCESS) private readonly access: BusinessAccessPort) { this.handovers = new MarketingTaskHandover(access); }
+
+  handoverRead(request: ClientRequest, recordId: string, input: unknown) { return this.handovers.read(request, recordId, input); }
+  handoverMembers(request: ClientRequest, recordId: string, input: unknown) { return this.handovers.members(request, recordId, input); }
+  handoverConfirm(request: ClientRequest, recordId: string, input: unknown) { return this.handovers.confirm(request, recordId, input); }
 
   read(request: ClientRequest, recordId: string, input: unknown): Promise<CollaborationSnapshot> {
     const q = collaborationInput(CollaborationQueryDto, input); collaborationId(recordId);

@@ -39,7 +39,7 @@ export function CampaignWorkbenchView({ props, state: s, controller: c }: { prop
         : s.detail && !s.dirty ? "修改标题、正文或行动文案后，才能保存新版本。" : "";
   return <section className={styles.workbench} aria-label="活动草稿版本管理" aria-busy={!!s.pending}>
     <header className={styles.header}><div><p className={styles.eyebrow}>AI 数字营销 / 草稿</p><h2>活动草稿版本管理</h2>
-      <p>{props.enterprise?.name ?? "未选择企业"} · 保存准确版本后，前往独立审核与发布。</p></div><span className={styles.badge}>活动草稿</span></header>
+      <p>{props.enterprise?.name ?? "未选择企业"} · 保存准确版本后，前往发布与渠道指引。</p></div><span className={styles.badge}>活动草稿</span></header>
     {!props.enterprise || !props.permissions.view ? <p role="status">请选择有权查看的企业。</p> : <>
       {s.error && <p className={styles.error} role="alert">{s.error}</p>}
       {s.notice && <p className={styles.notice} role="status">{s.notice}</p>}

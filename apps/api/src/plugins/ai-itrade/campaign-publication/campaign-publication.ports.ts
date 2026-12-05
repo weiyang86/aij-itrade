@@ -7,7 +7,7 @@ export { ITRADE_BUSINESS_ACCESS } from "../marketing-tasks/business-access.port"
 export const ITRADE_CAMPAIGN_PUBLICATION_REVIEW = "ITRADE_CAMPAIGN_PUBLICATION_REVIEW";
 export const ITRADE_PUBLIC_CAMPAIGN_ACCESS = "ITRADE_PUBLIC_CAMPAIGN_ACCESS";
 export type CampaignPublicationScope = BusinessScope & { recordId?: string };
-export type CampaignPublicationEvent = "campaign-publication-publish" | "campaign-publication-list" | "campaign-publication-read" | "campaign-publication-withdraw";
+export type CampaignPublicationEvent = "campaign-publication-publish" | "campaign-publication-direct-publish" | "campaign-publication-list" | "campaign-publication-read" | "campaign-publication-withdraw";
 export interface CampaignPublicationBusinessAccess {
   run<T>(request: ClientRequest, action: "view" | "operate", selection: {
     enterpriseId: string; kind: "marketing-task"; event: `marketing-task.${CampaignPublicationEvent}`; campaignId?: string;
@@ -32,7 +32,7 @@ export interface PublicCampaignAccess {
   run<T>(request: PublicCampaignRequest, operation: (scope: PublicCampaignAccessScope) => Promise<T>): Promise<T>;
   /** Stored actors only: root checks original current member/RBAC and original parent visibility in this tx. */
   assertActors(scope: PublicCampaignAccessScope, actors: {
-    enterpriseId: string; workspaceId: string; publisherMemberId: string; reviewerMemberId: string; sourceRecordId: string;
+    enterpriseId: string; workspaceId: string; publisherMemberId: string; reviewerMemberId: string | null; sourceRecordId: string; publicationMode?: "direct";
   }): Promise<void>;
 }
 export type PublishedCampaignScope = PublicCampaignAccessScope & {

@@ -2,3 +2,8 @@
 .metadata { display: grid; grid-template-columns: minmax(0, 1fr); }
 .metadata > div { min-width: 0; }
 .metadata dd { min-width: 0; overflow-wrap: anywhere; }
+.manual { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px 20px; margin-top: 16px; }
+.manual > label:last-of-type { grid-column: 1 / -1; }
+.manual > button { justify-self: start; }
+.source { display: inline-block; padding: 2px 8px; color: #1759a6; background: #eaf3ff; border-radius: 4px; font-size: 12px; }
+@media (max-width: 680px) { .manual { grid-template-columns: minmax(0,1fr); } }

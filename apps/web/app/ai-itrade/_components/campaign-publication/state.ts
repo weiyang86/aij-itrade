@@ -29,7 +29,8 @@ export function createPublicationController(options: {
   const listeners = new Set<() => void>();
   const set = (patch: Partial<PublicationState>) => { state = { ...state, ...patch }; listeners.forEach(l => l()); };
   function publication(p: CampaignPublication, expectedId?: string) {
-    if (!p || !id(p.id) || (expectedId && p.id !== expectedId) || p.enterpriseId !== options.enterpriseId || !id(p.campaignId) || !id(p.reviewId)
+    if (!p || !id(p.id) || (expectedId && p.id !== expectedId) || p.enterpriseId !== options.enterpriseId || !id(p.campaignId)
+      || (p.publicationMode === "direct" ? p.reviewId !== null : !id(p.reviewId))
       || !integer(p.campaignRevision) || p.campaignRevision > 1000 || !/^[A-Za-z0-9_-]{32}$/.test(p.publicSlug) || !safeTemplate(p.template)
       || typeof p.synthetic !== "boolean" || !date(p.publishedAt)
       || !((p.status === "published" && p.revision === 1 && p.withdrawnAt === null) || (p.status === "withdrawn" && p.revision === 2 && date(p.withdrawnAt)))) throw new Error("Invalid publication response");

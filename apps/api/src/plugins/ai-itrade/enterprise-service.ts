@@ -38,9 +38,8 @@ export class ITradeEnterpriseService {
         context.host.navigationItems.push({ id: "business-overview", label: "业务处理概览", href: "/ai-itrade/business-overview", permission: "workspace.context.read" });
         context.host.navigationItems.push({ id: "business-questions", label: "预设业务问数", href: "/ai-itrade/business-questions", permission: "workspace.context.read" });
         context.host.navigationItems.push({ id: "marketing", label: "营销任务", href: "/ai-itrade/marketing", permission: "workspace.context.read" });
-        if (this.config?.get<string>("AI_ITRADE_MARKETING_COLLABORATION_ENABLED") === "true" && context.enterprise.rights.operate
-          && context.host.permissions.includes("plugin.ai-itrade.marketing.assign")) {
-          context.host.navigationItems.push({ id: "marketing-collaboration", label: "营销任务协作", href: "/ai-itrade/marketing-collaboration", permission: "plugin.ai-itrade.marketing.assign" });
+        if (this.config?.get<string>("AI_ITRADE_MARKETING_COLLABORATION_ENABLED") === "true" && context.enterprise.rights.operate) {
+          context.host.navigationItems.push({ id: "marketing-collaboration", label: "营销任务交接", href: "/ai-itrade/marketing-collaboration", permission: "workspace.context.read" });
         }
         context.host.navigationItems.push({ id: "trade", label: "贸易文档", href: "/ai-itrade/trade-documents", permission: "workspace.context.read" });
         if (this.config?.get<string>("AI_ITRADE_TRADE_PDF_ENABLED") === "true") {

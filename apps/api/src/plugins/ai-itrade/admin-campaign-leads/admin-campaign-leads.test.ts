@@ -55,6 +55,19 @@ const campaign = () => structuredClone(sampleCampaignRow);
 const lead = () => structuredClone(sampleLeadRow);
 const status = (code: number) => (error: unknown) => error instanceof HttpException && error.getStatus() === code;
 
+test("direct publications and manual leads retain original masked ledger representations", () => {
+  const direct = campaign();
+  direct.publication!.reviewId = null;
+  assert.equal(campaignSummary(direct).publication!.reviewId, null);
+  const manual = lead();
+  manual.publicationId = null;
+  const result = leadSummary(manual);
+  assert.equal(result.publicationId, null);
+  assert.equal(result.maskedEmail, "***@***");
+  assert.throws(() => campaignSummary({ ...direct, publication: { ...direct.publication!, reviewId: undefined } } as unknown as typeof direct));
+  assert.throws(() => leadSummary({ ...manual, publicationId: undefined } as unknown as typeof manual));
+});
+
 test("strict selection rejects caller authority, duplicates, malformed IDs, noncanonical bounds and unknown states", () => {
   assert.deepEqual(campaignQuery(q), { ...q, page: 1, pageSize: 20 });
   assert.deepEqual(leadQuery({ ...q, page: "2", pageSize: "50", campaignId: "c", status: "qualified" }),

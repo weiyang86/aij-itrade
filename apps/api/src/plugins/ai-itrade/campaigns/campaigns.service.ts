@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import { marketingRecordId, MarketingEnterpriseQueryDto } from "../marketing-tasks/marketing-tasks.dto";
 import { ITRADE_BUSINESS_ACCESS, type CampaignBusinessAccess, type CampaignScope, type CampaignEvent } from "./business-access.port";
-import { campaignInput, CampaignListDto, CreateCampaignDto, UpdateCampaignDto, type Campaign, type CampaignDetail, type CampaignPage, type CampaignTemplate, type CampaignVersion, type CampaignVersionPage } from "./campaigns.dto";
+import { campaignInput, CampaignListDto, CreateCampaignDto, EnsureGenerationCampaignDto, UpdateCampaignDto, type Campaign, type CampaignDetail, type CampaignPage, type CampaignTemplate, type CampaignVersion, type CampaignVersionPage } from "./campaigns.dto";
 
 type Stored = Omit<Campaign, "createdAt" | "updatedAt"> & { createdAt: Date | string; updatedAt: Date | string; template: CampaignTemplate; sourceText: string; requestHash: string };
 type Source = { text: string; sourceTaskRevision: number };
@@ -19,6 +19,37 @@ const one = (n: number) => { if (n !== 1) throw unavailable(); };
 @Injectable()
 export class CampaignsService {
   constructor(@Inject(ITRADE_BUSINESS_ACCESS) private readonly access: CampaignBusinessAccess) {}
+
+  ensureForGeneration(request: ClientRequest,input: unknown): Promise<CampaignDetail> {
+    const body = campaignInput(EnsureGenerationCampaignDto,input);
+    return this.access.run(request,"operate",this.selection(body.enterpriseId,"campaign-ensure",{ recordId: body.taskId }),
+      scope => this.ensureForGenerationInTransaction(scope,body));
+  }
+
+  async ensureForGenerationInTransaction(scope: CampaignScope, input: { taskId: string; generationId: string; resultRevision: number }): Promise<CampaignDetail> {
+    if (scope.recordId !== input.taskId) throw missing();
+    const source = await this.source(scope, input.taskId, input.generationId, input.resultRevision);
+    await scope.tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${hash([scope.projectId, scope.enterpriseId, input.generationId])},0))`;
+    const existing = await scope.tx.$queryRaw<{ id: string }[]>`SELECT id FROM ai_itrade_campaign
+      WHERE project_id=${scope.projectId} AND enterprise_id=${scope.enterpriseId} AND source_record_id=${input.taskId}
+        AND generation_id=${input.generationId} AND result_revision=${input.resultRevision} ORDER BY created_at,id LIMIT 1`;
+    if (existing.length) return this.read(scope, existing[0].id, input.taskId);
+    const template = { heading: source.text.split(/\r?\n/).find(line => line.trim())!.trim().slice(0, 160), body: source.text, ctaText: "联系我们" };
+    const campaignId = randomUUID();
+    one(await scope.tx.$executeRaw`INSERT INTO ai_itrade_campaign
+      (id,project_id,enterprise_id,source_record_id,generation_id,result_revision,source_task_revision,source_text,
+        created_by_member_id,synthetic,status,revision,idempotency_key,request_hash,created_at,updated_at)
+      VALUES (${campaignId},${scope.projectId},${scope.enterpriseId},${input.taskId},${input.generationId},${input.resultRevision},
+        ${source.sourceTaskRevision},${source.text},${scope.memberId},${scope.synthetic},'draft',1,
+        ${hash(["generation-activity",scope.projectId,scope.enterpriseId,input.generationId,input.resultRevision])},
+        ${hash([input.taskId,input.generationId,input.resultRevision,source.text])},CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`);
+    await this.append(scope, campaignId, 1, template);
+    await scope.tx.auditLog.create({ data: { module: "ai-itrade-business", action: "marketing-task.activity-ensure", status: "success",
+      userId: scope.memberId, workspaceId: scope.workspaceId, resourceType: "campaign", resourceId: campaignId,
+      requestSummary: { projectId: scope.projectId, enterpriseId: scope.enterpriseId, taskId: input.taskId, generationId: input.generationId },
+      afterData: { revision: 1, resultRevision: input.resultRevision } } });
+    return this.read(scope, campaignId, input.taskId);
+  }
 
   create(request: ClientRequest, input: unknown): Promise<CampaignDetail> {
     const b = campaignInput(CreateCampaignDto, input), template = normalized(b.template);

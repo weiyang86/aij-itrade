@@ -13,7 +13,7 @@ const zh = {
   "nav.business-search": "业务记录搜索",
   "nav.reviews": "业务审核中心",
   "nav.overview": "工作区概览", "nav.dashboard": "经营工作台", "nav.business-overview": "业务处理概览",
-  "nav.business-questions": "预设业务问数", "nav.marketing": "营销任务", "nav.marketing-collaboration": "营销任务协作",
+  "nav.business-questions": "预设业务问数", "nav.marketing": "营销任务", "nav.marketing-collaboration": "营销任务交接",
   "nav.trade": "贸易文档", "nav.trade-collaboration": "贸易文档协作", "nav.campaigns": "活动与线索",
   "nav.analysis": "AI 分析决策", "nav.communication": "跨境沟通", "nav.rag": "RAG 知识检索", "nav.lakehouse": "数据湖仓",
   "nav.knowledge": "企业资料与问答", "nav.trade-news": "贸易资讯与咨询", "nav.knowledge-sharing": "企业知识共享",
@@ -57,7 +57,7 @@ const en: PortalDictionary = {
   "nav.business-search": "Business record search",
   "nav.reviews": "Business reviews",
   "nav.overview": "Workspace overview", "nav.dashboard": "Business workspace", "nav.business-overview": "Business activity",
-  "nav.business-questions": "Business questions", "nav.marketing": "Marketing tasks", "nav.marketing-collaboration": "Marketing collaboration",
+  "nav.business-questions": "Business questions", "nav.marketing": "Marketing tasks", "nav.marketing-collaboration": "Task handover",
   "nav.trade": "Trade documents", "nav.trade-collaboration": "Trade collaboration", "nav.campaigns": "Campaigns and leads",
   "nav.analysis": "AI analysis", "nav.communication": "Cross-border communication", "nav.rag": "RAG knowledge search", "nav.lakehouse": "Data lakehouse",
   "nav.knowledge": "Company knowledge and Q&A", "nav.trade-news": "Trade news and consultation", "nav.knowledge-sharing": "Company knowledge sharing",
@@ -98,7 +98,7 @@ const id: PortalDictionary = {
   "nav.business-search": "Pencarian catatan bisnis",
   "nav.reviews": "Pusat peninjauan",
   "nav.overview": "Ringkasan ruang kerja", "nav.dashboard": "Ruang kerja bisnis", "nav.business-overview": "Aktivitas bisnis",
-  "nav.business-questions": "Pertanyaan bisnis", "nav.marketing": "Tugas pemasaran", "nav.marketing-collaboration": "Kolaborasi pemasaran",
+  "nav.business-questions": "Pertanyaan bisnis", "nav.marketing": "Tugas pemasaran", "nav.marketing-collaboration": "Serah terima tugas",
   "nav.trade": "Dokumen perdagangan", "nav.trade-collaboration": "Kolaborasi perdagangan", "nav.campaigns": "Kampanye dan prospek",
   "nav.analysis": "Analisis AI", "nav.communication": "Komunikasi lintas negara", "nav.rag": "Pencarian pengetahuan RAG", "nav.lakehouse": "Lakehouse data",
   "nav.knowledge": "Pengetahuan perusahaan dan tanya jawab", "nav.trade-news": "Berita dan konsultasi perdagangan", "nav.knowledge-sharing": "Berbagi pengetahuan perusahaan",
@@ -139,7 +139,7 @@ const th: PortalDictionary = {
   "nav.business-search": "ค้นหาบันทึกธุรกิจ",
   "nav.reviews": "ศูนย์ตรวจสอบ",
   "nav.overview": "ภาพรวมพื้นที่ทำงาน", "nav.dashboard": "พื้นที่ทำงานธุรกิจ", "nav.business-overview": "กิจกรรมทางธุรกิจ",
-  "nav.business-questions": "คำถามทางธุรกิจ", "nav.marketing": "งานการตลาด", "nav.marketing-collaboration": "ทำงานการตลาดร่วมกัน",
+  "nav.business-questions": "คำถามทางธุรกิจ", "nav.marketing": "งานการตลาด", "nav.marketing-collaboration": "ส่งมอบงานการตลาด",
   "nav.trade": "เอกสารการค้า", "nav.trade-collaboration": "ทำงานเอกสารการค้าร่วมกัน", "nav.campaigns": "แคมเปญและลูกค้าเป้าหมาย",
   "nav.analysis": "การวิเคราะห์ด้วย AI", "nav.communication": "การสื่อสารข้ามพรมแดน", "nav.rag": "ค้นหาความรู้ RAG", "nav.lakehouse": "คลังข้อมูลเลกเฮาส์",
   "nav.knowledge": "ความรู้บริษัทและถามตอบ", "nav.trade-news": "ข่าวสารและปรึกษาการค้า", "nav.knowledge-sharing": "แบ่งปันความรู้บริษัท",
@@ -180,7 +180,7 @@ const vi: PortalDictionary = {
   "nav.business-search": "Tìm hồ sơ nghiệp vụ",
   "nav.reviews": "Trung tâm xét duyệt",
   "nav.overview": "Tổng quan không gian làm việc", "nav.dashboard": "Không gian kinh doanh", "nav.business-overview": "Hoạt động kinh doanh",
-  "nav.business-questions": "Câu hỏi kinh doanh", "nav.marketing": "Nhiệm vụ tiếp thị", "nav.marketing-collaboration": "Cộng tác tiếp thị",
+  "nav.business-questions": "Câu hỏi kinh doanh", "nav.marketing": "Nhiệm vụ tiếp thị", "nav.marketing-collaboration": "Bàn giao nhiệm vụ",
   "nav.trade": "Chứng từ thương mại", "nav.trade-collaboration": "Cộng tác chứng từ", "nav.campaigns": "Chiến dịch và khách hàng tiềm năng",
   "nav.analysis": "Phân tích AI", "nav.communication": "Giao tiếp xuyên biên giới", "nav.rag": "Tìm kiếm kiến thức RAG", "nav.lakehouse": "Kho dữ liệu lakehouse",
   "nav.knowledge": "Kiến thức doanh nghiệp và hỏi đáp", "nav.trade-news": "Tin tức và tư vấn thương mại", "nav.knowledge-sharing": "Chia sẻ kiến thức doanh nghiệp",
@@ -223,7 +223,7 @@ export function portalText(locale: unknown, key: PortalMessageKey, values: Reado
   // Plain text only. Callers render through React text nodes; never insert HTML.
   return value.replace(/\{([A-Za-z][A-Za-z0-9]*)\}/g, (token, name: string) => Object.hasOwn(values, name) ? String(values[name]) : token);
 }
-export const portalNavigationIds = ["overview", "dashboard", "business-overview", "business-questions", "marketing", "marketing-collaboration",
+export const portalNavigationIds = ["overview", "dashboard", "business-search", "trade-pdf", "business-overview", "business-questions", "marketing", "marketing-collaboration",
   "trade", "trade-collaboration", "campaigns", "reviews", "analysis", "communication", "rag", "lakehouse", "knowledge", "trade-news",
   "knowledge-sharing", "shared-knowledge-questions", "pdf-knowledge", "industry-catalog", "inbox", "personal-files", "settings"] as const;
 /** Changes labels only; never adds a route, permission or identity. Unknown IDs retain server text. */
