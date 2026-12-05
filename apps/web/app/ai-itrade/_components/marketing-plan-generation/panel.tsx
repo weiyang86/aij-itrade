@@ -10,6 +10,7 @@ import { validateSavedPlanSelection } from "./model";
 import type { MarketingPlanGenerationPanelProps, PlanGenerationDetail } from "./types";
 import styles from "./panel.module.css";
 import { useMarketingGenerationRefresh } from "../marketing-workbench/marketing-generation-refresh";
+import { MarketingFlowHeading } from "../marketing-experience/flow-heading";
 
 type ReadyProps = MarketingPlanGenerationPanelProps & { task: SavedMarketingTask };
 export function MarketingPlanGenerationView({ props, state, controller, automaticPaused = false }: {
@@ -19,7 +20,9 @@ export function MarketingPlanGenerationView({ props, state, controller, automati
   try { selection = validateSavedPlanSelection(props.selection, props.task); } catch { /* Saved selection is optional for authorized history. */ }
   const binding = (state.detail as PlanGenerationDetail | null)?.planBinding;
   const blocked = props.sourceDirty || props.sourceBusy || props.planDirty || props.planBusy;
+  const hasSavedOutput = state.detail?.generation.status === "succeeded" && state.detail.versions.some(version => version.revision === state.selectedRevision);
   return <div className={styles.panel}>
+    {!hasSavedOutput && <MarketingFlowHeading number="3.1" title="生成并核对营销成果" description="确认下方语言后生成文案，完成后在这里预览海报或落地页。" />}
     <MarketingGenerationView task={props.task} enterprise={props.enterprise} sourceDirty={!!(props.sourceDirty || props.planDirty)}
       sourceBusy={!!(props.sourceBusy || props.planBusy)} readOnly={props.readOnly} exportAvailable={!!props.api.deliverExport}
       executeAllowed={props.executeAllowed !== false && !!selection && !blocked} readRunAllowed={props.readRunAllowed}

@@ -87,11 +87,27 @@ test("generation checklist explains every disabled gate and never treats source 
     [{}, { candidates: { ...state.candidates, total: 0, items: [] } }, /RAG 知识检索/],
     [{}, { sourceStatus: "error" }, /刷新资料列表/],
   ]) assert.match(planGenerationBlockReason({ ...f.props, ...props }, { ...state, ...patch }), expected);
-  const page = html(f); assert.match(page, /方案已保存，确认后继续生成文案/);
-  assert.match(page, /当前任务已有可用方案/); assert.match(page, /下一步：预览文案/);
+  const page = html(f); assert.match(page, /当前任务可用 · 已保存方案版本 1/);
+  assert.match(page, /当前任务已有可用方案/); assert.match(page, /下一步：成果预览/);
   assert.match(page, /aria-describedby="plan-generation-reason"/);
   assert.match(page, /enterprise-knowledge\?enterpriseId=/);
   assert.equal(f.calls.filter(x => x[0] === "submit").length, 0);
+});
+
+test("vertical plan flow reports only a current saved usable result; dirty, busy and historical views never claim readiness", async () => {
+  const f = fixture(); await f.c.start(); const state = f.c.getSnapshot();
+  const render = (props = {}, patch = {}) => renderToStaticMarkup(React.createElement(MarketingPlanView, { props: { ...f.props, ...props }, state: { ...state, ...patch }, controller: f.c }));
+  const page = render();
+  assert.ok(page.indexOf("2.3") < page.indexOf("2.4"));
+  assert.ok(page.indexOf('aria-label="方案内容与版本"') < page.indexOf('aria-label="方案请求历史"'), "DOM and keyboard order agree with the visual sequence");
+  for (const [props, patch] of [[{ sourceDirty: true }, {}], [{ sourceBusy: true }, {}], [{}, { dirty: true }], [{}, { pending: "save" }],
+    [{}, { conflict: true }], [{}, { denied: true }], [{}, { pendingSelection: "another-plan" }],
+    [{}, { detail: { ...state.detail, plan: { ...state.detail.plan, sourceIsCurrent: false, sourceRevision: 1 } } }]]) {
+    assert.doesNotMatch(render(props, patch), /当前任务可用|当前任务已有可用方案/);
+  }
+  assert.match(render({}, { dirty: true }), /方案有未保存修改/);
+  assert.match(render({}, { pending: "save" }), /正在保存方案…/);
+  assert.deepEqual(f.calls.map(call => call[0]), ["list", "sources", "detail"], "viewing workflow status never writes or invokes AI");
 });
 
 test("old queued task revision does not deadlock a current explicit request, unknown remains guarded", async () => {

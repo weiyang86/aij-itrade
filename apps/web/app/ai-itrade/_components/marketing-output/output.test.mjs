@@ -96,6 +96,23 @@ test("brief restore uses original dirty/CAS/session handling and rejects a serve
   controller.dispose();
 });
 
+test("brief confirmation follows the answers and reports saved state only from the real saved input", () => {
+  let writes = 0;
+  const props = { draft, activeQuestion: 0, onActiveQuestionChange() {}, disabled: false, saved: false, saving: false,
+    onChange() {}, onSave() { writes++; }, onEditBasics() {} };
+  const render = patch => renderToStaticMarkup(React.createElement(MarketingConversationView, { ...props, ...patch }));
+  const page = render({});
+  assert.ok(page.indexOf("2.1") < page.indexOf("2.2"));
+  assert.ok(page.indexOf('aria-label="回答营销需求"') < page.indexOf('aria-label="本次营销简报"'));
+  assert.match(page, /简报有待保存的输入/); assert.doesNotMatch(page, /简报已保存/);
+  assert.match(render({ saved: true }), /简报已保存/);
+  assert.ok(findButton(MarketingConversationView({ ...props, saved: true }), "简报已保存").props.disabled);
+  assert.doesNotMatch(render({ saved: true, saving: true }), /简报已保存/);
+  assert.match(render({ saved: true, draft: originalDraft }), /请先补充上方需求/);
+  assert.doesNotMatch(render({ saved: true, draft: originalDraft }), /简报已保存/);
+  assert.equal(writes, 0, "rendering or browsing a question never saves the brief");
+});
+
 test("HTML and actual SVG posters escape untrusted copy and contain no active or external output", () => {
   const malicious = { ...version, text: '<script>window.pwned=1</script>\n<img src="https://evil.test/x" onerror="alert(1)">\n<foreignObject><iframe></iframe></foreignObject> & "text"' };
   const template = marketingLandingTemplate(malicious, "中文"), html = renderMarketingHtml(template), svg = renderMarketingPoster(template);

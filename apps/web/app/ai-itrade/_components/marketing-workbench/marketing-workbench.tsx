@@ -6,6 +6,7 @@ import {
 } from "./model";
 import type { MarketingDraft, MarketingStep, MarketingWorkbenchProps } from "./types";
 import styles from "./marketing-workbench.module.css";
+import { MarketingFlowHeading } from "../marketing-experience/flow-heading";
 
 type MultipleField = "markets" | "countries" | "languages";
 const multipleLabels: Record<MultipleField, string> = { markets: "目标市场", countries: "目标国家", languages: "内容语言" };
@@ -106,7 +107,7 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
         <div className={styles.main}>
           <section className={props.step === 1 || (props.step === 2 && !props.planStage) || (props.step === 3 && !props.contentStage) || (props.step === 4 && !hasPublicationStage) ? styles.card : styles.stageContent}
             aria-label={MARKETING_STEPS[props.step - 1][1]}>
-            {props.step === 1 && <h3 className={styles.cardTitle}>企业与产品信息</h3>}
+            {props.step === 1 && <MarketingFlowHeading number="1.1" title="填写企业与产品信息" description="选好产品、目标市场和语言，再明确本次营销目标。" />}
             {props.step === 1 ? <form className={styles.form} onSubmit={event => event.preventDefault()}>
               <label className={styles.field}><span>企业名称</span><input value={model.enterprise!.name} readOnly /></label>
               <label className={styles.field}><span>主打产品</span><input value={props.draft.product} maxLength={70} required
@@ -131,14 +132,24 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
             </div>)}
           </section>
           {!props.persistence && <p className={styles.serviceNotice} role="note">{SERVICE_UNAVAILABLE}</p>}
-          <div className={styles.actions} aria-label="营销操作">
+          <section className={styles.stageFooter} aria-label="营销操作">
+            {props.step === 1 && <><MarketingFlowHeading number="1.2" title="保存信息，继续补充需求" description="先保存本次输入，再进入对话整理简报。" />
+              <div className={styles.saveAction}><button type="button" className={styles.primary}
+                disabled={!props.persistence || props.persistence.saving || !model.canEdit || !model.valid}
+                title={props.persistence ? "保存当前输入与步骤" : SERVICE_UNAVAILABLE}
+                onClick={props.persistence ? () => saveMarketingTask(props) : undefined}>{props.persistence?.saving ? "正在保存…" : "保存任务"}</button>
+                {props.actionReasons?.save && <p className={styles.navigationHint} role="status">{props.actionReasons.save}</p>}
+              </div></>}
+            {props.step === 2 && props.planStage && <p className={styles.navigationHint}>确认上方已保存方案后，继续查看成果；有修改时先保存方案。</p>}
+            {props.step === 3 && props.contentStage && <p className={styles.navigationHint}>核对并下载上方成果后，继续查看各渠道的文案与配图。</p>}
+          <div className={styles.continueActions}>
             <button type="button" className={styles.secondary} disabled={props.step === 1 || !props.onStepChange}
               onClick={() => requestMarketingStep(props, (props.step - 1) as MarketingStep)}>上一步</button>
-            {(props.step === 1 || props.persistence) && <button type="button" className={styles.secondary}
+            {props.step > 1 && props.persistence && <button type="button" className={styles.quiet}
               disabled={!props.persistence || props.persistence.saving || !model.canEdit || !model.valid}
               title={props.persistence ? "保存当前输入与步骤" : SERVICE_UNAVAILABLE}
               onClick={props.persistence ? () => saveMarketingTask(props) : undefined}>{props.persistence?.saving ? "正在保存…" : "保存任务"}</button>}
-            {props.step < 3 && <button type="button" className={styles.primary}
+            {props.step < 3 && <button type="button" className={props.step === 1 ? styles.secondary : styles.primary}
               aria-describedby={generationReason ? "marketing-generation-reason" : undefined}
               disabled={!model.valid || (props.step === 1 ? !props.onOpenPlan : props.step === 2 ? !props.onOpenContent : true)}
               onClick={props.step === 1 ? props.onOpenPlan : props.step === 2 ? props.onOpenContent : undefined}
@@ -146,12 +157,12 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
                 : props.step === 2 && props.contentStage ? props.onOpenContent ? "进入保存方案的文案步骤，确认生成后才执行模型" : "先选择已保存的方案版本并完成当前操作，再进入文案步骤" : SERVICE_UNAVAILABLE)}>
               {props.step === 1 ? props.planStage || props.onOpenPlan ? "进入对话定方案" : "生成方案" : props.contentStage || props.onOpenContent ? "下一步：成果预览" : "生成内容"}</button>}
             {props.step === 3 && !props.contentStage && <button type="button" className={styles.primary} disabled title={SERVICE_UNAVAILABLE}>重新生成内容</button>}
-            {props.step < 4 && !(props.step === 1 && props.onOpenPlan || props.step === 2 && props.onOpenContent) && <button type="button"
+            {props.step < 4 && !(props.step === 1 && (props.planStage || props.onOpenPlan) || props.step === 2 && (props.planStage || props.onOpenContent)) && <button type="button"
               className={props.step === 3 ? styles.primary : styles.secondary} disabled={!model.valid || !props.onStepChange}
               onClick={() => requestMarketingStep(props, (props.step + 1) as MarketingStep)}>{props.step === 3 && props.contentStage ? "渠道与部署建议" : "下一步"}</button>}
-          </div>
+          </div></section>
           {props.step < 3 && generationReason && <p id="marketing-generation-reason" className={styles.notice} role="status"><strong>暂时无法继续：</strong>{generationReason}</p>}
-          {props.actionReasons?.save && <p className={styles.navigationHint} role="status">保存任务：{props.actionReasons.save}</p>}
+          {props.step > 1 && props.actionReasons?.save && <p className={styles.navigationHint} role="status">保存任务：{props.actionReasons.save}</p>}
           <p className={styles.navigationHint} role="status">{model.valid ? "步骤切换仅查看各阶段，不会保存、生成或发布。" : "请先完成企业、产品、市场、国家、语言和目标，再进入下一步。"}</p>
         </div>
         <aside className={styles.aside} aria-label="营销任务详情">

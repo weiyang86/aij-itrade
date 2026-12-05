@@ -9,6 +9,7 @@ import type { MarketingPlanPanelProps } from "./types";
 import base from "../marketing-workbench/marketing-workbench.module.css";
 import styles from "./plan.module.css";
 import { marketingTime } from "../marketing-workbench/marketing-display";
+import { MarketingFlowHeading } from "../marketing-experience/flow-heading";
 
 export const planStatus = { queued: "等待执行", running: "正在生成", succeeded: "生成完成", failed: "生成失败" } as const;
 const sections: readonly Readonly<{ field: PlanListField; title: string; help: string }>[] = [
@@ -36,20 +37,15 @@ export function MarketingPlanView({ props, state, controller, automaticExhausted
   const active = plan?.status === "queued" || plan?.status === "running" || plan?.outcomeUncertain;
   const sourceDisabled = blocked || !operate || state.uncertainRequest;
   const generationReason = planGenerationBlockReason(props, state);
+  const generationHint = generationReason?.replace("请在下方勾选", "请在上方勾选").replace("请先点击下方“保存任务”", "请先在 2.2 确认简报并保存");
+  const currentSaved = !!selected && plan?.status === "succeeded" && !plan.outcomeUncertain && plan.sourceIsCurrent && plan.sourceRevision === task.revision;
+  const ready = currentSaved && !state.dirty && !props.sourceDirty && !props.sourceBusy && !blocked && !state.conflict;
   return <section className={`${base.workbench} ${styles.panel}`} aria-label="营销洞察方案工作台" aria-busy={busy}>
-    <header className={base.taskToolbar}><div><h2 className={base.cardTitle}>营销洞察方案</h2>
-      <p className={base.navigationHint}>{enterprise.name} · 已保存任务版本 {task.revision} · {task.draft.product}</p></div>
-      <button className={base.secondary} type="button" disabled={blocked} onClick={() => void controller.history()}>刷新方案历史</button>
-    </header>
+    <MarketingFlowHeading number="2.3" title="选择来源资料，生成方案" description="选择 1–3 份已保存的产品或市场资料，再明确生成营销方案。"
+      status={state.pending === "submit" ? "正在提交方案…" : active ? "本次方案结果待确认" : `已选 ${state.selectedSources.length} / 3 份资料`} />
     {(busy || active && !plan?.outcomeUncertain && !automaticExhausted && !state.statusChecksPaused && !state.error) && <AiProgress phase={plan?.status === "running" ? "generating" : plan?.status === "queued" ? "queued" : state.pending === "save" ? "saving" : state.pending === "submit" ? "preparing" : "retrieving"} />}
     {active && <div className={base.notice} role="status"><p>{plan?.outcomeUncertain ? "本次运行结果尚未确认，可能已计费。请核对原请求，不要重复生成。" : automaticExhausted || state.statusChecksPaused ? "等待时间较长或等待已取消，自动核对已暂停。可点击查看本次结果，不要重复生成。" : plan?.runId ? "正在核对本次生成结果，不会创建新的付费请求；离开页面或取消等待会停止自动核对。" : "请求已保存，运行绑定尚未确认。请点击下方“刷新原请求状态”恢复同一请求。"}</p>
       <button type="button" className={base.secondary} disabled={blocked || !operate || props.sourceBusy || !rights.canExecute || !rights.canReadRun || !plan?.capabilities.canRefresh || state.dirty || state.conflict} onClick={() => void controller.refresh()}>查看本次生成结果</button></div>}
-    <section className={styles.startGuide} aria-label="生成方案操作指引">
-      <h3>{selected ? "方案已保存，确认后继续生成文案" : "选好资料，生成营销方案"}</h3>
-      <p>{selected ? "先看内容主题和下一步建议；需要调整时，展开完整方案修改并保存。" : "选择 1–3 份产品或市场资料，生成受众、内容主题与行动建议。"}</p>
-      {selected && plan?.status === "succeeded" && plan.sourceIsCurrent && plan.sourceRevision === task.revision && <p role="status"><strong>当前任务已有可用方案。</strong>确认后点击页面下方“下一步：预览文案”。</p>}
-      <a href={`/ai-itrade/enterprise-knowledge?enterpriseId=${encodeURIComponent(enterprise.id)}`} target="_blank" rel="noopener noreferrer">打开知识资料库，添加或查看资料 ↗</a>
-    </section>
     {props.sourceDirty && <p className={base.notice} role="status">任务有未保存输入或步骤，请先保存，再生成或保存方案。</p>}
     {props.sourceBusy && <p className={base.notice} role="status">正在处理源任务，请稍候再操作方案。</p>}
     {!operate && <p className={base.notice}>当前为只读模式，可查看已授权版本。导出仍需独立权限。</p>}
@@ -69,6 +65,7 @@ export function MarketingPlanView({ props, state, controller, automaticExhausted
       <div className={base.taskToolbar}><h3 className={base.cardTitle}>选择已授权资料 · {state.selectedSources.length}/3</h3>
         <button className={base.secondary} type="button" disabled={blocked} onClick={() => void controller.sources()}>刷新资料列表</button></div>
       <p className={base.navigationHint}>勾选资料名称前的方框。每份资料使用准确的已保存版本；最多选 3 份，总文字不超过约 10000 字符。</p>
+      <p className={base.navigationHint}><a href={`/ai-itrade/enterprise-knowledge?enterpriseId=${encodeURIComponent(enterprise.id)}`} target="_blank" rel="noopener noreferrer">打开知识资料库，添加或查看资料 ↗</a></p>
       {state.sourceStatus === "loading" && <p role="status">正在读取可用资料…</p>}
       {state.sourceStatus === "error" && <p className={base.taskError}>资料列表读取失败，已选版本保持不变。请重试刷新资料列表。</p>}
       {state.sourceStatus === "ready" && !state.candidates.items.length && <p className={base.muted}>暂无可用的已保存资料。请先在知识库保存资料或取得共享发布版本权限，再刷新。</p>}
@@ -86,27 +83,18 @@ export function MarketingPlanView({ props, state, controller, automaticExhausted
         <span>{source.title} · 资料版本 {source.sourceRevision}</span><button className={base.secondary} type="button" disabled={sourceDisabled}
           aria-label={`移除来源：${source.title}，版本 ${source.sourceRevision}`} onClick={() => controller.selectSource(source, false)}>移除</button></li>)}</ul>}
       <Pagination page={state.candidates.page} total={state.candidates.total} size={state.candidates.pageSize} busy={blocked} label="来源分页" onPage={p => void controller.sources(p)} />
-      <p id="plan-generation-reason" role="status" className={base.navigationHint}>{generationReason ?? "资料已选好，可以生成。生成可能产生费用。"}</p>
+      <p id="plan-generation-reason" role="status" className={base.navigationHint}>{generationHint ?? "资料已选好，可以生成。生成可能产生费用。"}</p>
       <div className={styles.submit}><button className={base.primary} type="button"
         disabled={!!generationReason} aria-describedby="plan-generation-reason" title={generationReason ?? "根据所选资料生成营销方案"}
         onClick={() => void controller.generate()}>{state.uncertainRequest ? "用原请求重试方案" : "生成新方案（可能产生费用）"}</button>
-        <span className={base.navigationHint}>{generationReason ?? "打开页面和勾选资料不收费；点击生成才会发起 AI 请求。"}</span></div>
+        <span className={base.navigationHint}>点击生成才会发起 AI 请求，可能产生费用。</span></div>
       {plan && plan.sourceRevision !== task.revision && active && !plan.outcomeUncertain && <p className={base.notice}>正在查看旧任务版本的请求，记录保持不变。为当前任务生成时，请重新选择资料；不会沿用旧版本的方案或批准结果。</p>}
     </section></details>
     <div className={base.resultLayout}>
-      <details className={`${base.card} ${base.disclosure}`}>
-        <summary>方案历史 · 共 {state.history.total} 条{plan ? ` · 当前方案版本 ${plan.resultRevision}` : ""}</summary>
-      <aside className={base.main} aria-label="方案请求历史"><h3 className={base.cardTitle}>方案请求历史</h3>
-        {state.historyStatus === "loading" && <p role="status">正在读取方案历史…</p>}
-        {state.historyStatus === "error" && <p className={base.taskError}>历史读取失败，请重试刷新方案历史。</p>}
-        {state.historyStatus === "ready" && !state.history.items.length && <p className={base.muted}>暂无已保存方案。选择授权资料后可手动生成第一份方案。</p>}
-        <ol className={base.versions}>{state.history.items.map(p => <li key={p.planId}><button type="button" disabled={blocked}
-          aria-pressed={plan?.planId === p.planId} onClick={() => void controller.choose(p.planId)}>
-          <strong>{p.outcomeUncertain ? "结果不确定" : planStatus[p.status]} · 方案版本 {p.resultRevision}</strong>
-          <span>源任务版本 {p.sourceRevision}{!p.sourceIsCurrent && " · 历史任务版本"}</span><small>{marketingTime(p.createdAt)}</small></button></li>)}</ol>
-        <Pagination page={state.history.page} total={state.history.total} size={state.history.pageSize} busy={blocked} label="方案历史分页" onPage={p => void controller.history(p)} />
-      </aside></details>
       <article className={`${base.main} ${base.card}`} aria-label="方案内容与版本">
+        <MarketingFlowHeading number="2.4" title="确认方案，保存后前往成果" description="核对内容主题和建议。已保存方案可直接继续；调整后请保存。"
+          status={state.pending === "save" ? "正在保存方案…" : state.dirty ? "方案有未保存修改" : ready ? `当前任务可用 · 已保存方案版本 ${selected.revision}` : selected ? "请核对方案与当前任务版本" : "等待可用方案"} />
+        {ready && <p className={base.navigationHint} role="status">当前任务已有可用方案。确认内容后，点击下方“下一步：成果预览”。</p>}
         {!plan ? <p className={base.empty}>生成后，方案重点和建议会显示在这里；已有方案可从历史记录找回。</p> : <>
           <div className={base.taskToolbar}><h3 className={base.cardTitle}>{plan.outcomeUncertain ? "结果不确定" : planStatus[plan.status]}</h3>
             <button className={base.secondary} type="button" disabled={blocked} onClick={() => void controller.reload()}>重新载入此方案</button></div>
@@ -152,7 +140,7 @@ export function MarketingPlanView({ props, state, controller, automaticExhausted
             {state.dirty && <p className={base.notice} role="status">当前审阅输入尚未保存。切换方案需确认替换；离开、切换企业或会话会清空本地输入，请先保存或留存。</p>}
             {state.conflict && <p className={base.taskError}>版本发生冲突，当前输入已保留且暂停保存。请先留存，再重新载入已保存的记录。</p>}
             <div className={base.actions}><button className={base.primary} type="button" disabled={blocked || !editable || !state.dirty || !controller.validEditor()}
-              onClick={() => void controller.save()}>保存审阅为新方案版本</button>
+              onClick={() => void controller.save()}>{state.pending === "save" ? "正在保存方案…" : "保存审阅为新方案版本"}</button>
               <button className={base.secondary} type="button" disabled={blocked || !rights.canExport || !enterprise.canExport || !plan.capabilities.canExport || !props.api.deliverExport}
                 onClick={() => void controller.exportSelected()}>导出方案</button></div>
             <p className={base.navigationHint}>导出已保存方案版本 {selected.revision}，不包含未保存输入。载入旧版本不会保存新版本；人工审阅不代表发布批准。</p>
@@ -160,11 +148,25 @@ export function MarketingPlanView({ props, state, controller, automaticExhausted
           </>}
         </>}
       </article>
+      <details className={`${base.card} ${base.disclosure}`}>
+        <summary>方案历史 · 共 {state.history.total} 条{plan ? ` · 当前方案版本 ${plan.resultRevision}` : ""}</summary>
+      <aside className={base.main} aria-label="方案请求历史"><div className={base.taskToolbar}><h3 className={base.cardTitle}>方案请求历史</h3>
+        <button className={base.secondary} type="button" disabled={blocked} onClick={() => void controller.history()}>刷新方案历史</button></div>
+        {state.historyStatus === "loading" && <p role="status">正在读取方案历史…</p>}
+        {state.historyStatus === "error" && <p className={base.taskError}>历史读取失败，请重试刷新方案历史。</p>}
+        {state.historyStatus === "ready" && !state.history.items.length && <p className={base.muted}>暂无已保存方案。选择授权资料后可手动生成第一份方案。</p>}
+        <ol className={base.versions}>{state.history.items.map(p => <li key={p.planId}><button type="button" disabled={blocked}
+          aria-pressed={plan?.planId === p.planId} onClick={() => void controller.choose(p.planId)}>
+          <strong>{p.outcomeUncertain ? "结果不确定" : planStatus[p.status]} · 方案版本 {p.resultRevision}</strong>
+          <span>源任务版本 {p.sourceRevision}{!p.sourceIsCurrent && " · 历史任务版本"}</span><small>{marketingTime(p.createdAt)}</small></button></li>)}</ol>
+        <Pagination page={state.history.page} total={state.history.total} size={state.history.pageSize} busy={blocked} label="方案历史分页" onPage={p => void controller.history(p)} />
+      </aside></details>
     </div>
   </section>;
 }
 function PlanUnavailable() {
-  return <section className={`${base.workbench} ${base.card}`} aria-label="营销洞察方案工作台"><h2 className={base.cardTitle}>营销洞察方案</h2>
+  return <section className={`${base.workbench} ${base.card}`} aria-label="营销洞察方案工作台">
+    <MarketingFlowHeading number="2.3" title="选择来源资料，生成方案" />
     <p className={base.muted}>请先保存或选择已授权的营销任务，并完成企业、会话及方案服务接入。</p>
     <button className={base.primary} type="button" disabled>生成营销洞察方案</button></section>;
 }

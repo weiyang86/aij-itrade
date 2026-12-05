@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { MarketingChannel, MarketingDraft } from "../marketing-workbench/types";
 import { BRIEF_QUESTIONS, briefOf, briefReady, MARKETING_CHANNEL_LABELS, recordBriefAnswer } from "./brief";
+import { MarketingFlowHeading } from "./flow-heading";
 import styles from "./experience.module.css";
 
 export type MarketingConversationProps = {
@@ -17,13 +18,13 @@ export function MarketingConversationView(props: MarketingConversationProps & { 
   const changeBrief = (patch: Partial<typeof brief>) => props.onChange({ ...props.draft, brief: { ...brief, ...patch } });
   const answerPresent = question.field === "channels" ? brief.channels.length > 0
     : question.field === "outputMode" ? !!props.draft.outputMode : !!brief[question.field].trim();
+  const saved = props.saved && briefReady(props.draft) && !props.saving;
   return <section className={styles.experience} aria-label="对话整理营销简报">
-    <header className={styles.intro}><span className={styles.eyebrow}>从想法到一份可用的营销成果</span>
-      <h2>先聊清楚，再开始创作。</h2><p>补充客户对象和产品卖点，选好这次的成果形式。</p></header>
     <div className={styles.briefLayout}>
-      <div className={styles.conversation}>
+      <section className={styles.conversation} aria-label="回答营销需求">
+        <MarketingFlowHeading number="2.1" title="回答需求" description="依次补充客户对象、主要卖点、准备投放的渠道与成果形式。" />
         <div className={styles.conversationHeading}><strong>营销引导</strong><span>表单问答 · 非 AI 回复</span></div>
-        <p className={styles.helper}>这里整理你的输入，不调用模型。确认保存后，由下方“生成方案”和第三步的生成按钮执行 AI，可能产生费用。</p>
+        <p className={styles.helper}>回答只整理输入。完成后，在下方确认并保存简报。</p>
         <ol className={styles.transcript} aria-label="已记录的回答">{brief.conversation.map(answer => <li key={answer.field}>
           <div className={styles.guideLabel}>{BRIEF_QUESTIONS.find(item => item.field === answer.field)?.title}</div>
           <div className={styles.answer}><p>{answer.text}</p><button type="button" disabled={props.disabled}
@@ -35,6 +36,7 @@ export function MarketingConversationView(props: MarketingConversationProps & { 
           props.onChange(recordBriefAnswer(props.draft, question.field));
           setActiveQuestion(Math.min(activeQuestion + 1, 3));
         }}>
+          <span className={styles.questionProgress}>问题 {activeQuestion + 1} / {BRIEF_QUESTIONS.length}</span>
           <label className={styles.question} htmlFor={`brief-${question.field}`}>{question.title}</label><p className={styles.helper}>{question.hint}</p>
           {question.field === "audience" || question.field === "sellingPoints" ? <textarea id={`brief-${question.field}`} rows={question.field === "audience" ? 3 : 5}
             value={brief[question.field]} maxLength={question.field === "audience" ? 240 : 600} disabled={props.disabled}
@@ -49,20 +51,23 @@ export function MarketingConversationView(props: MarketingConversationProps & { 
                 <strong>{mode === "content" ? "文案 + 营销海报" : "HTML 落地页"}</strong>
                 <span>{mode === "content" ? "带走文案与可下载 SVG 配图" : "预览完整页面，发布后获得公开链接"}</span></button>)}
             </div>}
-          <button className={styles.nextAnswer} type="submit" disabled={props.disabled || !answerPresent}>记录回答{activeQuestion < 3 ? "，继续" : ""}<span aria-hidden> →</span></button>
+          <button className={styles.nextAnswer} type="submit" disabled={props.disabled || !answerPresent}>{activeQuestion < 3 ? "记录回答，继续下一问" : "记录回答，核对下方简报"}<span aria-hidden> ↓</span></button>
         </form>
-      </div>
-      <aside className={styles.briefCard} aria-label="本次营销简报"><span className={styles.eyebrow}>本次简报</span><h3>{props.draft.product}</h3>
+      </section>
+      <section className={styles.briefCard} aria-label="本次营销简报">
+        <MarketingFlowHeading number="2.2" title="确认简报并保存" description="核对本次需求；有调整时，先返回上方修改回答。"
+          status={props.saving ? "正在保存简报…" : saved ? "简报已保存" : briefReady(props.draft) ? "简报有待保存的输入" : "请先补充上方需求"} />
+        <h4 className={styles.briefProduct}>{props.draft.product}</h4>
         <p className={styles.market}>{props.draft.countries.join("、")} · {props.draft.languages.join(" / ")}</p>
         <dl>{[["目标", props.draft.goal], ["客户对象", brief.audience], ["主要卖点", brief.sellingPoints],
           ["准备投放", brief.channels.map(channel => MARKETING_CHANNEL_LABELS[channel]).join("、")],
           ["成果", props.draft.outputMode === "landing-page" ? "HTML 落地页" : "文案 + 营销海报"]].map(([label, value]) =>
           <div key={label}><dt>{label}</dt><dd>{value || "等你补充"}</dd></div>)}</dl>
-        <button className={styles.primary} type="button" disabled={props.disabled || !briefReady(props.draft) || props.saved}
-          onClick={props.onSave}>{props.saving ? "正在保存…" : props.saved && briefReady(props.draft) ? "简报已保存" : "确认简报并保存"}</button>
-        <p className={styles.helper}>{props.saved && briefReady(props.draft) ? "接下来选择已保存资料，确认后生成方案。" : "保存只创建任务版本，不生成、不发布。"}</p>
-        <button className={styles.textButton} type="button" disabled={props.disabled} onClick={props.onEditBasics}>修改产品、市场或语言</button>
-      </aside>
+        <div className={styles.briefActions}><button className={styles.primary} type="button" disabled={props.disabled || props.saving || !briefReady(props.draft) || saved}
+          onClick={props.onSave}>{props.saving ? "正在保存…" : saved ? "简报已保存" : "确认简报并保存"}</button>
+          <button className={styles.textButton} type="button" disabled={props.disabled} onClick={props.onEditBasics}>返回修改产品、市场或语言</button></div>
+        <p className={styles.helper}>{saved ? "简报已保存，接着在 2.3 选择来源资料并生成方案。" : "保存简报后继续选择资料；点击“生成新方案”才会调用 AI，可能产生费用。"}</p>
+      </section>
     </div>
   </section>;
 }

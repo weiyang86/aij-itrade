@@ -6,6 +6,7 @@ import type { MarketingGeneration, MarketingResultVersion } from "../marketing-w
 import { marketingLandingTemplate, marketingOutputMode, renderMarketingHtml, renderMarketingPoster, safeMarketingPublicUrl,
   type MarketingOutputIntegration, type MarketingOutputRepresentation, type MarketingOutputRequest } from "./render";
 import styles from "./preview.module.css";
+import { MarketingFlowHeading } from "../marketing-experience/flow-heading";
 
 export type MarketingOutputPreviewProps = {
   task: SavedMarketingTask; generation: MarketingGeneration; version: MarketingResultVersion;
@@ -35,8 +36,8 @@ export function MarketingOutputPreview(props: MarketingOutputPreviewProps) {
     && !historical && generation.sourceIsCurrent && version.revision === generation.resultRevision;
   return <section className={styles.output} aria-label="营销成果预览">
     {historical && <p className={styles.notice} role="status">历史成果 · 来源任务版本 {generation.sourceRevision}，当前任务版本 {task.revision}。以下保留完整保存原文，并仅用原文排版海报；未套用当前简报或成果形式，不能作为当前版本发布。要制作当前成果，请回到第二步为当前任务版本保存方案，再确认生成。</p>}
-    <header className={styles.heading}><div><span>{historical ? "已保存成果，随时可找回" : mode === "landing-page" ? "一页，呈现产品价值" : "让文案，有一张好看的配图"}</span>
-      <h3>{historical ? "历史文案与排版海报" : mode === "landing-page" ? "你的 HTML 落地页" : "文案与营销海报"}</h3></div><span className={styles.version}>已保存版本 {version.revision}</span></header>
+    <MarketingFlowHeading number="3.1" title={historical ? "核对历史文案与排版海报" : mode === "landing-page" ? "核对 HTML 落地页" : "核对文案与营销海报"}
+      status={`已保存版本 ${version.revision}${props.dirty ? " · 另有未保存修改" : ""}`} />
     <div className={mode === "landing-page" ? styles.landingLayout : styles.contentLayout}>
       <div className={styles.canvas}>
         <div className={styles.canvasBar}><i aria-hidden /><i aria-hidden /><i aria-hidden /><span>{mode === "landing-page" ? publicUrl ? "页面预览 · 已发布版本" : "页面预览 · 尚未公开" : "SVG 营销海报 · 1080 × 1350"}</span></div>
@@ -47,6 +48,10 @@ export function MarketingOutputPreview(props: MarketingOutputPreviewProps) {
       </div>
       <div className={styles.copy}><h4>{mode === "landing-page" ? "页面已准备好" : "搭配海报的文案"}</h4>
         {mode === "content" ? <div className={styles.savedCopy}>{version.text}</div> : <p>使用这份已保存文案生成的完整 HTML 页面。可以下载交给网站维护人员，也可以通过活动发布功能获得客户可访问的链接。</p>}
+      </div>
+    </div>
+    <section className={styles.delivery} aria-label="下载与发布成果">
+        <MarketingFlowHeading number="3.2" title="下载或发布成果" />
         <div className={styles.actions}><button type="button" className={styles.primary} disabled={props.blocked || props.dirty || !props.downloadAvailable}
           onClick={() => props.onDownload(mode === "landing-page" ? "html" : "poster")}>{mode === "landing-page" ? "下载 HTML 页面" : "下载 SVG 营销海报"}</button>
           <button type="button" className={styles.secondary} disabled={props.blocked || props.dirty || !props.downloadAvailable}
@@ -61,7 +66,6 @@ export function MarketingOutputPreview(props: MarketingOutputPreviewProps) {
         <details className={styles.publicLink} open={!!publicUrl}><summary>{historical ? "历史来源访问链接" : "客户访问链接"}{publicUrl ? " · 已发布" : " · 尚未公开"}</summary>{publicUrl ? <a href={publicUrl} target="_blank" rel="noopener noreferrer">{historical ? "打开历史来源已发布页面 ↗" : "打开已发布页面 ↗"}</a>
           : <p>{matches && publication.status === "withdrawn" ? "页面已撤回，原链接不可访问。" : "尚未公开。明确发布成功后，真实客户链接会显示在这里。"}</p>}
           {!props.output?.onPublish && <p className={styles.helper}>请从活动入口发布本任务的已保存成果。</p>}</details>
-      </div>
-    </div>
+    </section>
   </section>;
 }

@@ -246,6 +246,21 @@ test("plan and copy owners retain a stable rendered slot while only the current 
   assert.deepEqual(props.draft, original);
 });
 
+test("guided flow has one continuation; an unavailable saved plan cannot be bypassed by a second footer next button", () => {
+  const events = [];
+  const props = { ...fixture(), planStage: React.createElement("section", null, "原方案工作台"), contentStage: React.createElement("section", null, "原成果工作台"),
+    persistence: { saving: false, onSave: () => events.push("save") }, onStepChange: step => events.push(step) };
+  for (const step of [1, 2]) {
+    const buttons = ofType({ ...props, step }, "button");
+    assert.equal(buttons.filter(node => textOf(node) === "下一步").length, 0);
+    const next = buttons.find(node => textOf(node) === (step === 1 ? "进入对话定方案" : "下一步：成果预览"));
+    assert.ok(next.props.disabled);
+  }
+  const ready = { ...props, step: 2, onOpenContent: () => events.push("content") };
+  ofType(ready, "button").find(node => textOf(node) === "下一步：成果预览").props.onClick();
+  assert.deepEqual(events, ["content"], "continuing is navigation only, with no implicit save or execution");
+});
+
 test("language ordering is version significant; input changes never manufacture a task", () => {
   const props = fixture();
   assert.equal(marketingModel(props).versionMatchesDraft, true);
