@@ -17,6 +17,9 @@ import { briefReady } from "../marketing-experience/brief";
 import type { MarketingOutputIntegration } from "../marketing-output/render";
 import { marketingTime } from "./marketing-display";
 import { MarketingPlanTabs, selectPlanTab, type MarketingPlanNavigation, type MarketingPlanTab } from "../marketing-experience/plan-tabs";
+import { marketingJourney } from "../marketing-experience/journey";
+import { MarketingJourneyPanel } from "../marketing-experience/journey-panel";
+import { validateSavedPlanSelection } from "../marketing-plan-generation/model";
 
 export type MarketingTasksEnterprise = MarketingEnterprise & { canExport: boolean };
 export type MarketingTasksPanelProps = {
@@ -56,6 +59,7 @@ type ViewProps = {
   planNavigation?: MarketingPlanNavigation;
   tools?: { active: "history" | "copy" | null; open: (tool: "history" | "copy") => void; close: () => void };
   planFlow?: { selection: SavedPlanSelection | null; planDirty: boolean; planBusy: boolean; copyDirty: boolean; copyBusy: boolean;
+    resultReady?: boolean; onResultChange?: (ready: boolean | undefined) => void;
     onPlanSelection: NonNullable<import("../marketing-plan/types").MarketingPlanPanelProps["onSelectionChange"]>;
     onCopyInteraction: (state: Readonly<{ dirty: boolean; pending: boolean }>) => void };
 };
@@ -85,9 +89,42 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
         : "当前账号或环境尚未开放方案文案功能。"),
     save: pendingReason || (!canOperate ? "当前账号没有任务修改权限。" : ""),
   };
+  let currentPlan = false;
+  try { if (task) currentPlan = !!validateSavedPlanSelection(planFlow?.selection ?? null, task); } catch { /* Historical plans remain viewable. */ }
+  const openStep = (step: 1 | 2 | 3 | 4) => {
+    controller.changeStep(step);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-marketing-stage-heading]")?.focus());
+  };
+  const onOpenPlan = plan && task && !blocked ? () => openStep(2) : undefined;
+  const onOpenContent = planGeneration && currentPlan && !sourceInputDirty && !blocked ? () => openStep(3) : undefined;
+  const journey = marketingJourney({ step: state.step, tab: planNavigation?.active,
+    taskSaved: !!task, sourceDirty: sourceInputDirty, briefReady: briefReady(state.draft), planReady: currentPlan,
+    resultReady: planFlow?.resultReady, planDirty: !!planFlow?.planDirty, copyDirty: !!planFlow?.copyDirty,
+    pending: sourceBlocked || !!legacyInteraction?.pending || !!planFlow?.planBusy || !!planFlow?.copyBusy, pendingReason,
+    readOnly: !canOperate, canOpenPlan: !!onOpenPlan, canOpenContent: !!onOpenContent, canNavigate: !blocked });
+  const continueJourney = () => {
+    if (journey.disabled) return;
+    if (journey.action === "open-content") { onOpenContent?.(); return; }
+    if (journey.action === "open-plan") { onOpenPlan?.(); return; }
+    if (journey.action === "channels") { if (!blocked) openStep(4); return; }
+    if (journey.action === "content" && state.step !== 3) { if (!blocked) openStep(3); return; }
+    if (["answers", "brief", "sources", "review"].includes(journey.action)) {
+      if (state.step !== 2 && !blocked) openStep(2);
+      if (planNavigation) selectPlanTab(planNavigation, journey.action as MarketingPlanTab);
+    }
+    requestAnimationFrame(() => {
+      const target = document.querySelector<HTMLElement>(`[data-marketing-location="${journey.action === "review" && planFlow?.planDirty ? "save-plan" : journey.action}"]`)
+        ?? (journey.action === "answers" ? document.querySelector<HTMLElement>("[role=tabpanel]:not([hidden])") : null);
+      target?.scrollIntoView({ block: "start" });
+      const saveButton = target?.querySelector<HTMLButtonElement>("button");
+      const control = journey.action === "review" && planFlow?.planDirty ? saveButton && !saveButton.disabled ? saveButton : target
+        : target?.querySelector<HTMLElement>("button:not(:disabled), input:not(:disabled), textarea:not(:disabled)") ?? target;
+      control?.focus({ preventScroll: true });
+    });
+  };
   return <section className={styles.workbench} aria-label="营销任务保存与恢复" aria-busy={busy}>
     <section className={styles.card} aria-label="已保存营销任务">
-      <details className={styles.taskDisclosure} open={state.step < 3 || !!state.pendingSelection}><summary>切换任务与历史{task ? ` · ${task.draft.product}` : " · 新任务"}</summary>
+      <details className={styles.taskDisclosure} open={!task || !!state.pendingSelection}><summary>切换任务与历史{task ? ` · ${task.draft.product}` : " · 新任务"}</summary>
       <div className={styles.taskPicker}>
       <label className={styles.field}>已保存营销任务
         <select value={task?.id ?? ""} disabled={blocked || (!items.length && !task)}
@@ -131,6 +168,7 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
     <MarketingWorkbench enterprises={[enterprise]} status="ready" draft={state.draft} step={state.step}
       copyGenerationAvailable={!!generation}
       planReviewActive={planNavigation ? planNavigation.active === "review" : undefined}
+      stepStatuses={journey.statuses} journey={<MarketingJourneyPanel journey={journey} onContinue={continueJourney} />}
       actionReasons={actionReasons}
       planStage={mountedStages?.plan !== false ? <>
         {planNavigation && <MarketingPlanTabs navigation={planNavigation} />}
@@ -141,7 +179,7 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
       <fieldset disabled={legacyBlocked || !!planFlow?.copyDirty || !!planFlow?.copyBusy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         <MarketingPlanPanel api={plan?.api ?? null} rights={plan?.rights ?? { canView: false, canOperate: false, canExport: false, canExecute: false, canReadRun: false }} sessionKey={sessionKey ?? ""}
           enterprise={enterprise} task={task} sourceDirty={sourceInputDirty || !!state.draft.brief && !briefReady(state.draft)} sourceBusy={sourceBlocked || legacyBlocked} readOnly={readOnly}
-          navigation={planNavigation} onSelectionChange={planFlow?.onPlanSelection} /></fieldset></> : undefined}
+          navigation={planNavigation} onSelectionChange={planFlow?.onPlanSelection} onContinueToContent={onOpenContent} /></fieldset></> : undefined}
       contentStage={planGeneration && planFlow && mountedStages?.content !== false ? <MarketingPlanGenerationPanel api={planGeneration.api} enterprise={enterprise}
         sessionKey={sessionKey ?? ""} task={task} selection={planFlow.selection} sourceDirty={sourceInputDirty} sourceBusy={sourceBlocked || legacyBlocked}
         planDirty={planFlow.planDirty} planBusy={planFlow.planBusy} readOnly={readOnly}
@@ -149,9 +187,9 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
         onReturnToPlan={!sourceBlocked && !legacyBlocked && !planFlow.copyDirty && !planFlow.copyBusy ? () => {
           if (planNavigation) selectPlanTab(planNavigation, sourceInputDirty ? "brief" : "review"); controller.changeStep(2);
         } : undefined}
-        executeAllowed={generation?.executeAllowed} readRunAllowed={generation?.readRunAllowed} onInteractionChange={planFlow.onCopyInteraction} /> : undefined}
-      onOpenPlan={plan && task && !blocked ? () => controller.changeStep(2) : undefined}
-      onOpenContent={planGeneration && planFlow?.selection && !sourceInputDirty && !blocked ? () => controller.changeStep(3) : undefined}
+        executeAllowed={generation?.executeAllowed} readRunAllowed={generation?.readRunAllowed} onInteractionChange={planFlow.onCopyInteraction} onResultChange={planFlow.onResultChange} /> : undefined}
+      onOpenPlan={onOpenPlan}
+      onOpenContent={onOpenContent}
       publicationStage={<MarketingChannelWorkspace draft={state.draft} task={task} sessionKey={sessionKey ?? ""} canExport={enterprise.canExport}
         blocked={blocked || sourceInputDirty} integration={channels ?? (planGeneration ? { api: planGeneration.api,
           onExport: planGeneration.api.deliverOutputExport ? (snapshot, request) => planGeneration.api.deliverOutputExport!(snapshot as import("../marketing-plan-generation").PlanGenerationExport, request) : undefined }
@@ -231,6 +269,9 @@ function MarketingTasksSession(props: MarketingTasksPanelProps & { enterprise: M
   const onCopyInteraction = useCallback((interaction: Readonly<{ dirty: boolean; pending: boolean }>) => setCopy({ key: taskKey, ...interaction }), [taskKey]);
   const onLegacyInteraction = useCallback((interaction: Readonly<{ dirty: boolean; pending: boolean }>) => setLegacy({ key: taskKey, ...interaction }), [taskKey]);
   const currentChoice = choice?.key === taskKey ? choice : null, currentCopy = copy?.key === taskKey ? copy : null;
+  const resultKey = JSON.stringify([taskKey, currentChoice?.selection?.plan.planId, currentChoice?.selection?.version.revision]);
+  const [result, setResult] = useState<{ key: string; ready: boolean | undefined } | null>(null);
+  const onResultChange = useCallback((ready: boolean | undefined) => setResult({ key: resultKey, ready }), [resultKey]);
   const currentLegacy = legacy?.key === taskKey ? legacy : null;
   useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
   useEffect(() => { controller.setDefaultBusinessLanguage(props.defaultBusinessLanguage); }, [controller, props.defaultBusinessLanguage]);
@@ -242,6 +283,7 @@ function MarketingTasksSession(props: MarketingTasksPanelProps & { enterprise: M
     generation={props.generation} plan={props.plan} planGeneration={props.planGeneration} sessionKey={props.sessionKey}
     output={props.output} channels={props.channels} legacyInteraction={currentLegacy ?? undefined} onLegacyInteraction={onLegacyInteraction}
     planFlow={{ selection: currentChoice?.selection ?? null, planDirty: !!currentChoice?.dirty, planBusy: !!currentChoice?.pending,
+      resultReady: result?.key === resultKey ? result.ready : undefined, onResultChange,
       copyDirty: !!currentCopy?.dirty, copyBusy: !!currentCopy?.pending, onPlanSelection, onCopyInteraction }} />;
 }
 

@@ -31,6 +31,8 @@
 .stepper strong, .stepper small { display: block; }
 .stepper strong { font-size: calc(.99 * var(--marketing-unit)); }
 .stepper small { margin-top: calc(.2 * var(--marketing-unit)); font-size: calc(.76 * var(--marketing-unit)); color: #536d8c; }
+.stepStatus { display: block; margin-top: 5px; color: #345a7a; font-size: 12px; font-weight: 500; }
+.workbench [data-marketing-location], .workbench [data-marketing-stage-heading] { scroll-margin-top: 260px; }
 .stepper button[aria-current="step"] { background: #edf5ff; color: #145db4; }
 .stepNumber, .stageNumber { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: calc(2.1 * var(--marketing-unit)); height: calc(2.1 * var(--marketing-unit)); border-radius: 50%; background: #e8f1fc; color: #316da8; font-weight: 700; }
 .stepper button[aria-current="step"] .stepNumber, .stageNumber { background: #1976d8; color: white; }

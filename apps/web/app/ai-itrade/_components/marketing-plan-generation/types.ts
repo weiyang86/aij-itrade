@@ -31,4 +31,5 @@ export type MarketingPlanGenerationPanelProps = Omit<MarketingGenerationPanelPro
   onReturnToPlan?: () => void;
   /** Root gates task/plan navigation with its existing unsaved-input confirmation. */
   onInteractionChange?: (state: Readonly<{ dirty: boolean; pending: boolean }>) => void;
+  onResultChange?: (ready: boolean | undefined) => void;
 }>;

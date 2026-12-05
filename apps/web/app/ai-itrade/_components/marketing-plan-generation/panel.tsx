@@ -11,6 +11,7 @@ import type { MarketingPlanGenerationPanelProps, PlanGenerationDetail } from "./
 import styles from "./panel.module.css";
 import { useMarketingGenerationRefresh } from "../marketing-workbench/marketing-generation-refresh";
 import { MarketingFlowHeading } from "../marketing-experience/flow-heading";
+import { currentSavedMarketingResult } from "./result-progress";
 
 type ReadyProps = MarketingPlanGenerationPanelProps & { task: SavedMarketingTask };
 export function MarketingPlanGenerationView({ props, state, controller, automaticPaused = false }: {
@@ -29,7 +30,7 @@ export function MarketingPlanGenerationView({ props, state, controller, automati
             : !selection ? "尚未选择当前任务可用的已保存方案，请回第 2 步“确认方案”选择；已有成果仍可查看。" : undefined;
   const canReturn = !props.readOnly && props.enterprise.canEdit && props.executeAllowed !== false && !props.sourceBusy && !props.planBusy
     && (props.sourceDirty || props.planDirty || !selection) && !state.pending && !state.pendingSelection && !state.dirty && !state.conflict && !state.detail?.generation.outcomeUncertain;
-  return <div className={styles.panel}>
+  return <div className={styles.panel} data-marketing-location="content">
     {!hasSavedOutput && <MarketingFlowHeading number="3.1" title="生成并核对营销成果" description="确认下方语言后生成文案，完成后在这里预览海报或落地页。" />}
     <MarketingGenerationView task={props.task} enterprise={props.enterprise} sourceDirty={!!(props.sourceDirty || props.planDirty)}
       sourceBusy={!!(props.sourceBusy || props.planBusy)} readOnly={props.readOnly} exportAvailable={!!props.api.deliverExport}
@@ -71,6 +72,10 @@ function GenerationSession(props: ReadyProps) {
   useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
   useEffect(() => { controller.setModelPermissions(props.executeAllowed !== false, props.readRunAllowed !== false); }, [controller, props.executeAllowed, props.readRunAllowed]);
   const onInteractionChange = props.onInteractionChange;
+  const onResultChange = props.onResultChange;
+  const resultReady = currentSavedMarketingResult(props, state);
+  useEffect(() => { onResultChange?.(resultReady); }, [onResultChange, resultReady]);
+  useEffect(() => () => { onResultChange?.(undefined); }, [onResultChange]);
   useEffect(() => { onInteractionChange?.({ dirty: state.dirty, pending: !!state.pending }); }, [onInteractionChange, state.dirty, state.pending]);
   useEffect(() => () => { onInteractionChange?.({ dirty: false, pending: false }); }, [onInteractionChange]);
   return <MarketingPlanGenerationView props={props} state={state} controller={controller} automaticPaused={pausedId === state.detail?.generation.id} />;

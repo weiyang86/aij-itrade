@@ -96,12 +96,14 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
           const step = (index + 1) as MarketingStep;
           return <li key={label}><button type="button" aria-current={step === props.step ? "step" : undefined}
             disabled={!props.onStepChange || (step > props.step && !model.valid)} onClick={() => requestMarketingStep(props, step)}>
-            <span className={styles.stepNumber}>{step}</span><span><strong>{label}</strong><small>{description}</small></span>
+            <span className={styles.stepNumber}>{step}</span><span><strong>{label}</strong><small>{description}</small>
+              {props.stepStatuses?.[index] && <span className={styles.stepStatus}>{props.stepStatuses[index]}</span>}</span>
           </button></li>;
         })}
       </ol></nav>
+      {props.journey}
       {!model.canEdit && <p className={styles.notice} role="status">当前工作台为只读，可查看任务与版本，不能修改输入。</p>}
-      <div className={styles.stageHeading}><span className={styles.stageNumber}>{props.step}</span><div>
+      <div className={styles.stageHeading} data-marketing-stage-heading tabIndex={-1}><span className={styles.stageNumber}>{props.step}</span><div>
         <h2>{MARKETING_STEPS[props.step - 1][0]}</h2><p>{MARKETING_STEPS[props.step - 1][1]}</p>
       </div></div>
       <div className={`${styles.layout} ${props.step > 1 ? styles.focusedLayout : ""}`}>
@@ -133,7 +135,7 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
             </div>)}
           </section>
           {!props.persistence && <p className={styles.serviceNotice} role="note">{SERVICE_UNAVAILABLE}</p>}
-          <section className={styles.stageFooter} aria-label="营销操作" hidden={!showContinuation}>
+          <section className={styles.stageFooter} aria-label="营销操作" data-marketing-location="save-task" hidden={!showContinuation}>
             {props.step === 1 && <><MarketingFlowHeading number="1.2" title="保存信息，继续补充需求" description="先保存本次输入，再进入对话整理简报。" />
               <div className={styles.saveAction}><button type="button" className={styles.primary}
                 disabled={!props.persistence || props.persistence.saving || !model.canEdit || !model.valid}

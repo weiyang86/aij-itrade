@@ -64,7 +64,7 @@ export function MarketingPlanView({ props, state, controller, automaticExhausted
       status={state.pending === "submit" ? "正在提交方案…" : active ? "本次方案结果待确认" : `已选 ${state.selectedSources.length} / 3 份资料`} />
     <details className={`${base.card} ${base.disclosure}`} open={!!props.navigation || !plan || state.uncertainRequest || !selected}>
       <summary>选择资料，生成新方案{state.selectedSources.length ? ` · 已选 ${state.selectedSources.length} 份` : ""}</summary>
-    <section aria-label="选择方案来源">
+    <section aria-label="选择方案来源" data-marketing-location="sources">
       <div className={base.taskToolbar}><h3 className={base.cardTitle}>选择已授权资料 · {state.selectedSources.length}/3</h3>
         <button className={base.secondary} type="button" disabled={blocked} onClick={() => void controller.sources()}>刷新资料列表</button></div>
       <p className={base.navigationHint}>勾选资料名称前的方框。每份资料使用准确的已保存版本；最多选 3 份，总文字不超过约 10000 字符。</p>
@@ -96,10 +96,13 @@ export function MarketingPlanView({ props, state, controller, automaticExhausted
     <MarketingPlanTabActions navigation={props.navigation} tab="sources" nextLabel={selected ? "下一项：查看已生成方案" : "查看下一项：确认方案与历史"} />
     </div>
     <div className={base.resultLayout} {...planTabPanel(props.navigation, "review")}>
-      <article className={`${base.main} ${base.card}`} aria-label="方案内容与版本">
+      <article className={`${base.main} ${base.card}`} aria-label="方案内容与版本" data-marketing-location="review">
         <MarketingFlowHeading number="2.4" title="确认方案，保存后前往成果" description="核对内容主题和建议。已保存方案可直接继续；调整后请保存。"
           status={state.pending === "save" ? "正在保存方案…" : state.dirty ? "方案有未保存修改" : ready ? `当前任务可用 · 已保存方案版本 ${selected.revision}` : selected ? "请核对方案与当前任务版本" : "等待可用方案"} />
-        {ready && <p className={base.navigationHint} role="status">当前任务已有可用方案。确认内容后，点击下方“下一步：成果预览”。</p>}
+        {ready && <div className={base.actions}>
+          <p className={base.navigationHint} role="status">方案已保存。下一步生成并查看文案、海报或落地页。</p>
+          <button className={base.primary} type="button" disabled={!props.onContinueToContent} onClick={props.onContinueToContent}>确认方案，进入成果预览 →</button>
+        </div>}
         {!plan ? <p className={base.empty}>生成后，方案重点和建议会显示在这里；已有方案可从历史记录找回。</p> : <>
           <div className={base.taskToolbar}><h3 className={base.cardTitle}>{plan.outcomeUncertain ? "结果不确定" : planStatus[plan.status]}</h3>
             <button className={base.secondary} type="button" disabled={blocked} onClick={() => void controller.reload()}>重新载入此方案</button></div>
@@ -144,7 +147,7 @@ export function MarketingPlanView({ props, state, controller, automaticExhausted
             </details>
             {state.dirty && <p className={base.notice} role="status">当前审阅输入尚未保存。切换方案需确认替换；离开、切换企业或会话会清空本地输入，请先保存或留存。</p>}
             {state.conflict && <p className={base.taskError}>版本发生冲突，当前输入已保留且暂停保存。请先留存，再重新载入已保存的记录。</p>}
-            <div className={base.actions}><button className={base.primary} type="button" disabled={blocked || !editable || !state.dirty || !controller.validEditor()}
+            <div className={base.actions} data-marketing-location="save-plan" tabIndex={-1}><button className={base.primary} type="button" disabled={blocked || !editable || !state.dirty || !controller.validEditor()}
               onClick={() => void controller.save()}>{state.pending === "save" ? "正在保存方案…" : "保存审阅为新方案版本"}</button>
               <button className={base.secondary} type="button" disabled={blocked || !rights.canExport || !enterprise.canExport || !plan.capabilities.canExport || !props.api.deliverExport}
                 onClick={() => void controller.exportSelected()}>导出方案</button></div>

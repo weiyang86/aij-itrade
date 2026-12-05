@@ -47,5 +47,7 @@ export type MarketingPlanPanelProps = Readonly<{
   api: MarketingPlanApi | null; sessionKey: string; enterprise: (MarketingEnterprise & { canExport: boolean }) | null;
   task: SavedMarketingTask | null; rights: PlanRights; sourceDirty: boolean; sourceBusy?: boolean; readOnly?: boolean;
   navigation?: MarketingPlanNavigation;
+  /** View-only continuation; original host gates source, unsaved input and pending work. */
+  onContinueToContent?: () => void;
   onSelectionChange?: (selection: Readonly<{ plan: PlanSummary; version: PlanVersion }> | null, interaction: Readonly<{ dirty: boolean; pending: boolean }>) => void;
 }>;

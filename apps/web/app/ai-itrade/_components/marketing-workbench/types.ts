@@ -64,6 +64,8 @@ export type MarketingWorkbenchProps = {
   planStage?: ReactNode;
   /** Local navigation exposes the next global step only after the plan review tab. */
   planReviewActive?: boolean;
+  journey?: ReactNode;
+  stepStatuses?: readonly string[];
   onOpenPlan?: () => void;
   contentStage?: ReactNode;
   onOpenContent?: () => void;

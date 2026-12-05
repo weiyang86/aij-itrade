@@ -59,7 +59,7 @@ export function MarketingConversationView(props: MarketingConversationProps & { 
         </form>
         <MarketingPlanTabActions navigation={props.navigation} tab="answers" />
       </section>
-      <section className={styles.briefCard} aria-label="本次营销简报" {...planTabPanel(props.navigation, "brief")}>
+      <section className={styles.briefCard} aria-label="本次营销简报" data-marketing-location="brief" {...planTabPanel(props.navigation, "brief")}>
         <MarketingFlowHeading number="2.2" title="确认简报并保存" description="核对本次需求；有调整时，返回“回答需求”修改。"
           status={props.saving ? "正在保存简报…" : saved ? "简报已保存" : briefReady(props.draft) ? "简报有待保存的输入" : props.navigation ? "请先补充需求" : "请先补充上方需求"} />
         <h4 className={styles.briefProduct}>{props.draft.product}</h4>
