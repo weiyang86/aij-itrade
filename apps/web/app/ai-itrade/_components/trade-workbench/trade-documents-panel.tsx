@@ -7,6 +7,7 @@ import type { TradePanelActivity } from "./types";
 import { TradeWorkbench } from "./trade-workbench";
 import { TradeReportsPanel } from "./trade-reports-panel";
 import { TradeRecognitionPanel } from "./recognition-panel";
+import { TradeDocumentIntroduction } from "./document-introduction";
 import { SavedSourceAnalysisPanel } from "./trade-analysis/saved-source-panel";
 import { TradeVersionCompare } from "../trade-version-compare";
 import { FileUploadProgress } from "../ai-progress/file-upload-progress";
@@ -152,7 +153,9 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
           <button type="button" className={styles.button} disabled={!canImport}
             title={!onOpenPdfImport ? "PDF 导入宿主尚未装配" : !canImport ? "请先保存或放弃草稿，并新建一份未固定来源的资料" : "打开 PDF 导入，不会自动上传或解析"}
             onClick={() => { if (canImport) onOpenPdfImport?.(); }}>打开 PDF 导入</button></div>,
-        review: pdfNeedsText ? <section className={styles.card}><h2>识别文档</h2><p>先从已上传的文字 PDF 提取并保存原文，再由你明确启动 AI 识别。</p>
+        review: pdfNeedsText ? <section className={styles.card}><h2>识别文档</h2>
+          <TradeDocumentIntroduction document={state.active} file={file} sourceDirty={state.dirty} />
+          <p className={styles.help}>先从已上传的文字 PDF 提取并保存原文，再由你明确启动 AI 识别。</p>
           <button type="button" className={`${styles.button} ${styles.primary}`} disabled={locked || !permissions.operate || !onExtractPdf || !!state.active && state.dirty}
             onClick={() => { if (file) onExtractPdf?.(file); }}>提取并保存 PDF 原文，继续识别</button></section>
           : recognition && state.active && mountedPanels?.recognition !== false ? <TradeRecognitionPanel {...recognition} key={`${sessionKey}:${enterprise.id}:${state.active.id}`} document={state.active}

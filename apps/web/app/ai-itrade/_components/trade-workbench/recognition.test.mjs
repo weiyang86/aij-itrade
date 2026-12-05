@@ -149,7 +149,7 @@ test("recognition progress renders only during accepted active Run waits, and re
   const failed = { ...base, pending: "refresh", detail: { ...detail({ status: "running" }), suggestion: null }, error: "额度已用尽" };
   assert.doesNotMatch(html(failed), /<progress|aria-busy="true"/); assert.match(html(failed), /额度已用尽/);
   const result = renderToStaticMarkup(React.createElement(RecognitionResult, { suggestion: detail().suggestion }));
-  assert.ok(result.indexOf("文档摘要") < result.indexOf("提取的关键字段")); assert.ok(result.indexOf("USD 100") < result.indexOf("查看原文依据"));
+  assert.ok(result.indexOf("内容梗概") < result.indexOf("提取的关键字段")); assert.ok(result.indexOf("USD 100") < result.indexOf("查看原文依据"));
   assert.match(result, /&lt;script&gt;/); assert.doesNotMatch(result, /<script/);
 });
 

@@ -8,30 +8,21 @@ import type { SavedTradeDocument } from "./documents-types";
 import { createRecognitionController } from "./recognition-state";
 import type { RecognitionState } from "./recognition-state";
 import { recognitionDisplay } from "./recognition-status";
-import type { RecognitionDocumentType, RecognitionSuggestion, TradeRecognitionPort } from "./recognition-types";
+import type { RecognitionDocumentType, TradeRecognitionPort } from "./recognition-types";
+import { TradeDocumentIntroduction, recognitionTypeLabels as typeLabel } from "./document-introduction";
+export { RecognitionResult } from "./document-introduction";
 import styles from "./trade-workbench.module.css";
 import recognitionStyles from "./recognition-panel.module.css";
 
 type Props = TradeRecognitionPort & { document: SavedTradeDocument; sourceDirty: boolean; documentBusy: boolean;
   permissions: { view: boolean; operate: boolean }; sessionKey: string; onReviewed?: (document: SavedTradeDocument) => void;
   onActivityChange?: (activity: TradePanelActivity) => void };
-const typeLabel = { contract: "合同", invoice: "发票", "packing-list": "单据 / 装箱单", customs: "报关资料", other: "其他文档" };
 const statusLabel = { queued: "原运行排队中", running: "原运行执行中", succeeded: "原运行成功", failed: "原运行失败", unknown: "原运行结果不确定（可能已计费）" };
 export function RecognitionStatus({ state }: { state: RecognitionState }) {
   const display = recognitionDisplay(state);
   if (display.processing) return <AiProgress completedStages={modelCompletedStages(state.detail?.recognition.status, false)} phase={display.phase!} detail={display.description} />;
   return <div className={recognitionStyles.status} role={state.error ? "alert" : "status"}>
     <strong>{display.heading}</strong><p className={styles.help}>{display.description}</p>
-  </div>;
-}
-export function RecognitionResult({ suggestion }: { suggestion: RecognitionSuggestion }) {
-  return <div className={recognitionStyles.result}>
-    <h3>文档摘要 · {typeLabel[suggestion.documentType]}</h3><p className={recognitionStyles.summary}>{suggestion.summary}</p>
-    <h3>提取的关键字段</h3><dl className={recognitionStyles.facts}>{suggestion.fields.map(field => <div key={field.id}>
-      <dt>{field.label}</dt><dd>{field.value}
-        <details className={recognitionStyles.evidence}><summary>查看原文依据</summary><blockquote>{field.quote}</blockquote>
-          <small>原文 UTF-16 [{field.start}, {field.end}) · 第 {field.occurrence} 处</small></details>
-      </dd></div>)}</dl>
   </div>;
 }
 function ScopedRecognitionPanel(props: Props) {
@@ -55,7 +46,7 @@ function ScopedRecognitionPanel(props: Props) {
   };
   return <section className={`${styles.card} ${recognitionStyles.panel}`} aria-label="AI贸易文本识别与人工更正" aria-busy={busy}>
     <h2>识别文档</h2>
-    {suggestion && <RecognitionResult suggestion={suggestion} />}
+    <TradeDocumentIntroduction document={document} detail={state.detail} sourceDirty={sourceDirty} conflict={state.conflict} />
     <RecognitionStatus state={state} />
     <p className={styles.help}>AI 建议和引用独立留存；确认人工更正后才追加文档版本。此识别结果不代表风险分析报告。</p>
     {!sourceReady && <p role="alert">请先保存文档原文。文字 PDF 可提取并保存；扫描件需提供可核对文字。</p>}
