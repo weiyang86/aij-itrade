@@ -9,7 +9,7 @@ import type { BusinessScope, ITradeBusinessAccess } from "../marketing-tasks/bus
 import type { TradeDraft } from "../trade-documents/types";
 import { AnalysisOutputError, parseAnalysisOutput, savedSuggestion } from "./analysis-output";
 import { parseReview, parseReviewRevision, parseSubmit } from "./analysis.dto";
-import { TRADE_ANALYSIS_PROMPT_VERSION, type AnalysisModelResult, type TradeAnalysisModelPort } from "./model.port";
+import { TRADE_ANALYSIS_V2_PROMPT_VERSION, type AnalysisModelResult, type TradeAnalysisModelPort } from "./model.port";
 import type { AnalysisSuggestion, AnalysisSummary } from "./types";
 import { TradeAnalysisController } from "./trade-analysis.controller";
 import { TradeAnalysisService } from "./trade-analysis.service";
@@ -21,9 +21,11 @@ const output = (documentType = "contract") => ({ documentType, summary: "文本�
   { id: "shipping", kind: "logistics-check", title: "物流待核实", detail: "请人工核实对应发运资料", quote: "合同金额", occurrence: 1 },
   { id: "gap", kind: "data-gap", title: "资料待核实", detail: "请人工补充对应资料", quote: "发票金额", occurrence: 1 }
 ] });
+const outputV2 = (documentType = "contract") => ({ ...output(documentType), items: output(documentType).items.map((item, index) =>
+  ({ ...item, kind: index === 0 ? "business-background" : index === 1 ? "business-value" : item.kind })) });
 const submit = (overrides = {}) => ({ enterpriseId: "enterprise-1", expectedRevision: 1, idempotencyKey: "analysis-key-123456", ...overrides });
 const review = (overrides = {}) => ({ enterpriseId: "enterprise-1", expectedReviewRevision: 0,
-  review: { summary: "人工确认内容", items: output().items.map(({ id, kind, title, detail }) => ({ id, kind, title, detail })) }, ...overrides });
+  review: { summary: "人工确认内容", items: outputV2().items.map(({ id, kind, title, detail }) => ({ id, kind, title, detail })) }, ...overrides });
 const query = { enterpriseId: "enterprise-1" };
 test("empty model suggestions or human items cannot masquerade as a completed analysis", () => {
   assert.throws(() => parseAnalysisOutput(JSON.stringify({ ...output(), items: [] }), text, "contract"), AnalysisOutputError);
@@ -43,7 +45,7 @@ function fixture() {
   const versions = new Map<number, TradeDraft>([[1, { documentType: "contract", text, fields: [{ id: "manual", label: "人工字段", value: "saved", provenance: "manual" }] }]]);
   let stored: Stored | null = null, inTransaction = false;
   let originalStatus: AnalysisSummary["status"] = null, forcedStatus: AnalysisSummary["status"] = null;
-  let next: AnalysisModelResult = { runId: "run-1", status: "succeeded", promptVersion: TRADE_ANALYSIS_PROMPT_VERSION, text: JSON.stringify(output()), traceId: "trace-1" };
+  let next: AnalysisModelResult = { runId: "run-1", status: "succeeded", promptVersion: TRADE_ANALYSIS_V2_PROMPT_VERSION, text: JSON.stringify(outputV2()), traceId: "trace-1" };
   let modelWait: Promise<void> | null = null, gateReject: HttpException | null = null, modelReject: HttpException | null = null;
   let auditFails = false, casFails = false, insertFails = false, traceValid = true, hideRecord = false;
   const reviews: ReviewRow[] = [], calls: Call[] = [], gates: { action: string; selection: Parameters<ITradeBusinessAccess["run"]>[2] }[] = [];
@@ -190,18 +192,18 @@ test("request uses saved manual fields, scoped stable key, no model I/O in trans
 
 test("saved type, empty source and exact UTF-8/UTF-16/total limits reject before model or insert", async () => {
   const cases: TradeDraft[] = [
-    { documentType: "other", text, fields: [] }, { documentType: "contract", text: " ", fields: [] },
+    { documentType: "invalid" as TradeDraft["documentType"], text, fields: [] }, { documentType: "contract", text: " ", fields: [] },
     { documentType: "contract", text: "x".repeat(60001), fields: [] }, { documentType: "contract", text: "中".repeat(60001), fields: [] },
     { documentType: "contract", text, fields: [{ id: "m", label: "L", value: "中".repeat(1400), provenance: "manual" }] },
     { documentType: "contract", text: "\ud800", fields: [] }
   ];
   for (const draft of cases) {
-    const f = fixture(); f.setSource(draft); await assert.rejects(f.service.submit(request, "record-1", submit()), BadRequestException);
+    const f = fixture(); f.setSource(draft); await assert.rejects(f.service.submit(request, "record-1", submit()), String(draft.documentType) === "invalid" ? ServiceUnavailableException : BadRequestException);
     assert.equal(f.modelCalls.length, 0); assert.equal(f.stored, null);
   }
-  for (const documentType of ["contract", "packing-list", "invoice"] as const) {
+  for (const documentType of ["contract", "packing-list", "invoice", "customs", "other"] as const) {
     const f = fixture(); f.setSource({ documentType, text: "x".repeat(6000), fields: [] });
-    f.setNext({ text: JSON.stringify({ ...output(documentType), items: [{ ...output(documentType).items[0], quote: "x", occurrence: 1 }] }) });
+    f.setNext({ text: JSON.stringify({ ...outputV2(documentType), items: outputV2(documentType).items.map(item => ({ ...item, quote: "x", occurrence: 1 })) }) });
     assert.equal((await f.service.submit(request, "record-1", submit())).analysis.parseErrorCode, null);
   }
   const fields = [{ id: "m", label: "L", value: "", provenance: "manual" as const }];
@@ -292,10 +294,10 @@ test("queued/running progression and late original Trace never admit a second Ru
   const first = await f.service.submit(request, "record-1", submit()), id = first.analysis.id;
   assert.equal(first.analysis.status, "queued"); assert.equal(first.suggestion, null);
   f.setNext({ status: "running" }); assert.equal((await f.service.refresh(request, "record-1", id, query)).analysis.status, "running");
-  f.setNext({ status: "succeeded", text: JSON.stringify(output()) });
+  f.setNext({ status: "succeeded", text: JSON.stringify(outputV2()) });
   const succeeded = await f.service.refresh(request, "record-1", id, query); assert.ok(succeeded.suggestion); assert.equal(succeeded.traceId, undefined);
   await assert.rejects(f.service.review(request, "record-1", id, review()), ConflictException);
-  f.setNext({ traceId: "trace-1", text: JSON.stringify({ ...output(), summary: "must not overwrite saved output" }) });
+  f.setNext({ traceId: "trace-1", text: JSON.stringify({ ...outputV2(), summary: "must not overwrite saved output" }) });
   const traced = await f.service.refresh(request, "record-1", id, query); assert.equal(traced.traceId, "trace-1"); assert.deepEqual(traced.suggestion, succeeded.suggestion);
   assert.equal((await f.service.review(request, "record-1", id, review())).review?.revision, 1);
   assert.deepEqual(f.modelCalls.map(call => call.kind), ["submit", "read", "read", "read"]);
@@ -306,7 +308,7 @@ test("malformed successful model result is parse failure, not a fabricated faile
   const first = await f.service.submit(request, "record-1", submit());
   assert.equal(first.analysis.status, "succeeded"); assert.equal(first.analysis.parseErrorCode, "ANALYSIS_OUTPUT_INVALID"); assert.equal(first.suggestion, null);
   await assert.rejects(f.service.review(request, "record-1", first.analysis.id, review()), ConflictException);
-  f.setNext({ text: JSON.stringify(output()) });
+  f.setNext({ text: JSON.stringify(outputV2()) });
   assert.equal((await f.service.refresh(request, "record-1", first.analysis.id, query)).analysis.parseErrorCode, "ANALYSIS_OUTPUT_INVALID");
   assert.deepEqual(f.modelCalls.map(call => call.kind), ["submit", "read"]);
 });

@@ -7,7 +7,7 @@ import { enterpriseSelection, identifier } from "../trade-documents/dto";
 import type { TradeDraft, TradeStep } from "../trade-documents/types";
 import { validTradeModelText } from "../trade-documents/text-limits";
 import { ITRADE_TRADE_DOCUMENT_WRITER, type TradeDocumentWriter } from "./documents.port";
-import { ITRADE_TRADE_MODEL, TRADE_RECOGNITION_PROMPT_VERSION, type TradeModelContext, type TradeModelInput, type TradeModelPort, type TradeModelResult } from "./model.port";
+import { ITRADE_TRADE_MODEL, TRADE_RECOGNITION_PROMPT_VERSION, TRADE_RECOGNITION_V2_PROMPT_VERSION, type TradeModelContext, type TradeModelInput, type TradeModelPort, type TradeModelResult } from "./model.port";
 import { parseRecognitionQuery, parseReview, parseSubmit, type RecognitionDetail, type RecognitionPage, type RecognitionSummary } from "./recognition.dto";
 import { parseRecognitionOutput, recognitionType, type RecognitionReview, type RecognitionSuggestion } from "./recognition-output";
 
@@ -40,7 +40,9 @@ const joins = Prisma.sql`FROM ai_itrade_trade_recognition g
   JOIN ai_itrade_scoped_record r ON r.id = g.record_id AND r.project_id = g.project_id AND r.enterprise_id = g.enterprise_id
   JOIN ai_itrade_trade_document d ON d.record_id = r.id
   LEFT JOIN ai_agent_run ar ON ar.id = g.ai_run_id AND ar.project_id = g.project_id
-    AND ar.workspace_id = g.workspace_id AND ar.member_id = g.requester_member_id AND ar.agent_code = 'itrade-trade-recognition-v1'`;
+    AND ar.workspace_id = g.workspace_id AND ar.member_id = g.requester_member_id
+    AND ((g.prompt_version = 'itrade-trade-recognition/v1' AND ar.agent_code = 'itrade-trade-recognition-v1')
+      OR (g.prompt_version = 'itrade-trade-recognition/v2' AND ar.agent_code = 'itrade-trade-recognition-v2'))`;
 
 /** Short BusinessAccess transactions surround the original model owner; no model I/O under record locks. */
 @Injectable()
@@ -66,7 +68,7 @@ export class TradeRecognitionService {
       const count = await scope.tx.$executeRaw`INSERT INTO ai_itrade_trade_recognition
         (id, project_id, enterprise_id, workspace_id, record_id, source_revision, requester_member_id, idempotency_key, prompt_version, created_at, updated_at)
         VALUES (${randomUUID()}, ${scope.projectId}, ${scope.enterpriseId}, ${scope.workspaceId}, ${recordId}, ${source.revision},
-          ${scope.memberId}, ${key}, ${TRADE_RECOGNITION_PROMPT_VERSION}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+          ${scope.memberId}, ${key}, ${TRADE_RECOGNITION_V2_PROMPT_VERSION}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
         ON CONFLICT (idempotency_key) DO NOTHING`;
       if (count !== 0 && count !== 1) throw unavailable();
       const rows = await scope.tx.$queryRaw<{ id: string }[]>`SELECT id FROM ai_itrade_trade_recognition
@@ -157,7 +159,7 @@ export class TradeRecognitionService {
   }
   private prepare(request: ClientRequest, scope: BusinessScope, row: Stored, source: Source): Prepared {
     this.assertSource(source);
-    if (row.promptVersion !== TRADE_RECOGNITION_PROMPT_VERSION || row.workspaceId !== scope.workspaceId || row.requesterMemberId !== scope.memberId) throw conflict();
+    if (![TRADE_RECOGNITION_PROMPT_VERSION, TRADE_RECOGNITION_V2_PROMPT_VERSION].includes(row.promptVersion) || row.workspaceId !== scope.workspaceId || row.requesterMemberId !== scope.memberId) throw conflict();
     const context = Object.freeze({ projectId: scope.projectId, workspaceId: scope.workspaceId, memberId: scope.memberId,
       ...(typeof request.correlationId === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(request.correlationId) ? { correlationId: request.correlationId } : {}) });
     return { context, row, source, input: Object.freeze({ idempotencyKey: row.idempotencyKey,
@@ -171,7 +173,7 @@ export class TradeRecognitionService {
     return rows[0];
   }
   private summary(row: Stored, scope: BusinessScope): RecognitionSummary {
-    if (row.promptVersion !== TRADE_RECOGNITION_PROMPT_VERSION || (row.runId && !["queued", "running", "succeeded", "failed", "unknown"].includes(row.status ?? ""))) throw unavailable();
+    if (![TRADE_RECOGNITION_PROMPT_VERSION, TRADE_RECOGNITION_V2_PROMPT_VERSION].includes(row.promptVersion) || (row.runId && !["queued", "running", "succeeded", "failed", "unknown"].includes(row.status ?? ""))) throw unavailable();
     return { id: row.id, recordId: row.recordId, enterpriseId: row.enterpriseId, sourceRevision: row.sourceRevision,
       sourceIsCurrent: row.sourceIsCurrent, requestedByCurrentMember: row.requesterMemberId === scope.memberId,
       runId: row.runId, status: row.status, promptVersion: row.promptVersion, parseErrorCode: row.parseErrorCode,
@@ -186,7 +188,7 @@ export class TradeRecognitionService {
     const { row, context, source } = prepared;
     // Even failed/unknown runs are read by their existing ID; never auto-create a new paid request.
     let result: TradeModelResult;
-    try { result = row.runId ? await this.model.read(context, row.runId) : await this.model.submit(context, prepared.input); }
+    try { result = row.runId ? await this.model.read(context, row.runId, row.promptVersion) : await this.model.submit(context, prepared.input, row.promptVersion); }
     catch (error) {
       if (error instanceof HttpException && [401, 403, 404, 409, 410, 429].includes(error.getStatus())) {
         throw new HttpException({ code: "TRADE_MODEL_REJECTED" }, error.getStatus());
@@ -195,7 +197,7 @@ export class TradeRecognitionService {
     }
     // Retain a bounded business snapshot only, never a mutable provider object or cost ledger.
     if (!result || !validId(result.runId) || !["queued", "running", "succeeded", "failed"].includes(result.status)
-      || result.promptVersion !== TRADE_RECOGNITION_PROMPT_VERSION || (row.runId !== null && result.runId !== row.runId)
+      || result.promptVersion !== row.promptVersion || (row.runId !== null && result.runId !== row.runId)
       || (result.traceId !== undefined && !validId(result.traceId))) throw unavailable();
     result = Object.freeze({ runId: result.runId, status: result.status, promptVersion: result.promptVersion, text: result.text, traceId: result.traceId });
     let suggestion: RecognitionSuggestion | null = null, parseError: "RECOGNITION_OUTPUT_INVALID" | null = null;

@@ -20,7 +20,7 @@ function integer(value: unknown, min: number, max = 2_147_483_647): number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= min && value <= max ? value : invalidReport();
 }
 function documentType(value: unknown): RecognitionDocumentType {
-  return value === "contract" || value === "invoice" || value === "packing-list" ? value : invalidReport();
+  return value === "contract" || value === "invoice" || value === "packing-list" || value === "customs" || value === "other" ? value : invalidReport();
 }
 function identity(value: Record<string, unknown>, ids: Set<string>) {
   const key = id(value.id);
@@ -58,9 +58,11 @@ export function projectSuggestion(raw: unknown, sourceText?: string): ReportSugg
 export function projectRecognition(raw: unknown, selectedRevision: number): ReportRecognition {
   const value = object(raw, ["id", "runId", "traceId", "promptVersion", "sourceRevision", "reviewedRevision", "appliesToSelectedRevision", "suggestion", "review"]);
   const sourceRevision = integer(value.sourceRevision, 1, 2_147_483_646), reviewedRevision = integer(value.reviewedRevision, 2);
-  if (value.promptVersion !== RECOGNITION_PROMPT_VERSION || reviewedRevision !== sourceRevision + 1 || reviewedRevision > selectedRevision
+  if ((value.promptVersion !== RECOGNITION_PROMPT_VERSION && value.promptVersion !== "itrade-trade-recognition/v2") || reviewedRevision !== sourceRevision + 1 || reviewedRevision > selectedRevision
     || value.appliesToSelectedRevision !== (reviewedRevision === selectedRevision)) return invalidReport();
-  return { id: id(value.id), runId: id(value.runId), traceId: id(value.traceId), promptVersion: RECOGNITION_PROMPT_VERSION,
+  if (value.promptVersion === RECOGNITION_PROMPT_VERSION && (!["contract", "invoice", "packing-list"].includes(projectSuggestion(value.suggestion).documentType)
+    || !["contract", "invoice", "packing-list"].includes(projectReview(value.review).documentType))) return invalidReport();
+  return { id: id(value.id), runId: id(value.runId), traceId: id(value.traceId), promptVersion: value.promptVersion,
     sourceRevision, reviewedRevision, appliesToSelectedRevision: reviewedRevision === selectedRevision,
     suggestion: projectSuggestion(value.suggestion), review: projectReview(value.review) };
 }

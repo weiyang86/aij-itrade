@@ -104,7 +104,7 @@ test("uploaded PDF without text reuses original file for extraction instead of s
   let uploads = 0, chosen;
   const f = fixture(async () => { uploads++; return file; }); await f.session.upload([new File(["%PDF"], "合同.pdf")]);
   const w = workflow(f, { onExtractPdf: value => { chosen = value; } });
-  assert.equal(w.nextLabel, "提取 PDF 文字并继续"); await w.onNext();
+  assert.equal(w.nextLabel, "提取并保存 PDF 原文，继续识别"); await w.onNext();
   assert.equal(chosen.id, file.id); assert.equal(uploads, 1); assert.equal(f.calls.length, 0); assert.equal(f.session.snapshot().dirty, true);
 });
 test("legacy filename display restores only valid byte sequences and never invents lost C1 characters", () => {

@@ -30,7 +30,8 @@ const visible = node => node.getClientRects().length > 0;
 const button = (label, container = document) => { const node = [...container.querySelectorAll("button")].find(item => visible(item) && item.textContent === label); assert(node, `Missing visible button ${label}`); return node; };
 const section = label => document.querySelector(`section[aria-label="${label}"]`);
 async function step(n) { document.querySelectorAll('nav[aria-label="贸易文档处理步骤"] button')[n - 1].click(); await settle(); }
-function fill(node, value) { assert(node, "Missing input"); Object.getOwnPropertyDescriptor(node instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype, "value").set.call(node, value); node.dispatchEvent(new Event("input", { bubbles: true })); }
+function reveal(node) { for (let ancestor = node?.parentElement; ancestor; ancestor = ancestor.parentElement) if (ancestor.tagName === "DETAILS") ancestor.open = true; }
+function fill(node, value) { assert(node, "Missing input"); reveal(node); Object.getOwnPropertyDescriptor(node instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype, "value").set.call(node, value); node.dispatchEvent(new Event("input", { bubbles: true })); }
 function fixture() {
   let stored = clone(record), openedPdf = 0, archived = false;
   const api = {
@@ -92,12 +93,13 @@ async function run() {
     const f = fixture(); mount(f.props); await settle(); await step(3);
     section("贸易分析建议与人工确认").querySelector('ul button').click(); await settle();
     const analysis = section("贸易分析建议与人工确认"), editor = analysis.querySelector('textarea[aria-label="人工分析摘要"]');
+    reveal(editor);
     assert(visible(analysis.querySelector('input[aria-label="人工分析条目标题 business"]')) && !visible(analysis.querySelector('input[aria-label="人工分析条目标题 logistics"]')), "Business stage projection incorrect");
     fill(editor, "分析未保存输入"); await settle(); const before = calls.length; await step(4);
     assert(analysis.querySelector('textarea[aria-label="人工分析摘要"]') === editor && editor.value === "分析未保存输入", "Analysis editor remounted");
-    assert(!visible(analysis.querySelector('input[aria-label="人工分析条目标题 business"]')) && visible(analysis.querySelector('input[aria-label="人工分析条目标题 logistics"]')), "Risk stage projection incorrect");
+    assert(visible(analysis.querySelector('input[aria-label="人工分析条目标题 business"]')) && visible(analysis.querySelector('input[aria-label="人工分析条目标题 logistics"]')), "Legacy facts and logistics checks must remain available in risk stage");
     assert(!visible(analysis.querySelector('button[aria-label="新建一次贸易分析（可能计费）"]')), "Risk stage offers duplicate submit");
-    assert(calls.length === before && analysis.textContent.includes("不代表没有风险"), "Risk switch requested model or faked safety");
+    assert(calls.length === before && /不(代表|表示)没有风险/.test(analysis.textContent), "Risk switch requested model or faked safety");
     button("确认并追加人工版本").click(); await settle(); assert(editor.value === "分析未保存输入", "409 lost analysis input");
     await step(3); assert(editor.value === "分析未保存输入", "Back to business lost manual input");
   });

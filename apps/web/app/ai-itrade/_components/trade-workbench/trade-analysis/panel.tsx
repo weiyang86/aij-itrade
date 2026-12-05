@@ -1,6 +1,6 @@
 "use client";
 
-import { AiProgress } from "../../ai-progress/ai-progress";
+import { AiProgress, modelCompletedStages } from "../../ai-progress/ai-progress";
 
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { TradeReportDetails } from "../trade-reports-panel";
@@ -17,7 +17,7 @@ function SavedReview({ review, view }: { review: AnalysisReviewVersion; view?: A
     <h3>已保存人工版本 {review.revision}</h3>
     <p>{review.confirmedAt}</p><details className={styles.trace}><summary>人工版本追溯</summary><p>确认成员 {review.confirmedBy}</p></details>
     <p className={styles.excerpt}>{review.summary || "未填写摘要"}</p>
-    {review.items.filter(item => !view || (view === "risk" ? item.kind === "logistics-check" : item.kind !== "logistics-check")).map(item => <div className={local.item} key={item.id}><h4>{analysisKindLabel[item.kind]} · 待核实 · {item.title}</h4>
+    {review.items.filter(item => !view || (view === "risk" ? item.kind !== "business-background" && item.kind !== "business-value" : item.kind === "business-background" || item.kind === "business-value")).map(item => <div className={local.item} key={item.id}><h4>{analysisKindLabel[item.kind]} · 待核实 · {item.title}</h4>
       <p className={styles.excerpt}>{item.detail}</p></div>)}
   </section>;
 }
@@ -30,15 +30,15 @@ export function AnalysisView({ controller, state, ...props }: AnalysisPanelProps
   const busy = !!state.pending, detail = state.detail, row = detail?.analysis, editor = state.editor;
   const issue = analysisInputIssue(document.draft), review = state.selectedReview ?? detail?.review;
   const riskView = props.view === "risk";
-  const visible = (kind: string) => !props.view || (riskView ? kind === "logistics-check" : kind !== "logistics-check");
+  const visible = (kind: string) => !props.view || (riskView ? kind !== "business-background" && kind !== "business-value" : row?.promptVersion === "itrade-trade-analysis/v1" ? kind !== "logistics-check" : kind === "business-background" || kind === "business-value");
   const editable = !!detail?.suggestion && row?.status === "succeeded" && !row.parseErrorCode && permissions.operate && !busy;
   const setItem = (index: number, key: "title" | "detail", value: string) => {
     if (editor) controller.edit({ ...editor, items: editor.items.map((item, position) => position === index ? { ...item, [key]: value } : item) });
   };
   return <section className={`${styles.card} ${local.panel}`} aria-label="贸易分析建议与人工确认" aria-busy={busy}>
-    {(busy || row?.status === "queued" || row?.status === "running") && <AiProgress phase={row?.status === "running" ? "generating" : row?.status === "queued" ? "queued" : "preparing"} />}
-    <h2>{riskView ? "合规与物流核对 · 待人工核实" : "贸易分析建议 · 人工确认"}</h2>
-    {riskView && <p className={styles.notice}>本步骤展示同一次贸易分析中的物流核对条目与原文依据。没有风险分级或完整合规结论；无条目也不代表没有风险。人工保存保留全部分析条目。</p>}
+    {(busy || row) && <AiProgress completedStages={modelCompletedStages(row?.status, !!detail?.suggestion)} phase={row?.status === "succeeded" && detail?.suggestion ? "complete" : row?.status === "unknown" || row?.status === "failed" || row?.parseErrorCode ? "error" : row?.status === "running" ? "generating" : row?.status === "queued" ? "queued" : "preparing"} />}
+    <h2>{riskView ? "合规与物流风险提示" : "AI 经营分析"}</h2>
+    {riskView && <p className={styles.notice}>沿用同一次分析的事实、待确认问题与行动建议。仅以原文为依据，待人工核实；没有条目不表示没有风险。</p>}
     <p className={styles.help}>{enterprise.name} · {document.synthetic ? "合成资料" : "企业资料"}。仅分析已保存版本；待人工核实，不构成合规结论。</p>
     <p>下次请求源版本 {document.revision}。本页未保存的文档草稿不会进入分析。</p>
     {issue && <p role="alert">{issue}</p>}
@@ -48,19 +48,19 @@ export function AnalysisView({ controller, state, ...props }: AnalysisPanelProps
     <div className={styles.modeSwitch}>
       <button type="button" hidden={riskView} className={`${styles.button} ${!state.dirty ? styles.primary : ""}`} disabled={busy || !permissions.operate || !executeAllowed || !readRunAllowed || !!issue || state.dirty || state.conflict}
         aria-label={state.uncertain ? "使用原幂等键重试贸易分析" : "新建一次贸易分析（可能计费）"}
-        onClick={() => void controller.submit()}>{state.uncertain ? "使用原请求重试（同幂等键）" : "新建一次分析（可能计费）"}</button>
-      {(state.uncertain || state.conflict) && <button type="button" hidden={riskView} className={styles.button}
+        onClick={() => void controller.submit()}>{state.uncertain || row && row.status !== "succeeded" ? "继续原分析请求" : "分析交易背景与商业价值（AI）"}</button>
+      {(state.uncertain || state.conflict || row?.status === "failed" || row?.status === "unknown") && <button type="button" hidden={riskView} className={styles.button}
         disabled={busy || !permissions.operate || !executeAllowed || !readRunAllowed || !!issue || state.dirty}
         onClick={() => void controller.newRequest()}>明确另建一次分析（可能重复计费）</button>}
       <button type="button" className={styles.button} aria-label="读取贸易分析历史" disabled={busy} onClick={() => void controller.list(1)}>读取分析历史</button>
       <button type="button" className={styles.button} disabled={busy || !row?.requestedByCurrentMember || !permissions.operate || !executeAllowed || !readRunAllowed}
-        aria-label="同步当前分析的原 Run 结果" onClick={() => void controller.refresh()}>同步原 Run 结果</button>
+        aria-label="同步当前分析的原 Run 结果" onClick={() => void controller.refresh()}>继续读取当前分析</button>
     </div>
-    <p className={styles.help}>同步只读取原 Run。失败或不确定状态会保留，不会自动创建新请求或再次收费。</p>
+    <p className={styles.help}>继续读取使用同一请求。失败或不确定状态会保留，不会自动另建付费分析。</p>
     <div aria-live="polite">{busy && <p role="status">正在等待保存完成…</p>}
       {state.error && <p className={styles.notice} role="alert">{state.error}</p>}
       {state.notice && <p role="status">{state.notice}</p>}</div>
-    <h3>分析历史</h3>
+    <details className={styles.trace}><summary>分析历史与保存版本</summary>
     {state.page.items.length ? <ul className={styles.documents}>{state.page.items.map(item => <li key={item.id}>
       <button type="button" disabled={busy || (state.dirty && row?.id !== item.id)} aria-label={`查看分析 ${item.id}，源版本 ${item.sourceRevision}`} aria-pressed={row?.id === item.id} onClick={() => void controller.open(item.id)}>
         <strong>源版本 {item.sourceRevision} · {item.status ? statusLabel[item.status] : "尚未绑定原运行"}</strong>
@@ -68,16 +68,18 @@ export function AnalysisView({ controller, state, ...props }: AnalysisPanelProps
       </button></li>)}</ul> : !busy && <p>{state.error ? "分析历史尚未读取成功。" : "当前文档尚无已保存分析。"}</p>}
     <div className={styles.footer}><button type="button" className={styles.button} disabled={busy || state.page.page <= 1} onClick={() => void controller.list(state.page.page - 1)}>分析上一页</button>
       <span>第 {state.page.page} 页 · 共 {state.page.total} 次</span><button type="button" className={styles.button}
-        disabled={busy || state.page.page * state.page.pageSize >= state.page.total} onClick={() => void controller.list(state.page.page + 1)}>分析下一页</button></div>
+        disabled={busy || state.page.page * state.page.pageSize >= state.page.total} onClick={() => void controller.list(state.page.page + 1)}>分析下一页</button></div></details>
     {detail && row && <>
-      <h3>系统绑定的不可变源版本 {detail.source.revision}</h3>
+      <details className={styles.trace}><summary>系统绑定的不可变源版本 {detail.source.revision}</summary>
       {(!row.sourceIsCurrent || row.sourceRevision !== document.revision) && <p role="status">此分析绑定历史源版本；不会覆盖当前文档或其他人工版本。</p>}
       <pre className={styles.original}>{detail.source.draft.text}</pre>
-      <dl className={styles.facts}>{detail.source.draft.fields.map(field => <div key={field.id}><dt>{field.label} · 已保存字段</dt><dd>{field.value}</dd></div>)}</dl>
+      <dl className={styles.facts}>{detail.source.draft.fields.map(field => <div key={field.id}><dt>{field.label} · 已保存字段</dt><dd>{field.value}</dd></div>)}</dl></details>
       <details className={styles.trace}><summary>分析技术追溯</summary><p>分析记录 {row.id} · 原 Run {row.runId ?? "待绑定"} · Trace {detail.traceId ?? "尚未取得"} · {row.promptVersion}</p>
         <p>固定条目 {detail.suggestion?.items.map(item => item.id).join("、") || "尚无可用建议"}</p></details>
       <p>{row.status ? statusLabel[row.status] : "请求已保存，原运行尚未绑定"}</p>
       {row.parseErrorCode && <p role="alert">原模型输出未通过严格证据校验（{row.parseErrorCode}），没有可采用建议；原运行与消耗仍保留。</p>}
+      {row.status === "failed" && <p role="alert">本次分析未完成。请核对原文与运行配置后再明确重试；系统不会自动另建付费请求。</p>}
+      {row.status === "unknown" && <p role="alert">本次结果不能确认，可能已产生费用。请继续读取当前请求或联系管理员核查。</p>}
       {row.status === "succeeded" && !detail.suggestion && !row.parseErrorCode && <p>原运行已成功，请同步原 Run 以校验建议。</p>}
       {detail.suggestion && <section aria-label="不可变模型分析建议"><h3>原模型分析建议 · 待人工核实</h3><p className={styles.excerpt}>{detail.suggestion.summary}</p>
         {riskView && !detail.suggestion.items.some(item => visible(item.kind)) && <p className={styles.empty}>此分析没有物流核对条目。请结合原文人工核查；这不表示没有风险。</p>}
@@ -85,14 +87,16 @@ export function AnalysisView({ controller, state, ...props }: AnalysisPanelProps
           <h4>{analysisKindLabel[item.kind]} · 待核实 · {item.title}</h4><p className={styles.excerpt}>{item.detail}</p>
           <blockquote>{item.quote}</blockquote><small>原文位置 [{item.start}, {item.end}) · 第 {item.occurrence} 处</small>
         </div>)}</section>}
-      {editor && <fieldset disabled={!editable}><legend>人工确认草稿 · 下次保存为人工版本 {row.reviewRevision + 1}</legend>
+      <details className={styles.trace}><summary>编辑分析内容与保存版本</summary>{editor && <details className={styles.trace}><summary>编辑分析草稿</summary><fieldset disabled={!editable}><legend>保存草稿内容 · 下次版本 {row.reviewRevision + 1}</legend>
         <label>人工摘要<textarea aria-label="人工分析摘要" maxLength={1200} value={editor.summary} onChange={event => controller.edit({ ...editor, summary: event.target.value })} /></label>
         {editor.items.map((item, index) => <div className={local.item} key={item.id} hidden={!visible(item.kind)}>
           <p>{analysisKindLabel[item.kind]} · 待核实</p>
           <label>条目标题<input aria-label={`人工分析条目标题 ${item.id}`} maxLength={120} value={item.title} onChange={event => setItem(index, "title", event.target.value)} /></label>
           <label>人工核对说明<textarea aria-label={`人工分析核对说明 ${item.id}`} maxLength={500} value={item.detail} onChange={event => setItem(index, "detail", event.target.value)} /></label>
         </div>)}
-      </fieldset>}
+      </fieldset></details>}
+      {editor && <button type="button" className={`${styles.button} ${styles.primary}`} disabled={!editable || !api.createReport || state.conflict}
+        onClick={() => void controller.saveReport()}>保存分析草稿并生成报告</button>}
       <div className={styles.modeSwitch}><button type="button" className={`${styles.button} ${riskView || state.dirty ? styles.primary : ""}`} aria-label="确认并追加人工分析版本" disabled={!editable || state.conflict} onClick={() => void controller.save()}>确认并追加人工版本</button>
         <button type="button" className={styles.button} disabled={busy || !state.dirty} onClick={controller.discard}>放弃本页未保存人工输入</button>
         <button type="button" className={styles.button} aria-label="读取最新分析并保留未保存输入" disabled={busy} onClick={() => void controller.open(row.id)}>读取最新分析（保留输入）</button>
@@ -108,7 +112,7 @@ export function AnalysisView({ controller, state, ...props }: AnalysisPanelProps
       {review && <><SavedReview review={review} view={props.view} /><button type="button" className={styles.button}
         aria-label={`保存人工分析版本 ${review.revision} 的贸易分析建议报告`} disabled={busy || !permissions.operate || !api.createReport || state.dirty} onClick={() => void controller.report()}>保存人工版本 {review.revision} 的贸易分析建议报告</button>
         {!api.createReport && <p>原报告服务尚未接入，当前不能保存分析报告。</p>}
-      </>}
+      </>}</details>
     </>}
     {state.report && <TradeReportDetails report={state.report} />}
   </section>;

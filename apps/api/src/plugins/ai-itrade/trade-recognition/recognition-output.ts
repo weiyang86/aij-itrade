@@ -16,7 +16,7 @@ export function boundedText(value: unknown, max: number, blank = false): string 
   return value;
 }
 export function recognitionType(value: unknown): RecognitionDocumentType {
-  if (value !== "contract" && value !== "invoice" && value !== "packing-list") return fail();
+  if (value !== "contract" && value !== "invoice" && value !== "packing-list" && value !== "customs" && value !== "other") return fail();
   return value;
 }
 function fieldIdentity(value: Record<string, unknown>, ids: Set<string>) {

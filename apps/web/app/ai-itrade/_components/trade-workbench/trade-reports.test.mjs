@@ -98,7 +98,7 @@ test("new mount/login session recovers history and selected report through list/
   const f = fixture(); await f.session.load(); f.session.select(1); await f.session.save(); f.session.invalidate();
   const remounted = new TradeReportsSession(f.api, f.documents, "enterprise-1", "record-1");
   await remounted.load(); assert.equal(remounted.snapshot().page.items.length, 1);
-  assert.equal(remounted.snapshot().active, null); await remounted.open("report-1");
+  assert.equal(remounted.snapshot().active.id, "report-1");
   assert.equal(remounted.snapshot().active.snapshot.source.draft.text, "源版本1人工原文");
   assert.ok(f.calls.some(call => call[0] === "read" && call[3] === "report-1"));
 });

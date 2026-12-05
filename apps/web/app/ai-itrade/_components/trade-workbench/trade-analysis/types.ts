@@ -2,16 +2,16 @@ import type { TradeDraft, TradePanelActivity } from "../types";
 import type { TradeReport, TradeReportsApi } from "../reports-types";
 
 export const ANALYSIS_PROMPT_VERSION = "itrade-trade-analysis/v1";
-export type AnalysisKind = "observation" | "data-gap" | "logistics-check";
+export type AnalysisKind = "observation" | "data-gap" | "logistics-check" | "business-background" | "business-value";
 export type AnalysisItem = { id: string; kind: AnalysisKind; title: string; detail: string };
 export type AnalysisReview = { summary: string; items: AnalysisItem[] };
-export type AnalysisSuggestion = Omit<AnalysisReview, "items"> & { documentType: "contract" | "invoice" | "packing-list";
+export type AnalysisSuggestion = Omit<AnalysisReview, "items"> & { documentType: TradeDraft["documentType"];
   items: (AnalysisItem & { quote: string; occurrence: number; start: number; end: number })[] };
 export type AnalysisReviewVersion = AnalysisReview & { revision: number; confirmedBy: string; confirmedAt: string };
 export type AnalysisSummary = {
   id: string; recordId: string; enterpriseId: string; sourceRevision: number; sourceIsCurrent: boolean;
   requestedByCurrentMember: boolean; runId: string | null; status: "queued" | "running" | "succeeded" | "failed" | "unknown" | null;
-  promptVersion: typeof ANALYSIS_PROMPT_VERSION; parseErrorCode: string | null; reviewRevision: number;
+  promptVersion: typeof ANALYSIS_PROMPT_VERSION | "itrade-trade-analysis/v2"; parseErrorCode: string | null; reviewRevision: number;
   createdAt: string; updatedAt: string;
 };
 export type AnalysisDocument = { id: string; revision: number; draft: TradeDraft; synthetic?: boolean };

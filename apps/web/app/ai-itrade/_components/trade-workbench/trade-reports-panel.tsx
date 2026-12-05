@@ -12,14 +12,15 @@ export function TradeReportDetails({ report }: { report: TradeReport }) {
     <h3>{snapshot.title}</h3>
     <p>{snapshot.enterprise.name} · {snapshot.enterprise.synthetic ? "合成资料" : "企业资料"}</p>
     <dl className={styles.facts}>
+      <div><dt>来源文件</dt><dd>{source.filename ?? (source.sourceMode === "file" ? "历史快照未保存文件名" : "粘贴文本")}</dd></div>
       <div><dt>源文档与人工复核版本</dt><dd>版本 {source.sourceRevision} · {source.sourceMode === "file" ? "原文件关联" : "粘贴文本"} · {source.draft.documentType}</dd></div>
       <div><dt>报告创建</dt><dd>{report.createdAt}</dd></div>
       <div><dt>源版本保存</dt><dd>{source.versionCreatedAt}</dd></div>
     </dl>
     <details className={styles.trace}><summary>报告技术追溯</summary><p>报告 {report.id} · JSON 格式版本 {report.formatVersion}</p>
       <p>文档 {source.recordId} · 创建成员 {report.createdBy} · 源版本成员 {source.versionActorMemberId}</p></details>
-    <h3>当时已保存的原文 / 人工转录</h3>
-    <pre className={styles.original}>{source.draft.text || "无文本 / 文件未解析"}</pre>
+    <details className={styles.trace}><summary>当时已保存的原文 / 人工转录</summary>
+    <pre className={styles.original}>{source.draft.text || "无文本 / 文件未解析"}</pre></details>
     <h3>当时已保存的人工字段</h3>
     {source.draft.fields.length ? <dl className={styles.facts}>{source.draft.fields.map(field => <div key={field.id}>
       <dt>{field.label} · 人工填写</dt><dd className={styles.excerpt}>{field.value}</dd></div>)}</dl> : <p className={styles.empty}>此源版本没有人工字段。</p>}
@@ -61,24 +62,25 @@ function RecognitionDetails({ recognition: r }: { recognition: ReportRecognition
   </section>;
 }
 
-function ScopedReportsPanel({ api, documentsApi, document, onExport, permissions, renderEvidence }: TradeReportsPanelProps) {
-  const session = useMemo(() => new TradeReportsSession(api, documentsApi, document.enterpriseId, document.id, onExport),
-    [api, documentsApi, document.enterpriseId, document.id, onExport]);
+function ScopedReportsPanel({ api, documentsApi, document, onExport, permissions, renderEvidence, analyses, sourceDirty }: TradeReportsPanelProps) {
+  const session = useMemo(() => new TradeReportsSession(api, documentsApi, document.enterpriseId, document.id, onExport, analyses),
+    [api, documentsApi, document.enterpriseId, document.id, onExport, analyses]);
   const state = useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
   useEffect(() => { if (permissions.view) void session.load(); return session.invalidate; }, [session, permissions.view, document.revision]);
-  return <TradeReportsView session={session} state={state} permissions={permissions} exportEnabled={!!onExport} renderEvidence={renderEvidence} />;
+  return <TradeReportsView session={session} state={state} permissions={permissions} exportEnabled={!!onExport} renderEvidence={renderEvidence} analysisEnabled={!!analyses} sourceDirty={sourceDirty} />;
 }
 
 /** Pure view also lets target tests render real waiting/failure/read-only states without network I/O. */
-export function TradeReportsView({ session, state, permissions, exportEnabled, renderEvidence }: {
+export function TradeReportsView({ session, state, permissions, exportEnabled, renderEvidence, analysisEnabled, sourceDirty }: {
   session: TradeReportsSession; state: ReportsState; permissions: TradeReportsPanelProps["permissions"]; exportEnabled: boolean;
   renderEvidence?: TradeReportsPanelProps["renderEvidence"];
+  analysisEnabled?: boolean; sourceDirty?: boolean;
 }) {
   const busy = !!state.busy;
   const selected = state.versions.find(version => version.revision === state.sourceRevision);
   return <section className={`${styles.workbench} ${styles.documentStatus}`} aria-label="企业文档人工复核报告" aria-busy={busy}>
     <section className={styles.card}>
-      <h2>人工复核报告 / 未进行风险分析</h2>
+      <h2>保存的报告与 Word 成果</h2>
       <p className={styles.help}>使用已保存的版本创建不可变报告；有已接受的AI建议时保留其来源与人工复核差异。可选择旧版本；本页未保存草稿不进入报告。</p>
       <label className={styles.typeInput}>选择已保存源版本
         <select value={state.sourceRevision ?? ""} disabled={busy || !state.versions.length} onChange={event => session.select(Number(event.target.value))}>
@@ -89,12 +91,13 @@ export function TradeReportsView({ session, state, permissions, exportEnabled, r
       {selected && <p className={styles.excerpt}>选定版本 {selected.revision} · {selected.draft.fields.length} 个人工字段 · {selected.draft.text.slice(0, 160) || "无文本 / 文件未解析"}</p>}
       <div className={styles.modeSwitch}>
         <button type="button" className={styles.button} disabled={busy} onClick={() => void session.load()}>刷新源版本与报告历史</button>
-        <button type="button" className={`${styles.button} ${styles.primary}`} disabled={busy || !permissions.operate || !selected}
-          onClick={() => void session.save()}>保存选定版本的人工复核报告</button>
+        <button type="button" className={`${styles.button} ${styles.primary}`} disabled={busy || !permissions.operate || !selected || sourceDirty}
+          onClick={() => void session.save()}>{analysisEnabled ? "保存分析草稿与报告" : "保存选定版本的人工复核报告"}</button>
       </div>
       {!permissions.operate && <p className={styles.help}>当前为只读；没有报告保存权限。</p>}
+      {sourceDirty && <p role="status">文档或分析有未保存输入，请先保存或明确放弃，再创建报告。已有报告仍可浏览。</p>}
       <div className={styles.documentStatus} aria-live="polite">
-        {busy && <p role="status">{({ load: "正在读取源版本与报告历史…", list: "正在读取报告历史…", read: "正在读取已保存报告…", save: "正在保存报告，请等待保存完成…", export: "正在核验导出权限并取回 JSON…" } as const)[state.busy!]}</p>}
+        {busy && <p role="status">{({ load: "正在读取源版本与报告历史…", list: "正在读取报告历史…", read: "正在读取已保存报告…", save: "正在保存报告，请等待保存完成…", export: "正在核验导出权限并取回文件…" } as const)[state.busy!]}</p>}
         {state.error && <p className={styles.notice} role="alert">{state.error}</p>}
         {state.notice && <p className={styles.notice} role="status">{state.notice}</p>}
       </div>
@@ -111,6 +114,10 @@ export function TradeReportsView({ session, state, permissions, exportEnabled, r
       </div>
     </section>
     {state.active && <>
+      <button type="button" className={`${styles.button} ${styles.primary}`} disabled={busy || !permissions.export || !exportEnabled || !session.wordAvailable()}
+        onClick={() => void session.downloadWord()}>下载 Word 报告</button>
+      {!session.wordAvailable() && <p className={styles.help}>Word 下载服务尚未装配，可继续查看快照或下载 JSON。</p>}
+      <p className={styles.help}>下方预览与 Word 下载均来自同一已保存报告快照。AI 草稿仍需核实，保存不代表事实验证。</p>
       <TradeReportDetails report={state.active} />
       <button type="button" className={styles.button} disabled={busy || !permissions.export || !exportEnabled} onClick={() => void session.download()}>下载选定人工复核报告 JSON</button>
       {!permissions.export && <p className={styles.help}>当前没有导出权限；历史报告仍需每次重新核验导出资格。</p>}

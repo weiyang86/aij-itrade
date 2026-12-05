@@ -10,8 +10,9 @@ import { AI_REPORT_TITLE, REPORT_TITLE, type TradeReportDto, type TradeReportSna
 import { acceptedRecognition, invalidReport, projectRecognition, type RecognitionSourceRow } from "./recognition-source";
 import { ANALYSIS_REPORT_TITLE, buildAnalysisReportSnapshot } from "./analysis-snapshot";
 import type { TradeAnalysisService } from "../trade-analysis/trade-analysis.service";
+import { renderTradeReportWord } from "./word-renderer";
 
-type Source = { recordId: string; enterpriseId: string; enterpriseName: string; synthetic: boolean;
+type Source = { recordId: string; enterpriseId: string; enterpriseName: string; synthetic: boolean; filename?: string | null;
   sourceMode: "text" | "file"; draft: TradeDraft; step: TradeStep; revision: number; actorMemberId: string; createdAt: Date };
 type ReportRow = { id: string; recordId: string; sourceRevision: number; formatVersion: number; snapshot: TradeReportSnapshot;
   analysisId?: string | null; analysisRevision?: number | null; createdBy: string; createdAt: Date };
@@ -39,6 +40,7 @@ function validateSnapshot(row: ReportRow, scope: BusinessScope) {
     || s.createdBy !== row.createdBy || s.createdAt !== row.createdAt.toISOString()
     || (s.source.sourceMode !== "text" && s.source.sourceMode !== "file")) return invalidReport();
   if (s.formatVersion !== 3 && (row.analysisId != null || row.analysisRevision != null || "analysis" in s)) return invalidReport();
+  if (s.source.filename !== undefined && (typeof s.source.filename !== "string" || !s.source.filename.trim() || s.source.filename.length > 1024 || s.source.filename.includes("\0"))) return invalidReport();
   if (s.formatVersion === 3) {
     if (s.title !== ANALYSIS_REPORT_TITLE || row.analysisId !== s.analysis?.id || row.analysisRevision !== s.analysis?.review.revision) return invalidReport();
     buildAnalysisReportSnapshot(s, s.analysis);
@@ -56,6 +58,7 @@ function detail(row: ReportRow, scope: BusinessScope): TradeReportDto {
   const content = {
     enterprise: { id: s.enterprise.id, name: s.enterprise.name, synthetic: s.enterprise.synthetic },
     source: { recordId: row.recordId, sourceRevision: row.sourceRevision, sourceMode: s.source.sourceMode,
+      ...(s.source.filename !== undefined ? { filename: s.source.filename } : {}),
       versionActorMemberId: s.source.versionActorMemberId, versionCreatedAt: s.source.versionCreatedAt,
       step: s.source.step, draft: parseDraft(s.source.draft),
       originalFile: s.source.sourceMode === "file" ? { recordId: row.recordId, access: "original-document-file-endpoint" as const, status: "requires-original-file-authorization" as const } : null },
@@ -102,12 +105,14 @@ export class TradeReportsService {
       await this.lockDocument(scope, recordId, true);
       // Never substitute the current revision. Only the selected persisted version supplies content.
       const sources = await scope.tx.$queryRaw<Source[]>`SELECT r.id AS "recordId", r.enterprise_id AS "enterpriseId",
-        e.name AS "enterpriseName", r.synthetic, d.source_mode AS "sourceMode", v.draft, v.step, v.revision,
+        e.name AS "enterpriseName", r.synthetic, f.original_name AS filename, d.source_mode AS "sourceMode", v.draft, v.step, v.revision,
         v.actor_member_id AS "actorMemberId", v.created_at AS "createdAt"
         FROM ai_itrade_trade_document_version v JOIN ai_itrade_trade_document d ON d.record_id = v.record_id
         JOIN ai_itrade_scoped_record r ON r.id = d.record_id JOIN ai_itrade_enterprise e ON e.id = r.enterprise_id AND e.project_id = r.project_id
+        LEFT JOIN file_asset f ON f.id = d.file_asset_id AND f.project_id = ${this.config.getOrThrow<string>("projectId")} AND f.owner_type = 'user'
+          AND f.owner_id = r.owner_member_id AND f.uploader_id = r.owner_member_id AND f.workspace_id IS NULL AND f.plugin_code IS NULL AND f.deleted_at IS NULL
         WHERE v.record_id = ${recordId} AND v.revision = ${body.sourceRevision}
-          AND r.project_id = ${scope.projectId} AND r.enterprise_id = ${scope.enterpriseId} FOR SHARE OF v,e`;
+          AND r.project_id = ${scope.projectId} AND r.enterprise_id = ${scope.enterpriseId} AND ${visibility(scope)} FOR SHARE OF v,e`;
       if (sources.length !== 1) throw new NotFoundException();
       // Select the nearest accepted source first. LEFT joins preserve an invalid accepted row so it fails closed,
       // rather than silently falling back to an older source or a fabricated v1 report.
@@ -123,7 +128,9 @@ export class TradeReportsService {
         LEFT JOIN ai_itrade_trade_document_version sv ON sv.record_id = g.record_id AND sv.revision = g.source_revision
         LEFT JOIN ai_itrade_trade_document_version rv ON rv.record_id = g.record_id AND rv.revision = g.reviewed_revision
         LEFT JOIN ai_agent_run ar ON ar.id = g.ai_run_id AND ar.project_id = g.project_id
-          AND ar.workspace_id = g.workspace_id AND ar.member_id = g.requester_member_id AND ar.agent_code = 'itrade-trade-recognition-v1'
+          AND ar.workspace_id = g.workspace_id AND ar.member_id = g.requester_member_id
+          AND ((g.prompt_version = 'itrade-trade-recognition/v1' AND ar.agent_code = 'itrade-trade-recognition-v1')
+            OR (g.prompt_version = 'itrade-trade-recognition/v2' AND ar.agent_code = 'itrade-trade-recognition-v2'))
         LEFT JOIN ai_execution_trace t ON t.id = g.trace_id AND t.job_id = ar.job_id AND t.project_id = g.project_id AND t.capability_code = 'text.generate'
         WHERE g.project_id = ${scope.projectId} AND g.enterprise_id = ${scope.enterpriseId} AND g.record_id = ${recordId}
           AND g.review IS NOT NULL AND (g.reviewed_revision IS NULL OR g.reviewed_revision <= ${body.sourceRevision})
@@ -143,6 +150,7 @@ export class TradeReportsService {
         format: "json" as const,
         enterprise: { id: source.enterpriseId, name: source.enterpriseName, synthetic: source.synthetic },
         source: { recordId, sourceRevision: source.revision, sourceMode: source.sourceMode,
+          filename: source.sourceMode === "file" ? source.filename || "原文件名称不可用" : "粘贴文本",
           versionActorMemberId: source.actorMemberId, versionCreatedAt: source.createdAt.toISOString(),
           draft: parseDraft(source.draft), step: source.step,
           originalFile: source.sourceMode === "file" ? { recordId, access: "original-document-file-endpoint" as const, status: "requires-original-file-authorization" as const } : null },
@@ -206,7 +214,9 @@ export class TradeReportsService {
       LEFT JOIN ai_itrade_trade_document_version sv ON sv.record_id=g.record_id AND sv.revision=g.source_revision
       LEFT JOIN ai_itrade_trade_document_version rv ON rv.record_id=g.record_id AND rv.revision=g.reviewed_revision
       LEFT JOIN ai_agent_run ar ON ar.id=g.ai_run_id AND ar.project_id=g.project_id
-        AND ar.workspace_id=g.workspace_id AND ar.member_id=g.requester_member_id AND ar.agent_code='itrade-trade-recognition-v1'
+        AND ar.workspace_id=g.workspace_id AND ar.member_id=g.requester_member_id
+        AND ((g.prompt_version='itrade-trade-recognition/v1' AND ar.agent_code='itrade-trade-recognition-v1')
+          OR (g.prompt_version='itrade-trade-recognition/v2' AND ar.agent_code='itrade-trade-recognition-v2'))
       LEFT JOIN ai_execution_trace t ON t.id=g.trace_id AND t.job_id=ar.job_id AND t.project_id=g.project_id AND t.capability_code='text.generate'
       WHERE g.project_id=${scope.projectId} AND g.enterprise_id=${scope.enterpriseId} AND g.record_id=${recordId} AND g.id=${recognitionId}`;
     if (rows.length !== 1) throw new NotFoundException();
@@ -219,5 +229,12 @@ export class TradeReportsService {
       const report = await this.readInScope(scope, recordId, reportId);
       return { bytes: Buffer.from(JSON.stringify(report, null, 2) + "\n", "utf8"), originalName: `trade-review-${report.id}.json` };
     });
+  }
+  async word(request: ClientRequest, recordId: string, reportId: string, query: unknown) {
+    const report = await this.access.run(request, "export", this.selection(query, recordId, "report-export"), async scope => {
+      parseReportQuery(query);
+      return this.readInScope(scope, recordId, reportId);
+    });
+    return { bytes: await renderTradeReportWord(report.snapshot), originalName: `trade-review-${report.id}.docx` };
   }
 }

@@ -127,7 +127,7 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
             {documentTypes.map(type => <option key={type.value} value={type.value}>{type.label}</option>)}
           </select></label><p className={styles.help}>{props.sourceLocked && !source?.draft.text.trim() ? "当前文件尚无来源文本。文字 PDF 可使用上方提取动作；其他文件请先核对原文件。" : "类型由人工指定，不代表已识别文档内容。"}</p>
         </Card></div>}
-        {(workflow || value.step === 2) && <div className={styles.stageRegion} hidden={value.step !== 2}>{workflow?.review}<Card title="已保存原文与人工字段">
+        {(workflow || value.step === 2) && <div className={styles.stageRegion} hidden={value.step !== 2}>{workflow?.review}<details className={styles.trace} open={workflow ? undefined : true}><summary>原文与人工字段（可编辑）</summary><Card title="已保存原文与人工字段">
           <div className={styles.modeSwitch} role="group" aria-label="识别结果查看方式">
             {([ ["fields", "字段复核"], ["summary", "文档摘要"], ["original", "查看原文"] ] as const).map(([tab, label]) =>
               <button key={tab} type="button" className={styles.button} aria-pressed={value.resultTab === tab} disabled={!onChange}
@@ -138,7 +138,7 @@ export function TradeWorkbench(props: TradeWorkbenchProps) {
               : <Empty>{props.recognitionAvailable ? "本区显示当前人工文档版本。AI 摘要、原文引用和识别历史请查看本步骤的 AI 贸易文本识别区。" : "暂无文档摘要。未调用识别或模型服务。"}</Empty>}
           {props.recognitionAvailable ? <p className={styles.help}>保存原文后，可在本步骤的 AI 贸易文本识别区按当前权限操作。文本识别不会解析原文件。</p>
             : <Unavailable action="recognize" label="运行识别" />}
-        </Card>{workflow?.versions}</div>}
+        </Card></details>{workflow?.versions}</div>}
         {!workflow && value.step === 3 && <Card title="经营分析结果">
           {results?.businessAnalysis ? <><p className={styles.result}>{results.businessAnalysis}</p><p className={styles.help}>来源：{results.sourceLabel}</p></>
             : <Empty>暂无经营分析。人工字段不会自动转为模型结论。</Empty>}

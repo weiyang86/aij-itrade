@@ -1,5 +1,5 @@
 import { boundedText, exactObject, recognitionType } from "../trade-recognition/recognition-output";
-import type { AnalysisDocumentType } from "./model.port";
+import type { AnalysisDocumentType, AnalysisPromptVersion } from "./model.port";
 import type { AnalysisReview, AnalysisReviewItem, AnalysisSuggestion } from "./types";
 
 export class AnalysisOutputError extends Error { constructor() { super("ANALYSIS_OUTPUT_INVALID"); } }
@@ -8,7 +8,7 @@ export const analysisDocumentType = recognitionType;
 function identity(raw: unknown, ids: Set<string>): AnalysisReviewItem {
   const value = exactObject(raw, ["id", "kind", "title", "detail"]);
   const id = boundedText(value.id, 128);
-  if (!/^[A-Za-z0-9_-]+$/.test(id) || ids.has(id) || (value.kind !== "observation" && value.kind !== "data-gap" && value.kind !== "logistics-check")) return fail();
+  if (!/^[A-Za-z0-9_-]+$/.test(id) || ids.has(id) || (value.kind !== "observation" && value.kind !== "data-gap" && value.kind !== "logistics-check" && value.kind !== "business-background" && value.kind !== "business-value")) return fail();
   ids.add(id);
   return { id, kind: value.kind, title: boundedText(value.title, 120), detail: boundedText(value.detail, 500) };
 }
@@ -28,7 +28,7 @@ function rejectDuplicateKeys(raw: string) {
   }
 }
 /** Only exact saved text is evidence. Server computes UTF-16 offsets, including overlapping occurrences. */
-export function parseAnalysisOutput(raw: string, sourceText: string, expectedType: AnalysisDocumentType): AnalysisSuggestion {
+export function parseAnalysisOutput(raw: string, sourceText: string, expectedType: AnalysisDocumentType, version: AnalysisPromptVersion = "itrade-trade-analysis/v1"): AnalysisSuggestion {
   try {
     if (typeof raw !== "string" || raw.length > 64_000 || !sourceText.trim()) return fail();
     const parsed: unknown = JSON.parse(raw);
@@ -48,6 +48,10 @@ export function parseAnalysisOutput(raw: string, sourceText: string, expectedTyp
       for (let index = 1; index < occurrence; index++) { start = sourceText.indexOf(quote, start + 1); if (start < 0) return fail(); }
       return { ...base, quote, occurrence, start, end: start + quote.length };
     });
+    if (version === "itrade-trade-analysis/v1" && (!["contract", "invoice", "packing-list"].includes(documentType)
+      || items.some(item => item.kind === "business-background" || item.kind === "business-value"))) return fail();
+    if (version === "itrade-trade-analysis/v2" && (items.length < 3 || items.filter(item => item.kind === "business-background").length !== 1
+      || items.filter(item => item.kind === "business-value").length !== 1)) return fail();
     return { documentType, summary: boundedText(value.summary, 1200), items };
   } catch { return fail(); }
 }
@@ -63,12 +67,12 @@ export function assertReviewIdentity(review: AnalysisReview, suggestion: Analysi
   if (review.items.length !== suggestion.items.length || review.items.some(item => !suggestion.items.some(original => original.id === item.id && original.kind === item.kind))) return fail();
 }
 /** Revalidate stored output against its immutable source rather than trusting persisted JSON/offsets. */
-export function savedSuggestion(raw: unknown, sourceText: string, documentType: AnalysisDocumentType): AnalysisSuggestion {
+export function savedSuggestion(raw: unknown, sourceText: string, documentType: AnalysisDocumentType, version: AnalysisPromptVersion = "itrade-trade-analysis/v1"): AnalysisSuggestion {
   try {
     const value = exactObject(raw, ["documentType", "summary", "items"]);
     if (!Array.isArray(value.items)) return fail();
     const originals = value.items.map(item => exactObject(item, ["id", "kind", "title", "detail", "quote", "occurrence", "start", "end"]));
-    const parsed = parseAnalysisOutput(JSON.stringify({ ...value, items: originals.map(({ start: _start, end: _end, ...item }) => item) }), sourceText, documentType);
+    const parsed = parseAnalysisOutput(JSON.stringify({ ...value, items: originals.map(({ start: _start, end: _end, ...item }) => item) }), sourceText, documentType, version);
     if (parsed.items.some((item, index) => item.occurrence !== originals[index].occurrence || item.start !== originals[index].start || item.end !== originals[index].end)) return fail();
     return parsed;
   } catch { return fail(); }

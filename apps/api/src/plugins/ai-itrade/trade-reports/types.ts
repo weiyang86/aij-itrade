@@ -5,16 +5,17 @@ export const REPORT_TITLE = "人工复核报告 / 未进行AI识别或风险分�
 export const REPORT_FORMAT_VERSION = 1;
 export const AI_REPORT_TITLE = "人工复核报告 / 含AI识别来源，未进行风险分析";
 export const RECOGNITION_PROMPT_VERSION = "itrade-trade-recognition/v1";
-export type RecognitionDocumentType = "contract" | "invoice" | "packing-list";
+export type RecognitionDocumentType = "contract" | "invoice" | "packing-list" | "customs" | "other";
 export type ReportReview = { documentType: RecognitionDocumentType; summary: string; fields: { id: string; label: string; value: string }[] };
 export type ReportSuggestion = { documentType: RecognitionDocumentType; summary: string;
   fields: { id: string; label: string; value: string; quote: string; occurrence: number; start: number; end: number }[] };
-export type ReportRecognition = { id: string; runId: string; traceId: string; promptVersion: typeof RECOGNITION_PROMPT_VERSION;
+export type ReportRecognition = { id: string; runId: string; traceId: string; promptVersion: typeof RECOGNITION_PROMPT_VERSION | "itrade-trade-recognition/v2";
   sourceRevision: number; reviewedRevision: number; appliesToSelectedRevision: boolean; suggestion: ReportSuggestion; review: ReportReview };
 interface SnapshotContent {
   format: "json";
   enterprise: { id: string; name: string; synthetic: boolean };
   source: { recordId: string; sourceRevision: number; sourceMode: "text" | "file";
+    filename?: string;
     versionActorMemberId: string; versionCreatedAt: string; step: TradeStep;
     draft: TradeDraft;
     /** Not a URL or a FileAsset credential. Original endpoint independently authorizes every download. */

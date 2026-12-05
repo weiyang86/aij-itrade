@@ -1,5 +1,6 @@
 import type { TradeReport } from "../reports-types";
 import { validateAnalysisReport } from "../reports-source";
+import { needsSameRequestRead, SAME_REQUEST_READ_LIMIT, waitForSameRequest } from "../same-request";
 import { analysisInputIssue, cloneReview, validRevision, validateAnalysisDetail, validateAnalysisReview, validateAnalysisReviewVersion, validateAnalysisSummary } from "./source";
 import type { AnalysisDetail, AnalysisDocument, AnalysisPage, AnalysisReview, AnalysisReviewsPage, AnalysisReviewVersion, TradeAnalysisApi } from "./types";
 
@@ -9,7 +10,7 @@ export type AnalysisState = { page: AnalysisPage; detail: AnalysisDetail | null;
   pending: "list" | "detail" | "submit" | "refresh" | "review" | "reviews" | "reviewVersion" | "report" | null;
   error: string; notice: string; conflict: boolean; uncertain: boolean };
 type Options = { api: TradeAnalysisApi; enterpriseId: string; document: AnalysisDocument; access: AnalysisAccess;
-  requestKey?: () => string; onReportCreated?: (report: TradeReport) => void };
+  requestKey?: () => string; onReportCreated?: (report: TradeReport) => void; wait?: (signal: AbortSignal) => Promise<void> };
 const page = <T>(): { items: T[]; total: number; page: number; pageSize: number } => ({ items: [], total: 0, page: 1, pageSize: 20 });
 const empty = (): AnalysisState => ({ page: page(), detail: null, editor: null, dirty: false, reviewPage: page(), selectedReview: null,
   report: null, pending: null, error: "", notice: "", conflict: false, uncertain: false });
@@ -58,6 +59,22 @@ export function createAnalysisController(options: Options) {
     if (status(error) === 401) { retryKey = null; set(empty()); }
     set({ error: analysisFailure(error), ...(status(error) === 409 ? { conflict: true } : {}) });
   }
+  async function reconcile(value: AnalysisDetail, signal: AbortSignal): Promise<AnalysisDetail> {
+    let current = value;
+    for (let attempt = 0; attempt < SAME_REQUEST_READ_LIMIT && needsSameRequestRead(current.analysis.status, !!current.suggestion, current.analysis.parseErrorCode); attempt++) {
+      if (!current.analysis.requestedByCurrentMember || !access.operate || !access.execute || !access.readRun || disposed || signal.aborted) break;
+      accept(current);
+      await (options.wait ?? waitForSameRequest)(signal);
+      if (disposed || signal.aborted) break;
+      const next = check(await api.refresh(options.enterpriseId, document.id, current.analysis.id, signal), current.analysis.id);
+      if (current.analysis.runId && next.analysis.runId !== current.analysis.runId || next.analysis.promptVersion !== current.analysis.promptVersion) throw invalid();
+      current = next;
+    }
+    if (!disposed && !signal.aborted && needsSameRequestRead(current.analysis.status, !!current.suggestion, current.analysis.parseErrorCode)) {
+      set({ notice: "本页自动等待已结束，请点击继续读取当前请求。系统未另建分析；请勿重复生成。" });
+    }
+    return current;
+  }
   async function run<T>(pending: NonNullable<AnalysisState["pending"]>, call: (signal: AbortSignal) => Promise<T>, success: (value: T) => void) {
     if (!allowed()) return false;
     const token = ++generation; abort = new AbortController();
@@ -86,7 +103,11 @@ export function createAnalysisController(options: Options) {
       if (!access.view) { retryKey = null; set(empty()); }
     },
     dispose() { disposed = true; cancel(); retryKey = null; set(empty()); },
-    async start() { disposed = false; await controller.list(1); },
+    async start() {
+      disposed = false; await controller.list(1);
+      const selected = state.page.items.find(item => item.sourceRevision === document.revision) ?? state.page.items[0];
+      if (selected && !state.dirty) await controller.open(selected.id);
+    },
     async list(requestedPage = state.page.page) {
       if (!validRevision(requestedPage)) return;
       await run("list", async signal => {
@@ -98,7 +119,7 @@ export function createAnalysisController(options: Options) {
     },
     async open(id: string) {
       if (state.dirty && state.detail?.analysis.id !== id) return;
-      await run("detail", async signal => check(await api.detail(options.enterpriseId, document.id, id, signal), id), value => {
+      await run("detail", async signal => reconcile(check(await api.detail(options.enterpriseId, document.id, id, signal), id), signal), value => {
         const keep = state.dirty; accept(value);
         if (keep) set({ notice: "最新人工版本已读取；本页输入仍保留，请比较后再次确认。" });
       });
@@ -117,23 +138,24 @@ export function createAnalysisController(options: Options) {
     },
     async submit() {
       if (!allowed() || !access.operate || !access.execute || !access.readRun || state.dirty || state.conflict || analysisInputIssue(document.draft)) return;
+      if (state.detail && state.detail.analysis.status !== "succeeded") { await controller.refresh(); return; }
       retryKey ??= (options.requestKey ?? (() => crypto.randomUUID()))();
       const sourceRevision = document.revision;
       await run("submit", async signal => {
         const value = check(await api.submit(document.id, { enterpriseId: options.enterpriseId, expectedRevision: sourceRevision, idempotencyKey: retryKey! }, signal));
         if (value.analysis.sourceRevision !== sourceRevision || !value.analysis.requestedByCurrentMember) throw invalid();
-        return value;
-      }, value => { accept(value); retryKey = null; set({ uncertain: false, notice: "分析请求已由保存完成，建议仅绑定此已保存源版本，待人工核实。" }); });
+        return reconcile(value, signal);
+      }, value => { accept(value); retryKey = null; set({ uncertain: false }); });
     },
     async newRequest() {
       if (!allowed() || !access.operate || !access.execute || !access.readRun || state.dirty || analysisInputIssue(document.draft)) return;
-      retryKey = null; set({ uncertain: false, conflict: false }); await controller.submit();
+      retryKey = null; set({ uncertain: false, conflict: false, detail: null, editor: null }); await controller.submit();
     },
     async refresh() {
       const row = state.detail?.analysis;
       if (!row?.requestedByCurrentMember || !access.operate || !access.execute || !access.readRun) return;
-      await run("refresh", async signal => check(await api.refresh(options.enterpriseId, document.id, row.id, signal), row.id), value => {
-        accept(value); set({ notice: "已同步原 Run；未创建新收费请求。原文与本页人工输入保持独立。" });
+      await run("refresh", async signal => reconcile(check(await api.refresh(options.enterpriseId, document.id, row.id, signal), row.id), signal), value => {
+        accept(value);
       });
     },
     async save() {
@@ -176,6 +198,11 @@ export function createAnalysisController(options: Options) {
         if (value.sourceRevision !== detail.analysis.sourceRevision) throw invalid();
         return value;
       }, value => { set({ report: value, notice: "贸易分析建议报告已由原报告服务保存，可在报告历史中读取与授权导出。" }); options.onReportCreated?.(value); });
+    },
+    async saveReport() {
+      if (state.detail?.review && !state.dirty) { await controller.report(); return; }
+      await controller.save();
+      if (!state.error && state.detail?.review && !state.dirty) await controller.report();
     },
   };
   return controller;

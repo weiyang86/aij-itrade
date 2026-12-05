@@ -2,11 +2,12 @@ import { activeSource, createEmptyTradeWorkbenchValue, validateTradeFiles } from
 import { displayFileName } from "../file-display-name";
 import type { TradeWorkbenchValue } from "./types";
 import type { ManualTradeDraft, SavedTradeDocument, SavedTradeVersion, TradeDocumentsApi, TradeDocumentsPage, TradeFileDescriptor, TradeFileDownload, TradeUpload, TradeUploadProgress } from "./documents-types";
+import type { TradePdfCreateInput, TradePdfImportApi, TradePdfPreview } from "../trade-pdf-import/types";
 
 export type DocumentsState = {
   page: TradeDocumentsPage; active: SavedTradeDocument | null; value: TradeWorkbenchValue;
   pendingFile: TradeFileDescriptor | null; versions: SavedTradeVersion[]; dirty: boolean;
-  busy: "list" | "read" | "save" | "delete" | "upload" | "versions" | "download" | null;
+  busy: "list" | "read" | "save" | "delete" | "upload" | "extract" | "versions" | "download" | null;
   error: string; notice: string; conflict: boolean;
   uploadProgress: TradeUploadProgress | null;
 };
@@ -38,6 +39,7 @@ export class TradeDocumentsSession {
   private listeners = new Set<() => void>();
   private generation = 0;
   private uploadAbort: AbortController | null = null;
+  private extraction: { input: TradePdfCreateInput; preview: TradePdfPreview } | null = null;
   private state: DocumentsState = { page: { items: [], total: 0, page: 1, pageSize: 20 }, active: null,
     value: blank(), pendingFile: null, versions: [], dirty: false, busy: null, error: "", notice: "", conflict: false, uploadProgress: null };
   constructor(private readonly api: TradeDocumentsApi, private readonly enterpriseId: string,
@@ -153,6 +155,31 @@ export class TradeDocumentsSession {
         ...(pendingFile ? { fileAssetId: pendingFile.id } : {}), draft, step: value.step }), result => {
       this.apply(result);
       this.patch({ notice: `已保存 · 版本 ${result.revision}。可刷新列表后重新读取。` });
+    });
+  };
+  extractPdf = (pdf: TradePdfImportApi) => {
+    const file = this.state.active?.file ?? this.state.pendingFile, source = activeSource(this.state.value);
+    if (!file || file.mimeType !== "application/pdf" || !source || source.draft.text.trim() || source.draft.fields.length || this.state.busy || this.state.conflict
+      || this.state.active && this.state.dirty) return Promise.resolve();
+    const documentType = source.draft.documentType;
+    return this.run("extract", async () => {
+      if (!this.extraction || this.extraction.input.fileAssetId !== file.id || this.extraction.input.documentType !== documentType) {
+        const preview = await pdf.preview({ enterpriseId: this.enterpriseId, fileAssetId: file.id, documentType });
+        if (preview.file.id !== file.id || preview.documentType !== documentType || !preview.content.trim()) throw new Error("Invalid PDF source");
+        this.extraction = { preview, input: { enterpriseId: this.enterpriseId, fileAssetId: file.id, documentType,
+          expectedChecksum: preview.file.checksum, idempotencyKey: crypto.randomUUID() } };
+      }
+      const binding = this.extraction;
+      const imported = await pdf.create(binding.input);
+      if (imported.enterpriseId !== this.enterpriseId || imported.file.id !== file.id || imported.documentType !== documentType
+        || imported.file.checksum !== binding.input.expectedChecksum) throw new Error("Invalid PDF import");
+      const document = await this.api.read(this.enterpriseId, imported.recordId);
+      if (document.id !== imported.recordId || document.revision < imported.sourceRevision || document.file?.id !== file.id
+        || document.draft.documentType !== documentType || document.draft.text !== binding.preview.content) throw new Error("Invalid saved PDF source");
+      return document;
+    }, document => {
+      this.apply(document);
+      this.patch({ value: { ...this.state.value, step: 2 }, notice: "原文已提取并保存。请点击识别文档开始 AI 处理；原文件没有重复上传，旧记录仍保留。" });
     });
   };
   versions = () => {

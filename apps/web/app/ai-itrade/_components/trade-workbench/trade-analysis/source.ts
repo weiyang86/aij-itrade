@@ -12,7 +12,7 @@ export function validateAnalysisSummary(row: AnalysisSummary, enterpriseId: stri
     || typeof row.sourceIsCurrent !== "boolean" || typeof row.requestedByCurrentMember !== "boolean"
     || ![null, "queued", "running", "succeeded", "failed", "unknown"].includes(row.status)
     || !(row.runId === null || validId(row.runId)) || (row.runId === null) !== (row.status === null)
-    || row.promptVersion !== ANALYSIS_PROMPT_VERSION || !validRevision(row.reviewRevision, 0)
+    || ![ANALYSIS_PROMPT_VERSION, "itrade-trade-analysis/v2"].includes(row.promptVersion) || !validRevision(row.reviewRevision, 0)
     || !(row.parseErrorCode === null || (typeof row.parseErrorCode === "string" && row.parseErrorCode.length <= 120))
     || !Number.isFinite(Date.parse(row.createdAt)) || !Number.isFinite(Date.parse(row.updatedAt))) invalid();
   return row;
@@ -23,15 +23,19 @@ export function validateAnalysisReview(value: AnalysisReview, suggestion?: Analy
   if (!Array.isArray(value.items) || value.items.length < 1 || value.items.length > 6 || new Set(value.items.map(item => item.id)).size !== value.items.length) invalid();
   if (suggestion && value.items.length !== suggestion.items.length) invalid();
   for (const item of value.items) {
-    if (!validId(item.id) || !["observation", "data-gap", "logistics-check"].includes(item.kind)) invalid();
+    if (!validId(item.id) || !["observation", "data-gap", "logistics-check", "business-background", "business-value"].includes(item.kind)) invalid();
     text(item.title, 120); text(item.detail, 500);
     if (suggestion && !suggestion.items.some(original => original.id === item.id && original.kind === item.kind)) invalid();
   }
   return value;
 }
-export function validateAnalysisSuggestion(value: AnalysisSuggestion, source?: TradeDraft) {
+export function validateAnalysisSuggestion(value: AnalysisSuggestion, source?: TradeDraft, version = "itrade-trade-analysis/v1") {
   validateAnalysisReview(value);
-  if (!["contract", "invoice", "packing-list"].includes(value.documentType) || (source && value.documentType !== source.documentType)) invalid();
+  if (!["contract", "invoice", "packing-list", "customs", "other"].includes(value.documentType) || (source && value.documentType !== source.documentType)) invalid();
+  if (version === "itrade-trade-analysis/v1" && (!["contract", "invoice", "packing-list"].includes(value.documentType)
+    || value.items.some(item => item.kind === "business-background" || item.kind === "business-value"))) invalid();
+  if (version === "itrade-trade-analysis/v2" && (value.items.length < 3 || value.items.filter(item => item.kind === "business-background").length !== 1
+    || value.items.filter(item => item.kind === "business-value").length !== 1)) invalid();
   text(value.summary, 1200);
   for (const item of value.items) {
     text(item.quote, 500);
@@ -60,7 +64,7 @@ export function validateAnalysisDetail(value: AnalysisDetail, enterpriseId: stri
       || typeof field.value !== "string" || !field.value.trim() || field.value.length > 4000 || field.value.includes("\0") || field.provenance !== "manual")
     || (value.traceId !== undefined && !validId(value.traceId))) invalid();
   if (value.suggestion !== null) {
-    validateAnalysisSuggestion(value.suggestion, source.draft);
+    validateAnalysisSuggestion(value.suggestion, source.draft, row.promptVersion);
     if (row.status !== "succeeded" || row.parseErrorCode) invalid();
   }
   if (value.review !== null) {
@@ -73,7 +77,7 @@ export function validateAnalysisDetail(value: AnalysisDetail, enterpriseId: stri
 export const cloneReview = (value: AnalysisReview): AnalysisReview => ({ summary: value.summary,
   items: value.items.map(({ id, kind, title, detail }) => ({ id, kind, title, detail })) });
 export function analysisInputIssue(draft: TradeDraft): string {
-  if (!["contract", "invoice", "packing-list"].includes(draft.documentType) || !draft.text.trim()) return "请先保存合同、发票或装箱单的非空原文；原文件关联不会自动提取文本。";
+  if (!["contract", "invoice", "packing-list", "customs", "other"].includes(draft.documentType) || !draft.text.trim()) return "请先保存文档原文。文字 PDF 可在第 2 步提取并保存；扫描件需提供可核对文字。";
   const fieldsJson = JSON.stringify(draft.fields), bytes = (value: string) => new TextEncoder().encode(value).length;
   if (draft.text.length > 60_000 || bytes(draft.text) > 180_000 || fieldsJson.length > 4000 || bytes(fieldsJson) > 4000
     || bytes(draft.text) + bytes(fieldsJson) + bytes(draft.documentType) > 184_032

@@ -16,7 +16,7 @@ function integer(value: unknown, min: number, max: number): number {
 }
 function content(raw: unknown, suggestion: boolean): void {
   const value = object(raw, ["documentType", "summary", "fields"]);
-  if (value.documentType !== "contract" && value.documentType !== "invoice" && value.documentType !== "packing-list") return invalid();
+  if (value.documentType !== "contract" && value.documentType !== "invoice" && value.documentType !== "packing-list" && value.documentType !== "customs" && value.documentType !== "other") return invalid();
   text(value.summary, 2000, !suggestion);
   if (!Array.isArray(value.fields) || value.fields.length > 16 || (suggestion && value.fields.length === 0)) return invalid();
   const ids = new Set();
@@ -36,17 +36,19 @@ export function validateRecognition(raw: unknown, selectedRevision: number): ass
   const value = object(raw, ["id", "runId", "traceId", "promptVersion", "sourceRevision", "reviewedRevision", "appliesToSelectedRevision", "suggestion", "review"]);
   id(value.id); id(value.runId); id(value.traceId);
   const source = integer(value.sourceRevision, 1, 2_147_483_646), reviewed = integer(value.reviewedRevision, 2, 2_147_483_647);
-  if (value.promptVersion !== "itrade-trade-recognition/v1" || reviewed !== source + 1 || reviewed > selectedRevision
+  if (!["itrade-trade-recognition/v1", "itrade-trade-recognition/v2"].includes(String(value.promptVersion)) || reviewed !== source + 1 || reviewed > selectedRevision
     || value.appliesToSelectedRevision !== (reviewed === selectedRevision)) return invalid();
   content(value.suggestion, true); content(value.review, false);
+  if (value.promptVersion === "itrade-trade-recognition/v1" && (!["contract", "invoice", "packing-list"].includes((value.suggestion as ReportRecognition["suggestion"]).documentType)
+    || !["contract", "invoice", "packing-list"].includes((value.review as ReportRecognition["review"]).documentType))) return invalid();
 }
 
 export function validateReportAnalysis(raw: unknown, selectedRevision: number, draft: TradeDraft): asserts raw is ReportAnalysis {
   const value = object(raw, ["id", "sourceRevision", "runId", "traceId", "promptVersion", "suggestion", "review"]);
   id(value.id); id(value.runId); id(value.traceId);
-  if (integer(value.sourceRevision, 1, 2_147_483_647) !== selectedRevision || value.promptVersion !== "itrade-trade-analysis/v1") return invalid();
+  if (integer(value.sourceRevision, 1, 2_147_483_647) !== selectedRevision || !["itrade-trade-analysis/v1", "itrade-trade-analysis/v2"].includes(String(value.promptVersion))) return invalid();
   const analysis = raw as ReportAnalysis;
-  validateAnalysisSuggestion(analysis.suggestion, draft);
+  validateAnalysisSuggestion(analysis.suggestion, draft, analysis.promptVersion);
   validateAnalysisReviewVersion(analysis.review, analysis.suggestion);
 }
 

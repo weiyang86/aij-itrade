@@ -8,7 +8,7 @@ import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import type { BusinessScope, ITradeBusinessAccess } from "../marketing-tasks/business-access.port";
 import type { TradeDocumentDto, TradeDraft } from "../trade-documents/types";
 import type { TradeDocumentWriter } from "./documents.port";
-import { TRADE_RECOGNITION_PROMPT_VERSION, type TradeModelPort, type TradeModelResult } from "./model.port";
+import { TRADE_RECOGNITION_V2_PROMPT_VERSION, type TradeModelPort, type TradeModelResult } from "./model.port";
 import { parseReview, parseSubmit } from "./recognition.dto";
 import { parseRecognitionOutput, RecognitionOutputError } from "./recognition-output";
 import { TradeRecognitionController } from "./trade-recognition.controller";
@@ -29,7 +29,7 @@ function fixture() {
     draft: { documentType: "contract", text, fields: [] }, step: 2, synthetic: false, createdAt: new Date(0).toISOString(), updatedAt: new Date(0).toISOString() };
   const versions = new Map<number, TradeDraft>([[1, structuredClone(document.draft)]]);
   let stored: Record<string, unknown> | null = null, run: TradeModelResult | null = null, inTransaction = false;
-  let next: TradeModelResult = { runId: "run-1", status: "succeeded", promptVersion: TRADE_RECOGNITION_PROMPT_VERSION, text: JSON.stringify(output()), traceId: "trace-1" };
+  let next: TradeModelResult = { runId: "run-1", status: "succeeded", promptVersion: TRADE_RECOGNITION_V2_PROMPT_VERSION, text: JSON.stringify(output()), traceId: "trace-1" };
   let modelWait: Promise<void> | null = null, gateReject: HttpException | null = null, auditFails = false;
   const calls: Call[] = [], gates: { action: string; selection: Parameters<ITradeBusinessAccess["run"]>[2] }[] = [];
   const modelCalls: { kind: string; input: unknown }[] = [], appendCalls: unknown[] = [];
@@ -157,7 +157,7 @@ test("submit reads saved version, commits short admission before model I/O, scop
 
 test("expected revision, reused key/source conflict, empty and unsupported saved source reject before model", async () => {
   const f = fixture(); await assert.rejects(f.service.submit(request, "record-1", submit({ expectedRevision: 2 })), ConflictException); assert.equal(f.modelCalls.length, 0);
-  for (const draft of [{ ...f.document.draft, text: " " }, { ...f.document.draft, documentType: "other" as const }]) {
+  for (const draft of [{ ...f.document.draft, text: " " }, { ...f.document.draft, documentType: "invalid" as TradeDraft["documentType"] }]) {
     const empty = fixture(); empty.setSource(draft); await assert.rejects(empty.service.submit(request, "record-1", submit()), BadRequestException); assert.equal(empty.modelCalls.length, 0);
   }
   await f.service.submit(request, "record-1", submit()); f.setSource({ ...f.document.draft, text: text + "新版本" }, 2);
@@ -166,13 +166,13 @@ test("expected revision, reused key/source conflict, empty and unsupported saved
 
 test("all three saved types are admitted as saved, and requester/project boundaries change the model idempotency key", async () => {
   const keys: string[] = [];
-  for (const [index, documentType] of (["contract", "invoice", "packing-list"] as const).entries()) {
+  for (const [index, documentType] of (["contract", "invoice", "packing-list", "customs", "other"] as const).entries()) {
     const f = fixture(); f.setSource({ ...f.document.draft, documentType }); f.setNext({ text: JSON.stringify(output(documentType)) });
     f.scope.memberId = "member-" + index; f.scope.projectId = "project-" + index;
     const result = await f.service.submit(request, "record-1", submit()); assert.equal(result.suggestion?.documentType, documentType);
     keys.push((f.modelCalls[0].input as { input: { idempotencyKey: string } }).input.idempotencyKey);
   }
-  assert.equal(new Set(keys).size, 3);
+  assert.equal(new Set(keys).size, 5);
 });
 
 test("history and every review/read/retry carry original enterprise-record gate selection", async () => {

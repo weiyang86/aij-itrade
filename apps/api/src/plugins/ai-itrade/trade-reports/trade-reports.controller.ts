@@ -42,4 +42,16 @@ export class TradeReportsController {
     response.setHeader("Content-Length", file.bytes.length);
     response.end(file.bytes);
   }
+  @Get(":reportId/word")
+  @SetMetadata(ITRADE_ENTRY_AUDIT, { kind: "trade-document", action: "export", event: "trade-document.report-export" })
+  async word(@Req() request: ClientRequest, @Param("recordId") recordId: string, @Param("reportId") reportId: string,
+    @Query() query: unknown, @Res() response: ServerResponse) {
+    const file = await this.reports.word(request, recordId, reportId, query);
+    response.setHeader("Cache-Control", "private, no-store");
+    response.setHeader("X-Content-Type-Options", "nosniff");
+    response.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    response.setHeader("Content-Disposition", `attachment; filename="${file.originalName}"`);
+    response.setHeader("Content-Length", file.bytes.length);
+    response.end(file.bytes);
+  }
 }

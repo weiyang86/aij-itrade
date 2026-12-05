@@ -1,7 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 import { identifier, parseQuery } from "../trade-documents/dto";
 import { exactObject, parseRecognitionReview, type RecognitionReview, type RecognitionSuggestion } from "./recognition-output";
-import type { TRADE_RECOGNITION_PROMPT_VERSION } from "./model.port";
+import type { RecognitionPromptVersion } from "./model.port";
 
 const invalid = () => new BadRequestException({ code: "TRADE_RECOGNITION_INPUT_INVALID" });
 export function expectedRevision(value: unknown): number {
@@ -27,7 +27,7 @@ export type RecognitionSummary = {
   requestedByCurrentMember: boolean; runId: string | null;
   /** Direct projection of original ai_agent_run, including unknown; null means no bound run. */
   status: "queued" | "running" | "succeeded" | "failed" | "unknown" | null;
-  promptVersion: typeof TRADE_RECOGNITION_PROMPT_VERSION;
+  promptVersion: RecognitionPromptVersion;
   parseErrorCode: "RECOGNITION_OUTPUT_INVALID" | null;
   reviewedRevision: number | null; createdAt: string; updatedAt: string;
 };

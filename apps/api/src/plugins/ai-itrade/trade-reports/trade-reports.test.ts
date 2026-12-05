@@ -34,14 +34,15 @@ function fixture(analyses?: ConstructorParameters<typeof TradeReportsService>[2]
   let commit = async () => {};
   const tx = {
     $queryRaw: async (sql: Prisma.Sql | TemplateStringsArray, ...values: unknown[]) => {
-      const call = "sql" in sql ? { sql: sql.sql, values: sql.values } : { sql: sql.join("?"), values };
+      const query = "sql" in sql ? sql : Prisma.sql(sql, ...values);
+      const call = { sql: query.sql, values: query.values };
       queries.push(call);
       if (call.sql.includes("SELECT r.id FROM")) return exists && call.values.at(-1) === "record-1" ? [{ id: "record-1" }] : [];
       if (call.sql.includes("SELECT d.record_id")) return exists && call.values[0] === "record-1" ? [{ recordId: "record-1" }] : [];
       if (call.sql.includes("FROM ai_itrade_trade_document_version")) {
-        const revision = Number(call.values[1]);
+        const revision = Number(call.values[call.values.indexOf("record-1") + 1]);
         return versions.has(revision) ? [{ recordId: "record-1", enterpriseId: "enterprise-1", enterpriseName: "创建时企业名称", synthetic: true,
-          sourceMode: fileMode ? "file" : "text", draft: versions.get(revision), step: 2, revision, actorMemberId: "source-actor", createdAt: new Date("2026-11-27T00:00:00Z") }] : [];
+          sourceMode: fileMode ? "file" : "text", filename: fileMode ? "synthetic-trade.pdf" : null, draft: versions.get(revision), step: 2, revision, actorMemberId: "source-actor", createdAt: new Date("2026-11-27T00:00:00Z") }] : [];
       }
       if (call.sql.includes("FROM ai_itrade_trade_recognition g")) return recognitions
         .filter(row => row.projectId === bound(call, "g.project_id = ?") && row.enterpriseId === bound(call, "g.enterprise_id = ?")
@@ -74,7 +75,7 @@ function fixture(analyses?: ConstructorParameters<typeof TradeReportsService>[2]
     try { const result = await operation(scope); await commit(); return result; }
     catch (error) { reports.clear(); before.forEach((row, id) => reports.set(id, row)); throw error; }
   } };
-  const service = new TradeReportsService(access, new ConfigService({ webUrl: "http://localhost:3655" }), analyses);
+  const service = new TradeReportsService(access, new ConfigService({ webUrl: "http://localhost:3655", projectId: "ai-itrade" }), analyses);
   return { service, scope, reports, versions, recognitions, queries, writes, gates, setExists: (value: boolean) => { exists = value; },
     setDenied: () => { denied = true; }, setFile: () => { fileMode = true; }, setCommit: (value: () => Promise<void>) => { commit = value; } };
 }
@@ -226,6 +227,7 @@ test("invalid accepted model/review/reference fails closed before INSERT, never 
 test("different report format versions have independent idempotency and immutable old v1 bytes", async () => {
   const f = fixture(); const query = { enterpriseId: "enterprise-1" };
   const v1 = await f.service.create(request, "record-1", input(2));
+  delete f.reports.get(v1.id)!.snapshot.source.filename;
   const before = await f.service.export(request, "record-1", v1.id, query);
   const row = accepted(); f.recognitions.push(row); f.versions.set(1, row.sourceDraft as TradeDraft); f.versions.set(2, row.reviewedDraft as TradeDraft);
   const v2 = await f.service.create(request, "record-1", input(2));
@@ -343,7 +345,11 @@ test("file report contains only controlled original-document reference and no fi
   assert.deepEqual(report.snapshot.source.originalFile, { recordId: "record-1", access: "original-document-file-endpoint", status: "requires-original-file-authorization" });
   const file = await f.service.export(request, "record-1", report.id, { enterpriseId: "enterprise-1" });
   assert.doesNotMatch(file.bytes.toString(), /fileAssetId|objectKey|https?:|base64/);
-  assert.ok(f.queries.every(call => !call.sql.includes("file_asset")));
+  const metadata = f.queries.find(call => call.sql.includes("LEFT JOIN file_asset"))!;
+  assert.ok(metadata.sql.includes("f.owner_id = r.owner_member_id") && metadata.sql.includes("f.project_id = ?"));
+  assert.ok(metadata.values.includes("ai-itrade"));
+  assert.equal(report.snapshot.source.filename, "synthetic-trade.pdf");
+  assert.doesNotMatch(metadata.sql, /object_key|storage_key|public_url/);
 });
 
 test("fixed response projection excludes unexpected stored nested fields and row properties", async () => {
@@ -384,4 +390,22 @@ test("audit rejection exports zero headers and zero bytes even after bytes are c
   const response = { setHeader: () => effects.push("header"), end: () => effects.push("bytes") } as unknown as ServerResponse;
   await assert.rejects(new TradeReportsController(f.service).export(request, "record-1", report.id, { enterpriseId: "enterprise-1" }, response), /audit unavailable/);
   assert.deepEqual(effects, []);
+});
+test("Word uses original export gate and emits no headers or bytes before audit commit, or after rejection", async () => {
+  const state = fixture(), report = await state.service.create(request, "record-1", input());
+  let release!: () => void;
+  state.setCommit(() => new Promise<void>(resolve => { release = resolve; }));
+  const headers: Record<string, unknown> = {}, sent: Buffer[] = [];
+  const response = { setHeader: (key: string, value: unknown) => { headers[key] = value; }, end: (bytes: Buffer) => { sent.push(bytes); } } as unknown as ServerResponse;
+  const pending = new TradeReportsController(state.service).word(request, "record-1", report.id, { enterpriseId: "enterprise-1" }, response);
+  await new Promise(resolve => setImmediate(resolve)); assert.deepEqual(headers, {}); assert.equal(sent.length, 0);
+  release(); await pending;
+  assert.equal(headers["Content-Type"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+  assert.equal(sent[0].subarray(0, 2).toString(), "PK"); assert.equal(state.gates.at(-1)!.action, "export");
+  for (const rejection of [new ForbiddenException(), new Error("audit unavailable")]) {
+    state.setCommit(async () => { throw rejection; });
+    const effects: string[] = [], deniedResponse = { setHeader: () => effects.push("header"), end: () => effects.push("bytes") } as unknown as ServerResponse;
+    await assert.rejects(new TradeReportsController(state.service).word(request, "record-1", report.id, { enterpriseId: "enterprise-1" }, deniedResponse));
+    assert.deepEqual(effects, []);
+  }
 });

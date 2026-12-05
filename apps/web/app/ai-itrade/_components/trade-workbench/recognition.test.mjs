@@ -53,7 +53,7 @@ test("empty/unextracted/unsupported source, model permissions and dirty source p
   for (const patch of [{ execute: false }, { operate: false }, { sourceDirty: true }, { documentBusy: true }]) {
     const f = fixture({ access: access(patch) }); await f.controller.submit(); assert.equal(f.calls.length, 0);
   }
-  for (const draft of [{ ...document().draft, text: "" }, { ...document().draft, documentType: "other" }]) {
+  for (const draft of [{ ...document().draft, text: "" }, { ...document().draft, documentType: "invalid" }]) {
     const f = fixture({ document: { ...document(), sourceMode: "file", draft } }); await f.controller.submit(); assert.equal(f.calls.length, 0);
   }
 });
@@ -169,7 +169,7 @@ test("panel renders honest source/model permission blockers and retains original
   const f = fixture(); const props = { api: f.api, document: { ...document(), draft: { ...document().draft, text: "" } }, sourceDirty: false, documentBusy: false,
     permissions: { view: true, operate: true }, executeAllowed: false, readRunAllowed: false, sessionKey: "session-1" };
   const html = renderToStaticMarkup(React.createElement(TradeRecognitionPanel, props));
-  for (const label of ["OCR", "缺少模型执行权限", "缺少模型运行读取权限", "新建一次 AI 识别", "不代表风险分析报告"]) assert.ok(html.includes(label));
+  for (const label of ["可核对文字", "缺少模型执行权限", "缺少模型运行读取权限", "识别文档（AI）", "不代表风险分析报告"]) assert.ok(html.includes(label));
   assert.equal(f.calls.length, 0, "render performs no model or API requests");
   assert.equal(renderToStaticMarkup(React.createElement(TradeRecognitionPanel, { ...props, permissions: { view: false, operate: false } })), "");
   const source = ["recognition-panel.tsx", "recognition-state.ts", "recognition-api.ts"].map(name => readFileSync(new URL(name, import.meta.url), "utf8")).join("\n");

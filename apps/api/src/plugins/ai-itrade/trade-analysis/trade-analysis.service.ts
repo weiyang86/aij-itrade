@@ -8,7 +8,7 @@ import { enterpriseSelection, identifier, parseDraft } from "../trade-documents/
 import type { TradeDraft } from "../trade-documents/types";
 import { analysisDocumentType, assertReviewIdentity, parseAnalysisOutput, parseAnalysisReview, savedSuggestion } from "./analysis-output";
 import { parseAnalysisQuery, parseReview, parseReviewRevision, parseSubmit, revision } from "./analysis.dto";
-import { ITRADE_TRADE_ANALYSIS_MODEL, TRADE_ANALYSIS_PROMPT_VERSION, type AnalysisModelContext, type AnalysisModelInput, type AnalysisModelResult, type TradeAnalysisModelPort } from "./model.port";
+import { ITRADE_TRADE_ANALYSIS_MODEL, TRADE_ANALYSIS_PROMPT_VERSION, TRADE_ANALYSIS_V2_PROMPT_VERSION, type AnalysisModelContext, type AnalysisModelInput, type AnalysisModelResult, type TradeAnalysisModelPort } from "./model.port";
 import type { AnalysisDetail, AnalysisPage, AnalysisReviewPage, AnalysisSuggestion, AnalysisSummary, ConfirmedAnalysisProjection, ReviewVersion } from "./types";
 
 type Stored = Omit<AnalysisSummary, "createdAt" | "updatedAt" | "requestedByCurrentMember"> & {
@@ -40,7 +40,8 @@ const joins = Prisma.sql`FROM ai_itrade_trade_analysis g
   JOIN ai_itrade_scoped_record r ON r.id = g.record_id AND r.project_id = g.project_id AND r.enterprise_id = g.enterprise_id
   JOIN ai_itrade_trade_document d ON d.record_id = r.id
   LEFT JOIN ai_agent_run ar ON ar.id = g.ai_run_id AND ar.project_id = g.project_id AND ar.workspace_id = g.workspace_id
-    AND ar.member_id = g.requester_member_id AND ar.agent_code = 'itrade-trade-analysis-v1'
+    AND ar.member_id = g.requester_member_id AND ((g.prompt_version = 'itrade-trade-analysis/v1' AND ar.agent_code = 'itrade-trade-analysis-v1')
+      OR (g.prompt_version = 'itrade-trade-analysis/v2' AND ar.agent_code = 'itrade-trade-analysis-v2'))
   LEFT JOIN ai_execution_trace t ON t.id = g.trace_id AND t.job_id = ar.job_id AND t.project_id = g.project_id
     AND t.capability_code = 'text.generate' AND t.status = 'succeeded'`;
 
@@ -64,7 +65,7 @@ export class TradeAnalysisService {
       const count = await scope.tx.$executeRaw`INSERT INTO ai_itrade_trade_analysis
         (id, project_id, enterprise_id, workspace_id, record_id, source_revision, requester_member_id, idempotency_key, prompt_version, created_at, updated_at)
         VALUES (${randomUUID()}, ${scope.projectId}, ${scope.enterpriseId}, ${scope.workspaceId}, ${recordId}, ${source.revision},
-          ${scope.memberId}, ${key}, ${TRADE_ANALYSIS_PROMPT_VERSION}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+          ${scope.memberId}, ${key}, ${TRADE_ANALYSIS_V2_PROMPT_VERSION}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
         ON CONFLICT (idempotency_key) DO NOTHING`;
       if (count !== 0 && count !== 1) throw unavailable();
       const rows = await scope.tx.$queryRaw<{ id: string }[]>`SELECT id FROM ai_itrade_trade_analysis
@@ -155,7 +156,7 @@ export class TradeAnalysisService {
     const suggestion = this.suggestion(row, source);
     if (!row.runId || row.status !== "succeeded" || !row.traceId || !row.traceValid || !suggestion || row.parseErrorCode || reviewRevision > row.reviewRevision) throw notReady();
     const review = await this.savedReview(scope, analysisId, reviewRevision, suggestion);
-    return { id: row.id, sourceRevision: source.revision, runId: row.runId, traceId: row.traceId, promptVersion: TRADE_ANALYSIS_PROMPT_VERSION,
+    return { id: row.id, sourceRevision: source.revision, runId: row.runId, traceId: row.traceId, promptVersion: row.promptVersion,
       source: { revision: source.revision, draft: source.draft }, suggestion, review };
   }
   private async source(scope: BusinessScope, recordId: string, selectedRevision?: number): Promise<Source> {
@@ -179,7 +180,7 @@ export class TradeAnalysisService {
     return Object.freeze({ documentType, text, fieldsJson });
   }
   private prepare(request: ClientRequest, scope: BusinessScope, row: Stored, source: Source): Prepared {
-    if (row.promptVersion !== TRADE_ANALYSIS_PROMPT_VERSION || row.workspaceId !== scope.workspaceId || row.requesterMemberId !== scope.memberId) throw conflict();
+    if (![TRADE_ANALYSIS_PROMPT_VERSION, TRADE_ANALYSIS_V2_PROMPT_VERSION].includes(row.promptVersion) || row.workspaceId !== scope.workspaceId || row.requesterMemberId !== scope.memberId) throw conflict();
     const context = Object.freeze({ projectId: scope.projectId, workspaceId: scope.workspaceId, memberId: scope.memberId,
       ...(validId(request.correlationId) ? { correlationId: request.correlationId } : {}) });
     return { context, row, source, input: Object.freeze({ idempotencyKey: row.idempotencyKey, input: this.modelInput(source) }) };
@@ -192,7 +193,7 @@ export class TradeAnalysisService {
     return rows[0];
   }
   private summary(row: Stored, scope: BusinessScope): AnalysisSummary {
-    if (row.promptVersion !== TRADE_ANALYSIS_PROMPT_VERSION || (row.runId && !["queued", "running", "succeeded", "failed", "unknown"].includes(row.status ?? ""))
+    if (![TRADE_ANALYSIS_PROMPT_VERSION, TRADE_ANALYSIS_V2_PROMPT_VERSION].includes(row.promptVersion) || (row.runId && !["queued", "running", "succeeded", "failed", "unknown"].includes(row.status ?? ""))
       || !Number.isSafeInteger(row.reviewRevision) || row.reviewRevision < 0 || (row.parseErrorCode !== null && row.parseErrorCode !== "ANALYSIS_OUTPUT_INVALID")) throw unavailable();
     return { id: row.id, recordId: row.recordId, enterpriseId: row.enterpriseId, sourceRevision: row.sourceRevision,
       sourceIsCurrent: row.sourceIsCurrent, requestedByCurrentMember: row.requesterMemberId === scope.memberId, runId: row.runId,
@@ -203,7 +204,7 @@ export class TradeAnalysisService {
     if (row.suggestion === null) return null;
     try {
       if (!row.runId || row.parseErrorCode) throw unavailable();
-      return savedSuggestion(row.suggestion, source.draft.text, analysisDocumentType(source.draft.documentType));
+      return savedSuggestion(row.suggestion, source.draft.text, analysisDocumentType(source.draft.documentType), row.promptVersion);
     } catch { throw unavailable(); }
   }
   private reviewVersion(row: ReviewRow, suggestion: AnalysisSuggestion | null): ReviewVersion {
@@ -229,18 +230,18 @@ export class TradeAnalysisService {
   private async reconcile(request: ClientRequest, prepared: Prepared): Promise<AnalysisDetail> {
     const { row, context, source } = prepared;
     let result: AnalysisModelResult;
-    try { result = row.runId ? await this.model.read(context, row.runId) : await this.model.submit(context, prepared.input); }
+    try { result = row.runId ? await this.model.read(context, row.runId, row.promptVersion) : await this.model.submit(context, prepared.input, row.promptVersion); }
     catch (error) {
       if (error instanceof HttpException && [401, 403, 404, 409, 410, 429].includes(error.getStatus())) throw new HttpException({ code: "TRADE_MODEL_REJECTED" }, error.getStatus());
       throw unavailable();
     }
     if (!result || !validId(result.runId) || !["queued", "running", "succeeded", "failed"].includes(result.status)
-      || result.promptVersion !== TRADE_ANALYSIS_PROMPT_VERSION || (row.runId !== null && result.runId !== row.runId)
+      || result.promptVersion !== row.promptVersion || (row.runId !== null && result.runId !== row.runId)
       || (result.traceId !== undefined && !validId(result.traceId))) throw unavailable();
     result = Object.freeze({ runId: result.runId, status: result.status, promptVersion: result.promptVersion, text: result.text, traceId: result.traceId });
     let suggestion: AnalysisSuggestion | null = null, parseError: "ANALYSIS_OUTPUT_INVALID" | null = null;
     if (result.status === "succeeded") {
-      try { suggestion = parseAnalysisOutput(result.text!, source.draft.text, analysisDocumentType(source.draft.documentType)); }
+      try { suggestion = parseAnalysisOutput(result.text!, source.draft.text, analysisDocumentType(source.draft.documentType), row.promptVersion); }
       catch { parseError = "ANALYSIS_OUTPUT_INVALID"; }
     }
     return this.access.run(request, "operate", this.selection({ enterpriseId: row.enterpriseId }, row.recordId, "settle"), async scope => {

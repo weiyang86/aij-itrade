@@ -154,7 +154,7 @@ test("a new identity session recovers saved analysis and human versions only by 
   const f = fixture(); await f.controller.open("analysis-1"); await f.controller.save(); f.controller.dispose();
   const next = createAnalysisController({ api: f.api, enterpriseId: "enterprise-1", document, access });
   assert.equal(next.getSnapshot().detail, null); await next.start(); assert.equal(next.getSnapshot().page.items[0].reviewRevision, 1);
-  assert.equal(next.getSnapshot().editor, null); await next.open("analysis-1");
+  assert.equal(next.getSnapshot().detail.analysis.id, "analysis-1"); assert.ok(next.getSnapshot().editor);
   assert.equal(next.getSnapshot().detail.review.revision, 1); await next.reviews(); await next.reviewVersion(1);
   assert.equal(next.getSnapshot().selectedReview.confirmedBy, "member-1");
   const source = ["state.ts", "api.ts", "panel.tsx"].map(name => readFileSync(new URL(name, import.meta.url), "utf8")).join("\n");
