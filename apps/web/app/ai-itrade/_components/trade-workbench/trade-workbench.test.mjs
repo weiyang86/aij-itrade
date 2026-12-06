@@ -1,3 +1,4 @@
+import { captureRender } from "../marketing-experience/locale-test-helpers.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -11,18 +12,22 @@ require.extensions[".css"] = module => { module.exports = new Proxy({}, { get: (
 const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { TradeWorkbench, createEmptyTradeWorkbenchValue, validateTradeFiles } = require("./index.ts");
+const { BusinessLocaleProvider } = require("../business-locale/context.tsx");
+const { businessText } = require("../business-locale/text.ts");
+const { messages } = require("./messages.ts");
+const { tradeSteps } = require("./model.ts");
 const { activeSource, addManualTradeField, correctTradeField, matchingTradeResults, moveTradeStep, MAX_FILE_BYTES, MAX_FIELDS } = require("./model.ts");
 const render = props => renderToStaticMarkup(React.createElement(TradeWorkbench, props));
 function nodes(node, type, result = []) {
   if (!node || typeof node !== "object") return result;
   if (Array.isArray(node)) { node.forEach(item => nodes(item, type, result)); return result; }
-  if (typeof node.type === "function") return nodes(node.type(node.props), type, result);
+  if (typeof node.type === "function") return nodes(captureRender(node.type, node.props), type, result);
   if (node.type === type) result.push(node);
   nodes(node.props?.children, type, result);
   return result;
 }
 const text = node => Array.isArray(node) ? node.map(text).join("") : typeof node === "object" && node !== null ? text(node.props?.children) : String(node ?? "");
-const elements = (props, type) => nodes(TradeWorkbench(props), type);
+const elements = (props, type) => nodes(captureRender(TradeWorkbench, props), type);
 const button = (props, label) => elements(props, "button").find(node => text(node) === label);
 function fixture() {
   const value = createEmptyTradeWorkbenchValue();
@@ -39,6 +44,50 @@ function resultsFor(value) {
   return { inputMode: value.inputMode, sourceId: source.id, sourceText: source.draft.text, documentType: source.draft.documentType,
     fieldsSnapshot: structuredClone(source.draft.fields), sourceLabel: "宿主合成测试结果 · 非模型调用", summary: "HOST-SUMMARY",
     businessAnalysis: "HOST-ANALYSIS", risks: [{ id: "R1", title: "HOST-RISK", detail: "HOST-DETAIL", level: "待复核", sourceLabel: "合成测试依据" }] };
+}
+
+for (const [locale, riskLabel] of Object.entries({ zh: "下一步：风险核对", en: "Next: risk review", id: "Berikut: tinjauan risiko", th: "ต่อไป: ตรวจความเสี่ยง", vi: "Tiếp: kiểm tra rủi ro" })) {
+  test(`workflow footer labels, reasons and static step tooltips render in ${locale} without changing source or events`, () => {
+    const t = (source, values) => {
+      const result = businessText(locale, messages, source, values);
+      if (locale !== "zh") assert.doesNotMatch(result, /[\u3400-\u9fff]/, source);
+      return result;
+    };
+    const reviewReason = "进入下一步核对，AI处理需明确发起", saveReason = "先保存输入，成功后进入下一步；不会自动调用AI";
+    const cases = [
+      [1, "下一步：AI 识别", reviewReason], [2, "下一步：经营分析", reviewReason],
+      [3, "下一步：风险核对", reviewReason], [4, "下一步：保存与导出", reviewReason],
+      [1, "保存并进入 AI 识别", saveReason], [2, "保存本步修改", saveReason], [5, "保存本步修改", saveReason],
+      [1, "提取并保存 PDF 原文，继续识别", "使用已上传文件提取原文，不会重复上传或自动调用模型"],
+      [3, undefined, undefined], [3, "", ""],
+    ];
+    for (const [step, nextLabel, nextReason] of cases) {
+      const props = fixture(), calls = [];
+      props.value.step = step;
+      props.value.documents[0].name = "下一步：风险核对";
+      props.persistence = { state: "dirty" };
+      props.onChange = value => calls.push(value);
+      props.workflow = { nextLabel, nextReason, nextDisabled: step === 2, onNext: () => calls.push("next") };
+      const before = JSON.stringify(props);
+      let tree;
+      function Capture() { tree = TradeWorkbench(props); return tree; }
+      const html = renderToStaticMarkup(React.createElement(BusinessLocaleProvider, { locale }, React.createElement(Capture)));
+      const footer = tree.props.children.find(node => node?.type === "footer");
+      const next = footer.props.children.findLast(node => node?.type === "button");
+      assert.equal(text(next), nextLabel === "下一步：风险核对" ? riskLabel : t(nextLabel ?? "下一步"));
+      assert.equal(next.props.title, t(nextReason ?? "切换查看，不会执行识别或分析"));
+      assert.equal(next.props.disabled, step === 2);
+      const nav = tree.props.children.find(node => node?.type === "nav");
+      nodes(nav, "button").forEach((node, index) => {
+        assert.equal(node.props.title, t("查看{value1}，不会执行处理", { value1: t(tradeSteps[index].title) }));
+      });
+      assert.ok(html.includes("下一步：风险核对"), "a file name matching a UI label remains original");
+      assert.ok(html.includes("合成原文 A"));
+      assert.equal(JSON.stringify(props), before);
+      assert.deepEqual(calls, []);
+      if (!next.props.disabled) { next.props.onClick(); assert.deepEqual(calls, ["next"]); }
+    }
+  });
 }
 
 test("empty state has no OCR, summary, extracted fields or invented risks and blocks forward steps", () => {

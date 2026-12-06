@@ -1,3 +1,4 @@
+import { captureRender } from "./locale-test-helpers.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -27,7 +28,7 @@ test("B43 source 12/current 14 continues through both primary actions without a 
     controller: { changeStep: step => actions.push(["view", step]), save() { assert.fail("Navigation cannot save"); } },
     plan: { api: {}, rights: { canView: true } }, planGeneration: { api: {} }, planNavigation: { active: "review", id: "synthetic", onChange() {} },
     planFlow: { selection, planDirty: false, planBusy: false, copyDirty: false, copyBusy: false } };
-  const workbench = patch => MarketingTasksView({ ...props, ...patch }).props.children.find(child => child?.type === MarketingWorkbench).props;
+  const workbench = patch => captureRender(MarketingTasksView, { ...props, ...patch }).props.children.find(child => child?.type === MarketingWorkbench).props;
   const oldFrame = globalThis.requestAnimationFrame; globalThis.requestAnimationFrame = () => 0;
   try {
     const view = workbench(); assert.equal(view.journey.props.journey.action, "open-content"); assert.equal(view.journey.props.journey.disabled, false);
@@ -62,7 +63,7 @@ test("2.4 distinguishes the viewed node, saved plan and next result stage; conti
   assert.equal(journey.action, "open-content"); assert.equal(journey.disabled, false);
   assert.match(journey.description, /不会开始生成/); assert.doesNotMatch(journey.progress, /成果已保存/);
   let navigations = 0;
-  const view = MarketingJourneyPanel({ journey, onContinue: () => navigations++ });
+  const view = captureRender(MarketingJourneyPanel, { journey, onContinue: () => navigations++ });
   const button = view.props.children[1].props.children[1];
   assert.match(text(button), /确认方案，进入成果预览/); button.props.onClick();
   assert.equal(navigations, 1); assert.deepEqual(ready, before);
@@ -93,7 +94,7 @@ test("pending and cross-stage unsaved guards disable the prominent button and ex
   for (const patch of [{ pending: true }, { canNavigate: false }, { canOpenContent: false }]) {
     const journey = marketingJourney({ ...ready, ...patch, pendingReason: "正在保存当前修改" });
     assert.equal(journey.disabled, true); assert.ok(journey.reason);
-    const view = MarketingJourneyPanel({ journey, onContinue: () => assert.fail("Blocked action executed") });
+    const view = captureRender(MarketingJourneyPanel, { journey, onContinue: () => assert.fail("Blocked action executed") });
     assert.equal(view.props.children[1].props.children[1].props.onClick, undefined);
   }
   assert.match(marketingJourney({ ...ready, readOnly: true }).reason, /只读/);
@@ -125,7 +126,7 @@ test("original host wires both 2.4 and guide continuation to navigation only, re
     page: { items: [task] }, versions: [], pending: null, pendingSelection: null }, controller,
     plan: { api: {}, rights: { canView: true } }, planGeneration: { api: {} }, planNavigation: { active: "review", id: "test", onChange() {} },
     planFlow: { selection: { plan: plan.plan, version: plan.versions[0] }, planDirty: false, planBusy: false, copyDirty: false, copyBusy: false } };
-  const workbench = value => MarketingTasksView(value).props.children.find(child => child?.type === MarketingWorkbench).props;
+  const workbench = value => captureRender(MarketingTasksView, value).props.children.find(child => child?.type === MarketingWorkbench).props;
   const oldFrame = globalThis.requestAnimationFrame;
   globalThis.requestAnimationFrame = () => 0;
   try {

@@ -15,3 +15,5 @@
   .next p { display: none; }
   .next button { width: 100%; }
 }
+.next > div { min-width: 0; }
+.guide button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }

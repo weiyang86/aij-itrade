@@ -1,3 +1,4 @@
+import { captureRender } from "../marketing-experience/locale-test-helpers.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -64,18 +65,18 @@ test("guided answers and mode switches only change original task input; explicit
   const props = () => ({ draft: controller.getSnapshot().draft, activeQuestion, onActiveQuestionChange: value => { activeQuestion = value; },
     disabled: false, saved: false, saving: false, onChange: value => controller.changeDraft(value), onSave: () => controller.save(), onEditBasics() {} });
   for (const answer of ["越南经销商", "模块化设计"]) {
-    const tree = MarketingConversationView(props());
+    const tree = captureRender(MarketingConversationView, props());
     nodes(tree, node => node.type === "textarea")[0].props.onChange({ currentTarget: { value: answer } });
-    nodes(MarketingConversationView(props()), node => node.type === "form")[0].props.onSubmit({ preventDefault() {} });
+    nodes(captureRender(MarketingConversationView, props()), node => node.type === "form")[0].props.onSubmit({ preventDefault() {} });
   }
-  nodes(MarketingConversationView(props()), node => node.type === "input")[0].props.onChange({ currentTarget: { checked: true } });
-  nodes(MarketingConversationView(props()), node => node.type === "form")[0].props.onSubmit({ preventDefault() {} });
-  const modeButton = nodes(MarketingConversationView(props()), node => node.type === "button" && node.props["aria-pressed"] !== undefined)[1];
+  nodes(captureRender(MarketingConversationView, props()), node => node.type === "input")[0].props.onChange({ currentTarget: { checked: true } });
+  nodes(captureRender(MarketingConversationView, props()), node => node.type === "form")[0].props.onSubmit({ preventDefault() {} });
+  const modeButton = nodes(captureRender(MarketingConversationView, props()), node => node.type === "button" && node.props["aria-pressed"] !== undefined)[1];
   modeButton.props.onClick();
   assert.equal(controller.getSnapshot().draft.outputMode, "landing-page"); assert.equal(calls.length, 0);
   const rendered = renderToStaticMarkup(React.createElement(MarketingConversationView, props()));
   assert.match(rendered, /表单问答 · 非 AI 回复/); assert.doesNotMatch(rendered, /AI 已回复|已生成方案/);
-  await findButton(MarketingConversationView(props()), "确认简报并保存").props.onClick();
+  await findButton(captureRender(MarketingConversationView, props()), "确认简报并保存").props.onClick();
   assert.equal(calls.length, 1); assert.equal(calls[0].draft.brief.version, "marketing-brief/v1");
   assert.deepEqual(calls[0].draft.brief.channels, ["wechat"]); assert.equal(controller.getSnapshot().dirty, false);
   controller.dispose();
@@ -106,7 +107,7 @@ test("brief confirmation follows the answers and reports saved state only from t
   assert.ok(page.indexOf('aria-label="回答营销需求"') < page.indexOf('aria-label="本次营销简报"'));
   assert.match(page, /简报有待保存的输入/); assert.doesNotMatch(page, /简报已保存/);
   assert.match(render({ saved: true }), /简报已保存/);
-  assert.ok(findButton(MarketingConversationView({ ...props, saved: true }), "简报已保存").props.disabled);
+  assert.ok(findButton(captureRender(MarketingConversationView, { ...props, saved: true }), "简报已保存").props.disabled);
   assert.doesNotMatch(render({ saved: true, saving: true }), /简报已保存/);
   assert.match(render({ saved: true, draft: originalDraft }), /请先补充上方需求/);
   assert.doesNotMatch(render({ saved: true, draft: originalDraft }), /简报已保存/);
@@ -139,13 +140,13 @@ test("preview publishes only on explicit click with exact saved identity; dirty/
   const calls = [];
   const props = { task, generation, version, blocked: false, dirty: false, downloadAvailable: true,
     onDownload: value => calls.push(value), output: { canPublish: true, onPublish: value => { calls.push(value); } } };
-  const tree = MarketingOutputPreview(props); assert.equal(calls.length, 0);
+  const tree = captureRender(MarketingOutputPreview, props); assert.equal(calls.length, 0);
   const frame = nodes(tree, node => node.type === "iframe")[0]; assert.equal(frame.props.sandbox, ""); assert.match(frame.props.srcDoc, /<!doctype html>/);
   findButton(tree, "发布落地页").props.onClick(); assert.equal(calls[0].taskId, task.id); assert.equal(calls[0].generationId, generation.id);
   assert.equal(calls[0].sourceRevision, 3); assert.equal(calls[0].resultRevision, 1); assert.equal(calls[0].template.body, version.text);
   for (const patch of [{ blocked: true }, { dirty: true }, { generation: { ...generation, sourceIsCurrent: false } },
     { output: { ...props.output, canPublish: false } }, { output: { ...props.output, publishing: true } }]) {
-    const output = MarketingOutputPreview({ ...props, ...patch });
+    const output = captureRender(MarketingOutputPreview, { ...props, ...patch });
     assert.ok(nodes(output, node => node.type === "button" && /发布/.test(nodeText(node)))[0].props.disabled);
   }
   const publication = { enterpriseId: task.enterpriseId, taskId: task.id, sourceRevision: 3, generationId: generation.id, resultRevision: 1, status: "published", publicUrl: "/campaigns/actual-owner-slug" };

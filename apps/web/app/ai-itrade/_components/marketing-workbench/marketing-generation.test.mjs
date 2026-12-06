@@ -1,3 +1,4 @@
+import { captureRender } from "../marketing-experience/locale-test-helpers.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -49,7 +50,7 @@ const html = (f, patch) => renderToStaticMarkup(React.createElement(MarketingGen
 function nodes(node, predicate, result = []) {
   if (!node || typeof node !== "object") return result;
   if (Array.isArray(node)) { node.forEach(child => nodes(child, predicate, result)); return result; }
-  if (typeof node.type === "function") return nodes(node.type(node.props), predicate, result);
+  if (typeof node.type === "function") return nodes(captureRender(node.type, node.props), predicate, result);
   if (predicate(node)) result.push(node);
   nodes(node.props?.children, predicate, result); return result;
 }
@@ -59,7 +60,7 @@ function text(node) {
   if (Array.isArray(node)) return node.map(text).join("");
   return text(node.props?.children);
 }
-const find = (f, type, label, patch) => nodes(MarketingGenerationView(props(f, patch)), node => node.type === type && (!label || text(node) === label))[0];
+const find = (f, type, label, patch) => nodes(captureRender(MarketingGenerationView, props(f, patch)), node => node.type === type && (!label || text(node) === label))[0];
 
 function statusMonitor(fixture, patch = {}) {
   let visible = true, callback = null, pausedId = null;
@@ -362,11 +363,11 @@ test("identity change disposes old async result and prevents late download side 
   assert.equal(f.exports.length, 0); assert.equal(f.controller.getSnapshot().notice, null);
   assert.equal(f.controller.getSnapshot().detail, null); assert.equal(f.controller.getSnapshot().editor, "");
   const props = { api: f.api, enterprise: f.enterprise, sessionKey: "session-A", task: task(), sourceDirty: false };
-  const first = MarketingGenerationPanel(props), second = MarketingGenerationPanel({ ...props, sessionKey: "session-B" });
+  const first = captureRender(MarketingGenerationPanel, props), second = captureRender(MarketingGenerationPanel, { ...props, sessionKey: "session-B" });
   assert.notEqual(first.key, second.key);
-  assert.notEqual(first.key, MarketingGenerationPanel({ ...props, enterprise: { ...f.enterprise, canExport: false } }).key);
-  assert.notEqual(first.key, MarketingGenerationPanel({ ...props, task: { ...task(), revision: 4 } }).key);
-  assert.equal(first.key, MarketingGenerationPanel({ ...props, sourceBusy: true }).key);
+  assert.notEqual(first.key, captureRender(MarketingGenerationPanel, { ...props, enterprise: { ...f.enterprise, canExport: false } }).key);
+  assert.notEqual(first.key, captureRender(MarketingGenerationPanel, { ...props, task: { ...task(), revision: 4 } }).key);
+  assert.equal(first.key, captureRender(MarketingGenerationPanel, { ...props, sourceBusy: true }).key);
 });
 
 test("fence rejects response after revalidation and rejects a previously issued download at the actual sink without fake 401", async () => {
@@ -431,7 +432,7 @@ test("rendered controls are keyboard native, escaped plain text and label read-o
   const f = savedFixture({ detail: async () => detail({}, [version(1, '<script>alert("x")</script>\nline two')]) }); await f.controller.start();
   const rendered = html(f); assert.ok(!rendered.includes("<script>")); assert.ok(rendered.includes("&lt;script&gt;"));
   assert.ok(rendered.includes("审阅文案")); assert.ok(rendered.includes("aria-describedby=")); assert.ok(!rendered.includes('role="button"'));
-  assert.ok(nodes(MarketingGenerationView(props(f)), v => v.type === "button").every(v => v.props.type === "button"));
+  assert.ok(nodes(captureRender(MarketingGenerationView, props(f)), v => v.type === "button").every(v => v.props.type === "button"));
   assert.equal(find(f, "button", "新生成一份文案", { sourceDirty: true }).props.disabled, true);
   assert.match(html(f, { sourceDirty: true }), /请先保存任务/);
   assert.equal(find(f, "button", "新生成一份文案", { sourceBusy: true }).props.disabled, true);

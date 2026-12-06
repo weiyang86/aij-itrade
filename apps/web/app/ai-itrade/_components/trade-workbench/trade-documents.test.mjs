@@ -1,3 +1,4 @@
+import { captureRender } from "../marketing-experience/locale-test-helpers.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -56,7 +57,7 @@ function viewProps(f, patch = {}) {
     sessionKey: "session", session: f.session, state: f.session.snapshot(), activity: { recognition: { dirty: false, busy: false }, analysis: { dirty: false, busy: false } }, onLoadDraft: () => false, ...patch };
 }
 function workflow(f, patch = {}) {
-  const tree = TradeDocumentsView(viewProps(f, patch));
+  const tree = captureRender(TradeDocumentsView, viewProps(f, patch));
   function find(node) { if (node?.type === TradeWorkbench) return node.props.workflow; for (const child of React.Children.toArray(node?.props?.children)) { const match = find(child); if (match) return match; } }
   return find(tree);
 }

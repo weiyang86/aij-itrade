@@ -1,5 +1,8 @@
 "use client";
 
+import { useBusinessText } from "../business-locale/context";
+import { messages } from "./messages";
+
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { MarketingGenerationView } from "../marketing-workbench/marketing-generation-panel";
 import type { MarketingGenerationController, MarketingGenerationState } from "../marketing-workbench/marketing-generation-state";
@@ -17,6 +20,7 @@ type ReadyProps = MarketingPlanGenerationPanelProps & { task: SavedMarketingTask
 export function MarketingPlanGenerationView({ props, state, controller, automaticPaused = false }: {
   props: ReadyProps; state: MarketingGenerationState; controller: MarketingGenerationController; automaticPaused?: boolean;
 }) {
+  const t = useBusinessText(messages);
   let selection = null;
   try { selection = validateSavedPlanSelection(props.selection, props.task); } catch { /* Saved selection is optional for authorized history. */ }
   const binding = (state.detail as PlanGenerationDetail | null)?.planBinding;
@@ -31,7 +35,7 @@ export function MarketingPlanGenerationView({ props, state, controller, automati
   const canReturn = !props.readOnly && props.enterprise.canEdit && props.executeAllowed !== false && !props.sourceBusy && !props.planBusy
     && (props.sourceDirty || props.planDirty || !selection) && !state.pending && !state.pendingSelection && !state.dirty && !state.conflict && !state.detail?.generation.outcomeUncertain;
   return <div className={styles.panel} data-marketing-location="content">
-    {!hasSavedOutput && <MarketingFlowHeading number="3.1" title="生成并核对营销成果" description="确认下方语言后生成文案，完成后在这里预览海报或落地页。" />}
+    {!hasSavedOutput && <MarketingFlowHeading number="3.1" title={t("生成并核对营销成果")} description={t("确认下方语言后生成文案，完成后在这里预览海报或落地页。")} />}
     <MarketingGenerationView task={props.task} enterprise={props.enterprise} sourceDirty={!!(props.sourceDirty || props.planDirty)}
       sourceBusy={!!(props.sourceBusy || props.planBusy)} readOnly={props.readOnly} exportAvailable={!!props.api.deliverExport}
       executeAllowed={props.executeAllowed !== false && !!selection && !blocked} readRunAllowed={props.readRunAllowed}
@@ -40,20 +44,20 @@ export function MarketingPlanGenerationView({ props, state, controller, automati
       state={state} controller={controller} automaticPaused={automaticPaused} output={props.output}
       outputExportAvailable={!!props.api.deliverOutputExport} />
     <details className={`${base.card} ${base.disclosure}`} open={!selection}>
-      <summary>文案依据 · {selection ? `方案版本 ${selection.version.revision} · ${props.task.draft.product}` : "请先选择已保存方案"}</summary>
-    <section aria-label="文案依据">
-      <h2 className={base.cardTitle}>本次文案依据</h2>
-      <p className={base.navigationHint}>确认方案和资料后生成文案，成果将用于海报或落地页预览。</p>
+      <summary>{t("文案依据 · {value1}", { value1: selection ? t("方案版本 {part1} · {part2}", { part1: selection.version.revision, part2: props.task.draft.product }) : t("请先选择已保存方案") })}</summary>
+    <section aria-label={t("文案依据")}>
+      <h2 className={base.cardTitle}>{t("本次文案依据")}</h2>
+      <p className={base.navigationHint}>{t("确认方案和资料后生成文案，成果将用于海报或落地页预览。")}</p>
       <dl className={styles.binding}>
-        <div><dt>任务</dt><dd>{props.task.draft.product}</dd></div>
-        <div><dt>任务版本</dt><dd>{props.task.revision}</dd></div>
-        <div><dt>待生成方案</dt><dd>{selection ? `保存版本 ${selection.version.revision} · ${selection.version.origin === "generated" ? "AI 生成" : "人工审阅"}` : "请在方案步骤选择可用的已保存版本"}</dd></div>
+        <div><dt>{t("任务")}</dt><dd>{props.task.draft.product}</dd></div>
+        <div><dt>{t("任务版本")}</dt><dd>{props.task.revision}</dd></div>
+        <div><dt>{t("待生成方案")}</dt><dd>{selection ? t("保存版本 {value1} · {value2}", { value1: selection.version.revision, value2: selection.version.origin === "generated" ? t("AI 生成") : t("人工审阅") }) : t("请在方案步骤选择可用的已保存版本")}</dd></div>
       </dl>
-      {selection && <ul className={styles.sources} aria-label="待生成方案的精确来源">{selection.plan.sources.map(s => <li key={s.sourceId}>
-        <strong>{s.title}</strong><span>{s.kind === "private" ? "私有知识" : "共享知识"} · 来源版本 {s.sourceRevision}</span></li>)}</ul>}
-      {binding && <details className={styles.provenance}><summary>当前文案来源 · 方案版本 {binding.planRevision} · 任务版本 {binding.sourceRevision}</summary>
-        <ul className={styles.sources} aria-label="当前文案的精确来源">{binding.sources.map(s => <li key={s.sourceId}><strong>{s.title}</strong>
-          <span>{s.kind === "private" ? "私有知识" : "共享知识"} · 来源版本 {s.sourceRevision}</span></li>)}</ul>
+      {selection && <ul className={styles.sources} aria-label={t("待生成方案的精确来源")}>{selection.plan.sources.map(s => <li key={s.sourceId}>
+        <strong>{s.title}</strong><span>{t("{value1} · 来源版本 {value2}", { value1: s.kind === "private" ? t("私有知识") : t("共享知识"), value2: s.sourceRevision })}</span></li>)}</ul>}
+      {binding && <details className={styles.provenance}><summary>{t("当前文案来源 · 方案版本 {value1} · 任务版本 {value2}", { value1: binding.planRevision, value2: binding.sourceRevision })}</summary>
+        <ul className={styles.sources} aria-label={t("当前文案的精确来源")}>{binding.sources.map(s => <li key={s.sourceId}><strong>{s.title}</strong>
+          <span>{t("{value1} · 来源版本 {value2}", { value1: s.kind === "private" ? t("私有知识") : t("共享知识"), value2: s.sourceRevision })}</span></li>)}</ul>
       </details>}
     </section></details>
   </div>;
@@ -83,8 +87,9 @@ function GenerationSession(props: ReadyProps) {
 
 /** Root owns selection/navigation and original session fence; enterprise/identity/task changes dispose old work. */
 export function MarketingPlanGenerationPanel(props: MarketingPlanGenerationPanelProps) {
-  if (!props.sessionKey || !props.task || props.task.enterpriseId !== props.enterprise.id) return <section className={base.card} aria-label="保存方案文案生成">
-    <h2 className={base.cardTitle}>从保存方案生成文案</h2><p>请先保存并选择一条已保存的营销任务。</p></section>;
+  const t = useBusinessText(messages);
+  if (!props.sessionKey || !props.task || props.task.enterpriseId !== props.enterprise.id) return <section className={base.card} aria-label={t("保存方案文案生成")}>
+    <h2 className={base.cardTitle}>{t("从保存方案生成文案")}</h2><p>{t("请先保存并选择一条已保存的营销任务。")}</p></section>;
   const key = JSON.stringify([props.sessionKey, props.enterprise.id, props.task.id, props.task.revision,
     props.enterprise.canEdit, props.enterprise.canExport, !!props.readOnly, props.selection?.plan.planId, props.selection?.version.revision]);
   return <GenerationSession key={key} {...props} task={props.task} />;

@@ -1,3 +1,4 @@
+import { captureRender } from "../marketing-experience/locale-test-helpers.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -45,7 +46,7 @@ function nodes(node, predicate, result = []) {
   if (!node || typeof node !== "object") return result;
   if (Array.isArray(node)) { node.forEach(child => nodes(child, predicate, result)); return result; }
   // Inspect supplied Drawer children without invoking AntD hooks outside React.
-  if (typeof node.type === "function" && ![Drawer, MarketingConversation, MarketingChannelWorkspace].includes(node.type)) return nodes(node.type(node.props), predicate, result);
+  if (typeof node.type === "function" && ![Drawer, MarketingConversation, MarketingChannelWorkspace].includes(node.type)) return nodes(captureRender(node.type, node.props), predicate, result);
   if (predicate(node)) result.push(node);
   nodes(node.props?.children, predicate, result);
   return result;
@@ -57,7 +58,7 @@ function textOf(node) {
   return textOf(node.props?.children);
 }
 const props = (f, patch = {}) => ({ enterprise: f.enterprise, state: f.controller.getSnapshot(), controller: f.controller, exportAvailable: true, ...patch });
-const view = (f, patch) => MarketingTasksView(props(f, patch));
+const view = (f, patch) => captureRender(MarketingTasksView, props(f, patch));
 const button = (f, text, patch) => nodes(view(f, patch), node => node.type === "button" && textOf(node) === text)[0];
 const html = f => renderToStaticMarkup(React.createElement(MarketingTasksView, props(f)));
 const savedFixture = (revision = 2, overrides = {}, options = {}) => fixture({

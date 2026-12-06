@@ -1,4 +1,8 @@
+"use client";
 import type { MarketingChannel, MarketingDraft } from "../marketing-workbench/types";
+
+import { useBusinessText } from "../business-locale/context";
+import { messages } from "./messages";
 import { MARKETING_CHANNEL_LABELS } from "./brief";
 import styles from "./experience.module.css";
 import { MarketingFlowHeading } from "./flow-heading";
@@ -11,17 +15,18 @@ export const CHANNEL_TIPS = [
 ] as const;
 
 export function MarketingChannelSuggestions({ draft, onOpen }: { draft: MarketingDraft; onOpen?: (channel: MarketingChannel) => void }) {
+  const t = useBusinessText(messages);
   const selected = draft.brief?.channels ?? [];
-  return <section className={styles.experience} aria-label="渠道与部署建议">
-    <MarketingFlowHeading number="4.1" title="选择渠道，查看文案与配图" description="以当前保存成果做渠道排版。打开预览不会保存、生成或发布。" />
+  return <section className={styles.experience} aria-label={t("渠道与部署建议")}>
+    <MarketingFlowHeading number="4.1" title={t("选择渠道，查看文案与配图")} description={t("以当前保存成果做渠道排版。打开预览不会保存、生成或发布。")} />
     <div className={styles.channelGrid}>{CHANNEL_TIPS.map(tip => <button type="button" key={tip.channel} className={styles.channelCard}
       aria-haspopup="dialog" onClick={() => onOpen?.(tip.channel)} disabled={!onOpen}>
-      <span className={styles.channelTitle}><strong>{MARKETING_CHANNEL_LABELS[tip.channel]}</strong>{selected.includes(tip.channel) && <span>已选择</span>}</span>
-      <strong>{tip.format}</strong><span className={styles.channelDescription}>{tip.steps}</span><span className={styles.openChannel}>查看文案与配图 <span aria-hidden>↗</span></span>
+      <span className={styles.channelTitle}><strong>{t(MARKETING_CHANNEL_LABELS[tip.channel])}</strong>{selected.includes(tip.channel) && <span>{t("已选择")}</span>}</span>
+      <strong>{t(tip.format)}</strong><span className={styles.channelDescription}>{t(tip.steps)}</span><span className={styles.openChannel}>{t("查看文案与配图")} <span aria-hidden>↗</span></span>
     </button>)}</div>
-    <section className={styles.channelDelivery} aria-label="使用渠道成果">
-      <MarketingFlowHeading number="4.2" title="带走成果，前往渠道发布" description="在渠道预览中复制文案、下载配图，再前往对应账号发布。" />
-      <p className={styles.helper}>本页面不会代你向微信、X、YouTube 或 Bilibili 发帖。公开链接请在第三步通过原活动发布功能取得。</p>
+    <section className={styles.channelDelivery} aria-label={t("使用渠道成果")}>
+      <MarketingFlowHeading number="4.2" title={t("带走成果，前往渠道发布")} description={t("在渠道预览中复制文案、下载配图，再前往对应账号发布。")} />
+      <p className={styles.helper}>{t("本页面不会代你向微信、X、YouTube 或 Bilibili 发帖。公开链接请在第三步通过原活动发布功能取得。")}</p>
     </section>
   </section>;
 }

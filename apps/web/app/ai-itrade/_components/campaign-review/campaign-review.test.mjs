@@ -1,3 +1,4 @@
+import { captureRender } from "../marketing-experience/locale-test-helpers.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -38,11 +39,11 @@ const html = f => renderToStaticMarkup(React.createElement(CampaignReviewView, {
 function nodes(node, predicate, result = []) {
   if (!node || typeof node !== "object") return result;
   if (Array.isArray(node)) { node.forEach(n => nodes(n, predicate, result)); return result; }
-  if (typeof node.type === "function") return nodes(node.type(node.props), predicate, result);
+  if (typeof node.type === "function") return nodes(captureRender(node.type, node.props), predicate, result);
   if (predicate(node)) result.push(node);
   nodes(node.props?.children, predicate, result); return result;
 }
-const tree = f => CampaignReviewView({ props: f.props, state: f.controller.getSnapshot(), controller: f.controller });
+const tree = f => captureRender(CampaignReviewView, { props: f.props, state: f.controller.getSnapshot(), controller: f.controller });
 const text = n => n == null || typeof n === "boolean" ? "" : typeof n !== "object" ? String(n) : Array.isArray(n) ? n.map(text).join("") : text(n.props?.children);
 
 test("task flow shows the selected activity name without raw review, member or template identifiers", async () => {

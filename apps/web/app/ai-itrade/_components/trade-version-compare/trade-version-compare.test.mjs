@@ -1,3 +1,4 @@
+import { captureRender } from "../marketing-experience/locale-test-helpers.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -26,7 +27,7 @@ function fixture(patch = {}) {
     busy: false, dirty: false, conflict: false, onLoadDraft: value => { calls.push(value); return true; }, ...patch };
   return { props, calls, controller: createTradeVersionCompareController(props) };
 }
-const view = f => TradeVersionCompareView({ ...f.props, state: f.controller.getSnapshot(), controller: f.controller, returnFocus: { current: null } });
+const view = f => captureRender(TradeVersionCompareView, { ...f.props, state: f.controller.getSnapshot(), controller: f.controller, returnFocus: { current: null } });
 const html = f => renderToStaticMarkup(view(f));
 function nodes(node, predicate, found = []) {
   if (!node || typeof node !== "object") return found;

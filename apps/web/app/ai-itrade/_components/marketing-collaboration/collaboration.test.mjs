@@ -1,3 +1,4 @@
+import { captureRender } from "../marketing-experience/locale-test-helpers.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -158,9 +159,9 @@ test("identity, enterprise, parent and permission changes produce fresh state; d
   wait.resolve(snapshot()); await loading;
   assert.equal(f.calls.length, 1, "disposed sequential reads must not start another request");
   assert.equal(f.controller.getSnapshot().snapshot, null); assert.deepEqual(f.controller.getSnapshot().members, []);
-  const key = MarketingCollaborationPanel(f.props).key;
+  const key = captureRender(MarketingCollaborationPanel, f.props).key;
   for (const patch of [{ sessionKey: "session-B" }, { memberId: "manager-B" }, { task: { recordId: "record-B" } },
-    { enterprise: { ...f.props.enterprise, id: "enterprise-B" } }]) assert.notEqual(MarketingCollaborationPanel({ ...f.props, ...patch }).key, key);
+    { enterprise: { ...f.props.enterprise, id: "enterprise-B" } }]) assert.notEqual(captureRender(MarketingCollaborationPanel, { ...f.props, ...patch }).key, key);
   const next = fixture(); await next.controller.start(); assert.equal(next.controller.getSnapshot().selectedMemberId, "");
   const strict = fixture(); const first = strict.controller.start(); strict.controller.dispose(); const second = strict.controller.start();
   await Promise.all([first, second]); assert.equal(strict.controller.getSnapshot().loaded, true);

@@ -1,3 +1,4 @@
+import { captureRender } from "../marketing-experience/locale-test-helpers.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -37,12 +38,12 @@ const html = (f, props = {}) => renderToStaticMarkup(React.createElement(Campaig
 function nodes(node, predicate, result = []) {
   if (!node || typeof node !== "object") return result;
   if (Array.isArray(node)) { node.forEach(child => nodes(child, predicate, result)); return result; }
-  if (typeof node.type === "function") return nodes(node.type(node.props), predicate, result);
+  if (typeof node.type === "function") return nodes(captureRender(node.type, node.props), predicate, result);
   if (predicate(node)) result.push(node);
   nodes(node.props?.children, predicate, result); return result;
 }
 const text = node => node == null || typeof node === "boolean" ? "" : typeof node !== "object" ? String(node) : Array.isArray(node) ? node.map(text).join("") : text(node.props?.children);
-const buttons = (f, props = {}) => nodes(CampaignWorkbenchView({ props: { ...f.props, ...props }, controller: f.controller, state: f.controller.getSnapshot() }), n => n.type === "button");
+const buttons = (f, props = {}) => nodes(captureRender(CampaignWorkbenchView, { props: { ...f.props, ...props }, controller: f.controller, state: f.controller.getSnapshot() }), n => n.type === "button");
 
 test("SDK reuses host routes/ClientApi with exact encoded query and write payloads", async () => {
   const calls = [], fence = new SideEffectFence(); fence.activate();
@@ -127,10 +128,10 @@ test("disposed identity/enterprise drops late successes and denials; identity an
     await load;
     assert.equal(f.controller.getSnapshot().detail, null); assert.equal(f.controller.getSnapshot().error, null);
   }
-  const f = fixture(), element = CampaignWorkbench(f.props);
-  assert.notEqual(element.key, CampaignWorkbench({ ...f.props, identityKey: "new-session" }).key);
-  assert.notEqual(element.key, CampaignWorkbench({ ...f.props, enterprise: { id: "enterprise-B", name: "B" } }).key);
-  assert.equal(element.key, CampaignWorkbench({ ...f.props, permissions: { view: true, operate: false } }).key);
+  const f = fixture(), element = captureRender(CampaignWorkbench, f.props);
+  assert.notEqual(element.key, captureRender(CampaignWorkbench, { ...f.props, identityKey: "new-session" }).key);
+  assert.notEqual(element.key, captureRender(CampaignWorkbench, { ...f.props, enterprise: { id: "enterprise-B", name: "B" } }).key);
+  assert.equal(element.key, captureRender(CampaignWorkbench, { ...f.props, permissions: { view: true, operate: false } }).key);
 });
 
 test("StrictMode effect cleanup/setup can restart its controller without retaining a stuck pending operation", async () => {

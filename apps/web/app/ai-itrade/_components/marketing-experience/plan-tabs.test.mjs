@@ -1,3 +1,4 @@
+import { captureRender } from "./locale-test-helpers.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -19,7 +20,7 @@ const task = { id: detail.plan.recordId, enterpriseId: draft.enterpriseId, revis
 function nodes(node, predicate, result = []) {
   if (!node || typeof node !== "object") return result;
   if (Array.isArray(node)) { node.forEach(child => nodes(child, predicate, result)); return result; }
-  if (typeof node.type === "function") return nodes(node.type(node.props), predicate, result);
+  if (typeof node.type === "function") return nodes(captureRender(node.type, node.props), predicate, result);
   if (predicate(node)) result.push(node);
   nodes(node.props?.children, predicate, result); return result;
 }
@@ -42,11 +43,11 @@ test("completion and previous/next controls only select a local tab; the explici
   const navigation = { id: "local-plan", active, onChange(tab) { active = tab; } };
   const props = { draft: current, disabled: false, saved: false, saving: false, onChange(value) { current = value; },
     onSave() { writes++; }, onEditBasics() {}, activeQuestion: 3, onActiveQuestionChange() {}, navigation };
-  nodes(MarketingConversationView(props), node => node.type === "form")[0].props.onSubmit({ preventDefault() {} });
+  nodes(captureRender(MarketingConversationView, props), node => node.type === "form")[0].props.onSubmit({ preventDefault() {} });
   assert.equal(active, "brief"); assert.equal(writes, 0); assert.equal(current.brief.conversation[0].field, "outputMode");
   const before = structuredClone(current);
   for (const tab of PLAN_TABS) {
-    const actions = MarketingPlanTabActions({ navigation, tab: tab.id });
+    const actions = captureRender(MarketingPlanTabActions, { navigation, tab: tab.id });
     for (const button of nodes(actions, node => node.type === "button")) button.props.onClick();
   }
   assert.equal(writes, 0); assert.deepEqual(current, before);
@@ -66,7 +67,7 @@ test("tab-only rebind keeps the original controller, source selection, dirty edi
   for (const tab of PLAN_TABS) {
     const next = { ...props, navigation: { id: "local-plan", active: tab.id, onChange() {} } };
     assert.equal(controller.bind(next), false);
-    const view = MarketingPlanView({ props: next, state: controller.getSnapshot(), controller });
+    const view = captureRender(MarketingPlanView, { props: next, state: controller.getSnapshot(), controller });
     const panels = nodes(view, node => node.props?.role === "tabpanel");
     assert.equal(panels.length, 2); assert.equal(panels.filter(node => !node.props.hidden).length, ["sources", "review"].includes(tab.id) ? 1 : 0);
     assert.equal(controller.getSnapshot(), before);

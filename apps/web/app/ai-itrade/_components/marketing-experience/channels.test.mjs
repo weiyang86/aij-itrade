@@ -1,3 +1,4 @@
+import { captureRender } from "./locale-test-helpers.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -66,12 +67,12 @@ test("each channel uses saved copy, preserves full source and provides a correct
 
 test("cards and channel switches only select a preview; actual copy/download waits for the original export", async () => {
   const f = fixture(); await f.controller.start(); const selected = [];
-  const tree = MarketingChannelSuggestions({ draft, onOpen: channel => selected.push(channel) });
+  const tree = captureRender(MarketingChannelSuggestions, { draft, onOpen: channel => selected.push(channel) });
   const cards = nodes(tree, node => node.type === "button"); assert.equal(cards.length, 4);
   cards.forEach(card => { assert.equal(card.props["aria-haspopup"], "dialog"); card.props.onClick(); });
   assert.deepEqual(selected, ["wechat", "x", "youtube", "bilibili"]);
   const props = body(f, { onSelect: channel => selected.push(channel) });
-  const dialog = MarketingChannelDialogBody(props); button(dialog, "YouTube").props.onClick();
+  const dialog = captureRender(MarketingChannelDialogBody, props); button(dialog, "YouTube").props.onClick();
   assert.equal(f.calls.filter(([key]) => key === "exportVersion").length, 0);
   await button(dialog, "复制渠道文案").props.onClick();
   assert.equal(f.calls.filter(([key]) => key === "exportVersion").length, 1);
@@ -96,7 +97,7 @@ test("missing, historical, failed, uncertain and foreign saved identities do not
   const f = fixture({ list: async (_e, _t, page) => ({ items: [row({ sourceRevision: 2 }), row({ id: "unknown", outcomeUncertain: true })], total: 2, page, pageSize: 20 }) });
   await f.controller.start(); assert.equal(f.controller.getSnapshot().detail, null);
   let navigated = 0; const props = body(f, { onGoToResults: () => navigated++ });
-  const tree = MarketingChannelDialogBody(props); button(tree, "前往第三步：成果预览").props.onClick(); assert.equal(navigated, 1);
+  const tree = captureRender(MarketingChannelDialogBody, props); button(tree, "前往第三步：成果预览").props.onClick(); assert.equal(navigated, 1);
   const base = { ...props, state: { ...props.state, detail: { generation: row(), versions: [version()] } } };
   for (const patch of [{ enterpriseId: "foreign" }, { recordId: "foreign" }, { sourceRevision: 2 }, { sourceIsCurrent: false }, { outcomeUncertain: true }, { runId: "foreign" }, { status: "failed" }]) {
     const html = renderToStaticMarkup(React.createElement(MarketingChannelDialogBody, { ...base, state: { ...base.state, detail: { ...base.state.detail, generation: row(patch) } } }));
@@ -109,10 +110,10 @@ test("permission, dirty/busy, pending, conflict and unavailable clipboard gates 
   const f = fixture(); await f.controller.start();
   for (const patch of [{ canExport: false }, { blocked: true }, { exportAvailable: false }, { state: { ...f.controller.getSnapshot(), conflict: true } },
     { state: { ...f.controller.getSnapshot(), error: "needs reload" } }, { state: { ...f.controller.getSnapshot(), pending: "export" } }]) {
-    const tree = MarketingChannelDialogBody(body(f, patch));
+    const tree = captureRender(MarketingChannelDialogBody, body(f, patch));
     for (const label of ["复制渠道文案", "下载渠道文案", "下载 SVG 海报"]) { const control = button(tree, label); assert.equal(control.props.disabled, true); control.props.onClick(); }
   }
-  const copy = button(MarketingChannelDialogBody(body(f, { copyAvailable: false })), "复制渠道文案");
+  const copy = button(captureRender(MarketingChannelDialogBody, body(f, { copyAvailable: false })), "复制渠道文案");
   assert.equal(copy.props.disabled, true); copy.props.onClick(); assert.equal(f.delivered.length, 0);
   assert.equal(f.calls.some(([key]) => key === "exportVersion"), false); f.controller.dispose();
 });
@@ -168,7 +169,7 @@ test("a task saved to a newer revision keeps full historical copy and a derived 
   const historical = row({ sourceRevision: 1, sourceIsCurrent: false }); const published = [], downloads = [];
   const props = { task: currentTask, generation: historical, version: version(), blocked: false, dirty: false, downloadAvailable: true,
     onDownload: value => downloads.push(value), output: { canPublish: true, onPublish: value => published.push(value) } };
-  const tree = MarketingOutputPreview(props), html = renderToStaticMarkup(React.createElement(MarketingOutputPreview, props));
+  const tree = captureRender(MarketingOutputPreview, props), html = renderToStaticMarkup(React.createElement(MarketingOutputPreview, props));
   assert.match(html, /历史文案与排版海报/); assert.match(html, /来源任务版本 1，当前任务版本 5/); assert.match(html, /唯一末尾保留标识/);
   assert.match(html, /未套用当前简报或成果形式/); assert.doesNotMatch(html, /<iframe|NEW PRODUCT MUST NOT ENTER OLD OUTPUT/);
   const publish = button(tree, "发布落地页"); assert.equal(publish.props.disabled, true); publish.props.onClick(); assert.equal(published.length, 0);

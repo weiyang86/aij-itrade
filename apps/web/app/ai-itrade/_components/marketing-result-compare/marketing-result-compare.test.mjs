@@ -1,3 +1,4 @@
+import { captureRender } from "../marketing-experience/locale-test-helpers.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -35,12 +36,12 @@ function fixture(overrides = {}, patch = {}) {
     taskId: "task-A", generationId: "generation-A", currentSourceRevision: 3, onExport: value => { exports.push(value); }, ...patch };
   return { props, calls, exports, controller: createResultCompareController(props), getServer: () => server };
 }
-const view = (f, patch = {}) => MarketingResultCompareView({ ...f.props, state: f.controller.getSnapshot(), controller: f.controller, ...patch });
+const view = (f, patch = {}) => captureRender(MarketingResultCompareView, { ...f.props, state: f.controller.getSnapshot(), controller: f.controller, ...patch });
 const html = (f, patch) => renderToStaticMarkup(view(f, patch));
 function nodes(node, predicate, result = []) {
   if (!node || typeof node !== "object") return result;
   if (Array.isArray(node)) { node.forEach(child => nodes(child, predicate, result)); return result; }
-  if (typeof node.type === "function") return nodes(node.type(node.props), predicate, result);
+  if (typeof node.type === "function") return nodes(captureRender(node.type, node.props), predicate, result);
   if (predicate(node)) result.push(node);
   nodes(node.props?.children, predicate, result); return result;
 }
@@ -295,13 +296,13 @@ test("StrictMode setup-cleanup-setup can restart while first output stays cancel
 });
 
 test("identity/session/enterprise/task/generation/permissions remount key changes and missing IDs render inert", () => {
-  const f = fixture(); const first = MarketingResultCompare(f.props);
+  const f = fixture(); const first = captureRender(MarketingResultCompare, f.props);
   for (const patch of [{ sessionKey: "new-session" }, { enterprise: { ...f.props.enterprise, id: "enterprise-B" } }, { taskId: "task-B" },
     { generationId: "generation-B" }, { enterprise: { ...f.props.enterprise, canEdit: false } }, { enterprise: { ...f.props.enterprise, canExport: false } }]) {
-    assert.notEqual(MarketingResultCompare({ ...f.props, ...patch }).key, first.key);
+    assert.notEqual(captureRender(MarketingResultCompare, { ...f.props, ...patch }).key, first.key);
   }
   for (const patch of [{ sessionKey: "" }, { taskId: null }, { generationId: null }, { currentSourceRevision: 0 }]) {
-    const value = MarketingResultCompare({ ...f.props, ...patch }); assert.equal(value.type, "section"); assert.equal(nodes(value, node => node.type === "button").length, 0);
+    const value = captureRender(MarketingResultCompare, { ...f.props, ...patch }); assert.equal(value.type, "section"); assert.equal(nodes(value, node => node.type === "button").length, 0);
   }
 });
 

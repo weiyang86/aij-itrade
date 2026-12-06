@@ -133,3 +133,5 @@
   .continueActions > button { flex:1 1 auto; }
   .continueActions > .primary:last-child, .continueActions > .secondary:last-child { margin-left:0; flex-basis:100%; }
 }
+.workbench :where(button, summary, label, h1, h2, h3, h4, p) { overflow-wrap: anywhere; }
+.workbench button { max-width: 100%; white-space: normal; }

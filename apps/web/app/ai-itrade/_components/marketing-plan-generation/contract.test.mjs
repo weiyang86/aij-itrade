@@ -1,3 +1,4 @@
+import { captureRender } from "../marketing-experience/locale-test-helpers.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -122,7 +123,7 @@ test("generation entry distinguishes missing plan, dirty, busy, permission and r
   ]) {
     let returns = 0;
     const f = fixture({ list: false, props: { ...patch, onReturnToPlan() { returns++; } } }); await f.c.start();
-    const tree = MarketingPlanGenerationView({ props: f.props, state: f.c.getSnapshot(), controller: f.c });
+    const tree = captureRender(MarketingPlanGenerationView, { props: f.props, state: f.c.getSnapshot(), controller: f.c });
     const entry = tree.props.children.find(node => node?.props?.generationBlockReason);
     assert.match(entry.props.generationBlockReason, expected); assert.ok(entry.props.executeAllowed === false || entry.props.readOnly);
     assert.equal(!!entry.props.generationAction, canReturn);

@@ -1,5 +1,8 @@
 "use client";
 
+import { useBusinessText } from "../business-locale/context";
+import { messages, uiStatus } from "./messages";
+
 import { useCallback, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Drawer } from "antd";
 import { MarketingWorkbench } from "./marketing-workbench";
@@ -68,6 +71,7 @@ type ViewProps = {
 /** Pure view, kept separate so tests can execute the exact rendered event handlers. */
 export function MarketingTasksView({ enterprise, readOnly, exportAvailable, state, controller, generation, sessionKey, plan, planGeneration, planFlow,
   output, channels, legacyInteraction, onLegacyInteraction, mountedStages, onOpenLegacy, tools, planNavigation }: ViewProps) {
+  const t = useBusinessText(messages);
   const busy = !!state.pending;
   const sourceBlocked = busy || !!state.pendingSelection;
   const legacyBlocked = !!legacyInteraction?.dirty || !!legacyInteraction?.pending;
@@ -129,48 +133,47 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
       control?.focus({ preventScroll: true });
     });
   };
-  return <section className={styles.workbench} aria-label="营销任务保存与恢复" aria-busy={busy}>
-    <section className={styles.card} aria-label="已保存营销任务">
-      <details className={styles.taskDisclosure} open={!task || !!state.pendingSelection}><summary>切换任务与历史{task ? ` · ${task.draft.product}` : " · 新任务"}</summary>
+  return <section className={styles.workbench} aria-label={t("营销任务保存与恢复")} aria-busy={busy}>
+    <section className={styles.card} aria-label={t("已保存营销任务")}>
+      <details className={styles.taskDisclosure} open={!task || !!state.pendingSelection}><summary>{t("切换任务与历史{value1}", { value1: task ? ` · ${task.draft.product}` : t(" · 新任务") })}</summary>
       <div className={styles.taskPicker}>
-      <label className={styles.field}>已保存营销任务
-        <select value={task?.id ?? ""} disabled={blocked || (!items.length && !task)}
+      <label className={styles.field}>{t("已保存营销任务")}<select value={task?.id ?? ""} disabled={blocked || (!items.length && !task)}
           onChange={event => void controller.chooseTask(event.currentTarget.value)}>
-          <option value="" disabled>新任务 · 填写信息后保存</option>
-          {task && !items.some(item => item.id === task.id) && <option value={task.id}>{task.draft.product} · 版本 {task.revision}</option>}
-          {items.map(item => <option key={item.id} value={item.id}>{item.draft.product} · 版本 {item.revision}</option>)}
+          <option value="" disabled>{t("新任务 · 填写信息后保存")}</option>
+          {task && !items.some(item => item.id === task.id) && <option value={task.id}>{t("{value1} · 版本 {value2}", { value1: task.draft.product, value2: task.revision })}</option>}
+          {items.map(item => <option key={item.id} value={item.id}>{t("{value1} · 版本 {value2}", { value1: item.draft.product, value2: item.revision })}</option>)}
         </select>
       </label>
       <div className={styles.pickerActions}>
-        {task?.synthetic && <span className={styles.versionTag}>示例数据</span>}
+        {task?.synthetic && <span className={styles.versionTag}>{t("示例数据")}</span>}
         <div className={styles.actions}>
-          <button type="button" className={styles.secondary} disabled={blocked} onClick={() => void controller.refreshList()}>刷新任务列表</button>
-          <button type="button" className={styles.secondary} disabled={blocked || !canOperate} onClick={() => void controller.chooseTask(null)}>新建任务</button>
-          <button type="button" className={styles.secondary} onClick={() => tools?.open("history")}>任务历史与导出</button>
-          {generation && <button type="button" className={styles.secondary} onClick={() => { onOpenLegacy?.(); tools?.open("copy"); }}>文案历史{legacyInteraction?.dirty ? " · 未保存" : ""}</button>}
+          <button type="button" className={styles.secondary} disabled={blocked} onClick={() => void controller.refreshList()}>{t("刷新任务列表")}</button>
+          <button type="button" className={styles.secondary} disabled={blocked || !canOperate} onClick={() => void controller.chooseTask(null)}>{t("新建任务")}</button>
+          <button type="button" className={styles.secondary} onClick={() => tools?.open("history")}>{t("任务历史与导出")}</button>
+          {generation && <button type="button" className={styles.secondary} onClick={() => { onOpenLegacy?.(); tools?.open("copy"); }}>{t("文案历史{value1}", { value1: legacyInteraction?.dirty ? t(" · 未保存") : "" })}</button>}
         </div>
       </div>
-      <div className={styles.actions} aria-label="任务分页">
-        <button type="button" className={styles.secondary} disabled={blocked || state.page.page <= 1} onClick={() => void controller.refreshList(state.page.page - 1)}>上一页</button>
-        <button type="button" className={styles.secondary} disabled={blocked || state.page.page * state.page.pageSize >= state.page.total} onClick={() => void controller.refreshList(state.page.page + 1)}>下一页</button>
+      <div className={styles.actions} aria-label={t("任务分页")}>
+        <button type="button" className={styles.secondary} disabled={blocked || state.page.page <= 1} onClick={() => void controller.refreshList(state.page.page - 1)}>{t("上一页")}</button>
+        <button type="button" className={styles.secondary} disabled={blocked || state.page.page * state.page.pageSize >= state.page.total} onClick={() => void controller.refreshList(state.page.page + 1)}>{t("下一页")}</button>
       </div>
-      <p className={styles.navigationHint} role="status">{state.listStatus === "loading" ? "正在读取已保存的任务列表…"
-        : state.listStatus === "error" ? "任务列表读取失败，可重试；当前编辑区已保留。"
-          : state.page.total ? `共 ${state.page.total} 个可见任务，第 ${state.page.page} 页。`
-            : "暂无已保存任务，填写下方信息后保存第一个任务。"}</p>
+      <p className={styles.navigationHint} role="status">{state.listStatus === "loading" ? t("正在读取已保存的任务列表…")
+        : state.listStatus === "error" ? t("任务列表读取失败，可重试；当前编辑区已保留。")
+          : state.page.total ? t("共 {value1} 个可见任务，第 {value2} 页。", { value1: state.page.total, value2: state.page.page })
+            : t("暂无已保存任务，填写下方信息后保存第一个任务。")}</p>
       </div></details>
-      {state.dirty && <p className={styles.notice} role="status">当前有未保存输入，刷新、离开或重登后只能恢复已保存的版本。</p>}
-      {state.pendingSelection && <div className={styles.notice} role="group" aria-label="确认替换未保存输入">
-        <p role="alert">当前有未保存内容，载入其他任务或开始新任务会替换编辑区。</p>
-        <div className={styles.actions}><button type="button" className={styles.secondary} onClick={() => controller.cancelSelection()}>保留当前输入</button>
-          <button type="button" className={styles.secondary} onClick={() => void controller.confirmSelection()}>放弃未保存输入并继续</button></div>
+      {state.dirty && <p className={styles.notice} role="status">{t("当前有未保存输入，刷新、离开或重登后只能恢复已保存的版本。")}</p>}
+      {state.pendingSelection && <div className={styles.notice} role="group" aria-label={t("确认替换未保存输入")}>
+        <p role="alert">{t("当前有未保存内容，载入其他任务或开始新任务会替换编辑区。")}</p>
+        <div className={styles.actions}><button type="button" className={styles.secondary} onClick={() => controller.cancelSelection()}>{t("保留当前输入")}</button>
+          <button type="button" className={styles.secondary} onClick={() => void controller.confirmSelection()}>{t("放弃未保存输入并继续")}</button></div>
       </div>}
     </section>
     <div className={styles.taskMessages}>
-      {busy && <p className={styles.notice} role="status">{state.pending === "save" ? "正在保存，请稍候…"
-        : state.pending === "export" ? "正在校验导出权限并读取已保存快照…" : "正在读取已保存的记录，请稍候…"}</p>}
-      {state.error && <p className={styles.taskError} role="alert">{state.error}</p>}
-      {state.notice && <p className={styles.notice} role="status">{state.notice}</p>}
+      {busy && <p className={styles.notice} role="status">{state.pending === "save" ? t("正在保存，请稍候…")
+        : state.pending === "export" ? t("正在校验导出权限并读取已保存快照…") : t("正在读取已保存的记录，请稍候…")}</p>}
+      {state.error && <p className={styles.taskError} role="alert">{t(state.error)}</p>}
+      {state.notice && <p className={styles.notice} role="status">{uiStatus(t, state.notice)}</p>}
     </div>
     <MarketingWorkbench enterprises={[enterprise]} status="ready" draft={state.draft} step={state.step}
       copyGenerationAvailable={!!generation}
@@ -206,42 +209,42 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
       selectedVersionId={null} onDraftChange={draft => controller.changeDraft(draft)}
       onStepChange={blocked ? undefined : step => controller.changeStep(step)}
       persistence={{ saving: state.pending === "save", revision: task?.revision, onSave: () => void controller.save() }} />
-    <Drawer title="任务历史与导出" open={tools?.active === "history"} onClose={tools?.close} size={760} destroyOnHidden={false}>
-    <div className={styles.workbench}><section aria-label="保存版本与快照导出">
+    <Drawer title={t("任务历史与导出")} open={tools?.active === "history"} onClose={tools?.close} size={760} destroyOnHidden={false}>
+    <div className={styles.workbench}><section aria-label={t("保存版本与快照导出")}>
       <div className={styles.taskToolbar}>
         <button type="button" className={styles.secondary} disabled={blocked || !task}
-          onClick={() => task && void controller.chooseTask(task.id)}>载入已保存版本</button>
+          onClick={() => task && void controller.chooseTask(task.id)}>{t("载入已保存版本")}</button>
       </div>
-      <div className={styles.taskToolbar}><h2 className={styles.cardTitle}>保存版本与快照导出</h2>
+      <div className={styles.taskToolbar}><h2 className={styles.cardTitle}>{t("保存版本与快照导出")}</h2>
         <div className={styles.actions}>
-          <button type="button" className={styles.secondary} disabled={blocked || !task} onClick={() => void controller.refreshVersions()}>重试版本记录</button>
+          <button type="button" className={styles.secondary} disabled={blocked || !task} onClick={() => void controller.refreshVersions()}>{t("重试版本记录")}</button>
           <button type="button" className={styles.secondary} disabled={blocked || !task || !enterprise.canExport || !exportAvailable}
-            title={exportAvailable ? "导出当前已保存版本，不含未保存输入" : "宿主尚未接入快照下载动作"}
-            onClick={() => void controller.exportSnapshot()}>导出已保存 JSON 快照</button>
+            title={exportAvailable ? t("导出当前已保存版本，不含未保存输入") : t("宿主尚未接入快照下载动作")}
+            onClick={() => void controller.exportSnapshot()}>{t("导出已保存 JSON 快照")}</button>
         </div>
       </div>
-      <p className={styles.navigationHint}>这里记录已保存的输入与步骤；仅查看步骤不会新增记录。文案和方案的版本记录在各自编辑区。导出需独立导出权限，不包含未保存输入。</p>
-      {task && <p className={styles.navigationHint}>最后保存于 {marketingTime(task.updatedAt)} · 版本 {task.revision}</p>}
+      <p className={styles.navigationHint}>{t("这里记录已保存的输入与步骤；仅查看步骤不会新增记录。文案和方案的版本记录在各自编辑区。导出需独立导出权限，不包含未保存输入。")}</p>
+      {task && <p className={styles.navigationHint}>{t("最后保存于 {value1} · 版本 {value2}", { value1: marketingTime(task.updatedAt), value2: task.revision })}</p>}
       {versions.length ? <>
         <ol className={styles.versions}>{versions.map(version => <li key={version.revision}>
           <button type="button" disabled={blocked} aria-pressed={state.selectedRevision === version.revision}
-            onClick={() => controller.selectVersion(version.revision)}><strong>保存版本 {version.revision} · 步骤 {version.step}</strong>
+            onClick={() => controller.selectVersion(version.revision)}><strong>{t("保存版本 {value1} · 步骤 {value2}", { value1: version.revision, value2: version.step })}</strong>
             <span>{version.draft.product}</span><small>{marketingTime(version.createdAt)}</small></button>
         </li>)}</ol>
-        {selected && <details className={styles.snapshot}><summary>保存版本 {selected.revision} 的输入快照</summary>
+        {selected && <details className={styles.snapshot}><summary>{t("保存版本 {value1} 的输入快照", { value1: selected.revision })}</summary>
           <dl className={styles.summary}>{[["企业", enterprise.name], ["产品", selected.draft.product], ["目标市场", selected.draft.markets.join("、")],
             ["目标国家", selected.draft.countries.join("、")], ["内容语言", selected.draft.languages.join("、")], ["营销目标", selected.draft.goal]].map(([label, value]) =>
-            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+            <div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>
           <button type="button" className={styles.secondary} disabled={blocked || !canOperate}
-            onClick={() => controller.restoreVersion()}>将此版本恢复到编辑区</button>
-          <p className={styles.navigationHint}>此操作只替换编辑区；保存后才创建新版本。</p>
+            onClick={() => controller.restoreVersion()}>{t("将此版本恢复到编辑区")}</button>
+          <p className={styles.navigationHint}>{t("此操作只替换编辑区；保存后才创建新版本。")}</p>
         </details>}
-      </> : <p className={styles.muted}>暂无可显示的保存版本。</p>}
+      </> : <p className={styles.muted}>{t("暂无可显示的保存版本。")}</p>}
     </section></div></Drawer>
-    {generation && <Drawer title="文案历史 · 编辑、比较与导出" open={tools?.active === "copy"} onClose={tools?.close} size={960}
+    {generation && <Drawer title={t("文案历史 · 编辑、比较与导出")} open={tools?.active === "copy"} onClose={tools?.close} size={960}
       forceRender={mountedStages?.legacy !== false} destroyOnHidden={false}>
       <div className={styles.workbench}>
-      <p className={styles.navigationHint}>在这里找回此前保存的文案、继续编辑、比较版本或导出；也可直接基于已保存任务生成文案。主流程第三步用于方案驱动的文案。关闭窗口不会丢弃未保存修改。</p>
+      <p className={styles.navigationHint}>{t("在这里找回此前保存的文案、继续编辑、比较版本或导出；也可直接基于已保存任务生成文案。主流程第三步用于方案驱动的文案。关闭窗口不会丢弃未保存修改。")}</p>
       {mountedStages?.legacy !== false && <MarketingGenerationPanel {...generation} sessionKey={sessionKey ?? ""} enterprise={enterprise}
         task={task} sourceDirty={state.dirty} sourceBusy={flowBlocked} readOnly={readOnly} onInteractionChange={onLegacyInteraction} />}
       </div>
@@ -296,8 +299,9 @@ function MarketingTasksSession(props: MarketingTasksPanelProps & { enterprise: M
 
 /** Mount from a Client host with its existing SDK and trusted enterprise context. */
 export function MarketingTasksPanel(props: MarketingTasksPanelProps) {
+  const t = useBusinessText(messages);
   if ((props.status && props.status !== "ready") || !props.enterprise || !props.sessionKey) return <MarketingWorkbench
-    enterprises={[]} status={props.status ?? "ready"} errorMessage={props.errorMessage} onRetry={props.onRetry}
+    enterprises={[]} status={props.status ?? "ready"} errorMessage={t(props.errorMessage ?? "")} onRetry={props.onRetry}
     draft={{ enterpriseId: "", product: "", markets: [], countries: [], languages: [], goal: "" }} step={1} selectedVersionId={null} />;
   const key = JSON.stringify([props.sessionKey, props.enterprise.id, props.enterprise.canEdit, props.enterprise.canExport, !!props.readOnly]);
   return <MarketingTasksSession key={key} {...props} enterprise={props.enterprise} />;

@@ -1,3 +1,4 @@
+import { captureRender } from "../marketing-experience/locale-test-helpers.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -14,6 +15,8 @@ require.extensions[".css"] = module => {
 const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { MarketingWorkbench } = require("./index.ts");
+const { BusinessLocaleProvider } = require("../business-locale/context.tsx");
+const { marketingJourney } = require("../marketing-experience/journey.ts");
 const { marketingModel, validateMarketingDraft, requestMarketingStep, changeMarketingDraft,
   selectMarketingEnterprise, selectMarketingVersion } = require("./model.ts");
 
@@ -29,15 +32,47 @@ function fixture() {
     ] }, onDraftChange() {}, onStepChange() {}, onVersionChange() {} };
 }
 const render = props => renderToStaticMarkup(React.createElement(MarketingWorkbench, props));
+const badgeLabels = {
+  zh: ["信息已保存", "信息待保存", "方案已保存", "方案待确认", "成果已保存", "成果待核对", "成果待生成", "发布建议"],
+  en: ["Information saved", "Information not saved", "Plan saved", "Plan awaiting confirmation", "Output saved", "Output awaiting review", "Output not generated", "Publishing guidance"],
+  id: ["Informasi tersimpan", "Informasi belum tersimpan", "Rencana tersimpan", "Rencana menunggu konfirmasi", "Hasil tersimpan", "Hasil menunggu pemeriksaan", "Hasil belum dibuat", "Panduan publikasi"],
+  th: ["บันทึกข้อมูลแล้ว", "ข้อมูลยังไม่บันทึก", "บันทึกแผนแล้ว", "แผนรอยืนยัน", "บันทึกผลงานแล้ว", "ผลงานรอตรวจ", "ยังไม่สร้างผลงาน", "คำแนะนำเผยแพร่"],
+  vi: ["Đã lưu thông tin", "Thông tin chưa lưu", "Đã lưu phương án", "Phương án chờ xác nhận", "Đã lưu thành phẩm", "Thành phẩm chờ kiểm tra", "Chưa tạo thành phẩm", "Hướng dẫn đăng"],
+};
+for (const locale of Object.keys(badgeLabels)) {
+  test(`four-step badges render original journey statuses in ${locale} without mutating input or invoking callbacks`, () => {
+    const facts = { step: 3, taskSaved: true, sourceDirty: false, briefReady: true, planReady: true, resultReady: true,
+      planDirty: false, copyDirty: false, pending: false, pendingReason: "", readOnly: false, canOpenPlan: true, canOpenContent: true, canNavigate: true };
+    const cases = [
+      [{}, [0, 2, 4, 7]],
+      [{ taskSaved: false }, [1, 3, 5, 7]],
+      [{ resultReady: undefined }, [0, 2, 5, 7]],
+      [{ resultReady: false }, [0, 2, 6, 7]],
+    ];
+    const callbacks = [];
+    for (const [patch, expected] of cases) {
+      const journey = marketingJourney({ ...facts, ...patch });
+      assert.deepEqual(journey.statuses, expected.map(index => badgeLabels.zh[index]), "original projection stays Chinese");
+      const props = { ...fixture(), stepStatuses: Object.freeze(journey.statuses),
+        onDraftChange: value => callbacks.push(value), onStepChange: value => callbacks.push(value), onVersionChange: value => callbacks.push(value) };
+      const before = JSON.stringify(props);
+      const html = renderToStaticMarkup(React.createElement(BusinessLocaleProvider, { locale }, React.createElement(MarketingWorkbench, props)));
+      const badges = [...html.matchAll(/<span class="stepStatus">([^<]+)<\/span>/g)].map(match => match[1]);
+      assert.deepEqual(badges, expected.map(index => badgeLabels[locale][index]));
+      assert.equal(JSON.stringify(props), before);
+    }
+    assert.deepEqual(callbacks, []);
+  });
+}
 function nodes(node, predicate, result = []) {
   if (!node || typeof node !== "object") return result;
   if (Array.isArray(node)) { node.forEach(child => nodes(child, predicate, result)); return result; }
-  if (typeof node.type === "function") return nodes(node.type(node.props), predicate, result);
+  if (typeof node.type === "function") return nodes(captureRender(node.type, node.props), predicate, result);
   if (predicate(node)) result.push(node);
   nodes(node.props?.children, predicate, result);
   return result;
 }
-const ofType = (props, type) => nodes(MarketingWorkbench(props), node => node.type === type);
+const ofType = (props, type) => nodes(captureRender(MarketingWorkbench, props), node => node.type === type);
 function textOf(node) {
   if (node == null || typeof node === "boolean") return "";
   if (typeof node !== "object") return String(node);
@@ -277,7 +312,7 @@ test("local plan tabs defer global continuation until review while retaining the
   const props = { ...fixture(), step: 2, planStage: React.createElement("section", null, "原方案 owner"),
     onOpenContent: () => navigations++, persistence: { saving: false, onSave: () => saves++ } };
   for (const planReviewActive of [false, true]) {
-    const tree = MarketingWorkbench({ ...props, planReviewActive });
+    const tree = captureRender(MarketingWorkbench, { ...props, planReviewActive });
     const footer = nodes(tree, node => node.props?.["aria-label"] === "营销操作")[0];
     assert.equal(footer.props.hidden, !planReviewActive);
     assert.equal(nodes(tree, node => node.type === "button" && node.props["aria-current"] === "step").length, 1);
