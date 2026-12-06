@@ -1,3 +1,4 @@
+import { renderWithHooks } from "../business-overview/test-render.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import test from "node:test";
@@ -55,8 +56,8 @@ test("missing service and permissions explain concrete next steps without fabric
 });
 
 test("session, enterprise, synthetic, permissions and download availability reset the private report session", () => {
-  const { props } = fixture(), key = AnalysisReports(props).key;
+  const { props } = fixture(), key = renderWithHooks(AnalysisReports, props).key;
   for (const patch of [{ sessionKey: "session-B" }, { enterprise: { ...props.enterprise, id: "enterprise-B" } },
     { enterprise: { ...props.enterprise, synthetic: false } }, { permissions: { ...permissions, export: false } }, { onDownload: undefined }])
-    assert.notEqual(AnalysisReports({ ...props, ...patch }).key, key);
+    assert.notEqual(renderWithHooks(AnalysisReports, { ...props, ...patch }).key, key);
 });

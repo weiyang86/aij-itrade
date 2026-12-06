@@ -1,3 +1,4 @@
+import { renderWithHooks } from "../business-overview/test-render.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -45,12 +46,12 @@ function fixture() {
 function elements(node, type, result = []) {
   if (!node || typeof node !== "object") return result;
   if (Array.isArray(node)) { node.forEach(child => elements(child, type, result)); return result; }
-  if (typeof node.type === "function") return elements(node.type(node.props), type, result);
+  if (typeof node.type === "function") return elements(renderWithHooks(node.type, node.props), type, result);
   if (node.type === type) result.push(node);
   elements(node.props?.children, type, result);
   return result;
 }
-const select = props => elements(EnterpriseSelector(props), "select")[0];
+const select = props => elements(renderWithHooks(EnterpriseSelector, props), "select")[0];
 const noRecords = html => {
   assert.ok(!html.includes("RECORD-"), html);
   assert.ok(!html.includes("synthetic://C1"), html);
@@ -65,7 +66,7 @@ test("React renders explicit enterprise, role, read-only rights, own/assigned re
   assert.ok(!html.includes("RECORD-B"));
   assert.ok(!html.includes("新增线索"));
   assert.ok(!html.includes("经营指标"));
-  const buttons = elements(EnterpriseWorkspace(fixture()), "button");
+  const buttons = elements(renderWithHooks(EnterpriseWorkspace, fixture()), "button");
   assert.equal(buttons.length, 2);
   assert.ok(buttons.every(button => button.props.disabled && !button.props.onClick));
 });
@@ -127,7 +128,7 @@ test("null selection and missing home never select the first enterprise or call 
   noRecords(render(props));
   props.directory.data.homeEnterpriseId = null;
   assert.ok(render(props).includes("所属企业尚未确认"));
-  assert.equal(elements(EnterpriseSelector(props), "select").length, 0);
+  assert.equal(elements(renderWithHooks(EnterpriseSelector, props), "select").length, 0);
   assert.equal(calls, 0);
 });
 
@@ -138,7 +139,7 @@ test("empty directory and all view rights removed clear retained records", () =>
     change(props);
     assert.ok(render(props).includes("暂无已授权企业"));
     noRecords(render(props));
-    assert.equal(elements(EnterpriseSelector(props), "select").length, 0);
+    assert.equal(elements(renderWithHooks(EnterpriseSelector, props), "select").length, 0);
   }
 });
 
@@ -195,10 +196,10 @@ for (const [label, change] of [
     change(props);
     noRecords(render(props));
     assert.ok(!render(props).includes("合成会员"));
-    assert.equal(elements(EnterpriseSelector(props), "option").length, 0);
+    assert.equal(elements(renderWithHooks(EnterpriseSelector, props), "option").length, 0);
     // Retained identity data is still compared while the other request is pending or rejected.
     props.context.loading = true;
-    assert.equal(elements(EnterpriseSelector(props), "option").length, 0);
+    assert.equal(elements(renderWithHooks(EnterpriseSelector, props), "option").length, 0);
   });
 }
 
@@ -239,7 +240,7 @@ test("duplicate directory IDs/Workspace mappings or invalid home mapping are not
     const props = fixture();
     change(props.directory.data);
     noRecords(render(props));
-    assert.equal(elements(EnterpriseSelector(props), "select").length, 0);
+    assert.equal(elements(renderWithHooks(EnterpriseSelector, props), "select").length, 0);
   }
 });
 
@@ -276,7 +277,7 @@ test("future explicit operate/export rights require matching permissions and sti
   const html = render(props);
   assert.ok(html.includes("已获操作授权 · 功能未接入"));
   assert.ok(html.includes("已获导出授权 · 功能未接入"));
-  assert.ok(elements(EnterpriseWorkspace(props), "button").every(button => button.props.disabled && !button.props.onClick));
+  assert.ok(elements(renderWithHooks(EnterpriseWorkspace, props), "button").every(button => button.props.disabled && !button.props.onClick));
 });
 
 test("empty records do not create zero business metrics or manufactured examples", () => {
@@ -310,7 +311,7 @@ test("long names, record titles and sources remain text escaped in the actual Re
   assert.ok(html.includes("&lt;img"));
   assert.ok(!html.includes("<img"));
   assert.ok(html.includes("来源：javascript:alert(1)"));
-  assert.equal(elements(EnterpriseWorkspace(props), "a").length, 0);
+  assert.equal(elements(renderWithHooks(EnterpriseWorkspace, props), "a").length, 0);
   assert.ok(render(props, EnterpriseSelector).includes("&lt;img"));
 });
 
@@ -319,10 +320,10 @@ test("retry is a single controlled event and absent callbacks leave a disabled, 
   props.context.error = error("HOST_UNAVAILABLE");
   let calls = 0;
   props.onRetry = () => { calls++; };
-  elements(EnterpriseWorkspace(props), "button")[0].props.onClick();
+  elements(renderWithHooks(EnterpriseWorkspace, props), "button")[0].props.onClick();
   assert.equal(calls, 1);
   delete props.onRetry;
-  const button = elements(EnterpriseWorkspace(props), "button")[0];
+  const button = elements(renderWithHooks(EnterpriseWorkspace, props), "button")[0];
   assert.equal(button.props.disabled, true);
   assert.equal(button.props.onClick, undefined);
   assert.ok(button.props.title.includes("尚未提供"));

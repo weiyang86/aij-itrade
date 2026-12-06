@@ -1,0 +1,30 @@
+import type { BusinessMessages } from "../business-locale/text";
+
+/** Explicit interface copy only; business content and stored snapshots remain literal. */
+export const messages = {
+  "当前身份或文件权限已失效，请重新核验授权。": ["Identity or file permission expired. Reverify access.","Identitas atau izin berkas kedaluwarsa. Periksa izin.","ตัวตนหรือสิทธิ์ไฟล์หมดอายุ ตรวจสิทธิ์ใหม่","Danh tính hoặc quyền tệp hết hiệu lực; kiểm tra lại cấp quyền."],
+  "此报告暂不支持证据包。请选择含 PDF 识别来源的已保存 v2 人工复核报告。": ["Unsupported report. Select a saved v2 human review report with PDF recognition sources.","Laporan tak didukung. Pilih laporan tinjauan manusia v2 dengan sumber pengenalan PDF.","รายงานนี้ไม่รองรับ เลือกรายงานทบทวนโดยคน v2 ที่บันทึกและมีแหล่งรู้จำ PDF","Báo cáo chưa hỗ trợ gói căn cứ. Chọn báo cáo rà soát thủ công v2 đã lưu có nguồn nhận dạng PDF."],
+  "报告或原 PDF 文件当前不可用，已选报告保持不变。": ["Report or original PDF unavailable; selected report retained.","Laporan atau PDF asli tidak tersedia; pilihan tetap.","รายงานหรือ PDF เดิมใช้ไม่ได้ คงรายงานที่เลือก","Báo cáo hoặc PDF gốc chưa khả dụng; giữ báo cáo đã chọn."],
+  "保存的证据关联未通过核验，已选报告保持不变，请刷新原报告。": ["Saved evidence links failed validation. Selection retained; refresh original report.","Tautan bukti gagal validasi. Pilihan tetap; segarkan laporan asli.","ลิงก์หลักฐานที่บันทึกตรวจไม่ผ่าน คงรายงานที่เลือก รีเฟรชรายงานเดิม","Liên kết căn cứ đã lưu không qua xác minh; giữ lựa chọn, làm mới báo cáo gốc."],
+  "本次等待已取消，可重新读取当前报告。": ["Waiting cancelled. Reread current report.","Menunggu dibatalkan. Baca ulang laporan ini.","ยกเลิกรอ อ่านรายงานปัจจุบันใหม่ได้","Đã hủy chờ; có thể đọc lại báo cáo hiện tại."],
+  "证据包请求未成功，已选报告保持不变，可重试。": ["Evidence request failed. Selection retained; retry.","Permintaan bukti gagal. Pilihan tetap; ulangi.","คำขอหลักฐานไม่สำเร็จ คงรายงานที่เลือก ลองใหม่ได้","Yêu cầu gói căn cứ chưa thành công; giữ báo cáo đã chọn, có thể thử lại."],
+  "贸易 PDF 证据包": ["Trade PDF evidence package","Paket bukti PDF perdagangan","แพ็กเกจหลักฐาน PDF การค้า","Gói căn cứ PDF thương mại"],
+  "PDF 证据包": ["PDF evidence package","Paket bukti PDF","แพ็กเกจหลักฐาน PDF","Gói căn cứ PDF"],
+  "将已保存报告、原 PDF 页码、识别引文和人工修订关联为 JSON。仅支持合成数据的 v2 复核报告。": ["Link saved reports, original PDF pages, recognized quotes and human revisions as JSON. Synthetic-data v2 review reports only.","Tautkan laporan, halaman PDF, kutipan dikenali dan revisi manusia ke JSON. Hanya laporan v2 data sintetis.","เชื่อมรายงานที่บันทึก หน้า PDF เดิม ข้อความที่รู้จำ และการแก้โดยคนเป็น JSON รองรับเฉพาะรายงานทบทวน v2 ข้อมูลสังเคราะห์","Liên kết báo cáo đã lưu, trang PDF gốc, trích nhận dạng và sửa thủ công thành JSON. Chỉ hỗ trợ báo cáo rà soát v2 dữ liệu tổng hợp."],
+  "读取证据摘要": ["Read evidence summary","Baca ringkasan bukti","อ่านสรุปหลักฐาน","Đọc tóm tắt căn cứ"],
+  "下载证据包 JSON": ["Download evidence JSON","Unduh JSON bukti","ดาวน์โหลดหลักฐาน JSON","Tải gói căn cứ JSON"],
+  "取消等待": ["Cancel waiting","Batalkan menunggu","ยกเลิกรอ","Hủy chờ"],
+  "正在核验证据摘要…": ["Verifying evidence summary…","Memverifikasi ringkasan bukti…","กำลังตรวจสรุปหลักฐาน…","Đang xác minh tóm tắt căn cứ…"],
+  "正在核验授权并读取证据包…": ["Verifying access and reading evidence package…","Memeriksa izin dan membaca paket bukti…","กำลังตรวจสิทธิ์และอ่านแพ็กเกจหลักฐาน…","Đang kiểm tra quyền và đọc gói căn cứ…"],
+  "当前为只读权限，不能导出证据包。": ["Read only; evidence export unavailable.","Hanya baca; ekspor bukti tidak tersedia.","อ่านอย่างเดียว ส่งออกหลักฐานไม่ได้","Chỉ đọc, không thể xuất gói căn cứ."],
+  "请先读取所选已保存报告的证据摘要。": ["Read the selected saved report's evidence summary first.","Baca ringkasan bukti laporan terpilih dahulu.","อ่านสรุปหลักฐานของรายงานที่เลือกก่อน","Đọc tóm tắt căn cứ của báo cáo đã lưu được chọn trước."],
+  "PDF 源 / 接受 / 报告保存版本": ["PDF source / Accepted / Saved report versions","Versi sumber PDF / Diterima / Laporan tersimpan","เวอร์ชันแหล่ง PDF / ยอมรับ / รายงานบันทึก","Phiên bản nguồn PDF / Chấp nhận / Báo cáo đã lưu"],
+  "页数 / 引文字段 / 人工修订字段": ["Pages / Quoted fields / Human-revised fields","Halaman / Kolom kutipan / Kolom revisi manusia","จำนวนหน้า / ฟิลด์อ้างอิง / ฟิลด์แก้โดยคน","Số trang / Trường trích dẫn / Trường sửa thủ công"],
+  "证据摘要 SHA256": ["Evidence summary SHA256","SHA256 ringkasan bukti","SHA256 สรุปหลักฐาน","SHA256 tóm tắt căn cứ"],
+  "请先选择当前企业的已保存报告。": ["Choose a saved report in the current enterprise first.","Pilih laporan tersimpan perusahaan ini dahulu.","เลือกรายงานที่บันทึกขององค์กรปัจจุบันก่อน","Chọn báo cáo đã lưu của doanh nghiệp hiện tại trước."],
+  "当前没有贸易文档查看权限。": ["No trade document view permission.","Tanpa izin lihat dokumen perdagangan.","ไม่มีสิทธิ์ดูเอกสารการค้า","Hiện không có quyền xem tài liệu thương mại."],
+  "证据包接口尚未接线。": ["Evidence package API not connected.","API paket bukti belum terhubung.","ยังไม่เชื่อมต่อ API แพ็กเกจหลักฐาน","API gói căn cứ chưa kết nối."],
+  "已核验服务端证据摘要。下载时将再次核验原授权。": ["Server evidence summary verified. Download rechecks original authorization.","Ringkasan bukti server diverifikasi. Unduhan memeriksa izin lagi.","ตรวจสรุปหลักฐานเซิร์ฟเวอร์แล้ว ดาวน์โหลดจะตรวจสิทธิ์เดิมอีกครั้ง","Đã xác minh tóm tắt căn cứ máy chủ; khi tải sẽ kiểm tra quyền gốc lại."],
+  "合成软件证据包已取回。": ["Synthetic software evidence package retrieved.","Paket bukti perangkat lunak sintetis diambil.","รับแพ็กเกจหลักฐานซอฟต์แวร์สังเคราะห์แล้ว","Đã lấy gói căn cứ phần mềm tổng hợp."],
+  "本次等待已取消，已选报告保持不变。": ["Waiting cancelled; selected report retained.","Menunggu dibatalkan; pilihan laporan tetap.","ยกเลิกรอ คงรายงานที่เลือก","Đã hủy chờ; giữ báo cáo đã chọn."],
+} as const satisfies BusinessMessages;

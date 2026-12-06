@@ -40,3 +40,5 @@
 .nextStep { margin-top: 20px; border-left: 3px solid #225ea8; padding-left: 12px; color: var(--muted, #607086); font-size: 13px; }
 @media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 550px) { .root { gap: 14px; } .card { padding: 14px; } .root button { max-width: 100%; white-space: normal; height: auto; min-height: 32px; } .sourceText { padding: 10px; } }
+
+.root :global(.ant-btn) { height: auto; min-height: 32px; white-space: normal; overflow-wrap: anywhere; }

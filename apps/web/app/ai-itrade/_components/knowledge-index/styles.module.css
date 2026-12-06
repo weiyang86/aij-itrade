@@ -1,4 +1,5 @@
 .workbench { display: grid; gap: 16px; }
+.workbench :global(.ant-btn), .sourceBody :global(.ant-btn) { height: auto; min-height: 32px; white-space: normal; overflow-wrap: anywhere; }
 .workbench > p { margin: 0; }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .heading { margin: 0 0 16px; font-size: 18px; line-height: 1.5; }

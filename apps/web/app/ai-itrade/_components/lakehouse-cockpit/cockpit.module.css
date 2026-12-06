@@ -192,9 +192,9 @@
 .lakeColumnTitle {
   display: flex; justify-content: center; align-items: center; gap: .35rem; padding: .38rem .2rem;
   color: #c9dbed; border: 1px solid rgba(var(--tone-rgb), .22); border-radius: .42rem;
-  background: rgba(var(--tone-rgb), .071); white-space: nowrap;
+  background: rgba(var(--tone-rgb), .071); white-space: normal; flex-wrap: wrap; text-align: center;
 }
-.lakeColumnTitle strong { color: inherit; font-size: .73rem; }
+.lakeColumnTitle strong { color: inherit; font-size: .73rem; line-height: 1.5; overflow-wrap: anywhere; }
 .lakeColumnTitle span { color: var(--tone); font: 730 .69rem ui-monospace, monospace; letter-spacing: .035em; }
 .lakeStageActive .lakeColumnTitle { border-color: var(--tone); color: var(--tone); box-shadow: 0 0 1rem rgba(var(--tone-rgb), .16); }
 .lakeNodeStack { display: flex; flex-direction: column; justify-content: space-around; gap: .4rem; position: relative; }

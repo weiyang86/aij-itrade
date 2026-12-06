@@ -41,3 +41,5 @@
   .metadata > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .selected, .text { padding: 10px; }
 }
+
+.workbench :global(.ant-btn) { height: auto; min-height: 32px; white-space: normal; overflow-wrap: anywhere; }

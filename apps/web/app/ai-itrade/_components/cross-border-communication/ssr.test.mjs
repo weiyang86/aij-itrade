@@ -1,3 +1,4 @@
+import { renderWithHooks } from "../business-overview/test-render.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -46,6 +47,6 @@ test("SSR keeps dirty conflict input visible and escapes plain text without show
   assert.match(denied, /当前无查看权限/); assert.doesNotMatch(denied, /synthetic@example.invalid|lead-A|<img/);
 });
 test("identity and enterprise boundaries remount the original owner instead of sharing local drafts", () => {
-  const f = fixture(), key = CrossBorderCommunication(f.props).key;
-  for (const patch of [{ sessionKey: "identity-B" }, { enterprise: { ...f.props.enterprise, id: "enterprise-B" } }]) assert.notEqual(CrossBorderCommunication({ ...f.props, ...patch }).key, key);
+  const f = fixture(), key = renderWithHooks(CrossBorderCommunication, f.props).key;
+  for (const patch of [{ sessionKey: "identity-B" }, { enterprise: { ...f.props.enterprise, id: "enterprise-B" } }]) assert.notEqual(renderWithHooks(CrossBorderCommunication, { ...f.props, ...patch }).key, key);
 });

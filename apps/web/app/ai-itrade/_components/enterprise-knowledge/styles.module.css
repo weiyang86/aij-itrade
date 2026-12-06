@@ -1,4 +1,5 @@
 .workbench { display: grid; gap: 16px; }
+.workbench :global(.ant-btn) { height: auto; min-height: 32px; white-space: normal; overflow-wrap: anywhere; }
 .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .form { display: grid; gap: 14px; margin: 16px 0; }
 .form > label { display: grid; gap: 7px; min-width: 0; font-size: 14px; line-height: 1.7; }

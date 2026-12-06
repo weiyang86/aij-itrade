@@ -1,3 +1,4 @@
+import { renderWithHooks } from "../business-overview/test-render.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -29,7 +30,7 @@ function nodes(node, predicate, result = []) {
   if (predicate(node)) result.push(node); nodes(node.props?.children, predicate, result); return result;
 }
 const text = node => node == null || typeof node === "boolean" ? "" : typeof node !== "object" ? String(node) : Array.isArray(node) ? node.map(text).join("") : text(node.props?.children);
-const buttons = f => nodes(BusinessQuestionsView({ props: f.props, state: f.controller.getSnapshot(), controller: f.controller }), n => n.type === "button");
+const buttons = f => nodes(renderWithHooks(BusinessQuestionsView, { props: f.props, state: f.controller.getSnapshot(), controller: f.controller }), n => n.type === "button");
 const click = async (f, label) => { const b = buttons(f).find(b => text(b) === label); assert.ok(b, label); assert.equal(b.props.disabled, false, label); b.props.onClick(); await new Promise(resolve => setImmediate(resolve)); };
 
 test("SDK adapter sends only frozen inputs, encoded routes and original abort signal", async () => {
@@ -195,8 +196,8 @@ test("readonly and missing execute/read/export/sink permissions enforce controll
 });
 
 test("identity, enterprise, synthetic and permission changes are synchronous remount boundaries", () => {
-  const f = fixture(), key = BusinessQuestionsPanel(f.props).key;
-  for (const patch of [{ sessionKey: "session-B" }, { enterprise: { ...f.props.enterprise, id: "enterprise-B" } }, { enterprise: { ...f.props.enterprise, synthetic: false } }, { executeAllowed: false }, { readRunAllowed: false }, { permissions: { ...f.props.permissions, export: false } }, { onExport: undefined }]) assert.notEqual(key, BusinessQuestionsPanel({ ...f.props, ...patch }).key);
+  const f = fixture(), key = renderWithHooks(BusinessQuestionsPanel, f.props).key;
+  for (const patch of [{ sessionKey: "session-B" }, { enterprise: { ...f.props.enterprise, id: "enterprise-B" } }, { enterprise: { ...f.props.enterprise, synthetic: false } }, { executeAllowed: false }, { readRunAllowed: false }, { permissions: { ...f.props.permissions, export: false } }, { onExport: undefined }]) assert.notEqual(key, renderWithHooks(BusinessQuestionsPanel, { ...f.props, ...patch }).key);
   assert.match(renderToStaticMarkup(React.createElement(BusinessQuestionsPanel, { ...f.props, sessionKey: "" })), /核验登录/);
 });
 

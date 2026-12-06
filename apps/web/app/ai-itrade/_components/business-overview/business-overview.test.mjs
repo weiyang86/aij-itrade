@@ -1,3 +1,4 @@
+import { renderWithHooks } from "../business-overview/test-render.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -40,7 +41,7 @@ function nodes(node, predicate, result = []) {
   nodes(node.props?.children, predicate, result); return result;
 }
 const text = node => node == null || typeof node === "boolean" ? "" : typeof node !== "object" ? String(node) : Array.isArray(node) ? node.map(text).join("") : text(node.props?.children);
-const buttons = f => nodes(BusinessOverviewView({ props: f.props, state: f.controller.getSnapshot(), controller: f.controller }), n => n.type === "button");
+const buttons = f => nodes(renderWithHooks(BusinessOverviewView, { props: f.props, state: f.controller.getSnapshot(), controller: f.controller }), n => n.type === "button");
 
 test("original SDK receives exact read-only routes, asOf, encoded scope and abort signal", async () => {
   const calls = [], fence = new SideEffectFence(); fence.activate();
@@ -184,10 +185,10 @@ test("dispose clears private data and drops late responses; StrictMode setup can
 });
 
 test("identity, enterprise and synthetic mode are synchronous React remount boundaries", () => {
-  const f = fixture(), key = BusinessOverview(f.props).key;
-  assert.notEqual(key, BusinessOverview({ ...f.props, sessionKey: "session-B" }).key);
-  assert.notEqual(key, BusinessOverview({ ...f.props, enterprise: { ...f.props.enterprise, id: "enterprise-B" } }).key);
-  assert.notEqual(key, BusinessOverview({ ...f.props, enterprise: { ...f.props.enterprise, synthetic: false } }).key);
+  const f = fixture(), key = renderWithHooks(BusinessOverview, f.props).key;
+  assert.notEqual(key, renderWithHooks(BusinessOverview, { ...f.props, sessionKey: "session-B" }).key);
+  assert.notEqual(key, renderWithHooks(BusinessOverview, { ...f.props, enterprise: { ...f.props.enterprise, id: "enterprise-B" } }).key);
+  assert.notEqual(key, renderWithHooks(BusinessOverview, { ...f.props, enterprise: { ...f.props.enterprise, synthetic: false } }).key);
   assert.match(renderToStaticMarkup(React.createElement(BusinessOverview, { ...f.props, sessionKey: "" })), /核验登录状态/);
 });
 

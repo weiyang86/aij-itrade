@@ -22,3 +22,5 @@
 
 .metadata { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .metadata dd { margin-inline-start: 0; overflow-wrap: anywhere; }
+
+.root :global(.ant-btn) { height: auto; min-height: 32px; white-space: normal; overflow-wrap: anywhere; }

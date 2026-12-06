@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { renderWithHooks } from "../business-overview/test-render.mjs";
 
 const require = createRequire(import.meta.url);
 require("ts-node").register({ project: fileURLToPath(new URL("./tsconfig.json", import.meta.url)), transpileOnly: true,
@@ -263,10 +264,10 @@ test("historical marketing source disables decide; private knowledge draft does 
 });
 
 test("identity/member/project/enterprise/grant changes remount before private render and ignore late responses", async () => {
-  const f = fixture(), key = BusinessReviewCenter(f.props).key;
+  const f = fixture(), key = renderWithHooks(BusinessReviewCenter, f.props).key;
   for (const props of [{ ...f.props, identity: { ...identity, memberId: "other" } }, { ...f.props, identity: { ...identity, sessionKey: "next" } },
     { ...f.props, identity: { ...identity, projectId: "other" } }, { ...f.props, enterprise: { ...f.props.enterprise, id: "other" } },
-    { ...f.props, capabilities: { ...f.props.capabilities, marketing: { read: true, operate: false, review: false } } }]) assert.notEqual(BusinessReviewCenter(props).key, key);
+    { ...f.props, capabilities: { ...f.props.capabilities, marketing: { read: true, operate: false, review: false } } }]) assert.notEqual(renderWithHooks(BusinessReviewCenter, props).key, key);
   for (const late of ["success", "denial"]) {
     const waiting = deferred(), old = fixture({ marketing: { detail: () => waiting.promise } });
     const pending = old.c.open(ref("marketing")); old.c.dispose();

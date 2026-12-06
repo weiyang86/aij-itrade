@@ -1,3 +1,4 @@
+import { renderWithHooks } from "../business-overview/test-render.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -105,9 +106,9 @@ test("failure recovery, member denial and late old enterprise/session responses 
   assert.equal(f.controller.getSnapshot().overview, null); assert.equal(f.controller.getSnapshot().denied, true);
   const waiting = deferred(), previous = fixture({ overview: () => waiting.promise }); const load = previous.controller.start(); previous.controller.dispose();
   waiting.resolve(snapshot({ enterpriseId: "enterprise-B" })); await load; assert.equal(previous.controller.getSnapshot().overview, null);
-  const key = BusinessOverviewV2(f.props).key;
+  const key = renderWithHooks(BusinessOverviewV2, f.props).key;
   for (const props of [{ ...f.props, sessionKey: "new-session" }, { ...f.props, enterprise: { ...f.props.enterprise, id: "enterprise-B" } },
-    { ...f.props, enterprise: { ...f.props.enterprise, synthetic: false } }]) assert.notEqual(BusinessOverviewV2(props).key, key);
+    { ...f.props, enterprise: { ...f.props.enterprise, synthetic: false } }]) assert.notEqual(renderWithHooks(BusinessOverviewV2, props).key, key);
 });
 
 test("changing windows clears eight counts/details immediately and rejects a stale v1 fallback", async () => {

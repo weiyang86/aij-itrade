@@ -1,3 +1,4 @@
+import { renderWithHooks } from "../business-overview/test-render.mjs";
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -10,7 +11,7 @@ const React = require('react'), { renderToStaticMarkup } = require('react-dom/se
 const { OperatingCockpit, OperatingCockpitView } = require('./index.tsx');
 const { OperatingRecentRecords } = require('../operating-recent/index.tsx');
 const { createOperatingWorkspaceController } = require('../operating-workspace/state.ts');
-const sample = JSON.parse(readFileSync('.artifacts/itrade-test/B26-producer-samples.json'));
+const sample = JSON.parse(readFileSync(process.env.B26_PRODUCER_SAMPLES || '.artifacts/itrade-test/B26-producer-samples.json'));
 const api = { overview: async () => sample.overview, details: async query => sample.details[query.metricId] };
 const props = { api, enterprise: { id: sample.overview.enterpriseId, name: '合成企业', synthetic: true }, sessionKey: 'A', displayName: '<合成用户>', operateAllowed: true,
   navigationItems: [{ id: 'marketing', label: '营销', href: '/ai-itrade/marketing' }, { id: 'trade', label: '贸易', href: '/ai-itrade/trade-documents' }, { id: 'analysis', label: '分析', href: '/ai-itrade/analysis' }, { id: 'communication', label: '沟通', href: '/ai-itrade/communication' }],
@@ -29,9 +30,9 @@ test('actual producer renders the prototype modules, exact eight metrics and thr
   c.dispose();
 });
 test('identity remount and original source denial clear all metric and recent data', async () => {
-  assert.notEqual(OperatingCockpit(props).key, OperatingCockpit({ ...props, sessionKey: 'B' }).key);
-  assert.notEqual(OperatingCockpit(props).key, OperatingCockpit({ ...props, enterprise: { ...props.enterprise, id: 'other' } }).key);
-  assert.equal(OperatingRecentRecords({ ...props, snapshot: { ...sample.overview, enterpriseId: 'other' } }), null);
+  assert.notEqual(renderWithHooks(OperatingCockpit, props).key, renderWithHooks(OperatingCockpit, { ...props, sessionKey: 'B' }).key);
+  assert.notEqual(renderWithHooks(OperatingCockpit, props).key, renderWithHooks(OperatingCockpit, { ...props, enterprise: { ...props.enterprise, id: 'other' } }).key);
+  assert.equal(renderWithHooks(OperatingRecentRecords, { ...props, snapshot: { ...sample.overview, enterpriseId: 'other' } }), null);
   const c = createOperatingWorkspaceController({ api, enterpriseId: props.enterprise.id, synthetic: true }); await c.start();
   c.setApi({ ...api, overview: async () => { throw { status: 403 }; } }); await c.refresh();
   const html = renderToStaticMarkup(React.createElement(OperatingCockpitView, { props, state: c.getSnapshot(), controller: c }));

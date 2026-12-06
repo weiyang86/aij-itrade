@@ -34,3 +34,5 @@
 .panel :is(a, button, summary):focus-visible { outline: 3px solid #7897be; outline-offset: 4px; }
 @media (prefers-reduced-motion: reduce) { .panel * { scroll-behavior: auto; } }
 @media (max-width: 640px) { .source, .empty { padding: 16px; } .metadata { grid-template-columns: 1fr; gap: 4px; } .metadata dd { margin-bottom: 8px; } .question { max-width: 95%; } }
+
+.panel :global(.ant-btn) { height: auto; min-height: 32px; white-space: normal; overflow-wrap: anywhere; }

@@ -1,3 +1,4 @@
+import { renderWithHooks } from "../business-overview/test-render.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -40,10 +41,10 @@ test("real React SSR: actual producer null/history, exact original presets, save
   const history = renderToStaticMarkup(React.createElement(HistoryContents, { state: c.getSnapshot(), controller: c }));
   assert.match(history, /共 6 条/); assert.match(history, /上一页/); assert.match(history, /下一页/);
   assert.deepEqual([creates, refreshes, exports], [0, 0, 0]);
-  const key = AnalysisQuestionWorkspace(props).key;
+  const key = renderWithHooks(AnalysisQuestionWorkspace, props).key;
   for (const patch of [{ sessionKey: "session-B" }, { enterprise: { ...props.enterprise, id: "other" } }, { enterprise: { ...props.enterprise, synthetic: false } },
     { permissions: { ...props.permissions, operate: false } }, { permissions: { ...props.permissions, export: false } }, { executeAllowed: false }, { readRunAllowed: false }, { onExport: () => {} }]) {
-    assert.notEqual(AnalysisQuestionWorkspace({ ...props, ...patch }).key, key);
+    assert.notEqual(renderWithHooks(AnalysisQuestionWorkspace, { ...props, ...patch }).key, key);
   }
   assert.match(renderToStaticMarkup(React.createElement(AnalysisQuestionWorkspace, { ...props, enterprise: null })), /核验登录/);
 
@@ -65,19 +66,19 @@ test("real React SSR: actual producer null/history, exact original presets, save
     if (predicate(node)) found.push(node); nodes(node.props?.children, predicate, found); return found;
   }
   const text = node => node == null || typeof node === "boolean" ? "" : typeof node !== "object" ? String(node) : Array.isArray(node) ? node.map(text).join("") : text(node.props?.children);
-  let tree = AnalysisQuestionWorkspaceView({ props: unitProps, state: unit.getSnapshot(), controller: unit });
+  let tree = renderWithHooks(AnalysisQuestionWorkspaceView, { props: unitProps, state: unit.getSnapshot(), controller: unit });
   const button = label => nodes(tree, n => n.type === "button").find(b => text(b) === label);
   button("重试原请求（沿用请求键）").props.onClick(); await new Promise(resolve => setImmediate(resolve));
   assert.equal(actions[0][1].requestKey, actions[1][1].requestKey);
-  tree = AnalysisQuestionWorkspaceView({ props: unitProps, state: unit.getSnapshot(), controller: unit });
+  tree = renderWithHooks(AnalysisQuestionWorkspaceView, { props: unitProps, state: unit.getSnapshot(), controller: unit });
   button("同步原 Run").props.onClick(); await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(actions.at(-1), ["refresh", answer.question.id]);
-  tree = AnalysisQuestionWorkspaceView({ props: unitProps, state: unit.getSnapshot(), controller: unit });
+  tree = renderWithHooks(AnalysisQuestionWorkspaceView, { props: unitProps, state: unit.getSnapshot(), controller: unit });
   button("导出 JSON").props.onClick(); await new Promise(resolve => setImmediate(resolve)); assert.equal(delivered[0], receipt);
   const saved = nodes(tree, n => typeof n.type === "function" && n.type.name === "SavedAnswer")[0];
-  const sourceTree = saved.type(saved.props);
+  const sourceTree = renderWithHooks(saved.type, saved.props);
   nodes(sourceTree, n => n.type === "button")[0].props.onClick(); assert.equal(opened[0], answer.snapshot.sources[0]);
-  const readonly = AnalysisQuestionWorkspaceView({ props: { ...unitProps, readRunAllowed: false, onExport: undefined }, state: unit.getSnapshot(), controller: unit });
+  const readonly = renderWithHooks(AnalysisQuestionWorkspaceView, { props: { ...unitProps, readRunAllowed: false, onExport: undefined }, state: unit.getSnapshot(), controller: unit });
   assert.match(renderToStaticMarkup(readonly), /当前为只读模式/);
   assert.equal(nodes(readonly, n => n.type === "button").find(b => text(b) === "重试原请求（沿用请求键）").props.disabled, true);
   assert.equal(nodes(readonly, n => n.type === "button").find(b => text(b) === "导出 JSON").props.disabled, true);

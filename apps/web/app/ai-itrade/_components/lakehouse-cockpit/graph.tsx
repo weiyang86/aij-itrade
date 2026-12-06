@@ -1,4 +1,6 @@
 "use client";
+import { useBusinessText } from "../business-locale/context";
+import { messages } from "./messages";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
@@ -33,6 +35,7 @@ export type LakehouseGraphProps = {
 
 /** React owns nodes and SVG. ResizeObserver derives all paths from the rendered anchors. */
 export function LakehouseGraph(props: LakehouseGraphProps) {
+  const t = useBusinessText(messages);
   const { mode, caseId, selected, topic, focus, hasRisk } = props;
   const diagram = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null);
   const nodes = useRef(new Map<string, HTMLButtonElement>());
@@ -81,18 +84,18 @@ export function LakehouseGraph(props: LakehouseGraphProps) {
     if (motion.paused) svg.current?.pauseAnimations?.(); else svg.current?.unpauseAnimations?.();
   }, [motion.paused, geometry, motion.phase]);
 
-  return <section className={s.lakeConsole} aria-label="血缘与影响">
+  return <section className={s.lakeConsole} aria-label={t("血缘与影响")}>
     <header className={s.lakeConsoleHead}><div className={s.lakeConsoleTitle}>
-      <span className={s.lakeConsoleMark}><ShellIcon name="database" /></span><div><h2>血缘与影响</h2><p>{impact ? "从问题字段追到使用它的业务" : "选择逻辑表，查看依赖和数据方向"}</p></div>
-    </div><div className={s.lakeViewToggle} role="group" aria-label="血缘图视图">
-      {(["impact", "atlas"] as const).map(view => <button key={view} type="button" aria-pressed={mode === view} onClick={() => props.onMode(view)}>{view === "impact" ? "影响路径" : "全局图谱"}</button>)}
+      <span className={s.lakeConsoleMark}><ShellIcon name="database" /></span><div><h2>{t("血缘与影响")}</h2><p>{impact ? t("从问题字段追到使用它的业务") : t("选择逻辑表，查看依赖和数据方向")}</p></div>
+    </div><div className={s.lakeViewToggle} role="group" aria-label={t("血缘图视图")}>
+      {(["impact", "atlas"] as const).map(view => <button key={view} type="button" aria-pressed={mode === view} onClick={() => props.onMode(view)}>{view === "impact" ? t("影响路径") : t("全局图谱")}</button>)}
     </div></header>
-    <div className={s.lakeToolbar}>{impact ? <div className={cx(s.lakeCurrentSignal, hasRisk && s.hasRisk)}><span>{rule.code}</span><strong>{rule.name}</strong></div>
-      : <div className={s.lakeFilters} role="group" aria-label="按业务主题查看血缘">{(Object.keys(topicLabels) as Topic[]).map(item => <button key={item} type="button" className={s.lakeChip} aria-pressed={topic === item} onClick={() => props.onTopic(item)}>{topicLabels[item]}</button>)}</div>}
-      <div className={s.lakeCommands}><button className={cx(s.lakeButton, s.lakePlay)} type="button" onClick={() => { svg.current?.setCurrentTime?.(0); controller.replay(); }}>▷ 播放流转</button>
-        <button className={s.lakeButton} type="button" aria-pressed={motion.paused} aria-label={motion.paused ? "继续动效" : "暂停动效"} onClick={() => motion.paused ? controller.resume() : controller.pause()}>{motion.paused ? "▷ 继续动效" : "Ⅱ 暂停动效"}</button></div>
+    <div className={s.lakeToolbar}>{impact ? <div className={cx(s.lakeCurrentSignal, hasRisk && s.hasRisk)}><span>{rule.code}</span><strong>{t(rule.name)}</strong></div>
+      : <div className={s.lakeFilters} role="group" aria-label={t("按业务主题查看血缘")}>{(Object.keys(topicLabels) as Topic[]).map(item => <button key={item} type="button" className={s.lakeChip} aria-pressed={topic === item} onClick={() => props.onTopic(item)}>{t(topicLabels[item])}</button>)}</div>}
+      <div className={s.lakeCommands}><button className={cx(s.lakeButton, s.lakePlay)} type="button" onClick={() => { svg.current?.setCurrentTime?.(0); controller.replay(); }}>{t("▷ 播放流转")}</button>
+        <button className={s.lakeButton} type="button" aria-pressed={motion.paused} aria-label={motion.paused ? t("继续动效") : t("暂停动效")} onClick={() => motion.paused ? controller.resume() : controller.pause()}>{motion.paused ? t("▷ 继续动效") : t("Ⅱ 暂停动效")}</button></div>
     </div>
-    <div className={s.lakeViewport} tabIndex={0} role="region" aria-label="可横向滚动的数据血缘图">
+    <div className={s.lakeViewport} tabIndex={0} role="region" aria-label={t("可横向滚动的数据血缘图")}>
       <div className={cx(s.lakeDiagram, impact ? s.lakeImpactMode : s.lakeAtlasMode)} ref={diagram} data-motion={motion.paused ? "paused" : "running"}>
         <div className={s.lakeScene} aria-hidden="true"><i /><b /></div>
         <svg ref={svg} className={s.lakeLines} viewBox={`0 0 ${geometry.width} ${geometry.height}`} aria-hidden="true">
@@ -108,19 +111,19 @@ export function LakehouseGraph(props: LakehouseGraphProps) {
             </g>;
           })}
         </svg>
-        {layers.map((layer, level) => <section key={layer.code} className={cx(s.lakeColumn, s[`lake${layer.color[0].toUpperCase()}${layer.color.slice(1)}`], motion.playing && !motion.paused && (level === motion.phase - 1 || level === motion.phase) && s.lakeStageActive)} aria-label={layer.name}>
-          <div className={s.lakeColumnTitle}><span>{layer.code}</span><strong>{layer.name}</strong></div>
+        {layers.map((layer, level) => <section key={layer.code} className={cx(s.lakeColumn, s[`lake${layer.color[0].toUpperCase()}${layer.color.slice(1)}`], motion.playing && !motion.paused && (level === motion.phase - 1 || level === motion.phase) && s.lakeStageActive)} aria-label={t(layer.name)}>
+          <div className={s.lakeColumnTitle}><span>{layer.code}</span><strong>{t(layer.name)}</strong></div>
           <div className={s.lakeNodeStack}>{tables.filter(table => table.level === level && (!impact || (rule.path as readonly string[]).includes(table.id))).map(table => <button
             key={table.id} type="button" id={`lake-node-${table.id}`} data-node-id={table.id} ref={element => { if (element) nodes.current.set(table.id, element); else nodes.current.delete(table.id); }}
             className={cx(s.lakeNode, impact && hasRisk && level === 0 && s.lakeNodeRisk, !!selection && !selection.nodes.has(table.id) && s.lakeNodeDim)}
-            aria-pressed={selected === table.id} title={`${table.id} · 逻辑视图/未接入`} onClick={() => props.onSelect(table.id)}>
+            aria-pressed={selected === table.id} title={t("{value0} · 逻辑视图/未接入", { value0: table.id })} onClick={() => props.onSelect(table.id)}>
             {impact ? <Hologram level={level} icon={table.glyph} /> : <span className={s.lakeNodeIcon}><ShellIcon name={glyph(table.glyph)} /></span>}
-            <span className={s.lakeNodeCopy}><strong>{table.name}</strong><code>{impact ? rule.fields[level] : table.id}</code></span>
+            <span className={s.lakeNodeCopy}><strong>{t(table.name)}</strong><code>{impact ? rule.fields[level] : table.id}</code></span>
           </button>)}</div>
         </section>)}
       </div>
     </div>
-    <footer className={s.lakeConsoleFooter}><div className={s.lakeFlowStatus} role="status" aria-live="polite"><i /><span>{motion.paused ? "动效已暂停" : `${layers[motion.phase - 1]?.code || "ODS"} → ${layers[motion.phase]?.code || "ADS"}`}</span></div>
-      <span className={s.meta}>逻辑视图/未接入 · 播放仅为视觉预览</span><span className={s.lakeScrollHint}>左右滑动查看链路</span></footer>
+    <footer className={s.lakeConsoleFooter}><div className={s.lakeFlowStatus} role="status" aria-live="polite"><i /><span>{motion.paused ? t("动效已暂停") : `${layers[motion.phase - 1]?.code || "ODS"} → ${layers[motion.phase]?.code || "ADS"}`}</span></div>
+      <span className={s.meta}>{t("逻辑视图/未接入 · 播放仅为视觉预览")}</span><span className={s.lakeScrollHint}>{t("左右滑动查看链路")}</span></footer>
   </section>;
 }

@@ -18,3 +18,5 @@
 .history li { display: grid; gap: 8px; padding-bottom: 18px; border-bottom: 1px solid var(--line, #dce4e8); }
 .history button { justify-self: start; }
 @media (max-width: 800px) { .grid { grid-template-columns: minmax(0, 1fr); } .card { padding: 16px; } .actions button { max-width: 100%; white-space: normal; height: auto; min-height: 32px; } }
+
+.root :global(.ant-btn) { height: auto; min-height: 32px; white-space: normal; overflow-wrap: anywhere; }

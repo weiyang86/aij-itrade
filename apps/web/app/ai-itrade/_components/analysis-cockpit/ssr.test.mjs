@@ -1,3 +1,4 @@
+import { renderWithHooks } from "../business-overview/test-render.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -72,8 +73,8 @@ test("real SSR denial clears every count; missing identity stays inert and sessi
   const f = fixture(); await f.controller.start(); f.controller.setApi({ ...f.props.api, details: async () => { throw { status: 403 }; } });
   await f.controller.selectMetric("marketing-tasks"); const html = f.html();
   assert.match(html, /授权已失效/); assert.doesNotMatch(html, /八类业务处理记录条数|原问数 owner 插槽|分析报告服务尚未接入/);
-  const key = AnalysisCockpit(f.props).key;
-  for (const patch of [{ sessionKey: "next" }, { enterprise: { ...f.props.enterprise, id: "next" } }, { enterprise: { ...f.props.enterprise, synthetic: false } }]) assert.notEqual(AnalysisCockpit({ ...f.props, ...patch }).key, key);
+  const key = renderWithHooks(AnalysisCockpit, f.props).key;
+  for (const patch of [{ sessionKey: "next" }, { enterprise: { ...f.props.enterprise, id: "next" } }, { enterprise: { ...f.props.enterprise, synthetic: false } }]) assert.notEqual(renderWithHooks(AnalysisCockpit, { ...f.props, ...patch }).key, key);
   const empty = renderToStaticMarkup(React.createElement(AnalysisCockpit, { ...f.props, sessionKey: "" }));
   assert.match(empty, /请选择已授权企业/); assert.doesNotMatch(empty, /<select/);
 });

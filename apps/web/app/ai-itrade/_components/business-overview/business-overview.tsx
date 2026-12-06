@@ -1,4 +1,6 @@
 "use client";
+import { useBusinessText } from "../business-locale/context";
+import { messages } from "./messages";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { OverviewPresentation } from "./presentation";
@@ -24,6 +26,7 @@ function BusinessOverviewSession(props: BusinessOverviewProps & { enterprise: No
 
 /** Re-login, enterprise and data-mode changes immediately remount an empty private view. */
 export function BusinessOverview(props: BusinessOverviewProps) {
-  if (!props.enterprise || !props.sessionKey) return <section className={styles.workbench}><h1>当前企业业务处理工作台</h1><p role="status">请选择已授权企业并核验登录状态。</p></section>;
+  const t = useBusinessText(messages);
+  if (!props.enterprise || !props.sessionKey) return <section className={styles.workbench}><h1>{t("当前企业业务处理工作台")}</h1><p role="status">{t("请选择已授权企业并核验登录状态。")}</p></section>;
   return <BusinessOverviewSession key={JSON.stringify([props.sessionKey, props.enterprise.id, props.enterprise.synthetic])} {...props} enterprise={props.enterprise} />;
 }
