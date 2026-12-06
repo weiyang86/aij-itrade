@@ -1,8 +1,8 @@
 .cockpit {
-  --ac-bg: #f4f7fb; --ac-card: #ffffff; --ac-border: #dbe4ef; --ac-ink: #20354d; --ac-muted: #586b82; --ac-blue: #1768d4;
-  min-width: 0; width: 100%; color: var(--ac-ink); background: var(--ac-bg);
+  --ac-bg: #f3f6fb; --ac-card: #ffffff; --ac-border: #dce5ef; --ac-ink: #20354d; --ac-muted: #52667e; --ac-blue: #1768d4;
+  min-width: 0; width: 100%; max-width: 1440px; margin-inline: auto; color: var(--ac-ink); background: var(--ac-bg);
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-  line-height: 1.6; color-scheme: light; overflow-wrap: anywhere;
+  line-height: 1.75; letter-spacing: .01em; color-scheme: light; overflow-wrap: anywhere;
 }
 .cockpit *, .cockpit *::before, .cockpit *::after { box-sizing: border-box; }
 .cockpit :where(.hero, .overview, .dialog) :is(h1, h2, p) { margin: 0; }
@@ -11,21 +11,21 @@
 .cockpit :where(.hero, .overview, .dialog, .related) button:disabled { cursor: default; }
 .cockpit :focus-visible { outline: 3px solid #1768d4; outline-offset: 3px; }
 .cockpit :where(.overview, .dialog, .related) button:not(:disabled):hover { border-color: var(--ac-blue); background-color: #edf4ff; }
-.hero { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; min-height: 9rem; padding: 1.3rem 1.6rem; border-radius: .65rem; background: #102d50; color: #fff; }
+.hero { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 1.75rem 2rem; border: 1px solid var(--ac-border); border-left: 4px solid var(--ac-blue); border-radius: .8rem; background: var(--ac-card); color: var(--ac-ink); }
 .heroCopy { min-width: 0; flex: 1; }
-.source { color: #c1d6ee; font-size: .74rem; letter-spacing: .06em; }
-.hero h1 { font-size: clamp(1.7rem, 3vw, 2.2rem); line-height: 1.3; font-weight: 650; letter-spacing: -.025em; margin-top: .25rem; }
-.heroCopy > p { margin-top: .4rem; color: #deebf8; font-size: .88rem; }
-.enterprise { margin-top: .35rem; color: #bfd3eb; font-size: .76rem; }
-.dateControl { display: grid; gap: .4rem; min-width: 10rem; flex-shrink: 0; color: #dbe9f9; font-size: .76rem; }
-.dateControl select { width: 100%; padding: .55rem .75rem; border: 1px solid #6283ab; border-radius: .35rem; color: #fff; background: #183f6a; min-height: 2.6rem; }
+.source { color: #34659c; font-size: .75rem; letter-spacing: .04em; }
+.hero h1 { font-size: clamp(1.65rem, 2.4vw, 2rem); line-height: 1.4; font-weight: 650; letter-spacing: 0; margin-top: .5rem; }
+.heroCopy > p { margin-top: .65rem; color: var(--ac-muted); font-size: .9rem; line-height: 1.8; }
+.enterprise { margin-top: .55rem; color: var(--ac-muted); font-size: .8125rem; }
+.dateControl { display: grid; gap: .6rem; min-width: 11rem; max-width: 18rem; flex-shrink: 0; color: var(--ac-muted); font-size: .8125rem; }
+.dateControl select { width: 100%; padding: .6rem .8rem; border: 1px solid #bdcfe3; border-radius: .45rem; color: var(--ac-ink); background: #f8fafd; min-height: 2.75rem; }
 .dateControl select:disabled { opacity: .65; }
-.cockpit .overview { margin-top: 1.2rem; min-width: 0; padding: 1rem 1.2rem; border: 1px solid var(--ac-border); border-radius: .55rem; background: #fff; }
+.cockpit .overview { margin-top: 1.75rem; min-width: 0; padding: 1.5rem; border: 1px solid var(--ac-border); border-radius: .75rem; background: var(--ac-card); }
 .sectionHeading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .7rem; }
 .sectionHeading > div:first-child { min-width: 0; }
-.sectionHeading h2 { display: flex; align-items: center; gap: .4rem; color: #173c65; font-size: 1rem; font-weight: 650; }
+.sectionHeading h2 { display: flex; align-items: center; gap: .5rem; color: #173c65; font-size: 1.125rem; line-height: 1.5; font-weight: 650; }
 .sectionHeading h2 > span { color: var(--ac-blue); }
-.cockpit .evidenceHint { margin-top: .25rem; color: var(--ac-muted); font-size: .74rem; }
+.cockpit .evidenceHint { margin-top: .5rem; color: var(--ac-muted); font-size: .8125rem; line-height: 1.8; }
 .actions { display: flex; flex-wrap: wrap; gap: .4rem; }
 .cockpit .actions button, .cockpit .related button, .cockpit .dialog button {
   display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 2.4rem;
@@ -33,7 +33,7 @@
   background: #fff; color: #194f91; font-size: .77rem; line-height: 1.5;
 }
 .cockpit .actions button:disabled, .cockpit .dialog button:disabled { color: #677b92; border-color: #dbe4ef; background: #f0f4f8; }
-.cockpit .currentCutoff { margin-bottom: .65rem; font-size: .75rem; color: #45617e; font-variant-numeric: tabular-nums; }
+.cockpit .currentCutoff { margin-block: 1rem; font-size: .8125rem; color: #45617e; font-variant-numeric: tabular-nums; }
 .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border: 1px solid var(--ac-border); border-radius: .4rem; overflow: hidden; }
 .metric { min-width: 0; background: #fff; }
 .metric:nth-child(n+5) { border-top: 1px solid var(--ac-border); }
@@ -84,16 +84,18 @@
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .metric:nth-child(n+3) { border-top: 1px solid var(--ac-border); }
   .metric:nth-child(2n) { border-right: 0; }
-  .hero { flex-wrap: wrap; align-items: center; gap: .8rem; }
+  .hero { flex-wrap: wrap; align-items: center; gap: 1.25rem; padding: 1.5rem; }
   .dateControl { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; min-width: 0; max-width: 100%; }
   .dateControl > span { min-width: 0; max-width: 100%; }
   .dateControl select { width: auto; min-width: 0; max-width: 100%; }
 }
 @media (max-width: 450px) {
-  .hero { padding: 1rem; }
+  .hero { padding: 1.25rem; }
   .heroCopy { flex-basis: 100%; }
-  .heroCopy > p { font-size: .8rem; }
-  .cockpit .overview { padding: .85rem; }
+  .heroCopy > p { font-size: .875rem; }
+  .dateControl { width: 100%; }
+  .dateControl > span { flex-basis: 100%; }
+  .cockpit .overview { padding: 1rem; }
   .cockpit .metric > button { padding: .65rem .55rem; gap: .2rem; }
   .metricLabel { font-size: .7rem; }
   .metric strong { font-size: 1.1rem; }

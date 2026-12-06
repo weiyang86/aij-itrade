@@ -97,7 +97,7 @@
 .lakehouseMain .scopeSelector > summary { color: #b8cde2; }
 .lakehouseMain .scopeSelector > div { color: #172b43; background: #f6f9fd; padding: 12px; border-radius: 8px; }
 .scopePicker { max-width: 100%; padding: 8px 0; }
-.shell .analysisMain { color: #eef7ff; background: radial-gradient(ellipse at 83% 0, #173954d9, transparent 42rem), linear-gradient(150deg, #0c192c, #081222 55%); }
+.shell .analysisMain { color: #20354d; background: #f3f6fb; }
 .status { min-width: 0; padding-block: calc(2 * var(--shell-unit)); overflow-wrap: anywhere; }
 .shell .status h1 { margin: 0 0 calc(1 * var(--shell-unit)); font-size: calc(1.68 * var(--shell-unit)); letter-spacing: 0; }
 .shell .status p { font-size: var(--shell-unit); }

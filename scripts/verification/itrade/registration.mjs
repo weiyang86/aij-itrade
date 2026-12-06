@@ -13,6 +13,7 @@ import { b42Registration } from "./b42-registration.mjs";
 import { b43Registration } from "./b43-registration.mjs";
 import { b44Registration } from "./b44-registration.mjs";
 import { b45Registration } from "./b45-registration.mjs";
+import { b46Registration } from "./b46-registration.mjs";
 import { fileURLToPath } from 'node:url';
 import { b5Registration } from './b5-registration.mjs';
 import { b6Registration } from './b6-registration.mjs';
@@ -96,6 +97,7 @@ export const itradeRegistration = {
   ...b43Registration,
   ...b44Registration,
   ...b45Registration,
+  ...b46Registration,
   ...b27Registration,
   ...b28Registration,
   ...b26Registration,

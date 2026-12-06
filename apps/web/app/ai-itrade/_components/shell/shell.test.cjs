@@ -15,6 +15,10 @@ const { syntheticShellContext, SyntheticShellPreview } = require("./preview-fixt
 const context = () => ({ ...structuredClone(syntheticShellContext), navigationItems: [{ id: "overview", label: "工作区概览", href: "/ai-itrade", permission: "workspace.context.read" }], permissions: ["workspace.context.read"] });
 const props = () => ({ loading: false, error: null, data: context(), activeHref: "/ai-itrade", children: "PROTECTED_CHILD" });
 const render = input => renderToStaticMarkup(React.createElement(ITradeShell, input));
+const projectedShell = input => {
+  const localized = ITradeShell(input).props.children;
+  return localized.type(localized.props);
+};
 function elements(node) {
   if (!node || typeof node !== "object") return [];
   return [node, ...React.Children.toArray(node.props?.children).flatMap(elements)];
@@ -23,7 +27,11 @@ function elements(node) {
 function readyTree(input, run) {
   const state = test.mock.method(React, "useState", () => [null, () => {}]);
   const callback = test.mock.method(React, "useCallback", fn => fn);
-  try { const element = ITradeShell(input); return run(elements(element.type(element.props))); }
+  try {
+    // B45 wraps the unchanged shell with a locale provider and a pure state projection.
+    const element = projectedShell(input);
+    return run(elements(element.type(element.props)));
+  }
   finally { state.mock.restore(); callback.mock.restore(); }
 }
 
@@ -89,7 +97,7 @@ test("enterprise mapping, long names and controlled scope/identity changes rende
   const changed = { ...base, data: { ...base.data, currentScope: { ...base.data.currentScope, id: "changed", name: "更新后的空间" } }, enterpriseScope: null };
   assert.match(render(changed), /更新后的空间/);
   assert.ok(!/class="currentScope"><span>当前企业<\/span>/.test(render(changed)));
-  assert.notEqual(ITradeShell(base).key, ITradeShell(changed).key);
+  assert.notEqual(projectedShell(base).key, projectedShell(changed).key);
 });
 test("native links remain navigable, controlled click/Enter activation calls navigation once; modifiers stay native", () => {
   let calls = 0, prevented = 0, received;
@@ -115,7 +123,7 @@ test("notice, sign-out, retry, language and search handlers invoke host once; va
     nodes.find(node => node.type === "form").props.onSubmit({ preventDefault() {} });
     nodes.find(node => node.type === "input").props.onChange({ target: { value: "更新词" } });
   });
-  const retryTree = elements(ITradeShell({ ...props(), data: null, onRetry: () => counts.retry++ }));
+  const retryTree = elements(projectedShell({ ...props(), data: null, onRetry: () => counts.retry++ }));
   retryTree.find(node => node.type === "button").props.onClick();
   assert.deepEqual(counts, { notice: 1, signout: 1, retry: 1, language: 1, search: 1, change: 1 });
   assert.match(render(base), /value="受控词"/);

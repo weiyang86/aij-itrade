@@ -1,0 +1,18 @@
+{
+  "batch": "B46",
+  "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+  "ownerAcceptance": "PENDING",
+  "automaticNextBatch": false,
+  "currentCard": null,
+  "cards": [{
+    "id": "IT-068",
+    "title": "IT-B46 AI分析决策视觉与阅读体验优化",
+    "writer": "root-dev",
+    "baselineSha": "da2e7a67133b1f2a0f9de57b352f92388d1959b2",
+    "hoursLimit": 2,
+    "status": "CODE_VERIFIED",
+    "report": ".artifacts/verification/IT-068/run-6GIEIt/report.json",
+    "execution": "docs/ai-itrade/execution/b46/result.md",
+    "commitLocator": "containing exact-title commit; final remote/runtime receipt stays private"
+  }]
+}
