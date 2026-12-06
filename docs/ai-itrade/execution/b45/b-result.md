@@ -76,3 +76,11 @@ API、DB、schema、权限、审计/日志、注册表、host/Shell、偏好持�
 - 上述三个改动 MJS 的 `pnpm exec eslint ... --max-warnings=0` 和 `git diff --check` 通过。没有重跑无改动模块或新增产品类型检查；产品 TS/TSX 无差异。本次无未解决失败；上节九组加载前置已由根告知通过 M 专属适配解决，本次亲自复验三份有改动的测试，覆盖根追加完整日志所列 8 个同类失败，未冒充执行其余六组。
 - 审核测试先产生本地候选 `84efb73d3b189959ea6b25073549528199e9a432`；尚未发出 `worker_done` 时收到根的同 Task 补充范围，因此保留该提交并追加两处 helper 修复。根须从上述 `e75f6c1d` 起精确接收本 Dispatch 的两次原名提交，最终完整 tip SHA 由本 Task 的 `worker_done` 给出；没有改写已有提交。
 - 预算按 Worker 工作记录保守估算：B 卡累计约 **1 小时 45 分**，原 **3.5 小时**上限剩余约 **1 小时 45 分**，含本次完整测试修复与交接；根串行集成时间不计入 Worker 用时。最终 **STOP / clean**，不 push，余下为根接收候选并执行其正式集成门禁。
+
+## 分析周期控件窄屏修复交接（2026-12-07）
+
+- 实际 Task `task_91f34e33354f`；Dispatch `ctx_31d5ee2c3a93`；Terminal `term_6b45dd24969889a1130c2b5c34d110a5`。同一注册实目录、唯一 Writer 和 `weiyang86/b45-business-locales`，起点 clean、父 tip `585143c37234c30f33bbc7f01605c47c5da3a422`，无分支重建或历史改写。根已告知正式 B 的 401 项验证通过且已原名提交推送，此次只交局部增量。
+- 仅修改 `analysis-cockpit/cockpit.module.css` 与本交接。原文件窄屏断点实际为 `max-width: 720px`，保持原断点及布局；在其中为 `.dateControl` 增加 `flex-wrap: wrap`、`max-width: 100%`，为标签 span 和 select 增加局部最小/最大宽度约束。长标签可完整换行，下拉可另起一行且保留原选择值和交互，没有全局或局部隐藏 overflow、裁剪文字或修改逻辑/types。
+- 使用本工作区原依赖 `postcss.parse` 解析此 CSS：**语法通过，94 条规则，未生成输出文件**；`git diff --check` 通过。纯局部 CSS 无适用 TS/lint 改动；未增加镜像 CSS 测试，未重跑 401、构建或访问 DB/模型/host/env。未复制冻结端口或改动依赖。
+- 根提供的修前真实证据为英语分析报告 390px 下 `clientWidth=390`、`scrollWidth=429`，唯一越界为周期 label/select。本 Worker 没有宣称实际页面已复验；根接收增量后统一构建，检查 390/1440 的英、泰标签完整、选择值可读/可操作、页面无横向越界，未变逻辑复用既有正式测试证据。
+- 本次约 **5 分钟**，B Worker 累计有效工程时间保守估算约 **1 小时 50 分**，原 **3.5 小时**预算剩余约 **1 小时 40 分**；等待与根集成时间不计入。仅上述两个文件按原名 **IT-B45 经营分析与知识页面五语** 创建本地候选，完整 SHA 由本 Task 的 `worker_done` 给出；最终 **STOP / clean**，不 push，余下为根增量接收与真实页面验收。

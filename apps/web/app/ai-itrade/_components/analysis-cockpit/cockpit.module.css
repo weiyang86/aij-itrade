@@ -85,8 +85,9 @@
   .metric:nth-child(n+3) { border-top: 1px solid var(--ac-border); }
   .metric:nth-child(2n) { border-right: 0; }
   .hero { flex-wrap: wrap; align-items: center; gap: .8rem; }
-  .dateControl { display: flex; align-items: center; gap: .7rem; min-width: 0; }
-  .dateControl select { width: auto; }
+  .dateControl { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; min-width: 0; max-width: 100%; }
+  .dateControl > span { min-width: 0; max-width: 100%; }
+  .dateControl select { width: auto; min-width: 0; max-width: 100%; }
 }
 @media (max-width: 450px) {
   .hero { padding: 1rem; }
