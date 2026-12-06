@@ -7,6 +7,7 @@ import type { BusinessScope } from "../business-access/types";
 import type { BusinessOverviewService } from "../business-overview/business-overview.service";
 import { ITradeQuestionSnapshotService } from "./overview-snapshot.service";
 import { QUESTION_DEFINITIONS, type QuestionSnapshot } from "./types";
+import { DECISIONS, DECISION_IDS, type DecisionSnapshot } from "../business-questions/decision-types";
 
 function fixture() {
   let visible = [{ id: "own", kind: "marketing-task", ownerMemberId: "member" }, { id: "assigned", kind: "trade-document", ownerMemberId: "other" }];
@@ -18,7 +19,8 @@ function fixture() {
   const scope: BusinessScope = { tx, projectId: "project", enterpriseId: "A", workspaceId: "workspace", memberId: "member", role: "user", recordVisibility: "own-or-assigned", synthetic: true };
   const snapshot: QuestionSnapshot = { enterpriseId: "A", days: 7, asOf: "2026-11-29T07:00:00.000Z", from: "2026-11-22T07:00:00.000Z", to: "2026-11-29T07:00:00.000Z", timeZone: "Asia/Shanghai", synthetic: true, recordVisibility: "own-or-assigned",
     metrics: [], sources: [], sourceRecordIds: ["own", "assigned"] };
-  const overview = { questionSnapshotInScope: async (...args: unknown[]) => { reads.push(args); return snapshot; } } as unknown as BusinessOverviewService;
+  const overview = { questionSnapshotInScope: async (...args: unknown[]) => { reads.push(args); return snapshot; },
+    decisionSnapshotInScope: async (...args: unknown[]) => { reads.push(args); return snapshot; } } as unknown as BusinessOverviewService;
   return { scope, snapshot, queries, reads, service: new ITradeQuestionSnapshotService(overview),
     setVisible: (next: typeof visible) => { visible = next; }, revoke: () => { assignments = []; } };
 }
@@ -32,6 +34,23 @@ test("five fixed questions reuse original metric owner and the same authorized t
 });
 test("snapshot read never admits real customer scope", () => {
   const f = fixture(); assert.throws(() => f.service.read({ ...f.scope, synthetic: false }, "q1"), ForbiddenException);
+});
+test("decision adapter selects all periods on the same trusted owner and permits real scope only through the decision path", async () => {
+  const f = fixture(), real = { ...f.scope, synthetic: false };
+  for (const id of DECISION_IDS) {
+    assert.equal(await f.service.readDecision(real, id), f.snapshot);
+    assert.deepEqual(f.reads.at(-1), [real, DECISIONS[id].days]);
+  }
+  await f.service.assertDecision(real, { ...f.snapshot, synthetic: false } as DecisionSnapshot);
+  assert.throws(() => f.service.read(real, "q1"), ForbiddenException);
+  await assert.rejects(f.service.assert(real, { ...f.snapshot, synthetic: false }), ForbiddenException);
+});
+test("decision sources reject synthetic mixing, scope downgrade and revoked assignments without recomputing saved facts", async () => {
+  const f = fixture();
+  await assert.rejects(f.service.assertDecision(f.scope, { ...f.snapshot, synthetic: false } as DecisionSnapshot), ForbiddenException);
+  await assert.rejects(f.service.assertDecision(f.scope, { ...f.snapshot, recordVisibility: "enterprise" } as DecisionSnapshot), ForbiddenException);
+  const before = structuredClone(f.snapshot); await f.service.assertDecision(f.scope, f.snapshot as DecisionSnapshot); assert.deepEqual(f.snapshot, before);
+  f.revoke(); await assert.rejects(f.service.assertDecision(f.scope, f.snapshot as DecisionSnapshot), ForbiddenException);
 });
 test("saved historical values do not recompute; original parent and assignment locks revalidate sources", async () => {
   const f = fixture(), before = structuredClone(f.snapshot); await f.service.assert(f.scope, f.snapshot);

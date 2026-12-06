@@ -2,6 +2,7 @@ import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import type { BusinessScope } from "../business-access/types";
 import type { MarketingModelContext, MarketingModelResult } from "../marketing-generation/model.port";
 import type { QuestionId, QuestionSnapshot } from "./types";
+import type { DecisionId, DecisionSnapshot } from "./decision-types";
 
 export { ITRADE_BUSINESS_ACCESS } from "../marketing-tasks/business-access.port";
 export type { BusinessScope } from "../business-access/types";
@@ -18,11 +19,23 @@ export interface QuestionBusinessAccessPort {
 export const ITRADE_QUESTION_SNAPSHOT = "ITRADE_QUESTION_SNAPSHOT";
 export interface QuestionSnapshotPort {
   read(scope: BusinessScope, questionId: QuestionId): Promise<QuestionSnapshot>;
+  readDecision?(scope: BusinessScope, questionId: DecisionId): Promise<DecisionSnapshot>;
   assert(scope: BusinessScope, snapshot: QuestionSnapshot): Promise<void>;
+  assertDecision?(scope: BusinessScope, snapshot: DecisionSnapshot): Promise<void>;
 }
 export const ITRADE_BUSINESS_QUESTION_MODEL = "ITRADE_BUSINESS_QUESTION_MODEL";
 export const QUESTION_AGENT_CODE = "itrade-business-questions-v1" as const;
 export const QUESTION_PROMPT_VERSION = "itrade-business-questions/v1" as const;
+export const ITRADE_ANALYSIS_DECISION_MODEL = "ITRADE_ANALYSIS_DECISION_MODEL";
+export const DECISION_AGENT_CODE = "itrade-analysis-decision-v1" as const;
+export const DECISION_PROMPT_VERSION = "itrade-analysis-decision/v1" as const;
+export type DecisionModelInput = Readonly<{ idempotencyKey: string; input: Readonly<{
+  questionId: DecisionId; questionText: string; snapshotJson: string;
+}> }>;
+export interface DecisionModelPort {
+  submit(context: MarketingModelContext, input: DecisionModelInput): Promise<QuestionModelResult>;
+  read(context: MarketingModelContext, runId: string): Promise<QuestionModelResult>;
+}
 export type QuestionModelInput = Readonly<{ idempotencyKey: string; input: Readonly<{
   questionId: QuestionId; questionText: string; snapshotJson: string;
 }> }>;

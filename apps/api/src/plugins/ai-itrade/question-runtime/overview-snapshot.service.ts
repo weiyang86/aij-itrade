@@ -3,6 +3,7 @@ import type { BusinessScope } from "../business-access/types";
 import { BusinessOverviewService } from "../business-overview/business-overview.service";
 import { lockCohort } from "../business-overview/cohort";
 import { QUESTION_DEFINITIONS, type QuestionId, type QuestionSnapshot, type QuestionSnapshotPort } from "./types";
+import { DECISIONS, isDecisionId, type DecisionId, type DecisionSnapshot, type SavedSnapshot } from "../business-questions/decision-types";
 
 @Injectable()
 export class ITradeQuestionSnapshotService implements QuestionSnapshotPort {
@@ -13,7 +14,19 @@ export class ITradeQuestionSnapshotService implements QuestionSnapshotPort {
     return this.overview.questionSnapshotInScope(scope, definition.days, definition.metrics);
   }
   async assert(scope: BusinessScope, snapshot: QuestionSnapshot): Promise<void> {
-    if (!snapshot || snapshot.enterpriseId !== scope.enterpriseId || snapshot.synthetic !== scope.synthetic || !scope.synthetic
+    if (!scope.synthetic) throw new ForbiddenException("Synthetic business questions only");
+    return this.assertSources(scope, snapshot);
+  }
+  readDecision(scope: BusinessScope, questionId: DecisionId): Promise<DecisionSnapshot> {
+    if (!isDecisionId(questionId)) throw new ForbiddenException("Decision unavailable");
+    return this.overview.decisionSnapshotInScope(scope, DECISIONS[questionId].days);
+  }
+  assertDecision(scope: BusinessScope, snapshot: DecisionSnapshot): Promise<void> {
+    return this.assertSources(scope, snapshot);
+  }
+  private async assertSources(scope: BusinessScope, snapshot: SavedSnapshot): Promise<void> {
+    if (!snapshot || snapshot.enterpriseId !== scope.enterpriseId || snapshot.synthetic !== scope.synthetic
+      || (scope.recordVisibility === "own-or-assigned" && snapshot.recordVisibility === "enterprise")
       || !Array.isArray(snapshot.sourceRecordIds) || snapshot.sourceRecordIds.length > 500
       || new Set(snapshot.sourceRecordIds).size !== snapshot.sourceRecordIds.length
       || snapshot.sourceRecordIds.some(id => typeof id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(id))

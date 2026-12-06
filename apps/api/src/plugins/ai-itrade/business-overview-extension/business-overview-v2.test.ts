@@ -13,6 +13,7 @@ import type { RecognitionRow } from "../business-overview/recognitions";
 import { QUESTION_DEFINITIONS } from "../question-runtime/types";
 import { DEFINITIONS_V2, EXTENSION_DEFINITIONS, TABLES_V2, extensionRows, metricIdV2 } from "./metrics";
 import { EXTENSION_METRIC_IDS, METRIC_IDS_V2 } from "./types";
+import { decisionSnapshot } from "../business-questions/question-validation";
 
 const NOW = new Date("2026-11-29T00:00:00.000Z");
 const query = { enterpriseId: "enterprise-A", days: "7", asOf: NOW.toISOString() };
@@ -72,21 +73,27 @@ test("both new row relations bind the exact project, enterprise, workspace, mark
     assert.match(statement, /SELECT DISTINCT/); assert.match(statement, /r\.id IN \(\?,\?\)/);
     assert.match(statement, /r\.project_id = \? AND r\.enterprise_id = \?/);
     assert.match(statement, /r\.kind = 'marketing-task' AND r\.status = 'active' AND r\.synthetic = \?/);
-    assert.match(statement, /r\.id = p\.source_record_id AND r\.project_id = p\.project_id AND r\.enterprise_id = p\.enterprise_id/);
-    assert.match(statement, /c\.id = p\.campaign_id AND c\.project_id = p\.project_id AND c\.enterprise_id = p\.enterprise_id AND c\.source_record_id = p\.source_record_id/);
-    assert.match(statement, /p\.workspace_id = \? AND p\.synthetic = r\.synthetic AND c\.synthetic = r\.synthetic/);
-    assert.match(statement, /p\.status IN \('published', 'withdrawn'\)/);
     assert.ok(sql.values.includes("workspace-A")); assert.ok(sql.values.includes("project-A")); assert.ok(sql.values.includes("enterprise-A"));
     assert.deepEqual(sql.values.filter(v => v instanceof Date).map(v => (v as Date).toISOString()), [w.from, w.to]);
     assert.doesNotMatch(statement, /JOIN .*ai_itrade_record_assignment|public_slug|contact_name|email|company|phone|message|note|SELECT [a-z]\.\*/);
     assert.doesNotMatch(statement, /decision|reviewer|published_by_member_id|c\.revision\s*=/, "Historical records do not claim current link eligibility");
     if (id === "publication-records") {
+      assert.match(statement, /r\.id = p\.source_record_id AND r\.project_id = p\.project_id AND r\.enterprise_id = p\.enterprise_id/);
+      assert.match(statement, /c\.id = p\.campaign_id AND c\.project_id = p\.project_id AND c\.enterprise_id = p\.enterprise_id AND c\.source_record_id = p\.source_record_id/);
+      assert.match(statement, /p\.workspace_id = \? AND p\.synthetic = r\.synthetic AND c\.synthetic = r\.synthetic/);
+      assert.match(statement, /p\.status IN \(.published., .withdrawn.\)/);
+
       assert.match(statement, /p\.published_at AS "createdAt"/);
       assert.match(statement, /p\.published_at >= \? AND p\.published_at < \?/);
       assert.doesNotMatch(statement, /withdrawn_at|created_at/);
     } else {
-      assert.match(statement, /l\.publication_id = p\.id AND l\.project_id = p\.project_id AND l\.enterprise_id = p\.enterprise_id/);
-      assert.match(statement, /l\.workspace_id = p\.workspace_id AND l\.campaign_id = p\.campaign_id AND l\.source_record_id = p\.source_record_id AND l\.synthetic = p\.synthetic/);
+      assert.match(statement, /FROM public\.ai_itrade_lead l JOIN public\.ai_itrade_scoped_record r ON r\.id = l\.source_record_id AND r\.project_id = l\.project_id AND r\.enterprise_id = l\.enterprise_id/);
+      assert.match(statement, /c\.id = l\.campaign_id AND c\.project_id = l\.project_id AND c\.enterprise_id = l\.enterprise_id AND c\.source_record_id = l\.source_record_id AND c\.synthetic = l\.synthetic/);
+      assert.match(statement, /LEFT JOIN public\.ai_itrade_campaign_publication p ON p\.id = l\.publication_id AND p\.project_id = l\.project_id AND p\.enterprise_id = l\.enterprise_id/);
+      assert.match(statement, /p\.workspace_id = l\.workspace_id AND p\.campaign_id = l\.campaign_id AND p\.source_record_id = l\.source_record_id AND p\.synthetic = l\.synthetic/);
+      assert.match(statement, /l\.workspace_id = \? AND l\.synthetic = r\.synthetic/);
+      assert.match(statement, /l\.source = .manual. AND l\.publication_id IS NULL/);
+      assert.match(statement, /l\.source = .landing-form. AND p\.id IS NOT NULL AND p\.status IN/);
       assert.match(statement, /l\.created_at >= \? AND l\.created_at < \?/);
       assert.doesNotMatch(statement, /l\.status\s*=|normalized_email|DISTINCT.*email/);
     }
@@ -116,6 +123,59 @@ test("all eight overview totals and details use identical scoped rows and asOf f
       }
     }
   }
+});
+
+test("trusted decision snapshot reads all eight exact V2 relations, full contributing parents and bounded source examples", async t => {
+  t.mock.method(Date, "now", () => NOW.getTime());
+  const totals = [2, 3, 4, 1, 5, 6, 7, 8];
+  for (const days of [7, 30, 90] as const) {
+    const rows = METRIC_IDS_V2.map((id, index) => Array.from({ length: totals[index] }, (_, i) => ({
+      id: `${id}-${i}`, recordId: `source-${index}-${i}`, kind: id === "publication-records" ? "publication" : id === "lead-records" ? "lead"
+        : id === "campaign-drafts" ? "campaign" : id.startsWith("marketing-") ? "marketing" : "trade",
+      title: "授权来源任务", createdAt: "2026-11-28T00:00:00.000Z", campaignId: "campaign-A",
+      publicationId: id === "publication-records" ? `${id}-${i}` : null, status: id === "lead-records" ? "new" : "withdrawn",
+    })));
+    const expected = [...new Set(rows.flatMap((values, i) => i === 3 ? [assigned.id] : values.map(r => r.recordId)))].sort();
+    const f = fixture([installed(), [own, assigned], [{ recordId: assigned.id }],
+      ...rows.map((values, i) => i === 3 ? [recognition()] : page(totals[i], values))]);
+    const s = await f.access.run(req, "view", { enterpriseId: query.enterpriseId, kind: "trade-document", event: "trade-document.overview-read" },
+      scope => f.service.decisionSnapshotInScope(scope, days));
+    assert.equal(s.asOf, query.asOf); assert.equal(s.days, days); assert.equal(s.to, s.asOf);
+    assert.deepEqual(s.metrics.map(m => m.value), totals); assert.deepEqual(s.metrics.map(m => m.id), METRIC_IDS_V2);
+    assert.deepEqual(s.sourceRecordIds, expected); assert.equal(s.sources.length, 8);
+    const last = s.sources.at(-1)!;
+    assert.equal(last.kind, "lead"); assert.equal("publicationId" in last && last.publicationId, null);
+    assert.deepEqual(decisionSnapshot(s, `d${days}`, query.enterpriseId), s);
+    assert.deepEqual(f.calls[0].values, TABLES_V2); assert.equal(f.unused(), 0);
+    for (const c of f.calls.slice(3)) if (c.sql.includes("WITH visible AS")) assert.deepEqual(c.values.slice(-2), [501, 0]);
+  }
+});
+
+test("decision source admission refuses missing modules and incomplete/oversized facts rather than fabricating empty", async () => {
+  const run = (f: ReturnType<typeof fixture>) => f.access.run(req, "view", { enterpriseId: query.enterpriseId, kind: "trade-document", event: "trade-document.overview-read" },
+    scope => f.service.decisionSnapshotInScope(scope, 30));
+  const missing = fixture([installed().map(row => ({ ...row, installed: row.name !== "ai_itrade_lead" }))]);
+  await assert.rejects(run(missing), ServiceUnavailableException); assert.equal(missing.calls.length, 1);
+  const partial = fixture([installed(), [own], [], page(1, [])]); await assert.rejects(run(partial), ServiceUnavailableException);
+  const tooMany = fixture([installed(), [own], [], page(501, [])]); await assert.rejects(run(tooMany), ServiceUnavailableException);
+  const empty = fixture([installed(), []], { scope: { synthetic: false } });
+  const saved = await run(empty); assert.equal(saved.synthetic, false); assert.ok(saved.metrics.every(m => m.status === "ready" && m.value === 0));
+  assert.deepEqual(saved.sourceRecordIds, []); assert.deepEqual(saved.sources, []);
+});
+
+test("manual leads retain null publication IDs for every follow-up state and use original scoped parent with no contact projection", async t => {
+  t.mock.method(Date, "now", () => NOW.getTime());
+  const statuses = ["new", "contacted", "qualified", "closed"];
+  const rows = statuses.map((status, i) => ({ id: `manual-${i}`, recordId: own.id, kind: "lead", title: "营销任务", createdAt: NOW,
+    campaignId: "campaign-A", publicationId: null, status, email: "PRIVATE", contactName: "PRIVATE", note: "PRIVATE" }));
+  const f = fixture([installed(), [own], [], page(4, rows)]), result = await f.service.detailsV2(req, "lead-records", query);
+  assert.equal(result.total, 4); assert.ok(result.items.every(row => "publicationId" in row && row.publicationId === null));
+  assert.deepEqual(result.items.map(row => "status" in row && row.status), statuses); assert.doesNotMatch(JSON.stringify(result), /PRIVATE|contactName|email|note/);
+  const sql = f.calls.at(-1)!;
+  assert.match(sql.sql, /l\.source = 'manual' AND l\.publication_id IS NULL/);
+  assert.match(sql.sql, /l\.source = 'landing-form' AND p\.id IS NOT NULL/);
+  assert.match(sql.sql, /r\.synthetic =/); assert.match(sql.sql, /l\.synthetic = r\.synthetic/); assert.match(sql.sql, /l\.workspace_id =/);
+  assert.ok(sql.values.includes(true)); assert.doesNotMatch(sql.sql, /l\.status\s*=/);
 });
 
 test("publication and every lead follow-up status paginate by original IDs and project no contacts", async t => {

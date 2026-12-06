@@ -10,6 +10,7 @@ import { DEFINITIONS, metricRows, TABLES } from "./metrics";
 import { recognitionRows, validRecognitions, type RecognitionRow } from "./recognitions";
 import { METRIC_IDS, type BusinessOverview, type BusinessOverviewDetails, type MetricId, type OverviewItem, type OverviewMetadata, type OverviewWindow } from "./types";
 import type { QuestionSnapshot } from "../question-runtime/types";
+import type { DecisionSnapshot } from "../business-questions/decision-types";
 import { DEFINITIONS_V2, TABLES_V2, isExtensionMetric, metricIdV2, readExtensionMetric } from "../business-overview-extension/metrics";
 import { METRIC_IDS_V2, type BusinessOverviewV2, type BusinessOverviewDetailsV2 } from "../business-overview-extension/types";
 
@@ -29,6 +30,27 @@ function item(row: StoredItem): OverviewItem {
 @Injectable()
 export class BusinessOverviewService {
   constructor(@Inject(ITRADE_BUSINESS_ACCESS) private readonly access: BusinessAccessPort) {}
+
+  /** Decision facts use the exact V2 relations, on the caller's original authorized transaction. */
+  async decisionSnapshotInScope(s: BusinessScope, days: 7 | 30 | 90): Promise<DecisionSnapshot> {
+    const q = overviewQuery({ enterpriseId: s.enterpriseId, days: String(days) }, new Date(Date.now()));
+    const installed = await this.installed(s, TABLES_V2);
+    if (METRIC_IDS_V2.some(id => !DEFINITIONS_V2[id].tables.every(table => installed.has(table)))) throw metricUnavailable();
+    const cohort = await lockCohort(s), metrics: DecisionSnapshot["metrics"] = [], sources: DecisionSnapshot["sources"] = [];
+    const ids = new Set<string>();
+    for (const id of METRIC_IDS_V2) {
+      const pagination = { page: 1, pageSize: 501 };
+      const page = isExtensionMetric(id) ? await readExtensionMetric(s, cohort, id, q, pagination)
+        : await this.readMetric(s, cohort, id, q, pagination).then(value => ({ total: value.total, items: value.items.map(item) }));
+      if (page.total > 500 || page.items.length !== page.total) throw new ServiceUnavailableException({ code: "QUESTION_SOURCE_LIMIT_EXCEEDED" });
+      const { label, definition, timeField, dedupKey } = DEFINITIONS_V2[id];
+      metrics.push({ id, label, definition, timeField, dedupKey, status: "ready", value: page.total });
+      for (const row of page.items) ids.add(row.recordId);
+      for (const row of page.items.slice(0, 1)) if (sources.length < 10) sources.push({ ...row, title: row.title.slice(0, 160), metricId: id });
+    }
+    if (ids.size > 500) throw new ServiceUnavailableException({ code: "QUESTION_SOURCE_LIMIT_EXCEEDED" });
+    return { ...this.metadata(s, q), metrics, sources, sourceRecordIds: [...ids].sort() };
+  }
 
   /** Trusted internal caller already holds the ORIGINAL gate transaction. Never a controller input. */
   async questionSnapshotInScope(s: BusinessScope, days: 7 | 30 | 90, selected: readonly MetricId[]): Promise<QuestionSnapshot> {
