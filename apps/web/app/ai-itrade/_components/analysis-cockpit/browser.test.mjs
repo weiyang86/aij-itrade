@@ -26,18 +26,18 @@ test("real ReactDOM, native dialog keyboard and 1440/390 scoped layout (simulati
     module: { rules: [{ test: /\.(tsx?|css)$/, exclude: /node_modules/, use: resolve(here, "../personal-files/test-loader.cjs") }] },
   }, (error, stats) => error ? reject(error) : stats.hasErrors() ? reject(new Error(stats.toString({ all: false, errors: true }))) : accept()));
   const html = resolve(output, "index.html");
-  writeFileSync(html, '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>B25 analysis component simulation</title><style>body{margin:0;background:#081222;font-family:Arial,"PingFang SC",sans-serif}#root{padding:18px 32px;max-width:1440px;margin:auto}@media(max-width:600px){#root{padding:12px}}</style><body><div id="root"></div><script src="suite.js"></script></body></html>');
+  writeFileSync(html, '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>B44 analysis report component simulation</title><style>body{margin:0;background:#f4f7fb;font-family:Arial,"PingFang SC",sans-serif}#root{padding:18px 32px;max-width:1440px;margin:auto}@media(max-width:600px){#root{padding:12px}}</style><body><div id="root"></div><script src="suite.js"></script></body></html>');
   const page = orca("tab", "create", "--url", pathToFileURL(html).href).browserPageId;
   try {
     orca("snapshot", "--page", page); orca("wait", "--page", page, "--selector", 'body[data-test-status="done"]');
-    const scenarios = evaluate(page, "window.__analysisResults"); assert.equal(scenarios.length, 8, JSON.stringify(scenarios));
+    const scenarios = evaluate(page, "window.__analysisResults"); assert.equal(scenarios.length, 14, JSON.stringify(scenarios));
     for (const scenario of scenarios) await t.test(scenario.name, () => assert.equal(scenario.passed, true, scenario.message));
     const layouts = [];
     for (const width of [1440, 390]) {
       orca("viewport", "--page", page, "--width", String(width), "--height", "1000");
       const layout = evaluate(page, "window.__analysisLayout()"); layouts.push(layout);
       await t.test(`${width}px long enterprise and 4-to-2 metric columns fit viewport`, () => {
-        assert.equal(layout.width, width); assert.ok(layout.scrollWidth <= width); assert.deepEqual(layout.overflow, []);
+        assert.equal(layout.width, width); assert.ok(layout.scrollWidth <= width); assert.deepEqual(layout.overflow, []); assert.deepEqual(layout.reportOverflow, []);
         assert.equal(layout.columns, width === 1440 ? 4 : 2); assert.equal(layout.h1, 1);
       });
       copyFileSync(orca("full-screenshot", "--page", page).path, resolve(output, `${width}.png`));

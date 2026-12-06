@@ -1,2 +1,2 @@
-export { AnalysisCockpit, AnalysisCockpitView } from "./cockpit";
-export type { AnalysisCockpitProps } from "./types";
+export { AnalysisCockpit, AnalysisCockpitView, AnalysisRecordDetails } from "./cockpit";
+export type { AnalysisCockpitProps, DecisionApi, DecisionWord, DecisionPermissions } from "./types";

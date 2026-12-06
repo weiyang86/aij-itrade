@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { AnalysisReports } from "../analysis-reports/reports";
 import { formatOverviewTime } from "../business-overview/model";
 import type { OverviewDays } from "../business-overview/types";
 import { createBusinessOverviewControllerV2, type BusinessOverviewControllerV2 } from "../business-overview-extension/state";
 import { metricLabelsV2, type BusinessOverviewSnapshotV2, type MetricIdV2 } from "../business-overview-extension/types";
-import { ShellIcon, type ShellIconName } from "../shell/Icon";
-import { chartColors, countText, deriveCountCharts } from "./charts";
+import { ShellIcon } from "../shell/Icon";
+import { countText } from "./charts";
 import type { AnalysisCockpitProps } from "./types";
 import s from "./cockpit.module.css";
 
-const icons: readonly ShellIconName[] = ["marketing", "chat", "trade", "search", "analysis", "globe", "bell", "knowledge"];
 type State = ReturnType<BusinessOverviewControllerV2["getSnapshot"]>;
 type DialogKind = "definitions" | "details" | null;
 const visibilitySubscribe = (notify: () => void) => {
@@ -47,58 +47,6 @@ function Range({ overview }: { overview: BusinessOverviewSnapshotV2 }) {
   </div>;
 }
 
-function CountCharts({ overview, selectedMetric, onSelect }: {
-  overview: BusinessOverviewSnapshotV2; selectedMetric: MetricIdV2 | null; onSelect: (id: MetricIdV2) => void;
-}) {
-  const charts = deriveCountCharts(overview);
-  const [inspected, setInspected] = useState<MetricIdV2 | null>(null);
-  const active = charts.bars.find(row => row.id === inspected) ?? charts.bars[0];
-  const barsId = useId(), donutId = useId();
-  return <div className={s.charts}>
-    <section className={s.card} aria-labelledby={barsId}>
-      <header className={s.cardHeading}><div><h2 id={barsId}>各类业务处理记录</h2><p>近 {overview.days} 天 · 汇总条数</p></div><span className={s.chartHint}>选择条目查看明细</span></header>
-      <ul className={s.bars} aria-label="八类业务处理记录条数">{charts.bars.map((row, index) => <li key={row.id}>
-        <button type="button" disabled={!row.available} aria-pressed={selectedMetric === row.id}
-          title={`${row.label}：${countText(row.value)}${row.available ? " 条，查看明细" : `，${row.reason ?? "暂不可用"}`}`}
-          aria-label={`${row.label}：${countText(row.value)}，${row.available ? "查看明细" : "暂不可用"}`}
-          onMouseEnter={() => setInspected(row.id)} onFocus={() => setInspected(row.id)} onClick={() => onSelect(row.id)}>
-          <span className={s.barLabel}>{row.label}</span>
-          <svg className={s.barTrack} viewBox="0 0 300 12" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <rect width="300" height="12" rx="3" fill="#1b3550" />
-            {row.available && row.value! > 0 && <rect width={row.value! / charts.max * 300} height="12" rx="3" fill={index % 2 ? chartColors[1] : chartColors[0]} />}
-          </svg><strong>{countText(row.value)}</strong>
-        </button>
-      </li>)}</ul>
-      <output className={s.readout} aria-live="polite">{active.label}<strong>{countText(active.value)}{active.available && <small> 条</small>}</strong></output>
-      <p className={s.footnote}>各项沿用独立统计口径，可能包含父子记录；八项不作合计，不表示逐日趋势。</p>
-    </section>
-    <section className={s.card} aria-labelledby={donutId}>
-      <header className={s.cardHeading}><div><h2 id={donutId}>业务记录构成</h2><p>四类不同实体 · 单位为条</p></div></header>
-      <div className={s.composition}>
-        <div className={s.donut}>
-          <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-            <circle cx="60" cy="60" r="47" fill="none" stroke="#203a55" strokeWidth="12" />
-            {charts.complete && !charts.empty && charts.slices.map(row => row.fraction! > 0 && <circle key={row.id} cx="60" cy="60" r="47" fill="none" stroke={row.color} strokeWidth="12"
-              pathLength="1" strokeDasharray={`${row.fraction} ${1 - row.fraction!}`} strokeDashoffset={-row.offset} transform="rotate(-90 60 60)" />)}
-          </svg>
-          <div className={s.donutCenter}><strong>{charts.total === null ? "—" : charts.total.toLocaleString("zh-CN")}</strong><span>记录条目合计</span></div>
-        </div>
-        <ul className={s.legend}>{charts.slices.map(row => <li key={row.id}>
-          <button type="button" disabled={!row.available} aria-label={`${row.label}：${countText(row.value)}，${row.available ? "查看明细" : "暂不可用"}`}
-            onClick={() => onSelect(row.id)}>
-            <span className={s.legendLabel}><i style={{ background: row.color }} aria-hidden="true" />{row.label}</span>
-            <strong>{countText(row.value)}{row.available && <small> 条</small>}</strong>
-            {row.fraction !== null && <span className={s.percentage}>{row.fraction > 0 && row.fraction < .001 ? "<0.1" : (row.fraction * 100).toFixed(1)}%</span>}
-          </button>
-        </li>)}</ul>
-      </div>
-      {!charts.complete && <p className={s.chartState} role="status">部分统计未接入，暂不计算合计与占比。</p>}
-      {charts.empty && <p className={s.chartState} role="status">此范围内四类记录均为 0，暂无可展示的构成。</p>}
-      <p className={s.footnote}>合计仅包含营销任务、贸易文档、活动草稿及线索记录，按各自去重口径计数。它不是唯一客户数、转化数或成交数。</p>
-    </section>
-  </div>;
-}
-
 export function AnalysisRecordDetails({ props, state, controller }: { props: AnalysisCockpitProps; state: State; controller: BusinessOverviewControllerV2 }) {
   const selected = state.overview?.metrics.find(metric => metric.id === state.selectedMetric), details = state.details;
   return <>
@@ -132,48 +80,55 @@ export function AnalysisCockpitView({ props, state, controller }: {
   props: AnalysisCockpitProps; state: State; controller: BusinessOverviewControllerV2;
 }) {
   const [dialog, setDialog] = useState<DialogKind>(null);
+  const [decisionDenied, setDecisionDenied] = useState(false);
   const visible = useSyncExternalStore(visibilitySubscribe, isVisible, serverVisible);
-  const overview = state.overview, selected = overview?.metrics.find(metric => metric.id === state.selectedMetric);
-  const overviewId = useId();
+  const denied = state.denied || decisionDenied, overview = denied ? null : state.overview;
+  const selected = overview?.metrics.find(metric => metric.id === state.selectedMetric), overviewId = useId();
+  const denyDecision = useCallback(() => { controller.dispose(); setDecisionDenied(true); setDialog(null); }, [controller]);
   const selectMetric = (id: MetricIdV2) => { setDialog("details"); void controller.selectMetric(id); };
   const refresh = (days?: OverviewDays) => { setDialog(null); void controller.refresh(days); };
-  return <section className={s.cockpit} aria-label="AI 分析决策" aria-busy={!!state.pending} data-motion={visible ? "running" : "paused"}>
+  return <section className={s.cockpit} aria-label="AI 分析决策" data-motion={visible ? "running" : "paused"}>
     <header className={s.hero}>
-      <div className={s.orbit} aria-hidden="true"><i /><i /><i /></div>
       <div className={s.heroCopy}>
-        <div className={s.source}><i aria-hidden="true" />本地业务记录<span>·</span>{overview ? <>截至 <time dateTime={overview.asOf}>{formatOverviewTime(overview.asOf)}</time></> : "等待当前授权快照"}</div>
+        <div className={s.source}>AI-iTrade · 业务综合分析</div>
         <h1>AI 分析决策</h1>
-        <p>聚合营销、贸易和线索数据，查看业务处理记录与经营依据。</p>
-        <div className={s.enterprise} title={props.enterprise?.id}>{props.enterprise?.name ?? "未选择企业"}{props.enterprise && <code>{props.enterprise.id}</code>}</div>
+        <p>先读结论，再核实依据，为下一步业务行动提供参考。</p>
+        <div className={s.enterprise} title={props.enterprise?.id}>{props.enterprise?.name ?? "未选择企业"}</div>
       </div>
-      <label className={s.dateControl}><span>统计范围</span><select value={state.days} disabled={state.denied} onChange={event => refresh(Number(event.target.value) as OverviewDays)}>
+      <label className={s.dateControl}><span>生成与当前统计周期</span><select aria-label="生成与当前统计周期" value={state.days} disabled={denied} onChange={event => refresh(Number(event.target.value) as OverviewDays)}>
         {([7, 30, 90] as const).map(days => <option key={days} value={days}>最近 {days} 天</option>)}
       </select></label>
     </header>
-    <section className={s.overview} aria-labelledby={overviewId}>
-      <header className={s.sectionHeading}><h2 id={overviewId}><ShellIcon name="analysis" />经营概览</h2><div className={s.actions}>
+    {denied ? <p className={s.error} role="alert">{state.error ?? "企业、报告或来源授权已失效。已清空本页结果，请重新核验权限。"}</p>
+      : props.enterprise && <AnalysisReports enterprise={props.enterprise} sessionKey={props.sessionKey} days={state.days} api={props.decisions}
+        permissions={props.decisionPermissions} onDownload={props.onDecisionDownload} onDenied={denyDecision} />}
+    <section className={s.overview} aria-labelledby={overviewId} aria-busy={!!state.pending}>
+      <header className={s.sectionHeading}><div><h2 id={overviewId}><ShellIcon name="analysis" />当前业务事实</h2>
+        <p className={s.evidenceHint}>独立八项统计，供核对当前记录；已保存报告使用生成时的原快照。</p></div><div className={s.actions}>
         <button type="button" disabled={!overview} onClick={() => setDialog("definitions")}>指标口径</button>
-        <button type="button" disabled={!!state.pending || state.denied} onClick={() => refresh()}>刷新概览</button>
+        <button type="button" disabled={!!state.pending || denied} onClick={() => refresh()}>刷新概览</button>
       </div></header>
-      {state.error && <p className={s.error} role="alert">{state.error}</p>}
-      {state.pending === "overview" && <div className={s.loading} role="status"><span />正在加载当前企业的业务处理数据…</div>}
-      {!overview && !state.pending && !state.error && <p className={s.chartState} role="status">统计尚未加载，请刷新概览。</p>}
+      {!denied && state.error && <p className={s.error} role="alert">{state.error}</p>}
+      {!denied && state.pending === "overview" && <div className={s.loading} role="status">正在加载当前企业的业务处理数据…</div>}
+      {!overview && !state.pending && !state.error && !denied && <p className={s.chartState} role="status">统计尚未加载，请刷新概览。</p>}
       {overview && <>
-        <div className={s.metrics}>{overview.metrics.map((metric, index) => <article className={s.metric} key={metric.id}>
+        <p className={s.currentCutoff}>当前统计 · 最近 {overview.days} 天 · 截止 <time dateTime={overview.asOf}>{formatOverviewTime(overview.asOf)}</time></p>
+        <div className={s.metrics}>{overview.metrics.map(metric => <article className={s.metric} key={metric.id}>
           <button type="button" disabled={metric.status !== "ready"} aria-pressed={state.selectedMetric === metric.id}
             aria-label={`${metricLabelsV2[metric.id]}：${countText(metric.value)}，${metric.status === "ready" ? "查看明细" : "暂不可用"}`}
             onClick={() => selectMetric(metric.id)}>
-            <span className={s.metricIcon}><ShellIcon name={icons[index]} /></span>
-            <span className={s.metricContent}><span className={s.metricLabel}>{metricLabelsV2[metric.id]}</span><strong>{countText(metric.value)}</strong>
-              <small>{metric.status === "ready" ? "查看记录明细 →" : metric.reason ?? "该项统计尚未接入"}</small></span>
+            <span className={s.metricLabel}>{metricLabelsV2[metric.id]}</span><strong>{countText(metric.value)}</strong>
+            <small>{metric.status === "ready" ? "查看明细 →" : metric.reason ?? "该项统计尚未接入"}</small>
           </button>
         </article>)}</div>
-        <Range overview={overview} />
+        {overview.metrics.some(metric => metric.status === "unavailable") && <p className={s.footnote}>部分统计未接入，不将缺失项视为零。</p>}
+        {overview.metrics.every(metric => metric.status === "ready" && metric.value === 0) && <p className={s.footnote}>当前范围内八项记录均为 0；选择其他周期或保存空数据报告。</p>}
+        <details className={s.currentScope}><summary>当前统计范围与说明</summary><Range overview={overview} />
+          <p className={s.footnote}>各项独立计数，可能含父子记录，不作加总或转化推算。发布记录包含已撤回，不代表当前有效链接；线索记录不代表唯一客户或成交。</p></details>
       </>}
     </section>
-    {overview && <CountCharts key={overview.asOf} overview={overview} selectedMetric={state.selectedMetric} onSelect={selectMetric} />}
-    <div className={s.questions}>{props.questions}</div>
-    {(props.onOpenRag || props.onOpenLakehouse) && <nav className={s.related} aria-label="分析相关资料">
+    {!denied && <details className={s.questions}><summary>按固定问题继续核实 · AI 经营问数</summary><div>{props.questions}</div></details>}
+    {!denied && (props.onOpenRag || props.onOpenLakehouse) && <nav className={s.related} aria-label="分析相关资料">
       {props.onOpenRag && <button type="button" onClick={props.onOpenRag}><ShellIcon name="knowledge" />查经营资料</button>}
       {props.onOpenLakehouse && <button type="button" onClick={props.onOpenLakehouse}><ShellIcon name="database" />查看指标血缘</button>}
     </nav>}
@@ -201,5 +156,5 @@ function AnalysisSession(props: AnalysisCockpitProps & { enterprise: NonNullable
 
 export function AnalysisCockpit(props: AnalysisCockpitProps) {
   if (!props.enterprise || !props.sessionKey) return <section className={s.cockpit} aria-label="AI 分析决策"><h1>AI 分析决策</h1><p role="status">请选择已授权企业并核验登录状态。</p><div className={s.questions}>{props.questions}</div></section>;
-  return <AnalysisSession key={JSON.stringify([props.sessionKey, props.enterprise.id, props.enterprise.synthetic])} {...props} enterprise={props.enterprise} />;
+  return <AnalysisSession key={JSON.stringify([props.sessionKey, props.enterprise.id, props.enterprise.synthetic, props.decisionPermissions?.operate, props.decisionPermissions?.export, props.decisionPermissions?.execute, props.decisionPermissions?.readRun])} {...props} enterprise={props.enterprise} />;
 }

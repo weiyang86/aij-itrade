@@ -26,18 +26,34 @@ function fixture(input = sample(), patch = {}) {
   const html = () => renderToStaticMarkup(React.createElement(AnalysisCockpitView, { props, state: controller.getSnapshot(), controller }));
   return { props, controller, html };
 }
-test("real React SSR renders actual model-validated counts, single heading, server bounds and always-present question slot", options, async () => {
-  const f = fixture(); await f.controller.start(); const html = f.html();
+test("real React SSR renders validated current counts and an honest missing-service state before folded legacy questions", options, async () => {
+  const input = sample(), f = fixture(input); await f.controller.start(); const html = f.html();
+  const { metricLabelsV2 } = require("../business-overview-extension/types.ts");
   assert.equal((html.match(/<h1>/g) ?? []).length, 1);
-  for (const text of ["AI 分析决策", "各类业务处理记录", "业务记录构成", "记录条目合计", "原问数 owner 插槽", "Asia/Shanghai", "[from,to)", "合成测试数据"]) assert.ok(html.includes(text), text);
-  if (samples) { assert.match(html, />107<\/strong>/); assert.match(html, />30<\/strong>/); assert.match(html, /当前授权企业记录/); }
+  for (const text of ["AI 分析决策", "当前业务事实", "分析报告服务尚未接入", "原问数 owner 插槽", input.timeZone, "[from,to)"]) assert.ok(html.includes(text), text);
+  assert.ok(html.indexOf("分析报告服务尚未接入") < html.indexOf("当前业务事实"));
+  assert.match(html, /<details class="questions"><summary>/);
+  assert.doesNotMatch(html, /记录条目合计|业务记录构成/);
+  const cards = [...html.matchAll(/<article class="metric">([\s\S]*?)<\/article>/g)].map(match => match[1]);
+  assert.equal(cards.length, input.metrics.length);
+  for (const metric of input.metrics) {
+    const value = metric.value === null ? "未接入" : metric.value.toLocaleString("zh-CN");
+    const label = `${metricLabelsV2[metric.id]}：${value}，${metric.status === "ready" ? "查看明细" : "暂不可用"}`;
+    const card = cards.find(card => card.includes(`aria-label="${label}"`));
+    assert.ok(card, `Missing metric label/value: ${metric.id}`);
+    assert.ok(card.includes(`<strong>${value}</strong>`), `Wrong visible count: ${metric.id}`);
+  }
+  assert.ok(html.includes(`当前统计 · 最近 ${input.days} 天`));
+  for (const timestamp of [input.asOf, input.from, input.to]) assert.ok(html.includes(`dateTime="${timestamp}"`) || html.includes(`datetime="${timestamp}"`), timestamp);
+  assert.ok(html.includes(input.recordVisibility === "enterprise" ? "当前授权企业记录" : "本人及明确分派的记录"));
+  assert.equal(html.includes("合成测试数据"), input.synthetic);
   assert.doesNotMatch(html, /<iframe|线索与询盘趋势|重点市场分布|增长率|销售收入/);
   assert.match(html, /data-motion="paused"/);
 });
-test("real SSR preserves unavailable versus ready zero, empty composition and safe literal strings", options, async () => {
+test("real SSR preserves unavailable versus ready zero and safe literal strings", options, async () => {
   const input = snapshot(); input.metrics = input.metrics.map(row => ({ ...row, status: "ready", value: 0 }));
   const f = fixture(input); f.props.enterprise.name = "<img src=x onerror=alert(1)>"; await f.controller.start();
-  assert.match(f.html(), /四类记录均为 0/); assert.match(f.html(), /营销任务：0，查看明细/); assert.doesNotMatch(f.html(), /<img/);
+  assert.match(f.html(), /八项记录均为 0/); assert.match(f.html(), /营销任务：0，查看明细/); assert.doesNotMatch(f.html(), /<img/);
   input.metrics[0] = { ...input.metrics[0], value: null, status: "unavailable" }; await f.controller.refresh();
   assert.match(f.html(), /部分统计未接入/); assert.match(f.html(), /营销任务：未接入，暂不可用/);
   assert.doesNotMatch(f.html(), /class="percentage"/);
@@ -55,7 +71,7 @@ test("real SSR details use the original validated producer page, exact totals an
 test("real SSR denial clears every count; missing identity stays inert and session/enterprise/synthetic changes remount", options, async () => {
   const f = fixture(); await f.controller.start(); f.controller.setApi({ ...f.props.api, details: async () => { throw { status: 403 }; } });
   await f.controller.selectMetric("marketing-tasks"); const html = f.html();
-  assert.match(html, /授权已失效/); assert.doesNotMatch(html, /八类业务处理记录条数/); assert.match(html, /原问数 owner 插槽/);
+  assert.match(html, /授权已失效/); assert.doesNotMatch(html, /八类业务处理记录条数|原问数 owner 插槽|分析报告服务尚未接入/);
   const key = AnalysisCockpit(f.props).key;
   for (const patch of [{ sessionKey: "next" }, { enterprise: { ...f.props.enterprise, id: "next" } }, { enterprise: { ...f.props.enterprise, synthetic: false } }]) assert.notEqual(AnalysisCockpit({ ...f.props, ...patch }).key, key);
   const empty = renderToStaticMarkup(React.createElement(AnalysisCockpit, { ...f.props, sessionKey: "" }));
