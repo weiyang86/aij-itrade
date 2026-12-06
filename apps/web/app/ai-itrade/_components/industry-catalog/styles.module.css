@@ -1,6 +1,8 @@
 .workbench { display: grid; gap: 20px; }
 .form { display: grid; gap: 14px; margin: 16px 0; }
-.form label,.columns > label { display: grid; gap: 7px; min-width: 0; font-size: 14px; line-height: 1.7; }
+.form label,.columns > label { display: grid; gap: 7px; min-width: 0; max-width: 100%; font-size: 14px; line-height: 1.7; }
+.form label > :global(.ant-select),.columns > label > :global(.ant-select) { min-width: 0; width: 100%; max-width: 100%; }
+.form :global(.ant-select-content),.columns :global(.ant-select-content) { min-width: 0; max-width: 100%; }
 .form > button { justify-self: start; }
 .columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
 .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

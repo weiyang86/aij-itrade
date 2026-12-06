@@ -1,4 +1,5 @@
 import { failure, validateBatch, validateDirectory, validatePage, validateSearch, validateSource } from "./model";
+import { industrySample, sampleCsv } from "./samples";
 import type { Batch, BatchSummary, Directory, ImportInput, Industry, IndustryCatalogProps, Page, Row, Search, Source, Theme } from "./types";
 export type Draft = { industry: "sample-industry-1" | "sample-industry-2" | "sample-industry-3"; theme: "compliance" | "overseas-market" | "trade-operations"; format: "text" | "csv"; documentCode: string; title: string; content: string; csv: string };
 export type CatalogState = { directory: Directory | null; batches: Page<BatchSummary> | null; batch: Batch | null; source: Source | null;
@@ -44,6 +45,13 @@ export function createIndustryCatalogController(options: { api: IndustryCatalogP
       });
     },
     changeDraft(patch: Partial<Draft>) { if (write() && !state.pending && !state.binding) set({ draft: { ...state.draft, ...patch } }); },
+    loadSample() {
+      if (!write() || !state.directory || state.pending || state.binding) return;
+      const sample = industrySample(state.draft.industry, state.draft.theme);
+      if (!sample) return;
+      set({ draft: { ...state.draft, documentCode: sample.documentCode, title: sample.title, content: sample.content, csv: sampleCsv(sample) },
+        error: "", notice: "样例已填入草稿，尚未导入。请人工核对后使用原导入按钮保存。" });
+    },
     newImport() { if (write() && !state.pending) set({ binding: null, batch: null, source: null, draft: initial().draft, error: "", notice: "" }); },
     submit() {
       if (!write() || !state.directory || state.pending) return Promise.resolve();

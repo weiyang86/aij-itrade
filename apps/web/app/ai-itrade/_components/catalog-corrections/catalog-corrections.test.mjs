@@ -8,6 +8,9 @@ require("ts-node").register({ project: fileURLToPath(new URL("../../../../../../
 require.extensions[".css"] = module => { module.exports = new Proxy({}, { get: (_target, key) => key === "__esModule" ? false : String(key) }); };
 const React = require("react"), { renderToStaticMarkup } = require("react-dom/server");
 const { CatalogCorrectionsView, CatalogCorrectionsPanel } = require("./panel.tsx");
+const { BusinessLocaleProvider } = require("../business-locale/context.tsx");
+const { businessText } = require("../business-locale/text.ts");
+const { catalogCorrectionsMessages } = require("./messages.ts");
 const { createCatalogCorrectionsController } = require("./state.ts");
 const { createCatalogCorrectionsApi } = require("./api.ts");
 const { decodeCorrectionDetail, decodeCorrectionResult, decodeCorrectionSource } = require("./decoder.ts");
@@ -22,6 +25,98 @@ function client(p, overrides = {}, patch = {}) {
 const html = f => renderToStaticMarkup(React.createElement(CatalogCorrectionsView, { props: f.props, state: f.c.getSnapshot(), controller: f.c }));
 const draft = () => { const { documentCode, title, content } = correctionInput(); return { documentCode, title, content }; };
 const submit = async c => { c.requestSubmit(); await c.submit(); };
+const locales = ["zh", "en", "id", "th", "vi"];
+const text = (locale, source, values) => businessText(locale, catalogCorrectionsMessages, source, values);
+const escaped = value => renderToStaticMarkup(React.createElement(React.Fragment, null, value));
+const localizedHtml = (f, locale) => renderToStaticMarkup(React.createElement(BusinessLocaleProvider, { locale }, React.createElement(CatalogCorrectionsView, { props: f.props, state: f.c.getSnapshot(), controller: f.c })));
+const localizedPanel = (props, locale) => renderToStaticMarkup(React.createElement(BusinessLocaleProvider, { locale }, React.createElement(CatalogCorrectionsPanel, props)));
+const failedAttempt = (p, index) => ({ ...p.result.attempts[0], id: `failed-attempt-${index}`, attemptNumber: index, status: "failed", documentId: null, revision: null, checksum: null, errorCode: "INVALID_DOCUMENT_FIELDS" });
+
+test("correction messages provide all five languages with the same interpolation tokens", () => {
+  const tokens = value => [...value.matchAll(/\{([A-Za-z][A-Za-z0-9_]*)\}/g)].map(match => match[1]).sort();
+  for (const [source, translations] of Object.entries(catalogCorrectionsMessages)) {
+    assert.equal(translations.length, 4); assert.equal(new Set(translations).size, 4, source);
+    translations.forEach(value => { assert.ok(value.trim()); assert.deepEqual(tokens(value), tokens(source), source); });
+    assert.equal(text("zh", source), source);
+  }
+});
+test("five-language correction UI and history keep enterprise, original metadata and draft values exact", async () => {
+  const p = await correctionProducerSample(), f = client(p, { detail: async () => ({ ...p.before, attempts: [failedAttempt(p, 1)] }) });
+  f.props.enterprise.name = "修正本人导入失败行";
+  await f.c.start(); f.c.changeDraft({ documentCode: "manual-original", title: "确认修正并导入", content: "独立修正历史\n输入原文 <tag>" });
+  const original = f.c.getSnapshot();
+  for (const locale of locales) {
+    const output = localizedHtml(f, locale);
+    for (const source of ["修正本人导入失败行", "重新核验历史并编辑", "重新填写资料编号", "重新填写标题", "重新填写正文", "独立修正历史", "确认修正并导入"]) assert.ok(output.includes(escaped(text(locale, source))), `${locale}: ${source}`);
+    assert.ok(output.includes(escaped(text(locale, "已尝试 {count} / {max} 次", { count: 1, max: 3 }))));
+    assert.ok(output.includes(escaped(text(locale, "第 {attempt} 次 · {status}", { attempt: 1, status: text(locale, "字段无效，未创建资料") }))));
+    assert.ok(output.includes("修正本人导入失败行 · ")); assert.ok(output.includes('value="确认修正并导入"'));
+    assert.ok(output.includes("独立修正历史\n输入原文 &lt;tag&gt;")); assert.ok(output.includes('value="manual-original"'));
+    assert.ok(output.includes(`<code>${p.before.row.batchId}</code>`)); assert.ok(output.includes(p.before.row.inputDigest));
+    assert.ok(output.includes(p.result.attempts[0].inputDigest)); assert.equal(f.c.getSnapshot(), original);
+  }
+  const resolved = { ...p.result }; delete resolved.idempotentReplay;
+  const g = client(p, { detail: async () => resolved }); await g.c.start(); const saved = g.c.getSnapshot();
+  for (const locale of locales) {
+    const output = localizedHtml(g, locale);
+    for (const source of ["已修正完成", "已导入原资料", "查看本次准确来源"]) assert.ok(output.includes(escaped(text(locale, source))), `${locale}: ${source}`);
+    assert.ok(output.includes(escaped(text(locale, "准确原版本 v{revision}", { revision: p.result.attempts[0].revision }))));
+    assert.equal(g.c.getSnapshot(), saved);
+  }
+});
+test("language renders preserve confirmation, original input and the same manual retry key/CAS", async () => {
+  const p = await correctionProducerSample(), calls = [];
+  const f = client(p, { correct: async (...args) => { calls.push(args); throw new Error("unknown result"); } });
+  await f.c.start(); f.c.changeDraft(draft()); f.c.requestSubmit();
+  const confirming = f.c.getSnapshot();
+  for (const locale of locales) { localizedHtml(f, locale); assert.equal(f.c.getSnapshot(), confirming); assert.equal(calls.length, 0); }
+  assert.equal(confirming.confirming, true); await f.c.submit();
+  const bound = f.c.getSnapshot();
+  for (const locale of locales) {
+    const output = localizedHtml(f, locale);
+    assert.ok(output.includes(escaped(text(locale, "确认重试同一请求"))));
+    assert.ok(output.includes(escaped(text(locale, "本次输入与请求键已保留。结果未知时仅手动重放同一请求；编辑前请重新核验历史。"))));
+    assert.ok(output.includes(correctionInput().title)); assert.ok(output.includes(correctionInput().content));
+    assert.equal(f.c.getSnapshot(), bound); assert.equal(calls.length, 1);
+  }
+  f.c.changeDraft({ content: "不能覆盖绑定" }); assert.equal(f.c.getSnapshot(), bound);
+  await submit(f.c); assert.equal(calls.length, 2); assert.deepEqual(calls[0].slice(0, 5), calls[1].slice(0, 5));
+  assert.equal(calls[1][3], "stable-correction-1"); assert.equal(calls[1][4], 0);
+});
+test("three-attempt limit, disabled and permission/selection messages remain effective in every language", async () => {
+  const p = await correctionProducerSample(), calls = [];
+  const f = client(p, { detail: async () => ({ ...p.before, attempts: [1, 2, 3].map(index => failedAttempt(p, index)) }), correct: async (...args) => { calls.push(args); return p.result; } });
+  await f.c.start(); f.c.changeDraft(draft()); await submit(f.c); assert.equal(calls.length, 0);
+  const exhausted = f.c.getSnapshot();
+  const closed = client(p, {}, { enabled: false }); await closed.c.start();
+  const read = client(p, {}, { permissions: { view: true, manage: true, operate: false } }); await read.c.start(); read.c.changeDraft(draft()); await submit(read.c);
+  for (const locale of locales) {
+    const output = localizedHtml(f, locale);
+    assert.ok(output.includes(escaped(text(locale, "已尝试 {count} / {max} 次", { count: 3, max: 3 }))));
+    assert.ok(output.includes(escaped(text(locale, "次数已用尽"))));
+    const submitButton = output.match(/<button\b[^>]*type="submit"[^>]*>/)[0]; assert.ok(submitButton.includes('disabled=""'));
+    assert.equal(f.c.getSnapshot(), exhausted);
+    assert.ok(localizedHtml(closed, locale).includes(escaped(text(locale, "导入修正尚未开放"))));
+    assert.ok(localizedHtml(read, locale).includes(escaped(text(locale, "当前为只读访问")))); assert.equal(read.c.getSnapshot().binding, null);
+    for (const [patch, source] of [[{ enterprise: null }, "请先选择已授权企业"], [{ rowId: null }, "从原导入批次选择本人字段无效的行进行修正"], [{ permissions: { view: true, manage: false, operate: true } }, "当前没有本人资料管理权限"]]) {
+      assert.ok(localizedPanel({ ...f.props, ...patch }, locale).includes(escaped(text(locale, source))));
+    }
+  }
+});
+test("known correction failures and retained-input notices translate without new requests", async () => {
+  const p = await correctionProducerSample();
+  for (const [status, message] of [[400, "输入不符合要求，请检查编号、标题、正文与字节上限。"], [409, "尝试数量、请求输入或原资料发生冲突，请重新核验历史后编辑。"], [403, "当前权限已变化，请重新选择企业。"]]) {
+    let calls = 0; const f = client(p, { correct: async () => { calls++; throw { status }; } });
+    await f.c.start(); f.c.changeDraft(draft()); await submit(f.c); const failed = f.c.getSnapshot();
+    for (const locale of locales) { assert.ok(localizedHtml(f, locale).includes(escaped(text(locale, message)))); assert.equal(f.c.getSnapshot(), failed); assert.equal(calls, 1); }
+  }
+  const f = client(p, { correct: async () => ({ ...p.result, resolved: false, attempts: [failedAttempt(p, 1)] }) });
+  await f.c.start(); f.c.changeDraft(draft()); await submit(f.c); const retained = f.c.getSnapshot();
+  for (const locale of locales) {
+    assert.ok(localizedHtml(f, locale).includes(escaped(text(locale, "字段校验未通过，已记录本次尝试。输入已保留，可编辑后再次确认。"))));
+    assert.equal(f.c.getSnapshot(), retained); assert.deepEqual(f.c.getSnapshot().draft, draft());
+  }
+});
 test("client consumes actual service production serializer JSON and strictly rejects extra/contradictory DTO fields", async () => {
   const p = await correctionProducerSample();
   assert.equal(decodeCorrectionDetail(p.before).originalInputAvailable, false); assert.equal(decodeCorrectionResult(p.result).resolved, true);

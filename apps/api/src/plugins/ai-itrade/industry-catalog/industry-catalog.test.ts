@@ -1,15 +1,57 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { BadRequestException, ConflictException, ForbiddenException } from "@nestjs/common";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import { KnowledgeCsvError } from "../../aij-ai/knowledge-csv-parser";
+import { parseKnowledgeCsvRows } from "../../aij-ai/knowledge-csv-parser";
 import { CatalogListDto, importDto } from "./industry-catalog.dto";
 import { catalogDigest } from "./industry-catalog.service";
-import type { CatalogRow } from "./types";
+import { INDUSTRIES, THEMES, type CatalogRow } from "./types";
+import { catalogFieldsValid, normalizeCatalogField } from "./fields";
 import { fixture, importInput } from "./test-fixture";
 const request = fixture().request;
 const csvInput = () => ({ enterpriseId: "enterprise-A", industry: "sample-industry-2", theme: "overseas-market", format: "csv", csv: "original-parser-input", idempotencyKey: "csv-key" });
 const status = (code: number) => (e: unknown) => !!e && typeof e === "object" && "getStatus" in e && typeof e.getStatus === "function" && e.getStatus() === code;
+const samples: { datasetVersion: string; synthetic: boolean; documents: { datasetVersion: string; industry: string; theme: string; documentCode: string; title: string; content: string }[] } =
+  JSON.parse(readFileSync(resolve(__dirname, "../../../../../../fixtures/ai-itrade/industry-samples-v2026-12/samples.json"), "utf8"));
+
+test("v2026.12 samples cover fixed industries/themes and pass original UTF-8, fields and CSV limits", () => {
+  assert.deepEqual(INDUSTRIES.map(x => [x.id, x.name]), [["sample-industry-1", "新能源与便携储能"], ["sample-industry-2", "3C 消费电子"], ["sample-industry-3", "汽车零配件"]]);
+  assert.equal(samples.datasetVersion, "v2026.12"); assert.equal(samples.synthetic, true); assert.equal(samples.documents.length, 9);
+  assert.equal(new Set(samples.documents.map(x => x.documentCode)).size, 9);
+  assert.equal(new Set(samples.documents.map(x => catalogDigest(x.content))).size, 9);
+  for (const industry of INDUSTRIES) for (const theme of THEMES) {
+    const selected = samples.documents.filter(x => x.industry === industry.id && x.theme === theme.id);
+    assert.equal(selected.length, 1); const sample = selected[0];
+    assert.equal(sample.datasetVersion, samples.datasetVersion);
+    assert.match(sample.content, /合成/); assert.match(sample.content, /人工核对/); assert.match(sample.content, /datasetVersion=v2026\.12/);
+    const fields = [sample.documentCode, sample.title, sample.content];
+    assert.ok(catalogFieldsValid(fields)); assert.deepEqual(fields.map(normalizeCatalogField), fields);
+    const input = { enterpriseId: "enterprise-A", industry: sample.industry, theme: sample.theme, format: "text", documentCode: sample.documentCode, title: sample.title, content: sample.content, idempotencyKey: sample.documentCode };
+    assert.doesNotThrow(() => importDto(input));
+    const csv = `documentCode,title,content\n${fields.map(value => `"${value.replaceAll('"', '""')}"`).join(",")}\n`;
+    assert.deepEqual(parseKnowledgeCsvRows(csv), { headers: ["documentCode", "title", "content"], rows: [fields] });
+    assert.doesNotThrow(() => importDto({ enterpriseId: input.enterpriseId, industry: input.industry, theme: input.theme, format: "csv", csv, idempotencyKey: `${sample.documentCode}-csv` }));
+  }
+});
+test("new sample codes preserve prior source and original checksum deduplication without new versions", async () => {
+  const f = fixture(), prior = await f.service.import(request, importInput());
+  for (const sample of samples.documents) {
+    const input = { enterpriseId: "enterprise-A", industry: sample.industry, theme: sample.theme, format: "text", documentCode: sample.documentCode, title: sample.title, content: sample.content, idempotencyKey: sample.documentCode };
+    const batch = await f.service.import(request, input);
+    assert.equal(batch.importedRows, 1); assert.equal(batch.rows[0].revision, 1);
+    const saved = await f.service.source(request, batch.rows[0].id, { enterpriseId: "enterprise-A" });
+    assert.equal(saved.documentCode, sample.documentCode); assert.equal(saved.title, sample.title); assert.equal(saved.content, sample.content);
+    const replay = await f.service.import(request, input); assert.equal(replay.id, batch.id); assert.equal(replay.idempotentReplay, true);
+    const duplicate = await f.service.import(request, { ...input, idempotencyKey: `${sample.documentCode}-again` });
+    assert.equal(duplicate.status, "all_duplicate"); assert.equal(duplicate.rows[0].documentId, batch.rows[0].documentId); assert.equal(duplicate.rows[0].revision, 1);
+  }
+  assert.equal(f.creates(), 10);
+  const original = await f.service.source(request, prior.rows[0].id, { enterpriseId: "enterprise-A" });
+  assert.equal(original.documentCode, importInput().documentCode); assert.equal(original.title, importInput().title); assert.equal(original.content, importInput().content);
+});
 
 test("raw DTO rejects forged scope, invalid format, invalid Unicode, byte overflow and coercion", () => {
   for (const patch of [{ memberId: "forged" }, { workspaceId: "forged" }, { industry: "real-industry" }, { format: "pdf" }, { csv: "cross-format" }, { title: null }, { content: "\ud800" }, { content: "中".repeat(18000) }]) assert.throws(() => importDto({ ...importInput(), ...patch }), BadRequestException);

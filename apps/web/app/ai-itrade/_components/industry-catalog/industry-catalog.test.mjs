@@ -15,6 +15,12 @@ const React = require("react"), { renderToStaticMarkup } = require("react-dom/se
 const { IndustryCatalogView, IndustryCatalogPanel } = require("./panel.tsx");
 const { createIndustryCatalogController } = require("./state.ts");
 const { createIndustryCatalogApi } = require("./api.ts");
+const { BusinessLocaleProvider } = require("../business-locale/context.tsx");
+const { businessText } = require("../business-locale/text.ts");
+const { industryCatalogMessages, industryNames, themeNames } = require("./messages.ts");
+const { industrySample, sampleCsv, SAMPLE_DATASET_VERSION } = require("./samples.ts");
+const dataset = require("../../../../../../fixtures/ai-itrade/industry-samples-v2026-12/samples.json");
+const { parseKnowledgeCsvRows } = require("../../../../../../apps/api/src/plugins/aij-ai/knowledge-csv-parser.ts");
 const { validateDirectory, validatePage, validateBatch, validateSource, validateSearch } = require("./model.ts");
 const { SideEffectFence } = require("../../_host/side-effect-fence.ts");
 const { fixture, importInput } = require("../../../../../../apps/api/src/plugins/ai-itrade/industry-catalog/test-fixture.ts");
@@ -34,6 +40,100 @@ function client(p, overrides = {}, patch = {}) {
   return { props, c: createIndustryCatalogController({ ...props, enterpriseId: props.enterprise.id, requestKey: () => "stable-key-1" }) };
 }
 const html = f => renderToStaticMarkup(React.createElement(IndustryCatalogView, { props: f.props, state: f.c.getSnapshot(), controller: f.c }));
+const localizedHtml = (f, locale) => renderToStaticMarkup(React.createElement(BusinessLocaleProvider, { locale }, React.createElement(IndustryCatalogView, { props: f.props, state: f.c.getSnapshot(), controller: f.c })));
+const escaped = value => renderToStaticMarkup(React.createElement(React.Fragment, null, value));
+
+test("all nine versioned samples round-trip through the existing CSV parser without translated content", () => {
+  assert.equal(SAMPLE_DATASET_VERSION, "v2026.12");
+  for (const sample of dataset.documents) {
+    assert.deepEqual(industrySample(sample.industry, sample.theme), sample);
+    const csv = sampleCsv(sample), parsed = parseKnowledgeCsvRows(csv);
+    assert.deepEqual(parsed.headers, ["documentCode", "title", "content"]);
+    assert.deepEqual(parsed.rows, [[sample.documentCode, sample.title, sample.content]]);
+    assert.ok(Buffer.byteLength(csv, "utf8") < 50 * 1024);
+    assert.ok(parsed.rows[0].every(value => [...value].length <= 2000 && !/^[=+@-]/.test(value)));
+  }
+});
+test("explicit sample load fills only the selected original draft, preserves format and never submits", async () => {
+  const p = await producer(), calls = [], f = client(p, { import: async (...args) => { calls.push(args); return p.batch; } });
+  const beforeReady = f.c.getSnapshot(); f.c.loadSample(); assert.equal(f.c.getSnapshot(), beforeReady);
+  await f.c.start();
+  for (const sample of dataset.documents) for (const format of ["text", "csv"]) {
+    f.c.changeDraft({ industry: sample.industry, theme: sample.theme, format, content: "自由原文" });
+    f.c.loadSample(); const state = f.c.getSnapshot();
+    assert.deepEqual(state.draft, { industry: sample.industry, theme: sample.theme, format, documentCode: sample.documentCode, title: sample.title, content: sample.content, csv: sampleCsv(sample) });
+    assert.equal(state.binding, null); assert.equal(state.batch, null); assert.equal(calls.length, 0);
+    assert.match(state.notice, /尚未导入/);
+  }
+  // Loading keeps the original editable import path; only the original submit sends it.
+  f.c.changeDraft({ format: "text", documentCode: "manual-document", title: "用户标题", content: "用户正文\n保持原文" });
+  await f.c.submit(); assert.equal(calls.length, 1);
+  assert.equal(calls[0][1].documentCode, "manual-document"); assert.equal(calls[0][1].content, "用户正文\n保持原文");
+});
+test("sample load cannot change bound, pending, denied, suspended, disabled or read-only requests", async () => {
+  const p = await producer(), calls = [], wait = deferred();
+  const f = client(p, { import: async (...args) => { calls.push(args); throw new Error("unknown result"); } });
+  await f.c.start(); f.c.loadSample(); await f.c.submit();
+  const bound = f.c.getSnapshot(); f.c.loadSample(); assert.equal(f.c.getSnapshot(), bound);
+  await f.c.submit(); assert.deepEqual(calls[0].slice(0, 3), calls[1].slice(0, 3));
+  assert.match(html(f), /<button[^>]*type="button"[^>]*disabled=""[^>]*><span>载入本行业样例/);
+  const pending = client(p, { list: () => wait.promise }); const loading = pending.c.start();
+  const snapshot = pending.c.getSnapshot(); pending.c.loadSample(); assert.equal(pending.c.getSnapshot(), snapshot);
+  wait.resolve(p.page); await loading;
+  const cases = [client(p, {}, { enabled: false }), client(p, {}, { permissions: { view: true, manage: true, operate: false, query: true } }),
+    client(p, {}, { permissions: { view: false, manage: true, operate: true, query: true } }), client(p, {}, { permissions: { view: true, manage: false, operate: true, query: true } })];
+  for (const denied of cases) { await denied.c.start(); const before = denied.c.getSnapshot(); denied.c.loadSample(); assert.equal(denied.c.getSnapshot(), before); }
+  f.c.clearPrivate(); const suspended = f.c.getSnapshot(); f.c.loadSample(); assert.equal(f.c.getSnapshot(), suspended);
+  const denied = client(p, { detail: async () => { throw { status: 403 }; } }); await denied.c.start(); await denied.c.detail(p.batch.id);
+  const forbidden = denied.c.getSnapshot(); denied.c.loadSample(); assert.equal(denied.c.getSnapshot(), forbidden);
+});
+test("catalog messages cover five languages and preserve every interpolation token", () => {
+  const tokens = value => [...value.matchAll(/\{([A-Za-z][A-Za-z0-9_]*)\}/g)].map(match => match[1]).sort();
+  for (const [source, translations] of Object.entries(industryCatalogMessages)) {
+    assert.equal(translations.length, 4);
+    assert.equal(new Set(translations).size, 4, source);
+    translations.forEach(value => { assert.ok(value.trim()); assert.deepEqual(tokens(value), tokens(source), source); });
+    assert.equal(businessText("zh", industryCatalogMessages, source), source);
+  }
+});
+test("five-language rendering changes interface labels while retaining original draft, query, evidence and binding", async () => {
+  const p = await producer(), calls = [];
+  p.search.items[0].title = "校验并导入"; p.search.items[0].excerpt = "资料正文";
+  p.search.items[0].locations = [{ start: 0, end: 4, text: "导入成功" }];
+  const f = client(p, { import: async (...args) => { calls.push(args); throw new Error("unknown result"); } });
+  f.props.enterprise.name = "贸易合规";
+  await f.c.start(); f.c.changeQuery("贸易合规"); await f.c.query();
+  f.c.changeDraft({ documentCode: "manual-01", title: "校验并导入", content: "导入成功", csv: 'documentCode,title,content\nmanual-01,资料标题,"原文"' });
+  const original = f.c.getSnapshot();
+  for (const locale of ["zh", "en", "id", "th", "vi"]) {
+    const output = localizedHtml(f, locale), t = source => businessText(locale, industryCatalogMessages, source);
+    assert.ok(output.includes(escaped(t("行业主题样例资料目录")))); assert.ok(output.includes(escaped(t("载入本行业样例"))));
+    assert.ok(output.includes(t(industryNames["sample-industry-1"]))); assert.ok(output.includes(t(themeNames.compliance)));
+    assert.ok(output.includes("value=\"校验并导入\"")); assert.ok(output.includes("value=\"贸易合规\""));
+    assert.ok(output.includes("<h3>校验并导入</h3>")); assert.ok(output.includes("<p>资料正文</p>"));
+    assert.ok(output.includes("导入成功</li>")); assert.equal(f.c.getSnapshot(), original); assert.equal(calls.length, 0);
+  }
+  f.c.changeDraft({ format: "csv" }); const csvState = f.c.getSnapshot();
+  for (const locale of ["zh", "en", "id", "th", "vi"]) { assert.ok(localizedHtml(f, locale).includes("manual-01,资料标题,&quot;原文&quot;")); assert.equal(f.c.getSnapshot(), csvState); }
+  await f.c.submit(); const bound = f.c.getSnapshot();
+  for (const locale of ["zh", "en", "id", "th", "vi"]) { localizedHtml(f, locale); assert.equal(f.c.getSnapshot(), bound); }
+  assert.equal(calls.length, 1); assert.equal(calls[0][1].csv, csvState.draft.csv); assert.equal(bound.binding.key, "stable-key-1");
+});
+test("loaded sample language stays original and sample button uses a non-submit action", async () => {
+  const p = await producer(), f = client(p); await f.c.start(); f.c.changeDraft({ industry: "sample-industry-3", theme: "overseas-market" }); f.c.loadSample();
+  const loaded = f.c.getSnapshot(), sample = industrySample("sample-industry-3", "overseas-market");
+  for (const locale of ["zh", "en", "id", "th", "vi"]) {
+    const output = localizedHtml(f, locale);
+    assert.ok(output.includes(sample.title)); assert.ok(output.includes("【合成演练资料｜datasetVersion=v2026.12】"));
+    assert.equal(f.c.getSnapshot(), loaded);
+    const label = businessText(locale, industryCatalogMessages, "载入本行业样例");
+    const sampleButton = output.match(/<button\b[^>]*><span>[^<]*<\/span><\/button>/g).find(button => button.includes(escaped(label)));
+    assert.ok(sampleButton); assert.ok(sampleButton.includes('type="button"'));
+    const uri = output.match(/href="(data:text\/csv;charset=utf-8,[^"]+)"/)[1];
+    assert.equal(decodeURIComponent(uri.slice("data:text/csv;charset=utf-8,".length)), sampleCsv(sample));
+    assert.ok(output.includes(`download="${sample.documentCode}.csv"`));
+  }
+});
 
 test("actual server DTO/service/serializer JSON is consumed by every client validator", async () => {
   const p = await producer();

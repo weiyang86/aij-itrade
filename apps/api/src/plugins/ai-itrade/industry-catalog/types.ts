@@ -1,7 +1,7 @@
 export const INDUSTRIES = [
-  { id: "sample-industry-1", name: "合成行业样例一" },
-  { id: "sample-industry-2", name: "合成行业样例二" },
-  { id: "sample-industry-3", name: "合成行业样例三" },
+  { id: "sample-industry-1", name: "新能源与便携储能" },
+  { id: "sample-industry-2", name: "3C 消费电子" },
+  { id: "sample-industry-3", name: "汽车零配件" },
 ] as const;
 export const THEMES = [
   { id: "compliance", name: "贸易合规" }, { id: "overseas-market", name: "海外市场" },
