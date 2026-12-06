@@ -1,10 +1,10 @@
 import type { PlanContent, PlanDetail, PlanExport, PlanPage, PlanSource, PlanSummary, PlanVersion, SourceSelector } from "./types";
 
 const invalid = (): never => { throw new Error("Invalid marketing plan response"); };
-const object = (v: unknown, keys: readonly string[]): Record<string, unknown> => {
+const object = (v: unknown, keys: readonly string[], optional: readonly string[] = []): Record<string, unknown> => {
   if (!v || typeof v !== "object" || Array.isArray(v)) return invalid();
   const value = v as Record<string, unknown>;
-  if (Object.keys(value).length !== keys.length || Object.keys(value).some(k => !keys.includes(k))) return invalid();
+  if (keys.some(k => !Object.hasOwn(value, k)) || Object.keys(value).some(k => !keys.includes(k) && !optional.includes(k))) return invalid();
   return value;
 };
 export const planId = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{1,128}$(?![\s\S])/.test(v);
@@ -53,7 +53,11 @@ export function validatePlanContent(raw: unknown, sources: readonly PlanSource[]
 }
 export type PlanScope = Readonly<{ enterpriseId: string; recordId: string; taskRevision: number }>;
 export function validatePlanSummary(raw: unknown, scope: PlanScope): PlanSummary {
-  const v = object(raw, ["planId", "recordId", "enterpriseId", "sourceRevision", "taskDigest", "sourceIsCurrent", "sources", "status", "resultRevision", "requestedByCurrentMember", "runId", "traceId", "promptVersion", "failure", "outcomeUncertain", "capabilities", "createdAt", "updatedAt"]);
+  const v = object(raw, ["planId", "recordId", "enterpriseId", "sourceRevision", "taskDigest", "sourceIsCurrent", "sources", "status", "resultRevision", "requestedByCurrentMember", "runId", "traceId", "promptVersion", "failure", "outcomeUncertain", "capabilities", "createdAt", "updatedAt"], ["taskCompatibility"]);
+  if (Object.hasOwn(v, "taskCompatibility")) {
+    const compatibility = object(v.taskCompatibility, ["currentRevision", "contentUnchanged"]);
+    if (!integer(compatibility.currentRevision) || typeof compatibility.contentUnchanged !== "boolean") return invalid();
+  }
   const caps = object(v.capabilities, ["canRefresh", "canEdit", "canExport"]);
   if (!planId(v.planId) || v.enterpriseId !== scope.enterpriseId || v.recordId !== scope.recordId || !integer(v.sourceRevision)
     || !hash(v.taskDigest) || typeof v.sourceIsCurrent !== "boolean"

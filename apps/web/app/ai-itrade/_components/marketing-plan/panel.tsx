@@ -11,6 +11,7 @@ import styles from "./plan.module.css";
 import { marketingTime } from "../marketing-workbench/marketing-display";
 import { MarketingFlowHeading } from "../marketing-experience/flow-heading";
 import { MarketingPlanTabActions, planTabPanel } from "../marketing-experience/plan-tabs";
+import { planMatchesSavedTask, planTaskBlockReason } from "./eligibility";
 
 export const planStatus = { queued: "等待执行", running: "正在生成", succeeded: "生成完成", failed: "生成失败" } as const;
 export const planExecutionLabel = (plan: PlanSummary) => plan.outcomeUncertain ? "结果不确定"
@@ -29,31 +30,34 @@ function Pagination({ page, total, size, busy, onPage, label }: { page: number; 
   </nav>;
 }
 export function MarketingPlanView({ props, state, controller, automaticExhausted = false }: { props: MarketingPlanPanelProps; state: PlanState; controller: MarketingPlanController; automaticExhausted?: boolean }) {
-  if (state.binding !== planBinding(props) || !props.api || !props.enterprise || !props.task || !props.sessionKey || !props.rights?.canView) return <PlanUnavailable navigation={props.navigation} />;
+  if (state.binding !== planBinding(props) || !props.api || !props.enterprise || !props.task || !props.sessionKey || !props.rights?.canView)
+    return <PlanUnavailable navigation={props.navigation} reason={planUnavailableReason(props)} />;
   const { task, enterprise, rights } = props;
   const busy = !!state.pending, blocked = busy || state.denied || !!state.pendingSelection;
   const operate = enterprise.canEdit && rights.canOperate && !props.readOnly && !state.denied;
   const plan = state.detail?.plan;
   const selected = state.detail?.versions.find(v => v.revision === state.selectedRevision);
-  const editable = operate && !!plan?.capabilities.canEdit && plan.sourceIsCurrent && plan.requestedByCurrentMember && plan.status === "succeeded"
-    && plan.sourceRevision === task.revision && state.selectedRevision === plan.resultRevision && !state.conflict && !props.sourceDirty && !props.sourceBusy;
+  const editable = operate && !!plan?.capabilities.canEdit && planMatchesSavedTask(plan, task) && plan.requestedByCurrentMember && plan.status === "succeeded"
+    && state.selectedRevision === plan.resultRevision && !state.conflict && !props.sourceDirty && !props.sourceBusy;
   const active = plan?.status === "queued" || plan?.status === "running" || plan?.outcomeUncertain;
   const unbound = active && !plan?.runId;
+  const taskReason = plan ? planTaskBlockReason(plan, task) : null;
   const sourceDisabled = blocked || !operate || state.uncertainRequest;
   const generationReason = planGenerationBlockReason(props, state);
   const generationHint = generationReason?.replace("请在下方勾选", "请在上方勾选").replace("请先点击下方“保存任务”", "请先在 2.2 确认简报并保存");
-  const currentSaved = !!selected && plan?.status === "succeeded" && !plan.outcomeUncertain && plan.sourceIsCurrent && plan.sourceRevision === task.revision;
+  const currentSaved = !!selected && plan?.status === "succeeded" && !plan.outcomeUncertain && planMatchesSavedTask(plan, task);
   const ready = currentSaved && !state.dirty && !props.sourceDirty && !props.sourceBusy && !blocked && !state.conflict;
   return <section className={`${base.workbench} ${styles.panel}`} aria-label="营销洞察方案工作台" aria-busy={busy}
     hidden={!!props.navigation && !["sources", "review"].includes(props.navigation.active)}>
-    {(busy || active && !unbound && !plan?.outcomeUncertain && !automaticExhausted && !state.statusChecksPaused && !state.error) && <AiProgress phase={state.pending === "save" ? "saving" : unbound || state.pending === "submit" ? "preparing" : plan?.status === "running" ? "generating" : plan?.status === "queued" ? "queued" : "retrieving"} />}
+    {(busy || active && !taskReason && !unbound && !plan?.outcomeUncertain && !automaticExhausted && !state.statusChecksPaused && !state.error) && <AiProgress phase={state.pending === "save" ? "saving" : unbound || state.pending === "submit" ? "preparing" : plan?.status === "running" ? "generating" : plan?.status === "queued" ? "queued" : "retrieving"} />}
     {active && <div className={base.notice} role="status" aria-label="本次方案处理状态">
-      {unbound && <strong>本次生成需要恢复</strong>}
-      <p>{unbound ? "方案请求与所选资料已保存，但尚未确认进入 AI 处理。点击下方按钮恢复这次请求；恢复可能开始生成并产生费用。"
-        : plan?.outcomeUncertain ? "本次运行结果尚未确认，可能已计费。请核对原请求，不要重复生成。" : automaticExhausted || state.statusChecksPaused ? "等待时间较长或等待已取消，自动核对已暂停。可点击查看本次结果，不要重复生成。" : "正在核对本次生成结果，不会创建新的付费请求；离开页面或取消等待会停止自动核对。"}</p>
-      <button type="button" className={unbound ? base.primary : base.secondary} disabled={blocked || !operate || props.sourceBusy || !rights.canExecute || !rights.canReadRun || !plan?.capabilities.canRefresh || state.dirty || state.conflict}
+      {unbound && !taskReason && <strong>本次生成需要恢复</strong>}
+      <p>{taskReason ?? (unbound ? "方案请求与所选资料已保存，但尚未确认进入 AI 处理。点击下方按钮恢复这次请求；恢复可能开始生成并产生费用。"
+        : plan?.outcomeUncertain ? "本次运行结果尚未确认，可能已计费。请核对原请求，不要重复生成。" : automaticExhausted || state.statusChecksPaused ? "等待时间较长或等待已取消，自动核对已暂停。可点击查看本次结果，不要重复生成。" : "正在核对本次生成结果，不会创建新的付费请求；离开页面或取消等待会停止自动核对。")}</p>
+      <button type="button" className={unbound ? base.primary : base.secondary} disabled={blocked || !operate || props.sourceDirty || props.sourceBusy || !rights.canExecute || !rights.canReadRun
+        || !plan?.capabilities.canRefresh || !plan.requestedByCurrentMember || !!taskReason || state.dirty || state.conflict} title={taskReason ?? undefined}
         onClick={() => void controller.refresh()}>{unbound ? "恢复此方案请求（可能产生费用）" : "查看本次生成结果"}</button></div>}
-    {props.sourceDirty && <p className={base.notice} role="status">任务有未保存输入或步骤，请先保存，再生成或保存方案。</p>}
+    {props.sourceDirty && <p className={base.notice} role="status">任务有未保存输入，请先保存，再生成或保存方案。</p>}
     {props.sourceBusy && <p className={base.notice} role="status">正在处理源任务，请稍候再操作方案。</p>}
     {!operate && <p className={base.notice}>当前为只读模式，可查看已授权版本。导出仍需独立权限。</p>}
     {!rights.canExecute && <p className={base.notice}>当前没有模型执行权限，不能提交新方案。</p>}
@@ -98,26 +102,27 @@ export function MarketingPlanView({ props, state, controller, automaticExhausted
         disabled={!!generationReason} aria-describedby="plan-generation-reason" title={generationReason ?? "根据所选资料生成营销方案"}
         onClick={() => void controller.generate()}>{state.uncertainRequest ? "用原请求重试方案" : "生成新方案（可能产生费用）"}</button>
         <span className={base.navigationHint}>点击生成才会发起 AI 请求，可能产生费用。</span></div>
-      {plan && plan.sourceRevision !== task.revision && active && !plan.outcomeUncertain && <p className={base.notice}>正在查看旧任务版本的请求，记录保持不变。为当前任务生成时，请重新选择资料；不会沿用旧版本的方案或批准结果。</p>}
+      {plan && !planMatchesSavedTask(plan, task) && active && !plan.outcomeUncertain && <p className={base.notice}>{planTaskBlockReason(plan, task)}</p>}
     </section></details>
     <MarketingPlanTabActions navigation={props.navigation} tab="sources" nextLabel={selected ? "下一项：查看已生成方案" : "查看下一项：确认方案与历史"} />
     </div>
     <div className={base.resultLayout} {...planTabPanel(props.navigation, "review")}>
       <article className={`${base.main} ${base.card}`} aria-label="方案内容与版本" data-marketing-location="review">
-        <MarketingFlowHeading number="2.4" title="确认方案，保存后前往成果" description="核对内容主题和建议。已保存方案可直接继续；调整后请保存。"
+        <MarketingFlowHeading number="2.4" title="确认方案，前往成果预览" description="核对内容主题和建议。已保存方案可直接继续；调整后请保存。"
           status={state.pending === "save" ? "正在保存方案…" : state.dirty ? "方案有未保存修改" : ready ? `当前任务可用 · 已保存方案版本 ${selected.revision}` : selected ? "请核对方案与当前任务版本" : "等待可用方案"} />
         {ready && <div className={base.actions}>
-          <p className={base.navigationHint} role="status">方案已保存。下一步生成并查看文案、海报或落地页。</p>
+          <p className={base.navigationHint} role="status">任务内容未变，可沿用现有方案。下一步生成或查看文案、海报或落地页。</p>
           <button className={base.primary} type="button" disabled={!props.onContinueToContent} onClick={props.onContinueToContent}>确认方案，进入成果预览 →</button>
         </div>}
         {!plan ? <p className={base.empty}>生成后，方案重点和建议会显示在这里；已有方案可从历史记录找回。</p> : <>
           <div className={base.taskToolbar}><h3 className={base.cardTitle}>{planExecutionLabel(plan)}</h3>
             <button className={base.secondary} type="button" disabled={blocked} onClick={() => void controller.reload()}>重新载入此方案</button></div>
-          <p className={base.navigationHint}>源任务版本 {plan.sourceRevision} · 方案版本 {state.selectedRevision ?? plan.resultRevision}</p>
-          {(!plan.sourceIsCurrent || plan.sourceRevision !== task.revision) && <p className={base.notice}>此方案与当前载入任务版本不同或任务已更新，仅可查看与授权导出。请重新载入任务后再审阅；当前未保存输入不属于此方案。</p>}
+          <p className={base.navigationHint}>已保存方案版本 {state.selectedRevision ?? plan.resultRevision}</p>
+          {!planMatchesSavedTask(plan, task) && <p className={base.notice} role="status">{planTaskBlockReason(plan, task)}</p>}
           {plan.outcomeUncertain && <p className={base.taskError} role="alert">原模型执行结果不确定，费用可能已经发生。刷新只同步原请求，不创建新的方案请求。</p>}
           {plan.status === "failed" && !plan.outcomeUncertain && <p className={base.taskError} role="alert">{plan.failure === "MODEL_REFUSED" ? "本次生成未完成，请调整资料后重试" : plan.failure === "MODEL_OUTPUT_INVALID" ? "生成内容未通过资料校验，请检查资料后重试" : "本次生成未完成，请确认资料和服务后重试"}。历史记录已保留，新生成可能产生费用。</p>}
           <details className={base.snapshot}><summary>方案资料来源 · {plan.sources.length} 份</summary>
+            <p className={base.navigationHint}>原方案来源任务版本 {plan.sourceRevision} · 当前已保存任务版本 {task.revision}</p>
             <ul className={styles.sourceDetails}>{plan.sources.map(s => <li key={sourceKey(s)}><strong>{s.title} · 资料版本 {s.sourceRevision}</strong>
               <span>{s.kind === "shared" ? "已批准共享" : "私有资料"}</span></li>)}</ul></details>
           {selected && state.editor && <>
@@ -173,22 +178,30 @@ export function MarketingPlanView({ props, state, controller, automaticExhausted
         <ol className={base.versions}>{state.history.items.map(p => <li key={p.planId}><button type="button" disabled={blocked}
           aria-pressed={plan?.planId === p.planId} onClick={() => void controller.choose(p.planId)}>
           <strong>{planExecutionLabel(p)} · 方案版本 {p.resultRevision}</strong>
-          <span>源任务版本 {p.sourceRevision}{!p.sourceIsCurrent && " · 历史任务版本"}</span><small>{marketingTime(p.createdAt)}</small></button></li>)}</ol>
+          <span>源任务版本 {p.sourceRevision} · {planMatchesSavedTask(p, task) ? "已保存任务适用" : "历史记录"}</span><small>{marketingTime(p.createdAt)}</small></button></li>)}</ol>
         <Pagination page={state.history.page} total={state.history.total} size={state.history.pageSize} busy={blocked} label="方案历史分页" onPage={p => void controller.history(p)} />
       </aside></details>
       <MarketingPlanTabActions navigation={props.navigation} tab="review" />
     </div>
   </section>;
 }
-function PlanUnavailable({ navigation }: Pick<MarketingPlanPanelProps, "navigation"> = {}) {
+function planUnavailableReason(props: MarketingPlanPanelProps): string {
+  if (!props.sessionKey) return "请重新登录，核验当前会话后再查看方案。";
+  if (!props.enterprise) return "请先选择有权访问的企业。";
+  if (!props.task) return "请先保存或选择一条营销任务，再载入已有方案。";
+  if (props.task.enterpriseId !== props.enterprise.id || !props.rights?.canView) return "当前账号没有此任务的方案查看权限，请重新选择已授权任务或联系企业管理员。";
+  if (!props.api) return "方案服务尚未接入，请联系管理员完成装配。";
+  return "正在核验当前任务和会话，请稍候再读取方案。";
+}
+function PlanUnavailable({ navigation, reason }: Pick<MarketingPlanPanelProps, "navigation"> & { reason: string }) {
   return <section className={`${base.workbench} ${base.card} ${styles.panel}`} aria-label="营销洞察方案工作台"
     hidden={!!navigation && !["sources", "review"].includes(navigation.active)}>
     <div {...planTabPanel(navigation, "sources")}>
     <MarketingFlowHeading number="2.3" title="选择来源资料，生成方案" />
-    <p className={base.muted}>请先保存或选择已授权的营销任务，并完成企业、会话及方案服务接入。</p>
+    <p className={base.muted} role="status">{reason}</p>
     <button className={base.primary} type="button" disabled>生成营销洞察方案</button>
     <MarketingPlanTabActions navigation={navigation} tab="sources" /></div>
-    {navigation && <div {...planTabPanel(navigation, "review")}><p>请先保存任务并生成方案，或载入有权访问的已保存方案。</p>
+    {navigation && <div {...planTabPanel(navigation, "review")}><p role="status">{reason}</p>
       <MarketingPlanTabActions navigation={navigation} tab="review" /></div>}</section>;
 }
 function PlanSession(props: MarketingPlanPanelProps) {
@@ -215,6 +228,7 @@ function PlanSession(props: MarketingPlanPanelProps) {
 }
 /** Mount only inside the original Client MarketingTasksPanel plan step with actual saved task and host identity. */
 export function MarketingPlanPanel(props: MarketingPlanPanelProps) {
-  if (!props.api || !props.sessionKey || !props.enterprise || !props.task || props.task.enterpriseId !== props.enterprise.id || !props.rights?.canView) return <PlanUnavailable navigation={props.navigation} />;
+  if (!props.api || !props.sessionKey || !props.enterprise || !props.task || props.task.enterpriseId !== props.enterprise.id || !props.rights?.canView)
+    return <PlanUnavailable navigation={props.navigation} reason={planUnavailableReason(props)} />;
   return <PlanSession key={planBinding(props)} {...props} />;
 }

@@ -13,7 +13,8 @@ const { createPlanGenerationComposition } = require("./composition.ts");
 const { createMarketingGenerationMonitor } = require("../marketing-workbench/marketing-generation-refresh.ts");
 const { createMarketingPlanGenerationApi } = require("./api.ts");
 const { MarketingPlanGenerationView, MarketingPlanGenerationPanel } = require("./panel.tsx");
-const { validatePlanGenerationBinding, validateSavedPlanSelection } = require("./model.ts");
+const { matchesSelection, validatePlanGenerationBinding, validateSavedPlanSelection } = require("./model.ts");
+const { currentSavedMarketingResult } = require("./result-progress.ts");
 const { SideEffectFence } = require("../../_host/side-effect-fence.ts");
 const producer = require("../../../../../api/src/plugins/ai-itrade/marketing-plan-generation/contract-sample.ts");
 const { serializePlanGenerationDetail, serializePlanGenerationPage, serializePlanGenerationExport } = require("../../../../../api/src/plugins/ai-itrade/marketing-plan-generation/serializer.ts");
@@ -52,17 +53,67 @@ function fixture({ detail = wire(sample), list = true, overrides = {}, props = {
   };
   const panelProps = { api, task, selection, sessionKey: "original-member-session-1", enterprise: { id: row.enterpriseId, name: "合成企业", canEdit: true, canExport: true },
     sourceDirty: false, sourceBusy: false, planDirty: false, planBusy: false, ...props };
-  const composition = createPlanGenerationComposition({ api, task, context: panelProps, canOperate: panelProps.enterprise.canEdit && !panelProps.readOnly,
+  const composition = createPlanGenerationComposition({ api, task: panelProps.task, context: panelProps, canOperate: panelProps.enterprise.canEdit && !panelProps.readOnly,
     canExport: panelProps.enterprise.canExport, executeAllowed: panelProps.executeAllowed, readRunAllowed: panelProps.readRunAllowed, requestKey: () => "contract-stable-key-001" });
   return { ...composition, c: composition.controller, props: panelProps, calls, deliveries };
 }
 const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
 const html = f => renderToStaticMarkup(React.createElement(MarketingPlanGenerationView, { props: f.props, state: f.c.getSnapshot(), controller: f.c }));
 
+const compatibleSelection = () => ({ ...wire(selection), plan: { ...wire(selection.plan), sourceRevision: 12, sourceIsCurrent: false,
+  taskCompatibility: { currentRevision: 14, contentUnchanged: true } } });
+const currentTask = () => ({ ...wire(task), revision: 14 });
+function boundAtRevision(detail, revision) {
+  return { ...wire(detail), generation: { ...wire(detail.generation), sourceRevision: revision, sourceIsCurrent: revision === 14 },
+    planBinding: { ...wire(detail.planBinding), sourceRevision: revision } };
+}
+
+test("B43 new generation binds task 14 and original plan 12/digest; old binding 12 remains historical and unchanged", async () => {
+  const chosen = compatibleSelection(), current = currentTask(), old = boundAtRevision(saved(), 12), next = boundAtRevision(saved(), 14);
+  assert.equal(validateSavedPlanSelection(chosen, current), chosen);
+  assert.equal(validatePlanGenerationBinding(old.planBinding, old.generation, current), old.planBinding, "old exact history is readable");
+  assert.equal(matchesSelection(old.planBinding, chosen), false); assert.equal(matchesSelection(next.planBinding, chosen), true);
+  for (const patch of [{ enterpriseId: "other" }, { recordId: "other" }, { taskDigest: "f".repeat(64) }, { planRevision: 99 }]) {
+    assert.equal(matchesSelection({ ...next.planBinding, ...patch }, chosen), false);
+  }
+  const before = wire(old), f = fixture({ detail: next, list: false, props: { task: current, selection: chosen } });
+  await f.c.start(); await f.c.generate(); const call = f.calls.find(c => c[0] === "submit");
+  assert.equal(call[2].expectedSourceRevision, 14); assert.equal(call[2].planId, chosen.plan.planId); assert.equal(call[2].planRevision, chosen.version.revision);
+  assert.equal(f.c.getSnapshot().detail.planBinding.sourceRevision, 14); assert.equal(f.c.getSnapshot().detail.planBinding.taskDigest, chosen.plan.taskDigest);
+  assert.equal(chosen.plan.sourceRevision, 12); assert.equal(chosen.plan.taskDigest, selection.plan.taskDigest); assert.deepEqual(old, before);
+  assert.equal(currentSavedMarketingResult(f.props, { ...f.c.getSnapshot(), listStatus: "ready" }), true);
+  const history = fixture({ detail: old, props: { task: current, selection: chosen } }); await history.c.start();
+  assert.deepEqual(history.c.getSnapshot().detail.planBinding, before.planBinding);
+  assert.equal(currentSavedMarketingResult(history.props, history.c.getSnapshot()), undefined);
+  history.c.edit("cannot edit historical copy"); await history.c.save(); assert.equal(history.calls.some(c => c[0] === "save"), false);
+});
+
+test("B43 stale/changed/absent compatibility blocks new requests and explains recovery without a permission fiction", async () => {
+  for (const [compatibility, reason] of [[{ currentRevision: 14, contentUnchanged: false }, /任务内容已变化.*2.3/],
+    [{ currentRevision: 13, contentUnchanged: true }, /尚未确认.*2.4.*重新载入/], [undefined, /尚未确认.*重新载入/]]) {
+    const chosen = compatibleSelection();
+    if (compatibility) chosen.plan.taskCompatibility = compatibility; else delete chosen.plan.taskCompatibility;
+    const f = fixture({ list: false, props: { task: currentTask(), selection: chosen } }); await f.c.start();
+    assert.match(html(f), reason); assert.doesNotMatch(html(f), /账号或环境.*未开放/);
+    await f.c.generate(); assert.equal(f.calls.some(c => c[0] === "submit"), false);
+  }
+});
+
+test("B43 composition rechecks compatible selection before save or refresh while keeping authorized history reads", async () => {
+  const detail = boundAtRevision(saved(), 14), chosen = compatibleSelection();
+  const f = fixture({ detail, props: { task: currentTask(), selection: chosen } }); await f.c.start();
+  f.c.edit("保留当前人工输入");
+  f.bindContext({ ...f.props, selection: { ...chosen, plan: { ...chosen.plan, taskCompatibility: { currentRevision: 15, contentUnchanged: true } } } });
+  await f.c.save(); assert.equal(f.calls.some(c => c[0] === "save"), false); assert.equal(f.c.getSnapshot().dirty, true);
+  const queued = boundAtRevision(sample, 14), g = fixture({ detail: queued, props: { task: currentTask(), selection: chosen } }); await g.c.start();
+  g.bindContext({ ...g.props, selection: null }); await g.c.refresh(); assert.equal(g.calls.some(c => c[0] === "refresh"), false);
+  assert.equal(g.c.getSnapshot().detail.planBinding.sourceRevision, 14);
+});
+
 test("generation entry distinguishes missing plan, dirty, busy, permission and readonly without loosening execution", async () => {
   for (const [patch, expected, canReturn] of [
     [{ selection: null }, /尚未选择.*已保存方案/, true],
-    [{ selection: { ...selection, plan: { ...selection.plan, sourceIsCurrent: false } } }, /尚未选择.*已保存方案/, true],
+    [{ selection: { ...selection, plan: { ...selection.plan, sourceIsCurrent: false } } }, /尚未确认.*重新载入方案/, true],
     [{ sourceDirty: true }, /简报有未保存输入.*保存/, true],
     [{ planDirty: true }, /方案有未保存.*保存方案/, true],
     [{ sourceBusy: true }, /正在处理.*等待/, false], [{ planBusy: true }, /正在处理.*等待/, false],

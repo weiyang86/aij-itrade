@@ -2,7 +2,7 @@ import type { MarketingGenerationApi, MarketingResultExport } from "../marketing
 import { createMarketingGenerationController } from "../marketing-workbench/marketing-generation-state";
 import type { SavedMarketingTask } from "../marketing-workbench/marketing-tasks-api";
 import { bindingKey, matchesSelection, validatePlanGenerationBinding, validateSavedPlanSelection } from "./model";
-import type { MarketingPlanGenerationApi, PlanGenerationDetail, PlanGenerationExport, SavedPlanSelection } from "./types";
+import type { MarketingPlanGenerationApi, PlanGenerationBinding, PlanGenerationDetail, PlanGenerationExport, SavedPlanSelection } from "./types";
 
 type Context = { selection: SavedPlanSelection | null; sourceDirty: boolean; sourceBusy?: boolean; planDirty: boolean; planBusy?: boolean };
 type Options = {
@@ -16,15 +16,20 @@ export function createPlanGenerationComposition(options: Options) {
   const { api, task } = options;
   let context = options.context;
   const known = new Map<string, string>();
+  const bindings = new Map<string, PlanGenerationBinding>();
   const remember = <T extends PlanGenerationDetail | PlanGenerationExport>(value: T): T => {
     const binding = validatePlanGenerationBinding(value.planBinding, value.generation, task), key = bindingKey(binding);
     if (known.has(value.generation.id) && known.get(value.generation.id) !== key) throw conflict();
-    known.set(value.generation.id, key); return value;
+    known.set(value.generation.id, key); bindings.set(value.generation.id, binding); return value;
   };
   const writable = () => {
     const c = context;
     if (c.sourceDirty || c.sourceBusy || c.planDirty || c.planBusy) throw conflict();
-    return c;
+    try { return validateSavedPlanSelection(c.selection, task); } catch { throw conflict(); }
+  };
+  const writableGeneration = (id: string) => {
+    const selection = writable(), binding = bindings.get(id);
+    if (!binding || !matchesSelection(binding, selection)) throw conflict();
   };
   const original: MarketingGenerationApi = {
     list: async (...args) => {
@@ -33,19 +38,19 @@ export function createPlanGenerationComposition(options: Options) {
       for (const row of page.items) {
         const binding = validatePlanGenerationBinding(row.planBinding, row, task), key = bindingKey(binding);
         if (known.has(row.id) && known.get(row.id) !== key) throw conflict();
-        known.set(row.id, key);
+        known.set(row.id, key); bindings.set(row.id, binding);
       }
       return page;
     },
     detail: async (...args) => remember(await api.detail(...args)),
     submit: async (recordId, body, signal) => {
-      const selection = validateSavedPlanSelection(writable().selection, task);
+      const selection = writable();
       const value = remember(await api.submitFromPlan(recordId, { ...body, planId: selection.plan.planId, planRevision: selection.version.revision }, signal));
       if (!matchesSelection(value.planBinding, selection)) throw conflict();
       return value;
     },
-    refresh: async (...args) => { writable(); return remember(await api.refresh(...args)); },
-    save: async (...args) => { writable(); return remember(await api.save(...args)); },
+    refresh: async (...args) => { writableGeneration(args[2]); return remember(await api.refresh(...args)); },
+    save: async (...args) => { writableGeneration(args[1]); return remember(await api.save(...args)); },
     exportVersion: async (...args) => remember(await api.exportVersion(...args)),
   };
   const controller = createMarketingGenerationController({ ...options, api: original,

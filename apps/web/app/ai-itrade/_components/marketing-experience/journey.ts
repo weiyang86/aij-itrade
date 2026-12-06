@@ -12,6 +12,7 @@ export type JourneyFacts = Readonly<{
   briefReady: boolean; planReady: boolean; resultReady?: boolean;
   planDirty: boolean; copyDirty: boolean; pending: boolean; pendingReason: string;
   readOnly: boolean; canOpenPlan: boolean; canOpenContent: boolean; canNavigate: boolean;
+  contentReason?: string; planReason?: string; selectionReason?: string; planContentChanged?: boolean;
 }>;
 const viewing = { answers: "2.1 回答需求", brief: "2.2 确认简报", sources: "2.3 生成方案", review: "2.4 确认方案" };
 
@@ -51,11 +52,12 @@ export function marketingJourney(f: JourneyFacts): MarketingJourney {
       title = plan ? "已有保存方案，接着核对方案内容" : "选择参考资料，明确生成营销方案";
       description = "勾选 1–3 份资料后点击生成。生成完成后，进入 2.4 核对主题与建议。";
     } else {
-      action = !saved ? "brief" : f.planDirty ? "review" : plan ? "open-content" : "sources";
-      label = !saved ? "返回 2.2 保存简报" : f.planDirty ? "去保存方案修改" : plan ? "确认方案，进入成果预览 →" : "返回 2.3 准备方案";
+      action = !saved ? "brief" : f.planDirty ? "review" : plan ? "open-content" : f.planContentChanged ? "sources" : "review";
+      label = !saved ? "返回 2.2 保存简报" : f.planDirty ? "去保存方案修改" : plan ? "确认方案，进入成果预览 →"
+        : f.planContentChanged ? "返回 2.3 准备新方案" : "去 2.4 选择或核对已有方案";
       title = plan ? "方案已准备好，可以进入成果预览" : f.planDirty ? "先保存方案修改，再继续" : "先准备一份当前任务可用的保存方案";
-      description = plan ? "进入第 3 步后，点击生成成果，或直接查看已有成果；在此切页不会开始生成。"
-        : "已有方案可在本页的方案历史中选择；任务信息变更后，需要与新任务版本一致的方案。";
+      description = plan ? "任务内容未变，可沿用现有方案。进入第 3 步后生成或查看已有成果；在此切页不会开始生成。"
+        : f.selectionReason ?? "已有方案可在本页的方案历史中选择；尚无方案时，再到 2.3 选择资料生成。";
     }
   } else if (f.step === 3) {
     action = f.sourceDirty ? "brief" : f.planDirty || !plan ? "review" : result ? "channels" : "content";
@@ -71,8 +73,8 @@ export function marketingJourney(f: JourneyFacts): MarketingJourney {
     f.step !== 2 && ["answers", "brief", "sources", "review"].includes(action) || action === "content" && f.step !== 3;
   const reason = f.pending ? f.pendingReason || "当前操作正在处理，请稍候。"
     : crossStage && !f.canNavigate ? f.pendingReason || "请先保存或处理当前未保存输入，再继续。"
-      : action === "open-plan" && !f.canOpenPlan ? "当前暂不能进入方案，请核对任务保存状态与权限。"
-        : action === "open-content" && !f.canOpenContent ? "当前暂不能进入成果，请核对保存方案与当前任务是否一致。" : "";
+      : action === "open-plan" && !f.canOpenPlan ? f.planReason || "请先保存任务并核对方案查看权限。"
+        : action === "open-content" && !f.canOpenContent ? f.contentReason || "请在 2.4 选择或重新载入当前任务可用的保存方案。" : "";
   return { viewing: f.step === 2 ? viewing[f.tab ?? "answers"] : `${f.step}. ${["填写信息", "对话定方案", "成果预览", "渠道与部署"][f.step - 1]}`,
     progress, title, description, action, label, disabled: !!reason, reason: reason || (f.readOnly ? "当前为只读模式，可查看已有内容；生成或保存请由有操作权限的成员完成。" : ""), statuses };
 }

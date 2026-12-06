@@ -112,7 +112,7 @@ export function MarketingGenerationView({ task, enterprise, sourceDirty, sourceB
           <div className={styles.taskToolbar}><h3 className={styles.cardTitle}>{row.outcomeUncertain ? "结果不确定" : marketingGenerationStatus[row.status]} · {row.language}</h3>
             <button type="button" className={styles.secondary} disabled={blocked} onClick={() => void controller.reloadDetail()}>重新载入此记录</button></div>
           <p className={styles.navigationHint}>任务版本 {row.sourceRevision}{row.resultRevision ? ` · 文案版本 ${row.resultRevision}` : " · 尚无可用文案"}</p>
-          {!row.sourceIsCurrent && <p className={styles.notice}>此结果属于历史源版本 {row.sourceRevision}。仍可查看和授权导出；请载入并保存当前任务后重新生成。</p>}
+          {!row.sourceIsCurrent && <p className={styles.notice}>此结果属于历史源版本 {row.sourceRevision}。仍可查看和授权导出；请重新载入当前任务核对，再明确生成新的成果。</p>}
           {active && !row.outcomeUncertain && <div className={styles.notice} role="status"><p>{automaticPaused ? "等待较久，自动查看已暂停。可稍后查看本次结果，或联系管理员检查服务。" : state.error ? "本次进度暂时无法读取，自动查看已暂停。请稍后重试，已有记录会保留。" : !canCheck ? "本次记录已保留。请由发起人确认当前任务与查看权限后更新进度；你可以稍后重新载入记录。" : !row.runId ? "本次提交尚未确认，请查看本次结果以恢复原请求。" : "正在等待本次文案，结果会自动更新。可以离开页面，稍后从历史记录继续。"}</p>
             <button type="button" className={styles.secondary} disabled={blocked || sourceBusy || !canOperate || !readRunAllowed || !row.requestedByCurrentMember || !row.sourceIsCurrent || state.conflict}
               onClick={() => void controller.refresh()}>刷新生成状态</button></div>}

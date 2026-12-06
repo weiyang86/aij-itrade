@@ -130,11 +130,11 @@ export function createMarketingTasksController(options: MarketingTasksController
     changeDraft(draft: MarketingDraft) {
       if (disposed || state.pending || !canOperate || draft.enterpriseId !== enterpriseId) return;
       const next = copyDraft(draft);
-      set({ draft: next, dirty: !state.task || !sameMarketingInput(next, state.task.draft) || state.step !== state.task.step, notice: null });
+      set({ draft: next, dirty: !state.task || !sameMarketingInput(next, state.task.draft), notice: null });
     },
     changeStep(step: MarketingStep) {
       if (disposed || state.pending || ![1, 2, 3, 4].includes(step)) return;
-      set({ step, dirty: canOperate && (!state.task || !sameMarketingInput(state.draft, state.task.draft) || step !== state.task.step), notice: null });
+      set({ step, notice: null });
     },
     async chooseTask(id: string | null) {
       if (disposed || state.pending || (id === null && !canOperate)) return;
@@ -161,6 +161,10 @@ export function createMarketingTasksController(options: MarketingTasksController
     async save() {
       if (disposed || state.pending || !canOperate || !validInput(state.draft, enterpriseId, state.step)) return;
       const previous = state.task;
+      if (previous && sameMarketingInput(state.draft, previous.draft)) {
+        set({ dirty: false, error: null, notice: `已保存，版本 ${previous.revision}。没有新的内容修改。` });
+        return;
+      }
       const body = { enterpriseId, draft: copyDraft(state.draft), step: state.step };
       const operation = begin("save");
       try {
@@ -184,8 +188,10 @@ export function createMarketingTasksController(options: MarketingTasksController
       if (disposed || state.pending || !canOperate) return;
       const version = state.versions.find(value => value.revision === state.selectedRevision);
       if (!version) return;
-      set({ draft: copyDraft(version.draft), step: version.step, dirty: !state.task || !sameMarketingInput(version.draft, state.task.draft) || version.step !== state.task.step,
-        error: null, notice: `已将版本 ${version.revision} 的输入恢复到编辑区；保存后才会创建新版本。` });
+      const dirty = !state.task || !sameMarketingInput(version.draft, state.task.draft);
+      set({ draft: copyDraft(version.draft), step: version.step, dirty, error: null,
+        notice: dirty ? `已将版本 ${version.revision} 的输入恢复到编辑区；保存后才会创建新版本。`
+          : `已载入版本 ${version.revision}；内容与当前已保存任务相同，无需再次保存。` });
     },
     async refreshVersions() {
       if (disposed || state.pending || !state.task) return;

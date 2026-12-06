@@ -1,6 +1,7 @@
 import { boundedPlanText, planFailure, planId, sameContent, samePlanBinding, samePlanVersion, sourceKey, sourceSelector, validatePlanContent,
   validatePlanDetail, validatePlanExport, validatePlanPage, validatePlanSource, validatePlanSummary } from "./model";
 import type { MarketingPlanPanelProps, PlanContent, PlanDetail, PlanPage, PlanSource, PlanSubmit } from "./types";
+import { planMatchesSavedTask } from "./eligibility";
 
 export type PlanListField = "toVerify" | "audienceHypotheses" | "contentThemes" | "nextSteps";
 export type PlanState = Readonly<{
@@ -24,7 +25,7 @@ const initial = (p: Options): PlanState => ({ binding: planBinding(p), history: 
  * Original refresh reads that Run; an unbound/unknown request requires explicit recovery. */
 export function planAutoRefreshEligible(p: MarketingPlanPanelProps, s: PlanState): boolean {
   const row = s.detail?.plan;
-  return !!p.api && !!row?.runId && row.requestedByCurrentMember && row.sourceIsCurrent && row.sourceRevision === p.task?.revision
+  return !!p.api && !!row?.runId && row.requestedByCurrentMember && planMatchesSavedTask(row, p.task)
     && (row.status === "queued" || row.status === "running") && !row.outcomeUncertain && row.capabilities.canRefresh
     && p.enterprise?.canEdit === true && p.rights.canOperate && p.rights.canExecute && p.rights.canReadRun
     && !p.readOnly && !p.sourceDirty && !p.sourceBusy && !s.pending && !s.denied && !s.dirty && !s.conflict
@@ -39,11 +40,11 @@ export function planGenerationBlockReason(p: MarketingPlanPanelProps, s: PlanSta
   if (!p.enterprise.canEdit || !p.rights.canOperate || p.readOnly) return "当前任务为只读；请由具有此企业任务操作权限的成员生成方案。";
   if (!p.rights.canExecute) return "当前账号没有 AI 生成权限，请联系企业管理员确认授权。";
   if (p.sourceBusy) return "任务正在保存或切换，请等待完成。";
-  if (p.sourceDirty) return "任务信息或步骤有未保存修改，请先点击下方“保存任务”，再选择资料生成。";
+  if (p.sourceDirty) return "任务信息有未保存修改，请先点击下方“保存任务”，再选择资料生成。";
   if (s.dirty) return "方案有未保存的审阅内容，请先保存为新版本，或重新载入已保存版本。";
   if (s.conflict) return "方案版本发生冲突，请先留存输入并重新载入方案；若尚未生成，可重新选择资料后继续。";
   const row = s.detail?.plan;
-  if (!s.uncertainRequest && (row?.outcomeUncertain || row?.sourceRevision === p.task.revision && (row.status === "queued" || row.status === "running"))) {
+  if (!s.uncertainRequest && (row?.outcomeUncertain || row && planMatchesSavedTask(row, p.task) && (row.status === "queued" || row.status === "running"))) {
     return row?.outcomeUncertain ? "上次生成结果尚未确认，费用可能已发生，请先查看本次生成结果，不要另开请求。"
       : !row?.runId ? "这份方案尚未确认开始生成。请到 2.4 点击“恢复此方案请求”，继续原请求，不要重复新建方案。"
         : "当前任务已有方案等待执行或正在生成，请先点击“查看本次生成结果”。";
@@ -93,8 +94,8 @@ export function createMarketingPlanController(initialOptions: Options) {
   }
   const canEdit = () => {
     const p = state.detail?.plan;
-    return operate() && !options.sourceDirty && !options.sourceBusy && !!p?.capabilities.canEdit && p.sourceIsCurrent && p.requestedByCurrentMember
-      && p.status === "succeeded" && p.sourceRevision === options.task!.revision && state.selectedRevision === p.resultRevision && !state.conflict;
+    return operate() && !options.sourceDirty && !options.sourceBusy && !!p?.capabilities.canEdit && planMatchesSavedTask(p, options.task) && p.requestedByCurrentMember
+      && p.status === "succeeded" && state.selectedRevision === p.resultRevision && !state.conflict;
   };
   function edit(content: PlanContent) {
     if (state.pending || !canEdit()) return;
@@ -226,7 +227,8 @@ export function createMarketingPlanController(initialOptions: Options) {
     removeItem(field: PlanListField, index: number) { if (state.editor) edit({ ...state.editor, [field]: state.editor[field].filter((_, i) => i !== index) }); },
     async refresh() {
       const row = state.detail?.plan;
-      if (!operate() || state.pending || options.sourceBusy || state.dirty || state.conflict || !row?.capabilities.canRefresh || !options.rights.canReadRun || !options.rights.canExecute) return;
+      if (!operate() || state.pending || options.sourceDirty || options.sourceBusy || state.dirty || state.conflict || !row?.capabilities.canRefresh
+        || !row.requestedByCurrentMember || !planMatchesSavedTask(row, options.task) || !options.rights.canReadRun || !options.rights.canExecute) return;
       const op = begin("refresh"), s = scope();
       try {
         const value = validatePlanDetail(await options.api!.refresh(s.enterpriseId, s.recordId, row.planId, op.signal), s, row.planId);

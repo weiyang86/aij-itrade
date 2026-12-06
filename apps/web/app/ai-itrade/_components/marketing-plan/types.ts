@@ -16,6 +16,7 @@ export type PlanContent = Readonly<{
 }>;
 export type PlanSummary = Readonly<{
   planId: string; recordId: string; enterpriseId: string; sourceRevision: number; taskDigest: string; sourceIsCurrent: boolean;
+  taskCompatibility?: Readonly<{ currentRevision: number; contentUnchanged: boolean }>;
   sources: readonly PlanSource[]; status: "queued" | "running" | "succeeded" | "failed"; resultRevision: number;
   requestedByCurrentMember: boolean; runId: string | null; traceId: string | null; promptVersion: "itrade-marketing-plan/v1";
   failure: "MODEL_FAILED" | "MODEL_REFUSED" | "MODEL_OUTPUT_INVALID" | null; outcomeUncertain: boolean;

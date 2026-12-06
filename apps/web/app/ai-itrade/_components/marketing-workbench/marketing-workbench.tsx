@@ -139,7 +139,7 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
             {props.step === 1 && <><MarketingFlowHeading number="1.2" title="保存信息，继续补充需求" description="先保存本次输入，再进入对话整理简报。" />
               <div className={styles.saveAction}><button type="button" className={styles.primary}
                 disabled={!props.persistence || props.persistence.saving || !model.canEdit || !model.valid}
-                title={props.persistence ? "保存当前输入与步骤" : SERVICE_UNAVAILABLE}
+                title={props.persistence ? "保存营销内容；仅切换步骤不会创建新版本" : SERVICE_UNAVAILABLE}
                 onClick={props.persistence ? () => saveMarketingTask(props) : undefined}>{props.persistence?.saving ? "正在保存…" : "保存任务"}</button>
                 {props.actionReasons?.save && <p className={styles.navigationHint} role="status">{props.actionReasons.save}</p>}
               </div></>}
@@ -150,7 +150,7 @@ export function MarketingWorkbench(props: MarketingWorkbenchProps) {
               onClick={() => requestMarketingStep(props, (props.step - 1) as MarketingStep)}>上一步</button>
             {props.step > 1 && props.persistence && <button type="button" className={styles.quiet}
               disabled={!props.persistence || props.persistence.saving || !model.canEdit || !model.valid}
-              title={props.persistence ? "保存当前输入与步骤" : SERVICE_UNAVAILABLE}
+              title={props.persistence ? "保存营销内容；仅切换步骤不会创建新版本" : SERVICE_UNAVAILABLE}
               onClick={props.persistence ? () => saveMarketingTask(props) : undefined}>{props.persistence?.saving ? "正在保存…" : "保存任务"}</button>}
             {props.step < 3 && <button type="button" className={props.step === 1 ? styles.secondary : styles.primary}
               aria-describedby={generationReason ? "marketing-generation-reason" : undefined}

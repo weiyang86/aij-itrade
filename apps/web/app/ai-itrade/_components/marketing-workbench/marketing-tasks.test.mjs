@@ -66,6 +66,40 @@ const savedFixture = (revision = 2, overrides = {}, options = {}) => fixture({
   versions: async () => [version(task("record-A", revision))], ...overrides,
 }, options);
 
+test("B43 viewing steps and no-op saves make zero writes and preserve the backend saved step/revision", async () => {
+  const f = savedFixture(14); await f.controller.start(); const before = f.calls.length, saved = structuredClone(f.controller.getSnapshot().task);
+  for (const step of [3, 4, 1, 2, 3]) {
+    f.controller.changeStep(step); assert.equal(f.controller.getSnapshot().dirty, false); await f.controller.save();
+    assert.equal(f.controller.getSnapshot().step, step); assert.deepEqual(f.controller.getSnapshot().task, saved);
+    assert.match(f.controller.getSnapshot().notice, /已保存，版本 14/);
+  }
+  assert.equal(f.calls.length, before, "no PATCH, create, history refresh or other API call");
+  await f.controller.chooseTask("other-task"); assert.equal(f.controller.getSnapshot().pendingSelection, null);
+  const fresh = fixture(); await fresh.controller.start(); fresh.controller.changeStep(2); assert.equal(fresh.controller.getSnapshot().dirty, false);
+});
+
+test("B43 genuine edits still protect task switching and CAS-save once; reverting content after browsing is a no-op", async () => {
+  const f = savedFixture(14, { versions: async () => [version(task("record-A", 15)), version(task("record-A", 14))] });
+  await f.controller.start(); f.controller.changeStep(3); f.controller.changeDraft({ ...draft(), product: "新业务内容" });
+  assert.equal(f.controller.getSnapshot().dirty, true); await f.controller.chooseTask("other-task");
+  assert.ok(f.controller.getSnapshot().pendingSelection); f.controller.cancelSelection();
+  await f.controller.save(); const update = f.calls.find(call => call.name === "update");
+  assert.equal(update.args[1].expectedRevision, 14); assert.equal(update.args[1].step, 3); assert.equal(update.args[1].draft.product, "新业务内容");
+  assert.equal(f.controller.getSnapshot().task.revision, 15); assert.equal(f.controller.getSnapshot().dirty, false);
+  f.controller.changeStep(4); f.controller.changeDraft({ ...f.controller.getSnapshot().draft, goal: "暂时修改" });
+  f.controller.changeDraft(f.controller.getSnapshot().task.draft); assert.equal(f.controller.getSnapshot().dirty, false);
+  const count = f.calls.length; await f.controller.save(); assert.equal(f.calls.length, count);
+  assert.equal(f.controller.getSnapshot().task.step, 3); assert.equal(f.controller.getSnapshot().step, 4);
+});
+
+test("B43 restoring an identical historical draft with a different viewed step does not invent a version", async () => {
+  const current = task("record-A", 14, draft(), 2), old = task("record-A", 12, draft(), 4);
+  const f = savedFixture(14, { versions: async () => [version(current), version(old)] }); await f.controller.start();
+  f.controller.selectVersion(12); f.controller.restoreVersion(); const count = f.calls.length;
+  assert.equal(f.controller.getSnapshot().dirty, false); assert.equal(f.controller.getSnapshot().step, 4);
+  await f.controller.save(); assert.equal(f.calls.length, count); assert.equal(f.controller.getSnapshot().task.step, 2);
+});
+
 test("B15 maps a late five-language default only onto an untouched new task", async () => {
   const f = fixture(); await f.controller.start();
   f.controller.setDefaultBusinessLanguage("en"); assert.deepEqual(f.controller.getSnapshot().draft.languages, ["英语"]);
@@ -383,9 +417,10 @@ test("disabled content navigation explains missing plan, changed task input and 
   const planFlow={selection:null,planDirty:false,planBusy:false,copyDirty:false,copyBusy:false,onPlanSelection(){},onCopyInteraction(){}};
   // Workbench is expanded by the event harness; inspect its visible original actions instead.
   assert.equal(button(f,"生成内容",{planGeneration:{api:{}},planFlow,mountedStages:{content:false}}).props.disabled,true);
-  const raw=view(f,{planGeneration:{api:{}},planFlow});const workbench=raw.props.children.find(node=>node?.props?.actionReasons);
-  assert.match(workbench.props.actionReasons.content,/先.*勾选资料并生成方案/);
-  assert.match(workbench.props.actionReasons.content,/已有方案时.*载入.*保存版本/);
+  const raw=view(f,{plan:{api:{},rights:{canView:true}},planGeneration:{api:{}},planFlow});const workbench=raw.props.children.find(node=>node?.props?.actionReasons);
+  assert.match(workbench.props.actionReasons.content,/2.4.*载入已有方案/);
+  assert.match(workbench.props.actionReasons.content,/尚无方案时.*2.3.*生成/);
+  assert.doesNotMatch(workbench.props.actionReasons.content,/账号或环境.*未开放/);
   f.controller.changeDraft({...f.controller.getSnapshot().draft,product:'修改输入'});
   const changed=view(f,{planFlow}).props.children.find(node=>node?.props?.actionReasons);
   assert.match(changed.props.actionReasons.content,/输入已修改/);

@@ -17,6 +17,45 @@ const ready = { step: 2, tab: "review", taskSaved: true, sourceDirty: false, bri
   planDirty: false, copyDirty: false, pending: false, pendingReason: "", readOnly: false, canOpenPlan: true, canOpenContent: true, canNavigate: true };
 const text = node => !node || typeof node === "boolean" ? "" : typeof node !== "object" ? String(node) : Array.isArray(node) ? node.map(text).join("") : text(node.props.children);
 
+test("B43 source 12/current 14 continues through both primary actions without a save and preserves all navigation fences", () => {
+  const task = { id: plan.plan.recordId, enterpriseId: plan.plan.enterpriseId, revision: 14,
+    createdAt: plan.plan.createdAt, updatedAt: plan.plan.updatedAt,
+    draft: { enterpriseId: plan.plan.enterpriseId, product: "合成产品", markets: ["欧洲"], countries: ["德国"], languages: ["中文"], goal: "产品推广" } };
+  const selection = { plan: { ...plan.plan, sourceRevision: 12, sourceIsCurrent: false, taskCompatibility: { currentRevision: 14, contentUnchanged: true } }, version: plan.versions[0] };
+  const actions = [], props = { enterprise: { id: task.enterpriseId, canEdit: true }, sessionKey: "synthetic-session",
+    state: { task, draft: task.draft, step: 2, page: { items: [task] }, versions: [], pending: null, pendingSelection: null },
+    controller: { changeStep: step => actions.push(["view", step]), save() { assert.fail("Navigation cannot save"); } },
+    plan: { api: {}, rights: { canView: true } }, planGeneration: { api: {} }, planNavigation: { active: "review", id: "synthetic", onChange() {} },
+    planFlow: { selection, planDirty: false, planBusy: false, copyDirty: false, copyBusy: false } };
+  const workbench = patch => MarketingTasksView({ ...props, ...patch }).props.children.find(child => child?.type === MarketingWorkbench).props;
+  const oldFrame = globalThis.requestAnimationFrame; globalThis.requestAnimationFrame = () => 0;
+  try {
+    const view = workbench(); assert.equal(view.journey.props.journey.action, "open-content"); assert.equal(view.journey.props.journey.disabled, false);
+    assert.match(view.journey.props.journey.description, /可沿用现有方案/);
+    const planPanel = view.planStage.props.children.find(child => child?.type === "fieldset").props.children;
+    assert.equal(planPanel.props.onContinueToContent, view.onOpenContent); planPanel.props.onContinueToContent(); view.journey.props.onContinue();
+    assert.deepEqual(actions, [["view", 3], ["view", 3]]); assert.equal(selection.plan.sourceRevision, 12);
+    for (const taskCompatibility of [undefined, { currentRevision: 13, contentUnchanged: true }, { currentRevision: 14, contentUnchanged: false }]) {
+      const stale = workbench({ planFlow: { ...props.planFlow, selection: { ...selection, plan: { ...selection.plan, taskCompatibility } } } });
+      assert.equal(stale.onOpenContent, undefined); assert.doesNotMatch(stale.actionReasons.content, /账号或环境.*未开放/);
+      if (taskCompatibility?.contentUnchanged === false) {
+        assert.equal(stale.journey.props.journey.action, "sources"); assert.match(stale.actionReasons.content, /内容已变化.*2.3/);
+      } else { assert.equal(stale.journey.props.journey.action, "review"); assert.match(stale.actionReasons.content, /重新载入方案/); }
+    }
+    for (const patch of [{ planDirty: true }, { copyDirty: true }, { planBusy: true }, { copyBusy: true }]) {
+      assert.equal(workbench({ planFlow: { ...props.planFlow, ...patch } }).onOpenContent, undefined);
+    }
+    for (const state of [{ ...props.state, pending: "save" }, { ...props.state, pendingSelection: { id: "other" } },
+      { ...props.state, draft: { ...task.draft, product: "未保存" } }]) assert.equal(workbench({ state }).onOpenContent, undefined);
+    assert.equal(workbench({ plan: { ...props.plan, rights: { canView: false } } }).onOpenContent, undefined);
+    assert.equal(workbench({ planGeneration: undefined }).onOpenContent, undefined);
+    assert.match(workbench({ planGeneration: undefined }).actionReasons.content, /成果服务尚未接入/);
+    assert.match(workbench({ readOnly: true }).actionReasons.content, /只读模式/);
+    assert.match(workbench({ generation: { executeAllowed: false } }).actionReasons.content, /没有 AI 生成权限/);
+    assert.doesNotMatch(workbench({ state: { ...props.state, step: 4 } }).journey.props.journey.progress, /成果已保存|已发布/);
+  } finally { globalThis.requestAnimationFrame = oldFrame; }
+});
+
 test("2.4 distinguishes the viewed node, saved plan and next result stage; continuation is a single explicit navigation", () => {
   const journey = marketingJourney(ready), before = structuredClone(ready);
   assert.equal(journey.viewing, "2.4 确认方案"); assert.match(journey.progress, /方案已保存/);
@@ -44,7 +83,8 @@ test("visiting step 4 never claims results or publication complete; unchecked re
   assert.equal(marketingJourney({ ...ready, step: 3, resultReady: true }).action, "channels");
 });
 test("unsaved task, plan edits and unavailable current plan direct back to the precise prerequisite", () => {
-  for (const [patch, action] of [[{ sourceDirty: true }, "brief"], [{ planDirty: true, canNavigate: false }, "review"], [{ planReady: false }, "sources"]]) {
+  for (const [patch, action] of [[{ sourceDirty: true }, "brief"], [{ planDirty: true, canNavigate: false }, "review"], [{ planReady: false }, "review"],
+    [{ planReady: false, planContentChanged: true }, "sources"]]) {
     const value = marketingJourney({ ...ready, ...patch }); assert.equal(value.action, action); assert.doesNotMatch(value.progress, /方案已保存/);
   }
   assert.equal(marketingJourney({ ...ready, step: 3, planDirty: true, canNavigate: false }).disabled, true);
@@ -83,7 +123,7 @@ test("original host wires both 2.4 and guide continuation to navigation only, re
   const actions = [], controller = { changeStep: step => actions.push(["step", step]), save: () => assert.fail("Navigation saved data") };
   const props = { enterprise: { id: task.enterpriseId, canEdit: true }, state: { task, draft: task.draft, step: 2,
     page: { items: [task] }, versions: [], pending: null, pendingSelection: null }, controller,
-    plan: { api: {}, rights: {} }, planGeneration: { api: {} }, planNavigation: { active: "review", id: "test", onChange() {} },
+    plan: { api: {}, rights: { canView: true } }, planGeneration: { api: {} }, planNavigation: { active: "review", id: "test", onChange() {} },
     planFlow: { selection: { plan: plan.plan, version: plan.versions[0] }, planDirty: false, planBusy: false, copyDirty: false, copyBusy: false } };
   const workbench = value => MarketingTasksView(value).props.children.find(child => child?.type === MarketingWorkbench).props;
   const oldFrame = globalThis.requestAnimationFrame;

@@ -19,7 +19,8 @@ import { marketingTime } from "./marketing-display";
 import { MarketingPlanTabs, selectPlanTab, type MarketingPlanNavigation, type MarketingPlanTab } from "../marketing-experience/plan-tabs";
 import { marketingJourney } from "../marketing-experience/journey";
 import { MarketingJourneyPanel } from "../marketing-experience/journey-panel";
-import { validateSavedPlanSelection } from "../marketing-plan-generation/model";
+import { savedPlanSelectionBlockReason, validateSavedPlanSelection } from "../marketing-plan-generation/model";
+import { planContentChangedForSavedTask } from "../marketing-plan/eligibility";
 
 export type MarketingTasksEnterprise = MarketingEnterprise & { canExport: boolean };
 export type MarketingTasksPanelProps = {
@@ -82,26 +83,32 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
     : legacyInteraction?.pending ? "文案正在处理，请等待完成。" : legacyInteraction?.dirty ? "历史文案有未保存修改，请打开“文案历史”保存或放弃修改。"
       : planFlow?.planBusy ? "方案正在处理，请等待完成。" : planFlow?.planDirty ? "方案有未保存修改，请先保存或放弃修改。"
         : planFlow?.copyBusy ? "方案文案正在处理，请等待完成。" : planFlow?.copyDirty ? "文案有未保存修改，请先保存或放弃修改。" : "";
+  const selectionReason = task ? savedPlanSelectionBlockReason(planFlow?.selection ?? null, task) : "请先保存任务。";
+  const planAccessReason = !plan?.api ? "方案服务尚未接入，请联系管理员完成装配。"
+    : !plan.rights.canView ? "当前账号没有方案查看权限，请联系企业管理员确认授权。" : "";
   const actionReasons = {
-    plan: pendingReason || (!task ? "请先保存任务，再选择资料生成方案。" : "当前账号或环境尚未开放方案功能。"),
+    plan: pendingReason || (!task ? "请先保存任务，再选择资料生成方案。" : planAccessReason),
     content: pendingReason || (!task ? "请先保存任务。" : sourceInputDirty ? "任务输入已修改，请先保存任务，再选择与新任务版本一致的方案。"
-      : !planFlow?.selection ? "请先在 2.3 勾选资料并生成方案；已有方案时，在 2.4 展开方案历史载入与当前任务版本一致的保存版本，再继续生成文案。旧任务版本的方案仅可查看和导出。"
-        : "当前账号或环境尚未开放方案文案功能。"),
+      : !planGeneration ? "成果服务尚未接入，请联系管理员完成装配；已保存方案可继续查看。"
+        : planAccessReason || selectionReason || (!canOperate ? "当前为只读模式，可查看已有成果；生成或保存请由有操作权限的成员完成。"
+          : generation?.executeAllowed === false ? "当前账号没有 AI 生成权限，可查看已有成果；生成请联系企业管理员确认授权。" : "")),
     save: pendingReason || (!canOperate ? "当前账号没有任务修改权限。" : ""),
   };
   let currentPlan = false;
-  try { if (task) currentPlan = !!validateSavedPlanSelection(planFlow?.selection ?? null, task); } catch { /* Historical plans remain viewable. */ }
+  try { if (task && plan?.api && plan.rights.canView) currentPlan = !!validateSavedPlanSelection(planFlow?.selection ?? null, task); } catch { /* Historical plans remain viewable. */ }
   const openStep = (step: 1 | 2 | 3 | 4) => {
     controller.changeStep(step);
     requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-marketing-stage-heading]")?.focus());
   };
-  const onOpenPlan = plan && task && !blocked ? () => openStep(2) : undefined;
-  const onOpenContent = planGeneration && currentPlan && !sourceInputDirty && !blocked ? () => openStep(3) : undefined;
+  const onOpenPlan = plan?.api && plan.rights.canView && task && !blocked ? () => openStep(2) : undefined;
+  const onOpenContent = plan?.api && plan.rights.canView && planGeneration && currentPlan && !sourceInputDirty && !blocked ? () => openStep(3) : undefined;
   const journey = marketingJourney({ step: state.step, tab: planNavigation?.active,
     taskSaved: !!task, sourceDirty: sourceInputDirty, briefReady: briefReady(state.draft), planReady: currentPlan,
     resultReady: planFlow?.resultReady, planDirty: !!planFlow?.planDirty, copyDirty: !!planFlow?.copyDirty,
     pending: sourceBlocked || !!legacyInteraction?.pending || !!planFlow?.planBusy || !!planFlow?.copyBusy, pendingReason,
-    readOnly: !canOperate, canOpenPlan: !!onOpenPlan, canOpenContent: !!onOpenContent, canNavigate: !blocked });
+    readOnly: !canOperate, canOpenPlan: !!onOpenPlan, canOpenContent: !!onOpenContent, canNavigate: !blocked,
+    contentReason: actionReasons.content, planReason: actionReasons.plan, selectionReason: actionReasons.content || undefined,
+    planContentChanged: planContentChangedForSavedTask(planFlow?.selection?.plan, task) });
   const continueJourney = () => {
     if (journey.disabled) return;
     if (journey.action === "open-content") { onOpenContent?.(); return; }
@@ -152,7 +159,7 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
           : state.page.total ? `共 ${state.page.total} 个可见任务，第 ${state.page.page} 页。`
             : "暂无已保存任务，填写下方信息后保存第一个任务。"}</p>
       </div></details>
-      {state.dirty && <p className={styles.notice} role="status">当前有未保存输入或步骤，刷新、离开或重登后只能恢复已保存的版本。</p>}
+      {state.dirty && <p className={styles.notice} role="status">当前有未保存输入，刷新、离开或重登后只能恢复已保存的版本。</p>}
       {state.pendingSelection && <div className={styles.notice} role="group" aria-label="确认替换未保存输入">
         <p role="alert">当前有未保存内容，载入其他任务或开始新任务会替换编辑区。</p>
         <div className={styles.actions}><button type="button" className={styles.secondary} onClick={() => controller.cancelSelection()}>保留当前输入</button>
@@ -213,7 +220,7 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
             onClick={() => void controller.exportSnapshot()}>导出已保存 JSON 快照</button>
         </div>
       </div>
-      <p className={styles.navigationHint}>这里记录已保存的输入与步骤；文案和方案的版本记录在各自编辑区。导出需独立导出权限，不包含未保存输入。</p>
+      <p className={styles.navigationHint}>这里记录已保存的输入与步骤；仅查看步骤不会新增记录。文案和方案的版本记录在各自编辑区。导出需独立导出权限，不包含未保存输入。</p>
       {task && <p className={styles.navigationHint}>最后保存于 {marketingTime(task.updatedAt)} · 版本 {task.revision}</p>}
       {versions.length ? <>
         <ol className={styles.versions}>{versions.map(version => <li key={version.revision}>

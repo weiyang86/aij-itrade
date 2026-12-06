@@ -3,6 +3,7 @@ import type { SavedMarketingTask } from "../marketing-workbench/marketing-tasks-
 import { validatePlanSource, validatePlanSummary, validatePlanVersion } from "../marketing-plan/model";
 import type { PlanSource } from "../marketing-plan/types";
 import type { PlanGenerationBinding, SavedPlanSelection } from "./types";
+import { compatibleTaskRevision, planMatchesSavedTask, planTaskBlockReason } from "../marketing-plan/eligibility";
 
 const invalid = (): never => { throw new Error("Invalid saved plan generation binding"); };
 const hash = (v: unknown) => typeof v === "string" && /^[a-f0-9]{64}$(?![\s\S])/.test(v);
@@ -34,11 +35,22 @@ export function validateSavedPlanSelection(selection: SavedPlanSelection | null,
   if (!selection) return invalid();
   const plan = validatePlanSummary(selection.plan, { enterpriseId: task.enterpriseId, recordId: task.id, taskRevision: task.revision });
   validatePlanVersion(selection.version, plan);
-  if (!uuid(plan.planId) || plan.status !== "succeeded" || plan.outcomeUncertain || !plan.sourceIsCurrent || plan.sourceRevision !== task.revision) return invalid();
+  if (!uuid(plan.planId) || plan.status !== "succeeded" || plan.outcomeUncertain || !planMatchesSavedTask(plan, task)) return invalid();
   return selection;
+}
+export function savedPlanSelectionBlockReason(selection: SavedPlanSelection | null, task: SavedMarketingTask): string | null {
+  if (!selection) return "尚未选择当前任务可用的已保存方案，请到 2.4 从方案历史载入已有方案。尚无方案时，再到 2.3 选择资料生成。";
+  const taskReason = planTaskBlockReason(selection.plan, task);
+  if (taskReason) return taskReason;
+  if (selection.plan.outcomeUncertain) return "这份方案的生成结果尚未确认，请回 2.4 核对原请求，勿重复生成。";
+  if (["queued", "running"].includes(selection.plan.status)) return "方案正在等待或生成，请回 2.4 查看本次结果，完成后再继续。";
+  try { validateSavedPlanSelection(selection, task); return null; }
+  catch { return "尚未选择可用的已保存方案版本，请回 2.4 重新载入并选择保存版本；已有成果仍可查看。"; }
 }
 export function matchesSelection(binding: PlanGenerationBinding, selection: SavedPlanSelection): boolean {
   return binding.planId === selection.plan.planId && binding.planRevision === selection.version.revision
-    && binding.sourceRevision === selection.plan.sourceRevision && binding.taskDigest === selection.plan.taskDigest
+    && binding.recordId === selection.plan.recordId && binding.enterpriseId === selection.plan.enterpriseId
+    && planMatchesSavedTask(selection.plan, { id: binding.recordId, enterpriseId: binding.enterpriseId, revision: binding.sourceRevision })
+    && binding.sourceRevision === compatibleTaskRevision(selection.plan) && binding.taskDigest === selection.plan.taskDigest
     && sourceBindingKey(binding.sources) === sourceBindingKey(selection.plan.sources);
 }

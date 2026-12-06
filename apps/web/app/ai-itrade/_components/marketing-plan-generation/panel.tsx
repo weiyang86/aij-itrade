@@ -6,7 +6,7 @@ import type { MarketingGenerationController, MarketingGenerationState } from "..
 import type { SavedMarketingTask } from "../marketing-workbench/marketing-tasks-api";
 import base from "../marketing-workbench/marketing-workbench.module.css";
 import { createPlanGenerationComposition } from "./composition";
-import { validateSavedPlanSelection } from "./model";
+import { savedPlanSelectionBlockReason, validateSavedPlanSelection } from "./model";
 import type { MarketingPlanGenerationPanelProps, PlanGenerationDetail } from "./types";
 import styles from "./panel.module.css";
 import { useMarketingGenerationRefresh } from "../marketing-workbench/marketing-generation-refresh";
@@ -27,7 +27,7 @@ export function MarketingPlanGenerationView({ props, state, controller, automati
       : props.sourceBusy || props.planBusy ? "任务或方案正在处理，请等待当前操作完成后再生成。"
         : props.sourceDirty ? "任务或简报有未保存输入，请回第 2 步确认简报并保存，再选择当前任务版本的方案。"
           : props.planDirty ? "方案有未保存的审阅输入，请回第 2 步保存方案，再选择最新保存版本。"
-            : !selection ? "尚未选择当前任务可用的已保存方案，请回第 2 步“确认方案”选择；已有成果仍可查看。" : undefined;
+            : savedPlanSelectionBlockReason(props.selection, props.task) ?? undefined;
   const canReturn = !props.readOnly && props.enterprise.canEdit && props.executeAllowed !== false && !props.sourceBusy && !props.planBusy
     && (props.sourceDirty || props.planDirty || !selection) && !state.pending && !state.pendingSelection && !state.dirty && !state.conflict && !state.detail?.generation.outcomeUncertain;
   return <div className={styles.panel} data-marketing-location="content">

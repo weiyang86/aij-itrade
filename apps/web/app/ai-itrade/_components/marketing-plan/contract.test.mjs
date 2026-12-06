@@ -62,6 +62,83 @@ function fixture(overrides = {}, patch = {}) {
   return { props, api, c, calls, deliveries };
 }
 const html = f => renderToStaticMarkup(React.createElement(MarketingPlanView, { props: f.props, state: f.c.getSnapshot(), controller: f.c }));
+const { planMatchesSavedTask } = require("./eligibility.ts");
+
+test("B43 compatibility is optional, exact-scope and conservative; immutable source and digest remain original", () => {
+  const task = { ...fixture().props.task, revision: 14 };
+  const original = { ...wire(row), sourceRevision: 12, sourceIsCurrent: false };
+  const compatible = { ...original, taskCompatibility: { currentRevision: 14, contentUnchanged: true } };
+  const before = wire(compatible);
+  assert.equal(validatePlanSummary(compatible, { ...scope, taskRevision: 14 }), compatible);
+  assert.equal(planMatchesSavedTask(compatible, task), true);
+  assert.equal(planMatchesSavedTask(original, task), false, "missing compatibility cannot enable historical plans");
+  assert.equal(planMatchesSavedTask(row, fixture().props.task), true, "old exact responses still work");
+  for (const patch of [{ currentRevision: 13, contentUnchanged: true }, { currentRevision: 15, contentUnchanged: true },
+    { currentRevision: 14, contentUnchanged: false }]) assert.equal(planMatchesSavedTask({ ...compatible, taskCompatibility: patch }, task), false);
+  for (const patch of [{ id: "other-task" }, { enterpriseId: "other-enterprise" }]) assert.equal(planMatchesSavedTask(compatible, { ...task, ...patch }), false);
+  for (const taskCompatibility of [null, {}, { currentRevision: 0, contentUnchanged: true }, { currentRevision: 14, contentUnchanged: "true" },
+    { currentRevision: 14, contentUnchanged: true, extra: true }]) assert.throws(() => validatePlanSummary({ ...compatible, taskCompatibility }, scope));
+  assert.deepEqual(compatible, before); assert.equal(compatible.sourceRevision, 12); assert.equal(compatible.taskDigest, row.taskDigest);
+});
+
+test("B43 source 12/current 14 plan continues and edits with the original plan CAS, never a replacement model request", async () => {
+  const detail = { ...wire(sample), plan: { ...wire(row), sourceRevision: 12, sourceIsCurrent: false,
+    taskCompatibility: { currentRevision: 14, contentUnchanged: true } } };
+  const f = fixture({ detail: async () => wire(detail), save: async (...args) => {
+    f.calls.push(["save", ...args]);
+    return { ...savedDetail(args[2].content), plan: { ...detail.plan, resultRevision: 2 } };
+  } }, { task: { ...fixture().props.task, revision: 14 }, onContinueToContent() {} });
+  await f.c.start(); const page = html(f);
+  assert.match(page, /任务内容未变，可沿用现有方案/); assert.match(page, /确认方案，进入成果预览/);
+  assert.doesNotMatch(page, /任务内容已变化|仅可查看与授权导出|账号或环境/);
+  assert.match(page, /原方案来源任务版本 12.*当前已保存任务版本 14/);
+  assert.equal(f.c.canEdit(), true); f.c.editItem("nextSteps", 0, "核对后安排访谈"); await f.c.save();
+  assert.equal(f.calls.find(call => call[0] === "save")[3].expectedRevision, 1);
+  assert.equal(f.c.getSnapshot().detail.plan.sourceRevision, 12); assert.equal(f.c.getSnapshot().detail.plan.taskDigest, row.taskDigest);
+  assert.equal(f.c.getSnapshot().selectedRevision, 2); assert.equal(f.calls.some(call => call[0] === "submit"), false);
+});
+
+test("B43 changed or stale compatibility rejects edits and continuation with a precise remedy", async () => {
+  for (const [compatibility, reason] of [[{ currentRevision: 14, contentUnchanged: false }, /任务内容已变化.*2.3/],
+    [{ currentRevision: 13, contentUnchanged: true }, /尚未确认.*重新载入方案/], [undefined, /尚未确认.*重新载入方案/]]) {
+    const plan = { ...wire(row), sourceRevision: 12, sourceIsCurrent: false,
+      ...(compatibility ? { taskCompatibility: compatibility } : {}) };
+    const f = fixture({ detail: async () => ({ ...wire(sample), plan }) }, { task: { ...fixture().props.task, revision: 14 } });
+    await f.c.start(); f.c.editItem("nextSteps", 0, "must not apply"); await f.c.save();
+    assert.equal(f.c.getSnapshot().dirty, false); assert.match(html(f), reason);
+    assert.doesNotMatch(html(f), /确认方案，进入成果预览|账号或环境/);
+    assert.equal(f.calls.some(call => ["save", "submit", "refresh"].includes(call[0])), false);
+  }
+});
+
+test("B43 compatible pending plan reconciles only its original Run and keeps dirty, requester and permission fences", async () => {
+  const plan = { ...summary({ status: "running", resultRevision: 0 }), sourceRevision: 12, sourceIsCurrent: false,
+    taskCompatibility: { currentRevision: 14, contentUnchanged: true } };
+  const f = fixture({ detail: async () => ({ plan, versions: [] }), refresh: async (...args) => {
+    f.calls.push(["refresh", ...args]); return { ...wire(sample), plan: { ...wire(row), sourceRevision: 12, sourceIsCurrent: false, taskCompatibility: plan.taskCompatibility } };
+  } }, { task: { ...fixture().props.task, revision: 14 } });
+  await f.c.start(); const state = f.c.getSnapshot(); assert.equal(planAutoRefreshEligible(f.props, state), true);
+  assert.match(planGenerationBlockReason(f.props, state), /正在生成/);
+  for (const patch of [{ sourceDirty: true }, { sourceBusy: true }, { readOnly: true }, { rights: { ...f.props.rights, canReadRun: false } }]) {
+    assert.equal(planAutoRefreshEligible({ ...f.props, ...patch }, state), false);
+  }
+  await f.c.refresh(); assert.equal(f.calls.filter(call => call[0] === "refresh").length, 1);
+  assert.equal(f.calls.some(call => call[0] === "submit"), false);
+});
+
+test("B43 compatible plans cannot cross identity, enterprise, task or permission bindings on a late save", async () => {
+  const detail = { ...wire(sample), plan: { ...wire(row), sourceRevision: 12, sourceIsCurrent: false,
+    taskCompatibility: { currentRevision: 14, contentUnchanged: true } } };
+  for (const patch of [{ sessionKey: "new-identity" }, { enterprise: { id: "foreign", canEdit: true, canExport: true } },
+    { task: { ...fixture().props.task, revision: 15 } }, { rights: { canView: false } }]) {
+    const wait = deferred(), f = fixture({ detail: async () => wire(detail), save: async () => wait.promise }, { task: { ...fixture().props.task, revision: 14 } });
+    await f.c.start(); f.c.editItem("nextSteps", 0, "private late input"); const pending = f.c.save();
+    const next = { ...f.props, ...patch }, markup = renderToStaticMarkup(React.createElement(MarketingPlanView, { props: next, state: f.c.getSnapshot(), controller: f.c }));
+    assert.doesNotMatch(markup, /private late input|模块化设备/); f.c.bind(next);
+    wait.resolve({ ...savedDetail(), plan: { ...detail.plan, resultRevision: 2 } }); await pending;
+    assert.equal(f.c.getSnapshot().detail, null); assert.equal(f.c.getSnapshot().editor, null); assert.equal(f.c.getSnapshot().denied, false);
+  }
+});
 
 test("unbound requests show explicit recovery with no fake queue animation; recovery uses the same saved plan", async () => {
   const unbound = { plan: summary({ status: "queued", resultRevision: 0, runId: null, traceId: null }), versions: [] };
@@ -111,7 +188,7 @@ test("generation checklist explains every disabled gate and never treats source 
     [{}, { sourceStatus: "error" }, /刷新资料列表/],
   ]) assert.match(planGenerationBlockReason({ ...f.props, ...props }, { ...state, ...patch }), expected);
   const page = html(f); assert.match(page, /当前任务可用 · 已保存方案版本 1/);
-  assert.match(page, /方案已保存。下一步生成/); assert.match(page, /确认方案，进入成果预览/);
+  assert.match(page, /任务内容未变，可沿用现有方案/); assert.match(page, /确认方案，进入成果预览/);
   assert.match(page, /aria-describedby="plan-generation-reason"/);
   assert.match(page, /enterprise-knowledge\?enterpriseId=/);
   assert.equal(f.calls.filter(x => x[0] === "submit").length, 0);
@@ -370,7 +447,7 @@ test("current backend capabilities suppress edit/export/refresh and changed task
   assert.equal(f.c.getSnapshot().dirty, false); assert.equal(f.deliveries.length, 0); assert.equal(f.calls.length, 2);
   const historical = wire(sample); historical.plan.sourceIsCurrent = false; historical.plan.capabilities.canEdit = false;
   const g = fixture({ detail: async () => historical }); await g.c.start(); g.c.editObservation(0, "must not apply");
-  assert.equal(g.c.getSnapshot().detail.plan.sourceIsCurrent, false); assert.equal(g.c.getSnapshot().dirty, false); assert.match(html(g), /任务已更新/);
+  assert.equal(g.c.getSnapshot().detail.plan.sourceIsCurrent, false); assert.equal(g.c.getSnapshot().dirty, false); assert.match(html(g), /尚未确认.*重新载入方案/);
 });
 
 test("source-list replacement retains the selected original version; JSONB key order and export immutable bindings are checked", async () => {
