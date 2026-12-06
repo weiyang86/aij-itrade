@@ -100,13 +100,15 @@ export function createKnowledgeCitationController(request: ClientApi, scope: Sco
   };
 }
 
-export function KnowledgeCitationDetails({ source, immutableHistoryAvailable = false }: { source: KnowledgeCitationSource; immutableHistoryAvailable?: boolean }) {
+export function KnowledgeCitationDetails({ source, immutableHistoryAvailable = false, interfaceText = text => text }: {
+  source: KnowledgeCitationSource; immutableHistoryAvailable?: boolean; interfaceText?: (text: string) => string;
+}) {
   return <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
-    <Alert type="info" showIcon title="当前可用来源，不是历史原文快照" />
-    <p>{immutableHistoryAvailable ? "以下是当前重新核验的保存文本。资料原文的不可变版本可在资料管理中查看；来源变更后旧回答将拒绝读取。" : "以下是知识库当前保存的提取文本；知识库尚无不可变版本，不代表回答生成时的历史原文，也不会重新访问外部网页。"}</p>
-    <dl style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>{[["标题", source.title], ["文档编号", source.documentCode], ["当前文本更新时间", source.updatedAt], ["当前文本 SHA-256", source.checksum]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd style={{ marginInlineStart: 0 }}>{value}</dd></div>)}</dl>
-    <h3>回答中的引用摘录</h3><p style={{ whiteSpace: "pre-wrap" }}>{source.excerpt}</p>
-    <h3>当前保存文本</h3><pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxWidth: "100%" }}>{source.content}</pre>
+    <Alert type="info" showIcon title={interfaceText("当前可用来源，不是历史原文快照")} />
+    <p>{interfaceText(immutableHistoryAvailable ? "以下是当前重新核验的保存文本。资料原文的不可变版本可在资料管理中查看；来源变更后旧回答将拒绝读取。" : "以下是知识库当前保存的提取文本；知识库尚无不可变版本，不代表回答生成时的历史原文，也不会重新访问外部网页。")}</p>
+    <dl style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>{[["标题", source.title], ["文档编号", source.documentCode], ["当前文本更新时间", source.updatedAt], ["当前文本 SHA-256", source.checksum]].map(([label, value], index) => <div key={index}><dt>{interfaceText(label)}</dt><dd style={{ marginInlineStart: 0 }}>{value}</dd></div>)}</dl>
+    <h3>{interfaceText("回答中的引用摘录")}</h3><p style={{ whiteSpace: "pre-wrap" }}>{source.excerpt}</p>
+    <h3>{interfaceText("当前保存文本")}</h3><pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxWidth: "100%" }}>{source.content}</pre>
   </div>;
 }
 

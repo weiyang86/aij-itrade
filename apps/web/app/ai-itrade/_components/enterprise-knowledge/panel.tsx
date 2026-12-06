@@ -9,7 +9,7 @@ import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "reac
 import { Alert, Button, Empty, Input, Modal, Select, Spin } from "antd";
 import { PageHeading } from "@aij/ui";
 import { knowledgeQuestionDisplay } from "../../../components/client-knowledge-questions";
-import { KnowledgeCitationDetails } from "../../../components/client-knowledge-citation";
+import { KnowledgeCitationDetails } from "../business-locale/citation";
 import base from "../business-overview/business-overview.module.css";
 import { formatTime, questionStatus } from "./model";
 import { createEnterpriseKnowledgeController, type EnterpriseKnowledgeController, type EnterpriseKnowledgeState } from "./state";

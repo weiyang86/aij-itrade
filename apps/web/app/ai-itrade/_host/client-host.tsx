@@ -1,4 +1,7 @@
 "use client";
+import { businessText } from "../_components/business-locale/text";
+import type { MessageValues } from "../_components/business-locale/text";
+import { hostMessages } from "./messages";
 
 import type { ITradeEnterpriseContext, ITradeEnterpriseDirectory, ITradeHostError, ITradeLoadState } from "@aij/contracts";
 import Link from "next/link";
@@ -27,6 +30,7 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
   const [view, setView] = useState<View>({ directory: pending, context: pending, selectedEnterpriseId: null });
   const [portalIdentity, setPortalIdentity] = useState<PreferenceIdentity | null>(null);
   const portal = usePortalSession(portalIdentity);
+  const t = (text: string, values?: MessageValues) => businessText(portal.locale, hostMessages, text, values);
   const [previewIdentity, setPreviewIdentity] = useState<string | null>(null);
   const [search, setSearch] = useState({ key: "", value: "" });
   const generation = useRef({ value: 0 });
@@ -101,7 +105,7 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
   // Keep synthetic draft components mounted while a focus-triggered real session
   // check is pending (for example after a native file picker). Rejection still
   // removes the preview, and a changed trusted identity/project remounts it.
-  if (preview && (host.data || (host.loading && previewIdentity))) return <div className={styles.host}><SyntheticShellPreview key={previewIdentity ?? "initial"}><WorkbenchGallery /></SyntheticShellPreview><Link className={styles.previewReturn} href="/ai-itrade">返回真实工作台</Link></div>;
+  if (preview && (host.data || (host.loading && previewIdentity))) return <div className={styles.host}><SyntheticShellPreview key={previewIdentity ?? "initial"}><WorkbenchGallery /></SyntheticShellPreview><Link className={styles.previewReturn} href="/ai-itrade">{t("返回真实工作台")}</Link></div>;
   return <div className={styles.host}>
     <ITradeShell {...host} activeHref="/ai-itrade" onRetry={onRetry} onSignOut={() => void signOut()}
       search={!host.loading && view.context.data && host.data?.navigationItems.some(item => item.href === "/ai-itrade/search")
@@ -112,10 +116,10 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
       language={portal.session ? { value: portal.locale, options: preferenceLanguageOptions } : undefined}
       onOpenLanguageSettings={portal.session && !portal.blocked ? () => router.push("/ai-itrade/settings") : undefined}
       enterpriseScope={view.context.data?.enterprise} scopeControl={<EnterpriseSelector {...enterpriseProps} />}>
-      {allowPreview && <div className={styles.previewNav}><span>真实会话与授权 · 纯合成测试企业/记录 · 经营指标未接入</span><Link href="/ai-itrade/preview">查看原型测试预览</Link></div>}
+      {allowPreview && <div className={styles.previewNav}><span>{t("真实会话与授权 · 纯合成测试企业/记录 · 经营指标未接入")}</span><Link href="/ai-itrade/preview">{t("查看原型测试预览")}</Link></div>}
       <EnterpriseWorkspace {...enterpriseProps} />
     </ITradeShell>
-    {!host.loading && !host.data && <Link className={styles.loginLink} href="/ai-itrade/login">使用 AIJ 账号登录</Link>}
-    {!host.loading && !host.data && view.directory.data && <Link className={styles.loginLink} href="/ai-itrade/settings">个人设置（无需选择企业）</Link>}
+    {!host.loading && !host.data && <Link className={styles.loginLink} href="/ai-itrade/login">{t("使用 AIJ 账号登录")}</Link>}
+    {!host.loading && !host.data && view.directory.data && <Link className={styles.loginLink} href="/ai-itrade/settings">{t("个人设置（无需选择企业）")}</Link>}
   </div>;
 }

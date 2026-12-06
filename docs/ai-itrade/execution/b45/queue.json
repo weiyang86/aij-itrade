@@ -1,0 +1,16 @@
+{
+  "batch": "B45",
+  "runId": "run_c04ad8340380",
+  "baselineSha": "aec7fd73b5a7b83ea0876fd3d3e5cd2a4dd85f69",
+  "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+  "ownerAcceptance": "PENDING",
+  "currentCard": null,
+  "automaticNextBatch": false,
+  "serverDeployment": "NOT_RUN",
+  "cards": [
+    { "id": "IT-067-A", "title": "IT-B45 三行业新版样例资料", "status": "CODE_VERIFIED", "integrationTaskId": "task_51ec351338ba", "candidateTaskId": "task_8ab2af8948fb", "candidateTip": "4ca43e24fc426a5b4dd42e58670cd69f34edea58", "rootCommit": "92f3c385b035631520ab880166d6fc1960f0de7e", "report": ".artifacts/verification/IT-067-A/run-NIpE6w/report.json" },
+    { "id": "IT-067-B", "title": "IT-B45 经营分析与知识页面五语", "status": "CODE_VERIFIED", "integrationTaskId": "task_04b19935a5e1", "candidateTaskId": "task_a9cdbb99d22d", "candidateTip": "b9b22745f0ca0cfc3f023baa194fb04dcc0e4dae", "rootCommits": ["f3524c3f1f3ada614f1b083ff66a827cd4d88eb6", "9b1b4bbb9b9e57cc4524207f4eeb6f724695b947"], "report": ".artifacts/verification/IT-067-B/run-oElvX5/report.json" },
+    { "id": "IT-067-C", "title": "IT-B45 营销贸易流程五语", "status": "CODE_VERIFIED", "integrationTaskId": "task_ed99b01db2e2", "candidateTaskId": "task_cee98a11aefd", "candidateTip": "9275814a14044fa55df8b8b835c603df96b31599", "rootCommit": "7dec2844f65d72c39eabdea7c2990b648483419d", "report": ".artifacts/verification/IT-067-C/run-LZotr7/report.json" },
+    { "id": "IT-067-M", "title": "IT-B45 行业样例与五语集成验收", "status": "CODE_VERIFIED", "integrationTaskId": "task_bf0bf17ce8ae", "dependsOn": ["task_51ec351338ba", "task_04b19935a5e1", "task_ed99b01db2e2"], "rootCommitLocator": "containing commit; exact SHA in private B45 final-delivery receipt", "report": ".artifacts/verification/IT-067-M/run-YlAESd/report.json" }
+  ]
+}

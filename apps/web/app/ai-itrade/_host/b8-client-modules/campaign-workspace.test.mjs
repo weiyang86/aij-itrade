@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { renderWithHooks } from "../../_components/business-overview/test-render.mjs";
 
 const require = createRequire(import.meta.url);
 require("ts-node").register({ project: fileURLToPath(new URL("./tsconfig.json", import.meta.url)), transpileOnly: true,
@@ -47,7 +48,7 @@ function fixture(overrides = {}, options = {}) {
   const controller = createCampaignSourcesController({ enterprise, canView: props.permissions.view, tasksApi, generationApi, taskScope: props.taskScope });
   return { controller, calls, props, tasksApi, generationApi };
 }
-const view = f => CampaignSourcesView({ props: f.props, state: f.controller.getSnapshot(), controller: f.controller });
+const view = f => renderWithHooks(CampaignSourcesView, { props: f.props, state: f.controller.getSnapshot(), controller: f.controller });
 function nodes(node, predicate, result = []) {
   if (!node || typeof node !== "object") return result;
   if (Array.isArray(node)) { node.forEach(child => nodes(child, predicate, result)); return result; }
@@ -150,7 +151,7 @@ test("changing selection and source failures preserve the workbench instance, di
   const before = structuredClone(f.controller.getSnapshot()); fail = true; await f.controller.chooseGeneration("generation-A");
   assert.deepEqual(f.controller.getSnapshot().sources, before.sources); assert.deepEqual(f.controller.getSnapshot().detail, before.detail);
   assert.match(html(f), /重试来源读取/); assert.ok(!html(f).includes("SECRET"));
-  assert.equal(CampaignWorkbench(firstProps).key, CampaignWorkbench(workbenchProps(f)).key);
+  assert.equal(renderWithHooks(CampaignWorkbench, firstProps).key, renderWithHooks(CampaignWorkbench, workbenchProps(f)).key);
   assert.equal(workbenchProps(f).sourceStatus, "error");
   fail = false; button(f, "重试来源读取").props.onClick(); await tick(); assert.equal(f.controller.getSnapshot().error, null);
   campaign.selectSource(campaignSourceKey(f.controller.getSnapshot().sources[1]));
@@ -272,7 +273,7 @@ test("view denial performs no reads; read-only inspection never enables campaign
   const f = fixture({}, { props: { permissions: { view: true, operate: false } } }); await select(f);
   const props = workbenchProps(f), c = createCampaignController({ api: props.api, enterpriseId: props.enterprise.id, sources: props.sources, canView: true, canOperate: false });
   c.edit("body", "not allowed"); await c.create(); assert.equal(c.getSnapshot().editor.body, version(1).text);
-  const campaignView = CampaignWorkbenchView({ props, state: c.getSnapshot(), controller: c });
+  const campaignView = renderWithHooks(CampaignWorkbenchView, { props, state: c.getSnapshot(), controller: c });
   assert.equal(nodes(campaignView, node => node.type === "button" && text(node) === "创建活动草稿")[0].props.disabled, true);
   for (const label of ["提交审核", "发布", "撤回", "导出"]) assert.equal(nodes(campaignView, node => node.type === "button" && text(node) === label).length, 0);
   assert.match(html(f), /当前为只读/); assert.equal(f.calls.some(call => !["list", "detail"].includes(call.name)), false);

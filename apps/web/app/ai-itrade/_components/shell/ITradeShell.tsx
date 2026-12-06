@@ -14,6 +14,7 @@ import { portalBrandName } from "./display-brand";
 import { localizePortalNavigation, portalText } from "../personal-preferences/dictionary";
 import type { PortalMessageKey } from "../personal-preferences/dictionary";
 import type { PreferenceLanguage } from "../personal-preferences/types";
+import { BusinessLocaleProvider } from "../business-locale/context";
 
 const symbols: Record<string, ShellIconName> = { overview: "home", dashboard: "home", marketing: "marketing", campaigns: "marketing", "marketing-collaboration": "marketing",
   inbox: "bell", trade: "trade", "trade-pdf": "trade", "trade-collaboration": "trade", "trade-news": "trade",
@@ -22,10 +23,14 @@ const symbols: Record<string, ShellIconName> = { overview: "home", dashboard: "h
   communication: "chat", rag: "knowledge", lakehouse: "database", settings: "settings" };
 
 export function ITradeShell(props: ITradeShellViewProps) {
+  return <BusinessLocaleProvider locale={props.locale ?? "zh"}><LocalizedShell {...props} /></BusinessLocaleProvider>;
+}
+
+function LocalizedShell(props: ITradeShellViewProps) {
   const state = shellState(props);
   const t = (key: PortalMessageKey) => portalText(props.locale, key);
   const statusKeys: Record<string, PortalMessageKey> = { "正在验证会话与访问范围…": "status.loading", "暂无访问权限": "status.denied", "请先登录": "status.signIn", "暂时无法载入工作台": "status.error", "暂无可访问的空间": "status.empty", "未选择当前范围": "status.noScope", "暂无已授权的导航入口": "status.noNavigation", "当前页面未获授权": "status.pageDenied" };
-  if (state.kind !== "ready") return <div className={styles.shell} data-itrade-shell>
+  if (state.kind !== "ready") return <div className={styles.shell} data-itrade-shell lang={props.locale ?? "zh"}>
     <aside className={styles.sidebar} aria-label={t("shell.mainNavigation")}><Brand locale={props.locale} displayName={props.portalDisplayName} /></aside>
     <main className={styles.main} aria-busy={state.kind === "loading"}>
       <div className={styles.status} role={state.kind === "error" || state.kind === "denied" ? "alert" : "status"}>
@@ -77,7 +82,7 @@ function ReadyShell(props: ITradeShellViewProps & { state: Extract<ReturnType<ty
       : <a key={item.id} {...shared} href={item.href} onClick={event => navigate(event, item)}>{content}</a>;
   };
   const popoverProps = (name: string) => ({ open: popover === name, onOpen: () => setPopover(name), onClose: close });
-  return <div className={styles.shell} data-itrade-shell data-itrade-theme={props.theme}>
+  return <div className={styles.shell} data-itrade-shell data-itrade-theme={props.theme} lang={props.locale ?? "zh"}>
     <aside className={styles.sidebar} aria-label={t("shell.mainNavigation")}>
       <Brand locale={props.locale} displayName={props.portalDisplayName} />
       <nav className={styles.navigation} aria-label={t("shell.businessNavigation")}>{shellNavigationGroups(navigation.filter(item => item.id !== "settings")).map(group => group.children.length
@@ -129,9 +134,9 @@ function ReadyShell(props: ITradeShellViewProps & { state: Extract<ReturnType<ty
       </header>
       <main className={[styles.main, props.theme === "lakehouse" ? styles.lakehouseMain : props.theme === "analysis" ? styles.analysisMain : props.theme === "dashboard" ? styles.dashboardMain : ""].join(" ")}>
         {(props.theme === "lakehouse" || props.theme === "analysis" || props.theme === "dashboard") && props.scopeControl ? null : props.scopeControl ? <details className={styles.scopeSelector}>
-          <summary>{scopeLabel} · {scopeName}<span>切换企业</span></summary>
+          <summary>{scopeLabel} · {scopeName}<span>{t("shell.switchEnterprise")}</span></summary>
           <div>{props.scopeControl}</div>
-        </details> : <div className={styles.currentScope}><span>{scopeLabel}</span><strong>{scopeName}</strong>{!enterprise && <small>企业映射尚未配置</small>}</div>}
+        </details> : <div className={styles.currentScope}><span>{scopeLabel}</span><strong>{scopeName}</strong>{!enterprise && <small>{t("shell.noEnterprise")}</small>}</div>}
         <div className={styles.content}>{props.children}</div>
       </main>
     </div>

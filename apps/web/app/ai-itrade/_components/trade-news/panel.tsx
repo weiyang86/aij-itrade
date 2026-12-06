@@ -6,7 +6,7 @@ import { localizeMessage } from "../business-overview/ui-text";
 import { Alert, Button, Empty, Input, Modal } from "antd";
 import { AiProgress } from "../ai-progress/ai-progress";
 import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { KnowledgeCitationDetails } from "../../../components/client-knowledge-citation";
+import { KnowledgeCitationDetails } from "../business-locale/citation";
 import { questionStatus, formatTime } from "../enterprise-knowledge/model";
 import { createTradeNewsController, type TradeNewsController, type TradeNewsState } from "./state";
 import { categories, type TradeNewsProps } from "./types";

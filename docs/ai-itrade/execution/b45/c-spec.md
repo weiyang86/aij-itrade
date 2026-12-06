@@ -1,0 +1,10 @@
+Task IT-067-C，原名 IT-B45 营销贸易流程五语。你是唯一Writer，3.5有效工程小时上限。先全文读根 `/Volumes/Lexar/日常工作/2026/AI-iTrade/aij-itrade/docs/ai-itrade/execution/b45/contract.md`。沿用前Writer明确STOP的注册workspace `/Users/lei/orca/workspaces/aij-itrade/b43-marketing-flow`，自己的实目录冻结依赖；先核对clean/status/HEAD/remote/lock/版本，再从精确 aec7fd73b5a7b83ea0876fd3d3e5cd2a4dd85f69 新建分支 weiyang86/b45-flow-locales，旧分支/提交保留，无reset/clean/共享依赖/凭据。dirty或Writer冲突停写回报。
+
+可写：apps/web/app/ai-itrade/_components/ 下 marketing-experience、marketing-plan、marketing-plan-generation、marketing-workbench、marketing-result-compare、marketing-collaboration、campaign-workbench、campaign-publication、campaign-review、leads（不改匿名公开表单合同）、trade-workbench及trade-analysis、trade-pdf-import、trade-version-compare、trade-collaboration、ai-progress，各自独占messages.ts/相关UI测试；独占业务host `apps/web/app/ai-itrade/_host/marketing-customer-workspace.tsx` 和 `_host/b8-client-modules/marketing-publication-stage.tsx`（含其独占翻译文件/测试）；docs/ai-itrade/execution/b45/c-result.md。不改其余公共host、Shell、行业目录、personal-preferences、API/DB/schema/registry/全局依赖。其他host中文交接给根M。
+
+营销1–4总步骤、2.1–2.4子步骤、方案与成果详情/渠道弹窗、活动线索、交接、贸易导入/AI识别/经营分析/风险/保存报告、进度提示等用户可见静态标题/说明/按钮/标签/提示/空态/已知错误，完整支持原zh/en/id/th/vi。不只翻导航或仅英语。使用冻结business-locale/useBusinessText消息模板(中文source -> [en,id,th,vi])，动态值{name}插值，不改变合同enum或数据。只为局部编译从根复制business-locale/context.tsx和text.ts，SHA3fed35c6b269a5f7168f55733d56f58a816f4e67de6388456975dbeef3ed01e5及d14acec5e432b2567cd8795687657cc6e45a517ecaf9418cc42bf4d8f3dcd326，不修改/暂存端口；根Shell统一Provider。默认zh需保持兼容。
+
+企业/任务/文件名、原文、人工草稿/对话、保存方案/模型文案/摘要/建议、HTML、引文、ID/版本/digest保持原值。不要把业务原文交给t作全局翻译；只标记UI。locale变化不能加入key、重挂载controller、清草稿、破坏原Run恢复/幂等或触发PATCH/模型/上传。权限/业务流程/数据库/Run/cost真值不改。不要DOM扫描替换/MutationObserver/网络翻译。现蓝色界面最小适配长翻译与手机换行，沿用原结构而非另造UI。
+
+运行改动目标、五语关键步骤/详情SSR、切locale保持同一草稿/controller且0额外业务写/模型、原中文兼容、局部types/lint/diff。无全仓build、HTTP写、DB/模型/服务。测试依赖根历史样本可只读，不修改/伪称真实UI。原名本地候选提交只本卡路径，交接Task/Dispatch/基线/新分支/SHA/覆盖和未覆盖/失败/证据，STOP/clean。不push；根串行正式验收集成。
+Placement: this machine (local), the user named the current project and local acceptance.

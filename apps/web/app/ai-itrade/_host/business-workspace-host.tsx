@@ -1,4 +1,7 @@
 "use client";
+import { businessText } from "../_components/business-locale/text";
+import type { MessageValues } from "../_components/business-locale/text";
+import { hostMessages, moduleIntroductions } from "./messages";
 import { BusinessSearchPanel, createBusinessSearchApi, searchText, searchUrl, type SearchQuery } from "../_components/business-search";
 import { TradePdfEvidencePanel, createTradePdfEvidenceApi } from "../_components/trade-pdf-evidence";
 import { TradePdfImportPanel, createTradePdfImportApi } from "../_components/trade-pdf-import";
@@ -94,6 +97,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
     return () => window.removeEventListener("hashchange", select);
   }, [module]);
   const portal = usePortalSession(snapshot ? { projectId: snapshot.context.host.project.id, memberId: snapshot.context.host.identity.id, sessionKey: snapshot.context.host.sessionKey! } : null);
+  const t = (text: string, values?: MessageValues) => businessText(portal.locale, hostMessages, text, values);
   const [checking, setChecking] = useState(true), [error, setError] = useState<ITradeHostError | null>(null);
   const sequence = useRef({ value: 0 }), previous = useRef<Snapshot | null>(null);
   const signingOut = useRef(false);
@@ -268,7 +272,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
   const searchKey = JSON.stringify([context?.host.sessionKey, enterprise?.id]);
   const searchEnabled = !!context?.host.navigationItems.some(item => item.href === "/ai-itrade/search") && !checking;
   return <div className={styles.host}>
-    {checking && <p role="status" className={styles.previewNav}>正在重新核验会话与企业权限，操作暂不可用…</p>}
+    {checking && <p role="status" className={styles.previewNav}>{t("正在重新核验会话与企业权限，操作暂不可用…")}</p>}
     <div inert={checking && !!snapshot} aria-busy={checking} style={checking && snapshot ? { visibility: "hidden" } : undefined}>
       <ITradeShell data={context?.host ?? null} loading={!snapshot && checking} error={error} activeHref={activeHref} theme={module === "lakehouse" ? "lakehouse" : module === "analysis" ? "analysis" : module === "dashboard" || module === "communication" ? "dashboard" : undefined}
         onNavigate={item => { if (!checking && enterprise) router.push(portalNavigationUrl(item.href, enterprise.id)); }}
@@ -287,19 +291,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
           context={{ loading: false, data: snapshot.context, error: null }} selectedEnterpriseId={snapshot.context.enterprise.id}
           onSelect={switchEnterprise} onRetry={() => void load()} /> : undefined}>
         {portal.error && <div role="alert"><p>{portalText(portal.locale, portal.error)}</p><Link href="/ai-itrade/settings">{portalText(portal.locale, "preferences.title")}</Link></div>}
-        {!["marketing", "campaigns", "collaboration", "trade", "trade-pdf", "trade-collaboration", "trade-news", "rag"].includes(module) && module !== "lakehouse" && module !== "analysis" && module !== "dashboard" && module !== "communication" && <p className={styles.previewNav}>{enterprise?.synthetic ? "纯合成企业与业务样例" : "已授权企业业务"} · {module === "rag" ? "RAG知识检索 · 持久分块词项检索与有来源问答" : module === "search" ? "仅当前企业营销任务/贸易文档标题 · 原授权记录定位" : module === "trade-pdf" ? "贸易文字PDF · 准确页码/源版本 · 原识别复核报告" : module === "reviews" ? "营销与知识申请 · 原业务独立审核 · 批准不等于发布" : module === "industry-catalog" ? "行业主题合成样例 · 原资料批次与准确版本来源" : module === "marketing" ? "营销任务 · 真实 AI 文案生成 · 人工审阅与结果版本" : module === "inbox"
-          ? "本人站内提醒 · 不包含企业业务内容，业务记录仍需独立授权"
-          : module === "campaigns" ? "标准活动草稿与版本 · 独立企业审核 · 本地发布与授权线索跟进"
-          : module === "collaboration" ? "营销任务范围分派与撤销 · 不附送操作、审核或导出权限"
-          : module === "overview" ? "业务处理概览 · 当前企业实际记录范围 · 不代表完整经营指标"
-          : module === "questions" ? "五个预设业务问数 · 保存事实快照与待人工核实的模型叙述"
-          : module === "trade-news" ? "三类合成资料样例 · 准确来源版本问答 · 非实时新闻、行情或法规"
-          : module === "knowledge-sharing" ? "本企业知识共享 · 独立复核与准确版本发布 · 词项检索（非向量检索）"
-          : module === "shared-knowledge-questions" ? "已批准共享版本 · 有来源模型问答 · 原七天保留与逐请求授权"
-          : module === "trade-collaboration" ? "贸易文档范围分派 · 撤销立即重检 · 原文件资格独立验证"
-          : module === "pdf-knowledge" ? "本人文字PDF · 真实提取与页码 · 原文件及知识版本逐请求校验"
-          : module === "knowledge" ? "本人企业资料 · 原文历史 · 词项检索与来源问答（不含向量检索或OCR）"
-          : "贸易文档 · 文本识别、人工复核与分析建议 · 来源版本与报告导出（不含OCR或合规结论）"}</p>}
+        {!["marketing", "campaigns", "collaboration", "trade", "trade-pdf", "trade-collaboration", "trade-news", "rag"].includes(module) && module !== "lakehouse" && module !== "analysis" && module !== "dashboard" && module !== "communication" && <p className={styles.previewNav}>{t(enterprise?.synthetic ? "纯合成企业与业务样例" : "已授权企业业务")} · {t(moduleIntroductions[module] ?? "上传资料，查看分析与处理结果。")}</p>}
         {context && enterprise && ["dashboard", "analysis", "rag", "lakehouse", "communication"].includes(module) && <PortalWorkspaceContent
           key={searchKey} module={module as PortalWorkspaceModule} context={context}
           apis={{ overview: overviewApi, decisions: decisionsApi, questions: questionsApi, knowledge: knowledgeApi, unifiedKnowledge: unifiedKnowledgeApi, systemKnowledge: systemKnowledgeApi, indexes: knowledgeIndexApi,

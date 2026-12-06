@@ -16,7 +16,8 @@ const paths = ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.npmrc'
   'apps/api/package.json', 'apps/api/nest-cli.json', 'apps/api/tsconfig.json',
   'apps/api/src', 'apps/api/prisma', 'apps/api/prisma.config.mjs',
   'apps/web/package.json', 'apps/web/next.config.mjs', 'apps/web/tsconfig.json', 'apps/web/app',
-  'packages', 'scripts/build-workspace-package.mjs', 'scripts/run-app.mjs', 'scripts/runtime-environment.cjs',
+  'packages', 'fixtures/ai-itrade/industry-samples-v2026-12/samples.json',
+  'scripts/build-workspace-package.mjs', 'scripts/run-app.mjs', 'scripts/runtime-environment.cjs',
   'scripts/runtime-environment.d.cts', 'scripts/plugin-launch-policy.mjs', 'scripts/port-availability.mjs',
   'scripts/prisma-schema.mjs', 'ops/ai-itrade-release', 'docs/governance/SOURCE_PROVENANCE.md'];
 paths.push(...runtimePolicyFiles.flatMap(file => [file, file.replace(/\.cjs$/, '.d.cts')]));
