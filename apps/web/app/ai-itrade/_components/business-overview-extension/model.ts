@@ -29,8 +29,8 @@ export function validateOverviewV2(value: BusinessOverviewSnapshotV2, enterprise
 export function safeRecordTargetV2(row: OverviewRecordV2) {
   if (!row) return false;
   if (!extension(row)) return safeRecordTarget(row);
-  if (![row.id, row.recordId, row.campaignId, row.publicationId].every(text) || typeof row.href !== "string") return false;
-  if (row.kind === "publication" && row.publicationId !== row.id) return false;
+  if (![row.id, row.recordId, row.campaignId].every(text) || typeof row.href !== "string") return false;
+  if (row.kind === "publication" ? row.publicationId !== row.id : row.publicationId !== null && !text(row.publicationId)) return false;
   return row.href === `/ai-itrade/campaigns?${row.kind === "publication" ? "publicationId" : "leadId"}=${encodeURIComponent(row.id)}&recordId=${encodeURIComponent(row.recordId)}`;
 }
 

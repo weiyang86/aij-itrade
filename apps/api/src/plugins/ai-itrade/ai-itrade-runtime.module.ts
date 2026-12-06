@@ -100,6 +100,8 @@ import { TradeAnalysisService } from "./trade-analysis/trade-analysis.service";
 import { BusinessOverviewService } from "./business-overview/business-overview.service";
 import { BusinessOverviewController } from "./business-overview.controller";
 import { BusinessQuestionsController } from "./business-questions/business-questions.controller";
+import { AnalysisDecisionsController } from "./analysis-decisions/analysis-decisions.controller";
+import { ITradeAnalysisDecisionModelService } from "./model-execution/analysis-decision-model.service";
 import { BusinessQuestionsService } from "./business-questions/business-questions.service";
 import { ITradeQuestionSnapshotService } from "./question-runtime/overview-snapshot.service";
 import { ITradeBusinessQuestionModelService } from "./model-execution/business-question-model.service";
@@ -147,7 +149,7 @@ import { knowledgeChatInputPolicy } from "./model-execution/knowledge-chat-input
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [SystemKnowledgeController, EmailSettingsController, TradeNewsFeedController, TradeNewsSettingsController, CommunicationSettingsAdminController, CommunicationSettingsClientController, LakehouseGovernanceController, EnterpriseAuditExportController, IndexedKnowledgeQuestionsController, MarketingPlanGenerationController, KnowledgeIndexController, MarketingPlanController, CatalogCorrectionsController, EnterpriseBusinessAuditController, TradePdfEvidenceController, BusinessSearchController, TradePdfImportController, AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController],
+  controllers: [SystemKnowledgeController, EmailSettingsController, TradeNewsFeedController, TradeNewsSettingsController, CommunicationSettingsAdminController, CommunicationSettingsClientController, LakehouseGovernanceController, EnterpriseAuditExportController, IndexedKnowledgeQuestionsController, MarketingPlanGenerationController, KnowledgeIndexController, MarketingPlanController, CatalogCorrectionsController, EnterpriseBusinessAuditController, TradePdfEvidenceController, BusinessSearchController, TradePdfImportController, AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController, AnalysisDecisionsController],
   providers: [TradeNewsFeedService, LakehouseGovernanceService, { provide: ITRADE_LAKEHOUSE_GOVERNANCE_REPOSITORY, useFactory: () => new SqlLakehouseGovernanceRepository() }, BusinessSearchService, AdminAccessReviewService, AdminAccessReviewExceptionFilter,
     KnowledgeIndexService, MarketingPlanService,
     SystemKnowledgeService, SystemKnowledgeSourcesService,
@@ -329,6 +331,12 @@ import { knowledgeChatInputPolicy } from "./model-execution/knowledge-chat-input
         }, plugins),
     },
     { provide: "ITRADE_ANALYSIS_REPORT_READER", useExisting: TradeAnalysisService },
+    { provide: "ITRADE_ANALYSIS_DECISION_MODEL", inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],
+      useFactory: (prisma: PrismaService, modules: ModuleRef, plugins: PluginRuntimeAccessService) =>
+        new ITradeAnalysisDecisionModelService(prisma, {
+          submit: (member, workspace, agent, input, correlationId) => modules.get(AiCenterRunService, { strict: false }).submit(member, workspace, agent, input, correlationId),
+          read: (member, workspace, id) => modules.get(AiCenterRunService, { strict: false }).read(member, workspace, id),
+        }, plugins) },
     { provide: "ITRADE_TRADE_DOCUMENT_WRITER", useExisting: TradeDocumentsService },
     {
       provide: "ITRADE_TRADE_ANALYSIS_MODEL", inject: [PrismaService, ModuleRef, PluginRuntimeAccessService],

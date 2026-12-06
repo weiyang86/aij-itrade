@@ -7,7 +7,7 @@ export type MetricIdV2 = keyof typeof metricLabelsV2;
 export type OverviewMetricV2 = Omit<OverviewMetric, "id"> & { id: MetricIdV2 };
 export type BusinessOverviewSnapshotV2 = Omit<BusinessOverviewSnapshot, "metrics"> & { schemaVersion: 2; metrics: readonly OverviewMetricV2[] };
 export type ExtensionRecord = Omit<OverviewRecord, "kind"> & {
-  kind: "publication" | "lead"; campaignId: string; publicationId: string; status: CampaignPublication["status"] | LeadStatus;
+  kind: "publication" | "lead"; campaignId: string; publicationId: string | null; status: CampaignPublication["status"] | LeadStatus;
 };
 export type OverviewRecordV2 = OverviewRecord | ExtensionRecord;
 export type OverviewDetailsV2 = Omit<OverviewDetails, "metricId" | "items"> & { schemaVersion: 2; metricId: MetricIdV2; items: readonly OverviewRecordV2[] };

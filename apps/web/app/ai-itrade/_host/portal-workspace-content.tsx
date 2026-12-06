@@ -6,6 +6,7 @@ import type { ITradeEnterpriseContext } from "@aij/contracts";
 import { OperatingCockpit } from "../_components/operating-cockpit";
 import { OperatingRecentRecords } from "../_components/operating-recent";
 import { AnalysisCockpit } from "../_components/analysis-cockpit";
+import type { DecisionApi, DecisionWord } from "../_components/analysis-reports/types";
 import { AnalysisQuestionWorkspace } from "../_components/analysis-question-workspace";
 import { RagKnowledgePortal, LakehouseWorkspace } from "../_components/knowledge-portal";
 import type { BusinessOverviewApiV2, OpenOverviewRecordV2 } from "../_components/business-overview-extension/types";
@@ -32,7 +33,7 @@ import type { PluginSettings } from "../../admin/plugins/ai-itrade/_components/p
 
 export type PortalWorkspaceModule = "dashboard" | "analysis" | "rag" | "lakehouse" | "communication";
 export type PortalWorkspaceApis = {
-  overview: BusinessOverviewApiV2; questions: BusinessQuestionsApi; knowledge: EnterpriseKnowledgeApi; unifiedKnowledge?: EnterpriseKnowledgeApi;
+  overview: BusinessOverviewApiV2; decisions?: DecisionApi; questions: BusinessQuestionsApi; knowledge: EnterpriseKnowledgeApi; unifiedKnowledge?: EnterpriseKnowledgeApi;
   systemKnowledge?: SystemKnowledgeApi;
   indexes: KnowledgeIndexApi; indexedQuestions: IndexedKnowledgeQuestionsApi;
   governance: LakehouseGovernanceApi; catalog: IndustryCatalogApi; corrections: CatalogCorrectionsApi; leads: LeadApi;
@@ -46,6 +47,7 @@ type Props = {
   onNavigate: (href: string) => void; onOpenRecord: (record: OpenOverviewRecordV2) => void;
   onExportGovernance: (value: GovernanceExport) => void;
   onExportQuestion: (value: QuestionExport) => void; onExportLeads: (value: LeadExport) => void;
+  onDecisionDownload?: (file: DecisionWord) => void;
 };
 
 /** UI composition only. Original fenced APIs, identity, sources, writes and audits stay with their owners. */
@@ -64,6 +66,8 @@ export function PortalWorkspaceContent(props: Props) {
     recentRecords={snapshot => <OperatingRecentRecords api={apis.overview} enterprise={enterprise} sessionKey={sessionKey}
       snapshot={snapshot} navigationItems={navigationItems} onNavigate={onNavigate} onOpenRecord={onOpenRecord} />} />;
   if (module === "analysis") return <AnalysisCockpit api={apis.overview} enterprise={enterprise} sessionKey={sessionKey} onOpenRecord={onOpenRecord}
+    decisions={apis.decisions} decisionPermissions={{ operate: enterprise.rights.operate, export: enterprise.rights.export,
+      execute: host.permissions.includes("workspace.ai.execute"), readRun: host.permissions.includes("workspace.ai.read") }} onDecisionDownload={props.onDecisionDownload}
     onOpenRag={canOpen("/ai-itrade/rag") ? () => onNavigate("/ai-itrade/rag") : undefined}
     onOpenLakehouse={canOpen("/ai-itrade/lakehouse") ? () => onNavigate("/ai-itrade/lakehouse") : undefined}
     questions={<AnalysisQuestionWorkspace api={apis.questions} enterprise={enterprise} sessionKey={sessionKey}

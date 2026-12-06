@@ -16,6 +16,16 @@ const { createBusinessOverviewApiV2 } = require("./api.ts");
 const { safeRecordTargetV2, validateOverviewV2, validateDetailsV2 } = require("./model.ts");
 const { SideEffectFence } = require("../../_host/side-effect-fence.ts");
 
+test("B44 manual lead keeps its exact parent target without a publication; publication still requires its own id", () => {
+  const row = extensionRecord("lead", { publicationId: null });
+  assert.equal(safeRecordTargetV2(row), true);
+  const overview = snapshot(), page = details({ metricId: "lead-records" }, overview, { items: [row] });
+  assert.equal(validateDetailsV2(page, overview, "lead-records", 1).items[0].publicationId, null);
+  assert.equal(safeRecordTargetV2({ ...row, publicationId: undefined }), false);
+  assert.equal(safeRecordTargetV2({ ...row, href: "/ai-itrade/campaigns?leadId=other&recordId=record-A" }), false);
+  assert.equal(safeRecordTargetV2(extensionRecord("publication", { publicationId: null })), false);
+});
+
 function fixture(overrides = {}) {
   const calls = [], opened = [], api = {
     overview: async q => { calls.push(["overview", q]); return snapshot({ days: q.days }); },

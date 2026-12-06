@@ -22,6 +22,8 @@ import type { MarketingOutputRepresentation } from "../_components/marketing-out
 import { createLakehouseGovernanceApi } from "./lakehouse-governance-api";
 import type { GovernanceExport } from "../_components/lakehouse-cockpit/types";
 import { SideEffectFence } from "./side-effect-fence";
+import { createAnalysisDecisionsApi } from "./analysis-decisions-api";
+import type { DecisionWord } from "../_components/analysis-reports/types";
 import { TradeDocumentsPanel } from "../_components/trade-workbench/trade-documents-panel";
 import { createTradeDocumentsApi, uploadBusinessFile, downloadTradeFile } from "./trade-documents-api";
 import { createTradeReportsApi } from "./trade-reports-api";
@@ -112,6 +114,8 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
   const tradeRecognitionApi = useMemo(() => createTradeRecognitionApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const tradeAnalysisApi = useMemo(() => createTradeAnalysisApi(clientApi, fence, accessDenied, tradeReportsApi), [fence, accessDenied, tradeReportsApi]);
   const overviewApi = useMemo(() => createBusinessOverviewApiV2(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const decisionsApi = useMemo(() => createAnalysisDecisionsApi(fence, accessDenied), [fence, accessDenied]);
+  const downloadDecision = useCallback((file: DecisionWord) => fence.deliver(file, downloadTradeFile), [fence]);
   const collaborationApi = useMemo(() => createMarketingCollaborationApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const tradeCollaborationApi = useMemo(() => createTradeCollaborationApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const tradePdfApi = useMemo(() => createTradePdfImportApi(clientApi, fence, accessDenied), [fence, accessDenied]);
@@ -298,7 +302,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
           : "贸易文档 · 文本识别、人工复核与分析建议 · 来源版本与报告导出（不含OCR或合规结论）"}</p>}
         {context && enterprise && ["dashboard", "analysis", "rag", "lakehouse", "communication"].includes(module) && <PortalWorkspaceContent
           key={searchKey} module={module as PortalWorkspaceModule} context={context}
-          apis={{ overview: overviewApi, questions: questionsApi, knowledge: knowledgeApi, unifiedKnowledge: unifiedKnowledgeApi, systemKnowledge: systemKnowledgeApi, indexes: knowledgeIndexApi,
+          apis={{ overview: overviewApi, decisions: decisionsApi, questions: questionsApi, knowledge: knowledgeApi, unifiedKnowledge: unifiedKnowledgeApi, systemKnowledge: systemKnowledgeApi, indexes: knowledgeIndexApi,
             indexedQuestions: indexedQuestionsApi, governance: governanceApi, catalog: catalogApi, corrections: correctionsApi, leads: leadsApi, communicationSettings: communicationSettingsApi }}
           defaultBusinessLanguage={portal.session?.preferences.defaultBusinessLanguage}
           settings={portal.session?.context.portal.settings} knowledgeQuestionsEnabled={knowledgeQuestionsEnabled}
@@ -308,7 +312,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
           onOpenRecord={record => { if (checking) return; const target = new URL(record.href, window.location.origin);
             if ("campaignId" in record) target.searchParams.set("campaignId", record.campaignId);
             router.push(portalNavigationUrl(target.pathname + target.search, enterprise.id)); }}
-          onExportQuestion={exportQuestion} onExportLeads={exportLeads} onExportGovernance={exportGovernance} />}
+          onExportQuestion={exportQuestion} onDecisionDownload={downloadDecision} onExportLeads={exportLeads} onExportGovernance={exportGovernance} />}
         {context && enterprise && module === "search" && <BusinessSearchPanel key={searchKey} api={businessSearchApi}
           identityKey={searchKey} enterpriseId={enterprise.id} initialQuery={enterprise.id === initialEnterpriseId ? initialSearchQuery : undefined}
           onQueryChange={query => { if (!checking) window.history.replaceState(null, "", searchUrl({ enterpriseId: enterprise.id, ...query })); }}
