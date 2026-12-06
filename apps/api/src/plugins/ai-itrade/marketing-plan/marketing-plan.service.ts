@@ -10,10 +10,11 @@ import { ITRADE_MARKETING_PLAN_MODEL, ITRADE_MARKETING_PLAN_SOURCES, type Market
 import { ITRADE_MARKETING_PLAN_STORE, type MarketingPlanStore, type PlanTaskVersion } from "./repository";
 import { serializeMarketingPlan, serializeMarketingPlanVersion } from "./serializer";
 import { normalizedSelectors, resolvePlanSources, selectorFromBinding, sourceBinding } from "./source-binding";
+import { marketingTaskContentUnchanged } from "./task-compatibility";
 import { MARKETING_PLAN_PROMPT_VERSION, type MarketingPlanDetail, type MarketingPlanPage, type MarketingPlanSourcePage, type PlanContent, type ResolvedPlanSource, type StoredPlan, type StoredPlanVersion } from "./types";
 
 type Identity = { request: ClientRequest; claims: ClientClaims; correlationId?: string };
-type Authorized = { task: PlanTaskVersion; sources: ResolvedPlanSource[] };
+type Authorized = { task: PlanTaskVersion; currentTask: PlanTaskVersion; compatibility: { currentRevision: number; contentUnchanged: boolean }; sources: ResolvedPlanSource[] };
 type Prepared = Authorized & { row: StoredPlan; context: { projectId: string; workspaceId: string; memberId: string; correlationId?: string }; input: MarketingPlanModelInput };
 const unavailable = () => new ServiceUnavailableException({ code: "MARKETING_PLAN_UNAVAILABLE" });
 const conflict = (code = "MARKETING_PLAN_BINDING_CONFLICT") => new ConflictException({ code });
@@ -70,7 +71,7 @@ export class MarketingPlanService {
       const row = await this.store.byIdentity(scope, recordId, requestIdentity);
       if (row.bindingDigest !== candidate.bindingDigest || row.idempotencyKey !== candidate.idempotencyKey ||
           row.requestIdentity !== requestIdentity || row.requesterMemberId !== scope.memberId) throw conflict("MARKETING_PLAN_REQUEST_CONFLICT");
-      return this.prepare(scope, row, { task, sources });
+      return this.prepare(scope, row, { task, currentTask: task, compatibility: { currentRevision: task.revision, contentUnchanged: true }, sources });
     });
     // The durable request AND original audit committed before any network operation.
     return this.reconcile(identity, prepared);
@@ -105,7 +106,7 @@ export class MarketingPlanService {
       const items: MarketingPlanPage["items"] = [];
       for (const row of page.items) {
         const auth = await this.authorized(scope, row);
-        items.push(serializeMarketingPlan(row, scope.memberId, auth.task.currentRevision, grants));
+        items.push(serializeMarketingPlan(row, scope.memberId, auth.currentTask.revision, grants, auth.compatibility));
       }
       return { items, total: page.total, page: q.page, pageSize: q.pageSize };
     });
@@ -157,7 +158,7 @@ export class MarketingPlanService {
       const versions = await this.validatedVersions(scope, row, auth, Number(revision));
       if (versions.length !== 1) throw new NotFoundException("Marketing plan unavailable");
       return { format: "ai-itrade-marketing-plan/v1" as const, exportedAt: new Date().toISOString(),
-        plan: serializeMarketingPlan(row, scope.memberId, auth.task.currentRevision, await this.sources.capabilities(scope)), version: versions[0] };
+        plan: serializeMarketingPlan(row, scope.memberId, auth.currentTask.revision, await this.sources.capabilities(scope), auth.compatibility), version: versions[0] };
     });
   }
 
@@ -190,11 +191,15 @@ export class MarketingPlanService {
   private async authorized(scope: PlanSourceContext, row: StoredPlan, current = false): Promise<Authorized> {
     if (row.projectId !== scope.projectId || row.enterpriseId !== scope.enterpriseId || row.workspaceId !== scope.workspaceId || row.promptVersion !== MARKETING_PLAN_PROMPT_VERSION) throw conflict();
     const task = await this.store.task(scope, row.recordId, row.sourceRevision);
-    if (task.draft.enterpriseId !== scope.enterpriseId || task.revision !== row.sourceRevision || taskDigest(task) !== row.taskDigest ||
-        (current && task.currentRevision !== row.sourceRevision)) throw conflict("MARKETING_PLAN_TASK_CHANGED");
+    if (task.draft.enterpriseId !== scope.enterpriseId || task.revision !== row.sourceRevision || taskDigest(task) !== row.taskDigest) throw conflict("MARKETING_PLAN_TASK_CHANGED");
     const sources = await resolvePlanSources(this.sources, scope, row.sources.map(selectorFromBinding));
     if (!isDeepStrictEqual(sources.map(sourceBinding), row.sources) || bindingsDigest(row) !== row.bindingDigest) throw conflict("MARKETING_PLAN_SOURCE_CHANGED");
-    return { task, sources };
+    const currentTask = await this.store.task(scope, row.recordId);
+    if (currentTask.draft.enterpriseId !== scope.enterpriseId || currentTask.revision !== currentTask.currentRevision ||
+        currentTask.revision !== task.currentRevision) throw conflict("MARKETING_PLAN_TASK_CHANGED");
+    const compatibility = { currentRevision: currentTask.revision, contentUnchanged: marketingTaskContentUnchanged(task.draft, currentTask.draft) };
+    if (current && !compatibility.contentUnchanged) throw conflict("MARKETING_PLAN_TASK_CHANGED");
+    return { task, currentTask, compatibility, sources };
   }
   private prepare(scope: PlanSourceContext, row: StoredPlan, auth: Authorized): Prepared {
     this.assertActor(scope, row);
@@ -207,19 +212,23 @@ export class MarketingPlanService {
       ...(scope.correlationId ? { correlationId: scope.correlationId } : {}) }, input });
   }
   private async project(scope: PlanSourceContext, row: StoredPlan, auth: Authorized): Promise<MarketingPlanDetail> {
-    return { plan: serializeMarketingPlan(row, scope.memberId, auth.task.currentRevision, await this.sources.capabilities(scope)),
+    return { plan: serializeMarketingPlan(row, scope.memberId, auth.currentTask.revision, await this.sources.capabilities(scope), auth.compatibility),
       versions: await this.validatedVersions(scope, row, auth) };
   }
   /** Trusted original generation composition inside its existing transaction; not a new HTTP read. */
-  async generationSource(scope: PlanSourceContext, recordId: string, planId: string, revision: number, current: boolean) {
+  async generationSource(scope: PlanSourceContext, recordId: string, planId: string, revision: number, current: boolean, targetRevision?: number) {
     const row = await this.store.read(scope, recordId, planId), auth = await this.authorized(scope, row, current);
+    const target = targetRevision ?? row.sourceRevision;
+    if (!Number.isSafeInteger(target) || target < 1 || (current && target !== auth.currentTask.revision)) throw conflict("MARKETING_PLAN_TASK_CHANGED");
+    const task = target === auth.currentTask.revision ? auth.currentTask : target === row.sourceRevision ? auth.task : await this.store.task(scope, recordId, target);
+    if (task.revision !== target || task.draft.enterpriseId !== scope.enterpriseId || !marketingTaskContentUnchanged(auth.task.draft, task.draft)) throw conflict("MARKETING_PLAN_TASK_CHANGED");
     if (row.status !== "succeeded" || !row.runId || !Number.isSafeInteger(revision) || revision < 1) throw conflict("MARKETING_PLAN_NOT_READY");
     const versions = await this.validatedVersions(scope, row, auth, revision);
     if (versions.length !== 1) throw new NotFoundException("Marketing plan version unavailable");
     const [digest] = await scope.tx.$queryRaw<{ digest: string }[]>`SELECT encode(sha256(convert_to(content::text, 'UTF8')), 'hex') AS digest
       FROM public.ai_itrade_marketing_plan_version WHERE plan_id=${row.id} AND revision=${revision}`;
     if (!digest) throw new NotFoundException("Marketing plan version unavailable");
-    return { task: auth.task, plan: row, version: versions[0], versionDigest: digest.digest };
+    return { task, plan: row, version: versions[0], versionDigest: digest.digest };
   }
   private async validatedVersions(scope: BusinessScope, row: StoredPlan, auth: Authorized, revision?: number) {
     const values = await this.store.versions(scope, row, revision);

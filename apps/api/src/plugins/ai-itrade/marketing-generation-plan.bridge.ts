@@ -22,16 +22,16 @@ export class ITradeGenerationPlanBindings implements GenerationPlanBindings {
   async prepare(scope: BusinessScope, request: ClientRequest, recordId: string, input: SubmitPlanGeneration, current = true): Promise<PreparedGenerationPlan> {
     const claims = request.clientClaims;
     if (!claims || claims.sub !== scope.memberId || request.client?.id !== claims.sub) throw new UnauthorizedException();
-    const saved = await this.plans.generationSource({ ...scope, claims, correlationId: request.correlationId }, recordId, input.planId, input.planRevision, current);
-    if (input.expectedSourceRevision !== saved.plan.sourceRevision || saved.task.revision !== saved.plan.sourceRevision) throw new ConflictException("MARKETING_PLAN_TASK_CHANGED");
+    const saved = await this.plans.generationSource({ ...scope, claims, correlationId: request.correlationId }, recordId, input.planId, input.planRevision, current, input.expectedSourceRevision);
+    if (input.expectedSourceRevision !== saved.task.revision) throw new ConflictException("MARKETING_PLAN_TASK_CHANGED");
     const v = saved.version;
     const planVersionDigest = saved.versionDigest;
-    const requestDigest = digest(["saved-plan-goal-json/v1", recordId, saved.plan.sourceRevision, input.language, saved.plan.id, v.revision, saved.plan.taskDigest, planVersionDigest]);
+    const requestDigest = digest(["saved-plan-goal-json/v1", recordId, saved.task.revision, input.language, saved.plan.id, v.revision, saved.plan.taskDigest, planVersionDigest]);
     const goal = JSON.stringify({ inputMode: "saved-plan-goal-json/v1", originalGoal: saved.task.draft.goal,
       selectedSavedPlan: { planId: saved.plan.id, revision: v.revision, content: v.content } });
     // Exact complete saved plan context, never hidden truncation. Original fixed agent field cap remains2000.
     if (goal.length > 2000) throw new BadRequestException({ code: "MARKETING_PLAN_GENERATION_CONTEXT_TOO_LARGE", message: "Saved plan exceeds the original copy input limit" });
-    return { inputMode: "saved-plan-goal-json/v1", sourceRevision: saved.plan.sourceRevision, planId: saved.plan.id,
+    return { inputMode: "saved-plan-goal-json/v1", sourceRevision: saved.task.revision, planId: saved.plan.id,
       planRevision: v.revision, taskDigest: saved.plan.taskDigest, planVersionDigest, sources: [...saved.plan.sources], requestDigest, goal };
   }
   async bind(scope: BusinessScope, request: ClientRequest, row: Generation, plan: PreparedGenerationPlan, inserted: number): Promise<BoundGenerationPlan> {

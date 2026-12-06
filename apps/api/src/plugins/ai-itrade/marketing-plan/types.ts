@@ -25,6 +25,7 @@ export type PlanFailure = "MODEL_FAILED" | "MODEL_REFUSED" | "MODEL_OUTPUT_INVAL
 export type PlanStatus = "queued" | "running" | "succeeded" | "failed";
 export type MarketingPlanSummary = {
   planId: string; recordId: string; enterpriseId: string; sourceRevision: number; taskDigest: string; sourceIsCurrent: boolean;
+  taskCompatibility?: { currentRevision: number; contentUnchanged: boolean };
   sources: PlanSourceBinding[]; status: PlanStatus; resultRevision: number; requestedByCurrentMember: boolean;
   runId: string | null; traceId: string | null; promptVersion: typeof MARKETING_PLAN_PROMPT_VERSION;
   failure: PlanFailure; outcomeUncertain: boolean; capabilities: { canRefresh: boolean; canEdit: boolean; canExport: boolean };

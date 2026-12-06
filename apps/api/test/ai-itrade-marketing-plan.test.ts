@@ -7,7 +7,7 @@ import type { ServerResponse } from "node:http";
 import type { Prisma } from "@prisma/client";
 import type { ClientRequest } from "../src/client-auth/client-auth.security";
 import type { BusinessScope, ITradeBusinessAccess } from "../src/plugins/ai-itrade/marketing-tasks/business-access.port";
-import { marketingInput } from "../src/plugins/ai-itrade/marketing-tasks/marketing-tasks.dto";
+import { marketingInput, type MarketingTaskDraftDto } from "../src/plugins/ai-itrade/marketing-tasks/marketing-tasks.dto";
 import { SubmitMarketingPlanDto } from "../src/plugins/ai-itrade/marketing-plan/marketing-plan.dto";
 import { MarketingPlanService } from "../src/plugins/ai-itrade/marketing-plan/marketing-plan.service";
 import { MarketingPlanController } from "../src/plugins/ai-itrade/marketing-plan/marketing-plan.controller";
@@ -17,6 +17,12 @@ import type { MarketingPlanModelInput, MarketingPlanModelPort, MarketingPlanMode
 import { MARKETING_PLAN_PROMPT_VERSION, type PlanContent, type ResolvedPlanSource, type StoredPlan, type StoredPlanVersion } from "../src/plugins/ai-itrade/marketing-plan/types";
 import { sourceBinding } from "../src/plugins/ai-itrade/marketing-plan/source-binding";
 import { MARKETING_PLAN_DETAIL_SAMPLE, MARKETING_PLAN_PAGE_SAMPLE, MARKETING_PLAN_SOURCES_SAMPLE } from "../src/plugins/ai-itrade/marketing-plan/contract-sample";
+import { serializeMarketingPlan } from "../src/plugins/ai-itrade/marketing-plan/serializer";
+import { marketingTaskContentUnchanged } from "../src/plugins/ai-itrade/marketing-plan/task-compatibility";
+import { ITradeGenerationPlanBindings } from "../src/plugins/ai-itrade/marketing-generation-plan.bridge";
+import { MarketingGenerationService } from "../src/plugins/ai-itrade/marketing-generation/marketing-generation.service";
+import { MARKETING_PROMPT_VERSION, type MarketingModelPort, type MarketingModelResult } from "../src/plugins/ai-itrade/marketing-generation/model.port";
+import type { MarketingGenerationSummary, MarketingResultVersion } from "../src/plugins/ai-itrade/marketing-generation/marketing-generation.dto";
 
 // All runtime/store fixtures below are deterministic SIMULATION ONLY. No provider, DB or HTTP acceptance claim.
 const ids = { project: "10000000-0000-4000-8000-000000000001", enterprise: "10000000-0000-4000-8000-000000000002",
@@ -35,6 +41,7 @@ function fixture() {
     correlationId: "simulation-cid", headers: { origin: "http://127.0.0.1:3655", "sec-fetch-site": "same-origin" } } as ClientRequest;
   const task: PlanTaskVersion = { revision: 3, currentRevision: 3, draft: { enterpriseId: ids.enterprise, product: "合成设备",
     markets: ["东南亚"], countries: ["越南"], languages: ["英语"], goal: "获取潜在客户询盘" } };
+  const taskDrafts = new Map<number, MarketingTaskDraftDto>();
   const state = { plans: [] as StoredPlan[], versions: [] as (StoredPlanVersion & { planId: string })[] };
   const calls = { events: [] as string[], model: [] as { method: "submit" | "read"; key: string; runId?: string }[], sources: [] as string[], audit: [] as string[] };
   const flags = { active: false, gates: 0, failAuditAt: 0, denyGateAt: 0, sourceDenied: false, conflictUpdate: false, canOperate: true, canExport: true, canExecute: true };
@@ -44,7 +51,13 @@ function fixture() {
   let network: (() => void | Promise<void>) | undefined;
   const check = () => assert.equal(flags.active, true, "Persistence/source work stays inside the original transaction");
   const store: MarketingPlanStore = {
-    async task(_scope, recordId, revision) { check(); assert.equal(recordId, ids.record); if (revision && revision !== task.revision) throw new NotFoundException(); return structuredClone(task); },
+    async task(_scope, recordId, revision) {
+      check(); assert.equal(recordId, ids.record);
+      const selected = revision ?? task.currentRevision;
+      const draft = taskDrafts.get(selected) ?? ((!revision || selected === task.revision) ? task.draft : undefined);
+      if (!draft) throw new NotFoundException();
+      return structuredClone({ revision: selected, currentRevision: task.currentRevision, draft });
+    },
     async insert(_scope, row) { check(); if (!state.plans.some(p => p.requestIdentity === row.requestIdentity)) state.plans.push(structuredClone(row)); },
     async byIdentity(_scope, _recordId, identity) { check(); const row = state.plans.find(p => p.requestIdentity === identity); assert.ok(row); return structuredClone(row); },
     async read(_scope, recordId, planId) { check(); const row = state.plans.find(p => p.id === planId && p.recordId === recordId); if (!row) throw new NotFoundException(); return structuredClone(row); },
@@ -78,9 +91,9 @@ function fixture() {
     async submit(_ctx, input) { assert.equal(flags.active, false, "Network outside transaction"); assert.ok(calls.audit.length);
       modelInputs.push(structuredClone(input));
       calls.model.push({ method: "submit", key: input.idempotencyKey }); await network?.(); return result; },
-    async read(_ctx, runId, input) { assert.equal(flags.active, false); calls.model.push({ method: "read", key: input.idempotencyKey, runId }); await network?.(); return result; },
+    async read(_ctx, runId, input) { assert.equal(flags.active, false); modelInputs.push(structuredClone(input)); calls.model.push({ method: "read", key: input.idempotencyKey, runId }); await network?.(); return result; },
   };
-  return { service: new MarketingPlanService(access, owner, model, store), req, state, flags, task, calls, sources, scope, modelInputs,
+  return { service: new MarketingPlanService(access, owner, model, store), req, state, flags, task, taskDrafts, calls, sources, scope, modelInputs, access,
     result(value: Partial<MarketingPlanModelResult>) { result = { ...result, ...value }; }, network(value: () => void | Promise<void>) { network = value; } };
 }
 
@@ -227,7 +240,7 @@ test("simulation: explicit model refusal never stores a successful plan", async 
 test("simulation: task/source change and access/session revocation after network prevent Run binding and output", async () => {
   const cases = [
     (f: ReturnType<typeof fixture>) => { f.sources[0] = source(undefined, "变更后的资料"); },
-    (f: ReturnType<typeof fixture>) => { f.task.currentRevision = 4; },
+    (f: ReturnType<typeof fixture>) => { f.task.currentRevision = 4; f.taskDrafts.set(4, { ...f.task.draft, product: "实际业务变化" }); },
     (f: ReturnType<typeof fixture>) => { f.flags.sourceDenied = true; },
     (f: ReturnType<typeof fixture>) => { f.flags.denyGateAt = 2; },
     (f: ReturnType<typeof fixture>) => { f.req.clientClaims = { ...f.req.clientClaims!, tokenVersion: f.req.clientClaims!.tokenVersion + 1 }; },
@@ -307,11 +320,311 @@ test("simulation: current original grants drive capabilities and model rejection
 test("simulation: historical task version remains readable but a changed task blocks editing and refresh", async () => {
   const f = fixture(), generated = await f.service.submit(f.req, ids.record, submitInput());
   f.task.currentRevision = 4;
+  f.taskDrafts.set(4, { ...f.task.draft, product: "实际业务变化" });
   const detail = await f.service.detail(f.req, ids.record, generated.plan.planId, q());
   assert.equal(detail.plan.sourceIsCurrent, false); assert.equal(detail.plan.capabilities.canEdit, false);
   await assert.rejects(f.service.saveVersion(f.req, ids.record, generated.plan.planId, { ...q(), expectedRevision: 1, content: content() }), ConflictException);
   await assert.rejects(f.service.refresh(f.req, ids.record, generated.plan.planId, q()), ConflictException);
   assert.equal(f.calls.model.length, 1); assert.equal(f.state.versions.length, 1);
+});
+
+function richDraft(): MarketingTaskDraftDto {
+  return { enterpriseId: ids.enterprise, product: "合成设备", markets: ["东南亚", "中东"], countries: ["越南", "泰国"],
+    languages: ["英语", "中文"], goal: "获取潜在客户询盘", outputMode: "content",
+    brief: { version: "marketing-brief/v1", audience: "经销商", sellingPoints: "模块化配置", channels: ["x", "wechat"],
+      conversation: [{ field: "audience", text: "经销商" }, { field: "sellingPoints", text: "模块化配置" },
+        { field: "channels", text: "X 和微信" }, { field: "outputMode", text: "内容" }] } };
+}
+async function reusablePlan(pending = false) {
+  const f = fixture(); f.task.revision = 12; f.task.currentRevision = 12; f.task.draft = richDraft();
+  if (pending) f.result({ status: "running", text: undefined });
+  const saved = await f.service.submit(f.req, ids.record, { ...submitInput(), expectedSourceRevision: 12 });
+  f.task.currentRevision = 14; f.taskDrafts.set(14, structuredClone(f.task.draft));
+  return { ...f, saved };
+}
+
+test("simulation B43: step-only physical revisions project compatibility consistently and preserve original plan/Run/source identities", async () => {
+  const f = await reusablePlan(), oldRow = structuredClone(f.state.plans[0]), oldVersion = structuredClone(f.state.versions[0]);
+  // PostgreSQL JSONB key order and task metadata do not change business content.
+  f.taskDrafts.set(14, Object.fromEntries(Object.entries(f.task.draft).reverse()) as MarketingTaskDraftDto);
+  const detail = await f.service.detail(f.req, ids.record, f.saved.plan.planId, q());
+  const list = await f.service.list(f.req, ids.record, q());
+  const exported = await f.service.exportVersion(f.req, ids.record, f.saved.plan.planId, "1", q());
+  const refreshed = await f.service.refresh(f.req, ids.record, f.saved.plan.planId, q());
+  for (const plan of [detail.plan, list.items[0], exported.plan, refreshed.plan]) {
+    assert.equal(plan.sourceRevision, 12); assert.equal(plan.sourceIsCurrent, false);
+    assert.deepEqual(plan.taskCompatibility, { currentRevision: 14, contentUnchanged: true });
+    assert.equal(plan.capabilities.canEdit, true); assert.equal(plan.taskDigest, oldRow.taskDigest);
+  }
+  assert.deepEqual(f.state.plans[0], oldRow); assert.deepEqual(f.state.versions[0], oldVersion); assert.equal(f.calls.model.length, 1);
+  const edited = await f.service.saveVersion(f.req, ids.record, f.saved.plan.planId, { ...q(), expectedRevision: 1, content: { ...content(), nextSteps: ["继续审阅"] } });
+  assert.deepEqual(edited.plan.taskCompatibility, detail.plan.taskCompatibility); assert.equal(edited.plan.resultRevision, 2);
+  assert.deepEqual(f.state.versions[0], oldVersion);
+  assert.deepEqual(f.state.plans[0], { ...oldRow, resultRevision: 2 });
+  await assert.rejects(f.service.saveVersion(f.req, ids.record, f.saved.plan.planId, { ...q(), expectedRevision: 1, content: content() }), ConflictException);
+  await assert.rejects(f.service.submit(f.req, ids.record, { ...submitInput(), expectedSourceRevision: 12 }), ConflictException);
+  assert.equal(f.calls.model.length, 1);
+});
+
+test("simulation B43: all validated business fields and every brief/conversation/array change invalidate reuse", async () => {
+  const changes: ((d: MarketingTaskDraftDto) => void)[] = [
+    d => { d.enterpriseId = "another-enterprise"; }, d => { d.product += "新版"; }, d => { d.goal = "推广产品与品牌"; },
+    d => { d.markets[0] = "欧洲"; }, d => { d.markets.reverse(); }, d => { d.markets.pop(); },
+    d => { d.countries[0] = "德国"; }, d => { d.countries.reverse(); }, d => { d.countries.pop(); },
+    d => { d.languages[0] = "泰语"; }, d => { d.languages.reverse(); }, d => { d.languages.pop(); },
+    d => { d.outputMode = "landing-page"; }, d => { delete d.outputMode; }, d => { delete d.brief; },
+    d => { d.brief!.audience += "新版"; }, d => { d.brief!.sellingPoints += "新版"; },
+    d => { d.brief!.channels[0] = "youtube"; }, d => { d.brief!.channels.reverse(); }, d => { d.brief!.channels.pop(); },
+    d => { d.brief!.conversation[0].text += "新版"; }, d => { d.brief!.conversation.reverse(); },
+    d => { d.brief!.conversation.pop(); }, d => { d.brief!.conversation = [{ field: "outputMode", text: "内容" }]; },
+  ];
+  const f = await reusablePlan();
+  for (const change of changes) {
+    const draft = structuredClone(f.task.draft); change(draft);
+    assert.equal(marketingTaskContentUnchanged(f.task.draft, draft), false);
+    f.taskDrafts.set(14, draft);
+    if (draft.enterpriseId !== ids.enterprise) {
+      await assert.rejects(f.service.detail(f.req, ids.record, f.saved.plan.planId, q()), ConflictException);
+    } else {
+      const detail = await f.service.detail(f.req, ids.record, f.saved.plan.planId, q());
+      assert.deepEqual(detail.plan.taskCompatibility, { currentRevision: 14, contentUnchanged: false });
+      assert.equal(detail.plan.capabilities.canEdit, false);
+    }
+    await assert.rejects(f.service.saveVersion(f.req, ids.record, f.saved.plan.planId, { ...q(), expectedRevision: 1, content: content() }), ConflictException);
+    await assert.rejects(f.service.refresh(f.req, ids.record, f.saved.plan.planId, q()), ConflictException);
+  }
+  const invalid = richDraft(); invalid.brief!.version = "forged-version" as "marketing-brief/v1";
+  assert.throws(() => marketingTaskContentUnchanged(f.task.draft, invalid), BadRequestException);
+  assert.equal(f.calls.model.length, 1); assert.equal(f.state.versions.length, 1);
+});
+
+test("simulation B43: compatible pending plan resumes the exact original Run/input and rechecks after model IO", async () => {
+  const f = await reusablePlan(true), originalInput = structuredClone(f.modelInputs[0]), originalRow = structuredClone(f.state.plans[0]);
+  assert.equal((await f.service.detail(f.req, ids.record, f.saved.plan.planId, q())).plan.capabilities.canRefresh, true);
+  f.result({ status: "succeeded", text: JSON.stringify(modelContent()) });
+  const recovered = await f.service.refresh(f.req, ids.record, f.saved.plan.planId, q());
+  assert.equal(recovered.plan.status, "succeeded"); assert.equal(recovered.plan.sourceRevision, 12);
+  assert.deepEqual(f.modelInputs[1], originalInput);
+  assert.deepEqual(f.calls.model.map(c => c.method), ["submit", "read"]); assert.equal(f.calls.model[1].runId, originalRow.runId);
+  assert.equal(f.state.plans[0].bindingDigest, originalRow.bindingDigest);
+  const changed = await reusablePlan(true); changed.result({ status: "succeeded", text: JSON.stringify(modelContent()) });
+  changed.network(() => { changed.task.currentRevision = 15; changed.taskDrafts.set(15, { ...changed.task.draft, product: "模型 I/O 时改变的内容" }); });
+  await assert.rejects(changed.service.refresh(changed.req, ids.record, changed.saved.plan.planId, q()), ConflictException);
+  assert.equal(changed.state.versions.length, 0); assert.equal(changed.state.plans[0].status, "running");
+  const stepOnly = fixture(); stepOnly.task.revision = 12; stepOnly.task.currentRevision = 12;
+  stepOnly.network(() => { stepOnly.task.currentRevision = 14; stepOnly.taskDrafts.set(14, structuredClone(stepOnly.task.draft)); });
+  const settled = await stepOnly.service.submit(stepOnly.req, ids.record, { ...submitInput(), expectedSourceRevision: 12 });
+  assert.equal(settled.plan.status, "succeeded"); assert.equal(settled.plan.sourceRevision, 12);
+  assert.deepEqual(settled.plan.taskCompatibility, { currentRevision: 14, contentUnchanged: true });
+  assert.equal(stepOnly.calls.model.length, 1);
+});
+
+test("simulation B43: compatibility never bypasses original source/digest/actor/scope/grant fences or legacy serializer behavior", async () => {
+  const f = await reusablePlan(), row = structuredClone(f.state.plans[0]);
+  for (const patch of [{ taskDigest: "f".repeat(64) }, { bindingDigest: "f".repeat(64) }, { projectId: "other-project" },
+    { enterpriseId: "other-enterprise" }, { workspaceId: "other-workspace" }, { sourceRevision: 14 }]) {
+    Object.assign(f.state.plans[0], row, patch);
+    await assert.rejects(f.service.detail(f.req, ids.record, row.id, q()), ConflictException);
+  }
+  Object.assign(f.state.plans[0], row); f.flags.sourceDenied = true;
+  for (const op of [() => f.service.detail(f.req, ids.record, row.id, q()), () => f.service.refresh(f.req, ids.record, row.id, q()),
+    () => f.service.saveVersion(f.req, ids.record, row.id, { ...q(), expectedRevision: 1, content: content() }),
+    () => f.service.exportVersion(f.req, ids.record, row.id, "1", q())]) await assert.rejects(op(), ForbiddenException);
+  f.flags.sourceDenied = false; f.sources[0] = { ...f.sources[0], sourceRevision: 3 };
+  await assert.rejects(f.service.detail(f.req, ids.record, row.id, q()), NotFoundException);
+  f.sources[0] = { ...source(), title: "私有版本漂移" };
+  await assert.rejects(f.service.detail(f.req, ids.record, row.id, q()), ConflictException);
+  f.sources[0] = source(); f.state.plans[0].requesterMemberId = "other-member";
+  assert.equal((await f.service.detail(f.req, ids.record, row.id, q())).plan.capabilities.canEdit, false);
+  await assert.rejects(f.service.saveVersion(f.req, ids.record, row.id, { ...q(), expectedRevision: 1, content: content() }), ConflictException);
+  await assert.rejects(f.service.refresh(f.req, ids.record, row.id, q()), ConflictException);
+  Object.assign(f.state.plans[0], row); f.flags.canOperate = false;
+  assert.equal((await f.service.detail(f.req, ids.record, row.id, q())).plan.capabilities.canEdit, false);
+  const legacy = serializeMarketingPlan(row, ids.member, 14, { canOperate: true, canExecute: true, canExport: true });
+  assert.equal(legacy.capabilities.canEdit, false); assert.equal(legacy.sourceIsCurrent, false); assert.equal(legacy.taskCompatibility, undefined);
+  assert.equal(f.calls.model.length, 1);
+});
+
+test("simulation B43: generation bridge targets current14 while historical12 hashes and exact saved plan/source identities remain unchanged", async () => {
+  const f = await reusablePlan(), bridge = new ITradeGenerationPlanBindings(f.service);
+  const input = { enterpriseId: ids.enterprise, planId: f.saved.plan.planId, planRevision: 1, expectedSourceRevision: 14, language: "英语", requestKey: "synthetic-copy-request" };
+  const versionDigest = "b".repeat(64), bindings = new Map<string, { planId: string; planRevision: number; requestDigest: string; planVersionDigest: string; inputMode: string; boundAt: Date }>();
+  f.scope.tx = { async $queryRaw(strings: TemplateStringsArray, ...values: unknown[]) {
+    const sql = strings.join("?"); assert.equal(f.flags.active, true);
+    if (sql.includes("encode(sha256")) return [{ digest: versionDigest }];
+    assert.ok(sql.includes("marketing_generation_plan_binding"));
+    const b = bindings.get(String(values[0])); return b ? [structuredClone(b)] : [];
+  }, async $executeRaw(strings: TemplateStringsArray, ...values: unknown[]) {
+    assert.equal(f.flags.active, true); assert.ok(strings.join("?").includes("INSERT INTO public.ai_itrade_marketing_generation_plan_binding"));
+    bindings.set(String(values[0]), { planId: String(values[1]), planRevision: Number(values[2]), requestDigest: String(values[4]),
+      planVersionDigest: String(values[5]), inputMode: String(values[6]), boundAt: new Date("2026-12-06T00:00:00Z") }); return 1;
+  } } as unknown as Prisma.TransactionClient;
+  const gate = <T>(op: (scope: BusinessScope) => Promise<T>) => f.access.run(f.req, "operate", { enterpriseId: ids.enterprise, recordId: ids.record, kind: "marketing-task", event: "marketing-task.synthetic-binding" }, op);
+  const prepared = await gate(scope => bridge.prepare(scope, f.req, ids.record, input));
+  const oldPrepared = await gate(scope => bridge.prepare(scope, f.req, ids.record, { ...input, expectedSourceRevision: 12 }, false));
+  const oldFormula = (revision: number) => sha256(JSON.stringify(["saved-plan-goal-json/v1", ids.record, revision, "英语", f.saved.plan.planId, 1, f.saved.plan.taskDigest, versionDigest]));
+  assert.equal(prepared.requestDigest, oldFormula(14)); assert.equal(oldPrepared.requestDigest, oldFormula(12));
+  assert.equal(prepared.sourceRevision, 14); assert.equal(oldPrepared.sourceRevision, 12);
+  assert.equal(prepared.taskDigest, f.saved.plan.taskDigest); assert.deepEqual(prepared.sources, f.saved.plan.sources);
+  assert.equal(prepared.goal, oldPrepared.goal); assert.equal(JSON.parse(prepared.goal).selectedSavedPlan.planId, f.saved.plan.planId);
+  const row = (revision: number) => ({ id: "generation-" + revision, recordId: ids.record, enterpriseId: ids.enterprise, sourceRevision: revision, language: "英语", idempotencyKey: "generation-key-" + revision });
+  for (const [revision, plan] of [[14, prepared], [12, oldPrepared]] as const) {
+    const bound = await gate(scope => bridge.bind(scope, f.req, row(revision), plan, 1));
+    const original = structuredClone(bound);
+    assert.equal(bound.binding.sourceRevision, revision); assert.equal(bound.binding.requestDigest, oldFormula(revision));
+    assert.deepEqual(await gate(scope => bridge.read(scope, f.req, row(revision))), original);
+    assert.deepEqual(await gate(scope => bridge.bind(scope, f.req, row(revision), plan, 0)), original);
+  }
+  await assert.rejects(gate(scope => bridge.prepare(scope, f.req, ids.record, { ...input, expectedSourceRevision: 12 })), ConflictException);
+  await assert.rejects(gate(scope => bridge.prepare(scope, f.req, ids.record, { ...input, expectedSourceRevision: 13 }, false)), NotFoundException);
+  const original = structuredClone(bindings.get("generation-12"));
+  bindings.get("generation-12")!.requestDigest = oldFormula(14);
+  await assert.rejects(gate(scope => bridge.read(scope, f.req, row(12))), ConflictException);
+  bindings.set("generation-12", original!);
+  f.task.currentRevision = 15; f.taskDrafts.set(15, { ...f.task.draft, product: "已改变" });
+  // Both immutable historical input versions stay readable; neither can start a new current request.
+  assert.equal((await gate(scope => bridge.read(scope, f.req, row(12))))!.binding.requestDigest, oldFormula(12));
+  assert.equal((await gate(scope => bridge.read(scope, f.req, row(14))))!.binding.requestDigest, oldFormula(14));
+  await assert.rejects(gate(scope => bridge.prepare(scope, f.req, ids.record, { ...input, expectedSourceRevision: 15 })), ConflictException);
+  f.taskDrafts.set(14, { ...f.task.draft, product: "错误的历史目标内容" });
+  await assert.rejects(gate(scope => bridge.read(scope, f.req, row(14))), ConflictException);
+  assert.equal(f.calls.model.length, 1);
+});
+
+/** In-memory transaction/model substitutes around the REAL generation owner and plan bridge.
+ * No database connection, provider execution, replacement business owner or runtime fixture. */
+function generationHarness(f: Awaited<ReturnType<typeof reusablePlan>>) {
+  type Generation = Omit<MarketingGenerationSummary, "createdAt" | "updatedAt" | "requestedByCurrentMember"> & {
+    requesterMemberId: string; workspaceId: string; idempotencyKey: string; createdAt: Date; updatedAt: Date;
+  };
+  type Binding = { planId: string; planRevision: number; requestDigest: string; planVersionDigest: string; inputMode: string; boundAt: Date };
+  type Version = Omit<MarketingResultVersion, "createdAt"> & { generationId: string; createdAt: Date };
+  const state = { generations: [] as Generation[], bindings: new Map<string, Binding>(), versions: [] as Version[] };
+  const calls: string[] = [], modelCalls: { method: string; args: unknown[] }[] = [];
+  let result: MarketingModelResult = { runId: "synthetic-copy-run", status: "succeeded", text: "合成文案结果", promptVersion: MARKETING_PROMPT_VERSION };
+  let network: (() => void) | undefined;
+  const row = (value: unknown) => { const found = state.generations.find(r => r.id === value); assert.ok(found); return found; };
+  f.scope.tx = {
+    async $queryRaw(strings: TemplateStringsArray, ...v: unknown[]) {
+      assert.equal(f.flags.active, true); const sql = strings.join("?"); calls.push(sql);
+      if (sql.includes("encode(sha256")) return [{ digest: "e".repeat(64) }];
+      if (sql.includes("SELECT b.plan_id")) return state.bindings.has(String(v[0])) ? [structuredClone(state.bindings.get(String(v[0])))] : [];
+      if (sql.includes("SELECT t.revision, v.draft")) return [{ revision: f.task.currentRevision, draft: structuredClone(f.taskDrafts.get(f.task.currentRevision) ?? f.task.draft) }];
+      if (sql.includes("SELECT revision, draft FROM ai_itrade_marketing_task_version")) {
+        const revision = Number(v[1]), draft = f.taskDrafts.get(revision) ?? (revision === f.task.revision ? f.task.draft : undefined);
+        return draft ? [{ revision, draft: structuredClone(draft) }] : [];
+      }
+      if (sql.includes("SELECT id FROM ai_itrade_marketing_generation")) return state.generations.filter(r => r.idempotencyKey === v[0]).map(r => ({ id: r.id }));
+      if (sql.includes("WITH visible AS")) return [{ total: state.generations.length, items: structuredClone(state.generations.map(r => ({ ...r, sourceIsCurrent: r.sourceRevision === f.task.currentRevision }))) }];
+      if (sql.includes("SELECT g.id, g.record_id")) { const value = structuredClone(row(v[0])); value.sourceIsCurrent = value.sourceRevision === f.task.currentRevision; return [value]; }
+      if (sql.includes("SELECT v.revision, v.text")) return structuredClone(state.versions.filter(r => r.generationId === v[0] && (!v.at(-1) || r.revision === v.at(-1))).sort((a, b) => b.revision - a.revision));
+      throw new Error("Unexpected synthetic query: " + sql);
+    },
+    async $executeRaw(strings: TemplateStringsArray, ...v: unknown[]) {
+      assert.equal(f.flags.active, true); const sql = strings.join("?"); calls.push(sql);
+      if (sql.includes("INSERT INTO ai_itrade_marketing_generation")) {
+        if (state.generations.some(r => r.idempotencyKey === v[8])) return 0;
+        state.generations.push({ id: String(v[0]), recordId: String(v[4]), enterpriseId: String(v[2]), sourceRevision: Number(v[5]),
+          sourceIsCurrent: Number(v[5]) === f.task.currentRevision, requesterMemberId: String(v[6]), workspaceId: String(v[3]),
+          language: String(v[7]), idempotencyKey: String(v[8]), promptVersion: MARKETING_PROMPT_VERSION, status: "queued", resultRevision: 0,
+          runId: null, errorCode: null, outcomeUncertain: false, createdAt: new Date(), updatedAt: new Date() }); return 1;
+      }
+      if (sql.includes("INSERT INTO public.ai_itrade_marketing_generation_plan_binding")) {
+        assert.ok(!state.bindings.has(String(v[0]))); assert.equal(row(v[0]).idempotencyKey, v[3]);
+        state.bindings.set(String(v[0]), { planId: String(v[1]), planRevision: Number(v[2]), requestDigest: String(v[4]),
+          planVersionDigest: String(v[5]), inputMode: String(v[6]), boundAt: new Date() }); return 1;
+      }
+      if (sql.includes("UPDATE ai_itrade_marketing_generation SET ai_run_id")) {
+        const r = row(v[4]); Object.assign(r, { runId: v[0], status: v[1], resultRevision: v[2], errorCode: v[3] }); return 1;
+      }
+      if (sql.includes("INSERT INTO ai_itrade_marketing_result_version")) {
+        assert.ok(!state.versions.some(r => r.generationId === v[0] && r.revision === v[1]));
+        state.versions.push({ generationId: String(v[0]), revision: Number(v[1]), text: String(v[2]), origin: v[3] as "generated" | "edited",
+          actorMemberId: String(v[4]), runId: String(v[5]), promptVersion: MARKETING_PROMPT_VERSION, createdAt: new Date() }); return 1;
+      }
+      if (sql.includes("UPDATE ai_itrade_marketing_generation SET result_revision")) { row(v[0]).resultRevision++; return 1; }
+      throw new Error("Unexpected synthetic write: " + sql);
+    },
+  } as unknown as Prisma.TransactionClient;
+  const access: ITradeBusinessAccess = { run(request, action, selection, op) {
+    return f.access.run(request, action, selection, async scope => {
+      const snapshot = structuredClone(state);
+      try { return await op(scope); }
+      catch (error) { Object.assign(state, snapshot); throw error; }
+    });
+  } };
+  const model: MarketingModelPort = {
+    async submit(...args) { assert.equal(f.flags.active, false); modelCalls.push({ method: "submit", args }); network?.(); return result; },
+    async read(...args) { assert.equal(f.flags.active, false); modelCalls.push({ method: "read", args }); network?.(); return result; },
+  };
+  return { service: new MarketingGenerationService(access, model, new ITradeGenerationPlanBindings(f.service)), state, calls, modelCalls,
+    network(value: () => void) { network = value; }, result(value: Partial<MarketingModelResult>) { result = { ...result, ...value }; } };
+}
+
+test("simulation B43: current14 copy using plan12 goes through original submit/list/read/refresh/save/export and restores the same key without model IO", async () => {
+  const f = await reusablePlan(), g = generationHarness(f), oldPlan = structuredClone(f.state),
+    input = { ...q(), planId: f.saved.plan.planId, planRevision: 1, expectedSourceRevision: 14, language: "英语", requestKey: "synthetic-copy-request" };
+  const made = await g.service.submitFromPlan(f.req, ids.record, input), copyId = made.generation.id;
+  assert.equal(made.generation.sourceRevision, 14); assert.equal(made.planBinding.sourceRevision, 14);
+  assert.equal(made.planBinding.taskDigest, f.saved.plan.taskDigest); assert.equal(made.planBinding.planId, f.saved.plan.planId);
+  assert.equal(g.modelCalls.length, 1); assert.equal(g.modelCalls[0].method, "submit");
+  const modelInput = g.modelCalls[0].args[1] as { input: { product: string; goal: string } };
+  assert.equal(modelInput.input.product, f.taskDrafts.get(14)!.product);
+  assert.equal(JSON.parse(modelInput.input.goal).selectedSavedPlan.planId, f.saved.plan.planId);
+  const listed = await g.service.listFromPlan(f.req, ids.record, { ...q(), page: 1, pageSize: 20 });
+  assert.deepEqual(listed.items[0].planBinding, made.planBinding);
+  const read = await g.service.detailFromPlan(f.req, ids.record, copyId, q());
+  const refresh = await g.service.refreshFromPlan(f.req, ids.record, copyId, q());
+  const duplicate = await g.service.submitFromPlan(f.req, ids.record, input);
+  for (const value of [read, refresh, duplicate]) assert.deepEqual(value, made);
+  const originalVersion = structuredClone(g.state.versions[0]);
+  const edited = await g.service.saveFromPlan(f.req, ids.record, copyId, { ...q(), expectedResultRevision: 1, text: "人工审阅后文案" });
+  assert.equal(edited.generation.resultRevision, 2); assert.deepEqual(g.state.versions[0], originalVersion);
+  const exported = await g.service.exportFromPlan(f.req, ids.record, copyId, "1", q());
+  assert.equal(exported.source.revision, 14); assert.equal(exported.version.text, made.versions[0].text);
+  assert.deepEqual(exported.planBinding, made.planBinding); assert.deepEqual(f.state, oldPlan);
+  await assert.rejects(g.service.saveFromPlan(f.req, ids.record, copyId, { ...q(), expectedResultRevision: 1, text: "过期编辑" }), ConflictException);
+  await assert.rejects(g.service.submitFromPlan(f.req, ids.record, { ...input, expectedSourceRevision: 12 }), ConflictException);
+  await assert.rejects(g.service.submitFromPlan(f.req, ids.record, { ...input, planRevision: 2 }), NotFoundException);
+  await assert.rejects(g.service.submitFromPlan(f.req, ids.record, { ...input, language: "中文" }), ConflictException);
+  assert.equal(g.state.generations.length, 1); assert.equal(g.modelCalls.length, 1); assert.equal(f.calls.model.length, 1);
+});
+
+test("simulation B43: original generation12 history retains the original request hash and export input after task14", async () => {
+  const f = await reusablePlan(); f.task.currentRevision = 12;
+  const g = generationHarness(f), made = await g.service.submitFromPlan(f.req, ids.record,
+    { ...q(), planId: f.saved.plan.planId, planRevision: 1, expectedSourceRevision: 12, language: "英语", requestKey: "synthetic-original-copy" });
+  const original = structuredClone(g.state), originalHash = made.planBinding.requestDigest;
+  assert.equal(originalHash, sha256(JSON.stringify(["saved-plan-goal-json/v1", ids.record, 12, "英语", f.saved.plan.planId, 1, f.saved.plan.taskDigest, "e".repeat(64)])));
+  f.task.currentRevision = 14;
+  const read = await g.service.detailFromPlan(f.req, ids.record, made.generation.id, q());
+  assert.equal(read.generation.sourceRevision, 12); assert.equal(read.generation.sourceIsCurrent, false);
+  assert.deepEqual(read.planBinding, made.planBinding);
+  const exported = await g.service.exportFromPlan(f.req, ids.record, made.generation.id, "1", q());
+  assert.equal(exported.source.revision, 12); assert.equal(exported.planBinding.requestDigest, originalHash);
+  assert.deepEqual(g.state, original); assert.equal(g.modelCalls.length, 1);
+});
+
+test("simulation B43: copy reauthorization rejects content/source/actor/scope changes during IO and before save", async () => {
+  const mutations: ((f: Awaited<ReturnType<typeof reusablePlan>>) => void)[] = [
+    f => { f.task.currentRevision = 15; f.taskDrafts.set(15, { ...f.task.draft, product: "迟到业务变化" }); },
+    f => { f.taskDrafts.set(14, { ...f.task.draft, brief: { ...f.task.draft.brief!, conversation: [] } }); },
+    f => { f.flags.sourceDenied = true; }, f => { f.sources[0] = { ...f.sources[0], title: "原私有来源漂移" }; },
+    f => { f.scope.workspaceId = "other-workspace"; }, f => { f.scope.memberId = "other-member"; },
+  ];
+  for (const mutation of mutations) {
+    const f = await reusablePlan(), g = generationHarness(f),
+      input = { ...q(), planId: f.saved.plan.planId, planRevision: 1, expectedSourceRevision: 14, language: "英语", requestKey: "synthetic-copy-request" };
+    g.network(() => mutation(f));
+    await assert.rejects(g.service.submitFromPlan(f.req, ids.record, input), error => error instanceof ConflictException || error instanceof ForbiddenException || error instanceof UnauthorizedException);
+    assert.equal(g.state.versions.length, 0); assert.equal(g.state.generations[0].runId, null); assert.equal(g.modelCalls.length, 1);
+  }
+  const f = await reusablePlan(), g = generationHarness(f), made = await g.service.submitFromPlan(f.req, ids.record,
+    { ...q(), planId: f.saved.plan.planId, planRevision: 1, expectedSourceRevision: 14, language: "英语", requestKey: "synthetic-copy-request" });
+  const history = structuredClone(g.state);
+  f.task.currentRevision = 15; f.taskDrafts.set(15, { ...f.task.draft, goal: "推广产品与品牌" });
+  await assert.rejects(g.service.saveFromPlan(f.req, ids.record, made.generation.id, { ...q(), expectedResultRevision: 1, text: "业务变化后禁止保存" }), ConflictException);
+  assert.deepEqual(g.state, history); assert.equal(g.modelCalls.length, 1);
 });
 
 test("strict DTO and source bounds reject forged authority, extra keys, duplicates and oversized input before model", async () => {
