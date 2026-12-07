@@ -28,7 +28,12 @@
       "id": "IT-070-B",
       "title": "IT-B48 业务资料导入与断点核验",
       "writer": "registered-child-B",
-      "status": "PLANNED",
+      "status": "CODE_VERIFIED",
+      "taskId": "task_98d9a0d2621a",
+      "dispatchId": "ctx_c14250e48fca",
+      "integrationTaskId": "task_d316a188f338",
+      "candidateSha": "9668ae1fa5a726fa3783ecdf9a50655b896985c9",
+      "formalReport": ".artifacts/verification/IT-070-B/run-rFnVP2/report.json",
       "hoursLimit": 4
     },
     {
