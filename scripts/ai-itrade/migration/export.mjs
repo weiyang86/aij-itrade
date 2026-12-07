@@ -67,6 +67,16 @@ function versionsComplete(values, count) {
   for (let i = 1; i <= count; i++) assert.ok(revisions.has(i), 'EXPORT_HISTORY_INCOMPLETE');
 }
 
+function leadChangesComplete(changes, currentRevision) {
+  // Original lead creation has no change row. Each subsequent update appends its
+  // new revision (2..current), and the original detail reader returns at most 100.
+  const expected = revision(currentRevision) - 1;
+  assert.ok(expected <= 100 && Array.isArray(changes) && changes.length === expected, 'EXPORT_HISTORY_INCOMPLETE');
+  const revisions = new Set(changes.map(change => revision(change.revision)));
+  assert.equal(revisions.size, expected, 'EXPORT_HISTORY_INCOMPLETE');
+  for (let i = 2; i <= currentRevision; i++) assert.ok(revisions.has(i), 'EXPORT_HISTORY_INCOMPLETE');
+}
+
 function checkedBundle(value) {
   try { return makeBundle(value); }
   catch { fail('EXPORT_FORMAT_INVALID'); }
@@ -184,9 +194,10 @@ async function readBusiness({ client, context, selection, sourceSha, onProgress 
   }
   function archive(kind, id, head, data, title, fileKey = null) {
     archival(kind);
-    const sourceNote = Object.hasOwn(head, 'status')
+    let sourceNote = Object.hasOwn(head, 'status')
       ? `Original reader status: ${head.status === null ? 'null' : head.status}; saved snapshot only, without refresh or a target execution.`
       : 'Original readable saved snapshot only, without refresh or a target execution.';
+    if (kind === 'lead') sourceNote += ' Changes are original update revisions 2 through current; the original reader provides no immutable revision-1 snapshot, and none is reconstructed.';
     const snapshot = { sourceId: identifier(id), sourceNote, data: portable(data) };
     add('archives', { ...common(head, `${kind}:${digest(id).slice(0, 40)}`), snapshot,
       kind, title, content: canonical(snapshot), fileKey });
@@ -298,7 +309,8 @@ async function readBusiness({ client, context, selection, sourceSha, onProgress 
     const leads = await pages('/leads');
     for (const summary of leads.filter(row => selectedIds.has(row.sourceRecordId))) {
       const detail = await get(`/leads/${enc(summary.id)}`); same(detail.lead, summary);
-      versionsComplete(detail.changes, summary.revision);
+      leadChangesComplete(detail.changes, summary.revision);
+      note('Lead change history contains original update revisions 2 through the current revision; the original owner provides no immutable revision-1 snapshot, so no initial snapshot is reconstructed.');
       archive('lead', summary.id, summary, detail, summary.contactName);
     }
   }

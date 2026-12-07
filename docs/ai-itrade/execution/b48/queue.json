@@ -29,6 +29,13 @@
         "integrationTaskId": "task_0fbbe3991176",
         "formalReport": ".artifacts/verification/IT-070-A/run-aVeA0j/report.json"
       },
+      "leadHistoryFix": {
+        "candidateSha": "8074a35fb496874a4d1d0ef6b331c2f668055673",
+        "taskId": "task_f915e5472606",
+        "dispatchId": "ctx_6d96675f6215",
+        "integrationTaskId": "task_cbaddad99342",
+        "formalReport": ".artifacts/verification/IT-070-A/run-H4esIa/report.json"
+      },
       "hoursLimit": 3
     },
     {

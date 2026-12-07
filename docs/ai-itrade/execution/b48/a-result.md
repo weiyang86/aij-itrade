@@ -104,3 +104,21 @@ Root 补充的真实取源证据仅记为 root 报告：48 条知识读取正常
 本次同样无 live HTTP、DB、browser、模型调用、应用/format/权限/schema 修改或 push。只交增量候选；提交后 STOP 写入，由 root 精确集成并重跑受保护真实导出、导入与正式门禁。
 
 Root 精确接收增量 `2f9f1c3f3ba1d0ea61e27e5a2110810ef566c4e7`，报告追加冲突按保留双方独立证据解决，未覆盖历史。正式 IT-070-A `run-aVeA0j` PASS（32/32）；正常原名提交，I-A 修复集成 `task_0fbbe3991176` 在推送/回读后完成，真实实包重跑另记 M。
+## 线索原变更语义修正增量
+
+本节覆盖此前记录中“线索变更必须包含 revision 1”以及“lead revision 超过 100 必然超窗”的错误判断；其他 owner 的版本校验语义不变。Root 报告已 commit/push 上次修复（集成 SHA 前缀 `d7f89b33`），此次真实含历史导出在 lead detail 误报 `EXPORT_HISTORY_INCOMPLETE`；另行完成的资料包、HTTP 40 项及断点恢复真实 PASS 属于 root 证据，本 Worker 没有执行这些真实操作。
+
+- Task：`task_f915e5472606`；Dispatch：`ctx_6d96675f6215`，创建于 `2026-12-07 12:29:32 UTC`。
+- 原注册 worktree/分支不变，开工干净，本地准确增量基线 `2f9f1c3f3ba1d0ea61e27e5a2110810ef566c4e7`。本次仅在原三路径内修改，候选以精确原名提交，实际 SHA 与实耗随本次唯一 worker_done 回报。
+
+定向源码证据为原 `leads.service.ts`：createManual 只创建 lead（revision 1），不写 lead_change；update 才以 `expectedRevision + 1` 写入 change；detail 按 revision DESC 读取最近 100 条。原 reader 的完整变更序列因此应为 **2..currentRevision**，共 **currentRevision - 1** 条，不是 1..currentRevision。原 owner 未提供初始 revision 1 的不可变快照，工具不能补造旧 status/note 或把当前 lead 冒充初始快照。
+
+实现增加仅用于线索的 `leadChangesComplete`：revision 1 接受空数组；revision 2 接受唯一 change 2；一般情形检查长度、唯一 revision 与每个 2..currentRevision 项，最多 100 条。revision 101 的 100 条完整变更允许；revision 102 及以上即使收到最近 100 条也明确拒绝，不放宽历史窗口。其他 owner 继续使用原 versionsComplete。归档 sourceNote 和包 completeness.notes 均明确只包含更新版本、原始初始快照未由原 reader 提供且没有重建。
+
+原完整 DTO 摘要、原 lead summary/detail 比较及末尾复读完全保留。缺口、重复、非法 revision 1、未来 revision、窗口截断，以及末尾 detail.change 正文/时间/revision、lead 正文/revision 和 list 变化仍拒绝。测试 fixture 同步到原 owner 形状：revision 2 只包含 change 2；超窗案例从错误的 revision 101 改为 revision 102。
+
+验证命令：`node --test scripts/ai-itrade/migration/format.test.mjs scripts/ai-itrade/migration/export.test.mjs`，35/35（28 个 export、7 个 format）；`node_modules/.bin/eslint scripts/ai-itrade/migration/export.mjs scripts/ai-itrade/migration/export.test.mjs --max-warnings=0` 无警告，`git diff --check` 与提交前 staged 检查通过。新增三组原形状/100 边界/拒绝及末尾变化回归，首轮即通过，无隐藏失败。
+
+无 App、format、registry、schema、DB、live HTTP、browser、模型或运行配置改动，未 push。提交后 STOP 写入，root 接收增量候选并重跑默认含历史的真实导出与正式门禁；没有把缺失历史降级为完整成功。
+
+Root 接收 STOP 增量 `8074a35fb496874a4d1d0ef6b331c2f668055673`，追加报告冲突继续保留双方证据；IT-070-A 正式 `run-H4esIa` PASS（35/35）。I-A 线索合同集成为 `task_cbaddad99342`，按原名正常提交推送并回读后完成；实际含历史导出结果归 M，未改原业务 owner。

@@ -104,7 +104,7 @@ function harness({ rich = false } = {}) {
     const lead = { ...meta, id: 'l1', publicationId: null, campaignId: 'c1', sourceRecordId: 'm1', source: 'manual',
       recordedByMemberId: 'private-member', recordedByName: '账号姓名', contactName: '业务联系人', email: 'buyer@example.test', company: '客户企业',
       phone: '+123', message: '线索正文', consent: null, consentAt: null, status: 'contacted', note: '业务备注全文', revision: 2 };
-    list('/leads', [lead]); put('/leads/l1', { lead, changes: [2, 1].map(revision => ({ revision, status: revision === 1 ? 'new' : 'contacted', note: `变更原文${revision}`, actorMemberId: 'private-member', createdAt: AT })) });
+    list('/leads', [lead]); put('/leads/l1', { lead, changes: [{ revision: 2, status: 'contacted', note: '变更原文2', actorMemberId: 'private-member', createdAt: AT }] });
 
     for (const [index, status] of ['failed', 'succeeded', 'empty'].entries()) {
       const question = { id: `d${index}`, enterpriseId: 'ent-1', questionId: 'd7', title: '业务综合分析报告', days: 7, status,
@@ -290,8 +290,8 @@ test('never claims a truncated or gapped history is complete, including the orig
     if (route.endsWith('/versions')) h.put(route, []);
     else if (route.includes('/requests/')) h.fixed.get(route).versions = [];
     else {
-      const lead = h.lists.get('/leads')[0]; lead.revision = 101;
-      h.fixed.get(route).changes = Array.from({ length: 100 }, (_, i) => ({ revision: i + 2, status: 'new', note: '原文', createdAt: AT }));
+      const lead = h.lists.get('/leads')[0]; lead.revision = 102;
+      h.fixed.get(route).changes = Array.from({ length: 100 }, (_, i) => ({ revision: 102 - i, status: 'new', note: '原文', createdAt: AT }));
     }
     await assert.rejects(h.run(), /EXPORT_HISTORY_INCOMPLETE/);
   }
@@ -445,5 +445,61 @@ test('other current and archive owners keep exact summary/detail timestamp compa
     row.createdAt = new Date(Date.parse(row.createdAt) - 8 * 3600000).toISOString();
     h.put(detailRoute, wrapper ? { ...detail, [wrapper]: row } : row);
     await assert.rejects(h.run(), /EXPORT_SOURCE_CHANGED/, listRoute);
+  }
+});
+
+function setLeadHistory(h, currentRevision, revisions) {
+  const lead = h.lists.get('/leads')[0]; lead.revision = currentRevision;
+  h.fixed.get('/leads/l1').lead = lead;
+  h.fixed.get('/leads/l1').changes = revisions.map(revision => ({ revision, status: 'contacted', note: `原变更正文${revision}`, actorMemberId: 'private-member', createdAt: AT }));
+}
+
+test('original lead creation has empty revision-1 changes; updates preserve complete 2..current history through the 100-change boundary', async () => {
+  for (const currentRevision of [1, 2, 4, 101]) {
+    const h = harness({ rich: true });
+    const revisions = Array.from({ length: currentRevision - 1 }, (_, i) => currentRevision - i);
+    setLeadHistory(h, currentRevision, revisions);
+    const result = await h.run(), archived = result.records.archives.find(row => row.kind === 'lead');
+    assert.equal(archived.sourceRevision, currentRevision);
+    assert.equal(archived.snapshot.data.lead.revision, currentRevision);
+    assert.deepEqual(archived.snapshot.data.changes.map(row => row.revision), revisions);
+    assert.ok(!archived.snapshot.data.changes.some(row => row.revision === 1));
+    assert.ok(archived.snapshot.sourceNote.includes('no immutable revision-1 snapshot') && archived.snapshot.sourceNote.includes('none is reconstructed'));
+    assert.ok(result.completeness.notes.some(note => note.includes('no immutable revision-1 snapshot') && note.includes('no initial snapshot is reconstructed')));
+    if (currentRevision > 1) assert.equal(archived.snapshot.data.changes[0].note, `原变更正文${currentRevision}`);
+    validateBundle(makeBundle(result));
+  }
+});
+
+test('lead update history still rejects gaps, duplicates, revision 1, unexpected future rows and truncated windows', async () => {
+  for (const [currentRevision, changes] of [
+    [2, []], [4, [4, 2]], [4, [4, 4, 2]], [4, [4, 3, 1]], [4, [5, 3, 2]], [1, [1]],
+    [102, Array.from({ length: 100 }, (_, i) => 102 - i)],
+    [102, Array.from({ length: 101 }, (_, i) => 102 - i)],
+  ]) {
+    const h = harness({ rich: true }); setLeadHistory(h, currentRevision, changes);
+    await assert.rejects(h.run(), /EXPORT_HISTORY_INCOMPLETE/);
+  }
+});
+
+test('complete lead changes remain subject to final exact detail and collection rereads', async () => {
+  for (const field of ['changes-note', 'changes-time', 'changes-revision', 'lead-revision', 'lead-note', 'lead-list']) {
+    const h = harness({ rich: true }); setLeadHistory(h, 3, [3, 2]);
+    h.setOverride(({ route, count }) => {
+      if (count !== 2) return;
+      if (field === 'lead-list' && route === '/leads') {
+        const row = structuredClone(h.lists.get(route)[0]); row.revision = 4;
+        return { items: [row], total: 1, page: 1, pageSize: 20 };
+      }
+      if (route !== '/leads/l1' || field === 'lead-list') return;
+      const detail = structuredClone(h.fixed.get(route));
+      if (field === 'changes-note') detail.changes[0].note = 'changed private body';
+      if (field === 'changes-time') detail.changes[0].createdAt = '2026-12-07T10:00:00.001Z';
+      if (field === 'changes-revision') detail.changes[0].revision = 4;
+      if (field === 'lead-revision') detail.lead.revision = 4;
+      if (field === 'lead-note') detail.lead.note = 'changed note';
+      return detail;
+    });
+    await assert.rejects(h.run(), /EXPORT_SOURCE_CHANGED/, field);
   }
 });
