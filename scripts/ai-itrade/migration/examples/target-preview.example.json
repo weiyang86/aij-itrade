@@ -1,0 +1,9 @@
+{
+  "apiBaseUrl": "https://aibrain-dev.bestshizhongyu.com/api",
+  "webOrigin": "https://aibrain-dev.bestshizhongyu.com",
+  "environment": "preview",
+  "enterpriseId": "REPLACE_WITH_AUTHORIZED_TARGET_ENTERPRISE_ID",
+  "credentialsFile": "credentials.json",
+  "expectedActorId": "REPLACE_WITH_TARGET_ACCOUNT_ID",
+  "requestIntervalMs": 1100
+}

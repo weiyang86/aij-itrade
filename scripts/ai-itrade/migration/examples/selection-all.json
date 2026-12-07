@@ -1,0 +1,9 @@
+{
+  "marketing": "all",
+  "trade": "all",
+  "knowledge": "all",
+  "catalog": "all",
+  "includeHistory": true,
+  "includeFiles": true,
+  "includeDecisions": true
+}

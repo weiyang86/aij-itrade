@@ -2,7 +2,7 @@
   "batch": "B48",
   "runId": "run_589b05caed99",
   "baselineSha": "ffc97a75efdccd526e65688daf4696d28895e66b",
-  "status": "IN_PROGRESS",
+  "status": "OWNER_CHECK_PENDING",
   "tasks": [
     {
       "id": "IT-070-C",
@@ -54,7 +54,15 @@
       "id": "IT-070-M",
       "title": "IT-B48 业务迁移实包与部署验收",
       "writer": "root-dev",
-      "status": "PLANNED",
+      "status": "CODE_VERIFIED",
+      "integrationTaskId": "task_9f8615306269",
+      "integratedDependencies": ["task_9688d7d63d43", "task_d316a188f338", "task_0fbbe3991176", "task_cbaddad99342"],
+      "formalReport": ".artifacts/verification/IT-070-M/run-k7toyO/report.json",
+      "actualCurrentOperations": 137,
+      "syntheticExampleOperations": 40,
+      "portableTests": 68,
+      "newModelRequests": 0,
+      "cloudDeploymentPerformed": false,
       "hoursLimit": 3
     }
   ]

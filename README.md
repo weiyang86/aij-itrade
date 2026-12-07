@@ -187,3 +187,5 @@ AF-016来源与适配见SOURCE_PROVENANCE第16节；角色软删清权限关联�
 AF-023当前文档：[密钥引用API](docs/development/SECRET_CENTER_API.md) · [执行记录](docs/execution/AF-023.md)。AF-022及更早条目保留历史，不替代本轮现场。
 
 AF-024当前文档：[审计日志API](docs/development/AUDIT_LOG_API.md) · [执行记录](docs/execution/AF-024.md)。AF-023及更早保留阶段快照，当前人工入口以此为准。
+
+AI-iTrade B48 业务迁移：[工具与命令](scripts/ai-itrade/migration/README.md) · [本机交付及服务器步骤](docs/ai-itrade/execution/b48/migration-handoff.md) · [实际验证](docs/ai-itrade/execution/b48/m-result.md)。支持授权导出、加密校验、导入预览、原API恢复和断点核验；Git只保存工具和纯合成样例，实际数据包/密钥单独保管。当前本机测试企业数据仅迁到独立合成测试范围。
