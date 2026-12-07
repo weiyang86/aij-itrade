@@ -1,0 +1,72 @@
+# IT-070-A — IT-B48 业务资料授权导出
+
+状态：候选代码验证通过；本 Worker 交回后 STOP，等待 root 集成及真实验收，不代表负责人接收。
+
+## 身份与边界
+
+- Worktree：`/Users/lei/orca/workspaces/aij-itrade/b48-export`，分支 `weiyang86/b48-export`。
+- Orca Workspace：`440b3301-71fb-42cf-a741-5b151f50a11b::/Users/lei/orca/workspaces/aij-itrade/b48-export`。
+- Task：`task_5d822a346685`；Dispatch：`ctx_0d2e9c62d3a2`；Run：`run_589b05caed99`。
+- 精确起始及合同来源 SHA：`cf14729dc0edb2cc92d1c44d894f23d9841a1c48`，开工工作区干净。
+- 候选提交标题逐字为 `IT-B48 业务资料授权导出`；实际候选 SHA 随唯一 `worker_done` 交接记录回报，可在该候选执行 `git rev-parse HEAD` 核对。本文件属于该提交，避免填写无法自引用的提交哈希。
+- Dispatch 创建于 `2026-12-07 11:51:49 UTC`；本地实施与验证约 14 分钟，最终实耗随交接回报。
+- 仅新增 `scripts/ai-itrade/migration/export.mjs`、`export.test.mjs` 与本文件；未改 format、registry、队列、锁文件、schema、应用或 Foundation。
+
+## 实际实现
+
+纯适配器 `exportBusiness({client,context,selection,sourceSha,onProgress})` 返回 source、五类 records、assets、completeness，由同一 format owner 的 `makeBundle` 在首个读请求前校验来源，并在返回前校验整个包。只使用 Node builtins 和本工作区已有依赖，无额外依赖。
+
+source 完全取 root 提供的已认证 context；要求 view 与 export 同时为 true，synthetic 分类保留服务端值。每个请求仍由原 API 独立鉴权。固定 `/client/plugins/ai-itrade` 相对读路径，所有 ID 编码、查询经 URLSearchParams 编码，没有 SQL、调用者指定下载 URL 或新增端点。
+
+| 范围 | 原 owner 读取与导出行为 |
+| --- | --- |
+| 营销当前 | 营销任务全分页；逐项调用 `marketing-tasks/:id/export`，不以 view 详情绕过 export 权限；保留 draft 和原步骤 |
+| 营销历史 | tasks versions、plans 详情及每个已保存版本的原 export、marketing-generation 详情及每个版本的原 export、plan-generations 的原绑定详情；两套读取同一 result owner 时交叉核对 |
+| 活动与线索 | 原 campaigns/leads 全分页后仅归档所选营销任务的对象；活动版本全分页；线索 changes 必须覆盖从 1 到当前 revision 的全部历史 |
+| 贸易当前 | trade-documents 当前 draft、原步骤、sourceMode；文件模式经 `:id/file` 原导出授权下载并校验元数据/字节 |
+| 贸易历史 | 文档版本、recognitions、analyses 与 reviews 分页/逐版本核对、reports 详情；可读 Word 下载为 archive 资产 |
+| 企业知识 | 原 documents 含 active/inactive 全分页，原 versions 获取真实当前 revision 并核对标题/正文/状态/来源；选择历史时逐版本回读归档 |
+| 行业资料 | 原 batches 全分页，逐批读取所有 rows，核对行数及状态计数，经 sources/:rowId 读取准确 SAVED_VERSION/校验和；invalid/duplicate/partial_failed 原状态保留在批次归档 |
+| 综合分析 | analysis-decisions 全分页/详情；succeeded/empty 可下载原 Word，其余状态保留原 DTO，不刷新或生成结果 |
+
+分页固定 20 项，逐页检查 page/pageSize/total、精确项数和唯一 ID。单集合最多 10000 项、最多 500 页；总输出最多 10000 条、5000 个资产；读请求最多 50000 次，累计原 DTO 及资产分别设 128MiB 防护，再遵守 format 的完整包/正文/文件限制。任何超限、缺页、重复或不连续版本整体拒绝，不返回部分结果。
+
+每个被读取的原集合页、当前 export/详情、历史版本和绑定均保存内容摘要，结束前逐请求重新读取并核对完整 DTO；唯一忽略原 export 临时生成的顶层 exportedAt。版本/updatedAt、正文、集合或权限改变均拒绝。非原子跨接口快照，正常使用应停止源资料编辑后导出；最终复核后发生的新修改不属于已导出的快照。
+
+所有业务正文/标题/源 ID/版本/失败状态及 null 值保留在可移植字段或 snapshot。归档使用带类别的稳定 sourceId，snapshot 保留原 sourceId 与明确 sourceNote。原 reader 无 revision 的不可变保存对象使用包内 sourceRevision=1 并在 completeness 注明；没有猜测模型结果。排除原账号 owner/actor/member 等身份元数据、Run/Trace/模型/成本/额度元数据及 capabilities/idempotencyKey；业务联系人、邮箱、电话、备注和正文保留。遇到秘密键拒绝，未记录凭据或响应正文，断言错误仅暴露安全错误码。onProgress 只包含 category/done/total。
+
+文件使用 format.assetKey，按完整 sha256 + originalName + MIME 去重，不只按 hash 去重；校验 canonical base64、长度、hash、安全 basename 与原文件元数据，DOCX 要求原 Word MIME。文件下载或校验失败拒绝整个导出。
+
+## 选择语义及原 reader 限制
+
+- 显式 ID/batchId 不在原可见集合即拒绝；空数组明确不选择该类。includeHistory/includeFiles/includeDecisions 必须为布尔值。
+- includeFiles=false 时不请求任何文件。文件型贸易文档仅保留 `trade-file-draft` 归档，不能创建缺少原文件的可恢复 trade 记录；原手工 draft、sourceMode、文件描述仍完整归档，completeness 注明此选择。
+- 原 campaign client reader 只暴露可读草稿，本工具按原 reader 范围归档并明确注明；不读取数据库补充其他状态。
+- 原 lead detail 固定 LIMIT 100；revision 超过返回历史窗口或出现缺口时拒绝，不能声称历史完整。
+- 行业 invalid 行原 reader 只返回状态、摘要与错误码，完整保留其可读 DTO；不猜测未暴露的无效原输入。已保存版本失效、失权或不可读时原样拒绝。
+- queued/running/failed/unknown/null 结果保留原状态、空结果及 sourceNote；不调用 refresh/generate/query、模型或 publish，不激活旧活动链接。
+
+## 验证与修复
+
+全部为本工作区注入 client 的目标测试；不是实际数据库或 HTTP 验收。
+
+| 命令 | 结果 |
+| --- | --- |
+| `node --test scripts/ai-itrade/migration/export.test.mjs` | 21 项导出测试通过（最终与 format 联合运行） |
+| `node --test scripts/ai-itrade/migration/format.test.mjs scripts/ai-itrade/migration/export.test.mjs` | 28/28 通过，含 makeBundle/validateBundle 与既有加密合同测试 |
+| `node_modules/.bin/eslint scripts/ai-itrade/migration/export.mjs scripts/ai-itrade/migration/export.test.mjs --max-warnings=0` | 通过，无警告 |
+| `git diff --check` / 提交前 staged 差异检查 | 通过 |
+
+覆盖：跨 3 页全量及显式选择、显式缺失拒绝、view/export 双授权、原 marketing export 403、结束前权限撤销、混合企业/workspace/classification、正文不变 revision 的并发变动、集合变动、缺页/重复/超限、版本截断、文件字节/hash/name/MIME/长度/base64 失败、完整 key 去重、历史 failed/unknown/null/queued/running 归档、知识/行业源拒绝、禁止 AI/写请求和进度字段隐私。首轮有一处测试归档数量预期写为 15，实际完整图为 17；修正预期后通过。实现自查补充了 export 与 detail 版本交叉核对、错误诊断去除私人正文、原 DOCX MIME 检查。
+
+## 影响与交接
+
+无 DB/HTTP/browser 写入，无真实 HTTP 调用或数据库操作，无凭据读取/复制，无模型调用，无应用端口启动，无页面/路由/权限/schema/运行配置变更；没有真实访问地址可供本卡声称已运行。目标服务端在 root 真实导出时仍由原 GET/export owner 执行其正常授权与审计。
+
+未执行正式 `verify:task`、受保护本机真实导出/导入、CLI 或云端验收：这些是 root 的 IT-070-M/集成范围。未运行生产 build，未 push。root 接收候选 SHA 后精确集成三文件，注册/执行正式门禁，再用真实登录与 enterprise-context 提供 client/context，完成真实成功/拒绝/变更及原文件核验；本 Worker 不接续数据库或发布节点。
+
+本卡无实现阻塞，候选验证通过；真实权限、部署/插件装配和实时数据一致性仍以 root 本机验收为准。候选提交完成后 STOP 写入，唯一 Writer 交回 root。
+
+## Root 接收差异
+
+已接收明确 STOP 的候选 `c36dcc35fcd867180fc3651cfddca21e061dd9bb`，只集成授权三路径。正式 `pnpm verify:task IT-070-A` 通过，证据 `.artifacts/verification/IT-070-A/run-7ifxsI/report.json`。注册/队列由 root 串行更新，真实 HTTP/迁移实包仍归 IT-070-M；无应用或数据库修改。I-A 为 `task_9688d7d63d43`，正常推送后回读远端 SHA 才完成。

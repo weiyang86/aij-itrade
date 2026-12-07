@@ -16,7 +16,12 @@
       "id": "IT-070-A",
       "title": "IT-B48 业务资料授权导出",
       "writer": "registered-child-A",
-      "status": "PLANNED",
+      "status": "CODE_VERIFIED",
+      "taskId": "task_5d822a346685",
+      "dispatchId": "ctx_0d2e9c62d3a2",
+      "integrationTaskId": "task_9688d7d63d43",
+      "candidateSha": "c36dcc35fcd867180fc3651cfddca21e061dd9bb",
+      "formalReport": ".artifacts/verification/IT-070-A/run-7ifxsI/report.json",
       "hoursLimit": 3
     },
     {
