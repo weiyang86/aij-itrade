@@ -35,13 +35,14 @@
       "writer": "root-dev",
       "status": "CODE_VERIFIED",
       "hoursLimit": 3,
-      "formalReport": ".artifacts/verification/IT-069-C/run-4qbgMN/report.json"
+      "formalReport": ".artifacts/verification/IT-069-C/run-4qbgMN/report.json",
+      "integrationSha": "32976f15f5e3c3b289c769dd3e66737db9e5070e"
     },
     {
       "id": "IT-069-M",
       "title": "IT-B47 软测文档修订与本机集成验收",
       "writer": "root-dev",
-      "status": "VERIFIED_PENDING_COMMIT",
+      "status": "CODE_VERIFIED",
       "hoursLimit": 3,
       "formalReport": ".artifacts/verification/IT-069-M/run-dra5uI/report.json"
     }
@@ -52,5 +53,6 @@
     "B": "task_50c7c40b4243",
     "C": "task_cbf784952ac3",
     "M": "task_92b614954320"
-  }
+  },
+  "finalReceipt": ".artifacts/itrade-test/B47/final-delivery.json"
 }

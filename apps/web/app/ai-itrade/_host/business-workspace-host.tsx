@@ -33,6 +33,7 @@ import { createTradeReportsApi } from "./trade-reports-api";
 import { createTradeRecognitionApi } from "../_components/trade-workbench/recognition-api";
 import { createTradeAnalysisApi } from "../_components/trade-workbench/trade-analysis/api";
 import { BusinessOverviewV2, createBusinessOverviewApiV2 } from "../_components/business-overview-extension";
+import { createOperatingSummaryApi } from "../_components/operating-cockpit";
 import { createMarketingCollaborationApi } from "../_components/marketing-collaboration";
 import { MarketingCollaborationHost } from "./marketing-collaboration-host";
 import { TradeCollaborationHost } from "./trade-collaboration-host";
@@ -118,6 +119,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
   const tradeRecognitionApi = useMemo(() => createTradeRecognitionApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const tradeAnalysisApi = useMemo(() => createTradeAnalysisApi(clientApi, fence, accessDenied, tradeReportsApi), [fence, accessDenied, tradeReportsApi]);
   const overviewApi = useMemo(() => createBusinessOverviewApiV2(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const summaryApi = useMemo(() => createOperatingSummaryApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const decisionsApi = useMemo(() => createAnalysisDecisionsApi(fence, accessDenied), [fence, accessDenied]);
   const downloadDecision = useCallback((file: DecisionWord) => fence.deliver(file, downloadTradeFile), [fence]);
   const collaborationApi = useMemo(() => createMarketingCollaborationApi(clientApi, fence, accessDenied), [fence, accessDenied]);
@@ -294,7 +296,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
         {!["marketing", "campaigns", "collaboration", "trade", "trade-pdf", "trade-collaboration", "trade-news", "rag"].includes(module) && module !== "lakehouse" && module !== "analysis" && module !== "dashboard" && module !== "communication" && <p className={styles.previewNav}>{t(enterprise?.synthetic ? "纯合成企业与业务样例" : "已授权企业业务")} · {t(moduleIntroductions[module] ?? "上传资料，查看分析与处理结果。")}</p>}
         {context && enterprise && ["dashboard", "analysis", "rag", "lakehouse", "communication"].includes(module) && <PortalWorkspaceContent
           key={searchKey} module={module as PortalWorkspaceModule} context={context}
-          apis={{ overview: overviewApi, decisions: decisionsApi, questions: questionsApi, knowledge: knowledgeApi, unifiedKnowledge: unifiedKnowledgeApi, systemKnowledge: systemKnowledgeApi, indexes: knowledgeIndexApi,
+          apis={{ overview: overviewApi, summary: summaryApi, decisions: decisionsApi, questions: questionsApi, knowledge: knowledgeApi, unifiedKnowledge: unifiedKnowledgeApi, systemKnowledge: systemKnowledgeApi, indexes: knowledgeIndexApi,
             indexedQuestions: indexedQuestionsApi, governance: governanceApi, catalog: catalogApi, corrections: correctionsApi, leads: leadsApi, communicationSettings: communicationSettingsApi }}
           defaultBusinessLanguage={portal.session?.preferences.defaultBusinessLanguage}
           settings={portal.session?.context.portal.settings} knowledgeQuestionsEnabled={knowledgeQuestionsEnabled}

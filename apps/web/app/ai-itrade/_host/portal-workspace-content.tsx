@@ -3,9 +3,11 @@ import { useBusinessText } from "../_components/business-locale/context";
 import { hostMessages } from "./messages";
 import type { ReactNode } from "react";
 import { LakehouseCockpit } from "../_components/lakehouse-cockpit";
+import { IndustryLakehouse } from "../_components/industry-databases/panel";
 import type { LakehouseGovernanceApi, GovernanceExport } from "../_components/lakehouse-cockpit/types";
 import type { ITradeEnterpriseContext } from "@aij/contracts";
 import { OperatingCockpit } from "../_components/operating-cockpit";
+import type { OperatingSummaryApi } from "../_components/operating-cockpit";
 import { OperatingRecentRecords } from "../_components/operating-recent";
 import { AnalysisCockpit } from "../_components/analysis-cockpit";
 import type { DecisionApi, DecisionWord } from "../_components/analysis-reports/types";
@@ -35,6 +37,7 @@ import type { PluginSettings } from "../../admin/plugins/ai-itrade/_components/p
 
 export type PortalWorkspaceModule = "dashboard" | "analysis" | "rag" | "lakehouse" | "communication";
 export type PortalWorkspaceApis = {
+  summary?: OperatingSummaryApi;
   overview: BusinessOverviewApiV2; decisions?: DecisionApi; questions: BusinessQuestionsApi; knowledge: EnterpriseKnowledgeApi; unifiedKnowledge?: EnterpriseKnowledgeApi;
   systemKnowledge?: SystemKnowledgeApi;
   indexes: KnowledgeIndexApi; indexedQuestions: IndexedKnowledgeQuestionsApi;
@@ -63,7 +66,7 @@ export function PortalWorkspaceContent(props: Props) {
   const hidden = hiddenPortalNavigationIds(props.settings);
   const navigationItems = host.navigationItems.filter(item => !hidden.includes(item.id));
   const canOpen = (href: string) => navigationItems.some(item => item.href === href);
-  if (module === "dashboard") return <OperatingCockpit api={apis.overview} enterprise={enterprise}
+  if (module === "dashboard") return <OperatingCockpit api={apis.overview} summaryApi={apis.summary} enterprise={enterprise}
     sessionKey={sessionKey} displayName={host.identity.displayName} navigationItems={navigationItems}
     onNavigate={onNavigate} onOpenRecord={onOpenRecord} operateAllowed={enterprise.rights.operate}
     recentRecords={snapshot => <OperatingRecentRecords api={apis.overview} enterprise={enterprise} sessionKey={sessionKey}
@@ -103,13 +106,16 @@ export function PortalWorkspaceContent(props: Props) {
       enabled={props.industryCatalogEnabled && props.catalogCorrectionsEnabled} /> : undefined} />;
     const routes: Record<string,string> = { trade: "/ai-itrade/trade-documents", marketing: "/ai-itrade/marketing", communication: "/ai-itrade/communication",
       rag: "/ai-itrade/rag", "rag/compliance": "/ai-itrade/rag", "rag/market": "/ai-itrade/rag", "rag/operations": "/ai-itrade/rag", analysis: "/ai-itrade/analysis" };
-    return <LakehouseCockpit enterprise={enterprise} sessionKey={sessionKey} api={apis.governance}
+    return <IndustryLakehouse api={apis.catalog} enterpriseId={enterprise.id} sessionKey={sessionKey}
+      enabled={props.industryCatalogEnabled} allowed={enterprise.rights.view && manage} initialGovernance={!!props.correctionRowId}
+      governanceView={<LakehouseCockpit enterprise={enterprise} sessionKey={sessionKey} api={apis.governance}
       permissions={{ ...enterprise.rights, view: enterprise.rights.view && manage, manage }} batchView={batchView}
       initialBatch={!!props.correctionRowId} onExport={props.onExportGovernance}
       onOpenRag={canOpen("/ai-itrade/rag") ? () => onNavigate("/ai-itrade/rag") : undefined}
-      onOpenBusiness={route => { const href = routes[route]; if (href && canOpen(href)) onNavigate(href); }} />;
+      onOpenBusiness={route => { const href = routes[route]; if (href && canOpen(href)) onNavigate(href); }} />} />;
   }
   if (!props.communicationView && apis.communicationSettings) return <CommunicationCenter api={apis.leads} settingsApi={apis.communicationSettings}
+    localChannels={process.env.NEXT_PUBLIC_ITRADE_LOCAL_CHANNELS === "true" && enterprise.synthetic === true}
     enterprise={enterprise} sessionKey={sessionKey} permissions={enterprise.rights} defaultBusinessLanguage={props.defaultBusinessLanguage}
     onOpenSource={lead => onOpenRecord({ kind: "marketing", id: lead.sourceRecordId, recordId: lead.sourceRecordId, href: "/ai-itrade/marketing?recordId=" + encodeURIComponent(lead.sourceRecordId) })} />;
   return props.communicationView ?? <CrossBorderCommunication api={apis.leads} enterprise={enterprise} sessionKey={sessionKey}
