@@ -1,0 +1,37 @@
+{
+  "batch": "B48",
+  "runId": "run_589b05caed99",
+  "baselineSha": "ffc97a75efdccd526e65688daf4696d28895e66b",
+  "status": "IN_PROGRESS",
+  "tasks": [
+    {
+      "id": "IT-070-C",
+      "title": "IT-B48 业务迁移包合同与加密校验",
+      "writer": "root-dev",
+      "status": "CODE_VERIFIED",
+      "hoursLimit": 2,
+      "formalReport": ".artifacts/verification/IT-070-C/run-i8aitA/report.json"
+    },
+    {
+      "id": "IT-070-A",
+      "title": "IT-B48 业务资料授权导出",
+      "writer": "registered-child-A",
+      "status": "PLANNED",
+      "hoursLimit": 3
+    },
+    {
+      "id": "IT-070-B",
+      "title": "IT-B48 业务资料导入与断点核验",
+      "writer": "registered-child-B",
+      "status": "PLANNED",
+      "hoursLimit": 4
+    },
+    {
+      "id": "IT-070-M",
+      "title": "IT-B48 业务迁移实包与部署验收",
+      "writer": "root-dev",
+      "status": "PLANNED",
+      "hoursLimit": 3
+    }
+  ]
+}
