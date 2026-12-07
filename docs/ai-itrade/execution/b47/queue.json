@@ -26,13 +26,14 @@
       "workerTask": "task_e7229fb3f4d2",
       "dispatch": "ctx_b19d335939a0",
       "candidateSha": "63a8451152f1f4a5df3e27ae873679ff35f3e194",
-      "writerStopped": true
+      "writerStopped": true,
+      "integrationSha": "79beff56f73ba4101a6db75aa1d533d9c878c26a"
     },
     {
       "id": "IT-069-C",
       "title": "IT-B47 行业数据库专栏与前后台功能取证",
       "writer": "root-dev",
-      "status": "VERIFIED_PENDING_COMMIT",
+      "status": "CODE_VERIFIED",
       "hoursLimit": 3,
       "formalReport": ".artifacts/verification/IT-069-C/run-4qbgMN/report.json"
     },
