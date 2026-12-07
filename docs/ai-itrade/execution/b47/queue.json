@@ -1,0 +1,54 @@
+{
+  "batch": "B47",
+  "runId": "run_92802dc63036",
+  "baselineSha": "ebbe54d0adc42e586c21df6a421412682a2dfb0b",
+  "tasks": [
+    {
+      "id": "IT-069-A",
+      "title": "IT-B47 跨境沟通本地渠道与会话体验",
+      "writer": "registered-child-A",
+      "status": "CODE_VERIFIED",
+      "hoursLimit": 3,
+      "formalReport": ".artifacts/verification/IT-069-A/run-9Hd8hU/report.json",
+      "workerTask": "task_30a5bf419fd4",
+      "dispatch": "ctx_5793630a2470",
+      "candidateSha": "988fa0822034453d932dab30870143400493fd39",
+      "writerStopped": true
+    },
+    {
+      "id": "IT-069-B",
+      "title": "IT-B47 经营工作台风险与待办真实汇总",
+      "writer": "registered-child-B",
+      "status": "VERIFIED_PENDING_COMMIT",
+      "hoursLimit": 3,
+      "formalReport": ".artifacts/verification/IT-069-B/run-HO7RiE/report.json",
+      "workerTask": "task_e7229fb3f4d2",
+      "dispatch": "ctx_b19d335939a0",
+      "candidateSha": "63a8451152f1f4a5df3e27ae873679ff35f3e194",
+      "writerStopped": true
+    },
+    {
+      "id": "IT-069-C",
+      "title": "IT-B47 行业数据库专栏与前后台功能取证",
+      "writer": "root-dev",
+      "status": "VERIFIED_PENDING_COMMIT",
+      "hoursLimit": 3,
+      "formalReport": ".artifacts/verification/IT-069-C/run-4qbgMN/report.json"
+    },
+    {
+      "id": "IT-069-M",
+      "title": "IT-B47 软测文档修订与本机集成验收",
+      "writer": "root-dev",
+      "status": "VERIFIED_PENDING_COMMIT",
+      "hoursLimit": 3,
+      "formalReport": ".artifacts/verification/IT-069-M/run-dra5uI/report.json"
+    }
+  ],
+  "status": "CODE_VERIFIED_OWNER_CHECK_PENDING",
+  "integrationTasks": {
+    "A": "task_c42323be82d3",
+    "B": "task_50c7c40b4243",
+    "C": "task_cbf784952ac3",
+    "M": "task_92b614954320"
+  }
+}
