@@ -14,8 +14,13 @@ import { formatOverviewTime } from "../business-overview/model";
 import { AnalysisRecordDetails } from "../analysis-cockpit/cockpit";
 import { ShellIcon, type ShellIconName } from "../shell/Icon";
 import s from "./workspace.module.css";
+import { OperatingSummaryPanels } from "./summary-panels";
+import { createOperatingSummaryController, emptySummary, type OperatingSummaryController, type OperatingSummaryState } from "./summary-state";
+import type { OperatingSummaryApi } from "./summary-types";
+export { createOperatingSummaryApi } from "./summary-api";
+export type { OperatingSummaryApi, OperatingSummary } from "./summary-types";
 
-export type OperatingCockpitProps = OperatingWorkspaceProps & { operateAllowed: boolean; recentRecords: (snapshot: BusinessOverviewSnapshotV2) => ReactNode };
+export type OperatingCockpitProps = OperatingWorkspaceProps & { summaryApi?: OperatingSummaryApi; operateAllowed: boolean; recentRecords: (snapshot: BusinessOverviewSnapshotV2) => ReactNode };
 const icons: ShellIconName[] = ["marketing", "chat", "trade", "search", "analysis", "globe", "bell", "knowledge"];
 function RecordDialog({ props, state, controller, close }: { props: OperatingCockpitProps; state: OperatingWorkspaceState; controller: OperatingWorkspaceController; close: () => void }) {
   const t = useBusinessText(messages);
@@ -27,9 +32,10 @@ function RecordDialog({ props, state, controller, close }: { props: OperatingCoc
     <div><AnalysisRecordDetails props={{ ...props, questions: null }} state={state} controller={controller} /></div>
   </dialog>;
 }
-export function OperatingCockpitView({ props, state, controller: c }: { props: OperatingCockpitProps; state: OperatingWorkspaceState; controller: OperatingWorkspaceController }) {
+export function OperatingCockpitView({ props, state, controller: c, summaryState = emptySummary(), summaryController }: { props: OperatingCockpitProps; state: OperatingWorkspaceState; controller: OperatingWorkspaceController; summaryState?: OperatingSummaryState; summaryController?: OperatingSummaryController }) {
   const t = useBusinessText(messages);
   const [modal, setModal] = useState(false), overview = state.overview, busy = !!state.pending;
+  if (summaryState.denied) return <section className={s.workspace}><h1>{t("经营工作台")}</h1><p role="alert" className={s.error}>{t(summaryState.error ?? "当前企业授权已失效，请重新核验企业权限。")}</p></section>;
   const actions = mainActions(props.navigationItems);
   const find = (href: string) => props.navigationItems.find(n => n.href.split("?")[0] === href);
   const link = (href: string, title: string, primary = false) => {
@@ -64,21 +70,26 @@ export function OperatingCockpitView({ props, state, controller: c }: { props: O
     <div className={s.middle}>
       <section className={`${s.panel} ${s.advice}`} aria-label={t("AI经营建议")}><div className={s.panelHeading}><h2><ShellIcon name="analysis" />{t("AI 经营建议")}</h2><span className={s.badge}>{t("规则指引")}</span></div>
         <p className={s.muted}>{t("按已保存记录数量提供核对方向，未新增模型分析。")}</p>{overview ? <ol>{ruleGuidance(overview).map(r => <li key={r.id}>{guidanceText(t, overview, r)}</li>)}</ol> : <p className={s.empty}>{t("载入当前企业概览后显示核对方向。")}</p>}<div className={s.end}>{link("/ai-itrade/analysis", t("查看详细分析"))}</div></section>
-      <section className={`${s.panel} ${s.risk}`} aria-label={t("贸易风险提醒")}><div className={s.panelHeading}><h2><ShellIcon name="bell" />{t("贸易风险提醒")}</h2><span className={s.badge}>{t("汇总未接入")}</span></div>
-        <p>{t("当前接口未提供风险项汇总，不能据此判断“没有风险”。")}</p><p className={s.muted}>{t("打开有权文档，查看已保存分析、人工复核与准确来源依据。")}</p><div className={s.end}>{link("/ai-itrade/trade-documents", t("查看贸易文档与依据"))}</div></section>
-      <section className={`${s.panel} ${s.todo}`} aria-label={t("今日待办")}><div className={s.panelHeading}><h2><ShellIcon name="home" />{t("今日待办")}</h2><span className={s.badge}>{t("汇总未接入")}</span></div>
-        <p className={s.muted}>{t("尚无可靠的全量待办状态，暂不显示数量。可进入已授权模块继续处理。")}</p><div className={s.todoLinks}>{link("/ai-itrade/reviews", t("查看业务审核"))}{link("/ai-itrade/communication", t("查看线索与跟进"))}{link("/ai-itrade/campaigns", t("查看活动与留资"))}</div></section>
+      <OperatingSummaryPanels state={summaryState} controller={summaryController} openAllowed={!!props.onOpenRecord} />
     </div>
     {overview && props.recentRecords(overview)}
     {overview && modal && <RecordDialog props={props} state={state} controller={c} close={() => setModal(false)} />}
   </section>;
+}
+function SummarySession({ props, state, controller }: { props: OperatingCockpitProps; state: OperatingWorkspaceState & { overview: BusinessOverviewSnapshotV2 }; controller: OperatingWorkspaceController }) {
+  const [summaryController] = useState(() => createOperatingSummaryController({ api: props.summaryApi, scope: state.overview, onOpenRecord: props.onOpenRecord }));
+  const summaryState = useSyncExternalStore(summaryController.subscribe, summaryController.getSnapshot, summaryController.getSnapshot);
+  useEffect(() => { void summaryController.start(); return () => summaryController.dispose(); }, [summaryController]);
+  useEffect(() => { summaryController.setApi(props.summaryApi); summaryController.setOnOpenRecord(props.onOpenRecord); }, [summaryController, props.summaryApi, props.onOpenRecord]);
+  return <OperatingCockpitView props={props} state={state} controller={controller} summaryState={summaryState} summaryController={summaryController} />;
 }
 function Session(props: OperatingCockpitProps & { enterprise: NonNullable<OperatingCockpitProps["enterprise"]> }) {
   const [controller] = useState(() => createOperatingWorkspaceController({ api: props.api, enterpriseId: props.enterprise.id, synthetic: props.enterprise.synthetic, onOpenRecord: props.onOpenRecord }));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
   useEffect(() => { controller.setApi(props.api); controller.setOnOpenRecord(props.onOpenRecord); }, [controller, props.api, props.onOpenRecord]);
-  return <OperatingCockpitView props={props} state={state} controller={controller} />;
+  return state.overview ? <SummarySession key={JSON.stringify([state.overview.asOf, state.overview.days, state.overview.recordVisibility])} props={props} state={{ ...state, overview: state.overview }} controller={controller} />
+    : <OperatingCockpitView props={props} state={state} controller={controller} />;
 }
 export function OperatingCockpit(props: OperatingCockpitProps) {
   const t = useBusinessText(messages);

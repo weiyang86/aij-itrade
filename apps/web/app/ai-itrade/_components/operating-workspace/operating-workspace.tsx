@@ -12,11 +12,16 @@ import { mainActions, recentCategories, ruleGuidance } from "./model";
 import { createOperatingWorkspaceController, type OperatingWorkspaceController, type OperatingWorkspaceState } from "./state";
 import type { OperatingWorkspaceProps } from "./types";
 import styles from "./operating-workspace.module.css";
+import { OperatingSummaryPanels } from "../operating-cockpit/summary-panels";
+import { createOperatingSummaryController, emptySummary, type OperatingSummaryController, type OperatingSummaryState } from "../operating-cockpit/summary-state";
+import type { BusinessOverviewSnapshotV2 } from "../business-overview-extension/types";
 
-export function OperatingWorkspaceView({ props, state: s, controller: c }: {
+export function OperatingWorkspaceView({ props, state: s, controller: c, summaryState = emptySummary(), summaryController }: {
   props: OperatingWorkspaceProps; state: OperatingWorkspaceState; controller: OperatingWorkspaceController;
+  summaryState?: OperatingSummaryState; summaryController?: OperatingSummaryController;
 }) {
   const t = useBusinessText(messages);
+  if (summaryState.denied) return <section className={styles.workspace}><h1>{t("经营工作台")}</h1><p role="alert" className={styles.error}>{t(summaryState.error ?? "当前企业授权已失效，请重新核验企业权限。")}</p></section>;
   const overview = s.overview, details = s.details, selected = overview?.metrics.find(item => item.id === s.selectedMetric);
   const actions = mainActions(props.navigationItems);
   const busy = !!s.pending;
@@ -60,10 +65,7 @@ export function OperatingWorkspaceView({ props, state: s, controller: c }: {
         <section className={styles.panel} aria-label={t("规则指引")}><div className={styles.panelHeading}><h2>{t("下一步核对")}</h2><span className={styles.badge}>{t("规则指引")}</span></div>
           <p className={styles.muted}>{t("依据本次返回数量给出操作方向，逐项核对原始记录。")}</p>
           <ul className={styles.guidance}>{ruleGuidance(overview).map(rule => <li key={rule.id}>{guidanceText(t, overview, rule)}</li>)}</ul></section>
-        <section className={styles.panel} aria-label={t("贸易风险汇总")}><div className={styles.panelHeading}><h2>{t("贸易风险汇总")}</h2><span className={styles.badge}>{t("未接入")}</span></div>
-          <p className={styles.muted}>{t("当前统计未提供风险项和待办状态，无法汇总风险或待办数量。")}</p>
-          <p>{t("可打开贸易文档，逐份查看已有分析与依据。")}</p>
-          <p className={styles.muted}>{t("发布记录含已撤回记录；线索记录含全部跟进状态，不代表当前有效链接、唯一客户或成交数。")}</p></section>
+        <OperatingSummaryPanels state={summaryState} controller={summaryController} openAllowed={!!props.onOpenRecord} />
       </div>
       <section className={styles.panel} aria-label={t("业务记录明细")}>
         <div className={styles.panelHeading}><div><h2>{selected ? t("{value0} · 记录明细", { value0: t(metricLabelsV2[selected.id]) }) : t("最近业务记录")}</h2>
@@ -91,6 +93,14 @@ export function OperatingWorkspaceView({ props, state: s, controller: c }: {
   </section>;
 }
 
+function OperatingWorkspaceSummarySession({ props, state, controller }: { props: OperatingWorkspaceProps; state: OperatingWorkspaceState & { overview: BusinessOverviewSnapshotV2 }; controller: OperatingWorkspaceController }) {
+  const [summaryController] = useState(() => createOperatingSummaryController({ api: props.summaryApi, scope: state.overview, onOpenRecord: props.onOpenRecord }));
+  const summaryState = useSyncExternalStore(summaryController.subscribe, summaryController.getSnapshot, summaryController.getSnapshot);
+  useEffect(() => { void summaryController.start(); return () => summaryController.dispose(); }, [summaryController]);
+  useEffect(() => { summaryController.setApi(props.summaryApi); summaryController.setOnOpenRecord(props.onOpenRecord); }, [summaryController, props.summaryApi, props.onOpenRecord]);
+  return <OperatingWorkspaceView props={props} state={state} controller={controller} summaryState={summaryState} summaryController={summaryController} />;
+}
+
 function OperatingWorkspaceSession(props: OperatingWorkspaceProps & { enterprise: NonNullable<OperatingWorkspaceProps["enterprise"]> }) {
   const [controller] = useState(() => createOperatingWorkspaceController({ api: props.api, enterpriseId: props.enterprise.id,
     synthetic: props.enterprise.synthetic, onOpenRecord: props.onOpenRecord }));
@@ -98,7 +108,8 @@ function OperatingWorkspaceSession(props: OperatingWorkspaceProps & { enterprise
   useEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
   useEffect(() => { controller.setApi(props.api); }, [controller, props.api]);
   useEffect(() => { controller.setOnOpenRecord(props.onOpenRecord); }, [controller, props.onOpenRecord]);
-  return <OperatingWorkspaceView props={props} state={state} controller={controller} />;
+  return state.overview ? <OperatingWorkspaceSummarySession key={JSON.stringify([state.overview.asOf, state.overview.days, state.overview.recordVisibility])} props={props} state={{ ...state, overview: state.overview }} controller={controller} />
+    : <OperatingWorkspaceView props={props} state={state} controller={controller} />;
 }
 
 /** Login, enterprise and synthetic mode changes synchronously replace all private UI state. */

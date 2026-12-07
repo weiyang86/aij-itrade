@@ -7,7 +7,7 @@ export const messages = {
   "最近的贸易文档": ["Recent trade documents","Dokumen perdagangan terbaru","เอกสารการค้าล่าสุด","Tài liệu thương mại gần đây"],
   "当前窗口最近创建的文档": ["Latest documents created in this period","Dokumen terbaru dalam periode ini","เอกสารที่สร้างล่าสุดในช่วงนี้","Tài liệu tạo gần nhất trong kỳ"],
   "跨境沟通动态": ["Cross-border communication updates","Kabar komunikasi lintas negara","ความเคลื่อนไหวสื่อสารข้ามพรมแดน","Cập nhật liên lạc xuyên biên giới"],
-  "当前展示授权线索记录，外部渠道未接入": ["Authorized leads shown; external channels disconnected","Prospek berizin ditampilkan; kanal eksternal belum terhubung","แสดงลูกค้าเป้าหมายที่มีสิทธิ์ ช่องทางภายนอกยังไม่เชื่อม","Hiện bản ghi tiềm năng có quyền; chưa kết nối kênh ngoài"],
+  "当前窗口的授权线索及保存跟进状态": ["Authorized leads and saved follow-up statuses in this period","Prospek berizin dan status tindak lanjut tersimpan dalam periode ini","ลูกค้าเป้าหมายที่มีสิทธิ์และสถานะติดตามที่บันทึกในช่วงนี้","Khách hàng tiềm năng được cấp quyền và trạng thái theo dõi đã lưu trong kỳ"],
   "正在读取授权记录…": ["Reading authorized records…","Membaca catatan berizin…","กำลังอ่านบันทึกที่มีสิทธิ์…","Đang đọc bản ghi được cấp quyền…"],
   "重试记录": ["Retry records","Coba lagi catatan","ลองอ่านบันทึกอีกครั้ง","Thử lại bản ghi"],
   "本窗口共 {value0} 条 · 展示最近 {value1} 条": ["{value0} records in this period · Showing latest {value1}","{value0} catatan dalam periode ini · Menampilkan {value1} terbaru","ช่วงนี้มี {value0} บันทึก · แสดงล่าสุด {value1} รายการ","{value0} bản ghi trong kỳ · Hiển thị {value1} bản ghi mới nhất"],

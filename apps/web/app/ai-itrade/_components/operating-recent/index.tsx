@@ -14,7 +14,7 @@ export type OperatingRecentProps = Pick<OperatingWorkspaceProps, "api" | "enterp
 const cards: { id: MetricIdV2; title: string; href: string; icon: ShellIconName; note: string }[] = [
   { id: "marketing-tasks", title: "最近的营销任务", href: "/ai-itrade/marketing", icon: "marketing", note: "当前窗口最近创建的任务" },
   { id: "trade-documents", title: "最近的贸易文档", href: "/ai-itrade/trade-documents", icon: "trade", note: "当前窗口最近创建的文档" },
-  { id: "lead-records", title: "跨境沟通动态", href: "/ai-itrade/communication", icon: "chat", note: "当前展示授权线索记录，外部渠道未接入" },
+  { id: "lead-records", title: "跨境沟通动态", href: "/ai-itrade/communication", icon: "chat", note: "当前窗口的授权线索及保存跟进状态" },
 ];
 type Card = typeof cards[number];
 function RecentSession({ props, card }: { props: OperatingRecentProps; card: Card }) {

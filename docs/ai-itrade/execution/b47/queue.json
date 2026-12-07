@@ -13,13 +13,14 @@
       "workerTask": "task_30a5bf419fd4",
       "dispatch": "ctx_5793630a2470",
       "candidateSha": "988fa0822034453d932dab30870143400493fd39",
-      "writerStopped": true
+      "writerStopped": true,
+      "integrationSha": "83a9af174578fef5b847949ac3251eb6093e674f"
     },
     {
       "id": "IT-069-B",
       "title": "IT-B47 经营工作台风险与待办真实汇总",
       "writer": "registered-child-B",
-      "status": "VERIFIED_PENDING_COMMIT",
+      "status": "CODE_VERIFIED",
       "hoursLimit": 3,
       "formalReport": ".artifacts/verification/IT-069-B/run-HO7RiE/report.json",
       "workerTask": "task_e7229fb3f4d2",

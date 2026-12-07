@@ -20,7 +20,8 @@ test('actual producer renders the prototype modules, exact eight metrics and thr
   assert.equal(sample.serverProduced, true);
   const c = createOperatingWorkspaceController({ api, enterpriseId: props.enterprise.id, synthetic: true }); await c.start();
   const html = renderToStaticMarkup(React.createElement(OperatingCockpitView, { props, state: c.getSnapshot(), controller: c }));
-  for (const text of ['AI 经营建议','贸易风险提醒','今日待办','最近的营销任务','最近的贸易文档','跨境沟通动态','规则指引','汇总未接入','外部渠道未接入']) assert.ok(html.includes(text), text);
+  for (const text of ['AI 经营建议','贸易风险提醒','业务待办','最近的营销任务','最近的贸易文档','跨境沟通动态','规则指引','当前窗口的授权线索及保存跟进状态']) assert.ok(html.includes(text), text);
+  assert.doesNotMatch(html, /汇总未接入|外部渠道未接入/);
   assert.equal((html.match(/<summary>统计口径<\/summary>/g)||[]).length, 8);
   assert.match(html, /&lt;合成用户&gt;/); assert.doesNotMatch(html, /当前没有待核对风险|今日新增：|已发送消息|转化率|市场增长/);
   const readonly = renderToStaticMarkup(React.createElement(OperatingCockpitView, { props: { ...props, operateAllowed: false }, state: c.getSnapshot(), controller: c }));
