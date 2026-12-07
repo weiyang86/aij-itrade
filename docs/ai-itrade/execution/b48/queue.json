@@ -22,6 +22,13 @@
       "integrationTaskId": "task_9688d7d63d43",
       "candidateSha": "c36dcc35fcd867180fc3651cfddca21e061dd9bb",
       "formalReport": ".artifacts/verification/IT-070-A/run-7ifxsI/report.json",
+      "compatibilityFix": {
+        "candidateSha": "2f9f1c3f3ba1d0ea61e27e5a2110810ef566c4e7",
+        "taskId": "task_96a6eb9274c8",
+        "dispatchId": "ctx_50a3a1a844c8",
+        "integrationTaskId": "task_0fbbe3991176",
+        "formalReport": ".artifacts/verification/IT-070-A/run-aVeA0j/report.json"
+      },
       "hoursLimit": 3
     },
     {

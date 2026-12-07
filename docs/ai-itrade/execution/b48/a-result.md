@@ -70,3 +70,37 @@ source 完全取 root 提供的已认证 context；要求 view 与 export 同时
 ## Root 接收差异
 
 已接收明确 STOP 的候选 `c36dcc35fcd867180fc3651cfddca21e061dd9bb`，只集成授权三路径。正式 `pnpm verify:task IT-070-A` 通过，证据 `.artifacts/verification/IT-070-A/run-7ifxsI/report.json`。注册/队列由 root 串行更新，真实 HTTP/迁移实包仍归 IT-070-M；无应用或数据库修改。I-A 为 `task_9688d7d63d43`，正常推送后回读远端 SHA 才完成。
+
+## 实包重跑反馈后的定向增量
+
+本节是首候选之后的独立修复记录，不改写上述首轮证据。Root 报告首候选已集成、正式验证并 push，但真实导出首条营销时出现 `EXPORT_SOURCE_CHANGED`；本 Worker 没有将首轮注入 client 测试视为真实通过。
+
+- 新 Task：`task_96a6eb9274c8`；Dispatch：`ctx_50a3a1a844c8`，创建于 `2026-12-07 12:17:05 UTC`。
+- 原注册 worktree/分支不变，开工干净，实际本地基线与首候选 SHA 为 `c36dcc35fcd867180fc3651cfddca21e061dd9bb`。没有切换、重置或同步 root 的分支。
+- 增量仍仅修改 export、export.test 与本文件，提交标题仍逐字为 `IT-B48 业务资料授权导出`。最终增量候选 SHA 和实际实耗通过本次唯一 worker_done 回报；本节随同该提交。
+
+源码因果：`20261127120000_ai_itrade_enterprise_ownership/migration.sql` 中 scoped_record.created_at 为 `TIMESTAMP(3)`（无时区）；marketing-tasks.service 的 list 使用 `jsonb_agg` 读取该字段，再经 `new Date(string).toISOString()` 按 API Node 进程本地时区解析。原 export.task 通过直接查询得到 Prisma Date，再经同一 serializer 输出 UTC。task.updated_at 则由营销专属表的 TIMESTAMPTZ 提供。Root 实测同一记录只有 createdAt 表示不同，revision/draft/updatedAt 等相同。
+
+本次只为营销任务顶层 createdAt 的初次跨 reader 比较增加专用兼容：两侧必须各自是有效 canonical ISO 时间，其余所有字段继续完全相等；不猜测 API 进程时区，不把 list 的本地解析时间重新换算成源真值。包内记录、snapshot 和 marketing-versions 公共时间都继续取原 export.task。若出现这种 reader 差异，completeness.notes 明确说明创建时间来源与 reader 表示限制。
+
+原 get()/reads 内容摘要及最终复核循环没有修改。list 全部字段（包括原 createdAt）、export 全部字段（除原有临时 exportedAt）均按各自 reader 的第一次读值完整摘要后复读。任一 reader 的时间即使只变 1 毫秒，也不能用上述跨 reader 兼容通过末尾复核；revision、updatedAt、正文、归属和集合变化同样继续拒绝。
+
+| 已定向核对的 summary → detail owner | 时间证据与处理 |
+| --- | --- |
+| 营销当前 | 唯一上述 jsonb_agg + scoped_record 无时区 createdAt 组合；仅此顶层字段采用 reader 独立真值 |
+| 贸易当前 | list/read 均直接读取 Prisma Date 并用同一 dto.toISOString，保持全字段相等 |
+| 营销 plans | list 先查询 ID 再逐项 store.read，detail 同一路径；保持全字段相等 |
+| marketing-generation / plan-generations | jsonb list 与 detail 的 g.created_at/updated_at 为 TIMESTAMPTZ，JSON 带时区；保持全字段相等 |
+| campaigns / leads | list 虽经 jsonb，但原迁移的 created/updated/consent_at 均带时区；保持全字段相等 |
+| trade recognitions / analyses / reports | list 与详情直接读取 Date，经原 serializer；保持全字段相等 |
+| enterprise knowledge / versions | list/read/version 均直接 Date，经原 owner.toISOString；保持全字段相等 |
+| industry catalog | batch.created_at 为 timestamptz，原 list/detail 同一 summary；保持全字段相等 |
+| analysis decisions | list 只聚合 ID，然后与 detail 同样逐项 row/read；保持全字段相等 |
+
+验证：`node --test scripts/ai-itrade/migration/format.test.mjs scripts/ai-itrade/migration/export.test.mjs` 为 32/32（25 个导出测试、7 个 format 测试）；原窄 ESLint 无警告，差异检查通过。新增回归使用真实 SQL/Node reader 形状的 Asia/Shanghai zone-free 时间解析结果，证明 canonical 时间入包、完整 reader 均重新读取、营销其他字段拒绝、最终 list/export 时间/版本/正文变化拒绝，以及上述其他 owner 的 createdAt 差异仍严格拒绝。新增测试首轮暴露旧 fixture 的 tradeDraft 引用污染；改为每个 harness 独立 structuredClone 后全部通过，未修改产品 trade 行为。
+
+Root 补充的真实取源证据仅记为 root 报告：48 条知识读取正常，旧行业 sources/:rowId 的 `404 FILE_UNAVAILABLE` 按合同拒绝正确；root 将显式选择最近 9 个三行业 batch 并记录选择限制。本次不跳过、不兜底旧行业源，也未扩大到其他 owner 逻辑。
+
+本次同样无 live HTTP、DB、browser、模型调用、应用/format/权限/schema 修改或 push。只交增量候选；提交后 STOP 写入，由 root 精确集成并重跑受保护真实导出、导入与正式门禁。
+
+Root 精确接收增量 `2f9f1c3f3ba1d0ea61e27e5a2110810ef566c4e7`，报告追加冲突按保留双方独立证据解决，未覆盖历史。正式 IT-070-A `run-aVeA0j` PASS（32/32）；正常原名提交，I-A 修复集成 `task_0fbbe3991176` 在推送/回读后完成，真实实包重跑另记 M。

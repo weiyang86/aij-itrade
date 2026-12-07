@@ -18,6 +18,18 @@ const revision = value => { assert.ok(Number.isSafeInteger(value) && value >= 1,
 const same = (a, b) => { assert.ok(canonical(a) === canonical(b), 'EXPORT_SOURCE_CHANGED'); };
 const array = value => { assert.ok(Array.isArray(value) && value.length <= LIMIT, 'EXPORT_ARRAY_LIMIT'); return value; };
 
+function sameMarketingTask(current, listed) {
+  // Original marketing list feeds jsonb_agg timestamp-without-zone strings to new Date(),
+  // whereas export.task feeds Prisma Date values to the same serializer. Only createdAt
+  // has that owner-specific representation defect; do not infer the API process timezone.
+  // Both complete raw readers, including their createdAt, remain independently rechecked.
+  for (const value of [current.createdAt, listed.createdAt]) {
+    assert.ok(typeof value === 'string' && Number.isFinite(Date.parse(value))
+      && new Date(value).toISOString() === value, 'EXPORT_TIME_INVALID');
+  }
+  same(current, { ...listed, createdAt: current.createdAt });
+}
+
 function portable(value, depth = 0) {
   assert.ok(depth <= 40, 'EXPORT_DEPTH_LIMIT');
   if (value === null || typeof value !== 'object') {
@@ -217,7 +229,8 @@ async function readBusiness({ client, context, selection, sourceSha, onProgress 
     const route = `/marketing-tasks/${enc(listed.id)}`;
     const exported = await get(`${route}/export`, undefined, true);
     assert.equal(exported.format, 'ai-itrade-marketing-task/v1', 'EXPORT_MARKETING_FORMAT');
-    const current = exported.task; matchId(current, listed.id); same(current, listed);
+    const current = exported.task; matchId(current, listed.id); sameMarketingTask(current, listed);
+    if (current.createdAt !== listed.createdAt) note('Marketing createdAt comes from the original export.task reader; the original list uses a reader-specific timestamp-without-time-zone representation. Both full original reader values, including creation time, are independently rechecked; no timezone conversion is guessed.');
     add('marketing', { ...common(current), draft: portable(current.draft), originalStep: current.step });
     if (selection.includeHistory) {
       const versions = await rawVersions(`${route}/versions`, current.revision);

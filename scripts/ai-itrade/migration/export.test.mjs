@@ -35,7 +35,7 @@ function harness({ rich = false } = {}) {
   if (rich) {
     task(marketing('m1'));
     const trades = ['t1', 't2'].map(id => ({ ...meta, id, ownerMemberId: 'private-member', revision: 1,
-      sourceMode: id === 't1' ? 'text' : 'file', file: id === 't1' ? null : { id: 'file-1', originalName: original.originalName, mimeType: original.mimeType, size: original.size, status: 'ready' }, draft: tradeDraft, step: 4 }));
+      sourceMode: id === 't1' ? 'text' : 'file', file: id === 't1' ? null : { id: 'file-1', originalName: original.originalName, mimeType: original.mimeType, size: original.size, status: 'ready' }, draft: structuredClone(tradeDraft), step: 4 }));
     list('/trade-documents', trades);
     for (const row of trades) {
       const path = `/trade-documents/${row.id}`;
@@ -362,4 +362,88 @@ test('archive downloads must retain DOCX MIME and format limits reject invalid c
   const trade = harness({ rich: true });
   trade.fixed.get('/trade-documents/t1').draft.fields[0].value = 'x'.repeat(4001);
   await assert.rejects(trade.run(), /EXPORT_FORMAT_INVALID/);
+});
+
+// Real owner shape: jsonb_agg(timestamp without time zone) produces a zone-free string;
+// its Node Asia/Shanghai parse is 8 hours behind direct Prisma Date serialization.
+function marketingReaderMismatch(h) {
+  const canonicalTask = structuredClone(h.lists.get('/marketing-tasks')[0]);
+  h.fixed.get(`/marketing-tasks/${canonicalTask.id}/export`).task = canonicalTask;
+  h.lists.get('/marketing-tasks')[0] = { ...canonicalTask,
+    createdAt: new Date(canonicalTask.createdAt.slice(0, -1) + '+08:00').toISOString() };
+  return canonicalTask;
+}
+
+test('real marketing JSON list timestamp shape accepts canonical export creation time and retains strict per-reader checks', async () => {
+  const h = harness({ rich: true }), current = marketingReaderMismatch(h);
+  const result = await h.run();
+  assert.equal(result.records.marketing[0].createdAt, current.createdAt);
+  assert.equal(result.records.marketing[0].snapshot.createdAt, current.createdAt);
+  assert.equal(result.records.marketing[0].updatedAt, current.updatedAt);
+  assert.equal(result.records.archives.find(row => row.kind === 'marketing-versions').createdAt, current.createdAt);
+  assert.ok(result.completeness.notes.some(note => note.includes('original export.task reader') && note.includes('independently rechecked')));
+  assert.equal(h.calls.filter(c => c.path.includes('/marketing-tasks?enterpriseId=ent-1&')).length, 2);
+  assert.equal(h.calls.filter(c => c.path.includes('/marketing-tasks/m1/export?')).length, 2);
+  validateBundle(makeBundle(result));
+});
+
+test('marketing timestamp compatibility never relaxes updatedAt, revision, draft or any other field', async () => {
+  for (const mutate of [
+    row => { row.updatedAt = '2026-12-07T10:00:00.001Z'; },
+    row => { row.revision += 1; },
+    row => { row.draft.product = 'changed business content'; },
+    row => { row.ownerMemberId = 'changed-owner'; },
+    row => { row.step = 4; },
+  ]) {
+    const h = harness({ rich: true }); marketingReaderMismatch(h);
+    const changed = structuredClone(h.lists.get('/marketing-tasks')[0]); mutate(changed);
+    h.lists.get('/marketing-tasks')[0] = changed;
+    await assert.rejects(h.run(), /EXPORT_SOURCE_CHANGED/);
+  }
+  for (const value of ['not-a-time', '2026-12-07T02:00:00', null]) {
+    const h = harness({ rich: true }); marketingReaderMismatch(h);
+    h.lists.get('/marketing-tasks')[0].createdAt = value;
+    await assert.rejects(h.run(), /EXPORT_TIME_INVALID/);
+  }
+});
+
+test('real marketing reader mismatch still refuses final list or export time, revision and body changes', async () => {
+  for (const reader of ['list', 'export']) {
+    for (const field of ['createdAt', 'updatedAt', 'revision', 'draft']) {
+      const h = harness({ rich: true }); marketingReaderMismatch(h);
+      h.setOverride(({ route, count }) => {
+        if (count !== 2 || route !== (reader === 'list' ? '/marketing-tasks' : '/marketing-tasks/m1/export')) return;
+        const row = structuredClone(reader === 'list' ? h.lists.get(route)[0] : h.fixed.get(route).task);
+        if (field === 'draft') row.draft.product = 'private changed body';
+        else if (field === 'revision') row.revision += 1;
+        else row[field] = new Date(Date.parse(row[field]) + 1).toISOString();
+        return reader === 'list' ? { items: [row], total: 1, page: 1, pageSize: 20 } : { ...h.fixed.get(route), task: row };
+      });
+      await assert.rejects(h.run(), /EXPORT_SOURCE_CHANGED/, `${reader} ${field}`);
+    }
+  }
+});
+
+test('other current and archive owners keep exact summary/detail timestamp comparison', async () => {
+  const cases = [
+    ['/trade-documents', '/trade-documents/t1', null],
+    ['/marketing-tasks/m1/plans', '/marketing-tasks/m1/plans/plan1', 'plan'],
+    ['/marketing-generation/m1', '/marketing-generation/m1/requests/gen1', 'generation'],
+    ['/marketing-tasks/m1/plan-generations', '/marketing-tasks/m1/plan-generations/gen1', 'generation'],
+    ['/campaigns', '/campaigns/c1', 'campaign'],
+    ['/leads', '/leads/l1', 'lead'],
+    ['/trade-documents/t1/recognitions', '/trade-documents/t1/recognitions/rec1', 'recognition'],
+    ['/trade-documents/t1/analyses', '/trade-documents/t1/analyses/ana1', 'analysis'],
+    ['/trade-documents/t1/reports', '/trade-documents/t1/reports/report1', null],
+    ['/enterprise-knowledge/documents', '/enterprise-knowledge/documents/knowledge1', null],
+    ['/industry-catalog/batches', '/industry-catalog/batches/b1', null],
+    ['/analysis-decisions', '/analysis-decisions/d0', 'question'],
+  ];
+  for (const [listRoute, detailRoute, wrapper] of cases) {
+    const h = harness({ rich: true }); marketingReaderMismatch(h);
+    const detail = h.fixed.get(detailRoute), row = structuredClone(wrapper ? detail[wrapper] : detail);
+    row.createdAt = new Date(Date.parse(row.createdAt) - 8 * 3600000).toISOString();
+    h.put(detailRoute, wrapper ? { ...detail, [wrapper]: row } : row);
+    await assert.rejects(h.run(), /EXPORT_SOURCE_CHANGED/, listRoute);
+  }
 });
