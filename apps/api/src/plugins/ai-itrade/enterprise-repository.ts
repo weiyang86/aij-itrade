@@ -6,6 +6,10 @@ import type { ClientRequest } from "../../client-auth/client-auth.security";
 import { WorkspaceContextService } from "../../client-workspaces/workspace-context.service";
 import { PrismaService } from "../../prisma/prisma.service";
 
+/** Fail-closed project snapshot windows. take = window + 1; overflow returns 503 instead of silent truncation. */
+export const ENTERPRISE_READ_WINDOW = 250;
+export const SCOPED_RECORD_READ_WINDOW = 2500;
+
 /** Persistence/composition only. AIJ remains the owner of identity, membership and grants. */
 @Injectable()
 export class ITradeEnterpriseRepository {
@@ -24,13 +28,15 @@ export class ITradeEnterpriseRepository {
     if (!project) throw new ServiceUnavailableException("Project context unavailable");
     const [home, enterprises, records, notification] = await Promise.all([
       this.prisma.iTradeMemberHome.findUnique({ where: { projectId_memberId: { projectId: project.id, memberId: member.id } } }),
-      this.prisma.iTradeEnterprise.findMany({ where: { projectId: project.id }, include: { workspace: { select: { id: true, name: true, status: true, deletedAt: true } } }, orderBy: { code: "asc" }, take: 101 }),
-      this.prisma.iTradeScopedRecord.findMany({ where: { projectId: project.id }, include: { assignments: { select: { memberId: true } } }, orderBy: { sourceKey: "asc" }, take: 1001 }),
+      this.prisma.iTradeEnterprise.findMany({ where: { projectId: project.id }, include: { workspace: { select: { id: true, name: true, status: true, deletedAt: true } } }, orderBy: { code: "asc" }, take: ENTERPRISE_READ_WINDOW + 1 }),
+      this.prisma.iTradeScopedRecord.findMany({ where: { projectId: project.id }, include: { assignments: { select: { memberId: true } } }, orderBy: { sourceKey: "asc" }, take: SCOPED_RECORD_READ_WINDOW + 1 }),
       this.config.get<string[]>("enabledPlugins")?.includes("aij-notification")
         ? this.prisma.pluginInstallation.findUnique({ where: { projectId_pluginCode: { projectId: project.id, pluginCode: "aij-notification" } }, select: { status: true } })
         : Promise.resolve(null),
     ]);
-    if (enterprises.length > 100 || records.length > 1000) throw new ServiceUnavailableException("Enterprise read window exceeded");
+    if (enterprises.length > ENTERPRISE_READ_WINDOW || records.length > SCOPED_RECORD_READ_WINDOW) {
+      throw new ServiceUnavailableException("Enterprise read window exceeded");
+    }
     const resolver = this.modules.get(WorkspaceContextService, { strict: false });
     const memberships = (await Promise.all(enterprises.map(async enterprise => {
       try {
