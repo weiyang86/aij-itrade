@@ -40,3 +40,9 @@ test('enterprise navigation preserves actual record selector and hash without ac
   for(const href of ['https://evil.test/ai-itrade','//evil.test','javascript:alert(1)','/admin','/ai-itrade/../admin','/ai-itrade/%2e%2e/admin','/ai-itrade/%2f%2fevil','/ai-itrade\\evil'])assert.throws(()=>portalNavigationUrl(href,enterpriseId));
   for(const id of ['foreign','------------------------------------','',null])assert.throws(()=>portalNavigationUrl('/ai-itrade',id));
 });
+test('enterprise navigation accepts Prisma cuid selectors used by production enterprise ids',()=>{
+  const cuid='cmx0123456789012345678901';
+  assert.equal(portalNavigationUrl('/ai-itrade?tab=overview',cuid),'/ai-itrade?tab=overview&enterpriseId='+cuid);
+  assert.equal(portalNavigationUrl('/ai-itrade/marketing#tasks',cuid),'/ai-itrade/marketing?enterpriseId='+cuid+'#tasks');
+  for(const id of ['cmx012345678901234567890','Cmx0123456789012345678901','cmx01234567890123456789012','uuid-not-cuid','25584760-4e63-5b97-ade6'])assert.throws(()=>portalNavigationUrl('/ai-itrade',id));
+});
