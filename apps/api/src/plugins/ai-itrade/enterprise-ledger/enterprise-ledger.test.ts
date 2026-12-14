@@ -21,18 +21,29 @@ export const enterpriseRow = (id = "enterprise-A", workspaceId = "workspace-A") 
   name: "企业" + id, workspaceName: "原组织", synthetic: true, currentMemberCount: 2, createdAt: time, updatedAt: time });
 export const memberRow = (memberId = "member-A", accountStatus = "active") => ({ memberId, displayName: "成员", accountStatus,
   joinedAt: time, accountCreatedAt: time, lastLoginAt: null });
-type FixtureOptions = { grants?: string[]; permission?: boolean; sessionValid?: boolean; plugin?: boolean; auditFail?: boolean; failureAuditFail?: boolean };
+type FixtureOptions = { grants?: string[]; permission?: boolean; sessionValid?: boolean; plugin?: boolean; auditFail?: boolean; failureAuditFail?: boolean; superAdmin?: boolean };
 function fixture(options: FixtureOptions = {}) {
   let grants = options.grants ?? ["workspace-A", "workspace-B"], permission = options.permission ?? true;
   let sessionValid = options.sessionValid ?? true, plugin = options.plugin ?? true, mapping = true;
+  const superAdmin = options.superAdmin ?? false;
   const queries: { sql: string; values: unknown[] }[] = [], txAudits: unknown[] = [], failures: unknown[] = [];
   let replies: unknown[] = [], committed = false, rolledBack = false, sessionChecks = 0;
+  const actorPermissions = () => permission
+    ? (superAdmin ? [ENTERPRISE_LEDGER_PERMISSION] : ["admin.workspace.read", ENTERPRISE_LEDGER_PERMISSION])
+    : [];
   const tx = {
     $executeRaw: async () => 1,
     $queryRaw: async (query: Prisma.Sql | TemplateStringsArray, ...values: unknown[]) => {
       const sql = "text" in query ? query.text : query.join("?");
       queries.push({ sql, values: "values" in query && !Array.isArray(query) ? query.values as unknown[] : values });
       if (sql.includes("SELECT g.id")) return [];
+      if (sql.includes("FROM public.client_workspace w") && sql.includes("w.id=") && !sql.includes("ai_itrade_enterprise")) {
+        const id = String(values[0]);
+        return id === "workspace-A" || id === "workspace-B" ? [{ id }] : [];
+      }
+      if (sql.includes("SELECT DISTINCT e.workspace_id")) {
+        return mapping ? [{ workspace_id: "workspace-A" }, { workspace_id: "workspace-B" }] : [];
+      }
       if (sql.includes("SELECT e.id,e.workspace_id")) {
         const id = values[1];
         return mapping && (id === "enterprise-A" || id === "enterprise-B") ? [{ id, workspace_id: id === "enterprise-A" ? "workspace-A" : "workspace-B" }] : [];
@@ -58,10 +69,17 @@ function fixture(options: FixtureOptions = {}) {
   const access = new AdminWorkspaceAccessService(
     prisma as unknown as ConstructorParameters<typeof AdminWorkspaceAccessService>[0],
     { database: (operation: () => unknown) => operation() } as unknown as ConstructorParameters<typeof AdminWorkspaceAccessService>[1],
-    { authorizeInTransaction: async (_tx: unknown, actor: string, required: string[]) => {
-      assert.equal(actor, "sys-admin"); assert.ok(required.includes(ENTERPRISE_LEDGER_PERMISSION));
-      if (!permission) throw new ForbiddenException(); return { effectivePermissions: ["admin.workspace.read", ENTERPRISE_LEDGER_PERMISSION] };
-    } } as unknown as ConstructorParameters<typeof AdminWorkspaceAccessService>[2],
+    {
+      resolveInTransaction: async (_tx: unknown, actor: string) => {
+        assert.equal(actor, "sys-admin");
+        return { id: actor, isSuperAdmin: superAdmin, roles: [], permissions: [], effectivePermissions: actorPermissions() };
+      },
+      authorizeInTransaction: async (_tx: unknown, actor: string, required: string[]) => {
+        assert.equal(actor, "sys-admin"); assert.ok(required.includes(ENTERPRISE_LEDGER_PERMISSION));
+        if (!permission || !required.every(code => actorPermissions().includes(code))) throw new ForbiddenException();
+        return { id: actor, isSuperAdmin: false, roles: [], permissions: [], effectivePermissions: actorPermissions() };
+      },
+    } as unknown as ConstructorParameters<typeof AdminWorkspaceAccessService>[2],
     { assertSessionInTransaction: async (_tx: unknown, actor: unknown) => { sessionChecks++; assert.deepEqual(actor, claims); if (!sessionValid) throw new UnauthorizedException(); } } as unknown as ConstructorParameters<typeof AdminWorkspaceAccessService>[3],
     new ConfigService({ namespace: "itrade-test" }),
     { assertCurrentProjectInTransaction: async () => {} } as unknown as ConstructorParameters<typeof AdminWorkspaceAccessService>[5],
@@ -97,14 +115,26 @@ test("two explicitly granted enterprises use actual Foundation scope; selected m
   assert.equal((await f.service.enterprise(request(), "enterprise-B", {})).workspaceId, "workspace-B");
   assert.ok(f.txAudits.length >= 2);
 });
-test("explicit grant is required even for a SuperAdmin-shaped SysUser; marketing/trade permission never substitutes", async () => {
+test("non-super administrator still requires explicit grants; marketing/trade permission never substitutes", async () => {
   const noGrant = fixture({ grants: [] }); noGrant.setReplies([{ total: 0, items: [] }]);
   assert.equal((await noGrant.service.directory(request(), {})).total, 0);
-  const superRequest = { ...request(), user: { ...request().user, isSuperAdmin: true } } as AdminRequest;
-  await assert.rejects(noGrant.service.members(superRequest, "enterprise-A", {}), NotFoundException);
+  await assert.rejects(noGrant.service.members(request(), "enterprise-A", {}), NotFoundException);
   const noPermission = fixture({ permission: false });
   await assert.rejects(noPermission.service.members(request(), "enterprise-A", {}), ForbiddenException);
   assert.equal(noPermission.queries.some(query => query.sql.includes("WITH scoped")), false);
+});
+
+test("SuperAdmin directory and members work without grants and without admin.workspace.read in the dictionary", async () => {
+  const f = fixture({ grants: [], superAdmin: true });
+  f.setReplies([{ total: 2, items: [enterpriseRow(), enterpriseRow("enterprise-B", "workspace-B")] }]);
+  const directory = await f.service.directory(request(), {});
+  assert.equal(directory.total, 2);
+  assert.ok(f.queries.some(query => query.sql.includes("SELECT DISTINCT e.workspace_id")));
+  assert.equal(f.queries.some(query => query.sql.includes("SELECT g.id FROM public.admin_workspace_grant")), false);
+  f.setReplies([{ total: 1, items: [memberRow()] }]);
+  assert.equal((await f.service.members(request(), "enterprise-A", {})).total, 1);
+  const denied = fixture({ grants: [], superAdmin: true, permission: false });
+  await assert.rejects(denied.service.directory(request(), {}), ForbiddenException);
 });
 test("Client identity, mixed SysUser identity and expired sessions fail closed", async () => {
   const f = fixture();

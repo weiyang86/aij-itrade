@@ -21,8 +21,9 @@ function session(request: AdminRequest): AdminSessionClaims {
 type Mapping = { id: string; workspace_id: string };
 
 /** Plugin projection only. Root constructs this with the ORIGINAL owners, never a second grant
- * service. Foundation source 224a2d3735ca20579b1fe2603bfb228b07a51c16; local baseline d85b6171.
- * This adapter neither registers permission codes nor grants authority to an administrator.
+ * service. SuperAdmin may enumerate all active organization enterprises for the current project;
+ * other administrators remain limited to explicit AdminWorkspaceGrant rows. This adapter neither
+ * registers permission codes nor writes grants for an administrator.
  */
 export class FoundationEnterpriseLedgerAccess implements EnterpriseLedgerAccessPort {
   constructor(private readonly prisma: Pick<PrismaService, "auditLog">,
@@ -36,8 +37,19 @@ export class FoundationEnterpriseLedgerAccess implements EnterpriseLedgerAccessP
       actor = session(request); const claims = actor;
       return await this.access.run(claims, null, false, async (tx, context) => {
         await this.plugins.assertEnabledInTransaction(tx, context.projectId, "ai-itrade");
-        const grants = await tx.adminWorkspaceGrant.findMany({ where: this.access.scope(claims.sub, context.projectId), select: { workspaceId: true } });
-        const workspaceIds = Object.freeze([...new Set(grants.map(grant => grant.workspaceId))].sort());
+        // SuperAdmin enumerates every active organization Workspace bound to a current-project
+        // enterprise. Ordinary administrators stay on explicit AdminWorkspaceGrant rows only.
+        const workspaceIds = Object.freeze(context.isSuperAdmin
+          ? (await tx.$queryRaw<{ workspace_id: string }[]>`
+              SELECT DISTINCT e.workspace_id FROM public.ai_itrade_enterprise e
+              JOIN public.client_workspace w ON w.id=e.workspace_id
+              WHERE e.project_id=${context.projectId} AND e.status='active'
+                AND w.kind='organization' AND w.status='active' AND w.deleted_at IS NULL
+                AND w.personal_owner_member_id IS NULL
+              ORDER BY e.workspace_id FOR SHARE`).map(row => row.workspace_id)
+          : [...new Set((await tx.adminWorkspaceGrant.findMany({
+            where: this.access.scope(claims.sub, context.projectId), select: { workspaceId: true },
+          })).map(grant => grant.workspaceId))].sort());
         const check = async () => {
           const current = await this.access.assertInTransaction(tx, claims, null, false, [ENTERPRISE_LEDGER_PERMISSION]);
           if (current.projectId !== context.projectId) throw new ForbiddenException();

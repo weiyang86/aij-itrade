@@ -47,8 +47,9 @@ function sessionFor(request: AdminRequest): AdminSessionClaims {
   return Object.freeze({ sub: claims.sub, sessionId: claims.sessionId, tokenVersion: claims.tokenVersion, transport: claims.transport });
 }
 
-/** iTrade-only projection adapter. Session, RBAC, namespace and explicit workspace grants remain
- * owned by Foundation AdminWorkspaceAccessService (224a2d3735ca20579b1fe2603bfb228b07a51c16).
+/** iTrade-only projection adapter. Session, RBAC, namespace and workspace access remain owned by
+ * Foundation AdminWorkspaceAccessService. SuperAdmin may read all active organization enterprises
+ * in the current project; other administrators still require explicit AdminWorkspaceGrant rows.
  * The composition root supplies the original owners; this file registers no routes or grants.
  */
 @Injectable()
@@ -148,15 +149,26 @@ export class ITradeAdminBusinessAccess implements ITradeAdminBusinessAccessPort 
       return await this.access.run(actor, null, false, async (tx, context) => {
         await this.assertAuditPermissions(tx, actor.sub, businessAudit, exporting);
         await this.plugins.assertEnabledInTransaction(tx, context.projectId, "ai-itrade");
-        // The original owner's scope is the only grant predicate, including for SuperAdmin.
-        const grants = await tx.adminWorkspaceGrant.findMany({
-          where: this.access.scope(actor.sub, context.projectId), select: { workspaceId: true },
-        });
-        const workspaceIds = [...new Set(grants.map(grant => grant.workspaceId))].sort();
-        const rows = workspaceIds.length ? await tx.$queryRaw<Enterprise[]>(Prisma.sql`
-          SELECT id,project_id,workspace_id,name,synthetic FROM public.ai_itrade_enterprise
-          WHERE project_id=${context.projectId} AND status='active' AND workspace_id IN (${Prisma.join(workspaceIds)})
-          ORDER BY workspace_id,id FOR SHARE`) : [];
+        // SuperAdmin sees every active organization enterprise in the current project.
+        // Non-super administrators remain limited to explicit AdminWorkspaceGrant rows.
+        const rows = context.isSuperAdmin
+          ? await tx.$queryRaw<Enterprise[]>`
+              SELECT e.id,e.project_id,e.workspace_id,e.name,e.synthetic FROM public.ai_itrade_enterprise e
+              JOIN public.client_workspace w ON w.id=e.workspace_id
+              WHERE e.project_id=${context.projectId} AND e.status='active'
+                AND w.kind='organization' AND w.status='active' AND w.deleted_at IS NULL
+                AND w.personal_owner_member_id IS NULL
+              ORDER BY e.workspace_id,e.id FOR SHARE`
+          : await (async () => {
+            const grants = await tx.adminWorkspaceGrant.findMany({
+              where: this.access.scope(actor.sub, context.projectId), select: { workspaceId: true },
+            });
+            const workspaceIds = [...new Set(grants.map(grant => grant.workspaceId))].sort();
+            return workspaceIds.length ? await tx.$queryRaw<Enterprise[]>(Prisma.sql`
+              SELECT id,project_id,workspace_id,name,synthetic FROM public.ai_itrade_enterprise
+              WHERE project_id=${context.projectId} AND status='active' AND workspace_id IN (${Prisma.join(workspaceIds)})
+              ORDER BY workspace_id,id FOR SHARE`) : [];
+          })();
         for (const row of rows) {
           await this.assertScope({ tx, projectId: context.projectId, workspaceId: row.workspace_id,
             enterpriseId: row.id, actorSysUserId: actor.sub, correlationId }, actor,
