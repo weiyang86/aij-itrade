@@ -22,7 +22,7 @@ export function CommunicationSettingsView({ state, store }: { state: ReturnType<
   return <div className={s.root}>
     <PageHeading eyebrow="AI-iTrade · 跨境沟通" title="渠道与回复设置" description="管理三平台接入信息和五语回复模板。完成平台账号授权后才能连接并收发消息。" />
     <Space wrap><Button href="/admin/plugins/ai-itrade/plugin-settings">项目与默认业务语言</Button><Button onClick={() => void store.read()} loading={state.loading} disabled={state.denied || state.saving}>重读并保留输入</Button>{state.dirty && <Tag color="orange">有未保存输入</Tag>}</Space>
-    <Alert type="info" showIcon title="当前可用：活动询盘与跟进" description="Telegram、WhatsApp和企业微信尚无双向沟通适配及账号联调。显示配置、预期路径和通知配置均不代表已连接；不会创建Webhook、发送或接收外部消息。" />
+    <Alert type="info" showIcon title="当前可用：活动询盘与跟进" description="企业凭证改由客户端「跨境沟通 → 渠道对接」按企业自行填写。本页仍管理展示标识、预期路径与回复模板。保存显示配置不代表已连接；真实收发适配尚未接入。" />
     {state.error && <Alert role="alert" type="error" showIcon title={state.error} />}{state.notice && <div role="status"><Alert type="success" title={state.notice} /></div>}
     {state.loading && !snapshot && <div role="status"><Spin size="small" /> 正在读取沟通设置…</div>}
     {!snapshot && !state.loading && <Empty description={state.denied ? "当前无配置管理权限" : "配置尚未加载"} />}

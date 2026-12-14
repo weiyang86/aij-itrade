@@ -30,6 +30,7 @@ import type { CatalogCorrectionsApi } from "../_components/catalog-corrections/t
 import { CrossBorderCommunication } from "../_components/cross-border-communication/panel";
 import { CommunicationCenter } from "../_components/communication-center/panel";
 import type { CommunicationSettingsApi } from "../_components/communication-center/api";
+import type { ChannelConnectionsApi } from "../_components/channel-connections/api";
 import type { BusinessLanguage } from "../_components/communication-center/contract";
 import type { LeadApi, LeadExport } from "../_components/leads/types";
 import { hiddenPortalNavigationIds } from "./portal-display";
@@ -43,6 +44,7 @@ export type PortalWorkspaceApis = {
   indexes: KnowledgeIndexApi; indexedQuestions: IndexedKnowledgeQuestionsApi;
   governance: LakehouseGovernanceApi; catalog: IndustryCatalogApi; corrections: CatalogCorrectionsApi; leads: LeadApi;
   communicationSettings?: CommunicationSettingsApi;
+  channelConnections?: ChannelConnectionsApi;
 };
 type Props = {
   module: PortalWorkspaceModule; context: ITradeEnterpriseContext; apis: PortalWorkspaceApis;
@@ -115,6 +117,7 @@ export function PortalWorkspaceContent(props: Props) {
       onOpenBusiness={route => { const href = routes[route]; if (href && canOpen(href)) onNavigate(href); }} />} />;
   }
   if (!props.communicationView && apis.communicationSettings) return <CommunicationCenter api={apis.leads} settingsApi={apis.communicationSettings}
+    channelConnectionsApi={apis.channelConnections}
     localChannels={process.env.NEXT_PUBLIC_ITRADE_LOCAL_CHANNELS === "true" && enterprise.synthetic === true}
     enterprise={enterprise} sessionKey={sessionKey} permissions={enterprise.rights} defaultBusinessLanguage={props.defaultBusinessLanguage}
     onOpenSource={lead => onOpenRecord({ kind: "marketing", id: lead.sourceRecordId, recordId: lead.sourceRecordId, href: "/ai-itrade/marketing?recordId=" + encodeURIComponent(lead.sourceRecordId) })} />;

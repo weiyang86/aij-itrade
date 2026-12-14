@@ -13,8 +13,15 @@ import { createCommunicationSettingsStore, replyLanguage, type CommunicationSett
 import type { CommunicationSettingsApi } from "./api";
 import { LocalChannelTabs, LocalConversationWorkspace } from "./local-panel";
 import { canBrowseLocalChannels, localChannelsRequested, localChannelSummary } from "./local-state";
+import { ChannelConnectionsPanel } from "../channel-connections/panel";
+import type { ChannelConnectionsApi } from "../channel-connections/api";
 import s from "./styles.module.css";
-export type CommunicationCenterProps = CrossBorderCommunicationProps & { settingsApi: CommunicationSettingsApi; defaultBusinessLanguage?: BusinessLanguage; localChannels?: boolean };
+export type CommunicationCenterProps = CrossBorderCommunicationProps & {
+  settingsApi: CommunicationSettingsApi;
+  channelConnectionsApi?: ChannelConnectionsApi;
+  defaultBusinessLanguage?: BusinessLanguage;
+  localChannels?: boolean;
+};
 const stamp = (value: string | null) => value ? new Date(value).toLocaleString("zh-CN", { hour12: false }) : "未记录";
 export function CommunicationCenter(props: CommunicationCenterProps) {
   const t = useBusinessText(messages);
@@ -56,14 +63,15 @@ export function CommunicationCenterView({ props, state: st, controller: c, confi
   useEffect(() => { if (!st.dirty) return; const guard = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; }; window.addEventListener("beforeunload", guard); return () => window.removeEventListener("beforeunload", guard); }, [st.dirty]);
   const adopt = () => { if (!editable || !template || config.loading || denied) return; if (st.editor.note && st.editor.note !== template && !confirmReplacement) { setConfirmation(replacementKey); return; } c.edit("note", template); setConfirmation(null); };
   return <section className={s.root} aria-label={t("跨境沟通工作台")} data-communication-view="center" aria-busy={pending || waitingLocal}>
-    <header className={s.hero}><div><p className={s.eyebrow}>COMMUNICATION CENTER</p><h1>{t("跨境沟通")}</h1><p>{t("{value0} · 多语言回复辅助与客户跟进", { value0: props.enterprise?.name ?? "" })}</p></div><span className={local || !localRequested ? s.connection : s.badge}>{local || !localRequested ? <i /> : null}{t(localRequested ? (local ? "本地连接正常" : "正在核验会话访问权限…") : " 活动询盘可用 · 外部渠道未连接")}</span></header>
+    <header className={s.hero}><div><p className={s.eyebrow}>COMMUNICATION CENTER</p><h1>{t("跨境沟通")}</h1><p>{t("{value0} · 多语言回复辅助与客户跟进", { value0: props.enterprise?.name ?? "" })}</p></div><span className={local || !localRequested ? s.connection : s.badge}>{local || !localRequested ? <i /> : null}{t(localRequested ? (local ? "本地连接正常" : "正在核验会话访问权限…") : " 活动询盘可用 · 外部渠道需企业自行对接")}</span></header>
+    {!denied && props.channelConnectionsApi && props.enterprise && props.sessionKey && <ChannelConnectionsPanel api={props.channelConnectionsApi} enterpriseId={props.enterprise.id} sessionKey={props.sessionKey} canOperate={!!props.permissions.operate} />}
     <div className={s.stats} aria-label={t(local && external ? "本地会话统计" : "真实询盘范围统计")}>{stats.map(([label,value,help], index) => <div className={s.stat} key={index}><span className={s.statIcon}>{["↗","▤","⌕"][index]}</span><div><span>{label}</span><small>{help}</small></div><strong>{value}</strong></div>)}</div>
     {(localizeMessage(t, st.error) || localizeMessage(t, config.error)) && <div className={s.error} role="alert">{localizeMessage(t, st.error) || localizeMessage(t, config.error)}</div>}{localizeMessage(t, st.notice) && <div className={s.notice} role="status">{localizeMessage(t, st.notice)}</div>}
     {denied ? <div className={s.empty} role="status">{t("当前访问资格不可用，请重新选择授权企业。")}</div> : <>
       {waitingLocal ? <div className={s.empty} role="status"><p>{t("正在核验会话访问权限…")}</p><div className={s.recoveryActions}><button type="button" disabled={pending || config.loading || st.dirty} onClick={() => { void c.list(); void settingsStore.read(); }}>{t("刷新")}</button><button type="button" disabled={pending || st.dirty} onClick={() => setChannel("inquiry")}>{t("返回活动询盘")}</button></div></div> : local && external ? <LocalConversationWorkspace key={channel} channel={channel} navigation={localNavigation} /> : <div className={s.layout}>
         <section className={`${s.card} ${s.inbox}`} aria-label={t("询盘收件箱")}><div className={s.panelHeading}><h2>{t("询盘收件箱")}</h2><button type="button" disabled={pending || st.dirty} onClick={() => void c.list()}>{t("刷新")}</button></div>
           <label className={s.search}><span aria-hidden="true">⌕</span><input type="search" aria-label={t("筛选本页询盘")} maxLength={120} placeholder={t("搜索本页联系人、公司或询盘")} value={query} onChange={e => setQuery(e.currentTarget.value)} /></label>
-          {local ? localNavigation : <div className={s.channels} role="group" aria-label={t("沟通渠道")}><button type="button" aria-pressed={!external} disabled={pending || st.dirty} onClick={() => setChannel("inquiry")}>{t("活动询盘")}</button>{settings?.channels.filter(item => item.displayEnabled).map(item => <button type="button" key={item.id} aria-pressed={channel === item.id} disabled={pending || st.dirty} onClick={() => setChannel(item.id)}>{t(item.label)}<small>{t("待接入")}</small></button>)}</div>}
+          {local ? localNavigation : <div className={s.channels} role="group" aria-label={t("沟通渠道")}><button type="button" aria-pressed={!external} disabled={pending || st.dirty} onClick={() => setChannel("inquiry")}>{t("活动询盘")}</button>{settings?.channels.filter(item => item.displayEnabled).map(item => <button type="button" key={item.id} aria-pressed={channel === item.id} disabled={pending || st.dirty} onClick={() => setChannel(item.id)}>{t(item.label)}<small>{t("待收发接入")}</small></button>)}</div>}
           <label className={s.filter}>{t("跟进状态")}<select value={st.filter} disabled={pending || st.dirty} onChange={e => void c.list(1, e.currentTarget.value as LeadStatus | "")}><option value="">{t("全部状态")}</option>{LEAD_STATUSES.map(value => <option key={value} value={value}>{t(LEAD_STATUS_LABELS[value])}</option>)}</select></label>
           {external ? <div className={s.empty}>{t("此渠道尚无真实消息；请选择活动询盘处理现有线索。")}</div> : <>
             {!st.loaded && <div className={s.empty} role="status">{st.pending === "list" ? t("正在读取询盘…") : t("尚未读取列表，请刷新重试。")}</div>}
@@ -73,7 +81,7 @@ export function CommunicationCenterView({ props, state: st, controller: c, confi
           </>}<p className={s.help}>{t(local ? "仅当前页关键词筛选" : "关键词仅筛选已加载页；未读、关注与外部会话统计尚未接入。")}</p>
         </section>
         <section className={`${s.card} ${s.thread}`} aria-label={t("询盘与回复工作区")}>
-          {external ? <div className={s.external}><span className={s.largeIcon}>↗</span><h2>{visibleExternal ? selectedChannel?.label : t("所选渠道已隐藏")}</h2><span className={s.badge}>{t("未连接")}</span>{visibleExternal && selectedChannel?.accountLabel && <p>{selectedChannel.accountLabel}</p>}<p>{t("尚未配置真实平台账号和双向消息适配。后台保存展示标识与路径不会建立连接。")}</p><button type="button" onClick={() => setChannel("inquiry")}>{t("返回活动询盘")}</button></div> : <>
+          {external ? <div className={s.external}><span className={s.largeIcon}>↗</span><h2>{visibleExternal ? selectedChannel?.label : t("所选渠道已隐藏")}</h2><span className={s.badge}>{t("收发未接入")}</span>{visibleExternal && selectedChannel?.accountLabel && <p>{selectedChannel.accountLabel}</p>}<p>{t("凭证可在上方「渠道对接」为企业自行配置；真实收发适配尚未接入，保存配置不会建立连接或外发。")}</p><button type="button" onClick={() => setChannel("inquiry")}>{t("返回活动询盘")}</button></div> : <>
             <div className={s.threadHeading}><span className={s.avatar}>{lead?.contactName.slice(0,1) ?? "◎"}</span><div><h2 ref={heading} tabIndex={-1}>{lead?.contactName ?? t("选择一条询盘")}</h2><p>{lead?.company || t("活动访客询盘")}</p></div>{lead && <span className={s.badge}>{t(LEAD_STATUS_LABELS[lead.status])} · v{lead.revision}</span>}</div>
             {!lead ? <div className={s.empty} role="status">{st.pending === "detail" ? t("正在读取询盘…") : t("选择左侧真实询盘，查看内容和记录跟进。")}</div> : <>
               <div className={s.messages}><div className={s.day}>{t("原始询盘 · {value0}", { value0: t(stamp(lead.createdAt)) })}</div><article className={s.incoming} aria-label={t("原始访客询盘")}><small>{t("访客 · {value0}", { value0: t("业务资料") })}</small><p>{lead.message || t("访客未填写询盘内容。")}</p></article>

@@ -40,6 +40,10 @@ import { EmailSettingsOwner } from "./email-settings/owner.port";
 import { CommunicationSettingsService } from "./communication-settings/service";
 import { CommunicationSettingsAdminController, CommunicationSettingsClientController } from "./communication-settings/controllers";
 import { ITRADE_COMMUNICATION_SETTINGS_OWNER } from "./communication-settings/owner.port";
+import {
+  ChannelConnectionsService, ChannelConnectionsRepository,
+  ChannelConnectionsAdminController, ChannelConnectionsClientController,
+} from "./channel-connections";
 import { PersonalPreferencesController, PersonalPreferencesService, PersonalPreferencesRepository, ITRADE_PERSONAL_PREFERENCES_ACCESS } from "./personal-preferences";
 import { ITradePersonalPreferencesAccess } from "./personal-preferences-access.bridge";
 import { ITradePortalSettingsController } from "./portal-settings.controller";
@@ -151,7 +155,7 @@ import { knowledgeChatInputPolicy } from "./model-execution/knowledge-chat-input
 /** Config-only hosts can boot without identity secrets. Guards fail closed until the host enables AIJ identity. */
 @Module({
   imports: [PluginRuntimeAccessModule],
-  controllers: [OperatingSummaryController, SystemKnowledgeController, EmailSettingsController, TradeNewsFeedController, TradeNewsSettingsController, CommunicationSettingsAdminController, CommunicationSettingsClientController, LakehouseGovernanceController, EnterpriseAuditExportController, IndexedKnowledgeQuestionsController, MarketingPlanGenerationController, KnowledgeIndexController, MarketingPlanController, CatalogCorrectionsController, EnterpriseBusinessAuditController, TradePdfEvidenceController, BusinessSearchController, TradePdfImportController, AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController, AnalysisDecisionsController],
+  controllers: [OperatingSummaryController, SystemKnowledgeController, EmailSettingsController, TradeNewsFeedController, TradeNewsSettingsController, CommunicationSettingsAdminController, CommunicationSettingsClientController, ChannelConnectionsAdminController, ChannelConnectionsClientController, LakehouseGovernanceController, EnterpriseAuditExportController, IndexedKnowledgeQuestionsController, MarketingPlanGenerationController, KnowledgeIndexController, MarketingPlanController, CatalogCorrectionsController, EnterpriseBusinessAuditController, TradePdfEvidenceController, BusinessSearchController, TradePdfImportController, AdminCampaignLeadsController, AdminCampaignLeadsDirectoryController, AdminAccessReviewController, AdminWorkspaceGrantsController, PluginSettingsController, PersonalPreferencesController, ITradePortalSettingsController, IndustryCatalogController, EnterpriseLedgerController, PdfKnowledgeController, SharedKnowledgeQuestionsController, TradeCollaborationController, KnowledgeSharingController, TradeNewsController, AdminModelOperationsController, MarketingCollaborationController, ITradeHealthController, ITradeAdminController, ITradeClientController, ITradeEnterpriseController, MarketingTasksController, TradeDocumentsController, MarketingGenerationController, TradeReportsController, ITradeAdminScopeController, MarketingLedgerController, TradeLedgerController, TradeRecognitionController, CampaignsController, CampaignReviewController, CampaignPublicationController, PublicCampaignController, LeadsController, PublicLeadsController, EnterpriseKnowledgeController, EnterpriseKnowledgeRuntimeController, TradeAnalysisController, BusinessOverviewController, BusinessQuestionsController, AnalysisDecisionsController],
   providers: [OperatingSummaryService, TradeNewsFeedService, LakehouseGovernanceService, { provide: ITRADE_LAKEHOUSE_GOVERNANCE_REPOSITORY, useFactory: () => new SqlLakehouseGovernanceRepository() }, BusinessSearchService, AdminAccessReviewService, AdminAccessReviewExceptionFilter,
     KnowledgeIndexService, MarketingPlanService,
     SystemKnowledgeService, SystemKnowledgeSourcesService,
@@ -240,7 +244,9 @@ import { knowledgeChatInputPolicy } from "./model-execution/knowledge-chat-input
       list: (...args: Parameters<AdminWorkspaceGrantsService["list"]>) => owner.originalGrantWriter().list(...args),
       update: (...args: Parameters<AdminWorkspaceGrantsService["update"]>) => owner.originalGrantWriter().update(...args),
     }) },
-    PluginSettingsService, EmailSettingsService, CommunicationSettingsService, PersonalPreferencesService, PersonalPreferencesRepository,
+    PluginSettingsService, EmailSettingsService, CommunicationSettingsService,
+    ChannelConnectionsService, ChannelConnectionsRepository,
+    PersonalPreferencesService, PersonalPreferencesRepository,
     { provide: EmailSettingsOwner, inject: [ModuleRef], useFactory: (modules: ModuleRef) => ({
       read: (...args: Parameters<ConfigurationService["readITradeEmailSettings"]>) => modules.get(ConfigurationService, { strict: false }).readITradeEmailSettings(...args),
       save: (...args: Parameters<ConfigurationService["saveITradeEmailSettings"]>) => modules.get(ConfigurationService, { strict: false }).saveITradeEmailSettings(...args),
