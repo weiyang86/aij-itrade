@@ -27,7 +27,7 @@ type Mapping = { id: string; workspace_id: string };
  */
 export class FoundationEnterpriseLedgerAccess implements EnterpriseLedgerAccessPort {
   constructor(private readonly prisma: Pick<PrismaService, "auditLog">,
-    private readonly access: Pick<AdminWorkspaceAccessService, "run" | "scope" | "assertInTransaction">,
+    private readonly access: Pick<AdminWorkspaceAccessService, "run" | "scope" | "assertInTransaction" | "assertOrganizationWorkspacesInTransaction">,
     private readonly plugins: Pick<PluginRuntimeAccessService, "assertEnabledInTransaction">) {}
 
   async directory<T>(request: AdminRequest, operation: (scope: DirectoryScope) => Promise<T>): Promise<T> {
@@ -37,28 +37,27 @@ export class FoundationEnterpriseLedgerAccess implements EnterpriseLedgerAccessP
       actor = session(request); const claims = actor;
       return await this.access.run(claims, null, false, async (tx, context) => {
         await this.plugins.assertEnabledInTransaction(tx, context.projectId, "ai-itrade");
-        // SuperAdmin enumerates every active organization Workspace bound to a current-project
-        // enterprise. Ordinary administrators stay on explicit AdminWorkspaceGrant rows only.
+        // SuperAdmin: lock organization Workspaces that currently host an active project enterprise.
+        // Avoid SELECT DISTINCT ... FOR SHARE (rejected by PostgreSQL). Ordinary administrators stay
+        // on explicit AdminWorkspaceGrant rows only.
         const workspaceIds = Object.freeze(context.isSuperAdmin
           ? (await tx.$queryRaw<{ workspace_id: string }[]>`
-              SELECT DISTINCT e.workspace_id FROM public.ai_itrade_enterprise e
-              JOIN public.client_workspace w ON w.id=e.workspace_id
-              WHERE e.project_id=${context.projectId} AND e.status='active'
-                AND w.kind='organization' AND w.status='active' AND w.deleted_at IS NULL
+              SELECT w.id AS workspace_id FROM public.client_workspace w
+              WHERE w.kind='organization' AND w.status='active' AND w.deleted_at IS NULL
                 AND w.personal_owner_member_id IS NULL
-              ORDER BY e.workspace_id FOR SHARE`).map(row => row.workspace_id)
+                AND EXISTS (
+                  SELECT 1 FROM public.ai_itrade_enterprise e
+                  WHERE e.workspace_id=w.id AND e.project_id=${context.projectId} AND e.status='active'
+                )
+              ORDER BY w.id FOR SHARE`).map(row => row.workspace_id)
           : [...new Set((await tx.adminWorkspaceGrant.findMany({
             where: this.access.scope(claims.sub, context.projectId), select: { workspaceId: true },
           })).map(grant => grant.workspaceId))].sort());
         const check = async () => {
-          const current = await this.access.assertInTransaction(tx, claims, null, false, [ENTERPRISE_LEDGER_PERMISSION]);
-          if (current.projectId !== context.projectId) throw new ForbiddenException();
           await this.plugins.assertEnabledInTransaction(tx, context.projectId, "ai-itrade");
-          // Original owner takes the membership advisory lock and locks the current grant/Workspace.
-          for (const id of workspaceIds) {
-            const scoped = await this.access.assertInTransaction(tx, claims, id, false, [ENTERPRISE_LEDGER_PERMISSION]);
-            if (scoped.projectId !== context.projectId) throw new ForbiddenException();
-          }
+          // SuperAdmin bulk-locks the directory set once; non-super still rechecks each grant.
+          await this.access.assertOrganizationWorkspacesInTransaction(tx, claims, context.projectId,
+            workspaceIds, false, [ENTERPRISE_LEDGER_PERMISSION]);
         };
         await check();
         const result = await operation(Object.freeze({ tx, projectId: context.projectId, actorSysUserId: claims.sub, correlationId: cid, workspaceIds }));

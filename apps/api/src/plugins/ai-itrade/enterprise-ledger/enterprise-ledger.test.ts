@@ -34,18 +34,23 @@ function fixture(options: FixtureOptions = {}) {
   const tx = {
     $executeRaw: async () => 1,
     $queryRaw: async (query: Prisma.Sql | TemplateStringsArray, ...values: unknown[]) => {
-      const sql = "text" in query ? query.text : query.join("?");
-      queries.push({ sql, values: "values" in query && !Array.isArray(query) ? query.values as unknown[] : values });
+      const sql = "sql" in query && typeof (query as Prisma.Sql).sql === "string" ? (query as Prisma.Sql).sql
+        : "text" in query ? (query as Prisma.Sql).text : (query as TemplateStringsArray).join("?");
+      const params = "values" in query && !Array.isArray(query) ? (query as Prisma.Sql).values as unknown[] : values;
+      queries.push({ sql, values: params });
       if (sql.includes("SELECT g.id")) return [];
-      if (sql.includes("FROM public.client_workspace w") && sql.includes("w.id=") && !sql.includes("ai_itrade_enterprise")) {
-        const id = String(values[0]);
-        return id === "workspace-A" || id === "workspace-B" ? [{ id }] : [];
-      }
-      if (sql.includes("SELECT DISTINCT e.workspace_id")) {
+      if (sql.includes("FROM public.client_workspace w") && sql.includes("EXISTS") && sql.includes("ai_itrade_enterprise")) {
         return mapping ? [{ workspace_id: "workspace-A" }, { workspace_id: "workspace-B" }] : [];
       }
+      if (sql.includes("FROM public.client_workspace w") && /\bIN\s*\(/i.test(sql) && !sql.includes("ai_itrade_enterprise")) {
+        return params.map(id => ({ id: String(id) }));
+      }
+      if (sql.includes("FROM public.client_workspace w") && /w\.id\s*=/.test(sql) && !sql.includes("ai_itrade_enterprise")) {
+        const id = String(params[0]);
+        return id === "workspace-A" || id === "workspace-B" ? [{ id }] : [];
+      }
       if (sql.includes("SELECT e.id,e.workspace_id")) {
-        const id = values[1];
+        const id = params[1];
         return mapping && (id === "enterprise-A" || id === "enterprise-B") ? [{ id, workspace_id: id === "enterprise-A" ? "workspace-A" : "workspace-B" }] : [];
       }
       const result = replies.shift(); if (result instanceof Error) throw result; return result;
@@ -129,7 +134,8 @@ test("SuperAdmin directory and members work without grants and without admin.wor
   f.setReplies([{ total: 2, items: [enterpriseRow(), enterpriseRow("enterprise-B", "workspace-B")] }]);
   const directory = await f.service.directory(request(), {});
   assert.equal(directory.total, 2);
-  assert.ok(f.queries.some(query => query.sql.includes("SELECT DISTINCT e.workspace_id")));
+  assert.ok(f.queries.some(query => query.sql.includes("EXISTS") && query.sql.includes("ai_itrade_enterprise")));
+  assert.equal(f.queries.some(query => /\bDISTINCT\b/i.test(query.sql) && /FOR SHARE/i.test(query.sql)), false);
   assert.equal(f.queries.some(query => query.sql.includes("SELECT g.id FROM public.admin_workspace_grant")), false);
   f.setReplies([{ total: 1, items: [memberRow()] }]);
   assert.equal((await f.service.members(request(), "enterprise-A", {})).total, 1);

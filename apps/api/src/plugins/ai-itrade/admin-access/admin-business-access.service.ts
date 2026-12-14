@@ -55,7 +55,7 @@ function sessionFor(request: AdminRequest): AdminSessionClaims {
 @Injectable()
 export class ITradeAdminBusinessAccess implements ITradeAdminBusinessAccessPort {
   constructor(private readonly prisma: Pick<PrismaService, "auditLog">,
-    private readonly access: Pick<AdminWorkspaceAccessService, "run" | "scope" | "assertInTransaction">,
+    private readonly access: Pick<AdminWorkspaceAccessService, "run" | "scope" | "assertInTransaction" | "assertOrganizationWorkspacesInTransaction">,
     private readonly plugins: Pick<PluginRuntimeAccessService, "assertEnabledInTransaction">,
     private readonly auditPermissions?: Pick<PermissionsService, "authorizeInTransaction">) {}
 
@@ -169,20 +169,33 @@ export class ITradeAdminBusinessAccess implements ITradeAdminBusinessAccessPort 
               WHERE project_id=${context.projectId} AND status='active' AND workspace_id IN (${Prisma.join(workspaceIds)})
               ORDER BY workspace_id,id FOR SHARE`) : [];
           })();
-        for (const row of rows) {
-          await this.assertScope({ tx, projectId: context.projectId, workspaceId: row.workspace_id,
-            enterpriseId: row.id, actorSysUserId: actor.sub, correlationId }, actor,
-          { enterpriseId: row.id, permission: required, action: "list" }, businessAudit, exporting);
-        }
+        // SuperAdmin: one bulk Workspace lock + one enterprise-set recheck. Per-row assertScope would
+        // exceed access.run's 5s budget around ~150 enterprises (RBAC resolve on every row, twice).
+        // Non-super administrators keep the original per-grant assertScope loops unchanged.
+        const recheckDirectory = async () => {
+          if (context.isSuperAdmin) {
+            await this.assertAuditPermissions(tx, actor.sub, businessAudit, exporting);
+            await this.plugins.assertEnabledInTransaction(tx, context.projectId, "ai-itrade");
+            await this.access.assertOrganizationWorkspacesInTransaction(tx, actor, context.projectId,
+              [...new Set(rows.map(row => row.workspace_id))].sort(), false, [required]);
+            await this.assertDirectoryEnterprises(tx, context.projectId, rows);
+            return;
+          }
+          for (const row of rows) {
+            await this.assertScope({ tx, projectId: context.projectId, workspaceId: row.workspace_id,
+              enterpriseId: row.id, actorSysUserId: actor.sub, correlationId }, actor,
+            { enterpriseId: row.id, permission: required, action: "list" }, businessAudit, exporting);
+          }
+        };
+        await recheckDirectory();
         await tx.auditLog.create({ data: this.auditData(correlationId, "success", actor.sub,
           { permission: required, action: "directory" }, { projectId: context.projectId }) });
-        await this.plugins.assertEnabledInTransaction(tx, context.projectId, "ai-itrade");
-        await this.access.assertInTransaction(tx, actor, null, false, [required]);
-        await this.assertAuditPermissions(tx, actor.sub, businessAudit, exporting);
-        for (const row of rows) {
-          await this.assertScope({ tx, projectId: context.projectId, workspaceId: row.workspace_id,
-            enterpriseId: row.id, actorSysUserId: actor.sub, correlationId }, actor,
-            { enterpriseId: row.id, permission: required, action: "list" }, businessAudit, exporting);
+        if (context.isSuperAdmin) await recheckDirectory();
+        else {
+          await this.plugins.assertEnabledInTransaction(tx, context.projectId, "ai-itrade");
+          await this.access.assertInTransaction(tx, actor, null, false, [required]);
+          await this.assertAuditPermissions(tx, actor.sub, businessAudit, exporting);
+          await recheckDirectory();
         }
         return { projectId: context.projectId, enterprises: rows.map(row => ({ id: row.id, name: row.name, synthetic: row.synthetic })) };
       }, [required]);
@@ -207,6 +220,24 @@ export class ITradeAdminBusinessAccess implements ITradeAdminBusinessAccessPort 
       WHERE project_id=${projectId} AND id=${enterpriseId} AND status='active' FOR SHARE`;
     if (rows.length !== 1) throw new NotFoundException("Enterprise unavailable");
     return rows[0];
+  }
+
+  /** Bulk re-read for SuperAdmin directories: confirm the exact id→workspace mapping is still active. */
+  private async assertDirectoryEnterprises(tx: Prisma.TransactionClient, projectId: string, expected: Enterprise[]): Promise<void> {
+    if (!expected.length) return;
+    const ids = [...new Set(expected.map(row => row.id))].sort();
+    const rows = await tx.$queryRaw<{ id: string; workspace_id: string }[]>(Prisma.sql`
+      SELECT e.id,e.workspace_id FROM public.ai_itrade_enterprise e
+      JOIN public.client_workspace w ON w.id=e.workspace_id
+      WHERE e.project_id=${projectId} AND e.status='active' AND e.id IN (${Prisma.join(ids)})
+        AND w.kind='organization' AND w.status='active' AND w.deleted_at IS NULL
+        AND w.personal_owner_member_id IS NULL
+      ORDER BY e.id FOR SHARE`);
+    if (rows.length !== ids.length) throw new NotFoundException("Enterprise unavailable");
+    const wanted = new Map(expected.map(row => [row.id, row.workspace_id]));
+    for (const row of rows) {
+      if (wanted.get(row.id) !== row.workspace_id) throw new ForbiddenException("Enterprise access denied");
+    }
   }
 
   private async assertScope(scope: ITradeAdminScope, actor: AdminSessionClaims, selection: Choice, businessAudit = false, exporting = false): Promise<void> {
