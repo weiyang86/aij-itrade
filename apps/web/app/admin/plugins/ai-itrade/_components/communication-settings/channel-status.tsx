@@ -41,7 +41,7 @@ export function EnterpriseChannelStatusPanel(props: {
       size="small"
       dataSource={snapshot.enterprises}
       columns={[
-        { title: "企业", dataIndex: "name", render: (name: string, row) => <span>{name}{row.synthetic ? " · 合成" : ""} <small style={{ color: "#8a9bb0" }}>{row.code}</small></span> },
+        { title: "企业", dataIndex: "name", render: (name: string, row) => <span>{name} <small style={{ color: "#8a9bb0" }}>{row.code}</small></span> },
         ...(["telegram", "whatsapp", "wecom"] as const).map(id => ({
           title: id === "wecom" ? "企业微信" : id === "whatsapp" ? "WhatsApp" : "Telegram",
           key: id,
