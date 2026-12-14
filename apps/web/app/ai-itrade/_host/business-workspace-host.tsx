@@ -256,10 +256,14 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
     signingOut.current = true;
     fence.invalidate();
     sequence.current.value++; previous.current = null; setSnapshot(null); setChecking(true);
-    let failure: ITradeHostError = { code: "SESSION_REQUIRED", message: "已退出，请重新登录。", correlationId: null };
-    try { await clientApi("/client/auth/logout", { method: "POST" }); }
-    catch (error) { failure = hostError(error); }
-    finally { signingOut.current = false; setChecking(false); setError(failure); }
+    try {
+      await clientApi("/client/auth/logout", { method: "POST" });
+      router.replace("/ai-itrade/login");
+    } catch (error) {
+      signingOut.current = false;
+      setChecking(false);
+      setError(hostError(error));
+    }
   }
   const context = snapshot?.context, enterprise = context?.enterprise;
   const marketingEnterpriseId = enterprise?.id;

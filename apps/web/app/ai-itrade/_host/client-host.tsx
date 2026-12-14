@@ -91,12 +91,16 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
     signingOut.current = true; last.current = null;
     setPreviewIdentity(null);
     setView({ directory: pending, context: pending, selectedEnterpriseId: null });
-    let error: ITradeHostError = { code: "SESSION_REQUIRED", message: "已退出，请重新登录。", correlationId: null };
-    try { await clientApi("/client/auth/logout", { method: "POST" }); } catch (failure) { error = hostError(failure); }
-    signingOut.current = false;
-    if (version !== generation.current.value) return;
-    const failure = { loading: false, data: null, error };
-    setView({ directory: failure, context: failure, selectedEnterpriseId: null });
+    try {
+      await clientApi("/client/auth/logout", { method: "POST" });
+      router.replace("/ai-itrade/login");
+    } catch (failure) {
+      signingOut.current = false;
+      if (version !== generation.current.value) return;
+      const error = hostError(failure);
+      const rejected = { loading: false, data: null, error };
+      setView({ directory: rejected, context: rejected, selectedEnterpriseId: null });
+    }
   }
   const onRetry = () => void load();
   const enterpriseProps = { ...view, onSelect: (id: string) => void load(id), onRetry };
