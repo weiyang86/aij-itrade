@@ -76,11 +76,30 @@ function harness() {
     const values = Array.isArray(strings) ? params : (strings as Prisma.Sql).values;
     state.queries.push({ sql, values });
     if (sql.includes("public.admin_workspace_grant")) { state.trace.push("grant-row-lock"); return []; }
+    if (sql.includes("FROM public.client_workspace w") && !sql.includes("ai_itrade_enterprise")) {
+      state.trace.push(sql.includes(" IN ") ? "workspace-bulk-lock" : "workspace-row-lock");
+      const ids = sql.includes(" IN ") ? values.map(String) : [String(values[0])];
+      return ids.filter(id => {
+        const workspace = state.workspaces.get(id);
+        return !!workspace && workspace.kind === "organization" && workspace.status === "active"
+          && workspace.deletedAt === null && workspace.personalOwnerMemberId === null;
+      }).sort().map(id => ({ id }));
+    }
     if (sql.includes("public.ai_itrade_enterprise")) {
       assert.match(sql, /FOR SHARE/);
-      const directory = sql.includes("workspace_id IN");
-      return [...state.enterprises.values()].filter(row => row.project_id === values[0] && row.status === "active"
-        && (directory ? values.slice(1).includes(row.workspace_id) : row.id === values[1]));
+      const directoryGranted = sql.includes("workspace_id IN") && !sql.includes("JOIN public.client_workspace");
+      const directoryRecheck = sql.includes("JOIN public.client_workspace") && sql.includes(".id IN");
+      const directoryAll = sql.includes("JOIN public.client_workspace") && !sql.includes(".id IN");
+      return [...state.enterprises.values()].filter(row => {
+        if (row.project_id !== values[0] || row.status !== "active") return false;
+        if (directoryGranted) return values.slice(1).includes(row.workspace_id);
+        const workspace = state.workspaces.get(row.workspace_id);
+        const organization = !!workspace && workspace.kind === "organization" && workspace.status === "active"
+          && workspace.deletedAt === null && workspace.personalOwnerMemberId === null;
+        if (directoryRecheck) return organization && values.slice(1).includes(row.id);
+        if (directoryAll) return organization;
+        return row.id === values[1];
+      });
     }
     if (sql.includes("public.ai_itrade_scoped_record")) {
       assert.match(sql, /FOR SHARE/);
@@ -231,10 +250,53 @@ test("directory and list share exact active enterprise mapping; read grants admi
   assert.ok(h.state.trace.lastIndexOf("session") > lastAudit);
 });
 
-test("SuperAdmin still has zero enterprises without explicit grants", async () => {
+test("SuperAdmin lists and selects all active enterprises without explicit grants", async () => {
   const h = harness(); h.state.superAdmin = true; h.request.user = { ...h.request.user!, isSuperAdmin: true }; h.state.grants.clear();
+  assert.deepEqual(await h.service.directory(h.request, MARKETING), { projectId: "project", enterprises: [
+    { id: "A", name: "Enterprise A", synthetic: false }, { id: "B", name: "Enterprise B", synthetic: true }] });
+  for (const id of ["A", "B"]) assert.deepEqual(await h.list(id), { enterpriseId: id, actor: "sys-admin" });
+  assert.equal(h.state.queries.some(query => query.sql.includes("admin_workspace_grant") && query.sql.includes("FOR SHARE OF")), false);
+});
+
+test("SuperAdmin directory bulk-locks workspaces instead of per-enterprise assertScope loops", async () => {
+  const h = harness(); h.state.superAdmin = true; h.request.user = { ...h.request.user!, isSuperAdmin: true }; h.state.grants.clear();
+  for (let i = 0; i < 20; i++) {
+    const id = "E" + i, workspaceId = "ws-E" + i;
+    h.state.workspaces.set(workspaceId, { kind: "organization", status: "active", deletedAt: null, personalOwnerMemberId: null });
+    h.state.enterprises.set(id, { id, workspace_id: workspaceId, project_id: "project", status: "active",
+      name: "Enterprise " + id, synthetic: false });
+  }
+  assert.equal((await h.service.directory(h.request, MARKETING)).enterprises.length, 22);
+  assert.ok(h.state.trace.filter(step => step === "workspace-bulk-lock").length >= 2);
+  assert.equal(h.state.trace.filter(step => step === "workspace-row-lock").length, 0);
+  assert.equal(h.state.queries.some(query => /\bDISTINCT\b/i.test(query.sql) && /FOR SHARE/i.test(query.sql)), false);
+});
+
+test("SuperAdmin still reads enterprises when foundation workspace codes are absent from the dictionary", async () => {
+  const h = harness(); h.state.superAdmin = true; h.request.user = { ...h.request.user!, isSuperAdmin: true }; h.state.grants.clear();
+  h.state.activeCodes = h.state.activeCodes.filter(code => code !== READ && code !== MANAGE);
+  h.state.permissions.delete(READ); h.state.permissions.delete(MANAGE);
+  assert.deepEqual((await h.service.directory(h.request, MARKETING)).enterprises.map(row => row.id), ["A", "B"]);
+  assert.deepEqual(await h.list("A"), { enterpriseId: "A", actor: "sys-admin" });
+  h.state.activeCodes = h.state.activeCodes.filter(code => code !== MARKETING);
+  await assert.rejects(h.service.directory(h.request, MARKETING), status(403));
+});
+
+test("non-super administrator without grants still sees an empty directory", async () => {
+  const h = harness(); h.state.grants.clear();
   assert.deepEqual(await h.service.directory(h.request, MARKETING), { projectId: "project", enterprises: [] });
   await assert.rejects(h.list(), status(404));
+});
+
+test("SuperAdmin directory still excludes disabled or personal organization workspaces", async () => {
+  const h = harness(); h.state.superAdmin = true; h.request.user = { ...h.request.user!, isSuperAdmin: true }; h.state.grants.clear();
+  h.state.workspaces.get("ws-A")!.status = "disabled";
+  assert.deepEqual((await h.service.directory(h.request, MARKETING)).enterprises.map(row => row.id), ["B"]);
+  await assert.rejects(h.list("A"), status(404));
+  h.state.workspaces.get("ws-A")!.status = "active";
+  h.state.workspaces.get("ws-A")!.personalOwnerMemberId = "member";
+  assert.deepEqual((await h.service.directory(h.request, MARKETING)).enterprises.map(row => row.id), ["B"]);
+  await assert.rejects(h.list("A"), status(404));
 });
 
 test("the reused original owner keeps read/manage distinct and checks session after callback", async () => {

@@ -278,6 +278,7 @@ import { knowledgeChatInputPolicy } from "./model-execution/knowledge-chat-input
         return new FoundationEnterpriseLedgerAccess(prisma, {
           run: (...args) => owner().run(...args), scope: (...args) => owner().scope(...args),
           assertInTransaction: (...args) => owner().assertInTransaction(...args),
+          assertOrganizationWorkspacesInTransaction: (...args) => owner().assertOrganizationWorkspacesInTransaction(...args),
         }, plugins);
       } },
     { provide: "ITRADE_PDF_KNOWLEDGE_OWNER", inject: ["ITRADE_BUSINESS_ACCESS", "ITRADE_ENTERPRISE_KNOWLEDGE_OWNER", ITradeBusinessFiles, ConfigService],
@@ -380,6 +381,7 @@ import { knowledgeChatInputPolicy } from "./model-execution/knowledge-chat-input
         return new ITradeAdminBusinessAccess(prisma, {
           run: (...args) => owner().run(...args), scope: (...args) => owner().scope(...args),
           assertInTransaction: (...args) => owner().assertInTransaction(...args),
+          assertOrganizationWorkspacesInTransaction: (...args) => owner().assertOrganizationWorkspacesInTransaction(...args),
         }, plugins, { authorizeInTransaction: (...args) => modules.get(PermissionsService, { strict: false }).authorizeInTransaction(...args) });
       },
     },

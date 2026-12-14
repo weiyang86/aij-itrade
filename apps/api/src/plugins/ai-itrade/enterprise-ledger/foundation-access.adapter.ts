@@ -21,12 +21,13 @@ function session(request: AdminRequest): AdminSessionClaims {
 type Mapping = { id: string; workspace_id: string };
 
 /** Plugin projection only. Root constructs this with the ORIGINAL owners, never a second grant
- * service. Foundation source 224a2d3735ca20579b1fe2603bfb228b07a51c16; local baseline d85b6171.
- * This adapter neither registers permission codes nor grants authority to an administrator.
+ * service. SuperAdmin may enumerate all active organization enterprises for the current project;
+ * other administrators remain limited to explicit AdminWorkspaceGrant rows. This adapter neither
+ * registers permission codes nor writes grants for an administrator.
  */
 export class FoundationEnterpriseLedgerAccess implements EnterpriseLedgerAccessPort {
   constructor(private readonly prisma: Pick<PrismaService, "auditLog">,
-    private readonly access: Pick<AdminWorkspaceAccessService, "run" | "scope" | "assertInTransaction">,
+    private readonly access: Pick<AdminWorkspaceAccessService, "run" | "scope" | "assertInTransaction" | "assertOrganizationWorkspacesInTransaction">,
     private readonly plugins: Pick<PluginRuntimeAccessService, "assertEnabledInTransaction">) {}
 
   async directory<T>(request: AdminRequest, operation: (scope: DirectoryScope) => Promise<T>): Promise<T> {
@@ -36,17 +37,27 @@ export class FoundationEnterpriseLedgerAccess implements EnterpriseLedgerAccessP
       actor = session(request); const claims = actor;
       return await this.access.run(claims, null, false, async (tx, context) => {
         await this.plugins.assertEnabledInTransaction(tx, context.projectId, "ai-itrade");
-        const grants = await tx.adminWorkspaceGrant.findMany({ where: this.access.scope(claims.sub, context.projectId), select: { workspaceId: true } });
-        const workspaceIds = Object.freeze([...new Set(grants.map(grant => grant.workspaceId))].sort());
+        // SuperAdmin: lock organization Workspaces that currently host an active project enterprise.
+        // Avoid SELECT DISTINCT ... FOR SHARE (rejected by PostgreSQL). Ordinary administrators stay
+        // on explicit AdminWorkspaceGrant rows only.
+        const workspaceIds = Object.freeze(context.isSuperAdmin
+          ? (await tx.$queryRaw<{ workspace_id: string }[]>`
+              SELECT w.id AS workspace_id FROM public.client_workspace w
+              WHERE w.kind='organization' AND w.status='active' AND w.deleted_at IS NULL
+                AND w.personal_owner_member_id IS NULL
+                AND EXISTS (
+                  SELECT 1 FROM public.ai_itrade_enterprise e
+                  WHERE e.workspace_id=w.id AND e.project_id=${context.projectId} AND e.status='active'
+                )
+              ORDER BY w.id FOR SHARE`).map(row => row.workspace_id)
+          : [...new Set((await tx.adminWorkspaceGrant.findMany({
+            where: this.access.scope(claims.sub, context.projectId), select: { workspaceId: true },
+          })).map(grant => grant.workspaceId))].sort());
         const check = async () => {
-          const current = await this.access.assertInTransaction(tx, claims, null, false, [ENTERPRISE_LEDGER_PERMISSION]);
-          if (current.projectId !== context.projectId) throw new ForbiddenException();
           await this.plugins.assertEnabledInTransaction(tx, context.projectId, "ai-itrade");
-          // Original owner takes the membership advisory lock and locks the current grant/Workspace.
-          for (const id of workspaceIds) {
-            const scoped = await this.access.assertInTransaction(tx, claims, id, false, [ENTERPRISE_LEDGER_PERMISSION]);
-            if (scoped.projectId !== context.projectId) throw new ForbiddenException();
-          }
+          // SuperAdmin bulk-locks the directory set once; non-super still rechecks each grant.
+          await this.access.assertOrganizationWorkspacesInTransaction(tx, claims, context.projectId,
+            workspaceIds, false, [ENTERPRISE_LEDGER_PERMISSION]);
         };
         await check();
         const result = await operation(Object.freeze({ tx, projectId: context.projectId, actorSysUserId: claims.sub, correlationId: cid, workspaceIds }));
