@@ -35,7 +35,7 @@ test("real React SSR: actual producer null/history, exact original presets, save
   await c.open(sample.question.question.id);
   const rendered = html();
   assert.match(rendered, /QUESTION_OUTPUT_INVALID/); assert.match(rendered, /该快照不属于当前选题/);
-  assert.match(rendered, /合成测试数据/); assert.match(rendered, /保存时的事实数量/);
+  assert.doesNotMatch(rendered, /合成测试数据/); assert.match(rendered, /保存时的事实数量/);
   assert.ok(rendered.includes(sample.question.question.runId)); assert.ok(rendered.includes(sample.question.snapshot.sourceRecordIds[0]));
   assert.doesNotMatch(rendered, /待人工核实的模型叙述|<a /); assert.match(rendered, /宿主导出尚未接入/);
   const history = renderToStaticMarkup(React.createElement(HistoryContents, { state: c.getSnapshot(), controller: c }));

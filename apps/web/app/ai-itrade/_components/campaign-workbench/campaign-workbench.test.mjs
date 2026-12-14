@@ -177,7 +177,7 @@ test("fixed private template escapes hostile copy and draft editor delegates lif
   assert.match(markup, /&lt;script&gt;/); assert.equal(markup.includes("<script>"), false); assert.equal(markup.includes("<img"), false); assert.equal(markup.includes("<a "), false);
   const f = fixture(); await f.controller.start(); await f.controller.open("campaign-A");
   for (const label of ["提交审核", "发布", "撤回", "导出"]) assert.equal(buttons(f).some(b => text(b) === label), false);
-  assert.match(html(f), /保存准确版本后，前往发布与渠道指引/); assert.match(html(f), /私有标准模板/); assert.match(html(f), /合成数据/);
+  assert.match(html(f), /保存准确版本后，前往发布与渠道指引/); assert.match(html(f), /私有标准模板/); assert.match(html(f), /业务数据/); assert.doesNotMatch(html(f), /合成数据/);
   const denied = html(f, { permissions: { view: false, operate: false } }); assert.equal(denied.includes("Saved body"), false);
   assert.match(html(f, { permissions: { view: true, operate: false } }), /当前为只读/);
 });

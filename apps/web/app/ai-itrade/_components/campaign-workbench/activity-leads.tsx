@@ -33,7 +33,7 @@ export function ActivityLeads(props: { api: CampaignApi; enterpriseId: string; s
       {!state.loaded && <p role="status">{state.pending ? t("正在读取营销活动…") : t("活动列表尚未加载，请刷新活动。")}</p>}
       {state.loaded && !state.page.items.length && <p role="status">{t("还没有营销活动。先完成一次营销文案生成，成功保存后再刷新。")}</p>}
       <ul className={styles.list}>{state.page.items.map(activity => <li key={activity.id}><button type="button" disabled={state.pending} onClick={() => void controller.open(activity.id)}>
-        <strong>{activity.heading}</strong><small>{t("{value1} · 活动版本 {value2}{value3}", { value1: activity.createdAt.slice(0,10), value2: activity.revision, value3: activity.synthetic ? t(" · 合成数据") : "" })}</small><span>{t("管理线索 →")}</span>
+        <strong>{activity.heading}</strong><small>{t("{value1} · 活动版本 {value2}{value3}", { value1: activity.createdAt.slice(0,10), value2: activity.revision, value3: "" })}</small><span>{t("管理线索 →")}</span>
       </button></li>)}</ul>
       <nav className={styles.row} aria-label={t("活动分页")}><button type="button" disabled={state.pending || state.page.page <= 1} onClick={() => void controller.list(state.page.page-1)}>{t("上一页")}</button>
         <span>{t("第 {value1} 页 · {value2} 个活动", { value1: state.page.page, value2: state.page.total })}</span><button type="button" disabled={state.pending || state.page.page*20 >= state.page.total} onClick={() => void controller.list(state.page.page+1)}>{t("下一页")}</button></nav>

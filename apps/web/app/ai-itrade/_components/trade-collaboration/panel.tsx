@@ -29,7 +29,7 @@ export function TradeCollaborationView({ props, state: s, controller: c }: {
   }, [s.confirmation, busy]);
   return <section className={styles.panel} aria-label={t("贸易文档协作分派")} aria-busy={busy}>
     <header className={styles.heading}><p>{t("AI 贸易 / 文档协作")}</p><h2>{t("贸易文档协作分派")}</h2>
-      <p>{props.enterprise?.name ?? t("未选择企业")} · {props.enterprise?.synthetic ? t("合成数据") : t("业务数据")}</p></header>
+      <p>{props.enterprise?.name ?? t("未选择企业")} · {t("业务数据")}</p></header>
     <Alert type="info" showIcon title={t("协作范围沿父贸易文档传递至识别、分析与报告的授权范围。")}
       description={t("分派只增加文档范围，不附送操作、审核、导出、审计或文件权限。文件下载仍须通过原文件的额外访问资格核验，不借用上传者身份，也不生成公开下载链接。撤销后，父文档及派生记录每次访问仍重新核验；所有者与其他独立授权按原规则有效。")} />
     {s.error && <div role="alert"><Alert type="error" showIcon title={t(s.error)} /></div>}

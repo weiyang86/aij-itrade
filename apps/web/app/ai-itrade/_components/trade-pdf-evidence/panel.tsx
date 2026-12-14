@@ -13,7 +13,7 @@ export function TradePdfEvidenceView({ state, controller, canExport }: { state: 
   const manifest = state.manifest, busy = !!state.pending;
   return <section className={styles.workbench} aria-label={t("贸易 PDF 证据包")} aria-busy={busy}><div className={styles.card}>
     <h3>{t("PDF 证据包")}</h3>
-    <p className={styles.help}>{t("将已保存报告、原 PDF 页码、识别引文和人工修订关联为 JSON。仅支持合成数据的 v2 复核报告。")}</p>
+    <p className={styles.help}>{t("将已保存报告、原 PDF 页码、识别引文和人工修订关联为 JSON。仅支持 v2 复核报告。")}</p>
     {localizeMessage(t, state.error) && <p role="alert" className={styles.notice}>{localizeMessage(t, state.error)}</p>}
     {localizeMessage(t, state.notice) && <p role="status" className={styles.help}>{localizeMessage(t, state.notice)}</p>}
     <div className={styles.modeSwitch}>

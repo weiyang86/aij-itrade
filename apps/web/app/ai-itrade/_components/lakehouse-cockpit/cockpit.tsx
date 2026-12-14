@@ -45,7 +45,7 @@ export function LakehouseCockpitView({ props, state, controller }: { props: Lake
   const canWrite = props.permissions.operate && props.permissions.manage && !!controller && !state.denied;
   const busy = !!state.pending || state.loading;
   const table = tableById.get(selected)!;
-  const sourceScope = t("本地治理演练 · 本人合成样例");
+  const sourceScope = t("本地治理演练 · 本人资料");
   useEffect(() => {
     if (returnToNode.current) { document.getElementById(`lake-node-${selected}`)?.focus({ preventScroll: true }); returnToNode.current = false; }
   }, [selected, mode]);
@@ -83,7 +83,7 @@ export function LakehouseCockpitView({ props, state, controller }: { props: Lake
         <span className={s.lakeKpiLabel}><ShellIcon name="bell" />{t("待处置问题")}</span><strong className={s.lakeKpiValue}>{quality?.openRules ?? "—"}</strong><span className={s.lakeKpiNote}>{quality ? t("{value0} 项高优先级 · 本人演练", { value0: quality.high }) : t("等待服务端评估")}</span>
       </button>
       <button className={cx(s.lakeKpi, s.lakeKpiImpact)} type="button" onClick={() => { setMode("impact"); queue.current?.focus({ preventScroll: true }); }}>
-        <span className={s.lakeKpiLabel}><ShellIcon name="analysis" />{t("受影响业务")}</span><strong className={s.lakeKpiValue}>{quality?.impact ?? "—"}</strong><span className={s.lakeKpiNote}>{t("合成案例涉及的逻辑下游")}</span>
+        <span className={s.lakeKpiLabel}><ShellIcon name="analysis" />{t("受影响业务")}</span><strong className={s.lakeKpiValue}>{quality?.impact ?? "—"}</strong><span className={s.lakeKpiNote}>{t("案例涉及的逻辑下游")}</span>
       </button>
       <button className={s.lakeKpi} type="button" onClick={() => { setMode("atlas"); setTopic("all"); setFocus(""); }}>
         <span className={s.lakeKpiLabel}><ShellIcon name="database" />{t("逻辑图谱")}</span><strong className={s.lakeKpiValue}>{tables.length}<small>{t("节点")}</small></strong><span className={s.lakeKpiNote}>{t("{value0} 条关系 · 架构元数据/未接入", { value0: relations.length })}</span>
@@ -134,7 +134,7 @@ export function LakehouseCockpitView({ props, state, controller }: { props: Lake
           <span><code>{definition.code} · V1</code><strong>{t(definition.dimension)}</strong></span><p>{t(definition.remediation)}</p><div><span>{item ? t("{value0} / {value1} · {value2} 条隔离", { value0: item.passed, value1: item.tested, value2: item.isolated }) : t("等待服务端评估")}</span>
             <button className={button} type="button" disabled={!item || busy || !!state.retry} onClick={() => controller?.openEvidence(definition.id)}>{t("查看治理证据")}</button></div></article>; })}</div>
       </div>}
-      <div role="tabpanel" id={`${tabPrefix}-batches-panel`} aria-labelledby={`${tabPrefix}-batches`} hidden={tab !== "batches"}>{batchVisited && <><div className={s.lakeInspectorHead}><div><h2>{t("行业资料治理批次")}</h2><p>{t("以下沿用已授权来源与批次记录；与本人合成演练独立。")}</p></div></div>{props.batchView}</>}</div>
+      <div role="tabpanel" id={`${tabPrefix}-batches-panel`} aria-labelledby={`${tabPrefix}-batches`} hidden={tab !== "batches"}>{batchVisited && <><div className={s.lakeInspectorHead}><div><h2>{t("行业资料治理批次")}</h2><p>{t("以下沿用已授权来源与批次记录；与本人治理演练独立。")}</p></div></div>{props.batchView}</>}</div>
       {tab === "logs" && <div role="tabpanel" id={`${tabPrefix}-logs-panel`} aria-labelledby={`${tabPrefix}-logs`}><div className={s.lakeInspectorHead}><div><h2>{t("处置记录")}</h2><p>{t("服务端保存的运行编号、版本、经办人和字段差异；导出由原审计入口记录。")}</p></div>
         <button className={button} type="button" disabled={!props.permissions.export || !props.permissions.manage || !props.onExport || !state.view || busy} onClick={() => void controller?.export()}>{state.pending === "export" ? t("正在导出…") : t("导出治理记录 CSV")}</button></div>
         {(!props.permissions.export || !props.permissions.manage) && <p className={s.meta}>{t("当前账号没有治理导出授权。")}</p>}
@@ -161,15 +161,15 @@ function EvidenceDialog({ state, controller, canWrite }: { state: GovernanceUiSt
   }, []);
   return <dialog ref={dialog} className={s.dialog} aria-labelledby={title} onCancel={event => { event.preventDefault(); controller.closeEvidence(); }}>
     <header className={s.dialogHeader}><h2 id={title}>{t(rule.name)}</h2><button className={button} type="button" disabled={!!state.pending} onClick={() => controller.closeEvidence()} aria-label={t("关闭治理证据")}>{t("关闭 ×")}</button></header>
-    <div className={s.lakeEvidenceState}><span>{rule.code} · V1</span><span>{item.failed ? t("待处置") : t("通过复核")}</span><span>{t("本地治理演练 · 本人合成样例")}</span><span>{t("证据版本 {value0}", { value0: state.evidenceRevision ?? "" })}</span></div>
+    <div className={s.lakeEvidenceState}><span>{rule.code} · V1</span><span>{item.failed ? t("待处置") : t("通过复核")}</span><span>{t("本地治理演练 · 本人资料")}</span><span>{t("证据版本 {value0}", { value0: state.evidenceRevision ?? "" })}</span></div>
     <p>{t(rule.consequence)}</p><dl className={s.evidenceInfo}><dt>{t("责任角色")}</dt><dd>{t(rule.owner)}</dd><dt>{t("涉及业务")}</dt><dd>{t(rule.consumer)}</dd><dt>{t("参检结果")}</dt><dd>{t("{value0} / {value1} 条通过 · {value2} 条隔离", { value0: item.passed, value1: item.tested, value2: item.isolated })}</dd><dt>{t("处置依据")}</dt><dd>{t(rule.remediation)}</dd></dl>
     <h3>{t("字段级影响路径 · 逻辑视图/未接入")}</h3><div className={s.lakeEvidencePath}>{rule.path.map((id, index) => <span key={id}><strong>{t(tableById.get(id)?.name || id)}</strong><code>{rule.fields[index]}</code></span>)}</div>
     <h3>{t("行级证据与规范修复预览")}</h3><EvidenceRows item={item} />
-    <p className={s.meta}>{t("规范修复仅更新本人持久化合成样例，保留原始行；不会修改行业资料、线索、渠道事件或逻辑物理表。")}</p>
+    <p className={s.meta}>{t("规范修复仅更新本人持久化资料，保留原始行；不会修改行业资料、线索、渠道事件或逻辑物理表。")}</p>
     {localizeMessage(t, state.error) && <p className={s.error} role="alert">{localizeMessage(t, state.error)}</p>}
     {stale && <div className={s.conflict}><p>{t("原证据与确认输入已保留。请先重读，再载入当前证据并重新确认。")}</p><button className={button} type="button" disabled={!!state.pending || state.loading} onClick={() => void controller.read()}>{t("重读并保留输入")}</button>
       <button className={button} type="button" disabled={!!state.pending || state.loading || state.view?.revision === state.evidenceRevision || !!state.retry} onClick={() => controller.useCurrentEvidence()}>{t("载入当前版本证据")}</button></div>}
-    {item.failed > 0 && canWrite ? <div className={s.confirmArea}><label><input type="checkbox" checked={state.confirmed} disabled={!!state.pending || !!state.retry} onChange={event => controller.confirm(event.currentTarget.checked)} />{t("我已核对当前证据，确认按上述规范修复本人合成演练数据。")}</label>
+    {item.failed > 0 && canWrite ? <div className={s.confirmArea}><label><input type="checkbox" checked={state.confirmed} disabled={!!state.pending || !!state.retry} onChange={event => controller.confirm(event.currentTarget.checked)} />{t("我已核对当前证据，确认按上述规范修复本人治理演练数据。")}</label>
       <button className={cx(button, s.lakePrimary)} type="button" disabled={!state.confirmed || !!state.pending || state.loading || stale || !!state.retry} onClick={() => void controller.repair()}>{state.pending === "repair" ? t("正在处置并复核…") : t(rule.fixLabel)}</button></div> : <p className={s.meta}>{item.failed ? t("只读模式，处置需要运营与管理授权。") : t("该规则当前已通过服务端复核。")}</p>}
     {state.retry && <button className={button} type="button" disabled={!!state.pending || !canWrite} onClick={() => void controller.retry()}>{t("使用原请求编号重试")}</button>}
   </dialog>;
@@ -178,6 +178,6 @@ function EvidenceRows({ item }: { item: RuleAssessment }) {
   const t = useBusinessText(messages);
   return <div className={s.tableScroll}><table className={s.detailTable}><thead><tr>{[t("记录编号"), t("数据摘要"), t("当前字段值"), t("检查结果"), t("建议值或动作"), t("原始证据")].map((label, columnIndex) => <th scope="col" key={columnIndex}>{label}</th>)}</tr></thead><tbody>{item.rows.map(row => {
     const proposed = item.proposedRepairs.find(repair => repair.rowId === row.id), failed = item.failedRowIds.includes(row.id);
-    return <tr key={row.id}><td><code>{row.id}</code></td><td>{row.name}<small className={s.synthetic}>{t("合成样例")}</small></td><td>{row[item.rule.field] || t("空值")}</td><td>{row.quarantined ? t("已隔离") : failed ? t("未通过") : t("通过")}</td><td>{proposed?.after || "—"}</td><td><code>{row.raw[item.rule.field] || t("空值")}</code></td></tr>;
+    return <tr key={row.id}><td><code>{row.id}</code></td><td>{row.name}</td><td>{row[item.rule.field] || t("空值")}</td><td>{row.quarantined ? t("已隔离") : failed ? t("未通过") : t("通过")}</td><td>{proposed?.after || "—"}</td><td><code>{row.raw[item.rule.field] || t("空值")}</code></td></tr>;
   })}</tbody></table></div>;
 }

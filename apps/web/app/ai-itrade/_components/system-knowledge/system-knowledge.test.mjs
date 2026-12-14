@@ -111,7 +111,7 @@ test("rendered synthetic fixtures show exact metadata/source/time and separate g
     file: { originalName: "合成合同.pdf", mimeType: "application/pdf", size: 456, status: "active" } }], coverage: [{ domain: "trade-documents", status: "searched" }] };
   const f = fixture({ query: async () => value }); f.c.setQuery("刚才保存了什么"); await f.c.submit();
   const rendered = html(f);
-  for (const text of ["合成演练记录", "合成合同.pdf", "上传时间", "资料保存时间", "北京时间", "贸易文档保存原文", "456 字节", "打开原业务入口"]) assert.ok(rendered.includes(text), text);
+  for (const text of ["合成合同.pdf", "上传时间", "资料保存时间", "北京时间", "贸易文档保存原文", "456 字节", "打开原业务入口"]) assert.ok(rendered.includes(text), text);
   const g = fixture({ query: async () => ({ ...empty(), general: { status: "unavailable", label: "一般知识，非本系统记录", code: "MODEL_REQUEST_LIMIT_REACHED" } }) });
   g.c.setQuery("FOB 是什么"); await g.c.submit(); assert.match(html(g), /累计调用次数已用尽/); assert.match(html(g), /一般知识，非本系统记录/);
   assert.match(generalNotice("MODEL_BUDGET_EXHAUSTED"), /预算额度不足/);

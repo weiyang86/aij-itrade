@@ -1,6 +1,6 @@
 import type { KnowledgeEvidence, KnowledgePage, KnowledgeQuestion, KnowledgeSource } from "../enterprise-knowledge/types";
 export type { KnowledgePage };
-export const categories = { newspaper: "读报样例", industry: "行业动态样例", policy: "政策资料样例" } as const;
+export const categories = { newspaper: "读报资料", industry: "行业动态", policy: "政策资料" } as const;
 export type TradeNewsCategory = keyof typeof categories;
 export type TradeNewsSource = Readonly<{
   sourceDocumentId: string; sourceRevision: number; category: TradeNewsCategory; sampleDate: string;

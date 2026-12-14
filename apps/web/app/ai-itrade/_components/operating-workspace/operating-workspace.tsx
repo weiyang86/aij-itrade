@@ -31,8 +31,7 @@ export function OperatingWorkspaceView({ props, state: s, controller: c, summary
         <p className={styles.muted}>{t("从业务记录出发，查看营销、贸易和线索处理进展。")}</p></div>
       <button type="button" disabled={busy || s.denied} onClick={() => void c.refresh()}>{t("刷新概览")}</button>
     </header>
-    <div className={styles.enterprise}><span>{t("当前企业")}</span><strong>{props.enterprise?.name ?? t("未选择企业")}</strong>
-      {(props.enterprise?.synthetic || overview?.synthetic) && <span className={styles.synthetic}>{t("合成测试数据")}</span>}</div>
+    <div className={styles.enterprise}><span>{t("当前企业")}</span><strong>{props.enterprise?.name ?? t("未选择企业")}</strong></div>
     {actions.length > 0 && <nav className={styles.actions} aria-label={t("业务快捷入口")}>{actions.map((action, index) => <a key={action.id} href={action.href}
       className={index === 0 ? styles.primaryAction : undefined} onClick={event => {
         if (props.onNavigate && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
@@ -51,7 +50,6 @@ export function OperatingWorkspaceView({ props, state: s, controller: c, summary
       <div className={styles.scope}>
         <p>{t("统计范围：")}<time dateTime={overview.from}>{formatOverviewTime(overview.from)}</time>{t("（含）至 ")}<time dateTime={overview.to}>{formatOverviewTime(overview.to)}</time>{t("（不含）")}</p>
         <p>{t("截止时间：")}<time dateTime={overview.asOf}>{formatOverviewTime(overview.asOf)}</time> · Asia/Shanghai · {overview.recordVisibility === "enterprise" ? t("当前授权企业记录") : t("本人及明确分派的记录")}</p>
-        {overview.synthetic && <p className={styles.synthetic}>{t("合成测试数据，不代表真实业务统计。")}</p>}
       </div>
       <div className={styles.metrics}>{overview.metrics.map(metric => <article className={styles.metric} key={metric.id}>
         <button type="button" disabled={metric.status !== "ready" || s.denied} aria-pressed={selected?.id === metric.id}

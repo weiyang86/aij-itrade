@@ -38,7 +38,7 @@ for (const key of ["经营概览", "AI 经营建议"]) assert.ok(overview.headin
 assert.ok(overview.text.includes(t(operating, "统计范围 ").trim()));
 assert.ok(overview.text.includes("青川国际贸易（纯合成企业A）"));
 capture("dashboard-" + locale);
-go("/ai-itrade/industry-catalog" + q); b.wait(t(catalog, "载入本行业样例"));
+go("/ai-itrade/industry-catalog" + q); b.wait(t(catalog, "载入本行业资料"));
 const sampleChecks = [];
 for (const industry of locale === "en" ? ["sample-industry-1", "sample-industry-2", "sample-industry-3"] : ["sample-industry-1"]) {
   const picker = ".ant-select:has(input[aria-label=" + JSON.stringify(t(catalog, "合成行业")) + "])";
@@ -47,7 +47,7 @@ for (const industry of locale === "en" ? ["sample-industry-1", "sample-industry-
   b.cli(["wait", "--page", page, "--selector", ".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option"]);
   const selector = ".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option[title=" + JSON.stringify(label) + "]";
   b.cli(["click", "--page", page, "--selector", selector]);
-  b.activate(t(catalog, "载入本行业样例"));
+  b.activate(t(catalog, "载入本行业资料"));
   const fields = b.evaluate(`({title:document.querySelector('input[aria-label='+${JSON.stringify(JSON.stringify(t(catalog, "资料标题")))}+']').value,content:document.querySelector('textarea[aria-label='+${JSON.stringify(JSON.stringify(t(catalog, "资料正文")))}+']').value})`);
   const sample = dataset.documents.find(d => d.industry === industry && d.theme === "compliance");
   assert.equal(fields.title, sample.title); assert.equal(fields.content, sample.content);

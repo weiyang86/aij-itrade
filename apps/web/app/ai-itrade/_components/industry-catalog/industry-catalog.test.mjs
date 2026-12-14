@@ -76,7 +76,7 @@ test("sample load cannot change bound, pending, denied, suspended, disabled or r
   await f.c.start(); f.c.loadSample(); await f.c.submit();
   const bound = f.c.getSnapshot(); f.c.loadSample(); assert.equal(f.c.getSnapshot(), bound);
   await f.c.submit(); assert.deepEqual(calls[0].slice(0, 3), calls[1].slice(0, 3));
-  assert.match(html(f), /<button[^>]*type="button"[^>]*disabled=""[^>]*><span>载入本行业样例/);
+  assert.match(html(f), /<button[^>]*type="button"[^>]*disabled=""[^>]*><span>载入本行业资料/);
   const pending = client(p, { list: () => wait.promise }); const loading = pending.c.start();
   const snapshot = pending.c.getSnapshot(); pending.c.loadSample(); assert.equal(pending.c.getSnapshot(), snapshot);
   wait.resolve(p.page); await loading;
@@ -107,7 +107,7 @@ test("five-language rendering changes interface labels while retaining original 
   const original = f.c.getSnapshot();
   for (const locale of ["zh", "en", "id", "th", "vi"]) {
     const output = localizedHtml(f, locale), t = source => businessText(locale, industryCatalogMessages, source);
-    assert.ok(output.includes(escaped(t("行业主题样例资料目录")))); assert.ok(output.includes(escaped(t("载入本行业样例"))));
+    assert.ok(output.includes(escaped(t("行业主题资料目录")))); assert.ok(output.includes(escaped(t("载入本行业资料"))));
     assert.ok(output.includes(t(industryNames["sample-industry-1"]))); assert.ok(output.includes(t(themeNames.compliance)));
     assert.ok(output.includes("value=\"校验并导入\"")); assert.ok(output.includes("value=\"贸易合规\""));
     assert.ok(output.includes("<h3>校验并导入</h3>")); assert.ok(output.includes("<p>资料正文</p>"));
@@ -126,7 +126,7 @@ test("loaded sample language stays original and sample button uses a non-submit 
     const output = localizedHtml(f, locale);
     assert.ok(output.includes(sample.title)); assert.ok(output.includes("【合成演练资料｜datasetVersion=v2026.12】"));
     assert.equal(f.c.getSnapshot(), loaded);
-    const label = businessText(locale, industryCatalogMessages, "载入本行业样例");
+    const label = businessText(locale, industryCatalogMessages, "载入本行业资料");
     const sampleButton = output.match(/<button\b[^>]*><span>[^<]*<\/span><\/button>/g).find(button => button.includes(escaped(label)));
     assert.ok(sampleButton); assert.ok(sampleButton.includes('type="button"'));
     const uri = output.match(/href="(data:text\/csv;charset=utf-8,[^"]+)"/)[1];

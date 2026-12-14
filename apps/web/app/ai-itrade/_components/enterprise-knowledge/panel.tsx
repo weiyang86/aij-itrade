@@ -46,7 +46,6 @@ export function EnterpriseKnowledgeView({ props, state: s, controller: c }: {
     <PageHeading className={base.heading} eyebrow={t("AI-iTrade / 企业资料")} title={t("企业资料与来源问答")}
       description={t("{value0} · 管理本人资料，核对回答依据", { value0: props.enterprise?.name ?? t("未选择企业") })} />
     <p className={base.hint}>{t("当前仅展示本人的资料与问题。检索按词项匹配；CSV 展示解析后的 Row N 字段文本。原文更新时间表示当前版本。")}</p>
-    {props.enterprise?.synthetic && <p className={base.synthetic}>{t("当前为合成测试企业，样例内容不代表真实业务。")}</p>}
     {!write && <Alert type="info" showIcon title={t("资料只读")} description={t("导入、创建和编辑还需企业操作与知识管理权限。")} />}
     {localizeMessage(t, s.error) && <div role="alert"><Alert type="error" showIcon title={localizeMessage(t, s.error)} /></div>}
     {localizeMessage(t, s.notice) && <p role="status" className={base.hint}>{localizeMessage(t, s.notice)}</p>}
@@ -70,7 +69,7 @@ export function EnterpriseKnowledgeView({ props, state: s, controller: c }: {
               <small>{t("当前版本：{value0}{value1}", { value0: formatTime(item.updatedAt), value1: item.sourceFilename ? ` · ${item.sourceFilename}` : "" })}</small></div>
             <div className={styles.actions}><Button disabled={blocked} onClick={() => void c.openDocument(item.id)}>{t("查看原文")}</Button>
               <Button disabled={blocked || !write || !!s.draft} onClick={() => void c.openDocument(item.id, true)}>{t("编辑 / 停用")}</Button></div>
-          </li>)}</ul> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("还没有本人资料，可新建文本或导入合成样例")} />}
+          </li>)}</ul> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("还没有本人资料，可新建文本或导入资料")} />}
           <Pagination label={t("资料分页")} page={s.documents.page} total={s.documents.total} disabled={blocked} onPage={page => void c.loadDocuments(page)} />
         </> : !busy && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("请刷新资料列表")} />}
       </section> : <Alert type="info" showIcon title={t("资料管理未授权")} description={t("知识查询权限仍可用于下方词项检索。")} />}
@@ -79,7 +78,7 @@ export function EnterpriseKnowledgeView({ props, state: s, controller: c }: {
         <h2>{s.draft.id ? t("编辑资料") : t("新建文本资料")}</h2>
         <form className={styles.form} onSubmit={event => { event.preventDefault(); void c.save(); }}>
           <label>{t("资料编号")}<Input aria-label={t("资料编号")} value={s.draft.documentCode} disabled={blocked || !!s.draft.id} maxLength={80}
-            onChange={event => c.changeDraft({ documentCode: event.target.value })} placeholder={t("例如 synthetic-support")} /></label>
+            onChange={event => c.changeDraft({ documentCode: event.target.value })} placeholder={t("例如 DOC-001")} /></label>
           <label>{t("标题")}<Input aria-label={t("资料标题")} value={s.draft.title} disabled={blocked} maxLength={160} onChange={event => c.changeDraft({ title: event.target.value })} /></label>
           <label>{t("正文")}<Input.TextArea aria-label={t("资料正文")} value={s.draft.content} disabled={blocked} maxLength={50000} rows={9} onChange={event => c.changeDraft({ content: event.target.value })} /></label>
           {s.draft.id && <label>{t("状态")}<Select aria-label={t("编辑资料状态")} value={s.draft.status} disabled={blocked} options={[{ value: "active", label: t("有效") }, { value: "inactive", label: t("停用") }]}

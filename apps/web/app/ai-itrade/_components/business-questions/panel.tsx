@@ -85,7 +85,6 @@ export function BusinessQuestionsView({ props, state: s, controller: c }: {
             <p>{t("统计范围：{value0}（含）至 {value1}（不含）", { value0: formatOverviewTime(d.snapshot.from), value1: formatOverviewTime(d.snapshot.to) })}</p>
             <p>{t("显示时区：Asia/Shanghai · 截止时间：{value0}", { value0: formatOverviewTime(d.snapshot.asOf) })}</p>
             <p>{t("记录范围：{value0}", { value0: d.snapshot.recordVisibility === "own-or-assigned" ? t("本人及明确分派的记录") : t("当前授权企业记录") })}</p>
-            {d.snapshot.synthetic && <p className={base.synthetic}>{t("合成测试数据，不代表真实业务统计。")}</p>}
           </div>
           <h3>{t("保存时的事实数量")}</h3>
           <dl className={styles.facts}>{d.snapshot.metrics.map(metric => <div key={metric.id}><dt>{t(metricLabels[metric.id])}</dt><dd>{metric.value?.toLocaleString("zh-CN")}</dd></div>)}</dl>

@@ -32,8 +32,8 @@ function login() {
 }
 function confirm() { click('button', '确认修正并导入'); wait('确认提交本次修正'); click('button', '确认提交'); }
 try {
-  go(base); wait('行业主题样例资料目录');
-  if (!Object.values(snapshot().refs).some(r => r.role === 'button' && r.name.startsWith('账号：'))) { login(); go(base); wait('行业主题样例资料目录'); }
+  go(base); wait('行业主题资料目录');
+  if (!Object.values(snapshot().refs).some(r => r.role === 'button' && r.name.startsWith('账号：'))) { login(); go(base); wait('行业主题资料目录'); }
   wait(reference.batchId);
   const list = evaluate(`({text:document.querySelector('section[aria-label="本人导入批次"] li')?.innerText})`);
   assert.ok(list.text?.includes(reference.batchId), 'Latest batch must be actual HTTP fixture');

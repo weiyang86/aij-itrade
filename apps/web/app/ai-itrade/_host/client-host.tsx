@@ -116,7 +116,7 @@ export function ITradeClientHost({ preview = false, allowPreview = false }: { pr
       language={portal.session ? { value: portal.locale, options: preferenceLanguageOptions } : undefined}
       onOpenLanguageSettings={portal.session && !portal.blocked ? () => router.push("/ai-itrade/settings") : undefined}
       enterpriseScope={view.context.data?.enterprise} scopeControl={<EnterpriseSelector {...enterpriseProps} />}>
-      {allowPreview && <div className={styles.previewNav}><span>{t("真实会话与授权 · 纯合成测试企业/记录 · 经营指标未接入")}</span><Link href="/ai-itrade/preview">{t("查看原型测试预览")}</Link></div>}
+      {allowPreview && <div className={styles.previewNav}><Link href="/ai-itrade/preview">{t("查看原型测试预览")}</Link></div>}
       <EnterpriseWorkspace {...enterpriseProps} />
     </ITradeShell>
     {!host.loading && !host.data && <Link className={styles.loginLink} href="/ai-itrade/login">{t("使用 AIJ 账号登录")}</Link>}

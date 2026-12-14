@@ -23,7 +23,8 @@ const html = props => renderToStaticMarkup(React.createElement(TradeDocumentIntr
 
 test("synthetic PDF introduction shows stored facts without inferring a type from its filename or text", () => {
   const rendered = html();
-  for (const text of ["合成合同发票.pdf", "PDF", "资料首次保存时间", "2026/12/01 09:02:03", "北京时间", "已保存资料分类", "其他文档（尚未细分）", "合成资料", "原文预览 · 尚未 AI 概括", "不是 AI 生成的内容梗概", "合成原文"]) assert.ok(rendered.includes(text), text);
+  for (const text of ["合成合同发票.pdf", "PDF", "资料首次保存时间", "2026/12/01 09:02:03", "北京时间", "已保存资料分类", "其他文档（尚未细分）", "原文预览 · 尚未 AI 概括", "不是 AI 生成的内容梗概", "合成原文"]) assert.ok(rendered.includes(text), text);
+  assert.doesNotMatch(rendered, /合成资料 · 仅供验证/);
   assert.match(rendered, /dateTime="2026-12-01T01:02:03.000Z"/);
   assert.doesNotMatch(rendered, /上传时间|AI 识别分类|提取的关键字段|2026\/12\/05/);
 });

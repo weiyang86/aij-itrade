@@ -34,7 +34,7 @@ export function EnterpriseSelector(props: EnterpriseWorkspaceProps) {
         }}>
         <option value="" disabled>{t("请选择企业")}</option>
         {state.enterprises.map(enterprise => <option key={enterprise.id} value={enterprise.id}>
-          {enterprise.name}{enterprise.synthetic ? t("（合成测试企业）") : ""}
+          {enterprise.name}
         </option>)}
       </select>
     </label>
@@ -52,7 +52,6 @@ export function EnterpriseWorkspace(props: EnterpriseWorkspaceProps) {
     <section className={styles.card} aria-label={t("当前企业与授权范围")}>
       <div className={styles.cardHead}>
         <div className={styles.titleGroup}><p className={styles.eyebrow}>{t("当前企业 · {value0}", { value0: enterprise.code })}</p><h2>{enterprise.name}</h2></div>
-        {enterprise.synthetic && <span className={styles.synthetic}>{t("合成测试企业")}</span>}
       </div>
       <dl className={styles.facts}>
         <div><dt>{t("当前项目")}</dt><dd>{host.project.name}</dd></div>
@@ -75,7 +74,7 @@ export function EnterpriseWorkspace(props: EnterpriseWorkspaceProps) {
       <div className={styles.cardHead}><div className={styles.titleGroup}><h2>{t("授权记录")}</h2><p className={styles.hint}>{t("仅显示当前企业范围内可查看的记录，保留来源与归属提示。")}</p></div></div>
       {records.length ? <ul className={styles.records}>
         {records.map(record => <li key={record.id} className={styles.record}>
-          <div className={styles.recordHeading}><strong>{record.title}</strong>{record.synthetic && <span className={styles.synthetic}>{t("合成测试记录")}</span>}</div>
+          <div className={styles.recordHeading}><strong>{record.title}</strong></div>
           <div className={styles.recordMeta}><span>{record.kind}</span><span>{t(accessLabels[record.access])}</span></div>
           <p className={styles.source}>{t("来源：{value0}", { value0: record.sourceRef || t("来源未提供") })}</p>
         </li>)}

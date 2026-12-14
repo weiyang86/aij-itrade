@@ -140,7 +140,7 @@ test("current denial clears records and selection, while stale denial never clea
 test("public fixed template renders escaped text, C children and synthetic mark without executable URL/HTML", () => {
   const value = renderToStaticMarkup(React.createElement(PublicCampaignTemplate, { data: { publicationId: "p", ...template, heading: "<img src=x onerror=alert(1)>", body: "<script>alert(1)</script>", synthetic: true, publishedAt: "2026-11-29T00:00:00Z" } },
     React.createElement("form", { "aria-label": "访客留资" }, React.createElement("input", { name: "contact", "aria-label": "联系方式" }))));
-  assert.match(value, /&lt;script&gt;/); assert.doesNotMatch(value, /<script|<img|href=|onerror="/); assert.match(value, /合成数据/); assert.match(value, /aria-label="访客留资"/);
+  assert.match(value, /&lt;script&gt;/); assert.doesNotMatch(value, /<script|<img|href=|onerror="/); assert.match(value, /企业活动/); assert.doesNotMatch(value, /合成数据/); assert.match(value, /aria-label="访客留资"/);
 });
 
 test("form, loading, empty, error and keyboard semantics are present; CSS constrains narrow layouts", async () => {

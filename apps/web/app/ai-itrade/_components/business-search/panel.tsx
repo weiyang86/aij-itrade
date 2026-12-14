@@ -41,7 +41,7 @@ export function BusinessSearchView({ props, state, controller: c }: { props: Bus
       {result && <ul className={styles.results} aria-label={t("搜索结果")}>
         {result.items.map(item => <li key={item.id} className={styles.result}>
           <button type="button" className={styles.title} onClick={() => c.open(item, props.identityKey, props.enterpriseId, props.onOpen)}>{item.title}</button>
-          <p>{t("版本 {value0} · ", { value0: item.revision })}<time dateTime={item.updatedAt}>{item.updatedAt.replace("T", " ").replace(".000Z", " UTC")}</time>{item.synthetic ? t(" · 合成样本") : ""}</p>
+          <p>{t("版本 {value0} · ", { value0: item.revision })}<time dateTime={item.updatedAt}>{item.updatedAt.replace("T", " ").replace(".000Z", " UTC")}</time>""</p>
         </li>)}
       </ul>}
       {result && query && result.total > 0 && <nav className={styles.pagination} aria-label={t("搜索结果分页")}>

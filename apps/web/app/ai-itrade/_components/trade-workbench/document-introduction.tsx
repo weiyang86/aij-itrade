@@ -50,7 +50,6 @@ export function TradeDocumentIntroduction({ document, file = document?.file, det
     <section className={recognitionStyles.introduction} aria-label={t("文件简介")}>
       <p className={recognitionStyles.eyebrow}>{t("文件简介{value1}", { value1: document ? t(" · 已保存版本 {part1}", { part1: document.revision }) : t(" · 尚未关联保存") })}</p>
       <h3 className={recognitionStyles.fileName}>{file ? displayFileName(file.originalName) : document?.sourceMode === "text" ? t("人工粘贴的贸易文本") : t("待保存贸易资料")}</h3>
-      {document?.synthetic && <p className={styles.help}>{t("合成资料 · 仅供验证")}</p>}
       <dl className={recognitionStyles.metadata}>
         <div><dt>{t("文件格式")}</dt><dd>{file ? formats[file.mimeType] ?? (file.mimeType || t("格式未提供")) : document?.sourceMode === "text" ? t("文本") : t("格式未提供")}</dd></div>
         <div><dt>{t("资料首次保存时间")}</dt><dd>{document ? <SavedTime value={document.createdAt} /> : t("尚未保存，无资料保存时间")}</dd></div>

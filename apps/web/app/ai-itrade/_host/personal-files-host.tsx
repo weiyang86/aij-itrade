@@ -29,7 +29,7 @@ export function PersonalFilesHost() {
   }, [revalidate]);
   return <main className="client-workspace-frame" style={{ minHeight: "100vh", padding: "clamp(16px, 3vw, 40px)" }}>
     <nav aria-label="个人附件导航" style={{ display: "flex", gap: 20, flexWrap: "wrap", marginBottom: 20 }}><Link href="/ai-itrade">AI-iTrade 工作台</Link><Link href="/client">客户 Workspace</Link><Link href="/client/login">切换登录账号</Link></nav>
-    <p>AIJ Foundation · 个人文件 · 本地隔离测试环境</p>
+    <p>AIJ Foundation · 个人文件</p>
     {checking && <p role="status">正在核验真实客户会话…</p>}
     {error && <div role="alert"><p>{error}</p><button onClick={() => void revalidate()}>重新核验</button><p><Link href="/client/login">使用已有客户账号登录</Link></p></div>}
     {principal && <PersonalFilesPanel key={principal.id} contextKey={principal.id} currentUserLabel={principal.nickname || principal.email || principal.id} api={personalFilesApi} onUnauthorized={() => { sequence.current.value++; setPrincipal(null); setError("登录已失效，请重新登录。"); }} />}

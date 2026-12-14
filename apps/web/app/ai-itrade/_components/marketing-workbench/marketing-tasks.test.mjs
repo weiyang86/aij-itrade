@@ -385,7 +385,7 @@ test("saved history opens only on explicit action and retains legacy interaction
     assert.equal(button(f, "载入已保存版本", { legacyInteraction }).props.disabled, true);
     assert.equal(button(f, "保存任务", { legacyInteraction }).props.disabled, true);
   }
-  assert.match(html(f), /示例数据/);
+  assert.doesNotMatch(html(f), /示例数据/);
 });
 
 test("output integration is forwarded to the original generation owner without navigation side effects", async () => {

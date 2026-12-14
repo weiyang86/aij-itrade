@@ -21,7 +21,6 @@ export function OperatingSummaryPanels({ state, controller, openAllowed }: {
     <p>{t("汇总窗口：{value0}（含）至 {value1}（不含）", { value0: formatOverviewTime(value.from), value1: formatOverviewTime(value.to) })}</p>
     <p>{t("窗口截止：{value0} · 状态读取：{value1} · Asia/Shanghai", { value0: formatOverviewTime(value.asOf), value1: formatOverviewTime(value.readAt) })}</p>
     <p>{value.recordVisibility === "enterprise" ? t("当前授权企业记录") : t("本人及明确分派记录")}</p>
-    {value.synthetic && <p>{t("合成测试数据，不代表真实业务统计。")}</p>}
   </div>;
   return <>
     <section className={`${s.panel} ${s.risk}`} aria-label={t("贸易风险提醒")}><div className={s.panelHeading}><h2><ShellIcon name="bell" />{t("贸易风险提醒")}</h2><span className={s.badge}>{t("保存记录")}</span></div>

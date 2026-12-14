@@ -30,6 +30,5 @@ export function EmailLogin({ pending, error, onSubmit, onAuthenticated, onReject
 
   return <ITradeLoginPreview key={resetKey} method="email" supportedMethods={["email"]}
     pending={pending} error={error} onSubmit={onSubmit} onResult={onResult}
-    methodAvailabilityNote="手机号登录尚未配置，请使用邮箱登录。"
     passwordMinLength={1} passwordMaxLength={72} serverPolicy={AIJ_EMAIL_LOGIN_SERVER_POLICY} accountActions={accountActions} />;
 }

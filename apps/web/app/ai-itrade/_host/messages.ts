@@ -2,9 +2,8 @@ import type { BusinessMessages } from "../_components/business-locale/text";
 
 export const hostMessages: BusinessMessages = {
   "正在重新核验会话与企业权限，操作暂不可用…": ["Checking your session and company access…", "Memeriksa sesi dan akses perusahaan…", "กำลังตรวจสอบเซสชันและสิทธิ์บริษัท…", "Đang kiểm tra phiên và quyền doanh nghiệp…"],
-  "纯合成企业与业务样例": ["Synthetic company and sample records", "Perusahaan dan catatan contoh sintetis", "บริษัทและบันทึกตัวอย่างจำลอง", "Doanh nghiệp và dữ liệu mẫu giả lập"],
-  "已授权企业业务": ["Authorized company records", "Catatan perusahaan yang diizinkan", "บันทึกบริษัทที่ได้รับอนุญาต", "Dữ liệu doanh nghiệp được cấp quyền"],
-  "选择行业与主题，导入样例或自己的资料。": ["Choose an industry and topic, then import a sample or your own material.", "Pilih industri dan topik, lalu impor contoh atau materi Anda.", "เลือกอุตสาหกรรมและหัวข้อ แล้วนำเข้าตัวอย่างหรือข้อมูลของคุณ", "Chọn ngành và chủ đề, rồi nhập mẫu hoặc tài liệu của bạn."],
+    "已授权企业业务": ["Authorized company records", "Catatan perusahaan yang diizinkan", "บันทึกบริษัทที่ได้รับอนุญาต", "Dữ liệu doanh nghiệp được cấp quyền"],
+  "选择行业与主题，导入行业资料或自己的资料。": ["Choose an industry and topic, then import industry material or your own documents.", "Pilih industri dan topik, lalu impor materi industri atau dokumen Anda.", "เลือกอุตสาหกรรมและหัวข้อ แล้วนำเข้าเอกสารอุตสาหกรรมหรือข้อมูลของคุณ", "Chọn ngành và chủ đề, rồi nhập tài liệu ngành hoặc tài liệu của bạn."],
   "查找当前企业中有权查看的营销任务和贸易文档。": ["Find marketing tasks and trade documents you can access in this company.", "Cari tugas pemasaran dan dokumen perdagangan yang dapat Anda akses di perusahaan ini.", "ค้นหางานการตลาดและเอกสารการค้าที่คุณมีสิทธิ์ดูในบริษัทนี้", "Tìm nhiệm vụ tiếp thị và tài liệu thương mại bạn được phép xem trong doanh nghiệp này."],
   "查看和处理当前企业的业务申请。": ["View and process this company's business requests.", "Lihat dan tangani permohonan bisnis perusahaan ini.", "ดูและดำเนินการคำขอธุรกิจของบริษัทนี้", "Xem và xử lý yêu cầu nghiệp vụ của doanh nghiệp này."],
   "查看你的站内提醒。": ["View your notifications.", "Lihat notifikasi Anda.", "ดูการแจ้งเตือนของคุณ", "Xem thông báo của bạn."],
@@ -49,13 +48,12 @@ export const hostMessages: BusinessMessages = {
   "第 {page} 页 · 当前授权范围共 {total} 条": ["Page {page} · {total} accessible records", "Halaman {page} · {total} catatan yang diizinkan", "หน้า {page} · บันทึกที่มีสิทธิ์ {total} รายการ", "Trang {page} · {total} bản ghi được cấp quyền"],
   "返回真实工作台": ["Return to workspace", "Kembali ke ruang kerja", "กลับไปพื้นที่ทำงาน", "Quay lại không gian làm việc"],
   "查看原型测试预览": ["View prototype preview", "Lihat pratinjau prototipe", "ดูตัวอย่างต้นแบบ", "Xem bản mẫu thử nghiệm"],
-  "真实会话与授权 · 纯合成测试企业/记录 · 经营指标未接入": ["Verified access · Synthetic test records · Business metrics not connected", "Akses terverifikasi · Catatan uji sintetis · Metrik bisnis belum terhubung", "สิทธิ์ที่ตรวจสอบแล้ว · บันทึกทดสอบจำลอง · ยังไม่เชื่อมต่อตัวชี้วัดธุรกิจ", "Quyền đã xác minh · Dữ liệu thử nghiệm giả lập · Chưa kết nối chỉ số kinh doanh"],
-  "使用 AIJ 账号登录": ["Sign in with your AIJ account", "Masuk dengan akun AIJ Anda", "เข้าสู่ระบบด้วยบัญชี AIJ", "Đăng nhập bằng tài khoản AIJ"],
+    "使用 AIJ 账号登录": ["Sign in with your AIJ account", "Masuk dengan akun AIJ Anda", "เข้าสู่ระบบด้วยบัญชี AIJ", "Đăng nhập bằng tài khoản AIJ"],
   "个人设置（无需选择企业）": ["Personal settings (no company required)", "Pengaturan pribadi (tanpa memilih perusahaan)", "การตั้งค่าส่วนตัว (ไม่ต้องเลือกบริษัท)", "Cài đặt cá nhân (không cần chọn doanh nghiệp)"],
 };
 
 export const moduleIntroductions: Readonly<Record<string, string>> = {
-  "industry-catalog": "选择行业与主题，导入样例或自己的资料。", search: "查找当前企业中有权查看的营销任务和贸易文档。",
+  "industry-catalog": "选择行业与主题，导入行业资料或自己的资料。", search: "查找当前企业中有权查看的营销任务和贸易文档。",
   reviews: "查看和处理当前企业的业务申请。", inbox: "查看你的站内提醒。", overview: "查看当前企业已保存的业务记录。",
   questions: "选择经营问题，查看有数据依据的回答。", "knowledge-sharing": "选择资料，与已授权企业共享知识。",
   "shared-knowledge-questions": "基于已共享的资料提问。", "pdf-knowledge": "导入文字 PDF，核对原文和来源页码。", knowledge: "管理企业资料，并基于原文提问。",

@@ -28,7 +28,7 @@ test("saved report preview puts summary, eight exact findings and evidence-bound
   assert.match(html, /&lt;img/); assert.doesNotMatch(html, /<img|<iframe|dangerouslySetInnerHTML/);
   for (const observation of d.answer.observations) assert.ok(html.includes(`>${observation.value}<small> 条</small>`));
   assert.match(html, /事实依据：线索记录数 · 8 条/); assert.match(html, /事实依据：发布记录数（含已撤回） · 7 条/);
-  assert.match(html, /合成测试报告/); assert.match(html, /保存周期：最近 30 天/); assert.match(html, /Asia\/Shanghai/);
+  assert.doesNotMatch(html, /合成测试报告/); assert.match(html, /保存周期：最近 30 天/); assert.match(html, /Asia\/Shanghai/);
 });
 
 test("period mismatch is explicit and selected historical report drives preview, suggestions and download label", async () => {

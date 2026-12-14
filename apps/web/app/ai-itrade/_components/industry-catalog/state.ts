@@ -50,7 +50,7 @@ export function createIndustryCatalogController(options: { api: IndustryCatalogP
       const sample = industrySample(state.draft.industry, state.draft.theme);
       if (!sample) return;
       set({ draft: { ...state.draft, documentCode: sample.documentCode, title: sample.title, content: sample.content, csv: sampleCsv(sample) },
-        error: "", notice: "样例已填入草稿，尚未导入。请人工核对后使用原导入按钮保存。" });
+        error: "", notice: "资料已填入草稿，尚未导入。请人工核对后使用原导入按钮保存。" });
     },
     newImport() { if (write() && !state.pending) set({ binding: null, batch: null, source: null, draft: initial().draft, error: "", notice: "" }); },
     submit() {

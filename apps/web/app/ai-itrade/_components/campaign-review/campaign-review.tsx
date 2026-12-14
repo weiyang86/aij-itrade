@@ -24,7 +24,7 @@ export function CampaignReviewView({ props, state: s, controller: c }: { props: 
   const canDecide = visible && !selfReview && props.permissions.operate && props.permissions.review && a?.current && a.status === "pending" && !s.conflict && !busy;
   return <section className={styles.panel} aria-label={t("活动版本独立审核")} aria-busy={busy}>
     <header><p className={styles.eyebrow}>{t("AI 数字营销 / 版本审核")}</p><h2>{t("活动版本独立审核")}</h2>
-      <p>{props.enterprise?.name ?? t("未选择企业")} · {props.enterprise?.synthetic ? t("合成数据") : t("业务数据")}</p>
+      <p>{props.enterprise?.name ?? t("未选择企业")} · {t("业务数据")}</p>
       <p>{t("确认活动内容后提交，由另一位有权成员审核。审核通过后再发布。")}</p></header>
     {s.error && <p role="alert" className={styles.error}>{t(s.error)}</p>}
     {s.notice && visible && <p role="status">{t(s.notice)}</p>}

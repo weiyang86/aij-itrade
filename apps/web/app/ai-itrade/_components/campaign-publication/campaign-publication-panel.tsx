@@ -17,7 +17,7 @@ export type CampaignPublicationPanelProps = {
 export function PublicCampaignTemplate({ data, children }: { data: PublicCampaignData; children?: ReactNode }) {
   const t = useBusinessText(messages);
   return <article className={styles.template} aria-label={t("标准活动")}>
-    <p className={styles.eyebrow}>{data.synthetic ? t("合成数据演示活动") : t("企业活动")}</p>
+    <p className={styles.eyebrow}>{t("企业活动")}</p>
     <h1>{data.heading}</h1><p className={styles.body}>{data.body}</p>
     <h2 className={styles.cta}>{data.ctaText}</h2>{children}
     {data.publishedAt && <p className={styles.date}>{t("发布于")} <time dateTime={data.publishedAt}>{data.publishedAt.slice(0, 10)}</time></p>}
@@ -35,7 +35,7 @@ export function CampaignPublicationPanelView({ props, state: s, controller: c }:
       : !candidate && !s.uncertain ? "请先在“提交与审核”完成独立审核，再从上方选择有效的批准版本。" : "";
   return <section className={styles.panel} aria-label={t("活动发布与撤回")} aria-busy={busy}>
     <header className={styles.header}><div><p className={styles.eyebrow}>{t("AI 数字营销 / 发布")}</p><h2>{t("活动发布与撤回")}</h2>
-      <p>{props.enterprise?.name ?? t("未选择企业")}{props.enterprise?.synthetic ? t(" · 合成数据") : ""}</p></div>
+      <p>{props.enterprise?.name ?? t("未选择企业")}</p></div>
       <button type="button" disabled={busy || s.uncertain || !props.enterprise || !props.permissions.view} onClick={() => void c.refresh()}>{t("刷新发布状态")}</button></header>
     {!props.enterprise || !props.permissions.view ? <p role="status">{t("请选择有权查看的企业。")}</p> : <>
       {s.error && <p className={styles.error} role="alert">{t(s.error)}</p>}

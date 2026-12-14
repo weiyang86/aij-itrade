@@ -61,8 +61,9 @@ const error = code => ({ code, message: "DO-NOT-RENDER-RAW-ERROR", correlationId
 
 test("React renders explicit enterprise, role, read-only rights, own/assigned records and per-row synthetic sources", () => {
   const html = render(fixture());
-  for (const text of ["合成企业A", "合成项目", "合成会员", "普通用户", "本人及明确分派", "可查看 · 工作台只读", "无操作权限", "无导出权限", "本人记录", "明确分派给本人", "synthetic://C1/A/own", "合成测试企业"]) assert.ok(html.includes(text), text);
-  assert.equal((html.match(/>合成测试记录</g) ?? []).length, 2);
+  for (const text of ["合成企业A", "合成项目", "合成会员", "普通用户", "本人及明确分派", "可查看 · 工作台只读", "无操作权限", "无导出权限", "本人记录", "明确分派给本人", "synthetic://C1/A/own"]) assert.ok(html.includes(text), text);
+  assert.ok(!html.includes("合成测试企业"));
+  assert.equal((html.match(/>合成测试记录</g) ?? []).length, 0);
   assert.ok(!html.includes("RECORD-B"));
   assert.ok(!html.includes("新增线索"));
   assert.ok(!html.includes("经营指标"));
@@ -78,7 +79,8 @@ test("native labeled selector renders only view-authorized directory entries", (
   assert.ok(html.includes("<label"));
   assert.ok(html.includes("<select"));
   assert.ok(html.includes('value="A" selected=""'));
-  assert.ok(html.includes("合成企业B（合成测试企业）"));
+  assert.ok(html.includes("合成企业B"));
+  assert.ok(!html.includes("（合成测试企业）"));
   assert.ok(!html.includes("HIDDEN"));
 });
 

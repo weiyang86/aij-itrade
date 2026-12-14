@@ -49,7 +49,6 @@ function Range({ overview }: { overview: BusinessOverviewSnapshotV2 }) {
   return <div className={s.range}>
     <p>{t("统计范围：")}<time dateTime={overview.from}>{formatOverviewTime(overview.from)}</time>{t("（含）至 ")}<time dateTime={overview.to}>{formatOverviewTime(overview.to)}</time>{t("（不含）")}<span> · [from,to)</span></p>
     <p>{t("显示时区：{value0} · 记录范围：{value1}", { value0: overview.timeZone, value1: overview.recordVisibility === "enterprise" ? t("当前授权企业记录") : t("本人及明确分派的记录") })}</p>
-    {overview.synthetic && <p className={s.synthetic} role="note">{t("合成测试数据，不代表真实业务统计。")}</p>}
   </div>;
 }
 
