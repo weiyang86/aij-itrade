@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 /** Mirrors A's production types/projection. Original owner IDs remain bounded strings, not UUIDs. */
 export type SourceSelector = Readonly<{ kind: "private" | "shared"; documentId: string; sourceRevision: number; publicationId: string | null }>;
 export type PageRange = Readonly<{ page: number; start: number; end: number }>;
@@ -26,4 +28,4 @@ export interface KnowledgeIndexApi {
   source(enterpriseId: string, indexId: string, chunkId: string, signal?: AbortSignal): Promise<ChunkSource>;
 }
 export type KnowledgeIndexProps = Readonly<{ api?: KnowledgeIndexApi; enterprise: { id: string; name: string } | null;
-  sessionKey: string; permissions: KnowledgeIndexPermissions }>;
+  sessionKey: string; permissions: KnowledgeIndexPermissions; questionView?: ReactNode }>;

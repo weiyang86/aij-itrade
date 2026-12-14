@@ -33,3 +33,4 @@
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 900px) { .columns { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 550px) { .workbench { gap: 14px; } .search { align-items: stretch; flex-direction: column; } .actions { flex-direction: column; } .sourceChoice { gap: 10px; } .text { padding: 12px; } }
+.scrollList { max-block-size:min(52vh,520px); overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }

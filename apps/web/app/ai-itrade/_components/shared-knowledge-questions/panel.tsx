@@ -4,8 +4,9 @@ import { messages } from "./messages";
 import { localizeMessage } from "../business-overview/ui-text";
 
 import { Alert, Button, Empty, Input, Modal } from "antd";
+import { RetainedTabs } from "../knowledge-portal/retained-tabs";
 import { AiProgress } from "../ai-progress/ai-progress";
-import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { questionStatus, formatTime } from "../enterprise-knowledge/model";
 import { createSharedKnowledgeQuestionsController, type SharedKnowledgeQuestionsController, type SharedKnowledgeQuestionsState } from "./state";
 import { type SharedKnowledgeQuestionsProps } from "./types";
@@ -19,6 +20,7 @@ function Pager({ page, total, disabled, onPage, label }: { page: number; total: 
 }
 export function SharedKnowledgeQuestionsView({ props, state: s, controller: c }: { props: SharedKnowledgeQuestionsProps; state: SharedKnowledgeQuestionsState; controller: SharedKnowledgeQuestionsController }) {
   const t = useBusinessText(messages);
+  const [active, setActive] = useState("question");
   const blocked = !!s.busy || s.denied || !props.api, result = s.result, q = result?.question;
   const sourceTrigger = useRef<HTMLButtonElement>(null);
   return <section className={styles.root} aria-label={t("企业共享知识来源问答")}>
@@ -28,8 +30,8 @@ export function SharedKnowledgeQuestionsView({ props, state: s, controller: c }:
     {!props.permissions.operate && <Alert type="info" title={t("当前为只读模式，可查看本人可用的历史与来源。")} />}
     {localizeMessage(t, s.error) && <Alert role="alert" type="error" showIcon title={localizeMessage(t, s.error)} />}
     {(s.busy || q?.status === "queued" || q?.status === "running") && <AiProgress phase={q?.status === "running" ? "generating" : q?.status === "queued" ? "queued" : s.busy === "submit" ? "preparing" : "retrieving"} />}
-    <div className={styles.grid}>
-      <div className={styles.stack}>
+    <RetainedTabs preRender label={t("共享知识问答")} active={active} onChange={setActive} tabs={[
+      { id: "question", label: t("提问与回答"), view: <div className={styles.grid}>
         <section className={styles.card} aria-label={t("共享来源与问题")}>
           <h3>{t("共享知识问答")}</h3>
           <div className={styles.field}><label htmlFor="shared-knowledge-questions-source">{t("有效共享发布与版本")}</label>
@@ -68,16 +70,15 @@ export function SharedKnowledgeQuestionsView({ props, state: s, controller: c }:
             <div className={styles.actions}><Button ref={sourceTrigger} disabled={blocked || !q.citations.length} onClick={() => void c.openSource()}>{t("重新核验原文位置")}</Button>
               {props.permissions.export && <Button disabled={blocked || !props.onExport} onClick={() => void c.exportQuestion()}>{t("按当前权限取回 JSON")}</Button>}</div>
           </>}
-        </section>
-      </div>
-      <aside className={styles.card} aria-label={t("本人共享问答历史")}><h3>{t("本人共享问答历史")}</h3><p className={styles.hint}>{t("本人 · 七天内 · 当前权限有效")}</p>
+        </section></div> },
+      { id: "history", label: t("问答历史"), view: <aside className={styles.card} aria-label={t("本人共享问答历史")}><h3>{t("本人共享问答历史")}</h3><p className={styles.hint}>{t("本人 · 七天内 · 当前权限有效")}</p>
         <Button disabled={blocked} onClick={() => void c.loadHistory(1)}>{t("刷新历史")}</Button>
         {s.history && !s.history.items.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无当前可用的本人问答")} />}
         <ul className={styles.history}>{s.history?.items.map(row => <li key={row.question.id}><strong>{row.query}</strong><small>{t(questionStatus[row.question.status])} · {formatTime(row.question.createdAt)}</small>
-          <small>{row.source.source.documentCode} · V{row.source.sourceRevision}</small><Button disabled={blocked} onClick={() => void c.open(row.question.id)}>{t("打开问题")}</Button></li>)}</ul>
+          <small>{row.source.source.documentCode} · V{row.source.sourceRevision}</small><Button disabled={blocked} onClick={() => { setActive("question"); void c.open(row.question.id); }}>{t("打开问题")}</Button></li>)}</ul>
         {s.history && <Pager label={t("问答历史分页")} page={s.history.page} total={s.history.total} disabled={blocked} onPage={n => void c.loadHistory(n)} />}
-      </aside>
-    </div>
+      </aside> },
+    ]} />
     <Modal title={t("重新核验的保存来源")} open={!!s.original} destroyOnHidden width={760} onCancel={c.closeSource}
       afterClose={() => sourceTrigger.current?.focus({ preventScroll: true })} footer={<Button onClick={c.closeSource}>{t("关闭原文")}</Button>}>
       {s.original && <>

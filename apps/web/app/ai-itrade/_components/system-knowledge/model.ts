@@ -54,3 +54,9 @@ export function validateAnswer(raw: unknown, expectedRun?: string): SystemKnowle
       (g && !["no_records", "not_rechecked"].includes(v.systemStatus)) || (expectedRun && !chat && (v.systemStatus !== "not_rechecked" || !g))) return fail();
   return v;
 }
+/** Remove a standalone conversational preface while keeping the original answer for history and requests. */
+export function displayAnswer(text: string): string {
+  const answer = text.trim();
+  const concise = answer.replace(/^(?:当然可以|可以的|好的|没问题|Sure|Of course)[！!。.]\s*\n\s*/i, "");
+  return concise || answer;
+}

@@ -1,6 +1,7 @@
 "use client";
 import { useBusinessText } from "../business-locale/context";
 import { messages } from "./messages";
+import { WorkspaceTabs } from "../knowledge-portal/retained-tabs";
 import { localizeMessage } from "../business-overview/ui-text";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
@@ -54,10 +55,6 @@ export function KnowledgeSharingView({ props, state: s, controller: c }: {
   return <section ref={root} tabIndex={-1} className={`${base.workbench} ${styles.workbench}`} aria-label={t("企业知识共享审核与检索")} aria-busy={busy}>
     <PageHeading className={base.heading} eyebrow={t("AI-iTrade / 企业知识")} title={t("企业知识共享")}
       description={t("{value0} · 审核准确版本，单独发布，再检索来源", { value0: props.enterprise?.name ?? t("未选择企业") })} />
-    <ol className={styles.steps} aria-label={t("共享流程")}>
-      <li>{t("本人服务器版本")}</li><li>{t("提交共享申请")}</li><li>{t("独立成员审核")}</li><li>{t("单独发布后可检索")}</li>
-    </ol>
-    <p className={base.hint}>{t("仅限本企业。待审核、已退回和仅已批准的资料均不可检索；只有当前已发布版本可用。私有草稿的修改不会自动改写已发布内容。")}</p>
     {!props.api && <Alert type="warning" showIcon title={t("知识共享后台尚未连接")} description={t("当前操作已禁用；连接真实后台后才能提交、审核、发布与检索。")} />}
     {!p.operate && <Alert type="info" showIcon title={t("当前只读")} description={t("可按已有知识查询权限查看已发布目录与词项证据。提交与审核等操作还需对应的明确授权。")} />}
     {localizeMessage(t, s.error) && <div role="alert"><Alert type="error" showIcon title={localizeMessage(t, s.error)} /></div>}
@@ -65,47 +62,8 @@ export function KnowledgeSharingView({ props, state: s, controller: c }: {
     {busy && <div role="status"><Spin size="small" />{t(" 正在核验企业、版本和发布状态…")}</div>}
     {s.suspended && <Button onClick={() => void c.resume()}>{t("重新加载当前企业资料")}</Button>}
 
-    {!s.denied && !s.suspended && <>
-      {p.manage && <section className={base.panel} aria-label={t("本人服务器版本与共享用途")}>
-        <div className={base.detailHeading}><h2>{t("从本人已保存版本申请")}</h2><Button disabled={blocked} onClick={() => void c.loadSources()}>{t("刷新本人服务器版本")}</Button></div>
-        <p className={base.hint}>{t("这里仅列出服务器允许本人申请的已保存版本。先在原资料管理中保存私有草稿，再刷新选择。")}</p>
-        {s.sources ? <>
-          {s.sources.items.length ? <ul className={base.records}>{s.sources.items.map(item => <li key={item.documentId}>
-            <div><strong>{item.title}</strong><small>{item.documentCode} · V{item.sourceRevision} · {formatTime(item.savedAt)}</small></div>
-            <Button disabled={blocked || !apply} type={s.selected?.documentId === item.documentId ? "primary" : "default"}
-              onClick={() => c.selectSource(item.documentId)}>{s.selected?.documentId === item.documentId ? t("已选择此版本") : t("选择此版本")}</Button>
-          </li>)}</ul> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("没有可申请的本人已保存版本，请先保存有效资料")} />}
-          <Pagination label={t("本人版本分页")} page={s.sources.page} total={s.sources.total} disabled={blocked} onPage={n => void c.loadSources(n)} />
-        </> : !busy && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("刷新以读取本人可申请的服务器版本")} />}
-        {s.selected && <aside className={styles.selected}><Version source={s.selected} /></aside>}
-        <form className={styles.form} onSubmit={event => { event.preventDefault(); rememberFocus(); void c.apply(); }}>
-          <label>{t("共享用途")}<Input.TextArea aria-label={t("共享用途")} value={s.purpose} rows={3} disabled={writing || unavailable || !apply}
-            onChange={event => c.setPurpose(event.target.value)} placeholder={t("说明本企业成员需要使用这份资料的原因")} /></label>
-          <p>{t("共享范围：")}<strong>{t("仅 {value0} 内具有知识查询权限的成员", { value0: props.enterprise?.name ?? "" })}</strong></p>
-          <Button type="primary" htmlType="submit" disabled={blocked || !apply || !s.selected || !s.purpose.trim()}>{t("明确提交共享申请")}</Button>
-        </form>
-        {!apply && <p className={base.hint}>{t("提交申请需要企业操作和知识管理权限。")}</p>}
-      </section>}
-
-      {(p.manage || review) && <section className={base.panel} aria-label={t("共享申请与审核队列")}>
-        <div className={base.detailHeading}><h2>{t("共享申请")}</h2><div className={styles.actions}>
-          <Select aria-label={t("申请队列")} value={s.queue} disabled={blocked} options={[
-            ...(p.manage ? [{ value: "mine", label: t("本人申请") }] : []), ...(review ? [{ value: "review", label: t("待审核队列") }] : []),
-          ]} onChange={value => void c.loadRequests(value, 1)} />
-          <Button disabled={blocked} onClick={() => void c.loadRequests()}>{t("刷新申请列表")}</Button>
-        </div></div>
-        {!review && <p className={base.hint}>{t("待审核队列仅向具有本企业明确审核权限的成员开放。")}</p>}
-        {s.requests ? <>
-          {s.requests.items.length ? <ul className={base.records}>{s.requests.items.map(item => <li key={item.id}>
-            <div><strong>{item.source.title}</strong><small>{t("V{value0} · 申请修订 {value1} · {value2}", { value0: item.sourceRevision, value1: item.revision, value2: formatTime(item.createdAt) })}</small>
-              <small>{t(requestStatus[item.status])} · {t(publicationStatus(item.publication))}</small><small>{t("用途：{value0}", { value0: item.purpose })}</small></div>
-            <Button disabled={writing || unavailable} onClick={() => { rememberFocus(); void c.openRequest(item.id); }}>{t("查看准确版本与进度")}</Button>
-          </li>)}</ul> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={s.queue === "review" ? t("当前没有待审核申请") : t("暂无本人申请，提交后可在这里恢复进度")} />}
-          <Pagination label={t("申请分页")} page={s.requests.page} total={s.requests.total} disabled={blocked} onPage={n => void c.loadRequests(s.queue, n)} />
-        </> : !busy && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("刷新申请列表以恢复服务器保存的进度")} />}
-      </section>}
-
-      {p.query ? <div className={styles.retrieval}>
+    {!s.denied && !s.suspended && <WorkspaceTabs preRender label={t("企业知识共享")} tabs={[
+      ...(p.query ? [{ id: "published", label: t("已发布资料"), view: <div className={styles.retrieval}>
         <section className={base.panel} aria-label={t("本企业已发布目录")}>
           <div className={base.detailHeading}><h2>{t("本企业已发布目录")}</h2><Button disabled={blocked} onClick={() => void c.loadPublished()}>{t("刷新发布状态")}</Button></div>
           <p className={base.hint}>{t("只列当前有效的发布版本。来源撤回、替换、停用或删除后，旧结果再次访问会被拒绝。")}</p>
@@ -131,8 +89,51 @@ export function KnowledgeSharingView({ props, state: s, controller: c }: {
             <Button disabled={writing || unavailable} onClick={() => { rememberFocus(); void c.openSource(item); }}>{t("重新核验并查看准确来源")}</Button>
           </article>)}
         </section>
-      </div> : <Alert type="info" showIcon title={t("知识查询未授权")} description={t("已发布目录和共享来源仍需本企业原知识查询权限，管理员身份不会自动获得访问。")} />}
-    </>}
+      </div> }] : []),
+      ...(p.manage ? [{ id: "apply", label: t("提交共享申请"), view: <section className={base.panel} aria-label={t("本人服务器版本与共享用途")}>
+        <div className={base.detailHeading}><h2>{t("从本人已保存版本申请")}</h2><Button disabled={blocked} onClick={() => void c.loadSources()}>{t("刷新本人服务器版本")}</Button></div>
+        <p className={base.hint}>{t("仅限本企业。待审核、已退回和仅已批准的资料均不可检索；只有当前已发布版本可用。私有草稿的修改不会自动改写已发布内容。")}</p>
+        <ol className={styles.steps} aria-label={t("共享流程")}>
+      <li>{t("本人服务器版本")}</li><li>{t("提交共享申请")}</li><li>{t("独立成员审核")}</li><li>{t("单独发布后可检索")}</li>
+    </ol>
+        <p className={base.hint}>{t("这里仅列出服务器允许本人申请的已保存版本。先在原资料管理中保存私有草稿，再刷新选择。")}</p>
+        {s.sources ? <>
+          {s.sources.items.length ? <ul className={base.records}>{s.sources.items.map(item => <li key={item.documentId}>
+            <div><strong>{item.title}</strong><small>{item.documentCode} · V{item.sourceRevision} · {formatTime(item.savedAt)}</small></div>
+            <Button disabled={blocked || !apply} type={s.selected?.documentId === item.documentId ? "primary" : "default"}
+              onClick={() => c.selectSource(item.documentId)}>{s.selected?.documentId === item.documentId ? t("已选择此版本") : t("选择此版本")}</Button>
+          </li>)}</ul> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("没有可申请的本人已保存版本，请先保存有效资料")} />}
+          <Pagination label={t("本人版本分页")} page={s.sources.page} total={s.sources.total} disabled={blocked} onPage={n => void c.loadSources(n)} />
+        </> : !busy && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("刷新以读取本人可申请的服务器版本")} />}
+        {s.selected && <aside className={styles.selected}><Version source={s.selected} /></aside>}
+        <form className={styles.form} onSubmit={event => { event.preventDefault(); rememberFocus(); void c.apply(); }}>
+          <label>{t("共享用途")}<Input.TextArea aria-label={t("共享用途")} value={s.purpose} rows={3} disabled={writing || unavailable || !apply}
+            onChange={event => c.setPurpose(event.target.value)} placeholder={t("说明本企业成员需要使用这份资料的原因")} /></label>
+          <p>{t("共享范围：")}<strong>{t("仅 {value0} 内具有知识查询权限的成员", { value0: props.enterprise?.name ?? "" })}</strong></p>
+          <Button type="primary" htmlType="submit" disabled={blocked || !apply || !s.selected || !s.purpose.trim()}>{t("明确提交共享申请")}</Button>
+        </form>
+        {!apply && <p className={base.hint}>{t("提交申请需要企业操作和知识管理权限。")}</p>}
+      </section> }] : []),
+      ...(p.manage || review ? [{ id: "requests", label: t("申请与审核"), view: <section className={base.panel} aria-label={t("共享申请与审核队列")}>
+        <div className={base.detailHeading}><h2>{t("共享申请")}</h2><div className={styles.actions}>
+          <Select aria-label={t("申请队列")} value={s.queue} disabled={blocked} options={[
+            ...(p.manage ? [{ value: "mine", label: t("本人申请") }] : []), ...(review ? [{ value: "review", label: t("待审核队列") }] : []),
+          ]} onChange={value => void c.loadRequests(value, 1)} />
+          <Button disabled={blocked} onClick={() => void c.loadRequests()}>{t("刷新申请列表")}</Button>
+        </div></div>
+        {!review && <p className={base.hint}>{t("待审核队列仅向具有本企业明确审核权限的成员开放。")}</p>}
+        {s.requests ? <>
+          {s.requests.items.length ? <ul className={base.records}>{s.requests.items.map(item => <li key={item.id}>
+            <div><strong>{item.source.title}</strong><small>{t("V{value0} · 申请修订 {value1} · {value2}", { value0: item.sourceRevision, value1: item.revision, value2: formatTime(item.createdAt) })}</small>
+              <small>{t(requestStatus[item.status])} · {t(publicationStatus(item.publication))}</small><small>{t("用途：{value0}", { value0: item.purpose })}</small></div>
+            <Button disabled={writing || unavailable} onClick={() => { rememberFocus(); void c.openRequest(item.id); }}>{t("查看准确版本与进度")}</Button>
+          </li>)}</ul> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={s.queue === "review" ? t("当前没有待审核申请") : t("暂无本人申请，提交后可在这里恢复进度")} />}
+          <Pagination label={t("申请分页")} page={s.requests.page} total={s.requests.total} disabled={blocked} onPage={n => void c.loadRequests(s.queue, n)} />
+        </> : !busy && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("刷新申请列表以恢复服务器保存的进度")} />}
+      </section> }] : []),
+    ]} />}
+    {!p.query && !s.denied && !s.suspended && <Alert type="info" showIcon title={t("知识查询未授权")} />}
+
 
     <Modal title={t("共享申请 · 准确版本复核")} open={!!s.requestId && !s.denied && !s.suspended} width={880} keyboard={!writing} mask={{ closable: !writing }}
       closable={!writing} onCancel={c.closeRequest} afterClose={restoreFocus} destroyOnHidden footer={<div className={styles.actions}>

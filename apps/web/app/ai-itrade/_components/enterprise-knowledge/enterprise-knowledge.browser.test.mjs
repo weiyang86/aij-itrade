@@ -41,7 +41,11 @@ test("synthetic actual ReactDOM: source/edit/409/privacy states, responsive layo
   try {
     browser = orca("tab", "create", "--url", `http://127.0.0.1:${port}/`).result.browserPageId;
     orca("snapshot", "--page", browser); orca("wait", "--page", browser, "--text", "合成售后资料");
-    await check("default model question stays closed", () => assert.equal(evaluate(browser, "[...document.querySelectorAll('button')].find(b=>b.textContent==='提交问题').disabled"), true));
+    await check("default opens documents and model submission remains disabled", () => {
+      assert.equal(evaluate(browser, 'document.querySelector("[role=tab][aria-selected=true]").textContent'), "本人资料");
+      assert.equal(evaluate(browser, "[...document.querySelectorAll('button')].find(b=>b.textContent==='提交问题').disabled"), true);
+    });
+    const tab = name => evaluate(browser, `[...document.querySelectorAll('[role=tab]')].find(b=>b.textContent===${JSON.stringify(name)}).click();true`);
     for (const width of [1440, 390]) {
       orca("viewport", "--page", browser, "--width", String(width), "--height", "960");
       const layout = evaluate(browser, "window.__knowledgeFixture.layout()"); layouts.push(layout);
@@ -53,7 +57,7 @@ test("synthetic actual ReactDOM: source/edit/409/privacy states, responsive layo
     evaluate(browser, "[...document.querySelectorAll('button')].find(b=>b.textContent==='刷新资料').focus();true");
     orca("keypress", "--page", browser, "--key", "Tab"); orca("keypress", "--page", browser, "--key", "Shift+Tab"); orca("keypress", "--page", browser, "--key", "Enter");
     await check("native Tab and Enter activate refresh once", () => assert.equal(evaluate(browser, "window.__knowledgeFixture.refreshes()"), before + 1));
-    fill(browser, "检索内容", "售后响应时限"); click(browser, "检索本人资料"); orca("wait", "--page", browser, "--text", "文本位置 0");
+    tab("词项检索"); fill(browser, "检索内容", "售后响应时限"); click(browser, "检索本人资料"); orca("wait", "--page", browser, "--text", "文本位置 0");
     click(browser, "重新核验并查看来源"); orca("wait", "--page", browser, "--selector", '[role=dialog] pre');
     await check("source text stays visible with collapsed checksum records", () => {
       assert.equal(evaluate(browser, 'document.querySelector("[role=dialog] details").open'), false);
@@ -62,9 +66,11 @@ test("synthetic actual ReactDOM: source/edit/409/privacy states, responsive layo
     evaluate(browser, 'document.querySelector("[role=dialog] summary").focus();true');
     orca("keypress", "--page", browser, "--key", "Enter"); orca("wait", "--page", browser, "--selector", '[role=dialog] details[open]');
     await check("source opens with current version/checksum/exact positions", () => assert.equal(evaluate(browser, "document.body.textContent.includes('UTF-16') && document.body.textContent.includes('SHA-256')"), true));
-    click(browser, "关闭来源"); click(browser, "编辑 / 停用"); orca("wait", "--page", browser, "--text", "编辑基准版本");
+    click(browser, "关闭来源"); tab("本人资料"); click(browser, "编辑 / 停用"); orca("wait", "--page", browser, "--text", "编辑基准版本");
     fill(browser, "资料正文", "未提交的合成人工正文"); click(browser, "保存资料"); orca("wait", "--page", browser, "--text", "未提交内容已保留");
     await check("409 preserves actual controlled textarea", () => assert.equal(evaluate(browser, "document.querySelector('[aria-label=资料正文]').value"), "未提交的合成人工正文"));
+    tab("来源问答"); tab("本人资料");
+    await check("switching tabs keeps the unsaved draft", () => assert.equal(evaluate(browser, "document.querySelector('[aria-label=资料正文]').value"), "未提交的合成人工正文"));
     evaluate(browser, "window.__knowledgeFixture.switchIdentity();true"); orca("wait", "--page", browser, "--text", "合成售后资料");
     await check("identity key remount clears editor and sources", () => assert.equal(evaluate(browser, "!document.querySelector('[aria-label=资料正文]') && !document.body.textContent.includes('未提交的合成人工正文')"), true));
     for (const [mode, text] of [["empty", "还没有本人资料"], ["failed", "资料服务暂时不可用"], ["denied", "企业或知识权限已变化"]]) {

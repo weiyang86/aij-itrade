@@ -6,8 +6,7 @@ import type { InterfaceText } from "../business-overview/ui-text";
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Alert, Button, Input } from "antd";
-import { AiProgress } from "../ai-progress/ai-progress";
-import { domainHref, domainLabels, formatTime, generalNotice } from "./model";
+import { displayAnswer, domainHref, domainLabels, formatTime, generalNotice } from "./model";
 import { createSystemKnowledgeController, type SystemKnowledgeController, type SystemKnowledgeState } from "./state";
 import type { SystemKnowledgeAnswer, SystemKnowledgeProps } from "./types";
 import styles from "./styles.module.css";
@@ -21,16 +20,20 @@ function Answer({ answer, enterpriseId }: { answer: SystemKnowledgeAnswer; enter
   const t = useBusinessText(messages);
   const general = answer.general;
   const chat = answer.chat;
+  const cited = new Set(chat?.citationIds ?? []);
+  const citations = [...answer.citations].sort((a, b) => Number(cited.has(b.citationId ?? "")) - Number(cited.has(a.citationId ?? "")));
+  const awaiting = chat?.status === "queued" || chat?.status === "running";
   return <div className={styles.answer}>
     {chat?.status === "succeeded" && <span className={styles.answerLabel}>{chat.basis === "sources" ? t("依据当前授权资料") : t("一般知识，非本系统记录")}</span>}
-    <p className={styles.text}>{answer.answer}</p>
-    {chat && ["queued", "running"].includes(chat.status) && <AiProgress phase="generating" />}
+    {!awaiting && <p className={styles.text}>{displayAnswer(answer.answer)}</p>}
     {chat && ["failed", "unavailable"].includes(chat.status) && <p className={styles.notice}>{t(generalNotice(chat.code))}</p>}
     {!chat && !general && !answer.citations.length && answer.coverage.length > 0 && <div className={styles.actions} aria-label={t("核对原业务记录")}>{answer.coverage.map(c =>
       <a key={c.domain} href={domainHref(c.domain, enterpriseId)}>{t("查看{value0}", { value0: t(domainLabels[c.domain]) })}</a>)}</div>}
-    {answer.citations.length > 0 && <details className={styles.sources}><summary>{t("查看来源 · {value0} 份资料", { value0: answer.citations.length })}</summary>
-    {answer.citations.map(c => <details className={styles.source} key={`${c.domain}:${c.id}`}>
-      <summary><span>{c.title}</span>{chat?.citationIds?.includes(c.citationId ?? "") && <small>{t("本次引用")}</small>}</summary>
+    {citations.length > 0 && <details className={styles.sources}><summary>{cited.size
+      ? t("核对 {value0} 条引用 · {value1} 份检索资料", { value0: cited.size, value1: citations.length })
+      : t("查看来源 · {value0} 份资料", { value0: citations.length })}</summary>
+    {citations.map(c => <details className={styles.source} key={`${c.domain}:${c.id}`}>
+      <summary><span>{c.title}</span>{cited.has(c.citationId ?? "") && <small>{t("本次引用")}</small>}</summary>
       <div className={styles.sourceHeading}><span>{t(domainLabels[c.domain])}</span></div>
       <h3>{c.title}</h3><p className={styles.text}>{c.excerpt || t("此记录没有可展示的正文摘录。")}</p>
       <dl className={styles.metadata}>
@@ -52,30 +55,54 @@ function Answer({ answer, enterpriseId }: { answer: SystemKnowledgeAnswer; enter
   </div>;
 }
 
+function ConversationProgress({ state }: { state: SystemKnowledgeState }) {
+  const t = useBusinessText(messages);
+  const model = state.answer?.chat ?? state.answer?.general;
+  const phase = state.pending === "query" ? "search" : model?.status === "queued" ? "queued"
+    : model?.status === "running" ? "answer" : state.pending === "read" ? "check" : null;
+  if (!phase) return null;
+  const labels = { search: "正在检索授权资料", queued: "已排队，等待生成回答", answer: "正在整理回答", check: "正在确认原请求状态" } as const;
+  return <div className={styles.progress} data-knowledge-phase={phase} role="status">
+    <span className={styles.signal} aria-hidden="true"><i /><i /><i /></span>
+    <div><strong>{t(labels[phase])}</strong>
+      {phase !== "search" && !!state.answer?.coverage.length && <p>{t("已核对 {value0} 个检索范围，找到 {value1} 份资料", {
+        value0: state.answer.coverage.length, value1: state.answer.citations.length,
+      })}</p>}
+    </div>
+  </div>;
+}
+
 export function SystemKnowledgeView({ props, state: s, controller: c }: { props: SystemKnowledgeProps; state: SystemKnowledgeState; controller: SystemKnowledgeController }) {
   const t = useBusinessText(messages);
   const blocked = !!s.pending || s.denied || s.suspended;
   const runId = s.binding?.runId;
+  const conversation = useRef<HTMLDivElement>(null);
+  const submittedQuestion = s.binding?.query;
+  useLayoutEffect(() => { if (submittedQuestion && conversation.current) conversation.current.scrollTop = conversation.current.scrollHeight; }, [submittedQuestion, s.history.length]);
+  const examples = s.answer && !s.binding?.uncertain ? ["总结成三条要点", "有哪些风险需要留意？", "下一步怎么做？"]
+    : !s.history.length && !s.binding ? ["合同中的付款条件是什么？", "总结一下客户的主要要求。"] : [];
   return <section className={styles.panel} aria-label={t("授权知识库连续对话")}>
     <header className={styles.heading}><span>{t("企业知识对话")}</span><h2>{t("直接问，接着聊")}</h2>
       <p>{t("{value0} · 结合有权读取的私有知识、共享资料和已保存业务内容回答。", { value0: props.enterprise?.name ?? "" })}</p></header>
-    {!s.answer && !s.history.length && !s.pending && <div className={styles.empty}><strong>{t("从一个实际业务问题开始")}</strong>
-      <p>{t("“合同中的付款条件是什么？” “总结一下客户的主要要求。”")}<br />{t("回答后可以继续问：“这对交付有什么影响？”")}</p></div>}
     {localizeMessage(t, s.error) && <Alert type="error" title={localizeMessage(t, s.error)} showIcon />}
     {s.denied && <Alert type="warning" title={t("会话或企业权限需要重新确认")} />}
     {s.suspended && <Alert type="info" title={t("私有对话已收起")} description={t("离开页面后已清除问题、回答和来源。原请求凭据仍在本会话内保留。")} action={<Button onClick={c.resume}>{t("继续当前企业")}</Button>} />}
-    <div className={styles.conversation} aria-live="polite">
+    {(s.history.length > 0 || !!s.binding?.query || !!s.answer || !!s.pending) && <div ref={conversation} className={styles.conversation} role="log" aria-label={t("企业知识对话")}
+      tabIndex={0}>
       {s.history.map((t, i) => <section key={i}><div className={styles.question}>{t.query}</div><Answer answer={t.answer} enterpriseId={props.enterprise!.id} /></section>)}
       {s.binding?.query && <div className={styles.question}>{s.binding.query}</div>}
       {s.answer && <Answer answer={s.answer} enterpriseId={props.enterprise!.id} />}
-      {s.pending && <AiProgress phase={s.pending === "query" ? "retrieving" : "generating"} />}
-    </div>
+      <ConversationProgress state={s} />
+    </div>}
     {runId && s.binding?.uncertain && <div className={styles.actions}><Button disabled={blocked || !props.permissions.aiRead} onClick={() => void c.read()}>{t("继续查看本次回答")}</Button>
       <small>{t("回答会自动更新，无需重复发送问题。")}</small></div>}
     <form className={styles.composer} onSubmit={e => { e.preventDefault(); void c.submit(); }}>
       <label htmlFor="system-knowledge-query">{t("向当前企业提问")}</label>
+      {examples.length > 0 && <div className={styles.examples}>{examples.map(example => <Button key={example} htmlType="button" size="small" disabled={blocked || !!s.query.trim()}
+        onClick={() => c.setQuery(t(example))}>{t(example)}</Button>)}</div>}
       {s.binding && !s.binding.query && !runId && <p>{t("原请求状态仍需确认，请重新输入原问题，使用原请求重试。")}</p>}
       <Input.TextArea id="system-knowledge-query" rows={3} maxLength={500} value={s.query} disabled={blocked || !!s.binding?.uncertain && !!s.binding.query}
+        onKeyDown={e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) { e.preventDefault(); if (s.query.trim()) void c.submit(); } }}
         onChange={e => c.setQuery(e.target.value)} placeholder={s.answer || s.history.length ? t("继续追问，例如：它的主要风险是什么？") : t("输入你的业务问题")} />
       <div className={styles.actions}><small>{props.permissions.operate && props.permissions.aiExecute ? t("回答基于本次检索到的资料，来源可展开核对。") : t("可检索资料；AI 回答还需企业操作与 AI 执行权限。")}</small>
         {(s.answer || s.history.length > 0) && <Button disabled={blocked || !!s.binding?.uncertain} onClick={c.resetConversation}>{t("新对话")}</Button>}

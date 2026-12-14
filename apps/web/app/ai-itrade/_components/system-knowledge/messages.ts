@@ -2,6 +2,17 @@ import type { BusinessMessages } from "../business-locale/text";
 
 /** Explicit interface copy only; business content and stored snapshots remain literal. */
 export const messages = {
+  "核对 {value0} 条引用 · {value1} 份检索资料": ["Check {value0} citations · {value1} retrieved materials", "Periksa {value0} kutipan · {value1} materi ditemukan", "ตรวจ {value0} รายการอ้างอิง · พบเอกสาร {value1} รายการ", "Đối chiếu {value0} trích dẫn · {value1} tài liệu tìm được"],
+  "正在检索授权资料": ["Searching authorized materials", "Mencari materi yang diizinkan", "กำลังค้นเอกสารที่ได้รับอนุญาต", "Đang tìm tài liệu được cấp quyền"],
+  "已排队，等待生成回答": ["Queued for an answer", "Dalam antrean jawaban", "อยู่ในคิวรอสร้างคำตอบ", "Đã xếp hàng chờ câu trả lời"],
+  "正在整理回答": ["Preparing the answer", "Menyusun jawaban", "กำลังเรียบเรียงคำตอบ", "Đang soạn câu trả lời"],
+  "正在确认原请求状态": ["Checking the original request", "Memeriksa permintaan awal", "กำลังตรวจสอบคำขอเดิม", "Đang kiểm tra yêu cầu ban đầu"],
+  "已核对 {value0} 个检索范围，找到 {value1} 份资料": ["Checked {value0} search areas and found {value1} materials", "Memeriksa {value0} area dan menemukan {value1} materi", "ตรวจสอบ {value0} ขอบเขตและพบเอกสาร {value1} รายการ", "Đã kiểm tra {value0} phạm vi và tìm thấy {value1} tài liệu"],
+  "总结成三条要点": ["Summarize it in three points", "Ringkas jawaban itu dalam tiga poin", "สรุปคำตอบนั้นเป็นสามประเด็น", "Tóm tắt câu trả lời đó thành ba ý"],
+  "有哪些风险需要留意？": ["What are the risks?", "Apa risikonya?", "มีความเสี่ยงอะไรบ้าง?", "Những rủi ro là gì?"],
+  "下一步怎么做？": ["What should we do next?", "Apa langkah selanjutnya?", "ขั้นตอนต่อไปคืออะไร?", "Bước tiếp theo là gì?"],
+  "合同中的付款条件是什么？": ["What are the payment terms in the contract?", "Apa syarat pembayaran dalam kontrak?", "เงื่อนไขการชำระเงินในสัญญาคืออะไร?", "Điều khoản thanh toán trong hợp đồng là gì?"],
+  "总结一下客户的主要要求。": ["Summarize the customer’s main requirements.", "Ringkas persyaratan utama pelanggan.", "สรุปข้อกำหนดหลักของลูกค้า", "Tóm tắt yêu cầu chính của khách hàng."],
   "贸易文档与版本": ["Trade documents and versions","Dokumen perdagangan dan versi","เอกสารการค้าและเวอร์ชัน","Tài liệu thương mại và phiên bản"],
   "营销任务与版本": ["Marketing tasks and versions","Tugas pemasaran dan versi","งานการตลาดและเวอร์ชัน","Tác vụ tiếp thị và phiên bản"],
   "本人文件元数据": ["My file metadata","Metadata berkas saya","เมทาดาทาไฟล์ของฉัน","Siêu dữ liệu tệp của tôi"],

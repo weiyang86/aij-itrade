@@ -23,23 +23,23 @@
 }
 .portal code { overflow-wrap: anywhere; font: 11px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace; }
 .ragHero {
-  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 20px;
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 20px;
   padding: 24px; border: 1px solid #27435e; border-radius: 13px; color: #eef8ff;
   background: radial-gradient(ellipse at 0 110%, #163f69 0%, transparent 64%), radial-gradient(ellipse at 85% 100%, #242859 0%, transparent 65%), #101f36;
 }
 .ragHero h2 { font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
 .ragHero p { color: #adc7dd; margin-top: 7px; font-size: 13px; line-height: 1.6; }
 .heroMark { display: grid; place-items: center; width: 54px; height: 54px; border: 1px solid #4e83aa; border-radius: 12px; background: #214663; color: #91e8ff; font-size: 38px; line-height: 1; }
-.heroBadge, .darkBadge { display: inline-block; width: fit-content; padding: 5px 9px; border: 1px solid #496584; border-radius: 5px; background: #25405d; color: #bfe6ff; font-size: 12px; line-height: 1.5; }
+.darkBadge { display: inline-block; width: fit-content; padding: 5px 9px; border: 1px solid #496584; border-radius: 5px; background: #25405d; color: #bfe6ff; font-size: 12px; line-height: 1.5; }
 .help { color: var(--muted); font-size: 13px; line-height: 1.75; }
 .tabWorkspace { min-width: 0; }
-.tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 18px; padding: 0 0 8px; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--line,#d8e3ee); margin-bottom: 18px; padding: 0 0 8px; }
 .tabs > button { min-height: 42px; border: 1px solid transparent; border-radius: 6px; padding: 10px 16px; background: transparent; color: #526882; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .tabs > button:hover { color: #175998; background: #edf4fc; }
+.tabs > button:focus-visible, .tabPanel:focus-visible { outline: 2px solid #408de1; outline-offset: 2px; }
 .tabs > button[aria-selected="true"] { color: #155ba4; border-color: #c5dbf2; background: #e9f3ff; }
 .tabPanel { min-width: 0; }
 .tabPanel[hidden] { display: none !important; }
-.tabPanel:focus { outline: none; }
 .readOnly { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border: 1px solid #d1e2ef; border-radius: 8px; padding: 12px 16px; background: #eef6fc; color: #285575; font-size: 13px; line-height: 1.7; }
 .readOnly > span:last-child { margin-left: auto; font-size: 12px; color: #526882; }
 .statusDot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: #227a9b; }
@@ -116,7 +116,6 @@
   .heading h1 { font-size: 28px; }
   .ragHero { grid-template-columns: auto minmax(0, 1fr); padding: 18px; gap: 14px; }
   .ragHero h2 { font-size: 19px; }
-  .heroBadge { grid-column: 2; }
   .heroMark { width: 44px; height: 44px; }
   .tabs { gap: 3px; }
   .tabs > button { padding: 10px 11px; font-size: 13px; }

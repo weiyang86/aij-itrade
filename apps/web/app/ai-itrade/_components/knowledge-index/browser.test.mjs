@@ -36,6 +36,9 @@ test("component-only producer payloads: responsive long IDs/PDF source, keyboard
   const check = async (name, fn) => { await t.test(name, fn); results.push(name); };
   try {
     orca("snapshot", "--page", page); orca("wait", "--page", page, "--selector", 'button:not([disabled])');
+    const tab = name => evaluate(page, `([...document.querySelectorAll('[role=tab]')].find(b=>b.textContent===${JSON.stringify(name)}).click(), true)`);
+    await check("only the search tab is shown initially", () => assert.equal(evaluate(page, 'document.querySelector("[role=tab][aria-selected=true]").textContent'), "检索分块"));
+    tab("构建与管理");
     const beforeRecords = evaluate(page, "window.__indexHarness.calls().length");
     await check("source records are initially collapsed", () => assert.equal(evaluate(page, 'document.querySelector("[data-knowledge-records]").open'), false));
     orca("eval", "--page", page, "--expression", 'document.querySelector("[data-knowledge-records] summary").focus(); true');
@@ -53,6 +56,7 @@ test("component-only producer payloads: responsive long IDs/PDF source, keyboard
       const screenshot = orca("full-screenshot", "--page", page).path, target = resolve(output, `${width}-loaded.png`); copyFileSync(screenshot, target); screenshots.push(target);
     }
     const query = 'document.getElementById("knowledge-index-query")';
+    tab("检索分块");
     orca("eval", "--page", page, "--expression", `${query}.focus(); true`);
     orca("type", "--page", page, "--input", "退款期限是多少");
     const before = evaluate(page, "window.__indexHarness.calls().length");
@@ -74,15 +78,15 @@ test("component-only producer payloads: responsive long IDs/PDF source, keyboard
     // Background WebViews retain activeElement while :focus also requires OS window focus.
     orca("wait", "--page", page, "--selector", 'body:not(:has([role=dialog]))');
     await check("Escape closes modal and returns focus to source trigger", () => assert.equal(evaluate(page, "document.activeElement.textContent"), "定位原文"));
-    orca("eval", "--page", page, "--expression", 'window.__indexHarness.render("readonly"); true'); orca("wait", "--page", page, "--text", "只读检索");
+    orca("eval", "--page", page, "--expression", 'window.__indexHarness.render("readonly"); true'); tab("构建与管理"); orca("wait", "--page", page, "--text", "只读检索");
     await check("query-only has source/search and disabled build", () => assert.equal(evaluate(page, '[...document.querySelectorAll("button")].find(b=>b.textContent==="构建 / 重建所选版本").disabled'), true));
     orca("eval", "--page", page, "--expression", 'window.__indexHarness.render("failure"); true'); orca("wait", "--page", page, "--selector", '[role="alert"]');
     await check("failed load never retains private old lists", () => assert.equal(evaluate(page, 'document.querySelectorAll("input[type=radio]").length'), 0));
-    orca("eval", "--page", page, "--expression", 'window.__indexHarness.render("late"); true'); orca("wait", "--page", page, "--selector", 'input[type="radio"]');
+    orca("eval", "--page", page, "--expression", 'window.__indexHarness.render("late"); true'); tab("构建与管理"); orca("wait", "--page", page, "--selector", 'input[type="radio"]');
     orca("eval", "--page", page, "--expression", '[...document.querySelectorAll("button")].find(b=>b.textContent==="查看分块").click(); true'); orca("wait", "--page", page, "--text", "核验原文");
     orca("eval", "--page", page, "--expression", '[...document.querySelectorAll("button")].find(b=>b.textContent==="核验原文").click(); true'); orca("wait", "--page", page, "--text", "正在核验精确原文");
     orca("eval", "--page", page, "--expression", 'window.__indexHarness.render("empty","session-B","enterprise-B");window.__indexHarness.release(); true');
-    orca("wait", "--page", page, "--text", "当前没有可访问的来源版本");
+    tab("构建与管理"); orca("wait", "--page", page, "--text", "当前没有可访问的来源版本");
     await check("session+enterprise switch drops late source and clears query", () => { assert.equal(evaluate(page, 'document.querySelector("[role=dialog]")===null'), true); assert.equal(evaluate(page, `${query}.value`), ""); });
     writeFileSync(resolve(output, "results.json"), JSON.stringify({ componentOnly: true, producerRoot, results, screenshots }, null, 2));
     console.log(`Component-only browser evidence: ${resolve(output, "results.json")}`);

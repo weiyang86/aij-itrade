@@ -1,4 +1,15 @@
 .workbench { display: grid; gap: 20px; }
+.catalogHero { display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px 18px; align-items:center; padding:clamp(16px,3vw,28px); color:#eef8ff; border-radius:14px; background:#14284a; border:1px solid #28496c; }
+.heroIcon { display:grid; place-items:center; width:52px; height:52px; font-size:24px; border:1px solid #427580; border-radius:13px; background:#183e53; color:#91ece0; }
+.heroIcon i { width:22px; height:24px; border-inline:2px solid; border-bottom:2px solid; border-radius:50% / 20%; background:repeating-linear-gradient(to bottom,transparent 0 5px,currentColor 5px 7px); }
+.heroHeading { margin:0; }
+.heroHeading h1 { margin:0; color:inherit; font-size:clamp(21px,3vw,32px); }
+.heroHeading p { margin:4px 0 0; color:#b8cee4; }
+.industries { grid-column:2; list-style:none; display:flex; flex-wrap:wrap; gap:6px 14px; padding:0; margin:0; color:#d6edfb; font-size:13px; }
+.industries li { border-bottom:2px solid #508a91; padding-bottom:3px; }
+.batchGrid { display:grid; gap:16px; align-items:start; }
+.batchGrid:has(> section:nth-child(2)) { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+@media (max-width:900px) { .batchGrid:has(> section:nth-child(2)) { grid-template-columns:minmax(0,1fr); } }
 .form { display: grid; gap: 14px; margin: 16px 0; }
 .form label,.columns > label { display: grid; gap: 7px; min-width: 0; max-width: 100%; font-size: 14px; line-height: 1.7; }
 .form label > :global(.ant-select),.columns > label > :global(.ant-select) { min-width: 0; width: 100%; max-width: 100%; }

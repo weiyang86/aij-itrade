@@ -138,7 +138,7 @@ test("unconnected/readonly/no identity disables actions; text rendering escapes 
   await f.c.start(); f.c.selectSource(source().id); f.c.setQuery("blocked"); await f.c.submit(); await f.c.exportQuestion(); assert.equal(calls, 0);
   assert.match(html(f), /当前为只读模式/); assert.doesNotMatch(html(f), /按当前权限取回 JSON/);
   const missing = renderToStaticMarkup(React.createElement(SharedKnowledgeQuestionsPanel, { ...f.props, api: null }));
-  assert.match(missing, /问答服务尚未接通/); assert.doesNotMatch(missing, /<button(?![^>]*disabled)[^>]*>/);
+  assert.match(missing, /问答服务尚未接通/); assert.doesNotMatch(missing, /<button(?![^>]*(?:disabled|role="tab"))[^>]*>/);
   assert.match(renderToStaticMarkup(React.createElement(SharedKnowledgeQuestionsPanel, { ...f.props, memberId: "" })), /当前身份没有共享知识访问权限/);
   const safe = await prepared({ read: async () => ({ ...question(), question: { ...question().question, answer: '<script>alert("x")</script>' } }) });
   await safe.c.open(sampleQuestionId); assert.ok(html(safe).includes("&lt;script&gt;")); assert.ok(!html(safe).includes('<script>alert("x")'));

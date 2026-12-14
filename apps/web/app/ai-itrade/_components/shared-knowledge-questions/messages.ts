@@ -2,6 +2,8 @@ import type { BusinessMessages } from "../business-locale/text";
 
 /** Explicit interface copy only; business content and stored snapshots remain literal. */
 export const messages = {
+  "提问与回答": ["Ask and answer", "Tanya dan jawab", "ถามและตอบ", "Hỏi và trả lời"],
+  "问答历史": ["Q&A history", "Riwayat tanya jawab", "ประวัติถามตอบ", "Lịch sử hỏi đáp"],
   "请检查发布来源和问题（最多500字）。": ["Check publication source and question (up to 500 characters).","Periksa sumber publikasi dan pertanyaan (maksimal 500 karakter).","ตรวจแหล่งเผยแพร่และคำถาม (สูงสุด 500 อักขระ)","Kiểm tra nguồn phát hành và câu hỏi (tối đa 500 ký tự)."],
   "登录会话已变化，请重新登录。": ["Login session changed. Log in again.","Sesi login berubah. Login kembali.","เซสชันเข้าสู่ระบบเปลี่ยน โปรดเข้าสู่ระบบใหม่","Phiên đăng nhập đã đổi; đăng nhập lại."],
   "当前成员、企业或知识权限已变化，请重新确认访问。": ["Member, enterprise or knowledge permissions changed. Reconfirm access.","Izin anggota, perusahaan atau pengetahuan berubah. Konfirmasi akses.","สมาชิก องค์กร หรือสิทธิ์ความรู้เปลี่ยน ยืนยันการเข้าถึงใหม่","Thành viên, doanh nghiệp hoặc quyền tri thức đã đổi; xác nhận lại truy cập."],

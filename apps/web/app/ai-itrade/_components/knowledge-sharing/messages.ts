@@ -2,6 +2,8 @@ import type { BusinessMessages } from "../business-locale/text";
 
 /** Explicit interface copy only; business content and stored snapshots remain literal. */
 export const messages = {
+  "已发布资料": ["Published materials", "Materi terbit", "เอกสารที่เผยแพร่", "Tài liệu đã phát hành"],
+  "申请与审核": ["Requests and review", "Permintaan dan tinjauan", "คำขอและการตรวจสอบ", "Yêu cầu và duyệt"],
   "待审核 · 不可检索": ["Pending review · Not searchable","Menunggu tinjauan · Tidak dapat dicari","รอตรวจ · ค้นหาไม่ได้","Chờ duyệt · Chưa tìm được"],
   "已批准": ["Approved","Disetujui","อนุมัติแล้ว","Đã phê duyệt"],
   "已退回 · 不可检索": ["Returned · Not searchable","Dikembalikan · Tidak dapat dicari","ส่งกลับแล้ว · ค้นหาไม่ได้","Đã trả lại · Chưa tìm được"],

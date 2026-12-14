@@ -70,8 +70,15 @@ export function metadataQuestion(query: string): boolean {
 }
 export function continuesSources(query: string, previous: readonly { title: string; excerpt: string }[]): boolean {
   if (/它|这份|那份|这个|那个|这些|那些|上述|前面|刚才|继续|再详细|再说|具体呢|为什么|然后呢|还有呢/.test(query)) return true;
+  const followup = query.trim();
+  if (/^(?:请|能否|可以|能不能)?\s*(?:再简短一点|再简洁一点|简短一点|举个例子|列成清单|用表格|整理成表格|总结成三条要点|给出行动清单|下一步怎么做|有什么风险|有哪些风险需要留意)[。！？!?\s]*$/u.test(followup) ||
+      /^(?:please\s+)?(?:make (?:it|that) shorter|summari[sz]e (?:it|that)(?: in three points)?|put (?:it|that) in a table|what (?:should (?:i|we) do next|are the risks)|give (?:me|us) an example)[.!?\s]*$/i.test(followup)) return true;
   const terms = searchIntent(query).terms;
   return query.length <= 24 && terms.length > 0 && previous.some(c => terms.some(t => (c.title + "\n" + c.excerpt).toLowerCase().includes(t)));
+}
+export function followupRetrievalQuery(question: string, previousQuestion: string): string {
+  const context = previousQuestion.slice(0, Math.max(0, Math.min(250, 499 - question.length))).trim();
+  return context ? `${question} ${context}` : question;
 }
 export function matchesTime(at: string | undefined, intent: SearchIntent): boolean {
   return !intent.from || !!at && at >= intent.from && at < intent.to!;

@@ -2,6 +2,7 @@ import type { BusinessMessages } from "../business-locale/text";
 
 /** Explicit interface copy only; business content and stored snapshots remain literal. */
 export const messages = {
+  "原文问答与历史": ["Source Q&A and history","Tanya jawab sumber dan riwayat","ถามตอบจากต้นฉบับและประวัติ","Hỏi đáp theo nguồn và lịch sử"],
   "已就绪": ["Ready","Siap","พร้อมแล้ว","Sẵn sàng"],
   "构建中": ["Building","Dibangun","กำลังสร้าง","Đang tạo"],
   "构建失败": ["Build failed","Pembangunan gagal","สร้างล้มเหลว","Tạo thất bại"],

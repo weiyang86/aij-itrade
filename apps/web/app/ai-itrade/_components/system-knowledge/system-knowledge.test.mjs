@@ -145,7 +145,21 @@ test("continuous chat sends an explicit follow-up with server Run selection and 
   assert.deepEqual(sent.continuation, { runId: "chat-run-1", sources: [{ domain: "knowledge", id: "private-a" }] });
   assert.deepEqual(sent.history.map(h => h.role), ["user", "assistant"]);
   assert.match(sent.history[1].content, /装船前结清/); assert.equal(f.c.getSnapshot().history.length, 1);
-  assert.match(html(f), /发送追问/); assert.match(html(f), /<details[^>]*><summary>查看来源/); assert.match(html(f), /本次引用/);
+  assert.match(html(f), /发送追问/); assert.match(html(f), /<details[^>]*><summary>核对 1 条引用/); assert.match(html(f), /本次引用/);
+});
+
+test("only actual request states advance the progress display and completed answers omit standalone filler", async () => {
+  const pending = deferred();
+  const f = fixture({ query: () => pending.promise, read: async () => ({ ...grounded(), answer: "当然可以！\n装船前结清。" }) });
+  f.c.setQuery("付款条件"); const submission = f.c.submit();
+  assert.match(html(f), /data-knowledge-phase="search"/);
+  pending.resolve(grounded("queued")); await submission;
+  assert.match(html(f), /data-knowledge-phase="queued"/);
+  assert.match(html(f), /已核对 1 个检索范围，找到 1 份资料/);
+  await f.c.read();
+  assert.doesNotMatch(html(f), /data-knowledge-phase|当然可以/);
+  assert.match(html(f), /装船前结清/);
+  assert.match(f.c.getSnapshot().answer.answer, /当然可以/);
 });
 
 test("chat polling replaces the answer and sources using only GET; failed and unknown requests never auto-submit", async () => {

@@ -29,12 +29,12 @@ test("RAG initial render opens only original question owner and keeps catalog/in
   const owner = name => React.createElement(() => { calls.push(name); return React.createElement("p", null, `original-${name}`); });
   const html = renderToStaticMarkup(React.createElement(RagKnowledgePortal, {
     enterprise: { id: "enterprise-A", name: "合成企业" }, sessionKey: "opaque-session-A",
-    questionView: owner("questions"), catalogView: owner("catalog"), indexView: owner("indexes"), onOpenLakehouse: () => calls.push("navigation"),
+    questionView: owner("questions"), catalogView: owner("catalog"), indexView: owner("indexes"), advancedView: owner("advanced"), onOpenLakehouse: () => calls.push("navigation"),
   }));
   assert.deepEqual(calls, ["questions"]);
-  assert.match(html, /RAG 知识检索/); assert.match(html, /分块词项检索/);
+  assert.match(html, /RAG 知识检索/); assert.match(html, /原文问答与历史/);
   assert.match(html, /role="tablist"/); assert.match(html, /知识问答/); assert.match(html, /分块索引/);
-  assert.doesNotMatch(html, /original-catalog|original-indexes/);
+  assert.doesNotMatch(html, /original-catalog|original-indexes|original-advanced/);
 });
 
 test("lakehouse initial render uses no fabricated totals and does not mount hidden import/correction owners", { skip: unavailable || false }, () => {

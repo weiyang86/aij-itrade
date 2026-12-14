@@ -1,6 +1,4 @@
 "use client";
-import { useBusinessText } from "../_components/business-locale/context";
-import { hostMessages } from "./messages";
 import type { ReactNode } from "react";
 import { LakehouseCockpit } from "../_components/lakehouse-cockpit";
 import { IndustryLakehouse } from "../_components/industry-databases/panel";
@@ -59,7 +57,6 @@ type Props = {
 
 /** UI composition only. Original fenced APIs, identity, sources, writes and audits stay with their owners. */
 export function PortalWorkspaceContent(props: Props) {
-  const t = useBusinessText(hostMessages);
   const { module, context, apis, onNavigate, onOpenRecord } = props;
   const { enterprise, host } = context, sessionKey = host.sessionKey!;
   const query = host.permissions.includes("workspace.knowledge.query"), manage = host.permissions.includes("workspace.knowledge.manage");
@@ -84,18 +81,21 @@ export function PortalWorkspaceContent(props: Props) {
       onOpenSource={row => onNavigate(row.href)}
       onOpenRag={canOpen("/ai-itrade/rag") ? () => onNavigate("/ai-itrade/rag") : undefined}
       onOpenLakehouse={canOpen("/ai-itrade/lakehouse") ? () => onNavigate("/ai-itrade/lakehouse") : undefined} />} />;
-  if (module === "rag") return <RagKnowledgePortal enterprise={enterprise} sessionKey={sessionKey} systemKnowledgeEnabled={!!apis.systemKnowledge}
-    onOpenLakehouse={canOpen("/ai-itrade/lakehouse") ? () => onNavigate("/ai-itrade/lakehouse") : undefined}
-    questionView={<>{apis.systemKnowledge && <SystemKnowledgePanel api={apis.systemKnowledge} enterprise={enterprise} sessionKey={sessionKey}
-      permissions={{ view: enterprise.rights.view, query, operate: enterprise.rights.operate,
-        aiExecute: props.knowledgeQuestionsEnabled && host.permissions.includes("workspace.ai.execute"), aiRead: host.permissions.includes("workspace.ai.read") }} />}
-      <details><summary>{t("高级原文问答与已保存历史")}</summary><UnifiedKnowledgePanel api={apis.unifiedKnowledge ?? apis.knowledge} enterprise={enterprise} sessionKey={sessionKey}
-        permissions={knowledgePermissions} questionsEnabled={props.knowledgeQuestionsEnabled && modelExecute} /></details></>}
-    catalogView={<EnterpriseKnowledgePanel api={apis.knowledge} enterprise={enterprise} sessionKey={sessionKey}
-      permissions={knowledgePermissions} questionsEnabled={props.knowledgeQuestionsEnabled && modelExecute} />}
-    indexView={<><KnowledgeIndexPanel api={apis.indexes} enterprise={enterprise} sessionKey={sessionKey} permissions={knowledgePermissions} />
-      <IndexedKnowledgeQuestionsPanel api={props.knowledgeQuestionsEnabled ? apis.indexedQuestions : null} enterprise={enterprise} sessionKey={sessionKey} memberId={host.identity.id}
-        permissions={{ view: enterprise.rights.view, operate: enterprise.rights.operate, query, modelExecute }} /></>} />;
+  if (module === "rag") {
+    const savedQuestions = <UnifiedKnowledgePanel api={apis.unifiedKnowledge ?? apis.knowledge} enterprise={enterprise} sessionKey={sessionKey}
+      permissions={knowledgePermissions} questionsEnabled={props.knowledgeQuestionsEnabled && modelExecute} />;
+    return <RagKnowledgePortal enterprise={enterprise} sessionKey={sessionKey} systemKnowledgeEnabled={!!apis.systemKnowledge}
+      onOpenLakehouse={canOpen("/ai-itrade/lakehouse") ? () => onNavigate("/ai-itrade/lakehouse") : undefined}
+      questionView={apis.systemKnowledge ? <SystemKnowledgePanel api={apis.systemKnowledge} enterprise={enterprise} sessionKey={sessionKey}
+        permissions={{ view: enterprise.rights.view, query, operate: enterprise.rights.operate,
+          aiExecute: props.knowledgeQuestionsEnabled && host.permissions.includes("workspace.ai.execute"), aiRead: host.permissions.includes("workspace.ai.read") }} /> : savedQuestions}
+      advancedView={apis.systemKnowledge ? savedQuestions : undefined}
+      catalogView={<EnterpriseKnowledgePanel api={apis.knowledge} enterprise={enterprise} sessionKey={sessionKey}
+        permissions={knowledgePermissions} questionsEnabled={props.knowledgeQuestionsEnabled && modelExecute} />}
+      indexView={<KnowledgeIndexPanel api={apis.indexes} enterprise={enterprise} sessionKey={sessionKey} permissions={knowledgePermissions}
+        questionView={<IndexedKnowledgeQuestionsPanel api={props.knowledgeQuestionsEnabled ? apis.indexedQuestions : null} enterprise={enterprise}
+          sessionKey={sessionKey} memberId={host.identity.id} permissions={{ view: enterprise.rights.view, operate: enterprise.rights.operate, query, modelExecute }} />} />} />;
+  }
   if (module === "lakehouse") {
     const batchView = <LakehouseWorkspace enterprise={enterprise} sessionKey={sessionKey}
     catalogApi={apis.catalog} indexApi={apis.indexes} permissions={knowledgePermissions}
@@ -109,7 +109,7 @@ export function PortalWorkspaceContent(props: Props) {
     const routes: Record<string,string> = { trade: "/ai-itrade/trade-documents", marketing: "/ai-itrade/marketing", communication: "/ai-itrade/communication",
       rag: "/ai-itrade/rag", "rag/compliance": "/ai-itrade/rag", "rag/market": "/ai-itrade/rag", "rag/operations": "/ai-itrade/rag", analysis: "/ai-itrade/analysis" };
     return <IndustryLakehouse api={apis.catalog} enterpriseId={enterprise.id} sessionKey={sessionKey}
-      enabled={props.industryCatalogEnabled} allowed={enterprise.rights.view && manage} initialGovernance={!!props.correctionRowId}
+      enabled={props.industryCatalogEnabled} allowed={enterprise.rights.view && manage}
       governanceView={<LakehouseCockpit enterprise={enterprise} sessionKey={sessionKey} api={apis.governance}
       permissions={{ ...enterprise.rights, view: enterprise.rights.view && manage, manage }} batchView={batchView}
       initialBatch={!!props.correctionRowId} onExport={props.onExportGovernance}

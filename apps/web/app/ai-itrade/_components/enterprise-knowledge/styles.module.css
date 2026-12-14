@@ -27,3 +27,5 @@
 .pagination { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; font-size: 12px; font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) { .questionLayout { grid-template-columns: minmax(0, 1fr); gap: 16px; } .currentAnswer { border-left: 0; border-top: 1px solid #dce2ea; padding: 16px 0 0; } }
 @media (max-width: 550px) { .actions { align-items: stretch; } .actions > * { max-width: 100%; } .workbench { gap: 14px; } .latest { padding: 10px; } }
+.documentGrid { display:grid; gap:16px; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); align-items:start; }
+@media (max-width:920px) { .documentGrid { grid-template-columns:minmax(0,1fr); } }

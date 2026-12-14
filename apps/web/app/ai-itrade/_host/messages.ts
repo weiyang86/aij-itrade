@@ -1,6 +1,10 @@
 import type { BusinessMessages } from "../_components/business-locale/text";
 
 export const hostMessages: BusinessMessages = {
+  "企业知识功能": ["Enterprise knowledge tools", "Fitur pengetahuan perusahaan", "เครื่องมือความรู้องค์กร", "Công cụ tri thức doanh nghiệp"],
+  "本人资料与问答": ["My documents and Q&A", "Dokumen dan tanya jawab saya", "เอกสารและถามตอบของฉัน", "Tài liệu và hỏi đáp của tôi"],
+  "分块索引": ["Chunk index", "Indeks potongan", "ดัชนีแบ่งส่วน", "Chỉ mục đoạn"],
+  "分块问答": ["Chunk Q&A", "Tanya jawab potongan", "ถามตอบจากส่วนข้อมูล", "Hỏi đáp theo đoạn"],
   "正在重新核验会话与企业权限，操作暂不可用…": ["Checking your session and company access…", "Memeriksa sesi dan akses perusahaan…", "กำลังตรวจสอบเซสชันและสิทธิ์บริษัท…", "Đang kiểm tra phiên và quyền doanh nghiệp…"],
     "已授权企业业务": ["Authorized company records", "Catatan perusahaan yang diizinkan", "บันทึกบริษัทที่ได้รับอนุญาต", "Dữ liệu doanh nghiệp được cấp quyền"],
   "选择行业与主题，导入行业资料或自己的资料。": ["Choose an industry and topic, then import industry material or your own documents.", "Pilih industri dan topik, lalu impor materi industri atau dokumen Anda.", "เลือกอุตสาหกรรมและหัวข้อ แล้วนำเข้าเอกสารอุตสาหกรรมหรือข้อมูลของคุณ", "Chọn ngành và chủ đề, rồi nhập tài liệu ngành hoặc tài liệu của bạn."],

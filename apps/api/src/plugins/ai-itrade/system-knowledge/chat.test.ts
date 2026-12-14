@@ -16,7 +16,7 @@ import { chatOutput, decodeContextIdentifier, originalRunInputHash, requestHash,
 import { redactAiExternalText } from "../../aij-ai/deepseek-provider";
 import { SYSTEM_KNOWLEDGE_CHAT_AGENT_CODE, SYSTEM_KNOWLEDGE_CHAT_PROMPT_VERSION, SYSTEM_KNOWLEDGE_CHAT_SPECIFICATION } from "./chat-prompt";
 import { parseSystemInput } from "./dto";
-import { matches, relevance, searchIntent, sourceText } from "./intent";
+import { followupRetrievalQuery, matches, relevance, searchIntent, sourceText } from "./intent";
 import type { SystemKnowledgeChatModel, SystemKnowledgeChatModelInput, SystemKnowledgeOwners } from "./ports";
 import { SystemKnowledgeService, systemKnowledgeRequestKey } from "./service";
 import { SystemKnowledgeSourcesService } from "./sources.service";
@@ -157,6 +157,21 @@ test("same question/key recovers the original Run without resubmit; changed ques
   assert.deepEqual(f.calls.map(c => c.method), ["submit", "read"]);
   await assert.rejects(f.service.query(request, input("另一个问题")), ConflictException);
   await assert.rejects(f.service.query(request, { ...input("付款条件是什么"), history: [{ role: "user", content: "新历史" }] }), ConflictException);
+});
+
+test("follow-up shortcuts keep the previous authorized source and the full current question", async () => {
+  const f = fixture(), first = await f.service.query(request, input("合同付款条件是什么"));
+  for (const [index, query] of ["总结成三条要点", "下一步怎么做？", "Make it shorter."].entries()) {
+    const follow = await f.service.query(request, { ...input(query, `shortcut-followup-${index}`), continuation: { runId: first.chat!.runId } });
+    assert.equal(follow.citations[0].id,"private-a");
+    const submitted = f.calls.filter(call => call.method === "submit").at(-1)!.value!;
+    assert.equal(JSON.parse(submitted.input.contextJson).retrievalQuery, `${query} 合同付款条件是什么`);
+    assert.equal(submitted.input.question, query);
+  }
+  const long = "交".repeat(495) + "核对税率";
+  const retrieval = followupRetrievalQuery(long, "来自上一轮的资料");
+  assert.equal(retrieval.slice(0, long.length), long);
+  assert.ok(retrieval.length <= 500);
 });
 
 test("empty and capped searches are honest and general knowledge is separately identified", async () => {

@@ -2,6 +2,11 @@ import type { BusinessMessages } from "../business-locale/text";
 
 /** Explicit interface copy only; business content and stored snapshots remain literal. */
 export const messages = {
+  "分块索引视图": ["Chunk index views", "Tampilan indeks potongan", "มุมมองดัชนีแบ่งส่วน", "Màn hình chỉ mục đoạn"],
+  "构建与管理": ["Build and manage", "Bangun dan kelola", "สร้างและจัดการ", "Tạo và quản lý"],
+  "分块详情": ["Chunk details", "Detail potongan", "รายละเอียดส่วนข้อมูล", "Chi tiết đoạn"],
+  "在构建与管理中选择索引，查看分块详情。": ["Choose an index in Build and manage to view its chunks.", "Pilih indeks di Bangun dan kelola untuk melihat potongannya.", "เลือกดัชนีในสร้างและจัดการเพื่อดูรายละเอียดส่วนข้อมูล", "Chọn chỉ mục trong Tạo và quản lý để xem chi tiết đoạn."],
+  "分块问答": ["Chunk Q&A", "Tanya jawab potongan", "ถามตอบจากส่วนข้อมูล", "Hỏi đáp theo đoạn"],
   "当前会话或知识权限已失效，请重新进入。": ["Session or knowledge permission expired. Re-enter.","Sesi atau izin pengetahuan kedaluwarsa. Masuk ulang.","เซสชันหรือสิทธิ์ความรู้หมดอายุ โปรดเข้าใหม่","Phiên hoặc quyền tri thức hết hiệu lực; vào lại."],
   "来源或索引版本已变化，请重新核对后构建；输入已保留。": ["Source or index version changed. Recheck before building; input retained.","Versi sumber atau indeks berubah. Periksa sebelum membangun; masukan disimpan.","เวอร์ชันแหล่งหรือดัชนีเปลี่ยน ตรวจใหม่ก่อนสร้าง เก็บข้อมูลแล้ว","Phiên bản nguồn hoặc chỉ mục đã đổi; kiểm tra lại rồi tạo, giữ đầu vào."],
   "原来源已不可用，请刷新当前列表。": ["Original source unavailable. Refresh list.","Sumber asli tidak tersedia. Segarkan daftar.","แหล่งเดิมใช้ไม่ได้ รีเฟรชรายการ","Nguồn gốc không khả dụng; làm mới danh sách."],

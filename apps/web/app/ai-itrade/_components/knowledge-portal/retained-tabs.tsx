@@ -4,11 +4,15 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { adjacentTab } from "./model";
 import styles from "./styles.module.css";
 
-export type PortalTab = Readonly<{ id: string; label: string; view: ReactNode }>;
-/** The supplied owner mounts on first visit and stays mounted at the same position.
- * Switching tabs does not clone an owner, refresh it, or execute any paid action. */
-export function RetainedTabs({ tabs, label, active, onChange }: {
-  tabs: readonly PortalTab[]; label: string; active: string; onChange: (id: string) => void;
+export type PortalTab = Readonly<{ id: string; label: string; view: ReactNode; preRender?: boolean }>;
+
+export function WorkspaceTabs({ tabs, label, preRender = false }: { tabs: readonly PortalTab[]; label: string; preRender?: boolean }) {
+  const [active, setActive] = useState(tabs[0]?.id ?? "");
+  return tabs.length ? <RetainedTabs tabs={tabs} label={label} active={active} onChange={setActive} preRender={preRender} /> : null;
+}
+/** Start independent owners on first visit. Views of an already mounted owner can be rendered immediately. */
+export function RetainedTabs({ tabs, label, active, onChange, preRender = false }: {
+  tabs: readonly PortalTab[]; label: string; active: string; onChange: (id: string) => void; preRender?: boolean;
 }) {
   const id = useId(), buttons = useRef(new Map<string, HTMLButtonElement>());
   const selected = tabs.some(tab => tab.id === active) ? active : tabs[0]?.id ?? "";
@@ -27,7 +31,7 @@ export function RetainedTabs({ tabs, label, active, onChange }: {
     </div>
     {tabs.map(tab => <div key={tab.id} id={`${id}-panel-${tab.id}`} role="tabpanel" aria-labelledby={`${id}-tab-${tab.id}`}
       hidden={selected !== tab.id} tabIndex={0} className={styles.tabPanel}>
-      {visited.has(tab.id) || selected === tab.id ? tab.view : null}
+      {preRender || tab.preRender || visited.has(tab.id) || selected === tab.id ? tab.view : null}
     </div>)}
   </div>;
 }

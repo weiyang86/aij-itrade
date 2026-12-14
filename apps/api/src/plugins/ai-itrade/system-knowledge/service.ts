@@ -6,7 +6,7 @@ import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import type { BusinessAccessPort, BusinessScope } from "../business-access/types";
 import type { MarketingModelContext, MarketingModelResult } from "../model-execution/types";
 import { parseSystemInput } from "./dto";
-import { continuesSources, metadataQuestion, searchIntent } from "./intent";
+import { continuesSources, followupRetrievalQuery, metadataQuestion, searchIntent } from "./intent";
 import { ITRADE_SYSTEM_KNOWLEDGE_CHAT_MODEL, ITRADE_SYSTEM_KNOWLEDGE_MODEL, type SystemKnowledgeChatModel, type SystemKnowledgeModel } from "./ports";
 import { SYSTEM_KNOWLEDGE_AGENT_CODE, SYSTEM_KNOWLEDGE_PROMPT_VERSION } from "./prompt";
 import { SystemKnowledgeSourcesService } from "./sources.service";
@@ -78,10 +78,10 @@ export class SystemKnowledgeService {
       selected = related ? stored.context.citations.filter(c => !requested || requested.some(s => s.domain === c.domain && s.id === c.id)).slice(0, 6) : [];
       ancestors = [prior.row.id, ...stored.context.ancestors].slice(0, 3);
       // Resolve pronouns against server-held source selection and the previous question, without trusting historical authority.
-      if (related) retrievalQuery = `${stored.question.slice(0, 250)} ${d.query}`.slice(0, 500);
+      if (related) retrievalQuery = followupRetrievalQuery(d.query, stored.question);
     } else if (selected.length && d.history?.length) {
       const previous = [...d.history].reverse().find(h => h.role === "user");
-      retrievalQuery = `${previous?.content.slice(0, 250) ?? ""} ${d.query}`.trim().slice(0, 500);
+      retrievalQuery = followupRetrievalQuery(d.query, previous?.content ?? "");
     }
     const metadata = metadataQuestion(d.query) && !d.continuation;
     // New persisted excerpts are selected with the same deidentified query available during later reads.

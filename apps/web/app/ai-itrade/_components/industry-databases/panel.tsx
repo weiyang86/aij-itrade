@@ -4,6 +4,7 @@ import type { Batch, BatchSummary, Industry, IndustryCatalogApi, Source, Theme }
 import { useBusinessText } from "../business-locale/context";
 import { industryCatalogMessages as catalogMessages } from "../industry-catalog/messages";
 import type { BusinessMessages } from "../business-locale/text";
+import { WorkspaceTabs } from "../knowledge-portal/retained-tabs";
 import s from "./styles.module.css";
 
 const industries = [
@@ -14,6 +15,7 @@ const industries = [
 const themes = { compliance: "合规核对", "overseas-market": "海外市场", "trade-operations": "贸易运营" } as const;
 const messages: BusinessMessages = { ...catalogMessages,
   "行业数据库": ["Industry databases", "Basis data industri", "ฐานข้อมูลอุตสาหกรรม", "Cơ sở dữ liệu ngành"],
+  "数据湖仓": ["Data lakehouse", "Lakehouse data", "เลคเฮาส์ข้อมูล", "Kho dữ liệu lakehouse"],
   "数据治理与字段关系": ["Data governance and field relationships", "Tata kelola data dan hubungan kolom", "การกำกับข้อมูลและความสัมพันธ์ฟิลด์", "Quản trị dữ liệu và quan hệ trường"],
   "按行业查资料，再查看入库记录与保存原文。": ["Choose an industry to browse imported records and saved sources.", "Pilih industri untuk melihat catatan impor dan sumber tersimpan.", "เลือกอุตสาหกรรมเพื่อดูรายการนำเข้าและเอกสารที่บันทึก", "Chọn ngành để xem bản ghi nhập và nguồn đã lưu."],
   "已入库批次": ["Imported batches", "Batch diimpor", "ชุดข้อมูลที่นำเข้า", "Lô đã nhập"],
@@ -31,9 +33,12 @@ const messages: BusinessMessages = { ...catalogMessages,
 };
 type Props = { api: IndustryCatalogApi; enterpriseId: string; sessionKey: string; enabled: boolean; allowed: boolean };
 type Page = { items: readonly BatchSummary[]; page: number; total: number };
-export function IndustryLakehouse(props: Props & { governanceView: ReactNode; initialGovernance?: boolean }) {
-  const t=useBusinessText(messages),[visited,setVisited]=useState(!!props.initialGovernance);
-  return <><IndustryDatabases {...props}/><details className={s.governance} open={props.initialGovernance || undefined} onToggle={e=>{if(e.currentTarget.open)setVisited(true);}}><summary>{t("数据治理与字段关系")}</summary>{visited && props.governanceView}</details></>;
+export function IndustryLakehouse(props: Props & { governanceView: ReactNode }) {
+  const t = useBusinessText(messages);
+  return <WorkspaceTabs label={t("数据湖仓")} tabs={[
+    { id: "governance", label: t("数据治理与字段关系"), view: props.governanceView },
+    { id: "industry", label: t("行业数据库"), view: <IndustryDatabases {...props} /> },
+  ]} />;
 }
 export function IndustryDatabases(props: Props) {
   const t = useBusinessText(messages);

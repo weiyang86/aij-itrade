@@ -3,6 +3,7 @@ import { useBusinessText } from "../business-locale/context";
 import { messages } from "./messages";
 import { localizeMessage } from "../business-overview/ui-text";
 
+import { WorkspaceTabs } from "../knowledge-portal/retained-tabs";
 import { AiProgress } from "../ai-progress/ai-progress";
 
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
@@ -53,7 +54,8 @@ export function EnterpriseKnowledgeView({ props, state: s, controller: c }: {
     {s.suspended && <Button onClick={() => void c.resume()}>{t("重新加载当前企业资料")}</Button>}
     <input id={importId} type="file" aria-label={t("导入文本或CSV资料")} hidden accept=".txt,.md,.csv,text/plain,text/markdown,text/csv" disabled={busy || s.denied || !write}
       onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file && document.visibilityState === "visible") void c.importFile(file, true); }} />
-    {!s.denied && !s.suspended && <>
+    {!s.denied && !s.suspended && <WorkspaceTabs preRender label={t("企业资料与来源问答")} tabs={[
+      { id: "documents", label: t("本人资料"), view: <div className={s.draft ? styles.documentGrid : undefined}>
       {manage ? <section className={base.panel} aria-label={t("本人资料管理")}>
         <div className={base.detailHeading}><h2>{t("本人资料")}</h2><div className={styles.actions}>
           <Select aria-label={t("资料状态")} value={s.status} disabled={blocked} options={[{ value: "all", label: t("全部状态") }, { value: "active", label: t("有效") }, { value: "inactive", label: t("已停用") }]}
@@ -93,8 +95,9 @@ export function EnterpriseKnowledgeView({ props, state: s, controller: c }: {
           </aside>}
         </form>
       </section>}
-
-      {props.permissions.query && <section className={base.panel} aria-label={t("词项检索")}>
+      </div> },
+      ...(props.permissions.query ? [
+        { id: "search", label: t("词项检索"), view: <section className={base.panel} aria-label={t("词项检索")}>
         <h2>{t("检索本人资料")}</h2><p className={base.hint}>{t("输入资料中的关键词，先查看命中的原文摘录，再核对当前来源。词项覆盖只描述匹配程度，不表示全文覆盖。")}</p>
         <form className={styles.form} onSubmit={event => { event.preventDefault(); void c.search(); }}>
           <label>{t("检索内容")}<Input aria-label={t("检索内容")} value={s.query} disabled={blocked} maxLength={500} onChange={event => c.setQuery(event.target.value)} placeholder={t("例如：售后响应时限")} /></label>
@@ -107,9 +110,8 @@ export function EnterpriseKnowledgeView({ props, state: s, controller: c }: {
           <Locations evidence={evidence} />
           <Button disabled={blocked} onClick={() => void c.source(evidence)}>{t("重新核验并查看来源")}</Button>
         </article>)}
-      </section>}
-
-      {props.permissions.query && <section className={base.panel} aria-label={t("本人来源问答")}>
+      </section> },
+        { id: "questions", label: t("来源问答"), view: <section className={base.panel} aria-label={t("本人来源问答")}>
         <h2>{t("来源问答")}</h2>
         {!props.questionsEnabled && <Alert type="info" showIcon title={t("问答暂未开放")} description={t("资料管理和词项检索可用；模型问答需完成来源与权限校验后开放。")} />}
         <div className={styles.questionLayout}><div>
@@ -143,8 +145,10 @@ export function EnterpriseKnowledgeView({ props, state: s, controller: c }: {
           {display.answer && <p className={base.hint}>{t("下一步：重新核验引用来源，核对版本和位置后再用于业务判断。")}</p>}
         </article>}
         </div></div>
-      </section>}
-    </>}
+      </section> },
+      ] : []),
+    ]} />}
+
 
     {s.document && !s.draft && <Modal title={t("当前保存原文")} open onCancel={c.closeSource} destroyOnHidden width={720} footer={<Button onClick={c.closeSource}>{t("关闭原文")}</Button>}>
       <h3>{s.document.title}</h3><p>{s.document.documentCode} · {s.document.status === "active" ? t("有效") : t("已停用")}</p>
