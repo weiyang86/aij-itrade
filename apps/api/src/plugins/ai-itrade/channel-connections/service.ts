@@ -4,6 +4,7 @@ import {
 import { ConfigService } from "@nestjs/config";
 import type { AdminRequest } from "../../../auth/auth.types";
 import type { ClientRequest } from "../../../client-auth/client-auth.security";
+import { PluginRuntimeAccessService } from "../../../plugin-runtime/plugin-runtime-access.service";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { ITRADE_BUSINESS_ACCESS, type ITradeBusinessAccess } from "../marketing-tasks/business-access.port";
 import { MarketingEnterpriseQueryDto } from "../marketing-tasks/marketing-tasks.dto";
@@ -31,6 +32,7 @@ export class ChannelConnectionsService {
     private readonly prisma: PrismaService,
     @Inject(ITRADE_BUSINESS_ACCESS) private readonly access: ITradeBusinessAccess,
     private readonly config: ConfigService,
+    private readonly plugins: PluginRuntimeAccessService,
   ) {}
 
   clientRead(request: ClientRequest, input: unknown): Promise<EnterpriseChannelConnections> {
@@ -122,8 +124,11 @@ export class ChannelConnectionsService {
 
   adminStatuses(request: AdminRequest, query: unknown): Promise<AdminChannelConnectionsSnapshot> {
     admin(request); emptyQuery(query);
-    const projectId = this.config.getOrThrow<string>("projectId");
-    return this.prisma.$transaction(tx => this.adminStatusesWithTx(tx, projectId));
+    // Enterprises and channel rows are keyed by project_profile.id, not the configured project code.
+    return this.prisma.$transaction(async tx => {
+      const projectId = await this.plugins.projectId(tx);
+      return this.adminStatusesWithTx(tx, projectId);
+    });
   }
 
   async adminStatusesWithTx(tx: Parameters<ChannelConnectionsRepository["listEnterprises"]>[0], projectId: string): Promise<AdminChannelConnectionsSnapshot> {
