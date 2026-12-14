@@ -251,6 +251,7 @@ model MemberUser {
   itradeMarketingVersions ITradeMarketingTaskVersion[] @relation("ITradeMarketingVersionActor")
   itradeUpdatedTradeDocuments ITradeTradeDocument[] @relation("ITradeDocumentUpdater")
   itradeTradeDocumentVersions ITradeTradeDocumentVersion[] @relation("ITradeDocumentVersionActor")
+  itradeChannelConnectionUpdates ITradeEnterpriseChannelConnection[]
 
   personalWorkspace ClientWorkspace? @relation("ClientWorkspacePersonalOwner")
 }
@@ -528,11 +529,38 @@ model ITradeEnterprise {
   workspace ClientWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   homes     ITradeMemberHome[]
   records   ITradeScopedRecord[]
+  channelConnections ITradeEnterpriseChannelConnection[]
 
   @@unique([projectId, code], map: "ai_itrade_enterprise_project_code_key")
   @@unique([projectId, workspaceId], map: "ai_itrade_enterprise_project_workspace_key")
   @@unique([projectId, id], map: "ai_itrade_enterprise_project_id_key")
   @@map("ai_itrade_enterprise")
+}
+
+// Per-enterprise messaging credentials. Secrets stay ciphertext-only; APIs never return plaintext.
+// status=connected is reserved for future real platform verification — save alone never sets it.
+model ITradeEnterpriseChannelConnection {
+  id                 String    @id @default(cuid())
+  projectId          String    @map("project_id")
+  enterpriseId       String    @map("enterprise_id")
+  channel            String
+  publicConfig       String    @map("public_config")
+  secretsCipher      String?   @map("secrets_cipher")
+  secretsIv          String?   @map("secrets_iv")
+  secretsTag         String?   @map("secrets_tag")
+  status             String    @default("unconfigured")
+  verifiedAt         DateTime? @map("verified_at")
+  version            Int       @default(1)
+  updatedByMemberId  String?   @map("updated_by_member_id")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  enterprise ITradeEnterprise @relation(fields: [projectId, enterpriseId], references: [projectId, id], onDelete: Restrict, onUpdate: Cascade)
+  updatedBy  MemberUser?      @relation(fields: [updatedByMemberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([projectId, enterpriseId, channel], map: "ai_itrade_enterprise_channel_connection_scope_key")
+  @@index([projectId, status], map: "ai_itrade_enterprise_channel_connection_project_status_idx")
+  @@map("ai_itrade_enterprise_channel_connection")
 }
 
 // Explicit home business affiliation only: no copied role, password, token or grant.

@@ -1,0 +1,29 @@
+.root{margin:0 0 16px;border:1px solid #dfebf6;border-radius:10px;background:#fff;overflow:hidden;box-shadow:0 3px 12px #244b7510}
+.header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:14px 16px;border-bottom:1px solid #e8eff7;background:linear-gradient(135deg,#fff 55%,#f5f9ff)}
+.header h2{margin:0 0 4px;font-size:15px;color:#263f5f}
+.header p{margin:0;font-size:12px;color:#7c90ac;line-height:1.55}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.root button{font:inherit;cursor:pointer;border:1px solid #dce8f5;border-radius:6px;padding:6px 10px;background:#fff;color:#416084}
+.root button:hover:enabled{border-color:#a8c8f1;background:#f1f7ff}
+.root button:disabled{opacity:.48;cursor:not-allowed}
+.root .primary{background:#2375d5;color:#fff;border-color:#2375d5}
+.root .primary:hover:enabled{background:#1562bd}
+.body{padding:14px 16px 16px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{border:1px solid #e3edf8;border-radius:8px;padding:12px;background:#fbfdff;min-width:0}
+.cardHeading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.cardHeading h3{margin:0;font-size:14px;color:#314b69}
+.badge{font-size:10px;padding:3px 6px;border-radius:5px;border:1px solid #e0eaf5;background:#f7faff;color:#6a809c;white-space:nowrap}
+.badgeSaved{border-color:#d7e8c8;background:#f4faec;color:#4f7a2d}
+.badgeConnected{border-color:#cdece1;background:#f1fcf7;color:#14754e}
+.field{display:grid;gap:4px;margin-bottom:10px;font-size:11px;color:#7589a3}
+.field input{font:inherit;padding:7px 8px;border:1px solid #dae6f3;border-radius:6px;background:#fff;color:#314b69;width:100%;min-width:0}
+.secretMeta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10px;color:#8191a6}
+.secretMeta button{font-size:10px;padding:3px 7px}
+.help{margin:0 0 10px;font-size:11px;color:#8191a6;line-height:1.6}
+.error,.notice{padding:10px 12px;border-radius:6px;font-size:12px;margin:0 16px 12px;overflow-wrap:anywhere}
+.error{background:#fff2f0;color:#a53d34;border:1px solid #ffd0c9}
+.notice{background:#f0faf5;color:#277650;border:1px solid #cfead9}
+.empty{padding:18px;text-align:center;color:#8a9cb5;font-size:12px}
+@media(max-width:1100px){.grid{grid-template-columns:1fr}}
+@media(max-width:700px){.header{flex-direction:column}.grid{grid-template-columns:1fr}}

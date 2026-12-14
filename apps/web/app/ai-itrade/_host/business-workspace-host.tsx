@@ -47,6 +47,7 @@ import { createCampaignApi } from "../_components/campaign-workbench/campaign-ap
 import { createCampaignPublicationApi } from "../_components/campaign-publication";
 import { createLeadApi, type LeadExport } from "../_components/leads";
 import { createCommunicationSettingsApi } from "../_components/communication-center/api";
+import { createChannelConnectionsApi } from "../_components/channel-connections/api";
 import { EnterpriseKnowledgePanel, createEnterpriseKnowledgeApi } from "../_components/enterprise-knowledge";
 import { createSystemKnowledgeApi } from "../_components/system-knowledge";
 import { KnowledgeIndexPanel, createKnowledgeIndexApi } from "../_components/knowledge-index";
@@ -150,6 +151,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
   const publicationApi = useMemo(() => createCampaignPublicationApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const leadsApi = useMemo(() => createLeadApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const communicationSettingsApi = useMemo(() => createCommunicationSettingsApi(clientApi, fence, accessDenied), [fence, accessDenied]);
+  const channelConnectionsApi = useMemo(() => createChannelConnectionsApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const sharingApi = useMemo(() => createKnowledgeSharingApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const reviewsApi = useMemo(() => createBusinessReviewApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const tradeNewsApi = useMemo(() => createTradeNewsApi(clientApi, fence, accessDenied), [fence, accessDenied]);
@@ -301,7 +303,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
         {context && enterprise && ["dashboard", "analysis", "rag", "lakehouse", "communication"].includes(module) && <PortalWorkspaceContent
           key={searchKey} module={module as PortalWorkspaceModule} context={context}
           apis={{ overview: overviewApi, summary: summaryApi, decisions: decisionsApi, questions: questionsApi, knowledge: knowledgeApi, unifiedKnowledge: unifiedKnowledgeApi, systemKnowledge: systemKnowledgeApi, indexes: knowledgeIndexApi,
-            indexedQuestions: indexedQuestionsApi, governance: governanceApi, catalog: catalogApi, corrections: correctionsApi, leads: leadsApi, communicationSettings: communicationSettingsApi }}
+            indexedQuestions: indexedQuestionsApi, governance: governanceApi, catalog: catalogApi, corrections: correctionsApi, leads: leadsApi, communicationSettings: communicationSettingsApi, channelConnections: channelConnectionsApi }}
           defaultBusinessLanguage={portal.session?.preferences.defaultBusinessLanguage}
           settings={portal.session?.context.portal.settings} knowledgeQuestionsEnabled={knowledgeQuestionsEnabled}
           industryCatalogEnabled={industryCatalogEnabled} catalogCorrectionsEnabled={catalogCorrectionsEnabled}
