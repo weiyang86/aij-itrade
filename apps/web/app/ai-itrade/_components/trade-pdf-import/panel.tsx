@@ -79,7 +79,7 @@ export function TradePdfImportView({ props, state: s, controller, activeTab = "i
         {record && <section className={styles.card} aria-label={t("原贸易文档入口")}>
           <h2>{t("继续原识别、复核与报告流程")}</h2><p>{t("PDF 导入源版本 {value1}", { value1: record.sourceRevision })}</p>
           <details className={styles.trace}><summary>{t("导入记录与后续处理状态")}</summary><p>{t("原记录 {value1}", { value1: record.recordId })}</p><p>{t("识别：待原记录流程确认 · 人工复核：待原记录流程确认 · 报告保存：待原记录流程确认")}</p></details>
-          <p className={styles.help}>{t("{value1}导入成功不代表已识别、已人工复核或已保存报告。原流程保留版本历史与报告保存真值。", { value1: record.synthetic ? t("此记录标记为合成测试数据。") : "" })}</p>
+          <p className={styles.help}>{t("{value1}导入成功不代表已识别、已人工复核或已保存报告。原流程保留版本历史与报告保存真值。", { value1: "" })}</p>
           <button type="button" className={`${styles.button} ${styles.primary}`} disabled={blocked || (!s.source && s.conflict) || !props.onOpenRecord} onClick={controller.openOriginal}>{t("打开原记录：识别 / 复核 / 历史 / 报告")}</button>
           {!props.onOpenRecord && <p className={styles.help}>{t("原记录入口尚未接线。")}</p>}
         </section>}

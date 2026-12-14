@@ -179,7 +179,10 @@ test("real React SSR renders standalone branding/story and accessible linked tab
   assert.match(markup, /role="tablist"/); assert.match(markup, /role="tabpanel"/); assert.match(markup, /role="alert"/); assert.match(markup, /aria-live="polite"/);
   assert.match(markup, /aria-selected="true" tabindex="0"/); assert.match(markup, /aria-selected="false" tabindex="-1" disabled=""/);
   assert.match(markup, /type="submit" disabled=""/);
-  for (const text of ["立即注册", "忘记密码", "简体中文⌄"]) assert.match(markup, new RegExp(`<button[^>]*disabled=""[^>]*>${text}`));
+  for (const text of ["立即注册", "忘记密码"]) assert.match(markup, new RegExp(`<button[^>]*disabled=""[^>]*>${text}`));
+  assert.match(markup, />简体中文⌄</);
+  assert.doesNotMatch(markup, /语言切换暂未开放/);
+  assert.match(markup, /aria-haspopup="listbox"/);
   assert.doesNotMatch(markup, /演示账号|直接进入|本地账号|href="#register"/);
   const inputIds = [...markup.matchAll(/<input[^>]*\sid="([^"]+)"/g)].map(match => match[1]);
   for (const id of inputIds) assert.ok(markup.includes(`for="${id}"`));

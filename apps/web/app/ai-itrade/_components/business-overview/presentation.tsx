@@ -44,7 +44,6 @@ export function OverviewPresentation<M extends string>({ props, state: s, contro
       <div className={styles.range}>
         <p>{t("统计范围：")}<time dateTime={overview.from}>{formatOverviewTime(overview.from)}</time>{t("（含）至 ")}<time dateTime={overview.to}>{formatOverviewTime(overview.to)}</time>{t("（不含）")}</p>
         <p>{t("记录范围：{value0} · 截止时间：", { value0: overview.recordVisibility === "own-or-assigned" ? t("本人及明确分派的记录") : t("当前授权企业记录") })}<time dateTime={overview.asOf}>{formatOverviewTime(overview.asOf)}</time></p>
-        {overview.synthetic && <p className={styles.synthetic} role="note">{t("合成测试数据，不代表真实业务统计。")}</p>}
       </div>
       <div className={styles.metrics}>{overview.metrics.map(metric => <article className={styles.metric} key={metric.id}>
         <button type="button" disabled={metric.status !== "ready"} aria-pressed={s.selectedMetric === metric.id}

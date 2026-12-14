@@ -196,5 +196,5 @@ test("server text is escaped and server time is displayed in Asia/Shanghai", asy
   const f = fixture({ details: async q => details(q, snapshot(), { items: [record({ title: "<script>secret()</script>" })] }) });
   await f.controller.start(); await f.controller.selectMetric("marketing-tasks");
   const markup = html(f); assert.equal(markup.includes("<script>"), false); assert.match(markup, /&lt;script&gt;/); assert.match(markup, /08:00:00/);
-  assert.match(markup, /本人及明确分派的记录/); assert.match(markup, /合成测试数据/); assert.match(markup, /不代表完整经营指标/);
+  assert.match(markup, /本人及明确分派的记录/); assert.doesNotMatch(markup, /合成测试数据/); assert.match(markup, /不代表完整经营指标/);
 });

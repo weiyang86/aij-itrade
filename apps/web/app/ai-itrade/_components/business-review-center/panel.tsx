@@ -65,7 +65,6 @@ export function BusinessReviewView({ props, state: s, controller: c }: {
     <header className={base.heading}><div><p>{t("AI-iTrade / 业务审核")}</p><h1>{t("业务审核中心")}</h1>
       <p>{t("{value0} · 核对准确版本，再保存审核决定", { value0: props.enterprise?.name ?? t("未选择企业") })}</p></div></header>
     <p className={base.hint}>{t("待审核是申请的业务状态。列表读取与审核决定分别授权；审核通过后，由原业务单独处理发布。")}</p>
-    {props.enterprise?.synthetic && <p className={base.synthetic}>{t("当前企业为合成测试数据。")}</p>}
     <nav className={styles.types} aria-label={t("审核类型")}>
       {(["marketing", "knowledge"] as ReviewKind[]).map(kind => <button key={kind} type="button" aria-pressed={s.kind === kind}
         disabled={busy || s.uncertain || s.denied || s.suspended} onClick={() => void c.selectKind(kind)}>{t(kindLabels[kind])}</button>)}

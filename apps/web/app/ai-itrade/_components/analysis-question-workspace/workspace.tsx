@@ -100,7 +100,6 @@ function SavedAnswer({ detail: d, props, blocked }: { detail: QuestionDetail; pr
         <p>{t("统计范围：{value0}（含）至 {value1}（不含）", { value0: formatOverviewTime(d.snapshot.from), value1: formatOverviewTime(d.snapshot.to) })}</p>
         <p>{t("显示时区：{value0} · 截止时间：{value1}", { value0: d.snapshot.timeZone, value1: formatOverviewTime(d.snapshot.asOf) })}</p>
         <p>{t("记录范围：{value0}", { value0: d.snapshot.recordVisibility === "own-or-assigned" ? t("本人及明确分派的记录") : t("当前授权企业记录") })}</p>
-        {d.snapshot.synthetic && <p className={styles.synthetic}>{t("合成测试数据，不代表真实业务统计。")}</p>}
       </div>
       <details className={styles.details}><summary>{t("统计口径")}</summary>{d.snapshot.metrics.map(metric => <div key={metric.id}>
         <h5>{t(metricLabels[metric.id])}</h5><p>{metricDefinition(t, metric)}</p><p>{t("时间字段：{value0} · 去重字段：{value1}", { value0: metric.timeField, value1: metric.dedupKey })}</p>

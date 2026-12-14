@@ -8,7 +8,7 @@ export const preferenceLanguageOptions = [
 ] as const;
 
 const zh = {
-  "nav.industry-catalog": "行业主题样例资料",
+  "nav.industry-catalog": "行业主题资料",
   "nav.trade-pdf": "贸易文字PDF",
   "nav.business-search": "业务记录搜索",
   "nav.reviews": "业务审核中心",
@@ -52,7 +52,7 @@ export type PortalMessageKey = keyof typeof zh;
 export type PortalDictionary = Readonly<Record<PortalMessageKey, string>>;
 
 const en: PortalDictionary = {
-  "nav.industry-catalog": "Industry sample resources",
+  "nav.industry-catalog": "Industry theme resources",
   "nav.trade-pdf": "Trade PDF documents",
   "nav.business-search": "Business record search",
   "nav.reviews": "Business reviews",
@@ -93,7 +93,7 @@ const en: PortalDictionary = {
   "preferences.latestReady": "Latest revision loaded. Choose how to continue.", "preferences.retry": "Reload preferences",
 };
 const id: PortalDictionary = {
-  "nav.industry-catalog": "Sumber contoh industri",
+  "nav.industry-catalog": "Sumber industri",
   "nav.trade-pdf": "Dokumen PDF perdagangan",
   "nav.business-search": "Pencarian catatan bisnis",
   "nav.reviews": "Pusat peninjauan",
@@ -134,7 +134,7 @@ const id: PortalDictionary = {
   "preferences.latestReady": "Revisi terbaru dimuat. Pilih cara melanjutkan.", "preferences.retry": "Muat ulang preferensi",
 };
 const th: PortalDictionary = {
-  "nav.industry-catalog": "แหล่งข้อมูลตัวอย่างอุตสาหกรรม",
+  "nav.industry-catalog": "แหล่งข้อมูลอุตสาหกรรม",
   "nav.trade-pdf": "เอกสาร PDF การค้า",
   "nav.business-search": "ค้นหาบันทึกธุรกิจ",
   "nav.reviews": "ศูนย์ตรวจสอบ",
@@ -175,7 +175,7 @@ const th: PortalDictionary = {
   "preferences.latestReady": "โหลดเวอร์ชันล่าสุดแล้ว โปรดเลือกวิธีดำเนินการต่อ", "preferences.retry": "โหลดการตั้งค่าใหม่",
 };
 const vi: PortalDictionary = {
-  "nav.industry-catalog": "Tài liệu mẫu ngành",
+  "nav.industry-catalog": "Tài liệu ngành",
   "nav.trade-pdf": "Tài liệu PDF thương mại",
   "nav.business-search": "Tìm hồ sơ nghiệp vụ",
   "nav.reviews": "Trung tâm xét duyệt",

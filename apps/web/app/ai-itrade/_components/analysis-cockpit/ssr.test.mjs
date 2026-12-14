@@ -47,7 +47,7 @@ test("real React SSR renders validated current counts and an honest missing-serv
   assert.ok(html.includes(`当前统计 · 最近 ${input.days} 天`));
   for (const timestamp of [input.asOf, input.from, input.to]) assert.ok(html.includes(`dateTime="${timestamp}"`) || html.includes(`datetime="${timestamp}"`), timestamp);
   assert.ok(html.includes(input.recordVisibility === "enterprise" ? "当前授权企业记录" : "本人及明确分派的记录"));
-  assert.equal(html.includes("合成测试数据"), input.synthetic);
+  assert.equal(html.includes("合成测试数据"), false);
   assert.doesNotMatch(html, /<iframe|线索与询盘趋势|重点市场分布|增长率|销售收入/);
   assert.match(html, /data-motion="paused"/);
 });

@@ -39,7 +39,7 @@ export function CrossBorderCommunicationView({ props, state: s, controller: c }:
 
   return <section className={`${base.workbench} ${styles.root}`} aria-label={t("跨境沟通线索收件箱")} aria-busy={pending} data-communication-view="inbox">
     <header className={base.header}><div><p className={base.eyebrow}>{t("AI-iTrade / 跨境沟通")}</p><h2>{t("线索收件箱")}</h2>
-      <p>{props.enterprise?.name ?? t("未选择企业")} · {props.enterprise?.synthetic ? t("合成数据") : t("授权企业线索")}</p></div>
+      <p>{props.enterprise?.name ?? t("未选择企业")} · {t("授权企业线索")}</p></div>
       <span className={styles.scope}>{t("访客询盘 · 企业跟进")}</span></header>
     <div className={styles.channels} aria-label={t("沟通渠道")}><span className={styles.activeChannel}>{t("活动询盘")}</span>
       <button type="button" disabled>{t("WhatsApp · 未配置")}</button><button type="button" disabled>{t("邮件渠道 · 未配置")}</button>
@@ -63,7 +63,7 @@ export function CrossBorderCommunicationView({ props, state: s, controller: c }:
             <button type="button" disabled={pending || s.dirty} aria-pressed={lead?.id === item.id} onClick={() => void c.open(item.id)}>
               <span className={styles.leadTitle}><strong>{item.contactName}</strong><span className={styles.status}>{t(LEAD_STATUS_LABELS[item.status])}</span></span>
               <span>{item.company || t("未填写公司")}</span><span className={styles.excerpt}>{item.message || t("访客未填写询盘内容")}</span>
-              <small>{item.createdAt} · {item.synthetic ? t("合成数据") : t("业务数据")}</small></button>
+              <small>{item.createdAt} · {t("业务数据")}</small></button>
           </li>)}</ul>
           <nav className={styles.pager} aria-label={t("线索分页")}><button type="button" disabled={!s.loaded || pending || s.dirty || s.page.page <= 1} onClick={() => void c.list(s.page.page - 1)}>{t("上一页")}</button>
             <span>{t("第 {value0} 页", { value0: s.page.page })}</span><button type="button" disabled={!s.loaded || pending || s.dirty || s.page.page * s.page.pageSize >= s.page.total} onClick={() => void c.list(s.page.page + 1)}>{t("下一页")}</button></nav>
@@ -103,7 +103,7 @@ export function CrossBorderCommunicationView({ props, state: s, controller: c }:
 
         <aside className={`${base.card} ${styles.profile}`} aria-label={t("联系人与来源")}><h3>{t("联系人与来源")}</h3>
           {!lead ? <p className={styles.help}>{t("选择线索后显示联系资料与原营销任务。")}</p> : <>
-            <p className={styles.contactName}>{lead.contactName}</p><p className={styles.help}>{lead.synthetic ? t("合成数据") : t("业务数据")}</p>
+            <p className={styles.contactName}>{lead.contactName}</p><p className={styles.help}>{t("业务数据")}</p>
             <dl className={styles.metadata}>{[[t("公司"), lead.company || t("未填写")], [t("邮箱"), lead.email], [t("电话"), lead.phone || t("未填写")],
               [t("留资授权时间"), lead.consentAt], [t("最近更新"), lead.updatedAt]].map(([label, value], fieldIndex) => <div key={fieldIndex}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
             <div className={styles.source}><h4>{t("原营销任务")}</h4><p className={styles.help}>{t("这条询盘来自已发布的营销活动。")}</p>

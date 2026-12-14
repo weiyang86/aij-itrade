@@ -65,7 +65,7 @@ export function OperatingCockpitView({ props, state, controller: c, summaryState
           <span className={s.metricIcon} data-tone={i % 4}><ShellIcon name={icons[i]} /></span><span><span className={s.metricLabel}>{t(metricLabelsV2[m.id])}</span><strong>{m.value?.toLocaleString("zh-CN") ?? t("未接入")}</strong><small>{m.status === "ready" ? t("查看记录明细 →") : metricReason(t, m.reason)}</small></span>
         </button><details><summary>{t("统计口径")}</summary><p>{metricDefinition(t, m)}</p><small>{t("时间：{value0} · 去重：{value1}", { value0: m.timeField, value1: m.dedupKey })}</small></details>
       </article>)}</div><div className={s.scope}><p>{t("统计范围：{value0}（含）至 {value1}（不含） · Asia/Shanghai", { value0: formatOverviewTime(overview.from), value1: formatOverviewTime(overview.to) })}</p>
-        <p>{t("截至 {value0} · {value1} · 近{value2}天的保存记录，不代表今日新增、收入或成交。", { value0: formatOverviewTime(overview.asOf), value1: overview.recordVisibility === "enterprise" ? t("当前授权企业记录") : t("本人及明确分派记录"), value2: overview.days })}</p>{overview.synthetic && <p>{t("合成测试数据，不代表真实业务统计。")}</p>}</div></>}
+        <p>{t("截至 {value0} · {value1} · 近{value2}天的保存记录，不代表今日新增、收入或成交。", { value0: formatOverviewTime(overview.asOf), value1: overview.recordVisibility === "enterprise" ? t("当前授权企业记录") : t("本人及明确分派记录"), value2: overview.days })}</p></div></>}
     </section>
     <div className={s.middle}>
       <section className={`${s.panel} ${s.advice}`} aria-label={t("AI经营建议")}><div className={s.panelHeading}><h2><ShellIcon name="analysis" />{t("AI 经营建议")}</h2><span className={s.badge}>{t("规则指引")}</span></div>

@@ -25,7 +25,7 @@ const limits = { heading: 160, body: 20000, ctaText: 80 } as const;
 export function PrivateCampaignTemplate({ template, synthetic }: { template: CampaignTemplate; synthetic: boolean }) {
   const t = useBusinessText(messages);
   return <article className={styles.preview} aria-label={t("私有标准模板")}>
-    <p className={styles.eyebrow}>{t("私有标准模板 · {value1}", { value1: synthetic ? t("合成数据") : t("业务数据") })}</p>
+    <p className={styles.eyebrow}>{t("私有标准模板 · {value1}", { value1: t("业务数据") })}</p>
     <h3>{template.heading || t("待填写标题")}</h3><p className={styles.body}>{template.body || t("待填写正文")}</p>
     <span className={styles.cta}>{template.ctaText || t("待填写行动文案")}</span>
     <small>{t("仅供授权用户查看；行动文案没有外链或提交动作。")}</small>
@@ -56,7 +56,7 @@ export function CampaignWorkbenchView({ props, state: s, controller: c }: { prop
           {s.loaded && !s.page.items.length && <p>{t("暂无活动草稿。选择已保存结果版本后创建。")}</p>}
           <ul className={styles.list}>{s.page.items.map(item => <li key={item.id}><button type="button"
             disabled={!!s.pending || s.dirty || s.uncertain} aria-pressed={s.detail?.campaign.id === item.id} onClick={() => void c.open(item.id)}>
-            <strong>{item.heading}</strong><small>{t("草稿 v{value1} · {value2}", { value1: item.revision, value2: item.synthetic ? t("合成数据") : t("业务数据") })}</small>
+            <strong>{item.heading}</strong><small>{t("草稿 v{value1} · {value2}", { value1: item.revision, value2: t("业务数据") })}</small>
             </button></li>)}</ul>
           <div className={styles.row}><button type="button" disabled={!!s.pending || s.page.page <= 1} onClick={() => void c.list(s.page.page - 1)}>{t("上一页")}</button>
             <span>{t("第 {value1} 页 · {value2} 条", { value1: s.page.page, value2: s.page.total })}</span><button type="button" disabled={!!s.pending || s.page.page * 20 >= s.page.total} onClick={() => void c.list(s.page.page + 1)}>{t("下一页")}</button></div>
@@ -66,14 +66,14 @@ export function CampaignWorkbenchView({ props, state: s, controller: c }: { prop
             <button type="button" disabled={!canEdit || s.dirty || !props.sources.length} onClick={() => c.newDraft()}>{t("新建草稿")}</button></div>
             <label className={styles.field}>{t("已保存的文案结果版本")}<select value={s.sourceKey} disabled={!canEdit || !!s.detail || props.sourceStatus === "loading"}
               onChange={e => c.selectSource(e.currentTarget.value)}><option value="" disabled>{t("请选择源任务与结果版本")}</option>
-              {props.sources.map(source => <option key={campaignSourceKey(source)} value={campaignSourceKey(source)}>{t("{value1} · 结果 v{value2}{value3}", { value1: source.label, value2: source.resultRevision, value3: source.synthetic ? t(" · 合成数据") : "" })}</option>)}</select></label>
+              {props.sources.map(source => <option key={campaignSourceKey(source)} value={campaignSourceKey(source)}>{t("{value1} · 结果 v{value2}{value3}", { value1: source.label, value2: source.resultRevision, value3: "" })}</option>)}</select></label>
             {props.sourceStatus === "loading" && <p role="status">{t("正在读取授权任务与已保存结果…")}</p>}
             {props.sourceStatus === "error" && <p role="alert">{t("源结果读取失败，请在宿主重新载入；活动历史仍可查看。")}</p>}
             {!props.sources.length && props.sourceStatus !== "loading" && <p>{t("暂无可用于新建的已保存成功结果，请先在营销任务中保存文案。")}</p>}
             {s.detail && <details><summary>{t("文案来源与版本")}</summary><dl className={styles.metadata}>
               <div><dt>{t("任务版本")}</dt><dd>{s.detail.campaign.sourceTaskRevision}</dd></div>
               <div><dt>{t("文案版本")}</dt><dd>{s.detail.campaign.resultRevision}</dd></div>
-              <div><dt>{t("数据标记")}</dt><dd>{s.detail.campaign.synthetic ? t("示例数据") : t("业务数据")}</dd></div></dl></details>}
+              <div><dt>{t("数据标记")}</dt><dd>{t("业务数据")}</dd></div></dl></details>}
             {s.historyRevision !== null && <p className={styles.notice}>{t("正在查看不可变历史版本 {value1}，编辑器保留当前输入。", { value1: s.historyRevision })}<button type="button" disabled={!!s.pending} onClick={() => c.selectVersion(null)}>{t("返回当前版本")}</button></p>}
             <form onSubmit={e => { e.preventDefault(); void (s.detail ? c.save() : c.create()); }}>
               {(Object.keys(labels) as (keyof CampaignTemplate)[]).map(field => <label key={field} className={styles.field}>{t(labels[field])}

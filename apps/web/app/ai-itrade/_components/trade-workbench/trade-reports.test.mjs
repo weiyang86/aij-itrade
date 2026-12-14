@@ -203,7 +203,7 @@ test("detail shows original saved enterprise/synthetic/source/manual field value
   const value = report(); value.snapshot.source.draft.text = "<script>bad</script>";
   value.snapshot.source.originalFile = { recordId: "record-1", access: "original-document-file-endpoint", status: "requires-original-file-authorization" };
   const result = renderToStaticMarkup(React.createElement(TradeReportDetails, { report: value }));
-  for (const text of [REPORT_TITLE, "创建时企业名称", "合成资料", "100 USD", "人工填写", "原文件受控引用", "独立核验", "&lt;script&gt;"]) assert.ok(result.includes(text), text);
+  for (const text of [REPORT_TITLE, "创建时企业名称", "企业资料", "100 USD", "人工填写", "原文件受控引用", "独立核验", "&lt;script&gt;"]) assert.ok(result.includes(text), text);
   assert.ok(!result.includes("<script>")); assert.ok(!result.includes("已完成AI"));
   const sources = ["reports-state.ts", "reports-source.ts", "trade-reports-panel.tsx"].map(name => readFileSync(new URL(name, import.meta.url), "utf8")).join("\n");
   assert.doesNotMatch(sources, /localStorage|sessionStorage|dangerouslySetInnerHTML|URL\.createObjectURL|fetch\(/);

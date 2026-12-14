@@ -23,7 +23,7 @@ export function TradeNewsView({ props, state: s, controller: c }: { props: Trade
   const sourceTrigger = useRef<HTMLButtonElement>(null);
   return <section className={styles.root} aria-label={t("贸易资讯与有来源问答")}>
     <header><p className={styles.eyebrow}>TRADE NEWS</p><h2>{t("贸易资讯与有来源问答")}</h2><p>{t("{value0} · 本人资料范围", { value0: props.enterprise?.name ?? "" })}</p></header>
-    <Alert type="info" showIcon title={t("合成资料样例")} description={t("三个入口均使用服务端已登记的合成资料，不实时抓取，不代表现行法规、市场行情或政策结论。问答保留七天，实际使用前请人工核实。")} />
+    <Alert type="info" showIcon title={t("贸易资讯资料")} description={t("三个入口均使用服务端已登记的资料，不实时抓取，不代表现行法规、市场行情或政策结论。问答保留七天，实际使用前请人工核实。")} />
     {!props.permissions.operate && <Alert type="info" title={t("当前为只读模式，可查看本人可用的历史与来源。")} />}
     {localizeMessage(t, s.error) && <Alert role="alert" type="error" showIcon title={localizeMessage(t, s.error)} />}
     {(s.busy || q?.status === "queued" || q?.status === "running") && <AiProgress phase={q?.status === "running" ? "generating" : q?.status === "queued" ? "queued" : s.busy === "submit" ? "preparing" : "retrieving"} />}
@@ -40,8 +40,8 @@ export function TradeNewsView({ props, state: s, controller: c }: { props: Trade
               <option value="">{t("请选择来源版本")}</option>{s.sources?.items.map(source => <option key={`${source.sourceDocumentId}:${source.sourceRevision}`}
                 value={`${source.sourceDocumentId}:${source.sourceRevision}`}>{source.title} · {source.documentCode} · {source.sampleDate} · V{source.sourceRevision}</option>)}</select>
           </div>
-          {s.sources && !s.sources.items.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("该类暂无已登记且当前可访问的合成来源")} />}
-          {s.selected && <p className={styles.hint}>{t("{value0} · 样例日期 {value1} · 编号 {value2} · 版本 V{value3}", { value0: t(categories[s.selected.category]), value1: s.selected.sampleDate, value2: s.selected.documentCode, value3: s.selected.sourceRevision })}</p>}
+          {s.sources && !s.sources.items.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("该类暂无已登记且当前可访问的来源")} />}
+          {s.selected && <p className={styles.hint}>{t("{value0} · 日期 {value1} · 编号 {value2} · 版本 V{value3}", { value0: t(categories[s.selected.category]), value1: s.selected.sampleDate, value2: s.selected.documentCode, value3: s.selected.sourceRevision })}</p>}
           <div className={styles.actions}><Button disabled={blocked} onClick={() => void c.loadSources(1)}>{t("重新载入来源")}</Button></div>
           {s.sources && <Pager label={t("来源分页")} page={s.sources.page} total={s.sources.total} disabled={blocked} onPage={n => void c.loadSources(n)} />}
           <form className={styles.field} onSubmit={event => { event.preventDefault(); void c.submit(); }}
@@ -83,7 +83,7 @@ export function TradeNewsView({ props, state: s, controller: c }: { props: Trade
     <Modal title={t("重新核验的保存来源")} open={!!s.original} destroyOnHidden width={760} onCancel={c.closeSource}
       afterClose={() => sourceTrigger.current?.focus({ preventScroll: true })} footer={<Button onClick={c.closeSource}>{t("关闭原文")}</Button>}>
       {s.original && <>
-      <p>{t("{value0} · 合成样例 · {value1} · V{value2}", { value0: t(categories[s.original.source.category]), value1: s.original.source.sampleDate, value2: s.original.source.sourceRevision })}</p>
+      <p>{t("{value0} · {value1} · V{value2}", { value0: t(categories[s.original.source.category]), value1: s.original.source.sampleDate, value2: s.original.source.sourceRevision })}</p>
       <KnowledgeCitationDetails source={{ ...s.original.original, questionId: s.original.original.questionId! }} immutableHistoryAvailable />
       <ol>{s.original.original.locations.map(l => <li key={l.start}><p>{t("UTF-16 位置 {value0}–{value1}（末位不含）", { value0: l.start, value1: l.end })}</p><blockquote>{l.text}</blockquote></li>)}</ol>
       </>}

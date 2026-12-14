@@ -127,7 +127,7 @@ test("submit loads real draft revision, waits for server, and presents pure text
   assert.equal(f.calls.find(c => c.name === "submit").args[0].expectedRevision, 4);
   waiting.resolve(row({ campaignRevision: 4 })); await promise;
   assert.equal(f.controller.getSnapshot().selected.campaignRevision, 4); assert.match(html(f), /活动仍为草稿/);
-  assert.ok(html(f).includes("&lt;img")); assert.equal(html(f).includes("<img"), false); assert.match(html(f), /合成数据/);
+  assert.ok(html(f).includes("&lt;img")); assert.equal(html(f).includes("<img"), false); assert.match(html(f), /业务数据/); assert.doesNotMatch(html(f), /合成数据/);
 });
 
 test("unknown submit result freezes exact request key/payload and safely retries", async () => {

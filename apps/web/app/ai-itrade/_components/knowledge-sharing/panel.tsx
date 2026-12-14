@@ -58,7 +58,6 @@ export function KnowledgeSharingView({ props, state: s, controller: c }: {
       <li>{t("本人服务器版本")}</li><li>{t("提交共享申请")}</li><li>{t("独立成员审核")}</li><li>{t("单独发布后可检索")}</li>
     </ol>
     <p className={base.hint}>{t("仅限本企业。待审核、已退回和仅已批准的资料均不可检索；只有当前已发布版本可用。私有草稿的修改不会自动改写已发布内容。")}</p>
-    {props.enterprise?.synthetic && <p className={base.synthetic}>{t("当前为合成测试企业，样例内容不代表真实业务。")}</p>}
     {!props.api && <Alert type="warning" showIcon title={t("知识共享后台尚未连接")} description={t("当前操作已禁用；连接真实后台后才能提交、审核、发布与检索。")} />}
     {!p.operate && <Alert type="info" showIcon title={t("当前只读")} description={t("可按已有知识查询权限查看已发布目录与词项证据。提交与审核等操作还需对应的明确授权。")} />}
     {localizeMessage(t, s.error) && <div role="alert"><Alert type="error" showIcon title={localizeMessage(t, s.error)} /></div>}

@@ -32,7 +32,7 @@ export function CampaignSourcesView({ props, state: s, controller: c }: {
   if (!props.permissions.view) return <section aria-label={t("活动文案来源")}><p role="status">{t("请选择有权查看的企业。")}</p></section>;
   return <section className={styles.sources} aria-label={t("活动文案来源")} aria-busy={busy}>
     <h2>{props.taskScope ? t("选择当前任务的保存文案") : t("选择活动文案")}</h2>
-    <p>{props.enterprise.name} · {props.enterprise.synthetic ? t("合成数据") : t("业务数据")}{t("。只读取当前会话有权查看的任务与已保存结果。")}</p>
+    <p>{props.enterprise.name} · {t("业务数据")}{t("。只读取当前会话有权查看的任务与已保存结果。")}</p>
     <p>{t("选一份满意的文案，确认保存版本后开始编辑活动。")}</p>
     {!props.permissions.operate && <p role="status">{t("当前为只读，可检查来源与历史，不能创建或保存活动。")}</p>}
     {s.error && <div role="alert"><p>{t(s.error)}</p><button type="button" disabled={busy} onClick={() => void c.retry()}>{t("重试来源读取")}</button></div>}
@@ -43,7 +43,7 @@ export function CampaignSourcesView({ props, state: s, controller: c }: {
         {!s.tasksLoaded && !busy && <p>{t("任务尚未载入，请刷新或重试。")}</p>}
         {s.tasksLoaded && !s.tasks.items.length && <p>{t("本页没有已保存任务。")}</p>}
         <ul>{s.tasks.items.map(task => <li key={task.id}><button type="button" disabled={busy} aria-pressed={s.task?.id === task.id}
-          onClick={() => void c.chooseTask(task.id)}>{task.draft.product}<small>{t("任务版本 {value0}", { value0: task.revision })}{task.synthetic ? t(" · 示例数据") : ""}</small></button></li>)}</ul>
+          onClick={() => void c.chooseTask(task.id)}>{task.draft.product}<small>{t("任务版本 {value0}", { value0: task.revision })}</small></button></li>)}</ul>
         <nav aria-label={t("来源任务分页")} className={styles.pager}>
           <button type="button" disabled={busy || s.tasks.page <= 1} onClick={() => void c.loadTasks(s.tasks.page - 1)}>{t("上一页任务")}</button>
           <span>{t("第 {value0} 页 · 共 {value1} 条", { value0: s.tasks.page, value1: s.tasks.total })}</span>

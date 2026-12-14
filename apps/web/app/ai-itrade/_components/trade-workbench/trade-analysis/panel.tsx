@@ -53,7 +53,7 @@ export function AnalysisView({ controller, state, ...props }: AnalysisPanelProps
       phase={row?.status === "succeeded" && detail?.suggestion ? "complete" : row?.status === "unknown" || row?.status === "failed" || invalidOutput ? "error" : row?.status === "running" ? "generating" : row?.status === "queued" ? "queued" : "preparing"} />}
     <h2>{riskView ? t("合规与物流风险提示") : t("AI 经营分析")}</h2>
     {riskView && <p className={styles.help}>{t("经营分析与风险识别使用同一次结果，无需再次分析。没有条目不表示没有风险。")}</p>}
-    <p className={styles.help}>{t("{value1} · {value2}。仅分析已保存版本；待人工核实，不构成合规结论。", { value1: enterprise.name, value2: document.synthetic ? t("合成资料") : t("企业资料") })}</p>
+    <p className={styles.help}>{t("{value1} · {value2}。仅分析已保存版本；待人工核实，不构成合规结论。", { value1: enterprise.name, value2: t("企业资料") })}</p>
     <p className={styles.help}>{t("文档版本 {value1} · {value2}", { value1: detail?.source.revision ?? document.revision, value2: hasResult ? t("结果已就绪，下一步可核对风险并保存报告。") : t("分析完成后可查看风险、保存报告并下载 Word。") })}</p>
     {issue && <p role="alert">{t(issue)}</p>}
     {!executeAllowed && <p role="alert">{t("当前账号缺少模型执行权限。")}</p>}

@@ -23,7 +23,7 @@ export function MarketingCollaborationView({ props, state: s, controller: c }: {
   const assigned = new Set(snapshot?.assignees.map(a => a.memberId));
   return <section className={styles.panel} aria-label={t("营销任务协作分派")} aria-busy={busy}>
     <header className={styles.heading}><h2>{t("分派与协作成员")}</h2>
-      <p>{props.enterprise?.name ?? t("未选择企业")} · {props.enterprise?.synthetic ? t("合成数据") : t("业务数据")}</p></header>
+      <p>{props.enterprise?.name ?? t("未选择企业")} · {t("业务数据")}</p></header>
     <details className={styles.rules}><summary>{t("协作范围与撤销规则")}</summary><p>{t("协作范围包含本任务及其派生活动、线索。分派只增加任务范围，不附送操作、审核或导出权限。撤销后，每次读取、操作和下载都会重新核验；任务所有者或其他独立授权仍按原规则有效。")}</p></details>
     {s.error && <div role="alert"><Alert type="error" showIcon title={t(s.error)} /></div>}
     {visible && s.notice && <p role="status">{t(s.notice)}</p>}

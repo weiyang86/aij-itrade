@@ -145,7 +145,6 @@ export function MarketingTasksView({ enterprise, readOnly, exportAvailable, stat
         </select>
       </label>
       <div className={styles.pickerActions}>
-        {task?.synthetic && <span className={styles.versionTag}>{t("示例数据")}</span>}
         <div className={styles.actions}>
           <button type="button" className={styles.secondary} disabled={blocked} onClick={() => void controller.refreshList()}>{t("刷新任务列表")}</button>
           <button type="button" className={styles.secondary} disabled={blocked || !canOperate} onClick={() => void controller.chooseTask(null)}>{t("新建任务")}</button>

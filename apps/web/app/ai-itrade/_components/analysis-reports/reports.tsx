@@ -29,7 +29,6 @@ function Scope({ detail }: { detail: DecisionDetail }) {
     <p>{t("保存周期：最近 {value0} 天 · 截止 ", { value0: snapshot.days })}<time dateTime={snapshot.asOf}>{formatOverviewTime(snapshot.asOf)}</time></p>
     <p><time dateTime={snapshot.from}>{formatOverviewTime(snapshot.from)}</time>{t("（含）至 ")}<time dateTime={snapshot.to}>{formatOverviewTime(snapshot.to)}</time>{t("（不含）· {value0}", { value0: snapshot.timeZone })}</p>
     <p>{t("{value0} · 企业 ", { value0: snapshot.recordVisibility === "enterprise" ? t("当前授权企业记录") : t("本人及明确分派的记录") })}<code>{snapshot.enterpriseId}</code></p>
-    {snapshot.synthetic && <p className={s.testNote}>{t("合成测试报告，不代表真实业务或真实 AI 验收结果。")}</p>}
   </div>;
 }
 

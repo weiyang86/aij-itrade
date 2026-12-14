@@ -204,5 +204,5 @@ test("identity, enterprise, synthetic and permission changes are synchronous rem
 test("server HTML remains escaped text and local source target remains validated", async () => {
   const d = detail(); d.snapshot.sources[0].title = "<img src=x onerror=alert()>"; d.answer.summary = "<script>unsafe()</script>";
   const f = fixture({ create: async () => d }); await f.controller.submit(); const markup = html(f);
-  assert.match(markup, /&lt;script&gt;/); assert.equal(markup.includes("<script>"), false); assert.match(markup, /&lt;img/); assert.match(markup, /08:00:00/); assert.match(markup, /合成测试数据/);
+  assert.match(markup, /&lt;script&gt;/); assert.equal(markup.includes("<script>"), false); assert.match(markup, /&lt;img/); assert.match(markup, /08:00:00/); assert.doesNotMatch(markup, /合成测试数据/);
 });

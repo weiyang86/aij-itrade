@@ -31,7 +31,7 @@ function Answer({ answer, enterpriseId }: { answer: SystemKnowledgeAnswer; enter
     {answer.citations.length > 0 && <details className={styles.sources}><summary>{t("查看来源 · {value0} 份资料", { value0: answer.citations.length })}</summary>
     {answer.citations.map(c => <details className={styles.source} key={`${c.domain}:${c.id}`}>
       <summary><span>{c.title}</span>{chat?.citationIds?.includes(c.citationId ?? "") && <small>{t("本次引用")}</small>}</summary>
-      <div className={styles.sourceHeading}><span>{t(domainLabels[c.domain])}</span>{c.synthetic && <strong>{t("合成演练记录")}</strong>}</div>
+      <div className={styles.sourceHeading}><span>{t(domainLabels[c.domain])}</span></div>
       <h3>{c.title}</h3><p className={styles.text}>{c.excerpt || t("此记录没有可展示的正文摘录。")}</p>
       <dl className={styles.metadata}>
         {c.file && <><dt>{t("真实文件名")}</dt><dd>{t("{value0} · {value1} · {value2} 字节 · {value3}", { value0: c.file.originalName, value1: c.file.mimeType, value2: c.file.size, value3: c.file.status })}</dd></>}

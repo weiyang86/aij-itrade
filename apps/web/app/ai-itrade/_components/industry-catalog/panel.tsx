@@ -21,11 +21,10 @@ export function IndustryCatalogView({ props, state: s, controller: c }: { props:
   const sample = industrySample(s.draft.industry, s.draft.theme);
   const industries = s.directory?.industries.map(x => ({ value: x.id, label: t(industryNames[x.id]) }));
   const themes = s.directory?.themes.map(x => ({ value: x.id, label: t(themeNames[x.id]) }));
-  return <section className={`${base.workbench} ${styles.workbench}`} aria-label={t("行业主题样例资料目录")} aria-busy={busy}>
-    <PageHeading className={base.heading} eyebrow={t("AI-iTrade / 本人资料")} title={t("行业主题样例资料目录")}
+  return <section className={`${base.workbench} ${styles.workbench}`} aria-label={t("行业主题资料目录")} aria-busy={busy}>
+    <PageHeading className={base.heading} eyebrow={t("AI-iTrade / 本人资料")} title={t("行业主题资料目录")}
       description={t("{enterprise} · 导入与准确版本溯源", { enterprise: props.enterprise?.name ?? t("未选择企业") })} />
-    <p className={base.hint}>{t("三个行业的九篇资料均为合成演练样例，使用前须人工核对。主题用于整理本人原知识资料，内容与版本仍由企业资料保存。")}</p>
-    {props.enterprise?.synthetic && <p className={base.synthetic}>{t("当前为合成测试企业，样例不代表真实行业数据库。")}</p>}
+    <p className={base.hint}>{t("三个行业的九篇资料使用前须人工核对。主题用于整理本人原知识资料，内容与版本仍由企业资料保存。")}</p>
     {props.enabled !== true && <Alert type="info" showIcon title={t("资料目录尚未开放")} description={t("服务接入与权限核验完成后，当前企业可使用导入与来源查询。")} />}
     {!write && <Alert type="info" showIcon title={t("当前为只读访问")} description={t("导入需要企业操作与知识管理权限。")} />}
     {s.error && <div role="alert"><Alert type="error" showIcon title={t(s.error)} /></div>}
@@ -38,14 +37,14 @@ export function IndustryCatalogView({ props, state: s, controller: c }: { props:
         <p className={base.hint}>{t("粘贴 UTF-8 文本或 CSV 内容，最多 50KiB、10 数据行。CSV 必须依次包含 documentCode,title,content 三列，原 CSV 单元格限制优先。重复内容沿用原版本，不覆盖原资料。")}</p>
         <form className={styles.form} onSubmit={event => { event.preventDefault(); void c.submit(); }}>
           <div className={styles.columns}>
-            <label>{t("合成行业")}<Select aria-label={t("合成行业")} disabled={formBlocked} value={s.draft.industry} options={industries} onChange={industry => c.changeDraft({ industry })} /></label>
+            <label>{t("行业")}<Select aria-label={t("行业")} disabled={formBlocked} value={s.draft.industry} options={industries} onChange={industry => c.changeDraft({ industry })} /></label>
             <label>{t("主题")}<Select aria-label={t("资料主题")} disabled={formBlocked} value={s.draft.theme} options={themes} onChange={theme => c.changeDraft({ theme })} /></label>
           </div>
           <div className={styles.actions}>
-            <Button htmlType="button" disabled={formBlocked || !sample} onClick={c.loadSample}>{t("载入本行业样例")}</Button>
-            {sample && <Button href={`data:text/csv;charset=utf-8,${encodeURIComponent(sampleCsv(sample))}`} download={`${sample.documentCode}.csv`} disabled={formBlocked}>{t("下载当前样例 CSV")}</Button>}
+            <Button htmlType="button" disabled={formBlocked || !sample} onClick={c.loadSample}>{t("载入本行业资料")}</Button>
+            {sample && <Button href={`data:text/csv;charset=utf-8,${encodeURIComponent(sampleCsv(sample))}`} download={`${sample.documentCode}.csv`} disabled={formBlocked}>{t("下载当前资料 CSV")}</Button>}
           </div>
-          <p className={base.hint}>{t("样例版本 {version} · 仅填入当前行业与主题的草稿，不会自动导入；载入会替换未绑定草稿，请先保留原输入。", { version: SAMPLE_DATASET_VERSION })}</p>
+          <p className={base.hint}>{t("资料版本 {version} · 仅填入当前行业与主题的草稿，不会自动导入；载入会替换未绑定草稿，请先保留原输入。", { version: SAMPLE_DATASET_VERSION })}</p>
           <label>{t("导入方式")}<Select aria-label={t("导入方式")} disabled={formBlocked} value={s.draft.format} options={[{ value: "text", label: t("单份文本资料") }, { value: "csv", label: t("CSV 内容") }]} onChange={format => c.changeDraft({ format })} /></label>
           {s.draft.format === "csv" ? <label>{t("CSV 内容")}<Input.TextArea aria-label={t("CSV 内容")} disabled={formBlocked} value={s.draft.csv} rows={8} maxLength={51200} placeholder="documentCode,title,content" onChange={event => c.changeDraft({ csv: event.target.value })} /></label> : <>
             <label>{t("资料编号")}<Input aria-label={t("资料编号")} disabled={formBlocked} value={s.draft.documentCode} maxLength={80} placeholder="sample-01" onChange={event => c.changeDraft({ documentCode: event.target.value })} /></label>
@@ -62,7 +61,7 @@ export function IndustryCatalogView({ props, state: s, controller: c }: { props:
       {manage && <section className={base.panel} aria-label={t("本人导入批次")}>
         <div className={base.detailHeading}><h2>{t("导入批次")}</h2><Button disabled={blocked} onClick={() => void c.reload()}>{t("刷新批次")}</Button></div>
         <div className={styles.columns}>
-          <label>{t("筛选行业")}<Select aria-label={t("筛选行业")} allowClear placeholder={t("全部合成行业")} disabled={blocked || !s.directory} value={s.filters.industry}
+          <label>{t("筛选行业")}<Select aria-label={t("筛选行业")} allowClear placeholder={t("全部行业")} disabled={blocked || !s.directory} value={s.filters.industry}
             options={industries} onChange={industry => void c.reload(1, { ...s.filters, industry })} /></label>
           <label>{t("筛选主题")}<Select aria-label={t("筛选主题")} allowClear placeholder={t("全部主题")} disabled={blocked || !s.directory} value={s.filters.theme}
             options={themes} onChange={theme => void c.reload(1, { ...s.filters, theme })} /></label>

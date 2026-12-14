@@ -16,9 +16,12 @@
 .brand img { display: block; width: 2.75rem; height: 2.75rem; flex: 0 0 auto; object-fit: contain; }
 .brand strong { display: block; font-size: 1.24rem; line-height: 1.18; letter-spacing: -.027em; overflow-wrap: anywhere; }
 .brand small { display: block; margin-top: .2rem; color: #4c6583; font-size: .82rem; }
-.language { flex: none; display: grid; justify-items: end; gap: .15rem; }
-.language button { border: 1px solid #cbdced; border-radius: .4rem; background: #fff; color: #375775; padding: .35rem .65rem; }
-.language small { color: #4f6782; font-size: .72rem; }
+.language { flex: none; position: relative; display: grid; justify-items: end; gap: .15rem; }
+.language > button { border: 1px solid #cbdced; border-radius: .4rem; background: #fff; color: #375775; padding: .35rem .65rem; }
+.languageMenu { position: absolute; top: calc(100% + .28rem); right: 0; z-index: 20; display: grid; min-width: 11rem; gap: .12rem; padding: .35rem; border: 1px solid #cbdced; border-radius: .45rem; background: #fff; box-shadow: 0 .45rem 1.2rem #163c631a; }
+.languageMenu button { display: block; width: 100%; border: 0; border-radius: .32rem; background: transparent; color: #294d70; padding: .42rem .55rem; text-align: left; }
+.languageMenu button[aria-selected="true"] { background: #edf5ff; color: #0b5dcc; font-weight: 650; }
+.languageMenu button:hover { background: #f3f8fd; }
 .layout { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(22rem, .92fr); gap: clamp(.95rem, 2.2vw, 1.9rem); align-items: stretch; margin-block: auto; }
 .story { display: flex; isolation: isolate; position: relative; overflow: hidden; min-width: 0; flex-direction: column; justify-content: space-between; min-height: 28rem; gap: 2.8rem; padding: clamp(1.45rem, 4vw, 3.9rem); border: 1px solid #153858; border-radius: 1.1rem; color: #f3f9ff; background: radial-gradient(ellipse at 90% 35%, #1d5593, transparent 60%), linear-gradient(135deg, #0e233b 9%, #112f50 56%, #0d2541 100%); box-shadow: 0 1.05rem 2.3rem #163c631b; }
 .story::after { content: ""; position: absolute; z-index: -1; inset: 0; background: radial-gradient(circle at 78% 54%, transparent 21%, #6db8ff25 21.2%, transparent 21.7%), radial-gradient(circle at 78% 54%, transparent 29%, #6db8ff20 29.2%, transparent 29.7%), radial-gradient(circle at 78% 54%, transparent 37%, #6db8ff18 37.2%, transparent 37.7%), linear-gradient(#b5daff0d 1px, transparent 1px) 0 0 / 2.4rem 2.4rem, linear-gradient(90deg, #b5daff0d 1px, transparent 1px) 0 0 / 2.4rem 2.4rem; mask-image: linear-gradient(122deg, transparent 19%, black 61%); pointer-events: none; }

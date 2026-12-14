@@ -17,7 +17,7 @@ export function TradeReportDetails({ report }: { report: TradeReport }) {
   const snapshot = report.snapshot, source = snapshot.source;
   return <section className={styles.card} aria-label={t("已保存报告详情")}>
     <h3>{snapshot.title}</h3>
-    <p>{snapshot.enterprise.name} · {snapshot.enterprise.synthetic ? t("合成资料") : t("企业资料")}</p>
+    <p>{snapshot.enterprise.name} · {t("企业资料")}</p>
     <p className={styles.help}>{t("{value1} · 版本 {value2}", { value1: source.filename ?? (source.sourceMode === "file" ? t("已保存文件") : t("粘贴文本")), value2: source.sourceRevision })}{t(" · {value1}", { value1: documentTypes.find(item => item.value === source.draft.documentType)?.label ?? t("贸易文档") })}</p>
     <details className={styles.trace}><summary>{t("报告来源与保存记录")}</summary>
     <dl className={styles.facts}>
@@ -134,7 +134,7 @@ export function TradeReportsView({ session, state, permissions, exportEnabled, r
       {state.page.items.length ? <ul className={styles.documents}>{state.page.items.map(report => <li key={report.id}>
         <button type="button" disabled={busy} aria-pressed={state.active?.id === report.id} onClick={() => void session.open(report.id)}>
           <strong>{t("{value1} · 源版本 {value2}", { value1: report.title, value2: report.sourceRevision })}</strong>
-          <small>{report.createdAt} · {report.synthetic ? t("合成资料") : t("企业资料")}</small>
+          <small>{report.createdAt} · {t("企业资料")}</small>
         </button></li>)}</ul> : !busy && <p className={styles.empty}>{state.error ? t("报告历史尚未读取成功。") : t("当前文档尚无已保存报告。")}</p>}
       <div className={styles.footer}>
         <button type="button" className={styles.button} disabled={busy || state.page.page <= 1} onClick={() => void session.history(state.page.page - 1)}>{t("报告上一页")}</button>

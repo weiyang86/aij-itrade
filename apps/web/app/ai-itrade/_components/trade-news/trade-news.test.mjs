@@ -132,6 +132,6 @@ test("read-only/no identity does not submit/export; pure text HTML escapes answe
   const noIdentity = renderToStaticMarkup(React.createElement(TradeNewsPanel, { ...f.props, memberId: "" })); assert.match(noIdentity, /当前身份没有资讯资料访问权限/);
   const safe = await prepared({ read: async () => ({ ...question(), question: { ...question().question, answer: '<script>alert("x")</script>' } }) });
   await safe.c.open(qid); const rendered = html(safe); assert.ok(rendered.includes("&lt;script&gt;")); assert.ok(!rendered.includes('<script>alert("x")'));
-  assert.match(rendered, /读报样例/); assert.match(rendered, /行业动态样例/); assert.match(rendered, /政策资料样例/); assert.match(rendered, /资讯问答历史/);
+  assert.match(rendered, /读报资料/); assert.match(rendered, /行业动态/); assert.match(rendered, /政策资料/); assert.match(rendered, /资讯问答历史/);
   assert.match(rendered, /label for="trade-news-question"/); assert.match(readFileSync(new URL("./styles.module.css", import.meta.url), "utf8"), /max-width: 800px/);
 });

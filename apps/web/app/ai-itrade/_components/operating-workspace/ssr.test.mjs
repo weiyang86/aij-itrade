@@ -28,8 +28,8 @@ test("SSR: producer overview, denial/CID, unavailable/zero, original record targ
   const c = createOperatingWorkspaceController({ api, enterpriseId: props.enterprise.id, synthetic: true });
   await c.start();
   const html = () => renderToStaticMarkup(React.createElement(OperatingWorkspaceView, { props, state: c.getSnapshot(), controller: c }));
-  assert.match(html(), /经营工作台/); assert.match(html(), /你好，合成用户/); assert.match(html(), /合成测试数据/);
-  assert.match(html(), /规则指引/); assert.match(html(), /贸易风险汇总/); assert.match(html(), /未接入/);
+  assert.match(html(), /经营工作台/); assert.match(html(), /你好，合成用户/); assert.doesNotMatch(html(), /合成测试数据/);
+  assert.match(html(), /规则指引/); assert.match(html(), /贸易风险提醒/); assert.match(html(), /业务待办/);
   assert.equal((html().match(/<summary>统计口径<\/summary>/g) ?? []).length, 8);
   assert.doesNotMatch(html(), /当前没有待核对风险|ROI 为|成交额为/);
   const originalKey = renderWithHooks(OperatingWorkspace, props).key;

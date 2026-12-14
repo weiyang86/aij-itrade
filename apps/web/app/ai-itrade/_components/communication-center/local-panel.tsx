@@ -44,7 +44,7 @@ export function LocalConversationView({ channel, navigation, browser, state }: {
         <span className={s.avatar}>{row.contact.slice(0, 1)}</span><span className={s.resultBody}><span className={s.resultTitle}><strong>{row.contact}</strong>{row.unreviewed && <small className={s.unreviewed}>{t("未查看")}</small>}</span><span>{row.company}</span><span className={s.productLabel}>{row.product}</span><span className={s.excerpt}>{row.messages[row.messages.length - 1].text}</span><time dateTime={row.messages[row.messages.length - 1].at}>{at(row.messages[row.messages.length - 1].at)} UTC</time></span>
       </button></li>)}</ul>
       {!rows.length && <div className={s.empty} role="status"><p>{t("没有匹配会话，请调整关键词或筛选。")}</p><button type="button" onClick={() => { browser.search(""); browser.filter(false); }}>{t("清空筛选")}</button></div>}
-      <p className={s.help}>{t("{value0} 位联系人 · {value1} 条历史消息", { value0: summary.total, value1: summary.messages })}</p><p className={s.localFootnote}>{t("固定合成会话 · 只读本地记录")}</p>
+      <p className={s.help}>{t("{value0} 位联系人 · {value1} 条历史消息", { value0: summary.total, value1: summary.messages })}</p><p className={s.localFootnote}>{t("只读本地记录")}</p>
     </section>
     <section className={`${s.card} ${s.thread}`} aria-label={t("本地会话历史")}>
       {selected ? <>
@@ -60,7 +60,7 @@ export function LocalConversationView({ channel, navigation, browser, state }: {
       {selected && <><span className={`${s.avatar} ${s.profileAvatar}`}>{selected.contact.slice(0, 1)}</span><h3>{selected.contact}</h3><p>{selected.company}</p><dl>{[
         [t("业务角色"), t(selected.role)], [t("市场"), selected.market], [t("关注产品"), selected.product], [t("邮箱"), selected.email], [t("本地记录时间"), `${at(selected.messages[selected.messages.length - 1].at)} UTC`],
       ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></>}
-      <section className={s.source}><h3>{t("记录来源")}</h3><p className={s.help}>{t("合成业务联系人，未关联企业线索。")}</p><p className={s.fixtureVersion}>{LOCAL_CHANNEL_FIXTURE.version}</p><time className={s.help} dateTime={LOCAL_CHANNEL_FIXTURE.snapshotAt}>{at(LOCAL_CHANNEL_FIXTURE.snapshotAt)} UTC</time></section>
+      <section className={s.source}><h3>{t("记录来源")}</h3><p className={s.help}>{t("本地业务联系人，未关联企业线索。")}</p><p className={s.fixtureVersion}>{LOCAL_CHANNEL_FIXTURE.version}</p><time className={s.help} dateTime={LOCAL_CHANNEL_FIXTURE.snapshotAt}>{at(LOCAL_CHANNEL_FIXTURE.snapshotAt)} UTC</time></section>
       <div className={s.capabilities}><h3>{t("本地浏览 · 只读")}</h3><p>{t("消息发送与平台回执不在本地会话范围。")}</p><p>{t("仅本地记录，不代表平台已读状态")}</p></div>
     </aside>
   </div>;

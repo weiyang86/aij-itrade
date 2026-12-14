@@ -23,7 +23,7 @@ export function LeadManagementView({ props, state: s, controller: c }: { props: 
   const editing = props.permissions.view && props.permissions.operate && !s.pending && !!lead;
   return <section className={styles.workbench} aria-label={t("活动线索跟进")} aria-busy={!!s.pending}>
     <header className={styles.header}><div><p className={styles.eyebrow}>{t("AI 数字营销 / 活动线索")}</p><h2>{t("活动线索跟进")}</h2>
-      <p>{props.campaign?.heading ?? props.enterprise?.name ?? t("未选择企业")} · {props.enterprise?.synthetic ? t("合成数据") : t("业务线索")}</p></div>
+      <p>{props.campaign?.heading ?? props.enterprise?.name ?? t("未选择企业")} · {t("业务线索")}</p></div>
       <button type="button" disabled={!props.permissions.view || !props.permissions.export || !!s.pending} onClick={() => void c.export()}>{t("导出 CSV")}</button></header>
     {s.error && <p className={styles.error} role="alert">{uiStatus(t, s.error)}</p>}
     {s.notice && <p className={styles.notice} role="status">{uiStatus(t, s.notice)}</p>}
@@ -59,7 +59,7 @@ export function LeadManagementView({ props, state: s, controller: c }: { props: 
           <dl className={`${styles.metadata} ${localStyles.metadata}`}>{[["邮箱", lead.email], ["公司", lead.company || t("未填写")], ["电话", lead.phone || t("未填写")],
             ["留言", lead.message || t("未填写")], ["来源", lead.source === "manual" ? t("手工录入") : t("着陆页表单")],
             ["录入成员", lead.source === "manual" ? lead.recordedByName || t("已记录录入成员") : t("访客自行提交")],
-            ["访客表单授权", lead.consentAt ?? t("无访客表单授权记录")], ["创建时间", lead.createdAt], ["数据标记", lead.synthetic ? t("合成数据") : t("业务数据")]].map(([label, value]) =>
+            ["访客表单授权", lead.consentAt ?? t("无访客表单授权记录")], ["创建时间", lead.createdAt], ["数据标记", t("业务数据")]].map(([label, value]) =>
             <div key={label}><dt>{t(label)}</dt><dd className={styles.body}>{value}</dd></div>)}</dl>
           <form onSubmit={e => { e.preventDefault(); void c.save(); }}>
             <label className={styles.field}>{t("跟进状态")}<select value={s.editor.status} disabled={!editing} onChange={e => c.edit("status", e.currentTarget.value)}>

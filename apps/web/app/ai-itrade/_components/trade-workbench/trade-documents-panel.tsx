@@ -116,7 +116,7 @@ export function TradeDocumentsView({ enterprise, api, upload, onDownload, permis
       {state.page.items.length ? <ul className={`${styles.documents} ${styles.recordList}`}>{state.page.items.map(document => <li key={document.id}>
         <button type="button" disabled={locked} aria-pressed={state.active?.id === document.id} onClick={() => void session.open(document.id).then(() => { if (session.snapshot().active?.id === document.id) onWorkspaceTab?.("work"); })}>
           <strong>{document.file ? displayFileName(document.file.originalName) : (document.draft.text.slice(0, 80) || t("人工贸易文档"))}</strong>
-          <small>{t("{value1} · 版本 {value2} · {value3} · {value4}", { value1: document.sourceMode === "file" ? t("原文件") : t("粘贴文本"), value2: document.revision, value3: document.updatedAt, value4: document.synthetic ? t("合成资料") : t("企业资料") })}</small>
+          <small>{t("{value1} · 版本 {value2} · {value3} · {value4}", { value1: document.sourceMode === "file" ? t("原文件") : t("粘贴文本"), value2: document.revision, value3: document.updatedAt, value4: t("企业资料") })}</small>
         </button>
         <Popconfirm title={t("删除这份贸易文档？")} description={t("删除后不能继续选择或处理；历史版本和原文件按系统记录保留。可重新上传新文件。")}
           okText="确认删除" cancelText="保留文档" disabled={locked || state.dirty || !permissions.operate || !api.delete}
