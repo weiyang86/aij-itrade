@@ -16,15 +16,21 @@ import type { ChannelConnectionRow } from "./repository";
 const KEY = "a".repeat(64);
 const ENTERPRISE_A = "25584760-4e63-5b97-ade6-0bfb654f1e75";
 const ENTERPRISE_B = "35584760-4e63-5b97-ade6-0bfb654f1e76";
+const PROJECT_PROFILE_ID = "7f2c1a90-4e63-5b97-ade6-0bfb654f1e10";
+const PROJECT_CODE = "ai-itrade";
 
 function row(patch: Partial<ChannelConnectionRow> = {}): ChannelConnectionRow {
   return {
-    id: "row-1", projectId: "project-A", enterpriseId: ENTERPRISE_A, channel: "telegram",
+    id: "row-1", projectId: PROJECT_PROFILE_ID, enterpriseId: ENTERPRISE_A, channel: "telegram",
     publicConfig: JSON.stringify({ callbackUrl: "https://hooks.example.com/tg" }),
     secretsCipher: null, secretsIv: null, secretsTag: null, status: "unconfigured", verifiedAt: null,
     version: 1, updatedByMemberId: "member-A", createdAt: new Date("2026-12-14T00:00:00.000Z"),
     updatedAt: new Date("2026-12-14T00:00:00.000Z"), ...patch,
   };
+}
+
+function plugins(projectId = PROJECT_PROFILE_ID) {
+  return { projectId: async () => projectId } as never;
 }
 
 test("secret cipher round-trip never embeds plaintext and rejects wrong AAD", () => {
@@ -97,7 +103,9 @@ test("client read/save are enterprise-scoped and never return secret plaintext",
       store.set(`${next.projectId}:${next.enterpriseId}:${next.channel}`, next);
       return next;
     },
-    async listEnterprises() {
+    async listEnterprises(_tx: unknown, projectId: string) {
+      assert.equal(projectId, PROJECT_PROFILE_ID);
+      assert.notEqual(projectId, PROJECT_CODE);
       return [
         { id: ENTERPRISE_A, code: "A", name: "企业甲", synthetic: false },
         { id: ENTERPRISE_B, code: "B", name: "企业乙", synthetic: false },
@@ -114,7 +122,7 @@ test("client read/save are enterprise-scoped and never return secret plaintext",
       assert.equal(intent.event.startsWith("marketing-task.channel-connections"), true);
       return callback({
         tx: { auditLog: { create: async input => { audits.push(input.data); } } },
-        projectId: "project-A", enterpriseId: intent.enterpriseId, memberId: "member-A", workspaceId: "ws-A",
+        projectId: PROJECT_PROFILE_ID, enterpriseId: intent.enterpriseId, memberId: "member-A", workspaceId: "ws-A",
       });
     },
   };
@@ -122,7 +130,8 @@ test("client read/save are enterprise-scoped and never return secret plaintext",
     repository as never,
     { $transaction: async (fn: (tx: never) => Promise<unknown>) => fn({} as never) } as never,
     access as never,
-    new ConfigService({ projectId: "project-A", channelConnectionSecretsKey: KEY, webUrl: "http://127.0.0.1:3655" }),
+    new ConfigService({ projectId: PROJECT_CODE, channelConnectionSecretsKey: KEY, webUrl: "http://127.0.0.1:3655" }),
+    plugins(),
   );
 
   const empty = await service.clientRead({} as never, { enterpriseId: ENTERPRISE_A });
@@ -160,7 +169,7 @@ test("client read/save are enterprise-scoped and never return secret plaintext",
   assert.equal((keptTelegram.secrets as { botToken: boolean }).botToken, true);
   assert.equal(keptTelegram.status, "saved");
 
-  const admin = await service.adminStatusesWithTx({} as never, "project-A");
+  const admin = await service.adminStatusesWithTx({} as never, PROJECT_PROFILE_ID);
   const enterpriseA = admin.enterprises.find(item => item.enterpriseId === ENTERPRISE_A)!;
   assert.equal(enterpriseA.channels.find(item => item.id === "telegram")!.status, "saved");
   assert.equal(enterpriseA.channels.find(item => item.id === "telegram")!.configured, true);
@@ -174,13 +183,52 @@ test("client read/save are enterprise-scoped and never return secret plaintext",
   assert.ok(audits.every(item => !JSON.stringify(item).includes("ABCDEFGHIJKLMNOPQRST")));
 });
 
+test("admin statuses resolve project_profile.id so enterprises are not empty when config projectId is a code", async () => {
+  const lookedUp: string[] = [];
+  const repository = {
+    async listEnterprises(_tx: unknown, projectId: string) {
+      lookedUp.push(projectId);
+      if (projectId === PROJECT_CODE) return [];
+      assert.equal(projectId, PROJECT_PROFILE_ID);
+      return [
+        { id: ENTERPRISE_A, code: "A", name: "企业甲", synthetic: false },
+        { id: ENTERPRISE_B, code: "B", name: "企业乙", synthetic: true },
+      ];
+    },
+    async listForProject(_tx: unknown, projectId: string) {
+      assert.equal(projectId, PROJECT_PROFILE_ID);
+      return [];
+    },
+  };
+  const service = new ChannelConnectionsService(
+    repository as never,
+    { $transaction: async (fn: (tx: never) => Promise<unknown>) => fn({} as never) } as never,
+    { run: async () => assert.fail("no") } as never,
+    new ConfigService({ projectId: PROJECT_CODE, channelConnectionSecretsKey: KEY }),
+    plugins(PROJECT_PROFILE_ID),
+  );
+  const adminRequest = { user: { id: "fz-admin" }, adminSession: { sub: "fz-admin" } } as never;
+  const snapshot = await service.adminStatuses(adminRequest, {});
+  assert.deepEqual(lookedUp, [PROJECT_PROFILE_ID]);
+  assert.equal(snapshot.enterprises.length, 2);
+  assert.equal(snapshot.enterprises[0]!.enterpriseId, ENTERPRISE_A);
+  assert.equal(snapshot.enterprises[0]!.name, "企业甲");
+  assert.equal(snapshot.enterprises[0]!.synthetic, false);
+  assert.equal(snapshot.enterprises[1]!.enterpriseId, ENTERPRISE_B);
+  assert.equal(snapshot.enterprises[1]!.synthetic, true);
+  assert.equal(snapshot.enterprises.every(item => item.channels.length === 3), true);
+  assert.equal(snapshot.enterprises.every(item => item.channels.every(channel => channel.status === "unconfigured")), true);
+  assert.doesNotMatch(JSON.stringify(snapshot), /botToken|accessToken|appSecret|secretsCipher|测试|合成/);
+});
+
 test("admin controller requires config permission metadata; admin session gate rejects anonymous", async () => {
   assert.deepEqual(Reflect.getMetadata(PERMISSIONS_KEY, ChannelConnectionsAdminController), ["admin.config.manage"]);
   const service = new ChannelConnectionsService(
     { listEnterprises: async () => [], listForProject: async () => [] } as never,
     { $transaction: async (fn: (tx: never) => Promise<unknown>) => fn({} as never) } as never,
     { run: async () => assert.fail("no") } as never,
-    new ConfigService({ projectId: "project-A", channelConnectionSecretsKey: KEY }),
+    new ConfigService({ projectId: PROJECT_CODE, channelConnectionSecretsKey: KEY }),
+    plugins(),
   );
   await assert.rejects(async () => service.adminStatuses({} as never, {}), /Administrator session required/);
   await assert.rejects(async () => service.adminStatuses({ user: { id: "a" }, adminSession: { sub: "a" } } as never, { workspaceId: "x" }), /Invalid channel connections query/);
