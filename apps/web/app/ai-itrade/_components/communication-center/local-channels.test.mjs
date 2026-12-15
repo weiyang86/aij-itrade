@@ -78,8 +78,8 @@ test("default/live and non-synthetic centers retain original capability truth an
   const f = await center();
   for (const patch of [{ localChannels: undefined }, { localChannels: false }, { enterprise: { ...f.props.enterprise, synthetic: false } }]) {
     const html = f.html(patch);
-    assert.match(html, /外部渠道未连接/); assert.match(html, /待接入/); assert.match(html, /Original inquiry content/);
-    assert.doesNotMatch(html, /data-local-transport|Maya Pratama|Nusa Outdoor|本地连接正常/);
+    assert.match(html, /外部渠道需企业自行对接/); assert.match(html, /Telegram|WhatsApp|企业微信/); assert.match(html, /Original inquiry content/);
+    assert.doesNotMatch(html, /待收发接入|data-local-transport|Maya Pratama|Nusa Outdoor|本地连接正常/);
   }
   assert.deepEqual(settingsValue().capabilities, { mode: "local-inquiry", externalSend: false, automaticTranslation: false, modelReply: false, unread: false, following: false });
 });
