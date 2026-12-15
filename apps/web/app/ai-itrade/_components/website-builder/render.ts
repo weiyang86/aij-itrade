@@ -51,15 +51,17 @@ a{color:inherit;text-decoration:none}a:hover{text-decoration:underline;text-unde
 .wrap{width:min(100% - 64px,1100px);margin:auto}.bar{background:#fff;border-bottom:1px solid ${colors.pale}}
 .top{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:12px}.brand{font-weight:800;line-height:1.3}
 nav{display:flex;flex-wrap:wrap;gap:.4rem 1.25rem;font-size:.85rem}nav a{display:inline-flex;align-items:center;min-height:32px}
-.hero{background:${colors.dark};color:#fff}.hero .wrap{min-height:19rem;padding-block:clamp(3rem,8vw,7rem);border-top:5px solid ${colors.accent}}
-h1,h2{font-family:Georgia,"Songti SC","Noto Serif CJK SC",serif;font-weight:700;line-height:1.15}
-h1{margin:0;max-width:18ch;font-size:clamp(2.2rem,6vw,5rem);letter-spacing:-.025em}.hero p{color:${colors.accent};max-width:62ch;margin:1.4rem 0 0}
+.hero{position:relative;isolation:isolate;background:${colors.dark};color:#fff}
+.hero::before{position:absolute;inset:0;z-index:-1;pointer-events:none;content:"";opacity:.16;background-image:linear-gradient(90deg,${colors.dark} 12%,transparent 85%),linear-gradient(${colors.accent} 1px,transparent 1px),linear-gradient(90deg,${colors.accent} 1px,transparent 1px);background-size:auto,36px 36px,36px 36px}
+.hero .wrap{padding-block:clamp(2.65rem,7vw,6rem);border-top:3px solid ${colors.accent}}
+h1,h2{font-family:inherit;font-weight:770;line-height:1.2}
+h1{margin:0;max-width:26ch;font-size:clamp(1.85rem,5.1vw,4.25rem);letter-spacing:-.025em;text-wrap:balance}.hero p{color:${colors.accent};max-width:62ch;margin:1.4rem 0 0}
 h2{margin:0 0 1.25rem;font-size:clamp(1.55rem,3vw,2.35rem)}h3{line-height:1.35;margin:0 0 .5rem;font-size:1.12rem}
 .content{padding:clamp(1.8rem,5vw,3.8rem) 0;border-bottom:1px solid ${colors.pale}}
 .content p,.hero p{white-space:pre-line}.bodycopy{max-width:72ch}.bodycopy p,.cards p{margin:0 0 .7rem}.bodycopy p:last-child,.cards p:last-child{margin-bottom:0}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem}.cards article{padding:1.25rem;background:${colors.pale};border-top:2px solid ${colors.dark}}
 footer{padding-block:1.5rem;font-size:.86rem}footer a{margin-inline-start:1.25rem}
-@media(max-width:560px){.wrap{width:calc(100% - 36px)}.top{align-items:flex-start;flex-direction:column;gap:.4rem}.hero .wrap{min-height:0}nav{gap:.2rem .85rem}}
+@media(max-width:560px){.wrap{width:calc(100% - 36px)}.top{align-items:flex-start;flex-direction:column;gap:.4rem}.hero .wrap{padding-block:2rem}nav{gap:.2rem .85rem}}
 </style></head>
 <body id="top"><header class="bar"><div class="wrap top"><a class="brand" href="#top">${nameText}</a>${nav ? `<nav aria-label="${t("官网导航")}">${nav}</nav>` : ""}</div></header>
 <main><section class="hero"><div class="wrap"><h1>${headlineText}</h1>${paragraphs(intro)}</div></section>${body ? `<div class="wrap">${body}</div>` : ""}</main>

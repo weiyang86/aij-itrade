@@ -2,7 +2,8 @@ import type { BusinessMessages } from "../business-locale/text";
 
 export const websiteMessages = {
   "AI建站": ["AI website builder", "Pembuat situs AI", "เครื่องมือสร้างเว็บไซต์ AI", "Tạo website bằng AI"],
-  "与 AI 一起编辑企业官网": ["Build your company website with AI", "Susun situs perusahaan bersama AI", "สร้างเว็บไซต์บริษัทกับ AI", "Cùng AI xây dựng website doanh nghiệp"],
+  "AI 建站工作台": ["AI website studio", "Studio situs AI", "สตูดิโอเว็บไซต์ AI", "Xưởng tạo website AI"],
+  "建站助手": ["Website assistant", "Asisten situs", "ผู้ช่วยสร้างเว็บไซต์", "Trợ lý website"],
   "用对话起草首页，也可以直接编辑内容。": ["Start in chat or edit the page directly.", "Mulai dari percakapan atau edit halaman langsung.", "เริ่มจากแชตหรือแก้ไขหน้าเว็บโดยตรง", "Bắt đầu bằng hội thoại hoặc sửa trang trực tiếp."],
   "建站对话": ["Website conversation", "Percakapan situs", "แชตสำหรับเว็บไซต์", "Hội thoại xây dựng website"],
   "编辑内容": ["Edit content", "Edit konten", "แก้ไขเนื้อหา", "Chỉnh sửa nội dung"],
@@ -19,6 +20,8 @@ export const websiteMessages = {
   "已达到 AI 使用限制，仍可编辑和下载网站。": ["The AI usage limit has been reached. You can still edit and download the site.", "Batas penggunaan AI tercapai. Situs masih dapat diedit dan diunduh.", "ถึงขีดจำกัดการใช้ AI แล้ว คุณยังแก้ไขและดาวน์โหลดเว็บไซต์ได้", "Đã đạt giới hạn AI. Bạn vẫn có thể sửa và tải website."],
   "当前账号可编辑网站。使用 AI 需要建站及 AI 执行与读取权限。": ["You can edit the website. AI requires website and AI execution and read permissions.", "Anda dapat mengedit situs. AI memerlukan izin situs, eksekusi, dan baca AI.", "คุณแก้ไขเว็บไซต์ได้ การใช้ AI ต้องมีสิทธิ์เว็บไซต์ เรียกใช้ และอ่าน AI", "Bạn có thể sửa website. AI cần quyền website, thực thi và đọc AI."],
   "官网预览": ["Website preview", "Pratinjau situs", "ตัวอย่างเว็บไซต์", "Xem trước website"],
+  "预览正在更新": ["Updating preview", "Memperbarui pratinjau", "กำลังอัปเดตตัวอย่าง", "Đang cập nhật bản xem trước"],
+  "预览已同步": ["Preview in sync", "Pratinjau tersinkron", "ซิงค์ตัวอย่างแล้ว", "Đã đồng bộ bản xem trước"],
   "桌面": ["Desktop", "Desktop", "เดสก์ท็อป", "Máy tính"],
   "手机": ["Mobile", "Ponsel", "มือถือ", "Điện thoại"],
   "预览 AI 建议": ["AI draft preview", "Pratinjau draf AI", "ตัวอย่างร่าง AI", "Xem trước đề xuất AI"],

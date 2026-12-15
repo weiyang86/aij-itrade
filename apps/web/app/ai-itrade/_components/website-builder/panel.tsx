@@ -1,11 +1,13 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Button, Input, Segmented, Tabs } from "antd";
+import { Alert, Button, ConfigProvider, Input, Segmented, theme } from "antd";
 import { readWebsiteCopy, WEBSITE_DRAFT_LIMITS as limits, type WebsiteCopy, type WebsiteDraft, type WebsiteTurn } from "@aij/contracts";
 import { useBusinessLocale, useBusinessText } from "../business-locale/context";
+import { RetainedTabs } from "../knowledge-portal/retained-tabs";
 import type { PreferenceLanguage } from "../personal-preferences/types";
 import type { WebsiteBuilderApi, WebsiteRequest } from "./api";
 import { WebsiteEditor } from "./editor";
+import { capWebsiteInput } from "./input";
 import { websiteMessages } from "./messages";
 import { renderWebsite, websiteFilename, websiteReady } from "./render";
 import styles from "./styles.module.css";
@@ -17,6 +19,10 @@ function bodyCopy(draft: WebsiteDraft): WebsiteCopy {
 }
 const failed = "本次 AI 回答未完成，已保留当前网站内容。";
 const uncertain = "暂时无法确认回答状态，可以恢复本次请求。";
+const studioTheme = { algorithm: theme.darkAlgorithm, token: {
+  colorPrimary: "#77e8d5", colorInfo: "#79b7ff", colorBgContainer: "#102438", colorBorder: "#395670",
+  colorText: "#eaf4fc", colorTextSecondary: "#a7bccf", borderRadius: 8,
+} };
 
 export function WebsiteBuilderPanel({ api, enterprise, canUseAi }: {
   api: WebsiteBuilderApi; enterprise: { id: string; name: string }; canUseAi: boolean;
@@ -24,7 +30,7 @@ export function WebsiteBuilderPanel({ api, enterprise, canUseAi }: {
   const t = useBusinessText(websiteMessages);
   const locale = useBusinessLocale();
   const [draft, setDraft] = useState<WebsiteDraft>(() => ({
-    name: enterprise.name.slice(0, limits.name), headline: "", intro: "", about: "", products: [], news: [], contact: "", theme: "ocean",
+    name: capWebsiteInput(enterprise.name, limits.name), headline: "", intro: "", about: "", products: [], news: [], contact: "", theme: "ocean",
   }));
   const [language, setLanguage] = useState<PreferenceLanguage>(locale);
   const [suggestion, setSuggestion] = useState<WebsiteCopy | null>(null);
@@ -36,11 +42,14 @@ export function WebsiteBuilderPanel({ api, enterprise, canUseAi }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [downloadError, setDownloadError] = useState(false);
+  const [composing, setComposing] = useState(false);
+  const [preview, setPreview] = useState({ draft, language });
   const active = useRef<AbortController | null>(null);
   const log = useRef<HTMLDivElement>(null);
   const displayed = useMemo(() => suggestion ? { ...draft, ...suggestion } : draft, [draft, suggestion]);
-  const html = useMemo(() => renderWebsite(displayed, language), [displayed, language]);
-  const downloadable = !suggestion && websiteReady(draft);
+  const html = useMemo(() => renderWebsite(preview.draft, preview.language), [preview]);
+  const updatingPreview = composing || preview.draft !== displayed || preview.language !== language;
+  const downloadable = !suggestion && !updatingPreview && websiteReady(draft);
   const { id: enterpriseId } = enterprise;
 
   useEffect(() => {
@@ -56,7 +65,12 @@ export function WebsiteBuilderPanel({ api, enterprise, canUseAi }: {
   }, []);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [turns.length, pending?.value.requestKey]);
+  }, [tab, turns.length, pending?.value.requestKey]);
+  useEffect(() => {
+    if (!updatingPreview || composing) return;
+    const timer = setTimeout(() => setPreview({ draft: displayed, language }), 280);
+    return () => clearTimeout(timer);
+  }, [composing, displayed, language, updatingPreview]);
 
   const execute = useCallback(async (operation: Pending) => {
     if (!canUseAi || active.current) return;
@@ -114,10 +128,12 @@ export function WebsiteBuilderPanel({ api, enterprise, canUseAi }: {
   const waiting = busy || (!!pending && !error && pending.reads < 16);
   const conversation = <div className={styles.chat}>
     <div className={styles.log} ref={log} role="log" aria-label={t("建站对话")} tabIndex={0}>
-      {turns.length === 0 && <p className={styles.assistant}>{t("告诉我企业做什么、想让访客了解什么。也可以先给我已有的产品或新闻简介。")}</p>}
-      {turns.map((turn, index) => <p className={turn.role === "user" ? styles.user : styles.assistant} key={index}>{turn.text}</p>)}
+      {turns.length === 0 && <div className={styles.assistant}><strong className={styles.replyLabel}>{t("建站助手")}</strong>
+        <p>{t("告诉我企业做什么、想让访客了解什么。也可以先给我已有的产品或新闻简介。")}</p></div>}
+      {turns.map((turn, index) => turn.role === "user" ? <p className={styles.user} key={index}>{turn.text}</p>
+        : <div className={styles.assistant} key={index}><strong className={styles.replyLabel}>{t("建站助手")}</strong><p>{turn.text}</p></div>)}
       {pending && <p className={styles.user}>{pending.value.message}</p>}
-      {waiting && <div className={styles.progress} role="status">{t("AI 正在整理官网文案…")}</div>}
+      {waiting && <div className={styles.progress} role="status"><span aria-hidden="true"><i /><i /><i /></span>{t("AI 正在整理官网文案…")}</div>}
     </div>
     {error && <Alert type="warning" title={t(error)} showIcon />}
     {!canUseAi && <Alert type="info" title={t("当前账号可编辑网站。使用 AI 需要建站及 AI 执行与读取权限。")} />}
@@ -132,27 +148,30 @@ export function WebsiteBuilderPanel({ api, enterprise, canUseAi }: {
       <Button type="primary" htmlType="submit" disabled={!canUseAi || !!pending || !message.trim()}>{t("发送")}</Button>
     </form>
   </div>;
-  return <section className={styles.workspace} aria-label={t("AI建站")}>
-    <header className={styles.heading}><div><h1>{t("与 AI 一起编辑企业官网")}</h1><p>{t("用对话起草首页，也可以直接编辑内容。")}</p></div>
+  return <ConfigProvider theme={studioTheme}><section className={styles.workspace} aria-label={t("AI建站")}>
+    <header className={styles.heading}>
+      <div className={styles.headingCopy}><h1>{t("AI 建站工作台")}</h1><p>{t("用对话起草首页，也可以直接编辑内容。")}</p></div>
       <div className={styles.export}>
         <Button type="primary" disabled={!downloadable} onClick={() => {
           try { api.download(html, websiteFilename(draft.name)); setDownloadError(false); }
           catch { setDownloadError(true); }
         }}>{t("下载 HTML")}</Button>
-        {!downloadable && <small>{t(suggestion ? "采用或放弃建议后即可下载当前文案。" : "填写企业名称、首页标题，并完成至少一个内容栏目后即可下载。")}</small>}
+        {!downloadable && <small>{t(suggestion ? "采用或放弃建议后即可下载当前文案。" : updatingPreview
+          ? "预览正在更新" : "填写企业名称、首页标题，并完成至少一个内容栏目后即可下载。")}</small>}
         {downloadError && <small role="alert">{t("下载暂不可用，请重新确认当前企业。")}</small>}
       </div>
     </header>
     <div className={styles.panels}>
       <section className={styles.controls}>
-        <Tabs activeKey={tab} onChange={setTab} items={[
-          { key: "chat", label: t("建站对话"), children: conversation },
-          { key: "content", label: t("编辑内容"), children: <WebsiteEditor draft={draft} language={language}
+        <RetainedTabs active={tab} onChange={setTab} label={t("AI建站")} tabs={[
+          { id: "chat", label: t("建站对话"), view: conversation },
+          { id: "content", label: t("编辑内容"), view: <WebsiteEditor draft={draft} language={language} onComposition={setComposing}
             change={patch => { setDraft(current => ({ ...current, ...patch })); setSuggestion(null); }} onLanguage={setLanguage} /> },
         ]} />
       </section>
       <section className={styles.preview} aria-label={t("官网预览")}>
-        <div className={styles.previewBar}><h2>{t("官网预览")}</h2><Segmented
+        <div className={styles.previewBar}><div className={styles.previewTitle}><h2>{t("官网预览")}</h2>
+          <span className={styles.previewStatus} data-updating={updatingPreview}><i aria-hidden="true" />{t(updatingPreview ? "预览正在更新" : "预览已同步")}</span></div><Segmented
           value={mode} options={[{ label: t("桌面"), value: "desktop" }, { label: t("手机"), value: "mobile" }]}
           onChange={setMode} /></div>
         {suggestion && <div className={styles.proposal}>
@@ -165,5 +184,5 @@ export function WebsiteBuilderPanel({ api, enterprise, canUseAi }: {
         </div>
       </section>
     </div>
-  </section>;
+  </section></ConfigProvider>;
 }

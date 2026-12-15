@@ -9,6 +9,7 @@ require("ts-node").register({
   compilerOptions: { module: "commonjs", moduleResolution: "node", jsx: "react-jsx" },
 });
 const { renderWebsite, websiteFilename, websiteReady } = require("./render.ts");
+const { capWebsiteInput } = require("./input.ts");
 const draft = { name: "海岚贸易", headline: "面向全球的家居纺织品", intro: "面向经销商", about: "设计与供应",
   products: [{ title: "棉麻窗帘", text: "面向家居渠道" }], news: [{ title: "样品开放", text: "新样已备" }], contact: "业务联络部门", theme: "ocean" };
 
@@ -35,4 +36,13 @@ test("model and user text is escaped in both markup and attributes, and empty se
   assert.match(output, /&lt;script&gt;/);
   assert.match(output, /content="&quot; onload=&quot;test&quot;"/);
   assert.match(output, /default-src 'none'/);
+});
+
+test("oversized editor input can be rendered without rejecting the draft or splitting pasted characters", () => {
+  const headline = capWebsiteInput("中".repeat(149) + "🌐官网", 150);
+  assert.equal(headline, "中".repeat(149));
+  const intro = capWebsiteInput("企业\n介绍 ".repeat(200), 800);
+  assert.equal(intro.length, 800);
+  assert.equal(capWebsiteInput("跨境贸易 ", 150), "跨境贸易 ");
+  assert.match(renderWebsite({ ...draft, headline, intro }, "zh"), /<h1>中+<\/h1>/);
 });
