@@ -109,8 +109,12 @@ export function runtimeErrorIsRetryable(error: unknown) {
   return (error as { runtimeRetryable?: unknown }).runtimeRetryable === true;
 }
 
-export function scheduleIsDue(definition: { intervalMs?: number; cron?: string }, lastEnqueuedAt: Date | null, now: Date) {
+export function scheduleIsDue(definition: { intervalMs?: number; cron?: string; calendarMonthTimeZone?: string }, lastEnqueuedAt: Date | null, now: Date) {
   if (!lastEnqueuedAt) return true;
+  if (definition.calendarMonthTimeZone) {
+    const month = new Intl.DateTimeFormat("en", { timeZone: definition.calendarMonthTimeZone, year: "numeric", month: "numeric" });
+    return month.format(now) !== month.format(lastEnqueuedAt);
+  }
   if (definition.intervalMs) return now.getTime() - lastEnqueuedAt.getTime() >= definition.intervalMs;
   const match = /^\*\/(\d+) \* \* \* \*$/.exec(definition.cron || "");
   if (!match) throw new BadRequestException("V1 cron must use */N * * * *");

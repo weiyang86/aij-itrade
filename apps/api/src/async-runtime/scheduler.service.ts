@@ -32,7 +32,9 @@ export class SchedulerService {
     `);
     const lock = rows[0];
     if (!lock || !scheduleIsDue(definition, lock.last_enqueued_at, now)) return false;
-    await this.jobs.enqueue(definition.job(now));
+    const input = definition.job(now);
+    if (definition.calendarMonthTimeZone) await this.jobs.enqueueIdempotent(input);
+    else await this.jobs.enqueue(input);
     await this.prisma.runtimeSchedulerLock.update({ where: { scheduleCode: definition.code }, data: { lastEnqueuedAt: now, leaseExpiresAt: now } });
     return true;
   }

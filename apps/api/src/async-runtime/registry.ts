@@ -14,6 +14,7 @@ export type ScheduleDefinition = {
   code: string;
   intervalMs?: number;
   cron?: string;
+  calendarMonthTimeZone?: string;
   job: (now: Date) => RuntimeJobInput;
 };
 

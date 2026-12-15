@@ -1,3 +1,4 @@
+import type { CalendarSnapshot } from "../regional-workspace/model";
 import type { OverviewDays, OverviewRange, OverviewRecord } from "../business-overview/types";
 import type { ExtensionRecord } from "../business-overview-extension/types";
 
@@ -11,5 +12,6 @@ export type OperatingSummary = OverviewRange & {
   leads: { total: number; loaded: number; items: ExtensionRecord[] };
 };
 export interface OperatingSummaryApi {
+  readCalendar?(query: { enterpriseId: string; signal?: AbortSignal }): Promise<CalendarSnapshot>;
   read(query: { enterpriseId: string; days: OverviewDays; signal?: AbortSignal }): Promise<OperatingSummary>;
 }

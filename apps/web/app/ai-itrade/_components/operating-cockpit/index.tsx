@@ -14,6 +14,8 @@ import { formatOverviewTime } from "../business-overview/model";
 import { AnalysisRecordDetails } from "../analysis-cockpit/cockpit";
 import { ShellIcon, type ShellIconName } from "../shell/Icon";
 import s from "./workspace.module.css";
+import { RegionalCalendar } from "../regional-workspace/calendar";
+import { MarketClocks, WorkspaceShortcuts } from "../regional-workspace/shortcuts";
 import { OperatingSummaryPanels } from "./summary-panels";
 import { createOperatingSummaryController, emptySummary, type OperatingSummaryController, type OperatingSummaryState } from "./summary-state";
 import type { OperatingSummaryApi } from "./summary-types";
@@ -53,6 +55,7 @@ export function OperatingCockpitView({ props, state, controller: c, summaryState
         }}><ShellIcon name={kind} />{t(label)}</a>;
       })}</nav>
     </header>
+    <MarketClocks />
     <div className={s.enterprise}><span>{t("当前企业")}</span><strong>{props.enterprise?.name ?? t("未选择企业")}</strong>{!props.operateAllowed && <span className={s.badge}>{t("只读")}</span>}
       <div>{link("/ai-itrade/rag", t("RAG 知识检索"))}{link("/ai-itrade/lakehouse", t("数据湖仓"))}</div></div>
     <section aria-label={t("经营概览")}><div className={s.sectionHeading}><h2>{t("经营概览")}</h2><div className={s.rangeControls}><label>{t("统计范围 ")}<select value={state.days} disabled={state.denied} onChange={e => { setModal(false); void c.refresh(Number(e.target.value) as 7 | 30 | 90); }}>{[7, 30, 90].map(d => <option key={d} value={d}>{t("近 {value0} 天", { value0: d })}</option>)}</select></label>
@@ -67,11 +70,13 @@ export function OperatingCockpitView({ props, state, controller: c, summaryState
       </article>)}</div><div className={s.scope}><p>{t("统计范围：{value0}（含）至 {value1}（不含） · Asia/Shanghai", { value0: formatOverviewTime(overview.from), value1: formatOverviewTime(overview.to) })}</p>
         <p>{t("截至 {value0} · {value1} · 近{value2}天的保存记录，不代表今日新增、收入或成交。", { value0: formatOverviewTime(overview.asOf), value1: overview.recordVisibility === "enterprise" ? t("当前授权企业记录") : t("本人及明确分派记录"), value2: overview.days })}</p></div></>}
     </section>
+    {props.enterprise && <RegionalCalendar enterpriseId={props.enterprise.id} readCalendar={props.summaryApi?.readCalendar} />}
     <div className={s.middle}>
       <section className={`${s.panel} ${s.advice}`} aria-label={t("AI经营建议")}><div className={s.panelHeading}><h2><ShellIcon name="analysis" />{t("AI 经营建议")}</h2><span className={s.badge}>{t("规则指引")}</span></div>
         <p className={s.muted}>{t("按已保存记录数量提供核对方向，未新增模型分析。")}</p>{overview ? <ol>{ruleGuidance(overview).map(r => <li key={r.id}>{guidanceText(t, overview, r)}</li>)}</ol> : <p className={s.empty}>{t("载入当前企业概览后显示核对方向。")}</p>}<div className={s.end}>{link("/ai-itrade/analysis", t("查看详细分析"))}</div></section>
       <OperatingSummaryPanels state={summaryState} controller={summaryController} openAllowed={!!props.onOpenRecord} />
     </div>
+    <WorkspaceShortcuts />
     {overview && props.recentRecords(overview)}
     {overview && modal && <RecordDialog props={props} state={state} controller={c} close={() => setModal(false)} />}
   </section>;
