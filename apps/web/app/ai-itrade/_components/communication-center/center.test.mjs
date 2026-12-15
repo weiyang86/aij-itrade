@@ -35,8 +35,10 @@ test('real React three-pane composition consumes original Lead owner and templat
  const controller=createCommunicationController({api,enterpriseId:'A',permissions:{view:true,operate:true,export:false}});await controller.start();const settingsStore=createCommunicationSettingsStore({read:async()=>client()},'A');await settingsStore.read();
  const props={api,settingsApi:{read:async()=>client()},enterprise:{id:'A',name:'合成企业',synthetic:true},sessionKey:'s',permissions:{view:true,operate:true,export:false}};
  const render=patch=>renderToStaticMarkup(React.createElement(CommunicationCenterView,{props:{...props,...patch},state:controller.getSnapshot(),controller,configuration:settingsStore.getSnapshot(),settingsStore}));
- const html=render();for(const text of ['询盘收件箱','询盘与回复工作区','联系人与来源','后台预设模板','真实原询盘 &amp; 内容','Telegram','WhatsApp','企业微信','未接入','保存草稿与跟进'])assert.ok(html.includes(text),text);assert.doesNotMatch(html,/已发送|已读|未读数|dangerouslySetInnerHTML/);
- controller.edit('note','保留人工输入');await controller.save();assert.match(render(),/保留人工输入/);assert.match(render(),/版本需确认/);
- const readonly=render({permissions:{view:true,operate:false,export:false}});assert.match(readonly,/textarea[^>]*disabled=""/);
- const denied=render({permissions:{view:false,operate:false,export:false}});assert.doesNotMatch(denied,/synthetic@example.invalid|真实原询盘/);
+  const html=render();for(const text of ['询盘收件箱','询盘与回复工作区','联系人与来源','后台预设模板','真实原询盘 &amp; 内容','Telegram','WhatsApp','企业微信','未接入','保存草稿与跟进'])assert.ok(html.includes(text),text);assert.doesNotMatch(html,/已发送|已读|未读数|dangerouslySetInnerHTML|待收发接入|渠道对接配置/);
+  controller.edit('note','保留人工输入');await controller.save();assert.match(render(),/保留人工输入/);assert.match(render(),/版本需确认/);
+  const readonly=render({permissions:{view:true,operate:false,export:false}});assert.match(readonly,/textarea[^>]*disabled=""/);
+  const denied=render({permissions:{view:false,operate:false,export:false}});assert.doesNotMatch(denied,/synthetic@example.invalid|真实原询盘/);
+  const withConnections=render({channelConnectionsApi:{read:async()=>{throw new Error('dialog only');},save:async()=>{throw new Error('dialog only');}}});
+  assert.match(withConnections,/>配置</);assert.doesNotMatch(withConnections,/渠道对接配置|Bot Token|待收发接入/);
 });

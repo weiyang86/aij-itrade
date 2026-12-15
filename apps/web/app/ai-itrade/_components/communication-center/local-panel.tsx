@@ -20,14 +20,14 @@ export function formatLocalTimestamp(value: string, locale: BusinessLanguage): s
   const locales = { zh: "zh-CN", en: "en-GB", id: "id-ID", th: "th-TH", vi: "vi-VN" };
   return new Intl.DateTimeFormat(locales[locale], { dateStyle: "medium", timeStyle: "short", timeZone: "UTC", calendar: "gregory" }).format(new Date(value));
 }
-export function LocalConversationWorkspace({ channel, navigation }: { channel: ChannelId; navigation: ReactNode }) {
+export function LocalConversationWorkspace({ channel, navigation, headingActions }: { channel: ChannelId; navigation: ReactNode; headingActions?: ReactNode }) {
   const browser = useMemo(() => createLocalConversationBrowser(channel), [channel]);
   const state = useSyncExternalStore(browser.subscribe, browser.getSnapshot, browser.getSnapshot);
   useEffect(() => { browser.resume(); return () => browser.dispose(); }, [browser]);
-  return <LocalConversationView channel={channel} navigation={navigation} browser={browser} state={state} />;
+  return <LocalConversationView channel={channel} navigation={navigation} headingActions={headingActions} browser={browser} state={state} />;
 }
-export function LocalConversationView({ channel, navigation, browser, state }: {
-  channel: ChannelId; navigation: ReactNode; browser: ReturnType<typeof createLocalConversationBrowser>; state: ReturnType<ReturnType<typeof createLocalConversationBrowser>["getSnapshot"]>;
+export function LocalConversationView({ channel, navigation, headingActions, browser, state }: {
+  channel: ChannelId; navigation: ReactNode; headingActions?: ReactNode; browser: ReturnType<typeof createLocalConversationBrowser>; state: ReturnType<ReturnType<typeof createLocalConversationBrowser>["getSnapshot"]>;
 }) {
   const t = useBusinessText(localMessages), locale = useBusinessLocale();
   const rows = filterLocalConversations(channel, state.query, state.unreviewedOnly), summary = localChannelSummary(channel);
@@ -36,7 +36,7 @@ export function LocalConversationView({ channel, navigation, browser, state }: {
   const at = (value: string) => formatLocalTimestamp(value, locale);
   return <div className={s.layout} data-local-transport={LOCAL_CHANNEL_FIXTURE.transport} data-fixture-version={LOCAL_CHANNEL_FIXTURE.version}>
     <section className={`${s.card} ${s.inbox}`} aria-label={t("会话收件箱")}>
-      <div className={s.panelHeading}><h2>{t("会话收件箱")}</h2><span className={s.localCount}>{summary.total}</span></div>
+      <div className={s.panelHeading}><h2>{t("会话收件箱")}</h2><div className={s.headingActions}>{headingActions}<span className={s.localCount}>{summary.total}</span></div></div>
       {navigation}
       <label className={s.search}><span aria-hidden="true">⌕</span><input type="search" maxLength={120} aria-label={t("搜索联系人、公司、产品或消息")} placeholder={t("搜索联系人、公司、产品或消息")} value={state.query} onChange={event => browser.search(event.currentTarget.value)} /></label>
       <div className={s.localFilters} role="group" aria-label={t("筛选本地会话")}><button type="button" aria-pressed={!state.unreviewedOnly} onClick={() => browser.filter(false)}>{t("全部会话")} <span>{summary.total}</span></button><button type="button" aria-pressed={state.unreviewedOnly} onClick={() => browser.filter(true)}>{t("仅未查看")} <span>{summary.unreviewed}</span></button></div>

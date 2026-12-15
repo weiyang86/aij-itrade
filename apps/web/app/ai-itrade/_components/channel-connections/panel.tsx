@@ -12,6 +12,8 @@ export type ChannelConnectionsPanelProps = {
   enterpriseId: string;
   sessionKey: string;
   canOperate: boolean;
+  /** Hide outer chrome when the panel is hosted inside a dialog. */
+  embedded?: boolean;
 };
 
 const SECRET_LABELS: Record<ChannelId, Record<string, string>> = {
@@ -43,21 +45,22 @@ function Session(props: ChannelConnectionsPanelProps) {
   );
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   useEffect(() => { store.resume(); void store.read(); return () => store.dispose(); }, [store]);
-  return <ChannelConnectionsView state={state} store={store} canOperate={props.canOperate} />;
+  return <ChannelConnectionsView state={state} store={store} canOperate={props.canOperate} embedded={props.embedded === true} />;
 }
 
 export function ChannelConnectionsView({
-  state, store, canOperate,
+  state, store, canOperate, embedded = false,
 }: {
   state: ReturnType<ChannelConnectionsStore["getSnapshot"]>;
   store: ChannelConnectionsStore;
   canOperate: boolean;
+  embedded?: boolean;
 }) {
   const busy = state.loading || !!state.saving;
-  return <section className={s.root} aria-label="渠道对接配置">
+  return <section className={`${s.root}${embedded ? ` ${s.embedded}` : ""}`} aria-label="渠道对接配置">
     <header className={s.header}>
       <div>
-        <h2>渠道对接</h2>
+        {!embedded && <h2>渠道对接</h2>}
         <p>为本企业单独配置 Telegram、WhatsApp、企业微信凭证。密钥只保存不回显；留空表示保留已保存密钥。保存不等于已连接。</p>
       </div>
       <div className={s.actions}>
