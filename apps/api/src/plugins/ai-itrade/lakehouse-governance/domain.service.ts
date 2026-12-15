@@ -92,6 +92,6 @@ export class GovernanceDomainService {
         r.revisionBefore, r.revisionAfter, r.before.passed, r.before.tested, r.after.passed, r.after.tested, r.after.failed, r.after.isolated, JSON.stringify(r.rowsChanged), GOVERNANCE_SCOPE_STATEMENT]),
     ]);
     await this.repository.audit(c, { event: "export", revision: state.revision, total: history.total });
-    return { filename: "AI-iTrade-本人合成治理记录.csv", contentType: "text/csv;charset=utf-8", csv, total: history.total, enterpriseId: c.enterpriseId };
+    return { filename: "AI-iTrade-本人治理记录.csv", contentType: "text/csv;charset=utf-8", csv, total: history.total, enterpriseId: c.enterpriseId };
   }
 }

@@ -45,7 +45,7 @@ export function LakehouseCockpitView({ props, state, controller }: { props: Lake
   const canWrite = props.permissions.operate && props.permissions.manage && !!controller && !state.denied;
   const busy = !!state.pending || state.loading;
   const table = tableById.get(selected)!;
-  const sourceScope = t("本地治理演练 · 本人资料");
+  const sourceScope = t("本地数据治理 · 本人资料");
   useEffect(() => {
     if (returnToNode.current) { document.getElementById(`lake-node-${selected}`)?.focus({ preventScroll: true }); returnToNode.current = false; }
   }, [selected, mode]);
@@ -72,7 +72,7 @@ export function LakehouseCockpitView({ props, state, controller }: { props: Lake
         <button className={button} type="button" disabled={!controller || busy} onClick={() => void controller?.read()}>{state.loading ? t("正在读取…") : t("刷新评估")}</button>
       </div>
     </header>
-    <div className={s.scope}>{(state.view?.scopeStatement ? t(state.view.scopeStatement) : "") || (state.loading ? t("正在读取本人治理演练评估；不会自动运行质量检查。") : t("治理服务未读取。逻辑目录为架构元数据，业务数据未接入。"))}</div>
+    <div className={s.scope}>{(state.view?.scopeStatement ? t(state.view.scopeStatement) : "") || (state.loading ? t("正在读取本人治理评估；不会自动运行质量检查。") : t("治理服务未读取。逻辑目录为架构元数据，业务数据未接入。"))}</div>
     {localizeMessage(t, state.error) && <div className={s.error} role="alert"><span>{localizeMessage(t, state.error)}</span>{state.retry && <button className={button} type="button" disabled={busy || !canWrite} onClick={() => void controller?.retry()}>{t("使用原请求编号重试")}</button>}</div>}
     <div className={s.lakeKpis}>
       <button className={cx(s.lakeKpi, s.lakeKpiQuality)} type="button" onClick={() => jump("rules")} style={{ "--lake-score": `${quality?.score ?? 0}%` } as CSSProperties}>
@@ -80,7 +80,7 @@ export function LakehouseCockpitView({ props, state, controller }: { props: Lake
         <span className={s.lakeKpiNote}>{quality ? t("{value0} / {value1} 条参检记录通过", { value0: quality.passed, value1: quality.tested }) : t("等待服务端评估")}</span><span className={s.lakeScoreRing} aria-hidden="true" />
       </button>
       <button className={cx(s.lakeKpi, s.lakeKpiAlerts)} type="button" onClick={() => { if (state.view) selectCase(state.view.rules.find(item => item.failed > 0)?.id ?? "source"); queue.current?.focus({ preventScroll: true }); }}>
-        <span className={s.lakeKpiLabel}><ShellIcon name="bell" />{t("待处置问题")}</span><strong className={s.lakeKpiValue}>{quality?.openRules ?? "—"}</strong><span className={s.lakeKpiNote}>{quality ? t("{value0} 项高优先级 · 本人演练", { value0: quality.high }) : t("等待服务端评估")}</span>
+        <span className={s.lakeKpiLabel}><ShellIcon name="bell" />{t("待处置问题")}</span><strong className={s.lakeKpiValue}>{quality?.openRules ?? "—"}</strong><span className={s.lakeKpiNote}>{quality ? t("{value0} 项高优先级 · 本人数据", { value0: quality.high }) : t("等待服务端评估")}</span>
       </button>
       <button className={cx(s.lakeKpi, s.lakeKpiImpact)} type="button" onClick={() => { setMode("impact"); queue.current?.focus({ preventScroll: true }); }}>
         <span className={s.lakeKpiLabel}><ShellIcon name="analysis" />{t("受影响业务")}</span><strong className={s.lakeKpiValue}>{quality?.impact ?? "—"}</strong><span className={s.lakeKpiNote}>{t("案例涉及的逻辑下游")}</span>
@@ -134,13 +134,13 @@ export function LakehouseCockpitView({ props, state, controller }: { props: Lake
           <span><code>{definition.code} · V1</code><strong>{t(definition.dimension)}</strong></span><p>{t(definition.remediation)}</p><div><span>{item ? t("{value0} / {value1} · {value2} 条隔离", { value0: item.passed, value1: item.tested, value2: item.isolated }) : t("等待服务端评估")}</span>
             <button className={button} type="button" disabled={!item || busy || !!state.retry} onClick={() => controller?.openEvidence(definition.id)}>{t("查看治理证据")}</button></div></article>; })}</div>
       </div>}
-      <div role="tabpanel" id={`${tabPrefix}-batches-panel`} aria-labelledby={`${tabPrefix}-batches`} hidden={tab !== "batches"}>{batchVisited && <><div className={s.lakeInspectorHead}><div><h2>{t("行业资料治理批次")}</h2><p>{t("以下沿用已授权来源与批次记录；与本人治理演练独立。")}</p></div></div>{props.batchView}</>}</div>
+      <div role="tabpanel" id={`${tabPrefix}-batches-panel`} aria-labelledby={`${tabPrefix}-batches`} hidden={tab !== "batches"}>{batchVisited && <><div className={s.lakeInspectorHead}><div><h2>{t("行业资料治理批次")}</h2><p>{t("以下沿用已授权来源与批次记录；与本人治理数据独立。")}</p></div></div>{props.batchView}</>}</div>
       {tab === "logs" && <div role="tabpanel" id={`${tabPrefix}-logs-panel`} aria-labelledby={`${tabPrefix}-logs`}><div className={s.lakeInspectorHead}><div><h2>{t("处置记录")}</h2><p>{t("服务端保存的运行编号、版本、经办人和字段差异；导出由原审计入口记录。")}</p></div>
         <button className={button} type="button" disabled={!props.permissions.export || !props.permissions.manage || !props.onExport || !state.view || busy} onClick={() => void controller?.export()}>{state.pending === "export" ? t("正在导出…") : t("导出治理记录 CSV")}</button></div>
         {(!props.permissions.export || !props.permissions.manage) && <p className={s.meta}>{t("当前账号没有治理导出授权。")}</p>}
         {!props.onExport && <p className={s.meta}>{t("治理导出尚未接入宿主下载入口。")}</p>}
         {state.view?.history.items.length ? <div className={s.records}>{state.view.history.items.map(run => <article className={s.record} key={run.id}><div><strong>{run.operation === "check" ? t("质量检查") : t("{value0} 处置并复核", { value0: (run.ruleId && ruleById.get(run.ruleId)?.code) ?? "" })}</strong><code>{run.id}</code></div>
-          <p>{t("{value0}/{value1} → {value2}/{value3} · 版本 {value4} → {value5} · 固定规则 V{value6}", { value0: run.before.passed, value1: run.before.tested, value2: run.after.passed, value3: run.after.tested, value4: run.revisionBefore, value5: run.revisionAfter, value6: run.ruleVersion })}</p><p>{t("经办成员 {value0} · ", { value0: run.actorMemberId })}<time dateTime={run.createdAt}>{run.createdAt}</time>{t(" · 本地治理演练")}</p>
+          <p>{t("{value0}/{value1} → {value2}/{value3} · 版本 {value4} → {value5} · 固定规则 V{value6}", { value0: run.before.passed, value1: run.before.tested, value2: run.after.passed, value3: run.after.tested, value4: run.revisionBefore, value5: run.revisionAfter, value6: run.ruleVersion })}</p><p>{t("经办成员 {value0} · ", { value0: run.actorMemberId })}<time dateTime={run.createdAt}>{run.createdAt}</time>{t(" · 本地数据治理")}</p>
           {run.rowsChanged.map((diff, index) => <p key={`${diff.rowId}-${index}`}><code>{diff.rowId} · {diff.field}</code>：{String(diff.before) || t("空值")} → {String(diff.after)}</p>)}</article>)}</div> : <p className={s.empty}>{state.view ? t("尚无已保存处置记录，请按需运行质量检查。") : t("处置记录尚未读取。")}</p>}
         {state.view && <nav className={s.pagination} aria-label={t("治理记录分页")}><button className={button} type="button" disabled={busy || state.view.history.page <= 1} onClick={() => void controller?.read(state.view!.history.page - 1)}>{t("上一页")}</button><span>{t("第 {value0} 页 · 共 {value1} 条 · CSV 上限 500 条", { value0: state.view.history.page, value1: state.view.history.total })}</span><button className={button} type="button" disabled={busy || state.view.history.page * state.view.history.pageSize >= state.view.history.total} onClick={() => void controller?.read(state.view!.history.page + 1)}>{t("下一页")}</button></nav>}
       </div>}
@@ -161,7 +161,7 @@ function EvidenceDialog({ state, controller, canWrite }: { state: GovernanceUiSt
   }, []);
   return <dialog ref={dialog} className={s.dialog} aria-labelledby={title} onCancel={event => { event.preventDefault(); controller.closeEvidence(); }}>
     <header className={s.dialogHeader}><h2 id={title}>{t(rule.name)}</h2><button className={button} type="button" disabled={!!state.pending} onClick={() => controller.closeEvidence()} aria-label={t("关闭治理证据")}>{t("关闭 ×")}</button></header>
-    <div className={s.lakeEvidenceState}><span>{rule.code} · V1</span><span>{item.failed ? t("待处置") : t("通过复核")}</span><span>{t("本地治理演练 · 本人资料")}</span><span>{t("证据版本 {value0}", { value0: state.evidenceRevision ?? "" })}</span></div>
+    <div className={s.lakeEvidenceState}><span>{rule.code} · V1</span><span>{item.failed ? t("待处置") : t("通过复核")}</span><span>{t("本地数据治理 · 本人资料")}</span><span>{t("证据版本 {value0}", { value0: state.evidenceRevision ?? "" })}</span></div>
     <p>{t(rule.consequence)}</p><dl className={s.evidenceInfo}><dt>{t("责任角色")}</dt><dd>{t(rule.owner)}</dd><dt>{t("涉及业务")}</dt><dd>{t(rule.consumer)}</dd><dt>{t("参检结果")}</dt><dd>{t("{value0} / {value1} 条通过 · {value2} 条隔离", { value0: item.passed, value1: item.tested, value2: item.isolated })}</dd><dt>{t("处置依据")}</dt><dd>{t(rule.remediation)}</dd></dl>
     <h3>{t("字段级影响路径 · 逻辑视图/未接入")}</h3><div className={s.lakeEvidencePath}>{rule.path.map((id, index) => <span key={id}><strong>{t(tableById.get(id)?.name || id)}</strong><code>{rule.fields[index]}</code></span>)}</div>
     <h3>{t("行级证据与规范修复预览")}</h3><EvidenceRows item={item} />
@@ -169,7 +169,7 @@ function EvidenceDialog({ state, controller, canWrite }: { state: GovernanceUiSt
     {localizeMessage(t, state.error) && <p className={s.error} role="alert">{localizeMessage(t, state.error)}</p>}
     {stale && <div className={s.conflict}><p>{t("原证据与确认输入已保留。请先重读，再载入当前证据并重新确认。")}</p><button className={button} type="button" disabled={!!state.pending || state.loading} onClick={() => void controller.read()}>{t("重读并保留输入")}</button>
       <button className={button} type="button" disabled={!!state.pending || state.loading || state.view?.revision === state.evidenceRevision || !!state.retry} onClick={() => controller.useCurrentEvidence()}>{t("载入当前版本证据")}</button></div>}
-    {item.failed > 0 && canWrite ? <div className={s.confirmArea}><label><input type="checkbox" checked={state.confirmed} disabled={!!state.pending || !!state.retry} onChange={event => controller.confirm(event.currentTarget.checked)} />{t("我已核对当前证据，确认按上述规范修复本人治理演练数据。")}</label>
+    {item.failed > 0 && canWrite ? <div className={s.confirmArea}><label><input type="checkbox" checked={state.confirmed} disabled={!!state.pending || !!state.retry} onChange={event => controller.confirm(event.currentTarget.checked)} />{t("我已核对当前证据，确认按上述规范修复本人治理数据。")}</label>
       <button className={cx(button, s.lakePrimary)} type="button" disabled={!state.confirmed || !!state.pending || state.loading || stale || !!state.retry} onClick={() => void controller.repair()}>{state.pending === "repair" ? t("正在处置并复核…") : t(rule.fixLabel)}</button></div> : <p className={s.meta}>{item.failed ? t("只读模式，处置需要运营与管理授权。") : t("该规则当前已通过服务端复核。")}</p>}
     {state.retry && <button className={button} type="button" disabled={!!state.pending || !canWrite} onClick={() => void controller.retry()}>{t("使用原请求编号重试")}</button>}
   </dialog>;

@@ -3,7 +3,7 @@
     "schemaVersion": 1,
     "mode": "synthetic-governance/v1",
     "scope": "own",
-    "scopeStatement": "数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。",
+    "scopeStatement": "数字仅统计当前项目、企业、工作区内本人持久化的 12 行治理数据；首次读取为冻结基线，不代表企业全量业务、真实知识、线索或渠道事件。",
     "enterpriseId": "enterprise-A",
     "revision": 0,
     "rules": [
@@ -31,7 +31,7 @@
             "source_ref",
             "source_ref"
           ],
-          "consequence": "资料没有可追溯出处，当前演练将该行排除在可引用知识之外。",
+          "consequence": "资料没有可追溯出处，当前治理将该行排除在可引用知识之外。",
           "remediation": "核对原资料与版本，补齐来源引用后复核。",
           "downstream": "可引用的行业资料",
           "fixLabel": "补齐来源并复核",
@@ -353,7 +353,7 @@
     "schemaVersion": 1,
     "mode": "synthetic-governance/v1",
     "scope": "own",
-    "scopeStatement": "数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。",
+    "scopeStatement": "数字仅统计当前项目、企业、工作区内本人持久化的 12 行治理数据；首次读取为冻结基线，不代表企业全量业务、真实知识、线索或渠道事件。",
     "enterpriseId": "enterprise-A",
     "revision": 1,
     "rules": [
@@ -381,7 +381,7 @@
             "source_ref",
             "source_ref"
           ],
-          "consequence": "资料没有可追溯出处，当前演练将该行排除在可引用知识之外。",
+          "consequence": "资料没有可追溯出处，当前治理将该行排除在可引用知识之外。",
           "remediation": "核对原资料与版本，补齐来源引用后复核。",
           "downstream": "可引用的行业资料",
           "fixLabel": "补齐来源并复核",
@@ -753,7 +753,7 @@
     "schemaVersion": 1,
     "mode": "synthetic-governance/v1",
     "scope": "own",
-    "scopeStatement": "数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。",
+    "scopeStatement": "数字仅统计当前项目、企业、工作区内本人持久化的 12 行治理数据；首次读取为冻结基线，不代表企业全量业务、真实知识、线索或渠道事件。",
     "enterpriseId": "enterprise-A",
     "revision": 2,
     "rules": [
@@ -781,7 +781,7 @@
             "source_ref",
             "source_ref"
           ],
-          "consequence": "资料没有可追溯出处，当前演练将该行排除在可引用知识之外。",
+          "consequence": "资料没有可追溯出处，当前治理将该行排除在可引用知识之外。",
           "remediation": "核对原资料与版本，补齐来源引用后复核。",
           "downstream": "可引用的行业资料",
           "fixLabel": "补齐来源并复核",
@@ -1200,7 +1200,7 @@
     "schemaVersion": 1,
     "mode": "synthetic-governance/v1",
     "scope": "own",
-    "scopeStatement": "数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。",
+    "scopeStatement": "数字仅统计当前项目、企业、工作区内本人持久化的 12 行治理数据；首次读取为冻结基线，不代表企业全量业务、真实知识、线索或渠道事件。",
     "enterpriseId": "enterprise-A",
     "revision": 3,
     "rules": [
@@ -1228,7 +1228,7 @@
             "source_ref",
             "source_ref"
           ],
-          "consequence": "资料没有可追溯出处，当前演练将该行排除在可引用知识之外。",
+          "consequence": "资料没有可追溯出处，当前治理将该行排除在可引用知识之外。",
           "remediation": "核对原资料与版本，补齐来源引用后复核。",
           "downstream": "可引用的行业资料",
           "fixLabel": "补齐来源并复核",
@@ -1678,7 +1678,7 @@
     "schemaVersion": 1,
     "mode": "synthetic-governance/v1",
     "scope": "own",
-    "scopeStatement": "数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。",
+    "scopeStatement": "数字仅统计当前项目、企业、工作区内本人持久化的 12 行治理数据；首次读取为冻结基线，不代表企业全量业务、真实知识、线索或渠道事件。",
     "enterpriseId": "enterprise-A",
     "revision": 4,
     "rules": [
@@ -1706,7 +1706,7 @@
             "source_ref",
             "source_ref"
           ],
-          "consequence": "资料没有可追溯出处，当前演练将该行排除在可引用知识之外。",
+          "consequence": "资料没有可追溯出处，当前治理将该行排除在可引用知识之外。",
           "remediation": "核对原资料与版本，补齐来源引用后复核。",
           "downstream": "可引用的行业资料",
           "fixLabel": "补齐来源并复核",
@@ -2187,7 +2187,7 @@
     "schemaVersion": 1,
     "mode": "synthetic-governance/v1",
     "scope": "own",
-    "scopeStatement": "数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。",
+    "scopeStatement": "数字仅统计当前项目、企业、工作区内本人持久化的 12 行治理数据；首次读取为冻结基线，不代表企业全量业务、真实知识、线索或渠道事件。",
     "enterpriseId": "enterprise-A",
     "revision": 4,
     "rules": [
@@ -2215,7 +2215,7 @@
             "source_ref",
             "source_ref"
           ],
-          "consequence": "资料没有可追溯出处，当前演练将该行排除在可引用知识之外。",
+          "consequence": "资料没有可追溯出处，当前治理将该行排除在可引用知识之外。",
           "remediation": "核对原资料与版本，补齐来源引用后复核。",
           "downstream": "可引用的行业资料",
           "fixLabel": "补齐来源并复核",
@@ -2677,9 +2677,9 @@
     "idempotentReplay": true
   },
   "exported": {
-    "filename": "AI-iTrade-本人合成治理记录.csv",
+    "filename": "AI-iTrade-本人治理记录.csv",
     "contentType": "text/csv;charset=utf-8",
-    "csv": "﻿\"模式\",\"范围\",\"企业\",\"审计关联运行编号\",\"操作\",\"规则\",\"操作成员\",\"时间\",\"变更前版本\",\"变更后版本\",\"检查前通过\",\"检查前参检\",\"检查后通过\",\"检查后参检\",\"检查后失败\",\"隔离行\",\"行级变更\",\"统计说明\"\r\n\"synthetic-governance/v1\",\"own\",\"enterprise-A\",\"6b7942e4-83e2-406e-a3e1-87860ce100be\",\"repair\",\"event\",\"member-A\",\"2026-12-02T05:37:18.697Z\",\"3\",\"4\",\"11\",\"12\",\"11\",\"11\",\"0\",\"1\",\"[{\"\"ruleId\"\":\"\"event\"\",\"\"rowId\"\":\"\"E-042\"\",\"\"field\"\":\"\"quarantined\"\",\"\"before\"\":false,\"\"after\"\":true,\"\"raw\"\":{\"\"id\"\":\"\"E-042\"\",\"\"name\"\":\"\"WhatsApp\"\",\"\"synthetic\"\":true,\"\"platform\"\":\"\"WhatsApp\"\",\"\"event_id\"\":\"\"WA-826\"\"},\"\"synthetic\"\":true}]\",\"数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。\"\r\n\"synthetic-governance/v1\",\"own\",\"enterprise-A\",\"37b9e619-474b-47a9-92ba-13c61e70c62e\",\"repair\",\"country\",\"member-A\",\"2026-12-02T05:37:18.696Z\",\"2\",\"3\",\"10\",\"12\",\"11\",\"12\",\"1\",\"0\",\"[{\"\"ruleId\"\":\"\"country\"\",\"\"rowId\"\":\"\"L-186\"\",\"\"field\"\":\"\"country\"\",\"\"before\"\":\"\"IDN\"\",\"\"after\"\":\"\"ID\"\",\"\"raw\"\":{\"\"id\"\":\"\"L-186\"\",\"\"name\"\":\"\"印尼设备询盘\"\",\"\"synthetic\"\":true,\"\"country\"\":\"\"IDN\"\",\"\"verified\"\":\"\"ID\"\"},\"\"synthetic\"\":true}]\",\"数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。\"\r\n\"synthetic-governance/v1\",\"own\",\"enterprise-A\",\"d0b0c6de-021e-4f1c-9986-d884236adfe9\",\"repair\",\"source\",\"member-A\",\"2026-12-02T05:37:18.695Z\",\"1\",\"2\",\"9\",\"12\",\"10\",\"12\",\"2\",\"0\",\"[{\"\"ruleId\"\":\"\"source\"\",\"\"rowId\"\":\"\"K-016\"\",\"\"field\"\":\"\"source_ref\"\",\"\"before\"\":\"\"\"\",\"\"after\"\":\"\"IND-equipment-1@V1\"\",\"\"raw\"\":{\"\"id\"\":\"\"K-016\"\",\"\"name\"\":\"\"印尼工业设备许可核对\"\",\"\"synthetic\"\":true,\"\"source_ref\"\":\"\"\"\",\"\"verified\"\":\"\"IND-equipment-1@V1\"\"},\"\"synthetic\"\":true}]\",\"数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。\"\r\n\"synthetic-governance/v1\",\"own\",\"enterprise-A\",\"e839754d-8a62-4604-ae1b-f08ac179916e\",\"check\",\"all\",\"member-A\",\"2026-12-02T05:37:18.686Z\",\"0\",\"1\",\"9\",\"12\",\"9\",\"12\",\"3\",\"0\",\"[]\",\"数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。\"\r\n",
+    "csv": "﻿\"模式\",\"范围\",\"企业\",\"审计关联运行编号\",\"操作\",\"规则\",\"操作成员\",\"时间\",\"变更前版本\",\"变更后版本\",\"检查前通过\",\"检查前参检\",\"检查后通过\",\"检查后参检\",\"检查后失败\",\"隔离行\",\"行级变更\",\"统计说明\"\r\n\"synthetic-governance/v1\",\"own\",\"enterprise-A\",\"6b7942e4-83e2-406e-a3e1-87860ce100be\",\"repair\",\"event\",\"member-A\",\"2026-12-02T05:37:18.697Z\",\"3\",\"4\",\"11\",\"12\",\"11\",\"11\",\"0\",\"1\",\"[{\"\"ruleId\"\":\"\"event\"\",\"\"rowId\"\":\"\"E-042\"\",\"\"field\"\":\"\"quarantined\"\",\"\"before\"\":false,\"\"after\"\":true,\"\"raw\"\":{\"\"id\"\":\"\"E-042\"\",\"\"name\"\":\"\"WhatsApp\"\",\"\"synthetic\"\":true,\"\"platform\"\":\"\"WhatsApp\"\",\"\"event_id\"\":\"\"WA-826\"\"},\"\"synthetic\"\":true}]\",\"数字仅统计当前项目、企业、工作区内本人持久化的 12 行治理数据；首次读取为冻结基线，不代表企业全量业务、真实知识、线索或渠道事件。\"\r\n\"synthetic-governance/v1\",\"own\",\"enterprise-A\",\"37b9e619-474b-47a9-92ba-13c61e70c62e\",\"repair\",\"country\",\"member-A\",\"2026-12-02T05:37:18.696Z\",\"2\",\"3\",\"10\",\"12\",\"11\",\"12\",\"1\",\"0\",\"[{\"\"ruleId\"\":\"\"country\"\",\"\"rowId\"\":\"\"L-186\"\",\"\"field\"\":\"\"country\"\",\"\"before\"\":\"\"IDN\"\",\"\"after\"\":\"\"ID\"\",\"\"raw\"\":{\"\"id\"\":\"\"L-186\"\",\"\"name\"\":\"\"印尼设备询盘\"\",\"\"synthetic\"\":true,\"\"country\"\":\"\"IDN\"\",\"\"verified\"\":\"\"ID\"\"},\"\"synthetic\"\":true}]\",\"数字仅统计当前项目、企业、工作区内本人持久化的 12 行治理数据；首次读取为冻结基线，不代表企业全量业务、真实知识、线索或渠道事件。\"\r\n\"synthetic-governance/v1\",\"own\",\"enterprise-A\",\"d0b0c6de-021e-4f1c-9986-d884236adfe9\",\"repair\",\"source\",\"member-A\",\"2026-12-02T05:37:18.695Z\",\"1\",\"2\",\"9\",\"12\",\"10\",\"12\",\"2\",\"0\",\"[{\"\"ruleId\"\":\"\"source\"\",\"\"rowId\"\":\"\"K-016\"\",\"\"field\"\":\"\"source_ref\"\",\"\"before\"\":\"\"\"\",\"\"after\"\":\"\"IND-equipment-1@V1\"\",\"\"raw\"\":{\"\"id\"\":\"\"K-016\"\",\"\"name\"\":\"\"印尼工业设备许可核对\"\",\"\"synthetic\"\":true,\"\"source_ref\"\":\"\"\"\",\"\"verified\"\":\"\"IND-equipment-1@V1\"\"},\"\"synthetic\"\":true}]\",\"数字仅统计当前项目、企业、工作区内本人持久化的 12 行治理数据；首次读取为冻结基线，不代表企业全量业务、真实知识、线索或渠道事件。\"\r\n\"synthetic-governance/v1\",\"own\",\"enterprise-A\",\"e839754d-8a62-4604-ae1b-f08ac179916e\",\"check\",\"all\",\"member-A\",\"2026-12-02T05:37:18.686Z\",\"0\",\"1\",\"9\",\"12\",\"9\",\"12\",\"3\",\"0\",\"[]\",\"数字仅统计当前项目、企业、工作区内本人持久化的 12 行治理数据；首次读取为冻结基线，不代表企业全量业务、真实知识、线索或渠道事件。\"\r\n",
     "total": 4,
     "enterpriseId": "enterprise-A"
   }

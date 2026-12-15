@@ -661,7 +661,7 @@ export default {
         "source_ref",
         "source_ref"
       ],
-      "consequence": "资料没有可追溯出处，当前演练将该行排除在可引用知识之外。",
+      "consequence": "资料没有可追溯出处，当前治理将该行排除在可引用知识之外。",
       "remediation": "核对原资料与版本，补齐来源引用后复核。",
       "downstream": "可引用的行业资料",
       "fixLabel": "补齐来源并复核",
