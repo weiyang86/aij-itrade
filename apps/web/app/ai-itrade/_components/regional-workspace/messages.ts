@@ -1,6 +1,9 @@
 import type { BusinessMessages } from "../business-locale/text";
 
 export const messages = {
+  "设备本地时间": ["Local time", "Waktu perangkat", "เวลาบนอุปกรณ์", "Giờ thiết bị"],
+  "全部市场时钟": ["All market clocks", "Semua jam pasar", "เวลาทุกตลาด", "Giờ của mọi thị trường"],
+  "应用与办公": ["Apps & tools", "Aplikasi dan alat", "แอปและเครื่องมือ", "Ứng dụng và công cụ"],
   "市场实时时钟": ["Market clocks", "Jam pasar", "เวลาตลาด", "Giờ thị trường"],
   "中国": ["China", "Tiongkok", "จีน", "Trung Quốc"],
   "北京": ["Beijing", "Beijing", "ปักกิ่ง", "Bắc Kinh"],

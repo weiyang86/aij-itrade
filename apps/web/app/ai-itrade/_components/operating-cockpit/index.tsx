@@ -36,48 +36,99 @@ function RecordDialog({ props, state, controller, close }: { props: OperatingCoc
 }
 export function OperatingCockpitView({ props, state, controller: c, summaryState = emptySummary(), summaryController }: { props: OperatingCockpitProps; state: OperatingWorkspaceState; controller: OperatingWorkspaceController; summaryState?: OperatingSummaryState; summaryController?: OperatingSummaryController }) {
   const t = useBusinessText(messages);
-  const [modal, setModal] = useState(false), overview = state.overview, busy = !!state.pending;
+  const [modal, setModal] = useState(false);
+  const [focus, setFocus] = useState<"todo" | "risk" | "advice">("todo");
+  const overview = state.overview, busy = !!state.pending;
   if (summaryState.denied) return <section className={s.workspace}><h1>{t("经营工作台")}</h1><p role="alert" className={s.error}>{t(summaryState.error ?? "当前企业授权已失效，请重新核验企业权限。")}</p></section>;
   const actions = mainActions(props.navigationItems);
   const find = (href: string) => props.navigationItems.find(n => n.href.split("?")[0] === href);
-  const link = (href: string, title: string, primary = false) => {
+  const link = (href: string, title: string) => {
     const item = find(href); if (!item) return null;
-    return <a className={primary ? s.primary : s.action} href={item.href} onClick={e => { if (props.onNavigate && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) { e.preventDefault(); props.onNavigate(item.href); } }}>{title}<span aria-hidden="true"> →</span></a>;
+    return <a className={s.action} href={item.href} onClick={e => { if (props.onNavigate && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) { e.preventDefault(); props.onNavigate(item.href); } }}>{title}<span aria-hidden="true"> →</span></a>;
   };
   return <section className={s.workspace} aria-label={t("经营工作台")} aria-busy={busy}>
-    <header className={s.hero}><div><p className={s.eyebrow}>{t("经营工作台")}</p><h1>{t("你好，{value0}", { value0: props.displayName.trim() || t("当前用户") })}</h1><p>{t("面向中小企业的数字贸易工作台")}</p></div>
-      <nav className={s.quick} aria-label={t("工作台快捷操作")}>{actions.map((a, i) => {
-        const kind = a.href.startsWith("/ai-itrade/marketing") ? "marketing" : a.href.startsWith("/ai-itrade/trade") ? "trade" : "analysis";
-        const href = kind === "trade" && props.operateAllowed ? find("/ai-itrade/trade-pdf")?.href ?? a.href : a.href;
-        const label = kind === "marketing" ? props.operateAllowed ? t("发起营销") : t("查看营销") : kind === "trade" ? props.operateAllowed ? t("上传贸易文档") : t("查看贸易文档") : props.operateAllowed ? t("开始AI分析") : t("查看经营分析");
-        return <a key={a.id} className={i === 0 ? s.primary : s.action} href={href} onClick={e => {
-          if (props.onNavigate && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) { e.preventDefault(); props.onNavigate(href); }
-        }}><ShellIcon name={kind} />{t(label)}</a>;
-      })}</nav>
+    <header className={s.hero}>
+      <div className={s.greeting}>
+        <p className={s.eyebrow}>{t("经营工作台")}</p>
+        <h1>{t("你好，{value0}", { value0: props.displayName.trim() || t("当前用户") })}</h1>
+        <div className={s.enterprise}><span>{t("当前企业")}</span><strong>{props.enterprise?.name ?? t("未选择企业")}</strong>
+          {!props.operateAllowed && <span className={s.badge}>{t("只读")}</span>}
+        </div>
+      </div>
+      <div className={s.heroActions}>
+        <MarketClocks />
+        <nav className={s.quick} aria-label={t("工作台快捷操作")}>{actions.map((a, i) => {
+          const kind = a.href.startsWith("/ai-itrade/marketing") ? "marketing" : a.href.startsWith("/ai-itrade/trade") ? "trade" : "analysis";
+          const href = kind === "trade" && props.operateAllowed ? find("/ai-itrade/trade-pdf")?.href ?? a.href : a.href;
+          const label = kind === "marketing" ? props.operateAllowed ? t("发起营销") : t("查看营销") : kind === "trade" ? props.operateAllowed ? t("上传贸易文档") : t("查看贸易文档") : props.operateAllowed ? t("开始AI分析") : t("查看经营分析");
+          return <a key={a.id} className={i === 0 ? s.primary : s.action} href={href} onClick={e => {
+            if (props.onNavigate && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) { e.preventDefault(); props.onNavigate(href); }
+          }}><ShellIcon name={kind} />{label}</a>;
+        })}</nav>
+      </div>
     </header>
-    <MarketClocks />
-    <div className={s.enterprise}><span>{t("当前企业")}</span><strong>{props.enterprise?.name ?? t("未选择企业")}</strong>{!props.operateAllowed && <span className={s.badge}>{t("只读")}</span>}
-      <div>{link("/ai-itrade/rag", t("RAG 知识检索"))}{link("/ai-itrade/lakehouse", t("数据湖仓"))}</div></div>
-    <section aria-label={t("经营概览")}><div className={s.sectionHeading}><h2>{t("经营概览")}</h2><div className={s.rangeControls}><label>{t("统计范围 ")}<select value={state.days} disabled={state.denied} onChange={e => { setModal(false); void c.refresh(Number(e.target.value) as 7 | 30 | 90); }}>{[7, 30, 90].map(d => <option key={d} value={d}>{t("近 {value0} 天", { value0: d })}</option>)}</select></label>
-      <button type="button" disabled={busy || state.denied} onClick={() => { setModal(false); void c.refresh(); }}>{t("刷新工作台")}</button></div></div>
-      {localizeMessage(t, state.error) && <div role="alert" className={s.error}>{localizeMessage(t, state.error)}{state.correlationId && <small>{t("关联 ID：{value0}", { value0: state.correlationId })}</small>}{!state.denied && <button type="button" disabled={busy} onClick={() => void c.refresh()}>{t("重试概览")}</button>}</div>}
-      {state.pending === "overview" && <p role="status" className={s.loading}>{t("正在加载当前企业业务记录…")}</p>}
-      {!overview && !busy && !localizeMessage(t, state.error) && <p role="status">{t("请选择已授权企业并核验登录状态。")}</p>}
-      {overview && <><div className={s.metrics}>{overview.metrics.map((m, i) => <article className={s.metric} key={m.id}>
-        <button type="button" disabled={m.status !== "ready" || state.denied} aria-label={t("{value0}：{value1}，查看记录明细", { value0: t(metricLabelsV2[m.id]), value1: m.value ?? t("未接入") })} onClick={() => { setModal(true); void c.selectMetric(m.id); }}>
-          <span className={s.metricIcon} data-tone={i % 4}><ShellIcon name={icons[i]} /></span><span><span className={s.metricLabel}>{t(metricLabelsV2[m.id])}</span><strong>{m.value?.toLocaleString("zh-CN") ?? t("未接入")}</strong><small>{m.status === "ready" ? t("查看记录明细 →") : metricReason(t, m.reason)}</small></span>
-        </button><details><summary>{t("统计口径")}</summary><p>{metricDefinition(t, m)}</p><small>{t("时间：{value0} · 去重：{value1}", { value0: m.timeField, value1: m.dedupKey })}</small></details>
-      </article>)}</div><div className={s.scope}><p>{t("统计范围：{value0}（含）至 {value1}（不含） · Asia/Shanghai", { value0: formatOverviewTime(overview.from), value1: formatOverviewTime(overview.to) })}</p>
-        <p>{t("截至 {value0} · {value1} · 近{value2}天的保存记录，不代表今日新增、收入或成交。", { value0: formatOverviewTime(overview.asOf), value1: overview.recordVisibility === "enterprise" ? t("当前授权企业记录") : t("本人及明确分派记录"), value2: overview.days })}</p></div></>}
-    </section>
-    {props.enterprise && <RegionalCalendar enterpriseId={props.enterprise.id} readCalendar={props.summaryApi?.readCalendar} />}
-    <div className={s.middle}>
-      <section className={`${s.panel} ${s.advice}`} aria-label={t("AI经营建议")}><div className={s.panelHeading}><h2><ShellIcon name="analysis" />{t("AI 经营建议")}</h2><span className={s.badge}>{t("规则指引")}</span></div>
-        <p className={s.muted}>{t("按已保存记录数量提供核对方向，未新增模型分析。")}</p>{overview ? <ol>{ruleGuidance(overview).map(r => <li key={r.id}>{guidanceText(t, overview, r)}</li>)}</ol> : <p className={s.empty}>{t("载入当前企业概览后显示核对方向。")}</p>}<div className={s.end}>{link("/ai-itrade/analysis", t("查看详细分析"))}</div></section>
-      <OperatingSummaryPanels state={summaryState} controller={summaryController} openAllowed={!!props.onOpenRecord} />
+    <div className={s.dashboardGrid}>
+      <div className={s.column}>
+        <section className={s.overview} aria-label={t("经营概览")}>
+          <header className={s.sectionHeading}><h2>{t("经营概览")}</h2>
+            <div className={s.rangeControls}>
+              <label><span className={s.srOnly}>{t("统计范围 ")}</span><select value={state.days} disabled={state.denied}
+                onChange={e => { setModal(false); void c.refresh(Number(e.target.value) as 7 | 30 | 90); }}>
+                {[7, 30, 90].map(d => <option key={d} value={d}>{t("近 {value0} 天", { value0: d })}</option>)}
+              </select></label>
+              <button type="button" disabled={busy || state.denied} onClick={() => { setModal(false); void c.refresh(); }}>{t("刷新")}</button>
+            </div>
+          </header>
+          {localizeMessage(t, state.error) && <div role="alert" className={s.error}>{localizeMessage(t, state.error)}{state.correlationId && <small>{t("关联 ID：{value0}", { value0: state.correlationId })}</small>}{!state.denied && <button type="button" disabled={busy} onClick={() => void c.refresh()}>{t("重试概览")}</button>}</div>}
+          {state.pending === "overview" && <p role="status" className={s.loading}>{t("正在加载当前企业业务记录…")}</p>}
+          {!overview && !busy && !localizeMessage(t, state.error) && <p role="status">{t("请选择已授权企业并核验登录状态。")}</p>}
+          {overview && <>
+            <div className={s.metrics}>{overview.metrics.map((metric, index) => (
+              <button className={s.metric} type="button" key={metric.id} disabled={metric.status !== "ready" || state.denied}
+                aria-label={t("{value0}：{value1}，查看记录明细", { value0: t(metricLabelsV2[metric.id]), value1: metric.value ?? t("未接入") })}
+                onClick={() => { setModal(true); void c.selectMetric(metric.id); }}>
+                <span className={s.metricLabel}><span className={s.metricIcon} data-tone={index % 4}><ShellIcon name={icons[index]} /></span>{t(metricLabelsV2[metric.id])}</span>
+                <span className={s.metricNumber}><strong>{metric.value?.toLocaleString("zh-CN") ?? "—"}</strong>
+                  {metric.status === "ready" ? <span aria-hidden="true">↗</span> : <small>{metricReason(t, metric.reason)}</small>}
+                </span>
+              </button>
+            ))}</div>
+            <details className={s.scope}>
+              <summary>{t("统计口径")}</summary>
+              <p>{t("统计范围：{value0}（含）至 {value1}（不含） · Asia/Shanghai", { value0: formatOverviewTime(overview.from), value1: formatOverviewTime(overview.to) })}</p>
+              <p>{t("截至 {value0} · {value1} · 近{value2}天的保存记录，不代表今日新增、收入或成交。", { value0: formatOverviewTime(overview.asOf), value1: overview.recordVisibility === "enterprise" ? t("当前授权企业记录") : t("本人及明确分派记录"), value2: overview.days })}</p>
+              <dl>{overview.metrics.map(metric => <div key={metric.id}>
+                <dt>{t(metricLabelsV2[metric.id])}</dt>
+                <dd>{metricDefinition(t, metric)} <small>{t("时间：{value0} · 去重：{value1}", { value0: metric.timeField, value1: metric.dedupKey })}</small></dd>
+              </div>)}</dl>
+            </details>
+          </>}
+        </section>
+        <section className={s.focusBox} aria-label={t("经营关注")}>
+          <header className={s.sectionHeading}><h2>{t("经营关注")}</h2>
+            <div className={s.focusTabs} role="group" aria-label={t("经营关注")}>
+              <button type="button" aria-pressed={focus === "todo"} onClick={() => setFocus("todo")}>{t("业务待办")}</button>
+              <button type="button" aria-pressed={focus === "risk"} onClick={() => setFocus("risk")}>{t("贸易风险提醒")}</button>
+              <button type="button" aria-pressed={focus === "advice"} onClick={() => setFocus("advice")}>{t("AI 经营建议")}</button>
+            </div>
+          </header>
+          <OperatingSummaryPanels state={summaryState} controller={summaryController} openAllowed={!!props.onOpenRecord} selected={focus} />
+          <section className={`${s.panel} ${s.advice}`} aria-label={t("AI经营建议")} hidden={focus !== "advice"}>
+            <p className={s.muted}>{t("按已保存记录数量提供核对方向，未新增模型分析。")}</p>
+            {overview ? <ol>{ruleGuidance(overview).map(r => <li key={r.id}>{guidanceText(t, overview, r)}</li>)}</ol> : <p className={s.empty}>{t("载入当前企业概览后显示核对方向。")}</p>}
+            <div className={s.end}>{link("/ai-itrade/analysis", t("查看详细分析"))}</div>
+          </section>
+        </section>
+        <nav className={s.related} aria-label={t("资料与检索")}>
+          {link("/ai-itrade/rag", t("RAG 知识检索"))}{link("/ai-itrade/lakehouse", t("数据湖仓"))}
+        </nav>
+      </div>
+      <div className={s.column}>
+        {props.enterprise && <RegionalCalendar enterpriseId={props.enterprise.id} readCalendar={props.summaryApi?.readCalendar} />}
+        <WorkspaceShortcuts />
+      </div>
     </div>
-    <WorkspaceShortcuts />
-    {overview && props.recentRecords(overview)}
+    {overview && <details className={s.recent}><summary>{t("最近业务记录")}</summary>{props.recentRecords(overview)}</details>}
     {overview && modal && <RecordDialog props={props} state={state} controller={c} close={() => setModal(false)} />}
   </section>;
 }
