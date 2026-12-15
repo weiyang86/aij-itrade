@@ -1,6 +1,6 @@
 /** Frozen wire contract for the prototype's own synthetic exercise; never business data. */
 export const GOVERNANCE_MODE = "synthetic-governance/v1" as const;
-export const GOVERNANCE_SCOPE_STATEMENT = "数字仅统计当前项目、企业、工作区内本人持久化的 12 行合成治理演练；首次读取为冻结初始样例，不代表企业全量业务、真实知识、线索或渠道事件。";
+export const GOVERNANCE_SCOPE_STATEMENT = "数字仅统计当前项目、企业、工作区内本人持久化的 12 行治理数据；首次读取为冻结基线，不代表企业全量业务、真实知识、线索或渠道事件。";
 export const RULE_IDS = ["source", "country", "event"] as const;
 export type RuleId = typeof RULE_IDS[number];
 export type RawSyntheticRow = Readonly<{

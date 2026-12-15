@@ -5,7 +5,7 @@ import { GOVERNANCE_MODE, RULE_IDS, type GovernanceAssessment, type GovernanceCo
 export const GOVERNANCE_RULES: readonly RuleDefinition[] = [
   { id: "source", code: "DQ-001", version: 1, severity: "critical", name: "引用来源缺失", dimension: "来源完整性", owner: "知识资料管理员",
     consumer: "RAG 知识检索", route: "rag/compliance", path: ["ods_industry_document", "dwd_knowledge_chunk", "dws_trade_compliance", "ads_rag_citations"],
-    fields: ["source_ref", "source_ref", "source_ref", "source_ref"], consequence: "资料没有可追溯出处，当前演练将该行排除在可引用知识之外。",
+    fields: ["source_ref", "source_ref", "source_ref", "source_ref"], consequence: "资料没有可追溯出处，当前治理将该行排除在可引用知识之外。",
     remediation: "核对原资料与版本，补齐来源引用后复核。", downstream: "可引用的行业资料", fixLabel: "补齐来源并复核", field: "source_ref" },
   { id: "country", code: "DQ-002", version: 1, severity: "warning", name: "线索国家编码未归一", dimension: "字段标准化", owner: "营销运营人员",
     consumer: "AI 数字营销", route: "marketing", path: ["ods_marketing_lead", "dwd_lead_profile", "dws_market_signals", "ads_campaign_insight"],

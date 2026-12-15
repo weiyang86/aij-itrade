@@ -21,7 +21,7 @@ function fixture(patch = {}) {
 }
 test("actual producer SSR shows accurate KPI, four layers, queue and all inspector tabs", async () => {
   const f = fixture(); await f.controller.start(); const html = f.html();
-  for (const label of ["75.0", "9 / 12", "3 项待处置", "逻辑图谱", "15", "18 条关系", "ODS", "DWD", "DWS", "ADS", "逻辑视图/未接入", "本地治理演练", "引用来源缺失", "线索国家编码未归一", "渠道回调事件重复", "字段与关系", "质量规则", "治理批次", "处置记录"]) assert.ok(html.includes(label), label);
+  for (const label of ["75.0", "9 / 12", "3 项待处置", "逻辑图谱", "15", "18 条关系", "ODS", "DWD", "DWS", "ADS", "逻辑视图/未接入", "本地数据治理", "引用来源缺失", "线索国家编码未归一", "渠道回调事件重复", "字段与关系", "质量规则", "治理批次", "处置记录"]) assert.ok(html.includes(label), label);
   assert.doesNotMatch(html, /<iframe|<script|Original batch owner|href=/);
   assert.match(html, /data-motion="paused"/); assert.match(html, /role="tablist"/);
 });
