@@ -92,7 +92,8 @@
 .recordPicker > summary { color: var(--tw-ink); font-weight: 650; cursor: pointer; }
 .recordPicker[open] > summary { margin-bottom: 14px; }
 .recordTitle { display: inline-block; vertical-align: middle; max-width: calc(100% - 65px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.recordList { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 270px; overflow: auto; }
+.recordList > li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:center; padding-block:8px; }
+.workbench .recordList > li > button:last-child { width:auto; justify-self:start; white-space:nowrap; }
 .importEntry { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--tw-line); }
 .importEntry > div { min-width: 0; }
 .importEntry > button { flex-shrink: 0; }
@@ -116,7 +117,7 @@
   .workbench textarea, .workbench input, .workbench select { font-size: 16px; }
   .footer { gap: 9px; justify-content: space-between; }
   .footer > span { font-size: 11px; }
-  .recordList { grid-template-columns: minmax(0, 1fr); }
+  .recordList > li { grid-template-columns:minmax(0,1fr); gap:0; }
   .stageHeading, .importEntry { align-items: flex-start; flex-direction: column; }
 }
 .workspaceTabs { display: flex; gap: 4px; border-bottom: 1px solid #cdddf0; margin-bottom: 20px; background: #fff; border-radius: 10px 10px 0 0; padding: 6px 12px 0; }

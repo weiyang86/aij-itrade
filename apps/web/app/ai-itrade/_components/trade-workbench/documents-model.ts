@@ -36,12 +36,14 @@ function errorMessage(error: unknown): string {
 }
 
 /** In-memory UI controller only. Every saved state comes from an awaited server response. */
+const DOCUMENT_PAGE_SIZE = 5;
+
 export class TradeDocumentsSession {
   private listeners = new Set<() => void>();
   private generation = 0;
   private uploadAbort: AbortController | null = null;
   private extraction: { input: TradePdfCreateInput; preview: TradePdfPreview } | null = null;
-  private state: DocumentsState = { page: { items: [], total: 0, page: 1, pageSize: 20 }, active: null,
+  private state: DocumentsState = { page: { items: [], total: 0, page: 1, pageSize: DOCUMENT_PAGE_SIZE }, active: null,
     value: blank(), pendingFile: null, versions: [], dirty: false, busy: null, error: "", notice: "", conflict: false, uploadProgress: null, uploadAttempt: null };
   constructor(private readonly api: TradeDocumentsApi, private readonly enterpriseId: string,
     private readonly uploadFile?: TradeUpload, private readonly onDownload?: (file: TradeFileDownload) => void) {}
@@ -82,7 +84,11 @@ export class TradeDocumentsSession {
     this.patch({ active: document, value: documentValue(document), pendingFile: null, dirty: false, conflict: false, versions: [],
       ...(!sameFile ? { uploadAttempt: null, uploadProgress: null } : {}) });
   }
-  load = (page = this.state.page.page) => this.run("list", () => this.api.list(this.enterpriseId, page, 20), result => {
+  load = (page = this.state.page.page) => this.run("list", async () => {
+    const result = await this.api.list(this.enterpriseId, page, DOCUMENT_PAGE_SIZE);
+    const lastPage = Math.max(1, Math.ceil(result.total / DOCUMENT_PAGE_SIZE));
+    return page > lastPage && !result.items.length ? this.api.list(this.enterpriseId, lastPage, DOCUMENT_PAGE_SIZE) : result;
+  }, result => {
     if (result.items.some(item => item.enterpriseId !== this.enterpriseId)) throw new Error("Invalid enterprise response");
     this.patch({ page: result });
   });
@@ -111,6 +117,7 @@ export class TradeDocumentsSession {
     const selected = this.state.page.items.find(item => item.id === document.id && item.revision === document.revision)
       ?? (this.state.active?.id === document.id && this.state.active.revision === document.revision ? this.state.active : null);
     if (!selected) return Promise.resolve();
+    let deleted = false;
     return this.run("delete", () => this.api.delete!(document.id, { enterpriseId: this.enterpriseId, expectedRevision: document.revision }), result => {
       if (result.id !== document.id || result.enterpriseId !== this.enterpriseId || result.revision !== document.revision || result.status !== "archived") {
         throw new Error("Invalid deletion response");
@@ -121,6 +128,12 @@ export class TradeDocumentsSession {
         page: Math.min(current.page, Math.max(1, Math.ceil(total / current.pageSize))) },
         ...(this.state.active?.id === document.id ? { active: null, value: blank(), pendingFile: null, versions: [], dirty: false, conflict: false, uploadAttempt: null, uploadProgress: null } : {}),
         notice: "文档已从可选列表移除。可新建文档或重新上传；历史版本和原文件按系统记录保留。" });
+      deleted = true;
+    }).then(async () => {
+      if (!deleted) return;
+      const notice = this.state.notice;
+      await this.load();
+      if (!this.state.error && !this.state.busy) this.patch({ notice });
     });
   };
   change = (value: TradeWorkbenchValue) => {

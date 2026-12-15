@@ -1,5 +1,16 @@
 import { SYSTEM_DOMAINS, type SearchIntent, type SystemDomain } from "./types";
 
+export function leadContactName(query: string): string | undefined {
+  const text = query.normalize("NFKC").trim().replace(/[。!?？！]+$/u, "").replace(/[吗么呢]$/u, "").trimEnd();
+  if (!/线索|\bleads?\b/i.test(text)) return;
+  const tail = text.match(/(?:叫(?:作|做)?|名为|(?:姓名|联系人)\s*(?:是|为|:)|(?:named|called)\s+)(.+)$/iu)?.[1]
+    ?? text.match(/线索(?:列表)?(?:中|里|里面)?\s*(?:有没有|是否有)\s*(?:(?:一[个位名])\s*)?(.+)$/u)?.[1];
+  const name = tail?.trim().replace(/的(?:客户|线索|联系人)$|\s+in (?:the )?leads?$/iu, "").trim()
+    .replace(/^["“‘「『]|["”’」』]$/gu, "").trim();
+  if (!name || name.length > 100 || /客户|联系人|线索|记录|邮箱|电话|付款|负责|跟进|有没有|是否/u.test(name)) return;
+  if (/^\p{L}[\p{L}\p{M} .·'’-]*$/u.test(name) && !/\b(?:contact|email|phone|status|campaign|leads?)\b/i.test(name)) return name;
+}
+
 export function searchIntent(query: string, now = new Date()): SearchIntent {
   const recent = /刚才|刚刚|最近|最新|上次|上一份|今天|昨天|前天|昨晚|之前|recent|latest|last\s+(?:file|document)/i.test(query);
   const recordOperation = /上传|保存|存储|录入|操作|uploaded|saved/i.test(query);

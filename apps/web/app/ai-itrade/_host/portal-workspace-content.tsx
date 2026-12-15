@@ -87,6 +87,7 @@ export function PortalWorkspaceContent(props: Props) {
     return <RagKnowledgePortal enterprise={enterprise} sessionKey={sessionKey} systemKnowledgeEnabled={!!apis.systemKnowledge}
       onOpenLakehouse={canOpen("/ai-itrade/lakehouse") ? () => onNavigate("/ai-itrade/lakehouse") : undefined}
       questionView={apis.systemKnowledge ? <SystemKnowledgePanel api={apis.systemKnowledge} enterprise={enterprise} sessionKey={sessionKey}
+        historyScope={JSON.stringify([host.project.id, host.identity.id, enterprise.id])}
         permissions={{ view: enterprise.rights.view, query, operate: enterprise.rights.operate,
           aiExecute: props.knowledgeQuestionsEnabled && host.permissions.includes("workspace.ai.execute"), aiRead: host.permissions.includes("workspace.ai.read") }} /> : savedQuestions}
       advancedView={apis.systemKnowledge ? savedQuestions : undefined}

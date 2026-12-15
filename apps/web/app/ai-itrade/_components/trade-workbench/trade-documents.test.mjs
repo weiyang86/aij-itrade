@@ -166,7 +166,14 @@ test("save-and-continue waits for confirmed persistence then opens AI step witho
 test("confirmed archive removes selected saved document only after server response and clears selection for reupload", async () => {
   const state = fixture(); state.setDocument(saved()); await state.session.load(); await state.session.open("record-1");
   const waiting = deferred(); let calls = 0;
-  state.api.delete = async (id, body) => { calls++; assert.equal(id, "record-1"); assert.deepEqual(body, { enterpriseId: "enterprise-1", expectedRevision: 1 }); return waiting.promise; };
+  state.api.delete = async (id, body) => {
+    calls++;
+    assert.equal(id, "record-1");
+    assert.deepEqual(body, { enterpriseId: "enterprise-1", expectedRevision: 1 });
+    const result = await waiting.promise;
+    state.setDocument(null);
+    return result;
+  };
   const deleting = state.session.delete(state.session.snapshot().active);
   await state.session.delete(state.session.snapshot().active);
   assert.equal(calls, 1); assert.equal(state.session.snapshot().active.id, "record-1");
@@ -174,6 +181,16 @@ test("confirmed archive removes selected saved document only after server respon
   assert.equal(state.session.snapshot().active, null); assert.equal(state.session.snapshot().page.total, 0);
   assert.equal(state.session.snapshot().page.items.length, 0); assert.equal(state.session.snapshot().value.documents.length, 0);
   assert.match(state.session.snapshot().notice, /历史版本和原文件.*保留/);
+});
+test("the document library requests five records and falls back when the requested last page is gone", async () => {
+  const f = fixture(), calls = [];
+  f.api.list = async (_enterprise, page, pageSize) => {
+    calls.push([page, pageSize]);
+    return { items: page === 1 ? [saved()] : [], total: 5, page, pageSize };
+  };
+  await f.session.load(2);
+  assert.deepEqual(calls, [[2, 5], [1, 5]]);
+  assert.equal(f.session.snapshot().page.page, 1);
 });
 test("delete conflict, denial, dirty draft and stale identity cannot claim deletion or clear a newer selection", async () => {
   for (const status of [403, 409, 503]) {

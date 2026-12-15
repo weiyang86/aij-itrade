@@ -14,6 +14,7 @@ export type GeneralAnswer = Readonly<{
 export type SystemKnowledgeAnswer = Readonly<{
   systemStatus: "records" | "no_records" | "incomplete" | "not_rechecked";
   answer: string; citations: readonly SystemCitation[]; coverage: readonly SystemCoverage[];
+  lookup?: "lead-contact";
   general?: GeneralAnswer;
   chat?: Readonly<{ status: GeneralAnswer["status"]; runId?: string; code?: string; citationIds?: readonly string[]; basis: "sources" | "general" }>;
 }>;

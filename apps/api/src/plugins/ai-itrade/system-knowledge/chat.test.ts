@@ -16,9 +16,9 @@ import { chatOutput, decodeContextIdentifier, originalRunInputHash, requestHash,
 import { redactAiExternalText } from "../../aij-ai/deepseek-provider";
 import { SYSTEM_KNOWLEDGE_CHAT_AGENT_CODE, SYSTEM_KNOWLEDGE_CHAT_PROMPT_VERSION, SYSTEM_KNOWLEDGE_CHAT_SPECIFICATION } from "./chat-prompt";
 import { parseSystemInput } from "./dto";
-import { followupRetrievalQuery, matches, relevance, searchIntent, sourceText } from "./intent";
+import { followupRetrievalQuery, leadContactName, matches, relevance, searchIntent, sourceText } from "./intent";
 import type { SystemKnowledgeChatModel, SystemKnowledgeChatModelInput, SystemKnowledgeOwners } from "./ports";
-import { SystemKnowledgeService, systemKnowledgeRequestKey } from "./service";
+import { SystemKnowledgeService, systemKnowledgeKeyPrefix, systemKnowledgeRequestKey } from "./service";
 import { SystemKnowledgeSourcesService } from "./sources.service";
 import { SYSTEM_DOMAINS, type SystemKnowledgeAnswer } from "./types";
 
@@ -37,6 +37,14 @@ function fixture(initialDocs: Doc[] = [doc()]) {
       assert.equal(depth, 1);
       if (where.id) { const row = rows.get(where.id); return row ? structuredClone(row) : null; }
       return [...rows.values()].find(r => r.idempotencyKey === where.idempotencyKey && r.agentCode === where.agentCode) ?? null;
+    }, findMany: async ({ where }: { where: { idempotencyKey: { startsWith: string }; projectId: string; workspaceId: string; memberId: string; agentCode: string; expiresAt: { gt: Date }; contentPurgedAt: null } }) => {
+      assert.equal(depth, 1);
+      assert.equal(where.idempotencyKey.startsWith, systemKnowledgeKeyPrefix(scope));
+      assert.ok(where.expiresAt.gt instanceof Date);
+      assert.equal(where.contentPurgedAt, null);
+      return [...rows.values()].filter(row => row.idempotencyKey.startsWith(where.idempotencyKey.startsWith)
+        && row.projectId === where.projectId && row.workspaceId === where.workspaceId && row.memberId === where.memberId && row.agentCode === where.agentCode)
+        .reverse().map(row => ({ id: row.id, input: row.input, createdAt: new Date(at) }));
     } } } } as unknown as BusinessScope;
   const access: BusinessAccessPort = { async run(r, _action, selection, operation) {
     assert.equal(depth, 0, "owner transactions must be sequential and never nested");
@@ -51,7 +59,7 @@ function fixture(initialDocs: Doc[] = [doc()]) {
     fileProjectId: () => "file-project-code",
     files: { list: async () => { assert.equal(depth, 0); return page([]); } },
     campaigns: { list: async () => page([]), detail: async () => { throw Error("unused"); }, versions: async () => ({ ...page([]), campaignId: "unused" }) },
-    leads: { list: async () => page([]), detail: async () => { throw Error("unused"); } },
+    leads: { list: async () => page([]), detail: async () => { throw Error("unused"); }, findByContactName: async () => ({ items: [], total: 0 }) },
     questions: { list: async () => page([]), detail: async () => { throw Error("unused"); } },
     knowledge: { queryUnified: async () => { assert.equal(depth, 0); return { result: "REFUSED", refusalCode: "INSUFFICIENT_EVIDENCE", evidenceCoverage: 0, citations: [] }; } },
     knowledgeOwner: {
@@ -123,6 +131,52 @@ test("natural language uses lexical OR recall and ranks coverage, while metadata
   assert.ok(relevance("客户付款条件及交付安排", intent.terms) > relevance("交付", intent.terms));
   assert.equal(matches("另一个文件.pdf", searchIntent("最近保存的 ABC.pdf 是什么文件")), false);
   assert.match(sourceText({ summary: "汇率", amount: 7.2 }), /7\.2/);
+});
+
+test("named lead lookup uses only the authorized lead owner, including exact misses", async () => {
+  const f = fixture();
+  assert.equal(leadContactName("线索中是否有一个叫「陈海」的客户？"), "陈海");
+  assert.equal(leadContactName("线索里有没有陈海？"), "陈海");
+  assert.equal(leadContactName("线索里有一位叫陈海的联系人吗？"), "陈海");
+  assert.equal(leadContactName("Is there anyone named Sam Lee in the leads?"), "Sam Lee");
+  assert.equal(leadContactName("线索中有哪些客户？"), undefined);
+  assert.equal(leadContactName("线索里有没有最新的跟进记录？"), undefined);
+  const names: string[] = [];
+  f.owners.leads.findByContactName = async (actor, enterprise, name) => {
+    assert.equal(actor, request);
+    assert.equal(enterprise, "enterprise-a");
+    names.push(name);
+    return name === "陈海" ? { total: 1, items: [{ id: "lead-a", campaignId: "campaign-a", contactName: name, source: "landing-form",
+      savedAt: at, revision: 1, synthetic: true }] } : { total: 0, items: [] };
+  };
+  const found = await f.service.query(request, input("线索中是否有一个叫「陈海」的客户？"));
+  assert.equal(found.lookup, "lead-contact");
+  assert.equal(found.systemStatus, "records");
+  assert.match(found.citations[0].href, /campaignId=campaign-a&leadId=lead-a$/);
+  assert.deepEqual(found.coverage.map(row => row.domain), ["leads"]);
+  assert.equal((await f.service.query(request, input("线索里有没有李安？"))).systemStatus, "no_records");
+  f.deny();
+  await assert.rejects(f.service.query(request, input("线索里有没有陈海？")), ForbiddenException);
+  assert.deepEqual(names, ["陈海", "李安"]);
+  assert.deepEqual(f.calls, []);
+});
+
+test("saved history returns only the current member's own links and question titles", async () => {
+  const f = fixture();
+  const first = await f.service.query(request, input("合同付款条件是什么"));
+  const second = await f.service.query(request, { ...input("它对交付有什么影响", "follow-up-key-002"), continuation: { runId: first.chat!.runId } });
+  const firstId = first.chat?.runId;
+  assert.ok(firstId);
+  const sample = f.rows.get(firstId)!;
+  f.rows.set("foreign", { ...sample, id: "foreign", memberId: "member-b" });
+  f.rows.set("other-enterprise", { ...sample, id: "other-enterprise", idempotencyKey: systemKnowledgeKeyPrefix({ ...f.scope, enterpriseId: "enterprise-b" }) });
+  const history = await f.service.history(request, { enterpriseId: "enterprise-a" });
+  assert.deepEqual(history.items, [
+    { id: second.chat!.runId, parentId: first.chat!.runId, question: "它对交付有什么影响", createdAt: at },
+    { id: first.chat!.runId, parentId: null, question: "合同付款条件是什么", createdAt: at },
+  ]);
+  assert.equal(f.calls.length, 2);
+  await assert.rejects(f.service.history(request, { enterpriseId: "enterprise-b" }), ForbiddenException);
 });
 
 test("body-grounded answers receive actual authorized text, bounded history and no management permission", async () => {

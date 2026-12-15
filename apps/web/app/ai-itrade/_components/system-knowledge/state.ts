@@ -1,5 +1,5 @@
 import { validateAnswer } from "./model";
-import type { SystemConversation, SystemKnowledgeAnswer, SystemKnowledgeApi, SystemKnowledgeProps } from "./types";
+import type { SavedKnowledgeRun, SystemConversation, SystemKnowledgeAnswer, SystemKnowledgeApi, SystemKnowledgeProps } from "./types";
 
 type Binding = { key: string; query: string; runId?: string; uncertain: boolean; conversation?: SystemConversation };
 type Turn = { query: string; answer: SystemKnowledgeAnswer };
@@ -12,7 +12,7 @@ const uncertain = (v: SystemKnowledgeAnswer) => {
     m.status === "unavailable" && ["MODEL_UNAVAILABLE", undefined].includes(m.code));
 };
 function conversation(turns: readonly Turn[]): SystemConversation {
-  const recent = turns.slice(-3), last = recent.at(-1)?.answer;
+  const recent = turns.filter(turn => !turn.answer.lookup).slice(-3), last = recent.at(-1)?.answer;
   const history = recent.flatMap(t => [{ role: "user" as const, content: t.query.slice(0, 1500) },
     { role: "assistant" as const, content: (t.answer.general?.text ?? t.answer.answer).slice(0, 1500) }]).filter(h => h.content.trim());
   while (JSON.stringify(history).length > 11000) history.splice(0, 2);
@@ -64,6 +64,41 @@ export function createSystemKnowledgeController(options: { api: SystemKnowledgeA
     resetConversation() {
       if (!allowed() || state.pending || state.binding?.uncertain) return;
       cancel(); set(initial());
+    },
+    switchConversation(previous?: SystemKnowledgeState) {
+      if (!allowed() || state.pending === "query") return false;
+      cancel(); set(previous ? { ...previous, pending: null } : initial());
+      return true;
+    },
+    restore(runs: readonly SavedKnowledgeRun[]) {
+      if (!controller.switchConversation()) return Promise.resolve();
+      return run("read", async (signal, live) => {
+        let restored = false;
+        const history: Turn[] = [];
+        // Start with the latest answer. Each older turn goes through the same authorization checks.
+        for (const record of runs.slice(-9).reverse()) {
+          try {
+            const raw = await api.read(options.enterpriseId, record.id, signal);
+            if (!live()) return;
+            const answer = validateAnswer(raw, record.id);
+            api.deliver(raw, () => {
+              if (!live()) return;
+              const turn = { query: record.question, answer };
+              if (restored) {
+                history.unshift(turn);
+                set({ history: [...history] });
+              } else {
+                restored = true;
+                set({ answer, binding: { key: record.id, query: turn.query, runId: record.id, uncertain: uncertain(answer) } });
+              }
+            });
+          } catch (error) {
+            if (!live()) return;
+            if (!error || typeof error !== "object" || !("status" in error) || ![404, 410].includes(Number(error.status))) throw error;
+          }
+        }
+        if (live() && !restored) set({ error: "此对话的来源已变化或已超过保留期限。" });
+      });
     },
     submit() {
       if (!allowed() || state.pending) return Promise.resolve();

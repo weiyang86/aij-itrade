@@ -45,6 +45,8 @@ export function validateAnswer(raw: unknown, expectedRun?: string): SystemKnowle
       (g.status !== "unavailable" && !g.runId) || (g.status === "succeeded" && (typeof g.text !== "string" || !g.text.trim() || g.text.length > 64000)) ||
       (g.status !== "succeeded" && g.text !== undefined))) return fail();
   const chat = v.chat;
+  if (v.lookup !== undefined && (v.lookup !== "lead-contact" || chat || g || v.coverage.length !== 1 || v.coverage[0].domain !== "leads"
+      || v.citations.some(c => c.domain !== "leads"))) return fail();
   if (chat && (g || !["sources", "general"].includes(chat.basis) || !["queued", "running", "succeeded", "failed", "unavailable"].includes(chat.status) ||
       (chat.runId !== undefined && !/^[A-Za-z0-9_-]{1,128}$/.test(chat.runId)) || expectedRun && chat.runId !== expectedRun ||
       chat.status !== "unavailable" && !chat.runId || chat.status === "succeeded" &&

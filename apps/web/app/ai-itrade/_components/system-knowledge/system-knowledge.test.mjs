@@ -13,6 +13,7 @@ const { createSystemKnowledgeApi } = require("./api.ts");
 const { createSystemKnowledgeController } = require("./state.ts");
 const { SystemKnowledgeView, SystemKnowledgePanel } = require("./panel.tsx");
 const { validateAnswer, generalNotice } = require("./model.ts");
+const { savedThreads, emptyProjects, moveRuns, savedProject } = require("./history.ts");
 const empty = () => ({ systemStatus: "no_records", answer: "在本次有权检索的范围内，没有找到你的匹配保存或操作记录。", citations: [], coverage: [{ domain: "trade-documents", status: "searched" }] });
 const pending = () => ({ ...empty(), general: { status: "queued", label: "一般知识，非本系统记录", runId: "run-a" } });
 const read = (runId = "run-a") => ({ systemStatus: "not_rechecked", answer: "本次未重新查询系统记录。", citations: [], coverage: [],
@@ -27,6 +28,42 @@ function fixture(overrides = {}, patch = {}) {
   return { api, calls, props, c };
 }
 const html = f => renderToStaticMarkup(React.createElement(SystemKnowledgeView, { props: f.props, state: f.c.getSnapshot(), controller: f.c }));
+
+test("saved turns group under their original conversation and restore through authorized reads only", async () => {
+  const head = { id: "first-run", parentId: null, question: "首个问题", createdAt: "2026-12-11T10:00:00Z" };
+  const child = { id: "next-run", parentId: head.id, question: "第二个问题", createdAt: "2026-12-11T10:05:00Z" };
+  const foreign = { ...head, id: "../invalid" };
+  const groups = savedThreads([child, foreign, head]);
+  assert.deepEqual(groups, [{ id: "saved:first-run", title: head.question, runs: [head, child] }]);
+  const preferences = { ...emptyProjects(), projects: [{ id: "project-a", name: "业务项目" }] };
+  const assigned = moveRuns(preferences, [head.id, child.id], "project-a");
+  assert.equal(savedProject(assigned, groups[0].runs), "project-a");
+  assert.doesNotMatch(JSON.stringify(assigned), /首个问题|第二个问题/);
+  assert.equal(savedProject(moveRuns(assigned, [head.id, child.id], ""), groups[0].runs), "");
+  const reads = [], f = fixture({ read: async (enterprise, id) => { reads.push([enterprise, id]); return read(id); } });
+  await f.c.restore(groups[0].runs);
+  assert.deepEqual(reads, [["enterprise-a", child.id], ["enterprise-a", head.id]]);
+  assert.deepEqual(f.calls, []);
+  const previous = f.c.getSnapshot();
+  assert.equal(previous.history[0].query, head.question);
+  assert.equal(previous.binding.query, child.question);
+  f.c.switchConversation();
+  assert.equal(f.c.getSnapshot().binding, null);
+  assert.equal(f.c.switchConversation(previous), true);
+  assert.equal(f.c.getSnapshot().binding.runId, child.id);
+});
+
+test("a deterministic lead lookup is omitted from later model conversation context", async () => {
+  const calls = [], f = fixture({ query: async (...args) => {
+    calls.push(args);
+    return calls.length === 1 ? { lookup: "lead-contact", systemStatus: "no_records", answer: "未找到联系人的记录。", citations: [],
+      coverage: [{ domain: "leads", status: "searched" }] } : empty();
+  } });
+  f.c.setQuery("线索里有没有陈海？"); await f.c.submit();
+  assert.match(html(f), /活动线索查询/);
+  f.c.setQuery("介绍贸易文档"); await f.c.submit();
+  assert.deepEqual(calls[1][4], { history: [] });
+});
 
 test("factory uses the original SDK and fences final UI delivery with exact POST/GET selectors", async () => {
   const calls = [], fence = new SideEffectFence(); fence.activate();

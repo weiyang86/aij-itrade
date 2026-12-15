@@ -21,6 +21,8 @@ export class SystemKnowledgeController {
     requireBrowserOrigin(request, this.config.getOrThrow<string>("webUrl"));
     return this.knowledge.query(request, body);
   }
+  @Get("history") @entry()
+  history(@Req() request: ClientRequest, @Query() query: unknown) { return this.knowledge.history(request, query); }
   @Get("runs/:runId") @entry()
   read(@Req() request: ClientRequest, @Param("runId") runId: string, @Query() query: unknown) {
     return this.knowledge.read(request, runId, query);

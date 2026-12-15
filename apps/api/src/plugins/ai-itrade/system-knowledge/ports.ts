@@ -16,7 +16,7 @@ export type SystemKnowledgeOwners = Readonly<{
   fileProjectId(): string;
   files: Pick<ClientFilesService, "list">;
   campaigns: Pick<CampaignsService, "list" | "detail" | "versions">;
-  leads: Pick<LeadsService, "list" | "detail">;
+  leads: Pick<LeadsService, "list" | "detail" | "findByContactName">;
   questions: Pick<BusinessQuestionsService, "list" | "detail">;
   knowledge: Pick<EnterpriseKnowledgeService, "queryUnified">;
   knowledgeOwner: Pick<ITradeKnowledgeOwnerBridge, "listQueryableVersionSources" | "readAuthorizedVersion" | "assertQueryAccess"> &

@@ -40,6 +40,16 @@ export class SystemKnowledgeSourcesService {
     @Optional() private readonly tradeDocuments?: TradeDocumentsService,
     @Optional() private readonly tradeReports?: TradeReportsService) {}
 
+  async findLeadContact(request: ClientRequest, enterpriseId: string, name: string) {
+    const result = await this.owners.leads.findByContactName(request, enterpriseId, name);
+    return { total: result.total, citations: result.items.map((lead): SystemCitation => ({
+      id: lead.id, domain: "leads", citationId: citationId({ domain: "leads", id: lead.id }), title: lead.contactName,
+      excerpt: "姓名与当前保存的联系人完全匹配。", source: lead.source === "manual" ? "手工录入线索" : "活动表单线索",
+      savedAt: lead.savedAt, revision: lead.revision, synthetic: lead.synthetic,
+      href: `/ai-itrade/campaigns?${new URLSearchParams({ enterpriseId, campaignId: lead.campaignId, leadId: lead.id })}`,
+    })) };
+  }
+
   async search(request: ClientRequest, enterpriseId: string, intent: SearchIntent, selected: readonly SystemSourceSelector[] = []): Promise<SystemSearchResult> {
     const citations: SystemCitation[] = [], coverage: SystemCoverage[] = [];
     const references: SystemSourceReference[] = [];

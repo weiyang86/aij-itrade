@@ -6,7 +6,7 @@ import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import type { BusinessAccessPort, BusinessScope } from "../business-access/types";
 import type { MarketingModelContext, MarketingModelResult } from "../model-execution/types";
 import { parseSystemInput } from "./dto";
-import { continuesSources, followupRetrievalQuery, metadataQuestion, searchIntent } from "./intent";
+import { continuesSources, followupRetrievalQuery, leadContactName, metadataQuestion, searchIntent } from "./intent";
 import { ITRADE_SYSTEM_KNOWLEDGE_CHAT_MODEL, ITRADE_SYSTEM_KNOWLEDGE_MODEL, type SystemKnowledgeChatModel, type SystemKnowledgeModel } from "./ports";
 import { SYSTEM_KNOWLEDGE_AGENT_CODE, SYSTEM_KNOWLEDGE_PROMPT_VERSION } from "./prompt";
 import { SystemKnowledgeSourcesService } from "./sources.service";
@@ -55,6 +55,8 @@ export class SystemKnowledgeService {
   }
   async query(request: ClientRequest, raw: unknown): Promise<SystemKnowledgeAnswer> {
     const d = parseSystemInput(raw, true);
+    const contact = leadContactName(d.query);
+    if (contact) return this.lookupLead(request, d.enterpriseId, contact);
     // Recover the ORIGINAL frozen request BEFORE retrieval. Changing sources cannot turn a retry into a new paid request.
     const replay = await this.gate(request, d.enterpriseId, "view", async s => {
       const row = await s.tx.aiAgentRun.findFirst({ where: { projectId: s.projectId, workspaceId: s.workspaceId, memberId: s.memberId,
@@ -121,6 +123,40 @@ export class SystemKnowledgeService {
       return { ...empty, answer: result.citations.length ? "找到了相关资料，但本次回答未完成。可以展开来源查看原文。" : empty.answer,
         chat: { status: "unavailable", basis: result.citations.length ? "sources" : "general", code: unavailable(error).code } };
     }
+  }
+
+  private async lookupLead(request: ClientRequest, enterpriseId: string, contact: string): Promise<SystemKnowledgeAnswer> {
+    await this.gate(request, enterpriseId, "view", async () => undefined);
+    const { total, citations } = await this.sources.findLeadContact(request, enterpriseId, contact);
+    await this.gate(request, enterpriseId, "view", async () => undefined);
+    const limited = total > citations.length;
+    return { lookup: "lead-contact", systemStatus: limited ? "incomplete" : total ? "records" : "no_records", citations,
+      coverage: [{ domain: "leads", status: limited ? "limited" : "searched",
+        note: limited ? "按当前可查看的活动线索精确检索联系人姓名，仅显示前 12 条。" : "按当前可查看的活动线索精确检索联系人姓名。" }],
+      answer: total ? `找到 ${total} 条姓名为「${contact}」的活动线索。可打开对应线索核对。`
+        : `当前可查看的活动线索中，未找到姓名为「${contact}」的记录。` };
+  }
+
+  /** The original Run owns saved dialogue and retention. List only the member's own question and opaque links. */
+  async history(request: ClientRequest, raw: unknown) {
+    const { enterpriseId } = parseSystemInput(raw);
+    return this.gate(request, enterpriseId, "view", async s => {
+      const rows = await s.tx.aiAgentRun.findMany({ where: { projectId: s.projectId, workspaceId: s.workspaceId, memberId: s.memberId,
+        agentCode: SYSTEM_KNOWLEDGE_CHAT_AGENT_CODE, idempotencyKey: { startsWith: systemKnowledgeKeyPrefix(s) },
+        expiresAt: { gt: new Date() }, contentPurgedAt: null }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 60,
+        select: { id: true, input: true, createdAt: true } });
+      return { items: rows.flatMap(row => {
+        const input = row.input as Record<string, unknown> | null;
+        if (!input || typeof input.question !== "string" || !input.question.trim() || input.question.length > 500) return [];
+        try {
+          const context = persistedContext(input.contextJson, enterpriseId);
+          return [{ id: row.id, parentId: context.ancestors[0] ?? null, question: input.question, createdAt: row.createdAt.toISOString() }];
+        } catch (error) {
+          if (error instanceof NotFoundException) return [];
+          throw error;
+        }
+      }) };
+    });
   }
 
   async read(request: ClientRequest, runId: string, raw: unknown): Promise<SystemKnowledgeAnswer> {

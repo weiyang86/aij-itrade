@@ -95,6 +95,20 @@ export class LeadsService {
     return this.access.run(request, "view", { enterpriseId: q.enterpriseId, kind: "marketing-task", event: "marketing-task.lead-read", leadId: id }, s => this.read(s, id));
   }
 
+  /** Same lead visibility and audit as the list, with equality applied before the result cap. */
+  findByContactName(request: ClientRequest, enterpriseId: string, name: string) {
+    const scope = leadInput(MarketingEnterpriseQueryDto, { enterpriseId });
+    return this.access.run(request, "view", { enterpriseId: scope.enterpriseId, kind: "marketing-task", event: "marketing-task.lead-list" }, async s => {
+      const rows = await s.tx.$queryRaw<Array<Pick<StoredLead, "id" | "contact_name" | "campaign_id" | "source" | "updated_at" | "revision" | "synthetic"> & { total: number }>>(Prisma.sql`
+        SELECT id, contact_name, campaign_id, source, updated_at, revision, synthetic, count(*) OVER ()::int AS total
+        FROM (${this.visible(s)}) AS visible
+        WHERE lower(normalize(btrim(contact_name), NFKC)) = lower(${name.normalize("NFKC").trim()})
+        ORDER BY created_at DESC, id DESC LIMIT 12`);
+      return { total: rows[0]?.total ?? 0, items: rows.map(row => ({ id: row.id, contactName: row.contact_name, campaignId: row.campaign_id,
+        source: row.source ?? "landing-form", savedAt: date(row.updated_at), revision: row.revision, synthetic: row.synthetic })) };
+    });
+  }
+
   update(request: ClientRequest, id: string, input: unknown): Promise<LeadDetail> {
     marketingRecordId(id); const b = leadInput(UpdateLeadDto, input);
     return this.access.run(request, "operate", { enterpriseId: b.enterpriseId, kind: "marketing-task", event: "marketing-task.lead-update", leadId: id }, async s => {
