@@ -3,12 +3,12 @@ import { useId, useRef, useState, type ChangeEvent, type CompositionEvent, type 
 import { Button } from "antd";
 import { WEBSITE_DRAFT_LIMITS as limits, WEBSITE_THEMES, type WebsiteDraft, type WebsiteEntry, type WebsiteTheme } from "@aij/contracts";
 import { useBusinessText } from "../business-locale/context";
+import { preferenceLanguageOptions } from "../personal-preferences/dictionary";
 import type { PreferenceLanguage } from "../personal-preferences/types";
 import { capWebsiteInput } from "./input";
 import { websiteMessages } from "./messages";
 import styles from "./styles.module.css";
 
-const languageOptions: ReadonlyArray<[PreferenceLanguage, string]> = [["zh", "简体中文"], ["en", "English"], ["id", "Bahasa Indonesia"], ["th", "ไทย"], ["vi", "Tiếng Việt"]];
 const themeNames = { ocean: "海湾蓝", forest: "松针绿", ink: "深墨灰" } as const;
 type FieldElement = HTMLInputElement | HTMLTextAreaElement;
 type CompositionChange = (active: boolean) => void;
@@ -80,7 +80,7 @@ export function WebsiteEditor({ draft, language, change, onLanguage, onCompositi
       onChange={contact => change({ contact })} />
     <div className={styles.settings}>
       <label>{t("网站语言")}<select value={language} onChange={e => onLanguage(e.target.value as PreferenceLanguage)}>
-        {languageOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        {preferenceLanguageOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
       </select></label>
       <label>{t("主题配色")}<select value={draft.theme} onChange={e => change({ theme: e.target.value as WebsiteTheme })}>
         {WEBSITE_THEMES.map(theme => <option key={theme} value={theme}>{t(themeNames[theme])}</option>)}

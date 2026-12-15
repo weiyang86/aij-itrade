@@ -62,6 +62,9 @@
 .canvas iframe { display: block; width: 100%; height: clamp(415px, 64vh, 760px); min-width: 0; border: 1px solid #44617b; border-radius: 9px; background: #fff; }
 .canvas .mobile { max-width: 390px; border: 5px solid #3e607b; border-radius: 17px; }
 .editor, .entry { display: grid; gap: 12px; }
+.editorPane { display: flex; flex-direction: column; min-width: 0; gap: 12px; }
+.editorActions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; border-top: 1px solid var(--studio-edge); padding-top: 11px; }
+.editorActions small { flex: 1 1 112px; min-width: 0; color: var(--studio-muted); line-height: 1.45; }
 .field { display: grid; gap: 5px; min-width: 0; }
 .fieldHeading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .fieldHeading span { color: var(--studio-muted); font: 11px/1.2 ui-monospace, monospace; white-space: nowrap; }
@@ -80,6 +83,18 @@
 .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .settings label { display: grid; gap: 5px; }
 .workspace :is(button, select, [tabindex]):focus-visible { outline: 2px solid var(--studio-signal); outline-offset: 2px; }
+@media (min-width: 931px) and (min-height: 640px) {
+  .workspace { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .heading, .controls [role="tablist"], .previewBar, .proposal, .editorActions, .chat > :not(.log) { flex: none; }
+  .panels { flex: 1; grid-template-rows: minmax(0, 1fr); align-items: stretch; min-height: 0; }
+  .controls, .controls > div, .controls [role="tabpanel"], .editorPane, .chat, .preview { display: flex; flex-direction: column; min-height: 0; }
+  .controls > div, .controls [role="tabpanel"], .editorPane, .chat, .editorScroll, .canvas, .log { flex: 1; }
+  .editorScroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding-inline-end: 6px; scrollbar-color: #49647d transparent; }
+  .log { min-height: 0; max-height: none; }
+  .preview { position: static; }
+  .canvas { min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .canvas iframe { height: 100%; min-height: 0; }
+}
 @media (max-width: 930px) { .panels { grid-template-columns: minmax(0, 1fr); } .preview { position: static; } }
 @media (max-width: 540px) { .heading { flex-direction: column; gap: 12px; } .export { justify-items: start; text-align: start; } .canvas { padding: 5px; } }
 @media (prefers-reduced-motion: reduce) { .progress i { animation: none; } }

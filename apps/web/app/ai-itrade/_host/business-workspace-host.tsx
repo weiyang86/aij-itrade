@@ -287,6 +287,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
     {checking && <p role="status" className={styles.previewNav}>{t("正在重新核验会话与企业权限，操作暂不可用…")}</p>}
     <div inert={checking && !!snapshot} aria-busy={checking} style={checking && snapshot ? { visibility: "hidden" } : undefined}>
       <ITradeShell data={context?.host ?? null} loading={!snapshot && checking} error={error} activeHref={activeHref} theme={module === "lakehouse" ? "lakehouse" : module === "analysis" ? "analysis" : module === "dashboard" || module === "communication" ? "dashboard" : undefined}
+        fillViewport={module === "website-builder"}
         onNavigate={item => { if (!checking && enterprise) router.push(portalNavigationUrl(item.href, enterprise.id)); }}
         search={searchEnabled && enterprise ? { value: headerSearch.key === searchKey ? headerSearch.value : "",
           onChange: value => setHeaderSearch({ key: searchKey, value }), onSubmit: value => {

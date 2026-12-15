@@ -4,11 +4,12 @@ import { Alert, Button, ConfigProvider, Input, Segmented, theme } from "antd";
 import { readWebsiteCopy, WEBSITE_DRAFT_LIMITS as limits, type WebsiteCopy, type WebsiteDraft, type WebsiteTurn } from "@aij/contracts";
 import { useBusinessLocale, useBusinessText } from "../business-locale/context";
 import { RetainedTabs } from "../knowledge-portal/retained-tabs";
+import { preferenceLanguageOptions } from "../personal-preferences/dictionary";
 import type { PreferenceLanguage } from "../personal-preferences/types";
 import type { WebsiteBuilderApi, WebsiteRequest } from "./api";
 import { WebsiteEditor } from "./editor";
 import { capWebsiteInput } from "./input";
-import { websiteMessages } from "./messages";
+import { websiteDraftInstruction, websiteMessages } from "./messages";
 import { renderWebsite, websiteFilename, websiteReady } from "./render";
 import styles from "./styles.module.css";
 
@@ -93,7 +94,7 @@ export function WebsiteBuilderPanel({ api, enterprise, canUseAi }: {
           setTurns(current => [...current, { role: "user", text: operation.value.message }, { role: "assistant", text: run.suggestion.reply }]);
           if (run.suggestion.draft) setSuggestion(run.suggestion.draft);
         } else if (run.status === "failed") {
-          setMessage(operation.value.message);
+          setMessage(current => current || operation.value.message);
           setError(run.code === "WEBSITE_OUTPUT_INVALID" ? "AI 返回的文案格式有误，请换一种说法或直接编辑内容。" : failed);
         }
       });
@@ -102,7 +103,7 @@ export function WebsiteBuilderPanel({ api, enterprise, canUseAi }: {
       const status = failure && typeof failure === "object" && "status" in failure ? Number(failure.status) : 0;
       if ([400, 401, 403, 404, 409, 410, 429].includes(status)) {
         setPending(null);
-        setMessage(operation.value.message);
+        setMessage(current => current || operation.value.message);
         setError(status === 429 ? "已达到 AI 使用限制，仍可编辑和下载网站。" : failed);
       } else setError(uncertain);
     } finally {
@@ -118,12 +119,20 @@ export function WebsiteBuilderPanel({ api, enterprise, canUseAi }: {
     return () => clearTimeout(timeout);
   }, [busy, error, execute, pending]);
 
-  function send() {
-    if (!canUseAi || pending || !message.trim() || active.current) return;
-    const operation = { value: { requestKey: crypto.randomUUID(), message: message.trim(), draft: bodyCopy(displayed), history: turns.slice(-limits.history) }, reads: 0 };
-    setMessage("");
+  function startWriting(instruction: string, source: WebsiteDraft) {
+    if (!canUseAi || pending || !instruction.trim() || active.current) return false;
+    const operation = { value: { requestKey: crypto.randomUUID(), message: instruction.trim(), draft: bodyCopy(source), history: turns.slice(-limits.history) }, reads: 0 };
     setPending(operation);
     void execute(operation);
+    return true;
+  }
+  function send() {
+    if (startWriting(message, displayed)) setMessage("");
+  }
+  function helpWrite() {
+    if (composing || !draft.name.trim()) return;
+    const label = preferenceLanguageOptions.find(option => option.value === language)?.label ?? language;
+    if (startWriting(t(websiteDraftInstruction, { language: label }), draft)) setTab("chat");
   }
   const waiting = busy || (!!pending && !error && pending.reads < 16);
   const conversation = <div className={styles.chat}>
@@ -165,8 +174,15 @@ export function WebsiteBuilderPanel({ api, enterprise, canUseAi }: {
       <section className={styles.controls}>
         <RetainedTabs active={tab} onChange={setTab} label={t("AI建站")} tabs={[
           { id: "chat", label: t("建站对话"), view: conversation },
-          { id: "content", label: t("编辑内容"), view: <WebsiteEditor draft={draft} language={language} onComposition={setComposing}
-            change={patch => { setDraft(current => ({ ...current, ...patch })); setSuggestion(null); }} onLanguage={setLanguage} /> },
+          { id: "content", label: t("编辑内容"), view: <div className={styles.editorPane}>
+            <div className={styles.editorScroll}><WebsiteEditor draft={draft} language={language} onComposition={setComposing}
+              change={patch => { setDraft(current => ({ ...current, ...patch })); setSuggestion(null); }} onLanguage={setLanguage} /></div>
+            <div className={styles.editorActions}>
+              <Button type="primary" loading={waiting} disabled={!canUseAi || Boolean(pending) || composing || !draft.name.trim()}
+                onClick={helpWrite}>{t("一键AI帮写")}</Button>
+              <small>{t("根据已填内容补写，预览确认后采用。")}</small>
+            </div>
+          </div> },
         ]} />
       </section>
       <section className={styles.preview} aria-label={t("官网预览")}>

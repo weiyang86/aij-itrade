@@ -1,5 +1,7 @@
 import type { BusinessMessages } from "../business-locale/text";
 
+export const websiteDraftInstruction = "请用{language}补写官网。依据当前草稿和已提供的公开事实，保留已填内容，优先补写首页标题、简介和企业介绍。有依据再补产品与新闻。如果只有企业名称，就用名称拟定首页标题并返回可编辑的草稿。无依据的栏目留空，在回复里说明还可补充哪些资料。";
+
 export const websiteMessages = {
   "AI建站": ["AI website builder", "Pembuat situs AI", "เครื่องมือสร้างเว็บไซต์ AI", "Tạo website bằng AI"],
   "AI 建站工作台": ["AI website studio", "Studio situs AI", "สตูดิโอเว็บไซต์ AI", "Xưởng tạo website AI"],
@@ -7,6 +9,14 @@ export const websiteMessages = {
   "用对话起草首页，也可以直接编辑内容。": ["Start in chat or edit the page directly.", "Mulai dari percakapan atau edit halaman langsung.", "เริ่มจากแชตหรือแก้ไขหน้าเว็บโดยตรง", "Bắt đầu bằng hội thoại hoặc sửa trang trực tiếp."],
   "建站对话": ["Website conversation", "Percakapan situs", "แชตสำหรับเว็บไซต์", "Hội thoại xây dựng website"],
   "编辑内容": ["Edit content", "Edit konten", "แก้ไขเนื้อหา", "Chỉnh sửa nội dung"],
+  "一键AI帮写": ["Write with AI", "Tulis dengan AI", "เขียนด้วย AI", "Viết bằng AI"],
+  "根据已填内容补写，预览确认后采用。": ["Draft missing copy using the details you entered. Preview before applying.", "Lengkapi draf dari rincian yang dimasukkan. Tinjau sebelum menerapkan.", "ร่างส่วนที่ขาดจากข้อมูลที่กรอก แล้วตรวจตัวอย่างก่อนใช้", "Viết phần còn thiếu từ nội dung đã nhập. Xem trước khi áp dụng."],
+  [websiteDraftInstruction]: [
+    "Complete the website copy in {language}. Use the current draft and public facts already supplied. Keep existing copy and start with the headline, introduction and company overview. Add products and news when supported. If only the company name is available, use it as the headline and return an editable draft. Leave unsupported sections empty and explain what information would help.",
+    "Lengkapi teks situs dalam {language} berdasarkan draf dan fakta publik yang sudah diberikan. Pertahankan isi yang ada dan dahulukan judul, pengantar, serta profil perusahaan. Tambahkan produk dan berita jika ada dasar. Jika hanya ada nama perusahaan, gunakan nama itu sebagai judul dan kembalikan draf yang dapat diedit. Biarkan bagian tanpa data kosong dan sebutkan informasi yang diperlukan.",
+    "เติมเนื้อหาเว็บไซต์เป็นภาษา{language} โดยใช้ฉบับร่างและข้อมูลสาธารณะที่ให้ไว้ เก็บข้อความเดิมและเติมหัวข้อหน้าแรก บทนำ และข้อมูลบริษัทก่อน เพิ่มสินค้าและข่าวเมื่อมีข้อมูลรองรับ หากมีเพียงชื่อบริษัท ให้ใช้เป็นหัวข้อและส่งฉบับร่างที่แก้ไขได้ เว้นส่วนที่ไม่มีข้อมูลและระบุสิ่งที่ควรเพิ่มเติม",
+    "Hoàn thiện nội dung website bằng {language} từ bản nháp và thông tin công khai đã cung cấp. Giữ nội dung hiện có, ưu tiên tiêu đề, lời mở đầu và phần giới thiệu. Thêm sản phẩm và tin tức khi có căn cứ. Nếu chỉ có tên doanh nghiệp, dùng tên đó làm tiêu đề và trả bản nháp có thể sửa. Để trống phần thiếu dữ liệu và nêu thông tin cần bổ sung.",
+  ],
   "告诉我企业做什么、想让访客了解什么。也可以先给我已有的产品或新闻简介。": ["Tell me what your company does and what visitors should learn. You can also start with an existing product or news brief.", "Ceritakan kegiatan perusahaan dan hal yang perlu diketahui pengunjung. Anda juga bisa mulai dengan ringkasan produk atau berita.", "บอกว่าบริษัททำอะไรและอยากให้ผู้เข้าชมรู้อะไร หรือเริ่มจากสรุปผลิตภัณฑ์หรือข่าวที่มี", "Cho biết doanh nghiệp làm gì và khách cần biết điều gì. Bạn cũng có thể bắt đầu bằng mô tả sản phẩm hoặc tin tức."],
   "例如：我们做家居纺织品，主要面向海外经销商。": ["For example: We make home textiles for overseas distributors.", "Misalnya: Kami memproduksi tekstil rumah tangga untuk distributor luar negeri.", "ตัวอย่าง เราผลิตสิ่งทอในบ้านสำหรับผู้จัดจำหน่ายต่างประเทศ", "Ví dụ, chúng tôi sản xuất hàng dệt gia dụng cho nhà phân phối nước ngoài."],
   "建站需求": ["Website requirements", "Kebutuhan situs", "ความต้องการของเว็บไซต์", "Yêu cầu website"],

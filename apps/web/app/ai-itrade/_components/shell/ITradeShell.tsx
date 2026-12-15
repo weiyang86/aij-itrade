@@ -132,7 +132,7 @@ function ReadyShell(props: ITradeShellViewProps & { state: Extract<ReturnType<ty
           </ShellPopover>
         </div>
       </header>
-      <main className={[styles.main, props.theme === "lakehouse" ? styles.lakehouseMain : props.theme === "analysis" ? styles.analysisMain : props.theme === "dashboard" ? styles.dashboardMain : ""].join(" ")}>
+      <main className={[styles.main, props.fillViewport ? styles.fillMain : "", props.theme === "lakehouse" ? styles.lakehouseMain : props.theme === "analysis" ? styles.analysisMain : props.theme === "dashboard" ? styles.dashboardMain : ""].join(" ")}>
         {(props.theme === "lakehouse" || props.theme === "analysis" || props.theme === "dashboard") && props.scopeControl ? null : props.scopeControl ? <details className={styles.scopeSelector}>
           <summary>{scopeLabel} · {scopeName}<span>{t("shell.switchEnterprise")}</span></summary>
           <div>{props.scopeControl}</div>

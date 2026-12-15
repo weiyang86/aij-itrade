@@ -43,6 +43,14 @@ test("real one-entry host renders only authorized input, one current link and pr
   assert.match(html, /class="currentScope"><span>当前空间<\/span>/);
   assert.ok(!/class="currentScope"><span>当前企业<\/span>/.test(html));
 });
+test("full viewport layout is opt-in and preserves the scope control and page content", () => {
+  const standard = render(props());
+  const full = render({ ...props(), fillViewport: true, scopeControl: "ENTERPRISE_PICKER" });
+  assert.doesNotMatch(standard, /class="main fillMain/);
+  assert.match(full, /class="main fillMain/);
+  assert.match(full, /ENTERPRISE_PICKER/);
+  assert.match(full, /PROTECTED_CHILD/);
+});
 test("loading, empty, denied and error discard stale protected content, nav, account and scope slot", () => {
   const base = props(); base.scopeControl = "PROTECTED_SCOPE_CONTROL";
   const cases = [
