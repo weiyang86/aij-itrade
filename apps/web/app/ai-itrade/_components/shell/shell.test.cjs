@@ -72,14 +72,15 @@ test("filtering uses effective host permission, rejects unsafe URLs, removes dup
 test("grouping preserves exactly authorized original entries and orphan child navigation remains reachable", () => {
   const data = context();
   data.navigationItems.push({ id: "marketing", label: "营销任务", permission: "workspace.context.read", href: "/ai-itrade/marketing" },
+    { id: "website-builder", label: "AI建站", permission: "workspace.context.read", href: "/ai-itrade/website-builder" },
     { id: "campaigns", label: "活动与线索", permission: "workspace.context.read", href: "/ai-itrade/campaigns" },
     { id: "marketing-collaboration", label: "分派", permission: "missing", href: "/ai-itrade/marketing-collaboration" });
   const authorized = shellNavigation(data), groups = shellNavigationGroups(authorized);
   assert.deepEqual(groups.flatMap(g => [g.item.id, ...g.children.map(c => c.id)]).sort(), authorized.map(i => i.id).sort());
-  assert.deepEqual(groups.find(g => g.item.id === "marketing").children.map(c => c.id), ["campaigns"]);
-  assert.deepEqual(shellNavigationGroups(authorized.filter(i => i.id !== "marketing")).map(g => g.item.id), ["overview", "campaigns"]);
-  const html = render({ ...props(), data, activeHref: "/ai-itrade/campaigns" });
-  assert.match(html, /<details[^>]*open/); assert.match(html, /href="\/ai-itrade\/campaigns"/);
+  assert.deepEqual(groups.find(g => g.item.id === "marketing").children.map(c => c.id), ["website-builder", "campaigns"]);
+  assert.deepEqual(shellNavigationGroups(authorized.filter(i => i.id !== "marketing")).map(g => g.item.id), ["overview", "website-builder", "campaigns"]);
+  const html = render({ ...props(), data, activeHref: "/ai-itrade/website-builder" });
+  assert.match(html, /<details[^>]*open/); assert.match(html, /href="\/ai-itrade\/website-builder"/);
   assert.equal((html.match(/aria-current="page"/g) || []).length, 1); assert.ok(!html.includes("营销任务协作"));
 });
 test("prototype order and settings footer survive shuffled input; duplicate href has only one current", () => {

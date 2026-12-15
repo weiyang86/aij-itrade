@@ -36,6 +36,7 @@ const childEvents = {
     "handover-read": "view", "handover-members": "view", "handover-confirm": "operate",
     "communication-settings": "view",
     "channel-connections": "view", "channel-connections-save": "operate",
+    "website-submit": "operate", "website-run": "view",
     "collaboration-read": "view", "collaboration-members": "view", "collaboration-assign": "operate", "collaboration-revoke": "operate",
   },
   "trade-document": {
@@ -108,7 +109,7 @@ function selectionFor(action: BusinessAction, input: BusinessSelection): Busines
     "campaign-review-submit", "campaign-review-read", "campaign-review-decide", "campaign-publication-publish", "campaign-publication-direct-publish", "campaign-publication-read", "campaign-publication-withdraw"].includes(suffix)
     || ["lead-list", "lead-export"].includes(suffix) && input.campaignId !== undefined);
   const leadItem = input.kind === "marketing-task" && ["lead-read", "lead-update"].includes(suffix);
-  const collection = suffix === "list" || (input.kind === "marketing-task" && ["campaign-list", "campaign-review-list", "campaign-publication-list", "lead-list", "lead-export", "communication-settings", "channel-connections", "channel-connections-save"].includes(suffix))
+  const collection = suffix === "list" || (input.kind === "marketing-task" && ["campaign-list", "campaign-review-list", "campaign-publication-list", "lead-list", "lead-export", "communication-settings", "channel-connections", "channel-connections-save", "website-submit", "website-run"].includes(suffix))
     || (input.kind === "trade-document" && ["overview-read", "overview-details", "pdf-preview", "pdf-list", "pdf-read", "pdf-source"].includes(suffix));
   if (!input.event.startsWith(prefix + ".") || eventAction === undefined
     || (input.kind === "business-question" && !["create", "list", "read", "export", "refresh", "settle"].includes(suffix))
@@ -230,7 +231,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
         "analysis-request", "analysis-refresh", "analysis-settle", "analysis-review", "refresh", "settle",
         "campaign-review-submit", "campaign-review-decide", "campaign-publication-publish", "campaign-publication-direct-publish", "campaign-publication-withdraw", "campaign-ensure", "lead-create", "handover-confirm", "import", "question-submit", "query",
         "news-operate", "shared-operate", "pdf-import", "index-build", "plan-submit", "plan-refresh", "plan-settle", "plan-version-save",
-        "sharing-apply", "sharing-decision", "sharing-publish", "sharing-withdraw", "sharing-query", "governance-operate"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
+        "sharing-apply", "sharing-decision", "sharing-publish", "sharing-withdraw", "sharing-query", "governance-operate", "website-submit"].some(verb => selection.event.endsWith("." + verb)) ? "POST"
         : selection?.event.endsWith(".collaboration-assign") || selection?.event === "marketing-task.channel-connections-save" ? "PUT"
           : selection?.event.endsWith(".collaboration-revoke") || selection?.event === "trade-document.delete" ? "DELETE"
             : selection && ["update", "result-update", "campaign-update", "lead-update"].some(verb => selection.event.endsWith("." + verb)) ? "PATCH" : "GET",
@@ -339,7 +340,7 @@ export class ITradeBusinessAccessService implements BusinessAccessPort {
     if (["trade-document.recognition-request", "trade-document.recognition-refresh", "trade-document.recognition-settle",
       "trade-document.analysis-request", "trade-document.analysis-refresh", "trade-document.analysis-settle",
       "business-question.create", "business-question.refresh", "business-question.settle",
-      "marketing-task.plan-submit", "marketing-task.plan-refresh", "marketing-task.plan-settle"].includes(selection.event)) {
+      "marketing-task.plan-submit", "marketing-task.plan-refresh", "marketing-task.plan-settle", "marketing-task.website-submit"].includes(selection.event)) {
       await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "workspace.ai.execute");
       await this.workspaces.assertWritePermissionInTransaction(tx, identity.sub, target.workspace_id, "workspace.ai.read");
     }

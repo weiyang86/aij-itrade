@@ -50,6 +50,8 @@ import { createCommunicationSettingsApi } from "../_components/communication-cen
 import { createChannelConnectionsApi } from "../_components/channel-connections/api";
 import { EnterpriseKnowledgePanel, createEnterpriseKnowledgeApi } from "../_components/enterprise-knowledge";
 import { createSystemKnowledgeApi } from "../_components/system-knowledge";
+import { createWebsiteBuilderApi } from "../_components/website-builder/api";
+import { WebsiteBuilderPanel } from "../_components/website-builder/panel";
 import { KnowledgeIndexPanel, createKnowledgeIndexApi } from "../_components/knowledge-index";
 import { RetainedTabs } from "../_components/knowledge-portal/retained-tabs";
 import { IndexedKnowledgeQuestionsPanel, createIndexedKnowledgeQuestionsApi } from "../_components/indexed-knowledge-questions";
@@ -70,7 +72,7 @@ const marketingApi = createMarketingTasksApi(clientApi);
 type Snapshot = { directory: ITradeEnterpriseDirectory; context: ITradeEnterpriseContext };
 
 type BusinessWorkspaceHostProps = {
-  module?: PortalWorkspaceModule | "search" | "trade-pdf" | "reviews" | "industry-catalog" | "pdf-knowledge" | "marketing" | "trade" | "inbox" | "campaigns" | "overview" | "questions" | "knowledge" | "collaboration" | "trade-news" | "knowledge-sharing" | "shared-knowledge-questions" | "trade-collaboration";
+  module?: PortalWorkspaceModule | "website-builder" | "search" | "trade-pdf" | "reviews" | "industry-catalog" | "pdf-knowledge" | "marketing" | "trade" | "inbox" | "campaigns" | "overview" | "questions" | "knowledge" | "collaboration" | "trade-news" | "knowledge-sharing" | "shared-knowledge-questions" | "trade-collaboration";
   initialRecordId?: string; initialCampaignId?: string; initialPublicationId?: string; initialLeadId?: string; initialEnterpriseId?: string;
   initialSearchQuery?: Partial<SearchQuery>;
   initialCorrectionRowId?: string;
@@ -87,7 +89,7 @@ export function BusinessWorkspaceHost(props: BusinessWorkspaceHostProps) {
 /** Reuses the real AIJ session and enterprise read paths. Cached UI is inert during revalidation. */
 function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, initialCampaignId, initialPublicationId, initialLeadId, initialEnterpriseId, initialCorrectionRowId, initialSearchQuery, knowledgeQuestionsEnabled = false, industryCatalogEnabled = false, catalogCorrectionsEnabled = false }: BusinessWorkspaceHostProps) {
   const router = useRouter();
-  const activeHref = module === "dashboard" ? "/ai-itrade" : module === "analysis" ? "/ai-itrade/analysis" : module === "rag" ? "/ai-itrade/rag" : module === "lakehouse" ? "/ai-itrade/lakehouse" : module === "communication" ? "/ai-itrade/communication" : module === "search" ? "/ai-itrade/search" : module === "trade-pdf" ? "/ai-itrade/trade-pdf" : module === "reviews" ? "/ai-itrade/reviews" : module === "industry-catalog" ? "/ai-itrade/industry-catalog" : module === "pdf-knowledge" ? "/ai-itrade/pdf-knowledge" : module === "shared-knowledge-questions" ? "/ai-itrade/shared-knowledge-questions" : module === "trade-collaboration" ? "/ai-itrade/trade-collaboration" : module === "knowledge-sharing" ? "/ai-itrade/knowledge-sharing" : module === "trade-news" ? "/ai-itrade/trade-news" : module === "collaboration" ? "/ai-itrade/marketing-collaboration" : module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
+  const activeHref = module === "website-builder" ? "/ai-itrade/website-builder" : module === "dashboard" ? "/ai-itrade" : module === "analysis" ? "/ai-itrade/analysis" : module === "rag" ? "/ai-itrade/rag" : module === "lakehouse" ? "/ai-itrade/lakehouse" : module === "communication" ? "/ai-itrade/communication" : module === "search" ? "/ai-itrade/search" : module === "trade-pdf" ? "/ai-itrade/trade-pdf" : module === "reviews" ? "/ai-itrade/reviews" : module === "industry-catalog" ? "/ai-itrade/industry-catalog" : module === "pdf-knowledge" ? "/ai-itrade/pdf-knowledge" : module === "shared-knowledge-questions" ? "/ai-itrade/shared-knowledge-questions" : module === "trade-collaboration" ? "/ai-itrade/trade-collaboration" : module === "knowledge-sharing" ? "/ai-itrade/knowledge-sharing" : module === "trade-news" ? "/ai-itrade/trade-news" : module === "collaboration" ? "/ai-itrade/marketing-collaboration" : module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
     : module === "campaigns" ? "/ai-itrade/campaigns" : module === "overview" ? "/ai-itrade/business-overview" : module === "questions" ? "/ai-itrade/business-questions" : module === "knowledge" ? "/ai-itrade/enterprise-knowledge" : "/ai-itrade/notifications";
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [headerSearch, setHeaderSearch] = useState({ key: "", value: "" });
@@ -107,6 +109,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
   const [fence] = useState(() => new SideEffectFence());
   const [accessEvents] = useState(() => new EventTarget());
   const accessDenied = useCallback(() => accessEvents.dispatchEvent(new Event("revalidate")), [accessEvents]);
+  const websiteBuilderApi = useMemo(() => createWebsiteBuilderApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const businessSearchApi = useMemo(() => createBusinessSearchApi(clientApi, fence, accessDenied), [fence, accessDenied]);
   const pdfEvidenceApi = useMemo(() => createTradePdfEvidenceApi(clientApi, fence, downloadTradeFile, accessDenied), [fence, accessDenied]);
   const marketingGenerationApi = useMemo(() => createMarketingGenerationApi(clientApi, fence, accessDenied), [fence, accessDenied]);
@@ -300,7 +303,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
           context={{ loading: false, data: snapshot.context, error: null }} selectedEnterpriseId={snapshot.context.enterprise.id}
           onSelect={switchEnterprise} onRetry={() => void load()} /> : undefined}>
         {portal.error && <div role="alert"><p>{portalText(portal.locale, portal.error)}</p><Link href="/ai-itrade/settings">{portalText(portal.locale, "preferences.title")}</Link></div>}
-        {!["marketing", "campaigns", "collaboration", "trade", "trade-pdf", "trade-collaboration", "trade-news", "rag"].includes(module) && module !== "lakehouse" && module !== "analysis" && module !== "dashboard" && module !== "communication" && <p className={styles.previewNav}>{t("已授权企业业务")} · {t(moduleIntroductions[module] ?? "上传资料，查看分析与处理结果。")}</p>}
+        {!["marketing", "website-builder", "campaigns", "collaboration", "trade", "trade-pdf", "trade-collaboration", "trade-news", "rag"].includes(module) && module !== "lakehouse" && module !== "analysis" && module !== "dashboard" && module !== "communication" && <p className={styles.previewNav}>{t("已授权企业业务")} · {t(moduleIntroductions[module] ?? "上传资料，查看分析与处理结果。")}</p>}
         {context && enterprise && ["dashboard", "analysis", "rag", "lakehouse", "communication"].includes(module) && <PortalWorkspaceContent
           key={searchKey} module={module as PortalWorkspaceModule} context={context}
           apis={{ overview: overviewApi, summary: summaryApi, decisions: decisionsApi, questions: questionsApi, knowledge: knowledgeApi, unifiedKnowledge: unifiedKnowledgeApi, systemKnowledge: systemKnowledgeApi, indexes: knowledgeIndexApi,
@@ -390,6 +393,9 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
               query: context.host.permissions.includes("workspace.knowledge.query"),
               modelExecute: context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read") }} /></section> },
         ]} />}
+        {context && enterprise?.rights.operate && module === "website-builder" && <WebsiteBuilderPanel key={searchKey}
+          enterprise={enterprise} api={websiteBuilderApi}
+          canUseAi={context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read")} />}
         {context && enterprise && module === "campaigns" && <MarketingPublicationStage key={searchKey} initialCampaignId={initialCampaignId}
           workspace={{ api: campaignApi, tasksApi: campaignTasksApi, generationApi: marketingGenerationApi,
             identityKey: context.host.sessionKey!, enterprise, permissions: enterprise.rights, initialCampaignId }}

@@ -18,7 +18,7 @@ export function shellNavigation(data: ITradeHostContext): ITradeNavigationItem[]
 export function shellNavigationGroups(items: readonly ITradeNavigationItem[]) {
   const present = new Set(items.map(item => item.id));
   const children: Readonly<Record<string, readonly string[]>> = {
-    marketing: ["campaigns", "marketing-collaboration"],
+    marketing: ["website-builder", "campaigns", "marketing-collaboration"],
     trade: ["trade-pdf", "trade-collaboration", "trade-news"],
     ...(present.has("analysis") ? { analysis: ["business-overview", "business-questions"] } : { "business-overview": ["business-questions"] }),
     ...(present.has("rag") ? { rag: ["knowledge", "pdf-knowledge", "knowledge-sharing", "shared-knowledge-questions"] }

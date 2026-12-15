@@ -36,3 +36,8 @@ test("hiding the trade module also hides its PDF entry without changing authoriz
  const hidden=hiddenPortalNavigationIds({hiddenClientModules:["trade-documents"]});
  assert.deepEqual(hidden,["pdf-knowledge","trade","trade-pdf"]);assert.deepEqual(data.permissions,["workspace.context.read"]);
 });
+
+test("hiding the marketing menu also hides its website builder entry", () => {
+ const hidden = hiddenPortalNavigationIds({ hiddenClientModules: ["marketing-tasks"] });
+ assert.deepEqual(hidden, ["pdf-knowledge", "marketing", "website-builder"]);
+});

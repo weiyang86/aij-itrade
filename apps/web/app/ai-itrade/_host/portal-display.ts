@@ -12,7 +12,8 @@ export const hiddenPortalNavigationIds = (settings?: PluginSettings) => {
     // PDF page provenance remains available to its original owners and old links.
     // The customer workflow uses the document/library entries instead of a second importer.
     "pdf-knowledge",
-    ...hidden.flatMap(id => id === "trade-documents" ? [navigationId[id], "trade-pdf"]
+    ...hidden.flatMap(id => id === "marketing-tasks" ? [navigationId[id], "website-builder"]
+      : id === "trade-documents" ? [navigationId[id], "trade-pdf"]
       : id === "enterprise-knowledge" ? [navigationId[id], "rag", "lakehouse"]
       : id === "campaigns" ? [navigationId[id], "communication"] : [navigationId[id]]),
     ...(hidden.includes("business-overview") && hidden.includes("business-questions") ? ["analysis"] : []),

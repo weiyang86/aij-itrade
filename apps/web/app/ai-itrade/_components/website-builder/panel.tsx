@@ -1,0 +1,169 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Alert, Button, Input, Segmented, Tabs } from "antd";
+import { readWebsiteCopy, WEBSITE_DRAFT_LIMITS as limits, type WebsiteCopy, type WebsiteDraft, type WebsiteTurn } from "@aij/contracts";
+import { useBusinessLocale, useBusinessText } from "../business-locale/context";
+import type { PreferenceLanguage } from "../personal-preferences/types";
+import type { WebsiteBuilderApi, WebsiteRequest } from "./api";
+import { WebsiteEditor } from "./editor";
+import { websiteMessages } from "./messages";
+import { renderWebsite, websiteFilename, websiteReady } from "./render";
+import styles from "./styles.module.css";
+
+type Pending = { value: WebsiteRequest; runId?: string; reads: number };
+function bodyCopy(draft: WebsiteDraft): WebsiteCopy {
+  const { name, headline, intro, about, products, news } = draft;
+  return readWebsiteCopy({ name, headline, intro, about, products, news });
+}
+const failed = "本次 AI 回答未完成，已保留当前网站内容。";
+const uncertain = "暂时无法确认回答状态，可以恢复本次请求。";
+
+export function WebsiteBuilderPanel({ api, enterprise, canUseAi }: {
+  api: WebsiteBuilderApi; enterprise: { id: string; name: string }; canUseAi: boolean;
+}) {
+  const t = useBusinessText(websiteMessages);
+  const locale = useBusinessLocale();
+  const [draft, setDraft] = useState<WebsiteDraft>(() => ({
+    name: enterprise.name.slice(0, limits.name), headline: "", intro: "", about: "", products: [], news: [], contact: "", theme: "ocean",
+  }));
+  const [language, setLanguage] = useState<PreferenceLanguage>(locale);
+  const [suggestion, setSuggestion] = useState<WebsiteCopy | null>(null);
+  const [tab, setTab] = useState("chat");
+  const [mode, setMode] = useState<"desktop" | "mobile">("desktop");
+  const [message, setMessage] = useState("");
+  const [turns, setTurns] = useState<WebsiteTurn[]>([]);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [downloadError, setDownloadError] = useState(false);
+  const active = useRef<AbortController | null>(null);
+  const log = useRef<HTMLDivElement>(null);
+  const displayed = useMemo(() => suggestion ? { ...draft, ...suggestion } : draft, [draft, suggestion]);
+  const html = useMemo(() => renderWebsite(displayed, language), [displayed, language]);
+  const downloadable = !suggestion && websiteReady(draft);
+  const { id: enterpriseId } = enterprise;
+
+  useEffect(() => {
+    const pause = () => {
+      if (!active.current) return;
+      active.current.abort();
+      active.current = null;
+      setBusy(false);
+      setError(uncertain);
+    };
+    window.addEventListener("pagehide", pause);
+    return () => { active.current?.abort(); window.removeEventListener("pagehide", pause); };
+  }, []);
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [turns.length, pending?.value.requestKey]);
+
+  const execute = useCallback(async (operation: Pending) => {
+    if (!canUseAi || active.current) return;
+    const abort = new AbortController();
+    active.current = abort;
+    setBusy(true);
+    setError("");
+    try {
+      const value = operation.runId ? await api.read(enterpriseId, operation.runId, abort.signal)
+        : await api.submit(enterpriseId, operation.value, abort.signal);
+      if (abort.signal.aborted) return;
+      api.deliver(value, run => {
+        if (operation.runId && run.runId !== operation.runId) throw new Error("Website run reference changed");
+        if (run.status === "queued" || run.status === "running") {
+          setPending({ ...operation, runId: run.runId, reads: operation.reads + Number(!!operation.runId) });
+          return;
+        }
+        setPending(null);
+        if (run.status === "succeeded") {
+          setTurns(current => [...current, { role: "user", text: operation.value.message }, { role: "assistant", text: run.suggestion.reply }]);
+          if (run.suggestion.draft) setSuggestion(run.suggestion.draft);
+        } else if (run.status === "failed") {
+          setMessage(operation.value.message);
+          setError(run.code === "WEBSITE_OUTPUT_INVALID" ? "AI 返回的文案格式有误，请换一种说法或直接编辑内容。" : failed);
+        }
+      });
+    } catch (failure) {
+      if (abort.signal.aborted) return;
+      const status = failure && typeof failure === "object" && "status" in failure ? Number(failure.status) : 0;
+      if ([400, 401, 403, 404, 409, 410, 429].includes(status)) {
+        setPending(null);
+        setMessage(operation.value.message);
+        setError(status === 429 ? "已达到 AI 使用限制，仍可编辑和下载网站。" : failed);
+      } else setError(uncertain);
+    } finally {
+      if (active.current === abort) {
+        active.current = null;
+        if (!abort.signal.aborted) setBusy(false);
+      }
+    }
+  }, [api, canUseAi, enterpriseId]);
+  useEffect(() => {
+    if (!pending?.runId || busy || error || pending.reads >= 16) return;
+    const timeout = setTimeout(() => void execute(pending), Math.min(8000, 2000 + pending.reads * 500));
+    return () => clearTimeout(timeout);
+  }, [busy, error, execute, pending]);
+
+  function send() {
+    if (!canUseAi || pending || !message.trim() || active.current) return;
+    const operation = { value: { requestKey: crypto.randomUUID(), message: message.trim(), draft: bodyCopy(displayed), history: turns.slice(-limits.history) }, reads: 0 };
+    setMessage("");
+    setPending(operation);
+    void execute(operation);
+  }
+  const waiting = busy || (!!pending && !error && pending.reads < 16);
+  const conversation = <div className={styles.chat}>
+    <div className={styles.log} ref={log} role="log" aria-label={t("建站对话")} tabIndex={0}>
+      {turns.length === 0 && <p className={styles.assistant}>{t("告诉我企业做什么、想让访客了解什么。也可以先给我已有的产品或新闻简介。")}</p>}
+      {turns.map((turn, index) => <p className={turn.role === "user" ? styles.user : styles.assistant} key={index}>{turn.text}</p>)}
+      {pending && <p className={styles.user}>{pending.value.message}</p>}
+      {waiting && <div className={styles.progress} role="status">{t("AI 正在整理官网文案…")}</div>}
+    </div>
+    {error && <Alert type="warning" title={t(error)} showIcon />}
+    {!canUseAi && <Alert type="info" title={t("当前账号可编辑网站。使用 AI 需要建站及 AI 执行与读取权限。")} />}
+    {pending && !waiting && <Button onClick={() => void execute(pending)}>{t(pending.runId ? "继续查看回答" : "恢复本次请求")}</Button>}
+    <form className={styles.composer} onSubmit={event => { event.preventDefault(); send(); }}>
+      <label htmlFor="website-message">{t("建站需求")}</label>
+      <Input.TextArea id="website-message" rows={3} maxLength={limits.message} value={message} placeholder={t("例如：我们做家居纺织品，主要面向海外经销商。")}
+        disabled={!canUseAi || !!pending} onChange={e => setMessage(e.target.value)}
+        onKeyDown={event => {
+          if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) { event.preventDefault(); send(); }
+        }} />
+      <Button type="primary" htmlType="submit" disabled={!canUseAi || !!pending || !message.trim()}>{t("发送")}</Button>
+    </form>
+  </div>;
+  return <section className={styles.workspace} aria-label={t("AI建站")}>
+    <header className={styles.heading}><div><h1>{t("与 AI 一起编辑企业官网")}</h1><p>{t("用对话起草首页，也可以直接编辑内容。")}</p></div>
+      <div className={styles.export}>
+        <Button type="primary" disabled={!downloadable} onClick={() => {
+          try { api.download(html, websiteFilename(draft.name)); setDownloadError(false); }
+          catch { setDownloadError(true); }
+        }}>{t("下载 HTML")}</Button>
+        {!downloadable && <small>{t(suggestion ? "采用或放弃建议后即可下载当前文案。" : "填写企业名称、首页标题，并完成至少一个内容栏目后即可下载。")}</small>}
+        {downloadError && <small role="alert">{t("下载暂不可用，请重新确认当前企业。")}</small>}
+      </div>
+    </header>
+    <div className={styles.panels}>
+      <section className={styles.controls}>
+        <Tabs activeKey={tab} onChange={setTab} items={[
+          { key: "chat", label: t("建站对话"), children: conversation },
+          { key: "content", label: t("编辑内容"), children: <WebsiteEditor draft={draft} language={language}
+            change={patch => { setDraft(current => ({ ...current, ...patch })); setSuggestion(null); }} onLanguage={setLanguage} /> },
+        ]} />
+      </section>
+      <section className={styles.preview} aria-label={t("官网预览")}>
+        <div className={styles.previewBar}><h2>{t("官网预览")}</h2><Segmented
+          value={mode} options={[{ label: t("桌面"), value: "desktop" }, { label: t("手机"), value: "mobile" }]}
+          onChange={setMode} /></div>
+        {suggestion && <div className={styles.proposal}>
+          <strong>{t("预览 AI 建议")}</strong>
+          <Button size="small" type="primary" onClick={() => { setDraft(value => ({ ...value, ...suggestion })); setSuggestion(null); }}>{t("采用文案")}</Button>
+          <Button size="small" onClick={() => setSuggestion(null)}>{t("放弃本次改动")}</Button>
+        </div>}
+        <div className={styles.canvas}>
+          <iframe className={mode === "mobile" ? styles.mobile : undefined} title={t("官网预览")} sandbox="" referrerPolicy="no-referrer" srcDoc={html} />
+        </div>
+      </section>
+    </div>
+  </section>;
+}
