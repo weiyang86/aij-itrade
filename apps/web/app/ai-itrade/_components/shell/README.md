@@ -38,7 +38,7 @@ import { ITradeShell } from "./_components/shell/ITradeShell";
 
 导航只来自 `data.navigationItems`，按宿主 `data.permissions` 做展示过滤，不读取 role 推导权限、不生成菜单、不替代服务端 Guard。重复 id、非内部路径/锚点去除；href 精确匹配仅首项 aria-current。原型八项稳定 id 排序，真实 `overview` 映射 home 图标并居首，`settings` 移入底部分组；未知已授权 id 保留原 label/href。当前真实 context 只有 `overview / 工作区概览 / /ai-itrade / workspace.context.read`，绝不补全八项。
 
-账号浮层的已保存分析、双端数据等未实现动作明确禁用；系统设置只有原授权导航里存在才提供入口。品牌为静态标识，避免空菜单时跳往未授权 dashboard。头像使用当前身份首字符，不把原型人物照片冒充真实账号。
+账号浮层展示当前身份和范围，并按宿主授权提供个人设置入口。品牌为静态标识，避免空菜单时跳往未授权 dashboard。头像使用当前身份首字符，不把原型人物照片冒充真实账号。
 
 ## 合成预览
 

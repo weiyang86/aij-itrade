@@ -146,6 +146,15 @@ test("missing callbacks disable unavailable actions with explanations; preview h
   assert.match(preview, /合成测试数据预览/); assert.ok(!preview.includes("href="));
   assert.equal((preview.match(/预览动作尚未接入/g) || []).length, 8);
 });
+test("account menu shows personal settings and sign out without unavailable placeholders", () => {
+  const input = { ...props(), onSignOut() {} };
+  input.data.navigationItems.push({ id: "settings", label: "个人设置", permission: "workspace.context.read", href: "/ai-itrade/settings" });
+  readyTree(input, nodes => {
+    const profile = nodes.find(node => node.type === ShellPopover && node.props.label.startsWith("账号："));
+    const actions = elements(profile).filter(node => node.type === "a" || node.type === "button");
+    assert.deepEqual(actions.map(action => action.props.children), ["个人设置", ["切换账号 / 退出登录", false]]);
+  });
+});
 test("disclosure uses native button semantics, closes on Tab leave and toggle, hidden panel absent", () => {
   let opened = 0, closed = 0;
   const mocks = [test.mock.method(React, "useId", () => "test-popover"), test.mock.method(React, "useRef", () => ({ current: null })), test.mock.method(React, "useEffect", () => {})];
