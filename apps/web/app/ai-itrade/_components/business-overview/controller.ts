@@ -43,7 +43,7 @@ export function createOverviewController<M extends string, R extends OverviewRow
   const controller = {
     getSnapshot: () => state,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    start() { disposed = false; return controller.refresh(); },
+    start(days: OverviewDays = state.days) { disposed = false; return controller.refresh(days); },
     dispose() { disposed = true; cancel(); set(empty<M, S, D>(state.days)); },
     setApi(next: OverviewControllerApi<M, S, D>) { api = next; },
     setOnOpenRecord(next?: (record: Target) => void) { openRecord = next; },

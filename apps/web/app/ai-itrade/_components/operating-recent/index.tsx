@@ -24,15 +24,15 @@ function RecentSession({ props, card }: { props: OperatingRecentProps; card: Car
   const makeApi = () => ({ overview: async () => props.snapshot, details: props.api.details });
   const [controller] = useState(() => createBusinessOverviewControllerV2({ api: makeApi(), enterpriseId: props.snapshot.enterpriseId, synthetic: props.snapshot.synthetic, onOpenRecord: props.onOpenRecord }));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
-  useEffect(() => { let current = true; void controller.refresh(props.snapshot.days).then(() => { if (current && controller.getSnapshot().overview) void controller.selectMetric(card.id); }); return () => { current = false; controller.dispose(); }; }, [controller, card.id, props.snapshot.days]);
+  useEffect(() => { let current = true; void controller.start(props.snapshot.days).then(() => { if (current && controller.getSnapshot().overview) void controller.selectMetric(card.id); }); return () => { current = false; controller.dispose(); }; }, [controller, card.id, props.snapshot.days]);
   useEffect(() => { controller.setApi(makeApi()); controller.setOnOpenRecord(props.onOpenRecord); });
   const d = state.details;
   return <>
     {(state.pending || !d && !localizeMessage(t, state.error)) && <p role="status" className={s.empty}>{t("正在读取授权记录…")}</p>}
     {localizeMessage(t, state.error) && <div role="alert" className={s.error}>{localizeMessage(t, state.error)}{!state.denied && <button type="button" disabled={!!state.pending} onClick={() => void controller.page(1, card.id)}>{t("重试记录")}</button>}</div>}
-    {d && <><p className={s.meta}>{t("本窗口共 {value0} 条 · 展示最近 {value1} 条", { value0: d.total, value1: Math.min(3, d.items.length) })}</p>
-      {d.items.length ? <ul className={s.rows}>{d.items.slice(0, 3).map(row => <li key={row.id}><button type="button" disabled={!!state.pending || !props.onOpenRecord} onClick={() => controller.open(row.id)} aria-label={t("打开最近记录：{value0}", { value0: row.title })}>
-        <span className={s.rowIcon}><ShellIcon name={card.icon} /></span><span><strong>{row.title}</strong><small>{formatOverviewTime(row.createdAt)}{"status" in row ? ` · ${row.status}` : ""}</small><small>{t("记录：{value0}", { value0: row.id })}</small></span><span aria-hidden="true">›</span>
+    {d && <><p className={s.meta}>{t("本窗口共 {value0} 条 · 展示最近 {value1} 条", { value0: d.total, value1: Math.min(2, d.items.length) })}</p>
+      {d.items.length ? <ul className={s.rows}>{d.items.slice(0, 2).map(row => <li key={row.id}><button type="button" disabled={!!state.pending || !props.onOpenRecord} onClick={() => controller.open(row.id)} aria-label={t("打开最近记录：{value0}", { value0: row.title })}>
+        <span className={s.rowIcon}><ShellIcon name={card.icon} /></span><span><strong>{row.title}</strong><small>{formatOverviewTime(row.createdAt)}{"status" in row ? ` · ${row.status}` : ""}</small></span><span aria-hidden="true">›</span>
       </button></li>)}</ul> : <p role="status" className={s.empty}>{t("此时间窗口暂无可见记录。")}</p>}</>}
   </>;
 }

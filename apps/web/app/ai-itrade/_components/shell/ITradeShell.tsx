@@ -14,6 +14,7 @@ import { portalBrandName } from "./display-brand";
 import { localizePortalNavigation, portalText } from "../personal-preferences/dictionary";
 import type { PortalMessageKey } from "../personal-preferences/dictionary";
 import type { PreferenceLanguage } from "../personal-preferences/types";
+import { BillingProfileEntry } from "../member-billing/panel";
 import { BusinessLocaleProvider } from "../business-locale/context";
 
 const symbols: Record<string, ShellIconName> = { overview: "home", dashboard: "home", marketing: "marketing", "website-builder": "marketing", campaigns: "marketing", "marketing-collaboration": "marketing",
@@ -123,6 +124,7 @@ function ReadyShell(props: ITradeShellViewProps & { state: Extract<ReturnType<ty
           </>}>
             <p className={styles.popoverTitle}>{data.identity.displayName} · {data.currentScope.role}</p>
             <p className={styles.popoverTitle}>{scopeLabel}：{scopeName}</p>
+            {navigation.some(item => item.id === "settings" && item.href.split("?")[0] === "/ai-itrade/settings") && <BillingProfileEntry />}
             <button type="button" disabled title={`${t("shell.savedAnalysis")} · ${t("shell.unavailable")}`}>{t("shell.savedAnalysis")} · {t("shell.unavailable")}</button>
             {navigation.filter(item => item.id === "settings").map(item => item.href.startsWith("#") && !props.onNavigate
               ? <button key={item.id} type="button" disabled title={t("shell.previewUnavailable")}>{item.label} · {t("shell.unavailable")}</button>

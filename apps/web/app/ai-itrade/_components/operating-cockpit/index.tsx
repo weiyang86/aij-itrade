@@ -2,7 +2,7 @@
 import { useBusinessText } from "../business-locale/context";
 import { messages } from "./messages";
 import { guidanceText } from "../operating-workspace/guidance-text";
-import { metricDefinition, metricReason } from "../business-overview/metric-text";
+import { metricReason } from "../business-overview/metric-text";
 import { localizeMessage } from "../business-overview/ui-text";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -10,7 +10,6 @@ import { createOperatingWorkspaceController, type OperatingWorkspaceController, 
 import { mainActions, ruleGuidance } from "../operating-workspace/model";
 import type { OperatingWorkspaceProps } from "../operating-workspace/types";
 import { metricLabelsV2, type BusinessOverviewSnapshotV2 } from "../business-overview-extension/types";
-import { formatOverviewTime } from "../business-overview/model";
 import { AnalysisRecordDetails } from "../analysis-cockpit/cockpit";
 import { ShellIcon, type ShellIconName } from "../shell/Icon";
 import s from "./workspace.module.css";
@@ -37,7 +36,6 @@ function RecordDialog({ props, state, controller, close }: { props: OperatingCoc
 export function OperatingCockpitView({ props, state, controller: c, summaryState = emptySummary(), summaryController }: { props: OperatingCockpitProps; state: OperatingWorkspaceState; controller: OperatingWorkspaceController; summaryState?: OperatingSummaryState; summaryController?: OperatingSummaryController }) {
   const t = useBusinessText(messages);
   const [modal, setModal] = useState(false);
-  const [focus, setFocus] = useState<"todo" | "risk" | "advice">("todo");
   const overview = state.overview, busy = !!state.pending;
   if (summaryState.denied) return <section className={s.workspace}><h1>{t("经营工作台")}</h1><p role="alert" className={s.error}>{t(summaryState.error ?? "当前企业授权已失效，请重新核验企业权限。")}</p></section>;
   const actions = mainActions(props.navigationItems);
@@ -93,42 +91,30 @@ export function OperatingCockpitView({ props, state, controller: c, summaryState
                 </span>
               </button>
             ))}</div>
-            <details className={s.scope}>
-              <summary>{t("统计口径")}</summary>
-              <p>{t("统计范围：{value0}（含）至 {value1}（不含） · Asia/Shanghai", { value0: formatOverviewTime(overview.from), value1: formatOverviewTime(overview.to) })}</p>
-              <p>{t("截至 {value0} · {value1} · 近{value2}天的保存记录，不代表今日新增、收入或成交。", { value0: formatOverviewTime(overview.asOf), value1: overview.recordVisibility === "enterprise" ? t("当前授权企业记录") : t("本人及明确分派记录"), value2: overview.days })}</p>
-              <dl>{overview.metrics.map(metric => <div key={metric.id}>
-                <dt>{t(metricLabelsV2[metric.id])}</dt>
-                <dd>{metricDefinition(t, metric)} <small>{t("时间：{value0} · 去重：{value1}", { value0: metric.timeField, value1: metric.dedupKey })}</small></dd>
-              </div>)}</dl>
-            </details>
           </>}
         </section>
         <section className={s.focusBox} aria-label={t("经营关注")}>
-          <header className={s.sectionHeading}><h2>{t("经营关注")}</h2>
-            <div className={s.focusTabs} role="group" aria-label={t("经营关注")}>
-              <button type="button" aria-pressed={focus === "todo"} onClick={() => setFocus("todo")}>{t("业务待办")}</button>
-              <button type="button" aria-pressed={focus === "risk"} onClick={() => setFocus("risk")}>{t("贸易风险提醒")}</button>
-              <button type="button" aria-pressed={focus === "advice"} onClick={() => setFocus("advice")}>{t("AI 经营建议")}</button>
-            </div>
-          </header>
-          <OperatingSummaryPanels state={summaryState} controller={summaryController} openAllowed={!!props.onOpenRecord} selected={focus} />
-          <section className={`${s.panel} ${s.advice}`} aria-label={t("AI经营建议")} hidden={focus !== "advice"}>
+          <header className={s.sectionHeading}><h2>{t("经营关注")}</h2></header>
+          <div className={s.focusGrid}>
+            <OperatingSummaryPanels state={summaryState} controller={summaryController} openAllowed={!!props.onOpenRecord} />
+          </div>
+          <details className={s.advice}>
+            <summary>{t("AI 经营建议")}</summary>
             <p className={s.muted}>{t("按已保存记录数量提供核对方向，未新增模型分析。")}</p>
             {overview ? <ol>{ruleGuidance(overview).map(r => <li key={r.id}>{guidanceText(t, overview, r)}</li>)}</ol> : <p className={s.empty}>{t("载入当前企业概览后显示核对方向。")}</p>}
             <div className={s.end}>{link("/ai-itrade/analysis", t("查看详细分析"))}</div>
-          </section>
+          </details>
         </section>
         <nav className={s.related} aria-label={t("资料与检索")}>
           {link("/ai-itrade/rag", t("RAG 知识检索"))}{link("/ai-itrade/lakehouse", t("数据湖仓"))}
         </nav>
+        <WorkspaceShortcuts />
       </div>
       <div className={s.column}>
         {props.enterprise && <RegionalCalendar enterpriseId={props.enterprise.id} readCalendar={props.summaryApi?.readCalendar} />}
-        <WorkspaceShortcuts />
+        {overview && <section className={s.recent} aria-label={t("最近业务记录")}><h2>{t("最近业务记录")}</h2>{props.recentRecords(overview)}</section>}
       </div>
     </div>
-    {overview && <details className={s.recent}><summary>{t("最近业务记录")}</summary>{props.recentRecords(overview)}</details>}
     {overview && modal && <RecordDialog props={props} state={state} controller={c} close={() => setModal(false)} />}
   </section>;
 }

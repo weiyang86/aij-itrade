@@ -70,16 +70,14 @@
 .sectionHeading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .45rem .65rem; margin-bottom: .55rem; }
 .sectionHeading h2 { font-size: 1.06rem; }
 .overview .sectionHeading h2 { border-inline-start: 3px solid #2782d8; padding-inline-start: .45rem; }
-.rangeControls, .focusTabs { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; font-size: .73rem; }
-.workspace :is(.rangeControls button, select, .dialog button, .focusTabs button) {
+.rangeControls { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; font-size: .73rem; }
+.workspace :is(.rangeControls button, select, .dialog button button) {
   border: 1px solid #cbdff4;
   border-radius: .35rem;
   padding: .25rem .45rem;
   background: #fff;
   color: #31587c;
 }
-.workspace .focusTabs button { border-color: transparent; background: #f4f8fc; cursor: pointer; }
-.workspace .focusTabs button[aria-pressed="true"] { border-color: #bfd7f0; background: #e9f4ff; color: #165891; font-weight: 650; }
 
 .metrics {
   display: grid;
@@ -118,19 +116,14 @@
 .metricNumber { display: flex; align-items: baseline; justify-content: space-between; gap: .2rem; }
 .metricNumber strong { font-size: 1.45rem; line-height: 1.02; font-variant-numeric: tabular-nums; }
 .metricNumber :is(span, small) { color: var(--muted); font-size: .67rem; }
-.scope, .summaryDefinition { color: var(--muted); font-size: .72rem; margin-top: .48rem; }
-.scope summary, .summaryDefinition summary, .recent summary { cursor: pointer; }
-.scope[open] summary, .summaryDefinition[open] summary { margin-bottom: .35rem; }
-.scope p + p { margin-top: .22rem; }
-.scope dl { display: grid; gap: .3rem; margin: .4rem 0 0; }
-.scope dl div { display: grid; grid-template-columns: minmax(5rem, 1fr) minmax(0, 3fr); gap: .4rem; border-top: 1px solid #e8eff7; padding-top: .26rem; }
-.scope dt { font-weight: 650; }
-.scope dd { margin: 0; }
-.scope dd small { display: block; }
-
+.summaryDefinition { color: var(--muted); font-size: .72rem; margin-top: .48rem; }
+.summaryDefinition summary, .advice summary { cursor: pointer; }
+.summaryDefinition[open] summary, .advice[open] summary { margin-bottom: .35rem; }
+.focusGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 .panel { display: flex; flex-direction: column; min-width: 0; padding: .55rem .64rem; border-radius: .46rem; font-size: .76rem; background: #f6f9fd; }
 .panel[hidden] { display: none; }
-.advice { background: #f0f7ff; }
+.advice { margin-top: .55rem; border: 1px solid #d8e7f5; border-radius: .46rem; padding: .4rem .58rem; font-size: .75rem; background: #f0f7ff; }
+.advice summary { color: #23598a; font-weight: 650; }
 .risk { background: #fdf5f5; }
 .panelHeading { display: flex; align-items: center; justify-content: space-between; gap: .4rem; flex-wrap: wrap; margin-bottom: .28rem; }
 .panelHeading h2 { display: flex; align-items: center; gap: .3rem; font-size: 1rem; }
@@ -154,8 +147,10 @@
 
 .related { display: flex; flex-wrap: wrap; gap: .32rem; }
 .related:empty { display: none; }
-.recent { margin-top: .6rem; padding: .55rem .75rem; }
-.recent > summary { color: #31587c; font-weight: 650; font-size: .8rem; }
+
+.recent { padding: .65rem .75rem; background: #f8fbff; }
+.recent > h2 { font-size: 1rem; margin-bottom: .52rem; }
+
 .srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .workspace .dialog { position: fixed; width: min(58rem, calc(100vw - 1.5rem)); max-width: calc(100vw - 1.5rem); max-height: calc(100dvh - 1.5rem); padding: 0; border: 1px solid #c8daee; border-radius: .75rem; background: #fff; box-shadow: 0 20px 60px #102d4b55; color: var(--ink); }
@@ -178,6 +173,7 @@
 @container cockpit (max-width: 470px) {
   .hero { padding: .65rem; }
   .overview, .focusBox { padding-inline: .55rem; }
+  .focusGrid { grid-template-columns: minmax(0, 1fr); }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .workspace .metric { min-height: 3.25rem; }
   .metrics > .metric:nth-child(even) { border-inline-end: 0; }
