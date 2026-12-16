@@ -53,6 +53,35 @@ await scenario("Brain layout and disabled phone/registration actions render in a
   assert(!get("input[type=tel]"), "phone unexpectedly activated");
   assert([...container.querySelectorAll("button")].filter(button => /立即注册|忘记密码/.test(button.textContent)).every(button => button.disabled), "registration activated");
 });
+await scenario("password field eye toggles visibility without changing credentials or submitting", async () => {
+  await mount(); await fill();
+  const password = get("input[name=password]");
+  const toggle = get('button[aria-label="显示密码"]');
+  assert(password.type === "password" && toggle.parentElement === password.parentElement, "eye not inside password field");
+  toggle.click(); await tick();
+  assert(password.type === "text" && password.value === "x" && toggle.getAttribute("aria-label") === "隐藏密码", "reveal failed");
+  toggle.click(); await tick();
+  assert(password.type === "password" && password.value === "x" && received.length === 0, "conceal submitted or changed password");
+});
+await scenario("published agreement can be read and must be checked before submission", async () => {
+  const agreementUrl = "https://example.invalid/user-agreement";
+  await mount({ agreementUrl }); await fill();
+  const checkbox = get("input[type=checkbox]");
+  const agreement = get(`a[href="${agreementUrl}"]`);
+  assert(!checkbox.checked && checkbox.required && agreement.target === "_blank", "agreement link or default consent invalid");
+  await submit();
+  assert(received.length === 0 && document.activeElement === checkbox && checkbox.getAttribute("aria-invalid") === "true", "unchecked submission not blocked");
+  checkbox.click(); await tick();
+  assert(!checkbox.hasAttribute("aria-invalid"), "agreement error did not clear");
+  await submit();
+  assert(received.length === 1 && received[0].password === "x", "checked agreement did not permit login");
+});
+await scenario("unpublished agreement shows its status and preserves sign-in", async () => {
+  await mount({ agreementUrl: null }); await fill();
+  assert(get("input[type=checkbox]").disabled && container.textContent.includes("协议待发布"), "unpublished agreement is not identified");
+  await submit();
+  assert(received.length === 1, "unpublished agreement blocked sign-in");
+});
 for (const length of [121, 254]) await scenario(`${length}-character email submits fully lowercased through React input/submit events`, async () => {
   await mount(); const identifier = email(length); await fill(identifier); await submit();
   assert(received.length === 1 && received[0].identifier === identifier.toLowerCase(), "email truncated or not folded");

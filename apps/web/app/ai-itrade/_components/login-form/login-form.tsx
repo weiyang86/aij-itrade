@@ -19,7 +19,7 @@ const clientHydrated = () => true;
 const serverHydrated = () => false;
 const emptySubscribe = () => () => {};
 
-function Glyph({ name }: { name: "email" | "phone" | "marketing" | "trade" | "analysis" | "chat" }) {
+function Glyph({ name }: { name: "email" | "phone" | "marketing" | "trade" | "analysis" | "chat" | "eye" | "eyeOff" }) {
   const paths = {
     email: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></>,
     phone: <><rect x="7" y="3" width="10" height="18" rx="2" /><path d="M10.5 18h3" /></>,
@@ -27,23 +27,31 @@ function Glyph({ name }: { name: "email" | "phone" | "marketing" | "trade" | "an
     trade: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 8h8m-6 0v4l2 2 2-2V8m-5 9h6" /></>,
     analysis: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="m7 15 3-4 3 2 3-5m-3 0h3v3" /></>,
     chat: <><path d="M20 11a7.5 7.5 0 0 1-7.5 7.5H9l-5 2v-4a7.5 7.5 0 0 1 4.5-13h4A7.5 7.5 0 0 1 20 11Z" /><path d="M8 11h.01m4 0h.01m4 0h.01" /></>,
+    eye: <><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.5" /></>,
+    eyeOff: <><path d="M3 3l18 18M10 6.3c.6-.2 1.3-.3 2-.3 6 0 9.5 6 9.5 6a15.6 15.6 0 0 1-3 3.4M6.2 8.3A16.6 16.6 0 0 0 2.5 12s3.5 6 9.5 6c1.4 0 2.6-.3 3.7-.8" /><path d="M10.2 10.2a2.5 2.5 0 1 0 3.6 3.6" /></>,
   };
   return <svg className={styles.icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
 
 /** Form/card only. All real authentication and session confirmation belong to its host. */
-type AccountActions = { accountActions?: (pending: boolean) => ReactNode };
-export function ITradeLoginForm(props: LoginFormOptions & AccountActions) {
+type LoginFormContent = {
+  accountActions?: (pending: boolean) => ReactNode;
+  /** Omit for a form without an agreement, or pass null while the agreement is unavailable. */
+  agreementUrl?: string | null;
+};
+export function ITradeLoginForm(props: LoginFormOptions & LoginFormContent) {
   const t = useBusinessText(loginMessages);
-  const { accountActions, ...formOptions } = props;
+  const { accountActions, agreementUrl, ...formOptions } = props;
   // Keep credentials inert until React can intercept submit (no native GET fallback).
   const hydrated = useSyncExternalStore(subscribeHydration, clientHydrated, serverHydrated);
   const [model] = useState(() => new LoginFormModel(formOptions));
+  const [agreementRejected, setAgreementRejected] = useState(false);
   const state = useSyncExternalStore(model.subscribe, model.getSnapshot, model.getSnapshot);
   const id = useId();
   const identifierRef = useRef<HTMLInputElement>(null);
   const dialRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
+  const agreementRef = useRef<HTMLInputElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
   const emailTabRef = useRef<HTMLButtonElement>(null);
   const phoneTabRef = useRef<HTMLButtonElement>(null);
@@ -82,6 +90,8 @@ export function ITradeLoginForm(props: LoginFormOptions & AccountActions) {
     : (!state.supportedMethods.includes("phone") ? t("手机号登录尚未配置，请使用邮箱登录。") : "");
   const passwordHelp = `${t("{min}–{max} 个字符，空格原样保留。", { min: limits.min, max: limits.max })}${
     serverPolicy ? ` ${t("UTF-8 编码最多 {bytes} 字节。", { bytes: serverPolicy.passwordMaxUtf8Bytes })}` : ""}`;
+  const passwordAction = t(state.showPassword ? "隐藏密码" : "显示密码");
+  const agreementError = !!agreementUrl && agreementRejected;
 
   return <section className={styles.card} aria-labelledby={`${id}-title`}>
     <div className={styles.title}><h1 id={`${id}-title`}>{t("登录工作台")}</h1><p>{t("面向中小企业的数字贸易工作台")}</p></div>
@@ -99,7 +109,16 @@ export function ITradeLoginForm(props: LoginFormOptions & AccountActions) {
     </div>
     <div id={`${id}-panel`} role="tabpanel" aria-labelledby={validMethod ? `${id}-tab-${state.method}` : `${id}-title`}>
       <form className={styles.form} noValidate aria-busy={state.pending} aria-describedby={`${id}-availability`}
-        onSubmit={event => { event.preventDefault(); void model.submit(); }}>
+        onSubmit={event => {
+          event.preventDefault();
+          if (!hydrated) return;
+          if (agreementUrl && model.getSnapshot().canSubmit && !agreementRef.current?.checked) {
+            setAgreementRejected(true);
+            agreementRef.current?.focus();
+            return;
+          }
+          void model.submit();
+        }}>
         <div ref={errorRef} tabIndex={-1} className={state.error ? styles.error : styles.srOnly}
           role="alert" aria-atomic="true">
           {state.error && <><p>{state.error.message}</p>{state.error.correlationId && <details><summary>{t("查看问题关联 ID")}</summary><code>{state.error.correlationId}</code></details>}</>}
@@ -131,17 +150,36 @@ export function ITradeLoginForm(props: LoginFormOptions & AccountActions) {
             onChange={event => model.changeField("identifier", event.target.value)} />
           {fieldError("identifier")}
         </label>}
-        <label className={styles.field} htmlFor={`${id}-password`}><span>{t("密码")}</span>
-          <input ref={passwordRef} id={`${id}-password`} name="password" type={state.showPassword ? "text" : "password"}
-            autoComplete="current-password" placeholder={t("请输入密码")} required minLength={limits.min} maxLength={limits.max}
-            value={state.password} disabled={disabled} aria-invalid={!!state.fieldErrors.password}
-            aria-describedby={`${id}-password-help${state.fieldErrors.password ? ` ${id}-password-error` : ""}`}
-            onChange={event => model.changeField("password", event.target.value)} />
+        <div className={styles.field}>
+          <label htmlFor={`${id}-password`}>{t("密码")}</label>
+          <div className={styles.passwordField}>
+            <input ref={passwordRef} id={`${id}-password`} name="password" type={state.showPassword ? "text" : "password"}
+              autoComplete="current-password" placeholder={t("请输入密码")} required minLength={limits.min} maxLength={limits.max}
+              value={state.password} disabled={disabled} aria-invalid={!!state.fieldErrors.password}
+              aria-describedby={`${id}-password-help${state.fieldErrors.password ? ` ${id}-password-error` : ""}`}
+              onChange={event => model.changeField("password", event.target.value)} />
+            <button type="button" className={styles.passwordToggle} disabled={disabled} aria-controls={`${id}-password`}
+              aria-label={passwordAction} title={passwordAction} onClick={() => model.showPassword(!model.getSnapshot().showPassword)}>
+              <Glyph name={state.showPassword ? "eyeOff" : "eye"} />
+            </button>
+          </div>
           {fieldError("password")}
-        </label>
+        </div>
         <p className={styles.hint} id={`${id}-password-help`}>{passwordHelp}</p>
-        <label className={styles.passwordOption}><input type="checkbox" checked={state.showPassword} disabled={disabled}
-          aria-controls={`${id}-password`} onChange={event => model.showPassword(event.target.checked)} />{t("显示密码")}</label>
+        {agreementUrl !== undefined && <>
+          <div className={styles.agreement}>
+            <input ref={agreementRef} id={`${id}-agreement`} type="checkbox" required={!!agreementUrl} disabled={disabled || !agreementUrl}
+              aria-labelledby={`${id}-agreement-copy`} aria-invalid={agreementError || undefined}
+              aria-describedby={agreementError || agreementUrl === null ? `${id}-agreement-note` : undefined} onChange={() => setAgreementRejected(false)} />
+            <span id={`${id}-agreement-copy`}>
+              <label htmlFor={`${id}-agreement`}>{t("同意")}</label>
+              {agreementUrl ? <a href={agreementUrl} target="_blank" rel="noopener noreferrer">{t("《国际数字贸易智能平台用户协议》")}</a>
+                : <span>{t("《国际数字贸易智能平台用户协议》")}</span>}
+            </span>
+            {agreementUrl === null && <small id={`${id}-agreement-note`}>{t("协议待发布")}</small>}
+          </div>
+          {agreementError && <p id={`${id}-agreement-note`} className={styles.fieldError} role="alert">{t("请先阅读并同意用户协议。")}</p>}
+        </>}
         <button className={styles.submit} type="submit" disabled={!hydrated || !state.canSubmit}>{state.pending ? t("正在提交…") : t("登录")}<span aria-hidden="true">→</span></button>
         <noscript><p className={styles.hint}>{t("请启用 JavaScript 后使用登录表单。")}</p></noscript>
         <p id={`${id}-availability`} className={styles.hint}>{unavailable}</p>
@@ -211,17 +249,17 @@ function AuthLayoutChrome({ locale, onChangeLocale, children }: {
 /** Standalone composition for the coordinator's route; no transport or simulated login. */
 export function ITradeAuthLayout({ children }: { children: ReactNode }) {
   const stored = useSyncExternalStore(emptySubscribe, readLoginLocale, () => "zh" as PreferenceLanguage);
-  const [locale, setLocale] = useState<PreferenceLanguage>(stored);
-  useEffect(() => { setLocale(stored); }, [stored]);
+  const [selectedLocale, setSelectedLocale] = useState<PreferenceLanguage | null>(null);
+  const locale = selectedLocale ?? stored;
   function changeLocale(next: PreferenceLanguage) {
     writeLoginLocale(next);
-    setLocale(next);
+    setSelectedLocale(next);
   }
   return <BusinessLocaleProvider locale={locale}>
     <AuthLayoutChrome locale={locale} onChangeLocale={changeLocale}>{children}</AuthLayoutChrome>
   </BusinessLocaleProvider>;
 }
 
-export function ITradeLoginPreview(props: LoginFormOptions & AccountActions) {
+export function ITradeLoginPreview(props: LoginFormOptions & LoginFormContent) {
   return <ITradeAuthLayout><ITradeLoginForm {...props} /></ITradeAuthLayout>;
 }

@@ -19,10 +19,11 @@ export type EmailLoginProps = {
   /** Change when the host replaces the login context; drops drafts and old results. */
   resetKey?: string | number;
   accountActions?: (pending: boolean) => ReactNode;
+  agreementUrl?: string | null;
 };
 
 /** Controlled Brain composition. The host owns the real adapter and session. */
-export function EmailLogin({ pending, error, onSubmit, onAuthenticated, onRejected, resetKey, accountActions }: EmailLoginProps) {
+export function EmailLogin({ pending, error, onSubmit, onAuthenticated, onRejected, resetKey, accountActions, agreementUrl }: EmailLoginProps) {
   const onResult = useCallback((result: ITradeLoginResult) => {
     if (result.authenticated === true) onAuthenticated();
     else onRejected?.(result.error);
@@ -30,5 +31,5 @@ export function EmailLogin({ pending, error, onSubmit, onAuthenticated, onReject
 
   return <ITradeLoginPreview key={resetKey} method="email" supportedMethods={["email"]}
     pending={pending} error={error} onSubmit={onSubmit} onResult={onResult}
-    passwordMinLength={1} passwordMaxLength={72} serverPolicy={AIJ_EMAIL_LOGIN_SERVER_POLICY} accountActions={accountActions} />;
+    passwordMinLength={1} passwordMaxLength={72} serverPolicy={AIJ_EMAIL_LOGIN_SERVER_POLICY} accountActions={accountActions} agreementUrl={agreementUrl} />;
 }

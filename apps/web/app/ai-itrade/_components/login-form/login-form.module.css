@@ -46,8 +46,17 @@
 .field input::placeholder { color: #637990; opacity: 1; }
 .field input[aria-invalid="true"] { border-color: #cd6271; }
 .phoneField { display: grid; grid-template-columns: minmax(6.6rem, .7fr) minmax(0, 1.3fr); gap: .45rem; }
-.passwordOption { display: flex; align-items: center; gap: .37rem; width: fit-content; color: #486580; font-size: .88rem; cursor: pointer; }
-.passwordOption input { accent-color: #0869e0; margin: 0; width: 1rem; height: 1rem; }
+.passwordField { position: relative; }
+.passwordField input { padding-inline-end: 2.9rem; }
+.passwordField input::-ms-reveal { display: none; }
+.passwordToggle { display: grid; place-items: center; position: absolute; inset-block: 2px; inset-inline-end: 2px; width: 2.4rem; padding: 0; border: 0; border-radius: .32rem; background: transparent; color: #486580; }
+.passwordToggle:hover:not(:disabled) { background: #edf5ff; color: #095fca; }
+.card .passwordToggle:focus-visible { outline-offset: -2px; }
+.agreement { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .12rem .37rem; color: #486580; font-size: .88rem; }
+.agreement input { accent-color: #0869e0; margin: .16rem 0 0; width: 1rem; height: 1rem; }
+.agreement > span { overflow-wrap: anywhere; }
+.agreement a { color: #095fca; text-decoration: underline; text-underline-offset: .14em; }
+.agreement small { grid-column: 2; font-size: .8rem; }
 .submit { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 2.75rem; border: 1px solid #0869ed; border-radius: .44rem; padding: .6rem 1rem; background: #0869ed; color: #fff; font-weight: 650; }
 .submit:hover:not(:disabled) { background: #055bd1; }
 .hint, .actionNote { color: #4e6986; font-size: .8rem; line-height: 1.45; overflow-wrap: anywhere; }

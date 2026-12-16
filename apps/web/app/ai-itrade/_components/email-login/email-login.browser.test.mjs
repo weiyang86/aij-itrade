@@ -36,7 +36,7 @@ test("real ReactDOM email login: browser rendering and controlled DOM events", a
     const scenarios = JSON.parse(result.result.result);
     writeFileSync(resolve(output, "results.json"), JSON.stringify(result, null, 2));
     assert.ok(Array.isArray(scenarios), JSON.stringify(result));
-    assert.equal(scenarios.length, 19);
+    assert.equal(scenarios.length, 22);
     for (const scenario of scenarios) await t.test(scenario.name, () => assert.equal(scenario.passed, true, scenario.message));
   } finally {
     orca("tab", "close", "--page", page);
