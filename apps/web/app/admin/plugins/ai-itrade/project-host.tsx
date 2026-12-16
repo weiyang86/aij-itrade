@@ -24,7 +24,7 @@ export function ProjectOverview({preview=false,allowPreview=false}:{preview?:boo
  const flatten=(nodes:typeof menus):typeof menus=>nodes.flatMap(node=>[...(node.path?[node]:[]),...flatten(node.children)]);
  const links=[...new Map(flatten(menus).filter(node=>node.path!=="/admin/plugins/ai-itrade").map(node=>[node.path,node])).values()],business=links.filter(node=>node.path?.startsWith("/admin/plugins/ai-itrade/")),platform=links.filter(node=>node.path?.startsWith("/auth/"));
  return <div className={styles.host}>
- {allowPreview&&preview&&<nav className={styles.previewNav} aria-label="项目概览预览模式"><span>合成数据 · 组件测试预览</span><Link href="/admin/plugins/ai-itrade">返回真实项目</Link></nav>}
+ {allowPreview&&preview&&<nav className={styles.previewNav} aria-label="项目概览预览模式"><span>组件预览</span><Link href="/admin/plugins/ai-itrade">返回真实项目</Link></nav>}
  {preview&&state.data?<ITradeAdminOverview {...syntheticAdminOverviewPreviewProps}/>:<>
  <div className={styles.projectHeading}><div><h2>主环境概览</h2><p>从授权企业进入业务，配置与操作均可追溯。</p></div><Button onClick={()=>void load()} loading={state.loading}>刷新项目</Button></div>
  {state.error&&<Alert type="error" showIcon title={state.error.message} description={state.error.correlationId?"关联 ID："+state.error.correlationId:undefined}/>}

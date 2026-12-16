@@ -223,6 +223,7 @@ model MemberUser {
   status            String    @default("active")
   remark            String?
   createdAt         DateTime  @default(now()) @map("created_at")
+  onboardedAt       DateTime? @map("onboarded_at")
   updatedAt         DateTime  @updatedAt @map("updated_at")
   deletedAt         DateTime? @map("deleted_at")
 
@@ -236,6 +237,7 @@ model MemberUser {
   aiAgentRuns AiAgentRun[]
 
   @@index([status])
+  @@index([onboardedAt, id], map: "member_user_onboarded_at_id_idx")
   @@map("member_user")
   personalAiAgents AiPersonalAgent[]
   personalAiAgentVersions AiPersonalAgentVersion[]

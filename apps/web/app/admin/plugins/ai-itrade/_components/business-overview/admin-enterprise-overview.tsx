@@ -38,9 +38,9 @@ export function AdminEnterpriseOverviewView({ state, store, onOpenLedger }: {
     <Alert type="info" showIcon title="当前有效记录总量" description="数量来自所选企业各功能台账的服务器总数，不限定时间窗。历史版本与报告元数据在原记录详情中查看。" />
     <div className={styles.filters}>
       <label>授权企业<Select aria-label="概览授权企业" value={state.enterpriseId || undefined} placeholder="选择授权企业" loading={state.loading}
-        disabled={state.loading || !enterprises.length} options={enterprises.map(row => ({ value: row.id, label: row.name + (row.synthetic ? " · 合成" : "") }))}
+        disabled={state.loading || !enterprises.length} options={enterprises.map(row => ({ value: row.id, label: row.name + (row.synthetic ? " · 入驻企业" : "") }))}
         onChange={value => void store.selectEnterprise(value)} /></label>
-      {enterprise?.synthetic && <Tag>合成数据</Tag>}
+      {enterprise?.synthetic && <Tag>入驻企业</Tag>}
     </div>
     {state.loading && <div role="status"><Spin size="small" /> 正在分别验证功能授权</div>}
     {!state.loading && !enterprises.length && <Empty description="暂无可读取的授权企业，请查看各功能状态" />}

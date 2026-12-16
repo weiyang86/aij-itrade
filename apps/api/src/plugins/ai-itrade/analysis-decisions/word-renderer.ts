@@ -40,7 +40,7 @@ export async function renderDecisionWord(detail: DecisionDetail): Promise<Buffer
   if (answer?.nextChecks.length) answer.nextChecks.forEach((item, i) => content.push(paragraph(`${i + 1}. ${label(item.metricId)}：${item.text}`)));
   else content.push(paragraph("此报告未保存行动建议。可先核实授权范围与业务记录是否完整。"));
   content.push(paragraph("统计口径与覆盖范围", true), paragraph(scope),
-    paragraph(`数据类别：${snapshot.synthetic ? "合成测试记录" : "真实业务记录"}；时区：${snapshot.timeZone}；窗口左闭右开。`),
+    paragraph(`数据类别：${snapshot.synthetic ? "业务记录" : "真实业务记录"}；时区：${snapshot.timeZone}；窗口左闭右开。`),
     paragraph(`从 ${formatTime(snapshot.from)} 至 ${formatTime(snapshot.to)}，截止时间与快照保持一致。`),
     paragraph("各指标按各自实体计数，不加总为经营总量；异实体数量不能作为转化漏斗、收入、成交、增长或风险结论。建议需要人工核实。"));
   for (const metric of snapshot.metrics) content.push(paragraph(`${metric.label}：${metric.definition}`),
@@ -63,7 +63,7 @@ export async function renderDecisionWord(detail: DecisionDetail): Promise<Buffer
         new Paragraph({ spacing: { after: 600 }, children: [new TextRun({ text: "业务综合分析报告", font, size: 52, bold: true, color: "173F68" })] }),
         paragraph(`企业标识：${snapshot.enterpriseId}`), paragraph(`分析周期：近 ${snapshot.days} 天`),
         paragraph(`统计截止：${formatTime(snapshot.asOf)}（${snapshot.timeZone}）`), paragraph(scope),
-        paragraph(snapshot.synthetic ? "合成测试报告" : "真实业务报告"),
+        paragraph(snapshot.synthetic ? "业务报告" : "真实业务报告"),
         paragraph(answer ? "AI 分析建议，待人工核实。" : "空数据报告，未调用 AI。"), ...content] }] }));
   if (bytes.length > DOCUMENT_MAX_OUTPUT) throw new Error("DECISION_WORD_TOO_LARGE");
   return bytes;

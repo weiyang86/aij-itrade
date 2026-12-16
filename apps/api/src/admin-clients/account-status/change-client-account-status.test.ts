@@ -32,13 +32,8 @@ function fixture(options: { status?: string; verified?: boolean; email?: string 
     memberUser: {
       findFirst: async (query: Prisma.MemberUserFindFirstArgs) => {
         check("find"); assert.equal(operations[0], "lock");
-        assert.deepEqual(query, { where: { id: memberId, deletedAt: null, OR: [
-          { authSessions: { some: { namespace, deletedAt: null } } },
-          { consentRecords: { some: { namespace, deletedAt: null } } },
-          { authTokens: { some: { purpose: { in: [`client-email-verification:${namespace}`, `client-password-reset:${namespace}`] }, deletedAt: null } } },
-        ] }, select: { id: true, status: true, email: true, emailVerifiedAt: true } });
-        // Cases represent the exact query above: foreign/deleted relations do not establish scope.
-        if (options.missing || member.deletedAt || options.relation === "foreign" || options.relation === "deleted") return null;
+        assert.deepEqual(query, { where: { id: memberId, deletedAt: null }, select: { id: true, status: true, email: true, emailVerifiedAt: true } });
+        if (options.missing || member.deletedAt) return null;
         return { id: member.id, status: member.status, email: member.email, emailVerifiedAt: member.emailVerifiedAt };
       },
       update: async (query: Prisma.MemberUserUpdateArgs) => {
@@ -95,11 +90,11 @@ test("enable changes only status, preserves version and never restores sessions,
   assert.equal(second.changed, false); assert.equal(f.updates.length, 1);
 });
 
-for (const relation of ["session", "consent", "verification", "reset"] as const) test(`existing ${relation} association uses the frozen directory scope predicate`, async () => {
+for (const relation of ["session", "consent", "verification", "reset", "foreign", "deleted"] as const) test(`undeleted member with ${relation} association can change status`, async () => {
   const f = fixture({ relation }); assert.equal((await changeClientAccountStatusInTransaction(f.tx, input)).changed, true);
 });
 
-for (const options of [{ missing: true }, { deleted: true }, { relation: "foreign" as const }, { relation: "deleted" as const }]) test(`unknown/deleted/foreign scope returns 404: ${JSON.stringify(options)}`, async () => {
+for (const options of [{ missing: true }, { deleted: true }]) test(`unknown or deleted member returns 404: ${JSON.stringify(options)}`, async () => {
   const f = fixture(options); await assert.rejects(changeClientAccountStatusInTransaction(f.tx, input), NotFoundException);
   assert.deepEqual(f.operations, ["lock", "find"]); assert.deepEqual(f.member, f.before); assert.equal(f.audits.length, 0);
 });

@@ -77,7 +77,7 @@ export function EnterpriseBusinessAuditView({ props, state: s, store }: {
             <Button disabled={!ready || s.loading} onClick={() => void store.reset()}>重置为最近 7 天</Button>
             <span className="admin-help">默认最近 7 天，最多 90 天；CID 和对象 ID 不授予访问权限。</span></Space>
         </Form>
-        {enterprise && <p className={styles.wrap}>当前企业：{enterprise.name} · {identifier(enterprise.id)} {enterprise.synthetic && <Tag>合成企业</Tag>}</p>}
+        {enterprise && <p className={styles.wrap}>当前企业：{enterprise.name} · {identifier(enterprise.id)} {enterprise.synthetic && <Tag>入驻企业</Tag>}</p>}
         {props.renderExport?.({ kind: s.kind, query: s.query, draft: s.draft, ready: ready && !s.loading && !s.error })}
       </section>
       <section className="admin-table-panel" aria-label="业务审计记录">

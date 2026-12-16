@@ -136,7 +136,7 @@ export class LeadsService {
       const rows = await s.tx.$queryRaw<StoredLead[]>(Prisma.sql`${this.visible(s, undefined, q.campaignId)} ORDER BY l.created_at DESC,l.id DESC LIMIT 2001`);
       if (rows.length > 2000) throw new BadRequestException("Lead export exceeds 2000 rows");
       const items = rows.map(row => this.output(row));
-      const csv = leadCsv([["线索编号", "活动发布编号", "联系人", "邮箱", "公司", "电话", "留言", "跟进状态", "跟进备注", "版本", "授权时间", "创建时间", "更新时间", "合成数据", "来源", "录入人"],
+      const csv = leadCsv([["线索编号", "活动发布编号", "联系人", "邮箱", "公司", "电话", "留言", "跟进状态", "跟进备注", "版本", "授权时间", "创建时间", "更新时间", "入驻标识", "来源", "录入人"],
         ...items.map(lead => [lead.id, lead.publicationId ?? "", lead.contactName, lead.email, lead.company, lead.phone, lead.message, lead.status, lead.note, lead.revision,
           lead.consentAt ?? "", lead.createdAt, lead.updatedAt, lead.synthetic ? "是" : "否", lead.source, lead.recordedByName ?? lead.recordedByMemberId ?? ""])]);
       return { filename: `leads-${s.enterpriseId}.csv`, contentType: "text/csv;charset=utf-8", csv, total: rows.length, enterpriseId: s.enterpriseId };

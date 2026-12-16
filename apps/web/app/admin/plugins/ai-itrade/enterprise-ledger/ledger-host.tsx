@@ -21,7 +21,7 @@ function Ledger({ testMode }: { testMode: boolean }) {
   const destination = (path: string, code: string, enterpriseId: string) => paths.has(path) && can(code)
     ? path + "?" + new URLSearchParams({ enterpriseId }).toString() : null;
   return <>
-    {testMode && <Alert type="info" title="本地隔离测试 · 企业及账号样例，数据来源按台账标识" />}
+    {testMode && <Alert type="info" title="本地隔离环境 · 企业及账号按台账标识展示" />}
     <EnterpriseLedger request={request} allowed={can(permission)}
       identityKey={session.user.id + ":" + session.csrfToken + ":" + [...permissions.effectivePermissions].sort().join("|")}
       links={({ enterpriseId, memberId }) => ({

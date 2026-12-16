@@ -113,7 +113,9 @@ test("G6-07 admin session and consent APIs enforce namespace, RBAC, reauthentica
       assert.equal(consents.body.data.items[0].source, "other");
       await call(`admin/clients/${member.id}/sessions?pageSize=101`, { token: adminToken, expected: 400 });
       await call(`admin/clients/${member.id}/consents?workspaceId=${encodeURIComponent(foreignNamespace)}`, { token: adminToken, expected: 400 });
-      await call(`admin/clients/${foreignOnlyMemberId}/consents`, { token: adminToken, expected: 404 });
+      const foreignConsents = await call(`admin/clients/${foreignOnlyMemberId}/consents`, { token: adminToken });
+      assert.equal(foreignConsents.body.data.total, 0);
+      assert.deepEqual(foreignConsents.body.data.items, []);
       const serialized = JSON.stringify([sessions.body, consents.body]);
       assert.ok(!serialized.includes(foreignNamespace), "foreign namespace rows are not returned");
       assert.ok(!serialized.includes(member.email), "client email is not part of session/consent history");

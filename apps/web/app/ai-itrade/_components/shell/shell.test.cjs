@@ -62,7 +62,7 @@ test("loading, empty, denied and error discard stale protected content, nav, acc
   ];
   for (const change of cases) {
     const html = render({ ...base, ...change });
-    for (const secret of ["PROTECTED_CHILD", "PROTECTED_SCOPE_CONTROL", "合成测试账号", "工作区概览"]) assert.ok(!html.includes(secret), JSON.stringify(change));
+    for (const secret of ["PROTECTED_CHILD", "PROTECTED_SCOPE_CONTROL", "预览账号", "工作区概览"]) assert.ok(!html.includes(secret), JSON.stringify(change));
   }
   assert.match(render({ ...base, ...cases[2] }), /test-correlation/);
 });
@@ -143,7 +143,7 @@ test("missing callbacks disable unavailable actions with explanations; preview h
   assert.match(html, /title="通知尚未接入"/); assert.match(html, /界面语言切换尚未接入/);
   readyTree(props(), nodes => assert.equal(nodes.find(node => node.props?.title === "退出登录尚未接入").props.disabled, true));
   const preview = renderToStaticMarkup(React.createElement(SyntheticShellPreview));
-  assert.match(preview, /合成测试数据预览/); assert.ok(!preview.includes("href="));
+  assert.match(preview, /预览数据/); assert.ok(!preview.includes("合成")); assert.ok(!preview.includes("href="));
   assert.equal((preview.match(/预览动作尚未接入/g) || []).length, 8);
 });
 test("account menu shows personal settings and sign out without unavailable placeholders", () => {

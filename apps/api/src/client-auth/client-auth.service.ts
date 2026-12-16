@@ -91,8 +91,9 @@ export class ClientAuthService {
         const identityLock = `${namespace}:registration:${this.hash("register_identity", email)}`;
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${identityLock}, 0))`;
         const existing = await tx.memberUser.findFirst({ where: { email: { equals: email, mode: "insensitive" } }, select: { id: true } });
+        const registeredAt = new Date();
         const member = existing ? undefined : await tx.memberUser.create({
-          data: { email, nickname, passwordHash, passwordChangedAt: new Date(), status: "pending_verification", emailVerifiedAt: null },
+          data: { email, nickname, passwordHash, passwordChangedAt: registeredAt, onboardedAt: registeredAt, status: "pending_verification", emailVerifiedAt: null },
           select: { id: true }
         });
         // Duplicate and new identities produce the same public response. The audit

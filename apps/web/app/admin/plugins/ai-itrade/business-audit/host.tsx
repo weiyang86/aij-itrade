@@ -39,7 +39,7 @@ function BoundSession({ initialSelectors, testMode }: { initialSelectors: AuditS
     router.push(sourceLedgerHref(source));
   }
   return <>
-    {testMode && <Alert type="info" title="本地隔离测试 · 原企业业务审计安全元数据 · 不包含正文、联系人或原始请求 · 导出须另有明确权限" />}
+    {testMode && <Alert type="info" title="本地隔离环境 · 原企业业务审计安全元数据 · 不包含正文、联系人或原始请求 · 导出须另有明确权限" />}
     <EnterpriseBusinessAudit api={api} identityKey={JSON.stringify([session.user.id, session.csrfToken, permissions.effectivePermissions])}
       canReadAudit={can("admin.log.read")} canViewBusinessAudit={can("plugin.ai-itrade.business-audit.view")}
       allowedKinds={AUDIT_KINDS.filter(kind => can(AUDIT_KIND_PERMISSIONS[kind]))} initialSelectors={initialSelectors}
