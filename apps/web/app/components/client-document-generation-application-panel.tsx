@@ -58,7 +58,7 @@ function Comparison({ application }: { application: ApplicationState }) {
       <dt>比较来源全文 SHA256</dt><dd>{comparison.sourceSha256}</dd>
     </dl>
     {fresh(application) ? <>
-      <p role="status">{comparison.changed ? "章节替换将改变全文草稿，请核对合成后的全文。" : "替换结果与当前全文相同，无需应用。"}</p>
+      <p role="status">{comparison.changed ? "章节替换将改变全文草稿，请核对合并后的全文。" : "替换结果与当前全文相同，无需应用。"}</p>
       <pre aria-label="章节替换后的全文草稿（只读）" tabIndex={0}
         style={{ ...bounded, whiteSpace: "pre-wrap", maxHeight: 320, overflow: "auto", marginBlock: 12 }}>{comparison.body}</pre>
     </> : <Alert showIcon type="warning" title="原结果已过期，不能确认或应用；请重新读取当前授权结果。" />}

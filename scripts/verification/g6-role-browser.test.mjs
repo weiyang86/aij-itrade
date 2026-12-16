@@ -146,7 +146,7 @@ test("G6-08 real PostgreSQL/API plus the actual Web browser enforce the customer
       { type: "privacy", granted: true, version: "synthetic-v1" });
     const projectionText = JSON.stringify(managerBody.data);
     for (const secret of secrets) assert.ok(!projectionText.includes(secret), "API projection omits e-mail, password hash, session identifiers and consent digest");
-    assert.deepEqual(Object.keys(managerBody.data.items[0]).sort(), ["activeSessionCount", "createdAt", "emailMasked", "emailVerified", "id", "lastLoginAt", "latestConsent", "nickname", "status"].sort());
+    assert.deepEqual(Object.keys(managerBody.data.items[0]).sort(), ["activeSessionCount", "createdAt", "emailMasked", "emailVerified", "id", "lastLoginAt", "latestConsent", "nickname", "onboardedAt", "status"].sort());
 
     async function issueTicket(role) {
       const session = role === "manager" ? managerSession : readerSession;

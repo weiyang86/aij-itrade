@@ -12,7 +12,7 @@ function Review({ testMode }: { testMode: boolean }) {
   const api = useMemo(() => createAdminAccessReviewApi(request), [request]);
   const original = ["admin.workspace.read", "admin.workspace.manage", "admin.workspace.grant.manage", view].every(can);
   return <>
-    {testMode && <Alert type="info" title="本地隔离测试 · 仅合成管理员与企业，原SysUser会话及原企业授权" />}
+    {testMode && <Alert type="info" title="本地隔离环境 · 管理员与企业沿用原会话及原企业授权" />}
     <AdminAccessReview api={api} sysUserId={session.user.id}
       identityKey={session.user.id + ":" + session.csrfToken + ":" + [...permissions.effectivePermissions].sort().join("|")}
       canView={original} canRequest={original && can("plugin.ai-itrade.admin-access.request")}

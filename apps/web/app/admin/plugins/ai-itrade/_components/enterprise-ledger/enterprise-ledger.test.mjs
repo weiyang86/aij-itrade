@@ -24,7 +24,8 @@ const { createEnterpriseLedgerStore } = require("./state.ts");
 const { enterpriseItem, memberItem, pageResult, safeHref } = require("./validate.ts");
 const { EnterpriseLedgerService } = require("../../../../../../../../apps/api/src/plugins/ai-itrade/enterprise-ledger/enterprise-ledger.service.ts");
 const contractsModule = { exports: {} };
-const contractsSource = readFileSync(new URL("../../../../../../../../packages/contracts/src/index.ts", import.meta.url), "utf8");
+const contractsSource = readFileSync(new URL("../../../../../../../../packages/contracts/src/index.ts", import.meta.url), "utf8")
+  .replace(/^export (?:type )?\* from .*$/gm, "");
 new Function("require", "module", "exports", require("typescript").transpileModule(contractsSource, { compilerOptions: { module: 1 } }).outputText)(require, contractsModule, contractsModule.exports);
 let TransformInterceptor;
 try {
@@ -150,7 +151,7 @@ test("request closure refresh preserves state and uses the latest original Admin
 });
 test("host permission links are optional, local and selection scoped; export remains unavailable with no download control", async () => {
   const f = fixture(); await f.store.start(); await f.store.choose("enterprise-A");
-  assert.ok(!html(f).includes("href=")); assert.match(html(f), /导出未开放/); assert.match(html(f), /账号合成来源未核验/);
+  assert.ok(!html(f).includes("href=")); assert.match(html(f), /导出未开放/); assert.match(html(f), /账号数据来源未核验/);
   const markup = html(f, ({ enterpriseId, memberId }) => ({ accountHref: memberId ? `/admin/clients?memberId=${memberId}` : null,
     marketingHref: `/admin/plugins/ai-itrade/records/marketing?enterpriseId=${enterpriseId}`, tradeHref: null, auditHref: null }));
   assert.match(markup, /href="\/admin\/clients\?memberId=member-A"/); assert.match(markup, /正常/); assert.match(markup, /停用/); assert.match(markup, /有效关联/);

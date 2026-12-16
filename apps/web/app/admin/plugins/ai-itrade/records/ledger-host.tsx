@@ -13,7 +13,7 @@ function Ledger({ kind, testMode, initialEnterpriseId, initialRecordId }: { kind
   const { request, session, can, menus } = useAdmin(), router = useRouter();
   const auditEnabled = can("admin.log.read") && can("plugin.ai-itrade.business-audit.view") && hasBusinessAuditMenu(menus);
   return <>
-    {testMode && <Alert type="info" title="本地隔离测试 · 合成企业与业务记录" />}
+    {testMode && <Alert type="info" title="本地隔离环境 · 入驻企业与业务记录" />}
     <BusinessLedger request={request} identityKey={session.user.id + ":" + session.csrfToken} allowedKinds={[kind]} initialEnterpriseId={initialEnterpriseId} initialRecordId={initialRecordId}
       onBusinessAudit={auditEnabled ? (record, cid) => router.push(businessAuditUrl(kind === "marketing" ? "marketing-task" : "trade-document", record.enterpriseId, cid, record.id)) : undefined} />
   </>;

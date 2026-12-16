@@ -59,7 +59,7 @@ export function AdminCampaignLeadsView({ props, state, store }: { props: AdminCa
             notFoundContent={s.directoryLoading ? <Spin size="small" /> : <Empty description={s.directoryError ? "目录读取失败，请重新验证" : "此功能暂无授权企业"} />}
             onChange={value => void store.choose(kind, value)} />
         </Form.Item></Form>
-        {s.enterpriseId && <div className={styles.wrap}><span>{e?.name ?? "保留的企业选择（尚未重新验证）"}</span><div className={styles.identifier}>{s.enterpriseId}</div>{e?.synthetic && <Tag>合成企业</Tag>}</div>}
+        {s.enterpriseId && <div className={styles.wrap}><span>{e?.name ?? "保留的企业选择（尚未重新验证）"}</span><div className={styles.identifier}>{s.enterpriseId}</div>{e?.synthetic && <Tag>入驻企业</Tag>}</div>}
       </section>
       {s.enterpriseId && <section className={`admin-table-panel ${styles.panel}`} aria-label={`${label}记录列表`}>
         <div className={styles.heading}><h2>原{label}记录</h2><Button onClick={() => void store.list(kind)} loading={s.loading} disabled={!ready}>刷新{label}列表</Button></div>
@@ -67,7 +67,7 @@ export function AdminCampaignLeadsView({ props, state, store }: { props: AdminCa
         <div className={styles.desktop}><Table<CampaignSummary | LeadSummary> rowKey="id" size="small" className={styles.table}
           dataSource={s.rows?.items ?? []} loading={s.loading || s.directoryLoading} scroll={{ x: 900 }} pagination={false}
           locale={{ emptyText: <Empty description={emptyMessage(s, label)} /> }} columns={[
-            { title: `${label}记录 / 版本`, key: "record", width: 250, render: (_, r) => <><strong className={styles.wrap}>{isCampaign(r) ? r.heading : r.id}</strong><div className={styles.identifier}>{r.id} · v{r.revision}</div>{r.synthetic && <Tag>合成记录</Tag>}</> },
+            { title: `${label}记录 / 版本`, key: "record", width: 250, render: (_, r) => <><strong className={styles.wrap}>{isCampaign(r) ? r.heading : r.id}</strong><div className={styles.identifier}>{r.id} · v{r.revision}</div>{r.synthetic && <Tag>入驻记录</Tag>}</> },
             { title: kind === "campaign" ? "来源任务 / 结果版本" : "联系人（脱敏）", key: "source", width: 240,
               render: (_, r) => isCampaign(r) ? <>{wrap(r.marketingTaskId)}<div>选定任务 v{r.sourceTaskRevision} · 结果 v{r.resultRevision}</div><div className={styles.identifier}>{r.generationId}</div></> : <>{present(r.maskedName)}<div>{present(r.maskedEmail)}</div><div>{present(r.maskedPhone)}</div></> },
             { title: "原记录状态", key: "state", width: 220, render: (_, r) => isCampaign(r) ? <CampaignStatus campaign={r} /> : <Tag>{leadLabels[r.status]}</Tag> },
@@ -79,7 +79,7 @@ export function AdminCampaignLeadsView({ props, state, store }: { props: AdminCa
             : !s.rows?.items.length ? <Empty description={emptyMessage(s, label)} /> : <ul className={styles.mobileRows} aria-label={`${label}记录`}>
               {s.rows.items.map(r => <li key={r.id} className={styles.mobileRow}>
                 <strong className={styles.wrap}>{isCampaign(r) ? r.heading : r.id}</strong><div className={styles.identifier}>{r.id} · v{r.revision}</div>
-                {r.synthetic && <Tag>合成记录</Tag>}{isCampaign(r) ? <CampaignStatus campaign={r} /> : <><Tag>{leadLabels[r.status]}</Tag><span>联系人：{present(r.maskedName)} / {present(r.maskedEmail)} / {present(r.maskedPhone)}</span></>}
+                {r.synthetic && <Tag>入驻记录</Tag>}{isCampaign(r) ? <CampaignStatus campaign={r} /> : <><Tag>{leadLabels[r.status]}</Tag><span>联系人：{present(r.maskedName)} / {present(r.maskedEmail)} / {present(r.maskedPhone)}</span></>}
                 <span className={styles.wrap}>来源任务：{r.marketingTaskId}</span><span>更新：{time(r.updatedAt)}</span><DetailButton kind={kind} id={r.id} disabled={!ready} store={store} />
               </li>)}
             </ul>}
@@ -141,7 +141,7 @@ export function CampaignDetails({ value: v, props }: { value: CampaignDetail; pr
   return <>
     <Descriptions bordered column={1} size="small" items={[
       { key: "id", label: "活动 / 当前版本", children: wrap(`${c.id} · v${c.revision}`) }, { key: "enterprise", label: "原企业", children: wrap(c.enterpriseId) },
-      { key: "synthetic", label: "记录标识", children: c.synthetic ? "合成记录" : "原业务记录" },
+      { key: "synthetic", label: "记录标识", children: c.synthetic ? "入驻记录" : "原业务记录" },
       { key: "task", label: "来源任务 / 选定版本", children: source("marketing-task", c.marketingTaskId, c.sourceTaskRevision) },
       { key: "taskCurrent", label: "任务当前版本", children: `v${c.taskCurrentRevision}（与选定版本分别记录）` },
       { key: "result", label: "原生成 / 结果版本", children: source("marketing-result", c.generationId, c.resultRevision) },
@@ -158,7 +158,7 @@ export function CampaignDetails({ value: v, props }: { value: CampaignDetail; pr
 export function LeadDetails({ value: { lead: l } }: { value: LeadDetail }) {
   return <Descriptions bordered column={1} size="small" items={[
     { key: "id", label: "线索 / 原版本", children: wrap(`${l.id} · v${l.revision}`) }, { key: "enterprise", label: "原企业", children: wrap(l.enterpriseId) },
-    { key: "synthetic", label: "记录标识", children: l.synthetic ? "合成记录" : "原业务记录" },
+    { key: "synthetic", label: "记录标识", children: l.synthetic ? "入驻记录" : "原业务记录" },
     { key: "name", label: "姓名（脱敏）", children: present(l.maskedName) }, { key: "email", label: "邮箱（脱敏）", children: present(l.maskedEmail) }, { key: "phone", label: "电话（脱敏）", children: present(l.maskedPhone) },
     { key: "task", label: "来源任务", children: wrap(l.marketingTaskId) }, { key: "campaign", label: "关联活动", children: wrap(l.campaignId) }, { key: "publication", label: "关联发布", children: l.publicationId ? wrap(l.publicationId) : "手工录入" },
     { key: "status", label: "原线索状态", children: leadLabels[l.status] }, { key: "followup", label: "跟进状态 / 时间", children: `${leadLabels[l.followup.state]} / ${time(l.followup.changedAt)}` },

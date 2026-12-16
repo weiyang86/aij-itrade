@@ -138,7 +138,7 @@ test("AF-088 real PostgreSQL, admin HTTP and Web consumer present a read-only cl
       assert.equal(row.status, "active");
       assert.equal(row.activeSessionCount, 1);
       assert.deepEqual(row.latestConsent && { type: row.latestConsent.type, granted: row.latestConsent.granted, version: row.latestConsent.version }, { type: "privacy", granted: true, version: "v1" });
-      assert.deepEqual(Object.keys(row).sort(), ["activeSessionCount", "createdAt", "emailMasked", "emailVerified", "id", "lastLoginAt", "latestConsent", "nickname", "status"].sort());
+      assert.deepEqual(Object.keys(row).sort(), ["activeSessionCount", "createdAt", "emailMasked", "emailVerified", "id", "lastLoginAt", "latestConsent", "nickname", "onboardedAt", "status"].sort());
       assert.equal(result.response.headers.get("cache-control"), "no-store");
     });
 
@@ -150,7 +150,8 @@ test("AF-088 real PostgreSQL, admin HTTP and Web consumer present a read-only cl
       assert.ok(html.includes("正在确认登录与权限"));
       const routeChunks = filesBelow(join(webRoot, ".next-af088/static/chunks"));
       const compiled = routeChunks.filter(file => file.endsWith(".js")).map(file => readFileSync(file, "utf8")).join("\n");
-      assert.ok(compiled.includes("客户详情（只读）"), "production bundle contains the actual detail drawer");
+      assert.ok(compiled.includes("客户详情"), "production bundle contains the actual detail drawer");
+      assert.ok(compiled.includes("入驻时间"), "production bundle contains the onboarding time column");
       assert.ok(compiled.includes("按账号状态筛选"), "production bundle contains the actual status filter");
       const persisted = await query(client => client.query("SELECT count(*)::int AS n FROM public.member_user WHERE id=ANY($1::text[])", [Object.values(ids)]));
       assert.equal(persisted.rows[0].n, 2, "synthetic client rows persist in the independent AF-088 acceptance database");

@@ -34,7 +34,7 @@ function buttons(node, result = []) {
   return result;
 }
 const noProtectedContent = html => {
-  for (const text of ["已启用演示账号", "企业台账", "待审核任务", "启用演示渠道", "营销任务", "更新项目配置", "合成测试企业一", "项目管理员"]) assert.ok(!html.includes(text), text);
+  for (const text of ["已启用演示账号", "企业台账", "待审核任务", "启用演示渠道", "营销任务", "更新项目配置", "入驻企业一", "项目管理员"]) assert.ok(!html.includes(text), text);
 };
 
 test("Admin prototype overview has four stats, five business counts and capped recent operations", () => {
@@ -84,7 +84,7 @@ test("restricted scope renders only authorized enterprise table and scoped actio
   assert.deepEqual(model.actions.map(action => action.id), ["governance", "workflow"]);
   const html = render(props);
   assert.ok(html.includes("当前账号访问范围"));
-  assert.ok(html.includes("合成测试企业一"));
+  assert.ok(html.includes("入驻企业一"));
   assert.ok(html.includes("治理与业务操作"));
   assert.ok(!html.includes("主环境概览"));
   assert.ok(!html.includes("更新项目配置"));
@@ -105,7 +105,7 @@ test("missing display defaults to restricted, without manufacturing enterprise r
   const html = render(props);
   assert.ok(html.includes("授权企业数据未接入"));
   assert.ok(!html.includes("家授权企业"));
-  assert.ok(!html.includes("合成测试企业一"));
+  assert.ok(!html.includes("入驻企业一"));
 });
 
 test("empty enterprises and recent operations are distinct from unconnected data", () => {
@@ -186,11 +186,13 @@ test("transitions invalidate old supplemental data on project, scope, permission
 test("synthetic preview explicitly labels every stat, business count and enterprise", () => {
   const props = clone();
   const html = render(props);
-  assert.ok(html.includes("测试数据预览，不代表真实授权或统计"));
-  for (const stat of buildAdminOverviewModel(props).stats) assert.ok(html.includes(`${stat.label}（测试）`));
-  for (const item of buildAdminOverviewModel(props).businessCounts) assert.ok(html.includes(`${item.label}（测试）`));
+  assert.ok(html.includes("预览数据，不代表真实授权或统计"));
+  assert.ok(!html.includes("测试"));
+  assert.ok(!html.includes("合成"));
+  for (const stat of buildAdminOverviewModel(props).stats) assert.ok(html.includes(stat.label));
+  for (const item of buildAdminOverviewModel(props).businessCounts) assert.ok(html.includes(item.label));
   props.display.visibility = "restricted";
-  assert.equal((render(props).match(/>测试企业</g) ?? []).length, 2);
+  assert.equal((render(props).match(/>入驻企业</g) ?? []).length, 2);
   assert.ok(buildAdminOverviewModel(props).actions.every(action => action.disabledReason));
 });
 
@@ -283,7 +285,7 @@ test("restricted full keeps protected values out of both model and DOM while pre
     assert.ok(!JSON.stringify(model).includes(String(marker)), `model: ${marker}`);
     assert.ok(!html.includes(String(marker)), `DOM: ${marker}`);
   }
-  for (const text of ["主环境概览", "业务记录", "最近操作", "数据资源与成果", "AIJ 底座能力", "当前账号访问范围", "授权企业", "合成测试企业一", "受限访问范围"]) assert.ok(html.includes(text), text);
+  for (const text of ["主环境概览", "业务记录", "最近操作", "数据资源与成果", "AIJ 底座能力", "当前账号访问范围", "授权企业", "入驻企业一", "受限访问范围"]) assert.ok(html.includes(text), text);
   assert.equal((html.match(/class="stat"/g) ?? []).length, 4);
   assert.equal((html.match(/<dt>/g) ?? []).length, 5);
   assert.equal((html.match(/>未接入</g) ?? []).length, 9);
@@ -370,7 +372,7 @@ test("full invalidates foundation grants, identity and enterprise data on stale 
     assert.equal(buildAdminOverviewModel(props).authorizedEnterpriseRows, null);
     assert.ok(render(props).includes("主环境概览"));
     assert.ok(render(props).includes("授权企业数据未接入"));
-    assert.ok(!render(props).includes("合成测试企业一"));
+    assert.ok(!render(props).includes("入驻企业一"));
     assert.ok(!render(props).includes("项目管理员"));
   }
 });
@@ -433,7 +435,7 @@ test("full authorized project preserves true zero, null and authorized enterpris
   assert.equal((html.match(/>未接入</g) ?? []).length, 7);
   assert.ok(html.includes("主环境概览"));
   assert.ok(html.includes("当前账号访问范围"));
-  assert.ok(html.includes("合成测试企业一"));
+  assert.ok(html.includes("入驻企业一"));
 });
 
 test("full loading, error, unavailable plugin and missing data clear every panel and retained action", () => {
@@ -463,9 +465,11 @@ test("full synthetic preview remains explicitly labelled and all other twelve co
   props.layout = "full";
   props.display.visibility = "restricted";
   const html = render(props);
-  assert.ok(html.includes("测试数据预览，不代表真实授权或统计"));
-  assert.ok(html.includes("已启用演示账号（测试）"));
-  assert.ok(html.includes("营销任务（测试）"));
+  assert.ok(html.includes("预览数据，不代表真实授权或统计"));
+  assert.ok(html.includes("已启用演示账号"));
+  assert.ok(!html.includes("已启用演示账号（测试）"));
+  assert.ok(html.includes("营销任务"));
+  assert.ok(!html.includes("营销任务（测试）"));
   const tabs = buttons(ITradeAdminOverview(props)).filter(button => button.props.className === "tab");
   assert.equal(tabs.length, 12);
   assert.ok(tabs.every(button => button.props.disabled && !button.props.onClick));

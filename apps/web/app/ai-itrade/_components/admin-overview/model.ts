@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 export const overviewStats = [
   ["enabledAccounts", "已启用演示账号", "accounts"],
-  ["enterpriseSamples", "企业台账（样例）", "enterprise"],
+  ["enterpriseSamples", "企业台账", "enterprise"],
   ["pendingReviews", "待审核任务", "clock"],
   ["enabledChannels", "启用演示渠道", "chat"],
 ] as const;

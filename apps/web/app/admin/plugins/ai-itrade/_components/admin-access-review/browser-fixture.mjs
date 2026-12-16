@@ -29,7 +29,7 @@ import '${resolve(repo, "apps/web/app/globals.css")}';
 const current = Date.now(), calls = [];
 let row = {...wire.detail, state:'pending',revision:1,decision:null,
   id:'R'.repeat(128),createdAt:new Date(current-60000).toISOString(),expiresAt:new Date(current+840000).toISOString()};
-const enterprise={enterpriseId:row.enterpriseId,name:'当前授权企业 · 合成样本',workspaceId:row.workspaceId,synthetic:true};
+const enterprise={enterpriseId:row.enterpriseId,name:'当前授权企业',workspaceId:row.workspaceId,synthetic:true};
 const page=items=>({items,total:items.length,page:1,pageSize:20});
 const api={ async enterprises(){return page([enterprise]);},async targets(){return page([row.target]);},
  async requests(){return page([row]);},async detail(){return structuredClone(row);},
@@ -40,7 +40,7 @@ window.fixture={calls,api};
 function App(){const [identity,setIdentity]=useState('reviewer'),[revision,setRevision]=useState(0);
  const canReview=identity==='reviewer',sysUserId=canReview?wire.detail.decision.reviewer.sysUserId:wire.detail.applicant.sysUserId;
  return <ConfigProvider theme={{...adminTheme,token:{...adminTheme.token,colorPrimary:'#2563eb'}}}><main style={{padding:'24px',maxWidth:1440,margin:'auto'}}>
- <p style={{fontSize:12}}>B16 component fixture · 合成数据 · 非实际 HTTP / 完整 Admin 验收</p>
+ <p style={{fontSize:12}}>B16 component fixture · 预览数据 · 非实际 HTTP / 完整 Admin 验收</p>
  <Space wrap style={{marginBottom:24}}><Button onClick={()=>setRevision(v=>v+1)}>同身份刷新宿主</Button><Button onClick={()=>setIdentity(v=>v==='reviewer'?'applicant':'reviewer')}>切换原身份</Button></Space>
  <AdminAccessReview api={api} identityKey={identity} sysUserId={sysUserId} canRequest canReview={canReview} data-revision={revision}/>
  </main></ConfigProvider>}; createRoot(document.getElementById('root')).render(<App/>);

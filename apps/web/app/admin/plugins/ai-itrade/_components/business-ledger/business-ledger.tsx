@@ -42,7 +42,7 @@ export function BusinessLedgerView({ state, store, allowedKinds, onBusinessAudit
           onChange={value => void store.setKind(value)} /></label>
         <label>授权企业<Select aria-label="授权企业" value={state.enterpriseId || undefined} placeholder="选择授权企业"
           loading={state.directoryLoading} disabled={state.directoryLoading || !state.enterprises.length}
-          options={state.enterprises.map(enterprise => ({ value: enterprise.id, label: enterprise.name + (enterprise.synthetic ? " · 合成" : "") }))}
+          options={state.enterprises.map(enterprise => ({ value: enterprise.id, label: enterprise.name + (enterprise.synthetic ? " · 入驻企业" : "") }))}
           onChange={value => void store.setEnterprise(value)} /></label>
         <Button onClick={() => void store.list(state.list?.page ?? 1)} disabled={!state.enterpriseId || state.directoryLoading} loading={state.listLoading}>刷新列表</Button>
       </div>
@@ -57,7 +57,7 @@ export function BusinessLedgerView({ state, store, allowedKinds, onBusinessAudit
             { title: "企业", dataIndex: "enterpriseName", key: "enterprise" },
             { title: "所属成员 ID", dataIndex: "ownerMemberId", key: "owner" },
             { title: "保存版本", key: "revision", render: (_, row) => `v${row.revision}` },
-            { title: "数据标识", key: "synthetic", render: (_, row) => row.synthetic ? <Tag>合成</Tag> : "业务数据" },
+            { title: "数据标识", key: "synthetic", render: (_, row) => row.synthetic ? <Tag>入驻企业</Tag> : "业务数据" },
             { title: "更新时间", key: "updatedAt", render: (_, row) => date(row.updatedAt) },
           ]} />
       </section>}
@@ -71,7 +71,7 @@ export function BusinessLedgerView({ state, store, allowedKinds, onBusinessAudit
             { key: "enterprise", label: "企业", children: state.detail.record.enterpriseName },
             { key: "owner", label: "所属成员 ID", children: state.detail.record.ownerMemberId },
             { key: "revision", label: "当前保存版本", children: `v${state.detail.record.revision}` },
-            { key: "synthetic", label: "数据标识", children: state.detail.record.synthetic ? "合成" : "业务数据" },
+            { key: "synthetic", label: "数据标识", children: state.detail.record.synthetic ? "入驻企业" : "业务数据" },
             { key: "created", label: "创建时间", children: date(state.detail.record.createdAt) },
           ]} />
           <h3>保存版本与生成历史</h3>

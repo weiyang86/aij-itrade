@@ -16,7 +16,7 @@ export function LoginPreviewHost() {
     return { authenticated: false, error: { code: "PREVIEW_ONLY", message: "", correlationId: "TEST-FORM-PREVIEW" } };
   }, []);
   return <div className={styles.preview}>
-    <div className={styles.note} role="note"><span><strong>合成表单交互预览</strong> · 不发送登录请求，不创建会话。手机号真实接入待验收。</span><span role="status">测试提交次数：{attempts}</span><Link href="/client/login">前往真实 AIJ 客户登录</Link></div>
+    <div className={styles.note} role="note"><span><strong>表单交互预览</strong> · 不发送登录请求，不创建会话。手机号真实接入待验收。</span><span role="status">提交次数：{attempts}</span><Link href="/client/login">前往真实 AIJ 客户登录</Link></div>
     <ITradeLoginPreview method={method} pending={false} error={null} supportedMethods={["email", "phone"]} onMethodChange={setMethod} onSubmit={submit} />
   </div>;
 }

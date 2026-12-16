@@ -67,7 +67,7 @@ export function AdminAccessReviewView({ state: s, store, authority, connected, n
         {e && <Descriptions column={1} size="small" className={styles.summary} items={[
           { key: "name", label: "当前企业", children: e.name }, { key: "id", label: "企业编号", children: wrap(e.enterpriseId) },
           { key: "workspace", label: "原 Workspace", children: wrap(e.workspaceId) },
-          { key: "synthetic", label: "企业标识", children: e.synthetic ? <Tag>合成企业</Tag> : "原企业记录" },
+          { key: "synthetic", label: "企业标识", children: e.synthetic ? <Tag>入驻企业</Tag> : "原企业记录" },
         ]} />}
       </section>
       {e && !s.accessRejected && <>

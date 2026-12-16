@@ -151,7 +151,7 @@ export function ClientKnowledgeQuestionsPage() {
           <section className="admin-overview-section">
             <Form layout="vertical" onFinish={() => void submit()}>
               <Form.Item label="你的问题" required>
-                <Input.TextArea aria-label="你的问题" value={query} onChange={event => setQuery(event.target.value)} maxLength={500} showCount rows={4} placeholder="例如：合成知识文档中规定的响应时限是多少？" />
+                <Input.TextArea aria-label="你的问题" value={query} onChange={event => setQuery(event.target.value)} maxLength={500} showCount rows={4} placeholder="例如：知识文档中规定的响应时限是多少？" />
               </Form.Item>
               <Button type="primary" htmlType="submit" loading={busy} disabled={!query.trim() || !canQuery}>提交问题</Button>
             </Form>

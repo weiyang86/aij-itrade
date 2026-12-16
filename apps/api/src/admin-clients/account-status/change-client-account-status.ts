@@ -39,17 +39,7 @@ export async function changeClientAccountStatusInTransaction(
   // Client login's member UPDATE takes the same row lock. Read status only after acquiring it.
   await tx.$queryRaw`SELECT id FROM public.member_user WHERE id=${memberId} FOR UPDATE`;
   const member = await tx.memberUser.findFirst({
-    where: {
-      id: memberId,
-      deletedAt: null,
-      OR: [
-        { authSessions: { some: { namespace, deletedAt: null } } },
-        { consentRecords: { some: { namespace, deletedAt: null } } },
-        { authTokens: { some: { purpose: { in: [
-          `client-email-verification:${namespace}`, `client-password-reset:${namespace}`,
-        ] }, deletedAt: null } } },
-      ],
-    },
+    where: { id: memberId, deletedAt: null },
     select: { id: true, status: true, email: true, emailVerifiedAt: true },
   });
   if (!member) throw new NotFoundException("Client not found");

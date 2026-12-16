@@ -24,7 +24,7 @@ function Ledger({ kind, testMode, initialEnterpriseId, initialRecordId }: Props)
     router.push("/admin/plugins/ai-itrade/records/marketing?" + new URLSearchParams({ enterpriseId: source.enterpriseId, recordId: source.id }));
   };
   return <>
-    {testMode && <Alert type="info" title="本地隔离测试 · 合成活动与线索 · 联系信息脱敏 · 不提供业务写入或导出" />}
+    {testMode && <Alert type="info" title="本地隔离环境 · 活动与线索 · 联系信息脱敏 · 不提供业务写入或导出" />}
     <AdminCampaignLeads api={api} identityKey={JSON.stringify([session.user.id, session.csrfToken, [...rights.effectivePermissions].sort()])}
       allowedKinds={allowedKinds} canViewCampaigns={can(permissions.campaign)} canViewLeads={can(permissions.lead)}
       initialKind={kind} initialEnterpriseId={initialEnterpriseId} initialRecordId={initialRecordId}

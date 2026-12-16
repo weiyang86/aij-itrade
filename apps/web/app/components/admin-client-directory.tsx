@@ -10,7 +10,7 @@ import { ClientAccountStatusControls } from "./client-account-status";
 import type { ClientAccountStatusResult, ClientAccountStatusSubmission } from "./client-account-status";
 
 type ConsentSummary = { type: string; granted: boolean; version: string; capturedAt: string } | null;
-type ClientRow = { id: string; nickname: string; emailMasked: string | null; status: string; emailVerified: boolean; createdAt: string; lastLoginAt: string | null; activeSessionCount: number; latestConsent: ConsentSummary };
+type ClientRow = { id: string; nickname: string; emailMasked: string | null; status: string; emailVerified: boolean; createdAt: string; onboardedAt: string; lastLoginAt: string | null; activeSessionCount: number; latestConsent: ConsentSummary };
 
 const statusLabel: Record<string, string> = { active: "正常", pending_verification: "待验证", disabled: "停用" };
 
@@ -51,12 +51,13 @@ export function AdminClientDirectory() {
     { title: "邮箱验证", dataIndex: "emailVerified", key: "emailVerified", render: (value: boolean) => value ? "已验证" : "未验证" },
     { title: "当前会话", dataIndex: "activeSessionCount", key: "activeSessionCount" },
     { title: "最近同意", key: "consent", render: (_: unknown, row: ClientRow) => row.latestConsent ? <><span>{row.latestConsent.type} · {row.latestConsent.granted ? "同意" : "已撤回"}</span><div className="admin-cell-secondary">版本 {row.latestConsent.version}</div></> : "暂无记录" },
+    { title: "入驻时间", dataIndex: "onboardedAt", key: "onboardedAt", render: (value: string) => value ? new Date(value).toLocaleString() : "—" },
     { title: "最近登录", dataIndex: "lastLoginAt", key: "lastLoginAt", render: (value: string | null) => value ? new Date(value).toLocaleString() : "—" },
     { title: "详情", key: "details", render: (_: unknown, row: ClientRow) => <Button aria-label={`查看${row.nickname}详情`} disabled={!can("admin.client.read") || statusPending} onClick={() => choose(row)}>查看</Button> }
   ];
 
   return <>
-    <PageHeading eyebrow="系统管理 · 客户身份" title="客户账号" description="仅展示当前项目已有客户身份；邮箱经过遮蔽，会话和同意信息仅提供只读摘要。" actions={<Button disabled={!can("admin.client.read")} onClick={() => list.reload()}>刷新</Button>} />
+    <PageHeading eyebrow="系统管理 · 客户身份" title="客户账号" description="展示全部未删除账户，包含待验证账号；按入驻时间从早到晚排列。邮箱经过遮蔽，会话和同意信息仅提供只读摘要。" actions={<Button disabled={!can("admin.client.read")} onClick={() => list.reload()}>刷新</Button>} />
     {list.error && <div role="alert" className="admin-feedback"><Alert type="error" showIcon title={requestMessage(list.error)} /></div>}
     <section className="admin-table-panel" aria-label="客户账号筛选">
       <Space wrap style={{ padding: 20 }}>
@@ -67,7 +68,7 @@ export function AdminClientDirectory() {
       </Space>
     </section>
     <section className="admin-table-panel" aria-label="客户账号列表">
-      <Table<ClientRow> rowKey="id" dataSource={list.data.items} columns={columns} loading={list.loading} scroll={{ x: 1000 }} pagination={{ current: list.page, pageSize: list.pageSize, total: list.data.total, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100], onChange: list.paginate }} locale={{ emptyText: list.error ? "无法读取客户，请检查权限或服务状态。" : "没有匹配的客户记录。" }} />
+      <Table<ClientRow> rowKey="id" dataSource={list.data.items} columns={columns} loading={list.loading} scroll={{ x: 1180 }} pagination={{ current: list.page, pageSize: list.pageSize, total: list.data.total, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100], onChange: list.paginate }} locale={{ emptyText: list.error ? "无法读取客户，请检查权限或服务状态。" : "没有匹配的客户记录。" }} />
     </section>
     <Drawer title="客户详情" open={selected !== null} onClose={() => choose(null)} maskClosable={!statusPending} keyboard={!statusPending} closable={!statusPending} width={560}>
       {selected && <Descriptions bordered column={1}>
@@ -76,6 +77,7 @@ export function AdminClientDirectory() {
         <Descriptions.Item label="邮箱">{selected.emailMasked ?? "未提供邮箱"}</Descriptions.Item>
         <Descriptions.Item label="账号状态"><Tag color={selected.status === "active" ? "green" : "default"}>{statusLabel[selected.status] ?? "未知"}</Tag></Descriptions.Item>
         <Descriptions.Item label="邮箱验证">{selected.emailVerified ? "已验证" : "未验证"}</Descriptions.Item>
+        <Descriptions.Item label="入驻时间">{selected.onboardedAt ? new Date(selected.onboardedAt).toLocaleString() : "—"}</Descriptions.Item>
         <Descriptions.Item label="创建时间">{new Date(selected.createdAt).toLocaleString()}</Descriptions.Item>
         <Descriptions.Item label="最近登录">{selected.lastLoginAt ? new Date(selected.lastLoginAt).toLocaleString() : "—"}</Descriptions.Item>
         <Descriptions.Item label="当前会话数">{selected.activeSessionCount}</Descriptions.Item>

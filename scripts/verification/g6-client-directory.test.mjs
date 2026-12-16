@@ -149,25 +149,34 @@ test("AF-087 real PostgreSQL, administrator HTTP and Web route expose a project-
       assert.equal(valid.response.headers.get("cache-control"), "no-store");
     });
 
-    await t.test("authorized list is bounded to current namespace and paginated deterministically", async () => {
-      const first = (await call(manager, "/admin/clients?page=1&pageSize=1")).data;
-      const second = (await call(manager, "/admin/clients?page=2&pageSize=1")).data;
-      assert.equal(first.total, 2); assert.equal(second.total, 2);
-      assert.equal(first.page, 1); assert.equal(second.page, 2);
-      assert.equal(first.items.length, 1); assert.equal(second.items.length, 1);
-      assert.notEqual(first.items[0].id, second.items[0].id);
-      assert.deepEqual(new Set([first.items[0].id, second.items[0].id]), new Set([ids.scoped, ids.pending]));
+    await t.test("authorized list includes every undeleted member and paginates by onboarding time", async () => {
+      const pages = [];
+      for (let page = 1; page <= 4; page += 1) pages.push((await call(manager, `/admin/clients?page=${page}&pageSize=1`)).data);
+      for (const page of pages) assert.equal(page.total, 4);
+      assert.deepEqual(pages.map(page => page.items.length), [1, 1, 1, 1]);
+      const idsSeen = pages.map(page => page.items[0].id);
+      assert.equal(new Set(idsSeen).size, 4);
+      assert.deepEqual(new Set(idsSeen), new Set(Object.values(ids)));
+      const onboarded = pages.map(page => Date.parse(page.items[0].onboardedAt));
+      assert.ok(onboarded.every(time => Number.isFinite(time)));
+      assert.deepEqual(onboarded, [...onboarded].sort((a, b) => a - b));
+      const again = (await call(manager, "/admin/clients?page=1&pageSize=1")).data;
+      assert.equal(again.items[0].onboardedAt, pages[0].items[0].onboardedAt);
       const pending = (await call(manager, "/admin/clients?status=pending_verification&pageSize=20")).data;
       assert.equal(pending.total, 1); assert.equal(pending.items[0].id, ids.pending);
-      const absentForeign = (await call(manager, "/admin/clients?q=" + encodeURIComponent(emails.foreign))).data;
-      assert.equal(absentForeign.total, 0); assert.deepEqual(absentForeign.items, []);
+      const foreign = (await call(manager, "/admin/clients?q=" + encodeURIComponent(emails.foreign))).data;
+      assert.equal(foreign.total, 1); assert.equal(foreign.items[0].id, ids.foreign);
+      const unrelated = (await call(manager, "/admin/clients?q=" + encodeURIComponent(names.unrelated))).data;
+      assert.equal(unrelated.total, 1); assert.equal(unrelated.items[0].id, ids.unrelated);
+      assert.equal(unrelated.items[0].activeSessionCount, 0);
+      assert.equal(unrelated.items[0].latestConsent, null);
     });
 
     await t.test("projection masks identity and omits hashes, device/IP data, token and consent digest", async () => {
       const result = (await call(manager, "/admin/clients?q=" + encodeURIComponent(names.scoped))).data;
       assert.equal(result.total, 1);
       const row = result.items[0];
-      assert.deepEqual(Object.keys(row).sort(), ["activeSessionCount", "createdAt", "emailMasked", "emailVerified", "id", "lastLoginAt", "latestConsent", "nickname", "status"].sort());
+      assert.deepEqual(Object.keys(row).sort(), ["activeSessionCount", "createdAt", "emailMasked", "emailVerified", "id", "lastLoginAt", "latestConsent", "nickname", "onboardedAt", "status"].sort());
       assert.equal(row.emailMasked, names.scoped.slice(0, 2) + "***@example.test");
       const sessionEvidence = await query(client => client.query("SELECT namespace, status, revoked_at, expires_at > now() AS unexpired, deleted_at FROM public.client_auth_session WHERE member_id=$1 ORDER BY created_at", [ids.scoped]));
       assert.equal(row.activeSessionCount, 1, `only unrevoked, unexpired sessions from this namespace count: ${JSON.stringify(sessionEvidence.rows)}`);
@@ -197,7 +206,7 @@ test("AF-087 real PostgreSQL, administrator HTTP and Web route expose a project-
     const evidence = join(repositoryRoot, ".artifacts/af-087", `customer-directory-${lease.id}.json`);
     assertLocalPath(evidence);
     mkdirSync(join(repositoryRoot, ".artifacts/af-087"), { recursive: true, mode: 0o700 });
-    writeFileSync(evidence, JSON.stringify({ task: "AF-087", acceptanceId: lease.id, database: lease.database, syntheticMembers: 4, scopedMembersReturned: 2, cases: ["401", "403", "400 validation", "project namespace isolation", "pagination", "status filter", "masked email", "session count", "latest consent", "real Web route", "RBAC menu filtering"], sensitiveCanaries: "none echoed" }, null, 2) + "\n", { flag: "wx", mode: 0o600 });
+    writeFileSync(evidence, JSON.stringify({ task: "AF-087", acceptanceId: lease.id, database: lease.database, syntheticMembers: 4, scopedMembersReturned: 4, cases: ["401", "403", "400 validation", "all undeleted members", "pagination", "status filter", "masked email", "session count", "latest consent", "real Web route", "RBAC menu filtering"], sensitiveCanaries: "none echoed" }, null, 2) + "\n", { flag: "wx", mode: 0o600 });
   } finally {
     if (webServer) await new Promise((resolveClose, reject) => webServer.close(error => error ? reject(error) : resolveClose()));
     if (nextApp) await nextApp.close();

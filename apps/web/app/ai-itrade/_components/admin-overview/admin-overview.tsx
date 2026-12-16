@@ -49,7 +49,6 @@ export function ITradeAdminOverview(props: ITradeAdminOverviewProps) {
     </div>;
   }
   const tools = (group: OverviewActionGroup) => <ActionButtons actions={model.actions} group={group} props={props} />;
-  const testLabel = model.synthetic ? "（测试）" : "";
   const full = props.layout === "full";
   // Full is only a layout choice. Restricted cards use fixed labels and nulls,
   // never the protected values supplied to display or a change in visibility.
@@ -57,7 +56,7 @@ export function ITradeAdminOverview(props: ITradeAdminOverviewProps) {
   const businessCounts = model.restricted ? businessCountLabels.map(([id, label]) => ({ id, label, value: null })) : model.businessCounts;
   return <div className={styles.overview}>
     <header className={styles.pageHead}><div><h1>{model.data.project.name}</h1><p>国际数字贸易项目 · AIJ 业务插件</p></div><span className={styles.badge}>项目概览</span></header>
-    {model.synthetic && <p className={styles.preview} role="note"><strong>测试数据预览，不代表真实授权或统计</strong> · 所有数值、企业和操作均为合成测试数据。</p>}
+    {model.synthetic && <p className={styles.preview} role="note"><strong>预览数据，不代表真实授权或统计</strong> · 所有数值、企业和操作均为预览数据。</p>}
     <div className={styles.identity}><strong>{model.identityDisplay}</strong><span>{model.data.currentScope.name} · {props.enterpriseBusiness ? "企业业务按显式授权单独核验" : model.authorizationPending ? "业务数据授权待接入" : model.restricted ? "受限访问范围" : "项目范围"}</span></div>
     <nav className={styles.tabs} aria-label="AI-iTrade 插件栏目">
       {overviewSections.map(([id, label]) => id === "overview" ? <span className={styles.activeTab} aria-current="page" key={id}>{label}</span>
@@ -69,18 +68,18 @@ export function ITradeAdminOverview(props: ITradeAdminOverviewProps) {
         <Panel title="主环境概览" description={`${model.data.project.name} · ${model.environmentLabel}`} tools={tools("environment")}>
           {model.restricted && <p className={styles.scopeNote} role="note">{props.enterpriseBusiness ? "项目全局统计尚未接入；下方企业业务按当前账号各项功能的显式授权分别读取。" : model.authorizationPending ? "当前仅确认管理入口权限；业务数据授权、统计与操作记录尚未接入，不据此推断当前管理员的企业范围。" : "当前为受限访问范围；统计与操作记录未接入，完整布局不代表项目数据授权。"}</p>}
           <div className={styles.stats}>{stats.map(stat => <div className={styles.stat} key={stat.id}>
-            <StatIcon kind={stat.icon} /><div><span>{stat.label}{testLabel}</span><strong className={stat.value === null ? styles.unconnected : undefined}>{formatCount(stat.value)}{stat.id === "enabledChannels" && stat.value !== null ? " / 3" : ""}</strong></div>
+            <StatIcon kind={stat.icon} /><div><span>{stat.label}</span><strong className={stat.value === null ? styles.unconnected : undefined}>{formatCount(stat.value)}{stat.id === "enabledChannels" && stat.value !== null ? " / 3" : ""}</strong></div>
           </div>)}</div>
           <p className={styles.hint}><strong>账号验收口径</strong> · 附件一 B-04 约定 30 个以内技术账号。政府批复的 100 名注册用户按双方确认的口径和实际证据统计。</p>
         </Panel>
         <div className={styles.overviewGrid}>
-          <Panel title={`业务记录${testLabel}`} description="按客户端实际操作产生的数据汇总；缺失数据保持未接入。" tools={tools("business")}>
-            {props.enterpriseBusiness ?? <dl className={styles.summary}>{businessCounts.map(item => <div key={item.id}><dt>{item.label}{testLabel}</dt><dd>{formatCount(item.value)}</dd></div>)}</dl>}
+          <Panel title="业务记录" description="按客户端实际操作产生的数据汇总；缺失数据保持未接入。" tools={tools("business")}>
+            {props.enterpriseBusiness ?? <dl className={styles.summary}>{businessCounts.map(item => <div key={item.id}><dt>{item.label}</dt><dd>{formatCount(item.value)}</dd></div>)}</dl>}
           </Panel>
-          <Panel title={`最近操作${testLabel}`} description="查看本项目配置变更和业务留痕。" tools={tools("operations")}>
+          <Panel title="最近操作" description="查看本项目配置变更和业务留痕。" tools={tools("operations")}>
             {model.recentOperations === null ? <p className={styles.empty}>操作记录未接入。</p> : !model.recentOperations.length ? <p className={styles.empty}>暂无处理记录。</p>
               : <ul className={styles.records}>{model.recentOperations.map(operation => <li key={operation.id} className={styles.record}>
-                <div><strong>{operation.event}{testLabel}</strong><small>{operation.id} · {operation.actor} · {operation.occurredAtLabel}</small></div>
+                <div><strong>{operation.event}</strong><small>{operation.id} · {operation.actor} · {operation.occurredAtLabel}</small></div>
                 <span className={`${styles.badge} ${operation.tone === "failure" ? styles.failure : operation.tone === "pending" ? styles.pending : styles.success}`}>{operation.status}</span>
               </li>)}</ul>}
           </Panel>
@@ -90,10 +89,10 @@ export function ITradeAdminOverview(props: ITradeAdminOverviewProps) {
       </>}
       {(model.restricted || full) && <Panel title="当前账号访问范围" description="在 AIJ 主环境按已生效的授权查看对应企业及业务。">
         <div className={styles.tableScroll} role="region" aria-label="授权企业权限表，可横向滚动" tabIndex={0}>
-          <table className={styles.table}><caption>授权企业{testLabel}</caption><thead><tr><th scope="col">授权企业</th><th scope="col">查看</th><th scope="col">治理与业务操作</th><th scope="col">导出</th></tr></thead>
+          <table className={styles.table}><caption>授权企业</caption><thead><tr><th scope="col">授权企业</th><th scope="col">查看</th><th scope="col">治理与业务操作</th><th scope="col">导出</th></tr></thead>
             <tbody>{model.authorizedEnterpriseRows === null ? <tr><td colSpan={4}>授权企业数据未接入</td></tr>
               : model.authorizedEnterpriseRows.length === 0 ? <tr><td colSpan={4}>当前范围暂无授权企业。</td></tr>
-                : model.authorizedEnterpriseRows.map(row => <tr key={row.id}><td><strong>{row.name}</strong>{model.synthetic && <span className={styles.testBadge}>测试企业</span>}</td><td>{row.view ? "可用" : "—"}</td><td>{row.operate ? "可用" : "—"}</td><td>{row.export ? "可用" : "—"}</td></tr>)}</tbody>
+                : model.authorizedEnterpriseRows.map(row => <tr key={row.id}><td><strong>{row.name}</strong>{model.synthetic && <span className={styles.testBadge}>入驻企业</span>}</td><td>{row.view ? "可用" : "—"}</td><td>{row.operate ? "可用" : "—"}</td><td>{row.export ? "可用" : "—"}</td></tr>)}</tbody>
           </table>
         </div>
         <div className={styles.insetActions}>{!full && tools("resources")}{tools("scope")}</div>

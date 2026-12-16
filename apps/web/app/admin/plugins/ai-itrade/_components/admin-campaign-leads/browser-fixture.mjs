@@ -32,7 +32,7 @@ const api=createAdminCampaignLeadsApi(async path=>{calls.push(path);await new Pr
 window.fixture={calls,setMode:v=>{mode=v;}};
 function App(){const[identity,setIdentity]=useState('original-admin'),[onlyLead,setOnlyLead]=useState(false),[revision,setRevision]=useState(0);
  return<React.StrictMode><ConfigProvider theme={adminTheme}><main style={{padding:24,maxWidth:1440,margin:'auto'}}>
- <p style={{fontSize:12}}>B17 合成组件预览 · 请求与数据为 double · 非真实 Admin HTTP / 集成验收</p>
+ <p style={{fontSize:12}}>B17 组件预览 · 请求与数据为 double · 非真实 Admin HTTP / 集成验收</p>
  <Space wrap style={{marginBottom:24}}><Button onClick={()=>{mode='nonempty';setRevision(v=>v+1)}}>非空场景</Button><Button onClick={()=>{mode='empty';setRevision(v=>v+1)}}>空场景</Button>
  <Button onClick={()=>{mode='503';setRevision(v=>v+1)}}>503 场景</Button><Button onClick={()=>{mode='403';setRevision(v=>v+1)}}>403 场景</Button>
  <Button onClick={()=>setOnlyLead(v=>!v)}>切换线索单权限</Button><Button onClick={()=>setIdentity(v=>v==='original-admin'?'second-admin':'original-admin')}>切换原身份</Button></Space>
