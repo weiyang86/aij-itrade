@@ -34,6 +34,7 @@ export const messages = {
   "只使用所选单一版本作答。Ctrl/⌘ + Enter 可提交；服务失败后相同问题沿用原请求键重试。": ["Uses one selected version only. Ctrl/⌘ + Enter submits; retry the same question with its original key after service failure.","Hanya satu versi terpilih. Ctrl/⌘ + Enter mengirim; setelah gagal ulangi pertanyaan sama dengan kunci asli.","ใช้เวอร์ชันเดียวที่เลือก Ctrl/⌘ + Enter เพื่อส่ง หากบริการล้มเหลวลองคำถามเดิมด้วยคีย์เดิม","Chỉ dùng một phiên bản đã chọn. Ctrl/⌘ + Enter để gửi; dịch vụ lỗi thì thử lại cùng câu hỏi với khóa gốc."],
   "提交共享问答": ["Submit shared Q&A","Kirim tanya jawab bersama","ส่งถามตอบความรู้แชร์","Gửi hỏi đáp chia sẻ"],
   "问答结果": ["Q&A results","Hasil tanya jawab","ผลถามตอบ","Kết quả hỏi đáp"],
+  "向所选发布版本提问，结果将在这里显示。": ["Ask about the selected publication and see the result here.","Tanyakan publikasi terpilih dan lihat hasilnya di sini.","ถามเกี่ยวกับฉบับที่เลือก ผลลัพธ์จะแสดงที่นี่","Hỏi về bản xuất bản đã chọn và xem kết quả tại đây."],
   "选择来源并提问，或打开本人历史，查看真实处理结果。": ["Choose a source and ask, or open history for actual results.","Pilih sumber dan tanya, atau buka riwayat untuk hasil nyata.","เลือกแหล่งแล้วถาม หรือเปิดประวัติเพื่อดูผลจริง","Chọn nguồn và hỏi, hoặc mở lịch sử xem kết quả thực."],
   "刷新同一任务": ["Refresh same task","Segarkan tugas yang sama","รีเฟรชงานเดิม","Làm mới cùng tác vụ"],
   "{value0} · 发布于 {value1} · V{value2}": ["{value0} · Published {value1} · V{value2}","{value0} · Terbit {value1} · V{value2}","{value0} · เผยแพร่ {value1} · V{value2}","{value0} · Phát hành {value1} · V{value2}"],

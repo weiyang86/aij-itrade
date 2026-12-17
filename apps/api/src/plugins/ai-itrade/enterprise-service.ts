@@ -62,7 +62,7 @@ export class ITradeEnterpriseService {
         // CRUD/source/three real model runs pass. It never grants knowledge access.
         if (this.config?.get<string>("AI_ITRADE_KNOWLEDGE_QUESTIONS_ENABLED") === "true"
           && context.host.permissions.some(p => ["workspace.knowledge.manage", "workspace.knowledge.query"].includes(p))) {
-          context.host.navigationItems.push({ id: "knowledge", label: "企业资料与问答", href: "/ai-itrade/enterprise-knowledge",
+          context.host.navigationItems.push({ id: "knowledge", label: "知识资料", href: "/ai-itrade/enterprise-knowledge",
             permission: context.host.permissions.includes("workspace.knowledge.query") ? "workspace.knowledge.query" : "workspace.knowledge.manage" });
         }
         if (this.config?.get<string>("AI_ITRADE_TRADE_NEWS_ENABLED") === "true" && context.host.permissions.includes("workspace.knowledge.query")) {
@@ -78,6 +78,10 @@ export class ITradeEnterpriseService {
         }
         if (this.config?.get<string>("AI_ITRADE_PDF_KNOWLEDGE_ENABLED") === "true" && context.host.permissions.includes("workspace.knowledge.manage")) {
           context.host.navigationItems.push({ id: "pdf-knowledge", label: "文字PDF资料", href: "/ai-itrade/pdf-knowledge", permission: "workspace.knowledge.manage" });
+        }
+        if (!context.host.navigationItems.some(item => item.id === "knowledge")) {
+          const library = context.host.navigationItems.find(item => ["knowledge-sharing", "shared-knowledge-questions", "pdf-knowledge"].includes(item.id));
+          if (library) context.host.navigationItems.push({ id: "knowledge", label: "知识资料", href: "/ai-itrade/enterprise-knowledge", permission: library.permission });
         }
         if (this.config?.get<string>("AI_ITRADE_INDUSTRY_CATALOG_ENABLED") === "true" && context.host.permissions.includes("workspace.knowledge.manage")) {
           context.host.navigationItems.push({ id: "industry-catalog", label: "行业主题资料", href: "/ai-itrade/industry-catalog", permission: "workspace.knowledge.manage" });

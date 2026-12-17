@@ -100,16 +100,23 @@ export function search(v: unknown): SharingSearch {
       : v.result !== "EVIDENCE_FOUND" || v.refusalCode !== null || !v.citations.length)) return invalid();
   return v as unknown as SharingSearch;
 }
-export async function source(v: unknown, expected: SharingCitation, signal: AbortSignal): Promise<SharingPublishedSource> {
+async function verifySource(v: unknown, expected: SharingSourceMetadata, publicationId: string, requestId: string, signal: AbortSignal): Promise<SharingPublishedSource> {
   const m = metadata(v);
   if (!object(v) || v.sourceState !== "PUBLISHED_VERSION" || !sameVersion(m, expected) || m.title !== expected.title || m.documentCode !== expected.documentCode
-    || m.authorMemberId !== expected.authorMemberId || m.savedAt !== expected.savedAt || v.publicationId !== expected.publicationId || v.requestId !== expected.requestId
-    || !text(v.content) || !text(v.excerpt) || v.excerpt !== expected.excerpt) return invalid();
+    || m.authorMemberId !== expected.authorMemberId || m.savedAt !== expected.savedAt || v.publicationId !== publicationId || v.requestId !== requestId
+    || !text(v.content) || !text(v.excerpt)) return invalid();
   const result = v as unknown as SharingPublishedSource;
-  const actualLocations = locations(result.locations, result.content);
-  if (actualLocations.length !== expected.locations.length || actualLocations.some((l, i) => l.start !== expected.locations[i].start
-    || l.end !== expected.locations[i].end || l.text !== expected.locations[i].text)) return invalid();
+  locations(result.locations, result.content);
   await verifyBody(result, signal); return result;
+}
+export async function source(v: unknown, expected: SharingCitation, signal: AbortSignal): Promise<SharingPublishedSource> {
+  const result = await verifySource(v, expected, expected.publicationId, expected.requestId, signal);
+  if (result.excerpt !== expected.excerpt || result.locations.length !== expected.locations.length || result.locations.some((l, i) => l.start !== expected.locations[i].start
+    || l.end !== expected.locations[i].end || l.text !== expected.locations[i].text)) return invalid();
+  return result;
+}
+export function publishedSource(v: unknown, expected: SharingPublishedItem, signal: AbortSignal): Promise<SharingPublishedSource> {
+  return verifySource(v, expected.source, expected.id, expected.requestId, signal);
 }
 export function failure(error: unknown) {
   const status = object(error) ? Number(error.status) : 503;

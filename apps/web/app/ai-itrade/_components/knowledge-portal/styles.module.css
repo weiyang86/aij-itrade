@@ -141,3 +141,7 @@
   .metadata dd { font-size: 11px; }
   .button { min-height: 44px; }
 }
+
+.library { display: grid; gap: 18px; }
+.libraryTools > summary { cursor: pointer; font-weight: 650; }
+.libraryTools[open] > summary { margin-bottom: 16px; }

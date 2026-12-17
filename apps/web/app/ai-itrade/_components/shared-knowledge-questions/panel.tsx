@@ -4,7 +4,7 @@ import { messages } from "./messages";
 import { localizeMessage } from "../business-overview/ui-text";
 
 import { Alert, Button, Empty, Input, Modal } from "antd";
-import { RetainedTabs } from "../knowledge-portal/retained-tabs";
+import { RetainedTabs, type PortalTab } from "../knowledge-portal/retained-tabs";
 import { AiProgress } from "../ai-progress/ai-progress";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { questionStatus, formatTime } from "../enterprise-knowledge/model";
@@ -20,29 +20,22 @@ function Pager({ page, total, disabled, onPage, label }: { page: number; total: 
 }
 export function SharedKnowledgeQuestionsView({ props, state: s, controller: c }: { props: SharedKnowledgeQuestionsProps; state: SharedKnowledgeQuestionsState; controller: SharedKnowledgeQuestionsController }) {
   const t = useBusinessText(messages);
-  const [active, setActive] = useState("question");
+  const [active, setActive] = useState<string>(props.fixedSource ? "question" : props.initialTab ?? "question");
   const blocked = !!s.busy || s.denied || !props.api, result = s.result, q = result?.question;
   const sourceTrigger = useRef<HTMLButtonElement>(null);
-  return <section className={styles.root} aria-label={t("企业共享知识来源问答")}>
-    <header><p className={styles.eyebrow}>SHARED KNOWLEDGE</p><h2>{t("企业共享知识来源问答")}</h2><p>{t("{value0} · 本人问答范围", { value0: props.enterprise?.name ?? "" })}</p></header>
-    <Alert type="info" showIcon title={t("使用当前有效的共享发布版本")} description={t("只基于所选发布版本回答；答案仅本人可见，保留七天。发布被替换或撤回、来源停用或权限变化后，历史、引用和导出也会停止访问。")} />
-    {!props.api && <Alert type="warning" title={t("问答服务尚未接通，操作暂不可用。")} />}
-    {!props.permissions.operate && <Alert type="info" title={t("当前为只读模式，可查看本人可用的历史与来源。")} />}
-    {localizeMessage(t, s.error) && <Alert role="alert" type="error" showIcon title={localizeMessage(t, s.error)} />}
-    {(s.busy || q?.status === "queued" || q?.status === "running") && <AiProgress phase={q?.status === "running" ? "generating" : q?.status === "queued" ? "queued" : s.busy === "submit" ? "preparing" : "retrieving"} />}
-    <RetainedTabs preRender label={t("共享知识问答")} active={active} onChange={setActive} tabs={[
+  const tabs: PortalTab[] = [
       { id: "question", label: t("提问与回答"), view: <div className={styles.grid}>
         <section className={styles.card} aria-label={t("共享来源与问题")}>
-          <h3>{t("共享知识问答")}</h3>
-          <div className={styles.field}><label htmlFor="shared-knowledge-questions-source">{t("有效共享发布与版本")}</label>
+          <h3>{props.fixedSource?.source.title ?? t("共享知识问答")}</h3>
+          {!props.fixedSource && <div className={styles.field}><label htmlFor="shared-knowledge-questions-source">{t("有效共享发布与版本")}</label>
             <select id="shared-knowledge-questions-source" className={styles.select} value={s.selected ? s.selected.id : ""}
               disabled={blocked || !s.sources?.items.length} onChange={e => c.selectSource(e.target.value)}>
               <option value="">{t("请选择共享发布版本")}</option>{s.sources?.items.map(source => <option key={source.id}
                 value={source.id}>{source.source.title} · {source.source.documentCode} · V{source.sourceRevision}</option>)}</select>
-          </div>
+          </div>}
           {s.sources && !s.sources.items.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无当前可访问的有效共享发布，请联系资料管理员确认发布状态")} />}
           {s.selected && <p className={styles.hint}>{t("发布于 {value0} · 编号 {value1} · 版本 V{value2}", { value0: formatTime(s.selected.publishedAt), value1: s.selected.source.documentCode, value2: s.selected.sourceRevision })}</p>}
-          <div className={styles.actions}><Button disabled={blocked} onClick={() => void c.loadSources(1)}>{t("重新载入来源")}</Button></div>
+          {!props.fixedSource && <div className={styles.actions}><Button disabled={blocked} onClick={() => void c.loadSources(1)}>{t("重新载入来源")}</Button></div>}
           {s.sources && <Pager label={t("来源分页")} page={s.sources.page} total={s.sources.total} disabled={blocked} onPage={n => void c.loadSources(n)} />}
           <form className={styles.field} onSubmit={event => { event.preventDefault(); void c.submit(); }}
             onKeyDown={event => { if ((event.ctrlKey || event.metaKey) && event.key === "Enter") { event.preventDefault(); void c.submit(); } }}>
@@ -56,7 +49,7 @@ export function SharedKnowledgeQuestionsView({ props, state: s, controller: c }:
           </form>
         </section>
         <section className={styles.card} aria-label={t("问答结果")} aria-live="polite"><h3>{t("问答结果")}</h3>
-          {!result || !q ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("选择来源并提问，或打开本人历史，查看真实处理结果。")} /> : <>
+          {!result || !q ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t(props.fixedSource ? "向所选发布版本提问，结果将在这里显示。" : "选择来源并提问，或打开本人历史，查看真实处理结果。")} /> : <>
             <div className={styles.actions}><strong>{t(questionStatus[q.status])}</strong><Button disabled={blocked} onClick={() => void c.open(q.id)}>{t("刷新同一任务")}</Button></div>
             <h4>{result.query}</h4><p className={styles.hint}>{t("{value0} · 发布于 {value1} · V{value2}", { value0: result.source.source.documentCode, value1: formatTime(result.source.publishedAt), value2: result.source.sourceRevision })}</p>
             {q.runtime && <p className={styles.hint}>{t("运行 {value0} · {value1}{value2}{value3}", { value0: q.runtime.runId, value1: q.runtime.status, value2: q.runtime.traceId ? ` · Trace ${q.runtime.traceId}` : "", value3: q.runtime.errorCode ? ` · ${q.runtime.errorCode}` : "" })}</p>}
@@ -71,14 +64,23 @@ export function SharedKnowledgeQuestionsView({ props, state: s, controller: c }:
               {props.permissions.export && <Button disabled={blocked || !props.onExport} onClick={() => void c.exportQuestion()}>{t("按当前权限取回 JSON")}</Button>}</div>
           </>}
         </section></div> },
-      { id: "history", label: t("问答历史"), view: <aside className={styles.card} aria-label={t("本人共享问答历史")}><h3>{t("本人共享问答历史")}</h3><p className={styles.hint}>{t("本人 · 七天内 · 当前权限有效")}</p>
+      ...(!props.fixedSource ? [{ id: "history", label: t("问答历史"), view: <aside className={styles.card} aria-label={t("本人共享问答历史")}><h3>{t("本人共享问答历史")}</h3><p className={styles.hint}>{t("本人 · 七天内 · 当前权限有效")}</p>
         <Button disabled={blocked} onClick={() => void c.loadHistory(1)}>{t("刷新历史")}</Button>
         {s.history && !s.history.items.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("暂无当前可用的本人问答")} />}
         <ul className={styles.history}>{s.history?.items.map(row => <li key={row.question.id}><strong>{row.query}</strong><small>{t(questionStatus[row.question.status])} · {formatTime(row.question.createdAt)}</small>
           <small>{row.source.source.documentCode} · V{row.source.sourceRevision}</small><Button disabled={blocked} onClick={() => { setActive("question"); void c.open(row.question.id); }}>{t("打开问题")}</Button></li>)}</ul>
         {s.history && <Pager label={t("问答历史分页")} page={s.history.page} total={s.history.total} disabled={blocked} onPage={n => void c.loadHistory(n)} />}
-      </aside> },
-    ]} />
+      </aside> }] : []),
+      ];
+  return <section className={styles.root} aria-label={t("企业共享知识来源问答")}>
+    {!props.fixedSource && <><header><p className={styles.eyebrow}>SHARED KNOWLEDGE</p><h2>{t("企业共享知识来源问答")}</h2><p>{t("{value0} · 本人问答范围", { value0: props.enterprise?.name ?? "" })}</p></header>
+      <Alert type="info" showIcon title={t("使用当前有效的共享发布版本")} description={t("只基于所选发布版本回答；答案仅本人可见，保留七天。发布被替换或撤回、来源停用或权限变化后，历史、引用和导出也会停止访问。")} /></>}
+    {!props.api && <Alert type="warning" title={t("问答服务尚未接通，操作暂不可用。")} />}
+    {!props.permissions.operate && <Alert type="info" title={t("当前为只读模式，可查看本人可用的历史与来源。")} />}
+    {localizeMessage(t, s.error) && <Alert role="alert" type="error" showIcon title={localizeMessage(t, s.error)} />}
+    {(s.busy || q?.status === "queued" || q?.status === "running") && <AiProgress phase={q?.status === "running" ? "generating" : q?.status === "queued" ? "queued" : s.busy === "submit" ? "preparing" : "retrieving"} />}
+    {props.fixedSource ? tabs[0].view
+      : <RetainedTabs preRender label={t("共享知识问答")} active={active} onChange={setActive} tabs={tabs} />}
     <Modal title={t("重新核验的保存来源")} open={!!s.original} destroyOnHidden width={760} onCancel={c.closeSource}
       afterClose={() => sourceTrigger.current?.focus({ preventScroll: true })} footer={<Button onClick={c.closeSource}>{t("关闭原文")}</Button>}>
       {s.original && <>
@@ -94,11 +96,11 @@ export function SharedKnowledgeQuestionsView({ props, state: s, controller: c }:
   </section>;
 }
 function Connected({ props }: { props: SharedKnowledgeQuestionsProps }) {
-  const { api: configuredApi, onExport } = props, enterpriseId = props.enterprise!.id;
+  const { api: configuredApi, onExport, fixedSource } = props, enterpriseId = props.enterprise!.id;
   const api = configuredApi!;
   const { view, operate, export: canExport } = props.permissions;
   const controller = useMemo(() => createSharedKnowledgeQuestionsController({ api, enterpriseId,
-    permissions: { view, operate, export: canExport }, onExport }), [api, enterpriseId, view, operate, canExport, onExport]);
+    permissions: { view, operate, export: canExport }, onExport, fixedSource }), [api, enterpriseId, view, operate, canExport, onExport, fixedSource]);
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   useLayoutEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
   useEffect(() => {

@@ -1,7 +1,14 @@
 import type { ITradeHostContext, ITradeNavigationItem, ITradeShellProps } from "@aij/contracts";
 
 /** Order/icon metadata only: this list never grants or creates a navigation entry. */
-export const shellNavigationOrder = ["dashboard", "app-center", "marketing", "trade", "analysis", "communication", "rag", "lakehouse", "settings"] as const;
+export const shellNavigationOrder = ["dashboard", "app-center", "marketing", "trade", "analysis", "communication", "rag", "knowledge", "lakehouse", "settings"] as const;
+const libraryEntries = new Set(["pdf-knowledge", "knowledge-sharing", "shared-knowledge-questions"]);
+
+/** Keep legacy route admission and highlight the library when arriving through an old link. */
+export function knowledgeSidebar(items: readonly ITradeNavigationItem[], activeId: string) {
+  if (!items.some(item => item.id === "knowledge")) return { items, activeId };
+  return { items: items.filter(item => !libraryEntries.has(item.id)), activeId: libraryEntries.has(activeId) ? "knowledge" : activeId };
+}
 export function shellNavigation(data: ITradeHostContext): ITradeNavigationItem[] {
   const seen = new Set<string>();
   return data.navigationItems.filter(item => {
@@ -22,8 +29,7 @@ export function shellNavigationGroups(items: readonly ITradeNavigationItem[]) {
     marketing: ["website-builder", "campaigns", "marketing-collaboration"],
     trade: ["trade-pdf", "trade-collaboration", "trade-news"],
     ...(present.has("analysis") ? { analysis: ["business-overview", "business-questions"] } : { "business-overview": ["business-questions"] }),
-    ...(present.has("rag") ? { rag: ["knowledge", "pdf-knowledge", "knowledge-sharing", "shared-knowledge-questions"] }
-      : { knowledge: ["pdf-knowledge", "industry-catalog", "knowledge-sharing", "shared-knowledge-questions"] }),
+    ...(!present.has("lakehouse") ? { knowledge: ["industry-catalog"] } : {}),
     ...(present.has("lakehouse") ? { lakehouse: ["industry-catalog"] } : {}),
   };
   const attached = new Set(Object.entries(children).filter(([parent]) => present.has(parent)).flatMap(([, ids]) => ids));

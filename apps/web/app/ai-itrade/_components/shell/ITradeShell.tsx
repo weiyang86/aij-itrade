@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import type { MouseEvent } from "react";
 import type { ITradeNavigationItem } from "@aij/contracts";
-import { shellNavigationGroups, shellState } from "./model";
+import { knowledgeSidebar, shellNavigationGroups, shellState } from "./model";
 import { ShellIcon } from "./Icon";
 import type { ShellIconName } from "./Icon";
 import { ShellPopover } from "./Popover";
@@ -21,7 +21,7 @@ const symbols: Record<string, ShellIconName> = { overview: "home", dashboard: "h
   inbox: "bell", trade: "trade", "trade-pdf": "trade", "trade-collaboration": "trade", "trade-news": "trade",
   analysis: "analysis", "business-overview": "analysis", "business-questions": "analysis", "business-search": "search", reviews: "settings",
   knowledge: "knowledge", "knowledge-sharing": "knowledge", "shared-knowledge-questions": "knowledge", "pdf-knowledge": "knowledge", "industry-catalog": "database",
-  communication: "chat", rag: "knowledge", lakehouse: "database", settings: "settings" };
+  communication: "chat", rag: "chat", lakehouse: "database", settings: "settings" };
 
 export function ITradeShell(props: ITradeShellViewProps) {
   return <BusinessLocaleProvider locale={props.locale ?? "zh"}><LocalizedShell {...props} /></BusinessLocaleProvider>;
@@ -57,8 +57,9 @@ function Brand({ locale, displayName }: { locale?: PreferenceLanguage; displayNa
 }
 
 function ReadyShell(props: ITradeShellViewProps & { state: Extract<ReturnType<typeof shellState>, { kind: "ready" }> }) {
-  const { data, navigation: authorizedNavigation, activeId } = props.state;
-  const navigation = localizePortalNavigation(authorizedNavigation.filter(item => !props.hiddenNavigationIds?.includes(item.id)), props.locale);
+  const { data, navigation: authorizedNavigation } = props.state;
+  const { items, activeId } = knowledgeSidebar(authorizedNavigation.filter(item => !props.hiddenNavigationIds?.includes(item.id)), props.state.activeId);
+  const navigation = localizePortalNavigation(items, props.locale);
   const t = (key: PortalMessageKey, values?: Readonly<Record<string, string | number>>) => portalText(props.locale, key, values);
   const [popover, setPopover] = useState<string | null>(null);
   const close = useCallback(() => setPopover(null), []);

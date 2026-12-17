@@ -41,4 +41,5 @@ export type EnterpriseKnowledgeProps = Readonly<{
   permissions: { view: boolean; operate: boolean; manage: boolean; query: boolean };
   /** CLOSED by default. Root opens only after original owner Job/budget/final fence acceptance. */
   questionsEnabled?: boolean;
+  embedded?: boolean;
 }>;

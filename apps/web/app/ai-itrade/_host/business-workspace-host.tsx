@@ -54,7 +54,7 @@ import { createWebsiteBuilderApi } from "../_components/website-builder/api";
 import { WebsiteBuilderPanel } from "../_components/website-builder/panel";
 import { ApplicationCenter } from "../_components/app-center/panel";
 import { KnowledgeIndexPanel, createKnowledgeIndexApi } from "../_components/knowledge-index";
-import { RetainedTabs } from "../_components/knowledge-portal/retained-tabs";
+import { KnowledgeLibrary } from "../_components/knowledge-portal/knowledge-library";
 import { IndexedKnowledgeQuestionsPanel, createIndexedKnowledgeQuestionsApi } from "../_components/indexed-knowledge-questions";
 import { createMarketingPlanGenerationApi } from "../_components/marketing-plan-generation";
 import { TradeNewsPanel, createTradeNewsApi, type TradeNewsExport } from "../_components/trade-news";
@@ -78,6 +78,7 @@ type BusinessWorkspaceHostProps = {
   initialSearchQuery?: Partial<SearchQuery>;
   initialCorrectionRowId?: string;
   knowledgeQuestionsEnabled?: boolean;
+  initialSharedQuestionHistory?: boolean;
   industryCatalogEnabled?: boolean;
   catalogCorrectionsEnabled?: boolean;
 };
@@ -88,20 +89,12 @@ export function BusinessWorkspaceHost(props: BusinessWorkspaceHostProps) {
 }
 
 /** Reuses the real AIJ session and enterprise read paths. Cached UI is inert during revalidation. */
-function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, initialCampaignId, initialPublicationId, initialLeadId, initialEnterpriseId, initialCorrectionRowId, initialSearchQuery, knowledgeQuestionsEnabled = false, industryCatalogEnabled = false, catalogCorrectionsEnabled = false }: BusinessWorkspaceHostProps) {
+function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, initialCampaignId, initialPublicationId, initialLeadId, initialEnterpriseId, initialCorrectionRowId, initialSearchQuery, knowledgeQuestionsEnabled = false, initialSharedQuestionHistory = false, industryCatalogEnabled = false, catalogCorrectionsEnabled = false }: BusinessWorkspaceHostProps) {
   const router = useRouter();
   const activeHref = module === "website-builder" ? "/ai-itrade/website-builder" : module === "dashboard" ? "/ai-itrade" : module === "analysis" ? "/ai-itrade/analysis" : module === "rag" ? "/ai-itrade/rag" : module === "lakehouse" ? "/ai-itrade/lakehouse" : module === "communication" ? "/ai-itrade/communication" : module === "search" ? "/ai-itrade/search" : module === "trade-pdf" ? "/ai-itrade/trade-pdf" : module === "reviews" ? "/ai-itrade/reviews" : module === "industry-catalog" ? "/ai-itrade/industry-catalog" : module === "pdf-knowledge" ? "/ai-itrade/pdf-knowledge" : module === "shared-knowledge-questions" ? "/ai-itrade/shared-knowledge-questions" : module === "trade-collaboration" ? "/ai-itrade/trade-collaboration" : module === "knowledge-sharing" ? "/ai-itrade/knowledge-sharing" : module === "trade-news" ? "/ai-itrade/trade-news" : module === "collaboration" ? "/ai-itrade/marketing-collaboration" : module === "marketing" ? "/ai-itrade/marketing" : module === "trade" ? "/ai-itrade/trade-documents"
     : module === "campaigns" ? "/ai-itrade/campaigns" : module === "overview" ? "/ai-itrade/business-overview" : module === "questions" ? "/ai-itrade/business-questions" : module === "knowledge" ? "/ai-itrade/enterprise-knowledge" : module === "app-center" ? "/ai-itrade/app-center" : "/ai-itrade/notifications";
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [headerSearch, setHeaderSearch] = useState({ key: "", value: "" });
-  const [knowledgeView, setKnowledgeView] = useState<"library" | "index" | "questions">("library");
-  useEffect(() => {
-    if (module !== "knowledge") return;
-    const select = () => setKnowledgeView(window.location.hash === "#knowledge-index" ? "index"
-      : window.location.hash === "#indexed-knowledge-questions" ? "questions" : "library");
-    select(); window.addEventListener("hashchange", select);
-    return () => window.removeEventListener("hashchange", select);
-  }, [module]);
   const portal = usePortalSession(snapshot ? { projectId: snapshot.context.host.project.id, memberId: snapshot.context.host.identity.id, sessionKey: snapshot.context.host.sessionKey! } : null);
   const t = (text: string, values?: MessageValues) => businessText(portal.locale, hostMessages, text, values);
   const [checking, setChecking] = useState(true), [error, setError] = useState<ITradeHostError | null>(null);
@@ -284,6 +277,28 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
   };
   const searchKey = JSON.stringify([context?.host.sessionKey, enterprise?.id]);
   const searchEnabled = !!context?.host.navigationItems.some(item => item.href === "/ai-itrade/search") && !checking;
+  const settings = portal.session?.context.portal.settings;
+  const hiddenNavigationIds = hiddenPortalNavigationIds(settings);
+  const allowed = (permission: string) => context?.host.permissions.includes(permission) === true;
+  const canViewModule = (id: string) => context?.host.navigationItems.some(item => item.id === id && allowed(item.permission)) === true;
+  const moduleVisible = (id: string) => canViewModule(id) && !hiddenNavigationIds.includes(id);
+  const knowledgeAccess = context && enterprise ? {
+    enterprise,
+    sessionKey: context.host.sessionKey!,
+    permissions: { ...enterprise.rights, manage: allowed("workspace.knowledge.manage"), query: allowed("workspace.knowledge.query") },
+  } : undefined;
+  const knowledgeMemberId = context?.host.identity.id ?? "";
+  const canRunModel = allowed("workspace.ai.execute") && allowed("workspace.ai.read");
+  const sharing = knowledgeAccess && {
+    ...knowledgeAccess, memberId: knowledgeMemberId, api: sharingApi, permissions: { ...knowledgeAccess.permissions,
+      review: allowed("plugin.ai-itrade.knowledge-sharing.review"), publish: allowed("plugin.ai-itrade.knowledge-sharing.publish") },
+  };
+  const sharedQuestions = knowledgeAccess && {
+    ...knowledgeAccess, memberId: knowledgeMemberId, api: sharedQuestionsApi, onExport: exportSharedQuestion,
+    permissions: { ...knowledgeAccess.permissions, view: knowledgeAccess.permissions.view && knowledgeAccess.permissions.query,
+      operate: knowledgeAccess.permissions.operate && knowledgeAccess.permissions.query && canRunModel },
+  };
+  const privateLibrary = knowledgeQuestionsEnabled && (knowledgeAccess?.permissions.manage || knowledgeAccess?.permissions.query);
   return <div className={styles.host}>
     {checking && <p role="status" className={styles.previewNav}>{t("正在重新核验会话与企业权限，操作暂不可用…")}</p>}
     <div inert={checking && !!snapshot} aria-busy={checking} style={checking && snapshot ? { visibility: "hidden" } : undefined}>
@@ -295,7 +310,7 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
             const q = searchText(value); router.push(searchUrl({ enterpriseId: enterprise.id, ...(q ? { q } : {}) }));
           } } : undefined}
         locale={portal.locale} portalDisplayName={portal.session?.context.portal.settings.projectDisplayName}
-        hiddenNavigationIds={hiddenPortalNavigationIds(portal.session?.context.portal.settings)}
+        hiddenNavigationIds={hiddenNavigationIds}
         language={portal.session ? { value: portal.locale, options: preferenceLanguageOptions } : undefined}
         onOpenLanguageSettings={portal.session && !portal.blocked ? () => router.push("/ai-itrade/settings") : undefined}
         enterpriseScope={enterprise} onRetry={() => void load()} onSignOut={() => void signOut()}
@@ -360,42 +375,26 @@ function ScopedBusinessWorkspaceHost({ module = "marketing", initialRecordId, in
             rowId={initialEnterpriseId === enterprise.id ? initialCorrectionRowId ?? null : null} sessionKey={context.host.sessionKey!}
             enabled={industryCatalogEnabled && catalogCorrectionsEnabled}
             permissions={{ ...enterprise.rights, manage: context.host.permissions.includes("workspace.knowledge.manage") }} />}</>}
-        {context && enterprise && module === "shared-knowledge-questions" && <SharedKnowledgeQuestionsPanel api={sharedQuestionsApi} enterprise={enterprise}
-          sessionKey={context.host.sessionKey!} memberId={context.host.identity.id} permissions={{ ...enterprise.rights,
-            view: enterprise.rights.view && context.host.permissions.includes("workspace.knowledge.query"),
-            operate: enterprise.rights.operate && context.host.permissions.includes("workspace.knowledge.query") && context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read") }}
-          onExport={exportSharedQuestion} />}
+        {sharedQuestions && module === "shared-knowledge-questions" && <SharedKnowledgeQuestionsPanel {...sharedQuestions} initialTab={initialSharedQuestionHistory ? "history" : "question"} />}
         {context && enterprise && module === "questions" && <BusinessQuestionsPanel api={questionsApi} enterprise={enterprise} sessionKey={context.host.sessionKey!}
           permissions={enterprise.rights} executeAllowed={context.host.permissions.includes("workspace.ai.execute")}
           readRunAllowed={context.host.permissions.includes("workspace.ai.read")} onExport={exportQuestion} />}
         {context && module === "inbox" && <ClientInbox api={inboxApi} identityKey={context.host.sessionKey!} onSessionExpired={accessDenied} />}
-        {context && enterprise && module === "knowledge-sharing" && <KnowledgeSharingPanel api={sharingApi} enterprise={enterprise}
-          sessionKey={context.host.sessionKey!} memberId={context.host.identity.id} permissions={{ ...enterprise.rights,
-            manage: context.host.permissions.includes("workspace.knowledge.manage"), query: context.host.permissions.includes("workspace.knowledge.query"),
-            review: context.host.permissions.includes("plugin.ai-itrade.knowledge-sharing.review"), publish: context.host.permissions.includes("plugin.ai-itrade.knowledge-sharing.publish") }} />}
+        {sharing && module === "knowledge-sharing" && <KnowledgeSharingPanel {...sharing} />}
         {context && enterprise && module === "trade-news" && <><TradeNewsFeedPanel key={JSON.stringify([context.host.sessionKey, enterprise.id])} api={newsFeedApi} enterpriseId={enterprise.id} canSave={enterprise.rights.operate && context.host.permissions.includes("workspace.knowledge.manage")} onAsk={() => router.push("/ai-itrade/rag?" + new URLSearchParams({ enterpriseId: enterprise.id }))} /><details style={{ marginTop: 24 }}><summary>既有资料咨询与历史记录</summary><TradeNewsPanel api={tradeNewsApi} enterprise={enterprise}
           sessionKey={context.host.sessionKey!} memberId={context.host.identity.id} permissions={{ ...enterprise.rights,
             operate: enterprise.rights.operate && context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read") }} onExport={exportTradeNews} /></details></>}
-        {context && enterprise && module === "knowledge" && <RetainedTabs key={searchKey} label={t("企业知识功能")} active={knowledgeView} onChange={id => {
-          const view = id === "index" ? "index" : id === "questions" ? "questions" : "library";
-          setKnowledgeView(view);
-          const hash = view === "index" ? "#knowledge-index" : view === "questions" ? "#indexed-knowledge-questions" : "#knowledge-library";
-          window.history.replaceState(null, "", hash);
-        }} tabs={[
-          { id: "library", label: t("本人资料与问答"), view: <EnterpriseKnowledgePanel api={knowledgeApi} enterprise={enterprise}
-          sessionKey={context.host.sessionKey!} permissions={{ ...enterprise.rights,
-            manage: context.host.permissions.includes("workspace.knowledge.manage"), query: context.host.permissions.includes("workspace.knowledge.query") }}
-          questionsEnabled={knowledgeQuestionsEnabled && context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read")} /> },
-          { id: "index", label: t("分块索引"), view: <section id="knowledge-index" aria-label={t("分块索引")}><KnowledgeIndexPanel api={knowledgeIndexApi}
-            enterprise={enterprise} sessionKey={context.host.sessionKey!} permissions={{ view: enterprise.rights.view,
-              operate: enterprise.rights.operate, manage: context.host.permissions.includes("workspace.knowledge.manage"),
-              query: context.host.permissions.includes("workspace.knowledge.query") }} /></section> },
-          { id: "questions", label: t("分块问答"), view: <section id="indexed-knowledge-questions" aria-label={t("分块问答")}><IndexedKnowledgeQuestionsPanel
-            api={knowledgeQuestionsEnabled ? indexedQuestionsApi : null} enterprise={enterprise} sessionKey={context.host.sessionKey!}
-            memberId={context.host.identity.id} permissions={{ view: enterprise.rights.view, operate: enterprise.rights.operate,
-              query: context.host.permissions.includes("workspace.knowledge.query"),
-              modelExecute: context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read") }} /></section> },
-        ]} />}
+        {knowledgeAccess && module === "knowledge" && <KnowledgeLibrary key={searchKey} enterpriseName={knowledgeAccess.enterprise.name}
+          materials={privateLibrary && <EnterpriseKnowledgePanel {...knowledgeAccess} api={knowledgeApi} questionsEnabled={canRunModel} embedded />}
+          index={privateLibrary && <KnowledgeIndexPanel {...knowledgeAccess} api={knowledgeIndexApi} />}
+          indexedQuestions={privateLibrary && <IndexedKnowledgeQuestionsPanel {...knowledgeAccess} api={indexedQuestionsApi} memberId={knowledgeMemberId}
+            permissions={{ ...knowledgeAccess.permissions, modelExecute: canRunModel }} />}
+          sharing={moduleVisible("knowledge-sharing") ? sharing : undefined}
+          sharedQuestions={moduleVisible("shared-knowledge-questions") ? sharedQuestions : undefined}
+          historyHref={moduleVisible("shared-knowledge-questions") && moduleVisible("knowledge-sharing")
+            ? portalNavigationUrl("/ai-itrade/shared-knowledge-questions?view=history", knowledgeAccess.enterprise.id) : undefined}
+          pdfHref={canViewModule("pdf-knowledge") && !settings?.hiddenClientModules.includes("pdf-knowledge")
+            ? portalNavigationUrl("/ai-itrade/pdf-knowledge", knowledgeAccess.enterprise.id) : undefined} />}
         {context && enterprise?.rights.operate && module === "website-builder" && <WebsiteBuilderPanel key={searchKey}
           enterprise={enterprise} api={websiteBuilderApi}
           canUseAi={context.host.permissions.includes("workspace.ai.execute") && context.host.permissions.includes("workspace.ai.read")} />}

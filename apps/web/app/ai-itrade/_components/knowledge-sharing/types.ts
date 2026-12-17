@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 /** Structural copy of B13 A's frozen types.ts (2026-11-30); no server runtime imports. */
 export type SharingPage<T> = { items: T[]; total: number; page: number; pageSize: number };
 export type SharingSourceMetadata = {
@@ -55,4 +57,6 @@ export type KnowledgeSharingProps = Readonly<{
   sessionKey: string;
   memberId: string;
   permissions: { view: boolean; operate: boolean; manage: boolean; query: boolean; review: boolean; publish: boolean };
+  renderSections?: (sections: { published?: ReactNode; review: ReactNode }) => ReactNode;
+  onAskPublication?: (publication: SharingPublishedItem) => void;
 }>;

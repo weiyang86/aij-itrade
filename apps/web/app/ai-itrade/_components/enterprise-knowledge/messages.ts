@@ -33,6 +33,8 @@ export const messages = {
   "上一页": ["Previous","Sebelumnya","ก่อนหน้า","Trước"],
   "第 {value0} 页 / {value1} 页 · 共 {value2} 条": ["Page {value0} / {value1} · {value2} total","Halaman {value0} / {value1} · Total {value2}","หน้า {value0} / {value1} · ทั้งหมด {value2}","Trang {value0} / {value1} · Tổng {value2}"],
   "下一页": ["Next","Berikutnya","ถัดไป","Tiếp"],
+  "基于我的资料提问": ["Ask using my materials","Tanya dengan materi saya","ถามจากเอกสารของฉัน","Hỏi dựa trên tài liệu của tôi"],
+  "关于《{value0}》，": ["About {value0}: ","Tentang {value0}: ","เกี่ยวกับ {value0}: ","Về {value0}: "],
   "企业资料与来源问答": ["Enterprise materials and source Q&A","Materi perusahaan dan tanya jawab sumber","เอกสารองค์กรและถามตอบจากแหล่งข้อมูล","Tài liệu doanh nghiệp và hỏi đáp nguồn"],
   "AI-iTrade / 企业资料": ["AI-iTrade / Enterprise materials","AI-iTrade / Materi perusahaan","AI-iTrade / เอกสารองค์กร","AI-iTrade / Tài liệu doanh nghiệp"],
   "{value0} · 管理本人资料，核对回答依据": ["{value0} · Manage my materials and verify answer sources","{value0} · Kelola materi saya dan periksa sumber jawaban","{value0} · จัดการเอกสารของฉันและตรวจหลักฐานคำตอบ","{value0} · Quản lý tài liệu của mình, đối chiếu căn cứ trả lời"],

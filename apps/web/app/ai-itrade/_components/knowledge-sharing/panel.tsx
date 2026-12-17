@@ -1,7 +1,7 @@
 "use client";
 import { useBusinessText } from "../business-locale/context";
 import { messages } from "./messages";
-import { WorkspaceTabs } from "../knowledge-portal/retained-tabs";
+import { WorkspaceTabs, type PortalTab } from "../knowledge-portal/retained-tabs";
 import { localizeMessage } from "../business-overview/ui-text";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
@@ -45,6 +45,7 @@ export function KnowledgeSharingView({ props, state: s, controller: c }: {
   const p = props.permissions, busy = !!s.pending, writing = ["apply", "decision", "publish", "withdraw"].includes(s.pending ?? "");
   const unavailable = !props.api || s.denied || s.suspended, blocked = busy || unavailable;
   const apply = p.manage && p.operate, review = p.review && p.operate, publish = p.publish && p.operate && p.manage;
+  const openedPublication = s.publication;
   const d = s.detail, selfReview = !!d && (d.authorMemberId === props.memberId || d.applicantMemberId === props.memberId);
   const currentPrivate = d && s.sources?.items.find(item => item.documentId === d.documentId);
   const root = useRef<HTMLElement>(null), trigger = useRef<HTMLElement | null>(null), requestControl = useRef<HTMLButtonElement>(null);
@@ -52,17 +53,7 @@ export function KnowledgeSharingView({ props, state: s, controller: c }: {
   const restoreFocus = () => (trigger.current?.isConnected ? trigger.current : root.current)?.focus({ preventScroll: true });
   // A decision can remove its focused button. Keep keyboard focus inside the still-open dialog.
   useEffect(() => { if (s.requestId && d?.revision !== undefined && !busy) requestControl.current?.focus({ preventScroll: true }); }, [s.requestId, d?.revision, busy]);
-  return <section ref={root} tabIndex={-1} className={`${base.workbench} ${styles.workbench}`} aria-label={t("企业知识共享审核与检索")} aria-busy={busy}>
-    <PageHeading className={base.heading} eyebrow={t("AI-iTrade / 企业知识")} title={t("企业知识共享")}
-      description={t("{value0} · 审核准确版本，单独发布，再检索来源", { value0: props.enterprise?.name ?? t("未选择企业") })} />
-    {!props.api && <Alert type="warning" showIcon title={t("知识共享后台尚未连接")} description={t("当前操作已禁用；连接真实后台后才能提交、审核、发布与检索。")} />}
-    {!p.operate && <Alert type="info" showIcon title={t("当前只读")} description={t("可按已有知识查询权限查看已发布目录与词项证据。提交与审核等操作还需对应的明确授权。")} />}
-    {localizeMessage(t, s.error) && <div role="alert"><Alert type="error" showIcon title={localizeMessage(t, s.error)} /></div>}
-    {localizeMessage(t, s.notice) && <p role="status" className={styles.notice}>{localizeMessage(t, s.notice)}</p>}
-    {busy && <div role="status"><Spin size="small" />{t(" 正在核验企业、版本和发布状态…")}</div>}
-    {s.suspended && <Button onClick={() => void c.resume()}>{t("重新加载当前企业资料")}</Button>}
-
-    {!s.denied && !s.suspended && <WorkspaceTabs preRender label={t("企业知识共享")} tabs={[
+  const tabs: PortalTab[] = [
       ...(p.query ? [{ id: "published", label: t("已发布资料"), view: <div className={styles.retrieval}>
         <section className={base.panel} aria-label={t("本企业已发布目录")}>
           <div className={base.detailHeading}><h2>{t("本企业已发布目录")}</h2><Button disabled={blocked} onClick={() => void c.loadPublished()}>{t("刷新发布状态")}</Button></div>
@@ -70,13 +61,13 @@ export function KnowledgeSharingView({ props, state: s, controller: c }: {
           {s.published ? <>{s.published.items.length ? <ul className={base.records}>{s.published.items.map(item => <li key={item.id}><div>
             <strong>{item.source.title}</strong><small>{t("{value0} · 已发布 V{value1} · 发布修订 {value2}", { value0: item.source.documentCode, value1: item.sourceRevision, value2: item.revision })}</small>
             <small>{t("用途：{value0}", { value0: item.purpose })}</small><small>{t("发布成员：{value0} · {value1}", { value0: item.publishedByMemberId, value1: formatTime(item.publishedAt) })}</small>
-          </div></li>)}</ul> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("当前没有可检索的发布版本，请等待审核与单独发布")} />}
+          </div><Button disabled={blocked} onClick={() => { rememberFocus(); void c.openPublication(item); }}>{t("查看已发布资料详情")}</Button></li>)}</ul> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("当前没有可检索的发布版本，请等待审核与单独发布")} />}
             <Pagination label={t("发布目录分页")} page={s.published.page} total={s.published.total} disabled={blocked} onPage={n => void c.loadPublished(n)} /></>
             : !busy && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("刷新以读取当前发布目录")} />}
         </section>
         <section className={base.panel} aria-label={t("已发布知识词项检索")}>
           <h2>{t("词项检索与真实来源")}</h2>
-          <p className={base.hint}>{t("按关键词匹配当前已发布原文；这不是向量检索。共享模型问答尚未接入，本页仅提供词项证据。")}</p>
+          <p className={base.hint}>{t("按关键词查找已发布资料中的原文片段。")}</p>
           <form className={styles.form} onSubmit={event => { event.preventDefault(); void c.search(); }}>
             <label>{t("检索关键词")}<Input aria-label={t("检索关键词")} value={s.query} disabled={writing || unavailable}
               onChange={event => c.setQuery(event.target.value)} placeholder={t("例如：售后响应时限")} /></label>
@@ -131,8 +122,25 @@ export function KnowledgeSharingView({ props, state: s, controller: c }: {
           <Pagination label={t("申请分页")} page={s.requests.page} total={s.requests.total} disabled={blocked} onPage={n => void c.loadRequests(s.queue, n)} />
         </> : !busy && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("刷新申请列表以恢复服务器保存的进度")} />}
       </section> }] : []),
-    ]} />}
-    {!p.query && !s.denied && !s.suspended && <Alert type="info" showIcon title={t("知识查询未授权")} />}
+    ];
+  const accessibleTabs = s.denied || s.suspended ? [] : tabs;
+  const reviewTabs = accessibleTabs.filter(tab => tab.id !== "published");
+  if (review) reviewTabs.reverse();
+  return <section ref={root} tabIndex={-1} className={props.renderSections ? styles.workbench : `${base.workbench} ${styles.workbench}`} aria-label={t("企业知识共享审核与检索")} aria-busy={busy}>
+    {!props.renderSections && <PageHeading className={base.heading} eyebrow={t("AI-iTrade / 企业知识")} title={t("企业知识共享")}
+      description={t("{value0} · 审核准确版本，单独发布，再检索来源", { value0: props.enterprise?.name ?? t("未选择企业") })} />}
+    {!props.api && <Alert type="warning" showIcon title={t("知识共享后台尚未连接")} description={t("当前操作已禁用；连接真实后台后才能提交、审核、发布与检索。")} />}
+    {!p.operate && <Alert type="info" showIcon title={t("当前只读")} description={t("可按已有知识查询权限查看已发布目录与词项证据。提交与审核等操作还需对应的明确授权。")} />}
+    {localizeMessage(t, s.error) && <div role="alert"><Alert type="error" showIcon title={localizeMessage(t, s.error)} /></div>}
+    {localizeMessage(t, s.notice) && <p role="status" className={styles.notice}>{localizeMessage(t, s.notice)}</p>}
+    {busy && <div role="status"><Spin size="small" />{t(" 正在核验企业、版本和发布状态…")}</div>}
+    {s.suspended && <Button onClick={() => void c.resume()}>{t("重新加载当前企业资料")}</Button>}
+
+    {props.renderSections ? props.renderSections({
+      published: accessibleTabs.find(tab => tab.id === "published")?.view,
+      review: <WorkspaceTabs preRender label={t("企业知识共享")} tabs={reviewTabs} />,
+    }) : <WorkspaceTabs preRender label={t("企业知识共享")} tabs={accessibleTabs} />}
+    {!props.renderSections && !p.query && !s.denied && !s.suspended && <Alert type="info" showIcon title={t("知识查询未授权")} />}
 
 
     <Modal title={t("共享申请 · 准确版本复核")} open={!!s.requestId && !s.denied && !s.suspended} width={880} keyboard={!writing} mask={{ closable: !writing }}
@@ -180,13 +188,19 @@ export function KnowledgeSharingView({ props, state: s, controller: c }: {
       </div> : !busy && <p>{t("旧详情已收起。输入已保留，请重新读取准确版本。")}</p>}
     </Modal>
 
-    <Modal title={t("重新核验的已发布来源")} open={!!s.citation && !s.denied && !s.suspended} width={880} onCancel={c.closeSource} afterClose={restoreFocus} destroyOnHidden footer={<div className={styles.actions}>
-      <Button disabled={busy || !s.citation} onClick={() => s.citation && void c.openSource(s.citation)}>{t("再次核验发布状态")}</Button><Button onClick={c.closeSource}>{t("关闭来源")}</Button>
+    <Modal title={t("重新核验的已发布来源")} open={!!(s.citation || s.publication) && !s.denied && !s.suspended} width={880} onCancel={c.closeSource} afterClose={restoreFocus} destroyOnHidden footer={<div className={styles.actions}>
+      {s.source && openedPublication && props.onAskPublication && <Button type="primary" disabled={busy} onClick={() => {
+        props.onAskPublication?.(openedPublication);
+        c.closeSource();
+      }}>{t("就此资料提问")}</Button>}
+      <Button disabled={busy} onClick={() => { if (s.publication) void c.openPublication(s.publication); else if (s.citation) void c.openSource(s.citation); }}>{t("再次核验发布状态")}</Button>
+      <Button onClick={c.closeSource}>{t("关闭来源")}</Button>
     </div>}>
+      {localizeMessage(t, s.error) && <Alert type="error" showIcon title={localizeMessage(t, s.error)} />}
       {busy && <div role="status"><Spin size="small" />{t(" 正在重新核验来源…")}</div>}
       {s.source && <><Version source={s.source} /><p className={styles.identifier}>{t("发布编号：{value0} · 申请编号：{value1}", { value0: s.source.publicationId, value1: s.source.requestId })}</p>
         <p className={base.hint}>{t("这是本次读取时有效的准确发布版本。撤回或替换后再次访问会被拒绝，窗口失焦后会收起旧来源。")}</p>
-        <h3>{t("真实词项位置")}</h3><Locations locations={s.source.locations} /><h3>{t("准确版本原文")}</h3><pre className={styles.text}>{s.source.content}</pre></>}
+        {s.citation && <><h3>{t("真实词项位置")}</h3><Locations locations={s.source.locations} /></>}<h3>{t("准确版本原文")}</h3><pre className={styles.text}>{s.source.content}</pre></>}
     </Modal>
   </section>;
 }
@@ -194,10 +208,11 @@ export function KnowledgeSharingView({ props, state: s, controller: c }: {
 function Connected({ props }: { props: KnowledgeSharingProps }) {
   const enterpriseId = props.enterprise!.id;
   const { view, operate, manage, query, review, publish } = props.permissions;
+  const preferReview = !!props.renderSections;
   // API replacement creates fresh state during render, before old private content can paint.
   const controller = useMemo(() => createKnowledgeSharingController({ api: props.api, enterpriseId,
-    memberId: props.memberId, permissions: { view, operate, manage, query, review, publish } }),
-  [props.api, enterpriseId, props.memberId, view, operate, manage, query, review, publish]);
+    memberId: props.memberId, preferReview, permissions: { view, operate, manage, query, review, publish } }),
+  [props.api, enterpriseId, props.memberId, view, operate, manage, query, review, publish, preferReview]);
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   useLayoutEffect(() => { void controller.start(); return () => controller.dispose(); }, [controller]);
   useEffect(() => {

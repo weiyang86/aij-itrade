@@ -145,3 +145,25 @@ test("unconnected/readonly/no identity disables actions; text rendering escapes 
   assert.match(html(safe), /label for="shared-knowledge-questions-question"/);
   assert.match(readFileSync(new URL("./styles.module.css", import.meta.url), "utf8"), /max-width: 800px/);
 });
+
+test("a question opened from a publication cannot change source or open unrelated history", async () => {
+  const selected = source(), calls = [];
+  const f = fixture({
+    sources: async () => assert.fail("unexpected catalog load"),
+    list: async () => assert.fail("unexpected history load"),
+    read: async () => assert.fail("unrelated question was loaded"),
+    submit: async body => { calls.push(body); return question(); },
+  }, { fixedSource: selected });
+  await f.c.start();
+  await f.c.loadSources(2);
+  await f.c.loadHistory(2);
+  f.c.selectSource("other-publication");
+  await f.c.open("other-question");
+  assert.equal(f.c.getSnapshot().selected.id, selected.id);
+  assert.equal(f.c.getSnapshot().selected.sourceRevision, selected.sourceRevision);
+  assert.doesNotMatch(html(f), /id="shared-knowledge-questions-source"|本人共享问答历史/);
+  f.c.setQuery("需要核实什么？");
+  await f.c.submit();
+  assert.equal(calls[0].publicationId, selected.id);
+  assert.equal(f.c.getSnapshot().result.source.id, selected.id);
+});

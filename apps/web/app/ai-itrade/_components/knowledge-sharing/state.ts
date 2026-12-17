@@ -6,18 +6,18 @@ export type KnowledgeSharingState = Readonly<{
   requests: SharingPage<SharingRequest> | null; queue: "mine" | "review"; requestPage: number;
   detail: SharingRequestDetail | null; requestId: string | null; reason: string; withdrawalReason: string;
   published: SharingPage<SharingPublishedItem> | null; query: string; searchedQuery: string; search: SharingSearch | null;
-  source: SharingPublishedSource | null; citation: SharingCitation | null;
+  source: SharingPublishedSource | null; citation: SharingCitation | null; publication: SharingPublishedItem | null;
   pending: string | null; error: string; notice: string; denied: boolean; suspended: boolean;
 }>;
 const initial = (): KnowledgeSharingState => ({ sources: null, sourcePage: 1, selected: null, purpose: "", requests: null, queue: "mine", requestPage: 1,
-  detail: null, requestId: null, reason: "", withdrawalReason: "", published: null, query: "", searchedQuery: "", search: null, source: null, citation: null,
+  detail: null, requestId: null, reason: "", withdrawalReason: "", published: null, query: "", searchedQuery: "", search: null, source: null, citation: null, publication: null,
   pending: null, error: "", notice: "", denied: false, suspended: false });
-const recordsCleared = { sources: null, selected: null, requests: null, detail: null, published: null, search: null, source: null, citation: null };
+const recordsCleared = { sources: null, selected: null, requests: null, detail: null, published: null, search: null, source: null, citation: null, publication: null };
 const mutations = new Set(["apply", "decision", "publish", "withdraw"]);
 
 /** Ephemeral UI state only. Every call still requires the original owners' live authorization. */
 export function createKnowledgeSharingController(options: {
-  api: KnowledgeSharingApi | null; enterpriseId: string; memberId: string; permissions: KnowledgeSharingProps["permissions"]; requestKey?: () => string;
+  api: KnowledgeSharingApi | null; enterpriseId: string; memberId: string; permissions: KnowledgeSharingProps["permissions"]; preferReview?: boolean; requestKey?: () => string;
 }) {
   let state = initial(), epoch = 0, lifecycle = 0, disposed = false, abort: AbortController | null = null;
   const api = options.api, permissions = { ...options.permissions }, listeners = new Set<VoidFunction>(), keys = new Map<string, string>();
@@ -63,7 +63,7 @@ export function createKnowledgeSharingController(options: {
       }
       if (started !== lifecycle || !connected()) return;
       if (canManage() || canReview()) {
-        const expected = epoch + 1; await controller.loadRequests(canManage() ? "mine" : "review", 1);
+        const expected = epoch + 1; await controller.loadRequests(canReview() && (options.preferReview || !canManage()) ? "review" : "mine", 1);
         if (epoch !== expected || state.error) return;
       }
       if (started === lifecycle && canQuery()) await controller.loadPublished();
@@ -121,7 +121,7 @@ export function createKnowledgeSharingController(options: {
     openRequest(id = state.requestId) {
       if (!connected() || !(canManage() || canReview()) || writing() || !id) return Promise.resolve();
       const changed = state.requestId !== id;
-      set({ detail: null, requestId: id, source: null, citation: null, ...(changed ? { reason: "", withdrawalReason: "" } : {}) });
+      set({ detail: null, requestId: id, source: null, citation: null, publication: null, ...(changed ? { reason: "", withdrawalReason: "" } : {}) });
       return run("detail", async (signal, active) => {
         const result = await validate.detail(await api!.read(options.enterpriseId, id, signal), options.enterpriseId, id, signal);
         if (active()) set({ detail: result });
@@ -137,7 +137,7 @@ export function createKnowledgeSharingController(options: {
       return run("decision", async (signal, active) => {
         const result = await validate.detail(await api!.decide(d.id, { enterpriseId: options.enterpriseId, expectedRevision: d.revision, decision, reason }, signal), options.enterpriseId, d.id, signal);
         if (result.status !== (decision === "approve" ? "approved" : "returned") || result.decision?.reviewerMemberId !== options.memberId) throw new Error("Unexpected decision result");
-        if (active()) set({ detail: result, requests: null, search: null, source: null, citation: null,
+        if (active()) set({ detail: result, requests: null, search: null, source: null, citation: null, publication: null,
           notice: decision === "approve" ? "审核已批准，尚未发布。需有发布权限的成员单独发布。" : "申请已退回，不可检索。" });
       });
     },
@@ -148,7 +148,7 @@ export function createKnowledgeSharingController(options: {
         const result = await validate.detail(await api!.publish(d.id, { enterpriseId: options.enterpriseId, expectedRevision: d.revision,
           idempotencyKey: keyFor(["publish", d.id, d.revision]) }, signal), options.enterpriseId, d.id, signal);
         if (result.publication?.status !== "published" || !result.publication.current || result.publication.publishedByMemberId !== options.memberId) throw new Error("Unexpected publication result");
-        if (active()) set({ detail: result, requests: null, published: null, search: null, source: null, citation: null,
+        if (active()) set({ detail: result, requests: null, published: null, search: null, source: null, citation: null, publication: null,
           notice: "发布已成功，该准确版本当前可供本企业有查询权限的成员检索。私有草稿的后续修改不会同步到此版本。" });
       });
     },
@@ -159,13 +159,13 @@ export function createKnowledgeSharingController(options: {
         const result = await validate.detail(await api!.withdraw(d.id, { enterpriseId: options.enterpriseId, expectedRevision: d.revision, reason,
           idempotencyKey: keyFor(["withdraw", d.id, d.revision, reason]) }, signal), options.enterpriseId, d.id, signal);
         if (result.publication?.status !== "withdrawn" || result.publication.current || result.publication.withdrawnByMemberId !== options.memberId) throw new Error("Unexpected withdrawal result");
-        if (active()) set({ detail: result, requests: null, published: null, search: null, source: null, citation: null,
+        if (active()) set({ detail: result, requests: null, published: null, search: null, source: null, citation: null, publication: null,
           notice: "已撤回。旧检索结果和已打开来源已收起；再次访问须重新核验。" });
       });
     },
     loadPublished(page = 1) {
       if (!canQuery() || writing() || !Number.isSafeInteger(page) || page < 1) return Promise.resolve();
-      set({ published: null, search: null, source: null, citation: null });
+      set({ published: null, search: null, source: null, citation: null, publication: null });
       return run("published", async (signal, active) => {
         const result = validate.published(await api!.published(options.enterpriseId, page, signal), options.enterpriseId, page);
         if (active()) set({ published: result });
@@ -173,12 +173,12 @@ export function createKnowledgeSharingController(options: {
     },
     setQuery(query: string) {
       if (!canQuery() || writing()) return;
-      cancel(); set({ query, searchedQuery: "", search: null, source: null, citation: null, pending: null });
+      cancel(); set({ query, searchedQuery: "", search: null, source: null, citation: null, publication: null, pending: null });
     },
     search() {
       const query = state.query.trim();
       if (!canQuery() || !query || writing()) return Promise.resolve();
-      set({ search: null, source: null, citation: null });
+      set({ search: null, source: null, citation: null, publication: null });
       return run("query", async (signal, active) => {
         const result = validate.search(await api!.query(options.enterpriseId, query, signal));
         if (active()) set({ search: result, searchedQuery: query });
@@ -187,13 +187,23 @@ export function createKnowledgeSharingController(options: {
     openSource(citation: SharingCitation) {
       if (!canQuery() || writing() || !state.search?.citations.includes(citation)) return Promise.resolve();
       const query = state.searchedQuery;
-      set({ source: null, citation });
+      set({ source: null, citation, publication: null });
       return run("source", async (signal, active) => {
         const result = await validate.source(await api!.source(options.enterpriseId, citation.publicationId, query, signal), citation, signal);
         if (active()) set({ source: result });
       });
     },
-    closeSource() { if (!writing()) { cancel(); set({ source: null, citation: null, pending: null }); } },
+    openPublication(publication: SharingPublishedItem) {
+      if (!canQuery() || writing() || !state.published?.items.includes(publication)) return Promise.resolve();
+      set({ source: null, citation: null, publication });
+      return run("source", async (signal, active) => {
+        const result = await validate.publishedSource(
+          await api!.source(options.enterpriseId, publication.id, publication.source.documentCode || publication.source.title, signal),
+          publication, signal);
+        if (active()) set({ source: result });
+      });
+    },
+    closeSource() { if (!writing()) { cancel(); set({ source: null, citation: null, publication: null, pending: null }); } },
   };
   return controller;
 }

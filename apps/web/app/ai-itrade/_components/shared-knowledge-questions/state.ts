@@ -6,7 +6,7 @@ export type SharedKnowledgeQuestionsState = Readonly<{
   query: string; result: SharedKnowledgeQuestion | null; history: SharingPage<SharedKnowledgeSummary> | null;
   original: SharedKnowledgeOriginal | null; busy: string; error: string; denied: boolean; conflict: boolean;
 }>;
-type Options = Pick<SharedKnowledgeQuestionsProps, "api" | "permissions" | "onExport"> & { enterpriseId: string; requestKey?: () => string };
+type Options = Pick<SharedKnowledgeQuestionsProps, "api" | "permissions" | "onExport" | "fixedSource"> & { enterpriseId: string; requestKey?: () => string };
 const empty = (): SharedKnowledgeQuestionsState => ({ sources: null, selected: null, query: "", result: null, history: null,
   original: null, busy: "", error: "", denied: false, conflict: false });
 /** Local transient state only; root's original fence and server authorization remain authoritative. */
@@ -42,18 +42,28 @@ export function createSharedKnowledgeQuestionsController(options: Options) {
     subscribe(listener: VoidFunction) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     clearPrivate() { startup++; cancel(); retry = null; state = empty(); publish({}); },
     dispose() { disposed = true; controller.clearPrivate(); },
-    async start() { const run = ++startup; disposed = false; if (!allowed()) return; await controller.loadSources(1); if (run === startup && !state.error && allowed()) await controller.loadHistory(1); },
+    async start() {
+      const started = ++startup; disposed = false;
+      if (!allowed()) return;
+      if (options.fixedSource) {
+        await run("sources", async () => model.source(options.fixedSource, options.enterpriseId), selected => publish({ selected }));
+        return;
+      }
+      await controller.loadSources(1);
+      if (started === startup && !state.error && allowed()) await controller.loadHistory(1);
+    },
     setQuery(query: string) {
       if (!allowed() || state.busy || !options.permissions.operate) return;
       if (model.normalizeQuestion(query) !== model.normalizeQuestion(state.query)) retry = null;
       publish({ query });
     },
     selectSource(id: string) {
-      if (!allowed() || state.busy) return;
+      if (!allowed() || state.busy || options.fixedSource) return;
       const selected = state.sources?.items.find(s => s.id === id) ?? null;
       retry = null; publish({ selected, result: null, original: null, conflict: false, error: "" });
     },
     async loadSources(page = 1) {
+      if (options.fixedSource) return;
       await run("sources", async signal => model.page(await options.api!.sources(options.enterpriseId, page, 20, signal), page,
         value => model.source(value, options.enterpriseId), row => row.id), sources => {
         // Explicit re-selection is necessary after any reload/version conflict.
@@ -61,6 +71,7 @@ export function createSharedKnowledgeQuestionsController(options: Options) {
       });
     },
     async loadHistory(page = 1) {
+      if (options.fixedSource) return;
       await run("history", async signal => model.page(await options.api!.list(options.enterpriseId, page, 20, signal), page, value => model.summary(value, options.enterpriseId), row => row.question.id), history => publish({ history }));
     },
     async submit() {
@@ -76,9 +87,10 @@ export function createSharedKnowledgeQuestionsController(options: Options) {
       }, result => publish({ result }));
     },
     async open(id: string) {
-      if (!allowed() || state.busy) return;
-      publish({ result: null, original: null });
-      await run("read", async signal => model.question(await options.api!.read(options.enterpriseId, id, signal), id, undefined, options.enterpriseId), result => publish({ result }));
+      if (!allowed() || state.busy || (options.fixedSource && state.result?.question.id !== id)) return;
+      const expected = options.fixedSource ? state.selected ?? undefined : undefined;
+      publish({ result: options.fixedSource ? state.result : null, original: null });
+      await run("read", async signal => model.question(await options.api!.read(options.enterpriseId, id, signal), id, expected, options.enterpriseId), result => publish({ result }));
     },
     async openSource() {
       const selected = state.result; if (!selected || !selected.question.citations.length || state.busy) return;

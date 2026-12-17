@@ -125,7 +125,7 @@ test("query-only members read published evidence with no operation or role infer
   await f.c.start(); f.c.setQuery("售后"); await f.c.search(); await f.c.openSource(f.c.getSnapshot().search.citations[0]);
   assert.equal(privateReads, 0); assert.equal(f.c.getSnapshot().source.sourceRevision, 7);
   f.c.closeSource();
-  assert.match(html(f), /不是向量检索/); assert.match(html(f), /共享模型问答尚未接入/);
+  assert.match(html(f), /按关键词查找已发布资料中的原文片段/);
   assert.doesNotMatch(html(f), /本人服务器版本与共享用途/);
 });
 
@@ -296,7 +296,7 @@ test("SSR labels real term evidence and escapes all untrusted text without a fak
   const f = fixture({ published: async () => page([{ ...published()[0], source: metadata({ title: "<img src=x onerror=alert(1)>合成" }) }]) });
   await f.c.start(); f.c.setQuery("售后"); await f.c.search(); const markup = html(f);
   assert.match(markup, /&lt;script&gt;/); assert.match(markup, /&lt;img/); assert.doesNotMatch(markup, /<script>|<img src=x/);
-  assert.match(markup, /批准的资料均不可检索/); assert.match(markup, /共享模型问答尚未接入/);
+  assert.match(markup, /批准的资料均不可检索/); assert.match(markup, /按关键词查找已发布资料中的原文片段/);
   assert.match(markup, /原文位置 0–/); assert.match(markup, /仅限本企业/);
 });
 
@@ -312,4 +312,28 @@ test("published directory consumes the server paginated envelope, preserves tota
   assert.throws(() => model.published(response(2), enterpriseId, 1));
   assert.throws(() => model.published(page([{ ...published()[0], enterpriseId: "other-enterprise" }]), enterpriseId));
   assert.throws(() => model.published({ ...response(1), items: [published()[0], published()[0]] }, enterpriseId));
+});
+
+test("catalog details only open the listed immutable publication and clear on withdrawal", async () => {
+  const calls = [];
+  const f = fixture({ source: async (...args) => { calls.push(args); return source({ excerpt: "", locations: [] }); } });
+  await f.c.start();
+  const row = f.c.getSnapshot().published.items[0];
+  await f.c.openPublication({ ...row, id: "other-publication" });
+  assert.equal(calls.length, 0);
+  await f.c.openPublication(row);
+  assert.deepEqual(calls[0].slice(0, 3), [enterpriseId, row.id, row.source.documentCode]);
+  assert.equal(f.c.getSnapshot().source.content, content);
+  assert.equal(f.c.getSnapshot().publication, row);
+  f.c.clearPrivate();
+  assert.equal(f.c.getSnapshot().source, null);
+  assert.equal(f.c.getSnapshot().publication, null);
+
+  const withdrawn = fixture({ source: async () => { throw { status: 404 }; } });
+  await withdrawn.c.start();
+  await withdrawn.c.openPublication(withdrawn.c.getSnapshot().published.items[0]);
+  assert.equal(withdrawn.c.getSnapshot().source, null);
+  assert.equal(withdrawn.c.getSnapshot().publication, null);
+  await assert.rejects(model.publishedSource(source({ sourceRevision: 9 }), row, signal()));
+  await assert.rejects(model.publishedSource(source({ content: content + "追加内容" }), row, signal()));
 });

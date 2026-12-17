@@ -2,6 +2,9 @@ import type { BusinessMessages } from "../business-locale/text";
 
 /** Explicit interface copy only; business content and stored snapshots remain literal. */
 export const messages = {
+  "就此资料提问": ["Ask about this document","Tanya tentang dokumen ini","ถามเกี่ยวกับเอกสารนี้","Hỏi về tài liệu này"],
+  "查看已发布资料详情": ["View published document", "Lihat dokumen terbit", "ดูเอกสารที่เผยแพร่", "Xem tài liệu đã phát hành"],
+  "按关键词查找已发布资料中的原文片段。": ["Find excerpts from published documents by keyword.", "Cari kutipan dokumen terbit dengan kata kunci.", "ค้นหาข้อความจากเอกสารที่เผยแพร่ด้วยคำสำคัญ", "Tìm đoạn trích từ tài liệu đã phát hành bằng từ khóa."],
   "已发布资料": ["Published materials", "Materi terbit", "เอกสารที่เผยแพร่", "Tài liệu đã phát hành"],
   "申请与审核": ["Requests and review", "Permintaan dan tinjauan", "คำขอและการตรวจสอบ", "Yêu cầu và duyệt"],
   "待审核 · 不可检索": ["Pending review · Not searchable","Menunggu tinjauan · Tidak dapat dicari","รอตรวจ · ค้นหาไม่ได้","Chờ duyệt · Chưa tìm được"],
@@ -86,7 +89,6 @@ export const messages = {
   "刷新以读取当前发布目录": ["Refresh to read current publications","Segarkan untuk membaca publikasi terkini","รีเฟรชเพื่ออ่านรายการเผยแพร่ปัจจุบัน","Làm mới để đọc danh mục phát hành hiện tại"],
   "已发布知识词项检索": ["Published knowledge term search","Pencarian istilah pengetahuan terbit","ค้นหาคำในความรู้ที่เผยแพร่","Tìm từ trong tri thức đã phát hành"],
   "词项检索与真实来源": ["Term search and actual sources","Pencarian istilah dan sumber nyata","ค้นหาคำและแหล่งข้อมูลจริง","Tìm từ khóa và nguồn thực"],
-  "按关键词匹配当前已发布原文；这不是向量检索。共享模型问答尚未接入，本页仅提供词项证据。": ["Keyword matching on active published originals, not vector search. Shared model Q&A is not connected; this page provides term evidence only.","Cocok kata pada publikasi aktif, bukan vektor. Tanya jawab model berbagi belum terhubung; hanya bukti istilah.","จับคู่คำในต้นฉบับเผยแพร่ที่ใช้ได้ ไม่ใช่ค้นเวกเตอร์ ยังไม่เชื่อมต่อถามตอบโมเดลแบบแชร์ หน้านี้ให้เฉพาะหลักฐานคำ","Khớp từ trong nguyên văn phát hành còn hiệu lực, không tìm véc-tơ. Chưa kết nối hỏi đáp mô hình chia sẻ; trang chỉ cung cấp chứng cứ từ."],
   "检索关键词": ["Search keywords","Kata kunci pencarian","คำค้นหา","Từ khóa tìm kiếm"],
   "例如：售后响应时限": ["For example: after-sales response time","Misalnya: waktu respons purnajual","เช่น ระยะเวลาตอบบริการหลังการขาย","Ví dụ: thời hạn phản hồi hậu mãi"],
   "检索本企业已发布版本": ["Search enterprise publications","Cari publikasi perusahaan","ค้นเวอร์ชันเผยแพร่ขององค์กร","Tìm phiên bản đã phát hành trong doanh nghiệp"],

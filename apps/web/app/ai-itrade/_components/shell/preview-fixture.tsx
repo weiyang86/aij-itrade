@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { ITradeShell } from "./ITradeShell";
 import { shellNavigationOrder } from "./model";
 
-const labels = ["经营工作台", "AI 数字营销", "AI 数字贸易", "AI 分析决策", "跨境沟通", "RAG 知识检索", "数据湖仓", "系统设置"];
+const labels = ["经营工作台", "应用中心", "AI 数字营销", "AI 数字贸易", "AI 分析决策", "跨境沟通", "RAG 对话", "知识资料", "数据湖仓", "系统设置"];
 /** SYNTHETIC TEST DATA ONLY. Never merge this list into a real host context. */
 export const syntheticShellContext: ITradeHostContext = {
   audience: "client", identity: { id: "synthetic-preview-account", displayName: "预览账号" },

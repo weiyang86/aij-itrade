@@ -3,7 +3,7 @@ import { useBusinessText } from "../business-locale/context";
 import { messages } from "./messages";
 import { localizeMessage } from "../business-overview/ui-text";
 
-import { WorkspaceTabs } from "../knowledge-portal/retained-tabs";
+import { RetainedTabs } from "../knowledge-portal/retained-tabs";
 import { AiProgress } from "../ai-progress/ai-progress";
 
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
@@ -37,15 +37,16 @@ export function EnterpriseKnowledgeView({ props, state: s, controller: c }: {
   props: EnterpriseKnowledgeProps; state: EnterpriseKnowledgeState; controller: EnterpriseKnowledgeController;
 }) {
   const t = useBusinessText(messages);
+  const [activeTab, setActiveTab] = useState("documents");
   const busy = !!s.pending, blocked = busy || s.denied || s.suspended;
   const manage = props.permissions.manage, write = manage && props.permissions.operate;
   const canQuestion = props.questionsEnabled === true && props.permissions.operate && props.permissions.query;
   const importId = `enterprise-knowledge-import-${props.enterprise?.id}`;
   const display = s.question ? knowledgeQuestionDisplay({ ...s.question, citations: [...s.question.citations] }) : null;
-  return <section className={`${base.workbench} ${styles.workbench}`} aria-label={t("企业资料与来源问答")} aria-busy={busy} data-knowledge-view="library">
+  return <section className={props.embedded ? styles.workbench : `${base.workbench} ${styles.workbench}`} aria-label={t("企业资料与来源问答")} aria-busy={busy} data-knowledge-view="library">
     {(busy) && <AiProgress phase={s.pending === "submit" ? "preparing" : "retrieving"} />}
-    <PageHeading className={base.heading} eyebrow={t("AI-iTrade / 企业资料")} title={t("企业资料与来源问答")}
-      description={t("{value0} · 管理本人资料，核对回答依据", { value0: props.enterprise?.name ?? t("未选择企业") })} />
+    {!props.embedded && <PageHeading className={base.heading} eyebrow={t("AI-iTrade / 企业资料")} title={t("企业资料与来源问答")}
+      description={t("{value0} · 管理本人资料，核对回答依据", { value0: props.enterprise?.name ?? t("未选择企业") })} />}
     <p className={base.hint}>{t("当前仅展示本人的资料与问题。检索按词项匹配；CSV 展示解析后的 Row N 字段文本。原文更新时间表示当前版本。")}</p>
     {!write && <Alert type="info" showIcon title={t("资料只读")} description={t("导入、创建和编辑还需企业操作与知识管理权限。")} />}
     {localizeMessage(t, s.error) && <div role="alert"><Alert type="error" showIcon title={localizeMessage(t, s.error)} /></div>}
@@ -54,7 +55,7 @@ export function EnterpriseKnowledgeView({ props, state: s, controller: c }: {
     {s.suspended && <Button onClick={() => void c.resume()}>{t("重新加载当前企业资料")}</Button>}
     <input id={importId} type="file" aria-label={t("导入文本或CSV资料")} hidden accept=".txt,.md,.csv,text/plain,text/markdown,text/csv" disabled={busy || s.denied || !write}
       onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file && document.visibilityState === "visible") void c.importFile(file, true); }} />
-    {!s.denied && !s.suspended && <WorkspaceTabs preRender label={t("企业资料与来源问答")} tabs={[
+    {!s.denied && !s.suspended && <RetainedTabs preRender active={activeTab} onChange={setActiveTab} label={t("企业资料与来源问答")} tabs={[
       { id: "documents", label: t("本人资料"), view: <div className={s.draft ? styles.documentGrid : undefined}>
       {manage ? <section className={base.panel} aria-label={t("本人资料管理")}>
         <div className={base.detailHeading}><h2>{t("本人资料")}</h2><div className={styles.actions}>
@@ -150,7 +151,16 @@ export function EnterpriseKnowledgeView({ props, state: s, controller: c }: {
     ]} />}
 
 
-    {s.document && !s.draft && <Modal title={t("当前保存原文")} open onCancel={c.closeSource} destroyOnHidden width={720} footer={<Button onClick={c.closeSource}>{t("关闭原文")}</Button>}>
+    {s.document && !s.draft && <Modal title={t("当前保存原文")} open onCancel={c.closeSource} destroyOnHidden width={720} footer={<>
+      {canQuestion && s.document.status === "active" && <Button type="primary" disabled={blocked} onClick={() => {
+        const title = s.document?.title;
+        c.newQuestion();
+        c.setQuestionQuery(t("关于《{value0}》，", { value0: title ?? "" }));
+        c.closeSource();
+        setActiveTab("questions");
+      }}>{t("基于我的资料提问")}</Button>}
+      <Button onClick={c.closeSource}>{t("关闭原文")}</Button>
+    </>}>
       <h3>{s.document.title}</h3><p>{s.document.documentCode} · {s.document.status === "active" ? t("有效") : t("已停用")}</p>
       <p>{t("当前版本：{value0}", { value0: formatTime(s.document.updatedAt) })}</p><p className={base.hint}>{t("以下为当前保存文本；可按当前权限重读不可变历史版本。")}</p><pre className={styles.text}>{s.document.content}</pre>
       <KnowledgeDocumentHistory key={JSON.stringify([props.sessionKey, props.enterprise!.id, s.document.id, s.document.updatedAt])}

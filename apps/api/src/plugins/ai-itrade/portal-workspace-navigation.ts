@@ -11,7 +11,7 @@ export function portalWorkspaceNavigation(context: ITradeEnterpriseContext): ITr
   add({ id: "analysis", label: "AI 分析决策", href: "/ai-itrade/analysis", permission: "workspace.context.read" });
   add({ id: "communication", label: "跨境沟通", href: "/ai-itrade/communication", permission: "workspace.context.read" });
   if (host.permissions.some(permission => ["workspace.knowledge.query", "workspace.knowledge.manage"].includes(permission))) {
-    add({ id: "rag", label: "RAG 知识检索", href: "/ai-itrade/rag",
+    add({ id: "rag", label: "RAG 对话", href: "/ai-itrade/rag",
       permission: host.permissions.includes("workspace.knowledge.query") ? "workspace.knowledge.query" : "workspace.knowledge.manage" });
   }
   // The original import/correction owner requires manage; query-only is not management.

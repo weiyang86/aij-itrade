@@ -26,6 +26,8 @@ export type SharedKnowledgeQuestionsProps = Readonly<{
   /** Null until root wires the original live identity fence and owner. */
   api: SharedKnowledgeQuestionsApi | null; enterprise: { id: string; name: string; synthetic?: boolean } | null;
   sessionKey: string; memberId: string; permissions: { view: boolean; operate: boolean; export: boolean };
+  fixedSource?: SharedKnowledgeSource;
+  initialTab?: "question" | "history";
   /** Root consumes the unchanged one-use original SideEffectFence receipt before any Blob sink. */
   onExport?: (data: SharedKnowledgeExport) => void;
 }>;
