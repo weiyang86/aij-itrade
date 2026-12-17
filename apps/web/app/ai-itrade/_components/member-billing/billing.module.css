@@ -61,3 +61,9 @@
   .offer { gap: .3rem; }
   .history li { padding-inline: .58rem; }
 }
+.exchange { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; padding: .85rem; border: 1px solid #d5e3f2; border-radius: .72rem; background: #fff; }
+.exchange h3, .exchange > p { grid-column: 1 / -1; margin: 0; }
+.exchange > div { min-width: 0; padding: .65rem; border-radius: .48rem; background: #edf5ff; color: #18466e; overflow-wrap: anywhere; }
+.exchange > div > p { margin: 0 0 .2rem; color: #526681; font-size: .83rem; }
+.exchange strong { font-variant-numeric: tabular-nums; }
+@media (max-width: 490px) { .exchange { grid-template-columns: 1fr; } }

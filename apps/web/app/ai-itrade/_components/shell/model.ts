@@ -1,7 +1,7 @@
 import type { ITradeHostContext, ITradeNavigationItem, ITradeShellProps } from "@aij/contracts";
 
 /** Order/icon metadata only: this list never grants or creates a navigation entry. */
-export const shellNavigationOrder = ["dashboard", "marketing", "trade", "analysis", "communication", "rag", "lakehouse", "settings"] as const;
+export const shellNavigationOrder = ["dashboard", "app-center", "marketing", "trade", "analysis", "communication", "rag", "lakehouse", "settings"] as const;
 export function shellNavigation(data: ITradeHostContext): ITradeNavigationItem[] {
   const seen = new Set<string>();
   return data.navigationItems.filter(item => {
@@ -10,7 +10,8 @@ export function shellNavigation(data: ITradeHostContext): ITradeNavigationItem[]
     return true;
   }).sort((a, b) => {
     const rank = (id: string) => id === "overview" ? 0 : shellNavigationOrder.findIndex(key => key === id);
-    return (rank(a.id) < 0 ? 7 : rank(a.id)) - (rank(b.id) < 0 ? 7 : rank(b.id));
+    const fallback = shellNavigationOrder.length - 1;
+    return (rank(a.id) < 0 ? fallback : rank(a.id)) - (rank(b.id) < 0 ? fallback : rank(b.id));
   });
 }
 

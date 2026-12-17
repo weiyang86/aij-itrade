@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { clientApi } from "../../../components/client-api.mjs";
 import { useBusinessLocale, useBusinessText } from "../business-locale/context";
-import { billingApplications, billingOffers, billingSupportUrl, billingTiers, includedApplications,
+import { billingApplications, billingOffers, billingSupportUrl, billingTiers, includedApplications, pointExchange,
   type BillingAccount, type BillingOffer, type BillingRequest, type BillingState, type BillingTier } from "./contract";
 import { messages } from "./messages";
 import styles from "./billing.module.css";
@@ -171,6 +171,18 @@ export function MemberBillingPanel() {
       </div>
       <button className={styles.primary} type="button" onClick={event => { dialogTrigger.current = event.currentTarget; setOrder(undefined); setRequestFailed(false); setView("plans"); }}>{t("充值")}</button>
     </header>
+    <section className={styles.exchange} aria-labelledby="points-exchange-title">
+      <h3 id="points-exchange-title">{t("积分兑换比例")}</h3>
+      <div>
+        <p>{t("人民币兑换")}</p>
+        <strong>{t("1 积分 = {value} 元人民币", { value: (pointExchange.cnyMinorPerPoint / 100).toLocaleString(locale) })}</strong>
+      </div>
+      <div>
+        <p>{t("Token 参考换算")}</p>
+        <strong>{t("1 积分 = {value} Token", { value: pointExchange.tokensPerPoint.toLocaleString(locale) })}</strong>
+      </div>
+      <p className={styles.note}>{t("Token 用量以模型运行记录为准。")}</p>
+    </section>
     {!data && <p className={styles.note} role={failed ? "alert" : "status"}>{t(failed ? "账户暂时无法读取" : "正在读取账户")}{failed && <button type="button" onClick={refresh}>{t("刷新")}</button>}</p>}
     <div className={styles.history}>
       <header><h3>{t("申请记录")}</h3><button type="button" onClick={refresh}>{t("刷新")}</button></header>

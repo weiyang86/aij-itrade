@@ -17,7 +17,7 @@ import type { PreferenceLanguage } from "../personal-preferences/types";
 import { BillingProfileEntry } from "../member-billing/panel";
 import { BusinessLocaleProvider } from "../business-locale/context";
 
-const symbols: Record<string, ShellIconName> = { overview: "home", dashboard: "home", marketing: "marketing", "website-builder": "marketing", campaigns: "marketing", "marketing-collaboration": "marketing",
+const symbols: Record<string, ShellIconName> = { overview: "home", dashboard: "home", "app-center": "apps", marketing: "marketing", "website-builder": "marketing", campaigns: "marketing", "marketing-collaboration": "marketing",
   inbox: "bell", trade: "trade", "trade-pdf": "trade", "trade-collaboration": "trade", "trade-news": "trade",
   analysis: "analysis", "business-overview": "analysis", "business-questions": "analysis", "business-search": "search", reviews: "settings",
   knowledge: "knowledge", "knowledge-sharing": "knowledge", "shared-knowledge-questions": "knowledge", "pdf-knowledge": "knowledge", "industry-catalog": "database",

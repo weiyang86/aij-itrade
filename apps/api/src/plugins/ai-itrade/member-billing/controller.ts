@@ -19,6 +19,15 @@ export class MemberBillingController {
   @Get() @Header("Cache-Control", "private, no-store")
   read(@Req() request: ClientRequest, @Query() query: unknown) { return this.billing.read(request, query); }
 
+  @Get("demo-applications") @Header("Cache-Control", "private, no-store")
+  demoApplications(@Req() request: ClientRequest, @Query() query: unknown) { return this.billing.readDemoApplications(request, query); }
+
+  @Post("demo-applications") @Header("Cache-Control", "private, no-store")
+  simulateActivation(@Req() request: ClientRequest, @Body() body: unknown) {
+    requireBrowserOrigin(request, this.config.getOrThrow<string>("webUrl"));
+    return this.billing.simulateActivation(request, body);
+  }
+
   @Post("requests") @Header("Cache-Control", "private, no-store")
   create(@Req() request: ClientRequest, @Body() body: unknown) {
     requireBrowserOrigin(request, this.config.getOrThrow<string>("webUrl"));

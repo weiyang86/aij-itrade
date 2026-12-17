@@ -7,6 +7,7 @@ export function portalWorkspaceNavigation(context: ITradeEnterpriseContext): ITr
   const items: ITradeNavigationItem[] = host.navigationItems.map(item => item.id === "overview"
     ? { ...item, id: "dashboard", label: "经营工作台" } : item);
   const add = (item: ITradeNavigationItem) => { if (!items.some(existing => existing.id === item.id)) items.push(item); };
+  add({ id: "app-center", label: "应用中心", href: "/ai-itrade/app-center", permission: "workspace.context.read" });
   add({ id: "analysis", label: "AI 分析决策", href: "/ai-itrade/analysis", permission: "workspace.context.read" });
   add({ id: "communication", label: "跨境沟通", href: "/ai-itrade/communication", permission: "workspace.context.read" });
   if (host.permissions.some(permission => ["workspace.knowledge.query", "workspace.knowledge.manage"].includes(permission))) {

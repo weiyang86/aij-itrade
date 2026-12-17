@@ -94,7 +94,7 @@ test("grouping preserves exactly authorized original entries and orphan child na
 test("prototype order and settings footer survive shuffled input; duplicate href has only one current", () => {
   const data = structuredClone(syntheticShellContext); data.navigationItems.reverse();
   const html = render({ ...props(), data, activeHref: "#", onNavigate() {} });
-  assert.deepEqual(shellNavigation(data).map(item => item.id), ["dashboard", "marketing", "trade", "analysis", "communication", "rag", "lakehouse", "settings"]);
+  assert.deepEqual(shellNavigation(data).map(item => item.id), ["dashboard", "app-center", "marketing", "trade", "analysis", "communication", "rag", "lakehouse", "settings"]);
   assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
   assert.match(html, /aria-label="个人设置"/);
 });
@@ -137,14 +137,14 @@ test("notice, sign-out, retry, language and search handlers invoke host once; va
   assert.deepEqual(counts, { notice: 1, signout: 1, retry: 1, language: 1, search: 1, change: 1 });
   assert.match(render(base), /value="受控词"/);
 });
-test("missing callbacks disable unavailable actions with explanations; preview has eight nonrouting actions", () => {
+test("missing callbacks disable unavailable actions with explanations; preview has nine nonrouting actions", () => {
   const html = render(props());
   assert.match(html, /disabled="" title="全局搜索尚未接入"/);
   assert.match(html, /title="通知尚未接入"/); assert.match(html, /界面语言切换尚未接入/);
   readyTree(props(), nodes => assert.equal(nodes.find(node => node.props?.title === "退出登录尚未接入").props.disabled, true));
   const preview = renderToStaticMarkup(React.createElement(SyntheticShellPreview));
   assert.match(preview, /预览数据/); assert.ok(!preview.includes("合成")); assert.ok(!preview.includes("href="));
-  assert.equal((preview.match(/预览动作尚未接入/g) || []).length, 8);
+  assert.equal((preview.match(/预览动作尚未接入/g) || []).length, 9);
 });
 test("account menu shows personal settings and sign out without unavailable placeholders", () => {
   const input = { ...props(), onSignOut() {} };

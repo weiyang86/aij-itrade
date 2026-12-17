@@ -2,6 +2,12 @@ import type { BusinessMessages } from "../business-locale/text";
 
 export const messages = {
   "积分余额": ["Points balance", "Saldo poin", "ยอดคะแนน", "Số dư điểm"],
+  "积分兑换比例": ["Points exchange rates", "Kurs poin", "อัตราแลกคะแนน", "Tỷ lệ quy đổi điểm"],
+  "人民币兑换": ["Chinese yuan", "Yuan Tiongkok", "หยวนจีน", "Nhân dân tệ"],
+  "Token 参考换算": ["Token equivalent", "Ekuivalen token", "ค่าเทียบโทเคน", "Quy đổi token tham khảo"],
+  "1 积分 = {value} 元人民币": ["1 point = CNY {value}", "1 poin = CNY {value}", "1 คะแนน = {value} หยวน", "1 điểm = {value} CNY"],
+  "1 积分 = {value} Token": ["1 point = {value} tokens", "1 poin = {value} token", "1 คะแนน = {value} โทเคน", "1 điểm = {value} token"],
+  "Token 用量以模型运行记录为准。": ["Model run records show actual token usage.", "Catatan eksekusi model menunjukkan penggunaan token aktual.", "บันทึกการรันโมเดลแสดงการใช้โทเคนจริง", "Bản ghi chạy mô hình thể hiện số token thực tế."],
   "订阅档位": ["Subscription tier", "Tingkat langganan", "ระดับสมาชิก", "Gói đăng ký"],
   "个人偏好": ["Preferences", "Preferensi", "การตั้งค่าส่วนตัว", "Tùy chọn cá nhân"],
   "充值": ["Top up", "Isi ulang", "เติมคะแนน", "Nạp điểm"],

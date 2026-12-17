@@ -8,16 +8,18 @@ import type { ClientRequest } from "../../../client-auth/client-auth.security";
 import { PluginRuntimeAccessService } from "../../../plugin-runtime/plugin-runtime-access.service";
 import { ManagementAccessService } from "../../../rbac/management-access.service";
 import { ITRADE_PERSONAL_PREFERENCES_ACCESS, type PersonalPreferencesAccess } from "../personal-preferences/access.port";
-import { billingApplications, billingOffers, includedApplications, type BillingAccount, type BillingAdminRequest,
+import { billingApplications, billingOffers, includedApplications, pointExchange, type BillingAccount, type BillingAdminRequest,
   type BillingOffer, type BillingRequest, type BillingState, type BillingTier } from "./catalog";
+import { demoApplications, type DemoActivation } from "./demo-applications";
 
 const billingResource = "itrade_billing_request";
 export const billingPermissions = ["admin.config.manage", "admin.client.manage"] as const;
 const identifier = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Order = { id: string; offer: BillingOffer; price_minor: number; credit_points: number; duration_days: number;
   status: BillingRequest["status"]; settlement: BillingRequest["settlement"]; created_at: Date; handled_at: Date | null };
-type Wallet = { points: number; tier: BillingTier; tier_until: Date | null; applications: Record<string, string> };
+type Wallet = { points: number; tier: BillingTier; tier_until: Date | null; applications: Record<string, unknown> };
 type Tx = Prisma.TransactionClient;
+const demoApplicationKey = (appId: string) => `demo:${appId}`;
 
 function fields(input: unknown, keys: string[]): Record<string, unknown> {
   if (!input || typeof input !== "object" || Array.isArray(input) || Object.keys(input).some(key => !keys.includes(key))) {
@@ -39,7 +41,7 @@ function projectAccount(row: Wallet | undefined): BillingAccount {
   const applications: BillingAccount["applications"] = {};
   for (const code of billingApplications) {
     const until = row?.applications[code];
-    if (until && Date.parse(until) > now) applications[code] = until;
+    if (typeof until === "string" && Date.parse(until) > now) applications[code] = until;
   }
   return { points: row?.points ?? 0, tier: activeTier ? row.tier : "free",
     tierUntil: activeTier ? row.tier_until!.toISOString() : null, applications };
@@ -50,10 +52,23 @@ function assertOrderable(account: BillingAccount, code: BillingOffer) {
     throw new ConflictException("The subscription already includes this application");
   }
 }
-async function readAccount(tx: Tx, projectId: string, memberId: string) {
+async function readWallet(tx: Tx, projectId: string, memberId: string) {
   const [row] = await tx.$queryRaw<Wallet[]>`SELECT points,tier,tier_until,applications FROM public.ai_itrade_member_billing_account
     WHERE project_id=${projectId} AND member_id=${memberId}`;
-  return projectAccount(row);
+  return row;
+}
+
+async function lockWallet(tx: Tx, projectId: string, memberId: string) {
+  await tx.$executeRaw`INSERT INTO public.ai_itrade_member_billing_account(project_id,member_id) VALUES (${projectId},${memberId})
+    ON CONFLICT (project_id,member_id) DO NOTHING`;
+  const [row] = await tx.$queryRaw<Wallet[]>`SELECT points,tier,tier_until,applications FROM public.ai_itrade_member_billing_account
+    WHERE project_id=${projectId} AND member_id=${memberId} FOR UPDATE`;
+  return row;
+}
+
+function demoActivation(wallet: Wallet | undefined, appId: string): DemoActivation | undefined {
+  // Only the simulated activation transaction writes these records.
+  return wallet?.applications[demoApplicationKey(appId)] as DemoActivation | undefined;
 }
 
 @Injectable()
@@ -66,11 +81,39 @@ export class MemberBillingService {
   read(request: ClientRequest, query: unknown): Promise<BillingState> {
     fields(query, []);
     return this.personal.run(request, "read", async ({ tx, projectId, memberId }) => ({
-      account: await readAccount(tx, projectId, memberId),
+      account: projectAccount(await readWallet(tx, projectId, memberId)),
       requests: (await tx.$queryRaw<Order[]>`SELECT id,offer,price_minor,credit_points,duration_days,status,settlement,created_at,handled_at
         FROM public.ai_itrade_member_billing_request WHERE project_id=${projectId} AND member_id=${memberId}
         ORDER BY created_at DESC,id LIMIT 20`).map(projectOrder),
     }));
+  }
+
+  readDemoApplications(request: ClientRequest, query: unknown): Promise<DemoActivation[]> {
+    fields(query, []);
+    return this.personal.run(request, "read", async ({ tx, projectId, memberId }) => {
+      const wallet = await readWallet(tx, projectId, memberId);
+      return demoApplications.flatMap(app => demoActivation(wallet, app.id) ?? []);
+    });
+  }
+
+  simulateActivation(request: ClientRequest, input: unknown): Promise<DemoActivation> {
+    const { appId, variantId } = fields(input, ["appId", "variantId"]);
+    const app = demoApplications.find(item => item.id === appId);
+    const variant = app?.variants.find(item => item.id === variantId);
+    if (!app || !variant) throw new BadRequestException("Unknown demo application or variant");
+
+    return this.personal.run(request, "save", async ({ tx, projectId, memberId, correlationId }) => {
+      const wallet = await lockWallet(tx, projectId, memberId);
+      const existing = demoActivation(wallet, app.id);
+      if (existing) return existing;
+      const activation: DemoActivation = { appId: app.id, variantId: variant.id, priceMinor: variant.priceMinor, activatedAt: new Date().toISOString() };
+      await tx.$executeRaw`UPDATE public.ai_itrade_member_billing_account
+        SET applications=jsonb_set(applications, ARRAY[${demoApplicationKey(app.id)}]::text[], ${JSON.stringify(activation)}::jsonb)
+        WHERE project_id=${projectId} AND member_id=${memberId}`;
+      await tx.auditLog.create({ data: { module: "ai-itrade", action: "member_demo_application_activated", userId: memberId,
+        resourceType: "itrade_demo_application", resourceId: app.id, requestSummary: { correlationId, ...activation } } });
+      return activation;
+    });
   }
 
   create(request: ClientRequest, input: unknown) {
@@ -78,7 +121,7 @@ export class MemberBillingService {
     if (typeof offer !== "string" || !Object.hasOwn(billingOffers, offer)) throw new BadRequestException("Unknown billing offer");
     const code = offer as BillingOffer, selected = billingOffers[code];
     return this.personal.run(request, "save", async ({ tx, projectId, memberId, correlationId }) => {
-      assertOrderable(await readAccount(tx, projectId, memberId), code);
+      assertOrderable(projectAccount(await readWallet(tx, projectId, memberId)), code);
       const id = randomUUID();
       const [row] = await tx.$queryRaw<Order[]>`INSERT INTO public.ai_itrade_member_billing_request
         (id,project_id,member_id,offer,price_minor,credit_points,duration_days)
@@ -133,13 +176,10 @@ export class MemberBillingService {
       const selected = billingOffers[row.offer];
       if (!selected || (settlement === "points" && selected.kind !== "application")) throw new BadRequestException("Settlement unavailable");
       const memberId = row.member_id;
-      await tx.$executeRaw`INSERT INTO public.ai_itrade_member_billing_account(project_id,member_id) VALUES (${projectId},${memberId})
-        ON CONFLICT (project_id,member_id) DO NOTHING`;
-      const [wallet] = await tx.$queryRaw<Wallet[]>`SELECT points,tier,tier_until,applications FROM public.ai_itrade_member_billing_account
-        WHERE project_id=${projectId} AND member_id=${memberId} FOR UPDATE`;
+      const wallet = await lockWallet(tx, projectId, memberId);
       const account = projectAccount(wallet);
       assertOrderable(account, row.offer);
-      const pointsDelta = selected.kind === "recharge" ? row.credit_points : settlement === "points" ? -(row.price_minor / 100) : 0;
+      const pointsDelta = selected.kind === "recharge" ? row.credit_points : settlement === "points" ? -(row.price_minor / pointExchange.cnyMinorPerPoint) : 0;
       const points = account.points + pointsDelta;
       if (!Number.isInteger(points) || points < 0 || points > 1_000_000_000) throw new ConflictException("Insufficient or invalid points balance");
       let { tier, tierUntil } = account;
@@ -152,7 +192,7 @@ export class MemberBillingService {
         applications[row.offer] = extend(applications[row.offer]);
       }
       await tx.$executeRaw`UPDATE public.ai_itrade_member_billing_account SET points=${points},tier=${tier},
-        tier_until=${tierUntil}::timestamptz,applications=${JSON.stringify(applications)}::jsonb
+        tier_until=${tierUntil}::timestamptz,applications=applications || ${JSON.stringify(applications)}::jsonb
         WHERE project_id=${projectId} AND member_id=${memberId}`;
       const [completed] = await tx.$queryRaw<Order[]>`UPDATE public.ai_itrade_member_billing_request SET status='completed',
         settlement=${settlement},handled_at=clock_timestamp(),handled_by=${operator} WHERE id=${reference}::uuid AND project_id=${projectId}

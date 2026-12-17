@@ -1,6 +1,7 @@
 import styles from "./shell.module.css";
 /** Original static paths from frozen client prototype C3555–3595. */
 const paths = {
+  "apps": "<rect x=\"4\" y=\"4\" width=\"6\" height=\"6\" rx=\"1.4\"/><rect x=\"14\" y=\"4\" width=\"6\" height=\"6\" rx=\"1.4\"/><rect x=\"4\" y=\"14\" width=\"6\" height=\"6\" rx=\"1.4\"/><rect x=\"14\" y=\"14\" width=\"6\" height=\"6\" rx=\"1.4\"/>",
   "home": "<path d=\"M4 10.5 12 4l8 6.5V20H4z\"/><path d=\"M9 20v-7h6v7m-5-10h4\"/>",
   "marketing": "<path d=\"M4 12a8 8 0 0 1 5-7l3-2 3 2a8 8 0 0 1 5 7v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z\"/><path d=\"M12 9v5m-2 0h4\"/>",
   "trade": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><path d=\"M8 8h8m-6 0v4l2 2 2-2V8m-5 9h6\"/>",
