@@ -5,6 +5,8 @@ import { CLIENT_ACCOUNT_MANAGE_PERMISSION, CLIENT_DIRECTORY_READ_PERMISSION, CLI
 import { AuthService } from "../auth/auth.service";
 import type { AdminSessionClaims } from "../auth/auth.types";
 import { ClientAuthService } from "../client-auth/client-auth.service";
+import { PluginRuntimeAccessService } from "../plugin-runtime/plugin-runtime-access.service";
+import { readClientEnterpriseBindings } from "../plugins/ai-itrade/admin-client-enterprise-bindings";
 import { ManagementAccessService } from "../rbac/management-access.service";
 import { PermissionsService } from "../rbac/permissions.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -30,7 +32,8 @@ export class AdminClientDirectoryService {
     private readonly permissions: PermissionsService,
     private readonly config: ConfigService,
     private readonly auth: AuthService,
-    private readonly clientAuth: ClientAuthService
+    private readonly clientAuth: ClientAuthService,
+    private readonly plugins: PluginRuntimeAccessService
   ) {}
 
   private async ensureScopedMember(tx: Prisma.TransactionClient, memberId: string) {
@@ -51,7 +54,7 @@ export class AdminClientDirectoryService {
     const where: Prisma.MemberUserWhereInput = { deletedAt: null, ...(filters.length ? { AND: filters } : {}) };
     const page = query.page ?? 1, pageSize = query.pageSize ?? 20;
     return this.access.database(() => this.prisma.$transaction(async tx => {
-      await this.permissions.authorizeInTransaction(tx, operatorId, [CLIENT_DIRECTORY_READ_PERMISSION]);
+      const actor = await this.permissions.authorizeInTransaction(tx, operatorId, [CLIENT_DIRECTORY_READ_PERMISSION]);
       const [members, total] = await Promise.all([
         tx.memberUser.findMany({ where, select: memberSelect, orderBy: [{ onboardedAt: { sort: "asc", nulls: "last" } }, { id: "asc" }], skip: (page - 1) * pageSize, take: pageSize }),
         tx.memberUser.count({ where })
@@ -59,7 +62,7 @@ export class AdminClientDirectoryService {
       const ids = members.map(member => member.id);
       if (!ids.length) return { items: [], total, page, pageSize };
       const now = new Date();
-      const [sessions, latestConsents] = await Promise.all([
+      const [sessions, latestConsents, enterpriseBindings] = await Promise.all([
         tx.clientAuthSession.groupBy({
           by: ["memberId"],
           where: { namespace, memberId: { in: ids }, status: "active", revokedAt: null, deletedAt: null, expiresAt: { gt: now } },
@@ -72,7 +75,9 @@ export class AdminClientDirectoryService {
           FROM public.client_consent_record
           WHERE namespace = ${namespace} AND member_id = ANY(${ids}::text[]) AND deleted_at IS NULL
           ORDER BY member_id, captured_at DESC, id DESC
-        `
+        `,
+        this.config.get<string[]>("enabledPlugins")?.includes("ai-itrade")
+          ? readClientEnterpriseBindings(tx, this.plugins, actor, namespace, ids) : undefined
       ]);
       const sessionCounts = new Map(sessions.map(row => [row.memberId, row._count._all]));
       const consentByMember = new Map(latestConsents.map(row => [row.memberId, {
@@ -82,6 +87,7 @@ export class AdminClientDirectoryService {
         items: members.map(member => ({
           id: member.id,
           nickname: member.nickname,
+          homeEnterpriseName: enterpriseBindings?.get(member.id) ?? (enterpriseBindings && actor.isSuperAdmin ? null : undefined),
           emailMasked: maskEmail(member.email),
           status: member.status,
           emailVerified: member.emailVerifiedAt !== null,

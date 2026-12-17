@@ -10,9 +10,10 @@ import { ClientAccountStatusControls } from "./client-account-status";
 import type { ClientAccountStatusResult, ClientAccountStatusSubmission } from "./client-account-status";
 
 type ConsentSummary = { type: string; granted: boolean; version: string; capturedAt: string } | null;
-type ClientRow = { id: string; nickname: string; emailMasked: string | null; status: string; emailVerified: boolean; createdAt: string; onboardedAt: string; lastLoginAt: string | null; activeSessionCount: number; latestConsent: ConsentSummary };
+type ClientRow = { id: string; nickname: string; homeEnterpriseName?: string | null; emailMasked: string | null; status: string; emailVerified: boolean; createdAt: string; onboardedAt: string; lastLoginAt: string | null; activeSessionCount: number; latestConsent: ConsentSummary };
 
 const statusLabel: Record<string, string> = { active: "正常", pending_verification: "待验证", disabled: "停用" };
+const enterpriseLabel = (name: ClientRow["homeEnterpriseName"]) => name === null ? "未绑定有效企业" : name ?? "—";
 
 export function AdminClientDirectory() {
   const { can, request } = useAdmin();
@@ -47,6 +48,8 @@ export function AdminClientDirectory() {
 
   const columns = [
     { title: "客户", key: "identity", render: (_: unknown, row: ClientRow) => <><strong>{row.nickname}</strong><div className="admin-cell-secondary">{row.emailMasked ?? "未提供邮箱"}</div></> },
+    { title: "绑定企业", dataIndex: "homeEnterpriseName", key: "homeEnterpriseName", width: 220,
+      render: (name: ClientRow["homeEnterpriseName"]) => <span style={{ overflowWrap: "anywhere" }}>{enterpriseLabel(name)}</span> },
     { title: "账号状态", dataIndex: "status", key: "status", render: (value: string) => <Tag color={value === "active" ? "green" : "default"}>{statusLabel[value] ?? "未知"}</Tag> },
     { title: "邮箱验证", dataIndex: "emailVerified", key: "emailVerified", render: (value: boolean) => value ? "已验证" : "未验证" },
     { title: "当前会话", dataIndex: "activeSessionCount", key: "activeSessionCount" },
@@ -68,11 +71,12 @@ export function AdminClientDirectory() {
       </Space>
     </section>
     <section className="admin-table-panel" aria-label="客户账号列表">
-      <Table<ClientRow> rowKey="id" dataSource={list.data.items} columns={columns} loading={list.loading} scroll={{ x: 1180 }} pagination={{ current: list.page, pageSize: list.pageSize, total: list.data.total, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100], onChange: list.paginate }} locale={{ emptyText: list.error ? "无法读取客户，请检查权限或服务状态。" : "没有匹配的客户记录。" }} />
+      <Table<ClientRow> rowKey="id" dataSource={list.data.items} columns={columns} loading={list.loading} scroll={{ x: 1400 }} pagination={{ current: list.page, pageSize: list.pageSize, total: list.data.total, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100], onChange: list.paginate }} locale={{ emptyText: list.error ? "无法读取客户，请检查权限或服务状态。" : "没有匹配的客户记录。" }} />
     </section>
     <Drawer title="客户详情" open={selected !== null} onClose={() => choose(null)} maskClosable={!statusPending} keyboard={!statusPending} closable={!statusPending} width={560}>
       {selected && <Descriptions bordered column={1}>
         <Descriptions.Item label="客户">{selected.nickname}</Descriptions.Item>
+        <Descriptions.Item label="绑定企业">{enterpriseLabel(selected.homeEnterpriseName)}</Descriptions.Item>
         <Descriptions.Item label="客户编号">{selected.id.slice(0, 8)}…</Descriptions.Item>
         <Descriptions.Item label="邮箱">{selected.emailMasked ?? "未提供邮箱"}</Descriptions.Item>
         <Descriptions.Item label="账号状态"><Tag color={selected.status === "active" ? "green" : "default"}>{statusLabel[selected.status] ?? "未知"}</Tag></Descriptions.Item>

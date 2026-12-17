@@ -13,12 +13,18 @@ import { AuditProjectContext } from "../audit-log/audit-project-context";
 
 export type AdminWorkspaceAccessContext = { projectId: string; canManage: boolean; isSuperAdmin: boolean };
 
+export function adminWorkspaceGrantScope(operator: string, projectId: string, namespace: string): Prisma.AdminWorkspaceGrantWhereInput {
+  return { sysUserId: operator, projectId, namespace, status: "active", deletedAt: null, mode: { in: ["read", "manage"] },
+    workspace: { is: { kind: "organization", status: "active", deletedAt: null, personalOwnerMemberId: null } } };
+}
+
 @Injectable()
 export class AdminWorkspaceAccessService {
   constructor(private readonly prisma: PrismaService, private readonly access: ManagementAccessService, private readonly permissions: PermissionsService,
     private readonly auth: AuthService, private readonly config: ConfigService, private readonly contexts: WorkspaceContextService, private readonly projects: AuditProjectContext) {}
-  scope(operator: string, projectId: string):Prisma.AdminWorkspaceGrantWhereInput { return {sysUserId:operator,projectId,namespace:this.config.getOrThrow<string>("namespace"),status:"active",deletedAt:null,
-    mode:{in:["read","manage"]},workspace:{is:{kind:"organization",status:"active",deletedAt:null,personalOwnerMemberId:null}}}; }
+  scope(operator: string, projectId: string):Prisma.AdminWorkspaceGrantWhereInput {
+    return adminWorkspaceGrantScope(operator, projectId, this.config.getOrThrow<string>("namespace"));
+  }
   run<T>(claims: AdminSessionClaims, workspaceId: string | null, write: boolean, operation:(tx:Prisma.TransactionClient, context:AdminWorkspaceAccessContext)=>Promise<T>, extraPermissions:string[]=[], beforeCommit?:(tx:Prisma.TransactionClient)=>Promise<void>):Promise<T> {
     if (!claims || (workspaceId!==null && !/^[A-Za-z0-9_-]{1,128}$/.test(workspaceId))) throw new ForbiddenException("Organization access denied");
     return this.access.database(()=>this.prisma.$transaction(async tx=>{
