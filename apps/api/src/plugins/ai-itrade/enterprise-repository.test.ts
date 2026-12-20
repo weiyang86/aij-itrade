@@ -114,11 +114,11 @@ function fixture(options: FixtureOptions = {}) {
   };
 }
 
-test("read windows cover at least 200 enterprises and leave record headroom above the old 1000 cap", () => {
-  assert.ok(ENTERPRISE_READ_WINDOW >= 200);
-  assert.ok(SCOPED_RECORD_READ_WINDOW > 1000);
-  assert.equal(ENTERPRISE_READ_WINDOW, 250);
-  assert.equal(SCOPED_RECORD_READ_WINDOW, 2500);
+test("read windows cover at least 280 enterprises and leave record headroom above the old 2500 cap", () => {
+  assert.ok(ENTERPRISE_READ_WINDOW >= 280);
+  assert.ok(SCOPED_RECORD_READ_WINDOW > 2500);
+  assert.equal(ENTERPRISE_READ_WINDOW, 500);
+  assert.equal(SCOPED_RECORD_READ_WINDOW, 5000);
 });
 
 test("snapshot accepts 101 enterprises that previously exceeded the old window", async () => {
@@ -135,6 +135,16 @@ test("snapshot accepts 145 enterprises and more than 1000 scoped records without
   assert.equal(f.recordTake, SCOPED_RECORD_READ_WINDOW + 1);
   assert.equal(snapshot.enterprises.length, 145);
   assert.equal(snapshot.records.length, 1001);
+});
+
+test("snapshot accepts 280 enterprises and more than 2500 scoped records without Enterprise read window exceeded", async () => {
+  const f = fixture({ enterprises: 280, records: 2501 });
+  const snapshot = await f.repository.snapshot(request());
+  assert.equal(f.enterpriseTake, ENTERPRISE_READ_WINDOW + 1);
+  assert.equal(f.recordTake, SCOPED_RECORD_READ_WINDOW + 1);
+  assert.equal(snapshot.enterprises.length, 280);
+  assert.equal(snapshot.memberships.length, 280);
+  assert.equal(snapshot.records.length, 2501);
 });
 
 test("snapshot still fails closed when enterprise count exceeds the raised window", async () => {
