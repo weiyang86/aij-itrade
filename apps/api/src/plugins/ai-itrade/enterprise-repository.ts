@@ -7,8 +7,8 @@ import { WorkspaceContextService } from "../../client-workspaces/workspace-conte
 import { PrismaService } from "../../prisma/prisma.service";
 
 /** Fail-closed project snapshot windows. take = window + 1; overflow returns 503 instead of silent truncation. */
-export const ENTERPRISE_READ_WINDOW = 250;
-export const SCOPED_RECORD_READ_WINDOW = 2500;
+export const ENTERPRISE_READ_WINDOW = 500;
+export const SCOPED_RECORD_READ_WINDOW = 5000;
 
 /** Persistence/composition only. AIJ remains the owner of identity, membership and grants. */
 @Injectable()
