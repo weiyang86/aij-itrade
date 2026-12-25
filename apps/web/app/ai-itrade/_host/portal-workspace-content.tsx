@@ -111,7 +111,7 @@ export function PortalWorkspaceContent(props: Props) {
       rag: "/ai-itrade/rag", "rag/compliance": "/ai-itrade/rag", "rag/market": "/ai-itrade/rag", "rag/operations": "/ai-itrade/rag", analysis: "/ai-itrade/analysis" };
     return <IndustryLakehouse api={apis.catalog} enterpriseId={enterprise.id} sessionKey={sessionKey}
       enabled={props.industryCatalogEnabled} allowed={enterprise.rights.view && manage}
-      governanceView={<LakehouseCockpit enterprise={enterprise} sessionKey={sessionKey} api={apis.governance}
+      renderGovernance={overview => <LakehouseCockpit industryOverview={overview} enterprise={enterprise} sessionKey={sessionKey} api={apis.governance}
       permissions={{ ...enterprise.rights, view: enterprise.rights.view && manage, manage }} batchView={batchView}
       initialBatch={!!props.correctionRowId} onExport={props.onExportGovernance}
       onOpenRag={canOpen("/ai-itrade/rag") ? () => onNavigate("/ai-itrade/rag") : undefined}

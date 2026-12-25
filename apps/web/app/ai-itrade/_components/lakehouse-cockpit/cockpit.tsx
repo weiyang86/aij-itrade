@@ -89,6 +89,7 @@ export function LakehouseCockpitView({ props, state, controller }: { props: Lake
         <span className={s.lakeKpiLabel}><ShellIcon name="database" />{t("逻辑图谱")}</span><strong className={s.lakeKpiValue}>{tables.length}<small>{t("节点")}</small></strong><span className={s.lakeKpiNote}>{t("{value0} 条关系 · 架构元数据/未接入", { value0: relations.length })}</span>
       </button>
     </div>
+    {props.industryOverview}
     <div className={s.lakeCockpitGrid}>
       <LakehouseGraph caseId={state.selectedCase} selected={selected} mode={mode} topic={topic} focus={focus} hasRisk={!!current?.failed}
         onMode={view => { setMode(view); if (view === "impact") setSelected(rule.path[0]); }}

@@ -14,6 +14,7 @@ export type LakehouseCockpitProps = Readonly<{
   sessionKey: string;
   api: LakehouseGovernanceApi | null;
   permissions: GovernancePermissions;
+  industryOverview?: ReactNode;
   batchView: ReactNode;
   initialBatch?: boolean;
   onOpenRag?: () => void;
